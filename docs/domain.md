@@ -74,6 +74,18 @@ Solved per option on bid, mid and ask by a bounded Newton method started from th
 
 The forward of each expiry comes from the **market**: a weighted regression of put-call parity (call mid − put mid against strike) on the near-the-money strikes quoted on both sides gives the forward and the discount factor, which also covers Deribit inverse options converted to dollars. Below three pairs, the calibrated rate is kept. The forward is shown in the chain header.
 
+### Futures carry and forward curve
+
+When an expiry has no put-call parity (fewer than three paired strikes), the venues still quote its futures or forwards next to the options (Deribit `underlying_price` against `index_price`, OKX `fwdPx`, Bybit `underlyingPrice` against `indexPrice`). The annual carry of the expiry is the median of `ln(forward / index) / years` across venues, with maturities floored at one day, applied as a dividend yield `q = r − carry` ([decision 0021](decisions/0021-forward-curve-from-venue-futures.md)). Order of precedence for the carry: put-call parity, then futures, then the calibrated parameters; a carry forced by the desk overrides all three. The short end is noisy (12.8 % annual carry measured at 1.6 days): parity keeps priority there.
+
+### Pricing parameters, forced by the desk
+
+Volatility, rate and dividend yield of each underlying are calibrated (Deribit DVOL, FRED) and versioned. A trader can **force** the volatility (the smile is then ignored) or the carry (put-call parity and futures are then ignored); calibration never overwrites a forced value, and every change is a revision with its author and time, shown in the parameters panel of the chain ([decision 0019](decisions/0019-desk-forces-pricing-parameters.md)). What a chain was really valued with is published as its **pricing inputs**: volatility source (smile, parameters, forced), carry source (put-call parity, futures, parameters, forced), rate, dividend, discount factor and forward.
+
+### Desk marks and desk fair price
+
+The trader states a volatility view per underlying and expiry **relative to the market smile**: an ATM shift (±30 points at most) and a skew shift (±20 points per 10 % of log-moneyness), the desk volatility floored at 1 %. The chain is revalued a second time at that desk volatility: the **desk fair price**. Requests for stream are quoted around it and edge is measured against it; clients never see it (the board sent to a client drops desk-only measures). Marks are kept by `DeskVolatilityMarksGrain` in the `desk` grain storage; **Back to the market** clears them ([decision 0022](decisions/0022-desk-fair-price-from-volatility-marks.md)).
+
 ### Volatility smile
 
 At every revaluation the engine fits one SVI curve per expiry on the mid implied volatilities of out-of-the-money options, weighted by the inverse of their spread in volatility points, then corrects the residuals with a Gaussian kernel (bandwidth 0.04 in log-moneyness) that fades back to SVI away from quotes. Each strike is valued at its own volatility (**model volatility**); with fewer than five strikes quoted on both sides the chain keeps the calibrated volatility (DVOL).
@@ -142,6 +154,9 @@ stateDiagram-v2
 | Roles | Keycloak roles `client` (request, watch, hit, cancel) and `trader` (blotter, pricing, pull, reject, halt), required method by method by the hub; the desk shows only what the user may do |
 | Ownership | Only the client who asked may watch, hit or cancel the request (token subject) |
 | Risk limits | Maximum quantity, maximum premium per trade, maximum open requests per client (`Quoting` settings). The trader can **halt quoting** with a reason: every open price is pulled and new requests are refused until quoting resumes |
+| Volatility shift | The trader moves the volatility of one request by up to ±20 points; each leg's theoretical value moves by vega × shift (first order), recorded as a decision, the desk parameters untouched ([decision 0020](decisions/0020-quotes-carry-their-pricing-and-a-volatility-shift.md)) |
+| Pricing trace | Each executable quote carries, leg by leg, what it was priced with: theoretical value, model volatility, vega, forward, spot, parameters version and sources; the trade keeps it |
+| What the client sees | Its bid, ask, validity, status, its own trade, and the decisions that concern it (requested, pulled, resumed, rejected, refused hit, traded, cancelled, expired) authored by "desk"; never the theoretical value, the half spread, the skew, the pricing trace nor trader names (`ToClientMessage`) |
 | Durability | Every request, its decisions and its trade are written to Valkey (`quoting` grain storage); a trade is written before it is published, which resumes after an interruption without duplicates; a restored request says so in its history |
 
 ### Strategies

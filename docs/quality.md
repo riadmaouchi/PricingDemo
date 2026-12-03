@@ -82,8 +82,10 @@ flowchart LR
     release --> charts[publish-helm-charts]
 ```
 
+On GitHub, `checks` runs as one job per group (`checkGroup`: `dotnet`, `mutation`, `desk`, `integration`, `images`, `static`, `benchmarks`), planned from the changed paths by `eng/ci_plan.py` ([decision 0023](decisions/0023-ci-matrix-within-free-minutes.md)): mutation follows the diff (changed C# files for Stryker.NET, the incremental baseline kept in the Actions cache for the desk), InspectCode runs when C# or its rules change, benchmarks run weekly. Integration tests run against a Docker engine started as a Dagger service.
+
 Test projects are discovered from their name: `*.Tests` are unit tests, `*.IntegrationTests` and `*.ContractTests` need containers; a new test project needs no CI change. The complete list of functions is in [commands.md](commands.md#dagger).
 
 ### On the workstation
 
-The Dagger engine runs in the Podman machine. Integration tests need the Podman API on the bridge for the run (`mise run ci:integration`), since Dagger cannot relay `docker start` through a forwarded socket. Do not run Dagger while images build or a delivery runs: the machine has 12 GB.
+The Dagger engine runs in the Podman machine. `dagger call integration-tests --with-own-docker-engine` runs them as CI does; `mise run ci:integration` uses the Podman API on the bridge instead, since Dagger cannot relay `docker start` through a forwarded socket. Do not run Dagger while images build or a delivery runs: the machine has 12 GB.

@@ -146,6 +146,7 @@ Handlers are idempotent (at-least-once delivery): they compare versions, sequenc
 |---|---|---|---|
 | `UnderlyingGrain` | Underlying symbol | In memory, rebuilt from the feeds | Keeps the newest tick per venue and per option venue symbol (A/B arbitration by venue timestamp), computes the composite spot (median of fresh venues), forwards spot and venue chain quotes to the chains it follows, describes venue health |
 | `OptionChainGrain` | Underlying and expiry | In memory, rebuilt from the underlying, the parameters and the listing | Reentrant; marks the chain changed on every input and revalues it at most once per `Pricing:RevaluationInterval` while it has watchers: implied volatilities, market carry, smile, theoretical values and greeks, published as one columnar update |
+| `DeskVolatilityMarksGrain` | Underlying | Valkey (`desk` storage) | The desk volatility marks of every expiry of an underlying; a chain reads its marks at activation and is told of every change, then revalues its desk fair price |
 | `QuoteStreamGrain` | Request id | Valkey (`quoting` storage) | One request for stream: automatic or manual pricing around the theoretical value, last look, trade, durable decisions, legs published after being written |
 | `QuoteBlotterGrain` | Desk | Valkey | The blotter of the trader, risk limits and the desk halt |
 

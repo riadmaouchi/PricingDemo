@@ -15,7 +15,7 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
       - name: Published contracts of the branch this change targets
@@ -23,7 +23,7 @@ jobs:
           base="${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}"
           mkdir -p .contract-baseline
           git archive "$base" api buf.yaml $(git ls-tree -r --name-only "$base" | grep '\.proto$' | xargs -r dirname | sort -u) | tar -x -C .contract-baseline
-      - uses: dagger/dagger-for-github@v8
+      - uses: dagger/dagger-for-github@v8.4.1
         with:
           version: "0.21.12"
           verb: call
@@ -34,13 +34,13 @@ jobs:
     needs: checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7.0.1
       - name: Request a Sigstore identity token
         run: |
           token=$(curl -sSL -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sigstore" | jq -r .value)
           echo "::add-mask::$token"
           echo "SIGSTORE_ID_TOKEN=$token" >> "$GITHUB_ENV"
-      - uses: dagger/dagger-for-github@v8
+      - uses: dagger/dagger-for-github@v8.4.1
         env:
           REGISTRY_PASSWORD: ${{ secrets.HARBOR_ROBOT_SECRET }}
         with:

@@ -2,7 +2,8 @@ import json
 import sys
 from pathlib import PurePosixPath
 
-ALL_GROUPS = ["dotnet", "mutation", "desk", "integration", "images", "static"]
+ALL_GROUPS = ["dotnet", "mutation", "desk", "integration", "images", "static", "benchmarks"]
+PIPELINE_GROUPS = [group for group in ALL_GROUPS if group != "benchmarks"]
 EVERY_PROJECT = "*"
 SHARED_DOTNET_INPUTS = {"Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "nuget.config", "global.json", "PricingDemo.slnx", "dotnet-tools.json"}
 DOTNET_SOURCES = ("src/", "tests/", "benchmarks/", "api/")
@@ -18,8 +19,10 @@ def project_of(path: str) -> str | None:
 
 
 def plan(changed_files: list[str], runs_everything: bool) -> dict:
-    if runs_everything or any(path.startswith((".github/", "ci/")) for path in changed_files):
-        return {"groups": ALL_GROUPS, "mutatedProjects": EVERY_PROJECT}
+    if runs_everything:
+        return {"groups": ALL_GROUPS, "mutatedProjects": EVERY_PROJECT, "mutatedFiles": EVERY_PROJECT, "inspectsCode": True}
+    if any(path.startswith((".github/", "ci/")) for path in changed_files):
+        return {"groups": PIPELINE_GROUPS, "mutatedProjects": EVERY_PROJECT, "mutatedFiles": EVERY_PROJECT, "inspectsCode": True}
 
     groups: set[str] = set()
     mutated: set[str] = set()
@@ -27,6 +30,8 @@ def plan(changed_files: list[str], runs_everything: bool) -> dict:
         if path in SHARED_DOTNET_INPUTS:
             groups |= {"dotnet", "mutation", "integration", "images", "static"}
             mutated.add(EVERY_PROJECT)
+        elif path.startswith("benchmarks/"):
+            groups |= {"benchmarks", "dotnet", "static"}
         elif path.startswith(DOTNET_SOURCES):
             groups |= {"dotnet", "integration", "images", "static"}
             if (project := project_of(path)) is not None:
@@ -40,7 +45,14 @@ def plan(changed_files: list[str], runs_everything: bool) -> dict:
             groups.add("static")
 
     ordered = [group for group in ALL_GROUPS if group in groups]
-    return {"groups": ordered, "mutatedProjects": EVERY_PROJECT if EVERY_PROJECT in mutated else ",".join(sorted(mutated))}
+    every_project = EVERY_PROJECT in mutated
+    changed_sources = sorted(path for path in changed_files if path.startswith("src/") and path.endswith(".cs"))
+    return {
+        "groups": ordered,
+        "mutatedProjects": EVERY_PROJECT if every_project else ",".join(sorted(mutated)),
+        "mutatedFiles": EVERY_PROJECT if every_project else ",".join(changed_sources),
+        "inspectsCode": any(path.endswith((".cs", ".csproj", ".editorconfig")) or path in SHARED_DOTNET_INPUTS or path == "eng/code-inspection-baseline.json" for path in changed_files),
+    }
 
 
 def main() -> int:

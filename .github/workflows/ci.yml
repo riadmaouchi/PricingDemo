@@ -20,6 +20,8 @@ jobs:
     outputs:
       groups: ${{ steps.plan.outputs.groups }}
       mutated-projects: ${{ steps.plan.outputs.mutated-projects }}
+      mutated-files: ${{ steps.plan.outputs.mutated-files }}
+      inspects-code: ${{ steps.plan.outputs.inspects-code }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -38,6 +40,8 @@ jobs:
           echo "$result"
           echo "groups=$(jq -c .groups <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutated-projects=$(jq -r .mutatedProjects <<<"$result")" >> "$GITHUB_OUTPUT"
+          echo "mutated-files=$(jq -r .mutatedFiles <<<"$result")" >> "$GITHUB_OUTPUT"
+          echo "inspects-code=$(jq -r .inspectsCode <<<"$result")" >> "$GITHUB_OUTPUT"
 
   check:
     needs: plan
@@ -50,9 +54,9 @@ jobs:
     name: check (${{ matrix.group }})
     steps:
       - name: Room for the Dagger engine
+        if: contains(fromJSON('["dotnet", "mutation", "integration", "images", "benchmarks"]'), matrix.group)
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
-          sudo docker image prune --all --force > /dev/null
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet
           df -h / | tail -1
       - uses: actions/checkout@v7.0.1
         with:
@@ -73,7 +77,31 @@ jobs:
             --docker-socket=/var/run/docker.sock
             --testcontainers-host=172.17.0.1
             --mutated-projects=${{ needs.plan.outputs.mutated-projects }}
+            --mutated-files=${{ needs.plan.outputs.mutated-files }}
+            --inspects-code=${{ needs.plan.outputs.inspects-code }}
+            --desk-mutation=false
             ${{ matrix.group == 'static' && '--contract-baseline=.contract-baseline' || '' }}
+      - name: Desk mutation baseline of this branch, or of main
+        if: matrix.group == 'desk'
+        uses: actions/cache/restore@v5.1.0
+        with:
+          path: .desk-mutation-baseline
+          key: desk-mutation-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            desk-mutation-${{ github.ref_name }}-
+            desk-mutation-main-
+      - name: Desk mutation, incremental from the baseline
+        if: matrix.group == 'desk'
+        run: |
+          mkdir -p .desk-mutation-baseline
+          dagger call web-mutation-tests --baseline=.desk-mutation-baseline export --path=.desk-mutation-report
+          cp .desk-mutation-report/stryker-incremental.json .desk-mutation-baseline/
+      - name: Keep the desk mutation baseline
+        if: matrix.group == 'desk'
+        uses: actions/cache/save@v5.1.0
+        with:
+          path: .desk-mutation-baseline
+          key: desk-mutation-${{ github.ref_name }}-${{ github.sha }}
 
   checks:
     needs: [plan, check]

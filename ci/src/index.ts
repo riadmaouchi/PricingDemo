@@ -36,7 +36,7 @@ const containerizedServices = [
 
 const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json"];
 
-const checkGroups = ["dotnet", "mutation", "desk", "integration", "images", "static"];
+const checkGroups = ["dotnet", "mutation", "desk", "integration", "images", "static", "benchmarks"];
 
 const mutationTargets = [
   { testProject: "tests/Quoting.Entities.Tests", project: "Quoting.Entities.csproj" },
@@ -182,9 +182,19 @@ export class PricingPlatform {
   }
 
   @func()
-  async mutationTests(projects = "*"): Promise<Directory> {
+  async mutationTests(projects = "*", files = "*"): Promise<Directory> {
     const workspace = this.dotnetWorkspace();
     const named = new Set(projects.split(",").map((project) => project.trim()).filter((project) => project.length > 0));
+    const changedSources = files === "*" ? [] : files.split(",").map((file) => file.trim()).filter((file) => file.length > 0);
+    const mutatedFilesOf = (project: string): string[] => {
+      if (files === "*") {
+        return [];
+      }
+      const projectFolder = `/${project.replace(/\.csproj$/, "")}/`;
+      return changedSources
+        .filter((file) => file.includes(projectFolder))
+        .flatMap((file) => ["--mutate", `**/${file.split("/").pop()}`]);
+    };
     const targets = named.has("*")
       ? mutationTargets
       : mutationTargets.filter(
@@ -196,7 +206,7 @@ export class PricingPlatform {
           .withWorkdir(`/workspace/${target.testProject}`)
           .withExec([
             "dotnet", "stryker", "--project", target.project, "--test-runner", "mtp", "--break-at", "80", "--concurrency", "2",
-            "--reporter", "html", "--reporter", "progress", "--output", `/mutation/${target.project}`,
+            "--reporter", "html", "--reporter", "progress", "--output", `/mutation/${target.project}`, ...mutatedFilesOf(target.project),
           ])
           .sync(),
       ),
@@ -449,8 +459,11 @@ export class PricingPlatform {
   }
 
   @func()
-  async webMutationTests(): Promise<Directory> {
-    return this.webWorkspace().withExec(["npm", "run", "test:mutation"]).directory("/web/reports");
+  async webMutationTests(baseline?: Directory): Promise<Directory> {
+    const workspace = baseline
+      ? this.webWorkspace().withDirectory("/web/reports", baseline, { include: ["stryker-incremental.json"] })
+      : this.webWorkspace();
+    return workspace.withExec(["npm", "run", "test:mutation"]).directory("/web/reports");
   }
 
   @func()
@@ -766,6 +779,9 @@ export class PricingPlatform {
     testcontainersHost = "host.docker.internal",
     contractBaseline?: Directory,
     mutatedProjects = "*",
+    mutatedFiles = "*",
+    inspectsCode = true,
+    deskMutation = true,
   ): Promise<string> {
     const checksOf: Record<string, () => Promise<string>[]> = {
       dotnet: () => [
@@ -774,23 +790,23 @@ export class PricingPlatform {
         this.grainTests(),
         this.concurrencyTests(),
         this.migrationsMatchTheModel(),
-        this.benchmarkAllocationBudget(),
       ],
+      benchmarks: () => [this.benchmarkAllocationBudget()],
       mutation: () => [
-        this.mutationTests(mutatedProjects)
+        this.mutationTests(mutatedProjects, mutatedFiles)
           .then((reports) => reports.entries())
           .then((projects) => `mutation score of ${projects.length} projects at least 80`),
       ],
       desk: () => [
         this.webChecks(),
         this.webSecurityHeaders(),
-        this.webMutationTests().then((reports) => reports.entries()).then(() => "desk mutation score at least 80"),
+        ...(deskMutation ? [this.webMutationTests().then((reports) => reports.entries()).then(() => "desk mutation score at least 80")] : []),
       ],
       integration: () => [this.integrationTests(undefined, testcontainersHost, "", "", true)],
       images: () => [this.scanImages(), this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks()],
       static: () => [
         this.codeFormat(),
-        this.codeInspection(),
+        ...(inspectsCode ? [this.codeInspection()] : []),
         this.openApiLint(),
         this.protoLint(),
         ...(contractBaseline

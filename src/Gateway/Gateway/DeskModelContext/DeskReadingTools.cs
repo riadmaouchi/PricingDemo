@@ -1,0 +1,141 @@
+using System.ComponentModel;
+using System.Globalization;
+using Gateway.OptionChainStreaming;
+using ModelContextProtocol.Server;
+using Pricing.Contracts;
+using Quoting.Contracts;
+
+namespace Gateway.DeskModelContext;
+
+public sealed record StrikeLine(double Strike, IReadOnlyDictionary<string, double> Call, IReadOnlyDictionary<string, double> Put);
+
+public sealed record OptionChainReading(
+    string UnderlyingSymbol,
+    string ExpiryDate,
+    DateTimeOffset ValuedAt,
+    double SpotPrice,
+    bool IsSpotStale,
+    double Forward,
+    double ModelVolatility,
+    int ListedOptions,
+    IReadOnlyList<StrikeLine> StrikesAroundTheForward);
+
+public sealed record DeskQuotingReading(bool IsHalted, string? HaltedBy, string? HaltReason, int StreamingRequests, int PulledRequests, int SettledRequests);
+
+[McpServerToolType]
+public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues venues, IGrainFactory grainFactory, TimeProvider timeProvider)
+{
+    private static readonly TimeSpan BoardWait = TimeSpan.FromSeconds(10);
+
+    [McpServerTool(Name = "describe_venues", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Venue health of an underlying: spot of each venue, whether it contributes to the composite spot, and whether its option quotes are fresh.")]
+    public async Task<VenueHealthLine[]> DescribeVenuesAsync([Description("Underlying symbol, for example BTC or ETH.")] string underlyingSymbol) =>
+        await venues.DescribeAsync(underlyingSymbol.ToUpperInvariant());
+
+    [McpServerTool(Name = "describe_option_chain", ReadOnly = true, Idempotent = false, OpenWorld = false)]
+    [Description("Latest theoretical values, greeks, market quotes and implied volatilities of the listed options of one expiry, for the strikes closest to the forward.")]
+    public async Task<OptionChainReading> DescribeOptionChainAsync(
+        [Description("Underlying symbol, for example BTC or ETH.")] string underlyingSymbol,
+        [Description("Expiry date formatted yyyy-MM-dd.")] string expiryDate,
+        [Description("How many strikes around the forward to return, between 1 and 40.")] int strikes = 10,
+        CancellationToken cancellationToken = default)
+    {
+        var expiry = ExpiryOf(expiryDate);
+        using var timeout = new CancellationTokenSource(BoardWait, timeProvider);
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        await foreach (var board in feeds.SubscribeAsync(OptionChainGrainKey.For(underlyingSymbol.ToUpperInvariant(), expiry), wait.Token))
+        {
+            return ReadingOf(board, Math.Clamp(strikes, 1, 40));
+        }
+
+        throw new InvalidOperationException($"No theoretical values for {underlyingSymbol} {expiryDate}.");
+    }
+
+    [McpServerTool(Name = "describe_volatility_surface", ReadOnly = true, Idempotent = false, OpenWorld = false)]
+    [Description("The arbitrage-free eSSVI volatility surface of an underlying, calibrated in shadow next to the per-expiry smiles that value the options: its slices, and how each model fits the market (error, distance outside the bid-ask spread, share of options within it, static arbitrages), with the calendar arbitrages between smiles and those executable in the quotes.")]
+    public async Task<VolatilitySurfaceReading> DescribeVolatilitySurfaceAsync([Description("Underlying symbol, for example BTC or ETH.")] string underlyingSymbol) =>
+        await grainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol.ToUpperInvariant()).DescribeVolatilitySurfaceAsync()
+        ?? throw new InvalidOperationException($"No volatility surface for {underlyingSymbol} yet: it needs smiles of at least two expiries.");
+
+    [McpServerTool(Name = "describe_forward_curve", ReadOnly = true, Idempotent = false, OpenWorld = false)]
+    [Description("Forward curve of an underlying implied by the futures and forwards the venues quote with their options: for each expiry the annual carry ln(forward / index) / years (median across venues), the forward on the composite spot, and how many venues and real futures contribute.")]
+    public async Task<ForwardCurvePoint[]> DescribeForwardCurveAsync([Description("Underlying symbol, for example BTC or ETH.")] string underlyingSymbol)
+    {
+        var curve = await grainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol.ToUpperInvariant()).DescribeForwardCurveAsync();
+        return curve.Length > 0 ? curve : throw new InvalidOperationException($"No venue quotes a forward for {underlyingSymbol} yet.");
+    }
+
+    [McpServerTool(Name = "surface_volatility_at", ReadOnly = true, Idempotent = false, OpenWorld = false)]
+    [Description("Volatilities read on the shadow eSSVI surface of an underlying for any expiry date, listed or not, at strikes given as a ratio to the forward of that expiry (1 is at the money). Never used to value or quote.")]
+    public async Task<SurfaceVolatilityPoint[]> SurfaceVolatilityAtAsync(
+        [Description("Underlying symbol, for example BTC or ETH.")] string underlyingSymbol,
+        [Description("Expiry date formatted yyyy-MM-dd, listed or not.")] string expiryDate,
+        [Description("Strikes as a ratio to the forward, for example 0.9, 1, 1.1; at most 200.")] double[] strikesOverForward)
+    {
+        var points = await grainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol.ToUpperInvariant()).VolatilitiesOnTheSurfaceAsync(ExpiryOf(expiryDate), strikesOverForward);
+        return points.Length > 0 ? points : throw new InvalidOperationException($"No volatility surface for {underlyingSymbol} on {expiryDate}.");
+    }
+
+    [McpServerTool(Name = "describe_desk_quoting", ReadOnly = true, Idempotent = false, OpenWorld = false)]
+    [Description("Whether the desk is halted, by whom and why, and how many requests for stream are streaming, pulled or settled.")]
+    public async Task<DeskQuotingReading> DescribeDeskQuotingAsync(CancellationToken cancellationToken = default)
+    {
+        var desk = grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var status = await desk.DescribeDeskAsync();
+        using var timeout = new CancellationTokenSource(BoardWait, timeProvider);
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        IReadOnlyList<QuoteStreamView> requests = [];
+        await foreach (var views in desk.WatchAsync(wait.Token))
+        {
+            requests = views;
+            break;
+        }
+
+        return new DeskQuotingReading(
+            status.IsHalted,
+            status.HaltedBy,
+            status.Reason,
+            requests.Count(view => view.Status == "Streaming"),
+            requests.Count(view => view.Status == "Pulled"),
+            requests.Count(view => view.Status is not ("Streaming" or "Pulled")));
+    }
+
+    private static DateOnly ExpiryOf(string expiryDate) =>
+        DateOnly.TryParseExact(expiryDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var expiry)
+            ? expiry
+            : throw new ArgumentException("Expiry date must be formatted as yyyy-MM-dd.", nameof(expiryDate));
+
+    public static OptionChainReading ReadingOf(OptionChainBoard board, int strikeCount)
+    {
+        var composition = board.Composition;
+        var nearest = composition.Strikes.Distinct().OrderBy(strike => Math.Abs(strike - board.Forward)).Take(strikeCount).Order().ToArray();
+        var lines = nearest.Select(strike => new StrikeLine(strike, MeasuresOf(board, strike, isCall: true), MeasuresOf(board, strike, isCall: false))).ToArray();
+        return new OptionChainReading(
+            board.UnderlyingSymbol,
+            board.ExpiryDate,
+            DateTimeOffset.FromUnixTimeMilliseconds(board.ValuedAtUnixMilliseconds),
+            board.SpotPrice,
+            board.IsSpotStale,
+            board.Forward,
+            board.ModelVolatility,
+            composition.OptionIds.Length,
+            lines);
+    }
+
+    private static Dictionary<string, double> MeasuresOf(OptionChainBoard board, double strike, bool isCall)
+    {
+        var composition = board.Composition;
+        for (var option = 0; option < composition.OptionIds.Length; option++)
+        {
+            if (composition.Strikes[option] == strike && composition.IsCall[option] == isCall)
+            {
+                return TraderBoardMeasures.Names
+                    .Select((name, measure) => (name, value: board.Measures[measure][option]))
+                    .Where(entry => double.IsFinite(entry.value))
+                    .ToDictionary(entry => entry.name, entry => entry.value);
+            }
+        }
+
+        return [];
+    }
+}

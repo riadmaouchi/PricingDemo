@@ -1,0 +1,32 @@
+{{- range $key, $service := .Values.services }}
+{{- if ne (toString $service.enabled) "false" }}
+{{- $selector := dict "name" $service.name "release" $.Release.Name }}
+{{- if include "pricing-platform.progressivelyDelivered" (dict "root" $ "service" $service) }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: {{ $service.name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  {{- if not $service.autoscaling.enabled }}
+  replicas: {{ $service.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      {{- include "pricing-platform.selector" $selector | nindent 6 }}
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $service.name }}
+    scaleDown: progressively
+  strategy:
+    canary:
+      steps:
+        {{- toYaml $.Values.progressiveDelivery.canary | nindent 8 }}
+{{- end }}
+{{- end }}
+{{- end }}

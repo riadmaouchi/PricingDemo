@@ -1,0 +1,118 @@
+nats:
+  config:
+    cluster:
+      enabled: false
+    jetstream:
+      fileStore:
+        pvc:
+          size: 1Gi
+  container:
+    merge:
+      resources:
+        requests: { cpu: 20m, memory: 32Mi }
+        limits: { memory: 128Mi }
+  reloader:
+    enabled: false
+  natsBox:
+    enabled: false
+  promExporter:
+    enabled: false
+    podMonitor:
+      enabled: false
+messaging:
+  streamReplicas: 1
+dotnetRuntime:
+  serverGarbageCollector: false
+  conserveMemory: 7
+  heapHardLimitPercent: 75
+  tieredProfileGuidedOptimisation: false
+postgres:
+  cloudNativePg:
+    storageSize: 1Gi
+    resources:
+      requests: { cpu: 20m, memory: 96Mi }
+      limits: { memory: 256Mi }
+    parameters:
+      shared_buffers: 16MB
+      max_connections: "40"
+      effective_cache_size: 64MB
+      work_mem: 2MB
+      maintenance_work_mem: 16MB
+      max_wal_size: 256MB
+    probes:
+      liveness:
+        periodSeconds: 10
+        timeoutSeconds: 10
+        failureThreshold: 6
+  connectionPooler:
+    instances: 1
+    resources:
+      requests: { cpu: 5m, memory: 16Mi }
+      limits: { memory: 64Mi }
+orleansMembership:
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 64Mi }
+flagd:
+  replicas: 1
+  resources:
+    requests: { cpu: 5m, memory: 16Mi }
+    limits: { memory: 48Mi }
+referenceData:
+  resources:
+    requests: { cpu: 20m, memory: 96Mi }
+    limits: { memory: 256Mi }
+databaseMigrations:
+  resources:
+    requests: { cpu: 20m, memory: 96Mi }
+    limits: { memory: 256Mi }
+services:
+  instrumentsApi:
+    autoscaling: { enabled: false }
+    replicas: 1
+    resources:
+      requests: { cpu: 20m, memory: 96Mi }
+      limits: { memory: 256Mi }
+  pricingParametersApi:
+    autoscaling: { enabled: false }
+    replicas: 1
+    resources:
+      requests: { cpu: 20m, memory: 96Mi }
+      limits: { memory: 256Mi }
+  positionsApi:
+    autoscaling: { enabled: false }
+    replicas: 1
+    resources:
+      requests: { cpu: 20m, memory: 96Mi }
+      limits: { memory: 256Mi }
+  marketDataFeeder:
+    replicas: 1
+    sharing:
+      enabled: true
+      pairs: 1
+    resources:
+      requests: { cpu: 100m, memory: 160Mi }
+      limits: { memory: 384Mi }
+  pricingSilo:
+    autoscaling: { enabled: false }
+    replicas: 1
+    resources:
+      requests: { cpu: 50m, memory: 160Mi }
+      limits: { memory: 384Mi }
+  gateway:
+    autoscaling: { enabled: false }
+    replicas: 1
+    resources:
+      requests: { cpu: 20m, memory: 96Mi }
+      limits: { memory: 256Mi }
+  web:
+    replicas: 1
+    resources:
+      requests: { cpu: 5m, memory: 8Mi }
+      limits: { memory: 32Mi }
+identity:
+  keycloakReplicas: 1
+  keycloakJavaOptions: "-XX:MaxRAMPercentage=70 -XX:TieredStopAtLevel=1 -Xss512k"
+  keycloakResources:
+    requests: { cpu: 50m, memory: 384Mi }
+    limits: { memory: 640Mi }

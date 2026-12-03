@@ -1,0 +1,50 @@
+{{- if and .Values.postgres.cloudNativePg.enabled .Values.postgres.backup.enabled }}
+{{- if not .Values.postgres.backup.destinationPath }}
+{{- fail "postgres.backup.destinationPath is required when database backups are enabled (for example s3://pricing-backups/workstation)" }}
+{{- end }}
+{{- range $database := include "pricing-platform.databases" $ | fromJsonArray }}
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: {{ $.Release.Name }}-{{ $database }}-db-backups
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  retentionPolicy: {{ $.Values.postgres.backup.retentionPolicy | quote }}
+  configuration:
+    destinationPath: {{ printf "%s/%s" (trimSuffix "/" $.Values.postgres.backup.destinationPath) $database | quote }}
+    {{- with $.Values.postgres.backup.endpointURL }}
+    endpointURL: {{ . | quote }}
+    {{- end }}
+    s3Credentials:
+      accessKeyId:
+        name: {{ $.Values.postgres.backup.credentialsSecret }}
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: {{ $.Values.postgres.backup.credentialsSecret }}
+        key: ACCESS_SECRET_KEY
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: {{ $.Release.Name }}-{{ $database }}-db-daily
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  schedule: {{ $.Values.postgres.backup.schedule | quote }}
+  backupOwnerReference: self
+  immediate: true
+  cluster:
+    name: {{ $.Release.Name }}-{{ $database }}-db
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+{{- end }}
+{{- end }}

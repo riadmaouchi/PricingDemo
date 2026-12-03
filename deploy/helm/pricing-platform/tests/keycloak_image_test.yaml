@@ -1,0 +1,42 @@
+suite: Keycloak runs a pre-built image on a read-only root filesystem
+templates:
+  - templates/keycloak.yaml
+set:
+  image.registry: registry.example.com/pricing
+  image.tag: build-1
+tests:
+  - it: uses the platform's optimized Keycloak image with the release tag
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.com/pricing/keycloak:build-1
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --optimized
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --cache=ispn
+  - it: never writes to its root filesystem and keeps data and temporary files in empty directories
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: false
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: keycloak-data
+            mountPath: /opt/keycloak/data
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: temporary-files
+            mountPath: /tmp

@@ -1,0 +1,214 @@
+export type DeskPricingMessage = {
+  VolatilityShift: number;
+  PricedWith: LegPricingMessage[];
+};
+
+export type DeskQuotingMessage = {
+  IsHalted: boolean;
+  HaltedAtUnixMilliseconds: number | null;
+  HaltedBy: string | null;
+  Reason: string | null;
+};
+
+export type DeskVolatilityMarksChangeMessage = {
+  IsAccepted: boolean;
+  Rejection: string | null;
+  Marks: DeskVolatilityMarksMessage;
+};
+
+export type DeskVolatilityMarksMessage = {
+  ExpiryDate: string;
+  AtTheMoneyShift: number;
+  SkewShift: number;
+  Version: number;
+  Revisions: DeskVolatilityMarksRevisionMessage[];
+};
+
+export type DeskVolatilityMarksRevisionMessage = {
+  Version: number;
+  AtTheMoneyShift: number;
+  SkewShift: number;
+  ChangedBy: string;
+  ChangedAtUnixMilliseconds: number;
+};
+
+export type LegPricingMessage = {
+  OptionId: string;
+  TheoreticalValue: number;
+  ModelVolatility: number;
+  Vega: number;
+  Forward: number;
+  SpotPrice: number;
+  ParametersVersion: number;
+  VolatilitySource: string;
+  CarrySource: string;
+  MarketTheoreticalValue: number;
+  DeskMarksVersion: number;
+};
+
+export type OptionChainComposition = {
+  OptionIds: string[];
+  IsCall: boolean[];
+  Strikes: number[];
+};
+
+export type PricingInputsMessage = {
+  ParametersVersion: number;
+  ParametersVolatility: number;
+  ParametersRiskFreeRate: number;
+  ParametersDividendYield: number;
+  ForcesVolatility: boolean;
+  ForcesCarry: boolean;
+  SpotPrice: number;
+  YearsToExpiry: number;
+  Forward: number;
+  VolatilitySource: string;
+  SmileStrikes: number;
+  AtTheMoneyVolatility: number;
+  CarrySource: string;
+  PairedStrikes: number;
+  RiskFreeRate: number;
+  DividendYield: number;
+  DiscountFactor: number;
+  FuturesVenues: number;
+};
+
+export type QuoteAcceptanceMessage = {
+  IsAccepted: boolean;
+  Rejection: string | null;
+  TradeId: string | null;
+  Price: string | null;
+};
+
+export type QuoteDecisionMessage = {
+  AtUnixMilliseconds: number;
+  DecidedBy: string;
+  Kind: string;
+  Detail: string;
+};
+
+export type QuoteStreamMessage = {
+  RequestId: string;
+  ClientId: string;
+  OptionId: string;
+  UnderlyingSymbol: string;
+  ExpiryDate: string;
+  Strike: string;
+  Right: string;
+  Quantity: string;
+  Status: string;
+  Mode: string;
+  HalfSpreadInTicks: number;
+  SkewInTicks: number;
+  Bid: string | null;
+  Ask: string | null;
+  QuoteVersion: number;
+  ValidUntilUnixMilliseconds: number | null;
+  TheoreticalValue: number;
+  TickSize: string;
+  ExpiresAtUnixMilliseconds: number;
+  TradeSide: string | null;
+  TradePrice: string | null;
+  SizeTicksOnBid: number;
+  SizeTicksOnAsk: number;
+  ScreenBid: string | null;
+  ScreenAsk: string | null;
+  RejectionReason: string | null;
+  Decisions: QuoteDecisionMessage[];
+  StrategyName: string;
+  Legs: StrategyLegMessage[];
+  DeskPricing: DeskPricingMessage | null;
+};
+
+export type StrategyLegMessage = {
+  OptionId: string;
+  Strike: string;
+  Right: string;
+  Ratio: number;
+  Direction: string;
+  ExpiryDate: string | null;
+};
+
+export type TraderBoardMessage = {
+  Kind: TraderBoardMessageKind;
+  Sequence: number;
+  BaseSequence: number;
+  UnderlyingSymbol: string;
+  ExpiryDate: string;
+  ValuedAtUnixMilliseconds: number;
+  SpotPrice: number;
+  SpotQuotedAtUnixMilliseconds: number;
+  PricingParametersVersion: number;
+  ModelVolatility: number;
+  Forward: number;
+  IsSpotStale: boolean;
+  IsExpired: boolean;
+  Composition: OptionChainComposition | null;
+  MeasureNames: string[] | null;
+  ChangedOptionIndices: number[];
+  Measures: number[][];
+  VenueNames: string[] | null;
+};
+
+export type TraderBoardMessageKind = "Snapshot" | "Delta";
+
+export type VenueHealthMessage = {
+  Venue: string;
+  SpotPrice: number;
+  SpotQuotedAtUnixMilliseconds: number | null;
+  IsSpotFresh: boolean;
+  OptionsQuotedAtUnixMilliseconds: number | null;
+  QuotedExpiries: number;
+  AreOptionsFresh: boolean;
+};
+
+export type OptionChainHubInvocations = {
+  ChangeDeskVolatilityMarks: (
+    underlyingSymbol: string,
+    expiryDate: string,
+    atTheMoneyShift: number,
+    skewShift: number,
+    expectedVersion: number,
+  ) => DeskVolatilityMarksChangeMessage;
+  DescribeDeskVolatilityMarks: (underlyingSymbol: string, expiryDate: string) => DeskVolatilityMarksMessage;
+  DescribePricingInputs: (underlyingSymbol: string, expiryDate: string) => PricingInputsMessage | null;
+  DescribeVenues: (underlyingSymbol: string) => VenueHealthMessage[];
+};
+
+export type OptionChainHubStreams = {
+  StreamTheoreticalValues: (underlyingSymbol: string, expiryDate: string) => TraderBoardMessage;
+};
+
+export type QuoteRequestHubInvocations = {
+  Accept: (requestId: string, quoteVersion: number, side: string, seenPrice: string | null) => QuoteAcceptanceMessage;
+  AdjustAutomaticPricing: (requestId: string, halfSpreadInTicks: number, skewInTicks: number) => void;
+  Cancel: (requestId: string) => void;
+  DescribeDesk: () => DeskQuotingMessage;
+  HaltQuoting: (reason: string) => number;
+  PriceManually: (requestId: string, bid: string | null, ask: string | null) => void;
+  Pull: (requestId: string) => void;
+  Reject: (requestId: string, reason: string) => void;
+  RequestStrategy: (
+    strategyName: string,
+    underlyingSymbol: string,
+    expiryDate: string,
+    legs: StrategyLegMessage[],
+    quantity: string,
+  ) => QuoteStreamMessage;
+  RequestStream: (
+    optionId: string,
+    underlyingSymbol: string,
+    expiryDate: string,
+    strike: string,
+    right: string,
+    quantity: string,
+  ) => QuoteStreamMessage;
+  Resume: (requestId: string) => void;
+  ResumeQuoting: () => void;
+  ShiftVolatility: (requestId: string, volatilityPoints: number) => void;
+};
+
+export type QuoteRequestHubStreams = {
+  WatchBlotter: () => QuoteStreamMessage[];
+  WatchStream: (requestId: string) => QuoteStreamMessage;
+};

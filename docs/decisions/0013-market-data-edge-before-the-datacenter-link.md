@@ -1,0 +1,12 @@
+# 0013 — Feeder pairs forward one copy across the datacenter link, each covering the other
+
+**Context.** Feeders and their broker may run in one datacenter (close to the venues) and pricing in another. Each feeder pair publishes every chain twice (decision 0012); brokers forward every message across a datacenter link and none of them knows the business rule that removes duplicates. One forwarder per chain would send one copy but leave a gap while a replacement takes over; two forwarders sending everything would cross the link twice, which is what happens without any edge. Replicas stay stateless and all active, without failover.
+
+**Decision.**
+- When the edge is enabled, feeders publish option chain quotes on one subject per chain partition (`market-data.option-chain-quotes.p017`, FNV-1a of the chain modulo the partition count), with headers naming the venue, the chain and the newest venue timestamp the message carries, in ticks of 100 ns so updates ordered within one millisecond stay ordered (`VenueTimeOrder`).
+- The edge runs inside the feeder pods: a feeder pair is also an edge pair. Partitions go to pairs by rendezvous hashing over the live pairs; a pair proves it is alive with a Valkey key renewed every second and expiring after 3 s.
+- Within a pair, a fixed rule names the member responsible for each chain (hash of the chain modulo two). The responsible member forwards a copy newer than what it already forwarded, at once, on `market-data.option-chain-quotes`, the topic pricing reads. Its partner watches that topic on the local bus and forwards the copy itself only when nothing as recent has passed within a short cover delay (hedged forwarding).
+- Forwarding reads headers and resends the same bytes: nothing is decoded.
+- Only `market-data.option-chain-quotes` crosses the link (NATS leaf node export, MirrorMaker 2 topic list, replication towards Event Hubs); pricing does not change.
+
+**Consequences.** One copy crosses the link per changed chain and round; two only when the responsible member is slower than the cover delay. When an edge member dies, its partner forwards its chains after the cover delay: no gap, no failover, no detection of the failure. When a whole pair dies, its partitions move to the next pairs within the liveness expiry. Each edge keeps in memory only the copies waiting for their cover delay and the newest timestamp forwarded per chain; a restarted edge starts empty and may let one duplicate through, which pricing drops. The edge adds one read of the forwarded topic per member on the local bus.

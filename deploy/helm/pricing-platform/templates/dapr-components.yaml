@@ -1,0 +1,26 @@
+{{- if eq .Values.messaging.transport "Dapr" }}
+{{- range $component := list (dict "name" "messaging" "consumerGroup" "{appID}") (dict "name" "messaging-broadcast" "consumerGroup" "{uuid}") }}
+---
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: {{ $component.name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+    - name: brokers
+      value: {{ $.Values.messaging.redpandaBootstrapServers | default (printf "%s-redpanda:9093" $.Release.Name) | quote }}
+    - name: consumerGroup
+      value: {{ $component.consumerGroup | quote }}
+    - name: authType
+      value: none
+    - name: initialOffset
+      value: {{ ternary "oldest" "newest" (eq $component.name "messaging") | quote }}
+    - name: maxMessageBytes
+      value: "1048576"
+{{- end }}
+{{- end }}

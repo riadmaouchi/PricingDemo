@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Development-only identity provider secrets used by the local Aspire environment"
+paths = ['''deploy/keycloak/pricing-realm\.json''', '''src/Platform/AppHost/Program\.cs''']

@@ -1,0 +1,138 @@
+using Duende.AccessTokenManagement.OpenIdConnect;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Http.HttpResults;
+
+namespace Gateway.Authentication;
+
+public static class BackendForFrontendAuthentication
+{
+    private const string AntiForgeryHeaderName = "X-CSRF";
+    private const string AntiForgeryHeaderValue = "1";
+    private const string SessionCookieName = "__Host-pricing-session";
+
+    public static void AddBackendForFrontendAuthentication(this IHostApplicationBuilder builder)
+    {
+        var settings = builder.Configuration.GetSection(GatewayAuthenticationOptions.ConfigurationSectionName).Get<GatewayAuthenticationOptions>()
+            ?? new GatewayAuthenticationOptions();
+        builder.Services
+            .AddAuthentication(options =>
+            {
+                options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+                options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
+            })
+            .AddCookie(options =>
+            {
+                options.Cookie.Name = SessionCookieName;
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                options.Cookie.SameSite = SameSiteMode.Strict;
+                options.SlidingExpiration = true;
+                options.ExpireTimeSpan = TimeSpan.FromHours(8);
+                options.Events.OnRedirectToLogin = context => RejectApiCallsInsteadOfRedirecting(context, StatusCodes.Status401Unauthorized);
+                options.Events.OnRedirectToAccessDenied = context => RejectApiCallsInsteadOfRedirecting(context, StatusCodes.Status403Forbidden);
+                options.Events.OnValidatePrincipal = DeskRolesRefresh.RefreshWhenDueAsync;
+            })
+            .AddOpenIdConnect(options =>
+            {
+                options.Authority = settings.Authority;
+                if (!string.IsNullOrWhiteSpace(settings.MetadataAddress))
+                {
+                    options.MetadataAddress = settings.MetadataAddress;
+                    options.TokenValidationParameters.ValidIssuer = settings.Authority;
+                }
+
+                options.ClientId = settings.ClientId;
+                options.ClientSecret = settings.ClientSecret;
+                options.RequireHttpsMetadata = settings.RequireHttpsMetadata;
+                options.ResponseType = "code";
+                options.UsePkce = true;
+                options.SaveTokens = true;
+                options.GetClaimsFromUserInfoEndpoint = true;
+                options.MapInboundClaims = false;
+                options.Scope.Clear();
+                foreach (var scope in settings.EffectiveScopes)
+                {
+                    options.Scope.Add(scope);
+                }
+
+                options.Events.OnRedirectToIdentityProvider = AnswerDeskCallsInsteadOfSigningIn;
+            });
+        builder.Services.AddOpenIdConnectAccessTokenManagement();
+        builder.Services.AddAuthorizationBuilder().AddDeskRolePolicies();
+    }
+
+    public static IEndpointRouteBuilder MapBackendForFrontendEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        var session = endpoints.MapGroup("/bff");
+        session.MapGet("/login", (string? returnUrl) => TypedResults.Challenge(new AuthenticationProperties { RedirectUri = SafeLocalReturnUrl(returnUrl) }))
+            .AllowAnonymous();
+        session.MapPost("/logout", () => TypedResults.SignOut(
+                new AuthenticationProperties { RedirectUri = "/" },
+                [CookieAuthenticationDefaults.AuthenticationScheme, OpenIdConnectDefaults.AuthenticationScheme]))
+            .RequireAuthorization();
+        session.MapGet("/user", DescribeSignedInUser).AllowAnonymous();
+        return endpoints;
+    }
+
+    public static void UseAntiForgeryHeaderOnApiCalls(this IApplicationBuilder app)
+    {
+        app.Use(async (context, next) =>
+        {
+            var isProtectedPath = context.Request.Path.StartsWithSegments("/api")
+                                  || context.Request.Path.StartsWithSegments("/bff/logout")
+                                  || context.Request.Path.StartsWithSegments("/bff/favourite-chains")
+                                  || context.Request.Path.StartsWithSegments("/bff/web-vitals");
+            if (isProtectedPath && context.Request.Headers[AntiForgeryHeaderName] != AntiForgeryHeaderValue)
+            {
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+
+            await next(context);
+        });
+    }
+
+    private static Results<Ok<SignedInUser>, NoContent> DescribeSignedInUser(HttpContext context) =>
+        context.User.Identity?.IsAuthenticated == true
+            ? TypedResults.Ok(new SignedInUser(
+                context.User.FindFirst("sub")?.Value ?? string.Empty,
+                context.User.FindFirst("name")?.Value ?? context.User.FindFirst("preferred_username")?.Value ?? string.Empty,
+                [.. context.User.FindAll(DeskRoles.ClaimType).Select(claim => claim.Value).Order(StringComparer.Ordinal)]))
+            : TypedResults.NoContent();
+
+    private static string SafeLocalReturnUrl(string? returnUrl) =>
+        returnUrl is not null && Uri.IsWellFormedUriString(returnUrl, UriKind.Relative) && returnUrl.StartsWith('/') && !returnUrl.StartsWith("//", StringComparison.Ordinal)
+            ? returnUrl
+            : "/";
+
+    public static Task AnswerDeskCallsInsteadOfSigningIn(RedirectContext context)
+    {
+        if (IsCalledByTheDesk(context.Request.Path))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            context.HandleResponse();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public static bool IsCalledByTheDesk(PathString path) =>
+        path.StartsWithSegments("/api")
+        || path.StartsWithSegments("/hubs")
+        || path.StartsWithSegments("/bff/favourite-chains")
+        || path.StartsWithSegments("/bff/web-vitals");
+
+    private static Task RejectApiCallsInsteadOfRedirecting(RedirectContext<CookieAuthenticationOptions> context, int statusCode)
+    {
+        if (IsCalledByTheDesk(context.Request.Path))
+        {
+            context.Response.StatusCode = statusCode;
+            return Task.CompletedTask;
+        }
+
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    }
+}

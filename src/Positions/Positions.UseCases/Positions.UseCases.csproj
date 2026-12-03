@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Positions.Entities\Positions.Entities.csproj" />
+  </ItemGroup>
+</Project>

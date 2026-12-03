@@ -1,0 +1,8 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: pricing-management
+nodes:
+  - role: control-plane
+    extraMounts:
+      - hostPath: /run/podman/podman.sock
+        containerPath: /var/run/docker.sock

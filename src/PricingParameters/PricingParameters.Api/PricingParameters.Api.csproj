@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IsContainerHost>true</IsContainerHost>
+    <ContainerRepository>pricing/pricing-parameters-api</ContainerRepository>
+    <OpenApiDocumentsDirectory>$(MSBuildThisFileDirectory)../../../api</OpenApiDocumentsDirectory>
+    <OpenApiGenerateDocumentsOptions>--file-name pricing-parameters-api --openapi-version OpenApi3_1</OpenApiGenerateDocumentsOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PricingParameters.Adapters\PricingParameters.Adapters.csproj" />
+    <ProjectReference Include="..\..\Messaging\Messaging.Transports\Messaging.Transports.csproj" />
+    <ProjectReference Include="..\..\Platform\ServiceDefaults\ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\Platform\HttpApiConventions\HttpApiConventions.csproj" />
+    <ProjectReference Include="..\..\Platform\DatabaseMigrations\DatabaseMigrations.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Grpc.AspNetCore" />
+    <PackageReference Include="Grpc.AspNetCore.HealthChecks" />
+  </ItemGroup>
+</Project>

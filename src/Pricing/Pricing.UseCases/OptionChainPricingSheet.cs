@@ -1,0 +1,299 @@
+using Pricing.Entities;
+
+namespace Pricing.UseCases;
+
+public sealed class OptionChainPricingSheet
+{
+    public static readonly TimeSpan DefaultVenueQuoteStalenessThreshold = TimeSpan.FromMinutes(2);
+
+    private readonly OptionValuation[] valuations;
+    private readonly OptionMarketQuote[] marketQuotes;
+    private readonly OptionMarketQuote[] pricingMarketQuotes;
+    private readonly OptionImpliedVolatilities[] impliedVolatilities;
+    private readonly double[] tickSizes;
+    private readonly double[] modelVolatilities;
+    private readonly double[] deskFairValues;
+    private readonly double[] deskVolatilities;
+    private readonly SmileObservation[] smileObservations;
+    private readonly Dictionary<(double Strike, OptionRight Right), int> optionIndexByTerms;
+    private readonly Dictionary<string, VenueOptionQuote[]> quotesByVenue = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTimeOffset> quotedAtByVenue = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, VenueForwardQuote> forwardsByVenue = new(StringComparer.Ordinal);
+    private readonly TimeSpan spotStalenessThreshold;
+    private readonly TimeSpan venueQuoteStalenessThreshold;
+    private long sequence;
+    private VolatilitySmile? previousSmile;
+    private int latestObservedCount;
+    private readonly OptionImpliedVolatilities[] smileSpreads;
+
+    public OptionChainPricingSheet(OptionChain chain, UnderlyingPricingParameters? pricingParameters, TimeSpan spotStalenessThreshold, TimeSpan? venueQuoteStalenessThreshold = null)
+    {
+        Chain = chain;
+        PricingParameters = pricingParameters;
+        this.spotStalenessThreshold = spotStalenessThreshold;
+        this.venueQuoteStalenessThreshold = venueQuoteStalenessThreshold ?? DefaultVenueQuoteStalenessThreshold;
+        valuations = new OptionValuation[chain.Count];
+        marketQuotes = new OptionMarketQuote[chain.Count];
+        pricingMarketQuotes = new OptionMarketQuote[chain.Count];
+        impliedVolatilities = new OptionImpliedVolatilities[chain.Count];
+        tickSizes = new double[chain.Count];
+        modelVolatilities = new double[chain.Count];
+        deskFairValues = new double[chain.Count];
+        deskVolatilities = new double[chain.Count];
+        smileObservations = new SmileObservation[chain.Count];
+        smileSpreads = new OptionImpliedVolatilities[chain.Count];
+        marketQuotes.AsSpan().Fill(OptionMarketQuote.Missing);
+        pricingMarketQuotes.AsSpan().Fill(OptionMarketQuote.Missing);
+        impliedVolatilities.AsSpan().Fill(OptionImpliedVolatilities.Unknown);
+        optionIndexByTerms = new Dictionary<(double, OptionRight), int>(chain.Count);
+        for (var index = 0; index < chain.Count; index++)
+        {
+            optionIndexByTerms[(chain.Strikes[index], chain.Rights[index])] = index;
+        }
+    }
+
+    public OptionChain Chain { get; }
+
+    public UnderlyingPricingParameters? PricingParameters { get; private set; }
+
+    public SpotQuote? LatestSpot { get; private set; }
+
+    public OptionChainTheoreticalValues? LatestTheoreticalValues { get; private set; }
+
+    public bool CanBeValued => LatestSpot is not null && PricingParameters is not null;
+
+    public ReadOnlySpan<OptionValuation> LatestValuations => LatestTheoreticalValues is null ? [] : valuations;
+
+    public ReadOnlySpan<OptionMarketQuote> LatestMarketQuotes => marketQuotes;
+
+    public ReadOnlySpan<OptionMarketQuote> LatestPricingMarketQuotes => pricingMarketQuotes;
+
+    public ReadOnlySpan<OptionImpliedVolatilities> LatestImpliedVolatilities => impliedVolatilities;
+
+    public ReadOnlySpan<double> LatestTickSizes => tickSizes;
+
+    public ReadOnlySpan<double> LatestModelVolatilities => modelVolatilities;
+
+    public ReadOnlySpan<double> LatestDeskFairValues => LatestTheoreticalValues is null ? [] : deskFairValues;
+
+    public ReadOnlySpan<double> LatestDeskVolatilities => LatestTheoreticalValues is null ? [] : deskVolatilities;
+
+    public DeskVolatilityMarks DeskMarks { get; private set; }
+
+    public long DeskMarksVersion { get; private set; }
+
+    public bool ApplyDeskMarks(DeskVolatilityMarks marks, long version)
+    {
+        if (version <= DeskMarksVersion || !marks.IsValid)
+        {
+            return false;
+        }
+
+        DeskMarks = marks;
+        DeskMarksVersion = version;
+        return true;
+    }
+
+    public VolatilitySmile? LatestSmile { get; private set; }
+
+    public ReadOnlySpan<SmileObservation> LatestSmileObservations => LatestSmile is null ? [] : smileObservations.AsSpan(0, latestObservedCount);
+
+    public ReadOnlySpan<OptionImpliedVolatilities> LatestSmileSpreads => LatestSmile is null ? [] : smileSpreads.AsSpan(0, latestObservedCount);
+
+    public MarketCarry? LatestCarry { get; private set; }
+
+    public double LatestForward { get; private set; } = double.NaN;
+
+    public UnderlyingMarket? LatestMarket { get; private set; }
+
+    public double LatestYearsToExpiry { get; private set; }
+
+    public IReadOnlyDictionary<string, VenueOptionQuote[]> QuotesByVenue => quotesByVenue;
+
+    public DateTimeOffset VenueQuotedAt(string venue) => quotedAtByVenue.GetValueOrDefault(venue, DateTimeOffset.MinValue);
+
+    public bool IsQuotedByTheMarket { get; private set; }
+
+    public IReadOnlyDictionary<string, VenueForwardQuote> ForwardsByVenue => forwardsByVenue;
+
+    public FuturesCarry? LatestFuturesCarry { get; private set; }
+
+    public bool QuoteMarket(string venue, DateTimeOffset quotedAt, IReadOnlyList<VenueOptionQuote> venueQuotes, VenueForwardQuote? forward = null)
+    {
+        if (quotedAt < VenueQuotedAt(venue))
+        {
+            return false;
+        }
+
+        if (forward is { IsUsable: true } usableForward)
+        {
+            forwardsByVenue[venue] = usableForward;
+        }
+
+        quotedAtByVenue[venue] = quotedAt;
+        quotesByVenue[venue] = [.. venueQuotes];
+        MergeVenueQuotes();
+        return true;
+    }
+
+    public bool ForgetSilentVenues(DateTimeOffset now)
+    {
+        var silentVenues = quotedAtByVenue.Where(venue => now - venue.Value > venueQuoteStalenessThreshold).Select(venue => venue.Key).ToArray();
+        foreach (var venue in silentVenues)
+        {
+            quotesByVenue.Remove(venue);
+            quotedAtByVenue.Remove(venue);
+            forwardsByVenue.Remove(venue);
+        }
+
+        if (silentVenues.Length > 0)
+        {
+            MergeVenueQuotes();
+        }
+
+        return silentVenues.Length > 0;
+    }
+
+    private void MergeVenueQuotes()
+    {
+        marketQuotes.AsSpan().Fill(OptionMarketQuote.Missing);
+        pricingMarketQuotes.AsSpan().Fill(OptionMarketQuote.Missing);
+        IsQuotedByTheMarket = false;
+        foreach (var quotes in quotesByVenue.Values)
+        {
+            foreach (var venueQuote in quotes)
+            {
+                if (optionIndexByTerms.TryGetValue((venueQuote.Strike, venueQuote.Right), out var index))
+                {
+                    marketQuotes[index] = marketQuotes[index].BestWith(venueQuote.Quote);
+                    IsQuotedByTheMarket |= marketQuotes[index].IsQuoted;
+                    if (venueQuote.Quote.Spread < pricingMarketQuotes[index].Spread)
+                    {
+                        pricingMarketQuotes[index] = venueQuote.Quote;
+                    }
+                }
+            }
+        }
+
+        for (var index = 0; index < marketQuotes.Length; index++)
+        {
+            pricingMarketQuotes[index] = UncrossedForPricing(marketQuotes[index], pricingMarketQuotes[index]);
+        }
+    }
+
+    public static OptionMarketQuote UncrossedForPricing(OptionMarketQuote merged, OptionMarketQuote tightestTwoWayVenueOrMissing) =>
+        merged.IsCrossed
+            ? tightestTwoWayVenueOrMissing with
+            {
+                MarkImpliedVolatility = tightestTwoWayVenueOrMissing.MarkImpliedVolatility > 0 ? tightestTwoWayVenueOrMissing.MarkImpliedVolatility : merged.MarkImpliedVolatility,
+            }
+            : merged;
+
+    public void QuoteSpot(SpotQuote spot)
+    {
+        if (LatestSpot is { } current && current.QuotedAt > spot.QuotedAt)
+        {
+            return;
+        }
+
+        LatestSpot = spot;
+    }
+
+    public void ApplyPricingParameters(UnderlyingPricingParameters pricingParameters)
+    {
+        if (PricingParameters is { } current && current.Version >= pricingParameters.Version)
+        {
+            return;
+        }
+
+        PricingParameters = pricingParameters;
+    }
+
+    public string? LatestVolatilitySource => PricingParameters is not { } parameters || LatestMarket is null
+        ? null
+        : LatestSmile is not null ? ChainPricingInputs.FromTheSmile : parameters.ForcesVolatility ? ChainPricingInputs.ForcedByTheDesk : ChainPricingInputs.FromTheParameters;
+
+    public string? LatestCarrySource => PricingParameters is not { } parameters || LatestMarket is null
+        ? null
+        : LatestCarry is not null ? ChainPricingInputs.FromPutCallParity
+        : LatestFuturesCarry is not null ? ChainPricingInputs.FromFutures
+        : parameters.ForcesCarry ? ChainPricingInputs.ForcedByTheDesk : ChainPricingInputs.FromTheParameters;
+
+    public ChainPricingInputs? DescribePricingInputs()
+    {
+        if (LatestTheoreticalValues is null || PricingParameters is not { } parameters || LatestMarket is not { } market)
+        {
+            return null;
+        }
+
+        return new ChainPricingInputs(
+            parameters,
+            market.Spot,
+            LatestYearsToExpiry,
+            LatestForward,
+            LatestVolatilitySource ?? ChainPricingInputs.FromTheParameters,
+            LatestSmile is null ? 0 : latestObservedCount,
+            LatestSmile?.VolatilityAt(LatestForward) ?? parameters.Volatility,
+            LatestCarrySource ?? ChainPricingInputs.FromTheParameters,
+            LatestCarry?.PairedStrikes ?? 0,
+            market.RiskFreeRate,
+            market.DividendYield,
+            Math.Exp(-market.RiskFreeRate * LatestYearsToExpiry),
+            LatestFuturesCarry?.Venues ?? 0);
+    }
+
+    public OptionChainTheoreticalValues? Revalue(DateTimeOffset valuationTime)
+    {
+        ForgetSilentVenues(valuationTime);
+        if (LatestSpot is not { } spot || PricingParameters is not { } parameters)
+        {
+            return null;
+        }
+
+        var market = new UnderlyingMarket(spot.Price, parameters.Volatility, parameters.RiskFreeRate, parameters.DividendYield);
+        LatestSmile = null;
+        LatestCarry = null;
+        LatestFuturesCarry = null;
+        if (IsQuotedByTheMarket && !parameters.ForcesCarry)
+        {
+            LatestCarry = MarketCarry.ImpliedByPutCallParity(Chain.Strikes, Chain.Rights, pricingMarketQuotes, spot.Price);
+            market = LatestCarry?.Apply(market, Chain.YearsToExpiryAt(valuationTime)) ?? market;
+        }
+
+        if (LatestCarry is null && !parameters.ForcesCarry)
+        {
+            LatestFuturesCarry = FuturesCarry.Of(forwardsByVenue.Values, Chain.YearsToExpiryAt(valuationTime));
+            market = LatestFuturesCarry?.Apply(market) ?? market;
+        }
+
+        if (IsQuotedByTheMarket)
+        {
+            Chain.ImplyVolatilitiesInto(market, valuationTime, pricingMarketQuotes, impliedVolatilities);
+            if (!parameters.ForcesVolatility)
+            {
+                var forward = Chain.ForwardOf(market, valuationTime);
+                var observed = Chain.SmileObservationsInto(forward, pricingMarketQuotes, impliedVolatilities, smileObservations, smileSpreads);
+                latestObservedCount = observed;
+                LatestSmile = SmileCalibration.Fit(smileObservations.AsSpan(0, observed), forward, Chain.YearsToExpiryAt(valuationTime), previousSmile);
+                previousSmile = LatestSmile ?? previousSmile;
+            }
+        }
+
+        Chain.RevalueInto(market, valuationTime, LatestSmile, valuations, modelVolatilities);
+        Chain.DeskFairValuesInto(market, valuationTime, DeskMarks, valuations, modelVolatilities, deskFairValues, deskVolatilities);
+        LatestForward = Chain.ForwardOf(market, valuationTime);
+        LatestMarket = market;
+        LatestYearsToExpiry = Chain.YearsToExpiryAt(valuationTime);
+
+        Chain.TickSizesInto(spot.Price, valuations, marketQuotes, tickSizes);
+        LatestTheoreticalValues = new OptionChainTheoreticalValues(
+            Chain.Key,
+            ++sequence,
+            valuationTime,
+            spot,
+            parameters.Version,
+            valuationTime - spot.QuotedAt > spotStalenessThreshold,
+            Chain.HasExpiredAt(valuationTime));
+        return LatestTheoreticalValues;
+    }
+}

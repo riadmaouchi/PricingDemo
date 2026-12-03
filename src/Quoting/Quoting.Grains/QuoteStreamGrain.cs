@@ -1,0 +1,390 @@
+using System.Runtime.CompilerServices;
+using Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Orleans.Concurrency;
+using Orleans.Journaling;
+using Pricing.Contracts;
+using Quoting.Contracts;
+using Quoting.Entities;
+
+namespace Quoting.Grains;
+
+[Reentrant]
+public sealed partial class QuoteStreamGrain(
+    [FromKeyedServices(QuoteStreamJournal.Request)] IDurableValue<QuoteStreamSnapshot?> journaledRequest,
+    [FromKeyedServices(QuoteStreamJournal.Decisions)] IDurableList<StreamDecision> journaledDecisions,
+    [FromKeyedServices(QuoteStreamJournal.UnpublishedLegs)] IDurableValue<Guid[]?> journaledUnpublishedLegs,
+    [FromKeyedServices(QuoteStreamJournal.SettledAt)] IDurableValue<DateTimeOffset?> journaledSettledAt,
+    IOptions<QuotingGrainOptions> options,
+    IMessagePublisher publisher,
+    TimeProvider timeProvider,
+    ILogger<QuoteStreamGrain> logger) : DurableGrain, IQuoteStreamGrain, IDisposable
+{
+    private static readonly TimeSpan FeedRetryDelay = TimeSpan.FromSeconds(1);
+
+    private QuoteStream? stream;
+    private Dictionary<Guid, OptionPricingInputs> legInputs = [];
+    private QuoteStreamView? latestView;
+    private long viewSequence;
+    private long recordedViewSequence;
+    private TaskCompletionSource viewChanged = NewSignal();
+    private Trade? unpublishedTrade;
+    private Queue<LegFill> unpublishedFills = new();
+    private Task? tradePublication;
+    private CancellationTokenSource? pricingFeed;
+    private DateTimeOffset? settledAt;
+    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled)? persistedShape;
+
+    public async Task<QuoteStreamView> OpenAsync(StreamRequest request)
+    {
+        if (stream is not null)
+        {
+            return latestView!;
+        }
+
+        if (request.Quantity <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(request), request.Quantity, "A stream is requested for a positive quantity.");
+        }
+
+        if (await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).AdmitAsync(request.ClientId, request.Quantity) is { } refusal)
+        {
+            throw new QuoteRequestRefusedException(refusal);
+        }
+
+        var settings = options.Value;
+        stream = new QuoteStream(this.GetPrimaryKey(), request.ClientId, request.ToQuotedStrategy(), request.Quantity, timeProvider.GetUtcNow(), settings.StreamLifetime, settings.QuoteValidity);
+        StartQuoting();
+        LogOpened(stream.RequestId, stream.ClientId, stream.Option.UnderlyingSymbol, stream.Quantity);
+        await NotifyAsync();
+        return latestView!;
+    }
+
+    public override async Task OnActivateAsync(CancellationToken cancellationToken)
+    {
+        if (journaledRequest.Value is not { } request)
+        {
+            return;
+        }
+
+        stream = QuoteStream.Restore(request with { Decisions = [.. journaledDecisions] }, options.Value.QuoteValidity);
+        stream.RecordRestoration(timeProvider.GetUtcNow());
+        settledAt = journaledSettledAt.Value;
+        var unpublished = (journaledUnpublishedLegs.Value ?? []).ToHashSet();
+        unpublishedFills = new Queue<LegFill>(stream.LegFills.Where(fill => unpublished.Contains(fill.LegTradeId)));
+        unpublishedTrade = unpublishedFills.Count > 0 ? stream.Trade : null;
+        persistedShape = ShapeOf(stream);
+        LogRestored(stream.RequestId, stream.Status.ToString(), unpublishedFills.Count);
+        if (stream.IsOpen || unpublishedTrade is not null)
+        {
+            StartQuoting();
+        }
+
+        await NotifyAsync();
+    }
+
+    public async IAsyncEnumerable<QuoteStreamView> WatchAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        long delivered = 0;
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            var signal = viewChanged.Task;
+            if (latestView is { } view && viewSequence > delivered)
+            {
+                delivered = viewSequence;
+                yield return view;
+                if (stream is { IsOpen: false })
+                {
+                    yield break;
+                }
+
+                continue;
+            }
+
+            if (stream is null)
+            {
+                throw new QuoteStreamUnavailableException($"No stream was requested under {this.GetPrimaryKey()}.");
+            }
+
+            await signal.WaitAsync(cancellationToken);
+        }
+    }
+
+    public Task<QuoteStreamView> DescribeAsync()
+    {
+        OpenStream();
+        return Task.FromResult(latestView!);
+    }
+
+    public async Task<AcceptanceOutcome> AcceptAsync(long quoteVersion, string side, decimal? seenPrice)
+    {
+        var current = OpenStream();
+        if (!QuoteStreamMapping.TryParseSide(side, out var clientSide))
+        {
+            throw new ArgumentException($"Side {side} is neither Buy nor Sell.", nameof(side));
+        }
+
+        if (current.CurrentQuote?.PriceFor(clientSide) is { } price && options.Value.RiskLimits.RefusalOfTrade(current.Quantity, price) is { } refusal)
+        {
+            return new AcceptanceOutcome(false, refusal.ToString(), null, null);
+        }
+
+        var acceptance = current.Accept(quoteVersion, clientSide, seenPrice, Guid.CreateVersion7(), timeProvider.GetUtcNow());
+        if (acceptance.Trade is not { } trade)
+        {
+            await NotifyAsync();
+            return new AcceptanceOutcome(false, acceptance.Rejection.ToString(), null, null);
+        }
+
+        unpublishedTrade = trade;
+        unpublishedFills = new Queue<LegFill>(current.LegFills);
+        await PersistIfChangedAsync();
+        LogTraded(trade.RequestId, trade.Side.ToString(), trade.Quantity, trade.Price);
+        await PublishTradeAsync();
+        await NotifyAsync();
+        return new AcceptanceOutcome(true, null, trade.TradeId, trade.Price);
+    }
+
+    public async Task CancelAsync()
+    {
+        OpenStream().Cancel(timeProvider.GetUtcNow());
+        await NotifyAsync();
+    }
+
+    public async Task AdjustAutomaticPricingAsync(int halfSpreadInTicks, int skewInTicks, string decidedBy)
+    {
+        OpenStream().AdjustAutomaticPricing(new AutomaticPricing(halfSpreadInTicks, skewInTicks), timeProvider.GetUtcNow(), decidedBy);
+        await NotifyAsync();
+    }
+
+    public async Task ShiftVolatilityAsync(double volatilityPoints, string decidedBy)
+    {
+        OpenStream().ShiftVolatility(volatilityPoints, timeProvider.GetUtcNow(), decidedBy);
+        await NotifyAsync();
+    }
+
+    public async Task PriceManuallyAsync(decimal? bid, decimal? ask, string decidedBy)
+    {
+        OpenStream().PriceManually(bid, ask, timeProvider.GetUtcNow(), decidedBy);
+        await NotifyAsync();
+    }
+
+    public async Task PullAsync(string decidedBy)
+    {
+        OpenStream().Pull(timeProvider.GetUtcNow(), decidedBy);
+        await NotifyAsync();
+    }
+
+    public async Task ResumeAsync(string decidedBy)
+    {
+        OpenStream().Resume(timeProvider.GetUtcNow(), decidedBy);
+        await NotifyAsync();
+    }
+
+    public async Task RejectAsync(string reason, string decidedBy)
+    {
+        if (OpenStream().Reject(reason, timeProvider.GetUtcNow(), decidedBy))
+        {
+            LogRejected(stream!.RequestId, decidedBy);
+        }
+
+        await NotifyAsync();
+    }
+
+    public void Dispose() => pricingFeed?.Dispose();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Stream {RequestId} restored as {Status} with {UnpublishedLegs} trade legs still to publish")]
+    private partial void LogRestored(Guid requestId, string status, int unpublishedLegs);
+
+    private QuoteStream OpenStream() =>
+        stream ?? throw new QuoteStreamUnavailableException($"No stream was requested under {this.GetPrimaryKey()}.");
+
+    private Task FollowTheoreticalValuesAsync(CancellationToken cancellationToken) =>
+        Task.WhenAll(stream!.Strategy.Chains.Select(chain => FollowChainAsync(OptionChainGrainKey.For(chain.UnderlyingSymbol, chain.ExpiryDate), cancellationToken)));
+
+    private async Task FollowChainAsync(string chainKey, CancellationToken cancellationToken)
+    {
+        var followedStream = stream!;
+        while (!cancellationToken.IsCancellationRequested && followedStream.IsOpen)
+        {
+            try
+            {
+                await foreach (var update in GrainFactory.GetGrain<IOptionChainGrain>(chainKey).WatchTheoreticalValuesAsync(cancellationToken))
+                {
+                    var legsInThisUpdate = followedStream.Strategy.Legs
+                        .Select(leg => FindLine(update, leg.Option.OptionId))
+                        .OfType<OptionTheoreticalValueLine>()
+                        .ToArray();
+                    if (legsInThisUpdate.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    legInputs = new Dictionary<Guid, OptionPricingInputs>(legInputs);
+                    foreach (var line in legsInThisUpdate)
+                    {
+                        legInputs[line.OptionId] = line.ToPricingInputs(update);
+                    }
+
+                    if (followedStream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null)
+                    {
+                        await NotifyAsync();
+                    }
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                LogFeedInterrupted(exception, followedStream.RequestId);
+                await Task.Delay(FeedRetryDelay, timeProvider, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            }
+        }
+    }
+
+    private static OptionTheoreticalValueLine? FindLine(OptionChainTheoreticalValuesUpdate update, Guid optionId) =>
+        update.Values.IndexOf(optionId) is var index and >= 0 ? update.Values.LineAt(index) : null;
+
+    private async Task RefreshAsync(CancellationToken cancellationToken)
+    {
+        if (stream is null)
+        {
+            return;
+        }
+
+        if (latestView is not null && recordedViewSequence < viewSequence)
+        {
+            await RecordOnTheBlotterAsync();
+        }
+
+        var wasOpen = stream.IsOpen;
+        var republished = stream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null;
+        if (unpublishedTrade is not null)
+        {
+            await PublishTradeAsync();
+        }
+
+        if (republished || wasOpen != stream.IsOpen)
+        {
+            await NotifyAsync();
+        }
+
+        if (!stream.IsOpen && unpublishedTrade is null)
+        {
+            if (pricingFeed is { } feed)
+            {
+                await feed.CancelAsync();
+                feed.Dispose();
+                pricingFeed = null;
+            }
+
+            if (settledAt is null)
+            {
+                settledAt = timeProvider.GetUtcNow();
+                await PersistIfChangedAsync();
+            }
+
+            if (timeProvider.GetUtcNow() - settledAt >= options.Value.SettledStreamRetention)
+            {
+                DeactivateOnIdle();
+            }
+        }
+    }
+
+    private Task PublishTradeAsync()
+    {
+        if (tradePublication is not { IsCompleted: false })
+        {
+            tradePublication = PublishUnpublishedFillsAsync();
+        }
+
+        return tradePublication;
+    }
+
+    private async Task PublishUnpublishedFillsAsync()
+    {
+        if (unpublishedTrade is not { } trade)
+        {
+            return;
+        }
+
+        try
+        {
+            while (unpublishedFills.TryPeek(out var fill))
+            {
+                await publisher.PublishIdempotentlyAsync(QuotingTopics.TradesExecuted, trade.RequestId.ToString(), fill.LegTradeId.ToString(), trade.ToEvent(fill), CancellationToken.None);
+                unpublishedFills.Dequeue();
+                await PersistIfChangedAsync();
+            }
+
+            unpublishedTrade = null;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogTradePublicationDeferred(exception, trade.TradeId);
+        }
+    }
+
+    private void StartQuoting()
+    {
+        var settings = options.Value;
+        pricingFeed = new CancellationTokenSource();
+        _ = FollowTheoreticalValuesAsync(pricingFeed.Token);
+        this.RegisterGrainTimer(RefreshAsync, settings.RefreshInterval, settings.RefreshInterval);
+    }
+
+    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled) ShapeOf(QuoteStream current) =>
+        (current.Decisions.Count, current.Status, current.Snapshot().LastPublishedVersion, unpublishedFills.Count, settledAt.HasValue);
+
+    private async Task PersistIfChangedAsync()
+    {
+        if (stream is not { } current || persistedShape == ShapeOf(current))
+        {
+            return;
+        }
+
+        var snapshot = current.Snapshot();
+        journaledRequest.Value = snapshot with { Decisions = [] };
+        QuoteStreamJournal.AppendNewDecisions(journaledDecisions, snapshot.Decisions);
+        journaledUnpublishedLegs.Value = [.. unpublishedFills.Select(fill => fill.LegTradeId)];
+        journaledSettledAt.Value = settledAt;
+        await WriteStateAsync();
+        persistedShape = ShapeOf(current);
+    }
+
+    private async Task NotifyAsync()
+    {
+        await PersistIfChangedAsync();
+        var current = stream!;
+        latestView = current.ToView(current.Strategy.PackageInputs(legInputs));
+        viewSequence++;
+        var signal = viewChanged;
+        viewChanged = NewSignal();
+        signal.TrySetResult();
+        await RecordOnTheBlotterAsync();
+    }
+
+    private async Task RecordOnTheBlotterAsync()
+    {
+        var sequenceSent = viewSequence;
+        await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).RecordAsync(latestView!);
+        recordedViewSequence = Math.Max(recordedViewSequence, sequenceSent);
+    }
+
+    private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Stream {RequestId} opened for {ClientId} on {UnderlyingSymbol}, quantity {Quantity}")]
+    private partial void LogOpened(Guid requestId, string clientId, string underlyingSymbol, decimal quantity);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Stream {RequestId} traded: client {Side} {Quantity} at {Price}")]
+    private partial void LogTraded(Guid requestId, string side, decimal quantity, decimal price);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Stream {RequestId} rejected by {DecidedBy}")]
+    private partial void LogRejected(Guid requestId, string decidedBy);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Theoretical values of stream {RequestId} interrupted, following again")]
+    private partial void LogFeedInterrupted(Exception exception, Guid requestId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Trade {TradeId} not published yet, retrying")]
+    private partial void LogTradePublicationDeferred(Exception exception, Guid tradeId);
+}

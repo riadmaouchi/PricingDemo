@@ -1,0 +1,55 @@
+grafana:
+  additionalDataSources:
+{{- if .Values | get "logsAndTraces" true }}
+    - name: Tempo
+      uid: tempo
+      type: tempo
+      url: http://tempo.monitoring:3200
+      jsonData:
+        tracesToLogsV2:
+          datasourceUid: loki
+          filterByTraceID: true
+        tracesToMetrics:
+          datasourceUid: prometheus
+        serviceMap:
+          datasourceUid: prometheus
+        nodeGraph:
+          enabled: true
+    - name: Loki
+      uid: loki
+      type: loki
+      url: http://loki.monitoring:3100
+      jsonData:
+        derivedFields:
+          - name: TraceID
+            datasourceUid: tempo
+            matcherType: label
+            matcherRegex: trace_id
+            url: "$${__value.raw}"
+{{- end }}
+{{- if .Values | get "components" dict | get "profiling" false }}
+    - name: Pyroscope
+      uid: pyroscope
+      type: grafana-pyroscope-datasource
+      url: http://pyroscope.monitoring:4040
+{{- end }}
+{{- if not (or (.Values | get "logsAndTraces" true) (.Values | get "components" dict | get "profiling" false)) }}
+    []
+{{- end }}
+{{- if eq .Environment.Name "workstation" }}
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          uid: prometheus
+          type: prometheus
+          url: http://kube-prometheus-stack-prometheus.monitoring:9090
+          isDefault: true
+{{- if .Values | get "components" dict | get "profiling" false }}
+        - name: Pyroscope
+          uid: pyroscope
+          type: grafana-pyroscope-datasource
+          url: http://pyroscope.monitoring:4040
+{{- end }}
+{{- end }}

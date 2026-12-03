@@ -1,0 +1,22 @@
+# Architecture decisions
+
+One decision per file: the context, the decision, what it costs. A superseded decision stays, marked "superseded by".
+
+| No. | Decision | Status |
+|---|---|---|
+| [0001](0001-keep-argo-cd.md) | Keep Argo CD to deliver the workstation and the environments | Accepted |
+| [0002](0002-positions-in-a-dedicated-service.md) | Desk positions in a dedicated context and service | Accepted |
+| [0003](0003-monitoring-on-demand-on-the-workstation.md) | Monitoring off by default on the workstation, on demand | Accepted |
+| [0004](0004-request-for-stream-state-in-valkey.md) | Request for stream state in Orleans grain storage on Valkey | Accepted |
+| [0005](0005-rate-limits-per-pod.md) | Gateway rate limits held per pod | Accepted |
+| [0006](0006-black-76-through-the-market-carry.md) | Black-76 through the market carry, without a second model | Accepted |
+| [0007](0007-dagger-integration-tests-on-the-workstation.md) | Dagger integration tests on the workstation through a temporary Podman TCP API | Accepted |
+| [0008](0008-podman-machine-at-12-gb.md) | Podman machine at 12 GB on a 16 GB Mac | Accepted |
+| [0009](0009-messagepack-for-market-data-topics.md) | MessagePack for market data topics, JSON for business events | Accepted |
+| [0010](0010-request-for-stream-journal.md) | Requests for stream journaled with Orleans Journaling on Valkey | Accepted |
+| [0011](0011-desk-model-context-in-the-gateway.md) | Read-only Model Context Protocol endpoint in the gateway | Accepted |
+| [0012](0012-feeder-pairs-share-venue-feeds.md) | Feeder pairs share the venue feeds, the first to finish its round takes | Accepted |
+| [0013](0013-market-data-edge-before-the-datacenter-link.md) | Feeder pairs forward one copy across the datacenter link, each covering the other | Accepted |
+| [0014](0014-event-hubs-through-its-kafka-endpoint.md) | Event Hubs is a transport, reached through its Kafka endpoint | Accepted |
+| [0015](0015-native-aot-feeder.md) | The market data feeder is compiled with Native AOT | Accepted |
+| [0016](0016-volatility-surface-in-shadow.md) | An arbitrage-free volatility surface, computed in shadow before it values | Accepted |

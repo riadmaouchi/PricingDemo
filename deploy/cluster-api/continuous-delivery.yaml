@@ -1,0 +1,36 @@
+apiVersion: addons.cluster.x-k8s.io/v1alpha1
+kind: HelmChartProxy
+metadata:
+  name: argo-cd
+  namespace: pricing-clusters
+spec:
+  clusterSelector:
+    matchLabels:
+      pricing.platform/delivery: argo-cd
+  repoURL: https://argoproj.github.io/argo-helm
+  chartName: argo-cd
+  version: 10.20.0
+  releaseName: argo-cd
+  namespace: argocd
+  options:
+    wait: true
+    timeout: 10m
+    install:
+      createNamespace: true
+  valuesTemplate: ARGO_CD_VALUES
+---
+apiVersion: addons.cluster.x-k8s.io/v1alpha1
+kind: HelmChartProxy
+metadata:
+  name: pricing-platform-delivery
+  namespace: pricing-clusters
+spec:
+  clusterSelector:
+    matchLabels:
+      pricing.platform/delivery: argo-cd
+  repoURL: https://argoproj.github.io/argo-helm
+  chartName: argocd-apps
+  version: 2.0.10
+  releaseName: pricing-platform-delivery
+  namespace: argocd
+  valuesTemplate: PLATFORM_APPLICATIONS

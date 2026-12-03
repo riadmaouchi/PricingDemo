@@ -1,0 +1,18 @@
+suite: post-install smoke test
+templates:
+  - templates/smoke-tests.yaml
+tests:
+  - it: probes the readiness of every backend and the desk UI after installation
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: test
+      - matchRegex:
+          path: spec.containers[0].args[0]
+          pattern: "http://instruments-api:8080/health"
+      - matchRegex:
+          path: spec.containers[0].args[0]
+          pattern: "http://pricing-silo:8080/health"
+      - matchRegex:
+          path: spec.containers[0].args[0]
+          pattern: "http://web:8080/ "

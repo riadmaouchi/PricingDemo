@@ -1,0 +1,61 @@
+{{- if .Values.identity.deployKeycloak }}
+{{- $keycloakImage := include "pricing-platform.image" (dict "root" $ "service" (dict "repository" .Values.identity.keycloakRepository "imageTag" .Values.identity.keycloakImageTag)) }}
+{{- $feederSharesFeeds := not (empty (and (include "pricing-platform.serviceEnabled" .Values.services.marketDataFeeder) .Values.services.marketDataFeeder.sharing.enabled)) }}
+{{- $reconciliationInputs := list (toString $feederSharesFeeds) $keycloakImage .Values.identity.realm .Values.identity.gatewayClientId (toString .Values.identity.developmentTraderAccount) (toString .Values.identity.loadTestTraders) | join "\n" }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-keycloak-desk-roles-{{ $reconciliationInputs | sha256sum | trunc 10 }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: keycloak-desk-roles
+        app.kubernetes.io/part-of: pricing-platform
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: reconcile-desk-roles
+          image: {{ $keycloakImage }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["/bin/bash", "/opt/keycloak/bin/reconcile-desk-roles.sh"]
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          env:
+            - name: KEYCLOAK_URL
+              value: http://{{ .Release.Name }}-keycloak:8080
+            - name: REALM
+              value: {{ .Values.identity.realm | quote }}
+            - name: GATEWAY_CLIENT_ID
+              value: {{ .Values.identity.gatewayClientId | quote }}
+            - name: DEVELOPMENT_ACCOUNTS
+              value: {{ .Values.identity.developmentTraderAccount | quote }}
+            - name: LOAD_TEST_TRADERS
+              value: {{ .Values.identity.loadTestTraders | quote }}
+            - name: KEYCLOAK_ADMIN
+              value: platform-admin
+            - name: KEYCLOAK_ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ include "pricing-platform.oidcClientsSecretName" . }}, key: keycloak-admin } }
+            {{- if $feederSharesFeeds }}
+            - name: MARKET_DATA_FEEDER_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-market-data-feeder-identity, key: client-secret } }
+            {{- end }}
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 384Mi }
+          volumeMounts:
+            - name: temporary-files
+              mountPath: /tmp
+      volumes:
+        - name: temporary-files
+          emptyDir: {}
+{{- end }}

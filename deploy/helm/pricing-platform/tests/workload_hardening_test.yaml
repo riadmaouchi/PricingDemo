@@ -1,0 +1,71 @@
+suite: workload hardening
+templates:
+  - templates/deployments.yaml
+tests:
+  - it: runs every workload as non-root with a read-only root filesystem and no capability
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.capabilities.drop
+          value: ["ALL"]
+      - equal:
+          path: spec.template.spec.securityContext.seccompProfile.type
+          value: RuntimeDefault
+  - it: never rolls out by removing an available replica
+    asserts:
+      - equal:
+          path: spec.strategy.rollingUpdate.maxUnavailable
+          value: 0
+  - it: keeps the liveness probe independent from dependencies
+    documentSelector:
+      path: metadata.name
+      value: instruments-api
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /alive
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /health
+  - it: gives Orleans silos time to leave the cluster gracefully and the pod identity they need
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    asserts:
+      - equal:
+          path: spec.template.spec.terminationGracePeriodSeconds
+          value: 60
+      - equal:
+          path: spec.template.metadata.labels["orleans/serviceId"]
+          value: pricing-engine
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: InternalServices__InstrumentsGrpc
+            value: dns:///instruments-api-grpc:8081
+  - it: mounts no service account token outside the Orleans silos
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+  - it: reads database credentials from secrets and never inlines them
+    documentSelector:
+      path: metadata.name
+      value: instruments-api
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__instruments-db
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-instruments-db-runtime
+                key: connection-string

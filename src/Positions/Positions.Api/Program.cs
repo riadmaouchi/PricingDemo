@@ -1,0 +1,49 @@
+using DatabaseMigrations;
+using HttpApiConventions;
+using Messaging.Transports;
+using Positions.Adapters;
+using Positions.Adapters.Persistence;
+using Positions.Api;
+using Positions.UseCases;
+using Scalar.AspNetCore;
+using ServiceDefaults;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
+builder.AddApiSecurity(PositionsApiScopes.All);
+builder.Services.AddPositionsUseCases();
+builder.Services.AddConventionalOpenApi(
+    "Positions API",
+    "Positions the desk holds from the trades its clients executed on requests for stream.",
+    PositionsApiScopes.All);
+builder.Services.AddProblemDetails();
+if (!BuildTimeDocumentGeneration.IsRunning)
+{
+    builder.AddMessagingTransport();
+    builder.AddPositionsAdapters();
+}
+
+var app = builder.Build();
+
+if (DatabaseMigrationCommand.IsRequested(args))
+{
+    await app.Services.MigrateDatabaseAsync<PositionsDbContext>();
+    return;
+}
+
+if (app.Environment.IsDevelopment())
+{
+    await app.Services.MigrateDatabaseAsync<PositionsDbContext>();
+    app.MapOpenApi().AllowAnonymous();
+    app.MapScalarApiReference().AllowAnonymous();
+}
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseApiSecurity();
+app.MapDefaultEndpoints();
+app.MapGroup("/v1")
+    .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy)
+    .MapOptionPositionEndpoints();
+
+await app.RunAsync();

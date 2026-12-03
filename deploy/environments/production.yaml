@@ -1,0 +1,23 @@
+publicHost: pricing.example.com
+imageRegistry: ghcr.io/pricing
+imageTag: "0.1.0"
+messagingTransport: Nats
+dapr: false
+kyverno: true
+replicasMultiplier: 1
+selfSignedTls: false
+clusterIssuer: letsencrypt-production
+developmentTraderAccount: false
+postgresInstances: 3
+argocd: true
+lightweight: false
+gitRepository: https://github.com/pricing/pricing-platform.git
+meshMutualTls: true
+chaosExperiments: false
+deliveredByArgoCd: true
+components:
+  keda: true
+  argoRollouts: true
+  databaseBackups: true
+databaseBackups:
+  destinationPath: s3://pricing-database-backups/production

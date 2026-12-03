@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.platformNamespace }}
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+    {{- if .Values.meshMutualTls }}
+    istio.io/dataplane-mode: ambient
+    {{- end }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: {{ .Values.gatewayClassName }}
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  {{- if or (ne .Values.gatewayServiceType "LoadBalancer") .Values.proxyResources }}
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: {{ .Values.gatewayClassName }}-proxy
+    namespace: envoy-gateway-system
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: {{ .Values.gatewayClassName }}-proxy
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        type: {{ .Values.gatewayServiceType }}
+      {{- with .Values.proxyResources }}
+      envoyDeployment:
+        container:
+          resources:
+            {{- toYaml . | nindent 12 }}
+      {{- end }}
+  {{- end }}
+{{- if .Values.meshMutualTls }}
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: strict-mutual-tls
+  namespace: {{ .Values.platformNamespace }}
+spec:
+  mtls:
+    mode: STRICT
+{{- end }}

@@ -1,0 +1,119 @@
+{{- if .Values.postgres.cloudNativePg.enabled }}
+{{- range $database := include "pricing-platform.databases" $ | fromJsonArray }}
+{{- $owner := $database | replace "-" "_" }}
+{{- $runtimeRole := printf "%s_runtime" $owner }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ $.Release.Name }}-{{ $database }}-db
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  instances: {{ $.Values.postgres.cloudNativePg.instances }}
+  primaryUpdateStrategy: unsupervised
+  {{- with $.Values.postgres.cloudNativePg.probes }}
+  probes:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  enablePDB: true
+  monitoring:
+    enablePodMonitor: {{ $.Values.observability.enabled }}
+  storage:
+    size: {{ $.Values.postgres.cloudNativePg.storageSize }}
+  {{- with $.Values.postgres.cloudNativePg.resources }}
+  resources:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with $.Values.postgres.cloudNativePg.parameters }}
+  postgresql:
+    parameters:
+      {{- toYaml . | nindent 6 }}
+  {{- end }}
+  managed:
+    roles:
+      - name: {{ $runtimeRole }}
+        ensure: present
+        login: true
+        inherit: true
+        passwordSecret:
+          name: {{ $.Release.Name }}-{{ $database }}-db-runtime
+  {{- if $.Values.postgres.backup.enabled }}
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: {{ $.Release.Name }}-{{ $database }}-db-backups
+  {{- end }}
+  {{- if $.Values.postgres.recovery.fromBackup }}
+  bootstrap:
+    recovery:
+      source: {{ $database }}-db-backup
+      database: {{ $owner }}
+      owner: {{ $owner }}
+  externalClusters:
+    - name: {{ $database }}-db-backup
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: {{ $.Release.Name }}-{{ $database }}-db-backups
+          serverName: {{ $.Values.postgres.recovery.sourceServerName | default (printf "%s-%s-db" $.Release.Name $database) }}
+  {{- else }}
+  bootstrap:
+    initdb:
+      database: {{ $owner }}
+      owner: {{ $owner }}
+      postInitApplicationSQL:
+        - CREATE ROLE {{ $runtimeRole }} LOGIN
+        - REVOKE ALL ON SCHEMA public FROM PUBLIC
+        - CREATE SCHEMA IF NOT EXISTS {{ $owner }} AUTHORIZATION {{ $owner }}
+        - GRANT USAGE ON SCHEMA {{ $owner }} TO {{ $runtimeRole }}
+        - ALTER DEFAULT PRIVILEGES FOR ROLE {{ $owner }} IN SCHEMA {{ $owner }} GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO {{ $runtimeRole }}
+        - ALTER DEFAULT PRIVILEGES FOR ROLE {{ $owner }} IN SCHEMA {{ $owner }} GRANT USAGE, SELECT ON SEQUENCES TO {{ $runtimeRole }}
+        - ALTER ROLE {{ $runtimeRole }} SET search_path TO {{ $owner }}
+  {{- end }}
+  affinity:
+    topologyKey: topology.kubernetes.io/zone
+{{- if $.Values.postgres.connectionPooler.enabled }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Pooler
+metadata:
+  name: {{ $.Release.Name }}-{{ $database }}-db-pooler-rw
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  cluster:
+    name: {{ $.Release.Name }}-{{ $database }}-db
+  instances: {{ $.Values.postgres.connectionPooler.instances }}
+  type: rw
+  monitoring:
+    enablePodMonitor: {{ $.Values.observability.enabled }}
+  pgbouncer:
+    poolMode: {{ $.Values.postgres.connectionPooler.poolMode }}
+    parameters:
+      default_pool_size: {{ $.Values.postgres.connectionPooler.defaultPoolSize | quote }}
+      max_client_conn: {{ $.Values.postgres.connectionPooler.maximumClientConnections | quote }}
+      max_prepared_statements: "200"
+      server_reset_query: ""
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $database }}-db-pooler
+        app.kubernetes.io/part-of: pricing-platform
+    spec:
+      {{- if $.Values.postgres.connectionPooler.resources }}
+      containers:
+        - name: pgbouncer
+          resources:
+            {{- toYaml $.Values.postgres.connectionPooler.resources | nindent 12 }}
+      {{- else }}
+      containers: []
+      {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

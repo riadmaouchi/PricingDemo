@@ -1,0 +1,11 @@
+.quote-blotter-body {
+  flex: none;
+  height: 480px;
+  overflow: hidden;
+}
+
+.desk-positions table {
+  display: block;
+  height: 560px;
+  overflow: hidden;
+}

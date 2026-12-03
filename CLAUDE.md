@@ -1,0 +1,203 @@
+# Pricing Platform
+
+Option pricing platform built as resilient microservices on .NET 11, Orleans 10, Aspire 17, React 19, Kubernetes (Helm) and Dagger CI.
+
+## Non-negotiable rules
+
+- **No comments in code.** Names of types, methods and variables must make intent explicit. Generated code (EF migrations) is stripped by `eng/add-migration.sh`.
+- **No attribution.** Never add `Co-Authored-By` or "Generated with Claude Code" lines to commits or pull requests.
+- **Business vocabulary first.** Name things the way an option trader would (see glossary). Technical words are only acceptable inside technical adapters (messaging, persistence, hosting).
+- **No catch-all names.** No project, namespace or type named `Core`, `Domain`, `Common`, `Shared`, `Helpers`, `Utils`, `Manager`. Enforced by `tests/Architecture.Tests`.
+- **Performance claims need a benchmark.** Any optimization ships with a BenchmarkDotNet benchmark (`[MemoryDiagnoser]`) and before/after numbers recorded in `docs/benchmarks.md`. Never claim a gain without measuring it.
+- **Tests must be proven.** Run Stryker.NET on the projects you change; the mutation score must not decrease (CI breaks below 80).
+- **Concurrent code needs Coyote.** Any shared mutable state outside an Orleans grain (feeds, caches, conflation boards) gets a systematic concurrency scenario in `tests/Concurrency.Scenarios`, run by `tests/Concurrency.Tests`. Coyote 1.7 controls `Monitor` but not `System.Threading.Lock` nor `ConfigureAwait(ConfigureAwaitOptions)`: use `lock (object)` and try/catch in Coyote-tested types.
+- **Time comes from a provider.** Services read time, wait and time out through the injected `TimeProvider` (banned otherwise by `src/BannedSymbols.txt`, RS0030); the desk reads time through `useDeskClock()` only.
+- **No warning left behind.** Biome fails on warnings, knip on unused desk code, and InspectCode (the engine of Rider) on any rule above `eng/code-inspection-baseline.json`; lower the baseline when you fix findings.
+- **Every check runs in Dagger.** A new kind of check becomes a function in `ci/src/index.ts` and is added to `checks`.
+- **Previews are allowed** when the stable package lags behind .NET 11.
+- **Stateless, every replica active.** Every service runs several interchangeable pods at once: shared state lives in an external store, duplicates are removed deterministically downstream (A/B arbitration on venue timestamps, versions, sequences). No leader election, no active/standby, no sticky sessions; if active-active is impossible for a component, ask before choosing another pattern. Multi-instance behaviour is proven by tests.
+
+## Architecture
+
+Clean architecture per bounded context. Dependencies point inwards only; `tests/Architecture.Tests` fails the build otherwise.
+
+```
+<Context>.Entities    business rules, no dependency at all
+<Context>.UseCases    application rules and ports (interfaces), depends on Entities only
+<Context>.Adapters    implementations of ports: EF Core, messaging, gRPC, HTTP, external venues
+<Context>.Contracts   published language: integration events, topics, gRPC protos, Orleans grain interfaces
+<Context>.Api|Silo|Feeder   composition root (host)
+```
+
+A context reaches another context only through its `Contracts`.
+
+| Context | Host | Responsibility |
+|---|---|---|
+| Instruments | `Instruments.Api` | Listed option chains; import from Deribit, OKX, Bybit, Binance |
+| PricingParameters | `PricingParameters.Api` | Versioned volatility, rates, dividends; calibration from Deribit DVOL and FRED |
+| MarketData | `MarketData.Feeder` | Venue spot ticks (WebSocket, venue timestamps) and option chain quotes (WebSocket tickers of Deribit, Binance, Bybit and OKX, per-option venue timestamps), conflated and published when they change; every replica is active (A/B feeds) |
+| Pricing | `Pricing.Silo` | Orleans grains: `UnderlyingGrain` arbitrates the A/B venue feeds and computes the composite spot, `OptionChainGrain` revalues a whole chain and streams theoretical values |
+| Quoting | `Pricing.Silo` (hosted) | Requests for stream: `QuoteStreamGrain` streams executable two-way prices from the theoretical value, last-look acceptance, durable `TradeExecuted`; `QuoteBlotterGrain` for the trader |
+| Positions | `Positions.Api` | Desk positions booked from `TradeExecuted` (durable, competing, idempotent by trade id), PostgreSQL schema `positions`, REST `positions.read` |
+| Gateway | `Gateway` | BFF: OIDC cookie session, YARP to APIs with the user token, SignalR snapshot/delta streams |
+| Desk UI | `web` | React desk showing option chains |
+
+### Communication
+
+- **State propagation**: messaging abstraction (`Messaging`), outbox for events born in a database transaction.
+- **Hot path**: Orleans calls and `IAsyncEnumerable` streaming grain calls.
+- **Synchronous internal reads**: gRPC (`Protos/` in Contracts, linted by buf), client-side round robin in Kubernetes (`dns:///` addresses).
+- **External and UI**: REST with OpenAPI 3.1 documents generated at build into `api/`, linted by Spectral (`api/.spectral.yaml`).
+- **Desk wire types**: `web/src/wire/deskWire.generated.ts` is generated from the gateway hubs and their messages by `tests/Gateway.Tests/DeskWire` (`UPDATE_DESK_WIRE=1 dotnet test tests/Gateway.Tests -- --filter-class "*DeskWireTypesTests"`); the test fails when the file is stale and checks the names against what the MessagePack hub protocol really sends. Desk types only narrow wire strings (`Refined`), hub calls go through typed helpers (`invokeOnOptionChainHub`, `streamFromOptionChainHub`, the quote request client), so a renamed method, argument or field breaks `tsc`.
+- **Trader stream**: named measures (`TraderBoardMeasures`: theoretical value, greeks with rho, bid, ask, implied volatilities); the snapshot carries the measure names, so adding a measure never breaks the desk; snapshot then deltas per trader, computed against what that trader was last sent with display-precision tolerance; periodic snapshot refresh; sequence/base-sequence gap detection in the UI.
+
+### Messaging transports
+
+Selected with `Messaging:Transport` (`Nats`, `Redpanda`, `Dapr`, `EventHubs`); application code only knows `Messaging`. Redpanda and Event Hubs share `Messaging.KafkaProtocol`. Every transport must pass `tests/Messaging.ContractTests/MessageTransportContract.cs`.
+
+| Mode | NATS | Redpanda | Dapr | Event Hubs (Kafka endpoint) |
+|---|---|---|---|---|
+| `LatestValueOnly` | Core pub/sub, queue group when competing | Compacted topic | Component semantics | Event hub with short retention (compaction only on Premium/Dedicated) |
+| `Durable` + `Competing` | JetStream durable pull consumer | Consumer group, offset stored on ack and committed every second | Component `messaging`, `consumerGroup={appID}` | As Redpanda |
+| `Durable` + `Broadcast` | JetStream ordered consumer | One group per instance | Component `messaging-broadcast`, `consumerGroup={uuid}` | As Redpanda (Kafka groups are created on demand) |
+
+Event hubs are infrastructure (Bicep, emulator configuration): services never create them, and a namespace tier limits their number (Standard 10, emulator 10).
+
+Handlers must be idempotent (at-least-once delivery): compare versions or sequences, never assume exactly-once.
+
+## Decisions
+
+Structuring decisions are recorded in `docs/decisions/` (one short ADR each: context, decision, consequences). Read them before revisiting one; add one when a choice is made with the user.
+
+## Glossary
+
+| Term | Meaning in code |
+|---|---|
+| Option chain | All listed options of one underlying for one expiry date (`OptionChainKey`) |
+| Listed option | One contract of a chain: right (call/put) and strike (`ListedOption`) |
+| Expiry slice | Discount factors and time scaling shared by every option of an expiry (`ExpirySlice`) |
+| Underlying market | Spot, volatility, rate and dividend yield used to value (`UnderlyingMarket`) |
+| Theoretical value | Model price of an option, with its greeks (`OptionValuation`) |
+| Desk marks | The trader's volatility view per underlying and expiry, relative to the market smile: ATM shift and skew shift in volatility points (`DeskVolatilityMarks`, decision 0022) |
+| Desk fair price | Value of an option at the desk volatility (market smile shifted by the desk marks); requests for stream are quoted around it, edge is measured against it, clients never see it |
+| Pricing sheet | Revaluation state of one chain: latest spot, parameters, valuations (`OptionChainPricingSheet`) |
+| Revalue | Recompute the theoretical values of a chain |
+| Spot quote | Price of the underlying at an instant (`SpotQuote`) |
+| Stale spot | Spot older than the staleness threshold; values are flagged, never hidden |
+| Composite spot | Median of the fresh venue quotes of an underlying, computed by `UnderlyingGrain` (`CompositeSpot`) |
+| A/B feeds | Several active feeders publish the same venue ticks; the engine keeps the newest tick per venue (or per option venue symbol) by venue timestamp and drops duplicates (`CompositeSpot`, `VenueChainQuotes`) |
+| Venue | Exchange providing quotes or listings (Deribit, Binance, OKX, Bybit, Coinbase, Kraken, Bitstamp) |
+| Calibration | Setting pricing parameters from market sources |
+| Forced parameter | A trader forces the desk volatility (no smile) or carry (no put-call parity) over what the market implies; calibration never overwrites it; every change is a revision with its author (`PricingParametersHold`, `PricingParametersRevision`, decision 0019) |
+| Pricing inputs | What a chain was really valued with: volatility source (smile, parameters, forced), carry source (put-call parity, parameters, forced), rate, dividend, discount factor, forward (`ChainPricingInputs`) |
+| Trader board | What one trader currently sees for a chain; fed by snapshot and delta messages |
+| Venue listing | How a venue trades a contract: venue symbol, premium currency, contract multiplier, minimum quantity, tick sizes (`VenueListing`) |
+| Tick size schedule | Tick sizes by price step; bids round down, asks round up (`TickSizeSchedule`) |
+| Reconciliation | Aligning listed chains with what venues offer now: list, revise, delist, never on a venue outage (`ReconcileOptionChains`) |
+| Delisting | A venue stops trading a contract; the listing is kept with `DelistedAt`, never deleted |
+| Market quote | Best bid and ask of a listed option across venues, in dollars, with the venue mark volatility (`OptionMarketQuote`) |
+| Implied volatility | Volatility that makes Black-Scholes reproduce a market premium, solved per option on bid, mid and ask (`ImpliedVolatility`) |
+| Model volatility | Volatility the theoretical value of a strike is computed with: the smile when the market quotes enough strikes, otherwise the calibrated volatility |
+| Request for stream (RFS) | A client asks for a continuously refreshed executable price on one listed option and quantity (`QuoteStream`) |
+| Executable quote | Bid and ask the client can hit, with a version and a validity (`ExecutableQuote`) |
+| Half spread / skew | Automatic pricing around the theoretical value rounded to the nearest tick, in ticks of the option (`AutomaticPricing`) |
+| Volatility shift | A trader moves the volatility of one request for stream by a few points; each leg's theoretical value moves by vega × shift; recorded as a decision, the desk parameters untouched (`QuoteStream.ShiftVolatility`, decision 0020) |
+| Pricing trace | What an executable quote was priced with, leg by leg: theoretical value, model volatility, vega, forward, spot, parameters version and sources; kept on the trade (`LegPricingTrace`) |
+| Size adjustment | One tick per doubling of the requested quantity beyond the size shown on the screen, per side (`SizeAdjustment`); a covered size is never quoted wider than the screen (`ScreenMarket`) |
+| Pull | The trader withdraws the price; the client cannot trade until it is resumed |
+| Desk roles | Keycloak roles `client` (request, watch, hit, cancel a stream) and `trader` (blotter, pricing, pull, reject) carried by the `desk_roles` claim, required per hub method (`DeskRoles`) |
+| Rejection | The trader declines an open request with a reason (`QuoteStream.Reject`) |
+| Decision history | Every effective change of a request with its time and author (`StreamDecision`), the request itself always kept |
+| Desk position | Net quantity of one option the desk holds after its clients' trades (client buys, desk sells), with weighted average open price and realized profit and loss (`OptionPosition`) |
+| Booking | Recording an executed trade into the desk positions exactly once (`BookExecutedTrade`) |
+| Last look | Acceptance checks validity and the quote version; a replaced version is still served at the current price when that price is no worse for the client than the price seen (`AcceptanceRejection`) |
+| Volatility smile | SVI curve fitted per expiry on out-of-the-money mid implied volatilities, plus a kernel-smoothed residual correction (`VolatilitySmile`, `SmileCalibration`) |
+| Volatility surface | eSSVI total variance across every expiry of an underlying, free of static arbitrage by construction, computed in shadow next to the smiles that value (`VolatilitySurface`, `SurfaceCalibration`, `VolatilitySurfaceComparison`, decision 0016) |
+| Market carry | Forward and discount factor implied by the put-call parity of near-the-money strikes; replaces the calibrated rate when 3 strikes are paired (`MarketCarry`) |
+| Futures carry | Annual carry of an expiry implied by the futures or forwards the venues quote with their options, median of `ln(forward / index) / years`; used when the put-call parity is missing (`FuturesCarry`, `ForwardCurve`, decision 0021) |
+| Edge | Gap in ticks between the theoretical value and the closer executable side (ask to buy, bid to sell), negative inside the spread; ranked in the best opportunities panel |
+| Strategy | Package of 2 to 4 distinct listed options of one underlying, possibly across expiries (calendar), with ratios and directions, quoted and traded as one price; each leg is booked as its own trade with an id derived from the package trade (`QuotedStrategy`, `StrategyLeg`, `LegFill`) |
+| Crossed market | Best bid of one venue above the best ask of another (`OptionMarketQuote.IsCrossed`); shown as it is with both venues, priced on the tightest two-way venue (`OptionChainPricingSheet.LatestPricingMarketQuotes`), listed as a cross-venue arbitrage only when the gap exceeds both taker fees (0.03 % of the underlying per leg, at most 12.5 % of the premium, desk `crossedMarkets`) |
+| Instrument feed | What a feeder pair relays: the options and spot of one underlying, or one expiry of an underlying listing more than 5,000 contracts (`InstrumentFeed`) |
+| Feeder pair | Two consecutive feeder replicas (StatefulSet ordinal / 2) relaying the same instrument feeds, so a feed is always received twice (`FeederPair`) |
+| Feed claim | The Valkey key naming the pair that relays a feed; taken by the first feeder to finish its round, renewed by both members, offered when the pair's rounds overrun (`ShareInstrumentFeeds`, ADR 0012) |
+| Trade signal | Edge of an out-of-the-money option at or beyond the trader's threshold in ticks; the strike is valued from its neighbours only so an outlier quote stands out; silent on stale, expired, crossed or tickless markets (desk `tradeSignalOf`) |
+
+## Commands
+
+```bash
+dotnet build PricingDemo.slnx
+dotnet test PricingDemo.slnx
+dotnet test tests/Pricing.Entities.Tests -- --filter-method "*Put_call*"
+dotnet run --project src/Platform/AppHost
+dotnet run --project src/Platform/AppHost -- --Messaging:Transport=Redpanda
+dotnet run --project src/Platform/AppHost -- --Messaging:Transport=Dapr
+dotnet run --project src/Platform/AppHost -- --Messaging:Transport=EventHubs
+dotnet run -c Release --project benchmarks/Pricing.Benchmarks -- --filter "*" --job short
+cd tests/Pricing.Entities.Tests && dotnet stryker --project Pricing.Entities.csproj
+eng/add-migration.sh src/Instruments/Instruments.Adapters <MigrationName>
+cd web && npm test && npm run lint && npm run build
+dagger call checks --docker-socket=/var/run/docker.sock
+dagger call publish-signed-images --registry=... --username=... --password=env:REGISTRY_PASSWORD --tag=... --identity-token=env:SIGSTORE_ID_TOKEN
+helm template pricing deploy/helm/pricing-platform --set messaging.transport=Redpanda --set brokers.nats=false --set brokers.redpanda=true
+docker run --rm -v "$PWD/deploy/helm/pricing-platform:/apps" helmunittest/helm-unittest -f 'tests/*_test.yaml' .
+eng/workstation-tooling.sh install|status|uninstall
+mise run dev
+mise run platform:stop
+mise run platform:start
+mise run desk:e2e
+DESK_URL=https://pricing.localtest.me:8443 mise run desk:e2e
+mise run desk:load 50 120
+mise run platform:verify
+mise run workstation:clean
+mise run platform:create
+mise run platform:update
+mise run platform:monitoring on|off
+mise run platform:profiling on|off
+mise run ci:integration [Project.IntegrationTests]
+mise run code:inspect [--record]
+mise run code:clean
+mise run platform:resize
+mise run platform:clock
+mise run platform:sync
+mise run platform:open
+mise run platform:k9s
+mise run platform:destroy
+eng/deploy-local.sh
+dotnet dev-certs https --trust
+eng/smoke-test-local.sh
+DESK_URL=https://pricing.localtest.me:8443 COOKIE_JAR=.local/trader.cookies eng/smoke-test-local.sh
+node eng/watch-option-chain.mjs https://localhost:5173 "<session cookie>" BTC 2026-12-25 15
+```
+
+Deployment is fully declarative in `deploy/helmfile.yaml.gotmpl` (environments `local`, `workstation`, `staging`, `production`); Argo CD renders that same Helmfile through its CMP plugin. The workstation cluster is declared with Cluster API (`deploy/cluster-api/`: ClusterClass, `Cluster`, CAAPH `HelmChartProxy` for Cilium and Argo CD, `ClusterResourceSet` for storage) on a dedicated Podman machine, pivoted to manage itself, and fed by an OCI artifact of `deploy/`. Workstation tools are pinned in `mise.toml`/`mise.lock`; never install a tool by hand or with brew in a script. Every chart change needs a helm-unittest case in `deploy/helm/pricing-platform/tests`. Secrets are generated inside the cluster once by External Secrets Operator (`Password` generator, `ExternalSecret` with `refreshPolicy: CreatedOnce`); the chart never renders a secret value, so renders are reproducible. Never use `lookup` or `rand*` in a chart: Argo CD and offline renders do not support `lookup`, so every render would rotate passwords. Third-party charts that generate a password when none is given (Grafana) get an `existingSecret` produced by External Secrets; `platform:verify` renders every environment twice and fails if the two renders differ. Never commit a secret.
+
+Local development needs Podman (installed by `eng/workstation-tooling.sh`); Docker Desktop is not used. Dapr mode needs the Dapr CLI (`dapr init --slim`). Development identities: user `trader` / `trader` in the Keycloak realm `pricing`.
+
+## Testing pyramid
+
+| Project | Kind |
+|---|---|
+| `*.Entities.Tests`, `*.UseCases.Tests`, `MarketData.Tests`, `Gateway.Tests` | Unit, FsCheck properties for pricing maths, `FakeTimeProvider` for time |
+| `Pricing.Grains.Tests` | Orleans `TestCluster` with two silos, including silo failure |
+| `Messaging.ContractTests` | Same contract against real NATS, Redpanda and Dapr (Testcontainers) |
+| `Instruments.Api.IntegrationTests` | `WebApplicationFactory`, Postgres, NATS, signed JWTs, outbox end to end, two API pods on one database |
+| `Gateway.IntegrationTests` | Two gateway instances sharing the session key ring in Valkey |
+| `Architecture.Tests` | ArchUnitNET dependency and naming rules |
+| `Concurrency.Tests` | Coyote systematic interleaving exploration |
+| `web` | Vitest, Stryker JS |
+
+Never use `Thread.Sleep` or fixed delays to wait for a condition: wait for the condition with a timeout. Always pass `TestContext.Current.CancellationToken`.
+
+## Security and supply chain
+
+- APIs validate JWT issuer, audience and lifetime; fallback policy denies anonymous access; scopes are endpoint policies documented in OpenAPI.
+- Gateway is a BFF: tokens never reach the browser; `__Host-` cookie, `SameSite=Strict`, anti-forgery header `X-CSRF: 1` on `/api` calls.
+- NuGet: audit of transitive packages fails the build, lock files with locked restore in CI, package source mapping, repository signature required (`nuget.config`).
+- npm: `npm ci --ignore-scripts --engine-strict`, `npm audit signatures`, zero moderate vulnerability in production dependencies.
+- CI: OSV-Scanner, gitleaks, Semgrep, Trivy for images and rendered manifests, CycloneDX SBOM, cosign keyless signature, SBOM, SLSA provenance and OpenVEX attestations (VEX informs, never silences a scan); Kyverno policy can require signed images.
+- Containers are chiseled, non-root, read-only root filesystem, all capabilities dropped.
+
+## Pitfalls already handled — keep them handled
+
+@docs/pitfalls.md

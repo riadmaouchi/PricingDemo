@@ -1,0 +1,16 @@
+publicHost: pricing.localtest.me
+imageRegistry: pricing
+imageTag: local
+messagingTransport: Nats
+dapr: false
+kyverno: false
+replicasMultiplier: 1
+selfSignedTls: true
+developmentTraderAccount: true
+loadTestTraders: 200
+postgresInstances: 1
+argocd: false
+lightweight: true
+meshMutualTls: false
+chaosExperiments: true
+deliveredByArgoCd: false

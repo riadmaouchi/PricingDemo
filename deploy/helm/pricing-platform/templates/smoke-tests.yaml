@@ -1,0 +1,40 @@
+{{- if .Values.smokeTests.enabled }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-smoke-test
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+    pricing-platform/smoke-test: "true"
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    {{- toYaml .Values.podSecurityContext | nindent 4 }}
+  containers:
+    - name: probe-every-service
+      image: curlimages/curl:8.17.0
+      securityContext:
+        {{- toYaml .Values.containerSecurityContext | nindent 8 }}
+      command: ["sh", "-c"]
+      args:
+        - |
+          set -e
+          {{- range $key, $service := .Values.services }}
+          {{- if include "pricing-platform.serviceEnabled" $service }}
+          {{- if $service.staticSite }}
+          curl --fail --silent --show-error --max-time 5 http://{{ $service.name }}:{{ $service.httpPort }}/ > /dev/null
+          {{- else }}
+          curl --fail --silent --show-error --max-time 5 http://{{ $service.name }}:{{ $service.httpPort }}/health
+          {{- end }}
+          echo " {{ $service.name }} healthy"
+          {{- end }}
+          {{- end }}
+      resources:
+        requests: { cpu: 10m, memory: 16Mi }
+        limits: { memory: 32Mi }
+{{- end }}

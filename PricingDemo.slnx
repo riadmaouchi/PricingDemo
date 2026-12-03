@@ -1,0 +1,93 @@
+<Solution>
+  <Folder Name="/src/Messaging/">
+    <Project Path="src/Messaging/Messaging/Messaging.csproj" />
+    <Project Path="src/Messaging/Messaging.Nats/Messaging.Nats.csproj" />
+    <Project Path="src/Messaging/Messaging.EventHubs/Messaging.EventHubs.csproj" />
+    <Project Path="src/Messaging/Messaging.KafkaProtocol/Messaging.KafkaProtocol.csproj" />
+    <Project Path="src/Messaging/Messaging.Redpanda/Messaging.Redpanda.csproj" />
+    <Project Path="src/Messaging/Messaging.Dapr/Messaging.Dapr.csproj" />
+    <Project Path="src/Messaging/Messaging.Outbox/Messaging.Outbox.csproj" />
+    <Project Path="src/Messaging/Messaging.Transports/Messaging.Transports.csproj" />
+  </Folder>
+  <Folder Name="/src/Platform/">
+    <Project Path="src/Platform/AppHost/AppHost.csproj" />
+    <Project Path="src/Platform/InternalServices/InternalServices.csproj" />
+    <Project Path="src/Platform/ServiceDefaults/ServiceDefaults.csproj" />
+    <Project Path="src/Platform/HttpApiConventions/HttpApiConventions.csproj" />
+    <Project Path="src/Platform/DatabaseMigrations/DatabaseMigrations.csproj" />
+    <Project Path="src/Platform/FeatureFlags/FeatureFlags.csproj" />
+  </Folder>
+  <Folder Name="/src/Instruments/">
+    <Project Path="src/Instruments/Instruments.Contracts/Instruments.Contracts.csproj" />
+    <Project Path="src/Instruments/Instruments.Entities/Instruments.Entities.csproj" />
+    <Project Path="src/Instruments/Instruments.UseCases/Instruments.UseCases.csproj" />
+    <Project Path="src/Instruments/Instruments.Adapters/Instruments.Adapters.csproj" />
+    <Project Path="src/Instruments/Instruments.Api/Instruments.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/PricingParameters/">
+    <Project Path="src/PricingParameters/PricingParameters.Contracts/PricingParameters.Contracts.csproj" />
+    <Project Path="src/PricingParameters/PricingParameters.Entities/PricingParameters.Entities.csproj" />
+    <Project Path="src/PricingParameters/PricingParameters.UseCases/PricingParameters.UseCases.csproj" />
+    <Project Path="src/PricingParameters/PricingParameters.Adapters/PricingParameters.Adapters.csproj" />
+    <Project Path="src/PricingParameters/PricingParameters.Api/PricingParameters.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/MarketData/">
+    <Project Path="src/MarketData/MarketData.Contracts/MarketData.Contracts.csproj" />
+    <Project Path="src/MarketData/MarketData.Entities/MarketData.Entities.csproj" />
+    <Project Path="src/MarketData/MarketData.UseCases/MarketData.UseCases.csproj" />
+    <Project Path="src/MarketData/MarketData.Adapters/MarketData.Adapters.csproj" />
+    <Project Path="src/MarketData/MarketData.Feeder/MarketData.Feeder.csproj" />
+  </Folder>
+  <Folder Name="/src/Pricing/">
+    <Project Path="src/Pricing/Pricing.Entities/Pricing.Entities.csproj" />
+    <Project Path="src/Pricing/Pricing.UseCases/Pricing.UseCases.csproj" />
+    <Project Path="src/Pricing/Pricing.Contracts/Pricing.Contracts.csproj" />
+    <Project Path="src/Pricing/Pricing.Grains/Pricing.Grains.csproj" />
+    <Project Path="src/Pricing/Pricing.Adapters/Pricing.Adapters.csproj" />
+    <Project Path="src/Pricing/Pricing.Silo/Pricing.Silo.csproj" />
+  </Folder>
+  <Folder Name="/src/Quoting/">
+    <Project Path="src/Quoting/Quoting.Entities/Quoting.Entities.csproj" />
+    <Project Path="src/Quoting/Quoting.Contracts/Quoting.Contracts.csproj" />
+    <Project Path="src/Quoting/Quoting.Grains/Quoting.Grains.csproj" />
+  </Folder>
+  <Folder Name="/src/Positions/">
+    <Project Path="src/Positions/Positions.Entities/Positions.Entities.csproj" />
+    <Project Path="src/Positions/Positions.UseCases/Positions.UseCases.csproj" />
+    <Project Path="src/Positions/Positions.Adapters/Positions.Adapters.csproj" />
+    <Project Path="src/Positions/Positions.Api/Positions.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Gateway/">
+    <Project Path="src/Gateway/Gateway/Gateway.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Pricing.Entities.Tests/Pricing.Entities.Tests.csproj" />
+    <Project Path="tests/Pricing.UseCases.Tests/Pricing.UseCases.Tests.csproj" />
+    <Project Path="tests/Pricing.Adapters.Tests/Pricing.Adapters.Tests.csproj" />
+    <Project Path="tests/Instruments.UseCases.Tests/Instruments.UseCases.Tests.csproj" />
+    <Project Path="tests/Instruments.Adapters.Tests/Instruments.Adapters.Tests.csproj" />
+    <Project Path="tests/PricingParameters.UseCases.Tests/PricingParameters.UseCases.Tests.csproj" />
+    <Project Path="tests/MarketData.Scenarios.Tests/MarketData.Scenarios.Tests.csproj" />
+    <Project Path="tests/MarketData.Tests/MarketData.Tests.csproj" />
+    <Project Path="tests/MarketData.Feeder.Tests/MarketData.Feeder.Tests.csproj" />
+    <Project Path="tests/Pricing.Grains.Tests/Pricing.Grains.Tests.csproj" />
+    <Project Path="tests/Messaging.ContractTests/Messaging.ContractTests.csproj" />
+    <Project Path="tests/Messaging.Tests/Messaging.Tests.csproj" />
+    <Project Path="tests/Instruments.Api.IntegrationTests/Instruments.Api.IntegrationTests.csproj" />
+    <Project Path="tests/PricingParameters.Api.IntegrationTests/PricingParameters.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Architecture.Tests/Architecture.Tests.csproj" />
+    <Project Path="tests/Gateway.Tests/Gateway.Tests.csproj" />
+    <Project Path="tests/Quoting.Entities.Tests/Quoting.Entities.Tests.csproj" />
+    <Project Path="tests/Positions.Entities.Tests/Positions.Entities.Tests.csproj" />
+    <Project Path="tests/Positions.UseCases.Tests/Positions.UseCases.Tests.csproj" />
+    <Project Path="tests/Positions.Api.IntegrationTests/Positions.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Pricing.Silo.Tests/Pricing.Silo.Tests.csproj" />
+    <Project Path="tests/Gateway.IntegrationTests/Gateway.IntegrationTests.csproj" />
+    <Project Path="tests/Concurrency.Scenarios/Concurrency.Scenarios.csproj" />
+    <Project Path="tests/Concurrency.Tests/Concurrency.Tests.csproj" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Pricing.Benchmarks/Pricing.Benchmarks.csproj" />
+  </Folder>
+</Solution>

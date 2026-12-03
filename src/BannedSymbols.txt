@@ -1,0 +1,21 @@
+P:System.DateTime.Now;Read the time from the injected TimeProvider
+P:System.DateTime.UtcNow;Read the time from the injected TimeProvider
+P:System.DateTime.Today;Read the time from the injected TimeProvider
+P:System.DateTimeOffset.Now;Read the time from the injected TimeProvider
+P:System.DateTimeOffset.UtcNow;Read the time from the injected TimeProvider
+M:System.Diagnostics.Stopwatch.StartNew;Measure durations with TimeProvider.GetTimestamp and GetElapsedTime
+M:System.Diagnostics.Stopwatch.GetTimestamp;Measure durations with TimeProvider.GetTimestamp and GetElapsedTime
+M:System.Diagnostics.Stopwatch.#ctor;Measure durations with TimeProvider.GetTimestamp and GetElapsedTime
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan);Wait with Task.Delay(delay, timeProvider, cancellationToken)
+M:System.Threading.Tasks.Task.Delay(System.TimeSpan,System.Threading.CancellationToken);Wait with Task.Delay(delay, timeProvider, cancellationToken)
+M:System.Threading.Tasks.Task.Delay(System.Int32);Wait with Task.Delay(delay, timeProvider, cancellationToken)
+M:System.Threading.Tasks.Task.Delay(System.Int32,System.Threading.CancellationToken);Wait with Task.Delay(delay, timeProvider, cancellationToken)
+M:System.Threading.PeriodicTimer.#ctor(System.TimeSpan);Tick with new PeriodicTimer(period, timeProvider)
+M:System.Threading.CancellationTokenSource.#ctor(System.TimeSpan);Time out with new CancellationTokenSource(delay, timeProvider)
+M:System.Threading.CancellationTokenSource.#ctor(System.Int32);Time out with new CancellationTokenSource(delay, timeProvider)
+M:System.Threading.CancellationTokenSource.CancelAfter(System.TimeSpan);Time out with new CancellationTokenSource(delay, timeProvider)
+M:System.Threading.CancellationTokenSource.CancelAfter(System.Int32);Time out with new CancellationTokenSource(delay, timeProvider)
+M:System.Threading.Thread.Sleep(System.Int32);Never block a thread to wait
+M:System.Threading.Thread.Sleep(System.TimeSpan);Never block a thread to wait
+T:System.Threading.Lock;Coyote does not control System.Threading.Lock: lock a private readonly object
+T:System.Threading.Timer;Schedule with TimeProvider.CreateTimer

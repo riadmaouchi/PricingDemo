@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Messaging\Messaging.EventHubs\Messaging.EventHubs.csproj" />
+    <ProjectReference Include="..\..\src\MarketData\MarketData.Contracts\MarketData.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Instruments\Instruments.Contracts\Instruments.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\PricingParameters\PricingParameters.Contracts\PricingParameters.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Quoting\Quoting.Contracts\Quoting.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FsCheck.Xunit.v3" />
+  </ItemGroup>
+</Project>

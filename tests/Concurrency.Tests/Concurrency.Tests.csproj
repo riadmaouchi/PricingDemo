@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Concurrency.Scenarios\Concurrency.Scenarios.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Coyote" />
+    <PackageReference Include="Microsoft.Coyote.Test" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="rewrite.coyote.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="RewriteAssembliesForCoyote" AfterTargets="Build">
+    <Exec Command="dotnet coyote rewrite rewrite.coyote.json" WorkingDirectory="$(OutDir)" EnvironmentVariables="DOTNET_ROLL_FORWARD=Major" />
+  </Target>
+</Project>

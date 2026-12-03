@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IsContainerHost>true</IsContainerHost>
+    <PublishAot>true</PublishAot>
+    <RuntimeIdentifiers>linux-x64;linux-arm64;osx-arm64</RuntimeIdentifiers>
+    <ContainerFamily>resolute-chiseled</ContainerFamily>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2104;IL3053;IL2026;IL3050</WarningsNotAsErrors>
+    <ContainerRepository>pricing/market-data-feeder</ContainerRepository>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MarketData.Adapters\MarketData.Adapters.csproj" />
+    <ProjectReference Include="..\..\Messaging\Messaging.Transports\Messaging.Transports.csproj" />
+    <ProjectReference Include="..\..\Platform\ServiceDefaults\ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\Platform\FeatureFlags\FeatureFlags.csproj" />
+  </ItemGroup>
+</Project>

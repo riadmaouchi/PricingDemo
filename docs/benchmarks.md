@@ -1,0 +1,394 @@
+# Benchmarks
+
+The bytes allocated per operation by each benchmark are a budget checked by CI (`benchmarks/allocation-budget.json`, Dagger function `benchmark-allocation-budget`: +10 % and 64 bytes of tolerance). Times below are dated measurements; comparing them only makes sense on the same machine at rest (see the uncrossed market section: the first tables predate the current smile calibration).
+
+Measured with BenchmarkDotNet 0.16 (`--job short`, `MemoryDiagnoser`) on Apple Silicon, .NET 11.0.0, Release build. Re-run with:
+
+```bash
+dotnet run -c Release --project benchmarks/Pricing.Benchmarks -- --filter "*" --job short
+```
+
+## Option chain revaluation
+
+Chains of `StrikeCount` strikes, one call and one put per strike.
+
+| Benchmark | 50 strikes | 500 strikes | 2 000 strikes | Allocated |
+|---|---|---|---|---|
+| `ValueEachOptionIndependently` (baseline, full greeks) | 2.13 µs | 20.94 µs | 83.28 µs | 0 B |
+| `RevalueChainSharingTheExpirySlice` | 1.93 µs | 18.97 µs | 76.73 µs | 0 B |
+
+Sharing the expiry slice (square root of time, discount factors) saves about 8 %. The first measurement suggested the opposite because the baseline summed theoretical values only and the JIT removed the greeks: baselines must compute exactly what the candidate computes.
+
+## Revaluation and published update
+
+| Version | 50 strikes | 500 strikes | 2 000 strikes |
+|---|---|---|---|
+| Before: pricing sheet materialises lines, grain copies them into the update | 3.03 µs · 16.2 KB | 28.8 µs · 160 KB | 135.6 µs · 640 KB (Gen2) |
+| After: grain builds the update straight from the sheet valuations | 2.46 µs · 8.0 KB | 23.0 µs · 78.3 KB (no Gen2) | 113.7 µs · 312.8 KB (Gen2) |
+
+Allocations halved; 500-strike chains now stay below the Large Object Heap threshold.
+
+## Trader wire protocol (500 strikes, 1 000 options, MessagePack as SignalR sends it)
+
+| Version | Bytes sent per update | Gateway allocation | Gateway time |
+|---|---|---|---|
+| Before: full board of line objects on every revaluation | 172.7 KB | 356 KB (Gen2) | 155 µs |
+| Columnar snapshot (first message) | 93.3 KB | — | — |
+| Delta after a 0.02 % spot move | 47.9 KB | 129 KB | 27 µs |
+
+A spot move changes every displayed value, so deltas save little on the number of options; the gain comes from never resending the chain composition and from the columnar layout. Next candidates, to be measured the same way: `float32` values, viewport-only streaming for very large chains.
+
+## Composite spot in the engine, A/B feeds (2026-11-27)
+
+The composite index moved from the feeder to `UnderlyingGrain` when every feeder replica became active: the engine records each venue tick (newest per venue by venue timestamp) and takes the median of fresh quotes. Previous section, measured on the feeder's `CompositeIndex` (now deleted): `ComputeIndexPrices` 42.5 ns for 2 underlyings × 7 venues, `RecordVenueQuote` 12.5 ns.
+
+| Benchmark (`CompositeSpotBenchmarks`, 1 underlying × 7 venues) | Mean | Allocated |
+|---|---|---|
+| `ComputeCompositeSpot` | 15.7 ns | 0 B |
+| `RecordVenueQuote` (newer tick) | 6.3 ns | 0 B |
+| `IgnoreTheSameTickFromTheOtherFeeder` (duplicate from the second feeder) | 3.2 ns | 0 B |
+
+A duplicate from the second feeder costs half of a real tick and allocates nothing, so running two active feeders adds about 3 ns per venue tick to the engine.
+
+## Implied volatility of quoted chains (2026-11-26)
+
+`OptionChainRevaluationBenchmarks`, BenchmarkDotNet short job, Apple Silicon, .NET 11. Each quoted option is inverted three times (bid, mid, ask).
+
+| Strikes (calls + puts) | Inversion, first version | With analytic no-arbitrage bounds and warm start | Quoted revaluation + published update, before | After |
+|---|---|---|---|---|
+| 50 | 158.7 µs | 7.6 µs | 165.9 µs | 10.6 µs |
+| 500 | 1,012.9 µs | 76.7 µs | 1,061.9 µs | 113.7 µs |
+| 2,000 | 4,230.7 µs | 320.8 µs | 4,451.9 µs | 457.4 µs |
+
+The inversion allocates nothing in both versions. The first version priced the option twice at the volatility bounds to reject impossible premiums, then started Newton from the Brenner-Subrahmanyam guess; the second checks the closed-form bounds (discounted intrinsic value, discounted spot or strike) and starts from the volatility implied at the previous revaluation, which converges in one or two Newton steps between consecutive ticks.
+
+## Volatility smile calibration (2026-11-26)
+
+`OptionChainRevaluationBenchmarks`, BenchmarkDotNet short job, Apple Silicon, .NET 11. The quoted revaluation now inverts the market, fits an SVI smile on the out-of-the-money mid volatilities (quasi-explicit: linear least squares for level, tilt and wings, Nelder-Mead on shift and curvature, errors weighted in volatility points by the inverse bid/ask spread), adds a kernel-smoothed correction of the residuals so the model follows the market where it is liquid, and values every strike at its own smile volatility. This is a new capability: the numbers record its cost.
+
+On a real Deribit snapshot (BTC 25 Dec 2026, 48 out-of-the-money strikes), SVI alone misses the market by 0.54 vol point RMS and by 0.44 point at the money; with the residual correction the error falls to 0.30 point RMS and 0.04 point at the money.
+
+| Strikes (calls + puts) | Calibration: SVI alone | SVI + correction evaluated per strike | SVI + correction on a 0.01 log-moneyness grid | Quoted revaluation + update: flat volatility | SVI alone | SVI + gridded correction |
+|---|---|---|---|---|---|---|
+| 50 | 1.3 µs, 2.6 KB | 10.1 µs, 8.6 KB | 7.5 µs, 6.2 KB | 10.6 µs | 15.2 µs | 18.7 µs |
+| 500 | 93.6 µs, 23.7 KB | 470.2 µs, 75.4 KB | 175.1 µs, 52.3 KB | 113.7 µs | 199.1 µs | 271.4 µs |
+| 2,000 | 785.0 µs, 94 KB | 4,299.5 µs, 298 KB | 1,193.0 µs, 205 KB | 457.4 µs | 1,276.2 µs | 1,605.2 µs |
+
+Evaluating the correction at each strike sums the kernel over every neighbouring residual, which grows with the square of the strike density (the benchmark lists a strike every 50 dollars). Precomputing it once per fit on a grid and interpolating makes each strike constant time: 3.6 times faster at 2,000 strikes. Listed crypto chains have 20 to 150 strikes; at the fixed revaluation rate of 4 per second even the 2,000-strike chain stays under 1 % of a core.
+
+## Smile valued from neighbours, robust refit and market carry (2026-11-26)
+
+Same benchmark. The calibration now fits SVI twice (the second time with Cauchy weights that silence quotes far from the first fit), each quoted strike is valued from its neighbours only (its own quote is left out of the residual correction, so an outlier stands out instead of being absorbed), and the forward and discount factor come from the put-call parity of near-the-money strikes.
+
+| Strikes (calls + puts) | Calibration, previous section | Calibration now | Quoted revaluation + update, previous | Neighbours computed per strike at each revaluation | Neighbour corrections precomputed once per fit |
+|---|---|---|---|---|---|
+| 50 | 7.5 µs | 18.7 µs | 18.7 µs | 41.9 µs | 31.7 µs |
+| 500 | 175.1 µs | 656.9 µs | 271.4 µs | 1,115.2 µs | 801.1 µs |
+| 2,000 | 1,193.0 µs | 5,081.1 µs | 1,605.2 µs | 8,414.3 µs | 5,958.4 µs |
+
+The benchmark lists a strike every 50 dollars, so each kernel window holds about 190 neighbours; listed chains (1,000 to 5,000 dollars between strikes, 20 to 150 strikes) hold a handful, which is why the 50-strike row is the realistic one. Precomputing the neighbour correction of every quoted strike once per fit turns the per-strike lookup into a binary search: 29 % faster at 2,000 strikes. At the fixed rate of 4 revaluations per second the dense 2,000-strike chain costs about 2.4 % of a core.
+
+On the real Deribit snapshot (BTC 25 Dec 2026, 70 options quoted on both sides), 2 options sit outside their bid/ask once valued from their neighbours, by about 0.1 volatility point.
+
+## Option quote conflation (`OptionQuoteConflationBenchmarks`)
+
+120 venue chains of 100 options (Deribit, Binance, Bybit, OKX), one publication interval of 250 ms, every venue restamping every quote. Before: a new venue timestamp alone marked the chain changed, so every chain was republished. After: a quote is republished only when its market (bid, ask, sizes, mark, volatility) moves; its latest stamp is kept for the next publication.
+
+| Chains that move | Before | After | Quotes published per interval (before → after) |
+|---|---|---|---|
+| 0 % | 1.444 ms, 774.64 KB | 1.277 ms, 6.52 KB | 12,000 → 0 |
+| 10 % | 1.456 ms, 774.64 KB | 1.303 ms, 77.57 KB | 12,000 → 1,200 |
+
+Measured on the workstation cluster with the four option venues live: market-data-feeder 1.00 → 0.45 core, pricing-silo 0.28 → 0.16 core.
+
+## Uncrossed pricing market (`OptionChainRevaluationBenchmarks.RevalueQuotedChainAndBuildPublishedUpdate`)
+
+The pricing sheet now keeps, next to the best bid and ask across venues, the market it prices with: the merged market, or the tightest two-way venue when the merged market is crossed; quotes and theoretical value lines carry the venue of their bid and ask. Measured on the same machine with the workstation platform stopped, without and with the change:
+
+| Strikes (calls + puts) | Without | With |
+|---|---|---|
+| 50 | 27.97 µs | 28.10 µs |
+| 500 | 713.85 µs | 715.35 µs |
+| 2,000 | 5,310.30 µs | 5,255.72 µs |
+
+No measurable cost. These absolute figures are higher than the earlier tables above because smile calibration (`CalibrateSmileOfTheChain`, unchanged by this work) now measures 597.5 µs at 500 strikes: the earlier tables predate the current smile calibration.
+
+## Desk load (workstation, 2026-11-28)
+
+`mise run desk:load` (`eng/load-test-desk.sh`, `eng/load-desk.mjs`) opens N SignalR MessagePack connections on the deployed gateway, each subscribed to the next four BTC expiries, and measures the messages received, the longest silence of a stream and the pod consumption (`crictl stats`). One trader session for all: the per-trader rate limits apply to every connection at once.
+
+| Traders | Streams | Messages/s | Worst silence | Failures | Gateway (CPU, memory) | Silo (CPU, memory) |
+|---|---|---|---|---|---|---|
+| at rest | 0 | 0 | — | — | 0.07 core, 149 MB | 0.25 core, 211 MB |
+| 10 | 40 | 165 | 0.8 s | 0 | 0.46 core, 162 MB | 0.75 core, 214 MB |
+| 50 | 200 | 1,013 | 1.1 s | 0 | ≤ 0.24 core, 180 MB | ≤ 0.34 core, 224 MB |
+
+**Endurance.** 20 traders and 80 streams for 10 minutes: 161,440 messages, no failure, no reconnection, stable memory (gateway between 178 and 186 MB, silo between 218 and 223 MB). The worst silence of a stream was 6.1 s. It matches machine stalls reported by the silo (".NET Runtime Platform stalled for 2.4 s", 0 s of GC) while Stryker JS ran on the Mac. The same 3-minute test with the Mac at rest stays under 1.8 s. Run load tests without heavy work on the Mac.
+
+CPU sampled by `crictl` is instantaneous and varies between samples; memory is the stable measure.
+
+**Budgets per pod.** The gateway takes about 0.6 MB per trader following four chains. On the workstation (limit 256 Mi), a pod reaches its limit around 150 traders. In staging and production (request 200m and 256 Mi, limit 512 Mi), CPU autoscaling at 70 % adds pods well before the memory limit, around 40 traders per pod. The silo does not depend on the number of traders but on the number of revalued chains: about 220 MB for a 384 Mi limit.
+
+## Feeder memory after a machine stall (workstation, 2026-11-28)
+
+The worker node is paused for 15 s (`podman pause`, what the feeder suffers when macOS starves the VM of CPU), and the container memory is read every second (`crictl stats`, working set). During the pause the kernel keeps receiving the venue feeds. TCP receive buffers (autotuned up to several MB per connection, about fifteen connections) are charged to the pod cgroup.
+
+| Feeder | At rest | Peak after the pause | Limit |
+|---|---|---|---|
+| Default TCP buffers | 166 MB | 361 MB | 384 Mi (402 MB) |
+| Receive buffer capped at 512 KB (`VenueWebSockets`) | 138 MB | 152 MB | 384 Mi |
+
+Before the fix, two VM stalls during Stryker JS had the feeder killed (`OOMKilled`, exit 137). The cap makes TCP flow control slow the sender down instead of piling up obsolete quotes. One reconnection (Binance) in both cases.
+
+## Option tickers read per venue (2026-11-28)
+
+`VenueOptionTickerParsingBenchmarks` (`--job short`, `MemoryDiagnoser`, Apple Silicon) measures what one quote costs from a real message of each venue, from the received JSON to the `OptionQuoteUpdate`. Binance groups every option of an underlying in one message (50 here, cost brought back to one option); the others send one message per option.
+
+| Venue | Time per quote | Bytes allocated per quote |
+|---|---|---|
+| Binance (`optionMarkPrice`) | 1.30 µs | 748 B |
+| Bybit (`tickers`) | 1.68 µs | 880 B |
+| OKX (`tickers`) | 1.56 µs | 1,296 B |
+| Deribit (`ticker.*.100ms`) | 2.10 µs | 1,504 B |
+
+These allocations are short-lived (generation 0). What weighs on the feeder memory is what the kernel keeps waiting, not this reading cost (see the previous section). The four measures are part of the allocation budget checked by CI.
+
+## JavaScript loaded at desk start (2026-11-28)
+
+Measured by `npm run build` (Vite gzip sizes): the entry point and the modules `index.html` preloads (`modulepreload`), that is what the sign-in page downloads before showing a chain.
+
+| | Entry | React | SignalR | AG Grid | Total at start |
+|---|---|---|---|---|---|
+| Before | 122.70 KB | 64.95 KB | 23.50 KB | 340.58 KB (preloaded) | 552 KB |
+| After | 122.69 KB | 68.26 KB | 23.50 KB | 336.91 KB, loaded with the first grid | 215 KB |
+
+The cause was not code splitting (both grids were already lazy): a `vite.config.js` emitted by a `tsc` without `noEmit` shadowed `vite.config.ts`. Its `grid` group (`/ag-grid/`, no priority) captured the React JSX runtime, which the entry then imported from the AG Grid chunk. `tsconfig.json` now forbids any emission, and the `react`, `realtime` and `grid` groups carry a priority and a test limited to their packages. The startup JavaScript is now budgeted (`web/bundle-budget.json`: 240 KB gzip at start, 360 KB for the largest lazy chunk; 216.7 KB and 325.8 KB on 2026-11-29).
+
+## SignalR connections of a trader (2026-11-28)
+
+Measured in Chromium by the end-to-end test "the desk keeps one connection to the option chain hub" (`page.on("websocket")`): desk reload, then two chain changes.
+
+| | WebSockets opened to `/hubs/option-chains` | At rest |
+|---|---|---|
+| Before | 5 (one per chain shown, one for favourites, one for venue health) | 3 + 1 per chain left while it closes |
+| After (`optionChainConnection`, `sharedHubConnection`) | 1 | 1 |
+
+Each connection cost the gateway a SignalR context, a share of its per-trader limits and an Orleans subscription. The shared connection closes on `pagehide`, so a reloading page no longer reconnects while it disappears (WebKit then opened a socket closed at once).
+
+## Rendering cost of the chain view (2026-11-28)
+
+Chromium main thread time (`Performance.getMetrics` over CDP, `TaskDuration` over 10 s) on the streaming BTC chain view, 1680 × 1050.
+
+| Style | Tasks | Of which style recalculation |
+|---|---|---|
+| Redesign, first version (infinite animation of the "Live" dot, transitions on RFS buttons, opportunities and table rows) | 2,541 ms | 369 ms |
+| Without the dot animation | 1,885 ms | 263 ms |
+| Delivered redesign (static dot, transitions only on hovered controls) | 1,384 ms | 190 ms |
+| Floor (every animation and transition disabled) | 1,311 ms | 121 ms |
+
+The browser shares the Mac CPU with the platform VM: the first version raised the VM CPU pressure to 46 % during end-to-end tests. An end-to-end test now fails above 2 s per 10 s.
+
+## Desk main thread: is a worker needed? (2026-11-28)
+
+Chrome CPU profiler (`Profiler` over CDP, one sample every 200 µs) during 10 s of streaming on the BTC Christmas chain, self time aggregated per bundle.
+
+| Item | Time over 10 s |
+|---|---|
+| Idle | 8,697 ms |
+| Browser engine (layout, paint, style) | 544 ms |
+| Desk code (components, strike rows, signals, arbitrages, translations) | 379 ms |
+| React | 218 ms |
+| AG Grid | 99 ms |
+| Smile (uPlot and canvas text) | 90 ms |
+| SignalR and MessagePack decoding | 13 ms |
+
+A worker could only take decoding and derived computations, at most 1 to 2 % of a core, at the price of cloning every chain state between threads: no worker while these numbers hold. To reconsider for much larger chains, or to share one connection between tabs with a `SharedWorker`.
+
+## Market data serialization (`IntegrationEventSerializationBenchmarks`, 2026-11-28)
+
+One venue `OptionChainQuotesTick`, Apple M (arm64), `--job short`.
+
+| Quotes | Format | Write | Allocated | Read | Allocated | Bytes |
+|---|---|---|---|---|---|---|
+| 100 | Reflection JSON (current) | 27.5 µs | 38.8 KB | 57.0 µs | 62.2 KB | 23,326 |
+| 100 | Source-generated JSON | 32.9 µs | 22.8 KB | 56.7 µs | 62.2 KB | 23,326 |
+| 100 | MessagePack | 19.4 µs | 18.4 KB | 32.9 µs | 30.6 KB | 18,765 |
+| 300 | Reflection JSON (current) | 83.2 µs | 115.7 KB | 170.4 µs | 187.0 KB | 70,143 |
+| 300 | Source-generated JSON | 97.2 µs | 68.6 KB | 205.5 µs | 187.0 KB | 70,143 |
+| 300 | MessagePack | 64.2 µs | 55.2 KB | 100.1 µs | 91.6 KB | 56,465 |
+
+Source generation only saves allocations when writing; MessagePack halves CPU and allocations both ways. Proposal: [decision 0009](decisions/0009-messagepack-for-market-data-topics.md).
+
+## Columnar published update (2026-11-28)
+
+`OptionTheoreticalValueLine` (a 168-byte struct) put 1,000 options in one 168,000-byte array: above 85,000 bytes it goes to the Large Object Heap, and every revaluation of a chain of more than 250 strikes triggered Gen2 collections. The update now carries one column per measure (`OptionTheoreticalValueColumns`, one array per measure, none above 85,000 bytes before about 5,300 options); the line stays a view (`LineAt`). The gateway reuses the columns instead of copying sixteen arrays.
+
+| Benchmark | Before | After |
+|---|---|---|
+| `RevalueAndBuildPublishedUpdate`, 500 strikes | 37.6 µs · 168.5 KB · Gen2 52.6 | 29.2 µs · 158.3 KB · no Gen2 |
+| `RevalueAndBuildPublishedUpdate`, 2,000 strikes | 134.8 µs · 673.1 KB · Gen2 96.9 | 112.9 µs · 630.0 KB · no Gen2 |
+| `RevalueQuotedChainAndBuildPublishedUpdate`, 500 strikes | 710.5 µs · 284.3 KB · Gen2 51.8 | 708.7 µs · 271.4 KB · no Gen2 |
+| `TraderBoardWireBenchmarks.SendSnapshotThenDisplayedChangesOnly`, 500 strikes | 447.9 KB (budget) | 322.6 KB |
+
+(Gen2: collections per 1,000 operations.)
+
+## Vectorized smile calibration (`CalibrateSmileOfTheChain`, 2026-11-28)
+
+The weighted moments and the error of the SVI fit (`SolveWingsFor`, called at every Nelder-Mead step) are computed with `Vector<double>` over columns instead of an array of structs. Measured back to back, scalar then vectorized, Apple M: `Vector<double>` has only two lanes there (NEON 128 bits), an AVX2 processor has four.
+
+| Strikes | Scalar | Vectorized | Allocations |
+|---|---|---|---|
+| 50 | 16.3 µs | 17.0 µs | 10.1 KB, unchanged |
+| 500 | 597.4 µs | 478.6 µs (−20 %) | 87.9 KB, unchanged |
+| 2,000 | 4,778 µs | 3,570 µs (−25 %) | 346.3 KB, unchanged |
+
+Next measured candidate: the Gaussian kernel residual correction (`VolatilitySmile.WithCorrectionGrid`), one exponential per neighbour for every point, which makes the calibration grow faster than the number of strikes; to vectorize with `Vector.Exp` over residual columns. Black-Scholes valuation alone (19 µs at 500 strikes, no allocation) is not worth the effort.
+
+## React Compiler (2026-11-29)
+
+React Compiler 1.0 through Babel (`@rolldown/plugin-babel`, `reactCompilerPreset`) memoizes every component and hook automatically. Measured with the A/B bench (`npm run bench:render <baseline build>`): Playwright serves alternately the build without and with the compiler from disk against the same live gateway, four rounds of 10 s on the streaming BTC Christmas chain, Chromium 1680 × 1050, medians.
+
+| Build | Main thread tasks per 10 s | Of which scripts | Startup JavaScript (gzip) |
+|---|---|---|---|
+| Without compiler | 1,487 ms | 773 ms | 216.7 KB |
+| With compiler | 1,320 ms (−11 %) | 623 ms (−19 %) | 230.3 KB (+6 %) |
+
+Scripts were faster in each of the four rounds. Measurements of two deployments taken minutes apart differed by 50 % with the market activity alone, so frontend changes are compared with the A/B bench, never across deliveries. Non-regression: `e2e/render-budget.json` (median of three windows: tasks under 2,000 ms, scripts under 1,000 ms per 10 s; 1,089 and 516 ms measured after delivery) and `bundle-budget.json`.
+
+## Vectorized residual kernel of the smile (2026-11-29)
+
+The Gaussian kernel correction (`VolatilitySmile.WithCorrectionGrid`: one exponential per neighbour for every grid point and every quoted strike) now runs on residual columns rented from `ArrayPool` with `Vector.Exp`; the neighbour window is bounded by two binary searches. Measured back to back with the workstation cluster stopped (a running cluster inflated every time by about 50 %), Apple M, `--job short`.
+
+| Benchmark | Strikes | Scalar | Vectorized | Allocations |
+|---|---|---|---|---|
+| `CalibrateSmileOfTheChain` | 500 | 480.5 µs | 359.6 µs (−25 %) | 87.9 KB, unchanged |
+| `CalibrateSmileOfTheChain` | 2,000 | 3,571 µs | 2,583 µs (−28 %) | 346.4 KB, unchanged |
+| `RevalueQuotedChainAndBuildPublishedUpdate` | 500 | 599.1 µs | 485.3 µs (−19 %) | 271.5 KB, unchanged |
+| `RevalueQuotedChainAndBuildPublishedUpdate` | 2,000 | 4,100 µs | 3,147 µs (−23 %) | 1,096.9 KB, unchanged |
+
+A first version built the columns with `new` on every fallback call: the intermediate smile of a calibration, without residuals yet, rebuilt three empty arrays for every point and doubled the allocations (87.9 → 170.1 KB). Without residuals the correction is zero, and the columns are pooled.
+
+## Request for stream persistence (`QuotingPersistenceBenchmarks`, 2026-11-29)
+
+Each new quote version persisted the whole request as one JSON snapshot holding every decision (up to 100), up to four times a second per open request. The request now lives in an Orleans journal (`DurableGrain`): the request without its decisions is set, and only the decisions recorded since the last write are appended.
+
+| Decisions | Whole snapshot (before) | Journal write (after) |
+|---|---|---|
+| 10 | 1,913 bytes · 1.43 µs | 752 bytes · 0.61 µs |
+| 50 | 7,073 bytes · 4.98 µs | 752 bytes · 0.61 µs |
+| 100 | 13,523 bytes · 9.15 µs | 752 bytes · 0.61 µs |
+
+Allocations of the journal write are 4 % to 25 % of the snapshot ones. Measured in Dagger (the CI environment): 1,200 B per journal write whatever the history, against 4,784, 17,344 and 33,048 B for the whole snapshot with 10, 50 and 100 decisions; these six figures were added to `benchmarks/allocation-budget.json` (new benchmark, no other budget changed). The Redis journal provider compacts the journal into a snapshot past its threshold.
+
+## Desk load with k6 (workstation, 2026-11-29)
+
+`mise run desk:load` now runs k6 (`web/load/deskTraders.ts`): every simulated trader is a distinct Keycloak account (`load-trader-001`…`200`) signing in through the real OIDC flow, with its own BFF session and its own SignalR MessagePack connections. Each one streams three BTC chains in 90 s sessions; one in four requests a price every 10 s, hitting one request in two and cancelling the other. Traders join over 60 s. The earlier Node script shared one session among every connection.
+
+| Traders | Result | Sign-in p95 | First snapshot p95 | Update gap p99 | First quote p95 | Acceptance p95 | Accepted | Gateway memory | Silo memory |
+|---|---|---|---|---|---|---|---|---|---|
+| 50 (120 s) | pass | 156 ms | 31 ms | 489 ms | 50 ms | 17 ms | 100 % | 177 → 192 MB | 283 → 286 MB |
+| 100 (60 s) | pass | 1.36 s | 167 ms | 501 ms | 350 ms | 200 ms | 100 % | — | — |
+| 200 (180 s) | fails | 9.1 s | 5.1 s | — | 39 s | 13.8 s | 90 % | OOM-killed at 256 Mi | 289 MB |
+
+Board messages are 11.5 KB median, 14.7 KB at p95: about 130 KB/s per trader following three chains, 12 MB/s for 100 traders.
+
+**Load generator.** A first run at 100 traders failed with 172 failures and a first quote at 32 s while the gateway and the silo stayed under 0.3 core: k6 used 3.5 to 7 of the 10 cores of the Mac to decode the measures of every board message in JavaScript and starved the VM (load average 26 on 8 vCPU). Skipping the values a simulated trader does not read brought the same run to zero failure and a first quote at 350 ms. k6 still takes about 5 cores for TLS and WebSocket frames at 100 traders.
+
+**Limit.** At 200 traders the single workstation gateway is OOM-killed (256 Mi); staging and production autoscale the gateway. The bug of requests left `Streaming` after their expiry was found by this run (see the pitfalls).
+
+**Non-regression.** `web/load/load-budget.json` holds about three times the 100-trader figures (sign-in 4 s, first snapshot 1 s, update gap p99 2 s, board message p95 16 KiB, first quote 1.5 s, acceptance 1 s, accepted 95 %), and any failure or sequence break fails the run.
+
+## Footprint at rest after MessagePack and the request journal (workstation, 2026-11-29)
+
+`mise run platform:footprint` (twelve `crictl` samples over a minute, median) against `deploy/footprint-budget.json`, recorded the same morning before MessagePack on market data topics, the request journal and Trusted Types. Pods restarted three minutes before the measure.
+
+| Container | Budget (CPU, memory) | After (CPU, memory) |
+|---|---|---|
+| market-data-feeder | 0.258 core, 139.5 MiB | 0.208 core, 145.8 MiB |
+| pricing-silo | 0.092 core, 200.0 MiB | 0.065 core, 223.2 MiB |
+| gateway | 0.008 core, 117.6 MiB | 0.013 core, 132.1 MiB |
+| instruments-api | 0.008 core, 120.2 MiB | 0.009 core, 114.2 MiB |
+| positions-api | 0.013 core, 111.2 MiB | 0.006 core, 127.0 MiB |
+| pricing-parameters-api | 0.008 core, 111.4 MiB | 0.007 core, 123.3 MiB |
+| web | 0.000 core, 7.4 MiB | 0.000 core, 7.5 MiB |
+
+Every container stays within its budget (+15 % + 16 MiB, CPU ×1.5 + 0.05 core). The silo takes 23 MiB more (journaling and MessagePack libraries); the feeder 6 MiB more. CPU sampled at an instant varies by tens of percent between runs: no gain is claimed from the lower CPU figures.
+
+Measured on pods that had just been through the load tests, the gateway held 191 MiB and instruments-api 157 MiB (5 hours of uptime) with unchanged images: .NET keeps its heap after a peak. Compare footprints on freshly restarted pods only.
+
+## Hedged forwarding across the datacenter link (workstation, 2026-11-30)
+
+ADR 0013 measured on the workstation NATS with the edge enabled for the test, one feeder pair, the nine crypto underlyings, from the NATS monitoring endpoint (`/connz?subs=detail`, two readings 30 s apart).
+
+| Subject | Received by | Rate |
+|---|---|---|
+| `market-data.option-chain-quotes.pNNN` (64 partitions) | each edge member | 772 msg/s: two copies per chain and round |
+| `market-data.option-chain-quotes` (the topic crossing the link) | pricing | 370 msg/s |
+
+0.48 message crosses the link per copy published: one per round, as without duplicates. The desk kept its quotes (smoke test; a live BTC chain received 57 deltas in 15 s, longest gap 0.4 s, spot fresh).
+
+On a real NATS and Valkey (`OptionChainQuotesEdgeTests`): 24 chains for 16 rounds, 768 copies published, 384 crossings, each round exactly once, before and after the responsible member stopped; with the cover removed on purpose the test fails.
+
+The edge stays off on the workstation (`services.marketDataFeeder.edge.enabled`): one datacenter, nothing to save.
+
+## Kafka acknowledgement: stored offsets instead of one commit per message (2026-12-01)
+
+`A_competing_consumer_keeps_up_with_a_burst_because_acknowledging_never_waits_for_the_broker` (300 durable messages consumed and acknowledged, Testcontainers on the workstation Mac):
+
+| Transport | One synchronous commit per message | Offset stored, committed every second |
+|---|---|---|
+| Event Hubs emulator 2.2.1 | over 30 s (failed) | 8.6 s |
+| Redpanda v26.3.1 | under 30 s | 2.8 s |
+
+Under Aspire on the emulator, pricing consumed about 2 messages per second per topic before (committed offsets read twice 60 s apart: 85 then 203 for 2,001 spot ticks published) and no theoretical value reached the desk; after, it follows the feeders (1,441 of 1,441 spot ticks, chains within one second of commits) and a BTC chain received 39 deltas in 20 s, longest gap 1 s (NATS on the same machine: 77, 0.5 s).
+
+## Native AOT feeder (workstation, 2026-12-01)
+
+Same delivery path, same measurement (`StatefulSet` restarted, readiness from pod status, application start from the timestamped log, one minute of warm-up then 24 samples of `crictl stats` 5 s apart), one hour apart on the same cluster, 2 replicas.
+
+| Per replica | JIT (`aspnet` chiseled composite) | Native AOT (`runtime-deps` chiseled) |
+|---|---|---|
+| Memory, mean | 160.3 MiB | 134.9 MiB (−16 %) |
+| Memory, peak | 163.2 MiB | 145.3 MiB (−11 %) |
+| Container start to application started | 1.2–1.8 s | 0.95–0.99 s |
+| Start to ready (probe period) | 3 s | 2 s |
+| CPU, mean | 0.305 core | 0.337 core (within the variation of venue traffic between runs) |
+| Compressed image | 70.4 MB | 66.0 MB |
+
+No CPU gain is expected: Native AOT has no dynamic PGO. The gain is memory and start-up, which matters for 8 feeders relaying 1.2M options.
+
+Generated MessagePack formatters write the same bytes as the contractless resolver (`MarketDataWireCompatibilityTests`); generated JSON contexts write the same JSON as the reflection serializer (`DurableEventWireCompatibilityTests`).
+
+## Feed sharing load on Valkey (workstation, 2026-12-01)
+
+`INFO commandstats` of the claims Valkey read twice 60 s apart, one feeder pair (2 replicas), 9 instrument feeds:
+
+| Command | Per second | Meaning |
+|---|---|---|
+| `EVALSHA` | 1.75 | lease renewal, one script per feeder and second |
+| `GET`, `PEXPIRE` (inside the script) | 15.75 each | 9 feeds renewed by each member (owner check, then expiry) |
+| `MGET` | 1.75 | full read of the claims, once per second per feeder |
+
+Projection for 1.2M equity options (about 6,000 feeds after splitting giants, 4 pairs, 8 feeders), with 1,000 keys per command: 48 `MGET` per second reading about 48,000 keys, and about 6,000 owned-feed renewals per second in about 16 scripts. A single Valkey serves above 100,000 simple operations per second, so feed sharing stays well below a tenth of it.
+
+## Generated MessagePack formatters (2026-12-01)
+
+`IntegrationEventSerializationBenchmarks`, contractless resolver against the formatters generated for Native AOT (decision 0015):
+
+| Chain of | Serialize, contractless | Serialize, generated | Deserialize, contractless | Deserialize, generated |
+|---|---|---|---|---|
+| 100 quotes | 21.3 µs · 18.4 KB | 21.9 µs · 18.4 KB | 32.0 µs · 30.6 KB | 31.5 µs · 30.6 KB |
+| 300 quotes | 62.6 µs · 55.2 KB | 62.0 µs · 55.2 KB | 98.3 µs · 91.6 KB | 99.8 µs · 91.6 KB |
+
+Same cost, same bytes: the generated formatters only remove the code built at run time that Native AOT cannot run. Their allocations are in `benchmarks/allocation-budget.json`.
+
+## Volatility surface calibration (2026-12-02)
+
+`VolatilitySurfaceBenchmarks.CalibrateTheSurfaceOfAnUnderlying`, 50 strikes per expiry.
+
+| Expiries | SSVI, three global parameters (2026-12-01) | eSSVI, slice by slice within the arbitrage bounds |
+|---|---|---|
+| 4 | 2.1 ms · 86 KB | 0.16 ms · 77 KB |
+| 12 | 7.7 ms · 167 KB | 0.29 ms · 161 KB |
+
+Live accuracy of every model measured in shadow is in decision 0016.

@@ -1,0 +1,70 @@
+suite: The desk positions service owns its database and is reached only by the gateway
+templates:
+  - templates/deployments.yaml
+  - templates/postgres.yaml
+  - templates/database-migrations.yaml
+  - templates/network-policies.yaml
+tests:
+  - it: runs the positions API with its own database connection
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: positions-api
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__positions-db
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-positions-db-runtime
+                key: connection-string
+  - it: gives positions its own database cluster
+    template: templates/postgres.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-positions-db
+    asserts:
+      - isKind:
+          of: Cluster
+  - it: migrates the positions database
+    template: templates/database-migrations.yaml
+    documentSelector:
+      path: metadata.name
+      value: positions-api-migrate-database
+    asserts:
+      - isKind:
+          of: Job
+  - it: lets only the gateway call the positions API, and only the API reach its pooler
+    template: templates/network-policies.yaml
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: gateway
+        documentSelector:
+          path: metadata.name
+          value: RELEASE-NAME-allow-to-positions-api
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: positions-api
+        documentSelector:
+          path: metadata.name
+          value: RELEASE-NAME-allow-to-positions-db-pooler
+  - it: lets the positions API read the Keycloak signing keys it validates tokens with
+    template: templates/network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-keycloak
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: positions-api

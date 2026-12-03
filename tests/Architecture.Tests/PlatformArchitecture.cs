@@ -1,0 +1,56 @@
+using System.Reflection;
+using ArchUnitNET.Loader;
+
+namespace Architecture.Tests;
+
+public static class PlatformArchitecture
+{
+    public static readonly string[] BoundedContexts = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Quoting", "Positions"];
+
+    public static readonly string[] BoundedContextsWithUseCases = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Positions"];
+
+    public static readonly Assembly[] PlatformAssemblies =
+    [
+        .. new[]
+        {
+            typeof(Instruments.Entities.OptionContract),
+            typeof(Instruments.UseCases.ListOptionChain),
+            typeof(Instruments.Adapters.InstrumentsAdaptersHostBuilderExtensions),
+            typeof(Instruments.Contracts.InstrumentsTopics),
+            typeof(Instruments.Api.InstrumentsApiScopes),
+            typeof(PricingParameters.Entities.UnderlyingPricingParameters),
+            typeof(PricingParameters.UseCases.SetUnderlyingPricingParameters),
+            typeof(PricingParameters.Adapters.PricingParametersAdaptersHostBuilderExtensions),
+            typeof(PricingParameters.Contracts.PricingParametersTopics),
+            typeof(PricingParameters.Api.PricingParametersApiScopes),
+            typeof(MarketData.Entities.VenueSpotBook),
+            typeof(MarketData.UseCases.RelayVenueSpotQuotes),
+            typeof(MarketData.Adapters.MarketDataAdaptersHostBuilderExtensions),
+            typeof(MarketData.Contracts.MarketDataTopics),
+            typeof(MarketData.Feeder.UnderlyingPriceRelayService),
+            typeof(Pricing.Entities.BlackScholesModel),
+            typeof(Pricing.UseCases.OptionChainPricingSheet),
+            typeof(Pricing.Contracts.IOptionChainGrain),
+            typeof(Pricing.Grains.OptionChainGrain),
+            typeof(Pricing.Adapters.PricingAdaptersHostBuilderExtensions),
+            typeof(Pricing.Silo.KubernetesEnvironment),
+            typeof(Quoting.Entities.QuoteStream),
+            typeof(Quoting.Contracts.IQuoteStreamGrain),
+            typeof(Quoting.Grains.QuoteStreamGrain),
+            typeof(Positions.Entities.OptionPosition),
+            typeof(Positions.UseCases.BookExecutedTrade),
+            typeof(Positions.Adapters.PositionsAdaptersHostBuilderExtensions),
+            typeof(Positions.Api.PositionsApiScopes),
+            typeof(Gateway.OptionChainStreaming.OptionChainFeeds),
+            typeof(Messaging.IMessageTransport),
+            typeof(Messaging.Nats.NatsMessageTransport),
+            typeof(Messaging.KafkaProtocol.KafkaProtocolMessageTransport),
+            typeof(Messaging.Redpanda.RedpandaTransportHostBuilderExtensions),
+            typeof(Messaging.EventHubs.EventHubsNamespace),
+            typeof(Messaging.Outbox.IOutbox),
+            typeof(Messaging.Transports.MessagingTransportKind),
+        }.Select(type => type.Assembly).Distinct(),
+    ];
+
+    public static readonly ArchUnitNET.Domain.Architecture Loaded = new ArchLoader().LoadAssemblies(PlatformAssemblies).Build();
+}

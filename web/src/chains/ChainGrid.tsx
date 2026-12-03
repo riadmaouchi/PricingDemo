@@ -1,0 +1,398 @@
+import {
+  AllCommunityModule,
+  type CellClassParams,
+  type ColDef,
+  type ColGroupDef,
+  type ColumnResizedEvent,
+  type GridSizeChangedEvent,
+  type ICellRendererParams,
+  ModuleRegistry,
+  type RowClassRules,
+  type ValueFormatterParams,
+} from "ag-grid-community";
+import { AgGridReact } from "ag-grid-react";
+import type { TFunction } from "i18next";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { type DeskFormatters, useDeskFormatters } from "../i18n/deskLanguage";
+import { deskGridTheme } from "../shell/gridTheme";
+import {
+  type ChainColumn,
+  callSideColumns,
+  defaultWidthOf,
+  type OptionalColumnSet,
+  putSideColumns,
+} from "./chainLayout";
+import { isCrossedMarket } from "./crossedMarkets";
+import { bestEdgeOf, isOutOfTheMoney, isSignal, marketPositionOf, type TradeSignal } from "./marketPosition";
+import type { StrikeRow } from "./strikeRows";
+import type { OptionMeasure } from "./traderBoard";
+
+ModuleRegistry.registerModules([AllCommunityModule]);
+
+export type ChainSide = "call" | "put";
+type Side = ChainSide;
+type Measure = OptionMeasure;
+
+const strikeColumnWidth = 100;
+const chainDefaultColumn: ColDef<StrikeRow> = { sortable: false, resizable: true, suppressMovable: true };
+const volatilityMeasures = new Set<Measure>([
+  "BidImpliedVolatility",
+  "MidImpliedVolatility",
+  "AskImpliedVolatility",
+  "MarkImpliedVolatility",
+  "DeskVolatility",
+]);
+
+function isOffMarket(values: StrikeRow["call"]): boolean {
+  if (!values || Number.isNaN(values.TheoreticalValue)) {
+    return false;
+  }
+  return (
+    (values.BidPrice > 0 && values.TheoreticalValue < values.BidPrice) ||
+    (values.AskPrice > 0 && values.TheoreticalValue > values.AskPrice)
+  );
+}
+
+function isInTheMoney(side: Side, params: CellClassParams<StrikeRow>): boolean {
+  const moneyness = params.data?.moneyness;
+  return side === "call" ? moneyness === "in-the-money-call" : moneyness === "in-the-money-put";
+}
+
+export function sameDisplayedNumber(left: number | null | undefined, right: number | null | undefined): boolean {
+  return left === right || (Number.isNaN(left) && Number.isNaN(right));
+}
+
+function formatWith(formatter: Intl.NumberFormat) {
+  return (params: ValueFormatterParams<StrikeRow, number>) =>
+    params.value == null || Number.isNaN(params.value) ? "" : formatter.format(params.value);
+}
+
+type RequestQuoteCellProps = ICellRendererParams<StrikeRow> & {
+  side: Side;
+  label: (strike: number) => string;
+  onRequestQuote: (strike: number, side: Side) => void;
+};
+
+function RequestQuoteCell({ data, side, label, onRequestQuote }: RequestQuoteCellProps) {
+  if (!data || !(side === "call" ? data.callOptionId : data.putOptionId)) {
+    return null;
+  }
+  return (
+    <button
+      type="button"
+      className="rfs-cell"
+      aria-label={label(data.strike)}
+      onClick={(event) => {
+        event.stopPropagation();
+        onRequestQuote(data.strike, side);
+      }}
+    >
+      RFS
+    </button>
+  );
+}
+
+const requestQuoteColumnWidth = 52;
+
+const flashedMeasures: ReadonlySet<Measure> = new Set(["BidPrice", "AskPrice", "TheoreticalValue"]);
+
+export function chainColumns(
+  t: TFunction,
+  formatters: DeskFormatters,
+  shownColumnSets: readonly OptionalColumnSet[] = ["impliedVolatilities", "ticks", "delta"],
+  columnWidths: Readonly<Record<string, number>> = {},
+  signalThresholdInTicks = 2,
+  isMarketReliable = true,
+  forward = Number.NaN,
+  onRequestQuote: ((strike: number, side: Side) => void) | null = null,
+): (ColDef<StrikeRow> | ColGroupDef<StrikeRow>)[] {
+  const widthOf = (side: Side, column: ChainColumn) => columnWidths[`${side}-${column}`] ?? defaultWidthOf(column);
+  const formatPrice = formatWith(formatters.price);
+  const formatGreek = formatWith(formatters.greek);
+  const formatGamma = formatWith(formatters.gamma);
+  const formatAmount = formatWith(formatters.amount);
+  const formatVolatility = formatWith(formatters.volatility);
+  const measureColumn = (side: Side, measure: Measure): ColDef<StrikeRow> => {
+    const isTheoreticalValue = measure === "TheoreticalValue";
+    return {
+      headerName: t(`measures.${measure}`),
+      colId: `${side}-${measure}`,
+      valueGetter: (params) => params.data?.[side]?.[measure],
+      equals: sameDisplayedNumber,
+      valueFormatter: volatilityMeasures.has(measure)
+        ? formatVolatility
+        : measure === "BidAmount" || measure === "AskAmount"
+          ? formatAmount
+          : measure === "Gamma"
+            ? formatGamma
+            : measure === "Delta"
+              ? formatGreek
+              : formatPrice,
+      enableCellChangeFlash: flashedMeasures.has(measure),
+      type: "rightAligned",
+      width: widthOf(side, measure),
+      minWidth: defaultWidthOf(measure),
+      cellClassRules: {
+        "cell-in-the-money": (params) => isInTheMoney(side, params),
+        "cell-theoretical-value": () => isTheoreticalValue,
+        "cell-off-market": (params) => isTheoreticalValue && isOffMarket(params.data?.[side] ?? null),
+        "cell-crossed": (params) =>
+          (measure === "BidPrice" || measure === "AskPrice") && isCrossedMarket(params.data?.[side] ?? null),
+        "cell-bid": () => measure === "BidPrice",
+        "cell-ask": () => measure === "AskPrice",
+        "cell-amount": () => measure === "BidAmount" || measure === "AskAmount",
+        "cell-volatility": () => volatilityMeasures.has(measure),
+      },
+    };
+  };
+  const formatTicks = formatWith(
+    new Intl.NumberFormat(formatters.price.resolvedOptions().locale, {
+      maximumFractionDigits: 1,
+      signDisplay: "exceptZero",
+    }),
+  );
+  const ticksColumn = (side: Side): ColDef<StrikeRow> => ({
+    headerName: t("measures.VersusMidInTicks"),
+    colId: `${side}-VersusMidInTicks`,
+    valueGetter: (params) => marketPositionOf(params.data?.[side] ?? null, Number.NaN)?.versusMidInTicks,
+    equals: sameDisplayedNumber,
+    valueFormatter: formatTicks,
+    type: "rightAligned",
+    width: widthOf(side, "VersusMidInTicks"),
+    minWidth: defaultWidthOf("VersusMidInTicks"),
+    cellClassRules: {
+      "cell-above-market": (params) => (params.value ?? 0) > 0,
+      "cell-below-market": (params) => (params.value ?? 0) < 0,
+    },
+  });
+  const formatSignedEdge = new Intl.NumberFormat(formatters.price.resolvedOptions().locale, {
+    maximumFractionDigits: 1,
+    signDisplay: "always",
+  });
+  const describeEdge = (edge: TradeSignal | null | undefined) =>
+    edge
+      ? `${edge.action === "buy" ? "▲" : "▼"} ${t(`signal.${edge.action}`)} ${formatSignedEdge.format(edge.edgeInTicks)}`
+      : "";
+  const signalColumn = (side: Side): ColDef<StrikeRow> => ({
+    headerName: t("signal.column"),
+    headerTooltip: t("signal.columnHelp"),
+    colId: `${side}-TradeSignal`,
+    valueGetter: (params) =>
+      params.data && isOutOfTheMoney(params.data.strike, side, forward)
+        ? bestEdgeOf(params.data[side], isMarketReliable)
+        : null,
+    valueFormatter: (params) => describeEdge(params.value as TradeSignal | null),
+    equals: (left, right) => describeEdge(left as TradeSignal | null) === describeEdge(right as TradeSignal | null),
+    width: widthOf(side, "TradeSignal"),
+    minWidth: defaultWidthOf("TradeSignal"),
+    cellClassRules: {
+      "cell-signal-buy": (params) => {
+        const edge = params.value as TradeSignal | null;
+        return edge !== null && isSignal(edge, signalThresholdInTicks) && edge.action === "buy";
+      },
+      "cell-signal-sell": (params) => {
+        const edge = params.value as TradeSignal | null;
+        return edge !== null && isSignal(edge, signalThresholdInTicks) && edge.action === "sell";
+      },
+      "cell-edge-near": (params) => {
+        const edge = params.value as TradeSignal | null;
+        return edge !== null && !isSignal(edge, signalThresholdInTicks) && edge.edgeInTicks > -2;
+      },
+      "cell-edge-far": (params) => {
+        const edge = params.value as TradeSignal | null;
+        return edge !== null && !isSignal(edge, signalThresholdInTicks) && edge.edgeInTicks <= -2;
+      },
+    },
+  });
+  const columnOf = (side: Side, column: ChainColumn): ColDef<StrikeRow> =>
+    column === "VersusMidInTicks"
+      ? ticksColumn(side)
+      : column === "TradeSignal"
+        ? signalColumn(side)
+        : measureColumn(side, column);
+  const requestQuoteColumn = (side: Side): ColDef<StrikeRow>[] =>
+    onRequestQuote === null
+      ? []
+      : [
+          {
+            headerName: t("quotes.rfs"),
+            colId: `${side}-RequestQuote`,
+            cellRenderer: RequestQuoteCell,
+            cellRendererParams: {
+              side,
+              onRequestQuote,
+              label: (strike: number) =>
+                t("quotes.requestInGrid", {
+                  right: side === "call" ? t("inspector.call") : t("inspector.put"),
+                  strike: formatters.strike.format(strike),
+                }),
+            },
+            width: requestQuoteColumnWidth,
+            minWidth: requestQuoteColumnWidth,
+            maxWidth: requestQuoteColumnWidth,
+            resizable: false,
+            sortable: false,
+            cellClass: "cell-request-quote",
+          },
+        ];
+  return [
+    {
+      headerName: t("grid.calls"),
+      headerClass: "header-calls",
+      children: [
+        ...callSideColumns(shownColumnSets).map((column) => columnOf("call", column)),
+        ...requestQuoteColumn("call"),
+      ],
+    },
+    {
+      headerName: t("grid.strike"),
+      field: "strike",
+      valueFormatter: formatPrice,
+      cellClass: "cell-strike",
+      headerClass: "header-strike",
+      width: columnWidths.strike ?? strikeColumnWidth,
+      minWidth: strikeColumnWidth,
+    },
+    {
+      headerName: t("grid.puts"),
+      headerClass: "header-puts",
+      children: [
+        ...requestQuoteColumn("put"),
+        ...putSideColumns(shownColumnSets).map((column) => columnOf("put", column)),
+      ],
+    },
+  ];
+}
+
+type ChainGridProps = {
+  rows: StrikeRow[];
+  selectedStrike: number | null;
+  onSelectStrike: (strike: number) => void;
+  shownColumnSets?: readonly OptionalColumnSet[];
+  columnWidths?: Readonly<Record<string, number>>;
+  onColumnWidthsChosen?: (widths: Record<string, number>) => void;
+  signalThresholdInTicks?: number;
+  isMarketReliable?: boolean;
+  forward?: number;
+  onRequestQuote?: (strike: number, side: Side) => void;
+};
+
+const noColumnWidths: Readonly<Record<string, number>> = {};
+const defaultColumnSets: readonly OptionalColumnSet[] = ["impliedVolatilities", "ticks", "delta"];
+
+export default function ChainGrid({
+  rows,
+  selectedStrike,
+  onSelectStrike,
+  shownColumnSets = defaultColumnSets,
+  columnWidths = noColumnWidths,
+  onColumnWidthsChosen,
+  signalThresholdInTicks = 2,
+  isMarketReliable = true,
+  forward = Number.NaN,
+  onRequestQuote,
+}: ChainGridProps) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const roundedForward = Number.isFinite(forward) ? Math.round(forward / 100) * 100 : Number.NaN;
+  const chosenColumnWidths = useRef(columnWidths);
+  chosenColumnWidths.current = columnWidths;
+  const requestQuoteRef = useRef(onRequestQuote);
+  requestQuoteRef.current = onRequestQuote;
+  const hasQuoteRequests = onRequestQuote !== undefined;
+  const requestQuote = useCallback((strike: number, side: Side) => requestQuoteRef.current?.(strike, side), []);
+  const columns = useMemo(
+    () =>
+      chainColumns(
+        t,
+        formatters,
+        shownColumnSets,
+        chosenColumnWidths.current,
+        signalThresholdInTicks,
+        isMarketReliable,
+        roundedForward,
+        hasQuoteRequests ? requestQuote : null,
+      ),
+    [
+      t,
+      formatters,
+      shownColumnSets,
+      signalThresholdInTicks,
+      isMarketReliable,
+      roundedForward,
+      hasQuoteRequests,
+      requestQuote,
+    ],
+  );
+  const gridApi = useRef<GridSizeChangedEvent<StrikeRow>["api"] | null>(null);
+  const resetWidths = Object.keys(columnWidths).length === 0;
+  useEffect(() => {
+    if (columns.length > 0 && resetWidths && gridApi.current && !gridApi.current.isDestroyed()) {
+      gridApi.current.sizeColumnsToFit();
+    }
+  }, [resetWidths, columns]);
+  const selectedStrikeRef = useRef(selectedStrike);
+  selectedStrikeRef.current = selectedStrike;
+  const rowClassRules = useMemo<RowClassRules<StrikeRow>>(
+    () => ({
+      "row-at-the-money": (params) => params.data?.moneyness === "at-the-money",
+      "row-inspected": (params) => params.data?.strike === selectedStrikeRef.current,
+    }),
+    [],
+  );
+  useEffect(() => {
+    if (gridApi.current && !gridApi.current.isDestroyed() && selectedStrike !== null) {
+      gridApi.current.redrawRows();
+    }
+  }, [selectedStrike]);
+  const fitToTheBoardUnlessTheTraderChoseWidths = useCallback((event: GridSizeChangedEvent<StrikeRow>) => {
+    gridApi.current = event.api;
+    if (Object.keys(chosenColumnWidths.current).length === 0) {
+      event.api.sizeColumnsToFit();
+    }
+  }, []);
+  const keepTheWidthsTheTraderChose = useCallback(
+    (event: ColumnResizedEvent<StrikeRow>) => {
+      if (!event.finished || event.source !== "uiColumnResized" || !event.columns) {
+        return;
+      }
+      onColumnWidthsChosen?.(
+        Object.fromEntries(event.api.getColumns()?.map((column) => [column.getColId(), column.getActualWidth()]) ?? []),
+      );
+    },
+    [onColumnWidthsChosen],
+  );
+  return (
+    <AgGridReact<StrikeRow>
+      theme={deskGridTheme}
+      rowData={rows}
+      columnDefs={columns}
+      defaultColDef={chainDefaultColumn}
+      getRowId={getStrikeRowId}
+      rowClassRules={rowClassRules}
+      onRowClicked={(event) => {
+        if (event.data) {
+          onSelectStrike(event.data.strike);
+        }
+      }}
+      onGridReady={(event) => {
+        gridApi.current = event.api;
+        if (Object.keys(chosenColumnWidths.current).length === 0) {
+          event.api.sizeColumnsToFit();
+        }
+      }}
+      onGridSizeChanged={fitToTheBoardUnlessTheTraderChoseWidths}
+      onColumnResized={keepTheWidthsTheTraderChose}
+      suppressCellFocus
+      animateRows={false}
+      cellFlashDuration={350}
+      cellFadeDuration={400}
+      overlayNoRowsTemplate={`<span class='grid-empty'>${t("board.noValues")}</span>`}
+    />
+  );
+}
+
+function getStrikeRowId(params: { data: StrikeRow }): string {
+  return String(params.data.strike);
+}

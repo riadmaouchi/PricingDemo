@@ -1,0 +1,58 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+  packages: write
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Published contracts of the branch this change targets
+        run: |
+          base="${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}"
+          mkdir -p .contract-baseline
+          git archive "$base" api buf.yaml $(git ls-tree -r --name-only "$base" | grep '\.proto$' | xargs -r dirname | sort -u) | tar -x -C .contract-baseline
+      - uses: dagger/dagger-for-github@v8
+        with:
+          version: "0.21.12"
+          verb: call
+          args: checks --docker-socket=/var/run/docker.sock --testcontainers-host=172.17.0.1 --contract-baseline=.contract-baseline
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Request a Sigstore identity token
+        run: |
+          token=$(curl -sSL -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sigstore" | jq -r .value)
+          echo "::add-mask::$token"
+          echo "SIGSTORE_ID_TOKEN=$token" >> "$GITHUB_ENV"
+      - uses: dagger/dagger-for-github@v8
+        env:
+          REGISTRY_PASSWORD: ${{ secrets.HARBOR_ROBOT_SECRET }}
+        with:
+          version: "0.21.12"
+          verb: call
+          args: >-
+            release
+            --registry=${{ vars.HARBOR_REGISTRY }}
+            --username=${{ vars.HARBOR_ROBOT_NAME }}
+            --password=env:REGISTRY_PASSWORD
+            --version=${GITHUB_REF_NAME#v}
+            --identity-token=env:SIGSTORE_ID_TOKEN
+            --docker-socket=/var/run/docker.sock
+            --testcontainers-host=172.17.0.1
+            --invocation-id=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}

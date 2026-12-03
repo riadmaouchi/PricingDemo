@@ -1,0 +1,12 @@
+# 0022 — The desk fair price is the market smile shifted by the desk's volatility marks
+
+**Context.** The theoretical value is the market's fair value: the smile fitted on the quotes, the carry implied by the parity or the futures. A desk takes positions against the market; it needs its own fair price, quotes its clients around it and measures its edge against it, while keeping the market value beside it.
+
+**Decision.**
+- The trader marks each expiry of an underlying relative to the market smile: a shift of the at-the-money volatility in points and a skew shift in points per 10 % of log-moneyness (`DeskVolatilityMarks`, at most ±30 and ±20). The desk volatility of a strike is the market model volatility plus `(ATM + skew × ln(K/F) / 0.10) / 100`, never below 1 %; the desk fair is the Black-Scholes value at that volatility with the market carry (`OptionChain.DeskFairValuesInto`). Relative marks follow the market when it moves.
+- Marks live in `DeskVolatilityMarksGrain`, one per underlying, persisted in the `desk` grain storage (Valkey): versioned, attributed, 20 revisions kept per expiry; a change with a stale version is refused. The chain grain loads them at activation (`Describe` is always interleaved, so the grain that pushes a change never deadlocks with an activating chain) and receives every change.
+- Chain updates carry the desk fair and the desk volatility of every option and the marks applied; the trader board shows them as an optional column set. Clients never receive them: the gateway blanks the desk measures of every stream opened without the `trader` role (`ClientBoardView`).
+- Requests for stream are quoted around the desk fair; each quote keeps the market theoretical value and the marks version beside the desk fair (`LegPricingTrace`). The edge, signals and opportunities of the desk are measured against the desk fair.
+- Only a trader reads or changes the marks (hub `DescribeDeskVolatilityMarks`, `ChangeDeskVolatilityMarks`); "back to the market" sets both shifts to zero.
+
+**Consequences.** Without marks the desk fair is the theoretical value and nothing changes. The desk carries a view; its exposure to that view is the difference between the desk fair and the market theoretical value, visible on the board and in every quote. Absolute marks (a volatility fixed by the trader, independent of the market) were not chosen: they go stale as soon as the spot moves.

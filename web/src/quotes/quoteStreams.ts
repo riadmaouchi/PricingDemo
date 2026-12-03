@@ -1,0 +1,192 @@
+import type { Refined } from "../wire/deskWire";
+import type * as Wire from "../wire/deskWire.generated";
+import type { ListedStrike } from "./strategies";
+
+type QuoteStreamStatus = "Streaming" | "Pulled" | "Accepted" | "Cancelled" | "Expired" | "Rejected";
+
+type QuoteDecisionKind =
+  | "Requested"
+  | "AutomaticPricingAdjusted"
+  | "PricedManually"
+  | "Pulled"
+  | "Resumed"
+  | "Rejected"
+  | "HitRefused"
+  | "Traded"
+  | "Cancelled"
+  | "Expired"
+  | "Restored"
+  | "VolatilityShifted";
+
+export type QuoteDecisionMessage = Refined<Wire.QuoteDecisionMessage, { Kind: QuoteDecisionKind }>;
+
+export type ClientSide = "Buy" | "Sell";
+
+type StrategyLegMessage = Refined<Wire.StrategyLegMessage, { Right: "Call" | "Put"; Direction: ClientSide }>;
+
+export type QuoteStreamMessage = Refined<
+  Wire.QuoteStreamMessage,
+  {
+    Right: "Call" | "Put";
+    Status: QuoteStreamStatus;
+    Mode: "Automatic" | "Manual";
+    TradeSide: ClientSide | null;
+    Decisions: QuoteDecisionMessage[];
+    Legs: StrategyLegMessage[];
+  }
+>;
+
+export const volatilityStep = 0.5;
+export const maximumVolatilityShift = 20;
+
+export function volatilityShiftOf(stream: QuoteStreamMessage): number {
+  return stream.DeskPricing?.VolatilityShift ?? 0;
+}
+
+export function shiftedVolatility(currentShift: number, change: number): number {
+  const shifted = Math.round((currentShift + change) / volatilityStep) * volatilityStep;
+  return Math.max(-maximumVolatilityShift, Math.min(maximumVolatilityShift, shifted));
+}
+
+export type PricedLeg = {
+  optionId: string;
+  label: string;
+  theoreticalValue: number;
+  modelVolatility: number;
+  forward: number;
+  volatilitySource: string;
+  carrySource: string;
+  parametersVersion: number;
+};
+
+export function pricedLegsOf(stream: QuoteStreamMessage): PricedLeg[] {
+  return (stream.DeskPricing?.PricedWith ?? []).map((leg) => {
+    const described = stream.Legs.find((candidate) => candidate.OptionId === leg.OptionId);
+    const strike = described?.Strike ?? stream.Strike;
+    const right = described?.Right ?? stream.Right;
+    return {
+      optionId: leg.OptionId,
+      label: `${strike} ${right === "Call" ? "C" : "P"}`,
+      theoreticalValue: leg.TheoreticalValue,
+      modelVolatility: leg.ModelVolatility,
+      forward: leg.Forward,
+      volatilitySource: leg.VolatilitySource,
+      carrySource: leg.CarrySource,
+      parametersVersion: leg.ParametersVersion,
+    };
+  });
+}
+
+export function isStrategy(stream: QuoteStreamMessage): boolean {
+  return stream.Legs.length > 1;
+}
+
+export type QuoteAcceptanceMessage = Wire.QuoteAcceptanceMessage;
+
+export type QuotedOptionRequest = {
+  optionId: string;
+  underlyingSymbol: string;
+  expiryDate: string;
+  strike: number;
+  right: "Call" | "Put";
+  chainStrikes?: ListedStrike[];
+};
+
+const maximumSkewInTicks = 50;
+
+export const maximumRejectionReasonLength = 200;
+
+export function rejectionReasonOf(typed: string): string | null {
+  const reason = typed.trim();
+  return reason.length > 0 && reason.length <= maximumRejectionReasonLength ? reason : null;
+}
+
+export function latestDecisionsFirst(stream: QuoteStreamMessage): QuoteDecisionMessage[] {
+  return [...stream.Decisions].reverse();
+}
+
+export const quantityPresets = ["1", "5", "10", "25"] as const;
+
+export function isSizeAdjusted(stream: QuoteStreamMessage): boolean {
+  return stream.SizeTicksOnBid > 0 || stream.SizeTicksOnAsk > 0;
+}
+
+export function isOpen(stream: QuoteStreamMessage): boolean {
+  return stream.Status === "Streaming" || stream.Status === "Pulled";
+}
+
+export function clientPriceOf(stream: QuoteStreamMessage, side: ClientSide): string | null {
+  return side === "Buy" ? stream.Ask : stream.Bid;
+}
+
+export function millisecondsLeftToHit(stream: QuoteStreamMessage, nowUnixMilliseconds: number): number {
+  if (stream.Status !== "Streaming" || stream.ValidUntilUnixMilliseconds === null) {
+    return 0;
+  }
+  return Math.max(0, stream.ValidUntilUnixMilliseconds - nowUnixMilliseconds);
+}
+
+export function canHit(stream: QuoteStreamMessage, side: ClientSide, nowUnixMilliseconds: number): boolean {
+  return clientPriceOf(stream, side) !== null && millisecondsLeftToHit(stream, nowUnixMilliseconds) > 0;
+}
+
+export function amountOf(wire: string | null): number {
+  return wire === null ? Number.NaN : Number(wire);
+}
+
+export function amountToWire(typed: string): string | null {
+  const normalized = typed.trim().replace(/\s/g, "").replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(normalized) || Number(normalized) <= 0) {
+    return null;
+  }
+  return normalized.replace(/^0+(?=\d)/, "");
+}
+
+export function signedAmountToWire(typed: string): string | null {
+  const normalized = typed.trim().replace(/\s/g, "").replace(",", ".").replace("−", "-");
+  const isNegative = normalized.startsWith("-");
+  const magnitude = amountToWire(isNegative ? normalized.slice(1) : normalized);
+  return magnitude === null ? null : `${isNegative ? "-" : ""}${magnitude}`;
+}
+
+export function manualPriceToWire(stream: QuoteStreamMessage, typed: string): string | null {
+  return isStrategy(stream) ? signedAmountToWire(typed) : amountToWire(typed);
+}
+
+export function adjustedPricing(
+  stream: QuoteStreamMessage,
+  change: { halfSpreadInTicks?: number; skewInTicks?: number },
+): { halfSpreadInTicks: number; skewInTicks: number } {
+  return {
+    halfSpreadInTicks: Math.max(1, stream.HalfSpreadInTicks + (change.halfSpreadInTicks ?? 0)),
+    skewInTicks: Math.min(
+      maximumSkewInTicks,
+      Math.max(-maximumSkewInTicks, stream.SkewInTicks + (change.skewInTicks ?? 0)),
+    ),
+  };
+}
+
+export function blotterOrder(streams: readonly QuoteStreamMessage[]): QuoteStreamMessage[] {
+  return [...streams].sort(
+    (left, right) =>
+      Number(isOpen(right)) - Number(isOpen(left)) || right.ExpiresAtUnixMilliseconds - left.ExpiresAtUnixMilliseconds,
+  );
+}
+
+export type DeskRefusal = "DeskHalted" | "QuantityTooLarge" | "TooManyOpenStreams" | "PremiumTooLarge";
+
+const deskRefusals: readonly DeskRefusal[] = [
+  "DeskHalted",
+  "QuantityTooLarge",
+  "TooManyOpenStreams",
+  "PremiumTooLarge",
+];
+
+export function deskRefusalOf(reason: string): DeskRefusal | null {
+  const refusal = reason.replace(/^Refused: /, "");
+  return reason.startsWith("Refused: ") && (deskRefusals as readonly string[]).includes(refusal)
+    ? (refusal as DeskRefusal)
+    : null;
+}
+
+export type DeskQuotingMessage = Wire.DeskQuotingMessage;

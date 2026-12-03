@@ -1,0 +1,9 @@
+{
+  "signInMillisecondsP95": 4000,
+  "firstSnapshotMillisecondsP95": 1000,
+  "boardUpdateGapMillisecondsP99": 2000,
+  "boardMessageBytesP95": 16384,
+  "firstQuoteMillisecondsP95": 1500,
+  "acceptanceMillisecondsP95": 1000,
+  "minimumAcceptedRate": 0.95
+}

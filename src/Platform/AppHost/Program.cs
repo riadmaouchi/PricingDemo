@@ -1,0 +1,104 @@
+using AppHost;
+
+var builder = DistributedApplication.CreateBuilder(args);
+
+var transportKind = builder.Configuration["Messaging:Transport"] ?? "Nats";
+var messagingTransport = MessagingTransportResources.AddConfiguredTransport(builder, transportKind);
+
+var postgres = builder.AddPostgres("postgres").WithDataVolume().WithPgWeb();
+var instrumentsDatabase = postgres.AddDatabase("instruments-db");
+var pricingParametersDatabase = postgres.AddDatabase("pricing-parameters-db");
+var positionsDatabase = postgres.AddDatabase("positions-db");
+
+var orleansMembership = builder.AddRedis("orleans-clustering");
+var orleans = builder.AddOrleans("pricing-cluster").WithClustering(orleansMembership).WithGrainStorage("quoting", orleansMembership).WithGrainStorage("desk", orleansMembership);
+
+var keycloak = builder.AddKeycloak("keycloak", 8080).WithRealmImport("../../../deploy/keycloak").WithDataVolume();
+var realmAuthority = ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing");
+var keycloakDeskRoles = builder.AddContainer("keycloak-desk-roles", "quay.io/keycloak/keycloak", "26.8.2")
+    .WithBindMount("../../../deploy/keycloak/reconcile-desk-roles.sh", "/scripts/reconcile-desk-roles.sh", isReadOnly: true)
+    .WithEntrypoint("/bin/bash")
+    .WithArgs("/scripts/reconcile-desk-roles.sh")
+    .WithEnvironment("KEYCLOAK_URL", ReferenceExpression.Create($"http://{keycloak.GetEndpoint("http").Property(EndpointProperty.Host)}:{KeycloakPlainHttpPort}"))
+    .WithEnvironment(context => context.EnvironmentVariables["KEYCLOAK_ADMIN"] = keycloak.Resource.AdminUserNameParameter is { } adminUserName ? adminUserName : "admin")
+    .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", keycloak.Resource.AdminPasswordParameter)
+    .WithEnvironment("REALM", "pricing")
+    .WithEnvironment("GATEWAY_CLIENT_ID", "pricing-gateway")
+    .WithEnvironment("DEVELOPMENT_ACCOUNTS", "true")
+    .WithEnvironment("LOAD_TEST_TRADERS", "200")
+    .WaitFor(keycloak);
+
+var flagd = builder.AddFlagd("flagd").WithBindFileSync("../../../deploy/flagd");
+
+var gatewayClientSecret = builder.AddParameter("gateway-client-secret", "pricing-gateway-development-secret", secret: true);
+var pricingEngineClientSecret = builder.AddParameter("pricing-engine-client-secret", "pricing-engine-development-secret", secret: true);
+
+var instrumentsApi = builder.AddDotnetProject("instruments-api", "../../Instruments/Instruments.Api/Instruments.Api.csproj")
+    .WithReference(instrumentsDatabase).WaitFor(instrumentsDatabase)
+    .WithReference(flagd).WaitFor(flagd)
+    .WithEnvironment("Authentication__Authority", realmAuthority)
+    .WaitFor(keycloak)
+    .WithMessagingTransport(messagingTransport);
+
+var pricingParametersApi = builder.AddDotnetProject("pricing-parameters-api", "../../PricingParameters/PricingParameters.Api/PricingParameters.Api.csproj")
+    .WithReference(pricingParametersDatabase).WaitFor(pricingParametersDatabase)
+    .WithEnvironment("Authentication__Authority", realmAuthority)
+    .WaitFor(keycloak)
+    .WithMessagingTransport(messagingTransport);
+
+var positionsApi = builder.AddDotnetProject("positions-api", "../../Positions/Positions.Api/Positions.Api.csproj")
+    .WithReference(positionsDatabase).WaitFor(positionsDatabase)
+    .WithEnvironment("Authentication__Authority", realmAuthority)
+    .WaitFor(keycloak)
+    .WithMessagingTransport(messagingTransport);
+
+builder.AddDotnetProject("market-data-feeder", "../../MarketData/MarketData.Feeder/MarketData.Feeder.csproj")
+    .WithReplicas(2)
+    .WithReference(flagd).WaitFor(flagd)
+    .WithMessagingTransport(messagingTransport);
+
+var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricing.Silo/Pricing.Silo.csproj")
+    .WithReplicas(2)
+    .WithReference(orleans)
+    .WaitFor(orleansMembership)
+    .WithReference(instrumentsApi)
+    .WithReference(pricingParametersApi)
+    .WithEnvironment("InternalServices__InstrumentsGrpc", instrumentsApi.GetEndpoint("https"))
+    .WithEnvironment("InternalServices__PricingParametersGrpc", pricingParametersApi.GetEndpoint("https"))
+    .WithEnvironment("ServiceAuthentication__TokenEndpoint", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing/protocol/openid-connect/token"))
+    .WithEnvironment("ServiceAuthentication__ClientId", "pricing-engine")
+    .WithEnvironment("ServiceAuthentication__ClientSecret", pricingEngineClientSecret)
+    .WaitFor(keycloak)
+    .WithMessagingTransport(messagingTransport);
+
+var gateway = builder.AddDotnetProject("gateway", "../../Gateway/Gateway/Gateway.csproj")
+    .WithReplicas(2)
+    .WithReference(orleans.AsClient())
+    .WaitFor(pricingSilo)
+    .WithReference(instrumentsApi)
+    .WithReference(pricingParametersApi)
+    .WithReference(positionsApi)
+    .WithEnvironment("Authentication__Authority", realmAuthority)
+    .WithEnvironment("Authentication__ClientSecret", gatewayClientSecret)
+    .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")
+    .WaitFor(keycloak)
+    .WaitForCompletion(keycloakDeskRoles);
+
+builder.AddViteApp("web", "../../../web")
+    .WithEndpoint("http", endpoint =>
+    {
+        endpoint.UriScheme = "https";
+        endpoint.Port = 5173;
+        endpoint.TargetPort = 5173;
+        endpoint.IsProxied = false;
+    })
+    .WithEnvironment("GATEWAY_URL", gateway.GetEndpoint("http"))
+    .WithReference(gateway)
+    .WaitFor(gateway);
+
+await builder.Build().RunAsync();
+
+internal static partial class Program
+{
+    private const string KeycloakPlainHttpPort = "8080";
+}

@@ -1,0 +1,122 @@
+using System.Security.Cryptography;
+
+namespace Quoting.Entities;
+
+public sealed record StrategyLeg(QuotedOption Option, int Ratio, ClientSide Direction)
+{
+    public int Sign => Direction == ClientSide.Buy ? 1 : -1;
+}
+
+public sealed record LegFill(Guid LegTradeId, QuotedOption Option, ClientSide Side, decimal Quantity, decimal Price);
+
+public sealed class QuotedStrategy
+{
+    public const int MaximumLegs = 4;
+    public const int MaximumRatio = 10;
+
+    private QuotedStrategy(string name, IReadOnlyList<StrategyLeg> legs)
+    {
+        Name = name;
+        Legs = legs;
+    }
+
+    public string Name { get; }
+
+    public IReadOnlyList<StrategyLeg> Legs { get; }
+
+    public bool IsSingleOption => Legs.Count == 1;
+
+    public QuotedOption FirstOption => Legs[0].Option;
+
+    public bool SpansSeveralExpiries => Legs.Select(leg => leg.Option.ExpiryDate).Distinct().Count() > 1;
+
+    public IReadOnlyList<(string UnderlyingSymbol, DateOnly ExpiryDate)> Chains =>
+        [.. Legs.Select(leg => (leg.Option.UnderlyingSymbol, leg.Option.ExpiryDate)).Distinct()];
+
+    public static QuotedStrategy OfOneOption(QuotedOption option) => new("Option", [new StrategyLeg(option, 1, ClientSide.Buy)]);
+
+    public static QuotedStrategy Of(string name, IReadOnlyList<StrategyLeg> legs)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException("A strategy has a name.", nameof(name));
+        }
+
+        if (legs.Count is < 2 or > MaximumLegs)
+        {
+            throw new ArgumentException($"A strategy has between 2 and {MaximumLegs} legs.", nameof(legs));
+        }
+
+        if (legs.Any(leg => leg.Ratio is < 1 or > MaximumRatio))
+        {
+            throw new ArgumentException($"Each leg has a ratio between 1 and {MaximumRatio}.", nameof(legs));
+        }
+
+        if (legs.Select(leg => leg.Option.UnderlyingSymbol).Distinct().Count() != 1)
+        {
+            throw new ArgumentException("Every leg of a strategy is on the same underlying.", nameof(legs));
+        }
+
+        if (legs.Select(leg => leg.Option.OptionId).Distinct().Count() != legs.Count)
+        {
+            throw new ArgumentException("A strategy does not repeat an option.", nameof(legs));
+        }
+
+        return new QuotedStrategy(name.Trim(), [.. legs]);
+    }
+
+    public OptionPricingInputs PackageInputs(IReadOnlyDictionary<Guid, OptionPricingInputs> legInputs)
+    {
+        if (IsSingleOption)
+        {
+            return legInputs.TryGetValue(FirstOption.OptionId, out var single) ? single : new OptionPricingInputs(double.NaN, 0m, ScreenMarket.None);
+        }
+
+        if (Legs.Any(leg => !legInputs.TryGetValue(leg.Option.OptionId, out var inputs) || !inputs.IsQuotable))
+        {
+            return new OptionPricingInputs(double.NaN, 0m, ScreenMarket.None);
+        }
+
+        var theoreticalValue = Legs.Sum(leg => leg.Sign * leg.Ratio * legInputs[leg.Option.OptionId].TheoreticalValue);
+        var tickSize = Legs.Min(leg => legInputs[leg.Option.OptionId].TickSize);
+        var coveredWhenClientBuys = Legs.Min(leg => CoveredPackages(leg, legInputs[leg.Option.OptionId].Screen, clientBuysThePackage: true));
+        var coveredWhenClientSells = Legs.Min(leg => CoveredPackages(leg, legInputs[leg.Option.OptionId].Screen, clientBuysThePackage: false));
+        return new OptionPricingInputs(theoreticalValue, tickSize, new ScreenMarket(null, coveredWhenClientSells, null, coveredWhenClientBuys));
+    }
+
+    public IReadOnlyList<LegFill> Allocate(Guid tradeId, ClientSide packageSide, decimal packageQuantity, decimal packagePrice, IReadOnlyDictionary<Guid, OptionPricingInputs> legInputs)
+    {
+        if (IsSingleOption)
+        {
+            return [new LegFill(tradeId, FirstOption, packageSide, packageQuantity, packagePrice)];
+        }
+
+        var legPrices = Legs.Select(leg => decimal.Round((decimal)legInputs[leg.Option.OptionId].TheoreticalValue, 8)).ToArray();
+        var unexplained = packagePrice - Legs.Select((leg, index) => leg.Sign * leg.Ratio * legPrices[index]).Sum();
+        var absorbingLeg = Array.IndexOf(legPrices, legPrices.Max());
+        legPrices[absorbingLeg] += unexplained / (Legs[absorbingLeg].Sign * Legs[absorbingLeg].Ratio);
+        return
+        [
+            .. Legs.Select((leg, index) => new LegFill(
+                LegTradeIdOf(tradeId, index),
+                leg.Option,
+                packageSide == ClientSide.Buy ? leg.Direction : Opposite(leg.Direction),
+                packageQuantity * leg.Ratio,
+                legPrices[index])),
+        ];
+    }
+
+    public static Guid LegTradeIdOf(Guid tradeId, int legIndex)
+    {
+        var digest = SHA256.HashData([.. tradeId.ToByteArray(), (byte)legIndex]);
+        return new Guid(digest.AsSpan(0, 16));
+    }
+
+    private static decimal CoveredPackages(StrategyLeg leg, ScreenMarket screen, bool clientBuysThePackage)
+    {
+        var clientBuysTheLeg = clientBuysThePackage == (leg.Direction == ClientSide.Buy);
+        return (clientBuysTheLeg ? screen.AskAmount : screen.BidAmount) / leg.Ratio;
+    }
+
+    private static ClientSide Opposite(ClientSide side) => side == ClientSide.Buy ? ClientSide.Sell : ClientSide.Buy;
+}

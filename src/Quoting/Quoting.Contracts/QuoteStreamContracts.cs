@@ -1,0 +1,204 @@
+namespace Quoting.Contracts;
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.StreamRequest")]
+public sealed record StreamRequest(
+    [property: Id(0)] string ClientId,
+    [property: Id(1)] Guid OptionId,
+    [property: Id(2)] string UnderlyingSymbol,
+    [property: Id(3)] DateOnly ExpiryDate,
+    [property: Id(4)] decimal Strike,
+    [property: Id(5)] string Right,
+    [property: Id(6)] decimal Quantity,
+    [property: Id(7)] string? StrategyName = null,
+    [property: Id(8)] StrategyLegRequest[]? Legs = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.StrategyLegRequest")]
+public sealed record StrategyLegRequest(
+    [property: Id(0)] Guid OptionId,
+    [property: Id(1)] decimal Strike,
+    [property: Id(2)] string Right,
+    [property: Id(3)] int Ratio,
+    [property: Id(4)] string Direction,
+    [property: Id(5)] DateOnly? ExpiryDate = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.QuoteStreamView")]
+public sealed record QuoteStreamView(
+    [property: Id(0)] Guid RequestId,
+    [property: Id(1)] string ClientId,
+    [property: Id(2)] Guid OptionId,
+    [property: Id(3)] string UnderlyingSymbol,
+    [property: Id(4)] DateOnly ExpiryDate,
+    [property: Id(5)] decimal Strike,
+    [property: Id(6)] string Right,
+    [property: Id(7)] decimal Quantity,
+    [property: Id(8)] string Status,
+    [property: Id(9)] string Mode,
+    [property: Id(10)] int HalfSpreadInTicks,
+    [property: Id(11)] int SkewInTicks,
+    [property: Id(12)] decimal? Bid,
+    [property: Id(13)] decimal? Ask,
+    [property: Id(14)] long QuoteVersion,
+    [property: Id(15)] DateTimeOffset? ValidUntil,
+    [property: Id(16)] double TheoreticalValue,
+    [property: Id(17)] decimal TickSize,
+    [property: Id(18)] DateTimeOffset ExpiresAt,
+    [property: Id(19)] string? TradeSide,
+    [property: Id(20)] decimal? TradePrice,
+    [property: Id(21)] int SizeTicksOnBid,
+    [property: Id(22)] int SizeTicksOnAsk,
+    [property: Id(23)] decimal? ScreenBid,
+    [property: Id(24)] decimal? ScreenAsk,
+    [property: Id(25)] string? RejectionReason,
+    [property: Id(26)] QuoteStreamDecision[] Decisions,
+    [property: Id(27)] string StrategyName,
+    [property: Id(28)] StrategyLegRequest[] Legs,
+    [property: Id(29)] double VolatilityShift = 0,
+    [property: Id(30)] LegPricingView[]? PricedWith = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.LegPricingView")]
+public sealed record LegPricingView(
+    [property: Id(0)] Guid OptionId,
+    [property: Id(1)] double TheoreticalValue,
+    [property: Id(2)] double ModelVolatility,
+    [property: Id(3)] double Vega,
+    [property: Id(4)] double Forward,
+    [property: Id(5)] double SpotPrice,
+    [property: Id(6)] long ParametersVersion,
+    [property: Id(7)] string? VolatilitySource,
+    [property: Id(8)] string? CarrySource,
+    [property: Id(9)] double MarketTheoreticalValue = double.NaN,
+    [property: Id(10)] long DeskMarksVersion = 0);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.QuoteStreamDecision")]
+public sealed record QuoteStreamDecision(
+    [property: Id(0)] DateTimeOffset At,
+    [property: Id(1)] string DecidedBy,
+    [property: Id(2)] string Kind,
+    [property: Id(3)] string Detail);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.AcceptanceOutcome")]
+public sealed record AcceptanceOutcome(
+    [property: Id(0)] bool IsAccepted,
+    [property: Id(1)] string? Rejection,
+    [property: Id(2)] Guid? TradeId,
+    [property: Id(3)] decimal? Price);
+
+[GenerateSerializer]
+[Alias("Quoting.QuoteStreamUnavailableException")]
+public sealed class QuoteStreamUnavailableException : Exception
+{
+    public QuoteStreamUnavailableException()
+    {
+    }
+
+    public QuoteStreamUnavailableException(string message)
+        : base(message)
+    {
+    }
+
+    public QuoteStreamUnavailableException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+[GenerateSerializer]
+[Alias("Quoting.QuoteRequestRefusedException")]
+public sealed class QuoteRequestRefusedException : Exception
+{
+    public QuoteRequestRefusedException()
+    {
+    }
+
+    public QuoteRequestRefusedException(string message)
+        : base(message)
+    {
+    }
+
+    public QuoteRequestRefusedException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
+}
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.DeskQuotingStatus")]
+public sealed record DeskQuotingStatus(
+    [property: Id(0)] bool IsHalted,
+    [property: Id(1)] DateTimeOffset? HaltedAt,
+    [property: Id(2)] string? HaltedBy,
+    [property: Id(3)] string? Reason);
+
+[Alias("Quoting.IQuoteStreamGrain")]
+public interface IQuoteStreamGrain : IGrainWithGuidKey
+{
+    [Alias("Open")]
+    Task<QuoteStreamView> OpenAsync(StreamRequest request);
+
+    [Alias("Watch")]
+    IAsyncEnumerable<QuoteStreamView> WatchAsync(CancellationToken cancellationToken);
+
+    [Alias("Describe")]
+    Task<QuoteStreamView> DescribeAsync();
+
+    [Alias("Accept")]
+    Task<AcceptanceOutcome> AcceptAsync(long quoteVersion, string side, decimal? seenPrice);
+
+    [Alias("Cancel")]
+    Task CancelAsync();
+
+    [Alias("AdjustAutomaticPricing")]
+    Task AdjustAutomaticPricingAsync(int halfSpreadInTicks, int skewInTicks, string decidedBy);
+
+    [Alias("PriceManually")]
+    Task PriceManuallyAsync(decimal? bid, decimal? ask, string decidedBy);
+
+    [Alias("ShiftVolatility")]
+    Task ShiftVolatilityAsync(double volatilityPoints, string decidedBy);
+
+    [Alias("Pull")]
+    Task PullAsync(string decidedBy);
+
+    [Alias("Resume")]
+    Task ResumeAsync(string decidedBy);
+
+    [Alias("Reject")]
+    Task RejectAsync(string reason, string decidedBy);
+}
+
+[Alias("Quoting.IQuoteBlotterGrain")]
+public interface IQuoteBlotterGrain : IGrainWithStringKey
+{
+    const string Desk = "desk";
+
+    [Alias("Record")]
+    Task RecordAsync(QuoteStreamView view);
+
+    [Alias("Watch")]
+    IAsyncEnumerable<IReadOnlyList<QuoteStreamView>> WatchAsync(CancellationToken cancellationToken);
+
+    [Alias("Admit")]
+    Task<string?> AdmitAsync(string clientId, decimal quantity);
+
+    [Alias("HaltQuoting")]
+    Task<int> HaltQuotingAsync(string reason, string decidedBy);
+
+    [Alias("ResumeQuoting")]
+    Task ResumeQuotingAsync(string decidedBy);
+
+    [Alias("DescribeDesk")]
+    Task<DeskQuotingStatus> DescribeDeskAsync();
+}

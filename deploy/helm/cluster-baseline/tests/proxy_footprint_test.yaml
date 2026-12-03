@@ -1,0 +1,40 @@
+suite: proxy footprint
+templates:
+  - templates/baseline.yaml
+tests:
+  - it: lets Envoy Gateway size the proxy when no resources are given
+    set:
+      gatewayServiceType: NodePort
+    documentSelector:
+      path: kind
+      value: EnvoyProxy
+    asserts:
+      - notExists:
+          path: spec.provider.kubernetes.envoyDeployment
+  - it: sizes the proxy for a workstation
+    set:
+      gatewayServiceType: NodePort
+      proxyResources:
+        requests: { cpu: 10m, memory: 48Mi }
+        limits: { memory: 160Mi }
+    documentSelector:
+      path: kind
+      value: EnvoyProxy
+    asserts:
+      - equal:
+          path: spec.provider.kubernetes.envoyDeployment.container.resources.limits.memory
+          value: 160Mi
+  - it: sizes a cloud load balanced proxy too
+    set:
+      proxyResources:
+        limits: { memory: 512Mi }
+    documentSelector:
+      path: kind
+      value: EnvoyProxy
+    asserts:
+      - equal:
+          path: spec.provider.kubernetes.envoyService.type
+          value: LoadBalancer
+      - equal:
+          path: spec.provider.kubernetes.envoyDeployment.container.resources.limits.memory
+          value: 512Mi

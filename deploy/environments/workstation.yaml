@@ -1,0 +1,9 @@
+imageRegistry: pricing-registry:5000/pricing
+imagePullPolicy: Always
+publicHttpsPort: 8443
+logsAndTraces: false
+chaosExperiments: false
+gatewayServiceType: NodePort
+deliveredByArgoCd: true
+components:
+  monitoring: false

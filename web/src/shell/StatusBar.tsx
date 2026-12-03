@@ -1,0 +1,91 @@
+import { useTranslation } from "react-i18next";
+import type { TraderBoard } from "../chains/traderBoard";
+import type { StreamStatus } from "../chains/useOptionChainStream";
+import { providersOf } from "../desk/providerCatalog";
+import { venueOptionQuotesLinesOf, venueSpotLinesOf } from "../desk/spotIndex";
+import { describeVenues, useVenueHealth } from "../desk/venueHealth";
+
+type StatusBarProps = {
+  status: StreamStatus;
+  board: TraderBoard | null;
+  now: number;
+  underlyingSymbol?: string;
+  onOpenMarkets?: () => void;
+  readVenueHealth?: typeof describeVenues;
+};
+
+function VenueCoverage({
+  underlyingSymbol,
+  now,
+  onOpenMarkets,
+  readVenueHealth,
+}: {
+  underlyingSymbol: string;
+  now: number;
+  onOpenMarkets: () => void;
+  readVenueHealth: typeof describeVenues;
+}) {
+  const { t } = useTranslation();
+  const health = useVenueHealth(underlyingSymbol, readVenueHealth).data ?? [];
+  const spots = venueSpotLinesOf(providersOf("spot"), health, now);
+  const options = venueOptionQuotesLinesOf(providersOf("listings"), health, now);
+  const freshSpots = spots.filter((line) => line.state === "contributes").length;
+  const freshOptions = options.filter((line) => line.state === "fresh").length;
+  const isComplete = freshSpots === spots.length && freshOptions === options.length;
+  return (
+    <button
+      type="button"
+      className={`status-bar-item status-bar-link ${isComplete ? "status-bar-item--streaming" : "status-bar-item--reconnecting"}`}
+      title={t("markets.openMarkets")}
+      onClick={onOpenMarkets}
+    >
+      <span className="status-dot" aria-hidden="true" />
+      {t("markets.coverage", {
+        fresh: freshSpots,
+        total: spots.length,
+        optionsFresh: freshOptions,
+        optionsTotal: options.length,
+      })}
+    </button>
+  );
+}
+
+export function StatusBar({
+  status,
+  board,
+  now,
+  underlyingSymbol,
+  onOpenMarkets,
+  readVenueHealth = describeVenues,
+}: StatusBarProps) {
+  const { t } = useTranslation();
+  return (
+    <footer className="status-bar">
+      <span className={`status-bar-item status-bar-item--${status}`}>
+        <span className="status-dot" aria-hidden="true" />
+        {t(`stream.${status}`)}
+      </span>
+      {board && (
+        <>
+          <span className="status-bar-item">{t("statusBar.sequence", { sequence: board.Sequence })}</span>
+          <span className="status-bar-item">
+            {t("statusBar.valuedAgo", { milliseconds: Math.max(0, now - board.ValuedAtUnixMilliseconds) })}
+          </span>
+          <span className="status-bar-item">
+            {t("statusBar.parameters", { version: board.PricingParametersVersion })}
+          </span>
+        </>
+      )}
+      <span className="status-bar-spacer" />
+      {underlyingSymbol && onOpenMarkets && (
+        <VenueCoverage
+          underlyingSymbol={underlyingSymbol}
+          now={now}
+          onOpenMarkets={onOpenMarkets}
+          readVenueHealth={readVenueHealth}
+        />
+      )}
+      <span className="status-bar-item">{t("statusBar.model")}</span>
+    </footer>
+  );
+}

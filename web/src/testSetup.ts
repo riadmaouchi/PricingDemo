@@ -1,0 +1,69 @@
+import "@testing-library/jest-dom/vitest";
+import { beforeEach } from "vitest";
+import { startDeskTranslations } from "./i18n/deskLanguage";
+
+startDeskTranslations("fr");
+beforeEach(() => {
+  startDeskTranslations("fr");
+});
+
+class ResizeObserverForTests {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+if (typeof window !== "undefined") {
+  window.ResizeObserver ??= ResizeObserverForTests;
+  Element.prototype.scrollIntoView ??= () => {};
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+  window.matchMedia ??= (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList;
+}
+
+function canvasThatDrawsNothing(): CanvasRenderingContext2D {
+  const measuredText = { width: 0 } as TextMetrics;
+  return new Proxy({} as CanvasRenderingContext2D, {
+    get: (target, property) => {
+      if (property === "measureText") {
+        return () => measuredText;
+      }
+      if (property in target) {
+        return target[property as keyof CanvasRenderingContext2D];
+      }
+      return () => {};
+    },
+    set: (target, property, value) => {
+      (target as unknown as Record<PropertyKey, unknown>)[property] = value;
+      return true;
+    },
+  });
+}
+
+class PathThatDrawsNothing {
+  moveTo() {}
+  lineTo() {}
+  rect() {}
+  arc() {}
+  closePath() {}
+  bezierCurveTo() {}
+  quadraticCurveTo() {}
+  addPath() {}
+}
+
+if (typeof HTMLCanvasElement !== "undefined") {
+  globalThis.Path2D ??= PathThatDrawsNothing as unknown as typeof Path2D;
+  HTMLCanvasElement.prototype.getContext = function getContextForTests() {
+    return canvasThatDrawsNothing();
+  } as unknown as typeof HTMLCanvasElement.prototype.getContext;
+}

@@ -1,0 +1,87 @@
+{{- if .Values.observability.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-dashboards
+  namespace: {{ .Values.observability.namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: Pricing platform
+data:
+{{- range $path, $_ := .Files.Glob "files/dashboards/*.json" }}
+  {{ base $path }}: |
+    {{- $.Files.Get $path | nindent 4 }}
+{{- end }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}-alerts
+  namespace: {{ .Values.observability.namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  groups:
+    - name: pricing-platform.market-data
+      rules:
+        - alert: SpotUsedByRevaluationsIsStale
+          expr: histogram_quantile(0.95, sum by (underlying, le) (rate(pricing_spot_age_seconds_bucket[5m]))) > 5
+          for: 2m
+          labels: { severity: critical }
+          annotations:
+            summary: "Theoretical values of {{ "{{ $labels.underlying }}" }} are computed on a spot older than 5 s"
+        - alert: CompositeSpotHasASingleContributor
+          expr: histogram_quantile(0.5, sum by (underlying, le) (rate(pricing_composite_spot_contributors_bucket[5m]))) < 2
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "Composite index of {{ "{{ $labels.underlying }}" }} relies on a single venue"
+        - alert: VenueStoppedQuoting
+          expr: sum by (venue) (rate(market_data_venue_quotes_total[5m])) == 0 and sum by (venue) (rate(market_data_venue_quotes_unavailable_total[5m])) > 0
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "Venue {{ "{{ $labels.venue }}" }} stopped quoting"
+    - name: pricing-platform.services
+      rules:
+        - alert: ServiceErrorRateHigh
+          expr: sum by (job) (rate(http_server_request_duration_seconds_count{job=~"pricing-platform/.*",http_response_status_code=~"5.."}[5m])) / sum by (job) (rate(http_server_request_duration_seconds_count{job=~"pricing-platform/.*"}[5m])) > 0.02
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ "{{ $labels.job }}" }} answers more than 2 % of server errors"
+        - alert: PricingPodMemoryNearLimit
+          expr: sum by (pod) (container_memory_working_set_bytes{namespace="{{ .Release.Namespace }}",container!=""}) / sum by (pod) (kube_pod_container_resource_limits{namespace="{{ .Release.Namespace }}",resource="memory"}) > 0.9
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "Pod {{ "{{ $labels.pod }}" }} uses more than 90 % of its memory limit"
+        - alert: PricingPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="{{ .Release.Namespace }}"}[15m]) > 2
+          labels: { severity: warning }
+          annotations:
+            summary: "Pod {{ "{{ $labels.pod }}" }} restarted several times in 15 minutes"
+{{- if .Values.gatewayApi.enabled }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ .Release.Name }}-grafana
+  namespace: {{ .Values.observability.namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ .Release.Name }}
+      namespace: {{ .Release.Namespace }}
+      sectionName: https
+  hostnames: [{{ printf "grafana.%s" .Values.publicHost | quote }}]
+  rules:
+    - backendRefs:
+        - name: {{ .Values.observability.grafanaService }}
+          port: 80
+{{- end }}
+{{- end }}

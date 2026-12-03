@@ -1,0 +1,179 @@
+{{- define "pricing-platform.labels" -}}
+app.kubernetes.io/part-of: pricing-platform
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
+{{- end }}
+
+{{- define "pricing-platform.selector" -}}
+app.kubernetes.io/name: {{ .name }}
+app.kubernetes.io/instance: {{ .release }}
+{{- end }}
+
+{{- define "pricing-platform.profiled" -}}
+{{- if and .root.Values.profiling.enabled (not .service.staticSite) (not .service.nativeAot) }}true{{- end }}
+{{- end }}
+
+{{- define "pricing-platform.profilerEnvironment" -}}
+- name: CORECLR_ENABLE_PROFILING
+  value: "1"
+- name: CORECLR_PROFILER
+  value: "{BD1A650D-AC5D-4896-B64F-D6FA25D6B26A}"
+- name: CORECLR_PROFILER_PATH
+  value: /opt/profiler/Pyroscope.Profiler.Native.so
+- name: LD_PRELOAD
+  value: /opt/profiler/Pyroscope.Linux.ApiWrapper.x64.so
+- name: PYROSCOPE_PROFILING_ENABLED
+  value: "1"
+- name: PYROSCOPE_APPLICATION_NAME
+  value: {{ .service.name | quote }}
+- name: PYROSCOPE_SERVER_ADDRESS
+  value: {{ .root.Values.profiling.serverAddress | quote }}
+- name: PYROSCOPE_LABELS
+  value: {{ printf "service_namespace:%s,release:%s" .root.Release.Namespace .root.Release.Name | quote }}
+- name: PYROSCOPE_PROFILING_LOG_DIR
+  value: /tmp/pyroscope
+- name: PYROSCOPE_PROFILING_ALLOCATION_ENABLED
+  value: {{ .root.Values.profiling.allocations | quote }}
+- name: PYROSCOPE_PROFILING_LOCK_ENABLED
+  value: {{ .root.Values.profiling.lockContention | quote }}
+- name: PYROSCOPE_PROFILING_EXCEPTION_ENABLED
+  value: {{ .root.Values.profiling.exceptions | quote }}
+- name: PYROSCOPE_PROFILING_WALLTIME_ENABLED
+  value: {{ .root.Values.profiling.wallTime | quote }}
+- name: PYROSCOPE_PROFILING_HEAP_ENABLED
+  value: {{ .root.Values.profiling.liveHeap | quote }}
+{{- end }}
+
+{{- define "pricing-platform.image" -}}
+{{ .root.Values.image.registry }}/{{ .service.repository }}:{{ .service.imageTag | default .root.Values.image.tag | default .root.Chart.AppVersion }}
+{{- end }}
+
+{{- define "pricing-platform.messagingEnvironment" -}}
+- name: Messaging__Transport
+  value: {{ .Values.messaging.transport | quote }}
+{{- if eq .Values.messaging.transport "EventHubs" }}
+- name: ConnectionStrings__messaging
+  valueFrom:
+    secretKeyRef:
+      name: {{ required "messaging.eventHubs.connectionStringSecret names the Secret holding the Event Hubs connection string" .Values.messaging.eventHubs.connectionStringSecret }}
+      key: {{ .Values.messaging.eventHubs.connectionStringKey }}
+{{- with .Values.messaging.eventHubs.kafkaEndpoint }}
+- name: Messaging__EventHubs__KafkaEndpoint
+  value: {{ . | quote }}
+{{- end }}
+{{- else }}
+- name: ConnectionStrings__messaging
+  value: {{ ternary (.Values.messaging.natsUrl | default (printf "nats://%s-nats:4222" .Release.Name)) (.Values.messaging.redpandaBootstrapServers | default (printf "%s-redpanda:9093" .Release.Name)) (eq .Values.messaging.transport "Nats") | quote }}
+{{- end }}
+- name: Messaging__Nats__StreamReplicas
+  value: {{ .Values.messaging.streamReplicas | quote }}
+- name: Messaging__Redpanda__ReplicationFactor
+  value: {{ .Values.messaging.streamReplicas | quote }}
+{{- end }}
+
+{{- define "pricing-platform.orleansEnvironment" -}}
+- name: Orleans__ClusterId
+  value: {{ .Release.Name }}-pricing
+- name: Orleans__ServiceId
+  value: pricing-engine
+- name: Orleans__Clustering__ProviderType
+  value: Redis
+- name: Orleans__Clustering__ServiceKey
+  value: orleans-clustering
+- name: ConnectionStrings__orleans-clustering
+  value: {{ .Release.Name }}-orleans-membership:6379
+{{- end }}
+
+{{- define "pricing-platform.identityHost" -}}
+identity.{{ .Values.publicHost }}
+{{- end }}
+
+{{- define "pricing-platform.portSuffix" -}}
+{{- if ne (int .Values.publicHttpsPort) 443 -}}:{{ .Values.publicHttpsPort }}{{- end -}}
+{{- end }}
+
+{{- define "pricing-platform.publicOrigin" -}}
+https://{{ .Values.publicHost }}{{ include "pricing-platform.portSuffix" . }}
+{{- end }}
+
+{{- define "pricing-platform.identityOrigin" -}}
+https://{{ include "pricing-platform.identityHost" . }}{{ include "pricing-platform.portSuffix" . }}
+{{- end }}
+
+{{- define "pricing-platform.publicAuthority" -}}
+{{- if .Values.identity.deployKeycloak -}}
+{{ include "pricing-platform.identityOrigin" . }}/realms/{{ .Values.identity.realm }}
+{{- else -}}
+{{ .Values.identity.externalAuthority }}
+{{- end }}
+{{- end }}
+
+{{- define "pricing-platform.internalAuthority" -}}
+{{- if .Values.identity.deployKeycloak -}}
+http://{{ .Release.Name }}-keycloak:8080/realms/{{ .Values.identity.realm }}
+{{- else -}}
+{{ .Values.identity.externalAuthority }}
+{{- end }}
+{{- end }}
+
+{{- define "pricing-platform.oidcClientsSecretName" -}}
+{{ .Release.Name }}-oidc-clients
+{{- end }}
+
+{{- define "pricing-platform.databaseSecretName" -}}
+{{- $override := get .root.Values.postgres .secretKey -}}
+{{- if $override -}}
+{{ $override }}
+{{- else if eq .purpose "migration" -}}
+{{ .root.Release.Name }}-{{ .database }}-db-app
+{{- else -}}
+{{ .root.Release.Name }}-{{ .database }}-db-runtime
+{{- end }}
+{{- end }}
+
+
+{{- define "pricing-platform.serviceEnabled" -}}
+{{- if ne (toString .enabled) "false" }}true{{ end }}
+{{- end }}
+
+{{- define "pricing-platform.databases" -}}
+{{- $databases := list }}
+{{- if include "pricing-platform.serviceEnabled" .Values.services.instrumentsApi }}{{ $databases = append $databases "instruments" }}{{ end }}
+{{- if include "pricing-platform.serviceEnabled" .Values.services.pricingParametersApi }}{{ $databases = append $databases "pricing-parameters" }}{{ end }}
+{{- if include "pricing-platform.serviceEnabled" .Values.services.positionsApi }}{{ $databases = append $databases "positions" }}{{ end }}
+{{- toJson $databases }}
+{{- end }}
+
+{{- define "pricing-platform.isStatefulSet" -}}
+{{- if not (empty (and .service.sharing .service.sharing.enabled)) }}true{{- end }}
+{{- end }}
+
+{{- define "pricing-platform.progressivelyDelivered" -}}
+{{- if and .root.Values.progressiveDelivery.enabled (not (include "pricing-platform.isStatefulSet" .)) (not .service.staticSite) }}true{{- end }}
+{{- end }}
+
+{{- define "pricing-platform.scaledWorkload" -}}
+{{- if include "pricing-platform.progressivelyDelivered" . }}
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+{{- else }}
+apiVersion: apps/v1
+kind: {{ ternary "StatefulSet" "Deployment" (not (empty (include "pricing-platform.isStatefulSet" .))) }}
+{{- end }}
+name: {{ .service.name }}
+{{- end }}
+
+{{- define "pricing-platform.scalingBehavior" -}}
+scaleUp:
+  stabilizationWindowSeconds: 60
+  policies:
+    - type: Pods
+      value: 2
+      periodSeconds: 60
+scaleDown:
+  stabilizationWindowSeconds: {{ default 300 .autoscaling.scaleDownStabilizationSeconds }}
+  policies:
+    - type: Pods
+      value: 1
+      periodSeconds: 120
+{{- end }}

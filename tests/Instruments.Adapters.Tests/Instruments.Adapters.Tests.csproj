@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Instruments\Instruments.Adapters\Instruments.Adapters.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+{{- range $key, $service := .Values.services }}
+{{- if ne (toString $service.enabled) "false" }}
+{{- if $service.configuration }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $service.name }}-configuration
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+data:
+  appsettings.Production.json: |
+    {{- toPrettyJson $service.configuration | nindent 4 }}
+{{- end }}
+{{- end }}
+{{- end }}

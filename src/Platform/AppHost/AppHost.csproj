@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>pricing-platform-apphost</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <PackageReference Include="Aspire.Hosting.Nats" />
+    <PackageReference Include="Aspire.Hosting.Azure.EventHubs" />
+    <PackageReference Include="Aspire.Hosting.Redis" />
+    <PackageReference Include="Aspire.Hosting.Orleans" />
+    <PackageReference Include="Aspire.Hosting.Keycloak" />
+    <PackageReference Include="Aspire.Hosting.JavaScript" />
+    <PackageReference Include="CommunityToolkit.Aspire.Hosting.Flagd" />
+    <PackageReference Include="CommunityToolkit.Aspire.Hosting.Dapr" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Instruments\Instruments.Contracts\Instruments.Contracts.csproj" IsAspireProjectResource="false" />
+    <ProjectReference Include="..\..\MarketData\MarketData.Contracts\MarketData.Contracts.csproj" IsAspireProjectResource="false" />
+    <ProjectReference Include="..\..\PricingParameters\PricingParameters.Contracts\PricingParameters.Contracts.csproj" IsAspireProjectResource="false" />
+    <ProjectReference Include="..\..\Quoting\Quoting.Contracts\Quoting.Contracts.csproj" IsAspireProjectResource="false" />
+  </ItemGroup>
+</Project>

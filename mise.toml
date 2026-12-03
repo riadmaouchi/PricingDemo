@@ -1,0 +1,119 @@
+[tools]
+dotnet = "11.0.100"
+node = "24.15.0"
+kind = "0.33.0"
+clusterctl = "1.14.4"
+kubectl = "1.37.3"
+helm = "4.3.2"
+helmfile = "1.8.5"
+oras = "1.4.0"
+k9s = "0.51.0"
+kubeconform = "0.8.0"
+uv = "0.13.10"
+dagger = "0.21.12"
+k6 = "2.4.0"
+"aqua:cilium/hubble" = "1.20.4"
+
+[settings]
+lockfile = true
+
+[env]
+KIND_EXPERIMENTAL_PROVIDER = "podman"
+PRICING_PODMAN_MACHINE = "pricing"
+KUBECONFIG = "{{config_root}}/.local/pricing.kubeconfig"
+
+[tasks."tooling:status"]
+description = "Show which workstation tools are installed and by whom"
+run = "eng/workstation-tooling.sh status"
+
+[tasks.dev]
+description = "Run the whole platform with Aspire (services in process, dependencies in Podman containers) and the desk on https://localhost:5173"
+run = "dotnet run --project src/Platform/AppHost"
+env = { DOTNET_ASPIRE_CONTAINER_RUNTIME = "podman" }
+
+[tasks."platform:stop"]
+description = "Stop the Kubernetes platform without destroying it (frees the machine for Aspire)"
+run = "eng/stop-workstation-platform.sh"
+
+[tasks."platform:start"]
+description = "Start the stopped Kubernetes platform again on its recorded node addresses"
+run = "eng/start-workstation-platform.sh"
+
+[tasks."workstation:clean"]
+description = "Free disk space: Dagger cache, image builds older than the two latest, unused images in the cluster nodes and Podman, regenerable outputs, then hand freed space back to macOS"
+run = "eng/clean-workstation.sh"
+
+[tasks."platform:footprint"]
+description = "Sample CPU and memory of every platform container at rest for a minute and fail above deploy/footprint-budget.json (--record to write a new budget)"
+run = "python3 eng/platform_footprint.py deploy/footprint-budget.json"
+
+[tasks."platform:verify"]
+description = "Render every environment and check schemas, namespaces, Pod Security, network policy selectors and Argo CD ordering"
+run = "eng/verify-deployment.sh"
+
+[tasks."platform:update"]
+description = "Deliver what changed to the running platform: rebuilds only images whose content changed, pauses the nodes only if the machine lacks memory, restarts only the changed services"
+run = "eng/create-workstation-platform.sh"
+env = { PRICING_DELIVERY = "update" }
+
+[tasks."platform:create"]
+description = "Podman machine, Cluster API management cluster, workload cluster, Argo CD and the whole pricing platform"
+run = "eng/create-workstation-platform.sh"
+
+[tasks."ci:integration"]
+description = "Run the container-backed test projects in Dagger on the workstation (Podman API opened on the Podman bridge for the run only): mise run ci:integration [Project.IntegrationTests]"
+run = "eng/dagger-integration-tests.sh"
+
+[tasks."code:inspect"]
+description = "Inspect the solution with the ReSharper engine Rider uses and fail when a rule has more warnings than eng/code-inspection-baseline.json: mise run code:inspect [--record]"
+run = "eng/inspect-code.sh"
+
+[tasks."code:clean"]
+description = "Fix what can be fixed automatically (dotnet format, Biome, unused desk exports), then inspect"
+run = "eng/clean-code.sh"
+
+[tasks."platform:hubble"]
+description = "Turn Cilium Hubble on or off on the workstation cluster (Cluster API renders the Cilium values again), or follow the flows of the pricing namespace (observe) or open the Hubble UI (ui)"
+run = "eng/choose-workstation-hubble.sh"
+
+[tasks."platform:profiling"]
+description = "Turn continuous profiling of the .NET services (Pyroscope server, profiler in every JIT service) on or off, then deliver: mise run platform:profiling on|off"
+run = "eng/choose-workstation-profiling.sh"
+
+[tasks."platform:monitoring"]
+description = "Turn the workstation monitoring (Prometheus, Grafana, OpenTelemetry collector) on or off, then deliver: mise run platform:monitoring on|off"
+run = "eng/choose-workstation-monitoring.sh"
+
+[tasks."platform:clock"]
+description = "Synchronise the Podman machine clock again when it drifted from the Mac (the machine freezes while the Mac sleeps)"
+run = "eng/sync-workstation-clock.sh"
+
+[tasks."platform:resize"]
+description = "Give the Podman machine the memory of PRICING_MACHINE_MEMORY_MB (12288 by default): stops the platform, resizes the machine, starts the platform again"
+run = "eng/resize-workstation-machine.sh"
+
+[tasks."platform:sync"]
+description = "Republish deploy/ and the cluster definitions without rebuilding images, then follow the delivery"
+run = "eng/create-workstation-platform.sh"
+env = { PRICING_SKIP_IMAGES = "true" }
+
+[tasks."platform:open"]
+description = "Expose the gateway on https://pricing.localtest.me:8443 and print URLs and credentials"
+run = "eng/open-workstation-platform.sh"
+
+[tasks."desk:load"]
+description = "k6: distinct traders sign in, stream chains and request prices on the deployed desk (default 50 held 120 s); fails above web/load/load-budget.json"
+run = "eng/load-test-desk.sh {{arg(name='traders', default='50')}} {{arg(name='seconds', default='120')}}"
+
+[tasks."desk:e2e"]
+description = "Drive the deployed desk in Chromium: sign-in, live chain, autocomplete, themes, favourites"
+dir = "web"
+run = "npx playwright test"
+
+[tasks."platform:k9s"]
+description = "Open k9s on the pricing cluster, in the pricing namespace"
+run = "k9s --context pricing-admin@pricing --namespace pricing"
+
+[tasks."platform:destroy"]
+description = "Delete the clusters, the local registry and the Podman machine of the platform"
+run = "eng/destroy-workstation-platform.sh"

@@ -1,0 +1,532 @@
+using Pricing.Contracts;
+using Pricing.Entities;
+using Quoting.Contracts;
+
+namespace Pricing.Grains.Tests;
+
+[Collection(PricingClusterCollection.Name)]
+public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
+{
+    private static readonly TimeSpan UpdateTimeout = TimeSpan.FromSeconds(15);
+
+    private async Task<(IQuoteStreamGrain Stream, StreamRequest Request)> OpenOnQuotedChainAsync(string underlyingSymbol, decimal quantity = 10m)
+    {
+        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        var call = new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false));
+        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, expiry), [call], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, DateTimeOffset.UtcNow);
+        var request = new StreamRequest($"client-{Guid.NewGuid():N}", call.OptionId, underlyingSymbol, expiry, 60_000m, "Call", quantity);
+        var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+        await stream.OpenAsync(request);
+        return (stream, request);
+    }
+
+    private static async Task<QuoteStreamView> NextViewAsync(IQuoteStreamGrain stream, Func<QuoteStreamView, bool> isExpected)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        await foreach (var view in stream.WatchAsync(timeout.Token))
+        {
+            if (isExpected(view))
+            {
+                return view;
+            }
+        }
+
+        throw new InvalidOperationException("The stream ended before the expected view.");
+    }
+
+    [Fact]
+    public async Task The_client_receives_an_executable_two_way_price_on_the_tick_grid_around_the_theoretical_value()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSQUOTE");
+
+        var quoted = await NextViewAsync(stream, view => view is { Bid: not null, Ask: not null });
+
+        quoted.Status.ShouldBe("Streaming");
+        quoted.TickSize.ShouldBe(5m);
+        (quoted.Bid!.Value % 5m).ShouldBe(0m);
+        (quoted.Ask!.Value % 5m).ShouldBe(0m);
+        ((double)quoted.Bid.Value).ShouldBeLessThanOrEqualTo(quoted.TheoreticalValue);
+        ((double)quoted.Ask.Value).ShouldBeGreaterThanOrEqualTo(quoted.TheoreticalValue);
+        quoted.QuoteVersion.ShouldBeGreaterThan(0);
+    }
+
+    [Fact]
+    public async Task A_larger_request_on_the_same_option_is_quoted_wider()
+    {
+        var (smallStream, request) = await OpenOnQuotedChainAsync("RFSSIZE", quantity: 1m);
+        var largeStream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+        await largeStream.OpenAsync(request with { Quantity = 16m });
+
+        var small = await NextViewAsync(smallStream, view => view is { Bid: not null, Ask: not null });
+        var large = await NextViewAsync(largeStream, view => view is { Bid: not null, Ask: not null });
+
+        (small.SizeTicksOnBid, small.SizeTicksOnAsk).ShouldBe((0, 0));
+        (large.SizeTicksOnBid, large.SizeTicksOnAsk).ShouldBe((4, 4));
+        (large.Ask!.Value - large.Bid!.Value).ShouldBe(small.Ask!.Value - small.Bid!.Value + (8 * small.TickSize));
+    }
+
+    [Fact]
+    public async Task Buying_a_call_spread_publishes_one_trade_per_leg_whose_prices_add_up_to_the_package_price()
+    {
+        const string underlyingSymbol = "RFSSPREAD";
+        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        var ticks = new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false);
+        var (bought, sold) = (new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, ticks), new ListedOption(Guid.NewGuid(), OptionRight.Call, 65_000, ticks));
+        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, expiry), [bought, sold], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, DateTimeOffset.UtcNow);
+        var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+        await stream.OpenAsync(new StreamRequest($"client-{Guid.NewGuid():N}", bought.OptionId, underlyingSymbol, expiry, 60_000m, "Call", 3m, "Call spread",
+            [new StrategyLegRequest(bought.OptionId, 60_000m, "Call", 1, "Buy"), new StrategyLegRequest(sold.OptionId, 65_000m, "Call", 1, "Sell")]));
+
+        var quoted = await NextViewAsync(stream, view => view is { Bid: not null, Ask: not null });
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+        quoted.StrategyName.ShouldBe("Call spread");
+        quoted.Legs.Select(leg => (leg.Strike, leg.Direction)).ShouldBe([(60_000m, "Buy"), (65_000m, "Sell")]);
+        outcome.IsAccepted.ShouldBeTrue();
+        var legs = await PublishedLegsAsync(stream, expected: 2);
+        legs.Select(leg => (leg.Trade.OptionId, leg.Trade.Side, leg.Trade.Quantity)).ShouldBe([(bought.OptionId, "Buy", 3m), (sold.OptionId, "Sell", 3m)]);
+        (legs[0].Trade.Price - legs[1].Trade.Price).ShouldBe(outcome.Price!.Value);
+        legs.Select(leg => leg.MessageId).Distinct().Count().ShouldBe(2);
+        legs.ShouldAllBe(leg => leg.MessageId == leg.Trade.TradeId.ToString() && leg.Trade.RequestId == stream.GetPrimaryKey());
+    }
+
+    [Fact]
+    public async Task Each_leg_of_a_trade_is_published_once_and_in_turn_while_the_broker_answers_slowly()
+    {
+        const string underlyingSymbol = "RFSSLOWBROKER";
+        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        var ticks = new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false);
+        var (bought, sold) = (new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, ticks), new ListedOption(Guid.NewGuid(), OptionRight.Call, 65_000, ticks));
+        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, expiry), [bought, sold], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, DateTimeOffset.UtcNow);
+        var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+        await stream.OpenAsync(new StreamRequest($"client-{Guid.NewGuid():N}", bought.OptionId, underlyingSymbol, expiry, 60_000m, "Call", 3m, "Call spread",
+            [new StrategyLegRequest(bought.OptionId, 60_000m, "Call", 1, "Buy"), new StrategyLegRequest(sold.OptionId, 65_000m, "Call", 1, "Sell")]));
+        var quoted = await NextViewAsync(stream, view => view is { Bid: not null, Ask: not null });
+        PublishedTradesForTests.Shared.SlowDownFor(stream.GetPrimaryKey(), TimeSpan.FromMilliseconds(300));
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+        outcome.IsAccepted.ShouldBeTrue();
+        var legs = await PublishedLegsAsync(stream, expected: 2);
+        legs.Select(leg => leg.Trade.OptionId).ShouldBe([bought.OptionId, sold.OptionId]);
+        PublishedTradesForTests.Shared.MostConcurrentPublicationsFor(stream.GetPrimaryKey()).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_calendar_spread_is_valued_from_both_chains_and_books_each_leg_on_its_own_expiry()
+    {
+        const string underlyingSymbol = "RFSCALENDAR";
+        var (nearExpiry, farExpiry) = (DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30)), DateOnly.FromDateTime(DateTime.UtcNow.AddDays(60)));
+        var ticks = new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false);
+        var (near, far) = (new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, ticks), new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, ticks));
+        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, nearExpiry), [near], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, farExpiry), [far], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, DateTimeOffset.UtcNow);
+        var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+        await stream.OpenAsync(new StreamRequest($"client-{Guid.NewGuid():N}", near.OptionId, underlyingSymbol, nearExpiry, 60_000m, "Call", 2m, "Calendar",
+            [new StrategyLegRequest(near.OptionId, 60_000m, "Call", 1, "Sell", nearExpiry), new StrategyLegRequest(far.OptionId, 60_000m, "Call", 1, "Buy", farExpiry)]));
+
+        var quoted = await NextViewAsync(stream, view => view is { Bid: not null, Ask: not null });
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+        quoted.TheoreticalValue.ShouldBeGreaterThan(0);
+        quoted.Legs.Select(leg => leg.ExpiryDate).ShouldBe([nearExpiry, farExpiry]);
+        outcome.IsAccepted.ShouldBeTrue();
+        var legs = await PublishedLegsAsync(stream, expected: 2);
+        legs.Select(leg => (leg.Trade.ExpiryDate, leg.Trade.Side)).ShouldBe([(nearExpiry, "Sell"), (farExpiry, "Buy")]);
+        (legs[1].Trade.Price - legs[0].Trade.Price).ShouldBe(outcome.Price!.Value);
+    }
+
+    private static async Task<IReadOnlyList<(string MessageId, TradeExecuted Trade)>> PublishedLegsAsync(IQuoteStreamGrain stream, int expected)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        while (PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()) is var published && published.Count < expected)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
+        }
+
+        return PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey());
+    }
+
+    [Fact]
+    public async Task A_trade_whose_premium_exceeds_the_desk_limit_is_refused_and_nothing_is_published()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSPREMIUM", quantity: 500m);
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+        outcome.Rejection.ShouldBe("PremiumTooLarge");
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+        (await stream.DescribeAsync()).Status.ShouldBe("Streaming");
+    }
+
+    [Fact]
+    public async Task A_client_cannot_keep_more_open_streams_than_the_desk_allows()
+    {
+        var client = $"busy-client-{Guid.NewGuid():N}";
+        var (first, request) = await OpenOnQuotedChainAsync("RFSBUSY");
+        var opened = new List<IQuoteStreamGrain>();
+        for (var index = 0; index < 3; index++)
+        {
+            var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+            await stream.OpenAsync(request with { ClientId = client });
+            opened.Add(stream);
+        }
+
+        var refused = await Should.ThrowAsync<QuoteRequestRefusedException>(() => fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid()).OpenAsync(request with { ClientId = client }));
+        await opened[0].CancelAsync();
+        await NextViewAsync(opened[0], view => view.Status == "Cancelled");
+        var admittedAgain = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+        await admittedAgain.OpenAsync(request with { ClientId = client });
+
+        refused.Message.ShouldBe("TooManyOpenStreams");
+        await Task.WhenAll([.. opened.Skip(1).Select(stream => stream.CancelAsync()), admittedAgain.CancelAsync(), first.CancelAsync()]);
+    }
+
+    [Fact]
+    public async Task Halting_the_desk_pulls_every_open_price_and_refuses_new_requests_until_quoting_resumes()
+    {
+        var (stream, request) = await OpenOnQuotedChainAsync("RFSHALT");
+        await NextViewAsync(stream, view => view.Ask is not null);
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        try
+        {
+            var pulled = await desk.HaltQuotingAsync("venue outage", "trader");
+
+            pulled.ShouldBeGreaterThanOrEqualTo(1);
+            (await NextViewAsync(stream, view => view.Status == "Pulled")).Bid.ShouldBeNull();
+            var status = await desk.DescribeDeskAsync();
+            (status.IsHalted, status.HaltedBy, status.Reason).ShouldBe((true, "trader", "venue outage"));
+            (await Should.ThrowAsync<QuoteRequestRefusedException>(() => fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid()).OpenAsync(request with { ClientId = "client-halted" })))
+                .Message.ShouldBe("DeskHalted");
+            (await desk.HaltQuotingAsync("again", "other")).ShouldBe(0);
+        }
+        finally
+        {
+            await desk.ResumeQuotingAsync("trader");
+        }
+
+        (await desk.DescribeDeskAsync()).IsHalted.ShouldBeFalse();
+        await fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid()).OpenAsync(request with { ClientId = "client-resumed" });
+    }
+
+    private static async Task<QuoteStreamView> DescribedAsync(IQuoteStreamGrain stream, Func<QuoteStreamView, bool> isExpected)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        while (await stream.DescribeAsync() is var view && !isExpected(view))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
+        }
+
+        return await stream.DescribeAsync();
+    }
+
+    private static async Task<QuoteStreamView> RestoredAfterDeactivationAsync(IQuoteStreamGrain stream)
+    {
+        await stream.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+        return await DescribedAsync(stream, view => view.Decisions.Any(decision => decision.Kind == "Restored"));
+    }
+
+    [Fact]
+    public async Task A_request_comes_back_with_its_decisions_after_its_grain_was_deactivated()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSRESTORE");
+        await DescribedAsync(stream, view => view.Ask is not null);
+        await stream.AdjustAutomaticPricingAsync(3, 1, "alice");
+        await stream.RejectAsync("too large for today", "alice");
+        var before = await stream.DescribeAsync();
+
+        var after = await RestoredAfterDeactivationAsync(stream);
+
+        (after.Status, after.RejectionReason, after.HalfSpreadInTicks, after.SkewInTicks).ShouldBe(("Rejected", "too large for today", 3, 1));
+        after.Decisions.Select(decision => (decision.Kind, decision.DecidedBy)).ShouldBe([.. before.Decisions.Select(decision => (decision.Kind, decision.DecidedBy)), ("Restored", "desk")]);
+    }
+
+    [Fact]
+    public async Task A_trade_the_broker_could_not_take_is_published_once_when_its_request_comes_back()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSOUTBOX");
+        var requestId = stream.GetPrimaryKey();
+        var quoted = await DescribedAsync(stream, view => view.Ask is not null);
+        PublishedTradesForTests.Shared.MakeUnreachableFor(requestId);
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+        PublishedTradesForTests.Shared.Of(requestId).ShouldBeEmpty();
+        PublishedTradesForTests.Shared.MakeReachableFor(requestId);
+        (await RestoredAfterDeactivationAsync(stream)).Status.ShouldBe("Accepted");
+
+        var published = await PublishedLegsAsync(stream, expected: 1);
+        published.ShouldHaveSingleItem().MessageId.ShouldBe(outcome.TradeId.ToString());
+        published[0].Trade.Price.ShouldBe(outcome.Price!.Value);
+    }
+
+    [Fact]
+    public async Task The_desk_keeps_its_halt_and_the_requests_it_follows_after_its_grain_was_deactivated()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSDESK");
+        var requestId = stream.GetPrimaryKey();
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        try
+        {
+            await desk.HaltQuotingAsync("night maintenance", "alice");
+
+            await desk.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            timeout.CancelAfter(UpdateTimeout);
+            var followed = false;
+            await foreach (var views in desk.WatchAsync(timeout.Token))
+            {
+                if (views.Any(view => view.RequestId == requestId))
+                {
+                    followed = true;
+                    break;
+                }
+            }
+
+            followed.ShouldBeTrue();
+            var status = await desk.DescribeDeskAsync();
+            (status.IsHalted, status.HaltedBy, status.Reason).ShouldBe((true, "alice", "night maintenance"));
+        }
+        finally
+        {
+            await desk.ResumeQuotingAsync("alice");
+        }
+    }
+
+    [Fact]
+    public async Task Accepting_the_current_quote_trades_once_and_publishes_the_trade_once()
+    {
+        var (stream, request) = await OpenOnQuotedChainAsync("RFSTRADE");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+        var again = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+        outcome.IsAccepted.ShouldBeTrue();
+        again.Rejection.ShouldBe("NotStreaming");
+        var published = PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldHaveSingleItem();
+        published.MessageId.ShouldBe(outcome.TradeId.ToString());
+        published.Trade.Price.ShouldBe(outcome.Price!.Value);
+        published.Trade.Quantity.ShouldBe(request.Quantity);
+        published.Trade.Side.ShouldBe("Buy");
+        (await NextViewAsync(stream, view => view.Status == "Accepted")).TradePrice.ShouldBe(outcome.Price);
+    }
+
+    [Fact]
+    public async Task A_version_the_desk_has_replaced_is_refused()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSSTALE");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion + 1_000, "Buy", null);
+
+        outcome.Rejection.ShouldBe("StaleQuote");
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_trader_prices_manually_and_the_blotter_shows_it()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSMANUAL");
+        await NextViewAsync(stream, view => view.Ask is not null);
+
+        await stream.PriceManuallyAsync(3_000m, 3_100m, "trader-1");
+
+        var manual = await NextViewAsync(stream, view => view.Mode == "Manual");
+        (manual.Bid, manual.Ask).ShouldBe((3_000m, 3_100m));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        await foreach (var blotter in fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).WatchAsync(timeout.Token))
+        {
+            if (blotter.Any(view => view.RequestId == stream.GetPrimaryKey() && view.Mode == "Manual"))
+            {
+                return;
+            }
+        }
+    }
+
+    [Fact]
+    public async Task A_pulled_stream_shows_no_price_until_the_trader_resumes_it()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSPULL");
+        await NextViewAsync(stream, view => view.Ask is not null);
+
+        await stream.PullAsync("trader-1");
+        var pulled = await NextViewAsync(stream, view => view.Status == "Pulled");
+        await stream.ResumeAsync("trader-1");
+        var resumed = await NextViewAsync(stream, view => view is { Status: "Streaming", Ask: not null });
+
+        (pulled.Bid, pulled.Ask).ShouldBe((null, null));
+        resumed.Ask.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public void A_request_is_priced_on_the_desk_fair_and_keeps_the_market_value_beside_it()
+    {
+        var line = new OptionTheoreticalValueLine(Guid.NewGuid(), OptionRightCode.Call, 60_000, 3_000, 0.5, 0.0001, 70, -90, 30,
+            2_990, 3_010, double.NaN, double.NaN, double.NaN, double.NaN, 5, 1, 1, 0.5, DeskFairValue: 3_120, DeskVolatility: 0.52);
+
+        var inputs = Quoting.Grains.QuoteStreamMapping.ToPricingInputs(line);
+        var withoutMarks = Quoting.Grains.QuoteStreamMapping.ToPricingInputs(line with { DeskFairValue = double.NaN, DeskVolatility = double.NaN });
+
+        (inputs.TheoreticalValue, inputs.Conditions.ModelVolatility, inputs.Conditions.MarketTheoreticalValue).ShouldBe((3_120.0, 0.52, 3_000.0));
+        (withoutMarks.TheoreticalValue, withoutMarks.Conditions.ModelVolatility).ShouldBe((3_000.0, 0.5));
+    }
+
+    [Fact]
+    public async Task A_volatility_shift_moves_the_price_by_the_vega_and_every_quote_says_what_it_was_priced_with()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSVOLSHIFT");
+        var market = await NextViewAsync(stream, view => view is { Ask: not null, PricedWith.Length: > 0 });
+        var leg = market.PricedWith!.ShouldHaveSingleItem();
+        leg.Vega.ShouldBeGreaterThan(0);
+        leg.ParametersVersion.ShouldBeGreaterThan(0);
+        leg.VolatilitySource.ShouldNotBeNull();
+
+        await stream.ShiftVolatilityAsync(5, "alice");
+        var shifted = await NextViewAsync(stream, view => view.VolatilityShift == 5 && view.PricedWith is [{ } pricedLeg] && pricedLeg.TheoreticalValue > leg.TheoreticalValue);
+
+        var shiftedLeg = shifted.PricedWith!.ShouldHaveSingleItem();
+        shiftedLeg.ModelVolatility.ShouldBe(leg.ModelVolatility + 0.05, 1e-9);
+        shifted.Decisions.ShouldContain(decision => decision.Kind == "VolatilityShifted" && decision.DecidedBy == "alice");
+        await Should.ThrowAsync<ArgumentOutOfRangeException>(() => stream.ShiftVolatilityAsync(25, "alice"));
+    }
+
+    [Fact]
+    public async Task The_client_sees_every_pricing_decision_of_the_trader_and_trades_on_the_last_one()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSTRADER");
+        var automatic = await NextViewAsync(stream, view => view is { Bid: not null, Ask: not null });
+        var spread = automatic.Ask!.Value - automatic.Bid!.Value;
+        var tick = automatic.TickSize;
+
+        await stream.AdjustAutomaticPricingAsync(halfSpreadInTicks: 3, skewInTicks: 0, "trader-1");
+        var widened = await NextViewAsync(stream, view => view.HalfSpreadInTicks == 3 && view.SkewInTicks == 0);
+        await stream.AdjustAutomaticPricingAsync(halfSpreadInTicks: 3, skewInTicks: 2, "trader-1");
+        var skewed = await NextViewAsync(stream, view => view.SkewInTicks == 2);
+        await stream.PriceManuallyAsync(null, 4_000m, "trader-1");
+        var offerOnly = await NextViewAsync(stream, view => view.Mode == "Manual");
+        var refusedSell = await stream.AcceptAsync(offerOnly.QuoteVersion, "Sell", null);
+        await stream.AdjustAutomaticPricingAsync(halfSpreadInTicks: 1, skewInTicks: -1, "trader-1");
+        var backToAutomatic = await NextViewAsync(stream, view => view is { Mode: "Automatic", SkewInTicks: -1, Bid: not null });
+        var trade = await stream.AcceptAsync(backToAutomatic.QuoteVersion, "Sell", null);
+
+        (widened.Ask!.Value - widened.Bid!.Value).ShouldBe(spread + (4 * tick));
+        skewed.Bid.ShouldBe(widened.Bid + (2 * tick));
+        skewed.Ask.ShouldBe(widened.Ask + (2 * tick));
+        (offerOnly.Bid, offerOnly.Ask).ShouldBe((null, 4_000m));
+        refusedSell.Rejection.ShouldBe("NoPriceOnThatSide");
+        backToAutomatic.Bid.ShouldBe(automatic.Bid - tick);
+        trade.Price.ShouldBe(backToAutomatic.Bid);
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldHaveSingleItem().Trade.Side.ShouldBe("Sell");
+    }
+
+    [Fact]
+    public async Task A_pulled_stream_republishes_the_spread_the_trader_chose_meanwhile()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSPULLADJUST");
+        var automatic = await NextViewAsync(stream, view => view is { Bid: not null, Ask: not null });
+
+        await stream.PullAsync("trader-1");
+        await NextViewAsync(stream, view => view.Status == "Pulled");
+        await stream.AdjustAutomaticPricingAsync(halfSpreadInTicks: 2, skewInTicks: 0, "trader-1");
+        var stillPulled = await stream.DescribeAsync();
+        await stream.ResumeAsync("trader-1");
+        var resumed = await NextViewAsync(stream, view => view is { Status: "Streaming", HalfSpreadInTicks: 2, Ask: not null });
+
+        (stillPulled.Bid, stillPulled.Ask).ShouldBe((null, null));
+        (resumed.Ask!.Value - resumed.Bid!.Value).ShouldBe(automatic.Ask!.Value - automatic.Bid!.Value + (2 * automatic.TickSize));
+    }
+
+    [Fact]
+    public async Task A_skew_out_of_bounds_is_refused_readably()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSBOUNDS");
+
+        await Should.ThrowAsync<ArgumentOutOfRangeException>(() => stream.AdjustAutomaticPricingAsync(1, 51, "trader-1"));
+        await Should.ThrowAsync<ArgumentException>(() => stream.PriceManuallyAsync(4_000m, 3_000m, "trader-1"));
+    }
+
+    [Fact]
+    public async Task The_trader_rejects_a_request_and_the_client_sees_why_and_who_decided()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSREJECT");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+
+        await stream.RejectAsync("Size too large for this expiry", "trader-1");
+        var rejected = await NextViewAsync(stream, view => view.Status == "Rejected");
+        var hit = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+        rejected.RejectionReason.ShouldBe("Size too large for this expiry");
+        (rejected.Bid, rejected.Ask).ShouldBe((null, null));
+        rejected.Decisions[0].Kind.ShouldBe("Requested");
+        rejected.Decisions[^1].ShouldBe(rejected.Decisions[^1] with { DecidedBy = "trader-1", Kind = "Rejected", Detail = "Size too large for this expiry" });
+        hit.Rejection.ShouldBe("NotStreaming");
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_client_coming_back_to_a_settled_request_still_sees_how_it_ended()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSCOMEBACK");
+        await NextViewAsync(stream, view => view.Ask is not null);
+        await stream.RejectAsync("Size too large", "trader-1");
+        await NextViewAsync(stream, view => view.Status == "Rejected");
+        var twentyRefreshesOfTheGrain = TimeSpan.FromSeconds(1);
+        await Task.Delay(twentyRefreshesOfTheGrain, TestContext.Current.CancellationToken);
+
+        var comeback = await NextViewAsync(stream, view => true);
+
+        comeback.Status.ShouldBe("Rejected");
+        comeback.RejectionReason.ShouldBe("Size too large");
+    }
+
+    [Fact]
+    public async Task A_rejection_without_reason_is_refused_readably()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSREJECTEMPTY");
+
+        await Should.ThrowAsync<ArgumentException>(() => stream.RejectAsync("  ", "trader-1"));
+    }
+
+    [Fact]
+    public async Task Opening_the_same_request_twice_keeps_a_single_stream()
+    {
+        var (stream, request) = await OpenOnQuotedChainAsync("RFSTWICE");
+        var first = await NextViewAsync(stream, view => view.Ask is not null);
+
+        var reopened = await stream.OpenAsync(request with { Quantity = 99m });
+
+        reopened.Quantity.ShouldBe(first.Quantity);
+        reopened.RequestId.ShouldBe(first.RequestId);
+    }
+
+    [Fact]
+    public async Task A_quantity_outside_the_desk_limits_is_refused()
+    {
+        var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+        var request = new StreamRequest($"client-{Guid.NewGuid():N}", Guid.NewGuid(), "RFSLIMIT", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30)), 60_000m, "Call", 0m);
+
+        await Should.ThrowAsync<ArgumentOutOfRangeException>(() => stream.OpenAsync(request));
+        (await Should.ThrowAsync<QuoteRequestRefusedException>(() => stream.OpenAsync(request with { Quantity = 1_000.01m }))).Message.ShouldBe("QuantityTooLarge");
+    }
+
+    [Fact]
+    public async Task Watching_a_stream_nobody_requested_fails_readably()
+    {
+        var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+
+        await Should.ThrowAsync<QuoteStreamUnavailableException>(() => stream.CancelAsync());
+    }
+}

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\PricingParameters.Entities\PricingParameters.Entities.csproj" />
+  </ItemGroup>
+</Project>

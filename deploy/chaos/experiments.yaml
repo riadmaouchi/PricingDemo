@@ -1,0 +1,96 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: kill-one-pricing-silo
+  namespace: pricing
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [pricing]
+    labelSelectors:
+      app.kubernetes.io/name: pricing-silo
+---
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: kill-one-gateway
+  namespace: pricing
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [pricing]
+    labelSelectors:
+      app.kubernetes.io/name: gateway
+---
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: kill-instruments-database-primary
+  namespace: pricing
+spec:
+  action: pod-kill
+  mode: one
+  selector:
+    namespaces: [pricing]
+    labelSelectors:
+      cnpg.io/cluster: pricing-platform-instruments-db
+      cnpg.io/instanceRole: primary
+---
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: slow-messaging-broker
+  namespace: pricing
+spec:
+  action: delay
+  mode: all
+  selector:
+    namespaces: [pricing]
+    labelSelectors:
+      app.kubernetes.io/name: nats
+  delay:
+    latency: 300ms
+    jitter: 100ms
+    correlation: "50"
+  direction: both
+  duration: 60s
+---
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: partition-silos-from-reference-data
+  namespace: pricing
+spec:
+  action: partition
+  mode: all
+  selector:
+    namespaces: [pricing]
+    labelSelectors:
+      app.kubernetes.io/name: pricing-silo
+  target:
+    mode: all
+    selector:
+      namespaces: [pricing]
+      labelSelectors:
+        app.kubernetes.io/name: instruments-api
+  direction: to
+  duration: 45s
+---
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: saturate-one-silo-cpu
+  namespace: pricing
+spec:
+  mode: one
+  selector:
+    namespaces: [pricing]
+    labelSelectors:
+      app.kubernetes.io/name: pricing-silo
+  stressors:
+    cpu:
+      workers: 2
+      load: 90
+  duration: 60s

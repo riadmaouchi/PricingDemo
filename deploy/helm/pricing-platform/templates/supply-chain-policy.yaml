@@ -1,0 +1,48 @@
+{{- if .Values.supplyChain.requireSignedImages }}
+apiVersion: kyverno.io/v1
+kind: Policy
+metadata:
+  name: {{ .Release.Name }}-require-signed-images
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  validationFailureAction: Enforce
+  webhookTimeoutSeconds: 15
+  rules:
+    - name: verify-keyless-signature-and-sbom
+      match:
+        any:
+          - resources:
+              kinds: ["Pod"]
+      verifyImages:
+        - imageReferences:
+            - "{{ .Values.image.registry }}/*"
+          mutateDigest: true
+          verifyDigest: true
+          attestors:
+            - entries:
+                - keyless:
+                    issuer: {{ .Values.supplyChain.oidcIssuer | quote }}
+                    subjectRegExp: {{ .Values.supplyChain.signingIdentityRegularExpression | quote }}
+                    rekor:
+                      url: https://rekor.sigstore.dev
+          attestations:
+            - type: https://cyclonedx.org/bom
+              attestors:
+                - entries:
+                    - keyless:
+                        issuer: {{ .Values.supplyChain.oidcIssuer | quote }}
+                        subjectRegExp: {{ .Values.supplyChain.signingIdentityRegularExpression | quote }}
+            - type: https://slsa.dev/provenance/v1
+              attestors:
+                - entries:
+                    - keyless:
+                        issuer: {{ .Values.supplyChain.oidcIssuer | quote }}
+                        subjectRegExp: {{ .Values.supplyChain.signingIdentityRegularExpression | quote }}
+              conditions:
+                - all:
+                    - key: {{ "\"{{ runDetails.builder.id }}\"" }}
+                      operator: Equals
+                      value: {{ .Values.supplyChain.provenanceBuilderId | quote }}
+{{- end }}

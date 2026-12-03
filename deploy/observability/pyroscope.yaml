@@ -1,0 +1,25 @@
+pyroscope:
+  extraArgs:
+    log.level: info
+  podDisruptionBudget:
+    enabled: false
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    runAsNonRoot: true
+    capabilities:
+      drop: [ALL]
+    seccompProfile:
+      type: RuntimeDefault
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 384Mi }
+  extraVolumes:
+    - name: tmp
+      emptyDir:
+        sizeLimit: 1Gi
+  extraVolumeMounts:
+    - name: tmp
+      mountPath: /tmp
+alloy:
+  enabled: false

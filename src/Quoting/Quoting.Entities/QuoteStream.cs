@@ -1,0 +1,471 @@
+using System.Globalization;
+
+namespace Quoting.Entities;
+
+public enum QuoteStreamStatus
+{
+    Streaming,
+    Pulled,
+    Accepted,
+    Cancelled,
+    Expired,
+    Rejected,
+}
+
+public enum AcceptanceRejection
+{
+    NotStreaming,
+    NoPriceOnThatSide,
+    StaleQuote,
+    QuoteExpired,
+}
+
+public readonly record struct Acceptance(Trade? Trade, AcceptanceRejection? Rejection)
+{
+    public static Acceptance Rejected(AcceptanceRejection rejection) => new(null, rejection);
+
+    public bool IsAccepted => Trade is not null;
+}
+
+public sealed class QuoteStream
+{
+    public const string Desk = "desk";
+    public const int MaximumRejectionReasonLength = 200;
+    public const int KeptDecisions = 100;
+    private readonly List<StreamDecision> decisions = [];
+    private readonly TimeSpan quoteValidity;
+    private decimal? manualBid;
+    private decimal? manualAsk;
+    private long lastPublishedVersion;
+    private OptionPricingInputs lastInputs = new(double.NaN, 0, ScreenMarket.None);
+    private Dictionary<Guid, OptionPricingInputs> lastLegInputs = [];
+    private Dictionary<Guid, OptionPricingInputs> marketLegInputs = [];
+
+    public const double MaximumVolatilityShift = 20;
+
+    public QuoteStream(
+        Guid requestId,
+        string clientId,
+        QuotedOption option,
+        decimal quantity,
+        DateTimeOffset requestedAt,
+        TimeSpan streamLifetime,
+        TimeSpan quoteValidity)
+        : this(requestId, clientId, QuotedStrategy.OfOneOption(option), quantity, requestedAt, streamLifetime, quoteValidity)
+    {
+    }
+
+    public QuoteStream(
+        Guid requestId,
+        string clientId,
+        QuotedStrategy strategy,
+        decimal quantity,
+        DateTimeOffset requestedAt,
+        TimeSpan streamLifetime,
+        TimeSpan quoteValidity)
+    {
+        if (quantity <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(quantity), quantity, "A stream is requested for a positive quantity.");
+        }
+
+        RequestId = requestId;
+        ClientId = clientId;
+        Strategy = strategy;
+        Quantity = quantity;
+        RequestedAt = requestedAt;
+        ExpiresAt = requestedAt + streamLifetime;
+        this.quoteValidity = quoteValidity;
+        Record(requestedAt, clientId, StreamDecisionKind.Requested, $"{DescriptionOf(strategy)} x {quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+    }
+
+    private QuoteStream(QuoteStreamSnapshot snapshot, TimeSpan quoteValidity)
+    {
+        RequestId = snapshot.RequestId;
+        ClientId = snapshot.ClientId;
+        Strategy = snapshot.Legs.Count == 1 ? QuotedStrategy.OfOneOption(snapshot.Legs[0].Option) : QuotedStrategy.Of(snapshot.StrategyName, snapshot.Legs);
+        Quantity = snapshot.Quantity;
+        RequestedAt = snapshot.RequestedAt;
+        ExpiresAt = snapshot.ExpiresAt;
+        Status = snapshot.Status;
+        Mode = snapshot.Mode;
+        AutomaticPricing = snapshot.AutomaticPricing;
+        manualBid = snapshot.ManualBid;
+        manualAsk = snapshot.ManualAsk;
+        lastPublishedVersion = snapshot.LastPublishedVersion;
+        Trade = snapshot.Trade;
+        LegFills = snapshot.LegFills;
+        RejectionReason = snapshot.RejectionReason;
+        decisions.AddRange(snapshot.Decisions);
+        VolatilityShift = snapshot.VolatilityShift;
+        this.quoteValidity = quoteValidity;
+    }
+
+    public static QuoteStream Restore(QuoteStreamSnapshot snapshot, TimeSpan quoteValidity) => new(snapshot, quoteValidity);
+
+    public void RecordRestoration(DateTimeOffset now) =>
+        Record(now, Desk, StreamDecisionKind.Restored, IsOpen ? "quoting again after an interruption" : "read back after an interruption");
+
+    public QuoteStreamSnapshot Snapshot() =>
+        new(
+            RequestId,
+            ClientId,
+            Strategy.Name,
+            Strategy.Legs,
+            Quantity,
+            RequestedAt,
+            ExpiresAt,
+            Status,
+            Mode,
+            AutomaticPricing,
+            manualBid,
+            manualAsk,
+            lastPublishedVersion,
+            Trade,
+            LegFills,
+            RejectionReason,
+            [.. decisions],
+            VolatilityShift);
+
+    public Guid RequestId { get; }
+
+    public string ClientId { get; }
+
+    public QuotedStrategy Strategy { get; }
+
+    public QuotedOption Option => Strategy.FirstOption;
+
+    public IReadOnlyList<LegFill> LegFills { get; private set; } = [];
+
+    public decimal Quantity { get; }
+
+    public DateTimeOffset RequestedAt { get; }
+
+    public DateTimeOffset ExpiresAt { get; }
+
+    public QuoteStreamStatus Status { get; private set; } = QuoteStreamStatus.Streaming;
+
+    public PricingMode Mode { get; private set; } = PricingMode.Automatic;
+
+    public AutomaticPricing AutomaticPricing { get; private set; } = AutomaticPricing.Default;
+
+    public double VolatilityShift { get; private set; }
+
+    public ExecutableQuote? CurrentQuote { get; private set; }
+
+    public Trade? Trade { get; private set; }
+
+    public string? RejectionReason { get; private set; }
+
+    public IReadOnlyList<StreamDecision> Decisions => decisions;
+
+    public bool IsOpen => Status is QuoteStreamStatus.Streaming or QuoteStreamStatus.Pulled;
+
+    public ExecutableQuote? Reprice(OptionPricingInputs inputs, DateTimeOffset now) =>
+        Reprice(new Dictionary<Guid, OptionPricingInputs> { [Option.OptionId] = inputs }, now);
+
+    public ExecutableQuote? Reprice(IReadOnlyDictionary<Guid, OptionPricingInputs> legInputs, DateTimeOffset now)
+    {
+        var shiftedLegInputs = ShiftedByTheDesk(legInputs);
+        var inputs = Strategy.PackageInputs(shiftedLegInputs);
+        if (ExpireIfOver(now) || !IsQuotable(inputs))
+        {
+            return null;
+        }
+
+        marketLegInputs = new Dictionary<Guid, OptionPricingInputs>(legInputs);
+        lastInputs = inputs;
+        lastLegInputs = shiftedLegInputs;
+        return Status == QuoteStreamStatus.Streaming ? Publish(now) : null;
+    }
+
+    public ExecutableQuote? ShiftVolatility(double volatilityPoints, DateTimeOffset now, string decidedBy = Desk)
+    {
+        if (!double.IsFinite(volatilityPoints) || Math.Abs(volatilityPoints) > MaximumVolatilityShift)
+        {
+            throw new ArgumentOutOfRangeException(nameof(volatilityPoints), volatilityPoints, "A volatility shift stays within 20 volatility points.");
+        }
+
+        if (ExpireIfOver(now) || !IsOpen || volatilityPoints == VolatilityShift)
+        {
+            return null;
+        }
+
+        VolatilityShift = volatilityPoints;
+        Record(now, decidedBy, StreamDecisionKind.VolatilityShifted, Invariant($"volatility {volatilityPoints:+0.0;-0.0;0.0} pts"));
+        lastLegInputs = ShiftedByTheDesk(marketLegInputs);
+        lastInputs = Strategy.PackageInputs(lastLegInputs);
+
+        return RepublishIfStreaming(now);
+    }
+
+    private Dictionary<Guid, OptionPricingInputs> ShiftedByTheDesk(IReadOnlyDictionary<Guid, OptionPricingInputs> legInputs) =>
+        legInputs.ToDictionary(entry => entry.Key, entry => entry.Value.ShiftedBy(VolatilityShift));
+
+    private IReadOnlyList<LegPricingTrace> PricingTrace() =>
+        [.. Strategy.Legs.Where(leg => lastLegInputs.ContainsKey(leg.Option.OptionId)).Select(leg => LegPricingTrace.Of(leg.Option.OptionId, lastLegInputs[leg.Option.OptionId]))];
+
+    private bool IsQuotable(OptionPricingInputs inputs) =>
+        Strategy.IsSingleOption ? inputs.IsQuotable : double.IsFinite(inputs.TheoreticalValue);
+
+    public ExecutableQuote? AdjustAutomaticPricing(AutomaticPricing pricing, DateTimeOffset now, string decidedBy = Desk)
+    {
+        if (!pricing.IsValid)
+        {
+            throw new ArgumentOutOfRangeException(nameof(pricing), pricing, "The half spread is at least one tick and the skew at most 50 ticks.");
+        }
+
+        if (ExpireIfOver(now) || !IsOpen)
+        {
+            return null;
+        }
+
+        AutomaticPricing = pricing;
+        Mode = PricingMode.Automatic;
+        Record(now, decidedBy, StreamDecisionKind.AutomaticPricingAdjusted, Invariant($"half spread {pricing.HalfSpreadInTicks} t, skew {pricing.SkewInTicks} t"));
+        return RepublishIfStreaming(now);
+    }
+
+    public ExecutableQuote? PriceManually(decimal? bid, decimal? ask, DateTimeOffset now, string decidedBy = Desk)
+    {
+        var crossed = bid is { } b && ask is { } a && b >= a;
+        if (Strategy.IsSingleOption && (bid is <= 0 || ask is <= 0 || crossed))
+        {
+            throw new ArgumentException("A manual quote has positive prices and its bid below its ask.");
+        }
+
+        if (crossed)
+        {
+            throw new ArgumentException("A manual quote of a strategy has its bid below its ask.");
+        }
+
+        if (ExpireIfOver(now) || !IsOpen)
+        {
+            return null;
+        }
+
+        manualBid = bid;
+        manualAsk = ask;
+        Mode = PricingMode.Manual;
+        Record(now, decidedBy, StreamDecisionKind.PricedManually, Invariant($"bid {bid?.ToString(CultureInfo.InvariantCulture) ?? "-"} / ask {ask?.ToString(CultureInfo.InvariantCulture) ?? "-"}"));
+        return RepublishIfStreaming(now);
+    }
+
+    public void Pull(DateTimeOffset now, string decidedBy = Desk)
+    {
+        if (ExpireIfOver(now) || Status != QuoteStreamStatus.Streaming)
+        {
+            return;
+        }
+
+        Status = QuoteStreamStatus.Pulled;
+        CurrentQuote = null;
+        Record(now, decidedBy, StreamDecisionKind.Pulled, string.Empty);
+    }
+
+    public ExecutableQuote? Resume(DateTimeOffset now, string decidedBy = Desk)
+    {
+        if (ExpireIfOver(now) || Status != QuoteStreamStatus.Pulled)
+        {
+            return null;
+        }
+
+        Status = QuoteStreamStatus.Streaming;
+        Record(now, decidedBy, StreamDecisionKind.Resumed, string.Empty);
+        return Publish(now);
+    }
+
+    public bool Reject(string reason, DateTimeOffset now, string decidedBy = Desk)
+    {
+        var trimmedReason = reason.Trim();
+        if (trimmedReason.Length is 0 or > MaximumRejectionReasonLength)
+        {
+            throw new ArgumentException($"A rejection gives its reason in at most {MaximumRejectionReasonLength} characters.", nameof(reason));
+        }
+
+        if (ExpireIfOver(now) || !IsOpen)
+        {
+            return false;
+        }
+
+        Status = QuoteStreamStatus.Rejected;
+        RejectionReason = trimmedReason;
+        CurrentQuote = null;
+        Record(now, decidedBy, StreamDecisionKind.Rejected, trimmedReason);
+        return true;
+    }
+
+    public Acceptance Accept(long quoteVersion, ClientSide side, Guid tradeId, DateTimeOffset now) =>
+        Accept(quoteVersion, side, seenPrice: null, tradeId, now);
+
+    public Acceptance Accept(long quoteVersion, ClientSide side, decimal? seenPrice, Guid tradeId, DateTimeOffset now)
+    {
+        var rejection = RefusalOf(quoteVersion, side, seenPrice, now);
+        if (rejection is { } refused)
+        {
+            if (refused != AcceptanceRejection.NotStreaming)
+            {
+                Record(now, ClientId, StreamDecisionKind.HitRefused, Invariant($"{side} v{quoteVersion}: {refused}"));
+            }
+
+            return Acceptance.Rejected(refused);
+        }
+
+        var quote = CurrentQuote!.Value;
+        var price = quote.PriceFor(side)!.Value;
+        Status = QuoteStreamStatus.Accepted;
+        Trade = new Trade(tradeId, RequestId, ClientId, Option, side, Quantity, price, quote.Version, now, quote.VolatilityShift, quote.PricedWith);
+        LegFills = Strategy.Allocate(tradeId, side, Quantity, price, lastLegInputs);
+        CurrentQuote = null;
+        Record(now, ClientId, StreamDecisionKind.Traded, Invariant($"{side} {Quantity} at {price} (v{quote.Version})"));
+        return new Acceptance(Trade, null);
+    }
+
+    private AcceptanceRejection? RefusalOf(long quoteVersion, ClientSide side, decimal? seenPrice, DateTimeOffset now)
+    {
+        if (ExpireIfOver(now) || Status != QuoteStreamStatus.Streaming || CurrentQuote is not { } quote)
+        {
+            return AcceptanceRejection.NotStreaming;
+        }
+
+        if (quote.Version != quoteVersion && !IsNoWorseForTheClient(quote.PriceFor(side), side, seenPrice))
+        {
+            return AcceptanceRejection.StaleQuote;
+        }
+
+        if (now > quote.ValidUntil)
+        {
+            return AcceptanceRejection.QuoteExpired;
+        }
+
+        return quote.PriceFor(side) is null ? AcceptanceRejection.NoPriceOnThatSide : null;
+    }
+
+    private static bool IsNoWorseForTheClient(decimal? currentPrice, ClientSide side, decimal? seenPrice) =>
+        currentPrice is { } current && seenPrice is { } seen && (side == ClientSide.Buy ? current <= seen : current >= seen);
+
+    public void Cancel(DateTimeOffset now)
+    {
+        if (!ExpireIfOver(now) && IsOpen)
+        {
+            Status = QuoteStreamStatus.Cancelled;
+            CurrentQuote = null;
+            Record(now, ClientId, StreamDecisionKind.Cancelled, string.Empty);
+        }
+    }
+
+    public bool ExpireIfOver(DateTimeOffset now)
+    {
+        if (IsOpen && now >= ExpiresAt)
+        {
+            Status = QuoteStreamStatus.Expired;
+            CurrentQuote = null;
+            Record(ExpiresAt, Desk, StreamDecisionKind.Expired, string.Empty);
+        }
+
+        return Status == QuoteStreamStatus.Expired;
+    }
+
+    private void Record(DateTimeOffset at, string decidedBy, StreamDecisionKind kind, string detail)
+    {
+        if (decisions.Count == KeptDecisions)
+        {
+            decisions.RemoveAt(1);
+        }
+
+        decisions.Add(new StreamDecision(at, decidedBy, kind, detail));
+    }
+
+    private static string Invariant(FormattableString text) => FormattableString.Invariant(text);
+
+    private static string DescriptionOf(QuotedStrategy strategy)
+    {
+        var first = strategy.FirstOption;
+        if (strategy.IsSingleOption)
+        {
+            return Invariant($"{first.UnderlyingSymbol} {first.ExpiryDate:yyyy-MM-dd} {first.Strike} {first.Right}");
+        }
+
+        var legs = string.Join(" ", strategy.Legs.Select(leg => strategy.SpansSeveralExpiries
+            ? Invariant($"{(leg.Direction == ClientSide.Buy ? "+" : "-")}{leg.Ratio} {leg.Option.ExpiryDate:yyyy-MM-dd} {leg.Option.Strike} {leg.Option.Right}")
+            : Invariant($"{(leg.Direction == ClientSide.Buy ? "+" : "-")}{leg.Ratio} {leg.Option.Strike} {leg.Option.Right}")));
+        return strategy.SpansSeveralExpiries
+            ? Invariant($"{strategy.Name} {first.UnderlyingSymbol} {legs}")
+            : Invariant($"{strategy.Name} {first.UnderlyingSymbol} {first.ExpiryDate:yyyy-MM-dd} {legs}");
+    }
+
+    public static AutomaticQuote AutomaticPrices(OptionPricingInputs inputs, AutomaticPricing pricing, decimal quantity, bool isPackage = false)
+    {
+        if (isPackage ? !double.IsFinite(inputs.TheoreticalValue) || !(inputs.TickSize > 0) : !inputs.IsQuotable)
+        {
+            return AutomaticQuote.Nothing;
+        }
+
+        var tickSize = inputs.TickSize;
+        var value = decimal.Round((decimal)inputs.TheoreticalValue, 8);
+        var center = TickGrid.Nearest(value + (pricing.SkewInTicks * tickSize), tickSize);
+        var sizeTicksOnBid = SizeAdjustment.TicksFor(quantity, inputs.Screen.BidAmount);
+        var sizeTicksOnAsk = SizeAdjustment.TicksFor(quantity, inputs.Screen.AskAmount);
+        var bid = center - ((pricing.HalfSpreadInTicks + sizeTicksOnBid) * tickSize);
+        var ask = center + ((pricing.HalfSpreadInTicks + sizeTicksOnAsk) * tickSize);
+        if (sizeTicksOnBid == 0 && inputs.Screen.Bid is { } screenBid && TickGrid.Down(screenBid, tickSize) is var matchedBid && matchedBid > bid && matchedBid < value)
+        {
+            bid = matchedBid;
+        }
+
+        if (sizeTicksOnAsk == 0 && inputs.Screen.Ask is { } screenAsk && TickGrid.Up(screenAsk, tickSize) is var matchedAsk && matchedAsk < ask && matchedAsk > value)
+        {
+            ask = matchedAsk;
+        }
+
+        return isPackage
+            ? new AutomaticQuote(bid, ask, sizeTicksOnBid, sizeTicksOnAsk)
+            : new AutomaticQuote(bid >= tickSize ? bid : null, Math.Max(ask, tickSize), sizeTicksOnBid, sizeTicksOnAsk);
+    }
+
+    private ExecutableQuote? RepublishIfStreaming(DateTimeOffset now) =>
+        !ExpireIfOver(now) && Status == QuoteStreamStatus.Streaming ? Publish(now) : null;
+
+    private ExecutableQuote? Publish(DateTimeOffset now)
+    {
+        var quote = Mode == PricingMode.Manual
+            ? new AutomaticQuote(manualBid, manualAsk, 0, 0)
+            : AutomaticPrices(lastInputs, AutomaticPricing, Quantity, isPackage: !Strategy.IsSingleOption);
+        if (quote.Bid is null && quote.Ask is null)
+        {
+            CurrentQuote = null;
+            return null;
+        }
+
+        if (CurrentQuote is { } current && current.Bid == quote.Bid && current.Ask == quote.Ask)
+        {
+            if (now < current.ValidUntil - (quoteValidity / 2))
+            {
+                return null;
+            }
+
+            CurrentQuote = current with
+            {
+                ValidUntil = now + quoteValidity,
+                SizeTicksOnBid = quote.SizeTicksOnBid,
+                SizeTicksOnAsk = quote.SizeTicksOnAsk,
+                VolatilityShift = VolatilityShift,
+                PricedWith = PricingTrace(),
+            };
+            return CurrentQuote;
+        }
+
+        CurrentQuote = new ExecutableQuote(
+            quote.Bid,
+            quote.Ask,
+            Quantity,
+            ++lastPublishedVersion,
+            now,
+            now + quoteValidity,
+            quote.SizeTicksOnBid,
+            quote.SizeTicksOnAsk,
+            VolatilityShift,
+            PricingTrace());
+        return CurrentQuote;
+    }
+}

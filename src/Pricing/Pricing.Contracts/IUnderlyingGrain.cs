@@ -1,0 +1,38 @@
+using Orleans.Concurrency;
+
+namespace Pricing.Contracts;
+
+[Alias("Pricing.IUnderlyingGrain")]
+public interface IUnderlyingGrain : IGrainWithStringKey
+{
+    [Alias("QuoteVenueSpot")]
+    Task QuoteVenueSpotAsync(string venue, double price, DateTimeOffset quotedAt);
+
+    [Alias("ApplyPricingParameters")]
+    Task ApplyPricingParametersAsync(UnderlyingPricingParametersUpdate pricingParameters);
+
+    [Alias("QuoteOptionChainMarket")]
+    Task QuoteOptionChainMarketAsync(DateOnly expiryDate, OptionChainMarketQuotes marketQuotes);
+
+    [Alias("FollowOptionChain")]
+    Task FollowOptionChainAsync(DateOnly expiryDate);
+
+    [Alias("UnfollowOptionChain")]
+    Task UnfollowOptionChainAsync(DateOnly expiryDate);
+
+    [OneWay]
+    [Alias("ReportChainSmile")]
+    Task ReportChainSmileAsync(DateOnly expiryDate, ChainSmileReport smile);
+
+    [Alias("DescribeVenues")]
+    Task<VenueHealthLine[]> DescribeVenuesAsync();
+
+    [Alias("DescribeForwardCurve")]
+    Task<ForwardCurvePoint[]> DescribeForwardCurveAsync();
+
+    [Alias("DescribeVolatilitySurface")]
+    Task<VolatilitySurfaceReading?> DescribeVolatilitySurfaceAsync();
+
+    [Alias("VolatilitiesOnTheSurface")]
+    Task<SurfaceVolatilityPoint[]> VolatilitiesOnTheSurfaceAsync(DateOnly expiryDate, double[] strikesOverForward);
+}

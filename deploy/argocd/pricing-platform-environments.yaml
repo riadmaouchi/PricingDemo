@@ -1,0 +1,61 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: pricing-platform
+  namespace: argocd
+spec:
+  description: Option pricing platform and its operators
+  sourceRepos:
+    - https://github.com/pricing/pricing-platform.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: pricing-platform
+  namespace: argocd
+spec:
+  goTemplate: true
+  generators:
+    - list:
+        elements:
+          - environment: staging
+            revision: main
+          - environment: production
+            revision: release
+  template:
+    metadata:
+      name: "pricing-platform-{{ .environment }}"
+    spec:
+      project: pricing-platform
+      source:
+        repoURL: https://github.com/pricing/pricing-platform.git
+        targetRevision: "{{ .revision }}"
+        path: deploy
+        plugin:
+          name: helmfile
+          env:
+            - name: HELMFILE_ENVIRONMENT
+              value: "{{ .environment }}"
+      destination:
+        server: https://kubernetes.default.svc
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 5
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 10m
+        syncOptions:
+          - ServerSideApply=true
+          - ApplyOutOfSyncOnly=true
+          - SkipDryRunOnMissingResource=true
+          - CreateNamespace=true

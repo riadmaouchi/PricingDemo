@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Messaging.Nats\Messaging.Nats.csproj" />
+    <ProjectReference Include="..\Messaging.Redpanda\Messaging.Redpanda.csproj" />
+    <ProjectReference Include="..\Messaging.Dapr\Messaging.Dapr.csproj" />
+    <ProjectReference Include="..\Messaging.EventHubs\Messaging.EventHubs.csproj" />
+  </ItemGroup>
+</Project>

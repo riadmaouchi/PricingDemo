@@ -1,0 +1,601 @@
+import { BanIcon, MinusIcon, OctagonXIcon, PauseIcon, PlayIcon, PlusIcon } from "lucide-react";
+import { useCallback, useEffect, useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { inputSourceOf } from "../chains/pricingParameters";
+import { useDeskFormatters } from "../i18n/deskLanguage";
+import { useQuoteRequestClient } from "./quoteRequestClient";
+import {
+  adjustedPricing,
+  amountOf,
+  blotterOrder,
+  type DeskQuotingMessage,
+  isOpen,
+  isSizeAdjusted,
+  isStrategy,
+  latestDecisionsFirst,
+  manualPriceToWire,
+  pricedLegsOf,
+  type QuoteStreamMessage,
+  rejectionReasonOf,
+  shiftedVolatility,
+  volatilityShiftOf,
+  volatilityStep,
+} from "./quoteStreams";
+import { describeLegs } from "./strategies";
+import { reasonOf } from "./useTicker";
+
+function ManualQuote({ stream, onFailure }: { stream: QuoteStreamMessage; onFailure: (reason: string) => void }) {
+  const { t } = useTranslation();
+  const client = useQuoteRequestClient();
+  const [bid, setBid] = useState("");
+  const [ask, setAsk] = useState("");
+  const bidWire = bid.trim() === "" ? null : manualPriceToWire(stream, bid);
+  const askWire = ask.trim() === "" ? null : manualPriceToWire(stream, ask);
+  const isValid =
+    (bid.trim() === "" || bidWire !== null) &&
+    (ask.trim() === "" || askWire !== null) &&
+    (bidWire !== null || askWire !== null);
+  return (
+    <form
+      className="manual-quote"
+      onSubmit={(event) => {
+        event.preventDefault();
+        client.priceManually(stream.RequestId, bidWire, askWire).catch((error: unknown) => onFailure(reasonOf(error)));
+      }}
+    >
+      <Input
+        aria-label={t("blotter.manualBid")}
+        placeholder={t("blotter.bid")}
+        inputMode="decimal"
+        value={bid}
+        onChange={(event) => setBid(event.target.value)}
+        className="font-mono"
+      />
+      <Input
+        aria-label={t("blotter.manualAsk")}
+        placeholder={t("blotter.ask")}
+        inputMode="decimal"
+        value={ask}
+        onChange={(event) => setAsk(event.target.value)}
+        className="font-mono"
+      />
+      <Button type="submit" size="sm" variant="outline" disabled={!isValid}>
+        {t("blotter.applyManual")}
+      </Button>
+    </form>
+  );
+}
+
+function RejectRequest({ stream, onFailure }: { stream: QuoteStreamMessage; onFailure: (reason: string) => void }) {
+  const { t } = useTranslation();
+  const client = useQuoteRequestClient();
+  const [typedReason, setTypedReason] = useState("");
+  const reason = rejectionReasonOf(typedReason);
+  return (
+    <form
+      className="manual-quote"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (reason !== null) {
+          client.reject(stream.RequestId, reason).catch((error: unknown) => onFailure(reasonOf(error)));
+        }
+      }}
+    >
+      <Input
+        aria-label={t("blotter.rejectionReason")}
+        placeholder={t("blotter.rejectionPlaceholder")}
+        value={typedReason}
+        maxLength={200}
+        onChange={(event) => setTypedReason(event.target.value)}
+      />
+      <Button type="submit" size="sm" variant="destructive" disabled={reason === null}>
+        <BanIcon /> {t("blotter.reject")}
+      </Button>
+    </form>
+  );
+}
+
+export const recentDecisionCount = 6;
+
+function DecisionHistory({ stream }: { stream: QuoteStreamMessage }) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const [isShowingEveryDecision, setShowingEveryDecision] = useState(false);
+  const decisions = latestDecisionsFirst(stream);
+  const shownDecisions = isShowingEveryDecision ? decisions : decisions.slice(0, recentDecisionCount);
+  return (
+    <section className="blotter-history">
+      <h4 className="panel-title">{t("blotter.historyTitle")}</h4>
+      <ol
+        aria-label={t("blotter.historyOf", {
+          option: `${stream.UnderlyingSymbol} ${stream.ExpiryDate} ${stream.Strike}`,
+        })}
+      >
+        {shownDecisions.map((decision) => (
+          <li key={`${decision.AtUnixMilliseconds}-${decision.Kind}-${decision.Detail}`}>
+            <time dateTime={new Date(decision.AtUnixMilliseconds).toISOString()}>
+              {formatters.time.format(decision.AtUnixMilliseconds)}
+            </time>{" "}
+            <strong>{t(`blotter.decisions.${decision.Kind}`)}</strong> {decision.Detail}{" "}
+            <span className="blotter-history-author">{t("blotter.decidedBy", { who: decision.DecidedBy })}</span>
+          </li>
+        ))}
+      </ol>
+      {decisions.length > recentDecisionCount && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="blotter-history-toggle"
+          aria-expanded={isShowingEveryDecision}
+          onClick={() => setShowingEveryDecision((showing) => !showing)}
+        >
+          {isShowingEveryDecision
+            ? t("blotter.showRecentDecisions", { count: recentDecisionCount })
+            : t("blotter.showEveryDecision", { count: decisions.length })}
+        </Button>
+      )}
+    </section>
+  );
+}
+
+function OptionDescription({ stream }: { stream: QuoteStreamMessage }) {
+  const formatters = useDeskFormatters();
+  return isStrategy(stream) ? (
+    <>
+      {stream.UnderlyingSymbol} {stream.ExpiryDate} {stream.StrategyName}{" "}
+      <span className="blotter-legs">
+        {describeLegs(
+          stream.Legs.map((leg) => ({
+            strike: leg.Strike,
+            right: leg.Right,
+            ratio: leg.Ratio,
+            direction: leg.Direction,
+            expiryDate: leg.ExpiryDate,
+          })),
+          (strike) => formatters.strike.format(strike),
+        )}
+      </span>
+    </>
+  ) : (
+    <>
+      {stream.UnderlyingSymbol} {stream.ExpiryDate} {formatters.strike.format(amountOf(stream.Strike))}{" "}
+      {stream.Right === "Call" ? "C" : "P"}
+    </>
+  );
+}
+
+type Act = (action: Promise<void>) => void;
+
+function Stepper({
+  label,
+  value,
+  decrease,
+  increase,
+}: {
+  label: string;
+  value: string;
+  decrease: { label: string; icon: React.ReactNode; onClick: () => void };
+  increase: { label: string; icon: React.ReactNode; onClick: () => void };
+}) {
+  return (
+    <fieldset className="request-stepper" aria-label={label}>
+      <span className="request-stepper-label">{label}</span>
+      <Button size="icon-sm" variant="outline" aria-label={decrease.label} onClick={decrease.onClick}>
+        {decrease.icon}
+      </Button>
+      <span className="request-stepper-value">{value}</span>
+      <Button size="icon-sm" variant="outline" aria-label={increase.label} onClick={increase.onClick}>
+        {increase.icon}
+      </Button>
+    </fieldset>
+  );
+}
+
+function PricedWith({ stream }: { stream: QuoteStreamMessage }) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const legs = pricedLegsOf(stream);
+  if (legs.length === 0) {
+    return null;
+  }
+  return (
+    <section className="request-priced-with" aria-label={t("blotter.pricedWith")}>
+      <h4 className="provider-section-title">{t("blotter.pricedWith")}</h4>
+      <table className="request-priced-with-table">
+        <thead>
+          <tr>
+            <th scope="col">{t("blotter.pricedOption")}</th>
+            <th scope="col">{t("blotter.theoretical")}</th>
+            <th scope="col">{t("blotter.pricedVolatility")}</th>
+            <th scope="col">{t("board.forward")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {legs.map((leg) => (
+            <tr key={leg.optionId} data-testid="priced-leg">
+              <th scope="row">{leg.label}</th>
+              <td>{formatters.price.format(leg.theoreticalValue)}</td>
+              <td>
+                {formatters.volatility.format(leg.modelVolatility)}{" "}
+                <span className="pricing-parameters-source">
+                  {t(`parameters.sources.${inputSourceOf(leg.volatilitySource)}`, { count: 0 })}
+                </span>
+              </td>
+              <td>
+                {formatters.price.format(leg.forward)}{" "}
+                <span className="pricing-parameters-source">
+                  {t(`parameters.sources.${inputSourceOf(leg.carrySource)}`, { count: 0 })}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="pricing-parameters-author">
+        {t("blotter.pricedParameters", { version: legs[0]?.parametersVersion ?? 0 })}
+      </p>
+    </section>
+  );
+}
+
+function RequestDetail({
+  stream,
+  act,
+  onFailure,
+}: {
+  stream: QuoteStreamMessage;
+  act: Act;
+  onFailure: (reason: string) => void;
+}) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const client = useQuoteRequestClient();
+  const priceOf = (wire: string | null) => (wire === null ? "—" : formatters.price.format(amountOf(wire)));
+  const [volatilityTarget, setVolatilityTarget] = useState<number | null>(null);
+  const confirmedShift = volatilityShiftOf(stream);
+  useEffect(() => {
+    setVolatilityTarget((target) => (target === confirmedShift ? null : target));
+  }, [confirmedShift]);
+  const shownShift = volatilityTarget ?? confirmedShift;
+  const shiftVolatility = (change: number) => {
+    const target = shiftedVolatility(shownShift, change);
+    setVolatilityTarget(target);
+    act(client.shiftVolatility(stream.RequestId, target));
+  };
+  const adjust = (change: { halfSpreadInTicks?: number; skewInTicks?: number }) => {
+    const pricing = adjustedPricing(stream, change);
+    act(client.adjustAutomaticPricing(stream.RequestId, pricing.halfSpreadInTicks, pricing.skewInTicks));
+  };
+  return (
+    <aside className="request-detail" aria-label={t("blotter.detail")}>
+      <header className="request-detail-header">
+        <div className="request-detail-option">
+          <OptionDescription stream={stream} />
+        </div>
+        <Badge variant={isOpen(stream) ? "default" : "secondary"}>{t(`quotes.status.${stream.Status}`)}</Badge>
+      </header>
+      <dl className="request-detail-prices">
+        <div className="request-detail-price request-detail-price--bid">
+          <dt>{t("blotter.bid")}</dt>
+          <dd>{priceOf(stream.Bid)}</dd>
+        </div>
+        <div className="request-detail-price">
+          <dt>{t("blotter.theoretical")}</dt>
+          <dd>{stream.TheoreticalValue > 0 ? formatters.price.format(stream.TheoreticalValue) : "—"}</dd>
+        </div>
+        <div className="request-detail-price request-detail-price--ask">
+          <dt>{t("blotter.ask")}</dt>
+          <dd>{priceOf(stream.Ask)}</dd>
+        </div>
+      </dl>
+      <p className="request-detail-context">
+        {t("blotter.screen")} {priceOf(stream.ScreenBid)} / {priceOf(stream.ScreenAsk)} ·{" "}
+        {stream.Mode === "Manual"
+          ? t("blotter.manual")
+          : t("blotter.automatic", { halfSpread: stream.HalfSpreadInTicks, skew: stream.SkewInTicks })}
+        {isSizeAdjusted(stream) &&
+          ` · ${t("blotter.sizeTicks", { bid: stream.SizeTicksOnBid, ask: stream.SizeTicksOnAsk })}`}
+      </p>
+      {isOpen(stream) ? (
+        <div className="request-detail-controls">
+          <Stepper
+            label={t("blotter.spread")}
+            value={t("blotter.halfSpreadTicks", { count: stream.HalfSpreadInTicks })}
+            decrease={{
+              label: t("blotter.tighten"),
+              icon: <MinusIcon />,
+              onClick: () => adjust({ halfSpreadInTicks: -1 }),
+            }}
+            increase={{
+              label: t("blotter.widen"),
+              icon: <PlusIcon />,
+              onClick: () => adjust({ halfSpreadInTicks: 1 }),
+            }}
+          />
+          <Stepper
+            label={t("blotter.skew")}
+            value={t("blotter.skewTicks", { count: stream.SkewInTicks })}
+            decrease={{ label: t("blotter.skewDown"), icon: "▼", onClick: () => adjust({ skewInTicks: -1 }) }}
+            increase={{ label: t("blotter.skewUp"), icon: "▲", onClick: () => adjust({ skewInTicks: 1 }) }}
+          />
+          <Stepper
+            label={t("blotter.volatilityShift")}
+            value={t("blotter.volatilityPoints", {
+              points: formatters.volatilityPoints.format(shownShift),
+            })}
+            decrease={{
+              label: t("blotter.volatilityDown"),
+              icon: <MinusIcon />,
+              onClick: () => shiftVolatility(-volatilityStep),
+            }}
+            increase={{
+              label: t("blotter.volatilityUp"),
+              icon: <PlusIcon />,
+              onClick: () => shiftVolatility(volatilityStep),
+            }}
+          />
+          <div className="request-detail-row">
+            {stream.Status === "Streaming" ? (
+              <Button size="sm" variant="destructive" onClick={() => act(client.pull(stream.RequestId))}>
+                <PauseIcon /> {t("blotter.pull")}
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => act(client.resume(stream.RequestId))}>
+                <PlayIcon /> {t("blotter.resume")}
+              </Button>
+            )}
+            {stream.Mode === "Manual" && (
+              <Button size="sm" variant="ghost" onClick={() => adjust({})}>
+                {t("blotter.backToAutomatic")}
+              </Button>
+            )}
+          </div>
+          <ManualQuote stream={stream} onFailure={onFailure} />
+          <RejectRequest stream={stream} onFailure={onFailure} />
+        </div>
+      ) : (
+        <p className="panel-hint">{t("blotter.settled")}</p>
+      )}
+      <PricedWith stream={stream} />
+      <DecisionHistory stream={stream} />
+    </aside>
+  );
+}
+
+function HaltQuoting({ onHalt }: { onHalt: (reason: string) => Promise<boolean> }) {
+  const { t } = useTranslation();
+  const [isOpenDialog, setIsOpenDialog] = useState(false);
+  const [haltReason, setHaltReason] = useState("");
+  const haltReasonId = useId();
+  const reason = rejectionReasonOf(haltReason);
+  return (
+    <Dialog open={isOpenDialog} onOpenChange={setIsOpenDialog}>
+      <DialogTrigger asChild>
+        <Button type="button" size="sm" variant="outline" className="desk-halt-open">
+          <OctagonXIcon /> {t("blotter.haltOpen")}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <form
+          className="desk-halt-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (reason !== null) {
+              void onHalt(reason).then((isHalted) => {
+                if (isHalted) {
+                  setHaltReason("");
+                  setIsOpenDialog(false);
+                }
+              });
+            }
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{t("blotter.haltTitle")}</DialogTitle>
+            <DialogDescription>{t("blotter.haltDescription")}</DialogDescription>
+          </DialogHeader>
+          <label htmlFor={haltReasonId}>{t("blotter.haltReason")}</label>
+          <Input id={haltReasonId} value={haltReason} onChange={(event) => setHaltReason(event.target.value)} />
+          <DialogFooter>
+            <Button type="submit" variant="destructive" disabled={reason === null}>
+              {t("blotter.halt")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type BlotterFilter = "all" | "open";
+
+const deskStatusRefreshInMilliseconds = 3_000;
+
+export function QuoteBlotter() {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const client = useQuoteRequestClient();
+  const [streams, setStreams] = useState<QuoteStreamMessage[]>([]);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<BlotterFilter>("all");
+
+  useEffect(() => client.watchBlotter((views) => setStreams(blotterOrder(views))), [client]);
+
+  const [desk, setDesk] = useState<DeskQuotingMessage | null>(null);
+  const [pulledCount, setPulledCount] = useState<number | null>(null);
+  const refreshDesk = useCallback(
+    () =>
+      client
+        .describeDesk()
+        .then(setDesk)
+        .catch(() => {}),
+    [client],
+  );
+  useEffect(() => {
+    void refreshDesk();
+    const timer = window.setInterval(() => void refreshDesk(), deskStatusRefreshInMilliseconds);
+    return () => window.clearInterval(timer);
+  }, [refreshDesk]);
+  const haltQuoting = (reason: string) =>
+    client
+      .haltQuoting(reason)
+      .then((pulled) => {
+        setPulledCount(pulled);
+        setFailure(null);
+        void refreshDesk();
+        return true;
+      })
+      .catch((error: unknown) => {
+        setFailure(reasonOf(error));
+        return false;
+      });
+  const act: Act = (action) => {
+    action.then(() => setFailure(null)).catch((error: unknown) => setFailure(reasonOf(error)));
+  };
+  const resumeQuoting = () => {
+    setPulledCount(null);
+    act(client.resumeQuoting().then(refreshDesk));
+  };
+
+  const priceOf = (wire: string | null) => (wire === null ? "—" : formatters.price.format(amountOf(wire)));
+  const shownStreams = filter === "open" ? streams.filter(isOpen) : streams;
+  const selected =
+    shownStreams.find((stream) => stream.RequestId === selectedRequestId) ??
+    shownStreams.find(isOpen) ??
+    shownStreams[0] ??
+    null;
+
+  return (
+    <section className="quote-blotter" aria-label={t("blotter.title")}>
+      <header className="quote-blotter-header">
+        <h2 className="panel-title">{t("blotter.title")}</h2>
+        <ToggleGroup
+          type="single"
+          value={filter}
+          onValueChange={(value) => {
+            if (value) {
+              setFilter(value as BlotterFilter);
+            }
+          }}
+          aria-label={t("blotter.filter")}
+          className="inspector-tabs blotter-filter"
+        >
+          <ToggleGroupItem value="all" className="inspector-tab">
+            {t("blotter.all")}
+          </ToggleGroupItem>
+          <ToggleGroupItem value="open" className="inspector-tab">
+            {t("blotter.openOnly")}
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <span className="quote-blotter-spacer" />
+        {desk?.IsHalted ? null : <HaltQuoting onHalt={haltQuoting} />}
+      </header>
+      {desk?.IsHalted && (
+        <div className="desk-halt">
+          <p role="status">
+            {t("blotter.halted", {
+              by: desk.HaltedBy ?? "?",
+              time:
+                desk.HaltedAtUnixMilliseconds === null ? "?" : formatters.time.format(desk.HaltedAtUnixMilliseconds),
+              reason: desk.Reason ?? "",
+            })}
+            {pulledCount !== null && ` · ${t("blotter.haltedCount", { count: pulledCount })}`}
+          </p>
+          <Button type="button" size="sm" onClick={resumeQuoting}>
+            {t("blotter.resumeQuoting")}
+          </Button>
+        </div>
+      )}
+      {failure && (
+        <p className="quote-notice" role="alert">
+          {t("blotter.failed", { reason: failure })}
+        </p>
+      )}
+      {shownStreams.length === 0 ? (
+        <p className="panel-hint">{t("blotter.empty")}</p>
+      ) : (
+        <div className="quote-blotter-body">
+          <Table className="desk-table text-xs">
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("blotter.client")}</TableHead>
+                <TableHead>{t("blotter.option")}</TableHead>
+                <TableHead className="text-right">{t("blotter.quantity")}</TableHead>
+                <TableHead>{t("blotter.status")}</TableHead>
+                <TableHead className="text-right">{t("blotter.bid")}</TableHead>
+                <TableHead className="text-right">{t("blotter.ask")}</TableHead>
+                <TableHead className="text-right">{t("blotter.theoretical")}</TableHead>
+                <TableHead>{t("blotter.pricing")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {shownStreams.map((stream) => (
+                <TableRow
+                  key={stream.RequestId}
+                  data-state={isOpen(stream) ? "open" : "settled"}
+                  data-request-id={stream.RequestId}
+                  aria-selected={selected?.RequestId === stream.RequestId}
+                  className="blotter-row"
+                >
+                  <TableCell className="blotter-client" title={stream.ClientId}>
+                    {stream.ClientId}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <button
+                      type="button"
+                      className="blotter-open"
+                      onClick={() => setSelectedRequestId(stream.RequestId)}
+                    >
+                      <OptionDescription stream={stream} />
+                    </button>
+                  </TableCell>
+                  <TableCell className="text-right">{formatters.amount.format(amountOf(stream.Quantity))}</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <Badge variant={isOpen(stream) ? "default" : "secondary"}>
+                      {t(`quotes.status.${stream.Status}`)}
+                    </Badge>
+                    {stream.Status === "Rejected" && stream.RejectionReason && (
+                      <span className="blotter-trade"> {stream.RejectionReason}</span>
+                    )}
+                    {stream.TradeSide && stream.TradePrice && (
+                      <span className="blotter-trade">
+                        {" "}
+                        {t(`quotes.side.${stream.TradeSide}`)} {priceOf(stream.TradePrice)}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">{priceOf(stream.Bid)}</TableCell>
+                  <TableCell className="text-right">{priceOf(stream.Ask)}</TableCell>
+                  <TableCell className="text-right">
+                    {stream.TheoreticalValue > 0 ? formatters.price.format(stream.TheoreticalValue) : "—"}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {stream.Mode === "Manual"
+                      ? t("blotter.manual")
+                      : t("blotter.automatic", { halfSpread: stream.HalfSpreadInTicks, skew: stream.SkewInTicks })}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {selected && <RequestDetail key={selected.RequestId} stream={selected} act={act} onFailure={setFailure} />}
+        </div>
+      )}
+    </section>
+  );
+}

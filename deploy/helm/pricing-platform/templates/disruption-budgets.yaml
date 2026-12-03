@@ -1,0 +1,18 @@
+{{- range $key, $service := .Values.services }}
+{{- if ne (toString $service.enabled) "false" }}
+{{- $selector := dict "name" $service.name "release" $.Release.Name }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $service.name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "pricing-platform.selector" $selector | nindent 6 }}
+{{- end }}
+{{- end }}

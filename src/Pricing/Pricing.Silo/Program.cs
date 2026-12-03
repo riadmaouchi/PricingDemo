@@ -1,0 +1,31 @@
+using Messaging.Transports;
+using Orleans.Journaling;
+using Pricing.Adapters;
+using Pricing.Grains;
+using Pricing.Silo;
+using Quoting.Grains;
+using ServiceDefaults;
+using StackExchange.Redis;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddServiceDefaults();
+builder.AddKeyedRedisClient(OrleansClusterMembership.ConnectionName);
+builder.AddMessagingTransport();
+builder.AddPricingAdapters();
+builder.Services.AddPricingGrainServices(builder.Configuration);
+builder.Services.AddQuotingGrainServices(builder.Configuration);
+var requestJournalConnection = builder.Configuration.GetConnectionString(OrleansClusterMembership.ConnectionName);
+builder.UseOrleans(silo =>
+{
+    silo.AddActivityPropagation();
+    silo.AddQuoteStreamJournal().AddRedisJournalStorage(journal =>
+        journal.ConfigurationOptions = ConfigurationOptions.Parse(requestJournalConnection ?? throw new InvalidOperationException($"Connection string {OrleansClusterMembership.ConnectionName} is missing.")));
+    if (KubernetesEnvironment.IsRunningInCluster())
+    {
+        silo.UseKubernetesHosting();
+    }
+});
+
+var app = builder.Build();
+app.MapDefaultEndpoints();
+await app.RunAsync();

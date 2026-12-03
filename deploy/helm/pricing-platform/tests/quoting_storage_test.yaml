@@ -1,0 +1,32 @@
+suite: quoting storage
+templates:
+  - templates/deployments.yaml
+release:
+  name: pricing-platform
+tests:
+  - it: keeps the requests for stream of the silo in the durable Valkey of the cluster
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Orleans__GrainStorage__quoting__ProviderType
+            value: Redis
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Orleans__GrainStorage__quoting__ServiceKey
+            value: orleans-clustering
+
+  - it: gives the gateway, an Orleans client, no grain storage
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Orleans__GrainStorage__quoting__ProviderType
+            value: Redis

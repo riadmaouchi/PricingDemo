@@ -1,0 +1,10 @@
+replicaCount: 1
+config:
+  exporters:
+    nop: {}
+  service:
+    pipelines:
+      traces:
+        exporters: [nop]
+      logs:
+        exporters: [nop]

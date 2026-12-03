@@ -1,0 +1,118 @@
+import i18next from "i18next";
+import { useCallback, useEffect, useMemo } from "react";
+import { initReactI18next, useTranslation } from "react-i18next";
+import { en, fr } from "./messages";
+
+export const deskLanguages = [
+  { language: "fr", label: "FR", locale: "fr-FR" },
+  { language: "en", label: "EN", locale: "en-US" },
+] as const;
+export type DeskLanguage = (typeof deskLanguages)[number]["language"];
+export const deskLanguageStorageKey = "pricing-desk.language";
+
+export function isDeskLanguage(value: unknown): value is DeskLanguage {
+  return deskLanguages.some((option) => option.language === value);
+}
+
+export function preferredDeskLanguage(stored: string | null, browserLanguages: readonly string[]): DeskLanguage {
+  if (isDeskLanguage(stored)) {
+    return stored;
+  }
+  const browserLanguage = browserLanguages.map((language) => language.slice(0, 2)).find(isDeskLanguage);
+  return browserLanguage ?? "fr";
+}
+
+export function localeOf(language: DeskLanguage): string {
+  return deskLanguages.find((option) => option.language === language)?.locale ?? "fr-FR";
+}
+
+function readStoredLanguage(): string | null {
+  try {
+    return window.localStorage.getItem(deskLanguageStorageKey);
+  } catch {
+    return null;
+  }
+}
+
+export function startDeskTranslations(language?: DeskLanguage) {
+  const initialLanguage =
+    language ?? preferredDeskLanguage(readStoredLanguage(), navigator.languages ?? [navigator.language]);
+  if (!i18next.isInitialized) {
+    void i18next.use(initReactI18next).init({
+      resources: { fr: { translation: fr }, en: { translation: en } },
+      lng: initialLanguage,
+      fallbackLng: "fr",
+      interpolation: { escapeValue: false },
+      initAsync: false,
+    });
+  } else if (i18next.language !== initialLanguage) {
+    void i18next.changeLanguage(initialLanguage);
+  }
+  return i18next;
+}
+
+export function useDeskLanguage() {
+  const { i18n } = useTranslation();
+  const language: DeskLanguage = isDeskLanguage(i18n.language) ? i18n.language : "fr";
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  const setLanguage = useCallback(
+    (next: DeskLanguage) => {
+      try {
+        window.localStorage.setItem(deskLanguageStorageKey, next);
+      } catch {
+        return;
+      }
+      void i18n.changeLanguage(next);
+    },
+    [i18n],
+  );
+
+  return { language, setLanguage };
+}
+
+export type DeskFormatters = {
+  price: Intl.NumberFormat;
+  volatility: Intl.NumberFormat;
+  rate: Intl.NumberFormat;
+  volatilityPoints: Intl.NumberFormat;
+  greek: Intl.NumberFormat;
+  gamma: Intl.NumberFormat;
+  amount: Intl.NumberFormat;
+  strike: Intl.NumberFormat;
+  expiry: Intl.DateTimeFormat;
+  time: Intl.DateTimeFormat;
+};
+
+export function formattersFor(language: DeskLanguage): DeskFormatters {
+  const locale = localeOf(language);
+  return {
+    price: new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    volatility: new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    rate: new Intl.NumberFormat(locale, { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    volatilityPoints: new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+      signDisplay: "exceptZero",
+    }),
+    greek: new Intl.NumberFormat(locale, { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
+    amount: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
+    gamma: new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 4,
+      maximumFractionDigits: 7,
+      maximumSignificantDigits: 3,
+      roundingPriority: "lessPrecision",
+    }),
+    strike: new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }),
+    expiry: new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" }),
+    time: new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }),
+  };
+}
+
+export function useDeskFormatters(): DeskFormatters {
+  const { language } = useDeskLanguage();
+  return useMemo(() => formattersFor(language), [language]);
+}

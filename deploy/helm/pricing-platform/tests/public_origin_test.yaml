@@ -1,0 +1,44 @@
+suite: public origin
+templates:
+  - templates/keycloak.yaml
+  - templates/deployments.yaml
+tests:
+  - it: keeps the standard HTTPS port out of public URLs
+    template: templates/keycloak.yaml
+    set:
+      publicHost: pricing.test
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: KC_HOSTNAME
+            value: https://identity.pricing.test
+  - it: carries a non-standard HTTPS port into the identity origin and the authority
+    set:
+      publicHost: pricing.localtest.me
+      publicHttpsPort: 8443
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Authentication__Authority
+            value: https://identity.pricing.localtest.me:8443/realms/pricing
+  - it: registers the redirect URI of the desk with its port
+    set:
+      publicHost: pricing.localtest.me
+      publicHttpsPort: 8443
+    template: templates/keycloak.yaml
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - matchRegex:
+          path: data["pricing-realm.json"]
+          pattern: "https://pricing.localtest.me:8443/signin-oidc"

@@ -1,0 +1,42 @@
+suite: identity sizing
+templates:
+  - templates/keycloak.yaml
+tests:
+  - it: runs two identity replicas by default
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 2
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 1536Mi
+  - it: lets a workstation run a single smaller identity replica
+    set:
+      identity.keycloakReplicas: 1
+      identity.keycloakResources:
+        requests: { cpu: 100m, memory: 512Mi }
+        limits: { memory: 1Gi }
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 1Gi
+  - it: tolerates JVM pauses before restarting the identity provider
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.timeoutSeconds
+          value: 5
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.failureThreshold
+          value: 6

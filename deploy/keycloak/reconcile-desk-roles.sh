@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+realm="${REALM:?}"
+gateway_client_id="${GATEWAY_CLIENT_ID:?}"
+desk_roles=(client trader)
+
+keycloak_admin() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/kcadm.config; }
+
+for attempt in $(seq 1 60); do
+  if keycloak_admin config credentials --server "${KEYCLOAK_URL:?}" --realm master --user "${KEYCLOAK_ADMIN:?}" --password "${KEYCLOAK_ADMIN_PASSWORD:?}" >/dev/null 2>&1; then
+    break
+  fi
+  if (( attempt == 60 )); then
+    echo "Keycloak at ${KEYCLOAK_URL} did not accept the administrator after 5 minutes" >&2
+    exit 1
+  fi
+  sleep 5
+done
+
+for role in "${desk_roles[@]}"; do
+  if ! keycloak_admin get "roles/${role}" -r "${realm}" >/dev/null 2>&1; then
+    keycloak_admin create roles -r "${realm}" -s name="${role}" -s "description=Desk ${role}" >/dev/null
+    echo "role ${role} created"
+  fi
+done
+
+scope_id="$(keycloak_admin get client-scopes -r "${realm}" --fields id,name --format csv --noquotes | grep ',desk-roles$' | cut -d, -f1 || true)"
+if [[ -z "${scope_id}" ]]; then
+  scope_id="$(keycloak_admin create client-scopes -r "${realm}" -s name=desk-roles -s protocol=openid-connect -s 'attributes."include.in.token.scope"=false' -i)"
+  keycloak_admin create "client-scopes/${scope_id}/protocol-mappers/models" -r "${realm}" -f - >/dev/null <<'MAPPER'
+{"name": "desk roles", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-realm-role-mapper",
+ "config": {"claim.name": "desk_roles", "multivalued": "true", "jsonType.label": "String",
+            "id.token.claim": "true", "access.token.claim": "false", "userinfo.token.claim": "true"}}
+MAPPER
+  echo "client scope desk-roles created"
+fi
+
+role_representations=""
+for role in "${desk_roles[@]}"; do
+  representation="$(keycloak_admin get "roles/${role}" -r "${realm}")"
+  role_representations="${role_representations:+${role_representations},}${representation}"
+done
+keycloak_admin create "client-scopes/${scope_id}/scope-mappings/realm" -r "${realm}" -f - >/dev/null <<<"[${role_representations}]"
+
+gateway_client="$(keycloak_admin get clients -r "${realm}" -q clientId="${gateway_client_id}" --fields id --format csv --noquotes)"
+keycloak_admin update "clients/${gateway_client}/default-client-scopes/${scope_id}" -r "${realm}" >/dev/null
+
+api_scopes=(positions.read:positions-api)
+for api_scope in "${api_scopes[@]}"; do
+  scope_name="${api_scope%%:*}"
+  audience="${api_scope##*:}"
+  api_scope_id="$(keycloak_admin get client-scopes -r "${realm}" --fields id,name --format csv --noquotes | grep ",${scope_name}$" | cut -d, -f1 || true)"
+  if [[ -z "${api_scope_id}" ]]; then
+    api_scope_id="$(keycloak_admin create client-scopes -r "${realm}" -s name="${scope_name}" -s protocol=openid-connect \
+      -s 'attributes."include.in.token.scope"=true' -s 'attributes."display.on.consent.screen"=false' -i)"
+    keycloak_admin create "client-scopes/${api_scope_id}/protocol-mappers/models" -r "${realm}" -f - >/dev/null <<MAPPER
+{"name": "${audience}-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper",
+ "config": {"included.custom.audience": "${audience}", "access.token.claim": "true", "introspection.token.claim": "true"}}
+MAPPER
+    echo "client scope ${scope_name} created"
+  fi
+  keycloak_admin update "clients/${gateway_client}/optional-client-scopes/${api_scope_id}" -r "${realm}" >/dev/null
+done
+
+model_context_scope_id="$(keycloak_admin get client-scopes -r "${realm}" --fields id,name --format csv --noquotes | grep ',desk-model-context$' | cut -d, -f1 || true)"
+if [[ -z "${model_context_scope_id}" ]]; then
+  model_context_scope_id="$(keycloak_admin create client-scopes -r "${realm}" -s name=desk-model-context -s protocol=openid-connect \
+    -s 'attributes."include.in.token.scope"=true' -s 'attributes."display.on.consent.screen"=false' -i)"
+  keycloak_admin create "client-scopes/${model_context_scope_id}/protocol-mappers/models" -r "${realm}" -f - >/dev/null <<'MAPPER'
+{"name": "desk-model-context-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper",
+ "config": {"included.custom.audience": "pricing-desk-model-context", "access.token.claim": "true", "introspection.token.claim": "true"}}
+MAPPER
+  keycloak_admin create "client-scopes/${model_context_scope_id}/protocol-mappers/models" -r "${realm}" -f - >/dev/null <<'MAPPER'
+{"name": "desk roles in the access token", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-realm-role-mapper",
+ "config": {"claim.name": "desk_roles", "multivalued": "true", "jsonType.label": "String",
+            "id.token.claim": "false", "access.token.claim": "true", "userinfo.token.claim": "false"}}
+MAPPER
+  echo "client scope desk-model-context created"
+fi
+
+desk_assistant="$(keycloak_admin get clients -r "${realm}" -q clientId=desk-assistant --fields id --format csv --noquotes)"
+if [[ -z "${desk_assistant}" ]]; then
+  desk_assistant="$(keycloak_admin create clients -r "${realm}" -s clientId=desk-assistant -s name="Desk assistant (model context clients)" \
+    -s publicClient=true -s standardFlowEnabled=true -s directAccessGrantsEnabled=false -s implicitFlowEnabled=false \
+    -s 'redirectUris=["http://127.0.0.1/*","http://localhost/*"]' -s 'attributes."pkce.code.challenge.method"=S256' -i)"
+  echo "client desk-assistant created"
+fi
+keycloak_admin update "clients/${desk_assistant}/default-client-scopes/${model_context_scope_id}" -r "${realm}" >/dev/null
+
+if [[ -n "${MARKET_DATA_FEEDER_CLIENT_SECRET:-}" ]]; then
+  feeder_client="$(keycloak_admin get clients -r "${realm}" -q clientId=market-data-feeder --fields id --format csv --noquotes)"
+  if [[ -z "${feeder_client}" ]]; then
+    feeder_client="$(keycloak_admin create clients -r "${realm}" -s clientId=market-data-feeder -s name="Market data feeder" \
+      -s publicClient=false -s serviceAccountsEnabled=true -s standardFlowEnabled=false -s directAccessGrantsEnabled=false \
+      -s implicitFlowEnabled=false -s "secret=${MARKET_DATA_FEEDER_CLIENT_SECRET}" -i)"
+    echo "client market-data-feeder created"
+  else
+    keycloak_admin update "clients/${feeder_client}" -r "${realm}" -s "secret=${MARKET_DATA_FEEDER_CLIENT_SECRET}" >/dev/null
+  fi
+  instruments_read_scope="$(keycloak_admin get client-scopes -r "${realm}" --fields id,name --format csv --noquotes | grep ',instruments.read$' | cut -d, -f1 || true)"
+  if [[ -n "${instruments_read_scope}" ]]; then
+    keycloak_admin update "clients/${feeder_client}/default-client-scopes/${instruments_read_scope}" -r "${realm}" >/dev/null
+  fi
+fi
+
+user_exists() { keycloak_admin get users -r "${realm}" -q exact=true -q username="$1" --fields id --format csv --noquotes | grep -q .; }
+
+if [[ "${DEVELOPMENT_ACCOUNTS:-false}" == "true" ]]; then
+  if user_exists trader; then
+    keycloak_admin add-roles -r "${realm}" --uusername trader --rolename client --rolename trader
+  fi
+  if ! user_exists client; then
+    keycloak_admin create users -r "${realm}" -s username=client -s enabled=true -s emailVerified=true \
+      -s email=client@pricing.local -s firstName=Option -s lastName=Client >/dev/null
+    keycloak_admin set-password -r "${realm}" --username client --new-password client --temporary
+    echo "development account client created"
+  fi
+  keycloak_admin add-roles -r "${realm}" --uusername client --rolename client
+  if ! user_exists trader-webkit; then
+    keycloak_admin create users -r "${realm}" -s username=trader-webkit -s enabled=true -s emailVerified=true \
+      -s email=trader-webkit@pricing.local -s firstName=Webkit -s lastName=Trader >/dev/null
+    keycloak_admin set-password -r "${realm}" --username trader-webkit --new-password trader-webkit
+    echo "development account trader-webkit created"
+  fi
+  keycloak_admin add-roles -r "${realm}" --uusername trader-webkit --rolename client --rolename trader
+
+  load_test_traders="${LOAD_TEST_TRADERS:-0}"
+  if (( load_test_traders > 0 )); then
+    load_traders=""
+    for trader in $(seq 1 "${load_test_traders}"); do
+      username="$(printf 'load-trader-%03d' "${trader}")"
+      load_traders="${load_traders:+${load_traders},}{\"username\":\"${username}\",\"enabled\":true,\"emailVerified\":true,\"email\":\"${username}@pricing.local\",\"firstName\":\"Load\",\"lastName\":\"Trader ${trader}\",\"credentials\":[{\"type\":\"password\",\"value\":\"${username}\",\"temporary\":false}],\"realmRoles\":[\"client\",\"trader\"]}"
+    done
+    keycloak_admin create partialImport -r "${realm}" -f - >/dev/null <<<"{\"ifResourceExists\":\"SKIP\",\"users\":[${load_traders}]}"
+    echo "${load_test_traders} load test traders reconciled"
+  fi
+fi
+
+echo "desk roles reconciled in realm ${realm}"

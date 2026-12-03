@@ -1,0 +1,310 @@
+image:
+  registry: ghcr.io/pricing
+  tag: ""
+  pullPolicy: IfNotPresent
+
+messaging:
+  transport: Nats
+  natsUrl: ""
+  redpandaBootstrapServers: ""
+  streamReplicas: 3
+  eventHubs:
+    connectionStringSecret: ""
+    connectionStringKey: connection-string
+    kafkaEndpoint: ""
+
+brokers:
+  nats: true
+  redpanda: false
+
+nats:
+  promExporter:
+    enabled: true
+    podMonitor:
+      enabled: true
+  config:
+    cluster:
+      enabled: true
+      replicas: 3
+    jetstream:
+      enabled: true
+      fileStore:
+        pvc:
+          size: 10Gi
+
+redpanda:
+  statefulset:
+    replicas: 3
+
+publicHost: pricing.example.com
+publicHttpsPort: 443
+
+identity:
+  deployKeycloak: true
+  keycloakRepository: keycloak
+  keycloakImageTag: ""
+  keycloakReplicas: 2
+  keycloakResources:
+    requests: { cpu: 250m, memory: 768Mi }
+    limits: { memory: 1536Mi }
+  keycloakJavaOptions: ""
+  databaseStorageSize: 5Gi
+  externalAuthority: ""
+  realm: pricing
+  gatewayClientId: pricing-gateway
+  pricingEngineClientId: pricing-engine
+  developmentTraderAccount: false
+  loadTestTraders: 0
+
+postgres:
+  cloudNativePg:
+    enabled: true
+    instances: 3
+    storageSize: 20Gi
+    probes: {}
+    resources: {}
+    parameters: {}
+  backup:
+    enabled: false
+    destinationPath: ""
+    endpointURL: ""
+    credentialsSecret: pricing-platform-database-backup-credentials
+    retentionPolicy: 30d
+    schedule: "0 0 2 * * *"
+  recovery:
+    fromBackup: false
+    sourceServerName: ""
+  connectionPooler:
+    enabled: true
+    instances: 2
+    poolMode: transaction
+    defaultPoolSize: 20
+    maximumClientConnections: 2000
+    resources: {}
+  instrumentsConnectionSecretName: ""
+  instrumentsMigrationSecretName: ""
+  pricingParametersConnectionSecretName: ""
+  pricingParametersMigrationSecretName: ""
+  positionsConnectionSecretName: ""
+  positionsMigrationSecretName: ""
+
+orleansMembership:
+  enabled: true
+  image: valkey/valkey:8.1
+  storageSize: 1Gi
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+flagd:
+  enabled: true
+  replicas: 2
+  image: ghcr.io/open-feature/flagd:v0.12.9
+  resources:
+    requests: { cpu: 20m, memory: 32Mi }
+    limits: { memory: 64Mi }
+
+referenceData:
+  enabled: true
+  reconciliationSchedule: "*/15 * * * *"
+  purgeSchedule: "30 3 * * *"
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+continuousDelivery:
+  argoCd: false
+
+databaseMigrations:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 256Mi }
+
+networkPolicies:
+  enabled: true
+
+smokeTests:
+  enabled: true
+
+dotnetRuntime:
+  serverGarbageCollector: true
+  conserveMemory: 0
+  heapHardLimitPercent: 75
+  tieredProfileGuidedOptimisation: true
+
+observability:
+  enabled: false
+  namespace: monitoring
+  grafanaService: kube-prometheus-stack-grafana
+  otlpEndpoint: http://otel-collector-opentelemetry-collector.monitoring:4317
+
+supplyChain:
+  requireSignedImages: false
+  signingIdentityRegularExpression: "^https://github.com/pricing/pricing-platform/"
+  oidcIssuer: https://token.actions.githubusercontent.com
+  provenanceBuilderId: https://github.com/pricing/pricing-platform/ci@v1
+
+gatewayApi:
+  enabled: true
+  gatewayClassName: eg
+  controllerNamespace: envoy-gateway-system
+  tls:
+    clusterIssuer: ""
+    selfSigned: true
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1654
+  fsGroup: 1654
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+autoscalingEngine: Hpa
+
+progressiveDelivery:
+  enabled: false
+  canary:
+    - setWeight: 25
+    - pause: { duration: 60s }
+    - setWeight: 50
+    - pause: { duration: 60s }
+
+profiling:
+  enabled: false
+  namespace: monitoring
+  serverAddress: http://pyroscope.monitoring.svc.cluster.local:4040
+  serverPort: 4040
+  profilerRepository: dotnet-profiler
+  profilerImageTag: ""
+  allocations: true
+  lockContention: true
+  exceptions: true
+  wallTime: false
+  liveHeap: false
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 32Mi }
+services:
+  instrumentsApi:
+    enabled: true
+    name: instruments-api
+    repository: instruments-api
+    replicas: 2
+    httpPort: 8080
+    grpcPort: 8081
+    migrateDatabase: true
+    databaseSecret: instrumentsConnectionSecretName
+    migrationDatabaseSecret: instrumentsMigrationSecretName
+    connectionName: instruments-db
+    database: instruments
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { memory: 512Mi }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 6, cpuUtilization: 70 }
+  pricingParametersApi:
+    enabled: true
+    name: pricing-parameters-api
+    repository: pricing-parameters-api
+    replicas: 2
+    httpPort: 8080
+    grpcPort: 8081
+    migrateDatabase: true
+    databaseSecret: pricingParametersConnectionSecretName
+    migrationDatabaseSecret: pricingParametersMigrationSecretName
+    connectionName: pricing-parameters-db
+    database: pricing-parameters
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { memory: 512Mi }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 4, cpuUtilization: 70 }
+  positionsApi:
+    enabled: true
+    name: positions-api
+    repository: positions-api
+    replicas: 2
+    httpPort: 8080
+    migrateDatabase: true
+    databaseSecret: positionsConnectionSecretName
+    migrationDatabaseSecret: positionsMigrationSecretName
+    connectionName: positions-db
+    database: positions
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { memory: 512Mi }
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 4
+      cpuUtilization: 70
+      backlog: { stream: QUOTING_TRADES_EXECUTED, consumer: positions, messagesPerReplica: 500 }
+  marketDataFeeder:
+    enabled: true
+    name: market-data-feeder
+    repository: market-data-feeder
+    nativeAot: true
+    replicas: 2
+    httpPort: 8080
+    resources:
+      requests: { cpu: 100m, memory: 192Mi }
+      limits: { memory: 384Mi }
+    autoscaling: { enabled: false }
+    sharing:
+      enabled: false
+      pairs: 1
+    edge:
+      enabled: false
+      partitions: 64
+    configuration:
+      MarketData:
+        Symbols: [BTC, ETH, SOL, XRP, DOGE, BNB, AVAX, TRX, HYPE]
+        Sources: [Deribit, Binance, Bybit, Okx, Coinbase, Kraken, Bitstamp]
+        VenueQuoteStalenessThreshold: "00:00:10"
+        Relay:
+          PublicationInterval: "00:00:00.100"
+  pricingSilo:
+    enabled: true
+    name: pricing-silo
+    repository: pricing-silo
+    replicas: 3
+    httpPort: 8080
+    siloPort: 11111
+    gatewayPort: 30000
+    orleansSilo: true
+    terminationGracePeriodSeconds: 60
+    resources:
+      requests: { cpu: 500m, memory: 1Gi }
+      limits: { memory: 2Gi }
+    autoscaling: { enabled: true, minReplicas: 3, maxReplicas: 12, cpuUtilization: 65, scaleDownStabilizationSeconds: 600 }
+    configuration:
+      Pricing:
+        SpotConflationInterval: "00:00:00.100"
+        TimeDecayRevaluationInterval: "00:00:01"
+        SpotStalenessThreshold: "00:00:05"
+  gateway:
+    enabled: true
+    name: gateway
+    repository: gateway
+    replicas: 2
+    httpPort: 8080
+    orleansClient: true
+    resources:
+      requests: { cpu: 200m, memory: 256Mi }
+      limits: { memory: 512Mi }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 8, cpuUtilization: 70 }
+  web:
+    enabled: true
+    name: web
+    repository: web
+    replicas: 2
+    httpPort: 8080
+    staticSite: true
+    resources:
+      requests: { cpu: 20m, memory: 32Mi }
+      limits: { memory: 64Mi }
+    autoscaling: { enabled: false }

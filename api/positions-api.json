@@ -1,0 +1,183 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Positions API",
+    "description": "Positions the desk holds from the trades its clients executed on requests for stream.",
+    "contact": {
+      "name": "Pricing platform team"
+    },
+    "license": {
+      "name": "Proprietary",
+      "identifier": "LicenseRef-Proprietary"
+    },
+    "version": "v1"
+  },
+  "paths": {
+    "/v1/positions": {
+      "get": {
+        "tags": [
+          "Positions"
+        ],
+        "summary": "List the positions of the desk, for one underlying or all, with their average open price and realized profit and loss.",
+        "operationId": "listPositions",
+        "parameters": [
+          {
+            "name": "underlyingSymbol",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OptionPositionResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "positions.read"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "OptionPositionResponse": {
+        "required": [
+          "optionId",
+          "underlyingSymbol",
+          "expiryDate",
+          "strike",
+          "right",
+          "netQuantity",
+          "averageOpenPrice",
+          "realizedProfitAndLoss",
+          "tradeCount",
+          "lastTradedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "optionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "underlyingSymbol": {
+            "type": "string"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "strike": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "right": {
+            "type": "string"
+          },
+          "netQuantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "averageOpenPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "realizedProfitAndLoss": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "tradeCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lastTradedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "description": "OAuth 2.0 issued by the platform identity provider.",
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
+            "scopes": {
+              "positions.read": "Read the positions the desk holds from its executed trades."
+            }
+          },
+          "authorizationCode": {
+            "authorizationUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/auth",
+            "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
+            "scopes": {
+              "positions.read": "Read the positions the desk holds from its executed trades."
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Positions"
+    }
+  ]
+}

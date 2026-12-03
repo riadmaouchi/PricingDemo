@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Pricing.Entities.Tests" />
+    <InternalsVisibleTo Include="Pricing.Benchmarks" />
+  </ItemGroup>
+</Project>

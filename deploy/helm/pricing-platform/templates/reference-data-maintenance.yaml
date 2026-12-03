@@ -1,0 +1,59 @@
+{{- if and .Values.referenceData.enabled (include "pricing-platform.serviceEnabled" .Values.services.instrumentsApi) }}
+{{- $service := .Values.services.instrumentsApi }}
+{{- range $job := list (dict "name" "reconcile-option-chains" "schedule" .Values.referenceData.reconciliationSchedule) (dict "name" "purge-expired-option-chains" "schedule" .Values.referenceData.purgeSchedule) }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $service.name }}-{{ $job.name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  schedule: {{ $job.schedule | quote }}
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 5
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: {{ $service.name }}-maintenance
+            app.kubernetes.io/part-of: pricing-platform
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            {{- toYaml $.Values.podSecurityContext | nindent 12 }}
+          containers:
+            - name: {{ $job.name }}
+              image: {{ include "pricing-platform.image" (dict "root" $ "service" $service) }}
+              args: ["--{{ $job.name }}"]
+              securityContext:
+                {{- toYaml $.Values.containerSecurityContext | nindent 16 }}
+              env:
+                - name: ASPNETCORE_ENVIRONMENT
+                  value: Production
+                - name: ConnectionStrings__{{ $service.connectionName }}
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ include "pricing-platform.databaseSecretName" (dict "root" $ "secretKey" $service.databaseSecret "database" $service.database "purpose" "runtime") }}
+                      key: connection-string
+                - name: ConnectionStrings__flagd
+                  value: http://{{ $.Release.Name }}-flagd:8013
+                {{- include "pricing-platform.messagingEnvironment" $ | nindent 16 }}
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+              resources:
+                {{- toYaml $.Values.referenceData.resources | nindent 16 }}
+          volumes:
+            - name: tmp
+              emptyDir: {}
+{{- end }}
+{{- end }}

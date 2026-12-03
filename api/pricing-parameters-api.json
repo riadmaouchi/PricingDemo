@@ -1,0 +1,639 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Pricing Parameters API",
+    "description": "Versioned market parameters (volatility, rates, dividends) used to value options.",
+    "contact": {
+      "name": "Pricing platform team"
+    },
+    "license": {
+      "name": "Proprietary",
+      "identifier": "LicenseRef-Proprietary"
+    },
+    "version": "v1"
+  },
+  "paths": {
+    "/v1/underlying-pricing-parameters": {
+      "get": {
+        "tags": [
+          "Underlying pricing parameters"
+        ],
+        "summary": "List the pricing parameters of every underlying.",
+        "operationId": "listUnderlyingPricingParameters",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnderlyingPricingParametersDescription"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "pricing-parameters.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/underlying-pricing-parameters/{underlyingSymbol}": {
+      "get": {
+        "tags": [
+          "Underlying pricing parameters"
+        ],
+        "summary": "Get the current pricing parameters of one underlying.",
+        "operationId": "getUnderlyingPricingParameters",
+        "parameters": [
+          {
+            "name": "underlyingSymbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnderlyingPricingParametersDescription"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "pricing-parameters.read"
+            ]
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Underlying pricing parameters"
+        ],
+        "summary": "Define the parameters of an underlying, or revise them when the expected version matches.",
+        "operationId": "setUnderlyingPricingParameters",
+        "parameters": [
+          {
+            "name": "underlyingSymbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetUnderlyingPricingParametersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnderlyingPricingParametersDescription"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "pricing-parameters.write"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/underlying-pricing-parameters/{underlyingSymbol}/revisions": {
+      "get": {
+        "tags": [
+          "Underlying pricing parameters"
+        ],
+        "summary": "List the latest revisions of the parameters of one underlying, newest first, with who changed them and what they force.",
+        "operationId": "listUnderlyingPricingParametersRevisions",
+        "parameters": [
+          {
+            "name": "underlyingSymbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PricingParametersRevisionDescription"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "pricing-parameters.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/underlying-pricing-parameters/calibrations": {
+      "post": {
+        "tags": [
+          "Underlying pricing parameters"
+        ],
+        "summary": "Calibrate volatility from the Deribit DVOL index (30-day realized volatility when no index exists) and the risk-free rate from the FRED 3-month Treasury bill.",
+        "operationId": "calibrateUnderlyingPricingParameters",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalibrateUnderlyingPricingParametersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CalibrationOutcomeResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "pricing-parameters.write"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CalibrateUnderlyingPricingParametersRequest": {
+        "required": [
+          "underlyingSymbols"
+        ],
+        "type": "object",
+        "properties": {
+          "underlyingSymbols": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CalibrationOutcomeResponse": {
+        "required": [
+          "underlyingSymbol",
+          "isCalibrated",
+          "rejection",
+          "missingMarketData"
+        ],
+        "type": "object",
+        "properties": {
+          "underlyingSymbol": {
+            "type": "string"
+          },
+          "isCalibrated": {
+            "type": "boolean"
+          },
+          "rejection": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "missingMarketData": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "PricingParametersRevisionDescription": {
+        "required": [
+          "version",
+          "volatility",
+          "riskFreeRate",
+          "dividendYield",
+          "forcesVolatility",
+          "forcesCarry",
+          "origin",
+          "changedBy",
+          "changedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "volatility": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "riskFreeRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "dividendYield": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "forcesVolatility": {
+            "type": "boolean"
+          },
+          "forcesCarry": {
+            "type": "boolean"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "changedBy": {
+            "type": "string"
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SetUnderlyingPricingParametersRequest": {
+        "required": [
+          "volatility",
+          "riskFreeRate",
+          "dividendYield",
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "volatility": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "riskFreeRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "dividendYield": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "expectedVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "forcesVolatility": {
+            "type": "boolean",
+            "default": false
+          },
+          "forcesCarry": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "UnderlyingPricingParametersDescription": {
+        "required": [
+          "underlyingSymbol",
+          "volatility",
+          "riskFreeRate",
+          "dividendYield",
+          "version",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "underlyingSymbol": {
+            "type": "string"
+          },
+          "volatility": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "riskFreeRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "dividendYield": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "forcesVolatility": {
+            "type": "boolean",
+            "default": false
+          },
+          "forcesCarry": {
+            "type": "boolean",
+            "default": false
+          },
+          "origin": {
+            "type": "string",
+            "default": "Trader"
+          },
+          "changedBy": {
+            "type": "string",
+            "default": "unattributed"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "description": "OAuth 2.0 issued by the platform identity provider.",
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
+            "scopes": {
+              "pricing-parameters.read": "Read the pricing parameters of underlyings.",
+              "pricing-parameters.write": "Define and revise the pricing parameters of underlyings."
+            }
+          },
+          "authorizationCode": {
+            "authorizationUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/auth",
+            "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
+            "scopes": {
+              "pricing-parameters.read": "Read the pricing parameters of underlyings.",
+              "pricing-parameters.write": "Define and revise the pricing parameters of underlyings."
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Underlying pricing parameters"
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+suite: Desk roles are reconciled in Keycloak on every delivery
+templates:
+  - templates/keycloak-desk-roles.yaml
+  - templates/network-policies.yaml
+set:
+  image.registry: registry.example.com/pricing
+  image.tag: build-1
+tests:
+  - it: runs the reconciliation script from the chart once Keycloak is up, with the optimized image
+    template: templates/keycloak-desk-roles.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - notExists:
+          path: metadata.annotations["argocd.argoproj.io/hook"]
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-wave"]
+          value: "1"
+      - matchRegex:
+          path: metadata.name
+          pattern: ^RELEASE-NAME-keycloak-desk-roles-[0-9a-f]{10}$
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.com/pricing/keycloak:build-1
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DEVELOPMENT_ACCOUNTS
+            value: "false"
+  - it: creates the development client account only when development accounts are enabled
+    template: templates/keycloak-desk-roles.yaml
+    set:
+      identity.developmentTraderAccount: true
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DEVELOPMENT_ACCOUNTS
+            value: "true"
+  - it: creates no load test trader unless asked
+    template: templates/keycloak-desk-roles.yaml
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: LOAD_TEST_TRADERS
+            value: "0"
+  - it: creates the requested load test traders
+    template: templates/keycloak-desk-roles.yaml
+    set:
+      identity.developmentTraderAccount: true
+      identity.loadTestTraders: 200
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: LOAD_TEST_TRADERS
+            value: "200"
+  - it: gets a new name, hence a new run, only when the script, the image or the realm settings change
+    template: templates/keycloak-desk-roles.yaml
+    set:
+      identity.keycloakImageTag: c-0000000000000001
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - notEqual:
+          path: metadata.name
+          value: RELEASE-NAME-keycloak-desk-roles-0000000000
+  - it: runs the script built into the Keycloak image, with no ConfigMap holding it
+    template: templates/keycloak-desk-roles.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: Job
+      - equal:
+          path: spec.template.spec.containers[0].command
+          value: ["/bin/bash", "/opt/keycloak/bin/reconcile-desk-roles.sh"]
+      - equal:
+          path: spec.template.spec.volumes
+          value:
+            - name: temporary-files
+              emptyDir: {}
+  - it: lets the reconciliation job reach Keycloak
+    template: templates/network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-keycloak
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: keycloak-desk-roles
+  - it: is not rendered without the platform's Keycloak
+    template: templates/keycloak-desk-roles.yaml
+    set:
+      identity.deployKeycloak: false
+    asserts:
+      - hasDocuments:
+          count: 0

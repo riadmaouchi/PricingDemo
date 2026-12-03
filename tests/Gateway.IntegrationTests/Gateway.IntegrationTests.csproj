@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Gateway\Gateway\Gateway.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.Redis" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\ContainerReadiness\ValkeyAnswersPing.cs" Link="ContainerReadiness\ValkeyAnswersPing.cs" />
+  </ItemGroup>
+</Project>

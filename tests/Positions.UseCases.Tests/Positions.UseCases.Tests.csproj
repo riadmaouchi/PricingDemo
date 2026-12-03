@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Positions\Positions.UseCases\Positions.UseCases.csproj" />
+  </ItemGroup>
+</Project>

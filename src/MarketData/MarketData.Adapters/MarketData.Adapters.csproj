@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MarketData.UseCases\MarketData.UseCases.csproj" />
+    <ProjectReference Include="..\MarketData.Contracts\MarketData.Contracts.csproj" />
+    <ProjectReference Include="..\..\Instruments\Instruments.Contracts\Instruments.Contracts.csproj" />
+    <ProjectReference Include="..\..\Platform\InternalServices\InternalServices.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.StackExchange.Redis" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="OpenFeature" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,88 @@
+suite: Continuous profiling attaches the Pyroscope profiler to every JIT .NET service only when it is turned on
+templates:
+  - templates/deployments.yaml
+set:
+  image.registry: registry.example.com/pricing
+  image.tag: build-1
+tests:
+  - it: leaves every pod untouched while profiling is off
+    asserts:
+      - notExists:
+          path: spec.template.spec.initContainers
+      - notContains:
+          path: spec.template.spec.volumes
+          content: { name: profiler, emptyDir: { sizeLimit: 64Mi } }
+  - it: copies the profiler into the silo and loads it through the CLR profiling variables
+    set:
+      profiling.enabled: true
+      profiling.profilerImageTag: c-00000000000000aa
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].image
+          value: registry.example.com/pricing/dotnet-profiler:c-00000000000000aa
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content: { name: profiler, mountPath: /opt/profiler }
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content: { name: profiler, mountPath: /opt/profiler, readOnly: true }
+      - contains:
+          path: spec.template.spec.volumes
+          content: { name: profiler, emptyDir: { sizeLimit: 64Mi } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: CORECLR_PROFILER_PATH, value: /opt/profiler/Pyroscope.Profiler.Native.so }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: LD_PRELOAD, value: /opt/profiler/Pyroscope.Linux.ApiWrapper.x64.so }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: PYROSCOPE_APPLICATION_NAME, value: pricing-silo }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: PYROSCOPE_SERVER_ADDRESS, value: "http://pyroscope.monitoring.svc.cluster.local:4040" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: PYROSCOPE_PROFILING_LOG_DIR, value: /tmp/pyroscope }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: PYROSCOPE_PROFILING_ALLOCATION_ENABLED, value: "true" }
+  - it: never profiles the Native AOT feeder nor the static desk, which have no CLR to attach to
+    set:
+      profiling.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: market-data-feeder
+    asserts:
+      - notExists:
+          path: spec.template.spec.initContainers
+  - it: never profiles the desk
+    set:
+      profiling.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: web
+    asserts:
+      - notExists:
+          path: spec.template.spec.initContainers
+  - it: switches profile kinds from values
+    set:
+      profiling.enabled: true
+      profiling.wallTime: true
+      profiling.allocations: false
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: PYROSCOPE_PROFILING_WALLTIME_ENABLED, value: "true" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: PYROSCOPE_PROFILING_ALLOCATION_ENABLED, value: "false" }

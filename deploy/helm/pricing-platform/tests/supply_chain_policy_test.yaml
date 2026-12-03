@@ -1,0 +1,39 @@
+suite: Kyverno admits only images signed, described and built by the platform CI
+templates:
+  - templates/supply-chain-policy.yaml
+set:
+  image.registry: registry.example.com/pricing
+tests:
+  - it: renders no policy unless signed images are required
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: requires the keyless signature, the CycloneDX SBOM and the SLSA provenance of the platform CI
+    set:
+      supplyChain.requireSignedImages: true
+    asserts:
+      - isKind:
+          of: Policy
+      - equal:
+          path: spec.rules[0].verifyImages[0].imageReferences
+          value: ["registry.example.com/pricing/*"]
+      - equal:
+          path: spec.rules[0].verifyImages[0].attestations[0].type
+          value: https://cyclonedx.org/bom
+      - equal:
+          path: spec.rules[0].verifyImages[0].attestations[1].type
+          value: https://slsa.dev/provenance/v1
+      - equal:
+          path: spec.rules[0].verifyImages[0].attestations[1].conditions[0].all[0]
+          value:
+            key: "{{ runDetails.builder.id }}"
+            operator: Equals
+            value: https://github.com/pricing/pricing-platform/ci@v1
+  - it: follows the builder declared for the environment
+    set:
+      supplyChain.requireSignedImages: true
+      supplyChain.provenanceBuilderId: https://ci.example.com/builder@v2
+    asserts:
+      - equal:
+          path: spec.rules[0].verifyImages[0].attestations[1].conditions[0].all[0].value
+          value: https://ci.example.com/builder@v2

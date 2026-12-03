@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices", ":semanticCommitsDisabled"],
+  "minimumReleaseAge": "3 days",
+  "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] },
+  "vulnerabilityAlerts": { "enabled": true, "minimumReleaseAge": null },
+  "packageRules": [
+    { "matchManagers": ["nuget"], "matchPackagePatterns": ["^Microsoft\\.Orleans"], "groupName": "Orleans" },
+    { "matchManagers": ["nuget"], "matchPackagePatterns": ["^Aspire\\.", "^CommunityToolkit\\.Aspire"], "groupName": "Aspire" },
+    { "matchManagers": ["nuget"], "matchPackagePatterns": ["^OpenTelemetry"], "groupName": "OpenTelemetry" },
+    { "matchManagers": ["nuget"], "matchPackagePatterns": ["^Testcontainers"], "groupName": "Testcontainers" },
+    { "matchManagers": ["nuget"], "matchPackagePatterns": ["^Dapr\\."], "groupName": "Dapr" },
+    { "matchManagers": ["npm"], "matchUpdateTypes": ["patch", "minor"], "groupName": "web non-major" },
+    { "matchManagers": ["helmv3"], "groupName": "helm dependencies" },
+    { "matchUpdateTypes": ["patch"], "matchCurrentVersion": "!/^0/", "automerge": true }
+  ]
+}

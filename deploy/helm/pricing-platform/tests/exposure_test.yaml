@@ -1,0 +1,84 @@
+suite: public exposure
+templates:
+  - templates/gateway-api.yaml
+  - templates/network-policies.yaml
+  - templates/deployments.yaml
+tests:
+  - it: routes trader traffic to the gateway and everything else to the desk UI
+    template: templates/gateway-api.yaml
+    set:
+      publicHost: pricing.test
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-desk
+    asserts:
+      - equal:
+          path: spec.hostnames[0]
+          value: pricing.test
+      - equal:
+          path: spec.rules[0].backendRefs[0].name
+          value: gateway
+      - equal:
+          path: spec.rules[7].backendRefs[0].name
+          value: web
+  - it: lets model context clients reach the gateway and its protected resource metadata
+    template: templates/gateway-api.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-desk
+    asserts:
+      - equal:
+          path: spec.rules[3].matches[0].path.value
+          value: /mcp
+      - equal:
+          path: spec.rules[3].backendRefs[0].name
+          value: gateway
+      - equal:
+          path: spec.rules[4].matches[0].path.value
+          value: /.well-known/oauth-protected-resource
+      - equal:
+          path: spec.rules[4].backendRefs[0].name
+          value: gateway
+  - it: redirects plain HTTP to HTTPS
+    template: templates/gateway-api.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-https-redirect
+    asserts:
+      - equal:
+          path: spec.rules[0].filters[0].requestRedirect.scheme
+          value: https
+  - it: denies all ingress to platform pods by default
+    template: templates/network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-deny-all-ingress
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels["app.kubernetes.io/part-of"]
+          value: pricing-platform
+      - notExists:
+          path: spec.ingress
+  - it: lets only the gateway and the silos reach the instruments API
+    template: templates/network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-instruments-api
+    asserts:
+      - equal:
+          path: spec.ingress[0].from[0].podSelector.matchLabels["app.kubernetes.io/name"]
+          value: gateway
+      - equal:
+          path: spec.ingress[0].from[1].podSelector.matchLabels["app.kubernetes.io/name"]
+          value: pricing-silo
+  - it: trusts the scheme forwarded by the TLS-terminating gateway so sign-in redirects stay on HTTPS
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+            value: "true"

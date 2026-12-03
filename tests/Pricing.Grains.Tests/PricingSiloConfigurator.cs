@@ -1,0 +1,42 @@
+using Messaging;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Orleans.Journaling;
+using Orleans.Providers;
+using Orleans.TestingHost;
+using Pricing.UseCases;
+using Quoting.Grains;
+
+namespace Pricing.Grains.Tests;
+
+public sealed class PricingSiloConfigurator : ISiloConfigurator
+{
+    private static readonly VolatileJournalStorageProvider JournalSharedBySilos = new();
+
+    public void Configure(ISiloBuilder siloBuilder)
+    {
+        siloBuilder.Services.AddPricingGrainServices(new ConfigurationBuilder().Build());
+        siloBuilder.Services.Configure<PricingGrainOptions>(options =>
+        {
+            options.SpotConflationInterval = TimeSpan.FromMilliseconds(20);
+            options.RevaluationInterval = TimeSpan.FromMilliseconds(50);
+            options.TimeDecayRevaluationInterval = TimeSpan.FromMilliseconds(200);
+        });
+        siloBuilder.Services.AddSingleton<IListedOptionChainCatalog>(ListedChainsForTests.Shared);
+        siloBuilder.Services.AddSingleton<IUnderlyingPricingParametersCatalog>(ListedChainsForTests.Shared);
+        siloBuilder.Services.AddQuotingGrainServices(new ConfigurationBuilder().Build());
+        siloBuilder.AddActivityPropagation();
+        siloBuilder.AddMemoryGrainStorage(QuotingStorage.Name);
+        siloBuilder.AddMemoryGrainStorage(DeskStorage.Name);
+        siloBuilder.AddQuoteStreamJournal().AddJournalStorage(ProviderConstants.DEFAULT_STORAGE_PROVIDER_NAME, _ => JournalSharedBySilos);
+        siloBuilder.Services.Configure<QuotingGrainOptions>(options =>
+        {
+            options.QuoteValidity = TimeSpan.FromSeconds(5);
+            options.RefreshInterval = TimeSpan.FromMilliseconds(50);
+            options.MaximumPremiumPerTrade = 1_000_000m;
+            options.MaximumOpenStreamsPerClient = 3;
+            options.OverdueRequestCheckInterval = TimeSpan.FromMilliseconds(100);
+        });
+        siloBuilder.Services.AddSingleton<IMessagePublisher>(PublishedTradesForTests.Shared);
+    }
+}

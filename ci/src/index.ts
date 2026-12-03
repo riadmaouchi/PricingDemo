@@ -1,0 +1,784 @@
+import { argument, type Container, type Directory, dag, type File, func, object, type Platform, type Secret, type Socket } from "@dagger.io/dagger";
+
+const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0";
+const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100-resolute-aot";
+const nodeImage = "node:24-alpine";
+const nginxImage = "nginxinc/nginx-unprivileged:alpine-slim";
+const spectralImage = "stoplight/spectral:6.17.1";
+const oasdiffImage = "tufin/oasdiff:v1.41.0";
+const bufImage = "bufbuild/buf:1.75.0";
+const helmImage = "alpine/helm:4.3.2";
+const kubeconformImage = "ghcr.io/yannh/kubeconform:v0.8.0";
+const trivyImage = "aquasec/trivy:0.76.2";
+const gitleaksImage = "zricethezav/gitleaks:v8.30.1";
+const osvScannerImage = "ghcr.io/google/osv-scanner:v2.7.1";
+const semgrepImage = "semgrep/semgrep:1.187.0";
+const syftImage = "anchore/syft:v1.57.2";
+const cosignImage = "ghcr.io/sigstore/cosign/cosign:v3.1.5";
+const helmUnitTestImage = "helmunittest/helm-unittest:4.3.0-1.2.1";
+const helmfileImage = "ghcr.io/helmfile/helmfile:v1.8.5";
+const uvImage = "ghcr.io/astral-sh/uv:0.13.10";
+const pythonImage = "python:3.14-slim";
+const k6Image = "grafana/k6:2.4.0";
+
+const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
+const testProjectsNeedingContainers = [".IntegrationTests", ".ContractTests"];
+
+const containerizedServices = [
+  { project: "src/Instruments/Instruments.Api", image: "instruments-api" },
+  { project: "src/PricingParameters/PricingParameters.Api", image: "pricing-parameters-api" },
+  { project: "src/Positions/Positions.Api", image: "positions-api" },
+  { project: "src/MarketData/MarketData.Feeder", image: "market-data-feeder", nativeAot: true },
+  { project: "src/Pricing/Pricing.Silo", image: "pricing-silo" },
+  { project: "src/Gateway/Gateway", image: "gateway" },
+];
+
+const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json"];
+
+const mutationTargets = [
+  { testProject: "tests/Quoting.Entities.Tests", project: "Quoting.Entities.csproj" },
+  { testProject: "tests/Positions.Entities.Tests", project: "Positions.Entities.csproj" },
+  { testProject: "tests/Positions.UseCases.Tests", project: "Positions.UseCases.csproj" },
+  { testProject: "tests/Pricing.Entities.Tests", project: "Pricing.Entities.csproj" },
+  { testProject: "tests/Pricing.UseCases.Tests", project: "Pricing.UseCases.csproj" },
+  { testProject: "tests/MarketData.Tests", project: "MarketData.Entities.csproj" },
+  { testProject: "tests/MarketData.Tests", project: "MarketData.UseCases.csproj" },
+  { testProject: "tests/Instruments.UseCases.Tests", project: "Instruments.UseCases.csproj" },
+  { testProject: "tests/PricingParameters.UseCases.Tests", project: "PricingParameters.UseCases.csproj" },
+];
+
+@object()
+export class PricingPlatform {
+  source: Directory;
+
+  constructor(
+    @argument({ defaultPath: "/", ignore: [
+        "**/bin",
+        "**/obj",
+        "**/node_modules",
+        "**/TestResults",
+        "**/StrykerOutput",
+        ".idea",
+        ".vs",
+        ".local",
+        ".contract-baseline",
+        "artifacts",
+        "web/dist",
+        "web/coverage",
+        "web/reports",
+        "web/test-results",
+        "web/playwright-report",
+        "ci/sdk",
+        "deploy/helm/*/charts/*.tgz",
+      ] })
+    source: Directory,
+  ) {
+    this.source = source;
+  }
+
+  @func()
+  dotnetWorkspace(sdkImage = dotnetSdkImage, platform?: Platform): Container {
+    return dag
+      .container(platform ? { platform } : {})
+      .from(sdkImage)
+      .withEnvVariable("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
+      .withEnvVariable("DOTNET_NOLOGO", "1")
+      .withEnvVariable("DOTNET_ROLL_FORWARD", "Major")
+      .withMountedCache("/root/.nuget/packages", dag.cacheVolume(sdkImage === dotnetSdkImage ? "nuget-packages" : "nuget-packages-native-aot"))
+      .withDirectory("/workspace", this.source)
+      .withWorkdir("/workspace")
+      .withExec(["dotnet", "tool", "restore"])
+      .withEnvVariable("ContinuousIntegrationBuild", "true")
+      .withExec(["dotnet", "restore", "PricingDemo.slnx", "--locked-mode"]);
+  }
+
+  @func()
+  async build(): Promise<string> {
+    return this.dotnetWorkspace().withExec(["dotnet", "build", "PricingDemo.slnx", "-c", "Release", "--no-restore"]).stdout();
+  }
+
+  async testProjects(): Promise<string[]> {
+    const entries = await this.source.directory("tests").entries();
+    return entries.map((entry) => entry.replace(/\/$/, "")).sort();
+  }
+
+  async unitTestProjects(): Promise<string[]> {
+    return (await this.testProjects())
+      .filter((name) => name.endsWith(".Tests") && !testProjectsWithTheirOwnCheck.has(name))
+      .map((name) => `tests/${name}`);
+  }
+
+  async containerizedTestProjects(): Promise<string[]> {
+    return (await this.testProjects())
+      .filter((name) => testProjectsNeedingContainers.some((suffix) => name.endsWith(suffix)))
+      .map((name) => `tests/${name}`);
+  }
+
+  @func()
+  async unitTests(): Promise<string> {
+    let workspace = this.dotnetWorkspace();
+    for (const project of await this.unitTestProjects()) {
+      workspace = workspace.withExec(["dotnet", "test", project, "-c", "Release", "--", "--coverage", "--coverage-output-format", "cobertura"]);
+    }
+    return workspace.stdout();
+  }
+
+  @func()
+  async migrationsMatchTheModel(): Promise<string> {
+    let workspace = this.dotnetWorkspace();
+    for (const adapters of ["src/Instruments/Instruments.Adapters", "src/PricingParameters/PricingParameters.Adapters", "src/Positions/Positions.Adapters"]) {
+      workspace = workspace.withExec(["dotnet", "ef", "migrations", "has-pending-model-changes", "--project", adapters, "--startup-project", adapters]);
+    }
+    return workspace.stdout();
+  }
+
+  @func()
+  async grainTests(): Promise<string> {
+    return this.dotnetWorkspace().withExec(["dotnet", "test", "tests/Pricing.Grains.Tests", "-c", "Release"]).stdout();
+  }
+
+  @func()
+  async concurrencyTests(): Promise<string> {
+    return this.dotnetWorkspace().withExec(["dotnet", "test", "tests/Concurrency.Tests", "-c", "Debug"]).stdout();
+  }
+
+  @func()
+  async integrationTests(
+    dockerSocket?: Socket,
+    testcontainersHost = "host.docker.internal",
+    dockerHost = "",
+    onlyProject = "",
+  ): Promise<string> {
+    let workspace = this.dotnetWorkspace()
+      .withEnvVariable("TESTCONTAINERS_HOST_OVERRIDE", testcontainersHost)
+      .withEnvVariable("TESTCONTAINERS_RYUK_DISABLED", "true");
+    workspace = dockerHost
+      ? workspace.withEnvVariable("DOCKER_HOST", dockerHost)
+      : workspace.withUnixSocket("/var/run/docker.sock", dockerSocket!);
+    for (const project of (await this.containerizedTestProjects()).filter((candidate) => !onlyProject || candidate.endsWith(onlyProject))) {
+      workspace = workspace.withExec(["dotnet", "test", project, "-c", "Release"]);
+    }
+    return workspace.stdout();
+  }
+
+  @func()
+  async mutationTests(): Promise<Directory> {
+    const workspace = this.dotnetWorkspace();
+    const mutated = await Promise.all(
+      mutationTargets.map((target) =>
+        workspace
+          .withWorkdir(`/workspace/${target.testProject}`)
+          .withExec([
+            "dotnet", "stryker", "--project", target.project, "--test-runner", "mtp", "--break-at", "80", "--concurrency", "2",
+            "--reporter", "html", "--reporter", "progress", "--output", `/mutation/${target.project}`,
+          ])
+          .sync(),
+      ),
+    );
+    return mutated.reduce(
+      (reports, container, index) => reports.withDirectory(mutationTargets[index].project, container.directory(`/mutation/${mutationTargets[index].project}`)),
+      dag.directory(),
+    );
+  }
+
+  @func()
+  async benchmarks(): Promise<Directory> {
+    return this.dotnetWorkspace()
+      .withExec(["dotnet", "run", "-c", "Release", "--project", "benchmarks/Pricing.Benchmarks", "--", "--filter", "*", "--job", "short", "--exporters", "json", "--artifacts", "/benchmarks"])
+      .directory("/benchmarks/results");
+  }
+
+  @func()
+  async footprintBudgetTool(): Promise<string> {
+    return dag
+      .container()
+      .from(pythonImage)
+      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .withDirectory("/workspace/eng", this.source.directory("eng"))
+      .withWorkdir("/workspace/eng")
+      .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "platform_footprint_test.py"])
+      .stdout();
+  }
+
+  @func()
+  async benchmarkAllocationBudget(): Promise<string> {
+    return dag
+      .container()
+      .from(pythonImage)
+      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .withDirectory("/workspace/eng", this.source.directory("eng"))
+      .withFile("/workspace/benchmarks/allocation-budget.json", this.source.file("benchmarks/allocation-budget.json"))
+      .withDirectory("/workspace/results", await this.benchmarks())
+      .withWorkdir("/workspace/eng")
+      .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "benchmark_budget_test.py"])
+      .withExec(["uv", "run", "--no-project", "python", "benchmark_budget.py", "/workspace/results", "/workspace/benchmarks/allocation-budget.json"])
+      .stdout();
+  }
+
+
+  @func()
+  async codeFormat(): Promise<string> {
+    return this.dotnetWorkspace()
+      .withExec(["dotnet", "format", "PricingDemo.slnx", "--verify-no-changes", "--no-restore"])
+      .withExec(["echo", "dotnet format: whitespace, style, import order and analyzers as committed"])
+      .stdout();
+  }
+
+  @func()
+  codeInspectionReport(): File {
+    return this.dotnetWorkspace()
+      .withExec(["dotnet", "build", "PricingDemo.slnx", "--no-restore"])
+      .withExec(["dotnet", "jb", "inspectcode", "PricingDemo.slnx", "--no-build", "--severity=WARNING", "--format=Sarif", "--output=/workspace/inspection.sarif"])
+      .file("/workspace/inspection.sarif");
+  }
+
+  @func()
+  async codeInspection(): Promise<string> {
+    return dag
+      .container()
+      .from(pythonImage)
+      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .withDirectory("/workspace/eng", this.source.directory("eng"))
+      .withFile("/workspace/inspection.sarif", this.codeInspectionReport())
+      .withWorkdir("/workspace/eng")
+      .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "code_inspection_test.py"])
+      .withExec(["uv", "run", "--no-project", "python", "code_inspection.py", "/workspace/inspection.sarif", "code-inspection-baseline.json"])
+      .stdout();
+  }
+
+  @func()
+  openApiDocuments(): Directory {
+    return this.dotnetWorkspace()
+      .withExec(["dotnet", "build", "src/Instruments/Instruments.Api", "-c", "Release", "--no-restore"])
+      .withExec(["dotnet", "build", "src/PricingParameters/PricingParameters.Api", "-c", "Release", "--no-restore"])
+      .withExec(["dotnet", "build", "src/Positions/Positions.Api", "-c", "Release", "--no-restore"])
+      .directory("/workspace/api");
+  }
+
+  @func()
+  async openApiLint(): Promise<string> {
+    return dag
+      .container()
+      .from(spectralImage)
+      .withDirectory("/api", this.openApiDocuments())
+      .withFile("/api/.spectral.yaml", this.source.file("api/.spectral.yaml"))
+      .withWorkdir("/api")
+      .withExec(["spectral", "lint", "--fail-severity", "warn", "--ruleset", ".spectral.yaml", ...apiDocuments])
+      .stdout();
+  }
+
+  @func()
+  async openApiBreakingChanges(baseline: Directory): Promise<string> {
+    const current = this.openApiDocuments();
+    let checker = dag.container().from(oasdiffImage).withDirectory("/baseline", baseline).withDirectory("/current", current);
+    const publishedDocuments = new Set(await baseline.entries());
+    for (const document of apiDocuments.filter((candidate) => publishedDocuments.has(candidate))) {
+      checker = checker.withExec(["oasdiff", "breaking", `/baseline/${document}`, `/current/${document}`, "--fail-on", "ERR"]);
+    }
+    return checker.stdout();
+  }
+
+  @func()
+  async protoLint(): Promise<string> {
+    return dag.container().from(bufImage).withDirectory("/workspace", this.source).withWorkdir("/workspace").withExec(["buf", "lint"]).withExec(["buf", "format", "--diff", "--exit-code"]).stdout();
+  }
+
+  @func()
+  async protoBreakingChanges(baseline: Directory): Promise<string> {
+    return dag
+      .container()
+      .from(bufImage)
+      .withDirectory("/workspace", this.source)
+      .withDirectory("/baseline", baseline)
+      .withWorkdir("/workspace")
+      .withExec(["buf", "breaking", "--against", "/baseline"])
+      .stdout();
+  }
+
+  @func()
+  async helmLint(): Promise<string> {
+    const chart = this.source.directory("deploy/helm/pricing-platform");
+    const helm = this.chartWithDependencies(chart).withExec(["helm", "lint", "--strict", "."]);
+    const renderings = [
+      ["helm", "template", "pricing", ".", "--output-dir", "/rendered/nats"],
+      ["helm", "template", "pricing", ".", "--set", "messaging.transport=Redpanda", "--set", "brokers.nats=false", "--set", "brokers.redpanda=true", "--output-dir", "/rendered/redpanda"],
+      ["helm", "template", "pricing", ".", "--set", "messaging.transport=Dapr", "--set", "brokers.nats=false", "--set", "brokers.redpanda=true", "--set", "supplyChain.requireSignedImages=true", "--output-dir", "/rendered/dapr"],
+    ];
+    const rendered = renderings.reduce((container, command) => container.withExec(command), helm).directory("/rendered");
+    return dag
+      .container()
+      .from(kubeconformImage)
+      .withDirectory("/rendered", rendered)
+      .withExec(["/kubeconform", "-strict", "-summary", "-ignore-missing-schemas", "-kubernetes-version", "1.34.0", "/rendered"])
+      .stdout();
+  }
+
+  @func()
+  async deploymentChecks(): Promise<string> {
+    return dag
+      .container()
+      .from(helmfileImage)
+      .withFile("/usr/local/bin/kubeconform", dag.container().from(kubeconformImage).file("/kubeconform"))
+      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .withDirectory("/workspace/deploy", this.source.directory("deploy"))
+      .withDirectory("/workspace/eng", this.source.directory("eng"))
+      .withWorkdir("/workspace")
+      .withExec(["bash", "eng/verify-deployment.sh"])
+      .stdout();
+  }
+
+  @func()
+  async helmUnitTests(): Promise<string> {
+    return dag
+      .container()
+      .from(helmUnitTestImage)
+      .withDirectory("/apps", this.source.directory("deploy/helm/pricing-platform"))
+      .withWorkdir("/apps")
+      .withExec(["helm", "unittest", "--strict", "-f", "tests/*_test.yaml", "."])
+      .stdout();
+  }
+
+  @func()
+  async helmInstallTest(): Promise<string> {
+    const cluster = dag.k3S("pricing-install-test");
+    await cluster.server().start();
+    const platformImages = this.platformImages();
+    const images = platformImages.map(({ image }) => image);
+    const imageNames = platformImages.map(({ name }) => name);
+    let installer = dag
+      .container()
+      .from(helmfileImage)
+      .withFile("/root/.kube/config", cluster.config())
+      .withDirectory("/deploy", this.source.directory("deploy"))
+      .withWorkdir("/deploy");
+    for (const [index, image] of images.entries()) {
+      installer = installer.withFile(`/images/${imageNames[index]}.tar`, image.asTarball());
+    }
+    return installer
+      .withExec(["helmfile", "--environment", "local", "--state-values-set", "imageRegistry=pricing", "apply", "--skip-diff-on-install"])
+      .withExec(["helm", "test", "pricing-platform", "--namespace", "pricing", "--timeout", "5m", "--logs"])
+      .stdout();
+  }
+
+  @func()
+  async publishHelmCharts(
+    registry: string,
+    username: string,
+    password: Secret,
+    version: string,
+    identityToken: Secret,
+  ): Promise<string> {
+    const chartsRepository = `oci://${registry}/pricing-charts`;
+    await dag
+      .container()
+      .from(helmImage)
+      .withSecretVariable("REGISTRY_PASSWORD", password)
+      .withDirectory("/charts", this.source.directory("deploy/helm"))
+      .withWorkdir("/charts")
+      .withExec(["sh", "-c", `printenv REGISTRY_PASSWORD | helm registry login ${registry} -u ${username} --password-stdin`])
+      .withExec(["helm", "dependency", "build", "pricing-platform"])
+      .withExec(["helm", "package", "pricing-platform", "--version", version, "--app-version", version, "--destination", "/packages"])
+      .withExec(["helm", "package", "cluster-baseline", "--version", version, "--destination", "/packages"])
+      .withExec(["helm", "push", `/packages/pricing-platform-${version}.tgz`, chartsRepository])
+      .withExec(["helm", "push", `/packages/cluster-baseline-${version}.tgz`, chartsRepository])
+      .sync();
+    return dag
+      .container()
+      .from(cosignImage)
+      .withSecretVariable("SIGSTORE_ID_TOKEN", identityToken)
+      .withSecretVariable("REGISTRY_PASSWORD", password)
+      .withExec(["sh", "-c", `cosign login ${registry} -u ${username} -p "$REGISTRY_PASSWORD"`])
+      .withExec(["cosign", "sign", "--yes", `${registry}/pricing-charts/pricing-platform:${version}`])
+      .withExec(["cosign", "sign", "--yes", `${registry}/pricing-charts/cluster-baseline:${version}`])
+      .stdout();
+  }
+
+  @func()
+  async release(
+    registry: string,
+    username: string,
+    password: Secret,
+    version: string,
+    identityToken: Secret,
+    dockerSocket: Socket,
+    testcontainersHost = "host.docker.internal",
+    invocationId = "local",
+  ): Promise<string[]> {
+    await this.checks(dockerSocket, testcontainersHost);
+    await this.helmInstallTest();
+    const images = await this.publishSignedImages(registry, username, password, version, identityToken, invocationId);
+    await this.publishHelmCharts(registry, username, password, version, identityToken);
+    return images;
+  }
+
+  @func()
+  async webChecks(): Promise<string> {
+    return this.webWorkspace()
+      .withExec(["npm", "run", "lint"])
+      .withExec(["npm", "run", "knip"])
+      .withExec(["npm", "test"])
+      .withExec(["npm", "run", "build"])
+      .withExec(["npm", "run", "bundle:budget"])
+      .stdout();
+  }
+
+  @func()
+  async webMutationTests(): Promise<Directory> {
+    return this.webWorkspace().withExec(["npm", "run", "test:mutation"]).directory("/web/reports");
+  }
+
+  @func()
+  serviceImages(): Container[] {
+    return containerizedServices.map((service) =>
+      dag
+        .container(service.nativeAot ? {} : { platform: "linux/amd64" as Platform })
+        .import_(
+          (service.nativeAot ? this.dotnetWorkspace(nativeAotSdkImage) : this.dotnetWorkspace())
+            .withExec([
+              "dotnet", "publish", service.project, "-c", "Release", ...(service.nativeAot ? [] : ["-r", "linux-x64", "--self-contained", "false"]), "-t:PublishContainer",
+              `-p:ContainerArchiveOutputPath=/images/${service.image}.tar`, `-p:ContainerRepository=${service.image}`, "-p:OpenApiGenerateDocuments=false",
+            ])
+            .file(`/images/${service.image}.tar`),
+        ),
+    );
+  }
+
+  @func()
+  webImage(): Container {
+    const site = this.webWorkspace().withExec(["npm", "run", "build"]).directory("/web/dist");
+    return dag
+      .container()
+      .from(nginxImage)
+      .withUser("root")
+      .withExec(["apk", "upgrade", "--no-cache"])
+      .withUser("101")
+      .withDirectory("/usr/share/nginx/html", site)
+      .withFile("/etc/nginx/conf.d/default.conf", this.source.file("web/nginx.conf"))
+      .withExposedPort(8080);
+  }
+
+  @func()
+  async webSecurityHeaders(): Promise<string> {
+    return dag
+      .container()
+      .from(nodeImage)
+      .withServiceBinding("desk", this.webImage().asService({ useEntrypoint: true }))
+      .withFile("/check-security-headers.mjs", this.source.file("web/scripts/check-security-headers.mjs"))
+      .withExec(["node", "/check-security-headers.mjs", "http://desk:8080"])
+      .stdout();
+  }
+
+  @func()
+  async deskLoad(deskUrl: string, traders = 50, holdSeconds = 120, rampSeconds = 60): Promise<string> {
+    return dag
+      .container()
+      .from(k6Image)
+      .withDirectory("/load", this.source.directory("web/load"))
+      .withEnvVariable("DESK_URL", deskUrl)
+      .withEnvVariable("TRADERS", String(traders))
+      .withEnvVariable("HOLD_SECONDS", String(holdSeconds))
+      .withEnvVariable("RAMP_SECONDS", String(rampSeconds))
+      .withExec(["k6", "run", "--quiet", "/load/deskTraders.ts"])
+      .stdout();
+  }
+
+  @func()
+  keycloakImage(): Container {
+    return this.source.directory("deploy/keycloak").dockerBuild();
+  }
+
+  @func()
+  dotnetProfilerImage(): Container {
+    return this.source.directory("deploy/profiling").dockerBuild();
+  }
+
+  private platformImages(): { image: Container; name: string }[] {
+    return [
+      ...this.serviceImages().map((image, index) => ({ image, name: containerizedServices[index]?.image ?? "unknown" })),
+      { image: this.webImage(), name: "web" },
+      { image: this.keycloakImage(), name: "keycloak" },
+      { image: this.dotnetProfilerImage(), name: "dotnet-profiler" },
+    ];
+  }
+
+  @func()
+  async scanImages(): Promise<string> {
+    const vulnerabilityDatabases = this.vulnerabilityDatabases();
+    const reports = await Promise.all(
+      this.platformImages().map(({ image }) =>
+        dag
+          .container()
+          .from(trivyImage)
+          .withDirectory("/trivy", vulnerabilityDatabases)
+          .withFile("/image.tar", image.asTarball())
+          .withExec([
+            "trivy", "image", "--input", "/image.tar", "--cache-dir", "/trivy", "--skip-db-update", "--skip-java-db-update",
+            "--severity", "HIGH,CRITICAL", "--exit-code", "1", "--ignore-unfixed",
+          ])
+          .stdout(),
+      ),
+    );
+    return reports.join("\n");
+  }
+
+  @func()
+  async publish(registry: string, username: string, password: Secret, tag: string): Promise<string[]> {
+    const images = this.platformImages();
+    return Promise.all(
+      images.map(({ image, name }) => image.withRegistryAuth(registry, username, password).publish(`${registry}/${name}:${tag}`)),
+    );
+  }
+
+  @func()
+  async dependencyAudit(): Promise<string> {
+    const dotnetAudit = this.dotnetWorkspace()
+      .withExec(["dotnet", "restore", "PricingDemo.slnx", "--locked-mode", "-p:ContinuousIntegrationBuild=true"])
+      .withExec(["sh", "-c", "dotnet list PricingDemo.slnx package --vulnerable --include-transitive | tee /audit.txt && ! grep -q 'has the following vulnerable packages' /audit.txt"])
+      .stdout();
+    const webAudit = this.webWorkspace().withExec(["npm", "audit", "signatures"]).withExec(["npm", "audit", "--omit=dev", "--audit-level=moderate"]).withExec(["npm", "audit", "--audit-level=high"]).stdout();
+    const lockfileScan = dag
+      .container()
+      .from(osvScannerImage)
+      .withDirectory("/workspace", this.source)
+      .withExec(["/osv-scanner", "scan", "source", "--recursive", "/workspace"])
+      .stdout();
+    return (await Promise.all([dotnetAudit, webAudit, lockfileScan])).join("\n");
+  }
+
+  @func()
+  async secretScan(): Promise<string> {
+    return dag
+      .container()
+      .from(gitleaksImage)
+      .withDirectory("/workspace", this.source)
+      .withExec(["gitleaks", "dir", "/workspace", "--redact", "--no-banner", "--exit-code", "1"])
+      .stdout();
+  }
+
+  @func()
+  async staticAnalysis(): Promise<string> {
+    return dag
+      .container()
+      .from(semgrepImage)
+      .withDirectory("/src", this.source)
+      .withWorkdir("/src")
+      .withExec(["semgrep", "scan", "--config", "p/csharp", "--config", "p/typescript", "--config", "p/kubernetes", "--config", "p/secrets", "--error", "--metrics", "off"])
+      .stdout();
+  }
+
+  @func()
+  async kubernetesConfigScan(): Promise<string> {
+    const rendered = this.chartWithDependencies(this.source.directory("deploy/helm/pricing-platform"))
+      .withExec(["helm", "template", "pricing", ".", "--set", "supplyChain.requireSignedImages=true", "--output-dir", "/rendered"])
+      .directory("/rendered/pricing-platform/templates");
+    return dag
+      .container()
+      .from(trivyImage)
+      .withDirectory("/rendered", rendered)
+      .withExec(["trivy", "config", "--severity", "HIGH,CRITICAL", "--exit-code", "1", "/rendered"])
+      .stdout();
+  }
+
+  @func()
+  async softwareBillsOfMaterials(): Promise<Directory> {
+    const images = this.platformImages();
+    let sbomGenerator = dag.container().from(syftImage);
+    for (const { image, name } of images) {
+      sbomGenerator = sbomGenerator
+        .withFile(`/images/${name}.tar`, image.asTarball())
+        .withExec(["/syft", "scan", `docker-archive:/images/${name}.tar`, "--output", `cyclonedx-json=/sbom/${name}.cdx.json`]);
+    }
+    return sbomGenerator.directory("/sbom");
+  }
+
+  @func()
+  async provenancePredicates(registry: string, tag: string, invocationId = "local"): Promise<Directory> {
+    const startedOn = new Date().toISOString();
+    const images = this.platformImages();
+    const described = await Promise.all(
+      images.map(async ({ image, name }) => ({
+        name,
+        baseImage: name === "web" ? nginxImage : ((await image.label("org.opencontainers.image.base.name")) ?? ""),
+        baseDigest: name === "web" ? "" : ((await image.label("org.opencontainers.image.base.digest")) ?? ""),
+      })),
+    );
+    const sourceDigest = await this.source.digest();
+    return dag
+      .container()
+      .from(pythonImage)
+      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .withDirectory("/workspace/eng", this.source.directory("eng"))
+      .withWorkdir("/workspace/eng")
+      .withExec([
+        "uv", "run", "--no-project", "python", "slsa_provenance.py", JSON.stringify(described), "/provenance",
+        "--registry", registry, "--tag", tag, "--source-digest", sourceDigest, "--invocation-id", invocationId,
+        "--started-on", startedOn, "--finished-on", new Date().toISOString(),
+      ])
+      .directory("/provenance");
+  }
+
+  private vulnerabilityDatabases(): Directory {
+    return dag
+      .container()
+      .from(trivyImage)
+      .withExec(["trivy", "image", "--download-db-only", "--cache-dir", "/trivy"])
+      .withExec(["trivy", "image", "--download-java-db-only", "--cache-dir", "/trivy"])
+      .directory("/trivy");
+  }
+
+  @func()
+  async vulnerabilityReports(): Promise<Directory> {
+    const databases = this.vulnerabilityDatabases();
+    let reports = dag.directory();
+    for (const { image, name } of this.platformImages()) {
+      reports = reports.withFile(
+        `${name}.json`,
+        dag
+          .container()
+          .from(trivyImage)
+          .withDirectory("/trivy", databases)
+          .withFile("/image.tar", image.asTarball())
+          .withExec([
+            "trivy", "image", "--input", "/image.tar", "--cache-dir", "/trivy", "--skip-db-update", "--skip-java-db-update",
+            "--format", "json", "--output", "/report.json",
+          ])
+          .file("/report.json"),
+      );
+    }
+    return reports;
+  }
+
+  @func()
+  async vexDocuments(references: string[], timestamp: string): Promise<Directory> {
+    const reports = await this.vulnerabilityReports();
+    const described = this.platformImages().map(({ name }, index) => ({ name, reference: references[index] ?? "", report: `/reports/${name}.json` }));
+    return dag
+      .container()
+      .from(pythonImage)
+      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .withDirectory("/workspace/eng", this.source.directory("eng"))
+      .withFile("/workspace/assessments.json", this.source.file("deploy/vex/assessments.json"))
+      .withDirectory("/reports", reports)
+      .withWorkdir("/workspace/eng")
+      .withExec(["uv", "run", "--no-project", "python", "openvex.py", JSON.stringify(described), "/workspace/assessments.json", "/vex", "--timestamp", timestamp])
+      .directory("/vex");
+  }
+
+  @func()
+  async vexTool(): Promise<string> {
+    return dag
+      .container()
+      .from(pythonImage)
+      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .withDirectory("/workspace/eng", this.source.directory("eng"))
+      .withFile("/workspace/deploy/vex/assessments.json", this.source.file("deploy/vex/assessments.json"))
+      .withWorkdir("/workspace/eng")
+      .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "openvex_test.py"])
+      .withExec(["uv", "run", "--no-project", "python", "-c", "import json, openvex; openvex.validated(json.load(open('/workspace/deploy/vex/assessments.json'))['assessments'])"])
+      .stdout();
+  }
+
+  @func()
+  async provenanceTool(): Promise<string> {
+    return dag
+      .container()
+      .from(pythonImage)
+      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .withDirectory("/workspace/eng", this.source.directory("eng"))
+      .withWorkdir("/workspace/eng")
+      .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "slsa_provenance_test.py"])
+      .stdout();
+  }
+
+  @func()
+  async publishSignedImages(
+    registry: string,
+    username: string,
+    password: Secret,
+    tag: string,
+    identityToken: Secret,
+    invocationId = "local",
+  ): Promise<string[]> {
+    const publishedReferences = await this.publish(registry, username, password, tag);
+    const sboms = await this.softwareBillsOfMaterials();
+    const provenance = await this.provenancePredicates(registry, tag, invocationId);
+    const imageNames = this.platformImages().map(({ name }) => name);
+    const vex = await this.vexDocuments(publishedReferences, new Date().toISOString());
+    return Promise.all(
+      publishedReferences.map((reference, index) =>
+        dag
+          .container()
+          .from(cosignImage)
+          .withSecretVariable("SIGSTORE_ID_TOKEN", identityToken)
+          .withSecretVariable("REGISTRY_PASSWORD", password)
+          .withFile("/sbom.cdx.json", sboms.file(`${imageNames[index]}.cdx.json`))
+          .withFile("/provenance.json", provenance.file(`${imageNames[index]}.provenance.json`))
+          .withFile("/vex.json", vex.file(`${imageNames[index]}.openvex.json`))
+          .withExec(["sh", "-c", `cosign login ${registry} -u ${username} -p "$REGISTRY_PASSWORD"`])
+          .withExec(["cosign", "sign", "--yes", reference])
+          .withExec(["cosign", "attest", "--yes", "--type", "cyclonedx", "--predicate", "/sbom.cdx.json", reference])
+          .withExec(["cosign", "attest", "--yes", "--type", "slsaprovenance1", "--predicate", "/provenance.json", reference])
+          .withExec(["cosign", "attest", "--yes", "--type", "openvex", "--predicate", "/vex.json", reference])
+          .stdout()
+          .then(() => reference),
+      ),
+    );
+  }
+
+  @func()
+  async checks(dockerSocket: Socket, testcontainersHost = "host.docker.internal", contractBaseline?: Directory): Promise<string> {
+    const outcomes = await Promise.all([
+      this.build(),
+      this.mutationTests().then((reports) => reports.entries()).then((projects) => `mutation score of ${projects.length} projects at least 80`),
+      this.webMutationTests().then((reports) => reports.entries()).then(() => "desk mutation score at least 80"),
+      this.benchmarkAllocationBudget(),
+      ...(contractBaseline
+        ? [this.openApiBreakingChanges(contractBaseline.directory("api")), this.protoBreakingChanges(contractBaseline)]
+        : []),
+      this.migrationsMatchTheModel(),
+      this.unitTests(),
+      this.grainTests(),
+      this.concurrencyTests(),
+      this.integrationTests(dockerSocket, testcontainersHost),
+      this.openApiLint(),
+      this.protoLint(),
+      this.helmLint(),
+      this.deploymentChecks(),
+      this.helmUnitTests(),
+      this.webChecks(),
+      this.webSecurityHeaders(),
+      this.footprintBudgetTool(),
+      this.provenanceTool(),
+      this.vexTool(),
+      this.codeInspection(),
+      this.codeFormat(),
+      this.scanImages(),
+      this.dependencyAudit(),
+      this.secretScan(),
+      this.staticAnalysis(),
+      this.kubernetesConfigScan(),
+    ]);
+    return outcomes.join("\n");
+  }
+
+  private chartWithDependencies(chart: Directory): Container {
+    return dag
+      .container()
+      .from(helmImage)
+      .withExec(["helm", "repo", "add", "nats", "https://nats-io.github.io/k8s/helm/charts/"])
+      .withExec(["helm", "repo", "add", "redpanda", "https://charts.redpanda.com"])
+      .withDirectory("/chart", chart)
+      .withWorkdir("/chart")
+      .withExec(["helm", "dependency", "build"]);
+  }
+
+  private webWorkspace(): Container {
+    return dag
+      .container()
+      .from(nodeImage)
+      .withMountedCache("/root/.npm", dag.cacheVolume("npm-cache"))
+      .withDirectory("/web", this.source.directory("web"), { exclude: ["node_modules", "dist"] })
+      .withWorkdir("/web")
+      .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict"]);
+  }
+}

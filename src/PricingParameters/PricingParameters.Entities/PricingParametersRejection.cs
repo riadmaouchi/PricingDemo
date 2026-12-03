@@ -1,0 +1,10 @@
+namespace PricingParameters.Entities;
+
+public enum PricingParametersRejection
+{
+    UnderlyingSymbolMissing,
+    VolatilityOutOfRange,
+    RiskFreeRateOutOfRange,
+    DividendYieldOutOfRange,
+    VersionConflict,
+}

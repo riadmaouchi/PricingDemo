@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Messaging.KafkaProtocol\Messaging.KafkaProtocol.csproj" />
+  </ItemGroup>
+</Project>

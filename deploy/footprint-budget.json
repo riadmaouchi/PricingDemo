@@ -1,0 +1,30 @@
+{
+  "gateway": {
+    "cores": 0.008,
+    "mebibytes": 117.6
+  },
+  "instruments-api": {
+    "cores": 0.008,
+    "mebibytes": 120.2
+  },
+  "market-data-feeder": {
+    "cores": 0.258,
+    "mebibytes": 139.5
+  },
+  "positions-api": {
+    "cores": 0.013,
+    "mebibytes": 111.2
+  },
+  "pricing-parameters-api": {
+    "cores": 0.008,
+    "mebibytes": 111.4
+  },
+  "pricing-silo": {
+    "cores": 0.092,
+    "mebibytes": 200.0
+  },
+  "web": {
+    "cores": 0.0,
+    "mebibytes": 7.4
+  }
+}

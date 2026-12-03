@@ -1,0 +1,59 @@
+alertmanager:
+  enabled: false
+defaultRules:
+  create: false
+nodeExporter:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false
+prometheusOperator:
+  resources:
+    requests: { cpu: 5m, memory: 48Mi }
+    limits: { memory: 128Mi }
+  admissionWebhooks:
+    patch:
+      resources:
+        requests: { cpu: 5m, memory: 16Mi }
+        limits: { memory: 48Mi }
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    retentionSize: 256MB
+    resources:
+      requests: { cpu: 50m, memory: 256Mi }
+      limits: { memory: 640Mi }
+grafana:
+  env:
+    GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    GOMEMLIMIT: 320MiB
+  resources:
+    requests: { cpu: 10m, memory: 128Mi }
+    limits: { memory: 384Mi }
+  defaultDashboardsEnabled: false
+  sidecar:
+    dashboards:
+      enabled: false
+    datasources:
+      enabled: false
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: pricing-platform
+          folder: Pricing platform
+          type: file
+          disableDeletion: true
+          options:
+            path: /var/lib/grafana/dashboards/pricing-platform
+  dashboardsConfigMaps:
+    pricing-platform: pricing-platform-dashboards
+kube-state-metrics:
+  resources:
+    requests: { cpu: 5m, memory: 24Mi }
+    limits: { memory: 64Mi }

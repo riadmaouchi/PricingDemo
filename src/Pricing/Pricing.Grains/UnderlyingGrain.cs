@@ -1,0 +1,225 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Pricing.Contracts;
+using Pricing.Entities;
+using Pricing.UseCases;
+
+namespace Pricing.Grains;
+
+public sealed partial class UnderlyingGrain(IOptions<PricingGrainOptions> options, TimeProvider timeProvider, PricingEngineMetrics metrics, ILogger<UnderlyingGrain> logger) : Grain, IUnderlyingGrain
+{
+    private readonly HashSet<DateOnly> followedExpiries = [];
+    private readonly CompositeSpot compositeSpot = new(options.Value.VenueQuoteStalenessThreshold);
+    private SpotQuote? latestSpot;
+    private UnderlyingPricingParametersUpdate? latestPricingParameters;
+    private readonly Dictionary<(DateOnly ExpiryDate, string Venue), VenueChainQuotes> latestMarketQuotes = [];
+    private readonly VolatilitySurfaceComparison surfaceComparison = new(options.Value.VolatilitySurfaceSmileLifetime, timeProvider);
+    private DateTimeOffset lastSurfaceLoggedAt;
+    private (DateTimeOffset ComparedAt, SurfaceAgainstSmiles Comparison)? latestComparison;
+
+    public override Task OnActivateAsync(CancellationToken cancellationToken)
+    {
+        var conflationInterval = options.Value.SpotConflationInterval;
+        this.RegisterGrainTimer(PublishConflatedSpotToFollowedChainsAsync, conflationInterval, conflationInterval);
+        var comparisonInterval = options.Value.VolatilitySurfaceComparisonInterval;
+        this.RegisterGrainTimer(CompareTheSurfaceWithTheSmiles, comparisonInterval, comparisonInterval);
+        return Task.CompletedTask;
+    }
+
+    public Task ReportChainSmileAsync(DateOnly expiryDate, ChainSmileReport smile)
+    {
+        surfaceComparison.Record(new ExpirySmile(
+            expiryDate,
+            smile.ValuedAt,
+            smile.Forward,
+            new VolatilitySmile(smile.Level, smile.WingSlope, smile.Skew, smile.Shift, smile.Curvature, smile.Forward, smile.YearsToExpiry, smile.RootMeanSquareError),
+            [.. smile.Strikes.Select((strike, index) => new SmileObservation(strike, smile.Volatilities[index], smile.Weights[index]))],
+            smile.BidVolatilities is { } bids && smile.AskVolatilities is { } asks
+                ? [.. bids.Select((bid, index) => new OptionImpliedVolatilities(bid, smile.Volatilities[index], asks[index]))]
+                : null));
+        return Task.CompletedTask;
+    }
+
+    private Task CompareTheSurfaceWithTheSmiles(CancellationToken cancellationToken)
+    {
+        var startedAt = timeProvider.GetTimestamp();
+        var now = timeProvider.GetUtcNow();
+        if (surfaceComparison.Compare(now) is not { } comparison)
+        {
+            return Task.CompletedTask;
+        }
+
+        latestComparison = (now, comparison);
+        var underlying = this.GetPrimaryKeyString();
+        metrics.RecordSurfaceComparison(
+            underlying,
+            timeProvider.GetElapsedTime(startedAt),
+            comparison.SurfaceVolatilityError,
+            comparison.SmilesVolatilityError,
+            comparison.CalendarArbitragesBetweenSmiles,
+            comparison.StaticArbitragesOfTheSurface);
+        if (now - lastSurfaceLoggedAt >= TimeSpan.FromMinutes(1))
+        {
+            lastSurfaceLoggedAt = now;
+            foreach (var candidate in comparison.Candidates)
+            {
+                LogCandidateSurface(
+                    underlying,
+                    candidate.Model,
+                    candidate.OutsideTheSpread,
+                    candidate.ShareWithinTheSpread,
+                    candidate.VolatilityError,
+                    candidate.StaticArbitrages,
+                    candidate.Calibration.TotalMilliseconds,
+                    string.Join(" ", candidate.ErrorByExpiry.Select(error => error.ToString("F3", System.Globalization.CultureInfo.InvariantCulture))));
+            }
+
+            LogSurfaceComparison(
+                underlying,
+                comparison.Expiries,
+                comparison.SurfaceVolatilityError,
+                comparison.SmilesVolatilityError,
+                comparison.CalendarArbitragesBetweenSmiles,
+                comparison.StaticArbitragesOfTheSurface,
+                timeProvider.GetElapsedTime(startedAt).TotalMilliseconds,
+                comparison.ExecutableCalendarArbitrages,
+                string.Join(" ", comparison.ByExpiry.Select(expiry => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{expiry.YearsToExpiry * 365:F1}d={expiry.SurfaceVolatilityError:F3}/{expiry.SmileVolatilityError:F3}"))));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Surface model {Model} for {Underlying}: outside the spread {OutsideTheSpread:F4}, within the spread {ShareWithinTheSpread:P1}, volatility error {VolatilityError:F4}, static arbitrages {StaticArbitrages}, calibrated in {CalibrationMilliseconds:F1} ms; by expiry {ByExpiry}")]
+    private partial void LogCandidateSurface(string underlying, string model, double outsideTheSpread, double shareWithinTheSpread, double volatilityError, int staticArbitrages, double calibrationMilliseconds, string byExpiry);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Volatility surface of {Underlying} over {Expiries} expiries: volatility error {SurfaceError:F4} (smiles {SmilesError:F4}), calendar arbitrages {SurfaceArbitrages} (smiles {SmileArbitrages}), calibrated in {CalibrationMilliseconds:F1} ms, executable calendar arbitrages in the quotes {ExecutableCalendarArbitrages}; by expiry surface/smile {ByExpiry}")]
+    private partial void LogSurfaceComparison(string underlying, int expiries, double surfaceError, double smilesError, int smileArbitrages, int surfaceArbitrages, double calibrationMilliseconds, int executableCalendarArbitrages, string byExpiry);
+
+    public Task QuoteVenueSpotAsync(string venue, double price, DateTimeOffset quotedAt)
+    {
+        compositeSpot.Record(new VenueSpotQuote(venue, price, quotedAt));
+        return Task.CompletedTask;
+    }
+
+    public async Task ApplyPricingParametersAsync(UnderlyingPricingParametersUpdate pricingParameters)
+    {
+        if (latestPricingParameters is { } current && current.Version >= pricingParameters.Version)
+        {
+            return;
+        }
+
+        latestPricingParameters = pricingParameters;
+        foreach (var expiryDate in followedExpiries)
+        {
+            await OptionChainGrainFor(expiryDate).ApplyPricingParametersAsync(pricingParameters);
+        }
+    }
+
+    public async Task QuoteOptionChainMarketAsync(DateOnly expiryDate, OptionChainMarketQuotes marketQuotes)
+    {
+        var key = (expiryDate, marketQuotes.Venue);
+        if (!latestMarketQuotes.TryGetValue(key, out var chainQuotes))
+        {
+            chainQuotes = new VenueChainQuotes();
+            latestMarketQuotes[key] = chainQuotes;
+        }
+
+        var quotesMoved = chainQuotes.Merge(marketQuotes.ToVenueOptionTicks());
+        var forwardMoved = chainQuotes.RecordForward(marketQuotes.Forward?.ToVenueForward());
+        if (!quotesMoved && !forwardMoved)
+        {
+            return;
+        }
+
+        if (followedExpiries.Contains(expiryDate))
+        {
+            await OptionChainGrainFor(expiryDate).QuoteMarketAsync(chainQuotes.ToMarketQuotes(marketQuotes.Venue));
+        }
+    }
+
+    public Task<VolatilitySurfaceReading?> DescribeVolatilitySurfaceAsync() =>
+        Task.FromResult(latestComparison is var (comparedAt, comparison) ? VolatilitySurfaceReadings.Of(comparedAt, comparison) : null);
+
+    public Task<SurfaceVolatilityPoint[]> VolatilitiesOnTheSurfaceAsync(DateOnly expiryDate, double[] strikesOverForward)
+    {
+        if (latestComparison is not var (comparedAt, comparison))
+        {
+            return Task.FromResult<SurfaceVolatilityPoint[]>([]);
+        }
+
+        var expiresAt = new DateTimeOffset(expiryDate.ToDateTime(OptionChain.DefaultExpiryCutoff), TimeSpan.Zero);
+        return Task.FromResult(VolatilitySurfaceReadings.PointsOf(comparison.Surface, YearFraction.Actual365Fixed(comparedAt, expiresAt), strikesOverForward));
+    }
+
+    public Task<ForwardCurvePoint[]> DescribeForwardCurveAsync()
+    {
+        var now = timeProvider.GetUtcNow();
+        var curve = ForwardCurve.Of(
+            latestMarketQuotes
+                .Where(entry => entry.Value.LatestForward is not null)
+                .Select(entry => (entry.Key.ExpiryDate, entry.Value.LatestForward!.Value)),
+            compositeSpot.IndexAt(now)?.Price,
+            now,
+            options.Value.VenueOptionQuoteStalenessThreshold);
+        return Task.FromResult<ForwardCurvePoint[]>([.. curve.Select(point => new ForwardCurvePoint(point.ExpiryDate, point.YearsToExpiry, point.Carry, point.Forward, point.Venues, point.FuturesPrices))]);
+    }
+
+    public Task<VenueHealthLine[]> DescribeVenuesAsync() =>
+        Task.FromResult<VenueHealthLine[]>(
+        [
+            .. VenueHealthBoard.Of(
+                compositeSpot.LatestByVenue,
+                latestMarketQuotes.Select(entry => new VenueChainQuotedAt(entry.Key.Venue, entry.Key.ExpiryDate, entry.Value.LatestQuotedAt)),
+                timeProvider.GetUtcNow(),
+                options.Value.VenueQuoteStalenessThreshold,
+                options.Value.VenueOptionQuoteStalenessThreshold)
+            .Select(health => new VenueHealthLine(health.Venue, health.SpotPrice, health.SpotQuotedAt, health.IsSpotFresh, health.OptionsQuotedAt, health.QuotedExpiries, health.AreOptionsFresh)),
+        ]);
+
+    public async Task FollowOptionChainAsync(DateOnly expiryDate)
+    {
+        followedExpiries.Add(expiryDate);
+        var optionChain = OptionChainGrainFor(expiryDate);
+        if (latestPricingParameters is { } pricingParameters)
+        {
+            await optionChain.ApplyPricingParametersAsync(pricingParameters);
+        }
+
+        foreach (var (key, chainQuotes) in latestMarketQuotes)
+        {
+            if (key.ExpiryDate == expiryDate)
+            {
+                await optionChain.QuoteMarketAsync(chainQuotes.ToMarketQuotes(key.Venue));
+            }
+        }
+
+        if (latestSpot is { } spot)
+        {
+            await optionChain.QuoteSpotAsync(spot.Price, spot.QuotedAt);
+        }
+    }
+
+    public Task UnfollowOptionChainAsync(DateOnly expiryDate)
+    {
+        followedExpiries.Remove(expiryDate);
+        return Task.CompletedTask;
+    }
+
+    private async Task PublishConflatedSpotToFollowedChainsAsync(CancellationToken cancellationToken)
+    {
+        if (compositeSpot.IndexAt(timeProvider.GetUtcNow()) is not { } spot || spot == latestSpot)
+        {
+            return;
+        }
+
+        latestSpot = spot;
+        metrics.RecordCompositeSpot(this.GetPrimaryKeyString(), compositeSpot.LastContributorCount);
+        foreach (var expiryDate in followedExpiries)
+        {
+            await OptionChainGrainFor(expiryDate).QuoteSpotAsync(spot.Price, spot.QuotedAt);
+        }
+    }
+
+    private IOptionChainGrain OptionChainGrainFor(DateOnly expiryDate) =>
+        GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For(this.GetPrimaryKeyString(), expiryDate));
+}

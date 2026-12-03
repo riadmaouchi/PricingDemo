@@ -1,0 +1,30 @@
+suite: network policies
+templates:
+  - templates/network-policies.yaml
+release:
+  name: pricing-platform
+tests:
+  - it: lets the instruments service reach the PgBouncer pods that CloudNativePG labels
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-instruments-db-pooler
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            cnpg.io/poolerName: pricing-platform-instruments-db-pooler-rw
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: instruments-api
+  - it: selects the other services by their application name
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-gateway
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            app.kubernetes.io/name: gateway

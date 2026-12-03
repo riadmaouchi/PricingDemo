@@ -1,0 +1,3 @@
+namespace PricingParameters.Contracts;
+
+public sealed record UnderlyingPricingParametersChanged(UnderlyingPricingParametersDescription Parameters);

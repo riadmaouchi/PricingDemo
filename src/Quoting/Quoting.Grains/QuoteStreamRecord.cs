@@ -1,0 +1,28 @@
+using Quoting.Entities;
+
+namespace Quoting.Grains;
+
+public static class QuotingStorage
+{
+    public const string Name = "quoting";
+}
+
+[GenerateSerializer]
+[Alias("Quoting.QuotingDeskRecord")]
+public sealed class QuotingDeskRecord
+{
+    [Id(0)]
+    public DateTimeOffset? HaltedAt { get; set; }
+
+    [Id(1)]
+    public string? HaltedBy { get; set; }
+
+    [Id(2)]
+    public string? HaltReason { get; set; }
+
+    [Id(3)]
+    public List<Guid> FollowedRequests { get; set; } = [];
+
+    public DeskHalt? HaltOrNone() => HaltedAt is { } at ? new DeskHalt(at, HaltedBy ?? string.Empty, HaltReason ?? string.Empty) : null;
+}
+

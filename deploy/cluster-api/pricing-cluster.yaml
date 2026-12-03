@@ -1,0 +1,38 @@
+apiVersion: cluster.x-k8s.io/v1beta2
+kind: Cluster
+metadata:
+  name: pricing
+  namespace: pricing-clusters
+  labels:
+    pricing.platform/container-network: cilium
+    pricing.platform/storage: local-path
+    pricing.platform/delivery: argo-cd
+spec:
+  clusterNetwork:
+    pods:
+      cidrBlocks:
+      - 192.168.0.0/16
+    services:
+      cidrBlocks:
+      - 10.128.0.0/12
+    serviceDomain: cluster.local
+  topology:
+    classRef:
+      name: quick-start
+    version: v1.37.0
+    controlPlane:
+      replicas: 1
+    variables:
+    - name: apiServerMemoryLimit
+      value: 1536MiB
+    - name: podSecurityStandard
+      value:
+        enabled: true
+        enforce: baseline
+        audit: restricted
+        warn: restricted
+    workers:
+      machineDeployments:
+      - class: default-worker
+        name: trading-workers
+        replicas: 1

@@ -1,0 +1,78 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import babel from "@rolldown/plugin-babel";
+import tailwindcss from "@tailwindcss/vite";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+const gatewayUrl = process.env.GATEWAY_URL ?? "http://localhost:5080";
+const proxiedToGateway = { target: gatewayUrl, changeOrigin: false, secure: false, xfwd: true };
+
+function developmentCertificate() {
+  const certificate = process.env.DESK_HTTPS_CERTIFICATE;
+  const key = process.env.DESK_HTTPS_KEY;
+  if (certificate && key) {
+    return { cert: readFileSync(certificate), key: readFileSync(key) };
+  }
+  const aspireCertificates = join(homedir(), ".aspire", "dev-certs", "https");
+  if (!existsSync(aspireCertificates)) {
+    return undefined;
+  }
+  const certificateFile = readdirSync(aspireCertificates).find((file) => file.endsWith(".crt"));
+  const keyFile = certificateFile?.replace(/\.crt$/, ".key");
+  if (!certificateFile || !keyFile || !existsSync(join(aspireCertificates, keyFile))) {
+    return undefined;
+  }
+  return {
+    cert: readFileSync(join(aspireCertificates, certificateFile)),
+    key: readFileSync(join(aspireCertificates, keyFile)),
+  };
+}
+
+function httpsWithTheDevelopmentCertificate(): { https?: { cert: Buffer; key: Buffer } } {
+  const certificate = developmentCertificate();
+  return certificate ? { https: certificate } : {};
+}
+
+export default defineConfig({
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  server: {
+    port: 5173,
+    strictPort: true,
+    ...httpsWithTheDevelopmentCertificate(),
+    proxy: {
+      "/api": proxiedToGateway,
+      "/bff": proxiedToGateway,
+      "/mcp": proxiedToGateway,
+      "/.well-known/oauth-protected-resource": proxiedToGateway,
+      "/signin-oidc": proxiedToGateway,
+      "/signout-callback-oidc": proxiedToGateway,
+      "/hubs": { ...proxiedToGateway, ws: true },
+    },
+  },
+  build: {
+    target: "es2024",
+    manifest: true,
+    chunkSizeWarningLimit: 1500,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 3 },
+            { name: "realtime", test: /node_modules[\\/]@microsoft[\\/]signalr/, priority: 2 },
+            { name: "grid", test: /node_modules[\\/]ag-grid-(community|react)[\\/]/, priority: 1 },
+          ],
+        },
+      },
+    },
+  },
+  test: {
+    environment: "jsdom",
+    globals: true,
+    setupFiles: ["./src/testSetup.ts"],
+    exclude: ["e2e/**", "bench/**", "node_modules/**", ".stryker-tmp/**"],
+  },
+});

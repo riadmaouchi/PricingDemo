@@ -1,0 +1,101 @@
+# Operations
+
+## Observability
+
+Every service exports logs, traces and metrics over OTLP. Under Aspire they reach the Aspire dashboard. In Kubernetes the OpenTelemetry collector sends them to Prometheus (native OTLP ingestion), Tempo and Loki, and Grafana links the three: from a trace to its logs, from logs to their trace. On the workstation monitoring is off by default and turned on with `mise run platform:monitoring on`; logs and traces stay off there (`logsAndTraces: false`).
+
+```mermaid
+flowchart LR
+    svc[.NET services<br/>OpenTelemetry SDK] -- OTLP --> col[OpenTelemetry collector]
+    pods[Container stdout<br/>nginx, NATS, PostgreSQL, Keycloak, Envoy] -- filelog DaemonSet --> col
+    col -- metrics --> prom[(Prometheus)]
+    col -- traces --> tempo[(Tempo)]
+    col -- logs --> loki[(Loki)]
+    kubelet[kubelet, cAdvisor, kube-state-metrics] --> prom
+    exporters[CloudNativePG and NATS PodMonitors] --> prom
+    prom & tempo & loki --> graf[Grafana]
+```
+
+### Meters
+
+| Meter | Instruments |
+|---|---|
+| `Pricing.Engine` | Chain revaluations and their duration, spot age at revaluation, composite spot contributors |
+| `MarketData.Feeder` | Quotes and failures per venue, publications, deferred publications |
+| `Gateway.Streaming` | Open trader streams, snapshot and delta messages, option values sent |
+| `Gateway.Desk` | `desk.web_vitals` histogram (LCP, INP, CLS, FCP, TTFB by rating) |
+| `Messaging` | Publications and consumption |
+| `Microsoft.Orleans` | Grain activations, messages |
+
+### Dashboards (folder *Pricing platform*)
+
+| Dashboard | Indicators |
+|---|---|
+| Overview | Requests, 5xx ratio, p99 latency per service, internal gRPC, heap, Gen2 collections, CPU and memory per pod against its limit, throttling, restarts |
+| Pricing engine | Revaluations per second, p99 duration, spot age, watched chains, Orleans activations and messages |
+| Market data | Quotes and failures per venue, composite contributors, publications |
+| Trader streaming | Open streams, snapshot and delta messages, values sent, share of deltas |
+
+A new dashboard is one JSON file in `deploy/helm/pricing-platform/files/dashboards`, delivered in the `pricing-platform-dashboards` ConfigMap.
+
+### Alerts (`PrometheusRule`)
+
+Stale spot, composite spot resting on one venue, silent venue, error rate above 2 %, pod above 90 % of its memory limit, pod restarts.
+
+### Continuous profiling (on demand)
+
+`mise run platform:profiling on` installs Pyroscope in `monitoring` and attaches its .NET profiler to every JIT service (gateway, silo, the three APIs): an init container copies the profiler (`deploy/profiling`, debug symbols stripped) into an `emptyDir`, and the CLR loads it through `CORECLR_*` variables. CPU, allocations, lock contention, exceptions and GC are sent every 10 s, labelled by service. The Native AOT feeder has no CLR to attach to and the desk is nginx: neither is profiled. `off` removes Pyroscope and restarts the services without the profiler. Read the profiles in the Pyroscope UI (`kubectl -n monitoring port-forward svc/pyroscope 4040`) or in Grafana (datasource *Pyroscope*) when monitoring is on. See [decision 0018](decisions/0018-continuous-profiling-on-demand.md).
+
+## Troubleshooting
+
+| Symptom | Where to look |
+|---|---|
+| Internal calls fail in development (TLS, `UntrustedRoot`) | `dotnet dev-certs https --trust` was not run |
+| A service stops at once under Aspire | Aspire dashboard, *Console* tab; in `Development`, dependency injection lifetimes are validated (a scoped service in a singleton fails the start) |
+| No theoretical value, `401` in the silo logs | `ServiceAuthentication__ClientId` or `ServiceAuthentication__ClientSecret` of the `pricing-engine` client; Keycloak `CLIENT_LOGIN_ERROR` events give the reason |
+| Chain stuck on "Connecting to the pricing engine…" | No listed chain or no parameters: **Synchronize** then **Calibrate** in Markets, or `PUT /v1/underlying-pricing-parameters/{symbol}` |
+| Calibration slow then failing | A market source is unreachable: calibration answers "missing market data", never a 500 |
+| Desk shows a stale spot | Markets view and the *Market data* dashboard: is a venue silent, is its flag on? |
+| Desk returns to sign-in | Keycloak no longer renews the session (restarted, `invalid_grant`): the gateway closes the session with a 401 on purpose |
+| Silo restarting in a loop | Orleans membership (Valkey) reachable? Ports 11111 and 30000 allowed by the network policies? |
+| Gateway answers 504 on a new API | The API must be in the `keycloak` ingress edge of `templates/network-policies.yaml` |
+| Migration blocked | `kubectl -n pricing logs job/<service>-migrate-database-<digest>` |
+| Reconciliation failing | `kubectl -n pricing get cronjobs`, then the logs of the last `instruments-api-reconcile-option-chains-*` job |
+| New database times out | Read the PgBouncer pooler logs for login attempts first |
+| Workstation delivery does not converge | `eng/follow-platform-delivery.sh` prints the applications not delivered and the stuck pods with their reason; read logs and events instead of waiting for a status |
+| OIDC "Correlation failed", every quote expired on the desk | The machine clock drifted after the Mac slept: `mise run platform:clock` |
+| `ImagePullBackOff` after a machine restart | The local registry is down: `mise run platform:start` starts it |
+| API server, etcd or controller-manager restarting | Memory pressure on the Mac (see below); `kubectl get --raw /readyz`, `podman exec <node> uptime` |
+
+```bash
+kubectl -n pricing get pods
+kubectl -n pricing logs deploy/pricing-silo -f
+kubectl -n pricing get clusters.postgresql.cnpg.io
+kubectl -n argocd get applications
+helm -n pricing test pricing-platform --logs
+```
+
+## Workstation sizing
+
+The Podman machine has 12 GB ([decision 0008](decisions/0008-podman-machine-at-12-gb.md)). On a 16 GB Mac:
+
+- run Aspire or the Kubernetes platform, not both;
+- do not run Stryker, benchmarks, the Coyote suite, .NET builds or Dagger while images build or a delivery runs: macOS kills the machine (krunkit) without a trace when memory runs out;
+- close memory-hungry applications before a delivery: with an IDE (about 7 GB) and a browser (3 GB) open, macOS swapped the machine memory, etcd timed out and the control plane restarted in a loop;
+- run long checks under `caffeinate -s -i`, and `mise run platform:clock` after the Mac slept;
+- `mise run workstation:clean` keeps the disk under control (the machine disk only grows by itself).
+
+Measured footprint of the workstation render: 0.46 CPU and 2.1 GiB requested, 5.5 GiB of limits for every component deployed by Helmfile; the desk load test with 50 traders produced 1,013 messages per second for a gateway at 180 MB ([benchmarks](benchmarks.md)).
+
+## Known limits and roadmap
+
+| Topic | State |
+|---|---|
+| Requests for quote (RFQ) | To come after requests for stream |
+| RabbitMQ transport | Recommended, to add behind the transport contract |
+| Dapr redelivery after `RETRY` with `pubsub.redis` | Test skipped explicitly, to investigate |
+| MessagePack for market data topics | Proposed ([decision 0009](decisions/0009-messagepack-for-market-data-topics.md)) |
+| Very large chains | Columnar updates stay off the Large Object Heap up to about 5,300 options; viewport streaming to decide on a benchmark |
+| Native AOT | The feeder (decision 0015); not possible with Orleans and EF Core |
+| Staging and production | Pre-rendered delivery like the workstation; cloud foundations (OpenTofu or Crossplane) wait for the choice of a cloud provider |
+| Coyote 1.8 | Tagged on GitHub on 2026-11-26, not yet on NuGet: upgrade and use `--strict` when published |

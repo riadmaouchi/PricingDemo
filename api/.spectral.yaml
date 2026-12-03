@@ -1,0 +1,57 @@
+extends:
+  - spectral:oas
+rules:
+  operation-operationId: error
+  operation-tags: error
+  operation-success-response: error
+  oas3-api-servers: off
+  info-contact: error
+  info-license: error
+  operation-description: off
+  paths-are-kebab-case:
+    description: Path segments other than parameters are kebab-case.
+    severity: error
+    given: $.paths[*]~
+    then:
+      function: pattern
+      functionOptions:
+        match: "^(/(v[0-9]+|[a-z0-9]+(-[a-z0-9]+)*|\\{[a-zA-Z]+\\}))+$"
+  paths-are-versioned:
+    description: Every path starts with a major version segment.
+    severity: error
+    given: $.paths[*]~
+    then:
+      function: pattern
+      functionOptions:
+        match: "^/v[0-9]+/"
+  operation-id-is-camel-case:
+    description: Operation identifiers are camelCase.
+    severity: error
+    given: $.paths[*][*].operationId
+    then:
+      function: casing
+      functionOptions:
+        type: camel
+  operations-have-a-summary:
+    description: Every operation states what it does in a summary.
+    severity: error
+    given: $.paths[*][get,post,put,patch,delete]
+    then:
+      field: summary
+      function: truthy
+  operations-are-secured:
+    description: Every operation declares the OAuth 2.0 scopes it requires.
+    severity: error
+    given: $.paths[*][get,post,put,patch,delete]
+    then:
+      field: security
+      function: truthy
+  operations-declare-authorization-failures:
+    description: Every operation documents 401 and 403 problem responses.
+    severity: error
+    given: $.paths[*][get,post,put,patch,delete].responses
+    then:
+      - field: "401"
+        function: truthy
+      - field: "403"
+        function: truthy

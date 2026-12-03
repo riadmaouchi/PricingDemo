@@ -1,0 +1,70 @@
+prometheus:
+  prometheusSpec:
+    enableOTLPReceiver: true
+    otlp:
+      promoteResourceAttributes:
+        - service.name
+        - service.namespace
+        - service.instance.id
+        - deployment.environment
+        - k8s.pod.name
+    retention: 15d
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    enableFeatures:
+      - exemplar-storage
+alertmanager:
+  enabled: true
+grafana:
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  defaultDashboardsTimezone: browser
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: true
+extraManifests:
+  - apiVersion: generators.external-secrets.io/v1alpha1
+    kind: Password
+    metadata:
+      name: grafana-admin
+      namespace: monitoring
+      annotations:
+        argocd.argoproj.io/sync-wave: "-1"
+    spec:
+      length: 32
+      digits: 8
+      symbols: 0
+      noUpper: false
+      allowRepeat: true
+      secretKeys: [admin-password]
+  - apiVersion: external-secrets.io/v1
+    kind: ExternalSecret
+    metadata:
+      name: grafana-admin
+      namespace: monitoring
+      annotations:
+        argocd.argoproj.io/sync-wave: "-1"
+    spec:
+      refreshPolicy: CreatedOnce
+      target:
+        name: grafana-admin
+        creationPolicy: Owner
+        template:
+          mergePolicy: Merge
+          data:
+            admin-user: admin
+      dataFrom:
+        - sourceRef:
+            generatorRef:
+              apiVersion: generators.external-secrets.io/v1alpha1
+              kind: Password
+              name: grafana-admin

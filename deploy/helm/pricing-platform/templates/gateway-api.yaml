@@ -1,0 +1,152 @@
+{{- if .Values.gatewayApi.enabled }}
+{{- $tlsSecret := printf "%s-public-tls" .Release.Name }}
+{{- if .Values.gatewayApi.tls.selfSigned }}
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: {{ .Release.Name }}-self-signed
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  selfSigned: {}
+---
+{{- end }}
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $tlsSecret }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  secretName: {{ $tlsSecret }}
+  dnsNames:
+    - {{ .Values.publicHost | quote }}
+    - {{ include "pricing-platform.identityHost" . | quote }}
+    - {{ printf "grafana.%s" .Values.publicHost | quote }}
+  issuerRef:
+    {{- if .Values.gatewayApi.tls.selfSigned }}
+    name: {{ .Release.Name }}-self-signed
+    kind: Issuer
+    {{- else }}
+    name: {{ .Values.gatewayApi.tls.clusterIssuer }}
+    kind: ClusterIssuer
+    {{- end }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  gatewayClassName: {{ .Values.gatewayApi.gatewayClassName }}
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ $tlsSecret }}
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [{{ .Release.Namespace | quote }}, {{ .Values.observability.namespace | quote }}]
+    - name: http-redirect
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ .Release.Name }}-https-redirect
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ .Release.Name }}
+      sectionName: http-redirect
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301
+{{- $gatewayEnabled := include "pricing-platform.serviceEnabled" .Values.services.gateway }}
+{{- $deskEnabled := include "pricing-platform.serviceEnabled" .Values.services.web }}
+{{- if or $gatewayEnabled $deskEnabled }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ .Release.Name }}-desk
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ .Release.Name }}
+      sectionName: https
+  hostnames: [{{ .Values.publicHost | quote }}]
+  rules:
+    {{- if $gatewayEnabled }}
+    {{- range $path := list "/api" "/bff" "/hubs" "/mcp" "/.well-known/oauth-protected-resource" "/signin-oidc" "/signout-callback-oidc" }}
+    - matches:
+        - path: { type: PathPrefix, value: {{ $path }} }
+      backendRefs:
+        - name: {{ $.Values.services.gateway.name }}
+          port: {{ $.Values.services.gateway.httpPort }}
+      timeouts:
+        request: 0s
+    {{- end }}
+    {{- end }}
+    {{- if $deskEnabled }}
+    - matches:
+        - path: { type: PathPrefix, value: / }
+      backendRefs:
+        - name: {{ .Values.services.web.name }}
+          port: {{ .Values.services.web.httpPort }}
+    {{- end }}
+{{- end }}
+{{- if .Values.identity.deployKeycloak }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ .Release.Name }}-identity
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ .Release.Name }}
+      sectionName: https
+  hostnames: [{{ include "pricing-platform.identityHost" . | quote }}]
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /realms }
+        - path: { type: PathPrefix, value: /resources }
+      {{- if ne (int .Values.publicHttpsPort) 443 }}
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            set:
+              - name: X-Forwarded-Port
+                value: {{ .Values.publicHttpsPort | quote }}
+      {{- end }}
+      backendRefs:
+        - name: {{ .Release.Name }}-keycloak
+          port: 8080
+{{- end }}
+{{- end }}

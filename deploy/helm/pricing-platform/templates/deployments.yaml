@@ -1,0 +1,298 @@
+{{- range $key, $service := .Values.services }}
+{{- if ne (toString $service.enabled) "false" }}
+{{- $selector := dict "name" $service.name "release" $.Release.Name }}
+{{- $sharesFeeds := not (empty (and $service.sharing $service.sharing.enabled)) }}
+---
+apiVersion: apps/v1
+kind: {{ ternary "StatefulSet" "Deployment" $sharesFeeds }}
+metadata:
+  name: {{ $service.name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+    {{- include "pricing-platform.selector" $selector | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  {{- if $sharesFeeds }}
+  serviceName: {{ $service.name }}
+  replicas: {{ mul 2 $service.sharing.pairs }}
+  podManagementPolicy: Parallel
+  revisionHistoryLimit: 5
+  updateStrategy:
+    type: RollingUpdate
+  {{- else if include "pricing-platform.progressivelyDelivered" (dict "root" $ "service" $service) }}
+  replicas: 0
+  {{- else }}
+  {{- if not $service.autoscaling.enabled }}
+  replicas: {{ $service.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "pricing-platform.selector" $selector | nindent 6 }}
+  template:
+    metadata:
+      {{- if and (eq $.Values.messaging.transport "Dapr") (not $service.staticSite) (not $service.configuration) }}
+      annotations:
+        dapr.io/enabled: "true"
+        dapr.io/app-id: {{ $service.name }}
+        dapr.io/sidecar-seccomp-profile-type: RuntimeDefault
+        dapr.io/enable-metrics: "true"
+      {{- end }}
+      {{- if $service.configuration }}
+      annotations:
+        checksum/configuration: {{ toJson $service.configuration | sha256sum }}
+        {{- if and (eq $.Values.messaging.transport "Dapr") (not $service.staticSite) }}
+        dapr.io/enabled: "true"
+        dapr.io/app-id: {{ $service.name }}
+        dapr.io/sidecar-seccomp-profile-type: RuntimeDefault
+        dapr.io/enable-metrics: "true"
+        {{- end }}
+      {{- end }}
+      labels:
+        {{- include "pricing-platform.selector" $selector | nindent 8 }}
+        app.kubernetes.io/part-of: pricing-platform
+        {{- if $service.orleansSilo }}
+        orleans/serviceId: pricing-engine
+        orleans/clusterId: {{ $.Release.Name }}-pricing
+        {{- end }}
+    spec:
+      serviceAccountName: {{ $service.name }}
+      automountServiceAccountToken: {{ ternary "true" "false" (default false $service.orleansSilo) }}
+      terminationGracePeriodSeconds: {{ default 30 $service.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- toYaml $.Values.podSecurityContext | nindent 8 }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "pricing-platform.selector" $selector | nindent 14 }}
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "pricing-platform.selector" $selector | nindent 14 }}
+      {{- $profiled := include "pricing-platform.profiled" (dict "root" $ "service" $service) }}
+      {{- if $profiled }}
+      initContainers:
+        - name: profiler
+          image: {{ include "pricing-platform.image" (dict "root" $ "service" (dict "repository" $.Values.profiling.profilerRepository "imageTag" $.Values.profiling.profilerImageTag)) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          volumeMounts:
+            - name: profiler
+              mountPath: /opt/profiler
+          resources:
+            {{- toYaml $.Values.profiling.resources | nindent 12 }}
+      {{- end }}
+      containers:
+        - name: {{ $service.name }}
+          image: {{ include "pricing-platform.image" (dict "root" $ "service" $service) }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ $service.httpPort }}
+            {{- if $service.grpcPort }}
+            - name: grpc
+              containerPort: {{ $service.grpcPort }}
+            {{- end }}
+            {{- if $service.orleansSilo }}
+            - name: silo
+              containerPort: {{ $service.siloPort }}
+            - name: orleans-gateway
+              containerPort: {{ $service.gatewayPort }}
+            {{- end }}
+          {{- if not $service.staticSite }}
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+              value: "true"
+            - name: OTEL_SERVICE_NAME
+              value: {{ $service.name }}
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: {{ printf "service.namespace=pricing-platform,deployment.environment=%s" $.Release.Namespace | quote }}
+            {{- if $profiled }}
+            {{- include "pricing-platform.profilerEnvironment" (dict "root" $ "service" $service) | nindent 12 }}
+            {{- end }}
+            {{- if $.Values.observability.enabled }}
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ $.Values.observability.otlpEndpoint | quote }}
+            {{- end }}
+            - name: Authentication__RequireHttpsMetadata
+              value: {{ ternary "false" "true" $.Values.identity.deployKeycloak | quote }}
+            - name: DOTNET_gcServer
+              value: {{ ternary "1" "0" $.Values.dotnetRuntime.serverGarbageCollector | quote }}
+            - name: DOTNET_GCConserveMemory
+              value: {{ $.Values.dotnetRuntime.conserveMemory | quote }}
+            - name: DOTNET_GCHeapHardLimitPercent
+              value: {{ $.Values.dotnetRuntime.heapHardLimitPercent | quote }}
+            - name: DOTNET_TieredPGO
+              value: {{ ternary "1" "0" $.Values.dotnetRuntime.tieredProfileGuidedOptimisation | quote }}
+            - name: Kestrel__Endpoints__Http__Url
+              value: http://+:{{ $service.httpPort }}
+            {{- if $service.grpcPort }}
+            - name: Kestrel__Endpoints__Grpc__Url
+              value: http://+:{{ $service.grpcPort }}
+            - name: Kestrel__Endpoints__Grpc__Protocols
+              value: Http2
+            {{- end }}
+            - name: Authentication__Authority
+              value: {{ include "pricing-platform.publicAuthority" $ | quote }}
+            - name: Authentication__MetadataAddress
+              value: {{ printf "%s/.well-known/openid-configuration" (include "pricing-platform.internalAuthority" $) | quote }}
+            - name: Authentication__ValidIssuers__0
+              value: {{ include "pricing-platform.publicAuthority" $ | quote }}
+            {{- if $.Values.flagd.enabled }}
+            - name: ConnectionStrings__flagd
+              value: http://{{ $.Release.Name }}-flagd:8013
+            {{- end }}
+            - name: services__instruments-api__http__0
+              value: http://instruments-api:8080
+            - name: services__pricing-parameters-api__http__0
+              value: http://pricing-parameters-api:8080
+            - name: services__positions-api__http__0
+              value: http://positions-api:8080
+            {{- include "pricing-platform.messagingEnvironment" $ | nindent 12 }}
+            {{- if $service.databaseSecret }}
+            - name: ConnectionStrings__{{ $service.connectionName }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "pricing-platform.databaseSecretName" (dict "root" $ "secretKey" $service.databaseSecret "database" $service.database "purpose" "runtime") }}
+                  key: connection-string
+            {{- end }}
+            {{- if or $service.orleansSilo $service.orleansClient }}
+            {{- include "pricing-platform.orleansEnvironment" $ | nindent 12 }}
+            {{- end }}
+            {{- if $sharesFeeds }}
+            - name: MarketData__Sharing__Enabled
+              value: "true"
+            - name: MarketData__Sharing__ReplicaOrdinal
+              valueFrom: { fieldRef: { fieldPath: "metadata.labels['apps.kubernetes.io/pod-index']" } }
+            - name: ConnectionStrings__market-data-claims
+              value: {{ $.Release.Name }}-orleans-membership:6379
+            - name: InternalServices__InstrumentsGrpc
+              value: dns:///instruments-api-grpc:8081
+            - name: ServiceAuthentication__TokenEndpoint
+              value: {{ printf "%s/protocol/openid-connect/token" (include "pricing-platform.internalAuthority" $) | quote }}
+            - name: ServiceAuthentication__ClientId
+              value: market-data-feeder
+            {{- if and $service.edge $service.edge.enabled }}
+            - name: MarketData__Edge__Enabled
+              value: "true"
+            - name: MarketData__Edge__Partitions
+              value: {{ $service.edge.partitions | quote }}
+            {{- end }}
+            - name: ServiceAuthentication__ClientSecret
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-market-data-feeder-identity
+                  key: client-secret
+            {{- end }}
+            {{- if $service.orleansSilo }}
+            - name: Orleans__GrainStorage__quoting__ProviderType
+              value: Redis
+            - name: Orleans__GrainStorage__quoting__ServiceKey
+              value: orleans-clustering
+            - name: Orleans__GrainStorage__desk__ProviderType
+              value: Redis
+            - name: Orleans__GrainStorage__desk__ServiceKey
+              value: orleans-clustering
+            - name: Orleans__Endpoints__SiloPort
+              value: {{ $service.siloPort | quote }}
+            - name: Orleans__Endpoints__GatewayPort
+              value: {{ $service.gatewayPort | quote }}
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: POD_NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+            - name: POD_IP
+              valueFrom: { fieldRef: { fieldPath: status.podIP } }
+            - name: InternalServices__InstrumentsGrpc
+              value: dns:///instruments-api-grpc:8081
+            - name: InternalServices__PricingParametersGrpc
+              value: dns:///pricing-parameters-api-grpc:8081
+            - name: ServiceAuthentication__TokenEndpoint
+              value: {{ printf "%s/protocol/openid-connect/token" (include "pricing-platform.internalAuthority" $) | quote }}
+            - name: ServiceAuthentication__ClientId
+              value: {{ $.Values.identity.pricingEngineClientId | quote }}
+            - name: ServiceAuthentication__ClientSecret
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "pricing-platform.oidcClientsSecretName" $ }}
+                  key: pricing-engine
+            {{- end }}
+            {{- if $service.orleansClient }}
+            - name: Authentication__ClientId
+              value: {{ $.Values.identity.gatewayClientId | quote }}
+            - name: Authentication__ClientSecret
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "pricing-platform.oidcClientsSecretName" $ }}
+                  key: pricing-gateway
+            {{- end }}
+          {{- end }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if $profiled }}
+            - name: profiler
+              mountPath: /opt/profiler
+              readOnly: true
+            {{- end }}
+            {{- if $service.configuration }}
+            - name: configuration
+              mountPath: /app/appsettings.Production.json
+              subPath: appsettings.Production.json
+              readOnly: true
+            {{- end }}
+          startupProbe:
+            httpGet: { path: {{ ternary "/" "/alive" (default false $service.staticSite) }}, port: http }
+            periodSeconds: 2
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: {{ ternary "/" "/alive" (default false $service.staticSite) }}, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: {{ ternary "/" "/health" (default false $service.staticSite) }}, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 2
+          {{- if not $service.orleansSilo }}
+          lifecycle:
+            preStop:
+              sleep: { seconds: 5 }
+          {{- end }}
+          resources:
+            {{- toYaml $service.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+        {{- if $profiled }}
+        - name: profiler
+          emptyDir:
+            sizeLimit: 64Mi
+        {{- end }}
+        {{- if $service.configuration }}
+        - name: configuration
+          configMap:
+            name: {{ $service.name }}-configuration
+        {{- end }}
+{{- end }}
+{{- end }}

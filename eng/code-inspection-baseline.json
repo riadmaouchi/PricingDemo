@@ -1,0 +1,6 @@
+{
+  "AccessToDisposedClosure": 4,
+  "RedundantNameQualifier": 10,
+  "ReturnTypeCanBeNotNullable": 1,
+  "UnusedParameter.Local": 4
+}

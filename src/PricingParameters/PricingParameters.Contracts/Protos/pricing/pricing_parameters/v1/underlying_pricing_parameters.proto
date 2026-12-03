@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package pricing.pricing_parameters.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "PricingParameters.Contracts.Grpc";
+
+service UnderlyingPricingParametersService {
+  rpc GetUnderlyingPricingParameters(GetUnderlyingPricingParametersRequest) returns (GetUnderlyingPricingParametersResponse);
+}
+
+message GetUnderlyingPricingParametersRequest {
+  string underlying_symbol = 1;
+}
+
+message GetUnderlyingPricingParametersResponse {
+  UnderlyingPricingParameters parameters = 1;
+}
+
+message UnderlyingPricingParameters {
+  string underlying_symbol = 1;
+  double volatility = 2;
+  double risk_free_rate = 3;
+  double dividend_yield = 4;
+  int64 version = 5;
+  google.protobuf.Timestamp updated_at = 6;
+  bool forces_volatility = 7;
+  bool forces_carry = 8;
+}

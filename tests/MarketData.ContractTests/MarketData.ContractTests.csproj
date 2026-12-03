@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MarketData\MarketData.Adapters\MarketData.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Messaging\Messaging.Nats\Messaging.Nats.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.Nats" />
+    <PackageReference Include="Testcontainers.Redis" />
+    <Compile Include="..\ContainerReadiness\ValkeyAnswersPing.cs" Link="ContainerReadiness\ValkeyAnswersPing.cs" />
+    <Compile Include="..\MarketData.Tests\FeedSharing\InMemoryInstrumentFeedClaims.cs" Link="FeedSharing\InMemoryInstrumentFeedClaims.cs" />
+  </ItemGroup>
+</Project>

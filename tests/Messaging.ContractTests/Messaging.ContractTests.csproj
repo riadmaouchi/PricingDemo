@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Messaging\Messaging.Nats\Messaging.Nats.csproj" />
+    <ProjectReference Include="..\..\src\Messaging\Messaging.Redpanda\Messaging.Redpanda.csproj" />
+    <ProjectReference Include="..\..\src\Messaging\Messaging.EventHubs\Messaging.EventHubs.csproj" />
+    <ProjectReference Include="..\..\src\Messaging\Messaging.Dapr\Messaging.Dapr.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.Nats" />
+    <PackageReference Include="Testcontainers.Redpanda" />
+    <PackageReference Include="Testcontainers.EventHubs" />
+    <PackageReference Include="Testcontainers.Redis" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\ContainerReadiness\ValkeyAnswersPing.cs" Link="ContainerReadiness\ValkeyAnswersPing.cs" />
+  </ItemGroup>
+</Project>

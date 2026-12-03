@@ -1,0 +1,88 @@
+# The desk
+
+A trading terminal built with React 19, [shadcn/ui](https://ui.shadcn.com) (Radix and Tailwind v4), AG Grid and uPlot. It talks only to the gateway: REST under `/api` with the session cookie and the `X-CSRF: 1` header, and one SignalR WebSocket per hub with MessagePack.
+
+## Views
+
+| View | Who | Content |
+|---|---|---|
+| **Option chain** | everyone | Expiry strip, chain header, smile, grid, inspector, price request ticket, best opportunities, cross-venue arbitrages |
+| **Requests for stream** | trader | Blotter of every request with its detail panel, desk halt |
+| **Positions** | trader | Desk positions by chain: open, expired, flat; realised and unrealised P&L; risk of the chain on screen |
+| **Markets** | everyone | Composite spot index per venue, option quotes per venue, data providers (listings, volatility, rates) with **Synchronize** and **Calibrate** |
+| **Referential** | everyone | Listed contracts, paged by cursor (200 per page), expired contracts marked |
+
+## Option chain
+
+| Element | Use |
+|---|---|
+| Underlying picker | Type the first letters (`et`, `so`…): suggestions from the referential, ↑ ↓ Enter, Escape; the nearest expiry opens |
+| Favourites | The star of the header pins the chain in the **Favourites** bar with its live spot; ⌘/Ctrl + 1…9 switches; at most 12, kept per trader by the gateway (`/bff/favourite-chains`) and cached in the browser |
+| Expiry strip | Trading expiries with `D-n` or **Today**; expired expiries grouped in the **Expired** menu |
+| Chain header | Composite spot (click it for the spot index of every venue), freshness, quoted options, market forward, model volatility, parameters version |
+| Smile | IV bid, mid, ask and mark of the market per strike (puts below the forward, calls above) and the model volatility; the forward dotted |
+| Grid | Calls, strike, puts: IV bid · bid size · bid · ask · ask size · IV ask · theoretical · signal · ticks · delta · RFS. The theoretical value is framed when it leaves the market; in-the-money and at-the-money rows tinted; cells flash when the bid, ask or theoretical value changes; **Columns** chooses the groups shown; widths kept per trader |
+| Inspector | Market and Greeks tabs for the call and the put of a strike: theoretical, bid, ask, theoretical − mid, implied volatilities, venue mark volatility, Δ Γ ν Θ ρ; position in the market (gauge bid → ask with the theoretical value, gap in ticks and in volatility points); crossed market line with both venues and the net after fees; **Request a price** Call / Put |
+| Price request ticket | Option or strategy (call spread, put spread, straddle, strangle, butterfly, calendar), quantity presets, streaming executable bid and ask that flash when they move, screen, size adjustment, quote version and validity; **Buy** at the ask, **Sell** at the bid |
+| Best opportunities | Options ranked from the closest to the farthest from their signal |
+| Cross-venue arbitrages | Crosses profitable after both taker fees: option, net gain, buy venue and price, sell venue and price, size |
+| Status bar | Stream state, sequence, valuation age, parameters version, venue coverage (opens Markets), model |
+
+## Requests for stream (trader)
+
+The blotter lists every request: client, option or legs, quantity, status, bid and ask sent, theoretical value, pricing mode. A filter shows all or open requests. Selecting a row opens its detail: prices, screen and size adjustment, steppers to widen or tighten the spread and move the skew in ticks, pull and resume, back to automatic, manual bid and ask, rejection with a reason, and the decision history (latest six, the whole history on demand). **Halt quoting…** pulls every price of the desk with a reason until **Resume quoting**.
+
+## Language, themes and formats
+
+FR and EN in the top bar; every string goes through `web/src/i18n/messages.ts` (French reference, English typed against it) and every number and date through `useDeskFormatters`. Themes: **Terminal** (Binance-like palette), **Night**, **Day** and **System**, remembered per browser. Every text colour of every theme reaches the WCAG AA contrast of 4.5:1 on every surface and row tint it is drawn on.
+
+## Wire contract
+
+```mermaid
+sequenceDiagram
+    participant D as Desk
+    participant H as OptionChainHub
+    D->>H: StreamTheoreticalValues(underlying, expiry)
+    H-->>D: Snapshot (sequence n, measure names, composition, all values)
+    loop each revaluation that changes what this trader sees
+        H-->>D: Delta (sequence n+1, base n, changed option indices, changed values)
+    end
+    H-->>D: periodic Snapshot refresh
+    Note over D: a delta whose base is not the last sequence received triggers a resubscription
+```
+
+- The snapshot carries the names of the measures (`TraderBoardMeasures`: theoretical value, greeks, bid, ask, sizes, implied volatilities, tick size, model volatility, venues), so adding a measure never breaks the desk.
+- Deltas are computed per trader against what that trader was last sent, with display-precision tolerance.
+- `web/src/wire/deskWire.generated.ts` is generated from the gateway hubs and messages (`UPDATE_DESK_WIRE=1 dotnet test tests/Gateway.Tests -- --filter-class "*DeskWireTypesTests"`); the test fails when the file is stale and checks the names against what the MessagePack protocol really sends. Desk types only narrow wire strings; hub calls go through typed helpers, so a renamed method, argument or field breaks `tsc`.
+- Enums travel as strings (`"Snapshot"`, `"Delta"`); amounts of requests for stream travel as invariant strings to stay exact.
+- One SignalR connection per hub is shared by every chain, favourite spot and venue health stream; it stops on `pagehide`.
+
+## Security in the browser
+
+| Measure | Where |
+|---|---|
+| Tokens never reach the browser | Gateway BFF, `__Host-` cookie, `SameSite=Strict` |
+| Anti-forgery header on `/api`, `/bff/favourite-chains`, `/bff/web-vitals`, `/bff/logout` | `X-CSRF: 1` |
+| A call without a session answers 401, the desk returns to sign-in | `AnswerDeskCallsInsteadOfSigningIn`, `deskQueryClient` |
+| Content Security Policy (`default-src 'self'`, `script-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Permissions-Policy` | `web/nginx.conf`, repeated in every location; checked by Dagger `web-security-headers` |
+
+## Quality gates of the desk
+
+| Gate | Tool | Threshold |
+|---|---|---|
+| Lint | Biome, warnings are errors, unused imports and variables refused | zero finding |
+| Types | `tsc --noEmit`, `noUnusedLocals`, `noUnusedParameters` | zero error |
+| Dead code | knip (files, exports, dependencies; CSS imports followed) | zero finding |
+| Unit, component and integration tests | Vitest, Testing Library, the whole desk against simulated hubs | all pass |
+| Accessibility without layout | axe-core in jsdom on every view | no violation |
+| Theme contrast | `themeContrast.test.ts` computes WCAG ratios from the CSS tokens, including stacked row and cell tints | 4.5:1 |
+| Clock | `clockReads.test.ts`: time read only through `useDeskClock()` | no direct read |
+| Mutation | Stryker JS, incremental | break at 80 (90.1 on 2026-12-03) |
+| Bundle | `bundle-budget.json` | startup JavaScript ≤ 240 KB gzip, largest lazy chunk ≤ 360 KB gzip |
+| End to end | Playwright in Chromium and WebKit against a deployed desk | all pass |
+| Accessibility with layout | `@axe-core/playwright`, WCAG 2.1 AA, every view in the three themes and both browsers | no serious or critical violation |
+| Content Security Policy | Playwright records `securitypolicyviolation` events | none |
+| Rendering budget | Chrome DevTools `TaskDuration` over 10 s of a streaming chain | < 2 s |
+| Web vitals | `web-vitals` sends LCP, INP, CLS, FCP and TTFB to `/bff/web-vitals`, recorded as the OpenTelemetry histogram `desk.web_vitals` | observed in Grafana |
+
+The main thread spends about 6 % of its time on the desk code and React and 0.1 % on SignalR decoding during a streaming chain: no web worker is needed ([benchmarks](benchmarks.md)).

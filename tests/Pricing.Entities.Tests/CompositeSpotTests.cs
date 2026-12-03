@@ -1,0 +1,96 @@
+namespace Pricing.Entities.Tests;
+
+public sealed class CompositeSpotTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 11, 26, 22, 0, 0, TimeSpan.Zero);
+
+    private static CompositeSpot Spot() => new(TimeSpan.FromSeconds(10));
+
+    [Fact]
+    public void The_index_is_the_median_of_the_fresh_venue_quotes()
+    {
+        var spot = Spot();
+        spot.Record(new VenueSpotQuote("binance", 60_000, Now));
+        spot.Record(new VenueSpotQuote("coinbase", 60_100, Now.AddMilliseconds(5)));
+        spot.Record(new VenueSpotQuote("kraken", 59_900, Now.AddMilliseconds(3)));
+        spot.Record(new VenueSpotQuote("bitstamp", 70_000, Now.AddSeconds(-20)));
+
+        spot.IndexAt(Now.AddSeconds(1)).ShouldBe(new SpotQuote(60_000, Now.AddMilliseconds(5)));
+        spot.LastContributorCount.ShouldBe(3);
+    }
+
+    [Fact]
+    public void An_even_number_of_venues_averages_the_two_middle_prices()
+    {
+        var spot = Spot();
+        spot.Record(new VenueSpotQuote("binance", 60_000, Now));
+        spot.Record(new VenueSpotQuote("coinbase", 60_100, Now));
+
+        spot.IndexAt(Now)!.Value.Price.ShouldBe(60_050);
+    }
+
+    [Fact]
+    public void The_same_venue_tick_delivered_by_both_feeders_counts_once()
+    {
+        var spot = Spot();
+        var tick = new VenueSpotQuote("binance", 60_000, Now);
+
+        spot.Record(tick).ShouldBeTrue();
+        spot.Record(tick).ShouldBeFalse();
+        spot.VenueCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public void A_tick_older_than_the_one_already_kept_is_ignored()
+    {
+        var spot = Spot();
+        spot.Record(new VenueSpotQuote("binance", 60_100, Now.AddMilliseconds(10)));
+
+        spot.Record(new VenueSpotQuote("binance", 60_000, Now)).ShouldBeFalse();
+
+        spot.IndexAt(Now.AddSeconds(1))!.Value.Price.ShouldBe(60_100);
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(-1.0)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void A_meaningless_price_is_ignored(double price) =>
+        Spot().Record(new VenueSpotQuote("binance", price, Now)).ShouldBeFalse();
+
+    [Fact]
+    public void Without_a_fresh_quote_there_is_no_index()
+    {
+        var spot = Spot();
+        spot.IndexAt(Now).ShouldBeNull();
+
+        spot.Record(new VenueSpotQuote("binance", 60_000, Now));
+
+        spot.IndexAt(Now.AddSeconds(10)).ShouldNotBeNull();
+        spot.IndexAt(Now.AddSeconds(10).AddTicks(1)).ShouldBeNull();
+    }
+
+    [Fact]
+    public void Two_feeders_interleaving_the_same_ticks_give_the_same_index_as_one_feeder()
+    {
+        VenueSpotQuote[] ticks =
+        [
+            new("binance", 60_000, Now), new("coinbase", 60_050, Now.AddMilliseconds(2)),
+            new("binance", 60_010, Now.AddMilliseconds(4)), new("kraken", 59_990, Now.AddMilliseconds(6)),
+        ];
+        var oneFeeder = Spot();
+        var twoFeeders = Spot();
+        foreach (var tick in ticks)
+        {
+            oneFeeder.Record(tick);
+        }
+
+        foreach (var tick in new[] { ticks[0], ticks[1], ticks[0], ticks[2], ticks[1], ticks[3], ticks[2], ticks[3] })
+        {
+            twoFeeders.Record(tick);
+        }
+
+        twoFeeders.IndexAt(Now.AddSeconds(1)).ShouldBe(oneFeeder.IndexAt(Now.AddSeconds(1)));
+    }
+}

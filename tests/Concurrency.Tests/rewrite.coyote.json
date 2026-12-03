@@ -1,0 +1,10 @@
+{
+  "AssembliesPath": ".",
+  "Assemblies": [
+    "Concurrency.Scenarios.dll",
+    "MarketData.Entities.dll",
+    "MarketData.UseCases.dll",
+    "Messaging.dll",
+    "Gateway.dll"
+  ]
+}

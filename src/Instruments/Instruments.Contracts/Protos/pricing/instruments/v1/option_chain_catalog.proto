@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package pricing.instruments.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "Instruments.Contracts.Grpc";
+
+service OptionChainCatalogService {
+  rpc GetListedOptionChain(GetListedOptionChainRequest) returns (GetListedOptionChainResponse);
+  rpc ListTradedExpiries(ListTradedExpiriesRequest) returns (ListTradedExpiriesResponse);
+}
+
+message ListTradedExpiriesRequest {}
+
+message ListTradedExpiriesResponse {
+  repeated TradedExpiry expiries = 1;
+}
+
+message TradedExpiry {
+  string underlying_symbol = 1;
+  CalendarDate expiry_date = 2;
+  int32 traded_contracts = 3;
+}
+
+message GetListedOptionChainRequest {
+  string underlying_symbol = 1;
+  CalendarDate expiry_date = 2;
+}
+
+message GetListedOptionChainResponse {
+  repeated ListedOptionContract contracts = 1;
+}
+
+message ListedOptionContract {
+  string option_id = 1;
+  string symbol = 2;
+  OptionRight right = 3;
+  DecimalValue strike = 4;
+  repeated VenueListing venue_listings = 5;
+}
+
+message VenueListing {
+  string venue = 1;
+  string venue_symbol = 2;
+  string premium_currency = 3;
+  DecimalValue contract_multiplier = 4;
+  DecimalValue minimum_quantity = 5;
+  DecimalValue base_tick_size = 6;
+  repeated TickSizeStep tick_size_steps = 7;
+  google.protobuf.Timestamp delisted_at = 8;
+}
+
+message TickSizeStep {
+  DecimalValue from_price = 1;
+  DecimalValue tick_size = 2;
+}
+
+message CalendarDate {
+  int32 year = 1;
+  int32 month = 2;
+  int32 day = 3;
+}
+
+message DecimalValue {
+  int64 units = 1;
+  int32 nanos = 2;
+}
+
+enum OptionRight {
+  OPTION_RIGHT_UNSPECIFIED = 0;
+  OPTION_RIGHT_CALL = 1;
+  OPTION_RIGHT_PUT = 2;
+}

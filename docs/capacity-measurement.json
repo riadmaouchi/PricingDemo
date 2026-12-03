@@ -1,0 +1,7 @@
+{
+  "measured_on": "2026-12-01, workstation, live crypto venues",
+  "instruments": 4910,
+  "listings": 10498,
+  "feeder": { "cores_per_replica": 0.318, "mebibytes_per_replica": 149.5, "fixed_mebibytes": 60 },
+  "silo": { "cores": 0.148, "mebibytes": 210, "fixed_mebibytes": 100 }
+}

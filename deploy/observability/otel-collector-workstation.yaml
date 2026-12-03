@@ -1,0 +1,13 @@
+resources:
+  requests: { cpu: 10m, memory: 64Mi }
+  limits: { memory: 192Mi }
+startupProbe:
+  httpGet: { path: /, port: 13133 }
+  periodSeconds: 5
+  timeoutSeconds: 5
+  failureThreshold: 36
+livenessProbe:
+  httpGet: { path: /, port: 13133 }
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 6

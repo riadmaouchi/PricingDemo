@@ -1,0 +1,213 @@
+using System.Runtime.CompilerServices;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Orleans.Concurrency;
+using Quoting.Contracts;
+using Quoting.Entities;
+
+namespace Quoting.Grains;
+
+[Reentrant]
+public sealed partial class QuoteBlotterGrain(
+    [PersistentState("desk", QuotingStorage.Name)] IPersistentState<QuotingDeskRecord> record,
+    TimeProvider timeProvider,
+    IOptions<QuotingGrainOptions> options,
+    ILogger<QuoteBlotterGrain> logger) : Grain, IQuoteBlotterGrain
+{
+    public static readonly TimeSpan SettledStreamRetention = TimeSpan.FromMinutes(5);
+
+    private readonly Dictionary<Guid, (QuoteStreamView View, DateTimeOffset RecordedAt)> views = [];
+    private QuotingDesk desk = new();
+    private long sequence;
+    private TaskCompletionSource changed = NewSignal();
+
+    public override Task OnActivateAsync(CancellationToken cancellationToken)
+    {
+        desk = new QuotingDesk(record.State.HaltOrNone());
+        if (record.State.FollowedRequests.Count > 0)
+        {
+            this.RegisterGrainTimer(ReloadFollowedRequestsAsync, TimeSpan.Zero, Timeout.InfiniteTimeSpan);
+        }
+
+        var overdueCheck = options.Value.OverdueRequestCheckInterval;
+        this.RegisterGrainTimer(RefreshOverdueRequestsAsync, overdueCheck, overdueCheck);
+        return Task.CompletedTask;
+    }
+
+    public async Task RecordAsync(QuoteStreamView view)
+    {
+        var isNew = !views.ContainsKey(view.RequestId);
+        views[view.RequestId] = (view, timeProvider.GetUtcNow());
+        var forgotten = ForgetSettledStreamsBefore(timeProvider.GetUtcNow() - SettledStreamRetention);
+        Announce();
+        if (isNew || forgotten)
+        {
+            await PersistAsync();
+        }
+    }
+
+    private void Announce()
+    {
+        sequence++;
+        var signal = changed;
+        changed = NewSignal();
+        signal.TrySetResult();
+    }
+
+    private async Task ReloadFollowedRequestsAsync(CancellationToken cancellationToken)
+    {
+        foreach (var requestId in record.State.FollowedRequests.Where(requestId => !views.ContainsKey(requestId)).ToArray())
+        {
+            try
+            {
+                var view = await GrainFactory.GetGrain<IQuoteStreamGrain>(requestId).DescribeAsync();
+                views[requestId] = (view, timeProvider.GetUtcNow());
+            }
+            catch (QuoteStreamUnavailableException)
+            {
+                LogFollowedRequestMissing(requestId);
+            }
+        }
+
+        Announce();
+    }
+
+    private async Task RefreshOverdueRequestsAsync(CancellationToken cancellationToken)
+    {
+        var overdueBefore = timeProvider.GetUtcNow() - options.Value.OverdueRequestGrace;
+        var overdue = views.Values.Where(entry => IsOpen(entry.View) && entry.View.ExpiresAt < overdueBefore).Select(entry => entry.View.RequestId).ToArray();
+        foreach (var requestId in overdue)
+        {
+            try
+            {
+                var view = await GrainFactory.GetGrain<IQuoteStreamGrain>(requestId).DescribeAsync();
+                views[requestId] = (view, timeProvider.GetUtcNow());
+                LogOverdueRequestRefreshed(requestId, view.Status);
+            }
+            catch (QuoteStreamUnavailableException)
+            {
+                views.Remove(requestId);
+                LogFollowedRequestMissing(requestId);
+            }
+        }
+
+        if (overdue.Length > 0)
+        {
+            Announce();
+            await PersistAsync();
+        }
+    }
+
+    private async Task PersistAsync()
+    {
+        record.State.FollowedRequests = [.. views.Keys];
+        record.State.HaltedAt = desk.Halt?.At;
+        record.State.HaltedBy = desk.Halt?.DecidedBy;
+        record.State.HaltReason = desk.Halt?.Reason;
+        await record.WriteStateAsync();
+    }
+
+    public async IAsyncEnumerable<IReadOnlyList<QuoteStreamView>> WatchAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        long delivered = -1;
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            var signal = changed.Task;
+            if (sequence != delivered)
+            {
+                delivered = sequence;
+                yield return views.Values.Select(entry => entry.View).OrderByDescending(view => view.ExpiresAt).ToArray();
+                continue;
+            }
+
+            await signal.WaitAsync(cancellationToken);
+        }
+    }
+
+    public Task<string?> AdmitAsync(string clientId, decimal quantity)
+    {
+        var now = timeProvider.GetUtcNow();
+        var openStreamsOfTheClient = views.Values.Count(entry => entry.View.ClientId == clientId && IsOpen(entry.View) && entry.View.ExpiresAt > now);
+        return Task.FromResult(options.Value.RiskLimits.RefusalOfRequest(quantity, openStreamsOfTheClient, desk.IsHalted)?.ToString());
+    }
+
+    public async Task<int> HaltQuotingAsync(string reason, string decidedBy)
+    {
+        if (!desk.HaltQuoting(timeProvider.GetUtcNow(), decidedBy, reason))
+        {
+            return 0;
+        }
+
+        LogHalted(decidedBy, reason);
+        await PersistAsync();
+        var streaming = views.Values.Where(entry => entry.View.Status == "Streaming").Select(entry => entry.View.RequestId).ToArray();
+        var pulled = await Task.WhenAll(streaming.Select(requestId => PullOrForgetAsync(requestId, decidedBy)));
+        if (pulled.Contains(false))
+        {
+            Announce();
+            await PersistAsync();
+        }
+
+        return pulled.Count(isPulled => isPulled);
+    }
+
+    private async Task<bool> PullOrForgetAsync(Guid requestId, string decidedBy)
+    {
+        try
+        {
+            await GrainFactory.GetGrain<IQuoteStreamGrain>(requestId).PullAsync(decidedBy);
+            return true;
+        }
+        catch (QuoteStreamUnavailableException)
+        {
+            views.Remove(requestId);
+            LogFollowedRequestMissing(requestId);
+            return false;
+        }
+    }
+
+    public async Task ResumeQuotingAsync(string decidedBy)
+    {
+        if (desk.ResumeQuoting())
+        {
+            LogResumed(decidedBy);
+            await PersistAsync();
+        }
+    }
+
+    public Task<DeskQuotingStatus> DescribeDeskAsync() =>
+        Task.FromResult(desk.Halt is { } halt
+            ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason)
+            : new DeskQuotingStatus(false, null, null, null));
+
+    private static bool IsOpen(QuoteStreamView view) => view.Status is "Streaming" or "Pulled";
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Request {RequestId} was still shown open after its expiry; refreshed from the request: {Status}")]
+    private partial void LogOverdueRequestRefreshed(Guid requestId, string status);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Quoting halted by {DecidedBy}: {Reason}")]
+    private partial void LogHalted(string decidedBy, string reason);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Quoting resumed by {DecidedBy}")]
+    private partial void LogResumed(string decidedBy);
+
+    private bool ForgetSettledStreamsBefore(DateTimeOffset threshold)
+    {
+        var forgotten = false;
+        foreach (var (requestId, entry) in views.ToArray())
+        {
+            if (entry.View.Status is not ("Streaming" or "Pulled") && entry.RecordedAt < threshold)
+            {
+                views.Remove(requestId);
+                forgotten = true;
+            }
+        }
+
+        return forgotten;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Followed request {RequestId} could not be read back")]
+    private partial void LogFollowedRequestMissing(Guid requestId);
+
+    private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+}

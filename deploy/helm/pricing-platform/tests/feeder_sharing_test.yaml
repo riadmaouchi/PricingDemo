@@ -1,0 +1,143 @@
+suite: Feeder pairs share the instrument feeds when sharing is enabled
+templates:
+  - templates/deployments.yaml
+  - templates/market-data-feeder-identity.yaml
+  - templates/network-policies.yaml
+  - templates/keycloak-desk-roles.yaml
+set:
+  image.registry: registry.example.com/pricing
+  image.tag: build-1
+tests:
+  - it: keeps the feeder a Deployment relaying every configured feed by default
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: market-data-feeder
+    asserts:
+      - isKind:
+          of: Deployment
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MarketData__Sharing__Enabled
+            value: "true"
+  - it: runs two feeders per pair in a StatefulSet whose pod index gives the pair
+    template: templates/deployments.yaml
+    set:
+      services.marketDataFeeder.sharing.enabled: true
+      services.marketDataFeeder.sharing.pairs: 4
+    documentSelector:
+      path: metadata.name
+      value: market-data-feeder
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - equal:
+          path: spec.replicas
+          value: 8
+      - equal:
+          path: spec.podManagementPolicy
+          value: Parallel
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MarketData__Sharing__ReplicaOrdinal
+            valueFrom: { fieldRef: { fieldPath: "metadata.labels['apps.kubernetes.io/pod-index']" } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__market-data-claims
+            value: RELEASE-NAME-orleans-membership:6379
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ServiceAuthentication__ClientSecret
+            valueFrom: { secretKeyRef: { name: RELEASE-NAME-market-data-feeder-identity, key: client-secret } }
+  - it: generates the feeder identity secret only when sharing is enabled
+    template: templates/market-data-feeder-identity.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: generates the feeder identity secret once, never rotating it
+    template: templates/market-data-feeder-identity.yaml
+    set:
+      services.marketDataFeeder.sharing.enabled: true
+    documentSelector:
+      path: kind
+      value: ExternalSecret
+    asserts:
+      - equal:
+          path: spec.refreshPolicy
+          value: CreatedOnce
+  - it: lets sharing feeders reach the instruments catalogue, Keycloak and the claims store
+    template: templates/network-policies.yaml
+    set:
+      services.marketDataFeeder.sharing.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-instruments-api
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: market-data-feeder
+  - it: keeps feeders away from the claims store when they do not share feeds
+    template: templates/network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-orleans-membership
+    asserts:
+      - notContains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: market-data-feeder
+  - it: gives the Keycloak reconciliation the feeder secret to create its client
+    template: templates/keycloak-desk-roles.yaml
+    set:
+      services.marketDataFeeder.sharing.enabled: true
+    documentSelector:
+      path: kind
+      value: Job
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MARKET_DATA_FEEDER_CLIENT_SECRET
+            valueFrom: { secretKeyRef: { name: RELEASE-NAME-market-data-feeder-identity, key: client-secret } }
+  - it: forwards one copy of each chain across the datacenter link only when the edge is enabled
+    template: templates/deployments.yaml
+    set:
+      services.marketDataFeeder.sharing.enabled: true
+      services.marketDataFeeder.edge.enabled: true
+      services.marketDataFeeder.edge.partitions: 32
+    documentSelector:
+      path: metadata.name
+      value: market-data-feeder
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MarketData__Edge__Enabled
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MarketData__Edge__Partitions
+            value: "32"
+  - it: keeps the edge off by default even when feeders share their feeds
+    template: templates/deployments.yaml
+    set:
+      services.marketDataFeeder.sharing.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: market-data-feeder
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MarketData__Edge__Enabled
+            value: "true"

@@ -1,0 +1,408 @@
+environments:
+  local:
+    values:
+      - environments/local.yaml
+  workstation:
+    values:
+      - environments/local.yaml
+      - environments/workstation.yaml
+  staging:
+    values:
+      - environments/staging.yaml
+  production:
+    values:
+      - environments/production.yaml
+---
+repositories:
+  - name: external-secrets
+    url: https://charts.external-secrets.io
+  - name: jetstack
+    url: https://charts.jetstack.io
+  - name: cnpg
+    url: https://cloudnative-pg.github.io/charts
+  - name: dapr
+    url: https://dapr.github.io/helm-charts
+  - name: kyverno
+    url: https://kyverno.github.io/kyverno
+  - name: prometheus-community
+    url: https://prometheus-community.github.io/helm-charts
+  - name: grafana
+    url: https://grafana.github.io/helm-charts
+  - name: open-telemetry
+    url: https://open-telemetry.github.io/opentelemetry-helm-charts
+  - name: envoyproxy
+    url: docker.io/envoyproxy
+    oci: true
+  - name: argo
+    url: https://argoproj.github.io/argo-helm
+  - name: kedacore
+    url: https://kedacore.github.io/charts
+  - name: harbor
+    url: https://helm.goharbor.io
+  - name: istio
+    url: https://istio-release.storage.googleapis.com/charts
+  - name: chaos-mesh
+    url: https://charts.chaos-mesh.org
+  - name: nats
+    url: https://nats-io.github.io/k8s/helm/charts/
+  - name: redpanda
+    url: https://charts.redpanda.com
+
+{{- $workstation := .Values | get "lightweight" false }}
+{{- $components := .Values | get "components" dict }}
+
+helmDefaults:
+  wait: true
+  waitForJobs: true
+  timeout: 900
+  atomic: true
+  createNamespace: true
+
+releases:
+  - name: argo-cd
+    namespace: argocd
+    chart: argo/argo-cd
+    version: 10.20.0
+    installed: {{ .Values.argocd }}
+    values:
+      - argocd/argo-cd-values.yaml
+
+  - name: external-secrets
+    namespace: external-secrets
+    chart: external-secrets/external-secrets
+    version: 2.15.0
+    installed: {{ $components | get "externalSecrets" true }}
+    values:
+      {{- if $workstation }}
+      - infrastructure/external-secrets-workstation.yaml
+      {{- end }}
+      - installCRDs: true
+        serviceMonitor:
+          enabled: false
+
+  - name: cert-manager
+    namespace: cert-manager
+    chart: jetstack/cert-manager
+    version: 1.21.3
+    installed: {{ $components | get "certManager" true }}
+    values:
+      {{- if $workstation }}
+      - infrastructure/cert-manager-workstation.yaml
+      {{- end }}
+      - crds:
+          enabled: true
+
+  - name: envoy-gateway
+    namespace: envoy-gateway-system
+    chart: envoyproxy/gateway-helm
+    version: v1.10.0
+    installed: {{ $components | get "envoyGateway" true }}
+    values:
+      {{- if $workstation }}
+      - infrastructure/envoy-gateway-workstation.yaml
+      {{- end }}
+
+  - name: cloudnative-pg
+    namespace: cnpg-system
+    chart: cnpg/cloudnative-pg
+    version: 0.29.2
+    installed: {{ $components | get "cloudNativePg" true }}
+    values:
+      {{- if $workstation }}
+      - infrastructure/cloudnative-pg-workstation.yaml
+      {{- end }}
+
+  - name: plugin-barman-cloud
+    namespace: cnpg-system
+    chart: cnpg/plugin-barman-cloud
+    version: 0.9.0
+    installed: {{ and ($components | get "cloudNativePg" true) ($components | get "databaseBackups" false) }}
+    needs:
+      - cnpg-system/cloudnative-pg
+      {{- if $components | get "certManager" true }}
+      - cert-manager/cert-manager
+      {{- end }}
+
+  - name: dapr
+    namespace: dapr-system
+    chart: dapr/dapr
+    version: 1.19.2
+    installed: {{ .Values.dapr }}
+
+  - name: keda
+    namespace: keda
+    createNamespace: true
+    chart: kedacore/keda
+    version: 2.21.1
+    installed: {{ $components | get "keda" false }}
+
+  - name: argo-rollouts
+    namespace: argo-rollouts
+    createNamespace: true
+    chart: argo/argo-rollouts
+    version: 2.43.12
+    installed: {{ $components | get "argoRollouts" false }}
+
+  - name: kyverno
+    namespace: kyverno
+    chart: kyverno/kyverno
+    version: 3.10.0
+    installed: {{ .Values.kyverno }}
+
+  - name: harbor
+    namespace: harbor
+    chart: harbor/harbor
+    version: {{ .Values | get "harborChartVersion" "1.19.4" }}
+    installed: {{ .Values | get "harbor" false }}
+    needs:
+      - cert-manager/cert-manager
+    values:
+      - expose:
+          type: clusterIP
+          tls:
+            enabled: false
+        externalURL: https://registry.{{ .Values.publicHost }}
+        trivy:
+          enabled: true
+        persistence:
+          enabled: true
+
+  - name: chaos-mesh
+    namespace: chaos-mesh
+    labels:
+      podSecurity: privileged
+    chart: chaos-mesh/chaos-mesh
+    version: 2.8.8
+    installed: {{ .Values | get "chaosExperiments" false }}
+    needs:
+      - cert-manager/cert-manager
+    values:
+      - webhook:
+          certManager:
+            enabled: true
+        controllerManager:
+          chaosdSecurityMode: false
+        chaosDaemon:
+          runtime: containerd
+          socketPath: /run/containerd/containerd.sock
+        dashboard:
+          securityMode: true
+
+  - name: kube-prometheus-stack
+    namespace: monitoring
+    labels:
+      podSecurity: privileged
+    chart: prometheus-community/kube-prometheus-stack
+    version: 93.11.0
+    installed: {{ $components | get "monitoring" true }}
+    values:
+      - observability/kube-prometheus-stack.yaml
+      {{- if not (.Values | get "logsAndTraces" true) }}
+      - observability/kube-prometheus-stack-metrics-only.yaml
+      {{- end }}
+      {{- if $workstation }}
+      - observability/kube-prometheus-stack-workstation.yaml
+      {{- end }}
+      - observability/grafana-datasources.yaml.gotmpl
+
+  - name: loki
+    namespace: monitoring
+    labels:
+      podSecurity: privileged
+    installed: {{ .Values | get "logsAndTraces" true }}
+    chart: grafana/loki
+    version: 7.7.0
+    values:
+      - observability/loki.yaml
+
+  - name: tempo
+    namespace: monitoring
+    labels:
+      podSecurity: privileged
+    installed: {{ .Values | get "logsAndTraces" true }}
+    chart: grafana/tempo
+    version: 1.24.4
+    values:
+      - observability/tempo.yaml
+
+  - name: pyroscope
+    namespace: monitoring
+    labels:
+      podSecurity: privileged
+    installed: {{ $components | get "profiling" false }}
+    chart: grafana/pyroscope
+    version: 2.4.3
+    values:
+      - observability/pyroscope.yaml
+
+  - name: otel-collector
+    namespace: monitoring
+    labels:
+      podSecurity: privileged
+    chart: open-telemetry/opentelemetry-collector
+    version: 0.183.2
+    installed: {{ $components | get "monitoring" true }}
+    needs:
+      - monitoring/kube-prometheus-stack
+      {{- if .Values | get "logsAndTraces" true }}
+      - monitoring/loki
+      - monitoring/tempo
+      {{- end }}
+    values:
+      - observability/otel-collector.yaml
+      {{- if not (.Values | get "logsAndTraces" true) }}
+      - observability/otel-collector-metrics-only.yaml
+      {{- end }}
+      {{- if $workstation }}
+      - observability/otel-collector-workstation.yaml
+      {{- end }}
+
+{{- if .Values | get "meshMutualTls" false }}
+  - name: istio-base
+    namespace: istio-system
+    labels:
+      podSecurity: privileged
+    chart: istio/base
+    version: 1.30.8
+
+  - name: istiod
+    namespace: istio-system
+    labels:
+      podSecurity: privileged
+    chart: istio/istiod
+    version: 1.30.8
+    needs: [istio-system/istio-base]
+    values:
+      - profile: ambient
+
+  - name: istio-cni
+    namespace: istio-system
+    labels:
+      podSecurity: privileged
+    chart: istio/cni
+    version: 1.30.8
+    needs: [istio-system/istiod]
+    values:
+      - profile: ambient
+
+  - name: ztunnel
+    namespace: istio-system
+    labels:
+      podSecurity: privileged
+    chart: istio/ztunnel
+    version: 1.30.8
+    needs: [istio-system/istio-cni]
+{{- end }}
+
+  - name: otel-node-agent
+    namespace: monitoring
+    labels:
+      podSecurity: privileged
+    installed: {{ .Values | get "logsAndTraces" true }}
+    chart: open-telemetry/opentelemetry-collector
+    version: 0.183.2
+    needs:
+      - monitoring/loki
+      - monitoring/kube-prometheus-stack
+    values:
+      - observability/otel-node-agent.yaml
+
+  - name: cluster-baseline
+    namespace: kube-system
+    chart: ./helm/cluster-baseline
+    needs:
+      - envoy-gateway-system/envoy-gateway
+      {{- if .Values | get "meshMutualTls" false }}
+      - istio-system/ztunnel
+      {{- end }}
+    values:
+      - meshMutualTls: {{ .Values | get "meshMutualTls" false }}
+        gatewayServiceType: {{ .Values | get "gatewayServiceType" "LoadBalancer" }}
+        {{- if $workstation }}
+        proxyResources:
+          requests: { cpu: 10m, memory: 48Mi }
+          limits: { memory: 160Mi }
+        {{- end }}
+
+  - name: pricing-platform
+    namespace: pricing
+    createNamespace: false
+    chart: ./helm/pricing-platform
+    needs:
+      {{- if $components | get "certManager" true }}
+      - cert-manager/cert-manager
+      {{- end }}
+      {{- if $components | get "externalSecrets" true }}
+      - external-secrets/external-secrets
+      {{- end }}
+      {{- if $components | get "cloudNativePg" true }}
+      - cnpg-system/cloudnative-pg
+      {{- end }}
+      - kube-system/cluster-baseline
+      {{- if $components | get "monitoring" true }}
+      - monitoring/otel-collector
+      - monitoring/kube-prometheus-stack
+      {{- end }}
+      {{- if .Values.dapr }}
+      - dapr-system/dapr
+      {{- end }}
+      {{- if .Values.kyverno }}
+      - kyverno/kyverno
+      {{- end }}
+      {{- if $components | get "keda" false }}
+      - keda/keda
+      {{- end }}
+      {{- if $components | get "argoRollouts" false }}
+      - argo-rollouts/argo-rollouts
+      {{- end }}
+    values:
+      {{- if .Values.lightweight }}
+      - environments/lightweight-platform-values.yaml
+      {{- end }}
+      - publicHost: {{ .Values.publicHost }}
+        publicHttpsPort: {{ .Values | get "publicHttpsPort" 443 }}
+        image:
+          registry: {{ .Values.imageRegistry }}
+          tag: {{ .Values.imageTag | quote }}
+          pullPolicy: {{ .Values | get "imagePullPolicy" (ternary "Never" "IfNotPresent" (eq .Environment.Name "local")) }}
+        {{- with .Values | get "imageTags" dict }}
+        services:
+          {{- range $service, $tag := omit . "keycloak" "dotnetProfiler" }}
+          {{ $service }}:
+            imageTag: {{ $tag | quote }}
+          {{- end }}
+        {{- end }}
+        nats:
+          namespaceOverride: pricing
+        messaging:
+          transport: {{ .Values.messagingTransport }}
+        autoscalingEngine: {{ ternary "Keda" "Hpa" ($components | get "keda" false) }}
+        progressiveDelivery:
+          enabled: {{ $components | get "argoRollouts" false }}
+        brokers:
+          nats: {{ ne .Values.messagingTransport "Redpanda" | and (not .Values.dapr) }}
+          redpanda: {{ or (eq .Values.messagingTransport "Redpanda") .Values.dapr }}
+        continuousDelivery:
+          argoCd: {{ .Values | get "deliveredByArgoCd" false }}
+        identity:
+          developmentTraderAccount: {{ .Values.developmentTraderAccount }}
+          loadTestTraders: {{ .Values | get "loadTestTraders" 0 }}
+          keycloakImageTag: {{ .Values | get "imageTags" dict | get "keycloak" "" | quote }}
+        profiling:
+          enabled: {{ $components | get "profiling" false }}
+          profilerImageTag: {{ .Values | get "imageTags" dict | get "dotnetProfiler" "" | quote }}
+        postgres:
+          cloudNativePg:
+            instances: {{ .Values.postgresInstances }}
+          backup:
+            enabled: {{ $components | get "databaseBackups" false }}
+            destinationPath: {{ .Values | get "databaseBackups.destinationPath" "" | quote }}
+            endpointURL: {{ .Values | get "databaseBackups.endpointURL" "" | quote }}
+        gatewayApi:
+          tls:
+            selfSigned: {{ .Values.selfSignedTls }}
+            clusterIssuer: {{ .Values | get "clusterIssuer" "" | quote }}
+        supplyChain:
+          requireSignedImages: {{ .Values.kyverno }}
+        observability:
+          enabled: {{ $components | get "monitoring" true }}

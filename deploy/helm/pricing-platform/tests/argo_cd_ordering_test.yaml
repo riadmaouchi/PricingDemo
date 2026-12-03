@@ -1,0 +1,46 @@
+suite: argo cd ordering
+templates:
+  - templates/database-migrations.yaml
+  - templates/deployments.yaml
+  - templates/postgres.yaml
+tests:
+  - it: runs database migrations in wave 1, after the databases are healthy, only when the image changes
+    template: templates/database-migrations.yaml
+    set:
+      continuousDelivery.argoCd: true
+      image.tag: c-0000000000000001
+    asserts:
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-wave"]
+          value: "1"
+      - notExists:
+          path: metadata.annotations["helm.sh/hook"]
+      - notExists:
+          path: spec.ttlSecondsAfterFinished
+      - matchRegex:
+          path: metadata.name
+          pattern: -migrate-database-[0-9a-f]{10}$
+  - it: keeps Helm hooks for platforms installed by Helm directly
+    template: templates/database-migrations.yaml
+    asserts:
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: pre-install,pre-upgrade
+      - notExists:
+          path: metadata.annotations["argocd.argoproj.io/sync-wave"]
+  - it: rolls out services only after their database migrations
+    template: templates/deployments.yaml
+    asserts:
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-wave"]
+          value: "2"
+  - it: starts PgBouncer once the database and its roles exist, before the services connect
+    template: templates/postgres.yaml
+    documentSelector:
+      path: kind
+      value: Pooler
+      matchMany: true
+    asserts:
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-wave"]
+          value: "1"

@@ -1,0 +1,53 @@
+suite: service configuration
+templates:
+  - templates/service-configuration.yaml
+  - templates/deployments.yaml
+tests:
+  - it: renders business settings as the production appsettings of the service
+    template: templates/service-configuration.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo-configuration
+    asserts:
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"SpotStalenessThreshold": "00:00:05"'
+  - it: mounts the settings read-only and rolls the pods out when they change
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: configuration
+            mountPath: /app/appsettings.Production.json
+            subPath: appsettings.Production.json
+            readOnly: true
+      - exists:
+          path: spec.template.metadata.annotations["checksum/configuration"]
+  - it: overrides a setting from the values of an environment
+    template: templates/service-configuration.yaml
+    set:
+      services.pricingSilo.configuration.Pricing.SpotStalenessThreshold: "00:00:02"
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo-configuration
+    asserts:
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"SpotStalenessThreshold": "00:00:02"'
+  - it: derives broker addresses from the release name
+    template: templates/deployments.yaml
+    release:
+      name: desk
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__messaging
+            value: nats://desk-nats:4222

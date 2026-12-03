@@ -1,0 +1,129 @@
+suite: messaging transport selection
+templates:
+  - templates/deployments.yaml
+  - templates/dapr-components.yaml
+tests:
+  - it: points services at NATS by default
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: instruments-api
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Messaging__Transport
+            value: Nats
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__messaging
+            value: nats://RELEASE-NAME-nats:4222
+      - notExists:
+          path: spec.template.metadata.annotations["dapr.io/enabled"]
+  - it: points services at Redpanda when selected
+    template: templates/deployments.yaml
+    set:
+      messaging.transport: Redpanda
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__messaging
+            value: RELEASE-NAME-redpanda:9093
+  - it: reads the Event Hubs connection string from its Secret and never renders it
+    template: templates/deployments.yaml
+    set:
+      messaging.transport: EventHubs
+      messaging.eventHubs.connectionStringSecret: pricing-event-hubs
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Messaging__Transport
+            value: EventHubs
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__messaging
+            valueFrom:
+              secretKeyRef:
+                name: pricing-event-hubs
+                key: connection-string
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Messaging__EventHubs__KafkaEndpoint
+          any: true
+  - it: reaches Event Hubs through a given Kafka endpoint such as a private link
+    template: templates/deployments.yaml
+    set:
+      messaging.transport: EventHubs
+      messaging.eventHubs.connectionStringSecret: pricing-event-hubs
+      messaging.eventHubs.kafkaEndpoint: pricing-desk.privatelink.servicebus.windows.net:9093
+    documentSelector:
+      path: metadata.name
+      value: instruments-api
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Messaging__EventHubs__KafkaEndpoint
+            value: pricing-desk.privatelink.servicebus.windows.net:9093
+  - it: refuses Event Hubs without the Secret holding its connection string
+    template: templates/deployments.yaml
+    set:
+      messaging.transport: EventHubs
+    asserts:
+      - failedTemplate:
+          errorPattern: messaging.eventHubs.connectionStringSecret
+  - it: injects a Dapr sidecar with the service name as app id when Dapr is selected
+    template: templates/deployments.yaml
+    set:
+      messaging.transport: Dapr
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["dapr.io/enabled"]
+          value: "true"
+      - equal:
+          path: spec.template.metadata.annotations["dapr.io/app-id"]
+          value: gateway
+  - it: never injects a Dapr sidecar into the static desk UI
+    template: templates/deployments.yaml
+    set:
+      messaging.transport: Dapr
+    documentSelector:
+      path: metadata.name
+      value: web
+    asserts:
+      - notExists:
+          path: spec.template.metadata.annotations
+  - it: declares competing and broadcast Dapr components only in Dapr mode
+    template: templates/dapr-components.yaml
+    set:
+      messaging.transport: Dapr
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: spec.metadata[1].value
+          value: "{appID}"
+        documentIndex: 0
+      - equal:
+          path: spec.metadata[1].value
+          value: "{uuid}"
+        documentIndex: 1
+  - it: renders no Dapr component with another transport
+    template: templates/dapr-components.yaml
+    asserts:
+      - hasDocuments:
+          count: 0

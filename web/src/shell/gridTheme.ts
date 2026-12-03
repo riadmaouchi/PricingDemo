@@ -1,0 +1,28 @@
+import { themeQuartz } from "ag-grid-community";
+
+export const deskGridTheme = themeQuartz.withParams({
+  fontFamily: "var(--font-numeric)",
+  fontSize: 12,
+  headerFontSize: 11,
+  headerFontWeight: 600,
+  rowHeight: 28,
+  headerHeight: 30,
+  spacing: 5,
+  cellHorizontalPadding: 8,
+  backgroundColor: "var(--surface-1)",
+  foregroundColor: "var(--text)",
+  headerBackgroundColor: "var(--surface-1)",
+  headerTextColor: "var(--text-subtle)",
+  headerColumnResizeHandleColor: "var(--border)",
+  headerColumnResizeHandleHeight: "40%",
+  oddRowBackgroundColor: "var(--surface-1)",
+  borderColor: "var(--border)",
+  rowBorder: { color: "color-mix(in srgb, var(--border) 60%, transparent)" },
+  accentColor: "var(--brand)",
+  rowHoverColor: "var(--surface-2)",
+  selectedRowBackgroundColor: "var(--brand-soft)",
+  valueChangeValueHighlightBackgroundColor: "var(--value-flash)",
+  wrapperBorderRadius: 0,
+  wrapperBorder: false,
+  columnBorder: false,
+});

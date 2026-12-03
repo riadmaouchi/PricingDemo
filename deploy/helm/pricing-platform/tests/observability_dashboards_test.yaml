@@ -1,0 +1,37 @@
+suite: observability dashboards
+templates:
+  - templates/observability.yaml
+release:
+  name: pricing-platform
+tests:
+  - it: ships every dashboard of the platform in one ConfigMap that Grafana can mount or its sidecar can discover
+    set:
+      observability.enabled: true
+    documentSelector:
+      path: kind
+      value: ConfigMap
+    asserts:
+      - equal:
+          path: metadata.name
+          value: pricing-platform-dashboards
+      - equal:
+          path: metadata.namespace
+          value: monitoring
+      - equal:
+          path: metadata.labels.grafana_dashboard
+          value: "1"
+      - exists:
+          path: data["market-data.json"]
+      - exists:
+          path: data["platform-overview.json"]
+      - exists:
+          path: data["pricing-engine.json"]
+      - exists:
+          path: data["trader-streaming.json"]
+
+  - it: renders no dashboard when the platform is not observed
+    set:
+      observability.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0

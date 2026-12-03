@@ -1,0 +1,296 @@
+using System.Security.Claims;
+using Gateway.Authentication;
+using Gateway.QuoteRequests;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
+using Quoting.Contracts;
+
+namespace Gateway.Tests;
+
+public sealed class QuoteRequestHubTests
+{
+    private static readonly Guid RequestId = Guid.NewGuid();
+    private readonly IGrainFactory grainFactory = Substitute.For<IGrainFactory>();
+    private readonly IQuoteStreamGrain stream = Substitute.For<IQuoteStreamGrain>();
+
+    public QuoteRequestHubTests()
+    {
+        grainFactory.GetGrain<IQuoteStreamGrain>(Arg.Any<Guid>(), Arg.Any<string?>()).Returns(stream);
+        stream.DescribeAsync().Returns(ViewRequestedBy("client-1"));
+    }
+
+    private static QuoteStreamView ViewRequestedBy(string clientId) =>
+        new(RequestId, clientId, Guid.NewGuid(), "BTC", new DateOnly(2026, 12, 25), 60_000m, "Call", 10m, "Streaming", "Automatic", 2, 0,
+            3_590m, 3_615m, 1, DateTimeOffset.UtcNow.AddSeconds(2), 3_601.3, 5m, DateTimeOffset.UtcNow.AddMinutes(2), null, null, 2, 1, 3_600m, null,
+            null, [new QuoteStreamDecision(DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000), clientId, "Requested", "BTC 2026-12-25 60000 Call x 10")], "Option", []);
+
+    private QuoteRequestHub HubSignedInAs(string? subject, string? username = null)
+    {
+        var context = Substitute.For<HubCallerContext>();
+        Claim[] claims = [.. subject is null ? [] : new[] { new Claim("sub", subject) }, .. username is null ? [] : new[] { new Claim("preferred_username", username) }];
+        context.User.Returns(new ClaimsPrincipal(new ClaimsIdentity(claims, "cookie")));
+        return new QuoteRequestHub(grainFactory) { Context = context };
+    }
+
+    [Fact]
+    public void Only_the_trader_blotter_receives_what_a_request_was_priced_with()
+    {
+        var view = ViewRequestedBy("client-1") with
+        {
+            VolatilityShift = 2,
+            PricedWith = [new LegPricingView(Guid.NewGuid(), 3_621.3, 0.52, 1_000, 60_400, 60_000, 7, "Smile", null)],
+        };
+
+        var clientMessage = view.ToMessage();
+        var deskMessage = view.ToDeskMessage();
+
+        clientMessage.DeskPricing.ShouldBeNull();
+        var deskPricing = deskMessage.DeskPricing.ShouldNotBeNull();
+        deskPricing.VolatilityShift.ShouldBe(2);
+        deskPricing.PricedWith.ShouldHaveSingleItem().ShouldBe(
+            new LegPricingMessage(view.PricedWith[0].OptionId.ToString(), 3_621.3, 0.52, 1_000, 60_400, 60_000, 7, "Smile", "Parameters"));
+        (view with { PricedWith = null }).ToDeskMessage().DeskPricing.ShouldNotBeNull().PricedWith.ShouldBeEmpty();
+        (view with { PricedWith = [view.PricedWith[0] with { Forward = double.NaN }] }).ToDeskMessage().DeskPricing!.PricedWith[0].Forward.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task A_stream_is_requested_on_behalf_of_the_signed_in_client()
+    {
+        var optionId = Guid.NewGuid();
+        stream.OpenAsync(Arg.Any<StreamRequest>()).Returns(ViewRequestedBy("client-1"));
+
+        await HubSignedInAs("client-1").RequestStream(optionId, "btc", "2026-12-25", "60000", "Call", "10.5");
+
+        await stream.Received(1).OpenAsync(new StreamRequest("client-1", optionId, "btc", new DateOnly(2026, 12, 25), 60_000m, "Call", 10.5m));
+    }
+
+    [Fact]
+    public async Task A_strategy_is_requested_with_its_legs_on_behalf_of_the_signed_in_client()
+    {
+        var (bought, sold) = (Guid.NewGuid(), Guid.NewGuid());
+        stream.OpenAsync(Arg.Any<StreamRequest>()).Returns(ViewRequestedBy("client-1"));
+
+        await HubSignedInAs("client-1").RequestStrategy("Call spread", "btc", "2026-12-25", [new(bought, "60000", "Call", 1, "Buy"), new(sold, "65000", "Call", 1, "Sell")], "2");
+
+        await stream.Received(1).OpenAsync(Arg.Is<StreamRequest>(request =>
+            request.ClientId == "client-1" && request.StrategyName == "Call spread" && request.Quantity == 2m && request.OptionId == bought
+            && request.Legs!.SequenceEqual(new StrategyLegRequest[] { new(bought, 60_000m, "Call", 1, "Buy"), new(sold, 65_000m, "Call", 1, "Sell") })));
+    }
+
+    [Fact]
+    public async Task A_calendar_spread_carries_the_expiry_of_each_leg()
+    {
+        var (near, far) = (Guid.NewGuid(), Guid.NewGuid());
+        stream.OpenAsync(Arg.Any<StreamRequest>()).Returns(ViewRequestedBy("client-1"));
+
+        await HubSignedInAs("client-1").RequestStrategy("Calendar", "BTC", "2026-12-25", [new(near, "60000", "Call", 1, "Sell", "2026-12-25"), new(far, "60000", "Call", 1, "Buy", "2027-01-29")], "1");
+
+        await stream.Received(1).OpenAsync(Arg.Is<StreamRequest>(request =>
+            request.Legs!.Select(leg => leg.ExpiryDate).SequenceEqual(new DateOnly?[] { new DateOnly(2026, 12, 25), new DateOnly(2027, 1, 29) })));
+    }
+
+    [Fact]
+    public async Task A_leg_expiry_that_is_not_a_date_is_refused()
+    {
+        await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Calendar", "BTC", "2026-12-25", [new(Guid.NewGuid(), "60000", "Call", 1, "Sell"), new(Guid.NewGuid(), "60000", "Call", 1, "Buy", "29/01/2027")], "1"));
+
+        await stream.DidNotReceive().OpenAsync(Arg.Any<StreamRequest>());
+    }
+
+    [Theory]
+    [InlineData("25/12/2026", "Call", "Buy", 2)]
+    [InlineData("2026-12-25", "Straddle", "Buy", 2)]
+    [InlineData("2026-12-25", "Call", "Hold", 2)]
+    [InlineData("2026-12-25", "Call", "Buy", 1)]
+    [InlineData("2026-12-25", "Call", "Buy", 5)]
+    public async Task A_malformed_strategy_is_refused_before_reaching_the_desk(string expiryDate, string right, string direction, int legCount)
+    {
+        StrategyLegMessage[] legs = [.. Enumerable.Range(0, legCount).Select(index => new StrategyLegMessage(Guid.NewGuid(), (60_000 + (index * 5_000)).ToString(System.Globalization.CultureInfo.InvariantCulture), right, 1, direction))];
+
+        await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Spread", "BTC", expiryDate, legs, "1"));
+
+        await stream.DidNotReceive().OpenAsync(Arg.Any<StreamRequest>());
+    }
+
+    [Theory]
+    [InlineData("25/12/2026", "Call", "10")]
+    [InlineData("2026-12-25", "Straddle", "10")]
+    [InlineData("2026-12-25", "Call", "10,5")]
+    [InlineData("2026-12-25", "Call", "ten")]
+    public async Task A_malformed_request_is_refused_before_reaching_the_desk(string expiryDate, string right, string quantity)
+    {
+        await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", expiryDate, "60000", right, quantity));
+
+        await stream.DidNotReceive().OpenAsync(Arg.Any<StreamRequest>());
+    }
+
+    [Fact]
+    public async Task A_quantity_the_desk_refuses_is_reported_readably()
+    {
+        stream.OpenAsync(Arg.Any<StreamRequest>()).ThrowsAsync(new ArgumentOutOfRangeException(paramName: null, message: "A stream is requested for a quantity between 0 and 1000."));
+
+        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "5000"));
+
+        refusal.Message.ShouldContain("between 0 and 1000");
+    }
+
+    [Fact]
+    public async Task The_requesting_client_accepts_its_stream()
+    {
+        stream.AcceptAsync(1, "Buy", 3_615.5m).Returns(new AcceptanceOutcome(true, null, Guid.NewGuid(), 3_615m));
+
+        var outcome = await HubSignedInAs("client-1").Accept(RequestId, 1, "Buy", "3615.5");
+
+        outcome.Price.ShouldBe("3615");
+    }
+
+    [Fact]
+    public async Task Another_client_can_neither_accept_cancel_nor_watch_the_stream()
+    {
+        var hub = HubSignedInAs("client-2");
+
+        await Should.ThrowAsync<HubException>(() => hub.Accept(RequestId, 1, "Buy", null));
+        await Should.ThrowAsync<HubException>(() => hub.Cancel(RequestId));
+        await Should.ThrowAsync<HubException>(async () =>
+        {
+            await foreach (var _ in hub.WatchStream(RequestId, TestContext.Current.CancellationToken))
+            {
+            }
+        });
+        await stream.DidNotReceive().AcceptAsync(Arg.Any<long>(), Arg.Any<string>(), Arg.Any<decimal?>());
+        await stream.DidNotReceive().CancelAsync();
+    }
+
+    [Fact]
+    public async Task A_stream_nobody_requested_is_reported_readably()
+    {
+        stream.DescribeAsync().ThrowsAsync(new QuoteStreamUnavailableException("none"));
+
+        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").Cancel(RequestId));
+
+        refusal.Message.ShouldBe("This stream does not exist.");
+    }
+
+    [Fact]
+    public async Task A_user_without_subject_cannot_request_a_stream() =>
+        await Should.ThrowAsync<HubException>(() => HubSignedInAs(null).RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "10"));
+
+    [Fact]
+    public async Task The_trader_reprices_pulls_and_resumes_any_stream()
+    {
+        var hub = HubSignedInAs("subject-of-ada", "ada");
+
+        await hub.AdjustAutomaticPricing(RequestId, 3, -1);
+        await hub.PriceManually(RequestId, "3580.5", "");
+        await hub.Pull(RequestId);
+        await hub.Resume(RequestId);
+        await hub.Reject(RequestId, "Size too large");
+
+        await stream.Received(1).AdjustAutomaticPricingAsync(3, -1, "ada");
+        await stream.Received(1).PriceManuallyAsync(3_580.5m, null, "ada");
+        await stream.Received(1).PullAsync("ada");
+        await stream.Received(1).ResumeAsync("ada");
+        await stream.Received(1).RejectAsync("Size too large", "ada");
+    }
+
+    [Fact]
+    public void The_desk_receives_exact_prices_and_unix_times()
+    {
+        var view = ViewRequestedBy("client-1") with { Bid = 3_590.25m, Ask = null, ValidUntil = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_123), TheoreticalValue = double.NaN };
+
+        var message = view.ToMessage();
+
+        (message.Bid, message.Ask, message.ValidUntilUnixMilliseconds).ShouldBe(("3590.25", null, 1_800_000_000_123));
+        (message.ExpiryDate, message.Strike, message.Quantity, message.TickSize).ShouldBe(("2026-12-25", "60000", "10", "5"));
+        message.TheoreticalValue.ShouldBe(0);
+        (message.SizeTicksOnBid, message.SizeTicksOnAsk, message.ScreenBid, message.ScreenAsk).ShouldBe((2, 1, "3600", null));
+        new AcceptanceOutcome(false, "StaleQuote", null, null).ToMessage().ShouldBe(new QuoteAcceptanceMessage(false, "StaleQuote", null, null));
+        message.Decisions.ShouldHaveSingleItem().ShouldBe(new QuoteDecisionMessage(1_800_000_000_000, "client-1", "Requested", "BTC 2026-12-25 60000 Call x 10"));
+    }
+
+    [Fact]
+    public async Task A_trader_without_username_is_recorded_by_subject()
+    {
+        await HubSignedInAs("subject-of-ada").Pull(RequestId);
+
+        await stream.Received(1).PullAsync("subject-of-ada");
+    }
+
+    [Fact]
+    public async Task A_trader_halts_and_resumes_quoting_in_their_own_name_and_reads_the_desk_status()
+    {
+        var desk = Substitute.For<IQuoteBlotterGrain>();
+        grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
+        desk.HaltQuotingAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(4);
+        var haltedAt = new DateTimeOffset(2026, 11, 27, 22, 0, 0, TimeSpan.Zero);
+        desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(true, haltedAt, "alice", "venue outage"));
+        var hub = HubSignedInAs("sub-1", "alice");
+
+        (await hub.HaltQuoting("venue outage")).ShouldBe(4);
+        await hub.ResumeQuoting();
+        var status = await hub.DescribeDesk();
+
+        await desk.Received(1).HaltQuotingAsync("venue outage", "alice");
+        await desk.Received(1).ResumeQuotingAsync("alice");
+        status.ShouldBe(new DeskQuotingMessage(true, haltedAt.ToUnixTimeMilliseconds(), "alice", "venue outage"));
+    }
+
+    [Fact]
+    public async Task A_request_refused_by_the_desk_limits_reaches_the_client_as_a_readable_refusal()
+    {
+        stream.OpenAsync(Arg.Any<StreamRequest>()).Returns<QuoteStreamView>(_ => throw new QuoteRequestRefusedException("DeskHalted"));
+
+        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "1"));
+
+        refusal.Message.ShouldBe("Refused: DeskHalted");
+    }
+
+    [Theory]
+    [InlineData(nameof(QuoteRequestHub.RequestStream), DeskRoles.ClientPolicy)]
+    [InlineData(nameof(QuoteRequestHub.WatchStream), DeskRoles.ClientPolicy)]
+    [InlineData(nameof(QuoteRequestHub.Accept), DeskRoles.ClientPolicy)]
+    [InlineData(nameof(QuoteRequestHub.Cancel), DeskRoles.ClientPolicy)]
+    [InlineData(nameof(QuoteRequestHub.WatchBlotter), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.AdjustAutomaticPricing), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.PriceManually), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.Pull), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.Resume), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.Reject), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.HaltQuoting), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.ResumeQuoting), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.DescribeDesk), DeskRoles.TraderPolicy)]
+    public void Each_hub_method_requires_the_desk_role_of_its_user(string method, string policy) =>
+        typeof(QuoteRequestHub).GetMethod(method)!.GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)
+            .Cast<AuthorizeAttribute>().ShouldHaveSingleItem().Policy.ShouldBe(policy);
+
+    [Theory]
+    [InlineData(DeskRoles.ClientPolicy, new[] { "client" }, true)]
+    [InlineData(DeskRoles.ClientPolicy, new[] { "trader" }, false)]
+    [InlineData(DeskRoles.TraderPolicy, new[] { "client", "trader" }, true)]
+    [InlineData(DeskRoles.TraderPolicy, new[] { "client" }, false)]
+    [InlineData(DeskRoles.TraderPolicy, new string[0], false)]
+    public async Task Desk_policies_follow_the_roles_in_the_identity_token(string policy, string[] roles, bool isAllowed)
+    {
+        var services = new ServiceCollection().AddLogging();
+        services.AddAuthorizationBuilder().AddDeskRolePolicies();
+        var authorization = services.BuildServiceProvider().GetRequiredService<IAuthorizationService>();
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "ada"), .. roles.Select(role => new Claim(DeskRoles.ClaimType, role))], "cookie"));
+
+        var result = await authorization.AuthorizeAsync(user, policy);
+
+        result.Succeeded.ShouldBe(isAllowed);
+    }
+
+    [Fact]
+    public async Task A_crossed_manual_quote_is_reported_readably()
+    {
+        stream.PriceManuallyAsync(3_640m, 3_580m, Arg.Any<string>()).ThrowsAsync(new ArgumentException("A manual quote has positive prices and its bid below its ask."));
+
+        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("trader-1").PriceManually(RequestId, "3640", "3580"));
+
+        refusal.Message.ShouldContain("bid below its ask");
+    }
+}

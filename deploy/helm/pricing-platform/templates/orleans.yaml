@@ -1,0 +1,96 @@
+{{- if include "pricing-platform.serviceEnabled" .Values.services.pricingSilo }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pricing-silo-orleans-hosting
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "watch", "list", "delete", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pricing-silo-orleans-hosting
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pricing-silo-orleans-hosting
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.services.pricingSilo.name }}
+{{- if .Values.orleansMembership.enabled }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}-orleans-membership
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: orleans-membership
+spec:
+  serviceName: {{ .Release.Name }}-orleans-membership
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: orleans-membership
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: orleans-membership
+        app.kubernetes.io/part-of: pricing-platform
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        fsGroup: 999
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: valkey
+          image: {{ .Values.orleansMembership.image }}
+          args: ["--appendonly", "yes", "--appendfsync", "everysec", "--save", "60", "1"]
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: valkey
+              containerPort: 6379
+          readinessProbe:
+            exec: { command: ["valkey-cli", "ping"] }
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.orleansMembership.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ .Values.orleansMembership.storageSize }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-orleans-membership
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: orleans-membership
+  ports:
+    - name: valkey
+      port: 6379
+{{- end }}
+{{- end }}

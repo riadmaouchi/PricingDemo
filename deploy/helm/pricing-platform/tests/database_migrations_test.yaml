@@ -1,0 +1,27 @@
+suite: database migrations
+templates:
+  - templates/database-migrations.yaml
+tests:
+  - it: migrates each database once before install and upgrade
+    asserts:
+      - hasDocuments:
+          count: 3
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: pre-install,pre-upgrade
+      - equal:
+          path: spec.template.spec.containers[0].args
+          value: ["--migrate-database"]
+  - it: migrates with the owner role while services use the runtime role
+    documentSelector:
+      path: metadata.name
+      value: instruments-api-migrate-database
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef.name
+          value: RELEASE-NAME-instruments-db-app
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__instruments-db
+            value: "Host=$(DATABASE_HOST);Port=5432;Database=$(DATABASE_NAME);Username=$(DATABASE_OWNER);Password=$(DATABASE_OWNER_PASSWORD);SSL Mode=Require"

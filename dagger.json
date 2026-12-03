@@ -1,0 +1,14 @@
+{
+  "name": "pricing-platform",
+  "engineVersion": "v0.21.12",
+  "sdk": {
+    "source": "typescript"
+  },
+  "source": "ci",
+  "dependencies": [
+    {
+      "name": "k3s",
+      "source": "github.com/marcosnils/daggerverse/k3s"
+    }
+  ]
+}

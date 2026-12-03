@@ -1,0 +1,69 @@
+suite: database access
+templates:
+  - templates/cluster-generated-secrets.yaml
+  - templates/postgres.yaml
+tests:
+  - it: gives services an Npgsql connection string through the PgBouncer pooler in transaction mode
+    template: templates/cluster-generated-secrets.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-instruments-db-runtime
+    asserts:
+      - equal:
+          path: spec.target.template.data["connection-string"]
+          value: "Host=RELEASE-NAME-instruments-db-pooler-rw;Port=5432;Database=instruments;Username=instruments_runtime;Password={{ .password }};SSL Mode=Require;No Reset On Close=true;Maximum Pool Size=50"
+  - it: connects services straight to the primary when the pooler is disabled
+    template: templates/cluster-generated-secrets.yaml
+    set:
+      postgres.connectionPooler.enabled: false
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-pricing-parameters-db-runtime
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["connection-string"]
+          pattern: "^Host=RELEASE-NAME-pricing-parameters-db-rw;.*No Reset On Close=false;"
+  - it: runs a transaction-mode PgBouncer pooler in front of each database
+    template: templates/postgres.yaml
+    documentSelector:
+      path: kind
+      value: Pooler
+      matchMany: true
+    asserts:
+      - equal:
+          path: spec.pgbouncer.poolMode
+          value: transaction
+      - equal:
+          path: spec.type
+          value: rw
+  - it: creates the runtime role before granting it access during the database bootstrap
+    template: templates/postgres.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-instruments-db
+    asserts:
+      - equal:
+          path: spec.bootstrap.initdb.postInitApplicationSQL[0]
+          value: CREATE ROLE instruments_runtime LOGIN
+  - it: lets a workstation tolerate pauses before restarting a database
+    template: templates/postgres.yaml
+    set:
+      postgres.cloudNativePg.probes:
+        liveness:
+          timeoutSeconds: 10
+          failureThreshold: 6
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-instruments-db
+    asserts:
+      - equal:
+          path: spec.probes.liveness.failureThreshold
+          value: 6
+  - it: keeps the operator probe defaults unless an environment overrides them
+    template: templates/postgres.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-instruments-db
+    asserts:
+      - notExists:
+          path: spec.probes

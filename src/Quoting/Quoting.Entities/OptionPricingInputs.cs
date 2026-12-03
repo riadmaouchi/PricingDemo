@@ -1,0 +1,81 @@
+namespace Quoting.Entities;
+
+public readonly record struct ScreenMarket(decimal? Bid, decimal BidAmount, decimal? Ask, decimal AskAmount)
+{
+    public static readonly ScreenMarket None = new(null, 0, null, 0);
+}
+
+public readonly record struct PricingConditions(
+    double ModelVolatility,
+    double Vega,
+    double Forward,
+    double SpotPrice,
+    long ParametersVersion,
+    string? VolatilitySource,
+    string? CarrySource,
+    double MarketTheoreticalValue = double.NaN,
+    long DeskMarksVersion = 0);
+
+public readonly record struct OptionPricingInputs(double TheoreticalValue, decimal TickSize, ScreenMarket Screen, PricingConditions Conditions = default)
+{
+    public bool IsQuotable => double.IsFinite(TheoreticalValue) && TheoreticalValue >= 0 && TickSize > 0;
+
+    public OptionPricingInputs ShiftedBy(double volatilityPoints) =>
+        volatilityPoints == 0 || !double.IsFinite(Conditions.Vega) || !double.IsFinite(TheoreticalValue)
+            ? this
+            : this with
+            {
+                TheoreticalValue = Math.Max(0, TheoreticalValue + (Conditions.Vega * volatilityPoints / 100)),
+                Conditions = Conditions with { ModelVolatility = Conditions.ModelVolatility + (volatilityPoints / 100) },
+            };
+}
+
+public readonly record struct LegPricingTrace(
+    Guid OptionId,
+    double TheoreticalValue,
+    double ModelVolatility,
+    double Vega,
+    double Forward,
+    double SpotPrice,
+    long ParametersVersion,
+    string? VolatilitySource,
+    string? CarrySource,
+    double MarketTheoreticalValue = double.NaN,
+    long DeskMarksVersion = 0)
+{
+    public static LegPricingTrace Of(Guid optionId, OptionPricingInputs inputs) =>
+        new(
+            optionId,
+            inputs.TheoreticalValue,
+            inputs.Conditions.ModelVolatility,
+            inputs.Conditions.Vega,
+            inputs.Conditions.Forward,
+            inputs.Conditions.SpotPrice,
+            inputs.Conditions.ParametersVersion,
+            inputs.Conditions.VolatilitySource,
+            inputs.Conditions.CarrySource,
+            inputs.Conditions.MarketTheoreticalValue,
+            inputs.Conditions.DeskMarksVersion);
+}
+
+public readonly record struct AutomaticQuote(decimal? Bid, decimal? Ask, int SizeTicksOnBid, int SizeTicksOnAsk)
+{
+    public static readonly AutomaticQuote Nothing = new(null, null, 0, 0);
+}
+
+public static class SizeAdjustment
+{
+    public const int MaximumTicks = 20;
+
+    public static int TicksFor(decimal quantity, decimal screenAmount)
+    {
+        var coveredQuantity = screenAmount > 0 ? screenAmount : 1m;
+        if (quantity <= coveredQuantity)
+        {
+            return 0;
+        }
+
+        var doublings = (int)Math.Ceiling(Math.Log2((double)(quantity / coveredQuantity)));
+        return Math.Min(MaximumTicks, doublings);
+    }
+}

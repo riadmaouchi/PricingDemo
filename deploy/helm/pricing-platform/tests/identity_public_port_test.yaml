@@ -1,0 +1,28 @@
+suite: Keycloak builds its back-channel endpoints (token, user info) with the port the public sees
+templates:
+  - templates/gateway-api.yaml
+set:
+  identity.deployKeycloak: true
+tests:
+  - it: forwards a public port other than 443, which Envoy would otherwise replace with its own listener port
+    set:
+      publicHttpsPort: 8443
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-identity
+    asserts:
+      - contains:
+          path: spec.rules[0].filters
+          content:
+            type: RequestHeaderModifier
+            requestHeaderModifier:
+              set:
+                - name: X-Forwarded-Port
+                  value: "8443"
+  - it: leaves the standard port alone
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-identity
+    asserts:
+      - notExists:
+          path: spec.rules[0].filters

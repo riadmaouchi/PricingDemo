@@ -1,0 +1,71 @@
+{{- if .Values.flagd.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-feature-flags
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+data:
+  flagd.json: |
+    {{- .Files.Get "files/flagd.json" | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-flagd
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: flagd
+spec:
+  replicas: {{ .Values.flagd.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: flagd
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: flagd
+        app.kubernetes.io/part-of: pricing-platform
+      annotations:
+        checksum/feature-flags: {{ .Files.Get "files/flagd.json" | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: flagd
+          image: {{ .Values.flagd.image }}
+          args: ["start", "--uri", "file:/etc/flagd/flagd.json"]
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: grpc
+              containerPort: 8013
+          readinessProbe:
+            httpGet: { path: /readyz, port: 8014 }
+          resources:
+            {{- toYaml .Values.flagd.resources | nindent 12 }}
+          volumeMounts:
+            - name: feature-flags
+              mountPath: /etc/flagd
+      volumes:
+        - name: feature-flags
+          configMap:
+            name: {{ .Release.Name }}-feature-flags
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-flagd
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: flagd
+  ports:
+    - name: grpc
+      port: 8013
+{{- end }}

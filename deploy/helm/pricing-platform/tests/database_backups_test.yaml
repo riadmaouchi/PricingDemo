@@ -1,0 +1,111 @@
+suite: database backups
+templates:
+  - templates/database-backups.yaml
+  - templates/postgres.yaml
+release:
+  name: pricing-platform
+  namespace: pricing
+tests:
+  - it: backs nothing up unless backups are enabled
+    template: templates/database-backups.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: refuses to enable backups without a destination
+    template: templates/database-backups.yaml
+    set:
+      postgres.backup.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: "postgres.backup.destinationPath is required when database backups are enabled (for example s3://pricing-backups/workstation)"
+
+  - it: keeps one object store per database under its own prefix, with WAL and data compressed
+    template: templates/database-backups.yaml
+    set:
+      postgres.backup.enabled: true
+      postgres.backup.destinationPath: s3://pricing-database-backups/production/
+      postgres.backup.endpointURL: https://s3.example.com
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-positions-db-backups
+    asserts:
+      - isKind:
+          of: ObjectStore
+      - equal:
+          path: spec.configuration.destinationPath
+          value: s3://pricing-database-backups/production/positions
+      - equal:
+          path: spec.configuration.endpointURL
+          value: https://s3.example.com
+      - equal:
+          path: spec.configuration.s3Credentials.accessKeyId.name
+          value: pricing-platform-database-backup-credentials
+      - equal:
+          path: spec.configuration.wal.compression
+          value: gzip
+      - equal:
+          path: spec.retentionPolicy
+          value: 30d
+
+  - it: takes a base backup of every database each night through the plugin, and one right away
+    template: templates/database-backups.yaml
+    set:
+      postgres.backup.enabled: true
+      postgres.backup.destinationPath: s3://pricing-database-backups/production
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-instruments-db-daily
+    asserts:
+      - isKind:
+          of: ScheduledBackup
+      - equal:
+          path: spec.cluster.name
+          value: pricing-platform-instruments-db
+      - equal:
+          path: spec.method
+          value: plugin
+      - equal:
+          path: spec.immediate
+          value: true
+      - equal:
+          path: spec.schedule
+          value: "0 0 2 * * *"
+
+  - it: archives the write-ahead log of each cluster through the plugin when backups are enabled
+    template: templates/postgres.yaml
+    set:
+      postgres.backup.enabled: true
+      postgres.backup.destinationPath: s3://pricing-database-backups/production
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-positions-db
+    asserts:
+      - contains:
+          path: spec.plugins
+          content:
+            name: barman-cloud.cloudnative-pg.io
+            isWALArchiver: true
+            parameters:
+              barmanObjectName: pricing-platform-positions-db-backups
+      - isNotNull:
+          path: spec.bootstrap.initdb
+
+  - it: restores a database from its backups instead of creating it empty when asked
+    template: templates/postgres.yaml
+    set:
+      postgres.backup.enabled: true
+      postgres.backup.destinationPath: s3://pricing-database-backups/production
+      postgres.recovery.fromBackup: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-positions-db
+    asserts:
+      - isNull:
+          path: spec.bootstrap.initdb
+      - equal:
+          path: spec.bootstrap.recovery.source
+          value: positions-db-backup
+      - equal:
+          path: spec.externalClusters[0].plugin.parameters.serverName
+          value: pricing-platform-positions-db

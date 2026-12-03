@@ -1,0 +1,29 @@
+suite: reference data maintenance
+templates:
+  - templates/reference-data-maintenance.yaml
+tests:
+  - it: reconciles venue listings every 15 minutes and purges expired chains daily, never overlapping
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: spec.concurrencyPolicy
+          value: Forbid
+      - equal:
+          path: spec.schedule
+          value: "*/15 * * * *"
+        documentIndex: 0
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].args
+          value: ["--reconcile-option-chains"]
+        documentIndex: 0
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].args
+          value: ["--purge-expired-option-chains"]
+        documentIndex: 1
+  - it: runs maintenance with the runtime database role, never the owner role
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env[1].valueFrom.secretKeyRef.name
+          value: RELEASE-NAME-instruments-db-runtime
+        documentIndex: 0

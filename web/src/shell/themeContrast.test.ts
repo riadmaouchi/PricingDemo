@@ -1,0 +1,104 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const stylesheet = readFileSync(join(process.cwd(), "src", "styles.css"), "utf8");
+
+function tokensOf(selector: string): Record<string, string> {
+  const start = stylesheet.indexOf(`${selector} {`);
+  const block = stylesheet.slice(start, stylesheet.indexOf("\n}", start));
+  return Object.fromEntries(
+    [...block.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6}|rgba\([^)]+\));/g)].map(([, name, value]) => [name, value]),
+  );
+}
+
+function hexOf(channels: number[]) {
+  return `#${channels.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function laidOver(tint: string, surface: string) {
+  const [red = 0, green = 0, blue = 0, alpha = 1] = (/rgba\(([^)]+)\)/.exec(tint)?.[1] ?? "").split(",").map(Number);
+  const below = [1, 3, 5].map((offset) => Number.parseInt(surface.slice(offset, offset + 2), 16));
+  return hexOf([red, green, blue].map((channel, index) => channel * alpha + (below[index] ?? 0) * (1 - alpha)));
+}
+
+const terminal = tokensOf(":root");
+const themes = {
+  terminal,
+  night: { ...terminal, ...tokensOf(':root[data-theme="night"]') },
+  day: { ...terminal, ...tokensOf(':root[data-theme="day"]') },
+};
+
+function relativeLuminance(color: string) {
+  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((offset) => {
+    const channel = Number.parseInt(color.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+function contrastOf(foreground: string, background: string) {
+  const [lighter, darker] = [relativeLuminance(foreground), relativeLuminance(background)].sort(
+    (left, right) => right - left,
+  );
+  return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05);
+}
+
+const panelSurfaces = ["surface-0", "surface-1", "surface-2"];
+const everySurface = [...panelSurfaces, "surface-3"];
+const tintedRows = ["brand-soft", "positive-soft", "negative-soft", "at-the-money", "in-the-money", "value-flash"];
+const gridCellTints = ["in-the-money", "at-the-money", "value-flash"];
+const textOnTintedRows = ["text", "text-muted", "text-subtle", "brand-ink", "positive", "negative"];
+const readableText: [string, string[]][] = [
+  ["text", everySurface],
+  ["text-muted", everySurface],
+  ["text-subtle", panelSurfaces],
+  ["brand-ink", panelSurfaces],
+  ["positive", panelSurfaces],
+  ["negative", panelSurfaces],
+  ["warning", panelSurfaces],
+];
+
+describe("desk themes", () => {
+  for (const [theme, tokens] of Object.entries(themes)) {
+    it(`keep every text of the ${theme} theme at the WCAG AA contrast of 4.5:1 on the surfaces it is written on`, () => {
+      const belowAa = readableText.flatMap(([text, surfaces]) =>
+        surfaces
+          .map((surface) => ({
+            pair: `${text} on ${surface}`,
+            ratio: contrastOf(tokens[text] ?? "", tokens[surface] ?? ""),
+          }))
+          .filter(({ ratio }) => !(ratio >= 4.5))
+          .map(({ pair, ratio }) => `${pair} ${ratio.toFixed(2)}`),
+      );
+      const onBrand = contrastOf(tokens["brand-contrast"] ?? "", tokens.brand ?? "");
+      const rowBackgrounds = {
+        "surface-1": tokens["surface-1"] ?? "",
+        "surface-2": tokens["surface-2"] ?? "",
+        "selected row": laidOver(tokens["brand-soft"] ?? "", tokens["surface-1"] ?? ""),
+      };
+      const belowAaOnTints = Object.entries(rowBackgrounds).flatMap(([row, rowBackground]) =>
+        (row === "surface-1" ? tintedRows : gridCellTints).flatMap((tint) =>
+          textOnTintedRows
+            .map((text) => ({
+              pair: `${text} on ${tint} over ${row}`,
+              ratio: contrastOf(tokens[text] ?? "", laidOver(tokens[tint] ?? "", rowBackground)),
+            }))
+            .filter(({ ratio }) => !(ratio >= 4.5))
+            .map(({ pair, ratio }) => `${pair} ${ratio.toFixed(2)}`),
+        ),
+      );
+
+      expect(belowAa).toEqual([]);
+      expect(belowAaOnTints).toEqual([]);
+      expect(onBrand).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  it("read the three themes from the stylesheet", () => {
+    expect(Object.values(themes).map((tokens) => tokens["surface-1"])).toEqual(["#161a1e", "#0b1220", "#ffffff"]);
+    expect(contrastOf("#ffffff", "#000000")).toBeCloseTo(21, 5);
+    expect(contrastOf("#777777", "#ffffff")).toBeCloseTo(4.48, 2);
+    expect(laidOver("rgba(255, 255, 255, 0.5)", "#000000")).toBe("#808080");
+  });
+});

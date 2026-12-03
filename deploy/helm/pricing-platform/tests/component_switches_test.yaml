@@ -1,0 +1,128 @@
+suite: component switches
+templates:
+  - templates/deployments.yaml
+  - templates/services.yaml
+  - templates/database-migrations.yaml
+  - templates/reference-data-maintenance.yaml
+  - templates/postgres.yaml
+  - templates/orleans.yaml
+  - templates/feature-flags.yaml
+  - templates/network-policies.yaml
+  - templates/gateway-api.yaml
+  - templates/smoke-tests.yaml
+release:
+  name: pricing-platform
+tests:
+  - it: deploys every service by default
+    template: templates/deployments.yaml
+    asserts:
+      - hasDocuments:
+          count: 7
+  - it: leaves out a disabled service with its service, migration, maintenance and database
+    set:
+      services.instrumentsApi.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 6
+        template: templates/deployments.yaml
+      - notExists:
+          path: metadata.name
+        documentSelector:
+          path: metadata.name
+          value: instruments-api
+          skipEmptyTemplates: true
+        template: templates/services.yaml
+      - hasDocuments:
+          count: 2
+        template: templates/database-migrations.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/reference-data-maintenance.yaml
+      - notExists:
+          path: metadata.name
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-instruments-db
+          skipEmptyTemplates: true
+        template: templates/postgres.yaml
+  - it: no longer allows traffic to or from a disabled service
+    set:
+      services.instrumentsApi.enabled: false
+    template: templates/network-policies.yaml
+    asserts:
+      - notExists:
+          path: spec
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-allow-to-instruments-api
+          skipEmptyTemplates: true
+      - notExists:
+          path: spec
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-allow-to-instruments-db-pooler
+          skipEmptyTemplates: true
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - podSelector: { matchLabels: { app.kubernetes.io/name: market-data-feeder } }
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-allow-to-flagd
+  - it: drops the Orleans membership store and its hosting role without the pricing engine
+    set:
+      services.pricingSilo.enabled: false
+    template: templates/orleans.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: keeps the hosting role but not the membership store when only the store is disabled
+    set:
+      orleansMembership.enabled: false
+    template: templates/orleans.yaml
+    asserts:
+      - hasDocuments:
+          count: 2
+  - it: runs without feature flags and stops pointing services at flagd
+    set:
+      flagd.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: templates/feature-flags.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__flagd
+            value: http://pricing-platform-flagd:8013
+        template: templates/deployments.yaml
+        documentSelector:
+          path: metadata.name
+          value: gateway
+  - it: removes every network policy and the smoke test on demand
+    set:
+      networkPolicies.enabled: false
+      smokeTests.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: templates/network-policies.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/smoke-tests.yaml
+  - it: routes only to the desk when the gateway is disabled
+    set:
+      services.gateway.enabled: false
+    template: templates/gateway-api.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-desk
+    asserts:
+      - equal:
+          path: spec.rules
+          value:
+            - matches:
+                - path: { type: PathPrefix, value: / }
+              backendRefs:
+                - name: web
+                  port: 8080

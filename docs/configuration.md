@@ -1,0 +1,185 @@
+# Configuration
+
+Services read ASP.NET Core configuration (JSON files, environment variables with `__` as separator, command-line arguments). Aspire passes its settings from the AppHost; Kubernetes from the Helm chart values. Defaults below come from the option classes in code.
+
+## Every service
+
+| Key | Default | Effect |
+|---|---|---|
+| `Messaging:Transport` | `Nats` | `Nats`, `Redpanda`, `Dapr` or `EventHubs`, for every service of a platform |
+| `Authentication:Authority` | `http://localhost:8080/realms/pricing` | Keycloak realm that issues and validates tokens |
+| `Authentication:Audience` | per API (`instruments-api`, `pricing-parameters-api`, `positions-api`) | Expected token audience |
+
+### Messaging transports
+
+| Key | Default | Effect |
+|---|---|---|
+| `Messaging:Nats:StreamReplicas` | `1` | JetStream stream replicas (3 in the chart) |
+| `Messaging:Nats:StreamMaxAge` | `7.00:00:00` | Retention of durable streams |
+| `Messaging:Nats:AcknowledgementTimeout` | `00:00:30` | Redelivery after a missing acknowledgement |
+| `Messaging:Nats:MaximumDeliveryAttempts` | `10` | Attempts before a durable message is dropped |
+| `Messaging:Nats:RedeliveryDelay` | `00:00:01` | Delay before a negatively acknowledged message comes back |
+| `Messaging:Redpanda:BootstrapServers` | `localhost:9092` | Brokers |
+| `Messaging:Redpanda:PartitionCount` | `6` | Partitions per provisioned topic |
+| `Messaging:Redpanda:ReplicationFactor` | `1` | Replication of provisioned topics |
+| `Messaging:Redpanda:InstanceId` | machine name | Consumer group of broadcast subscriptions |
+| `Messaging:Redpanda:DurableRetention` | `7.00:00:00` | Retention of durable topics |
+| `Messaging:Redpanda:RedeliveryDelay` | `00:00:01` | Delay before rewinding to an unacknowledged offset |
+| `Messaging:Redpanda:AcknowledgementCommitInterval` | `00:00:01` | Acknowledged offsets are stored at once and committed together at this interval (and on close) |
+| `ConnectionStrings:messaging` (Event Hubs) | none | Namespace connection string (`Endpoint=sb://<namespace>.servicebus.windows.net/;SharedAccessKeyName=…;SharedAccessKey=…`), the SASL password of the Kafka endpoint; from a `Secret` in the chart (`messaging.eventHubs.connectionStringSecret`) |
+| `Messaging:EventHubs:KafkaEndpoint` | `<namespace>:9093` (`:9092` for the emulator) | Kafka endpoint when it differs from the namespace (private link, published emulator port); the emulator advertises the endpoint written in the password, so it is written there too |
+| `Messaging:EventHubs:InstanceId`, `RedeliveryDelay`, `AcknowledgementCommitInterval` | as Redpanda | Same meaning as for Redpanda; topics are never provisioned by the services |
+| `Messaging:Dapr:CompetingPubSubName` | `messaging` | Dapr component for competing subscriptions |
+| `Messaging:Dapr:BroadcastPubSubName` | `messaging-broadcast` | Dapr component for broadcast subscriptions |
+| `Messaging:Dapr:MessageHandlingTimeout` | `00:00:30` | Handling time before Dapr retries |
+
+### Outbox (Instruments, PricingParameters)
+
+Every pod dispatches the outbox every 250 ms, 100 events per round, with `FOR UPDATE SKIP LOCKED` (`OutboxDispatcherOptions` defaults, not bound to configuration).
+
+## Market data feeder
+
+| Key | Default | Effect |
+|---|---|---|
+| `MarketData:Symbols` | `BTC`, `ETH` | Underlyings followed (`SOL`, `XRP`, `DOGE`, `BNB`, `AVAX`, `TRX`, `HYPE` are supported) |
+| `MarketData:Sources` | `Deribit`, `Binance`, `Bybit`, `Okx`, `Coinbase`, `Kraken`, `Bitstamp` | Spot venues; `Simulated` produces geometric Brownian motion paths for load tests |
+| `MarketData:Relay:PublicationInterval` | `00:00:00.100` | Spot publication cadence (only venues whose tick changed) |
+| `MarketData:Sharing:Enabled` | `false` | Feeder pairs share the instrument feeds through claims in Valkey (ADR 0012); off, every feeder relays the configured underlyings. On in `local` and `workstation` (`services.marketDataFeeder.sharing`, StatefulSet of 2 × `pairs`) |
+| `MarketData:Sharing:ReplicaOrdinal` | `0` | Replica number, from the `apps.kubernetes.io/pod-index` label; replicas `2n` and `2n + 1` form pair `n` |
+| `MarketData:Sharing:LargestUnsplitUnderlying` | `5000` | An underlying listing more traded contracts is shared expiry by expiry |
+| `MarketData:Edge:Enabled`, `MarketData:Edge:Partitions` | `false`, `64` | Feeder pairs forward one copy of each chain on `market-data.option-chain-quotes`, each member covering the other (ADR 0013); feeders then publish on `market-data.option-chain-quotes.pNNN`. Needs sharing; `services.marketDataFeeder.edge` in the chart, off everywhere by default |
+| `MarketData:Edge:CoverDelay`, `MarketData:Edge:PairLiveness` | `00:00:00.050`, `00:00:03` | How long the partner waits before forwarding a copy itself; how long a pair stays alive without renewing its Valkey key |
+| `ConnectionStrings:market-data-claims` | — | Valkey holding the feed claims (the Orleans membership store on Kubernetes) |
+| `InternalServices:InstrumentsGrpc`, `ServiceAuthentication:*` | — | Catalogue of traded expiries (`ListTradedExpiries`) read with the `market-data-feeder` machine identity and the `instruments.read` scope |
+| `MarketData:OptionQuotesRelay:PublicationInterval` | `00:00:00.250` | Option chain publication cadence (only chains whose market changed; every 30 s for liveness otherwise) |
+| `MarketData:Streaming:Delivery` | `RealTime` | `RealTime` (WebSocket) or `Polling` (REST) for venue spots |
+| `MarketData:Streaming:SilenceTimeout` | `00:01:00` | A silent venue connection is dropped and reconnected |
+| `MarketData:Streaming:ReconnectionDelay` | `00:00:02` | Delay before reconnecting |
+| `MarketData:Streaming:KeepAliveInterval` | `00:00:15` | WebSocket keep-alive |
+| `MarketData:Streaming:ApplicationPingInterval` | `00:00:20` | Application-level ping for venues that need one |
+| `MarketData:Polling:PollingInterval` | `00:00:01` | Spot polling cadence when `Delivery=Polling` |
+| `MarketData:OptionQuotes:Delivery` | `RealTime` | `RealTime` (WebSocket tickers) or `Polling` (REST) for option quotes |
+| `MarketData:OptionQuotes:WebSocketAddress` | `wss://www.deribit.com/ws/api/v2` | Deribit endpoint |
+| `MarketData:OptionQuotes:PollingInterval` | `00:00:05` | Option quote polling cadence |
+| `MarketData:OptionQuotes:SilenceTimeout` | `00:01:00` | Silent option connection dropped and reconnected |
+| `MarketData:OptionQuotes:ConnectionSpacing` | `00:00:00.500` | Delay between connections to one venue (OKX accepts three per second) |
+| `MarketData:OptionQuotes:ChannelsPerSubscription` | `400` | Channels per subscription request |
+| `MarketData:OptionQuotes:ChannelsPerConnection` | `1000` | Channels per connection |
+| `MarketData:OptionQuotes:BufferedUpdates` | `10000` | Bounded buffer between the socket readers and the book |
+| `MarketData:Simulated:QuoteInterval` | `00:00:00.050` | Simulated tick cadence |
+| `MarketData:Simulated:RandomSeed` | `42` | Reproducible simulated paths |
+
+## Instruments
+
+| Key | Default | Effect |
+|---|---|---|
+| `Catalogs:Symbols` | same list as `MarketData:Symbols` | Underlyings imported from the venue catalogs |
+
+The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on demand from the desk (**Synchronize**). A second CronJob purges chains expired for more than 90 days.
+
+## Pricing silo
+
+| Key | Default | Effect |
+|---|---|---|
+| `Pricing:SpotConflationInterval` | `00:00:00.100` | Spot conflation before a chain is marked changed |
+| `Pricing:RevaluationInterval` | `00:00:00.250` | A chain is revalued at most once per interval, only while traders watch it |
+| `Pricing:TimeDecayRevaluationInterval` | `00:00:01` | Revaluation for the passage of time without any market change |
+| `Pricing:SpotStalenessThreshold` | `00:00:05` | Older spot: theoretical values are flagged stale |
+| `Pricing:VenueQuoteStalenessThreshold` | `00:00:10` | Older venue spot: the venue no longer contributes to the composite |
+| `Pricing:VenueOptionQuoteStalenessThreshold` | `00:02:00` | A venue whose option chains were not refreshed is forgotten by pricing |
+| `InternalServices:InstrumentsGrpc`, `InternalServices:PricingParametersGrpc` | `https://instruments-api`, `https://pricing-parameters-api` | gRPC addresses (Aspire service discovery, `dns:///` addresses for client-side round robin in Kubernetes) |
+| `InternalServices:CallDeadline` | `00:00:05` | Deadline of every internal gRPC call |
+| `ServiceAuthentication:ClientId`, `ServiceAuthentication:ClientSecret` | `pricing-engine` | Client credentials of the silo for gRPC calls |
+
+### Quoting (hosted by the silo)
+
+| Key | Default | Effect |
+|---|---|---|
+| `Quoting:StreamLifetime` | `00:02:00` | A request for stream expires after this time |
+| `Quoting:QuoteValidity` | `00:00:02` | Validity of an executable quote |
+| `Quoting:RefreshInterval` | `00:00:00.250` | Repricing cadence of open requests |
+| `Quoting:MaximumQuantity` | `1000` | Largest quantity a client may request |
+| `Quoting:MaximumPremiumPerTrade` | `5000000` | Largest premium of one trade, in dollars |
+| `Quoting:MaximumOpenStreamsPerClient` | `10` | Open requests per client |
+| `Quoting:SettledStreamRetention` | `00:05:00` | How long a settled request stays visible |
+
+## Gateway
+
+| Key | Default | Effect |
+|---|---|---|
+| `Authentication:Authority`, `Authentication:ClientId` | realm `pricing`, `pricing-gateway` | OIDC code flow of the BFF |
+| `ReverseProxy:Routes`, `ReverseProxy:Clusters` | `/api/instruments`, `/api/pricing-parameters`, `/api/positions` | YARP routes to the APIs, the user token forwarded |
+| `Gateway:RequestLimits:RequestsPerSecond` | `50` | HTTP token bucket per trader |
+| `Gateway:RequestLimits:RequestBurst` | `100` | HTTP burst per trader |
+| `Gateway:RequestLimits:HubInvocationsPerSecond` | `20` | Hub invocations per trader |
+| `Gateway:RequestLimits:HubInvocationBurst` | `40` | Hub burst per trader |
+| `Gateway:RequestLimits:MaximumHubMessageBytes` | `32768` | Largest hub message accepted |
+| `OptionChainFeeds:MinimumReconnectionDelay` | `00:00:00.200` | First delay before reconnecting to a chain grain (jittered, exponential) |
+| `OptionChainFeeds:MaximumReconnectionDelay` | `00:00:10` | Longest reconnection delay |
+
+Limits are held per pod, a deliberate approximation ([decision 0005](decisions/0005-rate-limits-per-pod.md)).
+
+## Feature flags (OpenFeature with flagd)
+
+Flags live in [`deploy/flagd/flagd.json`](../deploy/flagd/flagd.json), mounted into flagd under Aspire and in Kubernetes. They change at runtime without a redeployment.
+
+| Flag | Default | Effect |
+|---|---|---|
+| `market-data-venue-<venue>-enabled` | on | Turns a spot and option quote venue off or on (`deribit`, `binance`, `bybit`, `okx`, `coinbase`, `kraken`, `bitstamp`) |
+| `instruments-catalog-<venue>-enabled` | on | Excludes a venue from chain reconciliation (`deribit`, `okx`, `bybit`, `binance`) |
+
+## Deployment environments
+
+`deploy/helmfile.yaml.gotmpl` declares four environments; `workstation` layers `workstation.yaml` over `local.yaml`.
+
+| Value | local | workstation | staging | production |
+|---|---|---|---|---|
+| `publicHost` | `pricing.localtest.me` | same | `pricing-staging.example.com` | `pricing.example.com` |
+| `imageRegistry` | `pricing` | `pricing-registry:5000/pricing` | `ghcr.io/pricing` | `ghcr.io/pricing` |
+| `messagingTransport` | `Nats` | `Nats` | `Nats` | `Nats` |
+| `lightweight` | `true` | `true` | `false` | `false` |
+| `postgresInstances` | 1 | 1 | 2 | 3 |
+| `selfSignedTls` | `true` | `true` | `false` (Let's Encrypt) | `false` (Let's Encrypt) |
+| `developmentTraderAccount` | `true` | `true` | `false` | `false` |
+| `kyverno` (signed images required) | `false` | `false` | `true` | `true` |
+| `meshMutualTls` (Istio ambient) | `false` | `false` | `true` | `true` |
+| `chaosExperiments` | `true` | `false` | `true` | `false` |
+| `logsAndTraces` | default `true` | `false` | default `true` | default `true` |
+| `deliveredByArgoCd` | `false` | `true` | `true` | `true` |
+| `gatewayServiceType` | `LoadBalancer` | `NodePort` | `LoadBalancer` | `LoadBalancer` |
+| `components.monitoring` | `true` | `false` (on demand) | `true` | `true` |
+| `components.databaseBackups` | `false` | `false` | `true` | `true` |
+
+Other environment values: `publicHttpsPort` (443), `clusterIssuer`, `imageTag` and `imageTags` (one tag per service on the workstation), `imagePullPolicy`, `dapr`, `harbor`, `argocd`, `databaseBackups.destinationPath`, `databaseBackups.endpointURL`.
+
+### Infrastructure components
+
+Each `components.<name>` value of an environment file installs or removes a piece of infrastructure: `externalSecrets`, `certManager`, `envoyGateway`, `cloudNativePg`, `monitoring` (default on) and `databaseBackups` (default off).
+
+### Chart switches (`deploy/helm/pricing-platform`)
+
+Every component has an `enabled` switch and takes its resources from values; disabling a service also removes its database, secrets, migrations, routes and the network policies naming it.
+
+| Value | Effect |
+|---|---|
+| `services.<service>.enabled` | `instrumentsApi`, `pricingParametersApi`, `positionsApi`, `marketDataFeeder`, `pricingSilo`, `gateway`, `web` |
+| `messaging.transport`, `brokers.nats`, `brokers.redpanda` | Transport and the brokers the chart deploys |
+| `identity.deployKeycloak`, `identity.keycloakReplicas`, `identity.developmentTraderAccount` | Keycloak and the development accounts |
+| `postgres.cloudNativePg.enabled`, `postgres.connectionPooler.enabled`, `postgres.backup`, `postgres.recovery.fromBackup` | Databases, PgBouncer poolers, backups and recovery |
+| `orleansMembership.enabled`, `flagd.enabled`, `referenceData.enabled` | Valkey for Orleans, flagd, reconciliation CronJobs |
+| `networkPolicies.enabled`, `smokeTests.enabled`, `observability.enabled`, `gatewayApi.enabled` | Default-deny policies, `helm test`, telemetry, Gateway API routes |
+
+The `lightweight` profile (local and workstation) reduces everything to the minimum: one replica per service, workstation .NET garbage collection in conservative mode (`DOTNET_gcServer=0`, `DOTNET_GCConserveMemory=7`), serial GC for Keycloak, 16 MB of PostgreSQL `shared_buffers`, Prometheus retention of 12 hours, Alertmanager, Dex and Argo CD notifications off.
+
+## Secrets
+
+The chart renders **no secret value**: renders are reproducible and can be compared offline (`platform:verify` renders each environment twice). Passwords are generated once inside the cluster by [External Secrets Operator](https://external-secrets.io), with a `Password` generator and `ExternalSecret` resources in `refreshPolicy: CreatedOnce`.
+
+| Secret | Content |
+|---|---|
+| `pricing-platform-oidc-clients` | Secrets of the `pricing-gateway` and `pricing-engine` clients, Keycloak admin password |
+| `pricing-platform-<database>-db-runtime` | DML role of a database: `username`, `password` and the Npgsql `connection-string`; CloudNativePG reads the role password from it |
+| `grafana-admin` | Grafana administrator, created once |
+| `pricing-platform-database-backup-credentials` | Object storage credentials of the backups (staging, production) |
+
+The Keycloak realm is a ConfigMap without secrets: Keycloak substitutes `${PRICING_GATEWAY_CLIENT_SECRET}` and `${PRICING_ENGINE_CLIENT_SECRET}` from its environment. Never use `lookup` or `rand*` in a chart: Argo CD and offline renders do not support `lookup`, so every render would rotate passwords.

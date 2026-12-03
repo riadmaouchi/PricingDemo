@@ -1,0 +1,61 @@
+# Security
+
+```mermaid
+flowchart LR
+    browser[Browser] -- "HTTPS, __Host- cookie, SameSite=Strict, X-CSRF" --> gw[Gateway BFF]
+    gw -- OIDC code flow --> kc[Keycloak]
+    gw -- "user access token (REST)" --> apis[APIs]
+    silo[Silo] -- "client credentials (gRPC)" --> apis
+    apis -- "JWT: issuer, audience, lifetime, scope per endpoint" --> apis
+    subgraph Cluster
+        gw
+        apis
+        silo
+    end
+```
+
+## Identity and sessions
+
+- Keycloak (OIDC) is the identity provider; realm `pricing`.
+- The gateway is a Backend-for-Frontend: tokens never reach the browser. The session lives in a `__Host-` cookie with `SameSite=Strict`, encrypted by a Data Protection key ring shared in Valkey by every gateway pod.
+- `/api`, `/bff/favourite-chains`, `/bff/web-vitals` and `/bff/logout` require the `X-CSRF: 1` header.
+- Desk calls without a session answer 401 instead of redirecting to Keycloak; a session whose token Keycloak no longer renews is closed with a 401 instead of calling the APIs anonymously.
+- Desk roles `client` and `trader` come from the `desk_roles` claim and are required per hub method. Roles and the `desk-roles` scope are reconciled into existing realms by an idempotent `kcadm` script (Argo CD job, Aspire resource).
+
+## APIs
+
+- JWT validation of issuer, audience and lifetime; the fallback policy denies anonymous access; scopes are endpoint policies documented in OpenAPI (`instruments.read`, `instruments.write`, `instruments.import`, `pricing-parameters.read`, `pricing-parameters.write`, `positions.read`).
+- Rate limiting, security response headers, RFC 9457 problem details.
+- The gateway limits HTTP requests and hub invocations per trader with token buckets (429 with `Retry-After`, `HubException` on hubs) and caps hub messages at 32 KB.
+- Service to service: the silo uses client credentials (`pricing-engine`) for authenticated gRPC.
+
+## Kubernetes
+
+- Pod Security `baseline` enforced cluster-wide and `restricted` audited for `pricing`; only namespaces whose agents need the host are `privileged` (`local-path-storage`, `monitoring`, `chaos-mesh`, `capd-system`).
+- Containers run non-root on a read-only root filesystem with every capability dropped and the `RuntimeDefault` seccomp profile.
+- Network policies deny by default; each allowed edge is explicit, including CloudNativePG poolers (selected by `cnpg.io/poolerName`).
+- Database roles: migrations run with the owner role in one job per release; pods use a DML-only role.
+- Kyverno requires signed images in staging and production, with their CycloneDX SBOM and an SLSA v1 provenance whose builder is the platform CI (`supplyChain.provenanceBuilderId`).
+- Every published image carries an OpenVEX attestation stating each vulnerability Trivy finds in it: `affected` with the update to apply, `under_investigation` without an upstream fix, `not_affected` only from a justified assessment in `deploy/vex/assessments.json` ([decision 0017](decisions/0017-vex-states-never-suppresses.md)). The scan of `checks` never reads it: VEX informs consumers, it never silences a scanner.
+- Secrets are generated inside the cluster by External Secrets Operator; the chart never renders a secret value ([configuration.md](configuration.md#secrets)).
+
+## Encryption
+
+TLS at the edge (Gateway API, cert-manager, HTTPS redirect, HSTS), mutual TLS between every pod with Istio ambient in staging and production, PostgreSQL with `sslmode=require`.
+
+## Images
+
+.NET services on `aspnet:11.0-resolute-chiseled-composite` (distroless: no shell nor package manager, non-root, one image per architecture), the desk on `nginx-unprivileged:alpine-slim`, Keycloak as a pre-built optimised image (`kc.sh build`, `start --optimized`) on a read-only filesystem, a patched dependency checked with `sha256sum -c`. No HIGH or CRITICAL CVE at the Trivy scan.
+
+## Desk headers
+
+`web/nginx.conf` repeats in every location (nginx drops server-level `add_header` in a location that declares its own): Content Security Policy (`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `Permissions-Policy`. Dagger `web-security-headers` runs the image and checks them; Playwright fails on any CSP violation.
+
+## Supply chain
+
+| Area | Measure |
+|---|---|
+| NuGet | Audit of transitive packages fails the build, lock files with locked restore in CI, package source mapping, repository signature required (`nuget.config`) |
+| npm | `npm ci --ignore-scripts --engine-strict`, `npm audit signatures`, zero moderate vulnerability in production dependencies, exact versions |
+| Tools | Pinned with checksums in `mise.lock` and `dotnet-tools.json` |
+| CI | OSV-Scanner, gitleaks, Semgrep, Trivy for images and rendered manifests, CycloneDX SBOM (Syft), cosign keyless signature, SBOM attestation and SLSA v1 provenance attestation (builder, parameters, source digest, base image and its digest, CI run), Renovate |

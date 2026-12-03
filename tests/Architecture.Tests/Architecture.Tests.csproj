@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Instruments\Instruments.Api\Instruments.Api.csproj" />
+    <ProjectReference Include="..\Concurrency.Scenarios\Concurrency.Scenarios.csproj" />
+    <ProjectReference Include="..\..\src\PricingParameters\PricingParameters.Api\PricingParameters.Api.csproj" />
+    <ProjectReference Include="..\..\src\MarketData\MarketData.Feeder\MarketData.Feeder.csproj" />
+    <ProjectReference Include="..\..\src\Pricing\Pricing.Silo\Pricing.Silo.csproj" />
+    <ProjectReference Include="..\..\src\Gateway\Gateway\Gateway.csproj" />
+    <ProjectReference Include="..\..\src\Positions\Positions.Api\Positions.Api.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
+  </ItemGroup>
+</Project>

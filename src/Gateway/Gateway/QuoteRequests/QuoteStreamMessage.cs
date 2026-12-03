@@ -1,0 +1,129 @@
+using System.Globalization;
+using Quoting.Contracts;
+
+namespace Gateway.QuoteRequests;
+
+public sealed record QuoteStreamMessage(
+    string RequestId,
+    string ClientId,
+    string OptionId,
+    string UnderlyingSymbol,
+    string ExpiryDate,
+    string Strike,
+    string Right,
+    string Quantity,
+    string Status,
+    string Mode,
+    int HalfSpreadInTicks,
+    int SkewInTicks,
+    string? Bid,
+    string? Ask,
+    long QuoteVersion,
+    long? ValidUntilUnixMilliseconds,
+    double TheoreticalValue,
+    string TickSize,
+    long ExpiresAtUnixMilliseconds,
+    string? TradeSide,
+    string? TradePrice,
+    int SizeTicksOnBid,
+    int SizeTicksOnAsk,
+    string? ScreenBid,
+    string? ScreenAsk,
+    string? RejectionReason,
+    QuoteDecisionMessage[] Decisions,
+    string StrategyName,
+    StrategyLegMessage[] Legs,
+    DeskPricingMessage? DeskPricing = null);
+
+public sealed record DeskPricingMessage(double VolatilityShift, LegPricingMessage[] PricedWith);
+
+public sealed record LegPricingMessage(
+    string OptionId,
+    double TheoreticalValue,
+    double ModelVolatility,
+    double Vega,
+    double Forward,
+    double SpotPrice,
+    long ParametersVersion,
+    string VolatilitySource,
+    string CarrySource,
+    double MarketTheoreticalValue = 0,
+    long DeskMarksVersion = 0);
+
+public sealed record StrategyLegMessage(Guid OptionId, string Strike, string Right, int Ratio, string Direction, string? ExpiryDate = null);
+
+public sealed record DeskQuotingMessage(bool IsHalted, long? HaltedAtUnixMilliseconds, string? HaltedBy, string? Reason)
+{
+    public static DeskQuotingMessage Of(DeskQuotingStatus status) =>
+        new(status.IsHalted, status.HaltedAt?.ToUnixTimeMilliseconds(), status.HaltedBy, status.Reason);
+}
+
+public sealed record QuoteDecisionMessage(long AtUnixMilliseconds, string DecidedBy, string Kind, string Detail);
+
+public sealed record QuoteAcceptanceMessage(bool IsAccepted, string? Rejection, string? TradeId, string? Price);
+
+public static class QuoteStreamMessages
+{
+    private static string ToWire(this decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
+
+    private static string? ToWire(this decimal? amount) => amount?.ToWire();
+
+    public static bool TryParseAmount(string? text, out decimal amount) =>
+        decimal.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out amount);
+
+    public static QuoteStreamMessage ToDeskMessage(this QuoteStreamView view) =>
+        view.ToMessage() with
+        {
+            DeskPricing = new DeskPricingMessage(
+                view.VolatilityShift,
+                [.. (view.PricedWith ?? []).Select(leg => new LegPricingMessage(
+                    leg.OptionId.ToString(),
+                    Finite(leg.TheoreticalValue),
+                    Finite(leg.ModelVolatility),
+                    Finite(leg.Vega),
+                    Finite(leg.Forward),
+                    Finite(leg.SpotPrice),
+                    leg.ParametersVersion,
+                    leg.VolatilitySource ?? "Parameters",
+                    leg.CarrySource ?? "Parameters",
+                    Finite(leg.MarketTheoreticalValue),
+                    leg.DeskMarksVersion))]),
+        };
+
+    private static double Finite(double value) => double.IsFinite(value) ? value : 0;
+
+    public static QuoteStreamMessage ToMessage(this QuoteStreamView view) =>
+        new(
+            view.RequestId.ToString(),
+            view.ClientId,
+            view.OptionId.ToString(),
+            view.UnderlyingSymbol,
+            view.ExpiryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            view.Strike.ToWire(),
+            view.Right,
+            view.Quantity.ToWire(),
+            view.Status,
+            view.Mode,
+            view.HalfSpreadInTicks,
+            view.SkewInTicks,
+            view.Bid.ToWire(),
+            view.Ask.ToWire(),
+            view.QuoteVersion,
+            view.ValidUntil?.ToUnixTimeMilliseconds(),
+            double.IsFinite(view.TheoreticalValue) ? view.TheoreticalValue : 0,
+            view.TickSize.ToWire(),
+            view.ExpiresAt.ToUnixTimeMilliseconds(),
+            view.TradeSide,
+            view.TradePrice.ToWire(),
+            view.SizeTicksOnBid,
+            view.SizeTicksOnAsk,
+            view.ScreenBid.ToWire(),
+            view.ScreenAsk.ToWire(),
+            view.RejectionReason,
+            [.. view.Decisions.Select(decision => new QuoteDecisionMessage(decision.At.ToUnixTimeMilliseconds(), decision.DecidedBy, decision.Kind, decision.Detail))],
+            view.StrategyName,
+            [.. view.Legs.Select(leg => new StrategyLegMessage(leg.OptionId, leg.Strike.ToWire(), leg.Right, leg.Ratio, leg.Direction, leg.ExpiryDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))]);
+
+    public static QuoteAcceptanceMessage ToMessage(this AcceptanceOutcome outcome) =>
+        new(outcome.IsAccepted, outcome.Rejection, outcome.TradeId?.ToString(), outcome.Price.ToWire());
+}

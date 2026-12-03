@@ -1,0 +1,89 @@
+# Quality and CI
+
+## Testing pyramid
+
+| Level | Projects | Tools |
+|---|---|---|
+| Unit and properties | `*.Entities.Tests`, `*.UseCases.Tests`, `MarketData.Tests`, `MarketData.Feeder.Tests`, `Gateway.Tests`, `Instruments.Adapters.Tests`, `Pricing.Adapters.Tests` | xUnit v3 on Microsoft Testing Platform, FsCheck (put-call parity, arbitrage bounds, greeks against finite differences, implied volatility round trips), `FakeTimeProvider`, Shouldly |
+| Orleans | `Pricing.Grains.Tests` | `TestCluster` with two silos, silo failure, two interleaved feeders, request for stream scenarios |
+| Composition | `Pricing.Silo.Tests` and one composition test per host | The container built with Development validation (no scoped service in a singleton) |
+| Transport contract | `Messaging.ContractTests` | The same contract against real NATS, Redpanda and Dapr (Testcontainers), including chaos and resends |
+| API and database | `Instruments.Api.IntegrationTests`, `PricingParameters.Api.IntegrationTests`, `Positions.Api.IntegrationTests` | `WebApplicationFactory`, PostgreSQL and NATS in Testcontainers, signed JWTs, outbox end to end, idempotent migrations, schema per service, two API pods on one database, Respawn |
+| Gateway | `Gateway.IntegrationTests` | Two gateways sharing the session key ring in Valkey |
+| Architecture | `Architecture.Tests` | ArchUnitNET: layer dependencies, context isolation, naming, Coyote coverage of shared state, no `System.Threading.Lock` |
+| Concurrency | `Concurrency.Tests` with `Concurrency.Scenarios` | Microsoft Coyote systematic exploration, strict |
+| Desk | `web` | Vitest, Testing Library, axe-core, Stryker JS, Playwright in Chromium and WebKit |
+| Charts | `deploy/helm/pricing-platform/tests` | helm-unittest, kubeconform, Trivy configuration scan, `helm test` |
+| Performance | `benchmarks/Pricing.Benchmarks` | BenchmarkDotNet with `MemoryDiagnoser`, allocation budget |
+
+Rules for tests: never `Thread.Sleep` nor a fixed delay to wait for a condition (wait for the condition with a timeout), always pass `TestContext.Current.CancellationToken`, read the test count of a run and not only its exit status.
+
+## Quality gates
+
+| Gate | Rule | Enforced by |
+|---|---|---|
+| Build | Warnings are errors, `latest-recommended` analyzers, code style enforced in build (IDE0005 unused usings, IDE1006 naming) | `Directory.Build.props`, `.editorconfig` |
+| Banned APIs | No `DateTime.UtcNow`, `DateTimeOffset.UtcNow`, `Stopwatch`, `Task.Delay` without `TimeProvider`, `Thread.Sleep`, `CancelAfter`, `System.Threading.Timer`, `System.Threading.Lock` in `src/` | `src/BannedSymbols.txt`, RS0030 |
+| Format | Whitespace, style, import order, analyzers as committed | `dotnet format --verify-no-changes` (Dagger `code-format`) |
+| Inspection | No rule of the ReSharper engine with more warnings than the recorded baseline (21 on 2026-11-29); lower it when you fix findings | `mise run code:inspect`, Dagger `code-inspection` |
+| Mutation | Mutation score of the changed projects never decreases; the pipeline breaks below 80 | Stryker.NET (`--test-runner mtp`), Stryker JS |
+| Concurrency | Every type sharing state between threads is explored by a Coyote scenario, without uncontrolled call | `Concurrency.Tests`, `ConcurrencyRulesTests` |
+| Allocations | Every benchmark within its budget (+10 % + 64 B) | `benchmarks/allocation-budget.json`, Dagger `benchmark-allocation-budget` |
+| Contracts | No breaking change of OpenAPI or protobuf against the base branch on pull requests | oasdiff, buf |
+| Migrations | The EF Core model matches the migrations | `dotnet ef migrations has-pending-model-changes` |
+| Desk | Lint, types, knip, tests, axe, contrast, bundle budget, end to end | see [desk.md](desk.md#quality-gates-of-the-desk) |
+| Request lifecycle | 500 random sequences of desk and client actions keep a request for stream consistent (`QuoteStreamLifecycleProperties`) | FsCheck |
+| Visual | Every view in three themes and two browsers matches its recorded screenshot, volatile regions masked | Playwright `toHaveScreenshot` |
+| Rendering | Median of three 10 s windows of the streaming chain under `e2e/render-budget.json` | Playwright and Chrome DevTools |
+| Desk load | Distinct traders signing in, streaming chains and requesting prices stay within `web/load/load-budget.json` | k6 (`mise run desk:load`, Dagger `desk-load`) |
+| Trusted Types | The desk requires Trusted Types (`require-trusted-types-for 'script'`); only the default policy exists and it refuses any string with markup; no violation across every view | nginx CSP, `check-security-headers.mjs`, `e2e/trustedTypes.spec.ts` |
+| Footprint | CPU and memory at rest of each platform container under `deploy/footprint-budget.json` (+15 % + 16 MiB, CPU ×1.5 + 0.05 core) | `eng/platform_footprint.py` | see [desk.md](desk.md#quality-gates-of-the-desk) |
+| Security | No vulnerable dependency, no secret, no SAST finding, no HIGH or CRITICAL image CVE, rendered manifests scanned | NuGet audit, `npm audit`, OSV-Scanner, gitleaks, Semgrep, Trivy |
+| Deployment | Schemas, namespaces, Pod Security, network policy selectors, Argo CD ordering, reproducible renders | `mise run platform:verify`, Dagger `deployment-checks` |
+
+## Concurrency testing with Coyote
+
+Coyote rewrites the IL of the tested assemblies so that its scheduler decides every interleaving of the calls it controls (`Task`, `Monitor`, `TaskCompletionSource`…). It explores 300 interleavings per scenario.
+
+| Scenario | Type explored | Property |
+|---|---|---|
+| Venue ticks recorded while publishing | `VenueSpotBook` | No tick lost nor published twice |
+| Tickers recorded while chains are published | `OptionQuoteBook` | The latest ticker is never lost |
+| Restamps recorded while publishing for liveness | `OptionQuoteBook` | The latest stamp is republished |
+| Publishers racing to provision a topic | `TopicProvisioningCache` | Provisioned exactly once |
+| Traders joining and leaving one chain | `OptionChainFeeds` | One upstream at a time, released by the last trader |
+| Traders reading while updates are published | `OptionChainFeed` | Every trader ends on the latest board and never goes back |
+
+The harness is strict: a run fails when Coyote reports a bug, an **uncontrolled invocation** (a concurrency API it cannot control) or no explored path. Coyote 1.7 does not control `System.Threading.Lock`, `Task.WhenAll(params ReadOnlySpan<Task>)`, `Task.WaitAsync`, `CancellationTokenSource.CancelAsync` nor `Task.Delay(…, TimeProvider, …)`: tested code uses `lock (object)`, its own `TaskCompletionSource`, `TimeProvider.CreateTimer`, `Cancel()` and `Unregister()` ([pitfalls](pitfalls.md#tests-and-ci)).
+
+## Performance discipline
+
+Every optimisation ships with a BenchmarkDotNet benchmark and before and after numbers in [benchmarks.md](benchmarks.md); no gain is claimed without a measurement. The allocation budget turns every benchmark into a regression test; a new budget is recorded with `eng/benchmark_budget.py <results> <budget> --record` and the reason is given in the change.
+
+## CI with Dagger
+
+The CI is one Dagger module ([`ci/src/index.ts`](../ci/src/index.ts)) that runs identically on a workstation and on any runner; the GitHub Actions workflow only calls it. A new kind of check becomes a Dagger function added to `checks`.
+
+```mermaid
+flowchart LR
+    subgraph checks
+        direction TB
+        b[build] --- u[unit-tests] --- g[grain-tests] --- c[concurrency-tests] --- i[integration-tests]
+        m[mutation-tests] --- wm[web-mutation-tests] --- ba[benchmark-allocation-budget]
+        f[code-format] --- ci[code-inspection] --- mm[migrations-match-the-model]
+        oa[open-api-lint] --- ob[open-api-breaking-changes] --- pl[proto-lint] --- pb[proto-breaking-changes]
+        hl[helm-lint] --- hu[helm-unit-tests] --- dc[deployment-checks]
+        w[web-checks] --- ws[web-security-headers]
+        s[scan-images] --- da[dependency-audit] --- ss[secret-scan] --- sa[static-analysis] --- kc[kubernetes-config-scan]
+    end
+    checks --> release
+    release --> hit[helm-install-test]
+    release --> pub[publish-signed-images<br/>cosign keyless, SBOM attestation]
+    release --> charts[publish-helm-charts]
+```
+
+Test projects are discovered from their name: `*.Tests` are unit tests, `*.IntegrationTests` and `*.ContractTests` need containers; a new test project needs no CI change. The complete list of functions is in [commands.md](commands.md#dagger).
+
+### On the workstation
+
+The Dagger engine runs in the Podman machine. Integration tests need the Podman API on the bridge for the run (`mise run ci:integration`), since Dagger cannot relay `docker start` through a forwarded socket. Do not run Dagger while images build or a delivery runs: the machine has 12 GB.

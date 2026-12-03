@@ -1,0 +1,16 @@
+apiVersion: v2
+name: pricing-platform
+description: Option pricing platform (instruments, pricing parameters, market data, Orleans pricing engine, gateway, desk UI)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.30.0-0"
+dependencies:
+  - name: nats
+    version: 2.15.3
+    repository: https://nats-io.github.io/k8s/helm/charts/
+    condition: brokers.nats
+  - name: redpanda
+    version: 26.3.1
+    repository: https://charts.redpanda.com
+    condition: brokers.redpanda

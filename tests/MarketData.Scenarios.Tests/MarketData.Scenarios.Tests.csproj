@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MarketData\MarketData.Entities\MarketData.Entities.csproj" />
+    <ProjectReference Include="..\..\src\MarketData\MarketData.UseCases\MarketData.UseCases.csproj" />
+    <ProjectReference Include="..\..\src\Pricing\Pricing.Entities\Pricing.Entities.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="FsCheck.Xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\MarketData.Tests\FeedSharing\InMemoryInstrumentFeedClaims.cs" Link="FeedSharing\InMemoryInstrumentFeedClaims.cs" />
+  </ItemGroup>
+</Project>

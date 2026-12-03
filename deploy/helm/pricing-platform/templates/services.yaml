@@ -1,0 +1,48 @@
+{{- range $key, $service := .Values.services }}
+{{- if ne (toString $service.enabled) "false" }}
+{{- $selector := dict "name" $service.name "release" $.Release.Name }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $service.name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  selector:
+    {{- include "pricing-platform.selector" $selector | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $service.httpPort }}
+      targetPort: http
+{{- if $service.grpcPort }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $service.name }}-grpc
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "pricing-platform.selector" $selector | nindent 4 }}
+  ports:
+    - name: grpc
+      port: {{ $service.grpcPort }}
+      targetPort: grpc
+      appProtocol: kubernetes.io/h2c
+{{- end }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $service.name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+automountServiceAccountToken: false
+{{- end }}
+{{- end }}

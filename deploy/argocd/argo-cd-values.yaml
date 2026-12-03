@@ -1,0 +1,44 @@
+configs:
+  params:
+    server.insecure: true
+  cm:
+    resource.exclusions: |
+      - apiGroups: ["cilium.io"]
+        kinds: ["CiliumIdentity"]
+        clusters: ["*"]
+  cmp:
+    create: true
+    plugins:
+      helmfile:
+        generate:
+          command: ["sh", "-c"]
+          args:
+            - helmfile --environment "${ARGOCD_ENV_HELMFILE_ENVIRONMENT}" ${ARGOCD_ENV_HELMFILE_RELEASE:+--selector name=${ARGOCD_ENV_HELMFILE_RELEASE}} --quiet template --include-crds --skip-tests --skip-needs --args "--api-versions monitoring.coreos.com/v1 --api-versions gateway.networking.k8s.io/v1 --api-versions postgresql.cnpg.io/v1"
+repoServer:
+  extraContainers:
+    - name: helmfile
+      image: ghcr.io/helmfile/helmfile:v1.8.5
+      command: ["/var/run/argocd/argocd-cmp-server"]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+      volumeMounts:
+        - { name: var-files, mountPath: /var/run/argocd }
+        - { name: plugins, mountPath: /home/argocd/cmp-server/plugins }
+        - { name: argocd-cmp-cm, mountPath: /home/argocd/cmp-server/config/plugin.yaml, subPath: helmfile.yaml }
+        - { name: cmp-tmp, mountPath: /tmp }
+        - { name: helm-cache, mountPath: /helm-working-dir }
+      env:
+        - { name: HELM_CACHE_HOME, value: /helm-working-dir }
+        - { name: HELM_CONFIG_HOME, value: /helm-working-dir }
+        - { name: HELM_DATA_HOME, value: /helm-working-dir }
+        - { name: XDG_CACHE_HOME, value: /helm-working-dir/.cache }
+        - { name: HOME, value: /helm-working-dir }
+  volumes:
+    - name: argocd-cmp-cm
+      configMap:
+        name: argocd-cmp-cm
+    - name: cmp-tmp
+      emptyDir: {}
+    - name: helm-cache
+      emptyDir: {}

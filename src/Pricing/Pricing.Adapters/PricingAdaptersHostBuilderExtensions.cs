@@ -1,0 +1,50 @@
+using Duende.AccessTokenManagement;
+using Instruments.Contracts;
+using Instruments.Contracts.Grpc;
+using InternalServices;
+using MarketData.Contracts;
+using Messaging;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Pricing.Adapters.Catalogs;
+using Pricing.Adapters.MessageHandlers;
+using Pricing.UseCases;
+using PricingParameters.Contracts;
+using PricingParameters.Contracts.Grpc;
+
+namespace Pricing.Adapters;
+
+public static class PricingAdaptersHostBuilderExtensions
+{
+    public const string PricingConsumerGroup = "pricing-engine";
+
+    private static readonly ClientCredentialsClientName ServiceClientName = ClientCredentialsClientName.Parse("pricing-engine");
+
+    public static IHostApplicationBuilder AddPricingAdapters(this IHostApplicationBuilder builder)
+    {
+        var addresses = builder.Configuration.GetSection(InternalServiceAddresses.ConfigurationSectionName).Get<InternalServiceAddresses>()
+            ?? new InternalServiceAddresses();
+        builder.Services.AddSingleton(addresses);
+        builder.AddServiceAuthentication(ServiceClientName, "instruments.read pricing-parameters.read");
+        builder.Services.AddInternalServiceClient(addresses.InstrumentsGrpc, ServiceClientName,
+            callInvoker => new OptionChainCatalogService.OptionChainCatalogServiceClient(callInvoker));
+        builder.Services.AddInternalServiceClient(addresses.PricingParametersGrpc, ServiceClientName,
+            callInvoker => new UnderlyingPricingParametersService.UnderlyingPricingParametersServiceClient(callInvoker));
+        builder.Services.AddTransient<IListedOptionChainCatalog, GrpcListedOptionChainCatalog>();
+        builder.Services.AddTransient<IUnderlyingPricingParametersCatalog, GrpcUnderlyingPricingParametersCatalog>();
+
+        builder.Services.AddMessagePackContracts(MarketDataMessagePack.Formatters);
+        builder.Services.AddMessageContracts(InstrumentsMessagesJsonContext.Default);
+        builder.Services.AddMessageContracts(PricingParametersMessagesJsonContext.Default);
+        builder.Services.AddMessageHandler<VenueSpotTick, VenueSpotTickHandler>(
+            new Subscription(MarketDataTopics.VenueSpotTicks, PricingConsumerGroup, ConsumptionMode.Competing));
+        builder.Services.AddMessageHandler<UnderlyingPricingParametersChanged, UnderlyingPricingParametersChangedHandler>(
+            new Subscription(PricingParametersTopics.UnderlyingPricingParametersChanged, PricingConsumerGroup, ConsumptionMode.Competing));
+        builder.Services.AddMessageHandler<OptionChainQuotesTick, OptionChainQuotesTickHandler>(
+            new Subscription(MarketDataTopics.OptionChainQuotes, PricingConsumerGroup, ConsumptionMode.Competing));
+        builder.Services.AddMessageHandler<OptionChainRevised, OptionChainRevisedHandler>(
+            new Subscription(InstrumentsTopics.OptionChainRevised, PricingConsumerGroup, ConsumptionMode.Competing));
+        return builder;
+    }
+}

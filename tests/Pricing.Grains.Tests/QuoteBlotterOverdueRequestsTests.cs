@@ -1,0 +1,105 @@
+using Pricing.Contracts;
+using Pricing.Entities;
+using Quoting.Contracts;
+
+namespace Pricing.Grains.Tests;
+
+[Collection(PricingClusterCollection.Name)]
+public sealed class QuoteBlotterOverdueRequestsTests(PricingClusterFixture fixture)
+{
+    private static readonly TimeSpan UpdateTimeout = TimeSpan.FromSeconds(15);
+
+    private IQuoteBlotterGrain Desk => fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+
+    private static QuoteStreamView StreamingView(string clientId, DateTimeOffset expiresAt) => new(
+        Guid.NewGuid(), clientId, Guid.NewGuid(), "RFSOVERDUE", new DateOnly(2026, 12, 25), 60_000m, "Call", 1m, "Streaming", "Automatic",
+        1, 0, 100m, 105m, 7, expiresAt, 102.5, 5m, expiresAt, null, null, 0, 0, null, null, null, [], "Option", []);
+
+    private async Task<QuoteStreamView?> BlotterRowAsync(Guid requestId, Func<QuoteStreamView?, bool> isExpected)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        await foreach (var views in Desk.WatchAsync(timeout.Token))
+        {
+            var row = views.FirstOrDefault(view => view.RequestId == requestId);
+            if (isExpected(row))
+            {
+                return row;
+            }
+        }
+
+        throw new InvalidOperationException("The blotter stopped before the expected row.");
+    }
+
+    [Fact]
+    public async Task Requests_past_their_expiry_no_longer_count_against_the_open_requests_of_their_client()
+    {
+        var client = $"client-{Guid.NewGuid():N}";
+        var longAgo = DateTimeOffset.UtcNow.AddHours(-1);
+        foreach (var _ in Enumerable.Range(0, 3))
+        {
+            await Desk.RecordAsync(StreamingView(client, longAgo));
+        }
+
+        (await Desk.AdmitAsync(client, 1m)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Requests_still_within_their_lifetime_count_against_the_open_requests_of_their_client()
+    {
+        var client = $"client-{Guid.NewGuid():N}";
+        var later = DateTimeOffset.UtcNow.AddHours(1);
+        foreach (var _ in Enumerable.Range(0, 3))
+        {
+            await Desk.RecordAsync(StreamingView(client, later));
+        }
+
+        (await Desk.AdmitAsync(client, 1m)).ShouldBe("TooManyOpenStreams");
+    }
+
+    [Fact]
+    public async Task A_request_shown_open_after_its_expiry_is_described_again_from_the_request_itself()
+    {
+        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        var call = new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false));
+        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey("RFSOVERDUE", expiry), [call], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.Define("RFSOVERDUE", new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("RFSOVERDUE").QuoteVenueSpotAsync("binance", 60_000, DateTimeOffset.UtcNow);
+        var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+        var opened = await stream.OpenAsync(new StreamRequest($"client-{Guid.NewGuid():N}", call.OptionId, "RFSOVERDUE", expiry, 60_000m, "Call", 1m));
+        await stream.CancelAsync();
+        await BlotterRowAsync(opened.RequestId, row => row?.Status == "Cancelled");
+
+        await Desk.RecordAsync(opened with { Status = "Streaming", ExpiresAt = DateTimeOffset.UtcNow.AddHours(-1) });
+
+        (await BlotterRowAsync(opened.RequestId, row => row?.Status != "Streaming"))!.Status.ShouldBe("Cancelled");
+    }
+
+    [Fact]
+    public async Task Halting_the_desk_forgets_a_followed_request_that_does_not_exist_instead_of_failing()
+    {
+        var phantom = StreamingView($"client-{Guid.NewGuid():N}", DateTimeOffset.UtcNow.AddHours(1));
+        await Desk.RecordAsync(phantom);
+        try
+        {
+            await Desk.HaltQuotingAsync("phantom request", "trader");
+
+            (await BlotterRowAsync(phantom.RequestId, row => row is null)).ShouldBeNull();
+            (await Desk.DescribeDeskAsync()).IsHalted.ShouldBeTrue();
+        }
+        finally
+        {
+            await Desk.ResumeQuotingAsync("trader");
+        }
+    }
+
+    [Fact]
+    public async Task A_row_shown_open_after_its_expiry_without_any_request_behind_it_is_forgotten()
+    {
+        var phantom = StreamingView($"client-{Guid.NewGuid():N}", DateTimeOffset.UtcNow.AddHours(-1));
+
+        await Desk.RecordAsync(phantom);
+
+        (await BlotterRowAsync(phantom.RequestId, row => row is null)).ShouldBeNull();
+    }
+}

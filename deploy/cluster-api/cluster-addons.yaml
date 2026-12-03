@@ -1,0 +1,56 @@
+apiVersion: addons.cluster.x-k8s.io/v1alpha1
+kind: HelmChartProxy
+metadata:
+  name: cilium
+  namespace: pricing-clusters
+spec:
+  clusterSelector:
+    matchLabels:
+      pricing.platform/container-network: cilium
+  repoURL: https://helm.cilium.io
+  chartName: cilium
+  version: 1.20.5
+  releaseName: cilium
+  namespace: kube-system
+  options:
+    waitForJobs: true
+    wait: true
+    timeout: 10m
+  valuesTemplate: |
+    {{- $hubble := eq (index .Cluster.metadata.labels "pricing.platform/hubble" | default "off") "on" }}
+    ipam:
+      mode: kubernetes
+    kubeProxyReplacement: false
+    operator:
+      replicas: 1
+    hubble:
+      enabled: {{ $hubble }}
+      relay:
+        enabled: {{ $hubble }}
+        resources:
+          requests: { cpu: 10m, memory: 32Mi }
+          limits: { memory: 128Mi }
+      ui:
+        enabled: {{ $hubble }}
+        frontend:
+          resources:
+            requests: { cpu: 5m, memory: 16Mi }
+            limits: { memory: 64Mi }
+        backend:
+          resources:
+            requests: { cpu: 5m, memory: 32Mi }
+            limits: { memory: 128Mi }
+---
+apiVersion: addons.cluster.x-k8s.io/v1beta2
+kind: ClusterResourceSet
+metadata:
+  name: local-path-storage
+  namespace: pricing-clusters
+spec:
+  strategy: Reconcile
+  clusterSelector:
+    matchLabels:
+      pricing.platform/storage: local-path
+  resources:
+    - kind: ConfigMap
+      name: local-path-storage

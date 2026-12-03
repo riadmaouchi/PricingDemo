@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup Condition="'$(IsContainerHost)' == 'true'">
+    <ContainerFamily Condition="'$(ContainerFamily)' == ''">resolute-chiseled-composite</ContainerFamily>
+    <ContainerUser>app</ContainerUser>
+    <ContainerImageTags Condition="'$(ContainerImageTag)' == '' and '$(ContainerImageTags)' == ''">$(Version)</ContainerImageTags>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(IsContainerHost)' == 'true'">
+    <ContainerLabel Include="org.opencontainers.image.source" Value="https://github.com/pricing/pricing-platform" />
+    <ContainerLabel Include="org.opencontainers.image.title" Value="$(ContainerRepository)" />
+  </ItemGroup>
+</Project>

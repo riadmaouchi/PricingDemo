@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Pricing\Pricing.Adapters\Pricing.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Platform\ServiceDefaults\ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>

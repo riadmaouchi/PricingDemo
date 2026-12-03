@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+mise_version="v2026.11.14"
+mise_install_directory="${HOME}/.local/bin"
+mise_binary="${mise_install_directory}/mise"
+state_directory="${XDG_STATE_HOME:-${HOME}/.local/state}/pricing-platform"
+shell_profile="${HOME}/.$(basename "${SHELL:-zsh}")rc"
+profile_block_start="# >>> pricing-platform mise >>>"
+profile_block_end="# <<< pricing-platform mise <<<"
+
+mise_checksum() {
+  case "$1" in
+    macos-arm64) echo "ad39dddb61236cc546ecbd0294aa3fc72a5ae7f1f8c7e6dc6fd4211f99eb3b79" ;;
+    macos-x64) echo "7f38115f28c6cef9d344bc528670d1033d24a9385455013768e78ad6203d9791" ;;
+    linux-arm64) echo "7bd3b2d5ffff077a7662ba186c09600e5b40c1eee9df0c264ed67642ce0a8698" ;;
+    linux-x64) echo "6fa596291e9758106f761fea4f8e7fac6c3e7ff4714d5c0b9a76e16068db14f6" ;;
+    *) return 1 ;;
+  esac
+}
+
+current_platform() {
+  local os architecture
+  case "$(uname -s)" in
+    Darwin) os="macos" ;;
+    Linux) os="linux" ;;
+    *) echo "unsupported operating system $(uname -s)" >&2; exit 1 ;;
+  esac
+  case "$(uname -m)" in
+    arm64 | aarch64) architecture="arm64" ;;
+    x86_64 | amd64) architecture="x64" ;;
+    *) echo "unsupported architecture $(uname -m)" >&2; exit 1 ;;
+  esac
+  echo "${os}-${architecture}"
+}
+
+announce() { printf '\033[1;34m▶ %s\033[0m\n' "$1"; }
+remember_installed() { mkdir -p "${state_directory}"; touch "${state_directory}/$1.installed-by-pricing-platform"; }
+installed_by_us() { [[ -f "${state_directory}/$1.installed-by-pricing-platform" ]]; }
+forget_installed() { rm -f "${state_directory}/$1.installed-by-pricing-platform"; }
+sha256_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'; else shasum -a 256 "$1" | awk '{print $1}'; fi; }
+mise_command() { if command -v mise >/dev/null 2>&1; then command -v mise; elif [[ -x "${mise_binary}" ]]; then echo "${mise_binary}"; fi; }
+
+install_mise() {
+  if [[ -n "$(mise_command)" ]]; then
+    announce "mise already present: $("$(mise_command)" --version | head -1)"
+    return
+  fi
+  local platform expected actual download
+  platform="$(current_platform)"
+  expected="$(mise_checksum "${platform}")"
+  download="$(mktemp)"
+  announce "Installing mise ${mise_version} (${platform}) into ${mise_install_directory}"
+  curl -fsSL "https://github.com/jdx/mise/releases/download/${mise_version}/mise-${mise_version}-${platform}" -o "${download}"
+  actual="$(sha256_of "${download}")"
+  if [[ "${actual}" != "${expected}" ]]; then
+    rm -f "${download}"
+    echo "mise checksum mismatch: expected ${expected}, got ${actual}" >&2
+    exit 1
+  fi
+  mkdir -p "${mise_install_directory}"
+  install -m 0755 "${download}" "${mise_binary}"
+  rm -f "${download}"
+  remember_installed mise
+}
+
+activate_mise_in_shell_profile() {
+  if grep -qF "${profile_block_start}" "${shell_profile}" 2>/dev/null; then
+    return
+  fi
+  announce "Activating mise in ${shell_profile}"
+  printf '\n%s\neval "$(%s activate %s)"\n%s\n' "${profile_block_start}" "$(mise_command)" "$(basename "${SHELL:-zsh}")" "${profile_block_end}" >> "${shell_profile}"
+}
+
+install_podman() {
+  if command -v podman >/dev/null 2>&1; then
+    announce "Podman already present: $(podman version --format '{{.Client.Version}}' 2>/dev/null || podman --version)"
+    return
+  fi
+  if [[ "$(uname -s)" == "Darwin" ]] && command -v brew >/dev/null 2>&1; then
+    announce "Installing Podman with Homebrew"
+    brew install podman
+    remember_installed podman
+  elif command -v apt-get >/dev/null 2>&1; then
+    announce "Installing Podman with apt"
+    sudo apt-get update -qq && sudo apt-get install -y -qq podman
+    remember_installed podman
+  elif command -v dnf >/dev/null 2>&1; then
+    announce "Installing Podman with dnf"
+    sudo dnf install -y -q podman
+    remember_installed podman
+  else
+    echo "Install Podman from https://podman.io/docs/installation then rerun $0 install" >&2
+    exit 1
+  fi
+}
+
+install_project_tools() {
+  local mise
+  mise="$(mise_command)"
+  announce "Installing the pinned project tools declared in mise.toml"
+  (cd "${repository_root}" && "${mise}" trust --quiet && "${mise}" install --yes)
+  if [[ ! -s "${repository_root}/mise.lock" ]]; then
+    (cd "${repository_root}" && "${mise}" lock)
+  fi
+}
+
+uninstall_platform() {
+  if command -v podman >/dev/null 2>&1 && podman machine inspect "${PRICING_PODMAN_MACHINE:-pricing}" >/dev/null 2>&1; then
+    announce "Removing the platform Podman machine and everything it runs"
+    "${repository_root}/eng/destroy-workstation-platform.sh"
+  fi
+}
+
+uninstall_project_tools() {
+  local mise
+  mise="$(mise_command)"
+  [[ -n "${mise}" ]] || return 0
+  announce "Removing the project tools installed by mise"
+  (cd "${repository_root}" && "${mise}" uninstall --all kind clusterctl kubectl helm helmfile oras dotnet node 2>/dev/null || true)
+  "${mise}" trust --untrust --quiet "${repository_root}" 2>/dev/null || true
+}
+
+uninstall_mise() {
+  if grep -qF "${profile_block_start}" "${shell_profile}" 2>/dev/null; then
+    announce "Removing mise activation from ${shell_profile}"
+    sed -i.pricing-platform.bak "/${profile_block_start//\//\\/}/,/${profile_block_end//\//\\/}/d" "${shell_profile}"
+    rm -f "${shell_profile}.pricing-platform.bak"
+  fi
+  if installed_by_us mise; then
+    announce "Removing mise and its data"
+    "${mise_binary}" implode --yes 2>/dev/null || rm -f "${mise_binary}"
+    forget_installed mise
+  fi
+}
+
+uninstall_podman() {
+  if installed_by_us podman; then
+    announce "Removing Podman"
+    if command -v brew >/dev/null 2>&1; then brew uninstall podman
+    elif command -v apt-get >/dev/null 2>&1; then sudo apt-get remove -y -qq podman
+    elif command -v dnf >/dev/null 2>&1; then sudo dnf remove -y -q podman
+    fi
+    forget_installed podman
+  fi
+}
+
+report_tool() {
+  local name="$1" version="$2" owner
+  owner="already on the workstation"
+  installed_by_us "${name}" && owner="installed by pricing-platform"
+  [[ -z "${version}" ]] && version="absent" && owner="-"
+  printf '  %-10s %-28s %s\n' "${name}" "${version}" "${owner}"
+}
+
+status() {
+  local mise
+  mise="$(mise_command)"
+  report_tool mise "$([[ -n "${mise}" ]] && "${mise}" --version | awk '{print $1}')"
+  report_tool podman "$(command -v podman >/dev/null 2>&1 && podman --version | awk '{print $3}')"
+  if [[ -n "${mise}" ]]; then
+    (cd "${repository_root}" && "${mise}" ls --current 2>/dev/null | sed 's/^/  /') || true
+  fi
+  if command -v podman >/dev/null 2>&1 && podman machine inspect "${PRICING_PODMAN_MACHINE:-pricing}" >/dev/null 2>&1; then
+    printf '  %-10s %s\n' "machine" "$(podman machine inspect "${PRICING_PODMAN_MACHINE:-pricing}" --format '{{.Name}} {{.State}}')"
+  fi
+}
+
+case "${1:-}" in
+  install)
+    install_mise
+    activate_mise_in_shell_profile
+    install_podman
+    install_project_tools
+    announce "Workstation ready: open a new shell, then run 'mise run platform:create'"
+    ;;
+  uninstall)
+    uninstall_platform
+    uninstall_project_tools
+    uninstall_mise
+    uninstall_podman
+    rmdir "${state_directory}" 2>/dev/null || true
+    announce "Workstation tooling of the pricing platform removed"
+    ;;
+  status) status ;;
+  *) echo "usage: $0 install|uninstall|status" >&2; exit 2 ;;
+esac

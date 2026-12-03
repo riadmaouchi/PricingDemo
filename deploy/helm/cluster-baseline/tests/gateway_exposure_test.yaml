@@ -1,0 +1,33 @@
+suite: gateway exposure
+templates:
+  - templates/baseline.yaml
+tests:
+  - it: exposes the gateway through a cloud load balancer by default
+    asserts:
+      - notExists:
+          path: spec.parametersRef
+        documentSelector:
+          path: kind
+          value: GatewayClass
+      - hasDocuments:
+          count: 0
+        documentSelector:
+          path: kind
+          value: EnvoyProxy
+          skipEmptyTemplates: true
+  - it: keeps the gateway inside the cluster on a workstation
+    set:
+      gatewayServiceType: ClusterIP
+    asserts:
+      - equal:
+          path: spec.parametersRef.name
+          value: eg-proxy
+        documentSelector:
+          path: kind
+          value: GatewayClass
+      - equal:
+          path: spec.provider.kubernetes.envoyService.type
+          value: ClusterIP
+        documentSelector:
+          path: kind
+          value: EnvoyProxy

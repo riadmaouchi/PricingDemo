@@ -1,0 +1,59 @@
+{{- range $key, $service := .Values.services }}
+{{- if ne (toString $service.enabled) "false" }}
+{{- if $service.migrateDatabase }}
+---
+apiVersion: batch/v1
+kind: Job
+{{- $image := include "pricing-platform.image" (dict "root" $ "service" $service) }}
+metadata:
+  {{- if $.Values.continuousDelivery.argoCd }}
+  name: {{ $service.name }}-migrate-database-{{ $image | sha256sum | trunc 10 }}
+  {{- else }}
+  name: {{ $service.name }}-migrate-database
+  {{- end }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+  annotations:
+    {{- if $.Values.continuousDelivery.argoCd }}
+    argocd.argoproj.io/sync-wave: "1"
+    {{- else }}
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    {{- end }}
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  {{- if not $.Values.continuousDelivery.argoCd }}
+  ttlSecondsAfterFinished: 3600
+  {{- end }}
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml $.Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: migrate-database
+          image: {{ $image }}
+          args: ["--migrate-database"]
+          securityContext:
+            {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          env:
+            {{- $ownerSecret := include "pricing-platform.databaseSecretName" (dict "root" $ "secretKey" $service.migrationDatabaseSecret "database" $service.database "purpose" "migration") }}
+            {{- range $variable := list (list "DATABASE_HOST" "host") (list "DATABASE_NAME" "dbname") (list "DATABASE_OWNER" "user") (list "DATABASE_OWNER_PASSWORD" "password") }}
+            - name: {{ index $variable 0 }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $ownerSecret }}
+                  key: {{ index $variable 1 }}
+            {{- end }}
+            - name: ConnectionStrings__{{ $service.connectionName }}
+              value: "Host=$(DATABASE_HOST);Port=5432;Database=$(DATABASE_NAME);Username=$(DATABASE_OWNER);Password=$(DATABASE_OWNER_PASSWORD);SSL Mode=Require"
+            {{- include "pricing-platform.messagingEnvironment" $ | nindent 12 }}
+          resources:
+            {{- toYaml $.Values.databaseMigrations.resources | nindent 12 }}
+{{- end }}
+{{- end }}
+{{- end }}

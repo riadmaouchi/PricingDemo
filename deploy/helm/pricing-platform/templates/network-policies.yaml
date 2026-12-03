@@ -1,0 +1,100 @@
+{{- if .Values.networkPolicies.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-deny-all-ingress
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/part-of: pricing-platform
+  policyTypes: ["Ingress"]
+---
+{{- $feeder := .Values.services.marketDataFeeder }}
+{{- $sharingFeeders := ternary (list $feeder.name) (list) (not (empty (and (include "pricing-platform.serviceEnabled" $feeder) $feeder.sharing.enabled))) }}
+{{- $edges := list
+  (dict "to" .Values.services.gateway.name "from" (list "ingress") "ports" (list .Values.services.gateway.httpPort))
+  (dict "to" .Values.services.web.name "from" (list "ingress") "ports" (list .Values.services.web.httpPort))
+  (dict "to" .Values.services.instrumentsApi.name "from" (concat (list .Values.services.gateway.name .Values.services.pricingSilo.name) $sharingFeeders) "ports" (list .Values.services.instrumentsApi.httpPort .Values.services.instrumentsApi.grpcPort))
+  (dict "to" .Values.services.pricingParametersApi.name "from" (list .Values.services.gateway.name .Values.services.pricingSilo.name) "ports" (list .Values.services.pricingParametersApi.httpPort .Values.services.pricingParametersApi.grpcPort))
+  (dict "to" .Values.services.pricingSilo.name "from" (list .Values.services.pricingSilo.name .Values.services.gateway.name) "ports" (list .Values.services.pricingSilo.siloPort .Values.services.pricingSilo.gatewayPort))
+  (dict "to" .Values.services.positionsApi.name "from" (list .Values.services.gateway.name) "ports" (list .Values.services.positionsApi.httpPort))
+  (dict "to" "positions-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-positions-db-pooler-rw" .Release.Name)) "from" (list .Values.services.positionsApi.name) "ports" (list 5432))
+  (dict "to" "orleans-membership" "from" (concat (list .Values.services.pricingSilo.name .Values.services.gateway.name) $sharingFeeders) "ports" (list 6379))
+  (dict "to" "flagd" "from" (list .Values.services.instrumentsApi.name .Values.services.marketDataFeeder.name) "ports" (list 8013))
+  (dict "to" "instruments-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-instruments-db-pooler-rw" .Release.Name)) "from" (list .Values.services.instrumentsApi.name (printf "%s-maintenance" .Values.services.instrumentsApi.name)) "ports" (list 5432))
+  (dict "to" "pricing-parameters-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-pricing-parameters-db-pooler-rw" .Release.Name)) "from" (list .Values.services.pricingParametersApi.name) "ports" (list 5432))
+  (dict "to" "keycloak" "from" (concat (list "ingress" "keycloak" "keycloak-desk-roles" .Values.services.gateway.name .Values.services.instrumentsApi.name .Values.services.pricingParametersApi.name .Values.services.positionsApi.name .Values.services.pricingSilo.name) $sharingFeeders) "ports" (list 8080 7800 9000))
+}}
+{{- $running := dict "ingress" true }}
+{{- range $key, $service := .Values.services }}
+{{- if include "pricing-platform.serviceEnabled" $service }}
+{{- $_ := set $running $service.name true }}
+{{- end }}
+{{- end }}
+{{- if include "pricing-platform.serviceEnabled" .Values.services.instrumentsApi }}
+{{- $_ := set $running (printf "%s-maintenance" .Values.services.instrumentsApi.name) .Values.referenceData.enabled }}
+{{- end }}
+{{- $_ := set $running "orleans-membership" (and .Values.orleansMembership.enabled (hasKey $running .Values.services.pricingSilo.name)) }}
+{{- $_ := set $running "flagd" .Values.flagd.enabled }}
+{{- $_ := set $running "keycloak" .Values.identity.deployKeycloak }}
+{{- $_ := set $running "keycloak-desk-roles" .Values.identity.deployKeycloak }}
+{{- $databases := include "pricing-platform.databases" . | fromJsonArray }}
+{{- $poolersRun := and .Values.postgres.cloudNativePg.enabled .Values.postgres.connectionPooler.enabled }}
+{{- $_ := set $running "instruments-db-pooler" (and $poolersRun (has "instruments" $databases)) }}
+{{- $_ := set $running "pricing-parameters-db-pooler" (and $poolersRun (has "pricing-parameters" $databases)) }}
+{{- $_ := set $running "positions-db-pooler" (and $poolersRun (has "positions" $databases)) }}
+{{- range $edge := $edges }}
+{{- $sources := list }}
+{{- range $source := $edge.from }}
+{{- if get $running $source }}
+{{- $sources = append $sources $source }}
+{{- end }}
+{{- end }}
+{{- if and (get $running $edge.to) $sources }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $.Release.Name }}-allow-to-{{ $edge.to }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- if $edge.selector }}
+      {{- toYaml $edge.selector | nindent 6 }}
+      {{- else }}
+      app.kubernetes.io/name: {{ $edge.to }}
+      {{- end }}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        {{- range $source := $sources }}
+        {{- if eq $source "ingress" }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $.Values.gatewayApi.controllerNamespace }}
+        {{- else }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ $source }}
+        {{- end }}
+        {{- end }}
+      ports:
+        {{- range $port := $edge.ports }}
+        - port: {{ $port }}
+        {{- end }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+        - podSelector:
+            matchLabels:
+              pricing-platform/smoke-test: "true"
+{{- end }}
+{{- end }}
+{{- end }}

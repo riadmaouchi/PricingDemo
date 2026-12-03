@@ -1,0 +1,159 @@
+suite: workstation footprint
+templates:
+  - templates/deployments.yaml
+  - templates/postgres.yaml
+  - templates/keycloak.yaml
+  - templates/orleans.yaml
+  - templates/feature-flags.yaml
+  - templates/database-migrations.yaml
+  - templates/reference-data-maintenance.yaml
+release:
+  name: pricing-platform
+tests:
+  - it: uses the server garbage collector by default
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DOTNET_gcServer, value: "1" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DOTNET_GCConserveMemory, value: "0" }
+  - it: switches .NET services to a conserving workstation garbage collector
+    set:
+      dotnetRuntime:
+        serverGarbageCollector: false
+        conserveMemory: 7
+        heapHardLimitPercent: 70
+        tieredProfileGuidedOptimisation: false
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DOTNET_gcServer, value: "0" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DOTNET_GCConserveMemory, value: "7" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DOTNET_GCHeapHardLimitPercent, value: "70" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DOTNET_TieredPGO, value: "0" }
+  - it: sizes the databases and their poolers from the values
+    set:
+      postgres.cloudNativePg.resources:
+        requests: { cpu: 20m, memory: 96Mi }
+        limits: { memory: 192Mi }
+      postgres.cloudNativePg.parameters:
+        shared_buffers: 16MB
+        max_connections: "40"
+      postgres.connectionPooler.resources:
+        requests: { cpu: 5m, memory: 16Mi }
+        limits: { memory: 32Mi }
+    template: templates/postgres.yaml
+    asserts:
+      - equal:
+          path: spec.resources.limits.memory
+          value: 192Mi
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-instruments-db
+      - equal:
+          path: spec.postgresql.parameters.shared_buffers
+          value: 16MB
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-instruments-db
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 32Mi
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-instruments-db-pooler-rw
+  - it: keeps the default pooler template empty
+    template: templates/postgres.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-instruments-db-pooler-rw
+    asserts:
+      - equal:
+          path: spec.template.spec.containers
+          value: []
+  - it: sizes the identity database, storage and JVM from the values
+    set:
+      postgres.cloudNativePg.resources:
+        limits: { memory: 192Mi }
+      identity.databaseStorageSize: 1Gi
+      identity.keycloakJavaOptions: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
+    template: templates/keycloak.yaml
+    asserts:
+      - equal:
+          path: spec.storage.size
+          value: 1Gi
+        documentSelector:
+          path: kind
+          value: Cluster
+      - equal:
+          path: spec.resources.limits.memory
+          value: 192Mi
+        documentSelector:
+          path: kind
+          value: Cluster
+      - matchRegex:
+          path: spec.template.spec.containers[0].env[?(@.name == "JAVA_OPTS_APPEND")].value
+          pattern: -XX:MaxRAMPercentage=70 -XX:\+UseSerialGC$
+        documentSelector:
+          path: kind
+          value: Deployment
+      - matchRegex:
+          path: spec.template.spec.containers[0].env[?(@.name == "JAVA_OPTS_APPEND")].value
+          pattern: ^-Djgroups\.dns\.query=pricing-platform-keycloak-discovery
+        documentSelector:
+          path: kind
+          value: Deployment
+  - it: sizes the membership store, flagd and the jobs from the values
+    set:
+      orleansMembership.resources: { limits: { memory: 48Mi } }
+      flagd.resources: { limits: { memory: 24Mi } }
+      flagd.replicas: 1
+      databaseMigrations.resources: { limits: { memory: 160Mi } }
+      referenceData.resources: { limits: { memory: 192Mi } }
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 48Mi
+        template: templates/orleans.yaml
+        documentSelector:
+          path: kind
+          value: StatefulSet
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 24Mi
+        template: templates/feature-flags.yaml
+        documentSelector:
+          path: kind
+          value: Deployment
+      - equal:
+          path: spec.replicas
+          value: 1
+        template: templates/feature-flags.yaml
+        documentSelector:
+          path: kind
+          value: Deployment
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.memory
+          value: 160Mi
+        template: templates/database-migrations.yaml
+        documentIndex: 0
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].resources.limits.memory
+          value: 192Mi
+        template: templates/reference-data-maintenance.yaml
+        documentIndex: 0

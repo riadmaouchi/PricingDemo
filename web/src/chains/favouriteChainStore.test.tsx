@@ -1,0 +1,205 @@
+// @vitest-environment jsdom
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  type FavouriteChainStore,
+  favouriteChainsPath,
+  favouriteChainsStorageKey,
+  gatewayFavouriteChainStore,
+  useFavouriteChains,
+} from "./favouriteChains";
+
+const lastExpiredDate = "2026-11-27";
+const christmas = { underlyingSymbol: "BTC", expiryDate: "2026-12-25" };
+const march = { underlyingSymbol: "ETH", expiryDate: "2027-03-26" };
+
+function storeHolding(saved: { underlyingSymbol: string; expiryDate: string }[]) {
+  return {
+    read: vi.fn(async () => saved),
+    save: vi.fn(async () => {}),
+  } satisfies FavouriteChainStore;
+}
+
+describe("favourite chains kept by the gateway", () => {
+  beforeEach(() => window.localStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("follow the trader to another browser: the gateway copy replaces the local one", async () => {
+    window.localStorage.setItem(favouriteChainsStorageKey, JSON.stringify([march]));
+    const store = storeHolding([christmas, { underlyingSymbol: "BTC", expiryDate: "2026-11-20" }]);
+
+    const { result } = renderHook(() => useFavouriteChains(lastExpiredDate, store));
+
+    await waitFor(() => expect(result.current.favourites).toEqual([christmas]));
+    expect(store.save).not.toHaveBeenCalled();
+    expect(JSON.parse(window.localStorage.getItem(favouriteChainsStorageKey) ?? "[]")).toEqual([christmas]);
+  });
+
+  it("are first filled with the favourites this browser kept before the gateway knew them", async () => {
+    window.localStorage.setItem(favouriteChainsStorageKey, JSON.stringify([march]));
+    const store = storeHolding([]);
+
+    const { result } = renderHook(() => useFavouriteChains(lastExpiredDate, store));
+
+    await waitFor(() => expect(store.save).toHaveBeenCalledWith([march]));
+    expect(result.current.favourites).toEqual([march]);
+  });
+
+  it("are saved on the gateway at every change", async () => {
+    const store = storeHolding([]);
+    const { result } = renderHook(() => useFavouriteChains(lastExpiredDate, store));
+    await waitFor(() => expect(store.read).toHaveBeenCalled());
+
+    act(() => result.current.toggle(christmas));
+
+    expect(result.current.favourites).toEqual([christmas]);
+    expect(store.save).toHaveBeenLastCalledWith([christmas]);
+  });
+
+  it("stay usable from this browser when the gateway cannot be reached", async () => {
+    window.localStorage.setItem(favouriteChainsStorageKey, JSON.stringify([march]));
+    const store: FavouriteChainStore = {
+      read: vi.fn(async () => Promise.reject(new Error("offline"))),
+      save: vi.fn(async () => Promise.reject(new Error("offline"))),
+    };
+
+    const { result } = renderHook(() => useFavouriteChains(lastExpiredDate, store));
+    await waitFor(() => expect(store.read).toHaveBeenCalled());
+    act(() => result.current.toggle(christmas));
+
+    expect(result.current.favourites).toEqual([march, christmas]);
+  });
+
+  it("are read and replaced on the gateway with the anti-forgery header", async () => {
+    const fetch = vi.fn(async (_path: string, init?: RequestInit) =>
+      init?.method === "PUT"
+        ? new Response(null, { status: 204 })
+        : new Response(JSON.stringify([christmas, { underlyingSymbol: "BTC", expiryDate: "noël" }]), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    expect(await gatewayFavouriteChainStore.read()).toEqual([christmas]);
+    await gatewayFavouriteChainStore.save([march]);
+
+    expect(fetch).toHaveBeenLastCalledWith(
+      favouriteChainsPath,
+      expect.objectContaining({
+        method: "PUT",
+        body: JSON.stringify([march]),
+        headers: expect.objectContaining({ "X-CSRF": "1" }),
+      }),
+    );
+  });
+
+  it("report a refused save", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 400 })),
+    );
+
+    await expect(gatewayFavouriteChainStore.save([march])).rejects.toThrow(/status 400/);
+  });
+
+  it("ignore what this browser kept that is not a chain", async () => {
+    window.localStorage.setItem(
+      favouriteChainsStorageKey,
+      JSON.stringify([
+        null,
+        3,
+        { underlyingSymbol: 5, expiryDate: "2026-12-25" },
+        { underlyingSymbol: "BTC" },
+        { underlyingSymbol: "BTC", expiryDate: "25/12/2026" },
+        { underlyingSymbol: "BTC", expiryDate: "x2026-12-25" },
+        { underlyingSymbol: "BTC", expiryDate: "2026-12-25x" },
+        christmas,
+      ]),
+    );
+
+    const { result } = renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding([])));
+
+    expect(result.current.favourites).toEqual([christmas]);
+    window.localStorage.setItem(favouriteChainsStorageKey, JSON.stringify({ underlyingSymbol: "BTC" }));
+    expect(renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding([]))).result.current.favourites).toEqual(
+      [],
+    );
+    window.localStorage.setItem(favouriteChainsStorageKey, "not json");
+    expect(renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding([]))).result.current.favourites).toEqual(
+      [],
+    );
+  });
+
+  it("keep the twelve most recent favourites, from this browser as from the gateway", async () => {
+    const fourteen = Array.from({ length: 14 }, (_, index) => ({
+      underlyingSymbol: `U${index}`,
+      expiryDate: "2026-12-25",
+    }));
+    window.localStorage.setItem(favouriteChainsStorageKey, JSON.stringify(fourteen));
+
+    const local = renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding([])));
+    expect(local.result.current.favourites).toEqual(fourteen.slice(2));
+
+    const fromGateway = renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding(fourteen)));
+    await waitFor(() => expect(fromGateway.result.current.favourites[0]).toEqual(fourteen[2]));
+    expect(fromGateway.result.current.favourites).toHaveLength(12);
+  });
+
+  it("save nothing when neither the gateway nor this browser has a favourite", async () => {
+    const store = storeHolding([]);
+
+    renderHook(() => useFavouriteChains(lastExpiredDate, store));
+
+    await waitFor(() => expect(store.read).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it("forget a gateway answer that arrives after the desk closed", async () => {
+    window.localStorage.setItem(favouriteChainsStorageKey, JSON.stringify([march]));
+    let answer: (saved: { underlyingSymbol: string; expiryDate: string }[]) => void = () => {};
+    const store = {
+      read: vi.fn(
+        () => new Promise<{ underlyingSymbol: string; expiryDate: string }[]>((resolve) => (answer = resolve)),
+      ),
+      save: vi.fn(async () => {}),
+    } satisfies FavouriteChainStore;
+
+    const { unmount } = renderHook(() => useFavouriteChains(lastExpiredDate, store));
+    unmount();
+    answer([]);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it("keep pinning when this browser refuses to store anything", async () => {
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("storage disabled");
+    });
+    const store = storeHolding([]);
+    const { result } = renderHook(() => useFavouriteChains(lastExpiredDate, store));
+
+    act(() => result.current.toggle(christmas));
+
+    expect(result.current.favourites).toEqual([christmas]);
+    expect(store.save).toHaveBeenCalledWith([christmas]);
+    vi.restoreAllMocks();
+  });
+
+  it("read only chains from the gateway, and nothing from an answer that is not a list", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify([christmas, { underlyingSymbol: "BTC", expiryDate: "soon" }]), { status: 200 }),
+      ),
+    );
+    expect(await gatewayFavouriteChainStore.read()).toEqual([christmas]);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ favourites: [christmas] }), { status: 200 })),
+    );
+    expect(await gatewayFavouriteChainStore.read()).toEqual([]);
+  });
+});

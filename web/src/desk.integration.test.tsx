@@ -1,0 +1,441 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import axe from "axe-core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "./App";
+import { type TraderBoardMessage, TraderBoardMessageKind } from "./chains/traderBoard";
+import { traderBoardMessage } from "./chains/traderBoardMessages.testkit";
+
+type StreamObserver = {
+  next: (message: TraderBoardMessage) => void;
+  error: (error: unknown) => void;
+  complete: () => void;
+};
+type OpenedStream = {
+  method: string;
+  underlyingSymbol: string;
+  expiryDate: string;
+  observer: StreamObserver | null;
+  disposed: boolean;
+};
+
+const pricingEngine = vi.hoisted(() => ({ streams: [] as OpenedStream[], connectionsTo: [] as string[] }));
+
+vi.mock("@microsoft/signalr", () => {
+  class FakeHubConnection {
+    state = "Connected";
+    constructor(url: string) {
+      pricingEngine.connectionsTo.push(url);
+    }
+    start = () => Promise.resolve();
+    stop = () => Promise.resolve();
+    onreconnecting = () => {};
+    onreconnected = () => {};
+    onclose = () => {};
+    stream(method: string, underlyingSymbol: string, expiryDate: string) {
+      const opened: OpenedStream = { method, underlyingSymbol, expiryDate, observer: null, disposed: false };
+      pricingEngine.streams.push(opened);
+      return {
+        subscribe(observer: StreamObserver) {
+          opened.observer = observer;
+          return {
+            dispose() {
+              opened.disposed = true;
+            },
+          };
+        },
+      };
+    }
+  }
+  class HubConnectionBuilder {
+    url = "";
+    withUrl(url: string) {
+      this.url = url;
+      return this;
+    }
+    withHubProtocol() {
+      return this;
+    }
+    withAutomaticReconnect() {
+      return this;
+    }
+    configureLogging() {
+      return this;
+    }
+    build() {
+      return new FakeHubConnection(this.url);
+    }
+  }
+  return {
+    HubConnectionBuilder,
+    HubConnectionState: { Disconnected: "Disconnected" },
+    HttpTransportType: { WebSockets: 1 },
+    LogLevel: { Warning: 3 },
+  };
+});
+
+vi.mock("@microsoft/signalr-protocol-msgpack", () => ({ MessagePackHubProtocol: class {} }));
+
+const signedInRoles = { current: ["client", "trader"] };
+
+const listedExpiries: Record<string, string[]> = {
+  BTC: ["2026-12-04", "2026-12-25"],
+  ETH: ["2026-12-11"],
+};
+
+function gatewayResponse(path: string): Response {
+  if (path === "/bff/user") {
+    return new Response(
+      JSON.stringify({ subject: "trader-1", displayName: "Ada Trader", deskRoles: signedInRoles.current }),
+      {
+        status: 200,
+      },
+    );
+  }
+  if (path.startsWith("/api/positions/")) {
+    return new Response("[]", { status: 200 });
+  }
+  const expiries = /^\/api\/instruments\/underlyings\/([A-Z]+)\/expiries$/.exec(path);
+  if (expiries?.[1]) {
+    return new Response(JSON.stringify(listedExpiries[expiries[1]] ?? []), { status: 200 });
+  }
+  if (path.startsWith("/api/instruments/underlyings?")) {
+    const prefix = new URL(path, "https://desk.test").searchParams.get("startingWith") ?? "";
+    return new Response(JSON.stringify(Object.keys(listedExpiries).filter((symbol) => symbol.startsWith(prefix))), {
+      status: 200,
+    });
+  }
+  return new Response(null, { status: 404 });
+}
+
+function snapshot(
+  underlyingSymbol: string,
+  expiryDate: string,
+  sequence: number,
+  spotPrice: number,
+  callValue: number,
+): TraderBoardMessage {
+  return traderBoardMessage({
+    Sequence: sequence,
+    UnderlyingSymbol: underlyingSymbol,
+    ExpiryDate: expiryDate,
+    ValuedAtUnixMilliseconds: Date.now(),
+    SpotPrice: spotPrice,
+    SpotQuotedAtUnixMilliseconds: Date.now(),
+    PricingParametersVersion: 4,
+    values: {
+      TheoreticalValue: [callValue, 2_100],
+      Delta: [0.52, -0.48],
+      BidPrice: [callValue - 40, 2_060],
+      AskPrice: [callValue + 40, 2_140],
+      MidImpliedVolatility: [0.552, 0.549],
+    },
+  });
+}
+
+function delta(baseSequence: number, sequence: number, spotPrice: number, callValue: number): TraderBoardMessage {
+  return traderBoardMessage({
+    Kind: TraderBoardMessageKind.Delta,
+    Sequence: sequence,
+    BaseSequence: baseSequence,
+    UnderlyingSymbol: "BTC",
+    ExpiryDate: "2026-12-04",
+    ValuedAtUnixMilliseconds: Date.now(),
+    SpotPrice: spotPrice,
+    SpotQuotedAtUnixMilliseconds: Date.now(),
+    PricingParametersVersion: 4,
+    Composition: null,
+    MeasureNames: null,
+    ChangedOptionIndices: [0],
+    values: {
+      TheoreticalValue: [callValue],
+      Delta: [0.55],
+      BidPrice: [callValue - 40],
+      AskPrice: [callValue + 40],
+      MidImpliedVolatility: [0.56],
+    },
+  });
+}
+
+function streamOf(underlyingSymbol: string, expiryDate: string): OpenedStream[] {
+  return pricingEngine.streams.filter(
+    (stream) => stream.underlyingSymbol === underlyingSymbol && stream.expiryDate === expiryDate && !stream.disposed,
+  );
+}
+
+async function pushTo(stream: OpenedStream, message: TraderBoardMessage) {
+  await act(async () => {
+    stream.observer?.next(message);
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+  });
+}
+
+function latestStream(): OpenedStream {
+  const stream = pricingEngine.streams.at(-1);
+  if (!stream?.observer) {
+    throw new Error("the desk did not subscribe to any option chain");
+  }
+  return stream;
+}
+
+async function push(message: TraderBoardMessage) {
+  await act(async () => {
+    latestStream().observer?.next(message);
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+  });
+}
+
+function renderDesk() {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <App />
+    </QueryClientProvider>,
+  );
+}
+
+describe("pricing desk", () => {
+  beforeEach(() => {
+    pricingEngine.streams.length = 0;
+    signedInRoles.current = ["client", "trader"];
+    window.localStorage.clear();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) => gatewayResponse(path)),
+    );
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("asks an anonymous visitor to sign in", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 204 })),
+    );
+
+    renderDesk();
+
+    expect(await screen.findByRole("link", { name: "Se connecter" })).toHaveAttribute(
+      "href",
+      "/bff/login?returnUrl=%2F",
+    );
+  });
+
+  it("streams the nearest expiry of the default underlying as soon as the trader is signed in", async () => {
+    renderDesk();
+
+    await waitFor(() =>
+      expect(latestStream()).toMatchObject({
+        method: "StreamTheoreticalValues",
+        underlyingSymbol: "BTC",
+        expiryDate: "2026-12-04",
+      }),
+    );
+    expect(screen.getByText("Ada Trader")).toBeInTheDocument();
+  });
+
+  it("shows the snapshot then applies the deltas sent by the pricing engine", async () => {
+    renderDesk();
+    await waitFor(() => latestStream());
+
+    await push(snapshot("BTC", "2026-12-04", 1, 60_120.5, 2_450));
+    expect(screen.getByTestId("spot-price")).toHaveTextContent(/60\s120,50/);
+    const inspector = screen.getByRole("region", { name: "Détail de l'option" });
+    expect(within(inspector).getByRole("row", { name: /^Théorique\s+\d/ })).toHaveTextContent(/2\s450,00/);
+    expect(await screen.findByText("Temps réel", { selector: "[data-slot=badge]" })).toBeInTheDocument();
+
+    await push(delta(1, 2, 60_250, 2_530));
+
+    expect(screen.getByTestId("spot-price")).toHaveTextContent(/▲ 60\s250,00/);
+    expect(within(inspector).getByRole("row", { name: /^Théorique\s+\d/ })).toHaveTextContent(/2\s530,00/);
+    expect(screen.getByText("Séquence 2")).toBeInTheDocument();
+    expect(within(inspector).getByRole("row", { name: /IV mid/ })).toHaveTextContent(/56,0\s%/);
+    expect(screen.getByTestId("model-volatility")).toHaveTextContent(/55,0\s%/);
+  });
+
+  it("resubscribes when a delta does not follow the board it has", async () => {
+    renderDesk();
+    await waitFor(() => latestStream());
+    await push(snapshot("BTC", "2026-12-04", 1, 60_000, 2_450));
+    const firstStream = latestStream();
+
+    await push(delta(7, 8, 60_100, 2_500));
+
+    await waitFor(() => expect(pricingEngine.streams.length).toBe(2));
+    expect(firstStream.disposed).toBe(true);
+  });
+
+  it("switches to another underlying chosen with the autocomplete and opens its nearest expiry", async () => {
+    renderDesk();
+    await waitFor(() => latestStream());
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Changer de sous-jacent" }));
+    fireEvent.change(await screen.findByRole("combobox", { name: "Sous-jacent" }), { target: { value: "et" } });
+    fireEvent.click(await screen.findByRole("option", { name: "ETH" }));
+
+    await waitFor(() => expect(latestStream()).toMatchObject({ underlyingSymbol: "ETH", expiryDate: "2026-12-11" }));
+    expect(screen.getByRole("combobox", { name: "Changer de sous-jacent" })).toHaveTextContent("ETH");
+  });
+
+  it("streams every chain, favourite spot and venue health over one connection to the option chain hub", async () => {
+    renderDesk();
+    await waitFor(() => latestStream());
+    fireEvent.click(await screen.findByRole("radio", { name: /25 déc\./ }));
+    await waitFor(() => expect(latestStream()).toMatchObject({ expiryDate: "2026-12-25" }));
+
+    expect(pricingEngine.connectionsTo.filter((url) => url === "/hubs/option-chains")).toHaveLength(1);
+  });
+
+  it("streams the expiry the trader clicks in the strip", async () => {
+    renderDesk();
+    await waitFor(() => latestStream());
+
+    fireEvent.click(await screen.findByRole("radio", { name: /25 déc\./ }));
+
+    await waitFor(() => expect(latestStream()).toMatchObject({ underlyingSymbol: "BTC", expiryDate: "2026-12-25" }));
+  });
+
+  it("hides the expiry strip in the referential view", async () => {
+    renderDesk();
+    await waitFor(() => latestStream());
+
+    fireEvent.click(screen.getByRole("radio", { name: "Référentiel" }));
+
+    expect(screen.queryByRole("navigation", { name: "Échéances" })).toBeNull();
+    expect(screen.getByRole("radio", { name: "Référentiel" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("opens the trader blotter of requests for stream", async () => {
+    renderDesk();
+    await waitFor(() => latestStream());
+
+    fireEvent.click(screen.getByRole("radio", { name: "Demandes de prix" }));
+
+    expect(await screen.findByRole("region", { name: "Demandes de prix" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Positions du desk" })).toBeNull();
+    await waitFor(() => expect(pricingEngine.streams.some((stream) => stream.method === "WatchBlotter")).toBe(true));
+    expect(screen.queryByRole("navigation", { name: "Échéances" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Positions" }));
+    const positions = await screen.findByRole("region", { name: "Positions du desk" });
+    await waitFor(() => expect(positions).toHaveTextContent(/Aucune position/));
+  });
+
+  it("leaves no accessibility violation axe can find without a layout, in every view", async () => {
+    renderDesk();
+    await waitFor(() => latestStream());
+    const violationsByView: Record<string, string[]> = {};
+    for (const view of ["Chaîne d'options", "Demandes de prix", "Positions", "Marchés", "Référentiel"]) {
+      fireEvent.click(screen.getByRole("radio", { name: view }));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      const outcome = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
+      violationsByView[view] = outcome.violations.map(
+        (violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`,
+      );
+    }
+
+    expect(violationsByView).toEqual({
+      "Chaîne d'options": [],
+      "Demandes de prix": [],
+      Positions: [],
+      Marchés: [],
+      Référentiel: [],
+    });
+  });
+
+  it("gathers the venues behind the composite spot in the markets view", async () => {
+    renderDesk();
+    await waitFor(() => latestStream());
+
+    fireEvent.click(screen.getByRole("radio", { name: "Marchés" }));
+
+    expect(await screen.findByRole("table", { name: "Indice spot composite" })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Cotations d'options" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Fournisseurs de données" })).not.toHaveTextContent(
+      "Indice spot composite",
+    );
+  });
+
+  it("shows a client neither the trader blotter nor anything to price, and a trader without the client role no price request", async () => {
+    signedInRoles.current = ["client"];
+    const { unmount } = renderDesk();
+    await waitFor(() => latestStream());
+    await push(snapshot("BTC", "2026-12-04", 1, 60_000, 2_450));
+
+    expect(screen.queryByRole("radio", { name: "Demandes de prix" })).toBeNull();
+    expect(screen.getByRole("button", { name: /Demander un prix sur le Put/ })).toBeInTheDocument();
+    unmount();
+
+    signedInRoles.current = ["trader"];
+    renderDesk();
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Demandes de prix" })).toBeInTheDocument());
+    await push(snapshot("BTC", "2026-12-04", 1, 60_000, 2_450));
+
+    expect(screen.queryByRole("button", { name: /Demander un prix sur le/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: /Demande de prix/ })).toBeNull();
+  });
+
+  it("offers no price request on an expired chain", async () => {
+    renderDesk();
+    await waitFor(() => latestStream());
+
+    await push({ ...snapshot("BTC", "2026-12-04", 1, 60_000, 2_450), IsExpired: true });
+
+    expect(screen.queryByRole("button", { name: /Demander un prix sur le/ })).toBeNull();
+  });
+
+  it("opens a price ticket on the put of the inspected strike from the inspector", async () => {
+    renderDesk();
+    await waitFor(() => latestStream());
+    await push(snapshot("BTC", "2026-12-04", 1, 60_000, 2_450));
+
+    const inspector = screen.getByRole("region", { name: "Détail de l'option" });
+    fireEvent.click(within(inspector).getByRole("button", { name: /Demander un prix sur le Put/ }));
+
+    const ticket = await screen.findByRole("region", { name: /Ticket de prix BTC 04 déc\. 26 .* Put/ });
+    expect(within(ticket).getByRole("button", { name: "Demander un prix" })).toBeEnabled();
+  });
+
+  it("pins the chain being priced as a favourite tab whose spot keeps moving, and keeps it for the next visit", async () => {
+    const { unmount } = renderDesk();
+    await waitFor(() => latestStream());
+    await push(snapshot("BTC", "2026-12-04", 1, 60_000, 2_450));
+
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter la chaîne aux favoris" }));
+
+    const tab = await screen.findByRole("button", { name: /^BTC 04 déc\./ });
+    expect(tab).toHaveAttribute("aria-current", "true");
+    expect(screen.getByRole("button", { name: "Retirer la chaîne des favoris" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await waitFor(() => expect(streamOf("BTC", "2026-12-04").length).toBe(2));
+    const favouriteStream = streamOf("BTC", "2026-12-04").at(-1) as OpenedStream;
+    await pushTo(favouriteStream, snapshot("BTC", "2026-12-04", 5, 61_500, 2_600));
+    expect(screen.getByTestId("favourite-spot-BTC|2026-12-04")).toHaveTextContent(/61\s500,00/);
+
+    unmount();
+    renderDesk();
+
+    expect(await screen.findByRole("button", { name: /^BTC 04 déc\./ })).toBeInTheDocument();
+  });
+
+  it("switches chains from the favourite tabs", async () => {
+    window.localStorage.setItem(
+      "pricing-desk.favourite-chains",
+      JSON.stringify([{ underlyingSymbol: "ETH", expiryDate: "2026-12-11" }]),
+    );
+    renderDesk();
+    await waitFor(() => latestStream());
+
+    fireEvent.click(await screen.findByRole("button", { name: /^ETH 11 déc\./ }));
+
+    await waitFor(() => expect(streamOf("ETH", "2026-12-11").length).toBe(2));
+    expect(screen.getByRole("combobox", { name: "Changer de sous-jacent" })).toHaveTextContent("ETH");
+  });
+});

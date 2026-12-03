@@ -1,0 +1,110 @@
+suite: event-driven autoscaling and progressive delivery
+templates:
+  - templates/autoscaling.yaml
+  - templates/progressive-delivery.yaml
+  - templates/deployments.yaml
+tests:
+  - it: scales on CPU with a HorizontalPodAutoscaler by default
+    template: templates/autoscaling.yaml
+    documentSelector:
+      path: metadata.name
+      value: positions-api
+    asserts:
+      - equal:
+          path: spec.scaleTargetRef
+          value: { apiVersion: apps/v1, kind: Deployment, name: positions-api }
+      - equal:
+          path: spec.behavior.scaleDown.stabilizationWindowSeconds
+          value: 300
+  - it: scales positions on the trades waiting in JetStream as well as on CPU with KEDA
+    template: templates/autoscaling.yaml
+    set:
+      autoscalingEngine: Keda
+    documentSelector:
+      path: metadata.name
+      value: positions-api
+    asserts:
+      - equal:
+          path: spec.triggers[0]
+          value: { type: cpu, metricType: Utilization, metadata: { value: "70" } }
+      - equal:
+          path: spec.triggers[1].type
+          value: nats-jetstream
+      - equal:
+          path: spec.triggers[1].metadata.stream
+          value: QUOTING_TRADES_EXECUTED
+      - equal:
+          path: spec.triggers[1].metadata.consumer
+          value: positions
+      - equal:
+          path: spec.triggers[1].metadata.lagThreshold
+          value: "500"
+      - equal:
+          path: spec.triggers[1].metadata.natsServerMonitoringEndpoint
+          value: RELEASE-NAME-nats.NAMESPACE.svc:8222
+  - it: renders no HorizontalPodAutoscaler next to a ScaledObject
+    template: templates/autoscaling.yaml
+    set:
+      autoscalingEngine: Keda
+    asserts:
+      - isKind:
+          of: ScaledObject
+  - it: keeps only the CPU trigger when the transport is not NATS
+    template: templates/autoscaling.yaml
+    set:
+      autoscalingEngine: Keda
+      messaging.transport: Redpanda
+    documentSelector:
+      path: metadata.name
+      value: positions-api
+    asserts:
+      - lengthEqual:
+          path: spec.triggers
+          count: 1
+  - it: delivers a service through a canary Rollout that takes over its Deployment
+    template: templates/progressive-delivery.yaml
+    set:
+      progressiveDelivery.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - equal:
+          path: spec.workloadRef
+          value: { apiVersion: apps/v1, kind: Deployment, name: gateway, scaleDown: progressively }
+      - equal:
+          path: spec.strategy.canary.steps[0]
+          value: { setWeight: 25 }
+      - notExists:
+          path: spec.replicas
+  - it: points autoscaling at the Rollout
+    template: templates/autoscaling.yaml
+    set:
+      progressiveDelivery.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - equal:
+          path: spec.scaleTargetRef
+          value: { apiVersion: argoproj.io/v1alpha1, kind: Rollout, name: gateway }
+  - it: empties the Deployment the Rollout took over
+    template: templates/deployments.yaml
+    set:
+      progressiveDelivery.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 0
+  - it: never takes over the feeder StatefulSet of feeder pairs
+    template: templates/progressive-delivery.yaml
+    set:
+      progressiveDelivery.enabled: true
+      services.marketDataFeeder.sharing.enabled: true
+    asserts:
+      - notEqual:
+          path: metadata.name
+          value: market-data-feeder

@@ -1,0 +1,5 @@
+platformNamespace: pricing
+gatewayClassName: eg
+meshMutualTls: false
+gatewayServiceType: LoadBalancer
+proxyResources: {}

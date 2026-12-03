@@ -1,0 +1,66 @@
+{{- range $key, $service := .Values.services }}
+{{- if ne (toString $service.enabled) "false" }}
+{{- $selector := dict "name" $service.name "release" $.Release.Name }}
+{{- if $service.autoscaling.enabled }}
+{{- $target := include "pricing-platform.scaledWorkload" (dict "root" $ "service" $service) | fromYaml }}
+{{- if eq $.Values.autoscalingEngine "Keda" }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ $service.name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  scaleTargetRef:
+    {{- toYaml $target | nindent 4 }}
+  minReplicaCount: {{ $service.autoscaling.minReplicas }}
+  maxReplicaCount: {{ $service.autoscaling.maxReplicas }}
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        {{- include "pricing-platform.scalingBehavior" $service | nindent 8 }}
+  triggers:
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: {{ $service.autoscaling.cpuUtilization | quote }}
+    {{- with $service.autoscaling.backlog }}
+    {{- if eq $.Values.messaging.transport "Nats" }}
+    - type: nats-jetstream
+      metadata:
+        natsServerMonitoringEndpoint: {{ printf "%s-nats.%s.svc:8222" $.Release.Name $.Release.Namespace | quote }}
+        account: "$G"
+        stream: {{ .stream | quote }}
+        consumer: {{ .consumer | quote }}
+        lagThreshold: {{ .messagesPerReplica | quote }}
+    {{- end }}
+    {{- end }}
+{{- else }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $service.name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  scaleTargetRef:
+    {{- toYaml $target | nindent 4 }}
+  minReplicas: {{ $service.autoscaling.minReplicas }}
+  maxReplicas: {{ $service.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $service.autoscaling.cpuUtilization }}
+  behavior:
+    {{- include "pricing-platform.scalingBehavior" $service | nindent 4 }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

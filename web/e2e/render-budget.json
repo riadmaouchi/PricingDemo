@@ -1,0 +1,4 @@
+{
+  "chainViewTaskMillisecondsPerTenSeconds": 2000,
+  "chainViewScriptMillisecondsPerTenSeconds": 1000
+}

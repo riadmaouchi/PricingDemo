@@ -1,0 +1,13 @@
+# 0003 — Monitoring on demand on the workstation
+
+**Context.** The Podman machine had only 3.4 GB free; every .NET image build paused the nodes, and Grafana restarted in a loop after those pauses. Prometheus, Grafana and the OpenTelemetry collector took more than 1 GB.
+
+**Decision.** Monitoring is off by default on the workstation (`components.monitoring: false`) and turned on with `mise run platform:monitoring on`; the choice is kept in `.local/monitoring`. Argo CD applications carry a finalizer so that removing a release removes its resources.
+
+**Consequences.** 7.5 GB free after this change and the API server cap. Dashboards and alerts are no longer visible by default locally; they are still rendered and tested, and active in staging and production.
+
+**Light profile, once turned on.** On the workstation, `kube-prometheus-stack` runs without Alertmanager, without default rules and dashboards, without node exporter, without scraping etcd, the scheduler, the controller manager or kube-proxy, with 6 hours of retention. Grafana has no sidecar: its Prometheus data source is provisioned directly and its dashboards are mounted from the single `pricing-platform-dashboards` ConfigMap rendered by the chart. Shared environments keep the sidecar, which discovers the same ConfigMap by its label.
+
+**Measurement (2026-11-28).** Light profile on: 753 MB for the whole `monitoring` namespace (Prometheus 315 MB, Grafana 282 MB in a single container, OpenTelemetry collector 99 MB, operator and kube-state-metrics 46 MB), 21 scraped targets, the four dashboards of the "Pricing platform" folder loaded. The Grafana restart loops seen before this profile could not be attributed afterwards (logs lost with the VM restart). Grafana gets `GOMEMLIMIT=320MiB` so that its garbage collector works before the 384 Mi limit rather than letting the kernel kill it.
+
+**What monitoring really costs (2026-11-28).** Light on the pod side, it is not for the API server: the CRDs of `kube-prometheus-stack` brought its heap to 945 MB for a `GOMEMLIMIT` of 1 GiB. The garbage collector then ran every 1.7 s on 2.5 cores, the VM load rose to 57 on 8 vCPU, flagd failed its probes and deliveries waited for the health of the CRDs (evaluated in Lua by Argo CD, cut by its timeout). Monitoring stays off by default, and `apiServerMemoryLimit` becomes 1,536 MiB (ClusterClass, `Cluster`, applied to the existing control plane by `mise run platform:resize`): after the API server restart, no garbage collection over 20 s, 0.17 core instead of 2.5 to 3.7, and the VM load back from 57 to 11. Even with monitoring off the heap stayed at 1 GiB: the 118 CRDs of the platform (Cluster API, External Secrets, Envoy Gateway, CloudNativePG, Cilium…) are enough to fill it.

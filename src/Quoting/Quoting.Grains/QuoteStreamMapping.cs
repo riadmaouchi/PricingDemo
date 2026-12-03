@@ -1,0 +1,123 @@
+using Pricing.Contracts;
+using Quoting.Contracts;
+using Quoting.Entities;
+
+namespace Quoting.Grains;
+
+public static class QuoteStreamMapping
+{
+    public static QuotedStrategy ToQuotedStrategy(this StreamRequest request)
+    {
+        if (request.Legs is not { Length: > 1 } legs)
+        {
+            return QuotedStrategy.OfOneOption(request.ToQuotedOption());
+        }
+
+        return QuotedStrategy.Of(
+            request.StrategyName ?? "Strategy",
+            [
+                .. legs.Select(leg => new StrategyLeg(
+                    new QuotedOption(leg.OptionId, request.UnderlyingSymbol.Trim().ToUpperInvariant(), leg.ExpiryDate ?? request.ExpiryDate, leg.Strike, RightOf(leg.Right)),
+                    leg.Ratio,
+                    TryParseSide(leg.Direction, out var direction) ? direction : throw new ArgumentException($"Leg direction {leg.Direction} is neither Buy nor Sell.", nameof(request)))),
+            ]);
+    }
+
+    private static QuotedRight RightOf(string right) =>
+        string.Equals(right, nameof(QuotedRight.Put), StringComparison.OrdinalIgnoreCase) ? QuotedRight.Put : QuotedRight.Call;
+
+    public static QuotedOption ToQuotedOption(this StreamRequest request) =>
+        new(
+            request.OptionId,
+            request.UnderlyingSymbol.Trim().ToUpperInvariant(),
+            request.ExpiryDate,
+            request.Strike,
+            string.Equals(request.Right, nameof(QuotedRight.Put), StringComparison.OrdinalIgnoreCase) ? QuotedRight.Put : QuotedRight.Call);
+
+    public static OptionPricingInputs ToPricingInputs(this OptionTheoreticalValueLine line, OptionChainTheoreticalValuesUpdate? update = null) =>
+        new(
+            double.IsFinite(line.DeskFairValue) ? line.DeskFairValue : line.TheoreticalValue,
+            AmountOrZero(line.TickSize),
+            new ScreenMarket(PriceOrNone(line.BidPrice), AmountOrZero(line.BidAmount), PriceOrNone(line.AskPrice), AmountOrZero(line.AskAmount)),
+            new PricingConditions(
+                double.IsFinite(line.DeskVolatility) ? line.DeskVolatility : line.ModelVolatility,
+                line.Vega,
+                update?.Forward ?? double.NaN,
+                update?.SpotPrice ?? double.NaN,
+                update?.PricingParametersVersion ?? 0,
+                update?.VolatilitySource,
+                update?.CarrySource,
+                line.TheoreticalValue,
+                update?.DeskMarksVersion ?? 0));
+
+    private static LegPricingView ToView(this LegPricingTrace trace) =>
+        new(
+            trace.OptionId,
+            trace.TheoreticalValue,
+            trace.ModelVolatility,
+            trace.Vega,
+            trace.Forward,
+            trace.SpotPrice,
+            trace.ParametersVersion,
+            trace.VolatilitySource,
+            trace.CarrySource,
+            trace.MarketTheoreticalValue,
+            trace.DeskMarksVersion);
+
+    private static decimal? PriceOrNone(double price) => double.IsFinite(price) && price > 0 ? decimal.Round((decimal)price, 8) : null;
+
+    private static decimal AmountOrZero(double amount) => double.IsFinite(amount) && amount > 0 ? decimal.Round((decimal)amount, 8) : 0m;
+
+    public static QuoteStreamView ToView(this QuoteStream stream, OptionPricingInputs inputs) =>
+        new(
+            stream.RequestId,
+            stream.ClientId,
+            stream.Option.OptionId,
+            stream.Option.UnderlyingSymbol,
+            stream.Option.ExpiryDate,
+            stream.Option.Strike,
+            stream.Option.Right.ToString(),
+            stream.Quantity,
+            stream.Status.ToString(),
+            stream.Mode.ToString(),
+            stream.AutomaticPricing.HalfSpreadInTicks,
+            stream.AutomaticPricing.SkewInTicks,
+            stream.CurrentQuote?.Bid,
+            stream.CurrentQuote?.Ask,
+            stream.CurrentQuote?.Version ?? 0,
+            stream.CurrentQuote?.ValidUntil,
+            inputs.TheoreticalValue,
+            inputs.TickSize,
+            stream.ExpiresAt,
+            stream.Trade?.Side.ToString(),
+            stream.Trade?.Price,
+            stream.CurrentQuote?.SizeTicksOnBid ?? 0,
+            stream.CurrentQuote?.SizeTicksOnAsk ?? 0,
+            inputs.Screen.Bid,
+            inputs.Screen.Ask,
+            stream.RejectionReason,
+            [.. stream.Decisions.Select(decision => new QuoteStreamDecision(decision.At, decision.DecidedBy, decision.Kind.ToString(), decision.Detail))],
+            stream.Strategy.Name,
+            [.. stream.Strategy.Legs.Select(leg => new StrategyLegRequest(leg.Option.OptionId, leg.Option.Strike, leg.Option.Right.ToString(), leg.Ratio, leg.Direction.ToString(), leg.Option.ExpiryDate))],
+            stream.VolatilityShift,
+            (stream.CurrentQuote?.PricedWith ?? stream.Trade?.PricedWith) is { } trace ? [.. trace.Select(leg => leg.ToView())] : null);
+
+    public static TradeExecuted ToEvent(this Trade trade, LegFill fill) =>
+        new(
+            fill.LegTradeId,
+            trade.RequestId,
+            trade.ClientId,
+            fill.Option.OptionId,
+            fill.Option.UnderlyingSymbol,
+            fill.Option.ExpiryDate,
+            fill.Option.Strike,
+            fill.Option.Right.ToString(),
+            fill.Side.ToString(),
+            fill.Quantity,
+            fill.Price,
+            trade.QuoteVersion,
+            trade.ExecutedAt);
+
+    public static bool TryParseSide(string side, out ClientSide clientSide) =>
+        Enum.TryParse(side, ignoreCase: true, out clientSide) && Enum.IsDefined(clientSide);
+}

@@ -1,0 +1,166 @@
+{{- if .Values.identity.deployKeycloak }}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ .Release.Name }}-keycloak-db
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  instances: {{ .Values.postgres.cloudNativePg.instances }}
+  enablePDB: true
+  monitoring:
+    enablePodMonitor: {{ .Values.observability.enabled }}
+  storage:
+    size: {{ .Values.identity.databaseStorageSize }}
+  {{- with .Values.postgres.cloudNativePg.resources }}
+  resources:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.postgres.cloudNativePg.parameters }}
+  postgresql:
+    parameters:
+      {{- toYaml . | nindent 6 }}
+  {{- end }}
+  bootstrap:
+    initdb:
+      database: keycloak
+      owner: keycloak
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-keycloak-realm
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+data:
+  pricing-realm.json: |
+    {{- tpl (.Files.Get "files/pricing-realm.json.tpl") . | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-keycloak
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: keycloak
+spec:
+  replicas: {{ .Values.identity.keycloakReplicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: keycloak
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: keycloak
+        app.kubernetes.io/part-of: pricing-platform
+      annotations:
+        checksum/realm: {{ tpl (.Files.Get "files/pricing-realm.json.tpl") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: keycloak
+          image: {{ include "pricing-platform.image" (dict "root" $ "service" (dict "repository" .Values.identity.keycloakRepository "imageTag" .Values.identity.keycloakImageTag)) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["start", "--optimized", "--import-realm", "--http-enabled=true", "--proxy-headers=xforwarded"]
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          env:
+            - name: KC_HOSTNAME
+              value: {{ include "pricing-platform.identityOrigin" . | quote }}
+            - name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC
+              value: "true"
+            - name: KC_DB
+              value: postgres
+            - name: KC_DB_URL_HOST
+              value: {{ .Release.Name }}-keycloak-db-rw
+            - name: KC_DB_URL_DATABASE
+              value: keycloak
+            - name: KC_DB_USERNAME
+              valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-keycloak-db-app, key: username } }
+            - name: KC_DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-keycloak-db-app, key: password } }
+            - name: KC_BOOTSTRAP_ADMIN_USERNAME
+              value: platform-admin
+            - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ include "pricing-platform.oidcClientsSecretName" . }}, key: keycloak-admin } }
+            - name: PRICING_GATEWAY_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: {{ include "pricing-platform.oidcClientsSecretName" . }}, key: pricing-gateway } }
+            - name: PRICING_ENGINE_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: {{ include "pricing-platform.oidcClientsSecretName" . }}, key: pricing-engine } }
+            - name: JAVA_OPTS_APPEND
+              value: {{ printf "-Djgroups.dns.query=%s-keycloak-discovery %s" .Release.Name .Values.identity.keycloakJavaOptions | trim | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: management
+              containerPort: 9000
+          startupProbe:
+            httpGet: { path: /health/started, port: management }
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /health/live, port: management }
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          readinessProbe:
+            httpGet: { path: /health/ready, port: management }
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.identity.keycloakResources | nindent 12 }}
+          volumeMounts:
+            - name: keycloak-data
+              mountPath: /opt/keycloak/data
+            - name: realm
+              mountPath: /opt/keycloak/data/import
+              readOnly: true
+            - name: temporary-files
+              mountPath: /tmp
+      volumes:
+        - name: keycloak-data
+          emptyDir: {}
+        - name: temporary-files
+          emptyDir: {}
+        - name: realm
+          configMap:
+            name: {{ .Release.Name }}-keycloak-realm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-keycloak
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: keycloak
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-keycloak-discovery
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: keycloak
+  ports:
+    - name: jgroups
+      port: 7800
+{{- end }}

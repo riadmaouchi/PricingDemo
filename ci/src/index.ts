@@ -332,7 +332,7 @@ export class PricingPlatform {
     return dag
       .container()
       .from(helmUnitTestImage)
-      .withDirectory("/apps", this.source.directory("deploy/helm/pricing-platform"))
+      .withDirectory("/apps", this.source.directory("deploy/helm/pricing-platform"), { owner: "1000:1000" })
       .withWorkdir("/apps")
       .withExec(["helm", "unittest", "--strict", "-f", "tests/*_test.yaml", "."])
       .stdout();

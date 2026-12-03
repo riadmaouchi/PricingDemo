@@ -1,4 +1,4 @@
-import { argument, type Container, type Directory, dag, type File, func, object, type Platform, type Secret, type Socket } from "@dagger.io/dagger";
+import { argument, type Container, type Directory, dag, type File, func, object, type Platform, type Secret, type Service, type Socket } from "@dagger.io/dagger";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100-resolute-aot";
@@ -10,6 +10,7 @@ const bufImage = "bufbuild/buf:1.75.0";
 const helmImage = "alpine/helm:4.3.2";
 const kubeconformImage = "ghcr.io/yannh/kubeconform:v0.8.0";
 const trivyImage = "aquasec/trivy:0.76.2";
+const dockerInDockerImage = "docker:29.9.3-dind";
 const gitleaksImage = "zricethezav/gitleaks:v8.30.1";
 const osvScannerImage = "ghcr.io/google/osv-scanner:v2.7.1";
 const semgrepImage = "semgrep/semgrep:1.187.0";
@@ -150,17 +151,34 @@ export class PricingPlatform {
     testcontainersHost = "host.docker.internal",
     dockerHost = "",
     onlyProject = "",
+    withOwnDockerEngine = false,
   ): Promise<string> {
-    let workspace = this.dotnetWorkspace()
-      .withEnvVariable("TESTCONTAINERS_HOST_OVERRIDE", testcontainersHost)
-      .withEnvVariable("TESTCONTAINERS_RYUK_DISABLED", "true");
-    workspace = dockerHost
-      ? workspace.withEnvVariable("DOCKER_HOST", dockerHost)
-      : workspace.withUnixSocket("/var/run/docker.sock", dockerSocket!);
+    let workspace = this.dotnetWorkspace().withEnvVariable("TESTCONTAINERS_RYUK_DISABLED", "true");
+    if (withOwnDockerEngine) {
+      workspace = workspace
+        .withServiceBinding("docker", this.dockerEngine())
+        .withEnvVariable("DOCKER_HOST", "tcp://docker:2375")
+        .withEnvVariable("TESTCONTAINERS_HOST_OVERRIDE", "docker");
+    } else {
+      workspace = workspace.withEnvVariable("TESTCONTAINERS_HOST_OVERRIDE", testcontainersHost);
+      workspace = dockerHost
+        ? workspace.withEnvVariable("DOCKER_HOST", dockerHost)
+        : workspace.withUnixSocket("/var/run/docker.sock", dockerSocket!);
+    }
     for (const project of (await this.containerizedTestProjects()).filter((candidate) => !onlyProject || candidate.endsWith(onlyProject))) {
       workspace = workspace.withExec(["dotnet", "test", project, "-c", "Release"]);
     }
     return workspace.stdout();
+  }
+
+  private dockerEngine(): Service {
+    return dag
+      .container()
+      .from(dockerInDockerImage)
+      .withEnvVariable("DOCKER_TLS_CERTDIR", "")
+      .withMountedCache("/var/lib/docker", dag.cacheVolume("integration-docker-engine"))
+      .withExposedPort(2375)
+      .asService({ args: ["dockerd", "--host=tcp://0.0.0.0:2375", "--tls=false"], useEntrypoint: true, insecureRootCapabilities: true });
   }
 
   @func()
@@ -768,12 +786,7 @@ export class PricingPlatform {
         this.webSecurityHeaders(),
         this.webMutationTests().then((reports) => reports.entries()).then(() => "desk mutation score at least 80"),
       ],
-      integration: () => {
-        if (!dockerSocket) {
-          throw new Error("The integration group needs --docker-socket.");
-        }
-        return [this.integrationTests(dockerSocket, testcontainersHost)];
-      },
+      integration: () => [this.integrationTests(undefined, testcontainersHost, "", "", true)],
       images: () => [this.scanImages(), this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks()],
       static: () => [
         this.codeFormat(),

@@ -42,7 +42,7 @@ public sealed class DatabaseMigrationTests(PricingParametersApiFactory factory) 
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
         await using var tables = new NpgsqlCommand("SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.tables WHERE table_schema = 'pricing_parameters'", connection);
-        ((string)(await tables.ExecuteScalarAsync(TestContext.Current.CancellationToken))!).ShouldBe("__EFMigrationsHistory,outbox_messages,underlying_pricing_parameters");
+        ((string)(await tables.ExecuteScalarAsync(TestContext.Current.CancellationToken))!).ShouldBe("__EFMigrationsHistory,outbox_messages,underlying_pricing_parameters,underlying_pricing_parameters_revisions");
     }
 
     [Fact]

@@ -26,6 +26,9 @@ public static class TraceContextPropagation
         return headers;
     }
 
+    public static Activity? StartProducerActivity(Topic topic, ActivityContext parent) =>
+        ActivitySource.StartActivity($"{topic.Name} publish", ActivityKind.Producer, parent);
+
     public static Activity? StartConsumerActivity(Topic topic, IReadOnlyDictionary<string, string> headers)
     {
         headers.TryGetValue(TraceParentHeader, out var traceParent);

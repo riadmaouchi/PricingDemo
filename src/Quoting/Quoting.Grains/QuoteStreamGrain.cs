@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Messaging;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +34,7 @@ public sealed partial class QuoteStreamGrain(
     private Trade? unpublishedTrade;
     private Queue<LegFill> unpublishedFills = new();
     private Task? tradePublication;
+    private ActivityContext? tradeTraceContext;
     private CancellationTokenSource? pricingFeed;
     private DateTimeOffset? settledAt;
     private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled)? persistedShape;
@@ -140,6 +142,7 @@ public sealed partial class QuoteStreamGrain(
 
         unpublishedTrade = trade;
         unpublishedFills = new Queue<LegFill>(current.LegFills);
+        tradeTraceContext = Activity.Current?.Context;
         await PersistIfChangedAsync();
         LogTraded(trade.RequestId, trade.Side.ToString(), trade.Quantity, trade.Price);
         await PublishTradeAsync();
@@ -308,6 +311,9 @@ public sealed partial class QuoteStreamGrain(
             return;
         }
 
+        using var publication = tradeTraceContext is { } traceContext
+            ? TraceContextPropagation.StartProducerActivity(QuotingTopics.TradesExecuted, traceContext)
+            : null;
         try
         {
             while (unpublishedFills.TryPeek(out var fill))
@@ -318,6 +324,7 @@ public sealed partial class QuoteStreamGrain(
             }
 
             unpublishedTrade = null;
+            tradeTraceContext = null;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

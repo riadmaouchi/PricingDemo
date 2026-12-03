@@ -15,6 +15,12 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
+      - name: Room for the Dagger engine
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+          sudo docker image prune --all --force > /dev/null
+          df -h / | tail -1
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0

@@ -71,6 +71,29 @@ public static class QuoteStreamMessages
     public static bool TryParseAmount(string? text, out decimal amount) =>
         decimal.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out amount);
 
+    public const string DeskAuthor = "desk";
+
+    private static readonly HashSet<string> DecisionsTheClientSees =
+        ["Requested", "Pulled", "Resumed", "Rejected", "HitRefused", "Traded", "Cancelled", "Expired"];
+
+    public static QuoteStreamMessage ToClientMessage(this QuoteStreamView view)
+    {
+        var message = view.ToMessage();
+        return message with
+        {
+            Mode = "Automatic",
+            HalfSpreadInTicks = 0,
+            SkewInTicks = 0,
+            TheoreticalValue = 0,
+            Decisions =
+            [
+                .. message.Decisions
+                    .Where(decision => DecisionsTheClientSees.Contains(decision.Kind))
+                    .Select(decision => decision with { DecidedBy = decision.DecidedBy == view.ClientId ? decision.DecidedBy : DeskAuthor }),
+            ],
+        };
+    }
+
     public static QuoteStreamMessage ToDeskMessage(this QuoteStreamView view) =>
         view.ToMessage() with
         {

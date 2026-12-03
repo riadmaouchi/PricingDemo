@@ -36,6 +36,37 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public void A_client_sees_its_prices_and_what_happened_to_its_request_never_how_the_desk_priced_it()
+    {
+        var at = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
+        var view = ViewRequestedBy("client-1") with
+        {
+            Mode = "Manual",
+            HalfSpreadInTicks = 3,
+            SkewInTicks = -2,
+            Decisions =
+            [
+                new QuoteStreamDecision(at, "client-1", "Requested", "BTC 2026-12-25 60000 Call x 10"),
+                new QuoteStreamDecision(at, "alice", "AutomaticPricingAdjusted", "half spread 3 t, skew -2 t"),
+                new QuoteStreamDecision(at, "alice", "VolatilityShifted", "volatility +2.0 pts"),
+                new QuoteStreamDecision(at, "alice", "PricedManually", "bid 3590 ask 3615"),
+                new QuoteStreamDecision(at, "alice", "Pulled", "pulled"),
+                new QuoteStreamDecision(at, "desk", "Restored", "quoting again after an interruption"),
+                new QuoteStreamDecision(at, "alice", "Rejected", "too large"),
+            ],
+        };
+
+        var message = view.ToClientMessage();
+
+        (message.TheoreticalValue, message.HalfSpreadInTicks, message.SkewInTicks, message.Mode).ShouldBe((0.0, 0, 0, "Automatic"));
+        (message.Bid, message.Ask, message.ScreenBid, message.SizeTicksOnBid).ShouldBe(("3590", "3615", "3600", 2));
+        message.DeskPricing.ShouldBeNull();
+        message.Decisions.Select(decision => (decision.DecidedBy, decision.Kind)).ShouldBe([("client-1", "Requested"), ("desk", "Pulled"), ("desk", "Rejected")]);
+        message.Decisions[^1].Detail.ShouldBe("too large");
+        view.ToDeskMessage().Decisions.Length.ShouldBe(7);
+    }
+
+    [Fact]
     public void Only_the_trader_blotter_receives_what_a_request_was_priced_with()
     {
         var view = ViewRequestedBy("client-1") with

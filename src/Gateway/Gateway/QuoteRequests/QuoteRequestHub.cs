@@ -40,7 +40,7 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory) : Hub
         }
 
         var request = new StreamRequest(ClientId, optionId, underlyingSymbol, parsedExpiryDate, AmountOf(strike), right, AmountOf(quantity));
-        return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToMessage();
+        return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToClientMessage();
     }
 
     [Authorize(Policy = DeskRoles.ClientPolicy)]
@@ -82,7 +82,7 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory) : Hub
             AmountOf(quantity),
             strategyName,
             [.. legs.Select(leg => new StrategyLegRequest(leg.OptionId, AmountOf(leg.Strike), leg.Right, leg.Ratio, leg.Direction, leg.ExpiryDate is { } legExpiry ? ExpiryDateOf(legExpiry) : null))]);
-        return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToMessage();
+        return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToClientMessage();
     }
 
     [Authorize(Policy = DeskRoles.ClientPolicy)]
@@ -91,7 +91,7 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory) : Hub
         await RequestedByCallerAsync(requestId);
         await foreach (var view in StreamOf(requestId).WatchAsync(cancellationToken))
         {
-            yield return view.ToMessage();
+            yield return view.ToClientMessage();
         }
     }
 

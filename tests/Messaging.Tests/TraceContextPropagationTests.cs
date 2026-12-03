@@ -4,7 +4,7 @@ namespace Messaging.Tests;
 
 public sealed class TraceContextPropagationTests
 {
-    private static readonly Topic Trades = new("quoting.trades-executed", DeliveryGuarantee.Durable, PayloadFormat.Json);
+    private static readonly Topic Trades = new("quoting.trades-executed", DeliveryGuarantee.Durable);
 
     [Fact]
     public void A_message_published_later_carries_the_trace_captured_when_it_was_decided()

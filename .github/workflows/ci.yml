@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -12,12 +15,42 @@ permissions:
   packages: write
 
 jobs:
-  checks:
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      groups: ${{ steps.plan.outputs.groups }}
+      mutated-projects: ${{ steps.plan.outputs.mutated-projects }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          REF: ${{ github.ref }}
+        run: |
+          scope=changes
+          if [[ "$EVENT" == "schedule" || "$EVENT" == "workflow_dispatch" || "$REF" == refs/tags/* || -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]]; then scope=everything; fi
+          if [[ "$EVENT" == "pull_request" ]]; then scope=changes; changed=$(git diff --name-only "origin/$BASE_REF...HEAD"); else changed=$( [[ "$scope" == changes ]] && git diff --name-only "$BEFORE" HEAD || true ); fi
+          result=$(printf '%s\n' "$changed" | python3 eng/ci_plan.py "$scope")
+          echo "$result"
+          echo "groups=$(jq -c .groups <<<"$result")" >> "$GITHUB_OUTPUT"
+          echo "mutated-projects=$(jq -r .mutatedProjects <<<"$result")" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: plan
+    if: needs.plan.outputs.groups != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.plan.outputs.groups) }}
+    name: check (${{ matrix.group }})
     steps:
       - name: Room for the Dagger engine
         run: |
-          df -h / | tail -1
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
           sudo docker image prune --all --force > /dev/null
           df -h / | tail -1
@@ -25,6 +58,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Published contracts of the branch this change targets
+        if: matrix.group == 'static'
         run: |
           base="${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}"
           mkdir -p .contract-baseline
@@ -33,7 +67,26 @@ jobs:
         with:
           version: "0.21.12"
           verb: call
-          args: checks --docker-socket=/var/run/docker.sock --testcontainers-host=172.17.0.1 --contract-baseline=.contract-baseline
+          args: >-
+            check-group
+            --group=${{ matrix.group }}
+            --docker-socket=/var/run/docker.sock
+            --testcontainers-host=172.17.0.1
+            --mutated-projects=${{ needs.plan.outputs.mutated-projects }}
+            ${{ matrix.group == 'static' && '--contract-baseline=.contract-baseline' || '' }}
+
+  checks:
+    needs: [plan, check]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every planned check passed
+        env:
+          PLAN: ${{ needs.plan.result }}
+          CHECK: ${{ needs.check.result }}
+        run: |
+          echo "plan: $PLAN, checks: $CHECK"
+          [[ "$PLAN" == success && ( "$CHECK" == success || "$CHECK" == skipped ) ]]
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

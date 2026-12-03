@@ -35,6 +35,8 @@ const containerizedServices = [
 
 const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json"];
 
+const checkGroups = ["dotnet", "mutation", "desk", "integration", "images", "static"];
+
 const mutationTargets = [
   { testProject: "tests/Quoting.Entities.Tests", project: "Quoting.Entities.csproj" },
   { testProject: "tests/Positions.Entities.Tests", project: "Positions.Entities.csproj" },
@@ -162,10 +164,16 @@ export class PricingPlatform {
   }
 
   @func()
-  async mutationTests(): Promise<Directory> {
+  async mutationTests(projects = "*"): Promise<Directory> {
     const workspace = this.dotnetWorkspace();
+    const named = new Set(projects.split(",").map((project) => project.trim()).filter((project) => project.length > 0));
+    const targets = named.has("*")
+      ? mutationTargets
+      : mutationTargets.filter(
+          (target) => named.has(target.project.replace(/\.csproj$/, "")) || named.has(target.testProject.split("/").pop() ?? ""),
+        );
     const mutated = await Promise.all(
-      mutationTargets.map((target) =>
+      targets.map((target) =>
         workspace
           .withWorkdir(`/workspace/${target.testProject}`)
           .withExec([
@@ -176,7 +184,7 @@ export class PricingPlatform {
       ),
     );
     return mutated.reduce(
-      (reports, container, index) => reports.withDirectory(mutationTargets[index].project, container.directory(`/mutation/${mutationTargets[index].project}`)),
+      (reports, container, index) => reports.withDirectory(targets[index].project, container.directory(`/mutation/${targets[index].project}`)),
       dag.directory(),
     );
   }
@@ -727,38 +735,80 @@ export class PricingPlatform {
 
   @func()
   async checks(dockerSocket: Socket, testcontainersHost = "host.docker.internal", contractBaseline?: Directory): Promise<string> {
-    const outcomes = await Promise.all([
-      this.build(),
-      this.mutationTests().then((reports) => reports.entries()).then((projects) => `mutation score of ${projects.length} projects at least 80`),
-      this.webMutationTests().then((reports) => reports.entries()).then(() => "desk mutation score at least 80"),
-      this.benchmarkAllocationBudget(),
-      ...(contractBaseline
-        ? [this.openApiBreakingChanges(contractBaseline.directory("api")), this.protoBreakingChanges(contractBaseline)]
-        : []),
-      this.migrationsMatchTheModel(),
-      this.unitTests(),
-      this.grainTests(),
-      this.concurrencyTests(),
-      this.integrationTests(dockerSocket, testcontainersHost),
-      this.openApiLint(),
-      this.protoLint(),
-      this.helmLint(),
-      this.deploymentChecks(),
-      this.helmUnitTests(),
-      this.webChecks(),
-      this.webSecurityHeaders(),
-      this.footprintBudgetTool(),
-      this.provenanceTool(),
-      this.vexTool(),
-      this.codeInspection(),
-      this.codeFormat(),
-      this.scanImages(),
-      this.dependencyAudit(),
-      this.secretScan(),
-      this.staticAnalysis(),
-      this.kubernetesConfigScan(),
-    ]);
+    const outcomes = await Promise.all(
+      checkGroups.map((group) => this.checkGroup(group, dockerSocket, testcontainersHost, contractBaseline)),
+    );
     return outcomes.join("\n");
+  }
+
+  @func()
+  async checkGroup(
+    group: string,
+    dockerSocket?: Socket,
+    testcontainersHost = "host.docker.internal",
+    contractBaseline?: Directory,
+    mutatedProjects = "*",
+  ): Promise<string> {
+    const checksOf: Record<string, () => Promise<string>[]> = {
+      dotnet: () => [
+        this.build(),
+        this.unitTests(),
+        this.grainTests(),
+        this.concurrencyTests(),
+        this.migrationsMatchTheModel(),
+        this.benchmarkAllocationBudget(),
+      ],
+      mutation: () => [
+        this.mutationTests(mutatedProjects)
+          .then((reports) => reports.entries())
+          .then((projects) => `mutation score of ${projects.length} projects at least 80`),
+      ],
+      desk: () => [
+        this.webChecks(),
+        this.webSecurityHeaders(),
+        this.webMutationTests().then((reports) => reports.entries()).then(() => "desk mutation score at least 80"),
+      ],
+      integration: () => {
+        if (!dockerSocket) {
+          throw new Error("The integration group needs --docker-socket.");
+        }
+        return [this.integrationTests(dockerSocket, testcontainersHost)];
+      },
+      images: () => [this.scanImages(), this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks()],
+      static: () => [
+        this.codeFormat(),
+        this.codeInspection(),
+        this.openApiLint(),
+        this.protoLint(),
+        ...(contractBaseline
+          ? [this.openApiBreakingChanges(contractBaseline.directory("api")), this.protoBreakingChanges(contractBaseline)]
+          : []),
+        this.secretScan(),
+        this.staticAnalysis(),
+        this.dependencyAudit(),
+        this.footprintBudgetTool(),
+        this.provenanceTool(),
+        this.vexTool(),
+        this.ciPlanTool(),
+      ],
+    };
+    const checksOfGroup = checksOf[group];
+    if (!checksOfGroup) {
+      throw new Error(`Unknown check group ${group}; known groups: ${checkGroups.join(", ")}.`);
+    }
+    return (await Promise.all(checksOfGroup())).join("\n");
+  }
+
+  @func()
+  async ciPlanTool(): Promise<string> {
+    return dag
+      .container()
+      .from(pythonImage)
+      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .withDirectory("/workspace/eng", this.source.directory("eng"))
+      .withWorkdir("/workspace/eng")
+      .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "ci_plan_test.py"])
+      .stdout();
   }
 
   private chartWithDependencies(chart: Directory): Container {

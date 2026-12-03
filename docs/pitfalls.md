@@ -68,6 +68,8 @@ Each line is a failure that already happened on this platform and the rule that 
 - A stepper that computes the next value from the last view the server sent loses quick clicks: four clicks on "raise the volatility" before the first confirmation sent +0.5 four times. The desk keeps the pending target (`volatilityTarget` in the request detail) until the server confirms it; an e2e test clicks four times in a row.
 - The message of a request is the same for the client and the trader (theoretical value, half spread, skew, decisions with their authors reach the client watch). Desk-only information goes through `ToDeskMessage`, used by the trader blotter only.
 
+- A delivery builds its images from the working tree: twice it shipped half-written code (a missing EF migration, stale desk wire types) and broke a measurement in progress. `eng/create-workstation-platform.sh` (every `platform:*` task that delivers) refuses an uncommitted tree unless `PRICING_ALLOW_UNCOMMITTED=1`, and the deployment artifact carries the delivered commit (`org.opencontainers.image.revision`, `-uncommitted` suffix when forced; `.local/delivered-commit`).
+
 ## Databases
 
 - Database migrations run once in a Helm pre-upgrade Job with the owner role; runtime pods use a DML-only role; migrations are expand/contract.

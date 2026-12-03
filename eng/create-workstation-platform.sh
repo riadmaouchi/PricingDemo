@@ -46,6 +46,22 @@ print_stage_timings() {
   cat "${stage_timings}"
 }
 mkdir -p "${state_directory}"
+delivered_commit="$(git -C "${repository_root}" rev-parse --short=12 HEAD 2>/dev/null || true)"
+if [[ -z "${delivered_commit}" ]]; then
+  echo "No git commit to deliver: commit the working tree first." >&2
+  exit 1
+fi
+uncommitted_changes="$(git -C "${repository_root}" status --porcelain | wc -l | tr -d ' ')"
+if (( uncommitted_changes > 0 )); then
+  if [[ "${PRICING_ALLOW_UNCOMMITTED:-}" != "1" ]]; then
+    echo "The working tree has ${uncommitted_changes} uncommitted change(s). A delivery builds its images from the working tree, so it would ship code no commit describes." >&2
+    echo "Commit first, or deliver anyway with PRICING_ALLOW_UNCOMMITTED=1." >&2
+    git -C "${repository_root}" status --short | head -20 >&2
+    exit 1
+  fi
+  delivered_commit="${delivered_commit}-uncommitted"
+fi
+echo "${delivered_commit}" > "${state_directory}/delivered-commit"
 delivery_lock="${state_directory}/delivery.lock"
 if ! mkdir "${delivery_lock}" 2>/dev/null; then
   holder="$(cat "${delivery_lock}/pid" 2>/dev/null || true)"
@@ -382,7 +398,7 @@ rendered_directory="$(PRICING_IMAGE_TAGS_FILE="${image_tags_file}" "${repository
 artifact_directory="$(mktemp -d)"
 COPYFILE_DISABLE=1 tar --exclude '._*' --exclude '.DS_Store' -czf "${artifact_directory}/platform-deployment.tar.gz" -C "${rendered_directory}" .
 (cd "${artifact_directory}" && oras push --plain-http "localhost:${registry_host_port}/pricing/platform-deployment:${artifact_tag}" \
-  --artifact-type application/vnd.pricing.platform.deployment \
+  --artifact-type application/vnd.pricing.platform.deployment --annotation "org.opencontainers.image.revision=${delivered_commit}" \
   "platform-deployment.tar.gz:application/vnd.oci.image.layer.v1.tar+gzip" >/dev/null)
 rm -rf "${artifact_directory}"
 published_revision="$(oras resolve --plain-http "localhost:${registry_host_port}/pricing/platform-deployment:${artifact_tag}")"

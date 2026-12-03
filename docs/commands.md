@@ -18,6 +18,7 @@ Commands run from the repository root unless stated otherwise. Tools come from `
 | `mise run platform:clock` | Resynchronise the machine clock when it drifted (the machine freezes while the Mac sleeps) |
 | `mise run platform:monitoring on\|off` | Turn Prometheus, Grafana and the OpenTelemetry collector on or off, then deliver |
 | `mise run platform:profiling on\|off` | Turn continuous profiling on or off (Pyroscope server, profiler attached to every JIT .NET service), then deliver |
+| `PRICING_ALLOW_UNCOMMITTED=1 mise run platform:update` | Deliver a working tree that has uncommitted changes; without it, every delivering task refuses and lists them |
 | `mise run platform:hubble on\|off\|observe\|ui` | Cilium Hubble on demand: Cluster API renders the Cilium values again from the `pricing.platform/hubble` label of the cluster; `observe` follows the flows of the `pricing` namespace (extra `hubble observe` flags allowed), `ui` serves the Hubble UI on http://localhost:12000 |
 | `mise run platform:resize` | Give the machine `PRICING_MACHINE_MEMORY_MB` (12288 by default), restarting the platform |
 | `mise run platform:k9s` | k9s on the cluster, namespace `pricing` |

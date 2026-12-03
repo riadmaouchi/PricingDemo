@@ -1,9 +1,12 @@
 FROM docker.io/library/alpine:3.24 AS fixed-dependencies
 RUN wget -q -O /guava.jar https://repo1.maven.org/maven2/com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.jar \
- && echo "b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c  /guava.jar" | sha256sum -c -
+ && echo "b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c  /guava.jar" | sha256sum -c - \
+ && wget -q -O /mariadb-java-client.jar https://repo1.maven.org/maven2/org/mariadb/jdbc/mariadb-java-client/3.5.11/mariadb-java-client-3.5.11.jar \
+ && echo "42604178b9e57ec08ee0035079961516f086e455d0141f0b22c6eff29fb2fff4  /mariadb-java-client.jar" | sha256sum -c -
 
 FROM quay.io/keycloak/keycloak:26.8.2 AS built-for-the-platform
 COPY --from=fixed-dependencies --chown=1000:0 /guava.jar /opt/keycloak/lib/lib/main/com.google.guava.guava-33.6.0-jre.jar
+COPY --from=fixed-dependencies --chown=1000:0 /mariadb-java-client.jar /opt/keycloak/lib/lib/main/org.mariadb.jdbc.mariadb-java-client-3.5.10.jar
 ENV KC_DB=postgres \
     KC_HEALTH_ENABLED=true \
     KC_METRICS_ENABLED=true \

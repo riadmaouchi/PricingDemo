@@ -2,14 +2,13 @@ import json
 import subprocess
 import sys
 
-from ci_plan import ALL_GROUPS, EVERY_PROJECT, PIPELINE_GROUPS, plan
+from ci_plan import ALL_GROUPS, EVERY_PROJECT, PIPELINE_CANARY_PROJECT, PIPELINE_GROUPS, plan
 
 
 def test_a_scheduled_run_or_a_change_of_the_pipeline_runs_everything():
-    assert plan([], runs_everything=True) == {"groups": ALL_GROUPS, "mutatedProjects": EVERY_PROJECT, "mutatedFiles": EVERY_PROJECT, "inspectsCode": True}
+    assert plan([], runs_everything=True) == {"groups": ALL_GROUPS, "mutatedProjects": EVERY_PROJECT, "mutatedFiles": EVERY_PROJECT, "inspectsCode": True, "auditsDependencies": True}
     assert plan(["ci/src/index.ts"], runs_everything=False)["groups"] == PIPELINE_GROUPS
     assert "benchmarks" not in PIPELINE_GROUPS and "benchmarks" in ALL_GROUPS
-    assert plan([".github/workflows/ci.yml"], runs_everything=False)["mutatedProjects"] == EVERY_PROJECT
 
 
 def test_a_change_of_a_project_mutates_only_that_project_and_its_test_project():
@@ -20,20 +19,23 @@ def test_a_change_of_a_project_mutates_only_that_project_and_its_test_project():
         "mutatedProjects": "Pricing.Entities,Pricing.Entities.Tests",
         "mutatedFiles": "src/Pricing/Pricing.Entities/OptionChain.cs",
         "inspectsCode": True,
+        "auditsDependencies": False,
     }
 
 
-def test_shared_build_inputs_mutate_every_project():
+def test_a_dependency_upgrade_mutates_one_canary_project_since_no_source_changed():
     shared = plan(["Directory.Packages.props"], runs_everything=False)
-    assert (shared["mutatedProjects"], shared["mutatedFiles"], shared["inspectsCode"]) == (EVERY_PROJECT, EVERY_PROJECT, True)
+    assert (shared["mutatedProjects"], shared["mutatedFiles"], shared["inspectsCode"]) == (PIPELINE_CANARY_PROJECT, "", True)
+    locks = plan(["Directory.Packages.props", "src/Gateway/Gateway/packages.lock.json", "tests/Gateway.Tests/packages.lock.json"], runs_everything=False)
+    assert (locks["mutatedProjects"], locks["auditsDependencies"]) == (PIPELINE_CANARY_PROJECT, True)
 
 
 def test_the_desk_deployment_and_documentation_run_only_what_they_can_break():
-    assert plan(["web/src/App.tsx"], runs_everything=False) == {"groups": ["desk", "images", "static"], "mutatedProjects": "", "mutatedFiles": "", "inspectsCode": False}
+    assert plan(["web/src/App.tsx"], runs_everything=False) == {"groups": ["desk", "images", "static"], "mutatedProjects": "", "mutatedFiles": "", "inspectsCode": False, "auditsDependencies": False}
     assert plan(["deploy/helm/pricing-platform/values.yaml"], runs_everything=False)["groups"] == ["images", "static"]
     assert plan(["docs/pitfalls.md", "README.md"], runs_everything=False)["groups"] == ["static"]
     assert plan(["api/positions-api.json"], runs_everything=False)["groups"] == ["dotnet", "integration", "images", "static"]
-    assert plan([], runs_everything=False) == {"groups": [], "mutatedProjects": "", "mutatedFiles": "", "inspectsCode": False}
+    assert plan([], runs_everything=False) == {"groups": [], "mutatedProjects": "", "mutatedFiles": "", "inspectsCode": False, "auditsDependencies": False}
 
 
 def test_the_command_reads_changed_files_and_prints_the_plan():
@@ -61,3 +63,15 @@ def test_benchmarks_run_weekly_or_when_they_or_their_budget_change():
     assert "benchmarks" not in plan(["src/Pricing/Pricing.Entities/OptionChain.cs"], runs_everything=False)["groups"]
     assert plan(["benchmarks/allocation-budget.json"], runs_everything=False)["groups"] == ["dotnet", "static", "benchmarks"]
     assert "benchmarks" in plan([], runs_everything=True)["groups"]
+
+
+def test_a_pipeline_change_mutates_one_canary_project_instead_of_the_whole_solution():
+    pipeline = plan([".github/workflows/ci.yml"], runs_everything=False)
+
+    assert (pipeline["mutatedProjects"], pipeline["auditsDependencies"]) == (PIPELINE_CANARY_PROJECT, True)
+
+
+def test_advisories_gate_only_the_changes_that_touch_dependencies_or_images():
+    assert plan(["src/Pricing/Pricing.Entities/OptionChain.cs"], runs_everything=False)["auditsDependencies"] is False
+    for path in ["web/package-lock.json", "src/Gateway/Gateway/packages.lock.json", "Directory.Packages.props", "deploy/keycloak/Dockerfile", "src/Gateway/Gateway/Gateway.csproj", "mise.lock"]:
+        assert plan([path], runs_everything=False)["auditsDependencies"] is True, path

@@ -35,6 +35,5 @@ spec:
           {{- end }}
           {{- end }}
       resources:
-        requests: { cpu: 10m, memory: 16Mi }
-        limits: { memory: 32Mi }
+        {{- include "pricing-platform.containerResources" (dict "resources" (dict "requests" (dict "cpu" "10m" "memory" "16Mi") "limits" (dict "memory" "32Mi")) "root" $) | nindent 8 }}
 {{- end }}

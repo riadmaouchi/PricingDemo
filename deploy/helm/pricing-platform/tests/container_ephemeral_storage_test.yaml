@@ -1,0 +1,36 @@
+suite: every container states its ephemeral storage
+templates:
+  - templates/deployments.yaml
+  - templates/feature-flags.yaml
+tests:
+  - it: gives a service container the default ephemeral storage next to its own resources
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: instruments-api
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.ephemeral-storage
+          value: 64Mi
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.ephemeral-storage
+          value: 1Gi
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.memory
+          value: 256Mi
+  - it: keeps an ephemeral storage a component states itself
+    template: templates/feature-flags.yaml
+    set:
+      flagd.resources:
+        requests: { cpu: 20m, memory: 32Mi, ephemeral-storage: 16Mi }
+        limits: { memory: 64Mi, ephemeral-storage: 128Mi }
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.ephemeral-storage
+          value: 16Mi
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits.ephemeral-storage
+          value: 128Mi

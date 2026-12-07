@@ -94,7 +94,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async build(): Promise<string> {
+  build(): Promise<string> {
     return this.compiledWorkspace().stdout();
   }
 
@@ -137,7 +137,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async migrationsMatchTheModel(): Promise<string> {
+  migrationsMatchTheModel(): Promise<string> {
     let workspace = this.compiledWorkspace();
     for (const adapters of ["src/Instruments/Instruments.Adapters", "src/PricingParameters/PricingParameters.Adapters", "src/Positions/Positions.Adapters"]) {
       workspace = workspace.withExec(["dotnet", "ef", "migrations", "has-pending-model-changes", "--project", adapters, "--startup-project", adapters, "--configuration", "Release", "--no-build"]);
@@ -146,12 +146,12 @@ export class PricingPlatform {
   }
 
   @func()
-  async grainTests(): Promise<string> {
+  grainTests(): Promise<string> {
     return this.compiledWorkspace().withExec(["dotnet", "test", "tests/Pricing.Grains.Tests", "-c", "Release", "--no-build"]).stdout();
   }
 
   @func()
-  async concurrencyTests(): Promise<string> {
+  concurrencyTests(): Promise<string> {
     return this.compiledWorkspace().withExec(["dotnet", "test", "tests/Concurrency.Tests", "-c", "Release", "--no-build"]).stdout();
   }
 
@@ -228,14 +228,14 @@ export class PricingPlatform {
   }
 
   @func()
-  async benchmarks(): Promise<Directory> {
+  benchmarks(): Directory {
     return this.dotnetWorkspace()
       .withExec(["dotnet", "run", "-c", "Release", "--project", "benchmarks/Pricing.Benchmarks", "--", "--filter", "*", "--job", "short", "--exporters", "json", "--artifacts", "/benchmarks"])
       .directory("/benchmarks/results");
   }
 
   @func()
-  async footprintBudgetTool(): Promise<string> {
+  footprintBudgetTool(): Promise<string> {
     return dag
       .container()
       .from(pythonImage)
@@ -254,7 +254,7 @@ export class PricingPlatform {
       .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
       .withDirectory("/workspace/eng", this.source.directory("eng"))
       .withFile("/workspace/benchmarks/allocation-budget.json", this.source.file("benchmarks/allocation-budget.json"))
-      .withDirectory("/workspace/results", await this.benchmarks())
+      .withDirectory("/workspace/results", this.benchmarks())
       .withWorkdir("/workspace/eng")
       .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "benchmark_budget_test.py"])
       .withExec(["uv", "run", "--no-project", "python", "benchmark_budget.py", "/workspace/results", "/workspace/benchmarks/allocation-budget.json"])
@@ -263,7 +263,7 @@ export class PricingPlatform {
 
 
   @func()
-  async codeFormat(): Promise<string> {
+  codeFormat(): Promise<string> {
     return this.dotnetWorkspace()
       .withExec(["dotnet", "format", "PricingDemo.slnx", "--verify-no-changes", "--no-restore"])
       .withExec(["echo", "dotnet format: whitespace, style, import order and analyzers as committed"])
@@ -301,7 +301,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async openApiLint(): Promise<string> {
+  openApiLint(): Promise<string> {
     return dag
       .container()
       .from(spectralImage)
@@ -324,12 +324,12 @@ export class PricingPlatform {
   }
 
   @func()
-  async protoLint(): Promise<string> {
+  protoLint(): Promise<string> {
     return dag.container().from(bufImage).withDirectory("/workspace", this.source).withWorkdir("/workspace").withExec(["buf", "lint"]).withExec(["buf", "format", "--diff", "--exit-code"]).stdout();
   }
 
   @func()
-  async protoBreakingChanges(baseline: Directory): Promise<string> {
+  protoBreakingChanges(baseline: Directory): Promise<string> {
     return dag
       .container()
       .from(bufImage)
@@ -341,7 +341,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async helmLint(): Promise<string> {
+  helmLint(): Promise<string> {
     const chart = this.source.directory("deploy/helm/pricing-platform");
     const helm = this.chartWithDependencies(chart).withExec(["helm", "lint", "--strict", "."]);
     const renderings = [
@@ -359,7 +359,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async deploymentChecks(): Promise<string> {
+  deploymentChecks(): Promise<string> {
     return dag
       .container()
       .from(helmfileImage)
@@ -373,7 +373,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async helmUnitTests(): Promise<string> {
+  helmUnitTests(): Promise<string> {
     return dag
       .container()
       .from(helmUnitTestImage)
@@ -476,7 +476,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async webMutationTests(baseline?: Directory): Promise<Directory> {
+  webMutationTests(baseline?: Directory): Directory {
     const workspace = baseline
       ? this.webWorkspace().withDirectory("/web/reports", baseline, { include: ["stryker-incremental.json"] })
       : this.webWorkspace();
@@ -514,7 +514,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async webSecurityHeaders(): Promise<string> {
+  webSecurityHeaders(): Promise<string> {
     return dag
       .container()
       .from(nodeImage)
@@ -525,7 +525,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async deskLoad(deskUrl: string, traders = 50, holdSeconds = 120, rampSeconds = 60): Promise<string> {
+  deskLoad(deskUrl: string, traders = 50, holdSeconds = 120, rampSeconds = 60): Promise<string> {
     return dag
       .container()
       .from(k6Image)
@@ -585,7 +585,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async publish(registry: string, username: string, password: Secret, tag: string): Promise<string[]> {
+  publish(registry: string, username: string, password: Secret, tag: string): Promise<string[]> {
     const images = this.platformImages();
     return Promise.all(
       images.map(({ image, name }) => image.withRegistryAuth(registry, username, password).publish(`${registry}/${name}:${tag}`)),
@@ -610,7 +610,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async secretScan(): Promise<string> {
+  secretScan(): Promise<string> {
     return dag
       .container()
       .from(gitleaksImage)
@@ -620,7 +620,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async staticAnalysis(): Promise<string> {
+  staticAnalysis(): Promise<string> {
     return dag
       .container()
       .from(semgrepImage)
@@ -631,7 +631,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async kubernetesConfigScan(): Promise<string> {
+  kubernetesConfigScan(): Promise<string> {
     const rendered = this.chartWithDependencies(this.source.directory("deploy/helm/pricing-platform"))
       .withExec(["helm", "template", "pricing", ".", "--set", "supplyChain.requireSignedImages=true", "--output-dir", "/rendered"])
       .directory("/rendered/pricing-platform/templates");
@@ -644,7 +644,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async softwareBillsOfMaterials(): Promise<Directory> {
+  softwareBillsOfMaterials(): Directory {
     const images = this.platformImages();
     let sbomGenerator = dag.container().from(syftImage);
     for (const { image, name } of images) {
@@ -691,7 +691,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async vulnerabilityReports(): Promise<Directory> {
+  vulnerabilityReports(): Directory {
     const databases = this.vulnerabilityDatabases();
     let reports = dag.directory();
     for (const { image, name } of this.platformImages()) {
@@ -714,7 +714,7 @@ export class PricingPlatform {
 
   @func()
   async vexDocuments(references: string[], timestamp: string): Promise<Directory> {
-    const reports = await this.vulnerabilityReports();
+    const reports = this.vulnerabilityReports();
     const described = this.platformImages().map(({ name }, index) => ({ name, reference: references[index] ?? "", report: `/reports/${name}.json` }));
     return dag
       .container()
@@ -729,7 +729,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async vexTool(): Promise<string> {
+  vexTool(): Promise<string> {
     return dag
       .container()
       .from(pythonImage)
@@ -743,7 +743,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async provenanceTool(): Promise<string> {
+  provenanceTool(): Promise<string> {
     return dag
       .container()
       .from(pythonImage)
@@ -764,7 +764,7 @@ export class PricingPlatform {
     invocationId = "local",
   ): Promise<string[]> {
     const publishedReferences = await this.publish(registry, username, password, tag);
-    const sboms = await this.softwareBillsOfMaterials();
+    const sboms = this.softwareBillsOfMaterials();
     const provenance = await this.provenancePredicates(registry, tag, invocationId);
     const imageNames = this.platformImages().map(({ name }) => name);
     const vex = await this.vexDocuments(publishedReferences, new Date().toISOString());
@@ -829,7 +829,7 @@ export class PricingPlatform {
       desk: () => [
         this.webChecks(),
         this.webSecurityHeaders(),
-        ...(deskMutation ? [this.webMutationTests().then((reports) => reports.entries()).then(() => "desk mutation score at least 80")] : []),
+        ...(deskMutation ? [this.webMutationTests().entries().then(() => "desk mutation score at least 80")] : []),
       ],
       integration: () => [this.integrationTests(undefined, testcontainersHost, "", "", true)],
       watches: () => [this.dependencyAudit(), this.scanImages()],
@@ -885,7 +885,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async ciModuleTests(): Promise<string> {
+  ciModuleTests(): Promise<string> {
     return dag
       .container()
       .from(nodeImage)
@@ -900,7 +900,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async ciPlanTool(): Promise<string> {
+  ciPlanTool(): Promise<string> {
     return dag
       .container()
       .from(pythonImage)

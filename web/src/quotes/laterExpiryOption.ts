@@ -22,7 +22,7 @@ export function laterExpiryOf(
 ): string | null {
   return (
     [...expiries]
-      .sort()
+      .sort((left, right) => left.localeCompare(right))
       .find((candidate) => candidate > expiryDate && isStillTrading(candidate, nowUnixMilliseconds)) ?? null
   );
 }

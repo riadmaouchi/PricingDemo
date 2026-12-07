@@ -51,7 +51,7 @@ spec:
                 - name: tmp
                   mountPath: /tmp
               resources:
-                {{- toYaml $.Values.referenceData.resources | nindent 16 }}
+                {{- include "pricing-platform.containerResources" (dict "resources" $.Values.referenceData.resources "root" $) | nindent 16 }}
           volumes:
             - name: tmp
               emptyDir: {}

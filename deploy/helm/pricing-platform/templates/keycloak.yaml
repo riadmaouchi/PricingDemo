@@ -115,7 +115,7 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 3
           resources:
-            {{- toYaml .Values.identity.keycloakResources | nindent 12 }}
+            {{- include "pricing-platform.containerResources" (dict "resources" .Values.identity.keycloakResources "root" $) | nindent 12 }}
           volumeMounts:
             - name: keycloak-data
               mountPath: /opt/keycloak/data

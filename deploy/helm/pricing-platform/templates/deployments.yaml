@@ -94,7 +94,7 @@ spec:
             - name: profiler
               mountPath: /opt/profiler
           resources:
-            {{- toYaml $.Values.profiling.resources | nindent 12 }}
+            {{- include "pricing-platform.containerResources" (dict "resources" $.Values.profiling.resources "root" $) | nindent 12 }}
       {{- end }}
       containers:
         - name: {{ $service.name }}
@@ -279,7 +279,7 @@ spec:
               sleep: { seconds: 5 }
           {{- end }}
           resources:
-            {{- toYaml $service.resources | nindent 12 }}
+            {{- include "pricing-platform.containerResources" (dict "resources" $service.resources "root" $) | nindent 12 }}
       volumes:
         - name: tmp
           emptyDir:

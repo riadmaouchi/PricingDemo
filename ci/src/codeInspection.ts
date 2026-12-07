@@ -1,6 +1,3 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
-
 export type FindingsByFile = Record<string, Record<string, number>>;
 
 type SarifReport = {
@@ -56,7 +53,7 @@ export function totalOf(findings: FindingsByFile): number {
 function sorted(findings: FindingsByFile): FindingsByFile {
   return Object.fromEntries(
     Object.keys(findings)
-      .sort()
+      .sort((left, right) => left.localeCompare(right))
       .map((file) => [file, Object.fromEntries(Object.entries(findings[file]).sort(([left], [right]) => left.localeCompare(right)))]),
   );
 }
@@ -68,17 +65,4 @@ export function verdictOf(baseline: FindingsByFile, found: FindingsByFile, inspe
     lines.push(`code inspection: ${totalOf(found)} finding(s), none above the baseline${inspectedFiles ? ` of the ${inspectedFiles.length} inspected file(s)` : ` of ${totalOf(baseline)}`}`);
   }
   return { passed: worse.length === 0, lines };
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [reportFile, baselineFile, mode] = process.argv.slice(2);
-  const found = findingsByFile(JSON.parse(readFileSync(reportFile, "utf8")));
-  if (mode === "--record") {
-    writeFileSync(baselineFile, `${JSON.stringify(found, null, 2)}\n`);
-    console.log(`baseline recorded: ${totalOf(found)} finding(s) in ${Object.keys(found).length} file(s)`);
-  } else {
-    const verdict = verdictOf(JSON.parse(readFileSync(baselineFile, "utf8")), found);
-    console.log(verdict.lines.join("\n"));
-    process.exitCode = verdict.passed ? 0 : 1;
-  }
 }

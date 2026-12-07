@@ -66,7 +66,7 @@ spec:
             exec: { command: ["valkey-cli", "ping"] }
             periodSeconds: 5
           resources:
-            {{- toYaml .Values.orleansMembership.resources | nindent 12 }}
+            {{- include "pricing-platform.containerResources" (dict "resources" .Values.orleansMembership.resources "root" $) | nindent 12 }}
           volumeMounts:
             - name: data
               mountPath: /data

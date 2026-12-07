@@ -154,7 +154,7 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | `load-test-desk.sh` | Desk load test: k6 (`web/load`) plus CPU and memory of the gateway and the silo |
 | `chaos-test.sh` | Chaos experiments against a deployed desk (`CHAOS_EXPIRY`, `CHAOS_UNDERLYING`) |
 | `dagger-integration-tests.sh` | Integration tests in Dagger on the workstation |
-| `inspect-code.sh`, `clean-code.sh`, `code_inspection.py` | Code inspection ratchet and automatic fixes |
+| `clean-code.sh` | Automatic fixes; the inspection ratchet is `mise run code:inspect` (`ci/src/codeInspection.ts`) |
 | `benchmark_budget.py` | Allocation budget |
 | `add-migration.sh` | EF Core migration without generated comments |
 

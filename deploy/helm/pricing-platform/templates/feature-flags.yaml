@@ -46,7 +46,7 @@ spec:
           readinessProbe:
             httpGet: { path: /readyz, port: 8014 }
           resources:
-            {{- toYaml .Values.flagd.resources | nindent 12 }}
+            {{- include "pricing-platform.containerResources" (dict "resources" .Values.flagd.resources "root" $) | nindent 12 }}
           volumeMounts:
             - name: feature-flags
               mountPath: /etc/flagd

@@ -28,7 +28,7 @@ vi.mock("@microsoft/signalr", () => {
     };
     invoke(method: string, ...args: unknown[]) {
       hub.invocations.push({ method, args });
-      return Promise.resolve(`${method} answered`);
+      return Promise.resolve(method === "HaltQuoting" ? 3 : `${method} answered`);
     }
     onreconnected(callback: () => void) {
       hub.reconnected.push(callback);
@@ -176,7 +176,7 @@ describe("quote request client", () => {
     await client.pull("request-1");
     await client.resume("request-1");
     await client.reject("request-1", "too large");
-    expect(await client.haltQuoting("venue outage")).toBe("HaltQuoting answered");
+    expect(await client.haltQuoting("venue outage")).toBe(3);
     await client.resumeQuoting();
     await client.describeDesk();
 

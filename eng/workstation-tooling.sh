@@ -52,7 +52,7 @@ install_mise() {
   expected="$(mise_checksum "${platform}")"
   download="$(mktemp)"
   announce "Installing mise ${mise_version} (${platform}) into ${mise_install_directory}"
-  curl -fsSL "https://github.com/jdx/mise/releases/download/${mise_version}/mise-${mise_version}-${platform}" -o "${download}"
+  curl -fsSL --proto '=https' --tlsv1.2 "https://github.com/jdx/mise/releases/download/${mise_version}/mise-${mise_version}-${platform}" -o "${download}"
   actual="$(sha256_of "${download}")"
   if [[ "${actual}" != "${expected}" ]]; then
     rm -f "${download}"

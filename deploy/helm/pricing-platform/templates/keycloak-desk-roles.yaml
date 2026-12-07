@@ -50,8 +50,7 @@ spec:
               valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-market-data-feeder-identity, key: client-secret } }
             {{- end }}
           resources:
-            requests: { cpu: 50m, memory: 128Mi }
-            limits: { memory: 384Mi }
+            {{- include "pricing-platform.containerResources" (dict "resources" (dict "requests" (dict "cpu" "50m" "memory" "128Mi") "limits" (dict "memory" "384Mi")) "root" $) | nindent 12 }}
           volumeMounts:
             - name: temporary-files
               mountPath: /tmp

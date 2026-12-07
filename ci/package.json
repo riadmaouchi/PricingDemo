@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@dagger.io/dagger": "0.21.12",
     "typescript": "5.9.3"
   }
 }

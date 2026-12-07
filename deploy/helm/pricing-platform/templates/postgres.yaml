@@ -110,7 +110,7 @@ spec:
       containers:
         - name: pgbouncer
           resources:
-            {{- toYaml $.Values.postgres.connectionPooler.resources | nindent 12 }}
+            {{- include "pricing-platform.containerResources" (dict "resources" $.Values.postgres.connectionPooler.resources "root" $) | nindent 12 }}
       {{- else }}
       containers: []
       {{- end }}

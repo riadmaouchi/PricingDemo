@@ -1,6 +1,44 @@
 {
-  "AccessToDisposedClosure": 4,
-  "RedundantNameQualifier": 10,
-  "ReturnTypeCanBeNotNullable": 1,
-  "UnusedParameter.Local": 4
+  "src/Instruments/Instruments.Api/ReferenceDataMaintenanceCommands.cs": {
+    "RedundantNameQualifier": 1
+  },
+  "src/Messaging/Messaging.KafkaProtocol/KafkaProtocolMessageTransport.cs": {
+    "AccessToDisposedClosure": 2
+  },
+  "src/Platform/HttpApiConventions/OpenApiConventionsServiceCollectionExtensions.cs": {
+    "UnusedParameter.Local": 2
+  },
+  "src/Quoting/Quoting.Entities/QuoteStream.cs": {
+    "RedundantNameQualifier": 1
+  },
+  "tests/Architecture.Tests/ConcurrencyRulesTests.cs": {
+    "RedundantNameQualifier": 1
+  },
+  "tests/Gateway.Tests/DeskRequestLimitsTests.cs": {
+    "RedundantNameQualifier": 3
+  },
+  "tests/Gateway.Tests/DeskWire/DeskWireTypeScript.cs": {
+    "RedundantNameQualifier": 1
+  },
+  "tests/Gateway.Tests/FavouriteChainTests.cs": {
+    "RedundantNameQualifier": 2
+  },
+  "tests/Instruments.Api.IntegrationTests/TwoApiPodsTests.cs": {
+    "AccessToDisposedClosure": 1
+  },
+  "tests/Messaging.ContractTests/DaprMessageTransportContractTests.cs": {
+    "ReturnTypeCanBeNotNullable": 1
+  },
+  "tests/Messaging.ContractTests/MessageTransportContract.cs": {
+    "AccessToDisposedClosure": 1
+  },
+  "tests/Pricing.Adapters.Tests/ReferenceTickScheduleTests.cs": {
+    "RedundantNameQualifier": 1
+  },
+  "tests/Pricing.Entities.Tests/MarketCarryTests.cs": {
+    "UnusedParameter.Local": 1
+  },
+  "tests/Pricing.Grains.Tests/QuoteStreamGrainTests.cs": {
+    "UnusedParameter.Local": 1
+  }
 }

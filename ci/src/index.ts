@@ -1,4 +1,5 @@
 import { argument, type Container, type Directory, dag, type File, func, object, type Platform, type Secret, type Service, type Socket } from "@dagger.io/dagger";
+import { findingsByFile, verdictOf } from "./codeInspection.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0";
@@ -37,7 +38,7 @@ const containerizedServices = [
 
 const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json"];
 
-const checkGroups = ["dotnet", "mutation", "desk", "integration", "images", "contracts", "static", "benchmarks", "watches"];
+const checkGroups = ["dotnet", "concurrency", "mutation", "desk", "integration", "images", "deployment", "contracts", "static", "benchmarks", "watches"];
 
 @object()
 export class PricingPlatform {
@@ -272,23 +273,27 @@ export class PricingPlatform {
   @func()
   codeInspectionReport(): File {
     return this.compiledWorkspace()
-      .withExec(["dotnet", "jb", "inspectcode", "PricingDemo.slnx", "--no-build", "--properties:Configuration=Release", "--severity=WARNING", "--format=Sarif", "--output=/workspace/inspection.sarif"])
+      .withExec([
+        "dotnet", "jb", "inspectcode", "PricingDemo.slnx", "--no-build", "--properties:Configuration=Release", "--severity=WARNING", "--format=Sarif",
+        "--output=/workspace/inspection.sarif",
+      ])
       .file("/workspace/inspection.sarif");
   }
 
+
+
   @func()
   async codeInspection(): Promise<string> {
-    return dag
-      .container()
-      .from(pythonImage)
-      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
-      .withDirectory("/workspace/eng", this.source.directory("eng"))
-      .withFile("/workspace/inspection.sarif", this.codeInspectionReport())
-      .withWorkdir("/workspace/eng")
-      .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "code_inspection_test.py"])
-      .withExec(["uv", "run", "--no-project", "python", "code_inspection.py", "/workspace/inspection.sarif", "code-inspection-baseline.json"])
-      .stdout();
+    const report = JSON.parse(await this.codeInspectionReport().contents());
+    const baseline = JSON.parse(await this.source.file("eng/code-inspection-baseline.json").contents());
+    const verdict = verdictOf(baseline, findingsByFile(report));
+    if (!verdict.passed) {
+      throw new Error(verdict.lines.join("\n"));
+    }
+    return verdict.lines.join("\n");
   }
+
+
 
   @func()
   openApiDocuments(): Directory {
@@ -812,9 +817,9 @@ export class PricingPlatform {
         this.build(),
         this.unitTests(),
         this.grainTests(),
-        this.concurrencyTests(),
         this.migrationsMatchTheModel(),
       ],
+      concurrency: () => [this.concurrencyTests()],
       benchmarks: () => [this.benchmarkAllocationBudget()],
       mutation: () => [
         this.mutationTests(mutatedProjects, mutatedFiles)
@@ -828,7 +833,8 @@ export class PricingPlatform {
       ],
       integration: () => [this.integrationTests(undefined, testcontainersHost, "", "", true)],
       watches: () => [this.dependencyAudit(), this.scanImages()],
-      images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks()],
+      images: () => [auditsDependencies ? this.scanImages() : this.buildImages()],
+      deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks()],
       contracts: () => [
         this.codeFormat(),
         ...(inspectsCode ? [this.codeInspection()] : []),
@@ -883,9 +889,9 @@ export class PricingPlatform {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "test"] })
+      .withDirectory("/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "test"] })
       .withWorkdir("/ci")
-      .withExec(["node", "--test", "test/watchReport.test.ts"])
+      .withExec(["node", "--test", "test/watchReport.test.ts", "test/codeInspection.test.ts"])
       .stdout();
   }
 
@@ -901,6 +907,7 @@ export class PricingPlatform {
       .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
       .withDirectory("/workspace/eng", this.source.directory("eng"))
       .withFile("/workspace/ci/mutation-targets.json", this.source.file("ci/mutation-targets.json"))
+      .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
       .withWorkdir("/workspace/eng")
       .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "ci_plan_test.py"])
       .stdout();

@@ -70,8 +70,14 @@ run = "DOCKER_HOST=unix://$(podman machine inspect pricing --format '{{'{{'}}.Co
 usage = 'arg "<group>" help="static, contracts, dotnet, mutation, desk, integration, images, benchmarks or watches"'
 
 [tasks."code:inspect"]
-description = "Inspect the solution with the ReSharper engine Rider uses and fail when a rule has more warnings than eng/code-inspection-baseline.json: mise run code:inspect [--record]"
-run = "eng/inspect-code.sh"
+description = "Inspect the solution with the ReSharper engine Rider uses and fail when a file has more warnings of a rule than eng/code-inspection-baseline.json: mise run code:inspect [--record]"
+run = [
+  "dotnet tool restore",
+  "dotnet build PricingDemo.slnx --nologo -v quiet",
+  "mkdir -p .local/inspection && dotnet jb inspectcode PricingDemo.slnx --no-build --severity=WARNING --format=Sarif --output=.local/inspection/report.sarif",
+  "node ci/src/codeInspection.ts .local/inspection/report.sarif eng/code-inspection-baseline.json ${usage_record:+--record}",
+]
+usage = 'flag "--record" help="write the findings as the new baseline"'
 
 [tasks."code:clean"]
 description = "Fix what can be fixed automatically (dotnet format, Biome, unused desk exports), then inspect"

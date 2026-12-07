@@ -84,7 +84,7 @@ jobs:
     name: check (${{ matrix.group }})
     steps:
       - name: Room for the Dagger engine, freed in the background
-        if: contains(fromJSON('["dotnet", "mutation", "integration", "images", "contracts", "static", "benchmarks"]'), matrix.group)
+        if: contains(fromJSON('["dotnet", "concurrency", "mutation", "integration", "images", "contracts", "static", "benchmarks"]'), matrix.group)
         run: |
           df -h / | tail -1
           sudo systemd-run --quiet --unit=free-runner-disk rm -rf /usr/local/lib/android /usr/share/dotnet

@@ -33,7 +33,7 @@ def test_a_dependency_upgrade_mutates_one_canary_project_since_no_source_changed
 def test_the_desk_deployment_and_documentation_run_only_what_they_can_break():
     assert plan(["web/src/App.tsx"], runs_everything=False) == {"groups": ["desk", "static"], "mutatedProjects": "", "mutatedFiles": "", "inspectsCode": False, "auditsDependencies": False}
     assert plan(["web/nginx.conf"], runs_everything=False)["groups"] == ["desk", "images", "static"]
-    assert plan(["deploy/helm/pricing-platform/values.yaml"], runs_everything=False)["groups"] == ["images", "static"]
+    assert plan(["deploy/helm/pricing-platform/values.yaml"], runs_everything=False)["groups"] == ["deployment", "static"]
     assert plan(["docs/pitfalls.md", "README.md"], runs_everything=False)["groups"] == ["static"]
     assert plan(["api/positions-api.json"], runs_everything=False)["groups"] == ["dotnet", "integration", "contracts", "static"]
     assert plan([], runs_everything=False) == {"groups": [], "mutatedProjects": "", "mutatedFiles": "", "inspectsCode": False, "auditsDependencies": False}
@@ -114,3 +114,17 @@ def test_a_project_without_mutation_testing_starts_no_mutation_job():
     assert "mutation" not in gateway["groups"]
     assert gateway["mutatedProjects"] == ""
     assert "mutation" in plan(["src/Quoting/Quoting.Entities/QuoteStream.cs"], runs_everything=False)["groups"]
+
+
+def test_coyote_explores_only_when_a_project_it_rewrites_changes():
+    assert "concurrency" in plan(["src/MarketData/MarketData.UseCases/RelayOptionChainQuotes.cs"], runs_everything=False)["groups"]
+    assert "concurrency" in plan(["src/Messaging/Messaging/TraceContextPropagation.cs"], runs_everything=False)["groups"]
+    assert "concurrency" in plan(["tests/Concurrency.Scenarios/FeedScenario.cs"], runs_everything=False)["groups"]
+    assert "concurrency" not in plan(["src/Pricing/Pricing.Entities/OptionChain.cs"], runs_everything=False)["groups"]
+    assert "concurrency" in plan(["Directory.Packages.props"], runs_everything=False)["groups"]
+
+
+def test_the_chart_is_checked_apart_from_the_images():
+    assert plan(["deploy/keycloak/Dockerfile"], runs_everything=False)["groups"] == ["images", "deployment", "static"]
+    assert "images" not in plan(["deploy/helm/pricing-platform/templates/gateway.yaml"], runs_everything=False)["groups"]
+

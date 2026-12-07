@@ -2,13 +2,17 @@ import json
 import sys
 from pathlib import Path, PurePosixPath
 
-ALL_GROUPS = ["dotnet", "mutation", "desk", "integration", "images", "contracts", "static", "benchmarks"]
+ALL_GROUPS = ["dotnet", "concurrency", "mutation", "desk", "integration", "images", "deployment", "contracts", "static", "benchmarks"]
 INTEGRATION_TEST_SUFFIXES = (".IntegrationTests", ".ContractTests")
 MUTATED_PROJECTS = {
     name
     for target in json.loads((Path(__file__).resolve().parent.parent / "ci" / "mutation-targets.json").read_text())
     for name in (target["project"].removesuffix(".csproj"), target["testProject"].split("/")[-1])
 }
+EXPLORED_PROJECTS = {
+    assembly.removesuffix(".dll")
+    for assembly in json.loads((Path(__file__).resolve().parent.parent / "tests" / "Concurrency.Tests" / "rewrite.coyote.json").read_text())["Assemblies"]
+} | {"Concurrency.Tests"}
 DESK_IMAGE_INPUTS = ("web/Dockerfile", "web/nginx.conf", "web/package.json", "web/package-lock.json")
 PIPELINE_GROUPS = [group for group in ALL_GROUPS if group != "benchmarks"]
 EVERY_PROJECT = "*"
@@ -43,7 +47,7 @@ def plan(changed_files: list[str], runs_everything: bool) -> dict:
     for path in changed_files:
         project = project_of(path)
         if path in SHARED_DOTNET_INPUTS or PurePosixPath(path).name == "packages.lock.json":
-            groups |= {"dotnet", "mutation", "integration", "images", "contracts", "static"}
+            groups |= {"dotnet", "concurrency", "mutation", "integration", "images", "contracts", "static"}
             mutated.add(PIPELINE_CANARY_PROJECT)
         elif path.startswith("benchmarks/"):
             groups |= {"benchmarks", "dotnet", "contracts"}
@@ -66,10 +70,14 @@ def plan(changed_files: list[str], runs_everything: bool) -> dict:
             if path in DESK_IMAGE_INPUTS:
                 groups.add("images")
         elif path.startswith(("deploy/", "eng/")):
-            groups |= {"images", "static"}
+            groups |= {"deployment", "static"}
+            if changes_dependencies(path):
+                groups.add("images")
         else:
             groups.add("static")
 
+    if any(project_of(path) in EXPLORED_PROJECTS for path in changed_files):
+        groups.add("concurrency")
     ordered = [group for group in ALL_GROUPS if group in groups]
     every_project = EVERY_PROJECT in mutated
     changed_sources = sorted(path for path in changed_files if path.startswith("src/") and path.endswith(".cs"))

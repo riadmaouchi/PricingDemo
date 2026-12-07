@@ -4,6 +4,7 @@
   "mutate": [
     "src/**/*.ts",
     "!src/**/*.test.ts",
+    "!src/**/*.generated.ts",
     "!src/**/*.testkit.ts",
     "!src/testSetup.ts",
     "!src/main.tsx",

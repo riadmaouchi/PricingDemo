@@ -1,10 +1,13 @@
 import "@testing-library/jest-dom/vitest";
-import { beforeEach } from "vitest";
+import { beforeEach, vi } from "vitest";
 import { startDeskTranslations } from "./i18n/deskLanguage";
 
 startDeskTranslations("fr");
+export const deskTestInstant = Date.UTC(2026, 11, 3, 10, 0, 0);
+
 beforeEach(() => {
   startDeskTranslations("fr");
+  vi.useFakeTimers({ toFake: ["Date"], now: deskTestInstant });
 });
 
 class ResizeObserverForTests {

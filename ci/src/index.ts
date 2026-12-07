@@ -1,4 +1,5 @@
 import { argument, type Container, type Directory, dag, type File, func, object, type Platform, type Secret, type Service, type Socket } from "@dagger.io/dagger";
+import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100-resolute-aot";
@@ -36,23 +37,13 @@ const containerizedServices = [
 
 const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json"];
 
-const checkGroups = ["dotnet", "mutation", "desk", "integration", "images", "static", "benchmarks"];
-
-const mutationTargets = [
-  { testProject: "tests/Quoting.Entities.Tests", project: "Quoting.Entities.csproj" },
-  { testProject: "tests/Positions.Entities.Tests", project: "Positions.Entities.csproj" },
-  { testProject: "tests/Positions.UseCases.Tests", project: "Positions.UseCases.csproj" },
-  { testProject: "tests/Pricing.Entities.Tests", project: "Pricing.Entities.csproj" },
-  { testProject: "tests/Pricing.UseCases.Tests", project: "Pricing.UseCases.csproj" },
-  { testProject: "tests/MarketData.Tests", project: "MarketData.Entities.csproj" },
-  { testProject: "tests/MarketData.Tests", project: "MarketData.UseCases.csproj" },
-  { testProject: "tests/Instruments.UseCases.Tests", project: "Instruments.UseCases.csproj" },
-  { testProject: "tests/PricingParameters.UseCases.Tests", project: "PricingParameters.UseCases.csproj" },
-];
+const checkGroups = ["dotnet", "mutation", "desk", "integration", "images", "contracts", "static", "benchmarks", "watches"];
 
 @object()
 export class PricingPlatform {
   source: Directory;
+
+  private auditsPackagesOnRestore = true;
 
   constructor(
     @argument({ defaultPath: "/", ignore: [
@@ -87,6 +78,7 @@ export class PricingPlatform {
       .withEnvVariable("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
       .withEnvVariable("DOTNET_NOLOGO", "1")
       .withEnvVariable("DOTNET_ROLL_FORWARD", "Major")
+      .withEnvVariable("NuGetAudit", this.auditsPackagesOnRestore ? "true" : "false")
       .withMountedCache("/root/.nuget/packages", dag.cacheVolume(sdkImage === dotnetSdkImage ? "nuget-packages" : "nuget-packages-native-aot"))
       .withDirectory("/workspace", this.source)
       .withWorkdir("/workspace")
@@ -96,8 +88,29 @@ export class PricingPlatform {
   }
 
   @func()
+  compiledWorkspace(): Container {
+    return this.dotnetWorkspace().withExec(["dotnet", "build", "PricingDemo.slnx", "-c", "Release", "--no-restore"]);
+  }
+
+  @func()
   async build(): Promise<string> {
-    return this.dotnetWorkspace().withExec(["dotnet", "build", "PricingDemo.slnx", "-c", "Release", "--no-restore"]).stdout();
+    return this.compiledWorkspace().stdout();
+  }
+
+  private async testedInParallel(projects: string[], extraArguments: string[] = []): Promise<string> {
+    const parallelTestProjects = 4;
+    const reports: string[] = [];
+    for (let first = 0; first < projects.length; first += parallelTestProjects) {
+      const batch = projects.slice(first, first + parallelTestProjects);
+      reports.push(
+        ...(await Promise.all(
+          batch.map((project) =>
+            this.compiledWorkspace().withExec(["dotnet", "test", project, "-c", "Release", "--no-build", ...extraArguments]).stdout(),
+          ),
+        )),
+      );
+    }
+    return reports.join("\n");
   }
 
   async testProjects(): Promise<string[]> {
@@ -119,30 +132,26 @@ export class PricingPlatform {
 
   @func()
   async unitTests(): Promise<string> {
-    let workspace = this.dotnetWorkspace();
-    for (const project of await this.unitTestProjects()) {
-      workspace = workspace.withExec(["dotnet", "test", project, "-c", "Release", "--", "--coverage", "--coverage-output-format", "cobertura"]);
-    }
-    return workspace.stdout();
+    return this.testedInParallel(await this.unitTestProjects(), ["--", "--coverage", "--coverage-output-format", "cobertura"]);
   }
 
   @func()
   async migrationsMatchTheModel(): Promise<string> {
-    let workspace = this.dotnetWorkspace();
+    let workspace = this.compiledWorkspace();
     for (const adapters of ["src/Instruments/Instruments.Adapters", "src/PricingParameters/PricingParameters.Adapters", "src/Positions/Positions.Adapters"]) {
-      workspace = workspace.withExec(["dotnet", "ef", "migrations", "has-pending-model-changes", "--project", adapters, "--startup-project", adapters]);
+      workspace = workspace.withExec(["dotnet", "ef", "migrations", "has-pending-model-changes", "--project", adapters, "--startup-project", adapters, "--configuration", "Release", "--no-build"]);
     }
     return workspace.stdout();
   }
 
   @func()
   async grainTests(): Promise<string> {
-    return this.dotnetWorkspace().withExec(["dotnet", "test", "tests/Pricing.Grains.Tests", "-c", "Release"]).stdout();
+    return this.compiledWorkspace().withExec(["dotnet", "test", "tests/Pricing.Grains.Tests", "-c", "Release", "--no-build"]).stdout();
   }
 
   @func()
   async concurrencyTests(): Promise<string> {
-    return this.dotnetWorkspace().withExec(["dotnet", "test", "tests/Concurrency.Tests", "-c", "Debug"]).stdout();
+    return this.compiledWorkspace().withExec(["dotnet", "test", "tests/Concurrency.Tests", "-c", "Release", "--no-build"]).stdout();
   }
 
   @func()
@@ -153,7 +162,7 @@ export class PricingPlatform {
     onlyProject = "",
     withOwnDockerEngine = false,
   ): Promise<string> {
-    let workspace = this.dotnetWorkspace().withEnvVariable("TESTCONTAINERS_RYUK_DISABLED", "true");
+    let workspace = this.compiledWorkspace().withEnvVariable("TESTCONTAINERS_RYUK_DISABLED", "true");
     if (withOwnDockerEngine) {
       workspace = workspace
         .withServiceBinding("docker", this.dockerEngine())
@@ -166,7 +175,7 @@ export class PricingPlatform {
         : workspace.withUnixSocket("/var/run/docker.sock", dockerSocket!);
     }
     for (const project of (await this.containerizedTestProjects()).filter((candidate) => !onlyProject || candidate.endsWith(onlyProject))) {
-      workspace = workspace.withExec(["dotnet", "test", project, "-c", "Release"]);
+      workspace = workspace.withExec(["dotnet", "test", project, "-c", "Release", "--no-build"]);
     }
     return workspace.stdout();
   }
@@ -196,8 +205,8 @@ export class PricingPlatform {
         .flatMap((file) => ["--mutate", `**/${file.split("/").pop()}`]);
     };
     const targets = named.has("*")
-      ? mutationTargets
-      : mutationTargets.filter(
+      ? await this.mutationTargets()
+      : (await this.mutationTargets()).filter(
           (target) => named.has(target.project.replace(/\.csproj$/, "")) || named.has(target.testProject.split("/").pop() ?? ""),
         );
     const mutated = await Promise.all(
@@ -262,9 +271,8 @@ export class PricingPlatform {
 
   @func()
   codeInspectionReport(): File {
-    return this.dotnetWorkspace()
-      .withExec(["dotnet", "build", "PricingDemo.slnx", "--no-restore"])
-      .withExec(["dotnet", "jb", "inspectcode", "PricingDemo.slnx", "--no-build", "--severity=WARNING", "--format=Sarif", "--output=/workspace/inspection.sarif"])
+    return this.compiledWorkspace()
+      .withExec(["dotnet", "jb", "inspectcode", "PricingDemo.slnx", "--no-build", "--properties:Configuration=Release", "--severity=WARNING", "--format=Sarif", "--output=/workspace/inspection.sarif"])
       .file("/workspace/inspection.sarif");
   }
 
@@ -284,11 +292,7 @@ export class PricingPlatform {
 
   @func()
   openApiDocuments(): Directory {
-    return this.dotnetWorkspace()
-      .withExec(["dotnet", "build", "src/Instruments/Instruments.Api", "-c", "Release", "--no-restore"])
-      .withExec(["dotnet", "build", "src/PricingParameters/PricingParameters.Api", "-c", "Release", "--no-restore"])
-      .withExec(["dotnet", "build", "src/Positions/Positions.Api", "-c", "Release", "--no-restore"])
-      .directory("/workspace/api");
+    return this.compiledWorkspace().directory("/workspace/api");
   }
 
   @func()
@@ -439,8 +443,11 @@ export class PricingPlatform {
     dockerSocket: Socket,
     testcontainersHost = "host.docker.internal",
     invocationId = "local",
+    checked = false,
   ): Promise<string[]> {
-    await this.checks(dockerSocket, testcontainersHost);
+    if (!checked) {
+      await this.checks(dockerSocket, testcontainersHost);
+    }
     await this.helmInstallTest();
     const images = await this.publishSignedImages(registry, username, password, version, identityToken, invocationId);
     await this.publishHelmCharts(registry, username, password, version, identityToken);
@@ -448,14 +455,19 @@ export class PricingPlatform {
   }
 
   @func()
+  deskBuild(): Container {
+    return this.webWorkspace().withExec(["npm", "run", "build"]);
+  }
+
+  @func()
   async webChecks(): Promise<string> {
-    return this.webWorkspace()
-      .withExec(["npm", "run", "lint"])
-      .withExec(["npm", "run", "knip"])
-      .withExec(["npm", "test"])
-      .withExec(["npm", "run", "build"])
-      .withExec(["npm", "run", "bundle:budget"])
-      .stdout();
+    const workspace = this.webWorkspace();
+    const outcomes = await Promise.all([
+      workspace.withExec(["npm", "run", "lint"]).withExec(["npm", "run", "knip"]).stdout(),
+      workspace.withExec(["npm", "test"]).stdout(),
+      this.deskBuild().withExec(["npm", "run", "bundle:budget"]).stdout(),
+    ]);
+    return outcomes.join("\n");
   }
 
   @func()
@@ -484,7 +496,7 @@ export class PricingPlatform {
 
   @func()
   webImage(): Container {
-    const site = this.webWorkspace().withExec(["npm", "run", "build"]).directory("/web/dist");
+    const site = this.deskBuild().directory("/web/dist");
     return dag
       .container()
       .from(nginxImage)
@@ -561,6 +573,13 @@ export class PricingPlatform {
   }
 
   @func()
+  async buildImages(): Promise<string> {
+    const images = this.platformImages();
+    await Promise.all(images.map(({ image }) => image.sync()));
+    return `${images.length} images built`;
+  }
+
+  @func()
   async publish(registry: string, username: string, password: Secret, tag: string): Promise<string[]> {
     const images = this.platformImages();
     return Promise.all(
@@ -571,6 +590,7 @@ export class PricingPlatform {
   @func()
   async dependencyAudit(): Promise<string> {
     const dotnetAudit = this.dotnetWorkspace()
+      .withEnvVariable("NuGetAudit", "true")
       .withExec(["dotnet", "restore", "PricingDemo.slnx", "--locked-mode", "-p:ContinuousIntegrationBuild=true"])
       .withExec(["sh", "-c", "dotnet list PricingDemo.slnx package --vulnerable --include-transitive | tee /audit.txt && ! grep -q 'has the following vulnerable packages' /audit.txt"])
       .stdout();
@@ -767,7 +787,9 @@ export class PricingPlatform {
   @func()
   async checks(dockerSocket: Socket, testcontainersHost = "host.docker.internal", contractBaseline?: Directory): Promise<string> {
     const outcomes = await Promise.all(
-      checkGroups.map((group) => this.checkGroup(group, dockerSocket, testcontainersHost, contractBaseline)),
+      checkGroups
+        .filter((group) => group !== "watches")
+        .map((group) => this.checkGroup(group, dockerSocket, testcontainersHost, contractBaseline)),
     );
     return outcomes.join("\n");
   }
@@ -782,7 +804,9 @@ export class PricingPlatform {
     mutatedFiles = "*",
     inspectsCode = true,
     deskMutation = true,
+    auditsDependencies = true,
   ): Promise<string> {
+    this.auditsPackagesOnRestore = auditsDependencies;
     const checksOf: Record<string, () => Promise<string>[]> = {
       dotnet: () => [
         this.build(),
@@ -803,8 +827,9 @@ export class PricingPlatform {
         ...(deskMutation ? [this.webMutationTests().then((reports) => reports.entries()).then(() => "desk mutation score at least 80")] : []),
       ],
       integration: () => [this.integrationTests(undefined, testcontainersHost, "", "", true)],
-      images: () => [this.scanImages(), this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks()],
-      static: () => [
+      watches: () => [this.dependencyAudit(), this.scanImages()],
+      images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks()],
+      contracts: () => [
         this.codeFormat(),
         ...(inspectsCode ? [this.codeInspection()] : []),
         this.openApiLint(),
@@ -812,13 +837,16 @@ export class PricingPlatform {
         ...(contractBaseline
           ? [this.openApiBreakingChanges(contractBaseline.directory("api")), this.protoBreakingChanges(contractBaseline)]
           : []),
+      ],
+      static: () => [
         this.secretScan(),
         this.staticAnalysis(),
-        this.dependencyAudit(),
+        ...(auditsDependencies ? [this.dependencyAudit()] : []),
         this.footprintBudgetTool(),
         this.provenanceTool(),
         this.vexTool(),
         this.ciPlanTool(),
+        this.ciModuleTests(),
       ],
     };
     const checksOfGroup = checksOf[group];
@@ -829,12 +857,50 @@ export class PricingPlatform {
   }
 
   @func()
+  async reportWatches(watchesPassed: boolean, runUrl: string, repository: string, token: Secret): Promise<string> {
+    const headers = {
+      Authorization: `Bearer ${await token.plaintext()}`,
+      Accept: "application/vnd.github+json",
+      "User-Agent": "pricing-platform-ci",
+    };
+    const api = `https://api.github.com/repos/${repository}`;
+    const listed = await fetch(`${api}/issues?state=open&per_page=100`, { headers });
+    if (!listed.ok) {
+      throw new Error(`Listing the open issues of ${repository} answered ${listed.status}.`);
+    }
+    const requests = watchReportRequests(watchesPassed, openWatchIssueOf((await listed.json()) as OpenIssue[]), runUrl);
+    for (const request of requests) {
+      const answered = await fetch(`${api}/${request.path}`, { method: request.method, headers, body: JSON.stringify(request.body) });
+      if (!answered.ok) {
+        throw new Error(`${request.method} ${request.path} answered ${answered.status}.`);
+      }
+    }
+    return requests.length === 0 ? "watches green, no issue open" : requests.map((request) => `${request.method} ${request.path}`).join("\n");
+  }
+
+  @func()
+  async ciModuleTests(): Promise<string> {
+    return dag
+      .container()
+      .from(nodeImage)
+      .withDirectory("/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "test"] })
+      .withWorkdir("/ci")
+      .withExec(["node", "--test", "test/watchReport.test.ts"])
+      .stdout();
+  }
+
+  private async mutationTargets(): Promise<{ testProject: string; project: string }[]> {
+    return JSON.parse(await this.source.file("ci/mutation-targets.json").contents());
+  }
+
+  @func()
   async ciPlanTool(): Promise<string> {
     return dag
       .container()
       .from(pythonImage)
       .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
       .withDirectory("/workspace/eng", this.source.directory("eng"))
+      .withFile("/workspace/ci/mutation-targets.json", this.source.file("ci/mutation-targets.json"))
       .withWorkdir("/workspace/eng")
       .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "ci_plan_test.py"])
       .stdout();

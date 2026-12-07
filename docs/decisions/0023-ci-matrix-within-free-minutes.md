@@ -9,3 +9,19 @@
 - Each group runs on its own runner (`fail-fast: false`), after removing the preinstalled toolchains the checks never use (about 30 GB). The `checks` job aggregates the matrix into one stable status, the one `main` protection requires.
 
 **Consequences.** A documentation change costs one short job; a desk change does not build .NET. Each group reports its own verdict, so a red image scan no longer hides the tests. Every runner starts cold (no shared Dagger cache): each group restores its own packages. The full suite still runs at no cost on the workstation (`dagger call checks`).
+
+## Revision — 7 December 2026
+
+A pull request runs what its change can break, nothing else:
+
+| Change | Groups |
+|---|---|
+| C# source | `dotnet`, `integration`, `contracts`, `static`, mutation of the changed files |
+| Unit tests | `dotnet`, `contracts`, `static`, mutation of that test project |
+| Integration or contract tests | `integration`, `contracts`, `static` |
+| Desk | `desk` (incremental mutation), `static` |
+| Image recipes (Dockerfile, project files, lock files, nginx), chart, `eng/` | `images` |
+| Documentation | `static` |
+| Pipeline (`ci/`, `.github/`) | every group, mutation of one canary project |
+
+`contracts` holds the .NET checks that do not run tests (format, InspectCode, OpenAPI and protobuf lint and breaking changes); `static` holds the checks that do not depend on a language (secrets, Semgrep, tool tests, dependency audit when dependencies change). After a merge, `main` builds every image (catching a Native AOT publish failure before delivery) and does not mutate again; the release job no longer reruns the checks; the weekly run runs everything.

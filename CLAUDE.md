@@ -14,6 +14,7 @@ Option pricing platform built as resilient microservices on .NET 11, Orleans 10,
 - **Time comes from a provider.** Services read time, wait and time out through the injected `TimeProvider` (banned otherwise by `src/BannedSymbols.txt`, RS0030); the desk reads time through `useDeskClock()` only.
 - **No warning left behind.** Biome fails on warnings, knip on unused desk code, and InspectCode (the engine of Rider) on any rule above `eng/code-inspection-baseline.json`; lower the baseline when you fix findings.
 - **Every check runs in Dagger.** A new kind of check becomes a function in `ci/src/index.ts` and is added to `checks`.
+- **Tooling is typed and tested.** No new shell or Python script: pipeline logic is a Dagger function in `ci/src` (pure logic in its own file, tested by `ciModuleTests`), a task in `mise.toml` calls a tool directly, and the existing scripts of `eng/` move to TypeScript when they are touched.
 - **Previews are allowed** when the stable package lags behind .NET 11.
 - **Stateless, every replica active.** Every service runs several interchangeable pods at once: shared state lives in an external store, duplicates are removed deterministically downstream (A/B arbitration on venue timestamps, versions, sequences). No leader election, no active/standby, no sticky sessions; if active-active is impossible for a component, ask before choosing another pattern. Multi-instance behaviour is proven by tests.
 
@@ -155,6 +156,7 @@ mise run platform:update
 mise run platform:monitoring on|off
 mise run platform:profiling on|off
 mise run ci:integration [Project.IntegrationTests]
+mise run ci:group static|contracts|dotnet|mutation|desk|integration|images|benchmarks|watches
 mise run code:inspect [--record]
 mise run code:clean
 mise run platform:resize

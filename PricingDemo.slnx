@@ -72,7 +72,7 @@
     <Project Path="tests/MarketData.Tests/MarketData.Tests.csproj" />
     <Project Path="tests/MarketData.Feeder.Tests/MarketData.Feeder.Tests.csproj" />
     <Project Path="tests/Pricing.Grains.Tests/Pricing.Grains.Tests.csproj" />
-    <Project Path="tests/Messaging.ContractTests/Messaging.ContractTests.csproj" />
+    <Project Path="tests/MarketData.ContractTests/MarketData.ContractTests.csproj" /> <Project Path="tests/Messaging.ContractTests/Messaging.ContractTests.csproj" />
     <Project Path="tests/Messaging.Tests/Messaging.Tests.csproj" />
     <Project Path="tests/Instruments.Api.IntegrationTests/Instruments.Api.IntegrationTests.csproj" />
     <Project Path="tests/PricingParameters.Api.IntegrationTests/PricingParameters.Api.IntegrationTests.csproj" />

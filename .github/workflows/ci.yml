@@ -9,23 +9,49 @@ on:
     - cron: "0 3 * * 1"
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' && !startsWith(github.ref, 'refs/tags/') }}
+
 permissions:
   contents: read
-  id-token: write
-  packages: write
 
 jobs:
   plan:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     outputs:
       groups: ${{ steps.plan.outputs.groups }}
       mutated-projects: ${{ steps.plan.outputs.mutated-projects }}
       mutated-files: ${{ steps.plan.outputs.mutated-files }}
       inspects-code: ${{ steps.plan.outputs.inspects-code }}
+      audits-dependencies: ${{ steps.plan.outputs.audits-dependencies }}
+      mutates-desk: ${{ steps.plan.outputs.mutates-desk }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Dagger engine image kept in the Actions cache
+        id: engine-image
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/dagger-engine-image.tar
+          key: dagger-engine-v0.21.12
+          lookup-only: true
+      - name: Dagger engine image pulled once per Dagger version, when its registry answers
+        if: steps.engine-image.outputs.cache-hit != 'true'
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if docker pull --quiet registry.dagger.io/engine:v0.21.12; then docker save --output "$RUNNER_TEMP/dagger-engine-image.tar" registry.dagger.io/engine:v0.21.12; exit 0; fi
+            sleep $((attempt * 20))
+          done
+          exit 1
+      - name: Keep the Dagger engine image for every check job
+        if: steps.engine-image.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/dagger-engine-image.tar
+          key: dagger-engine-v0.21.12
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -36,16 +62,20 @@ jobs:
           scope=changes
           if [[ "$EVENT" == "schedule" || "$EVENT" == "workflow_dispatch" || "$REF" == refs/tags/* || -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]]; then scope=everything; fi
           if [[ "$EVENT" == "pull_request" ]]; then scope=changes; changed=$(git diff --name-only "origin/$BASE_REF...HEAD"); else changed=$( [[ "$scope" == changes ]] && git diff --name-only "$BEFORE" HEAD || true ); fi
-          result=$(printf '%s\n' "$changed" | python3 eng/ci_plan.py "$scope")
+          merged=$([[ "$EVENT" == "push" && "$REF" == refs/heads/main ]] && echo merged || echo proposed)
+          result=$(printf '%s\n' "$changed" | python3 eng/ci_plan.py "$scope" "$merged")
           echo "$result"
           echo "groups=$(jq -c .groups <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutated-projects=$(jq -r .mutatedProjects <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutated-files=$(jq -r .mutatedFiles <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "inspects-code=$(jq -r .inspectsCode <<<"$result")" >> "$GITHUB_OUTPUT"
+          echo "audits-dependencies=$(jq -r .auditsDependencies <<<"$result")" >> "$GITHUB_OUTPUT"
+          echo "mutates-desk=$(jq -r .mutatesDesk <<<"$result")" >> "$GITHUB_OUTPUT"
 
   check:
     needs: plan
     if: needs.plan.outputs.groups != '[]'
+    timeout-minutes: ${{ matrix.group == 'mutation' && 210 || matrix.group == 'desk' && 75 || matrix.group == 'benchmarks' && 60 || 45 }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -53,21 +83,29 @@ jobs:
         group: ${{ fromJSON(needs.plan.outputs.groups) }}
     name: check (${{ matrix.group }})
     steps:
-      - name: Room for the Dagger engine
-        if: contains(fromJSON('["dotnet", "mutation", "integration", "images", "benchmarks"]'), matrix.group)
+      - name: Room for the Dagger engine, freed in the background
+        if: contains(fromJSON('["dotnet", "mutation", "integration", "images", "contracts", "static", "benchmarks"]'), matrix.group)
         run: |
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet
           df -h / | tail -1
-      - uses: actions/checkout@v7.0.1
+          sudo systemd-run --quiet --unit=free-runner-disk rm -rf /usr/local/lib/android /usr/share/dotnet
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Published contracts of the branch this change targets
-        if: matrix.group == 'static'
+        if: matrix.group == 'contracts'
         run: |
           base="${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}"
           mkdir -p .contract-baseline
           git archive "$base" api buf.yaml $(git ls-tree -r --name-only "$base" | grep '\.proto$' | xargs -r dirname | sort -u) | tar -x -C .contract-baseline
-      - uses: dagger/dagger-for-github@v8.4.1
+      - name: Dagger engine image from the Actions cache, filled by the plan job
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/dagger-engine-image.tar
+          key: dagger-engine-v0.21.12
+          fail-on-cache-miss: true
+      - name: Dagger engine image loaded
+        run: docker load --quiet --input "$RUNNER_TEMP/dagger-engine-image.tar"
+      - uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
           version: "0.21.12"
           verb: call
@@ -80,10 +118,11 @@ jobs:
             --mutated-files=${{ needs.plan.outputs.mutated-files }}
             --inspects-code=${{ needs.plan.outputs.inspects-code }}
             --desk-mutation=false
-            ${{ matrix.group == 'static' && '--contract-baseline=.contract-baseline' || '' }}
+            --audits-dependencies=${{ needs.plan.outputs.audits-dependencies }}
+            ${{ matrix.group == 'contracts' && '--contract-baseline=.contract-baseline' || '' }}
       - name: Desk mutation baseline of this branch, or of main
-        if: matrix.group == 'desk'
-        uses: actions/cache/restore@v5.1.0
+        if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: .desk-mutation-baseline
           key: desk-mutation-${{ github.ref_name }}-${{ github.sha }}
@@ -91,14 +130,14 @@ jobs:
             desk-mutation-${{ github.ref_name }}-
             desk-mutation-main-
       - name: Desk mutation, incremental from the baseline
-        if: matrix.group == 'desk'
+        if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'
         run: |
           mkdir -p .desk-mutation-baseline
           dagger call web-mutation-tests --baseline=.desk-mutation-baseline export --path=.desk-mutation-report
           cp .desk-mutation-report/stryker-incremental.json .desk-mutation-baseline/
       - name: Keep the desk mutation baseline
-        if: matrix.group == 'desk'
-        uses: actions/cache/save@v5.1.0
+        if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: .desk-mutation-baseline
           key: desk-mutation-${{ github.ref_name }}-${{ github.sha }}
@@ -120,14 +159,27 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: checks
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      id-token: write
+      packages: write
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Request a Sigstore identity token
         run: |
           token=$(curl -sSL -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sigstore" | jq -r .value)
           echo "::add-mask::$token"
           echo "SIGSTORE_ID_TOKEN=$token" >> "$GITHUB_ENV"
-      - uses: dagger/dagger-for-github@v8.4.1
+      - name: Dagger engine image from the Actions cache, filled by the plan job
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/dagger-engine-image.tar
+          key: dagger-engine-v0.21.12
+          fail-on-cache-miss: true
+      - name: Dagger engine image loaded
+        run: docker load --quiet --input "$RUNNER_TEMP/dagger-engine-image.tar"
+      - uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         env:
           REGISTRY_PASSWORD: ${{ secrets.HARBOR_ROBOT_SECRET }}
         with:
@@ -135,6 +187,7 @@ jobs:
           verb: call
           args: >-
             release
+            --checked=true
             --registry=${{ vars.HARBOR_REGISTRY }}
             --username=${{ vars.HARBOR_ROBOT_NAME }}
             --password=env:REGISTRY_PASSWORD
@@ -143,3 +196,7 @@ jobs:
             --docker-socket=/var/run/docker.sock
             --testcontainers-host=172.17.0.1
             --invocation-id=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+      - name: Release notes from the merged pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag

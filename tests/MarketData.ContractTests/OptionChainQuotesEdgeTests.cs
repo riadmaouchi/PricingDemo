@@ -81,9 +81,10 @@ public sealed class OptionChainQuotesEdgeTests : IAsyncLifetime
         var feeders = Transport();
         var crossings = new ConcurrentDictionary<(string Chain, string NewestQuote), int>();
         using var stopPricing = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        var pricingStops = stopPricing.Token;
         var pricing = Task.Run(async () =>
         {
-            await foreach (var crossed in Transport().ReceiveAsync(new Subscription(MarketDataTopics.OptionChainQuotes, "pricing", ConsumptionMode.Broadcast), stopPricing.Token))
+            await foreach (var crossed in Transport().ReceiveAsync(new Subscription(MarketDataTopics.OptionChainQuotes, "pricing", ConsumptionMode.Broadcast), pricingStops))
             {
                 crossings.AddOrUpdate((crossed.Headers[OptionChainQuotesHeaders.Chain], crossed.Headers[OptionChainQuotesHeaders.NewestQuote]), 1, (_, count) => count + 1);
             }

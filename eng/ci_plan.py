@@ -1,8 +1,15 @@
 import json
 import sys
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
-ALL_GROUPS = ["dotnet", "mutation", "desk", "integration", "images", "static", "benchmarks"]
+ALL_GROUPS = ["dotnet", "mutation", "desk", "integration", "images", "contracts", "static", "benchmarks"]
+INTEGRATION_TEST_SUFFIXES = (".IntegrationTests", ".ContractTests")
+MUTATED_PROJECTS = {
+    name
+    for target in json.loads((Path(__file__).resolve().parent.parent / "ci" / "mutation-targets.json").read_text())
+    for name in (target["project"].removesuffix(".csproj"), target["testProject"].split("/")[-1])
+}
+DESK_IMAGE_INPUTS = ("web/Dockerfile", "web/nginx.conf", "web/package.json", "web/package-lock.json")
 PIPELINE_GROUPS = [group for group in ALL_GROUPS if group != "benchmarks"]
 EVERY_PROJECT = "*"
 PIPELINE_CANARY_PROJECT = "Positions.Entities"
@@ -34,18 +41,30 @@ def plan(changed_files: list[str], runs_everything: bool) -> dict:
     groups: set[str] = set()
     mutated: set[str] = set()
     for path in changed_files:
+        project = project_of(path)
         if path in SHARED_DOTNET_INPUTS or PurePosixPath(path).name == "packages.lock.json":
-            groups |= {"dotnet", "mutation", "integration", "images", "static"}
+            groups |= {"dotnet", "mutation", "integration", "images", "contracts", "static"}
             mutated.add(PIPELINE_CANARY_PROJECT)
         elif path.startswith("benchmarks/"):
-            groups |= {"benchmarks", "dotnet", "static"}
+            groups |= {"benchmarks", "dotnet", "contracts"}
+        elif path.startswith("tests/") and project is not None and project.endswith(INTEGRATION_TEST_SUFFIXES):
+            groups |= {"integration", "contracts", "static"}
+        elif path.startswith("tests/"):
+            groups |= {"dotnet", "contracts", "static"}
+            if project in MUTATED_PROJECTS:
+                groups.add("mutation")
+                mutated.add(project)
         elif path.startswith(DOTNET_SOURCES):
-            groups |= {"dotnet", "integration", "images", "static"}
-            if (project := project_of(path)) is not None:
+            groups |= {"dotnet", "integration", "contracts", "static"}
+            if changes_dependencies(path):
+                groups.add("images")
+            if project in MUTATED_PROJECTS:
                 groups.add("mutation")
                 mutated.add(project)
         elif path.startswith("web/"):
-            groups |= {"desk", "images", "static"}
+            groups |= {"desk", "static"}
+            if path in DESK_IMAGE_INPUTS:
+                groups.add("images")
         elif path.startswith(("deploy/", "eng/")):
             groups |= {"images", "static"}
         else:
@@ -63,10 +82,18 @@ def plan(changed_files: list[str], runs_everything: bool) -> dict:
     }
 
 
+def after_merge(planned: dict, changed_files: list[str]) -> dict:
+    builds_images = any(path.startswith(("src/", "web/")) for path in changed_files)
+    groups = {group for group in planned["groups"] if group != "mutation"} | ({"images"} if builds_images else set())
+    return {**planned, "groups": [group for group in ALL_GROUPS if group in groups], "mutatesDesk": False}
+
+
 def main() -> int:
     runs_everything = len(sys.argv) > 1 and sys.argv[1] == "everything"
+    merged = len(sys.argv) > 2 and sys.argv[2] == "merged"
     changed = [line.strip() for line in sys.stdin if line.strip()]
-    print(json.dumps(plan(changed, runs_everything)))
+    planned = {**plan(changed, runs_everything), "mutatesDesk": True}
+    print(json.dumps(after_merge(planned, changed) if merged and not runs_everything else planned))
     return 0
 
 

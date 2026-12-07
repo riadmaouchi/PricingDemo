@@ -1,0 +1,9 @@
+**/Persistence/Migrations/
+web/src/wire/*.generated.ts
+web/src/components/ui/
+web/e2e/*-snapshots/
+api/
+**/packages.lock.json
+web/package-lock.json
+mise.lock
+docs/

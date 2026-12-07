@@ -1,0 +1,63 @@
+name: watches
+
+on:
+  schedule:
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: watches
+  cancel-in-progress: true
+
+jobs:
+  watch:
+    name: advisories and image vulnerabilities
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    steps:
+      - name: Room for the Dagger engine, freed in the background
+        run: |
+          df -h / | tail -1
+          sudo systemd-run --quiet --unit=free-runner-disk rm -rf /usr/local/lib/android /usr/share/dotnet
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Dagger engine image kept in the Actions cache
+        id: engine-image
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/dagger-engine-image.tar
+          key: dagger-engine-v0.21.12
+      - name: Dagger engine image loaded, or pulled once when its registry answers
+        run: |
+          if [[ -f "$RUNNER_TEMP/dagger-engine-image.tar" ]]; then docker load --quiet --input "$RUNNER_TEMP/dagger-engine-image.tar"; exit 0; fi
+          for attempt in 1 2 3 4 5; do
+            if docker pull --quiet registry.dagger.io/engine:v0.21.12; then docker save --output "$RUNNER_TEMP/dagger-engine-image.tar" registry.dagger.io/engine:v0.21.12; exit 0; fi
+            sleep $((attempt * 20))
+          done
+          exit 1
+      - name: Keep the Dagger engine image for the next jobs
+        if: steps.engine-image.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/dagger-engine-image.tar
+          key: dagger-engine-v0.21.12
+      - id: watch
+        continue-on-error: true
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "0.21.12"
+          verb: call
+          args: check-group --group=watches
+      - name: Keep one issue telling what the world changed
+        env:
+          GITHUB_TOKEN_FOR_ISSUES: ${{ github.token }}
+        run: >-
+          dagger call report-watches
+          --watches-passed=${{ steps.watch.outcome == 'success' }}
+          --run-url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          --repository=${{ github.repository }}
+          --token=env:GITHUB_TOKEN_FOR_ISSUES

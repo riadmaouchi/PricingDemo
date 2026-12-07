@@ -64,6 +64,11 @@ run = "eng/create-workstation-platform.sh"
 description = "Run the container-backed test projects in Dagger on the workstation (Podman API opened on the Podman bridge for the run only): mise run ci:integration [Project.IntegrationTests]"
 run = "eng/dagger-integration-tests.sh"
 
+[tasks."ci:group"]
+description = "Run one CI check group exactly as its GitHub job does, before pushing: mise run ci:group static|contracts|dotnet|mutation|desk|integration|images|benchmarks"
+run = "DOCKER_HOST=unix://$(podman machine inspect pricing --format '{{'{{'}}.ConnectionInfo.PodmanSocket.Path{{'}}'}}') caffeinate -i dagger call check-group --group=${usage_group} --desk-mutation=false"
+usage = 'arg "<group>" help="static, contracts, dotnet, mutation, desk, integration, images, benchmarks or watches"'
+
 [tasks."code:inspect"]
 description = "Inspect the solution with the ReSharper engine Rider uses and fail when a rule has more warnings than eng/code-inspection-baseline.json: mise run code:inspect [--record]"
 run = "eng/inspect-code.sh"

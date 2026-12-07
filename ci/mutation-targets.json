@@ -1,0 +1,38 @@
+[
+  {
+    "testProject": "tests/Quoting.Entities.Tests",
+    "project": "Quoting.Entities.csproj"
+  },
+  {
+    "testProject": "tests/Positions.Entities.Tests",
+    "project": "Positions.Entities.csproj"
+  },
+  {
+    "testProject": "tests/Positions.UseCases.Tests",
+    "project": "Positions.UseCases.csproj"
+  },
+  {
+    "testProject": "tests/Pricing.Entities.Tests",
+    "project": "Pricing.Entities.csproj"
+  },
+  {
+    "testProject": "tests/Pricing.UseCases.Tests",
+    "project": "Pricing.UseCases.csproj"
+  },
+  {
+    "testProject": "tests/MarketData.Tests",
+    "project": "MarketData.Entities.csproj"
+  },
+  {
+    "testProject": "tests/MarketData.Tests",
+    "project": "MarketData.UseCases.csproj"
+  },
+  {
+    "testProject": "tests/Instruments.UseCases.Tests",
+    "project": "Instruments.UseCases.csproj"
+  },
+  {
+    "testProject": "tests/PricingParameters.UseCases.Tests",
+    "project": "PricingParameters.UseCases.csproj"
+  }
+]

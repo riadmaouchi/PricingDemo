@@ -392,3 +392,15 @@ Same cost, same bytes: the generated formatters only remove the code built at ru
 | 12 | 7.7 ms · 167 KB | 0.29 ms · 161 KB |
 
 Live accuracy of every model measured in shadow is in decision 0016.
+
+## Desk fair price in the published update (GitHub runner, 2026-12-07)
+
+`OptionChainRevaluationBenchmarks`, allocations per revaluation measured by the weekly CI run (4 vCPU, times not comparable with the workstation). The update carries two more columns since decision 0022: desk fair value and desk volatility, one `double` per option each.
+
+| Strikes (options) | Revalue and publish, before → after | Quoted chain, before → after | Expected (2 × options × 8 B) |
+|---|---|---|---|
+| 50 (100) | 17,234 → 19,048 B | 27,771 → 29,640 B | 1,600 B plus array headers |
+| 500 (1,000) | 162,130 → 178,344 B | 277,955 → 294,112 B | 16,000 B |
+| 2,000 (4,000) | 645,130 → 709,344 B | 1,123,174 → 1,187,368 B | 64,000 B |
+
+The growth is exactly the two columns (+10 % on a bare revaluation, +6 % on a quoted chain); every array stays below the Large Object Heap threshold up to about 5,300 options. Budget recorded with these values.

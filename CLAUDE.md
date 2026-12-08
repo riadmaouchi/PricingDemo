@@ -157,6 +157,7 @@ mise run platform:monitoring on|off
 mise run platform:profiling on|off
 mise run ci:integration [Project.IntegrationTests]
 mise run ci:group static|contracts|dotnet|mutation|desk|integration|images|benchmarks|watches
+mise run ci:runner install|start|stop|status|remove
 mise run code:inspect [--record]
 mise run code:clean
 mise run platform:resize

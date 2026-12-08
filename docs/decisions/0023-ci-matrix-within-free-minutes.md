@@ -25,3 +25,7 @@ A pull request runs what its change can break, nothing else:
 | Pipeline (`ci/`, `.github/`) | every group, mutation of one canary project |
 
 `contracts` holds the .NET checks that do not run tests (format, InspectCode, OpenAPI and protobuf lint and breaking changes); `static` holds the checks that do not depend on a language (secrets, Semgrep, tool tests, dependency audit when dependencies change). After a merge, `main` builds every image (catching a Native AOT publish failure before delivery) and does not mutate again; the release job no longer reruns the checks; the weekly run runs everything.
+
+## Revision — 8 December 2026: the workstation runner
+
+The 2,000 free minutes of the month ran out on 8 December (about 2,050 minutes used, most of them by full runs while the pipeline was rebuilt). Every job now runs where the repository variable `CI_RUNS_ON` says: `["self-hosted","pricing-workstation"]` sends them to a runner on the Mac (`mise run ci:runner install|start|stop|status|remove`, pinned version checked by digest), an empty variable sends them back to GitHub. On the Mac, steps that only serve GitHub machines (freeing the disk, the engine image from the Actions cache) are skipped: the Dagger engine and its cache already live in the Podman machine, so a group reuses the build of the previous one. Jobs wait while the Mac sleeps; the runner is for a private repository only.

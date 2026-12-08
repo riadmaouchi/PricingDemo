@@ -184,7 +184,7 @@ export class PricingPlatform {
     const moduleCoverage = dag
       .container()
       .from(nodeImage)
-      .withDirectory("/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "test"] })
+      .withDirectory("/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/workstationRunner.ts", "test"] })
       .withWorkdir("/ci")
       .withExec(["sh", "-c", "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=/ci-coverage.info test/*.test.ts && sed -i 's|^SF:|SF:ci/|' /ci-coverage.info"])
       .file("/ci-coverage.info");
@@ -979,9 +979,9 @@ export class PricingPlatform {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "test"] })
+      .withDirectory("/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/workstationRunner.ts", "test"] })
       .withWorkdir("/ci")
-      .withExec(["node", "--test", "test/watchReport.test.ts", "test/codeInspection.test.ts"])
+      .withExec(["node", "--test", "test/watchReport.test.ts", "test/codeInspection.test.ts", "test/workstationRunner.test.ts"])
       .stdout();
   }
 

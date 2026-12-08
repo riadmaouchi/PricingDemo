@@ -91,6 +91,7 @@
     <Project Path="tests/Positions.UseCases.Tests/Positions.UseCases.Tests.csproj" />
     <Project Path="tests/Positions.Api.IntegrationTests/Positions.Api.IntegrationTests.csproj" />
     <Project Path="tests/Pricing.Silo.Tests/Pricing.Silo.Tests.csproj" />
+    <Project Path="tests/Pricing.Silo.IntegrationTests/Pricing.Silo.IntegrationTests.csproj" />
     <Project Path="tests/Gateway.IntegrationTests/Gateway.IntegrationTests.csproj" />
     <Project Path="tests/Concurrency.Scenarios/Concurrency.Scenarios.csproj" />
     <Project Path="tests/Concurrency.Tests/Concurrency.Tests.csproj" />

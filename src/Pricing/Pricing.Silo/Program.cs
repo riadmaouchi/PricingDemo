@@ -14,6 +14,7 @@ builder.AddMessagingTransport();
 builder.AddPricingAdapters();
 builder.Services.AddPricingGrainServices(builder.Configuration);
 builder.Services.AddQuotingGrainServices(builder.Configuration);
+builder.Services.AddSingleton<IQuoteRequestJournalRetention, QuoteRequestJournalRetentionInValkey>();
 var requestJournalConnection = builder.Configuration.GetConnectionString(OrleansClusterMembership.ConnectionName);
 builder.UseOrleans(silo =>
 {

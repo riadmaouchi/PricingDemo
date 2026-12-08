@@ -1,0 +1,112 @@
+using System;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using RequestHistory.Adapters.Persistence;
+
+#nullable disable
+
+namespace RequestHistory.Adapters.Persistence.Migrations;
+
+[DbContext(typeof(RequestHistoryDbContext))]
+[Migration("20261208201640_InitialSchema")]
+partial class _20261208201640_InitialSchema
+{
+    protected override void BuildTargetModel(ModelBuilder modelBuilder)
+    {
+#pragma warning disable 612, 618
+        modelBuilder
+            .HasDefaultSchema("request_history")
+            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("Relational:MaxIdentifierLength", 63);
+
+        NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("RequestHistory.Adapters.Persistence.ArchivedRequestRecord", b =>
+            {
+                b.Property<Guid>("RequestId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("request_id");
+
+                b.Property<string>("ClientId")
+                    .IsRequired()
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("client_id");
+
+                b.Property<string>("Decisions")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("decisions");
+
+                b.Property<string>("Legs")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("legs");
+
+                b.Property<string>("Outcome")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("outcome");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("quantity");
+
+                b.Property<string>("RejectionReason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("rejection_reason");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("requested_at");
+
+                b.Property<DateTimeOffset>("SettledAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("settled_at");
+
+                b.Property<string>("StrategyName")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("strategy_name");
+
+                b.Property<Guid?>("TradeId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("trade_id");
+
+                b.Property<decimal?>("TradePrice")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("trade_price");
+
+                b.Property<string>("TradeSide")
+                    .HasMaxLength(4)
+                    .HasColumnType("character varying(4)")
+                    .HasColumnName("trade_side");
+
+                b.Property<string>("UnderlyingSymbol")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("underlying_symbol");
+
+                b.HasKey("RequestId");
+
+                b.HasIndex("SettledAt");
+
+                b.HasIndex("ClientId", "SettledAt");
+
+                b.HasIndex("UnderlyingSymbol", "SettledAt");
+
+                b.ToTable("archived_requests", "request_history");
+            });
+#pragma warning restore 612, 618
+    }
+}

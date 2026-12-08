@@ -1,0 +1,304 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Request history API",
+    "description": "Requests for stream the desk settled, kept with their decisions after the quoting engine forgets them.",
+    "contact": {
+      "name": "Pricing platform team"
+    },
+    "license": {
+      "name": "Proprietary",
+      "identifier": "LicenseRef-Proprietary"
+    },
+    "version": "v1"
+  },
+  "paths": {
+    "/v1/requests": {
+      "get": {
+        "tags": [
+          "Request history"
+        ],
+        "summary": "Browse the settled requests for stream, newest first, by client, underlying and settlement time.",
+        "operationId": "browseSettledRequests",
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "underlyingSymbol",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "settledFrom",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "settledBefore",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ArchivedRequestResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "request-history.read"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ArchivedDecisionResponse": {
+        "required": [
+          "decidedAt",
+          "decidedBy",
+          "kind",
+          "detail"
+        ],
+        "type": "object",
+        "properties": {
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "ArchivedLegResponse": {
+        "required": [
+          "optionId",
+          "underlyingSymbol",
+          "expiryDate",
+          "strike",
+          "right",
+          "ratio",
+          "direction"
+        ],
+        "type": "object",
+        "properties": {
+          "optionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "underlyingSymbol": {
+            "type": "string"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "strike": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "right": {
+            "type": "string"
+          },
+          "ratio": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "direction": {
+            "type": "string"
+          }
+        }
+      },
+      "ArchivedRequestResponse": {
+        "required": [
+          "requestId",
+          "clientId",
+          "strategyName",
+          "underlyingSymbol",
+          "legs",
+          "quantity",
+          "requestedAt",
+          "settledAt",
+          "outcome",
+          "tradeId",
+          "tradeSide",
+          "tradePrice",
+          "rejectionReason",
+          "decisions"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "strategyName": {
+            "type": "string"
+          },
+          "underlyingSymbol": {
+            "type": "string"
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArchivedLegResponse"
+            }
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "settledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "tradeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "tradeSide": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tradePrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "rejectionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArchivedDecisionResponse"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "description": "OAuth 2.0 issued by the platform identity provider.",
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
+            "scopes": {
+              "request-history.read": "Read the requests for stream the desk settled, with their decisions and outcome."
+            }
+          },
+          "authorizationCode": {
+            "authorizationUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/auth",
+            "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
+            "scopes": {
+              "request-history.read": "Read the requests for stream the desk settled, with their decisions and outcome."
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Request history"
+    }
+  ]
+}

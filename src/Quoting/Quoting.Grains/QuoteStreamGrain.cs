@@ -18,6 +18,8 @@ public sealed partial class QuoteStreamGrain(
     [FromKeyedServices(QuoteStreamJournal.Decisions)] IDurableList<StreamDecision> journaledDecisions,
     [FromKeyedServices(QuoteStreamJournal.UnpublishedLegs)] IDurableValue<Guid[]?> journaledUnpublishedLegs,
     [FromKeyedServices(QuoteStreamJournal.SettledAt)] IDurableValue<DateTimeOffset?> journaledSettledAt,
+    [FromKeyedServices(QuoteStreamJournal.HistoryArchived)] IDurableValue<bool> journaledHistoryArchived,
+    IQuoteRequestJournalRetention journalRetention,
     IOptions<QuotingGrainOptions> options,
     IMessagePublisher publisher,
     TimeProvider timeProvider,
@@ -37,7 +39,8 @@ public sealed partial class QuoteStreamGrain(
     private ActivityContext? tradeTraceContext;
     private CancellationTokenSource? pricingFeed;
     private DateTimeOffset? settledAt;
-    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled)? persistedShape;
+    private bool historyArchived;
+    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived)? persistedShape;
 
     public async Task<QuoteStreamView> OpenAsync(StreamRequest request)
     {
@@ -74,12 +77,13 @@ public sealed partial class QuoteStreamGrain(
         stream = QuoteStream.Restore(request with { Decisions = [.. journaledDecisions] }, options.Value.QuoteValidity);
         stream.RecordRestoration(timeProvider.GetUtcNow());
         settledAt = journaledSettledAt.Value;
+        historyArchived = journaledHistoryArchived.Value;
         var unpublished = (journaledUnpublishedLegs.Value ?? []).ToHashSet();
         unpublishedFills = new Queue<LegFill>(stream.LegFills.Where(fill => unpublished.Contains(fill.LegTradeId)));
         unpublishedTrade = unpublishedFills.Count > 0 ? stream.Trade : null;
         persistedShape = ShapeOf(stream);
         LogRestored(stream.RequestId, stream.Status.ToString(), unpublishedFills.Count);
-        if (stream.IsOpen || unpublishedTrade is not null)
+        if (stream.IsOpen || unpublishedTrade is not null || !historyArchived)
         {
             StartQuoting();
         }
@@ -287,10 +291,43 @@ public sealed partial class QuoteStreamGrain(
                 await PersistIfChangedAsync();
             }
 
-            if (timeProvider.GetUtcNow() - settledAt >= options.Value.SettledStreamRetention)
+            await ArchiveHistoryAsync();
+            if (historyArchived && timeProvider.GetUtcNow() - settledAt >= options.Value.SettledStreamRetention)
             {
                 DeactivateOnIdle();
             }
+        }
+    }
+
+    private async Task ArchiveHistoryAsync()
+    {
+        if (historyArchived || stream is not { } settled || settledAt is not { } at)
+        {
+            return;
+        }
+
+        try
+        {
+            var request = settled.Snapshot();
+            await publisher.PublishIdempotentlyAsync(QuotingTopics.RequestsSettled, request.RequestId.ToString(), request.RequestId.ToString(), request.ToSettledEvent(at), CancellationToken.None);
+            historyArchived = true;
+            await PersistIfChangedAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogHistoryArchivingDeferred(exception, settled.RequestId);
+        }
+    }
+
+    private async Task KeepTheArchivedJournalForItsRetentionAsync()
+    {
+        try
+        {
+            await journalRetention.KeepForAsync(this.GetGrainId(), options.Value.ArchivedRequestRetention);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogJournalRetentionDeferred(exception, stream!.RequestId);
         }
     }
 
@@ -340,8 +377,8 @@ public sealed partial class QuoteStreamGrain(
         this.RegisterGrainTimer(RefreshAsync, settings.RefreshInterval, settings.RefreshInterval);
     }
 
-    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled) ShapeOf(QuoteStream current) =>
-        (current.Decisions.Count, current.Status, current.Snapshot().LastPublishedVersion, unpublishedFills.Count, settledAt.HasValue);
+    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived) ShapeOf(QuoteStream current) =>
+        (current.Decisions.Count, current.Status, current.Snapshot().LastPublishedVersion, unpublishedFills.Count, settledAt.HasValue, historyArchived);
 
     private async Task PersistIfChangedAsync()
     {
@@ -355,8 +392,13 @@ public sealed partial class QuoteStreamGrain(
         QuoteStreamJournal.AppendNewDecisions(journaledDecisions, snapshot.Decisions);
         journaledUnpublishedLegs.Value = [.. unpublishedFills.Select(fill => fill.LegTradeId)];
         journaledSettledAt.Value = settledAt;
+        journaledHistoryArchived.Value = historyArchived;
         await WriteStateAsync();
         persistedShape = ShapeOf(current);
+        if (historyArchived)
+        {
+            await KeepTheArchivedJournalForItsRetentionAsync();
+        }
     }
 
     private async Task NotifyAsync()
@@ -391,6 +433,12 @@ public sealed partial class QuoteStreamGrain(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Theoretical values of stream {RequestId} interrupted, following again")]
     private partial void LogFeedInterrupted(Exception exception, Guid requestId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "History of request {RequestId} not archived yet, retrying")]
+    private partial void LogHistoryArchivingDeferred(Exception exception, Guid requestId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Retention of the journal of request {RequestId} not set yet, retrying at its next write")]
+    private partial void LogJournalRetentionDeferred(Exception exception, Guid requestId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Trade {TradeId} not published yet, retrying")]
     private partial void LogTradePublicationDeferred(Exception exception, Guid tradeId);

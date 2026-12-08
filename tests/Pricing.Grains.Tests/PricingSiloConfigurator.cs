@@ -38,5 +38,6 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.OverdueRequestCheckInterval = TimeSpan.FromMilliseconds(100);
         });
         siloBuilder.Services.AddSingleton<IMessagePublisher>(PublishedTradesForTests.Shared);
+        siloBuilder.Services.AddSingleton<IQuoteRequestJournalRetention>(JournalRetentionForTests.Shared);
     }
 }

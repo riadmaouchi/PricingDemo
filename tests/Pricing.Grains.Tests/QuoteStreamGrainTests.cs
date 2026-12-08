@@ -529,4 +529,56 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
 
         await Should.ThrowAsync<QuoteStreamUnavailableException>(() => stream.CancelAsync());
     }
+
+    private static async Task<T> EventuallyAsync<T>(Func<T> read, Func<T, bool> isExpected)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        while (true)
+        {
+            if (read() is var value && isExpected(value))
+            {
+                return value;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
+        }
+    }
+
+    [Fact]
+    public async Task A_settled_request_archives_its_history_once_then_keeps_its_journal_only_for_the_retention()
+    {
+        var (stream, request) = await OpenOnQuotedChainAsync("RFSARCHIVE");
+        await NextViewAsync(stream, view => view is { Bid: not null });
+        var requestId = stream.GetPrimaryKey();
+
+        await stream.CancelAsync();
+
+        var archived = (await EventuallyAsync(() => PublishedTradesForTests.Shared.SettledOf(requestId), published => published.Count > 0)).ShouldHaveSingleItem();
+        archived.MessageId.ShouldBe(requestId.ToString());
+        archived.Request.Outcome.ShouldBe("Cancelled");
+        archived.Request.ClientId.ShouldBe(request.ClientId);
+        archived.Request.Legs.ShouldHaveSingleItem().OptionId.ShouldBe(request.OptionId);
+        archived.Request.Decisions.Select(decision => decision.Kind).ShouldBe(["Requested", "Cancelled"], ignoreOrder: false);
+        (await EventuallyAsync(() => JournalRetentionForTests.Shared.Of(stream.GetGrainId()), kept => kept.Count > 0)).ShouldAllBe(retention => retention == TimeSpan.FromDays(7));
+        await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken);
+        PublishedTradesForTests.Shared.SettledOf(requestId).Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_history_the_broker_refused_is_archived_once_the_broker_answers_again()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSARCHIVELATE");
+        await NextViewAsync(stream, view => view is { Bid: not null });
+        var requestId = stream.GetPrimaryKey();
+        PublishedTradesForTests.Shared.MakeTheArchiveUnreachableFor(requestId);
+
+        await stream.CancelAsync();
+        await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken);
+        PublishedTradesForTests.Shared.SettledOf(requestId).ShouldBeEmpty();
+        JournalRetentionForTests.Shared.Of(stream.GetGrainId()).ShouldBeEmpty();
+        PublishedTradesForTests.Shared.MakeTheArchiveReachableFor(requestId);
+
+        (await EventuallyAsync(() => PublishedTradesForTests.Shared.SettledOf(requestId), published => published.Count > 0)).ShouldHaveSingleItem();
+    }
 }

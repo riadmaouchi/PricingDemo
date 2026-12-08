@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,6 +12,7 @@ public static class QuotingGrainsServiceCollectionExtensions
     {
         services.Configure<QuotingGrainOptions>(configuration.GetSection(QuotingGrainOptions.ConfigurationSectionName));
         services.AddMessageContracts(QuotingMessagesJsonContext.Default);
+        services.TryAddSingleton<IQuoteRequestJournalRetention, JournalsKeptForever>();
         return services;
     }
 }

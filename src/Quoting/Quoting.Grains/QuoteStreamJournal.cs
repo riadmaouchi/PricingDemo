@@ -13,6 +13,7 @@ public static class QuoteStreamJournal
     public const string Decisions = "decisions";
     public const string UnpublishedLegs = "unpublished-legs";
     public const string SettledAt = "settled-at";
+    public const string HistoryArchived = "history-archived";
 
     public static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Web)
     {

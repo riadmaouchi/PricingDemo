@@ -10,6 +10,8 @@ public sealed class PublishedTradesForTests : IMessagePublisher
     public static readonly PublishedTradesForTests Shared = new();
 
     private readonly ConcurrentQueue<(string MessageId, TradeExecuted Trade)> trades = new();
+    private readonly ConcurrentQueue<(string MessageId, QuoteRequestSettled Request)> settledRequests = new();
+    private readonly ConcurrentDictionary<Guid, bool> archiveUnreachableFor = new();
     private readonly ConcurrentDictionary<string, ActivityTraceId?> traceOfMessage = new();
     private readonly ConcurrentDictionary<Guid, bool> unreachableFor = new();
     private readonly ConcurrentDictionary<Guid, TimeSpan> slowFor = new();
@@ -17,6 +19,13 @@ public sealed class PublishedTradesForTests : IMessagePublisher
     private readonly ConcurrentDictionary<Guid, int> mostConcurrentPublications = new();
 
     public void MakeUnreachableFor(Guid requestId) => unreachableFor[requestId] = true;
+
+    public void MakeTheArchiveUnreachableFor(Guid requestId) => archiveUnreachableFor[requestId] = true;
+
+    public void MakeTheArchiveReachableFor(Guid requestId) => archiveUnreachableFor.TryRemove(requestId, out _);
+
+    public IReadOnlyList<(string MessageId, QuoteRequestSettled Request)> SettledOf(Guid requestId) =>
+        [.. settledRequests.Where(published => published.Request.RequestId == requestId)];
 
     public void MakeReachableFor(Guid requestId) => unreachableFor.TryRemove(requestId, out _);
 
@@ -34,6 +43,17 @@ public sealed class PublishedTradesForTests : IMessagePublisher
 
     public async ValueTask PublishIdempotentlyAsync<TMessage>(Topic topic, string key, string messageId, TMessage message, CancellationToken cancellationToken)
     {
+        if (message is QuoteRequestSettled settled && topic == QuotingTopics.RequestsSettled)
+        {
+            if (archiveUnreachableFor.ContainsKey(settled.RequestId))
+            {
+                throw new HttpRequestException("The broker is unreachable for this archive.");
+            }
+
+            settledRequests.Enqueue((messageId, settled));
+            return;
+        }
+
         if (message is not TradeExecuted trade || topic != QuotingTopics.TradesExecuted)
         {
             return;

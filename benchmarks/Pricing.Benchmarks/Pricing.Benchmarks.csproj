@@ -4,6 +4,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <SonarQubeTestProject>true</SonarQubeTestProject>
     <IsPackable>false</IsPackable>
     <NoWarn>$(NoWarn);CA1515;CA1822;CA1707;NU1608</NoWarn>
     <ServerGarbageCollection>false</ServerGarbageCollection>

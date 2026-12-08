@@ -84,7 +84,7 @@ jobs:
     name: check (${{ matrix.group }})
     steps:
       - name: Room for the Dagger engine, freed in the background
-        if: contains(fromJSON('["dotnet", "concurrency", "mutation", "integration", "images", "contracts", "static", "benchmarks"]'), matrix.group)
+        if: contains(fromJSON('["dotnet", "quality", "concurrency", "mutation", "integration", "images", "contracts", "static", "benchmarks"]'), matrix.group)
         run: |
           df -h / | tail -1
           sudo systemd-run --quiet --unit=free-runner-disk rm -rf /usr/local/lib/android /usr/share/dotnet
@@ -105,7 +105,11 @@ jobs:
           fail-on-cache-miss: true
       - name: Dagger engine image loaded
         run: docker load --quiet --input "$RUNNER_TEMP/dagger-engine-image.tar"
-      - uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+      - name: Check group
+        if: matrix.group != 'desk'
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        env:
+          SONAR_TOKEN: ${{ matrix.group == 'quality' && secrets.SONAR_TOKEN || '' }}
         with:
           version: "0.21.12"
           verb: call
@@ -119,9 +123,12 @@ jobs:
             --inspects-code=${{ needs.plan.outputs.inspects-code }}
             --desk-mutation=false
             --audits-dependencies=${{ needs.plan.outputs.audits-dependencies }}
+            ${{ matrix.group == 'quality' && '--quality-token=env:SONAR_TOKEN' || '' }}
+            ${{ matrix.group == 'quality' && github.event_name == 'pull_request' && format('--pull-request={0} --pull-request-branch={1} --pull-request-base={2}', github.event.pull_request.number, github.head_ref, github.base_ref) || '' }}
+            ${{ matrix.group == 'quality' && github.event_name != 'pull_request' && format('--branch={0}', github.ref_name) || '' }}
             ${{ matrix.group == 'contracts' && '--contract-baseline=.contract-baseline' || '' }}
       - name: Desk mutation baseline of this branch, or of main
-        if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'
+        if: matrix.group == 'desk'
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: .desk-mutation-baseline
@@ -129,14 +136,23 @@ jobs:
           restore-keys: |
             desk-mutation-${{ github.ref_name }}-
             desk-mutation-main-
-      - name: Desk mutation, incremental from the baseline
-        if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'
-        run: |
-          mkdir -p .desk-mutation-baseline
-          dagger call web-mutation-tests --baseline=.desk-mutation-baseline export --path=.desk-mutation-report
-          cp .desk-mutation-report/stryker-incremental.json .desk-mutation-baseline/
+      - name: Desk checks and incremental mutation, in one Dagger session
+        if: matrix.group == 'desk'
+        run: mkdir -p .desk-mutation-baseline
+      - if: matrix.group == 'desk'
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "0.21.12"
+          verb: call
+          args: >-
+            desk-checks
+            --baseline=.desk-mutation-baseline
+            --mutates=${{ needs.plan.outputs.mutates-desk }}
+            export --path=.desk-mutation-report
       - name: Keep the desk mutation baseline
         if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'
+        run: cp .desk-mutation-report/stryker-incremental.json .desk-mutation-baseline/
+      - if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: .desk-mutation-baseline

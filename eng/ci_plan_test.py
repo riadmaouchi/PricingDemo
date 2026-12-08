@@ -15,7 +15,7 @@ def test_a_change_of_a_project_mutates_only_that_project_and_its_test_project():
     result = plan(["src/Pricing/Pricing.Entities/OptionChain.cs", "tests/Pricing.Entities.Tests/OptionChainTests.cs"], runs_everything=False)
 
     assert result == {
-        "groups": ["dotnet", "mutation", "integration", "contracts", "static"],
+        "groups": ["dotnet", "quality", "mutation", "integration", "contracts", "static"],
         "mutatedProjects": "Pricing.Entities,Pricing.Entities.Tests",
         "mutatedFiles": "src/Pricing/Pricing.Entities/OptionChain.cs",
         "inspectsCode": True,
@@ -31,18 +31,18 @@ def test_a_dependency_upgrade_mutates_one_canary_project_since_no_source_changed
 
 
 def test_the_desk_deployment_and_documentation_run_only_what_they_can_break():
-    assert plan(["web/src/App.tsx"], runs_everything=False) == {"groups": ["desk", "static"], "mutatedProjects": "", "mutatedFiles": "", "inspectsCode": False, "auditsDependencies": False}
-    assert plan(["web/nginx.conf"], runs_everything=False)["groups"] == ["desk", "images", "static"]
-    assert plan(["deploy/helm/pricing-platform/values.yaml"], runs_everything=False)["groups"] == ["deployment", "static"]
+    assert plan(["web/src/App.tsx"], runs_everything=False) == {"groups": ["quality", "desk", "static"], "mutatedProjects": "", "mutatedFiles": "", "inspectsCode": False, "auditsDependencies": False}
+    assert plan(["web/nginx.conf"], runs_everything=False)["groups"] == ["quality", "desk", "images", "static"]
+    assert plan(["deploy/helm/pricing-platform/values.yaml"], runs_everything=False)["groups"] == ["quality", "deployment", "static"]
     assert plan(["docs/pitfalls.md", "README.md"], runs_everything=False)["groups"] == ["static"]
-    assert plan(["api/positions-api.json"], runs_everything=False)["groups"] == ["dotnet", "integration", "contracts", "static"]
+    assert plan(["api/positions-api.json"], runs_everything=False)["groups"] == ["dotnet", "quality", "integration", "contracts", "static"]
     assert plan([], runs_everything=False) == {"groups": [], "mutatedProjects": "", "mutatedFiles": "", "inspectsCode": False, "auditsDependencies": False}
 
 
 def test_the_command_reads_changed_files_and_prints_the_plan():
     output = subprocess.run([sys.executable, "ci_plan.py"], input="web/src/App.tsx\n\n", capture_output=True, text=True, check=True).stdout
 
-    assert json.loads(output)["groups"] == ["desk", "static"]
+    assert json.loads(output)["groups"] == ["quality", "desk", "static"]
 
 
 def test_inspect_code_runs_only_when_csharp_or_its_rules_change():
@@ -62,7 +62,7 @@ def test_only_changed_sources_are_mutated_and_a_test_change_alone_mutates_no_fil
 
 def test_benchmarks_run_weekly_or_when_they_or_their_budget_change():
     assert "benchmarks" not in plan(["src/Pricing/Pricing.Entities/OptionChain.cs"], runs_everything=False)["groups"]
-    assert plan(["benchmarks/allocation-budget.json"], runs_everything=False)["groups"] == ["dotnet", "contracts", "benchmarks"]
+    assert plan(["benchmarks/allocation-budget.json"], runs_everything=False)["groups"] == ["dotnet", "quality", "contracts", "benchmarks"]
     assert "benchmarks" in plan([], runs_everything=True)["groups"]
 
 
@@ -100,8 +100,8 @@ def test_a_test_change_runs_only_the_kind_of_tests_it_belongs_to():
     unit = plan(["tests/Pricing.Entities.Tests/OptionChainTests.cs"], runs_everything=False)["groups"]
     integration = plan(["tests/Positions.Api.IntegrationTests/BookingTests.cs"], runs_everything=False)["groups"]
 
-    assert unit == ["dotnet", "mutation", "contracts", "static"]
-    assert integration == ["integration", "contracts", "static"]
+    assert unit == ["dotnet", "quality", "mutation", "contracts", "static"]
+    assert integration == ["quality", "integration", "contracts", "static"]
 
 
 def test_the_desk_never_triggers_dotnet_contracts():
@@ -125,6 +125,12 @@ def test_coyote_explores_only_when_a_project_it_rewrites_changes():
 
 
 def test_the_chart_is_checked_apart_from_the_images():
-    assert plan(["deploy/keycloak/Dockerfile"], runs_everything=False)["groups"] == ["images", "deployment", "static"]
+    assert plan(["deploy/keycloak/Dockerfile"], runs_everything=False)["groups"] == ["quality", "images", "deployment", "static"]
     assert "images" not in plan(["deploy/helm/pricing-platform/templates/gateway.yaml"], runs_everything=False)["groups"]
 
+
+
+def test_every_change_of_code_is_analysed_with_its_coverage_and_documentation_is_not():
+    assert "quality" in plan(["web/src/App.tsx"], runs_everything=False)["groups"]
+    assert "quality" in plan(["src/Gateway/Gateway/Program.cs"], runs_everything=False)["groups"]
+    assert "quality" not in plan(["docs/domain.md", "README.md"], runs_everything=False)["groups"]

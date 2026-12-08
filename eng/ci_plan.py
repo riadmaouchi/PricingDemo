@@ -2,7 +2,7 @@ import json
 import sys
 from pathlib import Path, PurePosixPath
 
-ALL_GROUPS = ["dotnet", "concurrency", "mutation", "desk", "integration", "images", "deployment", "contracts", "static", "benchmarks"]
+ALL_GROUPS = ["dotnet", "quality", "concurrency", "mutation", "desk", "integration", "images", "deployment", "contracts", "static", "benchmarks"]
 INTEGRATION_TEST_SUFFIXES = (".IntegrationTests", ".ContractTests")
 MUTATED_PROJECTS = {
     name
@@ -13,6 +13,7 @@ EXPLORED_PROJECTS = {
     assembly.removesuffix(".dll")
     for assembly in json.loads((Path(__file__).resolve().parent.parent / "tests" / "Concurrency.Tests" / "rewrite.coyote.json").read_text())["Assemblies"]
 } | {"Concurrency.Tests"}
+ANALYSED_CODE = ("src/", "tests/", "benchmarks/", "api/", "web/", "ci/", "deploy/", "eng/")
 DESK_IMAGE_INPUTS = ("web/Dockerfile", "web/nginx.conf", "web/package.json", "web/package-lock.json")
 PIPELINE_GROUPS = [group for group in ALL_GROUPS if group != "benchmarks"]
 EVERY_PROJECT = "*"
@@ -76,6 +77,8 @@ def plan(changed_files: list[str], runs_everything: bool) -> dict:
         else:
             groups.add("static")
 
+    if any(path.startswith(ANALYSED_CODE) or path in SHARED_DOTNET_INPUTS for path in changed_files):
+        groups.add("quality")
     if any(project_of(path) in EXPLORED_PROJECTS for path in changed_files):
         groups.add("concurrency")
     ordered = [group for group in ALL_GROUPS if group in groups]

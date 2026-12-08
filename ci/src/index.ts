@@ -24,6 +24,16 @@ const uvImage = "ghcr.io/astral-sh/uv:0.13.10";
 const pythonImage = "python:3.14-slim";
 const k6Image = "grafana/k6:2.4.0";
 
+const qualityExclusions = [
+  "**/Persistence/Migrations/**",
+  "web/src/wire/*.generated.ts",
+  "web/src/components/ui/**",
+  "deploy/cluster-api/local-path-storage.yaml",
+  "**/bin/**",
+  "**/obj/**",
+  "web/coverage/**",
+];
+const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**"];
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
 const testProjectsNeedingContainers = [".IntegrationTests", ".ContractTests"];
 
@@ -38,7 +48,7 @@ const containerizedServices = [
 
 const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json"];
 
-const checkGroups = ["dotnet", "concurrency", "mutation", "desk", "integration", "images", "deployment", "contracts", "static", "benchmarks", "watches"];
+const checkGroups = ["dotnet", "quality", "concurrency", "mutation", "desk", "integration", "images", "deployment", "contracts", "static", "benchmarks", "watches"];
 
 @object()
 export class PricingPlatform {
@@ -98,20 +108,20 @@ export class PricingPlatform {
     return this.compiledWorkspace().stdout();
   }
 
-  private async testedInParallel(projects: string[], extraArguments: string[] = []): Promise<string> {
+  private async testedInParallel(projects: string[], extraArguments: (project: string) => string[] = () => [], compiled = this.compiledWorkspace()): Promise<Container[]> {
     const parallelTestProjects = 4;
-    const reports: string[] = [];
+    const tested: Container[] = [];
     for (let first = 0; first < projects.length; first += parallelTestProjects) {
       const batch = projects.slice(first, first + parallelTestProjects);
-      reports.push(
+      tested.push(
         ...(await Promise.all(
           batch.map((project) =>
-            this.compiledWorkspace().withExec(["dotnet", "test", project, "-c", "Release", "--no-build", ...extraArguments]).stdout(),
+            compiled.withExec(["dotnet", "test", project, "-c", "Release", "--no-build", ...extraArguments(project)]).sync(),
           ),
         )),
       );
     }
-    return reports.join("\n");
+    return tested;
   }
 
   async testProjects(): Promise<string[]> {
@@ -133,7 +143,69 @@ export class PricingPlatform {
 
   @func()
   async unitTests(): Promise<string> {
-    return this.testedInParallel(await this.unitTestProjects(), ["--", "--coverage", "--coverage-output-format", "cobertura"]);
+    const tested = await this.testedInParallel(await this.unitTestProjects());
+    return `${tested.length} unit test projects passed`;
+  }
+
+  @func()
+  async qualityAnalysis(token: Secret, pullRequest = "", pullRequestBranch = "", pullRequestBase = "", branch = ""): Promise<string> {
+    const coverageOf = (project: string) => `/coverage/${project.split("/").pop()}`;
+    const analysis = [
+      "/k:riadmaouchi_PricingDemo",
+      "/o:riadmaouchi",
+      "/d:sonar.host.url=https://sonarcloud.io",
+      "/d:sonar.cs.vscoveragexml.reportsPaths=/coverage/**/*.xml",
+      "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info",
+      "/d:sonar.python.coverage.reportPaths=python-coverage.xml",
+      "/d:sonar.coverage.exclusions=ci/src/index.ts",
+      `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
+      `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
+      ...(pullRequest
+        ? [`/d:sonar.pullrequest.key=${pullRequest}`, `/d:sonar.pullrequest.branch=${pullRequestBranch}`, `/d:sonar.pullrequest.base=${pullRequestBase}`]
+        : branch
+          ? [`/d:sonar.branch.name=${branch}`]
+          : []),
+    ];
+    const scanned = this.dotnetWorkspace()
+      .withSecretVariable("SONAR_TOKEN", token)
+      .withExec(["sh", "-c", `dotnet sonarscanner begin ${analysis.map((argument) => `'${argument}'`).join(" ")} "/d:sonar.token=$SONAR_TOKEN"`])
+      .withExec(["dotnet", "build", "PricingDemo.slnx", "-c", "Release", "--no-restore"]);
+    const projects = await this.unitTestProjects();
+    const tested = await this.testedInParallel(
+      projects,
+      (project) => ["--", "--coverage", "--coverage-output-format", "xml", "--results-directory", coverageOf(project)],
+      scanned,
+    );
+    const deskCoverage = this.webWorkspace()
+      .withExec(["npm", "run", "test:coverage"])
+      .withExec(["sh", "-c", "awk -v RS='end_of_record\\n' -v ORS='end_of_record\\n' '!/SF:[^\\n]*(testkit|testSetup)/' coverage/lcov.info | sed 's|^SF:|SF:web/|' > coverage/lcov.sonar && mv coverage/lcov.sonar coverage/lcov.info"])
+      .directory("/web/coverage");
+    const moduleCoverage = dag
+      .container()
+      .from(nodeImage)
+      .withDirectory("/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "test"] })
+      .withWorkdir("/ci")
+      .withExec(["sh", "-c", "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=/ci-coverage.info test/*.test.ts && sed -i 's|^SF:|SF:ci/|' /ci-coverage.info"])
+      .file("/ci-coverage.info");
+    const toolCoverage = dag
+      .container()
+      .from(pythonImage)
+      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .withDirectory("/workspace", this.source, { include: ["eng/**", "ci/mutation-targets.json", "tests/Concurrency.Tests/rewrite.coyote.json", "deploy/**"] })
+      .withWorkdir("/workspace/eng")
+      .withExec([
+        "uv", "run", "--no-project", "--with", "pytest==9.2.0", "--with", "pytest-cov==7.0.0", "--with", "pyyaml==6.0.4",
+        "pytest", "-q", "-p", "no:cacheprovider", "--cov=/workspace/eng", "--cov-report=xml:/python-coverage.xml",
+      ])
+      .file("/python-coverage.xml");
+    const covered = projects.reduce(
+      (container, project, index) => container.withDirectory(coverageOf(project), tested[index].directory(coverageOf(project))),
+      scanned
+        .withDirectory("/workspace/web/coverage", deskCoverage)
+        .withFile("/workspace/ci-coverage.info", moduleCoverage)
+        .withFile("/workspace/python-coverage.xml", toolCoverage),
+    );
+    return covered.withExec(["sh", "-c", 'dotnet sonarscanner end "/d:sonar.token=$SONAR_TOKEN"']).stdout();
   }
 
   @func()
@@ -514,6 +586,18 @@ export class PricingPlatform {
   }
 
   @func()
+  async deskChecks(baseline: Directory, mutates = true): Promise<Directory> {
+    const checked = [this.webChecks(), this.webSecurityHeaders()];
+    if (!mutates) {
+      await Promise.all(checked);
+      return dag.directory();
+    }
+    const reports = this.webMutationTests(baseline);
+    await Promise.all([...checked, reports.sync()]);
+    return reports;
+  }
+
+  @func()
   webSecurityHeaders(): Promise<string> {
     return dag
       .container()
@@ -810,16 +894,21 @@ export class PricingPlatform {
     inspectsCode = true,
     deskMutation = true,
     auditsDependencies = true,
+    qualityToken?: Secret,
+    pullRequest = "",
+    pullRequestBranch = "",
+    pullRequestBase = "",
+    branch = "",
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
     const checksOf: Record<string, () => Promise<string>[]> = {
       dotnet: () => [
         this.build(),
-        this.unitTests(),
         this.grainTests(),
         this.migrationsMatchTheModel(),
       ],
       concurrency: () => [this.concurrencyTests()],
+      quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch) : this.unitTests()],
       benchmarks: () => [this.benchmarkAllocationBudget()],
       mutation: () => [
         this.mutationTests(mutatedProjects, mutatedFiles)

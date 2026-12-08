@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "bundle:budget": "node scripts/check-bundle-budget.mjs dist bundle-budget.json",
     "knip": "knip --no-progress",
-    "bench:render": "scripts/render-ab.sh"
+    "bench:render": "scripts/render-ab.sh",
+    "test:coverage": "vitest run --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcov --coverage.reportsDirectory=coverage"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.0",
@@ -54,6 +55,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "@vitest/coverage-v8": "5.1.2",
     "axe-core": "4.14.1",
     "babel-plugin-react-compiler": "1.0.0",
     "jsdom": "31.0.1",

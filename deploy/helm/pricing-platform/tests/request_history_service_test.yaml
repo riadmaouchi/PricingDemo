@@ -1,0 +1,70 @@
+suite: The request history service owns its database and is reached only by the gateway
+templates:
+  - templates/deployments.yaml
+  - templates/postgres.yaml
+  - templates/database-migrations.yaml
+  - templates/network-policies.yaml
+tests:
+  - it: runs the request history API with its own database connection
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: request-history-api
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__request-history-db
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-request-history-db-runtime
+                key: connection-string
+  - it: gives the request history its own database cluster
+    template: templates/postgres.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-request-history-db
+    asserts:
+      - isKind:
+          of: Cluster
+  - it: migrates the request history database
+    template: templates/database-migrations.yaml
+    documentSelector:
+      path: metadata.name
+      value: request-history-api-migrate-database
+    asserts:
+      - isKind:
+          of: Job
+  - it: lets only the gateway call the request history API, and only the API reach its pooler
+    template: templates/network-policies.yaml
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: gateway
+        documentSelector:
+          path: metadata.name
+          value: RELEASE-NAME-allow-to-request-history-api
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: request-history-api
+        documentSelector:
+          path: metadata.name
+          value: RELEASE-NAME-allow-to-request-history-db-pooler
+  - it: lets the request history API read the Keycloak signing keys it validates tokens with
+    template: templates/network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-keycloak
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: request-history-api

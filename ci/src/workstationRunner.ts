@@ -1,7 +1,11 @@
 export const runnerVersion = "2.338.2";
 export const runnerArchiveSha256 = "25a065af409ffa317ab4d5a3b614dd15fc9c40f2172bc1b35a1b1258e919a388";
-export const runnerName = "pricing-workstation";
 export const runnerLabel = "pricing-workstation";
+export const runnerInstances = 2;
+
+export function runnerNames(instances = runnerInstances): string[] {
+  return Array.from({ length: instances }, (_, index) => `${runnerLabel}-${index + 1}`);
+}
 
 export function runnerArchiveUrl(version = runnerVersion): string {
   return `https://github.com/actions/runner/releases/download/v${version}/actions-runner-osx-arm64-${version}.tar.gz`;

@@ -9,13 +9,14 @@ import {
   runnerCommandOf,
   runnerEnvironment,
   runnerLabel,
-  runnerName,
+  runnerNames,
 } from "../src/workstationRunner.ts";
 
 const repository = "riadmaouchi/PricingDemo";
-const runnerDirectory = join(process.cwd(), ".local", "ci-runner");
+const runnersDirectory = join(process.cwd(), ".local", "ci-runner");
+const archive = join(runnersDirectory, "runner.tar.gz");
 
-function run(command: string, args: string[], cwd = runnerDirectory): string {
+function run(command: string, args: string[], cwd: string): string {
   return execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
 }
 
@@ -23,33 +24,65 @@ function tokenFor(purpose: "registration-token" | "remove-token"): string {
   return run("gh", ["api", "-X", "POST", `repos/${repository}/actions/runners/${purpose}`, "--jq", ".token"], process.cwd()).trim();
 }
 
-async function install(): Promise<void> {
-  mkdirSync(runnerDirectory, { recursive: true });
-  if (!existsSync(join(runnerDirectory, "config.sh"))) {
-    const archive = Buffer.from(await (await fetch(runnerArchiveUrl())).arrayBuffer());
-    const digest = createHash("sha256").update(archive).digest("hex");
-    if (digest !== runnerArchiveSha256) {
-      throw new Error(`The runner archive has digest ${digest}, expected ${runnerArchiveSha256}.`);
-    }
-    writeFileSync(join(runnerDirectory, "runner.tar.gz"), archive);
-    run("tar", ["-xzf", "runner.tar.gz"]);
+async function verifiedArchive(): Promise<void> {
+  mkdirSync(runnersDirectory, { recursive: true });
+  if (existsSync(archive)) {
+    return;
   }
-  writeFileSync(join(runnerDirectory, ".env"), runnerEnvironment(process.env.PATH ?? "", homedir()));
-  run("./config.sh", [
-    "--unattended", "--replace", "--url", `https://github.com/${repository}`, "--token", tokenFor("registration-token"),
-    "--name", runnerName, "--labels", runnerLabel, "--work", "_work",
-  ]);
-  run("./svc.sh", ["install"]);
-  run("./svc.sh", ["start"]);
-  console.log(`Runner ${runnerName} installed and started; jobs go to it once the repository variable CI_RUNS_ON is ["self-hosted","${runnerLabel}"].`);
+  const downloaded = Buffer.from(await (await fetch(runnerArchiveUrl())).arrayBuffer());
+  const digest = createHash("sha256").update(downloaded).digest("hex");
+  if (digest !== runnerArchiveSha256) {
+    throw new Error(`The runner archive has digest ${digest}, expected ${runnerArchiveSha256}.`);
+  }
+  writeFileSync(archive, downloaded);
+}
+
+async function install(): Promise<void> {
+  await verifiedArchive();
+  for (const name of runnerNames()) {
+    const directory = join(runnersDirectory, name);
+    mkdirSync(directory, { recursive: true });
+    if (!existsSync(join(directory, "bin", "Runner.Listener"))) {
+      run("tar", ["-xzf", archive], directory);
+    }
+    writeFileSync(join(directory, ".env"), runnerEnvironment(process.env.PATH ?? "", homedir()));
+    if (!existsSync(join(directory, ".runner"))) {
+      run("./config.sh", [
+        "--unattended", "--replace", "--url", `https://github.com/${repository}`, "--token", tokenFor("registration-token"),
+        "--name", name, "--labels", runnerLabel, "--work", "_work",
+      ], directory);
+    }
+    if (!existsSync(join(directory, ".service"))) {
+      run("./svc.sh", ["install"], directory);
+    }
+    if (!isRunning(directory)) {
+      run("./svc.sh", ["start"], directory);
+    }
+  }
+  console.log(`Runners ${runnerNames().join(", ")} started; jobs go to them while the repository variable CI_RUNS_ON is ["self-hosted","${runnerLabel}"].`);
+}
+
+function isRunning(directory: string): boolean {
+  return /^\d+\s+\S+\s+actions\.runner\./m.test(run("./svc.sh", ["status"], directory));
+}
+
+function remove(): void {
+  for (const name of runnerNames()) {
+    const directory = join(runnersDirectory, name);
+    if (existsSync(join(directory, "svc.sh"))) {
+      run("./svc.sh", ["uninstall"], directory);
+      run("./config.sh", ["remove", "--token", tokenFor("remove-token")], directory);
+    }
+  }
 }
 
 const command = runnerCommandOf(process.argv[2]);
 if (command === "install") {
   await install();
 } else if (command === "remove") {
-  run("./svc.sh", ["uninstall"]);
-  run("./config.sh", ["remove", "--token", tokenFor("remove-token")]);
+  remove();
 } else {
-  console.log(run("./svc.sh", [command]));
+  for (const name of runnerNames()) {
+    console.log(`${name}: ${run("./svc.sh", [command], join(runnersDirectory, name)).trim()}`);
+  }
 }

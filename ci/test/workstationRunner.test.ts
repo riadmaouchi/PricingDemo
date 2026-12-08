@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { runnerArchiveUrl, runnerCommandOf, runnerEnvironment } from "../src/workstationRunner.ts";
+import { runnerArchiveUrl, runnerCommandOf, runnerEnvironment, runnerNames } from "../src/workstationRunner.ts";
 
 describe("workstation runner", () => {
   it("downloads the macOS arm64 runner of the pinned version", () => {
@@ -16,5 +16,9 @@ describe("workstation runner", () => {
     assert.equal(runnerCommandOf("status"), "status");
     assert.throws(() => runnerCommandOf("restart"), /usage: mise run ci:runner install\|start\|stop\|status\|remove/);
     assert.throws(() => runnerCommandOf(undefined), /usage/);
+  });
+
+  it("names each runner of the Mac after the label the jobs ask for", () => {
+    assert.deepEqual(runnerNames(2), ["pricing-workstation-1", "pricing-workstation-2"]);
   });
 });

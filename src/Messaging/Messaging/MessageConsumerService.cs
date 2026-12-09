@@ -14,11 +14,11 @@ public sealed partial class MessageConsumerService<TMessage>(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await transport.EnsureTopicExistsAsync(subscription.Topic, stoppingToken);
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
+                await transport.EnsureTopicExistsAsync(subscription.Topic, stoppingToken);
                 await ConsumeUntilStoppedAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

@@ -142,7 +142,7 @@ jobs:
           ARGUMENTS: ${{ steps.arguments.outputs.value }}
         run: |
           export DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo.PodmanSocket.Path}}')"
-          mise exec -- dagger call $ARGUMENTS
+          caffeinate -i -s mise exec -- dagger call $ARGUMENTS
       - name: Desk mutation baseline of this branch, or of main
         if: matrix.group == 'desk'
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
@@ -168,7 +168,7 @@ jobs:
       - if: matrix.group == 'desk' && runner.environment == 'self-hosted'
         run: |
           export DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo.PodmanSocket.Path}}')"
-          mise exec -- dagger call desk-checks --baseline=.desk-mutation-baseline --mutates=${{ needs.plan.outputs.mutates-desk }} export --path=.desk-mutation-report
+          caffeinate -i -s mise exec -- dagger call desk-checks --baseline=.desk-mutation-baseline --mutates=${{ needs.plan.outputs.mutates-desk }} export --path=.desk-mutation-report
       - name: Keep the desk mutation baseline
         if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'
         run: cp .desk-mutation-report/stryker-incremental.json .desk-mutation-baseline/

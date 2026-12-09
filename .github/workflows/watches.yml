@@ -61,13 +61,13 @@ jobs:
         continue-on-error: true
         run: |
           export DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo.PodmanSocket.Path}}')"
-          mise exec -- dagger call check-group --group=watches
+          caffeinate -i -s mise exec -- dagger call check-group --group=watches
       - name: Keep one issue telling what the world changed
         env:
           GITHUB_TOKEN_FOR_ISSUES: ${{ github.token }}
         run: |
           if [[ "$RUNNER_ENVIRONMENT" == self-hosted ]]; then export DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo.PodmanSocket.Path}}')"; fi
-          ${{ runner.environment == 'self-hosted' && 'mise exec --' || '' }} dagger call report-watches \
+          ${{ runner.environment == 'self-hosted' && 'caffeinate -i -s mise exec --' || '' }} dagger call report-watches \
             --watches-passed=${{ steps.watch.outcome == 'success' || steps.watch-on-workstation.outcome == 'success' }} \
             --run-url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} \
             --repository=${{ github.repository }} \

@@ -220,6 +220,32 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         await fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid()).OpenAsync(request with { ClientId = "client-resumed" });
     }
 
+    [Fact]
+    public async Task A_request_resumed_alone_while_the_desk_is_halted_is_pulled_again_and_cannot_be_traded()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSHALTRESUMED");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        try
+        {
+            await desk.HaltQuotingAsync("venue outage", "trader");
+            await NextViewAsync(stream, view => view.Status == "Pulled");
+
+            await stream.ResumeAsync("another-trader");
+            var acceptance = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", quoted.Ask);
+
+            acceptance.IsAccepted.ShouldBeFalse();
+            acceptance.Rejection.ShouldBeOneOf("DeskHalted", "NotStreaming");
+            (await NextViewAsync(stream, view => view.Status == "Pulled")).Ask.ShouldBeNull();
+            (await desk.HaltQuotingAsync("again", "other")).ShouldBeGreaterThanOrEqualTo(0);
+            (await desk.DescribeDeskAsync()).HaltedBy.ShouldBe("trader");
+        }
+        finally
+        {
+            await desk.ResumeQuotingAsync("trader");
+        }
+    }
+
     private static async Task<QuoteStreamView> DescribedAsync(IQuoteStreamGrain stream, Func<QuoteStreamView, bool> isExpected)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

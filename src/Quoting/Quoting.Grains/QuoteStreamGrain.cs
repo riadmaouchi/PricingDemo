@@ -24,6 +24,7 @@ public sealed partial class QuoteStreamGrain(
     ILogger<QuoteStreamGrain> logger) : DurableGrain, IQuoteStreamGrain, IDisposable
 {
     private static readonly TimeSpan FeedRetryDelay = TimeSpan.FromSeconds(1);
+    private const string DeskHalted = "DeskHalted";
 
     private QuoteStream? stream;
     private Dictionary<Guid, OptionPricingInputs> legInputs = [];
@@ -57,7 +58,7 @@ public sealed partial class QuoteStreamGrain(
         }
 
         var settings = options.Value;
-        stream = new QuoteStream(this.GetPrimaryKey(), request.ClientId, request.ToQuotedStrategy(), request.Quantity, timeProvider.GetUtcNow(), settings.StreamLifetime, settings.QuoteValidity);
+        stream = new QuoteStream(this.GetPrimaryKey(), request.ClientId, request.ToQuotedStrategy(), request.Quantity, timeProvider.GetUtcNow(), settings.StreamLifetime, settings.QuoteValidity, settings.MarketDataTolerance);
         StartQuoting();
         LogOpened(stream.RequestId, stream.ClientId, stream.Option.UnderlyingSymbol, stream.Quantity);
         await NotifyAsync();
@@ -71,7 +72,7 @@ public sealed partial class QuoteStreamGrain(
             return;
         }
 
-        stream = QuoteStream.Restore(request with { Decisions = [.. journaledDecisions] }, options.Value.QuoteValidity);
+        stream = QuoteStream.Restore(request with { Decisions = [.. journaledDecisions] }, options.Value.QuoteValidity, options.Value.MarketDataTolerance);
         stream.RecordRestoration(timeProvider.GetUtcNow());
         settledAt = journaledSettledAt.Value;
         var unpublished = (journaledUnpublishedLegs.Value ?? []).ToHashSet();
@@ -131,6 +132,11 @@ public sealed partial class QuoteStreamGrain(
         if (current.CurrentQuote?.PriceFor(clientSide) is { } price && options.Value.RiskLimits.RefusalOfTrade(current.Quantity, price) is { } refusal)
         {
             return new AcceptanceOutcome(false, refusal.ToString(), null, null);
+        }
+
+        if (await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).IsQuotingHaltedAsync())
+        {
+            return new AcceptanceOutcome(false, DeskHalted, null, null);
         }
 
         var acceptance = current.Accept(quoteVersion, clientSide, seenPrice, Guid.CreateVersion7(), timeProvider.GetUtcNow());
@@ -231,7 +237,8 @@ public sealed partial class QuoteStreamGrain(
                         legInputs[line.OptionId] = line.ToPricingInputs(update);
                     }
 
-                    if (followedStream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null)
+                    var quoted = followedStream.CurrentQuote;
+                    if (followedStream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || followedStream.CurrentQuote != quoted)
                     {
                         await NotifyAsync();
                     }
@@ -261,7 +268,8 @@ public sealed partial class QuoteStreamGrain(
         }
 
         var wasOpen = stream.IsOpen;
-        var republished = stream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null;
+        var quoted = stream.CurrentQuote;
+        var republished = stream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || stream.CurrentQuote != quoted;
         if (unpublishedTrade is not null)
         {
             await PublishTradeAsync();

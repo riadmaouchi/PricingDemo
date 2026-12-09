@@ -365,6 +365,8 @@ export const fr = {
       NoPriceOnThatSide: "Pas de prix de ce côté",
       StaleQuote: "Le prix a changé, réessayez",
       QuoteExpired: "Le prix a expiré, réessayez",
+      MarketDataStale: "Le marché n'est plus à jour, le prix est retiré",
+      DeskHalted: "Le desk a coupé tous les prix",
       PremiumTooLarge: "Prime au-delà de la limite du desk",
     },
     refused: {
@@ -848,6 +850,8 @@ export const en: DeskMessages = {
       NoPriceOnThatSide: "No price on that side",
       StaleQuote: "The price moved, try again",
       QuoteExpired: "The price expired, try again",
+      MarketDataStale: "The market data is no longer current, the price is withdrawn",
+      DeskHalted: "The desk pulled every price",
       PremiumTooLarge: "Premium above the desk limit",
     },
     refused: {

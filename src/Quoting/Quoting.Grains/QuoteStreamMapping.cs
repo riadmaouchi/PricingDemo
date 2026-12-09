@@ -48,7 +48,10 @@ public static class QuoteStreamMapping
                 update?.VolatilitySource,
                 update?.CarrySource,
                 line.TheoreticalValue,
-                update?.DeskMarksVersion ?? 0));
+                update?.DeskMarksVersion ?? 0,
+                update?.ValuedAt ?? default,
+                update?.IsSpotStale ?? false,
+                update?.IsExpired ?? false));
 
     private static LegPricingView ToView(this LegPricingTrace trace) =>
         new(

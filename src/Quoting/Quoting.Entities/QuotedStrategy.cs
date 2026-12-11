@@ -91,10 +91,18 @@ public sealed class QuotedStrategy
             return [new LegFill(tradeId, FirstOption, packageSide, packageQuantity, packagePrice)];
         }
 
-        var legPrices = Legs.Select(leg => decimal.Round((decimal)legInputs[leg.Option.OptionId].TheoreticalValue, 8)).ToArray();
-        var unexplained = packagePrice - Legs.Select((leg, index) => leg.Sign * leg.Ratio * legPrices[index]).Sum();
-        var absorbingLeg = Array.IndexOf(legPrices, legPrices.Max());
-        legPrices[absorbingLeg] += unexplained / (Legs[absorbingLeg].Sign * Legs[absorbingLeg].Ratio);
+        if (!CanBeFilledAt(packagePrice))
+        {
+            throw new ArgumentException($"No leg prices at or above zero add up to a package price of {packagePrice}.", nameof(packagePrice));
+        }
+
+        var legPrices = Legs.Select(leg => Math.Max(0m, decimal.Round((decimal)legInputs[leg.Option.OptionId].TheoreticalValue, 8))).ToArray();
+        var unexplained = packagePrice - SignedSum(legPrices);
+        if (unexplained != 0)
+        {
+            ExplainOnTheLegs(legPrices, unexplained, packagePrice);
+        }
+
         return
         [
             .. Legs.Select((leg, index) => new LegFill(
@@ -105,6 +113,47 @@ public sealed class QuotedStrategy
                 legPrices[index])),
         ];
     }
+
+    public bool CanBeFilledAt(decimal packagePrice) =>
+        IsSingleOption
+            ? packagePrice > 0
+            : (Legs.Any(leg => leg.Direction == ClientSide.Buy) || packagePrice <= 0) && (Legs.Any(leg => leg.Direction == ClientSide.Sell) || packagePrice >= 0);
+
+    private decimal SignedSum(decimal[] legPrices) => Legs.Select((leg, index) => leg.Sign * leg.Ratio * legPrices[index]).Sum();
+
+    private void ExplainOnTheLegs(decimal[] legPrices, decimal unexplained, decimal packagePrice)
+    {
+        var rising = Enumerable.Range(0, Legs.Count).Where(index => Legs[index].Sign == Math.Sign(unexplained)).ToArray();
+        if (rising.Length > 0)
+        {
+            AbsorbOn(legPrices, rising.MaxBy(index => Legs[index].Ratio * legPrices[index]), unexplained);
+            return;
+        }
+
+        var mostValuable = Enumerable.Range(0, Legs.Count).MaxBy(index => Legs[index].Ratio * legPrices[index]);
+        if (legPrices[mostValuable] + (unexplained / (Legs[mostValuable].Sign * Legs[mostValuable].Ratio)) >= 0)
+        {
+            AbsorbOn(legPrices, mostValuable, unexplained);
+        }
+        else
+        {
+            LowerInProportion(legPrices, mostValuable, packagePrice);
+        }
+    }
+
+    private void LowerInProportion(decimal[] legPrices, int mostValuable, decimal packagePrice)
+    {
+        var share = Math.Abs(packagePrice) / Legs.Select((leg, index) => leg.Ratio * legPrices[index]).Sum();
+        for (var index = 0; index < legPrices.Length; index++)
+        {
+            legPrices[index] = decimal.Round(legPrices[index] * share, 8, MidpointRounding.ToZero);
+        }
+
+        AbsorbOn(legPrices, mostValuable, packagePrice - SignedSum(legPrices));
+    }
+
+    private void AbsorbOn(decimal[] legPrices, int leg, decimal unexplained) =>
+        legPrices[leg] += unexplained / (Legs[leg].Sign * Legs[leg].Ratio);
 
     public static Guid LegTradeIdOf(Guid tradeId, int legIndex)
     {

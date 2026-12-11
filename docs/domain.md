@@ -168,7 +168,7 @@ From the clicked strike and its neighbours the ticket offers call spread, put sp
 |---|---|
 | Legs | 2 to 4 distinct options of one underlying, possibly across expiries (each leg carries its own; the grain follows the chain of each), ratio 1 to 10, buy or sell |
 | Price | Theoretical value = signed sum of the legs, quoted on the finest tick of the legs with the same rules as an option; the covered size is the one of the thinnest leg; a package may be quoted below zero (the client receives the premium), including by hand |
-| Fill | The package price is split on the legs at their theoretical value, the edge carried by the most valuable leg so that no leg fills below zero. Each leg publishes its own `TradeExecuted` with an id derived from the trade and the leg rank |
+| Fill | The package price is split on the legs at their theoretical value; the gap lands on the most valuable leg whose price rises with it, otherwise on the most valuable leg while it stays at or above zero, otherwise every leg is lowered in proportion: no leg ever fills below zero (property `LegFillProperties`). A package whose legs all go one way is quoted and priced by hand only on that side of zero (`CanBeFilledAt`). Each leg publishes its own `TradeExecuted` with an id derived from the trade and the leg rank |
 
 ## Desk positions
 

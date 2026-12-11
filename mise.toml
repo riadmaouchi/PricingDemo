@@ -61,8 +61,9 @@ description = "Podman machine, Cluster API management cluster, workload cluster,
 run = "eng/create-workstation-platform.sh"
 
 [tasks."ci:integration"]
-description = "Run the container-backed test projects in Dagger on the workstation (Podman API opened on the Podman bridge for the run only): mise run ci:integration [Project.IntegrationTests]"
-run = "eng/dagger-integration-tests.sh"
+description = "Run the container-backed test projects in Dagger against a Docker engine started inside Dagger, as CI does: mise run ci:integration [Project.IntegrationTests]"
+run = "DOCKER_HOST=unix://$(podman machine inspect pricing --format '{{'{{'}}.ConnectionInfo.PodmanSocket.Path{{'}}'}}') caffeinate -i dagger call integration-tests --with-own-docker-engine --only-project=${usage_project:-}"
+usage = 'arg "[project]" help="one test project, for example Gateway.IntegrationTests"'
 
 [tasks."ci:group"]
 description = "Run one CI check group exactly as its GitHub job does, before pushing: mise run ci:group static|contracts|dotnet|mutation|desk|integration|images|benchmarks"

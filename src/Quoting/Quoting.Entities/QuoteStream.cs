@@ -249,6 +249,11 @@ public sealed class QuoteStream
             throw new ArgumentException("A manual quote of a strategy has its bid below its ask.");
         }
 
+        if (!Strategy.IsSingleOption && ((bid is { } packageBid && !Strategy.CanBeFilledAt(packageBid)) || (ask is { } packageAsk && !Strategy.CanBeFilledAt(packageAsk))))
+        {
+            throw new ArgumentException("A package whose legs all go one way is priced on that side of zero: no leg prices at or above zero add up to this price.");
+        }
+
         if (ExpireIfOver(now) || !IsOpen)
         {
             return null;
@@ -474,9 +479,14 @@ public sealed class QuoteStream
             return null;
         }
 
-        var quote = Mode == PricingMode.Manual
+        var priced = Mode == PricingMode.Manual
             ? ManualPricesOnTheRightSideOfTheFair()
             : AutomaticPrices(lastInputs, AutomaticPricing, Quantity, isPackage: !Strategy.IsSingleOption);
+        var quote = priced with
+        {
+            Bid = priced.Bid is { } bid && Strategy.CanBeFilledAt(bid) ? bid : null,
+            Ask = priced.Ask is { } ask && Strategy.CanBeFilledAt(ask) ? ask : null,
+        };
         if (quote.Bid is null && quote.Ask is null)
         {
             CurrentQuote = null;

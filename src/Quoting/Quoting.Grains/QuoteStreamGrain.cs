@@ -220,6 +220,12 @@ public sealed partial class QuoteStreamGrain(
             {
                 await foreach (var update in GrainFactory.GetGrain<IOptionChainGrain>(chainKey).WatchTheoreticalValuesAsync(cancellationToken))
                 {
+                    if (RejectedForTermsTheChainDoesNotList(followedStream, update))
+                    {
+                        await NotifyAsync();
+                        break;
+                    }
+
                     var legsInThisUpdate = followedStream.Strategy.Legs
                         .Select(leg => FindLine(update, leg.Option.OptionId))
                         .OfType<OptionTheoreticalValueLine>()
@@ -247,6 +253,18 @@ public sealed partial class QuoteStreamGrain(
                 await Task.Delay(FeedRetryDelay, timeProvider, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
             }
         }
+    }
+
+    private bool RejectedForTermsTheChainDoesNotList(QuoteStream followedStream, OptionChainTheoreticalValuesUpdate update)
+    {
+        var rejected = false;
+        foreach (var leg in followedStream.Strategy.Legs.Where(leg => leg.Option.UnderlyingSymbol == update.UnderlyingSymbol && leg.Option.ExpiryDate == update.ExpiryDate))
+        {
+            var listed = FindLine(update, leg.Option.OptionId) is { } line ? line.ToListedTerms() : (ListedTerms?)null;
+            rejected |= followedStream.RejectUnlessListedAs(leg.Option.OptionId, listed, timeProvider.GetUtcNow());
+        }
+
+        return rejected;
     }
 
     private static OptionTheoreticalValueLine? FindLine(OptionChainTheoreticalValuesUpdate update, Guid optionId) =>

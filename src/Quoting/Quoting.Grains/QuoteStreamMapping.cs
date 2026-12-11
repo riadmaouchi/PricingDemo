@@ -143,6 +143,9 @@ public static class QuoteStreamMapping
             request.RejectionReason,
             [.. request.Decisions.Select(decision => new SettledRequestDecision(decision.At, decision.DecidedBy, decision.Kind.ToString(), decision.Detail))]);
 
+    public static ListedTerms ToListedTerms(this OptionTheoreticalValueLine line) =>
+        new(line.Right == OptionRightCode.Put ? QuotedRight.Put : QuotedRight.Call, line.Strike);
+
     public static bool TryParseSide(string side, out ClientSide clientSide) =>
         Enum.TryParse(side, ignoreCase: true, out clientSide) && Enum.IsDefined(clientSide);
 }

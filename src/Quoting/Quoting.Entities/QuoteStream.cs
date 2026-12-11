@@ -244,6 +244,16 @@ public sealed class QuoteStream
             return null;
         }
 
+        if (!double.IsFinite(lastInputs.TheoreticalValue))
+        {
+            throw new ArgumentException("A manual quote needs the desk fair of the option to be known.");
+        }
+
+        if (OnTheWrongSideOfTheFair(bid, ask) is { } wrongSide)
+        {
+            throw new ArgumentException(Invariant($"A manual {wrongSide} cannot cross the desk fair of {lastInputs.TheoreticalValue:0.########}: a bid is at most the fair, an ask at least the fair."));
+        }
+
         manualBid = bid;
         manualAsk = ask;
         Mode = PricingMode.Manual;
@@ -426,10 +436,22 @@ public sealed class QuoteStream
     private ExecutableQuote? RepublishIfStreaming(DateTimeOffset now) =>
         !ExpireIfOver(now) && Status == QuoteStreamStatus.Streaming ? Publish(now) : null;
 
+    private string? OnTheWrongSideOfTheFair(decimal? bid, decimal? ask) =>
+        bid is { } b && (double)b > lastInputs.TheoreticalValue ? "bid"
+        : ask is { } a && (double)a < lastInputs.TheoreticalValue ? "ask"
+        : null;
+
+    private AutomaticQuote ManualPricesOnTheRightSideOfTheFair() =>
+        new(
+            manualBid is { } bid && (double)bid <= lastInputs.TheoreticalValue ? bid : null,
+            manualAsk is { } ask && (double)ask >= lastInputs.TheoreticalValue ? ask : null,
+            0,
+            0);
+
     private ExecutableQuote? Publish(DateTimeOffset now)
     {
         var quote = Mode == PricingMode.Manual
-            ? new AutomaticQuote(manualBid, manualAsk, 0, 0)
+            ? ManualPricesOnTheRightSideOfTheFair()
             : AutomaticPrices(lastInputs, AutomaticPricing, Quantity, isPackage: !Strategy.IsSingleOption);
         if (quote.Bid is null && quote.Ask is null)
         {

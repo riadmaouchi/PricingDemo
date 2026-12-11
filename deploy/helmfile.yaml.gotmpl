@@ -40,7 +40,7 @@ repositories:
   - name: harbor
     url: https://helm.goharbor.io
   - name: istio
-    url: https://istio-release.storage.googleapis.com/charts
+    url: https://blob.istio.io/istio-release/charts
   - name: chaos-mesh
     url: https://charts.chaos-mesh.org
   - name: nats
@@ -274,6 +274,8 @@ releases:
     needs: [istio-system/istio-base]
     values:
       - profile: ambient
+        global:
+          hub: docker.io/istio
 
   - name: istio-cni
     namespace: istio-system
@@ -284,6 +286,8 @@ releases:
     needs: [istio-system/istiod]
     values:
       - profile: ambient
+        global:
+          hub: docker.io/istio
 
   - name: ztunnel
     namespace: istio-system
@@ -292,6 +296,10 @@ releases:
     chart: istio/ztunnel
     version: 1.30.8
     needs: [istio-system/istio-cni]
+    values:
+      - hub: docker.io/istio
+        global:
+          hub: docker.io/istio
 {{- end }}
 
   - name: otel-node-agent

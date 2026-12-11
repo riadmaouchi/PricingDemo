@@ -131,8 +131,8 @@ tests:
           value: 48Mi
         template: templates/orleans.yaml
         documentSelector:
-          path: kind
-          value: StatefulSet
+          path: spec.serviceName
+          value: pricing-platform-orleans-membership
       - equal:
           path: spec.template.spec.containers[0].resources.limits.memory
           value: 24Mi

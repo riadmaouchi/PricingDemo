@@ -1,0 +1,48 @@
+suite: durable desk state
+templates:
+  - templates/orleans.yaml
+  - templates/deployments.yaml
+  - templates/network-policies.yaml
+release:
+  name: pricing-platform
+tests:
+  - it: keeps journals, desk state and the session key ring with an append-only file and snapshots
+    template: templates/orleans.yaml
+    documentSelector:
+      path: spec.serviceName
+      value: pricing-platform-desk-state
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --aof-use-rdb-preamble
+      - equal:
+          path: spec.volumeClaimTemplates[0].spec.resources.requests.storage
+          value: 2Gi
+  - it: points the silo and the gateway at the desk state store
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__desk-state
+            value: pricing-platform-desk-state:6379
+  - it: lets only the silo and the gateway reach the desk state store
+    template: templates/network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-desk-state
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: pricing-silo
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: gateway

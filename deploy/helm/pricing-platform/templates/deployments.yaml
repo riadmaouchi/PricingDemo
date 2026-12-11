@@ -206,11 +206,11 @@ spec:
             - name: Orleans__GrainStorage__quoting__ProviderType
               value: Redis
             - name: Orleans__GrainStorage__quoting__ServiceKey
-              value: orleans-clustering
+              value: desk-state
             - name: Orleans__GrainStorage__desk__ProviderType
               value: Redis
             - name: Orleans__GrainStorage__desk__ServiceKey
-              value: orleans-clustering
+              value: desk-state
             - name: Orleans__Endpoints__SiloPort
               value: {{ $service.siloPort | quote }}
             - name: Orleans__Endpoints__GatewayPort

@@ -96,6 +96,14 @@ orleansMembership:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { memory: 256Mi }
 
+deskState:
+  enabled: true
+  image: valkey/valkey:8.1
+  storageSize: 2Gi
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
 flagd:
   enabled: true
   replicas: 2

@@ -1,12 +1,19 @@
 import { expect, type Page, test } from "@playwright/test";
 
+export function developmentAccount(username: string): { username: string; password: string } {
+  return { username, password: username };
+}
+
 export function traderOf(projectName: string): { username: string; password: string } {
   if (process.env.TRADER) {
     return { username: process.env.TRADER, password: process.env.TRADER_PASSWORD ?? process.env.TRADER };
   }
-  return projectName === "webkit"
-    ? { username: "trader-webkit", password: "trader-webkit" }
-    : { username: "trader", password: "trader" };
+  return developmentAccount(projectName === "webkit" ? "trader-webkit" : "trader");
+}
+
+export async function signInAsDevelopmentAccount(page: Page, username: string) {
+  const account = developmentAccount(username);
+  await signInAs(page, account.username, account.password);
 }
 
 export async function signInAsTrader(page: Page) {

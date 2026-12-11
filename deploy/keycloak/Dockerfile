@@ -15,7 +15,7 @@ ENV KC_DB=postgres \
     KC_CACHE_STACK=kubernetes
 RUN /opt/keycloak/bin/kc.sh build
 
-FROM registry.access.redhat.com/ubi9/ubi:9.7@sha256:c05ee2db09a046fcd7cc672cf5167e840ed931cd5e847b63d3bcd93d9eb7754d AS operating-system-fixes
+FROM registry.access.redhat.com/ubi9/ubi:9.7@sha256:e9a31af6530caffa3551f266c51a0d43b602e8f76a0dc12826dbeebceb487c92 AS operating-system-fixes
 COPY --from=built-for-the-platform / /mnt/rootfs
 RUN dnf upgrade -y --installroot /mnt/rootfs --releasever 9 --nodocs --setopt install_weak_deps=0 'glibc*' \
  && dnf clean all --installroot /mnt/rootfs \

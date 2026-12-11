@@ -17,11 +17,11 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    private sealed record DecisionRead(DateTimeOffset DecidedAt, string DecidedBy, string Kind, string Detail);
+    private sealed record DecisionRead(string Kind);
 
-    private sealed record LegRead(Guid OptionId, string UnderlyingSymbol, decimal Strike, string Right, int Ratio, string Direction);
+    private sealed record LegRead(Guid OptionId);
 
-    private sealed record RequestRead(Guid RequestId, string ClientId, string UnderlyingSymbol, string Outcome, Guid? TradeId, decimal? TradePrice, LegRead[] Legs, DecisionRead[] Decisions);
+    private sealed record RequestRead(Guid RequestId, string ClientId, string Outcome, Guid? TradeId, decimal? TradePrice, LegRead[] Legs, DecisionRead[] Decisions);
 
     private HttpClient TraderWithScopes(params string[] scopes)
     {

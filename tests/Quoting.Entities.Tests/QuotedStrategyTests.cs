@@ -102,6 +102,31 @@ public sealed class QuotedStrategyTests
     }
 
     [Fact]
+    public void A_bought_strangle_worth_almost_nothing_is_not_bid_below_zero()
+    {
+        var strangle = QuotedStrategy.Of("Strangle", [new StrategyLeg(Put55, 1, ClientSide.Buy), new StrategyLeg(Call65, 1, ClientSide.Buy)]);
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", strangle, 1m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
+
+        var quote = stream.Reprice(Values((Put55, 1, 5m, 10m, 10m), (Call65, 1, 5m, 10m, 10m)), Now)!.Value;
+
+        quote.Bid.ShouldBeNull();
+        quote.Ask.ShouldNotBeNull().ShouldBeGreaterThan(0m);
+        stream.Accept(quote.Version, ClientSide.Sell, Guid.NewGuid(), Now).Rejection.ShouldBe(AcceptanceRejection.NoPriceOnThatSide);
+    }
+
+    [Fact]
+    public void A_manual_price_below_zero_for_a_package_whose_legs_are_all_bought_is_refused()
+    {
+        var strangle = QuotedStrategy.Of("Strangle", [new StrategyLeg(Put55, 1, ClientSide.Buy), new StrategyLeg(Call65, 1, ClientSide.Buy)]);
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", strangle, 1m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
+        stream.Reprice(Values((Put55, 100, 5m, 10m, 10m), (Call65, 100, 5m, 10m, 10m)), Now);
+
+        Should.Throw<ArgumentException>(() => stream.PriceManually(-10m, 250m, Now)).Message.ShouldStartWith("A package whose legs all go one way");
+        Should.Throw<ArgumentException>(() => stream.PriceManually(150m, -5m, Now));
+        stream.PriceManually(0m, 250m, Now).ShouldNotBeNull();
+    }
+
+    [Fact]
     public void A_single_option_is_filled_as_one_leg_carrying_the_trade_itself()
     {
         var stream = new QuoteStream(Guid.NewGuid(), "client-1", Call60, 1m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
@@ -179,11 +204,11 @@ public sealed class QuotedStrategyTests
         var stream = new QuoteStream(Guid.NewGuid(), "client-1", spread, 1m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
         var quote = stream.Reprice(Values((Call65, 1_500.2, 5m, 10m, 10m), (Call60, 3_601.3, 5m, 10m, 10m)), Now)!.Value;
 
-        var trade = stream.Accept(quote.Version, ClientSide.Buy, Guid.NewGuid(), Now).Trade!;
+        var trade = stream.Accept(quote.Version, ClientSide.Sell, Guid.NewGuid(), Now).Trade!;
 
         stream.LegFills[0].Price.ShouldBe(1_500.2m);
         (stream.LegFills[0].Price - (2 * stream.LegFills[1].Price)).ShouldBe(trade.Price);
-        stream.LegFills[1].Price.ShouldNotBe(3_601.3m);
+        stream.LegFills[1].Price.ShouldBeGreaterThan(3_601.3m);
     }
 
     [Fact]

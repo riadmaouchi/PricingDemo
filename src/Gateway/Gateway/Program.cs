@@ -52,6 +52,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.UseAntiForgeryHeaderOnApiCalls();
+app.UseSameOriginHubConnections();
 app.MapDefaultEndpoints();
 app.MapBackendForFrontendEndpoints();
 app.MapFavouriteChainEndpoints();

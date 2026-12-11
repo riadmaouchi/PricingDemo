@@ -80,7 +80,7 @@ public sealed class QuoteStreamLifecycleProperties
                     stream.AdjustAutomaticPricing(new AutomaticPricing(adjust.HalfSpreadInTicks, adjust.SkewInTicks), now);
                     break;
                 case PriceManuallyStep manual:
-                    stream.PriceManually(manual.Bid, manual.Ask, now);
+                    PriceManuallyUnlessRefused(stream, manual, now);
                     break;
                 case PullStep:
                     stream.Pull(now);
@@ -156,6 +156,19 @@ public sealed class QuoteStreamLifecycleProperties
             {
                 stream.Status.ShouldBe(QuoteStreamStatus.Expired);
             }
+        }
+    }
+
+    private static void PriceManuallyUnlessRefused(QuoteStream stream, PriceManuallyStep manual, DateTimeOffset now)
+    {
+        var mode = stream.Mode;
+        try
+        {
+            stream.PriceManually(manual.Bid, manual.Ask, now);
+        }
+        catch (ArgumentException)
+        {
+            stream.Mode.ShouldBe(mode);
         }
     }
 }

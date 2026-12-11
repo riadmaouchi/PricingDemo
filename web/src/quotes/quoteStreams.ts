@@ -1,3 +1,4 @@
+import type { DeskLanguage } from "../i18n/deskLanguage";
 import type { Refined } from "../wire/deskWire";
 import type * as Wire from "../wire/deskWire.generated";
 import type { ListedStrike } from "./strategies";
@@ -134,23 +135,36 @@ export function amountOf(wire: string | null): number {
   return wire === null ? Number.NaN : Number(wire);
 }
 
-export function amountToWire(typed: string): string | null {
-  const normalized = typed.trim().replace(/\s/g, "").replace(",", ".");
-  if (!/^\d+(\.\d+)?$/.test(normalized) || Number(normalized) <= 0) {
+const groupedThousands = /^\d{1,3}(,\d{3})+(\.\d+)?$/;
+
+function decimalNotationOf(typed: string, language: DeskLanguage): string | null {
+  const withoutSpaces = typed.replace(/\s/g, "");
+  if (language === "en") {
+    if (!withoutSpaces.includes(",")) {
+      return withoutSpaces;
+    }
+    return groupedThousands.test(withoutSpaces) ? withoutSpaces.replaceAll(",", "") : null;
+  }
+  return withoutSpaces.includes(",") && withoutSpaces.includes(".") ? null : withoutSpaces.replace(",", ".");
+}
+
+export function amountToWire(typed: string, language: DeskLanguage): string | null {
+  const normalized = decimalNotationOf(typed, language);
+  if (normalized === null || !/^\d+(\.\d+)?$/.test(normalized) || Number(normalized) <= 0) {
     return null;
   }
   return normalized.replace(/^0+(?=\d)/, "");
 }
 
-export function signedAmountToWire(typed: string): string | null {
-  const normalized = typed.trim().replace(/\s/g, "").replace(",", ".").replace("−", "-");
+export function signedAmountToWire(typed: string, language: DeskLanguage): string | null {
+  const normalized = typed.trim().replace("−", "-");
   const isNegative = normalized.startsWith("-");
-  const magnitude = amountToWire(isNegative ? normalized.slice(1) : normalized);
+  const magnitude = amountToWire(isNegative ? normalized.slice(1) : normalized, language);
   return magnitude === null ? null : `${isNegative ? "-" : ""}${magnitude}`;
 }
 
-export function manualPriceToWire(stream: QuoteStreamMessage, typed: string): string | null {
-  return isStrategy(stream) ? signedAmountToWire(typed) : amountToWire(typed);
+export function manualPriceToWire(stream: QuoteStreamMessage, typed: string, language: DeskLanguage): string | null {
+  return isStrategy(stream) ? signedAmountToWire(typed, language) : amountToWire(typed, language);
 }
 
 export function adjustedPricing(

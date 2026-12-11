@@ -70,12 +70,36 @@ describe("quote streams", () => {
     [" 1 000 ", "1000"],
     ["007.25", "7.25"],
     ["0.5", "0.5"],
-  ])("turns the typed quantity %s into the exact amount %s", (typed, wire) => {
-    expect(amountToWire(typed)).toBe(wire);
+  ])("turns the quantity %s typed in French into the exact amount %s", (typed, wire) => {
+    expect(amountToWire(typed, "fr")).toBe(wire);
   });
 
-  it.each(["", "0", "-1", "abc", "1.2.3", "1e3"])("refuses the typed quantity %s", (typed) => {
-    expect(amountToWire(typed)).toBeNull();
+  it.each(["", "0", "-1", "abc", "1.2.3", "1e3", "1,234.5", "1.234,5"])(
+    "refuses the quantity %s typed in French",
+    (typed) => {
+      expect(amountToWire(typed, "fr")).toBeNull();
+    },
+  );
+
+  it.each([
+    ["10.5", "10.5"],
+    ["1,234", "1234"],
+    ["12,345.75", "12345.75"],
+    [" 1 000 ", "1000"],
+  ])("turns the amount %s typed in English into the exact amount %s", (typed, wire) => {
+    expect(amountToWire(typed, "en")).toBe(wire);
+  });
+
+  it.each(["10,5", "1,23", "1,2345", "12,34,567", "1.234,5"])(
+    "refuses the amount %s typed in English, where a comma only groups thousands",
+    (typed) => {
+      expect(amountToWire(typed, "en")).toBeNull();
+    },
+  );
+
+  it("reads the same keys as different amounts depending on the trader's language", () => {
+    expect(amountToWire("1,234", "fr")).toBe("1.234");
+    expect(amountToWire("1,234", "en")).toBe("1234");
   });
 
   it("keeps a half spread of at least one tick and a bounded skew", () => {
@@ -112,16 +136,17 @@ describe("manual prices of a package", () => {
   });
 
   it("may be below zero for a strategy but never for a single option", () => {
-    expect(manualPriceToWire(callSpread, " −605,5 ")).toBe("-605.5");
-    expect(manualPriceToWire(callSpread, "12")).toBe("12");
-    expect(manualPriceToWire(quoteStream(), "-605")).toBeNull();
-    expect(manualPriceToWire(quoteStream(), "605")).toBe("605");
+    expect(manualPriceToWire(callSpread, " −605,5 ", "fr")).toBe("-605.5");
+    expect(manualPriceToWire(callSpread, "-1,605.5", "en")).toBe("-1605.5");
+    expect(manualPriceToWire(callSpread, "12", "fr")).toBe("12");
+    expect(manualPriceToWire(quoteStream(), "-605", "fr")).toBeNull();
+    expect(manualPriceToWire(quoteStream(), "605", "en")).toBe("605");
   });
 
   it("refuses what is not an amount", () => {
-    expect(signedAmountToWire("-")).toBeNull();
-    expect(signedAmountToWire("--5")).toBeNull();
-    expect(signedAmountToWire("-0")).toBeNull();
+    expect(signedAmountToWire("-", "fr")).toBeNull();
+    expect(signedAmountToWire("--5", "fr")).toBeNull();
+    expect(signedAmountToWire("-0", "en")).toBeNull();
   });
 
   it("tells a package from a single option", () => {
@@ -162,9 +187,9 @@ describe("quote stream boundaries", () => {
   });
 
   it("reads typed amounts with spaces, a decimal comma and a typographic minus", () => {
-    expect(amountToWire(" 1 250,5 ")).toBe("1250.5");
-    expect(signedAmountToWire(" −1 250,5 ")).toBe("-1250.5");
-    expect(signedAmountToWire("- 12")).toBe("-12");
+    expect(amountToWire(" 1 250,5 ", "fr")).toBe("1250.5");
+    expect(signedAmountToWire(" −1 250,5 ", "fr")).toBe("-1250.5");
+    expect(signedAmountToWire("- 12", "fr")).toBe("-12");
   });
 
   it("recognises every desk refusal, only when the hub says it refused", () => {

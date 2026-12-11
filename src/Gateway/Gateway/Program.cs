@@ -30,7 +30,7 @@ builder.Services.AddSingleton<OptionChainFeeds>();
 builder.Services.AddSingleton<TraderStreamingMetrics>();
 builder.Services.AddSingleton<DeskExperienceMetrics>();
 builder.AddDeskRequestLimits();
-builder.Services.AddSingleton<IRevokedDeskSessions>(services => new ValkeyRevokedDeskSessions(services.GetRequiredKeyedService<IConnectionMultiplexer>(OrleansClusterMembership.ConnectionName)));
+builder.Services.AddSingleton<IRevokedDeskSessions>(services => new ValkeyRevokedDeskSessions(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSignalR(hubs => hubs.AddFilter<RevokedSessionHubFilter>()).AddMessagePackProtocol();
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))

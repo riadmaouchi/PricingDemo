@@ -12,12 +12,48 @@ messaging:
     connectionStringSecret: ""
     connectionStringKey: connection-string
     kafkaEndpoint: ""
+  natsAuthentication:
+    enabled: true
+    credentialsSecret: messaging-credentials
+    clients: [gateway, instruments-api, market-data-feeder, positions-api, pricing-parameters-api, pricing-silo]
 
 brokers:
   nats: true
   redpanda: false
 
 nats:
+  container:
+    env:
+      GATEWAY_PASSWORD:
+        valueFrom:
+          secretKeyRef:
+            name: messaging-credentials
+            key: gateway
+      INSTRUMENTS_API_PASSWORD:
+        valueFrom:
+          secretKeyRef:
+            name: messaging-credentials
+            key: instruments-api
+      MARKET_DATA_FEEDER_PASSWORD:
+        valueFrom:
+          secretKeyRef:
+            name: messaging-credentials
+            key: market-data-feeder
+      POSITIONS_API_PASSWORD:
+        valueFrom:
+          secretKeyRef:
+            name: messaging-credentials
+            key: positions-api
+      PRICING_PARAMETERS_API_PASSWORD:
+        valueFrom:
+          secretKeyRef:
+            name: messaging-credentials
+            key: pricing-parameters-api
+      PRICING_SILO_PASSWORD:
+        valueFrom:
+          secretKeyRef:
+            name: messaging-credentials
+            key: pricing-silo
   promExporter:
     enabled: true
     podMonitor:
@@ -26,6 +62,51 @@ nats:
     cluster:
       enabled: true
       replicas: 3
+    merge:
+      authorization:
+        users:
+          - user: gateway
+            password: << $GATEWAY_PASSWORD >>
+            permissions:
+              publish:
+                allow: ["messaging.dead-letters", "$JS.API.>", "$JS.ACK.>", "_INBOX.>"]
+              subscribe:
+                allow: [">"]
+          - user: instruments-api
+            password: << $INSTRUMENTS_API_PASSWORD >>
+            permissions:
+              publish:
+                allow: ["instruments.>", "messaging.dead-letters", "$JS.API.>", "$JS.ACK.>", "_INBOX.>"]
+              subscribe:
+                allow: [">"]
+          - user: market-data-feeder
+            password: << $MARKET_DATA_FEEDER_PASSWORD >>
+            permissions:
+              publish:
+                allow: ["market-data.>", "messaging.dead-letters", "$JS.API.>", "$JS.ACK.>", "_INBOX.>"]
+              subscribe:
+                allow: [">"]
+          - user: positions-api
+            password: << $POSITIONS_API_PASSWORD >>
+            permissions:
+              publish:
+                allow: ["messaging.dead-letters", "$JS.API.>", "$JS.ACK.>", "_INBOX.>"]
+              subscribe:
+                allow: [">"]
+          - user: pricing-parameters-api
+            password: << $PRICING_PARAMETERS_API_PASSWORD >>
+            permissions:
+              publish:
+                allow: ["pricing-parameters.>", "messaging.dead-letters", "$JS.API.>", "$JS.ACK.>", "_INBOX.>"]
+              subscribe:
+                allow: [">"]
+          - user: pricing-silo
+            password: << $PRICING_SILO_PASSWORD >>
+            permissions:
+              publish:
+                allow: ["quoting.>", "messaging.dead-letters", "$JS.API.>", "$JS.ACK.>", "_INBOX.>"]
+              subscribe:
+                allow: [">"]
     jetstream:
       enabled: true
       fileStore:

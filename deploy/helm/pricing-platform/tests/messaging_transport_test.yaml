@@ -18,7 +18,15 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: ConnectionStrings__messaging
-            value: nats://RELEASE-NAME-nats:4222
+            value: nats://instruments-api:$(MESSAGING_PASSWORD)@RELEASE-NAME-nats:4222
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MESSAGING_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: messaging-credentials
+                key: instruments-api
       - notExists:
           path: spec.template.metadata.annotations["dapr.io/enabled"]
   - it: points services at Redpanda when selected
@@ -127,3 +135,34 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
+  - it: connects anonymously to a NATS outside the chart or when authentication is off
+    template: templates/deployments.yaml
+    set:
+      messaging.natsAuthentication.enabled: false
+    documentSelector:
+      path: metadata.name
+      value: instruments-api
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__messaging
+            value: nats://RELEASE-NAME-nats:4222
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MESSAGING_PASSWORD
+          any: true
+  - it: never gives a NATS identity to a service that is not a messaging client
+    template: templates/deployments.yaml
+    set:
+      messaging.natsAuthentication.clients: [gateway]
+    documentSelector:
+      path: metadata.name
+      value: instruments-api
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__messaging
+            value: nats://RELEASE-NAME-nats:4222

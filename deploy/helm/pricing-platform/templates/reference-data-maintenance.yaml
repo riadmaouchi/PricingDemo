@@ -46,7 +46,7 @@ spec:
                       key: connection-string
                 - name: ConnectionStrings__flagd
                   value: http://{{ $.Release.Name }}-flagd:8013
-                {{- include "pricing-platform.messagingEnvironment" $ | nindent 16 }}
+                {{- include "pricing-platform.messagingEnvironment" (dict "root" $ "client" $service.name) | nindent 16 }}
               volumeMounts:
                 - name: tmp
                   mountPath: /tmp

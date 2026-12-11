@@ -1,18 +1,61 @@
+<div align="center">
+
 # Pricing Platform
 
-Real-time option pricing platform for crypto options: a reference data service that consolidates listed option chains across venues, pricing parameters calibrated on market sources, a composite spot index fed by seven venues, an Orleans valuation engine that revalues whole chains and fits a volatility smile, requests for stream with executable two-way prices, desk positions, a secure Backend-for-Frontend gateway and a web trading desk.
+**Real-time crypto option pricing, quoting and risk — built as resilient, active-active microservices.**
 
-Built for **resilience**: virtual actors reactivated automatically, an interchangeable messaging middleware, a transactional outbox, conflation at every stage, every replica active (no leader election), and explicit degradation (a stale spot is flagged, never hidden).
+[![CI](https://github.com/riadmaouchi/PricingDemo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/riadmaouchi/PricingDemo/actions/workflows/ci.yml)
+[![Watches](https://github.com/riadmaouchi/PricingDemo/actions/workflows/watches.yml/badge.svg?branch=main)](https://github.com/riadmaouchi/PricingDemo/actions/workflows/watches.yml)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=riadmaouchi_PricingDemo&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=riadmaouchi_PricingDemo)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=riadmaouchi_PricingDemo&metric=coverage)](https://sonarcloud.io/summary/new_code?id=riadmaouchi_PricingDemo)
+[![Maintainability](https://sonarcloud.io/api/project_badges/measure?project=riadmaouchi_PricingDemo&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=riadmaouchi_PricingDemo)
+![Mutation](https://img.shields.io/badge/mutation-%E2%89%A5%2080%25-brightgreen?logo=stryker)
+![Supply chain](https://img.shields.io/badge/supply%20chain-SBOM%20%C2%B7%20SLSA%20%C2%B7%20cosign-0A7BBB)
+
+![.NET](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
+![Orleans](https://img.shields.io/badge/Orleans-10-512BD4)
+![Aspire](https://img.shields.io/badge/Aspire-17-6E4AFF)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-Helm%20%C2%B7%20Argo%20CD-326CE5?logo=kubernetes&logoColor=white)
+![Dagger](https://img.shields.io/badge/CI-Dagger-000000?logo=dagger&logoColor=white)
+
+[Architecture](docs/architecture.md) · [Run it](docs/running.md) · [Domain](docs/domain.md) · [Quality](docs/quality.md) · [Decisions](docs/decisions/README.md)
+
+</div>
+
+---
+
+## What it does
+
+A reference data service consolidates the listed option chains of four venues, pricing parameters are calibrated on market sources, a composite spot index is fed by seven venues, and an Orleans valuation engine revalues whole chains and fits a volatility smile on every change. Clients request streams of executable two-way prices; the desk prices them around its own view of volatility, trades are booked into desk positions, and a secure Backend-for-Frontend serves a real-time trading desk.
 
 | | |
 |---|---|
-| Backend | .NET 11, Orleans 10, ASP.NET Core, EF Core, gRPC, SignalR (MessagePack), YARP |
-| Messaging | NATS JetStream, Redpanda or Dapr behind one abstraction |
-| Data | PostgreSQL (CloudNativePG), Valkey |
-| Desk | React 19, Vite, shadcn/ui, AG Grid, uPlot, TanStack Query |
-| Identity | Keycloak (OIDC), BFF cookie session |
-| Run modes | Aspire (daily work), Kubernetes on the workstation (Cluster API + Argo CD on Podman), any cluster with Helmfile, GitOps environments |
-| CI | One Dagger module, identical on a laptop and on any runner |
+| **Pricing** | Black-Scholes per strike with greeks, SVI smile per expiry, eSSVI surface free of static arbitrage, market carry from put-call parity and venue futures |
+| **Trading** | Requests for stream with last look, multi-leg strategies and calendars, desk volatility marks and desk fair price, risk limits and a desk halt, pricing trace on every quote |
+| **Resilience** | Every replica active (no leader election), A/B feeds deduplicated on venue timestamps, transactional outbox, conflation at every stage, explicit degradation |
+| **Messaging** | One abstraction over NATS JetStream, Redpanda, Dapr and Azure Event Hubs, proven by one contract test suite |
+
+## Engineering at a glance
+
+| | |
+|---|---|
+| **Backend** | .NET 11, Orleans 10, ASP.NET Core, EF Core, gRPC, SignalR (MessagePack), YARP |
+| **Data** | PostgreSQL (CloudNativePG), Valkey |
+| **Desk** | React 19, Vite, shadcn/ui, AG Grid, uPlot, TanStack Query |
+| **Identity** | Keycloak (OIDC), BFF cookie session, roles per hub method |
+| **Run modes** | Aspire for daily work, Kubernetes on the workstation (Cluster API + Argo CD on Podman), any cluster with Helmfile, GitOps environments |
+| **CI** | One Dagger module, identical on a laptop and on any runner; pull requests run only what their change can break |
+
+| Quality gate | How it is enforced |
+|---|---|
+| Architecture | Clean architecture per bounded context, checked by ArchUnitNET |
+| Tests | 750+ .NET tests (examples, FsCheck properties, Orleans test cluster, Testcontainers), Vitest and Playwright for the desk |
+| Mutation | Stryker.NET and Stryker JS, score never below 80 % |
+| Concurrency | Coyote systematic exploration of every lock and shared collection |
+| Performance | BenchmarkDotNet allocation budgets, render and bundle budgets for the desk |
+| Code quality | SonarCloud with coverage, InspectCode ratchet, Roslyn analyzers, Biome, knip |
+| Supply chain | Locked restores, SBOM, SLSA provenance, OpenVEX, keyless cosign signatures, daily advisory watches |
 
 ---
 

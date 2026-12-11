@@ -157,6 +157,7 @@ stateDiagram-v2
 | Volatility shift | The trader moves the volatility of one request by up to ±20 points; each leg's theoretical value moves by vega × shift (first order), recorded as a decision, the desk parameters untouched ([decision 0020](decisions/0020-quotes-carry-their-pricing-and-a-volatility-shift.md)) |
 | Pricing trace | Each executable quote carries, leg by leg, what it was priced with: theoretical value, model volatility, vega, forward, spot, parameters version and sources; the trade keeps it |
 | What the client sees | Its bid, ask, validity, status, its own trade, and the decisions that concern it (requested, pulled, resumed, rejected, refused hit, traded, cancelled, expired) authored by "desk"; never the theoretical value, the half spread, the skew, the pricing trace nor trader names (`ToClientMessage`) |
+| Manual price collar | A manual bid is at most the desk fair and a manual ask at least the fair; a manual price needs a known fair; a side the fair moves through is withdrawn until the fair comes back (`PriceManually`) |
 | Durability | Every request, its decisions and its trade are written to Valkey (`quoting` grain storage); a trade is written before it is published, which resumes after an interruption without duplicates; a restored request says so in its history |
 
 ### Strategies

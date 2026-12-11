@@ -90,5 +90,18 @@
     "before 6am on monday"
   ],
   "prConcurrentLimit": 3,
-  "prHourlyLimit": 2
+  "prHourlyLimit": 2,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Images the Dagger pipeline runs",
+      "managerFilePatterns": [
+        "/^ci/src/index\\.ts$/"
+      ],
+      "matchStrings": [
+        "Image = \"(?<depName>[^:\"]+):(?<currentValue>[^@\"]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\""
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ]
 }

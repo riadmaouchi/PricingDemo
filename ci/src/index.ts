@@ -2,10 +2,10 @@ import { argument, type Container, type Directory, dag, type File, func, object,
 import { findingsByFile, verdictOf } from "./codeInspection.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 
-const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0";
+const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100@sha256:df45bb838cf806ad4436aac1bf2246187824dd6b87c7c6d08b35238a33a57112";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100-resolute-aot";
-const nodeImage = "node:24-alpine";
-const nginxImage = "nginxinc/nginx-unprivileged:alpine-slim";
+const nodeImage = "node:24.15.0-alpine@sha256:d1b3b4da11eefd5941e7f0b9cf17783fc99d9c6fc34884a665f40a06dbdfc94f";
+const nginxImage = "nginxinc/nginx-unprivileged:1.31.7-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7";
 const spectralImage = "stoplight/spectral:6.17.1";
 const oasdiffImage = "tufin/oasdiff:v1.41.0";
 const bufImage = "bufbuild/buf:1.75.0";
@@ -21,7 +21,7 @@ const cosignImage = "ghcr.io/sigstore/cosign/cosign:v3.1.5";
 const helmUnitTestImage = "helmunittest/helm-unittest:4.3.0-1.2.1";
 const helmfileImage = "ghcr.io/helmfile/helmfile:v1.8.5";
 const uvImage = "ghcr.io/astral-sh/uv:0.13.10";
-const pythonImage = "python:3.14-slim";
+const pythonImage = "python:3.14.10-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604";
 const k6Image = "grafana/k6:2.4.0";
 
 const qualityExclusions = [
@@ -161,6 +161,7 @@ export class PricingPlatform {
       "/d:sonar.cs.vscoveragexml.reportsPaths=/coverage/**/*.xml",
       "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info",
       "/d:sonar.python.coverage.reportPaths=python-coverage.xml",
+      "/d:sonar.python.version=3.14",
       "/d:sonar.coverage.exclusions=ci/src/index.ts",
       `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
       `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,

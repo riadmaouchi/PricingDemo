@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { blotterRowOf, chooseTheChristmasExpiry, requestDetailOf } from "./desk";
-import { signInAs, signInAsTrader } from "./signIn";
+import { signInAsDevelopmentAccount, signInAsTrader } from "./signIn";
 
 test("a client account requests prices but sees neither the trader blotter nor anything to price", async ({ page }) => {
-  await signInAs(page, "client", "client");
+  await signInAsDevelopmentAccount(page, "client");
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
 
   await expect(page.getByRole("radio", { name: "Demandes de prix" })).toHaveCount(0);

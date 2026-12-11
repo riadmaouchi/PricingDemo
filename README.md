@@ -179,3 +179,7 @@ docs/                 This documentation
 ## Contributing
 
 The non-negotiable rules are in [CLAUDE.md](CLAUDE.md): no comments in code (names carry intent), business vocabulary, clean architecture enforced by tests, benchmarks for every optimisation, mutation score never decreasing, Coyote scenarios for shared state, time read through `TimeProvider`, every check in Dagger, every replica active.
+
+## License
+
+[MIT](LICENSE). Security issues: see [SECURITY.md](.github/SECURITY.md).

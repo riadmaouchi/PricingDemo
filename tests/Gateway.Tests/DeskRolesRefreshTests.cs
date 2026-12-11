@@ -80,4 +80,54 @@ public sealed class DeskRolesRefreshTests
 
         DeskRolesRefresh.TokensOf(response.RootElement, Now).ShouldBeNull();
     }
+
+    private static Claim InstantClaim(string type, DateTimeOffset instant) => new(type, instant.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    [Theory]
+    [InlineData(System.Net.HttpStatusCode.OK, DeskRolesRefresh.RolesCheck.Read)]
+    [InlineData(System.Net.HttpStatusCode.BadRequest, DeskRolesRefresh.RolesCheck.Refused)]
+    [InlineData(System.Net.HttpStatusCode.Unauthorized, DeskRolesRefresh.RolesCheck.Refused)]
+    [InlineData(System.Net.HttpStatusCode.Forbidden, DeskRolesRefresh.RolesCheck.Refused)]
+    [InlineData(System.Net.HttpStatusCode.ServiceUnavailable, DeskRolesRefresh.RolesCheck.Unreachable)]
+    [InlineData(System.Net.HttpStatusCode.TooManyRequests, DeskRolesRefresh.RolesCheck.Unreachable)]
+    public void Keycloak_answers_are_read_as_roles_a_definitive_refusal_or_an_outage(System.Net.HttpStatusCode status, DeskRolesRefresh.RolesCheck check) =>
+        DeskRolesRefresh.CheckOf(status).ShouldBe(check);
+
+    [Theory]
+    [InlineData(DeskRolesRefresh.RolesCheck.Read, null, DeskRolesRefresh.RolesCheck.Read)]
+    [InlineData(DeskRolesRefresh.RolesCheck.Refused, DeskRolesRefresh.RolesCheck.Refused, DeskRolesRefresh.RolesCheck.Refused)]
+    [InlineData(DeskRolesRefresh.RolesCheck.Refused, DeskRolesRefresh.RolesCheck.Unreachable, DeskRolesRefresh.RolesCheck.Unreachable)]
+    [InlineData(DeskRolesRefresh.RolesCheck.Unreachable, DeskRolesRefresh.RolesCheck.Refused, DeskRolesRefresh.RolesCheck.Refused)]
+    [InlineData(DeskRolesRefresh.RolesCheck.Unreachable, DeskRolesRefresh.RolesCheck.Read, DeskRolesRefresh.RolesCheck.Unreachable)]
+    [InlineData(DeskRolesRefresh.RolesCheck.Refused, null, DeskRolesRefresh.RolesCheck.Refused)]
+    [InlineData(DeskRolesRefresh.RolesCheck.Unreachable, null, DeskRolesRefresh.RolesCheck.Unreachable)]
+    public void A_session_is_revoked_only_when_keycloak_refuses_to_renew_its_tokens(DeskRolesRefresh.RolesCheck userInfo, DeskRolesRefresh.RolesCheck? tokenRefresh, DeskRolesRefresh.RolesCheck concluded) =>
+        DeskRolesRefresh.Concluded(userInfo, tokenRefresh).ShouldBe(concluded);
+
+    [Theory]
+    [InlineData(29, true)]
+    [InlineData(30, false)]
+    public void Roles_already_read_are_kept_through_a_short_keycloak_outage_only(int minutesSinceLastRead, bool kept) =>
+        DeskRolesRefresh.KeepsStaleRoles(SessionWith(new Claim(DeskRoles.ClaimType, "trader"), InstantClaim(DeskRolesRefresh.CheckedAtClaimType, Now.AddMinutes(-minutesSinceLastRead))), Now).ShouldBe(kept);
+
+    [Fact]
+    public void A_session_without_roles_never_survives_an_outage() =>
+        DeskRolesRefresh.KeepsStaleRoles(SessionWith(InstantClaim(DeskRolesRefresh.CheckedAtClaimType, Now)), Now).ShouldBeFalse();
+
+    [Theory]
+    [InlineData(11 * 60 + 59, false)]
+    [InlineData(12 * 60, true)]
+    public void A_session_ends_twelve_hours_after_sign_in_however_active_it_is(int minutesSinceSignIn, bool ended) =>
+        DeskRolesRefresh.IsPastSessionLifetime(SessionWith(InstantClaim(DeskRolesRefresh.SessionStartedAtClaimType, Now.AddMinutes(-minutesSinceSignIn))), Now).ShouldBe(ended);
+
+    [Fact]
+    public void The_start_of_a_session_is_recorded_once_and_kept_through_role_refreshes()
+    {
+        var started = DeskRolesRefresh.StartingSession(SessionWith(), Now);
+        var later = DeskRolesRefresh.StartingSession(DeskRolesRefresh.WithDeskRoles(started, ["trader"], Now.AddHours(3)), Now.AddHours(3));
+
+        DeskRolesRefresh.SessionStartOf(later).ShouldBe(Now);
+        DeskRolesRefresh.SessionEndOf(later).ShouldBe(Now.AddHours(12));
+        DeskRolesRefresh.IsPastSessionLifetime(SessionWith(), Now).ShouldBeFalse();
+    }
 }

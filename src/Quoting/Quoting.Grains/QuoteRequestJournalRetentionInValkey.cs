@@ -2,13 +2,12 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Options;
 using Orleans.Configuration;
-using Quoting.Grains;
 using StackExchange.Redis;
 
-namespace Pricing.Silo;
+namespace Quoting.Grains;
 
 public sealed class QuoteRequestJournalRetentionInValkey(
-    [FromKeyedServices(OrleansClusterMembership.ConnectionName)] IConnectionMultiplexer valkey,
+    IConnectionMultiplexer valkey,
     IOptions<ClusterOptions> cluster) : IQuoteRequestJournalRetention
 {
     public static IReadOnlyList<string> JournalKeysOf(string serviceId, GrainId journaledGrain)

@@ -159,6 +159,7 @@ stateDiagram-v2
 | What the client sees | Its bid, ask, validity, status, its own trade, and the decisions that concern it (requested, pulled, resumed, rejected, refused hit, traded, cancelled, expired) authored by "desk"; never the theoretical value, the half spread, the skew, the pricing trace nor trader names (`ToClientMessage`) |
 | Fresh market only | A request quotes only while its market is fresh: spot not stale, chain not expired, last valuation younger than `Quoting:MarketDataTolerance` (10 s). Otherwise the price is withdrawn at once, never extended, and a hit is refused (`MarketDataStale`); quoting resumes with the next fresh valuation |
 | Desk halt | Every halt pulls again every request still streaming; a request that reports itself streaming while the desk is halted (resumed alone, reloaded, or whose pull failed) is pulled again; acceptance refuses while the desk is halted (`DeskHalted`) and fails closed when the desk cannot answer |
+| Manual price collar | A manual bid is at most the desk fair and a manual ask at least the fair; a manual price needs a known fair; a side the fair moves through is withdrawn until the fair comes back (`PriceManually`) |
 | Durability | Every request, its decisions and its trade are written to Valkey (`quoting` grain storage); a trade is written before it is published, which resumes after an interruption without duplicates; a restored request says so in its history |
 
 ### Strategies

@@ -209,6 +209,7 @@ public sealed class QuotedStrategyTests
         var package = new QuoteStream(Guid.NewGuid(), "client-1", riskReversal, 1m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
         var single = new QuoteStream(Guid.NewGuid(), "client-1", Call60, 1m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
 
+        package.Reprice(new Dictionary<Guid, OptionPricingInputs> { [Put55.OptionId] = new(100, 5m, ScreenMarket.None), [Call65.OptionId] = new(700, 5m, ScreenMarket.None) }, Now);
         package.PriceManually(-610m, -590m, Now)!.Value.Bid.ShouldBe(-610m);
         Should.Throw<ArgumentException>(() => package.PriceManually(-590m, -610m, Now)).Message.ShouldBe("A manual quote of a strategy has its bid below its ask.");
         Should.Throw<ArgumentException>(() => single.PriceManually(-5m, 10m, Now));

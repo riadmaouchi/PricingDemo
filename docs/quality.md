@@ -88,4 +88,4 @@ Test projects are discovered from their name: `*.Tests` are unit tests, `*.Integ
 
 ### On the workstation
 
-The Dagger engine runs in the Podman machine. `dagger call integration-tests --with-own-docker-engine` runs them as CI does; `mise run ci:integration` uses the Podman API on the bridge instead, since Dagger cannot relay `docker start` through a forwarded socket. Do not run Dagger while images build or a delivery runs: the machine has 12 GB.
+The Dagger engine runs in the Podman machine. `mise run ci:integration` runs integration tests as CI does, against a Docker engine started inside Dagger, since Dagger cannot relay `docker start` through a forwarded socket. Do not run Dagger while images build or a delivery runs: the machine has 12 GB.

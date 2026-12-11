@@ -1,7 +1,7 @@
 import type { CookieJar } from "k6/http";
 import { clearInterval, setInterval } from "k6/timers";
 import { WebSocket } from "k6/websockets";
-import { framed, messagesOf, type PackedValue, pack, unpack } from "./messagePack.ts";
+import { framed, messagesOf, type PackedValue, pack, textOf, unpack, utf8Of } from "./messagePack.ts";
 
 const recordSeparator = "\u001e";
 const invocation = 1;
@@ -95,13 +95,10 @@ export class DeskHub {
   }
 
   private receive(data: unknown, onFailure: HubFailureListener) {
-    let bytes =
-      typeof data === "string"
-        ? new Uint8Array([...data].map((character) => character.charCodeAt(0)))
-        : new Uint8Array(data as ArrayBuffer);
+    let bytes = typeof data === "string" ? utf8Of(data) : new Uint8Array(data as ArrayBuffer);
     if (!this.isHandshaken) {
       const end = bytes.indexOf(0x1e);
-      const handshake = String.fromCharCode(...bytes.subarray(0, end));
+      const handshake = textOf(bytes.subarray(0, end));
       if (handshake !== "{}") {
         onFailure(`hub handshake refused: ${handshake}`);
         return;

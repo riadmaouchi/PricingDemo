@@ -289,7 +289,7 @@ public sealed class QuoteStream
 
     public bool RejectUnlessListedAs(Guid optionId, ListedTerms? listed, DateTimeOffset now)
     {
-        if (Strategy.Legs.FirstOrDefault(leg => leg.Option.OptionId == optionId) is not { } leg)
+        if (Strategy.Legs.FirstOrDefault(candidate => candidate.Option.OptionId == optionId) is not { } leg)
         {
             return false;
         }

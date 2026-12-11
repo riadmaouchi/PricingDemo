@@ -246,6 +246,19 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         }
     }
 
+    [Fact]
+    public async Task A_request_declaring_other_terms_than_the_listed_option_is_rejected_before_any_price()
+    {
+        var (_, listed) = await OpenOnQuotedChainAsync("RFSTERMS");
+        var mislabelled = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+
+        await mislabelled.OpenAsync(listed with { ClientId = $"client-{Guid.NewGuid():N}", Right = "Put", Strike = 1m });
+
+        var rejected = await NextViewAsync(mislabelled, view => view.Status == "Rejected");
+        (rejected.Bid, rejected.Ask).ShouldBe((null, null));
+        rejected.RejectionReason.ShouldBe("the option is listed as Call 60000");
+    }
+
     private static async Task<QuoteStreamView> DescribedAsync(IQuoteStreamGrain stream, Func<QuoteStreamView, bool> isExpected)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

@@ -27,7 +27,7 @@ Commands run from the repository root unless stated otherwise. Tools come from `
 | `mise run desk:e2e` | Playwright end-to-end tests of the deployed desk (`DESK_URL=…` to target the workstation or Aspire) |
 | `mise run platform:footprint [--record]` | CPU and memory at rest of each platform container for a minute, failing above `deploy/footprint-budget.json` (+15 % + 16 MiB, CPU ×1.5 + 0.05 core); `--record` writes a new budget |
 | `mise run desk:load [traders] [seconds]` | k6 load test of the deployed desk: distinct traders (`load-trader-001`…`200`) sign in, stream chains and request prices, ramped over 60 s then held (50 for 120 s by default); fails above `web/load/load-budget.json` |
-| `mise run ci:integration [Project]` | Container-backed test projects in Dagger on the workstation (Podman API opened on the Podman bridge for the run only) |
+| `mise run ci:integration [Project]` | Container-backed test projects in Dagger against a Docker engine started inside Dagger, as CI does |
 | `mise run code:inspect [--record]` | InspectCode (the engine of Rider) over the solution, failing when a rule exceeds `eng/code-inspection-baseline.json`; `--record` lowers the baseline |
 | `mise run code:clean` | `dotnet format`, Biome and knip fixes, then `code:inspect` |
 
@@ -153,7 +153,6 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | `smoke-test-local.sh`, `watch-option-chain.mjs` | Smoke test and live chain watcher |
 | `load-test-desk.sh` | Desk load test: k6 (`web/load`) plus CPU and memory of the gateway and the silo |
 | `chaos-test.sh` | Chaos experiments against a deployed desk (`CHAOS_EXPIRY`, `CHAOS_UNDERLYING`) |
-| `dagger-integration-tests.sh` | Integration tests in Dagger on the workstation |
 | `clean-code.sh` | Automatic fixes; the inspection ratchet is `mise run code:inspect` (`ci/src/codeInspection.ts`) |
 | `benchmark_budget.py` | Allocation budget |
 | `add-migration.sh` | EF Core migration without generated comments |

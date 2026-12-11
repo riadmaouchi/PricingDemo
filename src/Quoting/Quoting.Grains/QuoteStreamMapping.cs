@@ -118,6 +118,9 @@ public static class QuoteStreamMapping
             trade.QuoteVersion,
             trade.ExecutedAt);
 
+    public static ListedTerms ToListedTerms(this OptionTheoreticalValueLine line) =>
+        new(line.Right == OptionRightCode.Put ? QuotedRight.Put : QuotedRight.Call, line.Strike);
+
     public static bool TryParseSide(string side, out ClientSide clientSide) =>
         Enum.TryParse(side, ignoreCase: true, out clientSide) && Enum.IsDefined(clientSide);
 }

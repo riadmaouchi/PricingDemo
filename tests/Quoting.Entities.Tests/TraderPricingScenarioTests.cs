@@ -104,7 +104,7 @@ public sealed class TraderPricingScenarioTests
         stream.Reprice(ValuedAt(3_168.1), Now);
         var manual = stream.PriceManually(3_150m, 3_190m, Now);
 
-        stream.Reprice(ValuedAt(3_400.0), Now.AddSeconds(1.5));
+        stream.Reprice(ValuedAt(3_181.0), Now.AddSeconds(1.5));
 
         PricesOf(stream.CurrentQuote).ShouldBe((3_150m, 3_190m));
         (stream.CurrentQuote!.Value.SizeTicksOnBid, stream.CurrentQuote.Value.SizeTicksOnAsk).ShouldBe((0, 0));

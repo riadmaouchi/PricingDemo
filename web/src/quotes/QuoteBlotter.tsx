@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { inputSourceOf } from "../chains/pricingParameters";
-import { useDeskFormatters } from "../i18n/deskLanguage";
+import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { useQuoteRequestClient } from "./quoteRequestClient";
 import {
   adjustedPricing,
@@ -41,10 +41,11 @@ import { reasonOf } from "./useTicker";
 function ManualQuote({ stream, onFailure }: { stream: QuoteStreamMessage; onFailure: (reason: string) => void }) {
   const { t } = useTranslation();
   const client = useQuoteRequestClient();
+  const { language } = useDeskLanguage();
   const [bid, setBid] = useState("");
   const [ask, setAsk] = useState("");
-  const bidWire = bid.trim() === "" ? null : manualPriceToWire(stream, bid);
-  const askWire = ask.trim() === "" ? null : manualPriceToWire(stream, ask);
+  const bidWire = bid.trim() === "" ? null : manualPriceToWire(stream, bid, language);
+  const askWire = ask.trim() === "" ? null : manualPriceToWire(stream, ask, language);
   const isValid =
     (bid.trim() === "" || bidWire !== null) &&
     (ask.trim() === "" || askWire !== null) &&

@@ -34,6 +34,9 @@ public sealed partial class QuoteStreamGrain(
     private Trade? unpublishedTrade;
     private Queue<LegFill> unpublishedFills = new();
     private Task? tradePublication;
+    private bool journalBehind;
+
+    public const string TradeNotRecorded = "TradeNotRecorded";
     private ActivityContext? tradeTraceContext;
     private CancellationTokenSource? pricingFeed;
     private DateTimeOffset? settledAt;
@@ -143,7 +146,15 @@ public sealed partial class QuoteStreamGrain(
         unpublishedTrade = trade;
         unpublishedFills = new Queue<LegFill>(current.LegFills);
         tradeTraceContext = Activity.Current?.Context;
-        await PersistIfChangedAsync();
+        try
+        {
+            await PersistIfChangedAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return new AcceptanceOutcome(false, TradeNotRecorded, null, null);
+        }
+
         LogTraded(trade.RequestId, trade.Side.ToString(), trade.Quantity, trade.Price);
         _ = PublishTradeAsync();
         await ShowLatestViewAsync();
@@ -307,7 +318,7 @@ public sealed partial class QuoteStreamGrain(
 
     private async Task PublishUnpublishedFillsAsync()
     {
-        if (unpublishedTrade is not { } trade)
+        if (journalBehind || unpublishedTrade is not { } trade)
         {
             return;
         }
@@ -338,7 +349,7 @@ public sealed partial class QuoteStreamGrain(
         var settings = options.Value;
         pricingFeed = new CancellationTokenSource();
         _ = FollowTheoreticalValuesAsync(pricingFeed.Token);
-        this.RegisterGrainTimer(RefreshAsync, settings.RefreshInterval, settings.RefreshInterval);
+        this.RegisterGrainTimer(RefreshAsync, new GrainTimerCreationOptions(settings.RefreshInterval, settings.RefreshInterval) { KeepAlive = true });
     }
 
     private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled) ShapeOf(QuoteStream current) =>
@@ -356,7 +367,18 @@ public sealed partial class QuoteStreamGrain(
         QuoteStreamJournal.AppendNewDecisions(journaledDecisions, snapshot.Decisions);
         journaledUnpublishedLegs.Value = [.. unpublishedFills.Select(fill => fill.LegTradeId)];
         journaledSettledAt.Value = settledAt;
-        await WriteStateAsync();
+        try
+        {
+            await WriteStateAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            journalBehind = true;
+            LogJournalBehind(exception, current.RequestId);
+            DeactivateOnIdle();
+            throw;
+        }
+
         persistedShape = ShapeOf(current);
     }
 
@@ -412,6 +434,9 @@ public sealed partial class QuoteStreamGrain(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Blotter not told about stream {RequestId} yet, retrying with the next refresh")]
     private partial void LogBlotterRecordDeferred(Exception exception, Guid requestId);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Journal of stream {RequestId} could not be written, deactivating so it reloads from what the journal holds")]
+    private partial void LogJournalBehind(Exception exception, Guid requestId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Trade {TradeId} not published yet, retrying")]
     private partial void LogTradePublicationDeferred(Exception exception, Guid tradeId);

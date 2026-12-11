@@ -1,6 +1,7 @@
 using Pricing.Contracts;
 using Pricing.Entities;
 using Quoting.Contracts;
+using Quoting.Grains;
 
 namespace Pricing.Grains.Tests;
 
@@ -132,6 +133,22 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
         PublishedTradesForTests.Shared.ReleaseFor(stream.GetPrimaryKey());
         (await PublishedLegsAsync(stream, expected: 1)).Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_trade_the_journal_could_not_record_is_refused_and_never_published()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSJOURNALDOWN");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        PricingSiloConfigurator.JournalSharedBySilos.MakeUnwritableFor(stream.GetPrimaryKey());
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+        PricingSiloConfigurator.JournalSharedBySilos.MakeWritableFor(stream.GetPrimaryKey());
+
+        (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, QuoteStreamGrain.TradeNotRecorded, null));
+        var reloaded = await NextViewAsync(stream, view => view.Status != "Accepted");
+        reloaded.Status.ShouldNotBe("Accepted");
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
     }
 
     [Fact]

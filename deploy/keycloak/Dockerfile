@@ -15,8 +15,19 @@ ENV KC_DB=postgres \
     KC_CACHE_STACK=kubernetes
 RUN /opt/keycloak/bin/kc.sh build
 
-FROM quay.io/keycloak/keycloak:26.8.2
-COPY --from=built-for-the-platform /opt/keycloak/ /opt/keycloak/
+FROM registry.access.redhat.com/ubi9/ubi:9.7@sha256:c05ee2db09a046fcd7cc672cf5167e840ed931cd5e847b63d3bcd93d9eb7754d AS operating-system-fixes
+COPY --from=built-for-the-platform / /mnt/rootfs
+RUN dnf upgrade -y --installroot /mnt/rootfs --releasever 9 --nodocs --setopt install_weak_deps=0 'glibc*' \
+ && dnf clean all --installroot /mnt/rootfs \
+ && rm -rf /mnt/rootfs/var/cache/dnf /mnt/rootfs/var/log/dnf* /mnt/rootfs/var/log/hawkey.log
+
+FROM scratch
+COPY --from=operating-system-fixes /mnt/rootfs /
 COPY --chmod=0555 reconcile-desk-roles.sh /opt/keycloak/bin/reconcile-desk-roles.sh
-ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    LANG=en_US.UTF-8 \
+    KC_RUN_IN_CONTAINER=true
+EXPOSE 8080 8443 9000
+WORKDIR /
 USER 1000
+ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]

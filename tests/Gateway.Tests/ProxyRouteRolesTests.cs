@@ -8,7 +8,7 @@ public sealed class ProxyRouteRolesTests
     private static readonly string[] Reads = ["GET", "HEAD"];
     private static readonly string[] DeskOnlyClusters = ["positions-api", "request-history-api"];
 
-    private sealed record ProxyRoute(string Name, string ClusterId, string? AuthorizationPolicy, IReadOnlyList<string> Methods);
+    private sealed record ProxyRoute(string ClusterId, string? AuthorizationPolicy, IReadOnlyList<string> Methods);
 
     private static IReadOnlyList<ProxyRoute> Routes()
     {
@@ -22,7 +22,6 @@ public sealed class ProxyRouteRolesTests
         return
         [
             .. settings.RootElement.GetProperty("ReverseProxy").GetProperty("Routes").EnumerateObject().Select(route => new ProxyRoute(
-                route.Name,
                 route.Value.GetProperty("ClusterId").GetString()!,
                 route.Value.TryGetProperty("AuthorizationPolicy", out var policy) ? policy.GetString() : null,
                 route.Value.GetProperty("Match").TryGetProperty("Methods", out var methods) ? [.. methods.EnumerateArray().Select(method => method.GetString()!)] : [])),

@@ -1,5 +1,5 @@
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
-import { signInAs, signInAsTrader } from "./signIn";
+import { signInAsDevelopmentAccount, signInAsTrader } from "./signIn";
 
 const underlyingOfEachBrowser: Record<string, string> = { chromium: "ETH", webkit: "SOL" };
 
@@ -42,7 +42,7 @@ test("a trader forces the volatility over the market smile, sees it used and the
 });
 
 test("a client reads the pricing parameters but the gateway refuses any change from it", async ({ page }, testInfo) => {
-  await signInAs(page, "client", "client");
+  await signInAsDevelopmentAccount(page, "client");
   const underlying = underlyingOf(testInfo);
   const panel = await openTheChainParameters(page, underlying);
   await expect(panel.getByTestId("pricing-parameters-current")).toBeVisible();

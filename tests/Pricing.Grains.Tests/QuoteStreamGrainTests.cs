@@ -411,8 +411,8 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         var line = new OptionTheoreticalValueLine(Guid.NewGuid(), OptionRightCode.Call, 60_000, 3_000, 0.5, 0.0001, 70, -90, 30,
             2_990, 3_010, double.NaN, double.NaN, double.NaN, double.NaN, 5, 1, 1, 0.5, DeskFairValue: 3_120, DeskVolatility: 0.52);
 
-        var inputs = Quoting.Grains.QuoteStreamMapping.ToPricingInputs(line);
-        var withoutMarks = Quoting.Grains.QuoteStreamMapping.ToPricingInputs(line with { DeskFairValue = double.NaN, DeskVolatility = double.NaN });
+        var inputs = QuoteStreamMapping.ToPricingInputs(line);
+        var withoutMarks = QuoteStreamMapping.ToPricingInputs(line with { DeskFairValue = double.NaN, DeskVolatility = double.NaN });
 
         (inputs.TheoreticalValue, inputs.Conditions.ModelVolatility, inputs.Conditions.MarketTheoreticalValue).ShouldBe((3_120.0, 0.52, 3_000.0));
         (withoutMarks.TheoreticalValue, withoutMarks.Conditions.ModelVolatility).ShouldBe((3_000.0, 0.5));

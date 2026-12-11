@@ -366,6 +366,7 @@ export const fr = {
       StaleQuote: "Le prix a changé, réessayez",
       QuoteExpired: "Le prix a expiré, réessayez",
       PremiumTooLarge: "Prime au-delà de la limite du desk",
+      TradeNotRecorded: "Le trade n'a pas pu être enregistré, rien n'a été traité",
     },
     refused: {
       DeskHalted: "Le desk a coupé tous les prix, réessayez plus tard",
@@ -849,6 +850,7 @@ export const en: DeskMessages = {
       StaleQuote: "The price moved, try again",
       QuoteExpired: "The price expired, try again",
       PremiumTooLarge: "Premium above the desk limit",
+      TradeNotRecorded: "The trade could not be recorded, nothing was traded",
     },
     refused: {
       DeskHalted: "The desk pulled every price, try again later",

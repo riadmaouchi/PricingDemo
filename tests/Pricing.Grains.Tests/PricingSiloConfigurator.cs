@@ -11,7 +11,7 @@ namespace Pricing.Grains.Tests;
 
 public sealed class PricingSiloConfigurator : ISiloConfigurator
 {
-    private static readonly VolatileJournalStorageProvider JournalSharedBySilos = new();
+    public static readonly JournalOutagesForTests JournalSharedBySilos = new(new VolatileJournalStorageProvider());
 
     public void Configure(ISiloBuilder siloBuilder)
     {

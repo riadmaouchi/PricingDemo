@@ -20,7 +20,19 @@ public sealed class PublishedTradesForTests : IMessagePublisher
 
     public void MakeReachableFor(Guid requestId) => unreachableFor.TryRemove(requestId, out _);
 
+    private readonly ConcurrentDictionary<Guid, TaskCompletionSource> heldFor = new();
+
     public void SlowDownFor(Guid requestId, TimeSpan delay) => slowFor[requestId] = delay;
+
+    public void HoldFor(Guid requestId) => heldFor[requestId] = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public void ReleaseFor(Guid requestId)
+    {
+        if (heldFor.TryRemove(requestId, out var held))
+        {
+            held.TrySetResult();
+        }
+    }
 
     public int MostConcurrentPublicationsFor(Guid requestId) => mostConcurrentPublications.GetValueOrDefault(requestId);
 
@@ -43,6 +55,11 @@ public sealed class PublishedTradesForTests : IMessagePublisher
         mostConcurrentPublications.AddOrUpdate(trade.RequestId, concurrent, (_, most) => Math.Max(most, concurrent));
         try
         {
+            if (heldFor.TryGetValue(trade.RequestId, out var held))
+            {
+                await held.Task.WaitAsync(cancellationToken);
+            }
+
             if (slowFor.TryGetValue(trade.RequestId, out var delay))
             {
                 await Task.Delay(delay, cancellationToken);

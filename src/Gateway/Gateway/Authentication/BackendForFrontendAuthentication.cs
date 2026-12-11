@@ -33,6 +33,7 @@ public static class BackendForFrontendAuthentication
                 options.Events.OnRedirectToLogin = context => RejectApiCallsInsteadOfRedirecting(context, StatusCodes.Status401Unauthorized);
                 options.Events.OnRedirectToAccessDenied = context => RejectApiCallsInsteadOfRedirecting(context, StatusCodes.Status403Forbidden);
                 options.Events.OnValidatePrincipal = DeskRolesRefresh.RefreshWhenDueAsync;
+                options.Events.OnSigningIn = StartDeskSessionAsync;
             })
             .AddOpenIdConnect(options =>
             {
@@ -61,6 +62,24 @@ public static class BackendForFrontendAuthentication
             });
         builder.Services.AddOpenIdConnectAccessTokenManagement();
         builder.Services.AddAuthorizationBuilder().AddDeskRolePolicies();
+    }
+
+    private static async Task StartDeskSessionAsync(CookieSigningInContext context)
+    {
+        if (context.Principal is not { } user)
+        {
+            return;
+        }
+
+        var services = context.HttpContext.RequestServices;
+        var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
+        var isNewSession = DeskRolesRefresh.SessionStartOf(user) is null;
+        context.Principal = DeskRolesRefresh.StartingSession(user, now);
+        context.Properties.ExpiresUtc = DeskRolesRefresh.SessionEndOf(context.Principal);
+        if (isNewSession && user.FindFirst("sub")?.Value is { } subject)
+        {
+            await services.GetRequiredService<IRevokedDeskSessions>().ForgetAsync(subject, context.HttpContext.RequestAborted);
+        }
     }
 
     public static IEndpointRouteBuilder MapBackendForFrontendEndpoints(this IEndpointRouteBuilder endpoints)

@@ -156,25 +156,79 @@ public sealed class QuoteStreamTests
         Stream().Accept(1, ClientSide.Buy, Guid.NewGuid(), Now).Rejection.ShouldBe(AcceptanceRejection.NotStreaming);
 
     [Fact]
-    public void The_trader_takes_over_with_manual_prices_that_survive_new_theoretical_values()
+    public void The_trader_takes_over_with_manual_prices_that_survive_new_theoretical_values_between_them()
     {
         var stream = Stream();
         stream.Reprice(Value(3_601.3, 5m), Now);
 
         var manual = stream.PriceManually(3_580m, 3_640m, Now.AddMilliseconds(100)).ShouldNotBeNull();
-        stream.Reprice(Value(3_801.3, 5m), Now.AddSeconds(1.5));
+        stream.Reprice(Value(3_631.3, 5m), Now.AddSeconds(1.5));
 
         stream.Mode.ShouldBe(PricingMode.Manual);
         (manual.Bid, manual.Ask).ShouldBe((3_580m, 3_640m));
         (stream.CurrentQuote!.Value.Bid, stream.CurrentQuote!.Value.Ask).ShouldBe((3_580m, 3_640m));
     }
 
+    [Fact]
+    public void A_manual_side_the_desk_fair_moves_through_is_withdrawn_and_comes_back_when_the_fair_returns()
+    {
+        var stream = Stream();
+        stream.Reprice(Value(3_601.3, 5m), Now);
+        stream.PriceManually(3_580m, 3_640m, Now);
+
+        stream.Reprice(Value(3_801.3, 5m), Now.AddSeconds(1));
+        (stream.CurrentQuote!.Value.Bid, stream.CurrentQuote!.Value.Ask).ShouldBe((3_580m, null));
+
+        stream.Reprice(Value(3_501.3, 5m), Now.AddSeconds(2));
+        (stream.CurrentQuote!.Value.Bid, stream.CurrentQuote!.Value.Ask).ShouldBe((null, 3_640m));
+
+        stream.Reprice(Value(3_601.3, 5m), Now.AddSeconds(3));
+        (stream.CurrentQuote!.Value.Bid, stream.CurrentQuote!.Value.Ask).ShouldBe((3_580m, 3_640m));
+    }
+
+    [Theory]
+    [InlineData(3_610.0, 3_640.0, "bid")]
+    [InlineData(3_580.0, 3_600.0, "ask")]
+    public void A_manual_price_crossing_the_desk_fair_is_refused_with_the_fair(double bid, double ask, string side)
+    {
+        var stream = Stream();
+        stream.Reprice(Value(3_601.3, 5m), Now);
+
+        var refusal = Should.Throw<ArgumentException>(() => stream.PriceManually((decimal)bid, (decimal)ask, Now));
+
+        refusal.Message.ShouldBe($"A manual {side} cannot cross the desk fair of 3601.3: a bid is at most the fair, an ask at least the fair.");
+        stream.Mode.ShouldBe(PricingMode.Automatic);
+    }
+
+    [Fact]
+    public void A_manual_price_needs_a_known_desk_fair() =>
+        Should.Throw<ArgumentException>(() => Stream().PriceManually(3_580m, 3_640m, Now)).Message.ShouldBe("A manual quote needs the desk fair of the option to be known.");
+
     [Theory]
     [InlineData(3_640.0, 3_580.0)]
     [InlineData(0.0, 3_580.0)]
     [InlineData(3_580.0, -1.0)]
-    public void A_manual_quote_has_positive_prices_and_does_not_cross(double bid, double ask) =>
-        Should.Throw<ArgumentException>(() => Stream().PriceManually((decimal)bid, (decimal)ask, Now));
+    public void A_manual_quote_has_positive_prices_and_does_not_cross(double bid, double ask)
+    {
+        var stream = Stream();
+        stream.Reprice(Value(3_601.3, 5m), Now);
+
+        Should.Throw<ArgumentException>(() => stream.PriceManually((decimal)bid, (decimal)ask, Now)).Message.ShouldBe("A manual quote has positive prices and its bid below its ask.");
+    }
+
+    [Fact]
+    public void A_manual_bid_or_ask_on_the_desk_fair_itself_is_accepted_and_stays_while_the_fair_stays()
+    {
+        var stream = Stream();
+        stream.Reprice(Value(3_600, 5m), Now);
+
+        stream.PriceManually(3_600m, 3_601m, Now).ShouldNotBeNull();
+        (stream.CurrentQuote!.Value.Bid, stream.CurrentQuote!.Value.Ask).ShouldBe((3_600m, 3_601m));
+
+        stream.PriceManually(3_599m, 3_600m, Now.AddSeconds(1)).ShouldNotBeNull();
+        stream.Reprice(Value(3_600, 5m), Now.AddSeconds(2));
+        (stream.CurrentQuote!.Value.Bid, stream.CurrentQuote!.Value.Ask).ShouldBe((3_599m, 3_600m));
+    }
 
     [Fact]
     public void Back_to_automatic_pricing_with_a_wider_spread()

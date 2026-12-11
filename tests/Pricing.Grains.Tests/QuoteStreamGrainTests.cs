@@ -339,12 +339,14 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     public async Task The_trader_prices_manually_and_the_blotter_shows_it()
     {
         var (stream, _) = await OpenOnQuotedChainAsync("RFSMANUAL");
-        await NextViewAsync(stream, view => view.Ask is not null);
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        var manualBid = Math.Floor((decimal)quoted.TheoreticalValue) - 1_000m;
+        var manualAsk = Math.Ceiling((decimal)quoted.TheoreticalValue) + 1_000m;
 
-        await stream.PriceManuallyAsync(3_000m, 3_100m, "trader-1");
+        await stream.PriceManuallyAsync(manualBid, manualAsk, "trader-1");
 
         var manual = await NextViewAsync(stream, view => view.Mode == "Manual");
-        (manual.Bid, manual.Ask).ShouldBe((3_000m, 3_100m));
+        (manual.Bid, manual.Ask).ShouldBe((manualBid, manualAsk));
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(UpdateTimeout);
         await foreach (var blotter in fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).WatchAsync(timeout.Token))

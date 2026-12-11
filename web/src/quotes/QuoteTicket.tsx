@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { useDeskFormatters } from "../i18n/deskLanguage";
+import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { useLaterExpiryOption } from "./laterExpiryOption";
 import { useQuoteRequestClient } from "./quoteRequestClient";
 import {
@@ -85,8 +85,9 @@ function QuoteTicketForOption({ option, requestId }: QuoteTicketProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const quantityInputId = useId();
+  const { language } = useDeskLanguage();
   const now = useTicker(stream !== null && isOpen(stream), countdownRefreshInMilliseconds);
-  const quantity = amountToWire(typedQuantity);
+  const quantity = amountToWire(typedQuantity, language);
   const price = (wire: string | null) => (wire === null ? "—" : formatters.price.format(amountOf(wire)));
   const rightLabel = option.right === "Call" ? t("inspector.call") : t("inspector.put");
 

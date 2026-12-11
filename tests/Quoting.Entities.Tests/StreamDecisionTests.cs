@@ -122,6 +122,7 @@ public sealed class StreamDecisionTests
     public void A_bid_only_manual_price_is_recorded_with_its_missing_ask()
     {
         var stream = StreamFor();
+        stream.Reprice(new OptionPricingInputs(3_601.3, 5m, ScreenMarket.None), Now);
 
         stream.PriceManually(3_580m, null, Now, "trader-1");
 
@@ -129,8 +130,13 @@ public sealed class StreamDecisionTests
     }
 
     [Fact]
-    public void A_manual_price_with_the_bid_on_the_ask_is_refused() =>
-        Should.Throw<ArgumentException>(() => StreamFor().PriceManually(3_600m, 3_600m, Now));
+    public void A_manual_price_with_the_bid_on_the_ask_is_refused()
+    {
+        var stream = StreamFor();
+        stream.Reprice(Value(3_600), Now);
+
+        Should.Throw<ArgumentException>(() => stream.PriceManually(3_600m, 3_600m, Now)).Message.ShouldBe("A manual quote has positive prices and its bid below its ask.");
+    }
 
     [Fact]
     public void Adjustments_on_a_settled_request_change_nothing_and_are_not_recorded()

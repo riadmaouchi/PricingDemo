@@ -145,8 +145,9 @@ public sealed partial class QuoteStreamGrain(
         tradeTraceContext = Activity.Current?.Context;
         await PersistIfChangedAsync();
         LogTraded(trade.RequestId, trade.Side.ToString(), trade.Quantity, trade.Price);
-        await PublishTradeAsync();
-        await NotifyAsync();
+        _ = PublishTradeAsync();
+        await ShowLatestViewAsync();
+        _ = RecordOnTheBlotterWithoutWaitingAsync();
         return new AcceptanceOutcome(true, null, trade.TradeId, trade.Price);
     }
 
@@ -361,6 +362,12 @@ public sealed partial class QuoteStreamGrain(
 
     private async Task NotifyAsync()
     {
+        await ShowLatestViewAsync();
+        await RecordOnTheBlotterAsync();
+    }
+
+    private async Task ShowLatestViewAsync()
+    {
         await PersistIfChangedAsync();
         var current = stream!;
         latestView = current.ToView(current.Strategy.PackageInputs(legInputs));
@@ -368,7 +375,18 @@ public sealed partial class QuoteStreamGrain(
         var signal = viewChanged;
         viewChanged = NewSignal();
         signal.TrySetResult();
-        await RecordOnTheBlotterAsync();
+    }
+
+    private async Task RecordOnTheBlotterWithoutWaitingAsync()
+    {
+        try
+        {
+            await RecordOnTheBlotterAsync();
+        }
+        catch (Exception exception)
+        {
+            LogBlotterRecordDeferred(exception, stream!.RequestId);
+        }
     }
 
     private async Task RecordOnTheBlotterAsync()
@@ -391,6 +409,9 @@ public sealed partial class QuoteStreamGrain(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Theoretical values of stream {RequestId} interrupted, following again")]
     private partial void LogFeedInterrupted(Exception exception, Guid requestId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Blotter not told about stream {RequestId} yet, retrying with the next refresh")]
+    private partial void LogBlotterRecordDeferred(Exception exception, Guid requestId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Trade {TradeId} not published yet, retrying")]
     private partial void LogTradePublicationDeferred(Exception exception, Guid tradeId);

@@ -120,6 +120,21 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_client_is_answered_once_the_trade_is_journaled_while_the_broker_still_holds_its_publication()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSHELDBROKER");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        PublishedTradesForTests.Shared.HoldFor(stream.GetPrimaryKey());
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null).WaitAsync(UpdateTimeout, TestContext.Current.CancellationToken);
+
+        outcome.IsAccepted.ShouldBeTrue();
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+        PublishedTradesForTests.Shared.ReleaseFor(stream.GetPrimaryKey());
+        (await PublishedLegsAsync(stream, expected: 1)).Count.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task A_calendar_spread_is_valued_from_both_chains_and_books_each_leg_on_its_own_expiry()
     {
         const string underlyingSymbol = "RFSCALENDAR";

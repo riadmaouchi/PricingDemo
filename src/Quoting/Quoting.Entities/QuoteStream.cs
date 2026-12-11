@@ -290,6 +290,23 @@ public sealed class QuoteStream
         return Publish(now);
     }
 
+    public const string NotListedOnItsChain = "the option is not listed on its chain";
+
+    public bool RejectUnlessListedAs(Guid optionId, ListedTerms? listed, DateTimeOffset now)
+    {
+        if (Strategy.Legs.FirstOrDefault(candidate => candidate.Option.OptionId == optionId) is not { } leg)
+        {
+            return false;
+        }
+
+        if (listed is not { } terms)
+        {
+            return Reject(NotListedOnItsChain, now);
+        }
+
+        return !terms.Describes(leg.Option) && Reject($"the option is listed as {terms}", now);
+    }
+
     public bool Reject(string reason, DateTimeOffset now, string decidedBy = Desk)
     {
         var trimmedReason = reason.Trim();

@@ -369,6 +369,9 @@ export const fr = {
       DeskHalted: "Le desk a coupé tous les prix",
       PremiumTooLarge: "Prime au-delà de la limite du desk",
       TradeNotRecorded: "Le trade n'a pas pu être enregistré, rien n'a été traité",
+      QuantityTooLarge: "Nombre de contrats au-delà de la limite du desk",
+      NotionalTooLarge: "Notionnel du sous-jacent au-delà de la limite du desk",
+      VegaTooLarge: "Vega au-delà de la limite du desk",
     },
     refused: {
       DeskHalted: "Le desk a coupé tous les prix, réessayez plus tard",
@@ -855,6 +858,9 @@ export const en: DeskMessages = {
       DeskHalted: "The desk pulled every price",
       PremiumTooLarge: "Premium above the desk limit",
       TradeNotRecorded: "The trade could not be recorded, nothing was traded",
+      QuantityTooLarge: "Contracts above the desk limit",
+      NotionalTooLarge: "Underlying notional above the desk limit",
+      VegaTooLarge: "Vega above the desk limit",
     },
     refused: {
       DeskHalted: "The desk pulled every price, try again later",

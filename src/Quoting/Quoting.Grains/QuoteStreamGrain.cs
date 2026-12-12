@@ -55,7 +55,7 @@ public sealed partial class QuoteStreamGrain(
             throw new ArgumentOutOfRangeException(nameof(request), request.Quantity, "A stream is requested for a positive quantity.");
         }
 
-        if (await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).AdmitAsync(request.ClientId, request.Quantity) is { } refusal)
+        if (await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).AdmitAsync(request.ClientId, request.Quantity * Math.Max(1, request.Legs?.Sum(leg => leg.Ratio) ?? 1)) is { } refusal)
         {
             throw new QuoteRequestRefusedException(refusal);
         }
@@ -132,7 +132,7 @@ public sealed partial class QuoteStreamGrain(
             throw new ArgumentException($"Side {side} is neither Buy nor Sell.", nameof(side));
         }
 
-        if (current.CurrentQuote?.PriceFor(clientSide) is { } price && options.Value.RiskLimits.RefusalOfTrade(current.Quantity, price) is { } refusal)
+        if (current.CurrentQuote?.PriceFor(clientSide) is { } price && options.Value.RiskLimits.RefusalOfTrade(current.ExposureAt(price)) is { } refusal)
         {
             return new AcceptanceOutcome(false, refusal.ToString(), null, null);
         }

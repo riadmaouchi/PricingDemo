@@ -19,13 +19,24 @@ public sealed class DeskRiskLimitsTests
         Limits.RefusalOfRequest(10m, openStreamsOfTheClient: 2, isDeskHalted: false).ShouldBe(RiskRefusal.TooManyOpenStreams);
     }
 
+    private static TradeExposure Exposure(decimal contracts = 10m, decimal net = 1_000m, decimal gross = 1_000m, decimal notional = 1_000_000m, decimal vega = 1_000m) =>
+        new(contracts, net, gross, notional, vega);
+
     [Fact]
-    public void A_trade_is_refused_when_its_premium_exceeds_the_limit_whichever_its_sign()
+    public void A_trade_within_every_limit_is_accepted_and_the_defaults_are_known()
     {
-        Limits.RefusalOfTrade(10m, 5_000m).ShouldBeNull();
-        Limits.RefusalOfTrade(10m, 5_000.01m).ShouldBe(RiskRefusal.PremiumTooLarge);
-        Limits.RefusalOfTrade(10m, -5_000.01m).ShouldBe(RiskRefusal.PremiumTooLarge);
-        DeskRiskLimits.Default.ShouldBe(new DeskRiskLimits(1_000m, 5_000_000m, 10));
+        Limits.RefusalOfTrade(Exposure(contracts: 100m, net: 50_000m, gross: 50_000m, notional: 50_000_000m, vega: 100_000m)).ShouldBeNull();
+        DeskRiskLimits.Default.ShouldBe(new DeskRiskLimits(1_000m, 5_000_000m, 10, 50_000_000m, 100_000m));
+    }
+
+    [Fact]
+    public void A_trade_is_refused_for_its_contracts_then_its_net_or_gross_premium_then_its_notional_then_its_vega()
+    {
+        Limits.RefusalOfTrade(Exposure(contracts: 100.01m, gross: 99_999_999m)).ShouldBe(RiskRefusal.QuantityTooLarge);
+        Limits.RefusalOfTrade(Exposure(net: 50_000.01m)).ShouldBe(RiskRefusal.PremiumTooLarge);
+        Limits.RefusalOfTrade(Exposure(net: 0m, gross: 50_000.01m, notional: 99_999_999m)).ShouldBe(RiskRefusal.PremiumTooLarge);
+        Limits.RefusalOfTrade(Exposure(notional: 50_000_000.01m, vega: 99_999_999m)).ShouldBe(RiskRefusal.NotionalTooLarge);
+        Limits.RefusalOfTrade(Exposure(vega: 100_000.01m)).ShouldBe(RiskRefusal.VegaTooLarge);
     }
 
     [Fact]

@@ -4,6 +4,7 @@ public readonly record struct MarketCarry(double Forward, double DiscountFactor,
 {
     public const int MinimumPairedStrikes = 3;
     public const double NearTheMoneyWindow = 0.25;
+    public const double MaximumRateGapToTheCalibratedRate = 0.25;
 
     public UnderlyingMarket Apply(UnderlyingMarket market, double yearsToExpiry)
     {
@@ -21,9 +22,11 @@ public readonly record struct MarketCarry(double Forward, double DiscountFactor,
         ReadOnlySpan<double> strikes,
         ReadOnlySpan<OptionRight> rights,
         ReadOnlySpan<OptionMarketQuote> quotes,
-        double spot)
+        double spot,
+        double yearsToExpiry,
+        double calibratedRiskFreeRate)
     {
-        if (!(spot > 0))
+        if (!(spot > 0) || !(yearsToExpiry > 0))
         {
             return null;
         }
@@ -62,22 +65,25 @@ public readonly record struct MarketCarry(double Forward, double DiscountFactor,
             paired++;
         }
 
-        if (paired < MinimumPairedStrikes)
-        {
-            return null;
-        }
-
         var strikeVariance = (weights * sumStrikeSquared) - (sumStrike * sumStrike);
-        if (!(strikeVariance > 0))
+        if (paired < MinimumPairedStrikes || !(strikeVariance > 0))
         {
             return null;
         }
 
-        var slope = ((weights * sumStrikeDifference) - (sumStrike * sumDifference)) / strikeVariance;
-        var intercept = (sumDifference - (slope * sumStrike)) / weights;
-        var discountFactor = -slope;
-        var forward = intercept / discountFactor;
-        var isPlausible = discountFactor is > 0.5 and <= 1.05 && Math.Abs(Math.Log(forward / spot)) <= NearTheMoneyWindow;
-        return isPlausible ? new MarketCarry(forward, discountFactor, paired) : null;
+        var regressed = -((weights * sumStrikeDifference) - (sumStrike * sumDifference)) / strikeVariance;
+        if (!(regressed > 0))
+        {
+            return null;
+        }
+
+        var discountFactor = ImpliesAPlausibleRate(regressed, yearsToExpiry, calibratedRiskFreeRate)
+            ? regressed
+            : Math.Exp(-calibratedRiskFreeRate * yearsToExpiry);
+        var forward = (sumStrike + (sumDifference / discountFactor)) / weights;
+        return Math.Abs(Math.Log(forward / spot)) <= NearTheMoneyWindow ? new MarketCarry(forward, discountFactor, paired) : null;
     }
+
+    private static bool ImpliesAPlausibleRate(double discountFactor, double yearsToExpiry, double calibratedRiskFreeRate) =>
+        Math.Abs((-Math.Log(discountFactor) / yearsToExpiry) - calibratedRiskFreeRate) <= MaximumRateGapToTheCalibratedRate;
 }

@@ -256,7 +256,7 @@ public sealed class OptionChainPricingSheet
         LatestFuturesCarry = null;
         if (IsQuotedByTheMarket && !parameters.ForcesCarry)
         {
-            LatestCarry = MarketCarry.ImpliedByPutCallParity(Chain.Strikes, Chain.Rights, pricingMarketQuotes, spot.Price);
+            LatestCarry = MarketCarry.ImpliedByPutCallParity(Chain.Strikes, Chain.Rights, pricingMarketQuotes, spot.Price, Chain.YearsToExpiryAt(valuationTime), parameters.RiskFreeRate);
             market = LatestCarry?.Apply(market, Chain.YearsToExpiryAt(valuationTime)) ?? market;
         }
 

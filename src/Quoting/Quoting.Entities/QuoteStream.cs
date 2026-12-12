@@ -196,7 +196,7 @@ public sealed class QuoteStream
             throw new ArgumentOutOfRangeException(nameof(volatilityPoints), volatilityPoints, "A volatility shift stays within 20 volatility points.");
         }
 
-        if (ExpireIfOver(now) || !IsOpen || volatilityPoints == VolatilityShift)
+        if (ExpireIfOver(now) || !IsOpen || Math.Abs(volatilityPoints - VolatilityShift) < UnchangedVolatilityShift)
         {
             return null;
         }
@@ -485,6 +485,8 @@ public sealed class QuoteStream
     }
 
     private static decimal AmountOf(double value) => double.IsFinite(value) ? decimal.Round((decimal)value, 8) : 0m;
+
+    private const double UnchangedVolatilityShift = 1e-9;
 
     public const string VolatilityFromTheCalibration = "Parameters";
     public const double CalibratedVolatilityUncertaintyInPoints = 5;

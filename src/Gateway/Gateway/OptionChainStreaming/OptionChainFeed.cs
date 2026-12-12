@@ -102,7 +102,7 @@ public sealed class OptionChainFeed
 
     private async Task WaitForNextUpdateAsync(TaskCompletionSource nextUpdate, CancellationToken cancellationToken)
     {
-        var cancellation = cancellationToken.Register(static reader => ((TaskCompletionSource)reader!).TrySetCanceled(), nextUpdate);
+        var cancellation = cancellationToken.Register(static (reader, token) => ((TaskCompletionSource)reader!).TrySetCanceled(token), nextUpdate);
         try
         {
             await nextUpdate.Task;

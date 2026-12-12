@@ -42,8 +42,15 @@ public readonly record struct MarketCarry(double Forward, double DiscountFactor,
                 continue;
             }
 
-            var sideByStrike = rights[index] == OptionRight.Call ? callMidByStrike : putMidByStrike;
-            sideByStrike[strikes[index]] = (quote.MidPrice, quote.AskPrice - quote.BidPrice);
+            var midAndSpread = (quote.MidPrice, quote.AskPrice - quote.BidPrice);
+            if (rights[index] == OptionRight.Call)
+            {
+                callMidByStrike[strikes[index]] = midAndSpread;
+            }
+            else
+            {
+                putMidByStrike[strikes[index]] = midAndSpread;
+            }
         }
 
         double weights = 0, sumStrike = 0, sumDifference = 0, sumStrikeSquared = 0, sumStrikeDifference = 0;

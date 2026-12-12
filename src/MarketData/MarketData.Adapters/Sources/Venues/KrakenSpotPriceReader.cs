@@ -20,11 +20,8 @@ public sealed class KrakenSpotPriceReader : IVenuePriceReader
             return null;
         }
 
-        foreach (var pair in document.RootElement.GetProperty("result").EnumerateObject())
-        {
-            return JsonPriceParsing.ParseDecimalString(pair.Value.GetProperty("c")[0]);
-        }
-
-        return null;
+        return document.RootElement.GetProperty("result").EnumerateObject()
+            .Select(pair => JsonPriceParsing.ParseDecimalString(pair.Value.GetProperty("c")[0]))
+            .FirstOrDefault();
     }
 }

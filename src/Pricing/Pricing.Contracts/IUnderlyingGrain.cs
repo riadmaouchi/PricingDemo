@@ -20,6 +20,9 @@ public interface IUnderlyingGrain : IGrainWithStringKey
     [Alias("UnfollowOptionChain")]
     Task UnfollowOptionChainAsync(DateOnly expiryDate);
 
+    [Alias("KeepFollowingOptionChain")]
+    Task KeepFollowingOptionChainAsync(DateOnly expiryDate);
+
     [OneWay]
     [Alias("ReportChainSmile")]
     Task ReportChainSmileAsync(DateOnly expiryDate, ChainSmileReport smile);

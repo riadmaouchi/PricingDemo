@@ -518,6 +518,11 @@ const deskMessages = {
       NoPriceOnThatSide: { fr: "Pas de prix de ce côté", en: "No price on that side" },
       StaleQuote: { fr: "Le prix a changé, réessayez", en: "The price moved, try again" },
       QuoteExpired: { fr: "Le prix a expiré, réessayez", en: "The price expired, try again" },
+      MarketDataStale: {
+        fr: "Le marché n'est plus à jour, le prix est retiré",
+        en: "The market data is no longer current, the price is withdrawn",
+      },
+      DeskHalted: { fr: "Le desk a coupé tous les prix", en: "The desk pulled every price" },
       PremiumTooLarge: { fr: "Prime au-delà de la limite du desk", en: "Premium above the desk limit" },
       TradeNotRecorded: {
         fr: "Le trade n'a pas pu être enregistré, rien n'a été traité",

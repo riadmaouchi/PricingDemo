@@ -21,6 +21,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.SpotConflationInterval = TimeSpan.FromMilliseconds(20);
             options.RevaluationInterval = TimeSpan.FromMilliseconds(50);
             options.TimeDecayRevaluationInterval = TimeSpan.FromMilliseconds(200);
+            options.FollowRenewalInterval = TimeSpan.FromMilliseconds(200);
         });
         siloBuilder.Services.AddSingleton<IListedOptionChainCatalog>(ListedChainsForTests.Shared);
         siloBuilder.Services.AddSingleton<IUnderlyingPricingParametersCatalog>(ListedChainsForTests.Shared);

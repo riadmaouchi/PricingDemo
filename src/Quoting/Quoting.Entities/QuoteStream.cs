@@ -18,6 +18,7 @@ public enum AcceptanceRejection
     NoPriceOnThatSide,
     StaleQuote,
     QuoteExpired,
+    MarketDataStale,
 }
 
 public readonly record struct Acceptance(Trade? Trade, AcceptanceRejection? Rejection)
@@ -43,6 +44,10 @@ public sealed class QuoteStream
 
     public const double MaximumVolatilityShift = 20;
 
+    public static readonly TimeSpan DefaultMarketDataTolerance = TimeSpan.FromSeconds(10);
+
+    private readonly TimeSpan marketDataTolerance;
+
     public QuoteStream(
         Guid requestId,
         string clientId,
@@ -50,8 +55,9 @@ public sealed class QuoteStream
         decimal quantity,
         DateTimeOffset requestedAt,
         TimeSpan streamLifetime,
-        TimeSpan quoteValidity)
-        : this(requestId, clientId, QuotedStrategy.OfOneOption(option), quantity, requestedAt, streamLifetime, quoteValidity)
+        TimeSpan quoteValidity,
+        TimeSpan? marketDataTolerance = null)
+        : this(requestId, clientId, QuotedStrategy.OfOneOption(option), quantity, requestedAt, streamLifetime, quoteValidity, marketDataTolerance)
     {
     }
 
@@ -62,7 +68,8 @@ public sealed class QuoteStream
         decimal quantity,
         DateTimeOffset requestedAt,
         TimeSpan streamLifetime,
-        TimeSpan quoteValidity)
+        TimeSpan quoteValidity,
+        TimeSpan? marketDataTolerance = null)
     {
         if (quantity <= 0)
         {
@@ -76,10 +83,11 @@ public sealed class QuoteStream
         RequestedAt = requestedAt;
         ExpiresAt = requestedAt + streamLifetime;
         this.quoteValidity = quoteValidity;
+        this.marketDataTolerance = marketDataTolerance ?? DefaultMarketDataTolerance;
         Record(requestedAt, clientId, StreamDecisionKind.Requested, $"{DescriptionOf(strategy)} x {quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
     }
 
-    private QuoteStream(QuoteStreamSnapshot snapshot, TimeSpan quoteValidity)
+    private QuoteStream(QuoteStreamSnapshot snapshot, TimeSpan quoteValidity, TimeSpan marketDataTolerance)
     {
         RequestId = snapshot.RequestId;
         ClientId = snapshot.ClientId;
@@ -99,9 +107,11 @@ public sealed class QuoteStream
         decisions.AddRange(snapshot.Decisions);
         VolatilityShift = snapshot.VolatilityShift;
         this.quoteValidity = quoteValidity;
+        this.marketDataTolerance = marketDataTolerance;
     }
 
-    public static QuoteStream Restore(QuoteStreamSnapshot snapshot, TimeSpan quoteValidity) => new(snapshot, quoteValidity);
+    public static QuoteStream Restore(QuoteStreamSnapshot snapshot, TimeSpan quoteValidity, TimeSpan? marketDataTolerance = null) =>
+        new(snapshot, quoteValidity, marketDataTolerance ?? DefaultMarketDataTolerance);
 
     public void RecordRestoration(DateTimeOffset now) =>
         Record(now, Desk, StreamDecisionKind.Restored, IsOpen ? "quoting again after an interruption" : "read back after an interruption");
@@ -360,6 +370,12 @@ public sealed class QuoteStream
             return AcceptanceRejection.NotStreaming;
         }
 
+        if (!IsMarketFreshAt(now))
+        {
+            CurrentQuote = null;
+            return AcceptanceRejection.MarketDataStale;
+        }
+
         if (quote.Version != quoteVersion && !IsNoWorseForTheClient(quote.PriceFor(side), side, seenPrice))
         {
             return AcceptanceRejection.StaleQuote;
@@ -458,6 +474,8 @@ public sealed class QuoteStream
     private ExecutableQuote? RepublishIfStreaming(DateTimeOffset now) =>
         !ExpireIfOver(now) && Status == QuoteStreamStatus.Streaming ? Publish(now) : null;
 
+    public bool IsMarketFreshAt(DateTimeOffset now) => marketLegInputs.Values.All(inputs => inputs.IsFreshAt(now, marketDataTolerance));
+
     private string? OnTheWrongSideOfTheFair(decimal? bid, decimal? ask) =>
         bid is { } b && (double)b > lastInputs.TheoreticalValue ? "bid"
         : ask is { } a && (double)a < lastInputs.TheoreticalValue ? "ask"
@@ -472,6 +490,12 @@ public sealed class QuoteStream
 
     private ExecutableQuote? Publish(DateTimeOffset now)
     {
+        if (!IsMarketFreshAt(now))
+        {
+            CurrentQuote = null;
+            return null;
+        }
+
         var priced = Mode == PricingMode.Manual
             ? ManualPricesOnTheRightSideOfTheFair()
             : AutomaticPrices(lastInputs, AutomaticPricing, Quantity, isPackage: !Strategy.IsSingleOption);

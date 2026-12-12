@@ -253,6 +253,32 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_request_resumed_alone_while_the_desk_is_halted_is_pulled_again_and_cannot_be_traded()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSHALTRESUMED");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        try
+        {
+            await desk.HaltQuotingAsync("venue outage", "trader");
+            await NextViewAsync(stream, view => view.Status == "Pulled");
+
+            await stream.ResumeAsync("another-trader");
+            var acceptance = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", quoted.Ask);
+
+            acceptance.IsAccepted.ShouldBeFalse();
+            acceptance.Rejection.ShouldBeOneOf("DeskHalted", "NotStreaming");
+            (await NextViewAsync(stream, view => view.Status == "Pulled")).Ask.ShouldBeNull();
+            (await desk.HaltQuotingAsync("again", "other")).ShouldBeGreaterThanOrEqualTo(0);
+            (await desk.DescribeDeskAsync()).HaltedBy.ShouldBe("trader");
+        }
+        finally
+        {
+            await desk.ResumeQuotingAsync("trader");
+        }
+    }
+
+    [Fact]
     public async Task A_request_declaring_other_terms_than_the_listed_option_is_rejected_before_any_price()
     {
         var (_, listed) = await OpenOnQuotedChainAsync("RFSTERMS");

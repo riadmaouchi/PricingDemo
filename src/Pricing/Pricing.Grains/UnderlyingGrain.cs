@@ -199,6 +199,9 @@ public sealed partial class UnderlyingGrain(IOptions<PricingGrainOptions> option
         }
     }
 
+    public Task KeepFollowingOptionChainAsync(DateOnly expiryDate) =>
+        followedExpiries.Contains(expiryDate) ? Task.CompletedTask : FollowOptionChainAsync(expiryDate);
+
     public Task UnfollowOptionChainAsync(DateOnly expiryDate)
     {
         followedExpiries.Remove(expiryDate);

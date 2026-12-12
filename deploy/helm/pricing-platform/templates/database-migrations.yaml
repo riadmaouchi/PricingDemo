@@ -55,7 +55,7 @@ spec:
             {{- end }}
             - name: ConnectionStrings__{{ $service.connectionName }}
               value: "Host=$(DATABASE_HOST);Port=5432;Database=$(DATABASE_NAME);Username=$(DATABASE_OWNER);Password=$(DATABASE_OWNER_PASSWORD);SSL Mode=Require"
-            {{- include "pricing-platform.messagingEnvironment" $ | nindent 12 }}
+            {{- include "pricing-platform.messagingEnvironment" (dict "root" $ "client" $service.name) | nindent 12 }}
           resources:
             {{- include "pricing-platform.containerResources" (dict "resources" $.Values.databaseMigrations.resources "root" $) | nindent 12 }}
 {{- end }}

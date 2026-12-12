@@ -168,7 +168,7 @@ spec:
               value: http://positions-api:8080
             - name: services__request-history-api__http__0
               value: http://request-history-api:8080
-            {{- include "pricing-platform.messagingEnvironment" $ | nindent 12 }}
+            {{- include "pricing-platform.messagingEnvironment" (dict "root" $ "client" $service.name) | nindent 12 }}
             {{- if $service.databaseSecret }}
             - name: ConnectionStrings__{{ $service.connectionName }}
               valueFrom:

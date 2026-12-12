@@ -50,4 +50,4 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: ConnectionStrings__messaging
-            value: nats://desk-nats:4222
+            value: nats://gateway:$(MESSAGING_PASSWORD)@desk-nats:4222

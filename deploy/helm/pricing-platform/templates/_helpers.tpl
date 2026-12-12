@@ -49,26 +49,37 @@ app.kubernetes.io/instance: {{ .release }}
 {{- end }}
 
 {{- define "pricing-platform.messagingEnvironment" -}}
+{{- $root := .root }}
+{{- $client := .client }}
+{{- $authenticated := and (eq $root.Values.messaging.transport "Nats") $root.Values.brokers.nats (not $root.Values.messaging.natsUrl) $root.Values.messaging.natsAuthentication.enabled (has $client $root.Values.messaging.natsAuthentication.clients) }}
 - name: Messaging__Transport
-  value: {{ .Values.messaging.transport | quote }}
-{{- if eq .Values.messaging.transport "EventHubs" }}
+  value: {{ $root.Values.messaging.transport | quote }}
+{{- if eq $root.Values.messaging.transport "EventHubs" }}
 - name: ConnectionStrings__messaging
   valueFrom:
     secretKeyRef:
-      name: {{ required "messaging.eventHubs.connectionStringSecret names the Secret holding the Event Hubs connection string" .Values.messaging.eventHubs.connectionStringSecret }}
-      key: {{ .Values.messaging.eventHubs.connectionStringKey }}
-{{- with .Values.messaging.eventHubs.kafkaEndpoint }}
+      name: {{ required "messaging.eventHubs.connectionStringSecret names the Secret holding the Event Hubs connection string" $root.Values.messaging.eventHubs.connectionStringSecret }}
+      key: {{ $root.Values.messaging.eventHubs.connectionStringKey }}
+{{- with $root.Values.messaging.eventHubs.kafkaEndpoint }}
 - name: Messaging__EventHubs__KafkaEndpoint
   value: {{ . | quote }}
 {{- end }}
+{{- else if $authenticated }}
+- name: MESSAGING_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: {{ $root.Values.messaging.natsAuthentication.credentialsSecret }}
+      key: {{ $client }}
+- name: ConnectionStrings__messaging
+  value: {{ printf "nats://%s:$(MESSAGING_PASSWORD)@%s-nats:4222" $client $root.Release.Name | quote }}
 {{- else }}
 - name: ConnectionStrings__messaging
-  value: {{ ternary (.Values.messaging.natsUrl | default (printf "nats://%s-nats:4222" .Release.Name)) (.Values.messaging.redpandaBootstrapServers | default (printf "%s-redpanda:9093" .Release.Name)) (eq .Values.messaging.transport "Nats") | quote }}
+  value: {{ ternary ($root.Values.messaging.natsUrl | default (printf "nats://%s-nats:4222" $root.Release.Name)) ($root.Values.messaging.redpandaBootstrapServers | default (printf "%s-redpanda:9093" $root.Release.Name)) (eq $root.Values.messaging.transport "Nats") | quote }}
 {{- end }}
 - name: Messaging__Nats__StreamReplicas
-  value: {{ .Values.messaging.streamReplicas | quote }}
+  value: {{ $root.Values.messaging.streamReplicas | quote }}
 - name: Messaging__Redpanda__ReplicationFactor
-  value: {{ .Values.messaging.streamReplicas | quote }}
+  value: {{ $root.Values.messaging.streamReplicas | quote }}
 {{- end }}
 
 {{- define "pricing-platform.orleansEnvironment" -}}

@@ -90,6 +90,8 @@ postgres:
   pricingParametersMigrationSecretName: ""
   positionsConnectionSecretName: ""
   positionsMigrationSecretName: ""
+  requestHistoryConnectionSecretName: ""
+  requestHistoryMigrationSecretName: ""
 
 orleansMembership:
   enabled: true
@@ -250,6 +252,26 @@ services:
       maxReplicas: 4
       cpuUtilization: 70
       backlog: { stream: QUOTING_TRADES_EXECUTED, consumer: positions, messagesPerReplica: 500 }
+  requestHistoryApi:
+    enabled: true
+    name: request-history-api
+    repository: request-history-api
+    replicas: 2
+    httpPort: 8080
+    migrateDatabase: true
+    databaseSecret: requestHistoryConnectionSecretName
+    migrationDatabaseSecret: requestHistoryMigrationSecretName
+    connectionName: request-history-db
+    database: request-history
+    resources:
+      requests: { cpu: 50m, memory: 192Mi }
+      limits: { memory: 384Mi }
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 4
+      cpuUtilization: 70
+      backlog: { stream: QUOTING_REQUESTS_SETTLED, consumer: request-history, messagesPerReplica: 500 }
   marketDataFeeder:
     enabled: true
     name: market-data-feeder

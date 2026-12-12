@@ -13,6 +13,7 @@ services=(
   "src/Instruments/Instruments.Api:instruments-api"
   "src/PricingParameters/PricingParameters.Api:pricing-parameters-api"
   "src/Positions/Positions.Api:positions-api"
+  "src/RequestHistory/RequestHistory.Api:request-history-api"
   "src/MarketData/MarketData.Feeder:market-data-feeder"
   "src/Pricing/Pricing.Silo:pricing-silo"
   "src/Gateway/Gateway:gateway"

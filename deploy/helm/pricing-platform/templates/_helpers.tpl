@@ -141,6 +141,7 @@ http://{{ .Release.Name }}-keycloak:8080/realms/{{ .Values.identity.realm }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.instrumentsApi }}{{ $databases = append $databases "instruments" }}{{ end }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.pricingParametersApi }}{{ $databases = append $databases "pricing-parameters" }}{{ end }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.positionsApi }}{{ $databases = append $databases "positions" }}{{ end }}
+{{- if include "pricing-platform.serviceEnabled" .Values.services.requestHistoryApi }}{{ $databases = append $databases "request-history" }}{{ end }}
 {{- toJson $databases }}
 {{- end }}
 

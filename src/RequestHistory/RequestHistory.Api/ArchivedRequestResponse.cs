@@ -1,0 +1,41 @@
+using RequestHistory.Entities;
+
+namespace RequestHistory.Api;
+
+public sealed record ArchivedLegResponse(Guid OptionId, string UnderlyingSymbol, DateOnly ExpiryDate, decimal Strike, string Right, int Ratio, string Direction);
+
+public sealed record ArchivedDecisionResponse(DateTimeOffset DecidedAt, string DecidedBy, string Kind, string Detail);
+
+public sealed record ArchivedRequestResponse(
+    Guid RequestId,
+    string ClientId,
+    string StrategyName,
+    string UnderlyingSymbol,
+    IReadOnlyList<ArchivedLegResponse> Legs,
+    decimal Quantity,
+    DateTimeOffset RequestedAt,
+    DateTimeOffset SettledAt,
+    string Outcome,
+    Guid? TradeId,
+    string? TradeSide,
+    decimal? TradePrice,
+    string? RejectionReason,
+    IReadOnlyList<ArchivedDecisionResponse> Decisions)
+{
+    public static ArchivedRequestResponse Of(ArchivedRequest request) =>
+        new(
+            request.RequestId,
+            request.ClientId,
+            request.StrategyName,
+            request.UnderlyingSymbol,
+            [.. request.Legs.Select(leg => new ArchivedLegResponse(leg.OptionId, leg.UnderlyingSymbol, leg.ExpiryDate, leg.Strike, leg.Right, leg.Ratio, leg.Direction))],
+            request.Quantity,
+            request.RequestedAt,
+            request.SettledAt,
+            request.Outcome.ToString(),
+            request.Trade?.TradeId,
+            request.Trade?.ClientSide,
+            request.Trade?.Price,
+            request.RejectionReason,
+            [.. request.Decisions.Select(decision => new ArchivedDecisionResponse(decision.DecidedAt, decision.DecidedBy, decision.Kind, decision.Detail))]);
+}

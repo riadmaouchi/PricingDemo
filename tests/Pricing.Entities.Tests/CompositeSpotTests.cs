@@ -93,4 +93,55 @@ public sealed class CompositeSpotTests
 
         twoFeeders.IndexAt(Now.AddSeconds(1)).ShouldBe(oneFeeder.IndexAt(Now.AddSeconds(1)));
     }
+
+    [Fact]
+    public void A_quote_stamped_in_the_future_is_refused_so_it_cannot_hide_the_real_quotes_of_its_venue()
+    {
+        var spot = new CompositeSpot(TimeSpan.FromSeconds(10));
+
+        spot.Record(new VenueSpotQuote("binance", 99_000, Now.AddMinutes(5)), receivedAt: Now).ShouldBeFalse();
+        spot.Record(new VenueSpotQuote("binance", 60_000, Now.AddSeconds(1)), receivedAt: Now).ShouldBeTrue();
+        spot.Record(new VenueSpotQuote("coinbase", 60_010, Now), receivedAt: Now).ShouldBeTrue();
+
+        spot.IndexAt(Now.AddSeconds(1))!.Value.Price.ShouldBe(60_005);
+    }
+
+    [Fact]
+    public void One_fresh_venue_is_not_enough_once_several_venues_are_known()
+    {
+        var spot = new CompositeSpot(TimeSpan.FromSeconds(10));
+        spot.Record(new VenueSpotQuote("binance", 60_000, Now));
+        spot.IndexAt(Now)!.Value.Price.ShouldBe(60_000);
+
+        spot.Record(new VenueSpotQuote("coinbase", 60_010, Now.AddSeconds(-30)));
+
+        spot.IndexAt(Now).ShouldBeNull();
+        spot.LastContributorCount.ShouldBe(1);
+    }
+
+    [Fact]
+    public void A_venue_two_percent_away_from_the_median_of_the_others_is_set_aside()
+    {
+        var spot = new CompositeSpot(TimeSpan.FromSeconds(10));
+        spot.Record(new VenueSpotQuote("binance", 60_000, Now));
+        spot.Record(new VenueSpotQuote("coinbase", 60_100, Now));
+        spot.Record(new VenueSpotQuote("kraken", 59_900, Now));
+        spot.Record(new VenueSpotQuote("bitstamp", 62_000, Now));
+
+        spot.IndexAt(Now)!.Value.Price.ShouldBe(60_000);
+        spot.LastContributorCount.ShouldBe(3);
+    }
+
+    [Theory]
+    [InlineData(61_100.0, 60_550.0)]
+    [InlineData(61_300.0, null)]
+    public void Two_venues_more_than_two_percent_apart_make_no_spot(double secondPrice, double? composite)
+    {
+        var spot = new CompositeSpot(TimeSpan.FromSeconds(10));
+        spot.Record(new VenueSpotQuote("binance", 60_000, Now));
+        spot.Record(new VenueSpotQuote("coinbase", secondPrice, Now));
+
+        spot.IndexAt(Now)?.Price.ShouldBe(composite!.Value);
+        (spot.IndexAt(Now) is null).ShouldBe(composite is null);
+    }
 }

@@ -1,6 +1,7 @@
 using Pricing.Contracts;
 using Pricing.Entities;
 using Quoting.Contracts;
+using Quoting.Grains;
 
 namespace Pricing.Grains.Tests;
 
@@ -120,6 +121,37 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_client_is_answered_once_the_trade_is_journaled_while_the_broker_still_holds_its_publication()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSHELDBROKER");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        PublishedTradesForTests.Shared.HoldFor(stream.GetPrimaryKey());
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null).WaitAsync(UpdateTimeout, TestContext.Current.CancellationToken);
+
+        outcome.IsAccepted.ShouldBeTrue();
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+        PublishedTradesForTests.Shared.ReleaseFor(stream.GetPrimaryKey());
+        (await PublishedLegsAsync(stream, expected: 1)).Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_trade_the_journal_could_not_record_is_refused_and_never_published()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSJOURNALDOWN");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        PricingSiloConfigurator.JournalSharedBySilos.MakeUnwritableFor(stream.GetPrimaryKey());
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+        PricingSiloConfigurator.JournalSharedBySilos.MakeWritableFor(stream.GetPrimaryKey());
+
+        (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, QuoteStreamGrain.TradeNotRecorded, null));
+        var reloaded = await NextViewAsync(stream, view => view.Status != "Accepted");
+        reloaded.Status.ShouldNotBe("Accepted");
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task A_calendar_spread_is_valued_from_both_chains_and_books_each_leg_on_its_own_expiry()
     {
         const string underlyingSymbol = "RFSCALENDAR";
@@ -218,6 +250,45 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
 
         (await desk.DescribeDeskAsync()).IsHalted.ShouldBeFalse();
         await fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid()).OpenAsync(request with { ClientId = "client-resumed" });
+    }
+
+    [Fact]
+    public async Task A_request_resumed_alone_while_the_desk_is_halted_is_pulled_again_and_cannot_be_traded()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSHALTRESUMED");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        try
+        {
+            await desk.HaltQuotingAsync("venue outage", "trader");
+            await NextViewAsync(stream, view => view.Status == "Pulled");
+
+            await stream.ResumeAsync("another-trader");
+            var acceptance = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", quoted.Ask);
+
+            acceptance.IsAccepted.ShouldBeFalse();
+            acceptance.Rejection.ShouldBeOneOf("DeskHalted", "NotStreaming");
+            (await NextViewAsync(stream, view => view.Status == "Pulled")).Ask.ShouldBeNull();
+            (await desk.HaltQuotingAsync("again", "other")).ShouldBeGreaterThanOrEqualTo(0);
+            (await desk.DescribeDeskAsync()).HaltedBy.ShouldBe("trader");
+        }
+        finally
+        {
+            await desk.ResumeQuotingAsync("trader");
+        }
+    }
+
+    [Fact]
+    public async Task A_request_declaring_other_terms_than_the_listed_option_is_rejected_before_any_price()
+    {
+        var (_, listed) = await OpenOnQuotedChainAsync("RFSTERMS");
+        var mislabelled = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+
+        await mislabelled.OpenAsync(listed with { ClientId = $"client-{Guid.NewGuid():N}", Right = "Put", Strike = 1m });
+
+        var rejected = await NextViewAsync(mislabelled, view => view.Status == "Rejected");
+        (rejected.Bid, rejected.Ask).ShouldBe((null, null));
+        rejected.RejectionReason.ShouldBe("the option is listed as Call 60000");
     }
 
     private static async Task<QuoteStreamView> DescribedAsync(IQuoteStreamGrain stream, Func<QuoteStreamView, bool> isExpected)
@@ -379,8 +450,8 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         var line = new OptionTheoreticalValueLine(Guid.NewGuid(), OptionRightCode.Call, 60_000, 3_000, 0.5, 0.0001, 70, -90, 30,
             2_990, 3_010, double.NaN, double.NaN, double.NaN, double.NaN, 5, 1, 1, 0.5, DeskFairValue: 3_120, DeskVolatility: 0.52);
 
-        var inputs = Quoting.Grains.QuoteStreamMapping.ToPricingInputs(line);
-        var withoutMarks = Quoting.Grains.QuoteStreamMapping.ToPricingInputs(line with { DeskFairValue = double.NaN, DeskVolatility = double.NaN });
+        var inputs = QuoteStreamMapping.ToPricingInputs(line);
+        var withoutMarks = QuoteStreamMapping.ToPricingInputs(line with { DeskFairValue = double.NaN, DeskVolatility = double.NaN });
 
         (inputs.TheoreticalValue, inputs.Conditions.ModelVolatility, inputs.Conditions.MarketTheoreticalValue).ShouldBe((3_120.0, 0.52, 3_000.0));
         (withoutMarks.TheoreticalValue, withoutMarks.Conditions.ModelVolatility).ShouldBe((3_000.0, 0.5));
@@ -530,5 +601,57 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
 
         await Should.ThrowAsync<QuoteStreamUnavailableException>(() => stream.CancelAsync());
+    }
+
+    private static async Task<T> EventuallyAsync<T>(Func<T> read, Func<T, bool> isExpected)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        while (true)
+        {
+            if (read() is var value && isExpected(value))
+            {
+                return value;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
+        }
+    }
+
+    [Fact]
+    public async Task A_settled_request_archives_its_history_once_then_keeps_its_journal_only_for_the_retention()
+    {
+        var (stream, request) = await OpenOnQuotedChainAsync("RFSARCHIVE");
+        await NextViewAsync(stream, view => view is { Bid: not null });
+        var requestId = stream.GetPrimaryKey();
+
+        await stream.CancelAsync();
+
+        var archived = (await EventuallyAsync(() => PublishedTradesForTests.Shared.SettledOf(requestId), published => published.Count > 0)).ShouldHaveSingleItem();
+        archived.MessageId.ShouldBe(requestId.ToString());
+        archived.Request.Outcome.ShouldBe("Cancelled");
+        archived.Request.ClientId.ShouldBe(request.ClientId);
+        archived.Request.Legs.ShouldHaveSingleItem().OptionId.ShouldBe(request.OptionId);
+        archived.Request.Decisions.Select(decision => decision.Kind).ShouldBe(["Requested", "Cancelled"], ignoreOrder: false);
+        (await EventuallyAsync(() => JournalRetentionForTests.Shared.Of(stream.GetGrainId()), kept => kept.Count > 0)).ShouldAllBe(retention => retention == TimeSpan.FromDays(7));
+        await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken);
+        PublishedTradesForTests.Shared.SettledOf(requestId).Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_history_the_broker_refused_is_archived_once_the_broker_answers_again()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSARCHIVELATE");
+        await NextViewAsync(stream, view => view is { Bid: not null });
+        var requestId = stream.GetPrimaryKey();
+        PublishedTradesForTests.Shared.MakeTheArchiveUnreachableFor(requestId);
+
+        await stream.CancelAsync();
+        await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken);
+        PublishedTradesForTests.Shared.SettledOf(requestId).ShouldBeEmpty();
+        JournalRetentionForTests.Shared.Of(stream.GetGrainId()).ShouldBeEmpty();
+        PublishedTradesForTests.Shared.MakeTheArchiveReachableFor(requestId);
+
+        (await EventuallyAsync(() => PublishedTradesForTests.Shared.SettledOf(requestId), published => published.Count > 0)).ShouldHaveSingleItem();
     }
 }

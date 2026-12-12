@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RequestHistory\RequestHistory.UseCases\RequestHistory.UseCases.csproj" />
+  </ItemGroup>
+</Project>

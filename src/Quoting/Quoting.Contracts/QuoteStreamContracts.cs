@@ -201,4 +201,8 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
 
     [Alias("DescribeDesk")]
     Task<DeskQuotingStatus> DescribeDeskAsync();
+
+    [Orleans.Concurrency.AlwaysInterleave]
+    [Alias("IsQuotingHalted")]
+    Task<bool> IsQuotingHaltedAsync();
 }

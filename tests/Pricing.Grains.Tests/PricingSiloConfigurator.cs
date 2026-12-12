@@ -11,7 +11,7 @@ namespace Pricing.Grains.Tests;
 
 public sealed class PricingSiloConfigurator : ISiloConfigurator
 {
-    private static readonly VolatileJournalStorageProvider JournalSharedBySilos = new();
+    public static readonly JournalOutagesForTests JournalSharedBySilos = new(new VolatileJournalStorageProvider());
 
     public void Configure(ISiloBuilder siloBuilder)
     {
@@ -21,6 +21,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.SpotConflationInterval = TimeSpan.FromMilliseconds(20);
             options.RevaluationInterval = TimeSpan.FromMilliseconds(50);
             options.TimeDecayRevaluationInterval = TimeSpan.FromMilliseconds(200);
+            options.FollowRenewalInterval = TimeSpan.FromMilliseconds(200);
         });
         siloBuilder.Services.AddSingleton<IListedOptionChainCatalog>(ListedChainsForTests.Shared);
         siloBuilder.Services.AddSingleton<IUnderlyingPricingParametersCatalog>(ListedChainsForTests.Shared);
@@ -38,5 +39,6 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.OverdueRequestCheckInterval = TimeSpan.FromMilliseconds(100);
         });
         siloBuilder.Services.AddSingleton<IMessagePublisher>(PublishedTradesForTests.Shared);
+        siloBuilder.Services.AddSingleton<IQuoteRequestJournalRetention>(JournalRetentionForTests.Shared);
     }
 }

@@ -8,7 +8,7 @@ public sealed class NatsTransportOptions
 
     public TimeSpan AcknowledgementTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
-    public int MaximumDeliveryAttempts { get; set; } = 10;
+    public int MaximumDeliveryAttempts { get; set; } = -1;
 
     public TimeSpan RedeliveryDelay { get; set; } = TimeSpan.FromSeconds(1);
 }

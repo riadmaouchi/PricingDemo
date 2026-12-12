@@ -9,7 +9,7 @@ MEMORY_GROWTH = 1.15
 MEMORY_SLACK_MEBIBYTES = 16
 CPU_GROWTH = 1.5
 CPU_SLACK_CORES = 0.05
-FOLLOWED_CONTAINERS = ("market-data-feeder", "pricing-silo", "gateway", "instruments-api", "pricing-parameters-api", "positions-api", "web")
+FOLLOWED_CONTAINERS = ("market-data-feeder", "pricing-silo", "gateway", "instruments-api", "pricing-parameters-api", "positions-api", "request-history-api", "web")
 
 
 def node_names() -> list[str]:

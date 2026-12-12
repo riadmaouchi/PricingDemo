@@ -46,7 +46,7 @@ keycloak_admin create "client-scopes/${scope_id}/scope-mappings/realm" -r "${rea
 gateway_client="$(keycloak_admin get clients -r "${realm}" -q clientId="${gateway_client_id}" --fields id --format csv --noquotes)"
 keycloak_admin update "clients/${gateway_client}/default-client-scopes/${scope_id}" -r "${realm}" >/dev/null
 
-api_scopes=(positions.read:positions-api)
+api_scopes=(positions.read:positions-api request-history.read:request-history-api)
 for api_scope in "${api_scopes[@]}"; do
   scope_name="${api_scope%%:*}"
   audience="${api_scope##*:}"

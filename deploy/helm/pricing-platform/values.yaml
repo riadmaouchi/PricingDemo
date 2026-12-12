@@ -18,6 +18,8 @@ brokers:
   redpanda: false
 
 nats:
+  natsBox:
+    enabled: false
   promExporter:
     enabled: true
     podMonitor:
@@ -59,6 +61,7 @@ identity:
 postgres:
   cloudNativePg:
     enabled: true
+    operatorNamespace: cnpg-system
     instances: 3
     storageSize: 20Gi
     probes: {}

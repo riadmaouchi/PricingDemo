@@ -1,0 +1,144 @@
+suite: broker and database network policies
+templates:
+  - templates/broker-and-database-network-policies.yaml
+release:
+  name: pricing-platform
+tests:
+  - it: lets only the services that publish or consume reach the NATS client port
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-nats
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            app.kubernetes.io/name: nats
+            app.kubernetes.io/component: nats
+            app.kubernetes.io/instance: pricing-platform
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: pricing-silo
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: positions-api-migrate-database
+      - notContains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: web
+      - notContains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: keycloak
+      - equal:
+          path: spec.ingress[0].ports
+          value:
+            - port: 4222
+      - equal:
+          path: spec.ingress[1].ports
+          value:
+            - port: 6222
+  - it: lets the NATS toolbox in only where it is deployed
+    set:
+      nats.natsBox.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-nats
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: nats
+                app.kubernetes.io/component: nats-box
+  - it: lets the messaging services reach the Kafka port of Redpanda when Redpanda carries the messages
+    set:
+      brokers.nats: false
+      brokers.redpanda: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-redpanda
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            app.kubernetes.io/name: redpanda
+            app.kubernetes.io/component: redpanda-statefulset
+            app.kubernetes.io/instance: pricing-platform
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: market-data-feeder
+      - equal:
+          path: spec.ingress[0].ports
+          value:
+            - port: 9093
+  - it: lets a database be reached only by its service, its migration, its pooler, its replicas and the operator
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-positions-db
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            cnpg.io/cluster: pricing-platform-positions-db
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                cnpg.io/poolerName: pricing-platform-positions-db-pooler-rw
+      - notContains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: instruments-api
+      - equal:
+          path: spec.ingress[1].from[0].namespaceSelector.matchLabels
+          value:
+            kubernetes.io/metadata.name: cnpg-system
+  - it: lets the request history service alone, with its migration and pooler, reach its database
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-request-history-db
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: request-history-api-migrate-database
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                cnpg.io/poolerName: pricing-platform-request-history-db-pooler-rw
+  - it: lets Keycloak alone reach its database
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-keycloak-db
+    asserts:
+      - equal:
+          path: spec.ingress[0].from[0].podSelector.matchLabels
+          value:
+            app.kubernetes.io/name: keycloak
+  - it: renders nothing when network policies are off
+    set:
+      networkPolicies.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0

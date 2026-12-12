@@ -50,7 +50,19 @@ public sealed class QuotedStrategyTests
 
         var quote = stream.Reprice(Values((Put55, 900, 5m, 10m, 10m), (Call65, 1_500, 5m, 10m, 10m)), Now)!.Value;
 
-        (quote.Bid, quote.Ask).ShouldBe((-605m, -595m));
+        (quote.Bid, quote.Ask).ShouldBe((-610m, -590m));
+    }
+
+    [Fact]
+    public void A_package_is_quoted_with_the_half_spread_of_the_trader_for_each_contract_of_its_legs()
+    {
+        var ratioSpread = QuotedStrategy.Of("Ratio spread", [new StrategyLeg(Call60, 1, ClientSide.Buy), new StrategyLeg(Call65, 3, ClientSide.Sell)]);
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", ratioSpread, 1m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
+        stream.AdjustAutomaticPricing(new AutomaticPricing(2, 0), Now);
+
+        var quote = stream.Reprice(Values((Call60, 3_600, 5m, 10m, 10m), (Call65, 1_000, 5m, 10m, 10m)), Now)!.Value;
+
+        (quote.Bid, quote.Ask).ShouldBe((600m - (8 * 5m), 600m + (8 * 5m)));
     }
 
     [Fact]
@@ -235,7 +247,7 @@ public sealed class QuotedStrategyTests
         var single = new QuoteStream(Guid.NewGuid(), "client-1", Call60, 1m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
 
         package.Reprice(new Dictionary<Guid, OptionPricingInputs> { [Put55.OptionId] = new(100, 5m, ScreenMarket.None), [Call65.OptionId] = new(700, 5m, ScreenMarket.None) }, Now);
-        package.PriceManually(-610m, -590m, Now)!.Value.Bid.ShouldBe(-610m);
+        package.PriceManually(-620m, -580m, Now)!.Value.Bid.ShouldBe(-620m);
         Should.Throw<ArgumentException>(() => package.PriceManually(-590m, -610m, Now)).Message.ShouldBe("A manual quote of a strategy has its bid below its ask.");
         Should.Throw<ArgumentException>(() => single.PriceManually(-5m, 10m, Now));
     }

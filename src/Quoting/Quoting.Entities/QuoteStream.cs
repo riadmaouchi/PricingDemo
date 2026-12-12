@@ -514,7 +514,7 @@ public sealed class QuoteStream
 
         var priced = Mode == PricingMode.Manual
             ? ManualPricesOnTheRightSideOfTheFair()
-            : AutomaticPrices(lastInputs, AutomaticPricing with { HalfSpreadInTicks = AutomaticPricing.HalfSpreadInTicks + UncalibratedVolatilityTicks() }, Quantity, isPackage: !Strategy.IsSingleOption);
+            : AutomaticPrices(lastInputs, AutomaticPricing with { HalfSpreadInTicks = (AutomaticPricing.HalfSpreadInTicks * Strategy.Legs.Sum(leg => leg.Ratio)) + UncalibratedVolatilityTicks() }, Quantity, isPackage: !Strategy.IsSingleOption);
         var quote = priced with
         {
             Bid = priced.Bid is { } bid && Strategy.CanBeFilledAt(bid) ? bid : null,

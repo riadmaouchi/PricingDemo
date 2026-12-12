@@ -36,6 +36,19 @@ public sealed class MarketDataFreshnessTests
     }
 
     [Fact]
+    public void A_package_is_fresh_only_while_every_leg_is()
+    {
+        var laterCall = ChristmasCall with { OptionId = Guid.NewGuid(), Strike = 65_000m };
+        var spread = QuotedStrategy.Of("Call spread", [new StrategyLeg(ChristmasCall, 1, ClientSide.Buy), new StrategyLeg(laterCall, 1, ClientSide.Sell)]);
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", spread, 1m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2), Tolerance);
+
+        stream.Reprice(new Dictionary<Guid, OptionPricingInputs> { [ChristmasCall.OptionId] = ValuedAt(Now), [laterCall.OptionId] = ValuedAt(Now.AddSeconds(-10)) }, Now);
+
+        stream.IsMarketFreshAt(Now).ShouldBeFalse();
+        stream.CurrentQuote.ShouldBeNull();
+    }
+
+    [Fact]
     public void A_stale_spot_or_an_expired_chain_is_never_quoted()
     {
         var staleSpot = Stream();

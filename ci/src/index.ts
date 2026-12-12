@@ -143,8 +143,12 @@ export class PricingPlatform {
   }
 
   @func()
+  private async coveredTestProjects(): Promise<string[]> {
+    return [...(await this.unitTestProjects()), "tests/Pricing.Grains.Tests"];
+  }
+
   async unitTests(): Promise<string> {
-    const tested = await this.testedInParallel(await this.unitTestProjects());
+    const tested = await this.testedInParallel(await this.coveredTestProjects());
     return `${tested.length} unit test projects passed`;
   }
 
@@ -172,7 +176,7 @@ export class PricingPlatform {
       .withSecretVariable("SONAR_TOKEN", token)
       .withExec(["sh", "-c", `dotnet sonarscanner begin ${analysis.map((argument) => `'${argument}'`).join(" ")} "/d:sonar.token=$SONAR_TOKEN"`])
       .withExec(["dotnet", "build", "PricingDemo.slnx", "-c", "Release", "--no-restore"]);
-    const projects = await this.unitTestProjects();
+    const projects = await this.coveredTestProjects();
     const tested = await this.testedInParallel(
       projects,
       (project) => ["--", "--coverage", "--coverage-output-format", "xml", "--results-directory", coverageOf(project)],
@@ -439,6 +443,11 @@ export class PricingPlatform {
       .from(helmfileImage)
       .withFile("/usr/local/bin/kubeconform", dag.container().from(kubeconformImage).file("/kubeconform"))
       .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .withMountedCache("/var/cache/deployment-checks", dag.cacheVolume("deployment-checks"))
+      .withEnvVariable("XDG_CACHE_HOME", "/var/cache/deployment-checks")
+      .withEnvVariable("HELM_CACHE_HOME", "/var/cache/deployment-checks/helm")
+      .withEnvVariable("HELMFILE_CACHE_HOME", "/var/cache/deployment-checks/helmfile")
+      .withEnvVariable("UV_CACHE_DIR", "/var/cache/deployment-checks/uv")
       .withDirectory("/workspace/deploy", this.source.directory("deploy"))
       .withDirectory("/workspace/eng", this.source.directory("eng"))
       .withWorkdir("/workspace")
@@ -906,7 +915,6 @@ export class PricingPlatform {
     const checksOf: Record<string, () => Promise<string>[]> = {
       dotnet: () => [
         this.build(),
-        this.grainTests(),
         this.migrationsMatchTheModel(),
       ],
       concurrency: () => [this.concurrencyTests()],

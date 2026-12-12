@@ -28,6 +28,7 @@ Each line is a failure that already happened on this platform and the rule that 
 
 ## Prices and market data
 
+- The composite spot took the median of whatever was fresh: one venue was enough when the others went silent, a venue far off the others pulled the median of two, and a quote stamped in the future stayed fresh and hid every real quote of its venue (only the newest stamp is kept). A quote stamped more than 1 s ahead of its reception is refused, a venue more than 2 % from the median is set aside (two venues that far apart make no spot), and two agreeing venues are required once two are known (`CompositeSpot`). Dollars, USDT and USDC are still one currency.
 - Executable prices are `decimal` end to end; never convert a price through `double` (since .NET 11 the conversion is exact and exposes binary noise).
 - Market data is conflated at every stage; queues never hold obsolete prices.
 - Large Object Heap: keep per-revaluation messages small; measure with benchmarks.

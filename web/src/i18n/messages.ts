@@ -368,6 +368,7 @@ export const fr = {
       MarketDataStale: "Le marché n'est plus à jour, le prix est retiré",
       DeskHalted: "Le desk a coupé tous les prix",
       PremiumTooLarge: "Prime au-delà de la limite du desk",
+      TradeNotRecorded: "Le trade n'a pas pu être enregistré, rien n'a été traité",
     },
     refused: {
       DeskHalted: "Le desk a coupé tous les prix, réessayez plus tard",
@@ -853,6 +854,7 @@ export const en: DeskMessages = {
       MarketDataStale: "The market data is no longer current, the price is withdrawn",
       DeskHalted: "The desk pulled every price",
       PremiumTooLarge: "Premium above the desk limit",
+      TradeNotRecorded: "The trade could not be recorded, nothing was traded",
     },
     refused: {
       DeskHalted: "The desk pulled every price, try again later",

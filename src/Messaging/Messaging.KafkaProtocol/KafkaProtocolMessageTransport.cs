@@ -17,11 +17,13 @@ public sealed class KafkaProtocolMessageTransport : IMessageTransport, IDisposab
     private readonly TopicProvisioningCache provisioningCache = new();
     private readonly TimeProvider timeProvider;
 
+    public static readonly TimeSpan DeliveryTimeout = TimeSpan.FromSeconds(30);
+
     public KafkaProtocolMessageTransport(IOptions<KafkaProtocolOptions> options, TimeProvider timeProvider)
     {
         transportOptions = options.Value;
         this.timeProvider = timeProvider;
-        var producerConfig = new ProducerConfig { Acks = Acks.All, EnableIdempotence = true, LingerMs = 5 };
+        var producerConfig = new ProducerConfig { Acks = Acks.All, EnableIdempotence = true, LingerMs = 5, MessageTimeoutMs = (int)DeliveryTimeout.TotalMilliseconds };
         transportOptions.Authenticate(producerConfig);
         producer = new ProducerBuilder<string, byte[]>(producerConfig).Build();
         var adminConfig = new AdminClientConfig();

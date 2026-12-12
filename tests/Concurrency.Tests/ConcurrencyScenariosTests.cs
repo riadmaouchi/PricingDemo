@@ -13,6 +13,10 @@ public sealed class ConcurrencyScenariosTests
         SystematicConcurrencyTesting.ExploreInterleavings(TopicProvisioningConcurrencyScenarios.PublishersRacingToEnsureATopicProvisionItExactlyOnce);
 
     [Fact]
+    public void A_failed_topic_provisioning_is_never_cached_under_every_explored_interleaving() =>
+        SystematicConcurrencyTesting.ExploreInterleavings(TopicProvisioningConcurrencyScenarios.PublishersRacingAfterAFailedProvisioningProvisionItAgainUntilItSucceeds);
+
+    [Fact]
     public void Option_chain_feed_is_shared_then_released_under_every_explored_interleaving() =>
         SystematicConcurrencyTesting.ExploreInterleavings(OptionChainFeedsConcurrencyScenarios.TradersJoiningAndLeavingShareOneUpstreamReleasedByTheLastOne);
 

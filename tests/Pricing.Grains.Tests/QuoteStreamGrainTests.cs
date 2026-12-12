@@ -1,6 +1,7 @@
 using Pricing.Contracts;
 using Pricing.Entities;
 using Quoting.Contracts;
+using Quoting.Grains;
 
 namespace Pricing.Grains.Tests;
 
@@ -117,6 +118,37 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         var legs = await PublishedLegsAsync(stream, expected: 2);
         legs.Select(leg => leg.Trade.OptionId).ShouldBe([bought.OptionId, sold.OptionId]);
         PublishedTradesForTests.Shared.MostConcurrentPublicationsFor(stream.GetPrimaryKey()).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_client_is_answered_once_the_trade_is_journaled_while_the_broker_still_holds_its_publication()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSHELDBROKER");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        PublishedTradesForTests.Shared.HoldFor(stream.GetPrimaryKey());
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null).WaitAsync(UpdateTimeout, TestContext.Current.CancellationToken);
+
+        outcome.IsAccepted.ShouldBeTrue();
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+        PublishedTradesForTests.Shared.ReleaseFor(stream.GetPrimaryKey());
+        (await PublishedLegsAsync(stream, expected: 1)).Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_trade_the_journal_could_not_record_is_refused_and_never_published()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSJOURNALDOWN");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        PricingSiloConfigurator.JournalSharedBySilos.MakeUnwritableFor(stream.GetPrimaryKey());
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+        PricingSiloConfigurator.JournalSharedBySilos.MakeWritableFor(stream.GetPrimaryKey());
+
+        (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, QuoteStreamGrain.TradeNotRecorded, null));
+        var reloaded = await NextViewAsync(stream, view => view.Status != "Accepted");
+        reloaded.Status.ShouldNotBe("Accepted");
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
     }
 
     [Fact]
@@ -418,8 +450,8 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         var line = new OptionTheoreticalValueLine(Guid.NewGuid(), OptionRightCode.Call, 60_000, 3_000, 0.5, 0.0001, 70, -90, 30,
             2_990, 3_010, double.NaN, double.NaN, double.NaN, double.NaN, 5, 1, 1, 0.5, DeskFairValue: 3_120, DeskVolatility: 0.52);
 
-        var inputs = Quoting.Grains.QuoteStreamMapping.ToPricingInputs(line);
-        var withoutMarks = Quoting.Grains.QuoteStreamMapping.ToPricingInputs(line with { DeskFairValue = double.NaN, DeskVolatility = double.NaN });
+        var inputs = QuoteStreamMapping.ToPricingInputs(line);
+        var withoutMarks = QuoteStreamMapping.ToPricingInputs(line with { DeskFairValue = double.NaN, DeskVolatility = double.NaN });
 
         (inputs.TheoreticalValue, inputs.Conditions.ModelVolatility, inputs.Conditions.MarketTheoreticalValue).ShouldBe((3_120.0, 0.52, 3_000.0));
         (withoutMarks.TheoreticalValue, withoutMarks.Conditions.ModelVolatility).ShouldBe((3_000.0, 0.5));

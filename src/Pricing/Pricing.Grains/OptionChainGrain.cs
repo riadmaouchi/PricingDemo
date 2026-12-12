@@ -36,6 +36,7 @@ public sealed class OptionChainGrain(
 
         var revaluationInterval = options.Value.RevaluationInterval;
         this.RegisterGrainTimer(RevalueAtTheRevaluationRateAsync, revaluationInterval, revaluationInterval);
+        this.RegisterGrainTimer(KeepFollowingTheUnderlyingAsync, options.Value.FollowRenewalInterval, options.Value.FollowRenewalInterval);
     }
 
     public async IAsyncEnumerable<OptionChainTheoreticalValuesUpdate> WatchTheoreticalValuesAsync(
@@ -224,6 +225,11 @@ public sealed class OptionChainGrain(
         isFollowingUnderlying = true;
         await UnderlyingGrain().FollowOptionChainAsync(chainKey.ExpiryDate);
     }
+
+    private Task KeepFollowingTheUnderlyingAsync(CancellationToken cancellationToken) =>
+        watcherCount > 0 && isFollowingUnderlying
+            ? UnderlyingGrain().KeepFollowingOptionChainAsync(chainKey.ExpiryDate)
+            : Task.CompletedTask;
 
     private async Task UnfollowUnderlyingWhenLastWatcherLeftAsync()
     {

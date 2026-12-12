@@ -38,6 +38,7 @@ public sealed partial class QuoteBlotterGrain(
     {
         var isNew = !views.ContainsKey(view.RequestId);
         views[view.RequestId] = (view, timeProvider.GetUtcNow());
+        PullAgainWhileHalted(view);
         var forgotten = ForgetSettledStreamsBefore(timeProvider.GetUtcNow() - SettledStreamRetention);
         Announce();
         if (isNew || forgotten)
@@ -62,6 +63,7 @@ public sealed partial class QuoteBlotterGrain(
             {
                 var view = await GrainFactory.GetGrain<IQuoteStreamGrain>(requestId).DescribeAsync();
                 views[requestId] = (view, timeProvider.GetUtcNow());
+                PullAgainWhileHalted(view);
             }
             catch (QuoteStreamUnavailableException)
             {
@@ -133,36 +135,57 @@ public sealed partial class QuoteBlotterGrain(
 
     public async Task<int> HaltQuotingAsync(string reason, string decidedBy)
     {
-        if (!desk.HaltQuoting(timeProvider.GetUtcNow(), decidedBy, reason))
+        if (desk.HaltQuoting(timeProvider.GetUtcNow(), decidedBy, reason))
         {
-            return 0;
+            LogHalted(decidedBy, reason);
+            await PersistAsync();
         }
 
-        LogHalted(decidedBy, reason);
-        await PersistAsync();
         var streaming = views.Values.Where(entry => entry.View.Status == "Streaming").Select(entry => entry.View.RequestId).ToArray();
-        var pulled = await Task.WhenAll(streaming.Select(requestId => PullOrForgetAsync(requestId, decidedBy)));
-        if (pulled.Contains(false))
+        var pulls = await Task.WhenAll(streaming.Select(requestId => PullOrForgetAsync(requestId, desk.Halt?.DecidedBy ?? decidedBy)));
+        if (pulls.Contains(PullOutcome.Forgotten))
         {
             Announce();
             await PersistAsync();
         }
 
-        return pulled.Count(isPulled => isPulled);
+        return pulls.Count(outcome => outcome == PullOutcome.Pulled);
     }
 
-    private async Task<bool> PullOrForgetAsync(Guid requestId, string decidedBy)
+    public Task<bool> IsQuotingHaltedAsync() => Task.FromResult(desk.IsHalted);
+
+    private void PullAgainWhileHalted(QuoteStreamView view)
+    {
+        if (desk.Halt is { } halt && view.Status == "Streaming")
+        {
+            _ = PullOrForgetAsync(view.RequestId, halt.DecidedBy);
+        }
+    }
+
+    private enum PullOutcome
+    {
+        Pulled,
+        Forgotten,
+        Failed,
+    }
+
+    private async Task<PullOutcome> PullOrForgetAsync(Guid requestId, string decidedBy)
     {
         try
         {
             await GrainFactory.GetGrain<IQuoteStreamGrain>(requestId).PullAsync(decidedBy);
-            return true;
+            return PullOutcome.Pulled;
         }
         catch (QuoteStreamUnavailableException)
         {
             views.Remove(requestId);
             LogFollowedRequestMissing(requestId);
-            return false;
+            return PullOutcome.Forgotten;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogPullFailed(exception, requestId);
+            return PullOutcome.Failed;
         }
     }
 
@@ -205,6 +228,9 @@ public sealed partial class QuoteBlotterGrain(
 
         return forgotten;
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Request {RequestId} could not be pulled while the desk is halted; it is pulled again when it reports itself streaming")]
+    private partial void LogPullFailed(Exception exception, Guid requestId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Followed request {RequestId} could not be read back")]
     private partial void LogFollowedRequestMissing(Guid requestId);

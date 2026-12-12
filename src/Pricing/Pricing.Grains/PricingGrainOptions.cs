@@ -10,6 +10,8 @@ public sealed class PricingGrainOptions
 
     public TimeSpan TimeDecayRevaluationInterval { get; set; } = TimeSpan.FromSeconds(1);
 
+    public TimeSpan FollowRenewalInterval { get; set; } = TimeSpan.FromSeconds(5);
+
     public TimeSpan VenueQuoteStalenessThreshold { get; set; } = TimeSpan.FromSeconds(10);
 
     public TimeSpan VenueOptionQuoteStalenessThreshold { get; set; } = TimeSpan.FromMinutes(2);

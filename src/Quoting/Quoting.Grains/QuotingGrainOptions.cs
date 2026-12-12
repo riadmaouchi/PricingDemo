@@ -10,6 +10,8 @@ public sealed class QuotingGrainOptions
 
     public TimeSpan QuoteValidity { get; set; } = TimeSpan.FromSeconds(2);
 
+    public TimeSpan MarketDataTolerance { get; set; } = TimeSpan.FromSeconds(10);
+
     public TimeSpan RefreshInterval { get; set; } = TimeSpan.FromMilliseconds(250);
 
     public decimal MaximumQuantity { get; set; } = 1_000m;

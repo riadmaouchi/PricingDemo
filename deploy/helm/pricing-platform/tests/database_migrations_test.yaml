@@ -5,7 +5,7 @@ tests:
   - it: migrates each database once before install and upgrade
     asserts:
       - hasDocuments:
-          count: 3
+          count: 4
       - equal:
           path: metadata.annotations["helm.sh/hook"]
           value: pre-install,pre-upgrade

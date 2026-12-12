@@ -28,6 +28,8 @@ public sealed class QuotingGrainOptions
 
     public TimeSpan SettledStreamRetention { get; set; } = TimeSpan.FromMinutes(5);
 
+    public TimeSpan ArchivedRequestRetention { get; set; } = TimeSpan.FromDays(7);
+
     public TimeSpan OverdueRequestCheckInterval { get; set; } = TimeSpan.FromSeconds(15);
 
     public TimeSpan OverdueRequestGrace { get; set; } = TimeSpan.FromSeconds(10);

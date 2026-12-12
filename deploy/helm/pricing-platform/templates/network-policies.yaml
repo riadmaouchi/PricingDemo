@@ -22,11 +22,13 @@ spec:
   (dict "to" .Values.services.pricingSilo.name "from" (list .Values.services.pricingSilo.name .Values.services.gateway.name) "ports" (list .Values.services.pricingSilo.siloPort .Values.services.pricingSilo.gatewayPort))
   (dict "to" .Values.services.positionsApi.name "from" (list .Values.services.gateway.name) "ports" (list .Values.services.positionsApi.httpPort))
   (dict "to" "positions-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-positions-db-pooler-rw" .Release.Name)) "from" (list .Values.services.positionsApi.name) "ports" (list 5432))
+  (dict "to" .Values.services.requestHistoryApi.name "from" (list .Values.services.gateway.name) "ports" (list .Values.services.requestHistoryApi.httpPort))
+  (dict "to" "request-history-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-request-history-db-pooler-rw" .Release.Name)) "from" (list .Values.services.requestHistoryApi.name) "ports" (list 5432))
   (dict "to" "orleans-membership" "from" (concat (list .Values.services.pricingSilo.name .Values.services.gateway.name) $sharingFeeders) "ports" (list 6379))
   (dict "to" "flagd" "from" (list .Values.services.instrumentsApi.name .Values.services.marketDataFeeder.name) "ports" (list 8013))
   (dict "to" "instruments-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-instruments-db-pooler-rw" .Release.Name)) "from" (list .Values.services.instrumentsApi.name (printf "%s-maintenance" .Values.services.instrumentsApi.name)) "ports" (list 5432))
   (dict "to" "pricing-parameters-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-pricing-parameters-db-pooler-rw" .Release.Name)) "from" (list .Values.services.pricingParametersApi.name) "ports" (list 5432))
-  (dict "to" "keycloak" "from" (concat (list "ingress" "keycloak" "keycloak-desk-roles" .Values.services.gateway.name .Values.services.instrumentsApi.name .Values.services.pricingParametersApi.name .Values.services.positionsApi.name .Values.services.pricingSilo.name) $sharingFeeders) "ports" (list 8080 7800 9000))
+  (dict "to" "keycloak" "from" (concat (list "ingress" "keycloak" "keycloak-desk-roles" .Values.services.gateway.name .Values.services.instrumentsApi.name .Values.services.pricingParametersApi.name .Values.services.positionsApi.name .Values.services.requestHistoryApi.name .Values.services.pricingSilo.name) $sharingFeeders) "ports" (list 8080 7800 9000))
 }}
 {{- $running := dict "ingress" true }}
 {{- range $key, $service := .Values.services }}
@@ -46,6 +48,7 @@ spec:
 {{- $_ := set $running "instruments-db-pooler" (and $poolersRun (has "instruments" $databases)) }}
 {{- $_ := set $running "pricing-parameters-db-pooler" (and $poolersRun (has "pricing-parameters" $databases)) }}
 {{- $_ := set $running "positions-db-pooler" (and $poolersRun (has "positions" $databases)) }}
+{{- $_ := set $running "request-history-db-pooler" (and $poolersRun (has "request-history" $databases)) }}
 {{- range $edge := $edges }}
 {{- $sources := list }}
 {{- range $source := $edge.from }}

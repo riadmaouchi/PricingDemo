@@ -20,4 +20,6 @@ public sealed record TradeExecuted(
 public static class QuotingTopics
 {
     public static readonly Topic TradesExecuted = new("quoting.trades-executed", DeliveryGuarantee.Durable);
+
+    public static readonly Topic RequestsSettled = new("quoting.requests-settled", DeliveryGuarantee.Durable);
 }

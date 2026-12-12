@@ -486,6 +486,22 @@ public sealed class QuoteStream
 
     private static decimal AmountOf(double value) => double.IsFinite(value) ? decimal.Round((decimal)value, 8) : 0m;
 
+    public const string VolatilityFromTheCalibration = "Parameters";
+    public const double CalibratedVolatilityUncertaintyInPoints = 5;
+
+    public int UncalibratedVolatilityTicks()
+    {
+        if (!(lastInputs.TickSize > 0))
+        {
+            return 0;
+        }
+
+        var uncertainValue = Strategy.Legs
+            .Where(leg => lastLegInputs.TryGetValue(leg.Option.OptionId, out var inputs) && inputs.Conditions.VolatilitySource == VolatilityFromTheCalibration && double.IsFinite(inputs.Conditions.Vega))
+            .Sum(leg => leg.Ratio * Math.Abs(lastLegInputs[leg.Option.OptionId].Conditions.Vega) * CalibratedVolatilityUncertaintyInPoints / 100);
+        return (int)Math.Ceiling(decimal.Round((decimal)uncertainValue, 8) / lastInputs.TickSize);
+    }
+
     private ExecutableQuote? RepublishIfStreaming(DateTimeOffset now) =>
         !ExpireIfOver(now) && Status == QuoteStreamStatus.Streaming ? Publish(now) : null;
 
@@ -513,7 +529,7 @@ public sealed class QuoteStream
 
         var priced = Mode == PricingMode.Manual
             ? ManualPricesOnTheRightSideOfTheFair()
-            : AutomaticPrices(lastInputs, AutomaticPricing, Quantity, isPackage: !Strategy.IsSingleOption);
+            : AutomaticPrices(lastInputs, AutomaticPricing with { HalfSpreadInTicks = (AutomaticPricing.HalfSpreadInTicks * Strategy.Legs.Sum(leg => leg.Ratio)) + UncalibratedVolatilityTicks() }, Quantity, isPackage: !Strategy.IsSingleOption);
         var quote = priced with
         {
             Bid = priced.Bid is { } bid && Strategy.CanBeFilledAt(bid) ? bid : null,

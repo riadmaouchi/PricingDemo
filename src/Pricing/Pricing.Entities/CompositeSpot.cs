@@ -10,11 +10,17 @@ public sealed class CompositeSpot(TimeSpan venueQuoteStalenessThreshold)
 
     public IReadOnlyCollection<VenueSpotQuote> LatestByVenue => latestByVenue.Values;
 
+    public const int MinimumContributors = 2;
+    public const double MaximumDeviationFromTheMedian = 0.02;
+    public static readonly TimeSpan FutureStampTolerance = TimeSpan.FromSeconds(1);
+
     public int LastContributorCount { get; private set; }
 
-    public bool Record(VenueSpotQuote quote)
+    public bool Record(VenueSpotQuote quote) => Record(quote, quote.QuotedAt);
+
+    public bool Record(VenueSpotQuote quote, DateTimeOffset receivedAt)
     {
-        if (!double.IsFinite(quote.Price) || quote.Price <= 0)
+        if (!double.IsFinite(quote.Price) || quote.Price <= 0 || quote.QuotedAt - receivedAt > FutureStampTolerance)
         {
             return false;
         }
@@ -44,8 +50,36 @@ public sealed class CompositeSpot(TimeSpan venueQuoteStalenessThreshold)
             latestQuotedAt = quote.QuotedAt > latestQuotedAt ? quote.QuotedAt : latestQuotedAt;
         }
 
-        LastContributorCount = freshCount;
-        return freshCount == 0 ? null : new SpotQuote(Median(freshPrices[..freshCount]), latestQuotedAt);
+        var agreeing = WithoutOutliers(freshPrices[..freshCount]);
+        LastContributorCount = agreeing.Length;
+        return agreeing.Length == 0 || agreeing.Length < Math.Min(MinimumContributors, latestByVenue.Count)
+            ? null
+            : new SpotQuote(Median(agreeing), latestQuotedAt);
+    }
+
+    private static Span<double> WithoutOutliers(Span<double> prices)
+    {
+        if (prices.Length < 2)
+        {
+            return prices;
+        }
+
+        var median = Median(prices);
+        if (prices.Length == 2)
+        {
+            return Math.Abs((prices[1] / prices[0]) - 1) > MaximumDeviationFromTheMedian ? [] : prices;
+        }
+
+        var kept = 0;
+        foreach (var price in prices)
+        {
+            if (Math.Abs((price / median) - 1) <= MaximumDeviationFromTheMedian)
+            {
+                prices[kept++] = price;
+            }
+        }
+
+        return prices[..kept];
     }
 
     public static double Median(Span<double> prices)

@@ -1,0 +1,153 @@
+using System.Net;
+using System.Net.Http.Headers;
+using Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using Quoting.Contracts;
+using RequestHistory.Adapters;
+using RequestHistory.UseCases;
+
+namespace RequestHistory.Api.IntegrationTests;
+
+public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IClassFixture<RequestHistoryApiFactory>, IAsyncLifetime
+{
+    private static readonly TimeSpan ArchivingTimeout = TimeSpan.FromSeconds(30);
+    private static readonly DateTimeOffset SettledAt = new(2026, 12, 8, 14, 0, 0, TimeSpan.Zero);
+
+    public ValueTask InitializeAsync() => new(factory.ResetDatabaseAsync());
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    private sealed record DecisionRead(string Kind);
+
+    private sealed record LegRead(Guid OptionId);
+
+    private sealed record RequestRead(Guid RequestId, string ClientId, string Outcome, Guid? TradeId, decimal? TradePrice, LegRead[] Legs, DecisionRead[] Decisions);
+
+    private HttpClient TraderWithScopes(params string[] scopes)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestAccessTokens.IssueFor(scopes));
+        return client;
+    }
+
+    private static QuoteRequestSettled Settled(string outcome, string clientId = "client-1", string underlyingSymbol = "BTC", DateTimeOffset? settledAt = null)
+    {
+        var at = settledAt ?? SettledAt;
+        var traded = outcome == "Accepted";
+        return new QuoteRequestSettled(
+            Guid.CreateVersion7(),
+            clientId,
+            "Call",
+            [new SettledRequestLeg(Guid.NewGuid(), underlyingSymbol, new DateOnly(2026, 12, 25), 62_000m, "Call", 1, "Buy")],
+            10m,
+            at.AddMinutes(-1),
+            at,
+            outcome,
+            traded ? Guid.CreateVersion7() : null,
+            traded ? "Buy" : null,
+            traded ? 3_050m : null,
+            outcome == "Rejected" ? "too large" : null,
+            [
+                new SettledRequestDecision(at.AddMinutes(-1), clientId, "Requested", "10"),
+                new SettledRequestDecision(at, traded ? clientId : "desk-trader", outcome == "Accepted" ? "Traded" : outcome, string.Empty),
+            ]);
+    }
+
+    private async Task PublishAsync(QuoteRequestSettled settled, string? messageId = null) =>
+        await factory.Services.GetRequiredService<IMessagePublisher>().PublishIdempotentlyAsync(
+            QuotingTopics.RequestsSettled, settled.RequestId.ToString(), messageId ?? settled.RequestId.ToString(), settled, TestContext.Current.CancellationToken);
+
+    private static async Task<RequestRead[]> RequestsOnceArchivedAsync(HttpClient trader, string query, Func<RequestRead[], bool> isExpected)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(ArchivingTimeout);
+        while (true)
+        {
+            var requests = await trader.GetFromJsonAsync<RequestRead[]>($"/v1/requests{query}", timeout.Token);
+            if (isExpected(requests!))
+            {
+                return requests!;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(200), timeout.Token);
+        }
+    }
+
+    [Fact]
+    public async Task A_settled_request_is_archived_with_its_legs_decisions_and_trade()
+    {
+        var trader = TraderWithScopes("request-history.read");
+        var traded = Settled("Accepted");
+
+        await PublishAsync(traded);
+
+        var archived = (await RequestsOnceArchivedAsync(trader, string.Empty, requests => requests.Length == 1)).ShouldHaveSingleItem();
+        archived.RequestId.ShouldBe(traded.RequestId);
+        archived.Outcome.ShouldBe("Traded");
+        archived.TradeId.ShouldBe(traded.TradeId);
+        archived.TradePrice.ShouldBe(3_050m);
+        archived.Legs.ShouldHaveSingleItem().OptionId.ShouldBe(traded.Legs[0].OptionId);
+        archived.Decisions.Select(decision => decision.Kind).ShouldBe(["Requested", "Traded"], ignoreOrder: false);
+    }
+
+    [Fact]
+    public async Task A_request_delivered_twice_is_archived_once()
+    {
+        var trader = TraderWithScopes("request-history.read");
+        var cancelled = Settled("Cancelled");
+
+        await PublishAsync(cancelled);
+        await PublishAsync(cancelled, messageId: Guid.NewGuid().ToString());
+        await PublishAsync(Settled("Expired"));
+
+        (await RequestsOnceArchivedAsync(trader, string.Empty, requests => requests.Length == 2))
+            .Count(request => request.RequestId == cancelled.RequestId).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Requests_are_browsed_newest_first_by_client_underlying_and_settlement_time()
+    {
+        var trader = TraderWithScopes("request-history.read");
+        await PublishAsync(Settled("Cancelled", clientId: "client-1", settledAt: SettledAt.AddHours(-2)));
+        await PublishAsync(Settled("Rejected", clientId: "client-1", settledAt: SettledAt.AddHours(-1)));
+        await PublishAsync(Settled("Accepted", clientId: "client-2", underlyingSymbol: "ETH", settledAt: SettledAt));
+        await RequestsOnceArchivedAsync(trader, string.Empty, requests => requests.Length == 3);
+
+        var ofClient = await trader.GetFromJsonAsync<RequestRead[]>("/v1/requests?clientId=client-1", TestContext.Current.CancellationToken);
+        var ofEther = await trader.GetFromJsonAsync<RequestRead[]>("/v1/requests?underlyingSymbol=eth", TestContext.Current.CancellationToken);
+        var lastHour = await trader.GetFromJsonAsync<RequestRead[]>($"/v1/requests?settledFrom={Uri.EscapeDataString(SettledAt.AddMinutes(-90).ToString("O"))}", TestContext.Current.CancellationToken);
+        var newest = await trader.GetFromJsonAsync<RequestRead[]>("/v1/requests?limit=1", TestContext.Current.CancellationToken);
+
+        ofClient!.Select(request => request.Outcome).ShouldBe(["Rejected", "Cancelled"], ignoreOrder: false);
+        ofEther.ShouldHaveSingleItem().ClientId.ShouldBe("client-2");
+        lastHour!.Select(request => request.Outcome).ShouldBe(["Traded", "Rejected"], ignoreOrder: false);
+        newest.ShouldHaveSingleItem().Outcome.ShouldBe("Traded");
+    }
+
+    [Fact]
+    public async Task The_same_request_archived_at_once_by_two_instances_is_kept_once()
+    {
+        var settled = Settled("Cancelled");
+
+        var outcomes = await Task.WhenAll(Enumerable.Range(0, 2).Select(async _ =>
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<ArchiveSettledRequest>()
+                .ArchiveAsync(QuoteRequestSettledHandler.ToArchivedRequest(settled), TestContext.Current.CancellationToken);
+        }));
+
+        outcomes.Order().ShouldBe([ArchivingOutcome.Archived, ArchivingOutcome.AlreadyArchived]);
+        (await RequestsOnceArchivedAsync(TraderWithScopes("request-history.read"), string.Empty, requests => requests.Length == 1))
+            .ShouldHaveSingleItem().RequestId.ShouldBe(settled.RequestId);
+    }
+
+    [Fact]
+    public async Task The_history_needs_the_request_history_read_scope()
+    {
+        using var anonymous = await factory.CreateClient().GetAsync("/v1/requests", TestContext.Current.CancellationToken);
+        using var withoutScope = await TraderWithScopes("positions.read").GetAsync("/v1/requests", TestContext.Current.CancellationToken);
+
+        anonymous.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        withoutScope.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+}

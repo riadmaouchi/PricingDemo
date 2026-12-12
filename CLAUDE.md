@@ -85,7 +85,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Revalue | Recompute the theoretical values of a chain |
 | Spot quote | Price of the underlying at an instant (`SpotQuote`) |
 | Stale spot | Spot older than the staleness threshold; values are flagged, never hidden |
-| Composite spot | Median of the fresh venue quotes of an underlying, computed by `UnderlyingGrain` (`CompositeSpot`) |
+| Composite spot | Median of the fresh venue quotes of an underlying that agree within 2 % of each other, at least two once two venues are known, computed by `UnderlyingGrain` (`CompositeSpot`) |
 | A/B feeds | Several active feeders publish the same venue ticks; the engine keeps the newest tick per venue (or per option venue symbol) by venue timestamp and drops duplicates (`CompositeSpot`, `VenueChainQuotes`) |
 | Venue | Exchange providing quotes or listings (Deribit, Binance, OKX, Bybit, Coinbase, Kraken, Bitstamp) |
 | Calibration | Setting pricing parameters from market sources |
@@ -101,7 +101,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Model volatility | Volatility the theoretical value of a strike is computed with: the smile when the market quotes enough strikes, otherwise the calibrated volatility |
 | Request for stream (RFS) | A client asks for a continuously refreshed executable price on one listed option and quantity (`QuoteStream`) |
 | Executable quote | Bid and ask the client can hit, with a version and a validity (`ExecutableQuote`) |
-| Half spread / skew | Automatic pricing around the theoretical value rounded to the nearest tick, in ticks of the option (`AutomaticPricing`) |
+| Half spread / skew | Automatic pricing around the theoretical value rounded to the nearest tick, in ticks of the option; a package takes the half spread once per contract of its legs (ratios summed) (`AutomaticPricing`) |
 | Volatility shift | A trader moves the volatility of one request for stream by a few points; each leg's theoretical value moves by vega × shift; recorded as a decision, the desk parameters untouched (`QuoteStream.ShiftVolatility`, decision 0020) |
 | Pricing trace | What an executable quote was priced with, leg by leg: theoretical value, model volatility, vega, forward, spot, parameters version and sources; kept on the trade (`LegPricingTrace`) |
 | Size adjustment | One tick per doubling of the requested quantity beyond the size shown on the screen, per side (`SizeAdjustment`); a covered size is never quoted wider than the screen (`ScreenMarket`) |
@@ -114,7 +114,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Last look | Acceptance checks validity and the quote version; a replaced version is still served at the current price when that price is no worse for the client than the price seen (`AcceptanceRejection`) |
 | Volatility smile | SVI curve fitted per expiry on out-of-the-money mid implied volatilities, plus a kernel-smoothed residual correction (`VolatilitySmile`, `SmileCalibration`) |
 | Volatility surface | eSSVI total variance across every expiry of an underlying, free of static arbitrage by construction, computed in shadow next to the smiles that value (`VolatilitySurface`, `SurfaceCalibration`, `VolatilitySurfaceComparison`, decision 0016) |
-| Market carry | Forward and discount factor implied by the put-call parity of near-the-money strikes; replaces the calibrated rate when 3 strikes are paired (`MarketCarry`) |
+| Market carry | Forward and discount factor implied by the put-call parity of near-the-money strikes; replaces the calibrated rate when 3 strikes are paired and the implied rate stays within 25 points of it, otherwise only the forward is read (`MarketCarry`) |
 | Futures carry | Annual carry of an expiry implied by the futures or forwards the venues quote with their options, median of `ln(forward / index) / years`; used when the put-call parity is missing (`FuturesCarry`, `ForwardCurve`, decision 0021) |
 | Edge | Gap in ticks between the theoretical value and the closer executable side (ask to buy, bid to sell), negative inside the spread; ranked in the best opportunities panel |
 | Strategy | Package of 2 to 4 distinct listed options of one underlying, possibly across expiries (calendar), with ratios and directions, quoted and traded as one price; each leg is booked as its own trade with an id derived from the package trade (`QuotedStrategy`, `StrategyLeg`, `LegFill`) |

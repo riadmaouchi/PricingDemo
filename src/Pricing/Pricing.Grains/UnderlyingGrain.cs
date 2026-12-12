@@ -97,7 +97,7 @@ public sealed partial class UnderlyingGrain(IOptions<PricingGrainOptions> option
 
     public Task QuoteVenueSpotAsync(string venue, double price, DateTimeOffset quotedAt)
     {
-        compositeSpot.Record(new VenueSpotQuote(venue, price, quotedAt));
+        compositeSpot.Record(new VenueSpotQuote(venue, price, quotedAt), timeProvider.GetUtcNow());
         return Task.CompletedTask;
     }
 

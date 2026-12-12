@@ -1,5 +1,5 @@
 {{- $appOrigin := include "pricing-platform.publicOrigin" . -}}
-{{- $apiScopes := list (list "instruments.read" "instruments-api") (list "instruments.write" "instruments-api") (list "instruments.import" "instruments-api") (list "pricing-parameters.read" "pricing-parameters-api") (list "pricing-parameters.write" "pricing-parameters-api") (list "positions.read" "positions-api") -}}
+{{- $apiScopes := list (list "instruments.read" "instruments-api") (list "instruments.write" "instruments-api") (list "instruments.import" "instruments-api") (list "pricing-parameters.read" "pricing-parameters-api") (list "pricing-parameters.write" "pricing-parameters-api") (list "positions.read" "positions-api") (list "request-history.read" "request-history-api") -}}
 {
   "realm": {{ .Values.identity.realm | quote }},
   "enabled": true,

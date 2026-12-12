@@ -528,6 +528,12 @@ const deskMessages = {
         fr: "Le trade n'a pas pu être enregistré, rien n'a été traité",
         en: "The trade could not be recorded, nothing was traded",
       },
+      QuantityTooLarge: { fr: "Nombre de contrats au-delà de la limite du desk", en: "Contracts above the desk limit" },
+      NotionalTooLarge: {
+        fr: "Notionnel du sous-jacent au-delà de la limite du desk",
+        en: "Underlying notional above the desk limit",
+      },
+      VegaTooLarge: { fr: "Vega au-delà de la limite du desk", en: "Vega above the desk limit" },
     },
     refused: {
       DeskHalted: {

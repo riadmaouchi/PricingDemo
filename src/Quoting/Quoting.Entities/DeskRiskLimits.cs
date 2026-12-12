@@ -6,9 +6,18 @@ public enum RiskRefusal
     QuantityTooLarge,
     TooManyOpenStreams,
     PremiumTooLarge,
+    NotionalTooLarge,
+    VegaTooLarge,
 }
 
-public sealed record DeskRiskLimits(decimal MaximumQuantity, decimal MaximumPremiumPerTrade, int MaximumOpenStreamsPerClient)
+public readonly record struct TradeExposure(decimal Contracts, decimal NetPremium, decimal GrossPremium, decimal UnderlyingNotional, decimal VegaPerVolatilityPoint);
+
+public sealed record DeskRiskLimits(
+    decimal MaximumQuantity,
+    decimal MaximumPremiumPerTrade,
+    int MaximumOpenStreamsPerClient,
+    decimal MaximumNotionalPerTrade = 50_000_000m,
+    decimal MaximumVegaPerVolatilityPointPerTrade = 100_000m)
 {
     public static readonly DeskRiskLimits Default = new(1_000m, 5_000_000m, 10);
 
@@ -27,8 +36,12 @@ public sealed record DeskRiskLimits(decimal MaximumQuantity, decimal MaximumPrem
         return openStreamsOfTheClient >= MaximumOpenStreamsPerClient ? RiskRefusal.TooManyOpenStreams : null;
     }
 
-    public RiskRefusal? RefusalOfTrade(decimal quantity, decimal price) =>
-        Math.Abs(price) * quantity > MaximumPremiumPerTrade ? RiskRefusal.PremiumTooLarge : null;
+    public RiskRefusal? RefusalOfTrade(TradeExposure trade) =>
+        trade.Contracts > MaximumQuantity ? RiskRefusal.QuantityTooLarge
+        : Math.Max(trade.NetPremium, trade.GrossPremium) > MaximumPremiumPerTrade ? RiskRefusal.PremiumTooLarge
+        : trade.UnderlyingNotional > MaximumNotionalPerTrade ? RiskRefusal.NotionalTooLarge
+        : trade.VegaPerVolatilityPoint > MaximumVegaPerVolatilityPointPerTrade ? RiskRefusal.VegaTooLarge
+        : null;
 }
 
 public sealed record DeskHalt(DateTimeOffset At, string DecidedBy, string Reason);

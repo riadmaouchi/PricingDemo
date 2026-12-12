@@ -20,7 +20,11 @@ public sealed class QuotingGrainOptions
 
     public int MaximumOpenStreamsPerClient { get; set; } = 10;
 
-    public DeskRiskLimits RiskLimits => new(MaximumQuantity, MaximumPremiumPerTrade, MaximumOpenStreamsPerClient);
+    public decimal MaximumNotionalPerTrade { get; set; } = 50_000_000m;
+
+    public decimal MaximumVegaPerVolatilityPointPerTrade { get; set; } = 100_000m;
+
+    public DeskRiskLimits RiskLimits => new(MaximumQuantity, MaximumPremiumPerTrade, MaximumOpenStreamsPerClient, MaximumNotionalPerTrade, MaximumVegaPerVolatilityPointPerTrade);
 
     public TimeSpan SettledStreamRetention { get; set; } = TimeSpan.FromMinutes(5);
 

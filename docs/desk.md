@@ -35,7 +35,7 @@ The blotter lists every request: client, option or legs, quantity, status, bid a
 
 ## Language, themes and formats
 
-FR and EN in the top bar; every string goes through `web/src/i18n/messages.ts` (French reference, English typed against it) and every number and date through `useDeskFormatters`. Themes: **Terminal** (Binance-like palette), **Night**, **Day** and **System**, remembered per browser. Every text colour of every theme reaches the WCAG AA contrast of 4.5:1 on every surface and row tint it is drawn on.
+FR and EN in the top bar; every string goes through `web/src/i18n/messages.ts` (each key carries its French and English text, so a missing translation breaks `tsc`) and every number and date through `useDeskFormatters`. Themes: **Terminal** (Binance-like palette), **Night**, **Day** and **System**, remembered per browser. Every text colour of every theme reaches the WCAG AA contrast of 4.5:1 on every surface and row tint it is drawn on.
 
 ## Wire contract
 

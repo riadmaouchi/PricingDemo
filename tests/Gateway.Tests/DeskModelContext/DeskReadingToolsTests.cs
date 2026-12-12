@@ -1,7 +1,11 @@
+using System.Runtime.CompilerServices;
 using Gateway.DeskModelContext;
 using Gateway.OptionChainStreaming;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using Pricing.Contracts;
+using Quoting.Contracts;
 
 namespace Gateway.Tests.DeskModelContext;
 
@@ -11,8 +15,10 @@ public sealed class DeskReadingToolsTests
         new(Guid.NewGuid(), right, strike, value, delta, 0.0001, 70, -90, 30,
             double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, 5, double.NaN, double.NaN, 0.5);
 
-    private static OptionChainBoard ChainAroundForward(double forward) =>
-        new OptionChainTheoreticalValuesUpdate(
+    private static OptionChainBoard ChainAroundForward(double forward) => UpdateAroundForward(forward).ToBoard(null);
+
+    private static OptionChainTheoreticalValuesUpdate UpdateAroundForward(double forward) =>
+        new(
             "BTC",
             new DateOnly(2026, 12, 25),
             7,
@@ -29,7 +35,7 @@ public sealed class DeskReadingToolsTests
                 Line(OptionRightCode.Call, 80_000, 150, 0.05),
             ]),
             0.55,
-            forward).ToBoard(null);
+            forward);
 
     [Fact]
     public void The_reading_keeps_the_strikes_closest_to_the_forward_in_strike_order()
@@ -114,4 +120,71 @@ public sealed class DeskReadingToolsTests
         (await tools.DescribeForwardCurveAsync("btc")).ShouldBe(curve);
         (await Should.ThrowAsync<InvalidOperationException>(() => tools.DescribeForwardCurveAsync("BTC"))).Message.ShouldContain("BTC");
     }
+
+    private sealed class OneUpdateThenSilence(OptionChainTheoreticalValuesUpdate update) : IOptionChainUpstream
+    {
+        public List<string> Watched { get; } = [];
+
+        public async IAsyncEnumerable<OptionChainTheoreticalValuesUpdate> WatchTheoreticalValuesAsync(string optionChainKey, [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            Watched.Add(optionChainKey);
+            yield return update;
+            await Task.Delay(Timeout.InfiniteTimeSpan, TimeProvider.System, cancellationToken);
+        }
+    }
+
+    private static OptionChainFeeds FeedsOver(IOptionChainUpstream upstream) =>
+        new(upstream, Options.Create(new OptionChainFeedsOptions()), TimeProvider.System, NullLogger<OptionChainFeeds>.Instance);
+
+    [Fact]
+    public async Task The_chain_is_read_from_the_first_board_of_its_feed_for_the_upper_case_key_of_the_expiry()
+    {
+        var upstream = new OneUpdateThenSilence(UpdateAroundForward(62_000));
+        var tools = new DeskReadingTools(FeedsOver(upstream), Substitute.For<IUnderlyingVenues>(), Substitute.For<IGrainFactory>(), TimeProvider.System);
+
+        var reading = await tools.DescribeOptionChainAsync("btc", "2026-12-25", strikes: 2, TestContext.Current.CancellationToken);
+
+        reading.StrikesAroundTheForward.Select(line => line.Strike).ShouldBe([60_000.0, 65_000.0]);
+        upstream.Watched.ShouldContain("BTC|2026-12-25");
+    }
+
+    [Fact]
+    public async Task A_reader_waiting_for_the_next_board_stops_when_its_wait_is_cancelled()
+    {
+        var feeds = FeedsOver(new OneUpdateThenSilence(UpdateAroundForward(62_000)));
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        await using var boards = feeds.SubscribeAsync("BTC|2026-12-25", stop.Token).GetAsyncEnumerator(stop.Token);
+
+        (await boards.MoveNextAsync()).ShouldBeTrue();
+        var next = boards.MoveNextAsync().AsTask();
+        stop.Cancel();
+
+        (await Should.ThrowAsync<OperationCanceledException>(next)).CancellationToken.ShouldBe(stop.Token);
+    }
+
+    [Fact]
+    public async Task The_desk_quoting_counts_the_requests_of_the_first_blotter_view_by_status()
+    {
+        var desk = Substitute.For<IQuoteBlotterGrain>();
+        desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(true, DateTimeOffset.UnixEpoch, "trader", "Venue outage"));
+        desk.WatchAsync(Arg.Any<CancellationToken>()).Returns(BlotterViews([ViewWithStatus("Streaming"), ViewWithStatus("Streaming"), ViewWithStatus("Pulled"), ViewWithStatus("Traded")]));
+        var grains = Substitute.For<IGrainFactory>();
+        grains.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).Returns(desk);
+        var tools = new DeskReadingTools(null!, Substitute.For<IUnderlyingVenues>(), grains, TimeProvider.System);
+
+        var reading = await tools.DescribeDeskQuotingAsync(TestContext.Current.CancellationToken);
+
+        reading.ShouldBe(new DeskQuotingReading(true, "trader", "Venue outage", 2, 1, 1));
+    }
+
+    private static async IAsyncEnumerable<IReadOnlyList<QuoteStreamView>> BlotterViews(IReadOnlyList<QuoteStreamView> first)
+    {
+        await Task.Yield();
+        yield return first;
+        yield return [];
+    }
+
+    private static QuoteStreamView ViewWithStatus(string status) =>
+        new(Guid.NewGuid(), "client-1", Guid.NewGuid(), "BTC", new DateOnly(2026, 12, 25), 60_000m, "Call", 10m, status, "Automatic", 2, 0,
+            3_590m, 3_615m, 1, null, 3_601.3, 5m, DateTimeOffset.UnixEpoch.AddMinutes(2), null, null, 2, 1, 3_600m, null, null, [], "Option", []);
 }

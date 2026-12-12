@@ -26,7 +26,8 @@ public sealed class DeskRiskLimitsTests
     public void A_trade_within_every_limit_is_accepted_and_the_defaults_are_known()
     {
         Limits.RefusalOfTrade(Exposure(contracts: 100m, net: 50_000m, gross: 50_000m, notional: 50_000_000m, vega: 100_000m)).ShouldBeNull();
-        DeskRiskLimits.Default.ShouldBe(new DeskRiskLimits(1_000m, 5_000_000m, 10, 50_000_000m, 100_000m));
+        DeskRiskLimits.Default.ShouldBe(new DeskRiskLimits(1_000m, 5_000_000m, 10));
+        (DeskRiskLimits.Default.MaximumNotionalPerTrade, DeskRiskLimits.Default.MaximumVegaPerVolatilityPointPerTrade).ShouldBe((50_000_000m, 100_000m));
     }
 
     [Fact]

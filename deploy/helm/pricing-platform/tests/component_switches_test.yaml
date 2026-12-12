@@ -17,13 +17,13 @@ tests:
     template: templates/deployments.yaml
     asserts:
       - hasDocuments:
-          count: 7
+          count: 8
   - it: leaves out a disabled service with its service, migration, maintenance and database
     set:
       services.instrumentsApi.enabled: false
     asserts:
       - hasDocuments:
-          count: 6
+          count: 7
         template: templates/deployments.yaml
       - notExists:
           path: metadata.name
@@ -33,7 +33,7 @@ tests:
           skipEmptyTemplates: true
         template: templates/services.yaml
       - hasDocuments:
-          count: 2
+          count: 3
         template: templates/database-migrations.yaml
       - hasDocuments:
           count: 0

@@ -1,0 +1,35 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace RequestHistory.Adapters.Persistence;
+
+public sealed class RequestHistoryDbContext(DbContextOptions<RequestHistoryDbContext> options) : DbContext(options)
+{
+    public DbSet<ArchivedRequestRecord> ArchivedRequests => Set<ArchivedRequestRecord>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(RequestHistoryDatabaseSchema.Name);
+        modelBuilder.Entity<ArchivedRequestRecord>(entity =>
+        {
+            entity.ToTable("archived_requests");
+            entity.HasKey(request => request.RequestId);
+            entity.Property(request => request.RequestId).HasColumnName("request_id");
+            entity.Property(request => request.ClientId).HasColumnName("client_id").HasMaxLength(256);
+            entity.Property(request => request.StrategyName).HasColumnName("strategy_name").HasMaxLength(64);
+            entity.Property(request => request.UnderlyingSymbol).HasColumnName("underlying_symbol").HasMaxLength(32);
+            entity.Property(request => request.Quantity).HasColumnName("quantity").HasPrecision(28, 10);
+            entity.Property(request => request.RequestedAt).HasColumnName("requested_at");
+            entity.Property(request => request.SettledAt).HasColumnName("settled_at");
+            entity.Property(request => request.Outcome).HasColumnName("outcome").HasMaxLength(16);
+            entity.Property(request => request.TradeId).HasColumnName("trade_id");
+            entity.Property(request => request.TradeSide).HasColumnName("trade_side").HasMaxLength(4);
+            entity.Property(request => request.TradePrice).HasColumnName("trade_price").HasPrecision(28, 10);
+            entity.Property(request => request.RejectionReason).HasColumnName("rejection_reason").HasMaxLength(200);
+            entity.Property(request => request.Legs).HasColumnName("legs").HasColumnType("jsonb");
+            entity.Property(request => request.Decisions).HasColumnName("decisions").HasColumnType("jsonb");
+            entity.HasIndex(request => new { request.ClientId, request.SettledAt });
+            entity.HasIndex(request => new { request.UnderlyingSymbol, request.SettledAt });
+            entity.HasIndex(request => request.SettledAt);
+        });
+    }
+}

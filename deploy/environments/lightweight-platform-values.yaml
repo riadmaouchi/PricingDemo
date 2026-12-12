@@ -85,6 +85,12 @@ services:
     resources:
       requests: { cpu: 20m, memory: 96Mi }
       limits: { memory: 256Mi }
+  requestHistoryApi:
+    autoscaling: { enabled: false }
+    replicas: 1
+    resources:
+      requests: { cpu: 20m, memory: 96Mi }
+      limits: { memory: 256Mi }
   marketDataFeeder:
     replicas: 1
     sharing:

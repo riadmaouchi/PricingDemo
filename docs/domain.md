@@ -72,7 +72,7 @@ Solved per option on bid, mid and ask by a bounded Newton method started from th
 
 ### Market carry
 
-The forward of each expiry comes from the **market**: a weighted regression of put-call parity (call mid − put mid against strike) on the near-the-money strikes quoted on both sides gives the forward and the discount factor, which also covers Deribit inverse options converted to dollars. Below three pairs, the calibrated rate is kept. The forward is shown in the chain header.
+The forward of each expiry comes from the **market**: a weighted regression of put-call parity (call mid − put mid against strike) on the near-the-money strikes quoted on both sides gives the forward and the discount factor, which also covers Deribit inverse options converted to dollars (their discount factor is spot over forward). The regressed discount factor is kept only when the rate it implies is within 25 points of the calibrated rate: on a short expiry its noise is multiplied by 1 / years (a one-day expiry showed a 60 % rate), so the calibrated rate fixes the discount factor and parity only reads the forward. Below three pairs, the calibrated rate is kept. The forward is shown in the chain header.
 
 ### Futures carry and forward curve
 
@@ -157,8 +157,11 @@ stateDiagram-v2
 | Volatility shift | The trader moves the volatility of one request by up to ±20 points; each leg's theoretical value moves by vega × shift (first order), recorded as a decision, the desk parameters untouched ([decision 0020](decisions/0020-quotes-carry-their-pricing-and-a-volatility-shift.md)) |
 | Pricing trace | Each executable quote carries, leg by leg, what it was priced with: theoretical value, model volatility, vega, forward, spot, parameters version and sources; the trade keeps it |
 | What the client sees | Its bid, ask, validity, status, its own trade, and the decisions that concern it (requested, pulled, resumed, rejected, refused hit, traded, cancelled, expired) authored by "desk"; never the theoretical value, the half spread, the skew, the pricing trace nor trader names (`ToClientMessage`) |
+| Fresh market only | A request quotes only while its market is fresh: spot not stale, chain not expired, last valuation younger than `Quoting:MarketDataTolerance` (10 s). Otherwise the price is withdrawn at once, never extended, and a hit is refused (`MarketDataStale`); quoting resumes with the next fresh valuation |
+| Desk halt | Every halt pulls again every request still streaming; a request that reports itself streaming while the desk is halted (resumed alone, reloaded, or whose pull failed) is pulled again; acceptance refuses while the desk is halted (`DeskHalted`) and fails closed when the desk cannot answer |
 | Listed terms | The option of a request is the one its chain lists under the option id: the client's right and strike are checked against the chain on its first valuation, and a request on an unlisted option or with other terms is rejected by the desk before any price (`RejectUnlessListedAs`) |
 | Manual price collar | A manual bid is at most the desk fair and a manual ask at least the fair; a manual price needs a known fair; a side the fair moves through is withdrawn until the fair comes back (`PriceManually`) |
+| Uncertain volatility | A leg valued at the calibrated volatility (no smile: too few quoted strikes or a feed outage) widens the automatic half spread by its vega × 5 volatility points, weighted by its ratio, rounded up to whole ticks (`UncalibratedVolatilityTicks`) |
 | Durability | Every request, its decisions and its trade are written to Valkey (`quoting` grain storage); a trade is written before it is published, which resumes after an interruption without duplicates; a restored request says so in its history |
 
 ### Strategies

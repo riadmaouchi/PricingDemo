@@ -97,7 +97,7 @@ public sealed partial class UnderlyingGrain(IOptions<PricingGrainOptions> option
 
     public Task QuoteVenueSpotAsync(string venue, double price, DateTimeOffset quotedAt)
     {
-        compositeSpot.Record(new VenueSpotQuote(venue, price, quotedAt));
+        compositeSpot.Record(new VenueSpotQuote(venue, price, quotedAt), timeProvider.GetUtcNow());
         return Task.CompletedTask;
     }
 
@@ -198,6 +198,9 @@ public sealed partial class UnderlyingGrain(IOptions<PricingGrainOptions> option
             await optionChain.QuoteSpotAsync(spot.Price, spot.QuotedAt);
         }
     }
+
+    public Task KeepFollowingOptionChainAsync(DateOnly expiryDate) =>
+        followedExpiries.Contains(expiryDate) ? Task.CompletedTask : FollowOptionChainAsync(expiryDate);
 
     public Task UnfollowOptionChainAsync(DateOnly expiryDate)
     {

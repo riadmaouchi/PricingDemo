@@ -9,6 +9,7 @@ var postgres = builder.AddPostgres("postgres").WithDataVolume().WithPgWeb();
 var instrumentsDatabase = postgres.AddDatabase("instruments-db");
 var pricingParametersDatabase = postgres.AddDatabase("pricing-parameters-db");
 var positionsDatabase = postgres.AddDatabase("positions-db");
+var requestHistoryDatabase = postgres.AddDatabase("request-history-db");
 
 var orleansMembership = builder.AddRedis("orleans-clustering");
 var deskState = builder.AddRedis("desk-state").WithDataVolume().WithPersistence(TimeSpan.FromMinutes(1));
@@ -53,6 +54,12 @@ var positionsApi = builder.AddDotnetProject("positions-api", "../../Positions/Po
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
 
+var requestHistoryApi = builder.AddDotnetProject("request-history-api", "../../RequestHistory/RequestHistory.Api/RequestHistory.Api.csproj")
+    .WithReference(requestHistoryDatabase).WaitFor(requestHistoryDatabase)
+    .WithEnvironment("Authentication__Authority", realmAuthority)
+    .WaitFor(keycloak)
+    .WithMessagingTransport(messagingTransport);
+
 builder.AddDotnetProject("market-data-feeder", "../../MarketData/MarketData.Feeder/MarketData.Feeder.csproj")
     .WithReplicas(2)
     .WithReference(flagd).WaitFor(flagd)
@@ -82,6 +89,7 @@ var gateway = builder.AddDotnetProject("gateway", "../../Gateway/Gateway/Gateway
     .WithReference(instrumentsApi)
     .WithReference(pricingParametersApi)
     .WithReference(positionsApi)
+    .WithReference(requestHistoryApi)
     .WithEnvironment("Authentication__Authority", realmAuthority)
     .WithEnvironment("Authentication__ClientSecret", gatewayClientSecret)
     .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")

@@ -41,12 +41,13 @@ const containerizedServices = [
   { project: "src/Instruments/Instruments.Api", image: "instruments-api" },
   { project: "src/PricingParameters/PricingParameters.Api", image: "pricing-parameters-api" },
   { project: "src/Positions/Positions.Api", image: "positions-api" },
+  { project: "src/RequestHistory/RequestHistory.Api", image: "request-history-api" },
   { project: "src/MarketData/MarketData.Feeder", image: "market-data-feeder", nativeAot: true },
   { project: "src/Pricing/Pricing.Silo", image: "pricing-silo" },
   { project: "src/Gateway/Gateway", image: "gateway" },
 ];
 
-const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json"];
+const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json", "request-history-api.json"];
 
 const checkGroups = ["dotnet", "quality", "concurrency", "mutation", "desk", "integration", "images", "deployment", "contracts", "static", "benchmarks", "watches"];
 
@@ -216,7 +217,7 @@ export class PricingPlatform {
   @func()
   migrationsMatchTheModel(): Promise<string> {
     let workspace = this.compiledWorkspace();
-    for (const adapters of ["src/Instruments/Instruments.Adapters", "src/PricingParameters/PricingParameters.Adapters", "src/Positions/Positions.Adapters"]) {
+    for (const adapters of ["src/Instruments/Instruments.Adapters", "src/PricingParameters/PricingParameters.Adapters", "src/Positions/Positions.Adapters", "src/RequestHistory/RequestHistory.Adapters"]) {
       workspace = workspace.withExec(["dotnet", "ef", "migrations", "has-pending-model-changes", "--project", adapters, "--startup-project", adapters, "--configuration", "Release", "--no-build"]);
     }
     return workspace.stdout();
@@ -442,6 +443,11 @@ export class PricingPlatform {
       .from(helmfileImage)
       .withFile("/usr/local/bin/kubeconform", dag.container().from(kubeconformImage).file("/kubeconform"))
       .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .withMountedCache("/var/cache/deployment-checks", dag.cacheVolume("deployment-checks"))
+      .withEnvVariable("XDG_CACHE_HOME", "/var/cache/deployment-checks")
+      .withEnvVariable("HELM_CACHE_HOME", "/var/cache/deployment-checks/helm")
+      .withEnvVariable("HELMFILE_CACHE_HOME", "/var/cache/deployment-checks/helmfile")
+      .withEnvVariable("UV_CACHE_DIR", "/var/cache/deployment-checks/uv")
       .withDirectory("/workspace/deploy", this.source.directory("deploy"))
       .withDirectory("/workspace/eng", this.source.directory("eng"))
       .withWorkdir("/workspace")

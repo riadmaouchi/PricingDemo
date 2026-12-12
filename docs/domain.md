@@ -72,7 +72,7 @@ Solved per option on bid, mid and ask by a bounded Newton method started from th
 
 ### Market carry
 
-The forward of each expiry comes from the **market**: a weighted regression of put-call parity (call mid − put mid against strike) on the near-the-money strikes quoted on both sides gives the forward and the discount factor, which also covers Deribit inverse options converted to dollars. Below three pairs, the calibrated rate is kept. The forward is shown in the chain header.
+The forward of each expiry comes from the **market**: a weighted regression of put-call parity (call mid − put mid against strike) on the near-the-money strikes quoted on both sides gives the forward and the discount factor, which also covers Deribit inverse options converted to dollars (their discount factor is spot over forward). The regressed discount factor is kept only when the rate it implies is within 25 points of the calibrated rate: on a short expiry its noise is multiplied by 1 / years (a one-day expiry showed a 60 % rate), so the calibrated rate fixes the discount factor and parity only reads the forward. Below three pairs, the calibrated rate is kept. The forward is shown in the chain header.
 
 ### Futures carry and forward curve
 

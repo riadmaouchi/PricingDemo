@@ -8,8 +8,9 @@
 {{- end }}
 {{- end }}
 {{- end }}
-{{- if include "pricing-platform.serviceEnabled" .Values.services.instrumentsApi }}
-{{- $messagingClients = append $messagingClients (printf "%s-maintenance" .Values.services.instrumentsApi.name) }}
+{{- $maintenance := ternary (printf "%s-maintenance" .Values.services.instrumentsApi.name) "" (and .Values.referenceData.enabled (not (empty (include "pricing-platform.serviceEnabled" .Values.services.instrumentsApi)))) }}
+{{- if $maintenance }}
+{{- $messagingClients = append $messagingClients $maintenance }}
 {{- end }}
 {{- if .Values.brokers.nats }}
 ---
@@ -106,7 +107,14 @@ spec:
 {{- $clusters := list }}
 {{- range $database := include "pricing-platform.databases" . | fromJsonArray }}
 {{- $owner := get $owners $database }}
-{{- $clusters = append $clusters (dict "database" $database "clients" (list $owner.name (printf "%s-migrate-database" $owner.name) (printf "%s-maintenance" $owner.name)) "pooler" (printf "%s-%s-db-pooler-rw" $.Release.Name $database)) }}
+{{- $clients := list $owner.name }}
+{{- if $owner.migrateDatabase }}
+{{- $clients = append $clients (printf "%s-migrate-database" $owner.name) }}
+{{- end }}
+{{- if and $maintenance (eq $owner.name $.Values.services.instrumentsApi.name) }}
+{{- $clients = append $clients $maintenance }}
+{{- end }}
+{{- $clusters = append $clusters (dict "database" $database "clients" $clients "pooler" (printf "%s-%s-db-pooler-rw" $.Release.Name $database)) }}
 {{- end }}
 {{- if .Values.identity.deployKeycloak }}
 {{- $clusters = append $clusters (dict "database" "keycloak" "clients" (list "keycloak") "pooler" "") }}

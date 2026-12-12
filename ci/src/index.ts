@@ -176,12 +176,14 @@ export class PricingPlatform {
       .withSecretVariable("SONAR_TOKEN", token)
       .withExec(["sh", "-c", `dotnet sonarscanner begin ${analysis.map((argument) => `'${argument}'`).join(" ")} "/d:sonar.token=$SONAR_TOKEN"`])
       .withExec(["dotnet", "build", "PricingDemo.slnx", "-c", "Release", "--no-restore"]);
-    const projects = await this.coveredTestProjects();
-    const tested = await this.testedInParallel(
-      projects,
-      (project) => ["--", "--coverage", "--coverage-output-format", "xml", "--results-directory", coverageOf(project)],
-      scanned,
-    );
+    const withCoverage = (project: string) => ["--", "--coverage", "--coverage-output-format", "xml", "--results-directory", coverageOf(project)];
+    const unitProjects = await this.coveredTestProjects();
+    const containerizedProjects = await this.containerizedTestProjects();
+    const projects = [...unitProjects, ...containerizedProjects];
+    const tested = [
+      ...(await this.testedInParallel(unitProjects, withCoverage, scanned)),
+      ...(await this.testedInParallel(containerizedProjects, withCoverage, this.withTheirOwnDockerEngine(scanned))),
+    ];
     const deskCoverage = this.webWorkspace()
       .withExec(["npm", "run", "test:coverage"])
       .withExec(["sh", "-c", "awk -v RS='end_of_record\\n' -v ORS='end_of_record\\n' '!/SF:[^\\n]*(testkit|testSetup)/' coverage/lcov.info | sed 's|^SF:|SF:web/|' > coverage/lcov.sonar && mv coverage/lcov.sonar coverage/lcov.info"])
@@ -243,10 +245,7 @@ export class PricingPlatform {
   ): Promise<string> {
     let workspace = this.compiledWorkspace().withEnvVariable("TESTCONTAINERS_RYUK_DISABLED", "true");
     if (withOwnDockerEngine) {
-      workspace = workspace
-        .withServiceBinding("docker", this.dockerEngine())
-        .withEnvVariable("DOCKER_HOST", "tcp://docker:2375")
-        .withEnvVariable("TESTCONTAINERS_HOST_OVERRIDE", "docker");
+      workspace = this.withTheirOwnDockerEngine(workspace);
     } else {
       workspace = workspace.withEnvVariable("TESTCONTAINERS_HOST_OVERRIDE", testcontainersHost);
       workspace = dockerHost
@@ -257,6 +256,14 @@ export class PricingPlatform {
       workspace = workspace.withExec(["dotnet", "test", project, "-c", "Release", "--no-build"]);
     }
     return workspace.stdout();
+  }
+
+  private withTheirOwnDockerEngine(workspace: Container): Container {
+    return workspace
+      .withEnvVariable("TESTCONTAINERS_RYUK_DISABLED", "true")
+      .withServiceBinding("docker", this.dockerEngine())
+      .withEnvVariable("DOCKER_HOST", "tcp://docker:2375")
+      .withEnvVariable("TESTCONTAINERS_HOST_OVERRIDE", "docker");
   }
 
   private dockerEngine(): Service {

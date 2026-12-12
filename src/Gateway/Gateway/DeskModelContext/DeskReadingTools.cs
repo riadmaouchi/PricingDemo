@@ -25,6 +25,8 @@ public sealed record DeskQuotingReading(bool IsHalted, string? HaltedBy, string?
 [McpServerToolType]
 public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues venues, IGrainFactory grainFactory, TimeProvider timeProvider)
 {
+    private const double StrikeTolerance = 1e-9;
+
     private static readonly TimeSpan BoardWait = TimeSpan.FromSeconds(10);
 
     [McpServerTool(Name = "describe_venues", ReadOnly = true, Idempotent = true, OpenWorld = false)]
@@ -43,12 +45,9 @@ public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues v
         var expiry = ExpiryOf(expiryDate);
         using var timeout = new CancellationTokenSource(BoardWait, timeProvider);
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
-        await foreach (var board in feeds.SubscribeAsync(OptionChainGrainKey.For(underlyingSymbol.ToUpperInvariant(), expiry), wait.Token))
-        {
-            return ReadingOf(board, Math.Clamp(strikes, 1, 40));
-        }
-
-        throw new InvalidOperationException($"No theoretical values for {underlyingSymbol} {expiryDate}.");
+        var board = await feeds.SubscribeAsync(OptionChainGrainKey.For(underlyingSymbol.ToUpperInvariant(), expiry), wait.Token).FirstOrDefaultAsync(wait.Token)
+            ?? throw new InvalidOperationException($"No theoretical values for {underlyingSymbol} {expiryDate}.");
+        return ReadingOf(board, Math.Clamp(strikes, 1, 40));
     }
 
     [McpServerTool(Name = "describe_volatility_surface", ReadOnly = true, Idempotent = false, OpenWorld = false)]
@@ -84,12 +83,7 @@ public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues v
         var status = await desk.DescribeDeskAsync();
         using var timeout = new CancellationTokenSource(BoardWait, timeProvider);
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
-        IReadOnlyList<QuoteStreamView> requests = [];
-        await foreach (var views in desk.WatchAsync(wait.Token))
-        {
-            requests = views;
-            break;
-        }
+        IReadOnlyList<QuoteStreamView> requests = await desk.WatchAsync(wait.Token).FirstOrDefaultAsync(wait.Token) ?? [];
 
         return new DeskQuotingReading(
             status.IsHalted,
@@ -127,7 +121,7 @@ public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues v
         var composition = board.Composition;
         for (var option = 0; option < composition.OptionIds.Length; option++)
         {
-            if (composition.Strikes[option] == strike && composition.IsCall[option] == isCall)
+            if (Math.Abs(composition.Strikes[option] - strike) <= StrikeTolerance * Math.Max(1, Math.Abs(strike)) && composition.IsCall[option] == isCall)
             {
                 return TraderBoardMeasures.Names
                     .Select((name, measure) => (name, value: board.Measures[measure][option]))

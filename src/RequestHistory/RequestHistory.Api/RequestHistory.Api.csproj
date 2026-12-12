@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IsContainerHost>true</IsContainerHost>
+    <ContainerRepository>pricing/request-history-api</ContainerRepository>
+    <OpenApiDocumentsDirectory>$(MSBuildThisFileDirectory)../../../api</OpenApiDocumentsDirectory>
+    <OpenApiGenerateDocumentsOptions>--file-name request-history-api --openapi-version OpenApi3_1</OpenApiGenerateDocumentsOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RequestHistory.Adapters\RequestHistory.Adapters.csproj" />
+    <ProjectReference Include="..\..\Messaging\Messaging.Transports\Messaging.Transports.csproj" />
+    <ProjectReference Include="..\..\Platform\ServiceDefaults\ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\Platform\HttpApiConventions\HttpApiConventions.csproj" />
+    <ProjectReference Include="..\..\Platform\DatabaseMigrations\DatabaseMigrations.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+</Project>

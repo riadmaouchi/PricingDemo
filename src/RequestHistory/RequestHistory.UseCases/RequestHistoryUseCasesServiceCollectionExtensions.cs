@@ -1,0 +1,9 @@
+using Microsoft.Extensions.DependencyInjection;
+
+namespace RequestHistory.UseCases;
+
+public static class RequestHistoryUseCasesServiceCollectionExtensions
+{
+    public static IServiceCollection AddRequestHistoryUseCases(this IServiceCollection services) =>
+        services.AddScoped<ArchiveSettledRequest>().AddScoped<BrowseRequestHistory>();
+}

@@ -159,6 +159,7 @@ stateDiagram-v2
 | What the client sees | Its bid, ask, validity, status, its own trade, and the decisions that concern it (requested, pulled, resumed, rejected, refused hit, traded, cancelled, expired) authored by "desk"; never the theoretical value, the half spread, the skew, the pricing trace nor trader names (`ToClientMessage`) |
 | Listed terms | The option of a request is the one its chain lists under the option id: the client's right and strike are checked against the chain on its first valuation, and a request on an unlisted option or with other terms is rejected by the desk before any price (`RejectUnlessListedAs`) |
 | Manual price collar | A manual bid is at most the desk fair and a manual ask at least the fair; a manual price needs a known fair; a side the fair moves through is withdrawn until the fair comes back (`PriceManually`) |
+| Uncertain volatility | A leg valued at the calibrated volatility (no smile: too few quoted strikes or a feed outage) widens the automatic half spread by its vega × 5 volatility points, weighted by its ratio, rounded up to whole ticks (`UncalibratedVolatilityTicks`) |
 | Durability | Every request, its decisions and its trade are written to Valkey (`quoting` grain storage); a trade is written before it is published, which resumes after an interruption without duplicates; a restored request says so in its history |
 
 ### Strategies

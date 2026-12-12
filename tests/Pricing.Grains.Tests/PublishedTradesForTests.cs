@@ -10,6 +10,8 @@ public sealed class PublishedTradesForTests : IMessagePublisher
     public static readonly PublishedTradesForTests Shared = new();
 
     private readonly ConcurrentQueue<(string MessageId, TradeExecuted Trade)> trades = new();
+    private readonly ConcurrentQueue<(string MessageId, QuoteRequestSettled Request)> settledRequests = new();
+    private readonly ConcurrentDictionary<Guid, bool> archiveUnreachableFor = new();
     private readonly ConcurrentDictionary<string, ActivityTraceId?> traceOfMessage = new();
     private readonly ConcurrentDictionary<Guid, bool> unreachableFor = new();
     private readonly ConcurrentDictionary<Guid, TimeSpan> slowFor = new();
@@ -18,9 +20,28 @@ public sealed class PublishedTradesForTests : IMessagePublisher
 
     public void MakeUnreachableFor(Guid requestId) => unreachableFor[requestId] = true;
 
+    public void MakeTheArchiveUnreachableFor(Guid requestId) => archiveUnreachableFor[requestId] = true;
+
+    public void MakeTheArchiveReachableFor(Guid requestId) => archiveUnreachableFor.TryRemove(requestId, out _);
+
+    public IReadOnlyList<(string MessageId, QuoteRequestSettled Request)> SettledOf(Guid requestId) =>
+        [.. settledRequests.Where(published => published.Request.RequestId == requestId)];
+
     public void MakeReachableFor(Guid requestId) => unreachableFor.TryRemove(requestId, out _);
 
+    private readonly ConcurrentDictionary<Guid, TaskCompletionSource> heldFor = new();
+
     public void SlowDownFor(Guid requestId, TimeSpan delay) => slowFor[requestId] = delay;
+
+    public void HoldFor(Guid requestId) => heldFor[requestId] = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public void ReleaseFor(Guid requestId)
+    {
+        if (heldFor.TryRemove(requestId, out var held))
+        {
+            held.TrySetResult();
+        }
+    }
 
     public int MostConcurrentPublicationsFor(Guid requestId) => mostConcurrentPublications.GetValueOrDefault(requestId);
 
@@ -34,6 +55,17 @@ public sealed class PublishedTradesForTests : IMessagePublisher
 
     public async ValueTask PublishIdempotentlyAsync<TMessage>(Topic topic, string key, string messageId, TMessage message, CancellationToken cancellationToken)
     {
+        if (message is QuoteRequestSettled settled && topic == QuotingTopics.RequestsSettled)
+        {
+            if (archiveUnreachableFor.ContainsKey(settled.RequestId))
+            {
+                throw new HttpRequestException("The broker is unreachable for this archive.");
+            }
+
+            settledRequests.Enqueue((messageId, settled));
+            return;
+        }
+
         if (message is not TradeExecuted trade || topic != QuotingTopics.TradesExecuted)
         {
             return;
@@ -43,6 +75,11 @@ public sealed class PublishedTradesForTests : IMessagePublisher
         mostConcurrentPublications.AddOrUpdate(trade.RequestId, concurrent, (_, most) => Math.Max(most, concurrent));
         try
         {
+            if (heldFor.TryGetValue(trade.RequestId, out var held))
+            {
+                await held.Task.WaitAsync(cancellationToken);
+            }
+
             if (slowFor.TryGetValue(trade.RequestId, out var delay))
             {
                 await Task.Delay(delay, cancellationToken);

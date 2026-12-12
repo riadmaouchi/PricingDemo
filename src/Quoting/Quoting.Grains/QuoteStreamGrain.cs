@@ -18,12 +18,15 @@ public sealed partial class QuoteStreamGrain(
     [FromKeyedServices(QuoteStreamJournal.Decisions)] IDurableList<StreamDecision> journaledDecisions,
     [FromKeyedServices(QuoteStreamJournal.UnpublishedLegs)] IDurableValue<Guid[]?> journaledUnpublishedLegs,
     [FromKeyedServices(QuoteStreamJournal.SettledAt)] IDurableValue<DateTimeOffset?> journaledSettledAt,
+    [FromKeyedServices(QuoteStreamJournal.HistoryArchived)] IDurableValue<bool> journaledHistoryArchived,
+    IQuoteRequestJournalRetention journalRetention,
     IOptions<QuotingGrainOptions> options,
     IMessagePublisher publisher,
     TimeProvider timeProvider,
     ILogger<QuoteStreamGrain> logger) : DurableGrain, IQuoteStreamGrain, IDisposable
 {
     private static readonly TimeSpan FeedRetryDelay = TimeSpan.FromSeconds(1);
+    private const string DeskHalted = "DeskHalted";
 
     private QuoteStream? stream;
     private Dictionary<Guid, OptionPricingInputs> legInputs = [];
@@ -34,10 +37,14 @@ public sealed partial class QuoteStreamGrain(
     private Trade? unpublishedTrade;
     private Queue<LegFill> unpublishedFills = new();
     private Task? tradePublication;
+    private bool journalBehind;
+
+    public const string TradeNotRecorded = "TradeNotRecorded";
     private ActivityContext? tradeTraceContext;
     private CancellationTokenSource? pricingFeed;
     private DateTimeOffset? settledAt;
-    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled)? persistedShape;
+    private bool historyArchived;
+    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived)? persistedShape;
 
     public async Task<QuoteStreamView> OpenAsync(StreamRequest request)
     {
@@ -57,7 +64,7 @@ public sealed partial class QuoteStreamGrain(
         }
 
         var settings = options.Value;
-        stream = new QuoteStream(this.GetPrimaryKey(), request.ClientId, request.ToQuotedStrategy(), request.Quantity, timeProvider.GetUtcNow(), settings.StreamLifetime, settings.QuoteValidity);
+        stream = new QuoteStream(this.GetPrimaryKey(), request.ClientId, request.ToQuotedStrategy(), request.Quantity, timeProvider.GetUtcNow(), settings.StreamLifetime, settings.QuoteValidity, settings.MarketDataTolerance);
         StartQuoting();
         LogOpened(stream.RequestId, stream.ClientId, stream.Option.UnderlyingSymbol, stream.Quantity);
         await NotifyAsync();
@@ -71,15 +78,16 @@ public sealed partial class QuoteStreamGrain(
             return;
         }
 
-        stream = QuoteStream.Restore(request with { Decisions = [.. journaledDecisions] }, options.Value.QuoteValidity);
+        stream = QuoteStream.Restore(request with { Decisions = [.. journaledDecisions] }, options.Value.QuoteValidity, options.Value.MarketDataTolerance);
         stream.RecordRestoration(timeProvider.GetUtcNow());
         settledAt = journaledSettledAt.Value;
+        historyArchived = journaledHistoryArchived.Value;
         var unpublished = (journaledUnpublishedLegs.Value ?? []).ToHashSet();
         unpublishedFills = new Queue<LegFill>(stream.LegFills.Where(fill => unpublished.Contains(fill.LegTradeId)));
         unpublishedTrade = unpublishedFills.Count > 0 ? stream.Trade : null;
         persistedShape = ShapeOf(stream);
         LogRestored(stream.RequestId, stream.Status.ToString(), unpublishedFills.Count);
-        if (stream.IsOpen || unpublishedTrade is not null)
+        if (stream.IsOpen || unpublishedTrade is not null || !historyArchived)
         {
             StartQuoting();
         }
@@ -133,6 +141,11 @@ public sealed partial class QuoteStreamGrain(
             return new AcceptanceOutcome(false, refusal.ToString(), null, null);
         }
 
+        if (await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).IsQuotingHaltedAsync())
+        {
+            return new AcceptanceOutcome(false, DeskHalted, null, null);
+        }
+
         var acceptance = current.Accept(quoteVersion, clientSide, seenPrice, Guid.CreateVersion7(), timeProvider.GetUtcNow());
         if (acceptance.Trade is not { } trade)
         {
@@ -143,10 +156,19 @@ public sealed partial class QuoteStreamGrain(
         unpublishedTrade = trade;
         unpublishedFills = new Queue<LegFill>(current.LegFills);
         tradeTraceContext = Activity.Current?.Context;
-        await PersistIfChangedAsync();
+        try
+        {
+            await PersistIfChangedAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return new AcceptanceOutcome(false, TradeNotRecorded, null, null);
+        }
+
         LogTraded(trade.RequestId, trade.Side.ToString(), trade.Quantity, trade.Price);
-        await PublishTradeAsync();
-        await NotifyAsync();
+        _ = PublishTradeAsync();
+        await ShowLatestViewAsync();
+        _ = RecordOnTheBlotterWithoutWaitingAsync();
         return new AcceptanceOutcome(true, null, trade.TradeId, trade.Price);
     }
 
@@ -237,7 +259,8 @@ public sealed partial class QuoteStreamGrain(
                         legInputs[line.OptionId] = line.ToPricingInputs(update);
                     }
 
-                    if (followedStream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null)
+                    var quoted = followedStream.CurrentQuote;
+                    if (followedStream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || followedStream.CurrentQuote != quoted)
                     {
                         await NotifyAsync();
                     }
@@ -279,7 +302,8 @@ public sealed partial class QuoteStreamGrain(
         }
 
         var wasOpen = stream.IsOpen;
-        var republished = stream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null;
+        var quoted = stream.CurrentQuote;
+        var republished = stream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || stream.CurrentQuote != quoted;
         if (unpublishedTrade is not null)
         {
             await PublishTradeAsync();
@@ -305,10 +329,43 @@ public sealed partial class QuoteStreamGrain(
                 await PersistIfChangedAsync();
             }
 
-            if (timeProvider.GetUtcNow() - settledAt >= options.Value.SettledStreamRetention)
+            await ArchiveHistoryAsync();
+            if (historyArchived && timeProvider.GetUtcNow() - settledAt >= options.Value.SettledStreamRetention)
             {
                 DeactivateOnIdle();
             }
+        }
+    }
+
+    private async Task ArchiveHistoryAsync()
+    {
+        if (historyArchived || stream is not { } settled || settledAt is not { } at)
+        {
+            return;
+        }
+
+        try
+        {
+            var request = settled.Snapshot();
+            await publisher.PublishIdempotentlyAsync(QuotingTopics.RequestsSettled, request.RequestId.ToString(), request.RequestId.ToString(), request.ToSettledEvent(at), CancellationToken.None);
+            historyArchived = true;
+            await PersistIfChangedAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogHistoryArchivingDeferred(exception, settled.RequestId);
+        }
+    }
+
+    private async Task KeepTheArchivedJournalForItsRetentionAsync()
+    {
+        try
+        {
+            await journalRetention.KeepForAsync(this.GetGrainId(), options.Value.ArchivedRequestRetention);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogJournalRetentionDeferred(exception, stream!.RequestId);
         }
     }
 
@@ -324,7 +381,7 @@ public sealed partial class QuoteStreamGrain(
 
     private async Task PublishUnpublishedFillsAsync()
     {
-        if (unpublishedTrade is not { } trade)
+        if (journalBehind || unpublishedTrade is not { } trade)
         {
             return;
         }
@@ -355,11 +412,11 @@ public sealed partial class QuoteStreamGrain(
         var settings = options.Value;
         pricingFeed = new CancellationTokenSource();
         _ = FollowTheoreticalValuesAsync(pricingFeed.Token);
-        this.RegisterGrainTimer(RefreshAsync, settings.RefreshInterval, settings.RefreshInterval);
+        this.RegisterGrainTimer(RefreshAsync, new GrainTimerCreationOptions(settings.RefreshInterval, settings.RefreshInterval) { KeepAlive = true });
     }
 
-    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled) ShapeOf(QuoteStream current) =>
-        (current.Decisions.Count, current.Status, current.Snapshot().LastPublishedVersion, unpublishedFills.Count, settledAt.HasValue);
+    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived) ShapeOf(QuoteStream current) =>
+        (current.Decisions.Count, current.Status, current.Snapshot().LastPublishedVersion, unpublishedFills.Count, settledAt.HasValue, historyArchived);
 
     private async Task PersistIfChangedAsync()
     {
@@ -373,11 +430,33 @@ public sealed partial class QuoteStreamGrain(
         QuoteStreamJournal.AppendNewDecisions(journaledDecisions, snapshot.Decisions);
         journaledUnpublishedLegs.Value = [.. unpublishedFills.Select(fill => fill.LegTradeId)];
         journaledSettledAt.Value = settledAt;
-        await WriteStateAsync();
+        journaledHistoryArchived.Value = historyArchived;
+        try
+        {
+            await WriteStateAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            journalBehind = true;
+            LogJournalBehind(exception, current.RequestId);
+            DeactivateOnIdle();
+            throw;
+        }
+
         persistedShape = ShapeOf(current);
+        if (historyArchived)
+        {
+            await KeepTheArchivedJournalForItsRetentionAsync();
+        }
     }
 
     private async Task NotifyAsync()
+    {
+        await ShowLatestViewAsync();
+        await RecordOnTheBlotterAsync();
+    }
+
+    private async Task ShowLatestViewAsync()
     {
         await PersistIfChangedAsync();
         var current = stream!;
@@ -386,7 +465,18 @@ public sealed partial class QuoteStreamGrain(
         var signal = viewChanged;
         viewChanged = NewSignal();
         signal.TrySetResult();
-        await RecordOnTheBlotterAsync();
+    }
+
+    private async Task RecordOnTheBlotterWithoutWaitingAsync()
+    {
+        try
+        {
+            await RecordOnTheBlotterAsync();
+        }
+        catch (Exception exception)
+        {
+            LogBlotterRecordDeferred(exception, stream!.RequestId);
+        }
     }
 
     private async Task RecordOnTheBlotterAsync()
@@ -409,6 +499,18 @@ public sealed partial class QuoteStreamGrain(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Theoretical values of stream {RequestId} interrupted, following again")]
     private partial void LogFeedInterrupted(Exception exception, Guid requestId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "History of request {RequestId} not archived yet, retrying")]
+    private partial void LogHistoryArchivingDeferred(Exception exception, Guid requestId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Retention of the journal of request {RequestId} not set yet, retrying at its next write")]
+    private partial void LogJournalRetentionDeferred(Exception exception, Guid requestId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Blotter not told about stream {RequestId} yet, retrying with the next refresh")]
+    private partial void LogBlotterRecordDeferred(Exception exception, Guid requestId);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Journal of stream {RequestId} could not be written, deactivating so it reloads from what the journal holds")]
+    private partial void LogJournalBehind(Exception exception, Guid requestId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Trade {TradeId} not published yet, retrying")]
     private partial void LogTradePublicationDeferred(Exception exception, Guid tradeId);

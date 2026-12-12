@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text.Json;
@@ -12,11 +13,50 @@ namespace Gateway.Authentication;
 public static class DeskRolesRefresh
 {
     public const string CheckedAtClaimType = "desk_roles_checked_at";
+    public const string SessionStartedAtClaimType = "desk_session_started_at";
+    public static readonly TimeSpan SessionLifetime = TimeSpan.FromHours(12);
+    public static readonly TimeSpan StaleRolesGrace = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
 
+    public enum RolesCheck
+    {
+        Read,
+        Refused,
+        Unreachable,
+    }
+
+    public static DateTimeOffset? SessionStartOf(ClaimsPrincipal user) => InstantOf(user, SessionStartedAtClaimType);
+
+    public static DateTimeOffset? SessionEndOf(ClaimsPrincipal user) => SessionStartOf(user) + SessionLifetime;
+
+    public static bool IsPastSessionLifetime(ClaimsPrincipal user, DateTimeOffset now) => SessionEndOf(user) is { } end && now >= end;
+
+    public static bool KeepsStaleRoles(ClaimsPrincipal user, DateTimeOffset now) =>
+        !ShouldSignInAgain(user) && InstantOf(user, CheckedAtClaimType) is { } checkedAt && now - checkedAt < StaleRolesGrace;
+
+    public static ClaimsPrincipal StartingSession(ClaimsPrincipal user, DateTimeOffset now)
+    {
+        if (SessionStartOf(user) is not null || user.Identity is not ClaimsIdentity identity)
+        {
+            return user;
+        }
+
+        identity.AddClaim(new Claim(SessionStartedAtClaimType, now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)));
+        return user;
+    }
+
+    public static RolesCheck Concluded(RolesCheck userInfo, RolesCheck? tokenRefresh) =>
+        userInfo == RolesCheck.Read ? RolesCheck.Read
+        : tokenRefresh == RolesCheck.Refused || (tokenRefresh is null && userInfo == RolesCheck.Refused) ? RolesCheck.Refused
+        : RolesCheck.Unreachable;
+
+    private static DateTimeOffset? InstantOf(ClaimsPrincipal user, string claimType) =>
+        long.TryParse(user.FindFirst(claimType)?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds)
+            : null;
+
     public static bool IsDue(ClaimsPrincipal user, DateTimeOffset now) =>
-        !long.TryParse(user.FindFirst(CheckedAtClaimType)?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var checkedAt)
-        || now - DateTimeOffset.FromUnixTimeSeconds(checkedAt) >= Interval;
+        InstantOf(user, CheckedAtClaimType) is not { } checkedAt || now - checkedAt >= Interval;
 
     public static ClaimsPrincipal WithDeskRoles(ClaimsPrincipal user, IEnumerable<string> deskRoles, DateTimeOffset now)
     {
@@ -45,12 +85,30 @@ public static class DeskRolesRefresh
     {
         var services = context.HttpContext.RequestServices;
         var now = services.GetRequiredService<TimeProvider>().GetUtcNow();
-        if (context.Principal is not { } user || !IsDue(user, now))
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DeskRolesRefresh));
+        if (context.Principal is not { } user)
         {
             return;
         }
 
-        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DeskRolesRefresh));
+        if (IsPastSessionLifetime(user, now))
+        {
+            LogSessionLifetimeReached(logger, user.FindFirst("sub")?.Value);
+            await SignOutAsync(context);
+            return;
+        }
+
+        if (SessionEndOf(user) is { } sessionEnd && (context.Properties.ExpiresUtc is not { } expires || expires > sessionEnd))
+        {
+            context.Properties.ExpiresUtc = sessionEnd;
+            context.ShouldRenew = true;
+        }
+
+        if (!IsDue(user, now))
+        {
+            return;
+        }
+
         var openIdConnect = services.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(OpenIdConnectDefaults.AuthenticationScheme);
         if (openIdConnect.ConfigurationManager is not { } configurationManager)
         {
@@ -59,20 +117,36 @@ public static class DeskRolesRefresh
 
         var cancellationToken = context.HttpContext.RequestAborted;
         var configuration = await configurationManager.GetConfigurationAsync(cancellationToken);
-        var userInfo = await UserInfoAsync(openIdConnect, configuration.UserInfoEndpoint, context.Properties.GetTokenValue("access_token"), cancellationToken);
-        if (userInfo is null && await RefreshedTokensAsync(openIdConnect, configuration.TokenEndpoint, context.Properties.GetTokenValue("refresh_token"), now, cancellationToken) is { } refreshed)
+        var (userInfo, userInfoCheck) = await UserInfoAsync(openIdConnect, configuration.UserInfoEndpoint, context.Properties.GetTokenValue("access_token"), cancellationToken);
+        RolesCheck? tokenRefreshCheck = null;
+        if (userInfo is null)
         {
-            context.Properties.StoreTokens(refreshed);
-            userInfo = await UserInfoAsync(openIdConnect, configuration.UserInfoEndpoint, context.Properties.GetTokenValue("access_token"), cancellationToken);
+            var (refreshed, refreshCheck) = await RefreshedTokensAsync(openIdConnect, configuration.TokenEndpoint, context.Properties.GetTokenValue("refresh_token"), now, cancellationToken);
+            tokenRefreshCheck = refreshCheck;
+            if (refreshed is not null)
+            {
+                context.Properties.StoreTokens(refreshed);
+                (userInfo, userInfoCheck) = await UserInfoAsync(openIdConnect, configuration.UserInfoEndpoint, context.Properties.GetTokenValue("access_token"), cancellationToken);
+            }
         }
 
         if (userInfo is not { } readUserInfo)
         {
-            if (ShouldSignInAgain(user))
+            var subject = user.FindFirst("sub")?.Value;
+            if (Concluded(userInfoCheck, tokenRefreshCheck) == RolesCheck.Refused)
             {
-                LogRolesUnreadable(logger, user.FindFirst("sub")?.Value);
-                context.RejectPrincipal();
-                await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                LogSessionRevoked(logger, subject);
+                if (subject is not null)
+                {
+                    await services.GetRequiredService<IRevokedDeskSessions>().RevokeAsync(subject, SessionLifetime, cancellationToken);
+                }
+
+                await SignOutAsync(context);
+            }
+            else if (!KeepsStaleRoles(user, now))
+            {
+                LogRolesUnreadable(logger, subject);
+                await SignOutAsync(context);
             }
 
             return;
@@ -86,22 +160,41 @@ public static class DeskRolesRefresh
         context.ShouldRenew = true;
     }
 
-    private static async Task<JsonDocument?> UserInfoAsync(OpenIdConnectOptions openIdConnect, string userInfoEndpoint, string? accessToken, CancellationToken cancellationToken)
+    private static async Task SignOutAsync(CookieValidatePrincipalContext context)
+    {
+        context.RejectPrincipal();
+        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+    }
+
+    public static RolesCheck CheckOf(HttpStatusCode status) =>
+        (int)status is >= 200 and < 300 ? RolesCheck.Read
+        : status is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ? RolesCheck.Refused
+        : RolesCheck.Unreachable;
+
+    private static async Task<(JsonDocument? UserInfo, RolesCheck Check)> UserInfoAsync(OpenIdConnectOptions openIdConnect, string userInfoEndpoint, string? accessToken, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(accessToken))
         {
-            return null;
+            return (null, RolesCheck.Refused);
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, userInfoEndpoint);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        using var response = await openIdConnect.Backchannel.SendAsync(request, cancellationToken);
-        return response.IsSuccessStatusCode
-            ? await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken)
-            : null;
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, userInfoEndpoint);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            using var response = await openIdConnect.Backchannel.SendAsync(request, cancellationToken);
+            var check = CheckOf(response.StatusCode);
+            return check == RolesCheck.Read
+                ? (await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken), check)
+                : (null, check);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            return (null, RolesCheck.Unreachable);
+        }
     }
 
-    private static async Task<AuthenticationToken[]?> RefreshedTokensAsync(
+    private static async Task<(AuthenticationToken[]? Tokens, RolesCheck Check)> RefreshedTokensAsync(
         OpenIdConnectOptions openIdConnect,
         string tokenEndpoint,
         string? refreshToken,
@@ -110,9 +203,26 @@ public static class DeskRolesRefresh
     {
         if (string.IsNullOrEmpty(refreshToken))
         {
-            return null;
+            return (null, RolesCheck.Refused);
         }
 
+        try
+        {
+            return await RequestedTokensAsync(openIdConnect, tokenEndpoint, refreshToken, now, cancellationToken);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            return (null, RolesCheck.Unreachable);
+        }
+    }
+
+    private static async Task<(AuthenticationToken[]? Tokens, RolesCheck Check)> RequestedTokensAsync(
+        OpenIdConnectOptions openIdConnect,
+        string tokenEndpoint,
+        string refreshToken,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
         using var request = new HttpRequestMessage(HttpMethod.Post, tokenEndpoint);
         request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
         {
@@ -122,13 +232,14 @@ public static class DeskRolesRefresh
             ["client_secret"] = openIdConnect.ClientSecret ?? string.Empty,
         });
         using var response = await openIdConnect.Backchannel.SendAsync(request, cancellationToken);
-        if (!response.IsSuccessStatusCode)
+        var check = CheckOf(response.StatusCode);
+        if (check != RolesCheck.Read)
         {
-            return null;
+            return (null, check);
         }
 
         using var tokens = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
-        return TokensOf(tokens.RootElement, now);
+        return TokensOf(tokens.RootElement, now) is { } renewed ? (renewed, RolesCheck.Read) : (null, RolesCheck.Unreachable);
     }
 
     public static AuthenticationToken[]? TokensOf(JsonElement tokenResponse, DateTimeOffset now)
@@ -161,7 +272,21 @@ public static class DeskRolesRefresh
     private static readonly Action<ILogger, string?, Exception?> RolesUnreadable = LoggerMessage.Define<string?>(
         LogLevel.Warning,
         new EventId(1, nameof(RolesUnreadable)),
-        "Desk roles of {Subject} could not be read from Keycloak; the session is closed so the user signs in again");
+        "Desk roles of {Subject} could not be read from Keycloak for too long; the session is closed so the user signs in again");
 
     private static void LogRolesUnreadable(ILogger logger, string? subject) => RolesUnreadable(logger, subject, null);
+
+    private static readonly Action<ILogger, string?, Exception?> SessionRevoked = LoggerMessage.Define<string?>(
+        LogLevel.Warning,
+        new EventId(2, nameof(SessionRevoked)),
+        "Keycloak refused the tokens of {Subject}; the session is closed and its hub connections refused");
+
+    private static void LogSessionRevoked(ILogger logger, string? subject) => SessionRevoked(logger, subject, null);
+
+    private static readonly Action<ILogger, string?, Exception?> SessionLifetimeReached = LoggerMessage.Define<string?>(
+        LogLevel.Information,
+        new EventId(3, nameof(SessionLifetimeReached)),
+        "Session of {Subject} reached its absolute lifetime; the user signs in again");
+
+    private static void LogSessionLifetimeReached(ILogger logger, string? subject) => SessionLifetimeReached(logger, subject, null);
 }

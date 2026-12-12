@@ -13,6 +13,7 @@ dotnet_images = [
     ("instruments-api", "instrumentsApi", "src/Instruments/Instruments.Api"),
     ("pricing-parameters-api", "pricingParametersApi", "src/PricingParameters/PricingParameters.Api"),
     ("positions-api", "positionsApi", "src/Positions/Positions.Api"),
+    ("request-history-api", "requestHistoryApi", "src/RequestHistory/RequestHistory.Api"),
     ("market-data-feeder", "marketDataFeeder", "src/MarketData/MarketData.Feeder"),
     ("pricing-silo", "pricingSilo", "src/Pricing/Pricing.Silo"),
     ("gateway", "gateway", "src/Gateway/Gateway"),

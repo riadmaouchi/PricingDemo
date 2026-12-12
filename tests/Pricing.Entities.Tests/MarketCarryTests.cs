@@ -24,7 +24,7 @@ public sealed class MarketCarryTests
         var market = new UnderlyingMarket(Spot, 0.5, 0.06, 0.01);
         var (strikes, rights, quotes) = QuotedChain(market);
 
-        var carry = MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot).ShouldNotBeNull();
+        var carry = MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot, Years, 0.06).ShouldNotBeNull();
 
         carry.Forward.ShouldBe(Spot * Math.Exp(0.05 * Years), 1e-6);
         carry.DiscountFactor.ShouldBe(Math.Exp(-0.06 * Years), 1e-9);
@@ -45,7 +45,7 @@ public sealed class MarketCarryTests
             return new OptionMarketQuote(inDollars - 5, inDollars + 5, double.NaN);
         }).ToArray();
 
-        var carry = MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot).ShouldNotBeNull();
+        var carry = MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot, Years, 0.06).ShouldNotBeNull();
 
         carry.Forward.ShouldBe(forward, 1e-6);
         carry.DiscountFactor.ShouldBe(Spot / forward, 1e-9);
@@ -56,7 +56,7 @@ public sealed class MarketCarryTests
     {
         var market = new UnderlyingMarket(Spot, 0.5, 0.06, 0.01);
         var (strikes, rights, quotes) = QuotedChain(market);
-        var carry = MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot).ShouldNotBeNull();
+        var carry = MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot, Years, 0.06).ShouldNotBeNull();
 
         var implied = carry.Apply(new UnderlyingMarket(Spot, 0.5, 0.04, 0), Years);
 
@@ -83,7 +83,7 @@ public sealed class MarketCarryTests
             }
         }
 
-        MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot).ShouldBeNull();
+        MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot, Years, 0.06).ShouldBeNull();
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class MarketCarryTests
         quotes[0] = new OptionMarketQuote(0, quotes[0].AskPrice, double.NaN);
         quotes[2] = new OptionMarketQuote(quotes[2].AskPrice + 50, quotes[2].AskPrice, double.NaN);
 
-        var carry = MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot).ShouldNotBeNull();
+        var carry = MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot, Years, 0.06).ShouldNotBeNull();
 
         carry.PairedStrikes.ShouldBe(5);
         carry.Forward.ShouldBe(Spot * Math.Exp(0.05 * Years), 1e-6);
@@ -107,8 +107,8 @@ public sealed class MarketCarryTests
         var (strikes, rights, quotes) = QuotedChain(market);
         var flipped = quotes.Select((quote, index) => rights[index] == OptionRight.Call ? quotes[index + 1] : quotes[index - 1]).ToArray();
 
-        MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, 0).ShouldBeNull();
-        MarketCarry.ImpliedByPutCallParity(strikes, rights, flipped, Spot).ShouldBeNull();
+        MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, 0, Years, 0.06).ShouldBeNull();
+        MarketCarry.ImpliedByPutCallParity(strikes, rights, flipped, Spot, Years, 0.06).ShouldBeNull();
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public sealed class MarketCarryTests
         var wide = Array.FindIndex(strikes, strike => strike == 70_000);
         quotes[wide] = new OptionMarketQuote(quotes[wide].BidPrice + 200, quotes[wide].AskPrice + 1_000, double.NaN);
 
-        var carry = MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot).ShouldNotBeNull();
+        var carry = MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot, Years, 0.06).ShouldNotBeNull();
 
         carry.Forward.ShouldBe(Spot * Math.Exp(0.05 * Years), 5);
     }
@@ -137,7 +137,7 @@ public sealed class MarketCarryTests
             }
         }
 
-        MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot).ShouldNotBeNull().PairedStrikes.ShouldBe(3);
+        MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot, Years, 0.06).ShouldNotBeNull().PairedStrikes.ShouldBe(3);
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class MarketCarryTests
         var locked = Array.FindIndex(strikes, strike => strike == 60_000);
         quotes[locked] = new OptionMarketQuote(quotes[locked].MidPrice, quotes[locked].MidPrice, double.NaN);
 
-        MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot).ShouldNotBeNull().PairedStrikes.ShouldBe(6);
+        MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot, Years, 0.06).ShouldNotBeNull().PairedStrikes.ShouldBe(6);
     }
 
     [Fact]
@@ -164,10 +164,10 @@ public sealed class MarketCarryTests
             return new OptionMarketQuote(fair - 1, fair + 1, double.NaN);
         }).ToArray();
 
-        MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot).ShouldNotBeNull().PairedStrikes.ShouldBe(3);
+        MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, Spot, Years, 0.06).ShouldNotBeNull().PairedStrikes.ShouldBe(3);
     }
 
-    private static MarketCarry? CarryOfParity(double discountFactor)
+    private static MarketCarry? CarryOfParity(double discountFactor, double forward, double years)
     {
         double[] parityStrikes = [59_000, 59_000, 60_000, 60_000, 61_000, 61_000];
         OptionRight[] rights = [OptionRight.Call, OptionRight.Put, OptionRight.Call, OptionRight.Put, OptionRight.Call, OptionRight.Put];
@@ -175,17 +175,45 @@ public sealed class MarketCarryTests
         [
             .. parityStrikes.Select((strike, index) =>
             {
-                var mid = rights[index] == OptionRight.Put ? 1_000 : 1_000 + (discountFactor * (Spot - strike));
+                var mid = rights[index] == OptionRight.Put ? 2_000 : 2_000 + (discountFactor * (forward - strike));
                 return new OptionMarketQuote(mid - 8, mid + 8, double.NaN);
             }),
         ];
-        return MarketCarry.ImpliedByPutCallParity(parityStrikes, rights, quotes, Spot);
+        return MarketCarry.ImpliedByPutCallParity(parityStrikes, rights, quotes, Spot, years, 0.06);
     }
 
     [Fact]
-    public void A_discount_factor_of_one_half_or_less_is_implausible_and_one_above_is_kept()
+    public void On_a_one_day_expiry_a_parity_implying_a_sixty_percent_rate_keeps_the_calibrated_rate_and_only_reads_the_forward()
     {
-        CarryOfParity(0.5).ShouldBeNull();
-        CarryOfParity(0.75).ShouldNotBeNull().DiscountFactor.ShouldBe(0.75, 1e-12);
+        const double oneDay = 1.0 / 365;
+        var noisyDiscountFactor = Math.Exp(-0.60 * oneDay);
+
+        var carry = CarryOfParity(noisyDiscountFactor, 60_050, oneDay).ShouldNotBeNull();
+
+        carry.DiscountFactor.ShouldBe(Math.Exp(-0.06 * oneDay), 1e-12);
+        carry.Forward.ShouldBe(60_050, 1.0);
+        (-Math.Log(carry.DiscountFactor) / oneDay).ShouldBe(0.06, 1e-9);
     }
+
+    [Theory]
+    [InlineData(0.30, true)]
+    [InlineData(0.32, false)]
+    [InlineData(-0.18, true)]
+    [InlineData(-0.20, false)]
+    public void A_regressed_discount_factor_is_kept_only_within_twenty_five_points_of_the_calibrated_rate(double impliedRate, bool kept)
+    {
+        var discountFactor = Math.Exp(-impliedRate * Years);
+
+        var carry = CarryOfParity(discountFactor, 60_200, Years).ShouldNotBeNull();
+
+        carry.DiscountFactor.ShouldBe(kept ? discountFactor : Math.Exp(-0.06 * Years), 1e-12);
+    }
+
+    [Fact]
+    public void A_parity_without_a_maturity_left_implies_no_carry() =>
+        CarryOfParity(1, 60_000, 0).ShouldBeNull();
+
+    [Fact]
+    public void A_forward_beyond_the_near_the_money_window_is_implausible() =>
+        CarryOfParity(Math.Exp(-0.06 * Years), 90_000, Years).ShouldBeNull();
 }

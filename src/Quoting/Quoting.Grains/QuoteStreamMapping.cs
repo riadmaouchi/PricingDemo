@@ -48,7 +48,10 @@ public static class QuoteStreamMapping
                 update?.VolatilitySource,
                 update?.CarrySource,
                 line.TheoreticalValue,
-                update?.DeskMarksVersion ?? 0));
+                update?.DeskMarksVersion ?? 0,
+                update?.ValuedAt ?? default,
+                update?.IsSpotStale ?? false,
+                update?.IsExpired ?? false));
 
     private static LegPricingView ToView(this LegPricingTrace trace) =>
         new(
@@ -117,6 +120,31 @@ public static class QuoteStreamMapping
             fill.Price,
             trade.QuoteVersion,
             trade.ExecutedAt);
+
+    public static QuoteRequestSettled ToSettledEvent(this QuoteStreamSnapshot request, DateTimeOffset settledAt) =>
+        new(
+            request.RequestId,
+            request.ClientId,
+            request.StrategyName,
+            [
+                .. request.Legs.Select(leg => new SettledRequestLeg(
+                    leg.Option.OptionId,
+                    leg.Option.UnderlyingSymbol,
+                    leg.Option.ExpiryDate,
+                    leg.Option.Strike,
+                    leg.Option.Right.ToString(),
+                    leg.Ratio,
+                    leg.Direction.ToString())),
+            ],
+            request.Quantity,
+            request.RequestedAt,
+            settledAt,
+            request.Status.ToString(),
+            request.Trade?.TradeId,
+            request.Trade?.Side.ToString(),
+            request.Trade?.Price,
+            request.RejectionReason,
+            [.. request.Decisions.Select(decision => new SettledRequestDecision(decision.At, decision.DecidedBy, decision.Kind.ToString(), decision.Detail))]);
 
     public static ListedTerms ToListedTerms(this OptionTheoreticalValueLine line) =>
         new(line.Right == OptionRightCode.Put ? QuotedRight.Put : QuotedRight.Call, line.Strike);

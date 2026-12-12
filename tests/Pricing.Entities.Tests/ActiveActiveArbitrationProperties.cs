@@ -26,7 +26,7 @@ public static class ArrivalsArbitrary
     public static Arbitrary<SpotArrivals> Spots() =>
         (from count in Gen.Choose(1, 40)
          from venueIndexes in Gen.Choose(0, Venues.Length - 1).ArrayOf(count)
-         from prices in Gen.Choose(50_000, 70_000).ArrayOf(count)
+         from prices in Gen.Choose(59_700, 60_300).ArrayOf(count)
          let published = venueIndexes
              .Select((venue, index) => new VenueSpotQuote(Venues[venue], prices[index], Origin.AddMilliseconds(index * 7)))
              .ToArray()

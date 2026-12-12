@@ -143,7 +143,7 @@ public abstract class MessageTransportContract
     }
 
     [Fact]
-    public async Task Durable_message_rejected_for_redelivery_is_delivered_again()
+    public async Task Durable_message_rejected_for_redelivery_is_delivered_again_as_often_as_its_consumer_rejects_it()
     {
         if (RedeliveryLimitation is { } limitation)
         {
@@ -161,7 +161,7 @@ public abstract class MessageTransportContract
         {
             incoming.Key.ShouldBe("retry-me");
             deliveries++;
-            if (deliveries == 1)
+            if (deliveries <= RejectionsBeyondAnyBrokerCap)
             {
                 await incoming.RejectForRedeliveryAsync(timeout.Token);
                 continue;
@@ -171,8 +171,10 @@ public abstract class MessageTransportContract
             break;
         }
 
-        deliveries.ShouldBe(2);
+        deliveries.ShouldBe(RejectionsBeyondAnyBrokerCap + 1);
     }
+
+    private const int RejectionsBeyondAnyBrokerCap = 11;
 
     [Fact]
     public async Task Resending_a_durable_message_already_published_succeeds_and_it_is_delivered()

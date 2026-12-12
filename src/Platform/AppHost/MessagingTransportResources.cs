@@ -80,7 +80,7 @@ public sealed class MessagingTransportResources
 
     public static IReadOnlyList<string> PublishedTopics() =>
     [
-        .. new[] { typeof(InstrumentsTopics), typeof(MarketDataTopics), typeof(PricingParametersTopics), typeof(QuotingTopics) }
+        .. new[] { typeof(InstrumentsTopics), typeof(MarketDataTopics), typeof(PricingParametersTopics), typeof(QuotingTopics), typeof(DeadLetters) }
             .SelectMany(topics => topics.GetFields(BindingFlags.Public | BindingFlags.Static))
             .Where(field => field.FieldType == typeof(Topic))
             .Select(field => ((Topic)field.GetValue(null)!).Name)

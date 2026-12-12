@@ -15,7 +15,7 @@ messaging:
   natsAuthentication:
     enabled: true
     credentialsSecret: messaging-credentials
-    clients: [gateway, instruments-api, market-data-feeder, positions-api, pricing-parameters-api, pricing-silo]
+    clients: [gateway, instruments-api, market-data-feeder, positions-api, pricing-parameters-api, pricing-silo, request-history-api]
 
 brokers:
   nats: true
@@ -54,6 +54,11 @@ nats:
           secretKeyRef:
             name: messaging-credentials
             key: pricing-silo
+      REQUEST_HISTORY_API_PASSWORD:
+        valueFrom:
+          secretKeyRef:
+            name: messaging-credentials
+            key: request-history-api
   promExporter:
     enabled: true
     podMonitor:
@@ -105,6 +110,13 @@ nats:
             permissions:
               publish:
                 allow: ["quoting.>", "messaging.dead-letters", "$JS.API.>", "$JS.ACK.>", "_INBOX.>"]
+              subscribe:
+                allow: [">"]
+          - user: request-history-api
+            password: << $REQUEST_HISTORY_API_PASSWORD >>
+            permissions:
+              publish:
+                allow: ["messaging.dead-letters", "$JS.API.>", "$JS.ACK.>", "_INBOX.>"]
               subscribe:
                 allow: [">"]
     jetstream:
@@ -168,6 +180,8 @@ postgres:
   pricingParametersMigrationSecretName: ""
   positionsConnectionSecretName: ""
   positionsMigrationSecretName: ""
+  requestHistoryConnectionSecretName: ""
+  requestHistoryMigrationSecretName: ""
 
 orleansMembership:
   enabled: true
@@ -328,6 +342,26 @@ services:
       maxReplicas: 4
       cpuUtilization: 70
       backlog: { stream: QUOTING_TRADES_EXECUTED, consumer: positions, messagesPerReplica: 500 }
+  requestHistoryApi:
+    enabled: true
+    name: request-history-api
+    repository: request-history-api
+    replicas: 2
+    httpPort: 8080
+    migrateDatabase: true
+    databaseSecret: requestHistoryConnectionSecretName
+    migrationDatabaseSecret: requestHistoryMigrationSecretName
+    connectionName: request-history-db
+    database: request-history
+    resources:
+      requests: { cpu: 50m, memory: 192Mi }
+      limits: { memory: 384Mi }
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 4
+      cpuUtilization: 70
+      backlog: { stream: QUOTING_REQUESTS_SETTLED, consumer: request-history, messagesPerReplica: 500 }
   marketDataFeeder:
     enabled: true
     name: market-data-feeder

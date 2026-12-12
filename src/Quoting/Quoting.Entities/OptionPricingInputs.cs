@@ -14,11 +14,17 @@ public readonly record struct PricingConditions(
     string? VolatilitySource,
     string? CarrySource,
     double MarketTheoreticalValue = double.NaN,
-    long DeskMarksVersion = 0);
+    long DeskMarksVersion = 0,
+    DateTimeOffset ValuedAt = default,
+    bool IsSpotStale = false,
+    bool IsExpired = false);
 
 public readonly record struct OptionPricingInputs(double TheoreticalValue, decimal TickSize, ScreenMarket Screen, PricingConditions Conditions = default)
 {
     public bool IsQuotable => double.IsFinite(TheoreticalValue) && TheoreticalValue >= 0 && TickSize > 0;
+
+    public bool IsFreshAt(DateTimeOffset now, TimeSpan tolerance) =>
+        !Conditions.IsSpotStale && !Conditions.IsExpired && (Conditions.ValuedAt == default || now - Conditions.ValuedAt <= tolerance);
 
     public OptionPricingInputs ShiftedBy(double volatilityPoints) =>
         volatilityPoints == 0 || !double.IsFinite(Conditions.Vega) || !double.IsFinite(TheoreticalValue)

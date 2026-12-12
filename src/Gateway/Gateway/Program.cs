@@ -8,6 +8,7 @@ using Gateway.QuoteRequests;
 using Gateway.RequestLimits;
 using Gateway.ReverseProxy;
 using HttpApiConventions;
+using Microsoft.AspNetCore.SignalR;
 using ServiceDefaults;
 using StackExchange.Redis;
 
@@ -28,7 +29,8 @@ builder.Services.AddSingleton<OptionChainFeeds>();
 builder.Services.AddSingleton<TraderStreamingMetrics>();
 builder.Services.AddSingleton<DeskExperienceMetrics>();
 builder.AddDeskRequestLimits();
-builder.Services.AddSignalR().AddMessagePackProtocol();
+builder.Services.AddSingleton<IRevokedDeskSessions>(services => new ValkeyRevokedDeskSessions(services.GetRequiredKeyedService<IConnectionMultiplexer>(OrleansClusterMembership.ConnectionName)));
+builder.Services.AddSignalR(hubs => hubs.AddFilter<RevokedSessionHubFilter>()).AddMessagePackProtocol();
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddServiceDiscoveryDestinationResolver()
@@ -52,12 +54,13 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.UseAntiForgeryHeaderOnApiCalls();
+app.UseSameOriginHubConnections();
 app.MapDefaultEndpoints();
 app.MapBackendForFrontendEndpoints();
 app.MapFavouriteChainEndpoints();
 app.MapWebVitalEndpoints();
-app.MapHub<OptionChainHub>(OptionChainHub.Path);
-app.MapHub<QuoteRequestHub>(QuoteRequestHub.Path);
+app.MapHub<OptionChainHub>(OptionChainHub.Path, hub => hub.CloseOnAuthenticationExpiration = true);
+app.MapHub<QuoteRequestHub>(QuoteRequestHub.Path, hub => hub.CloseOnAuthenticationExpiration = true);
 app.MapDeskModelContext();
 app.MapReverseProxy(proxy => proxy.Use(UserAccessTokenForwarding.EndSessionWithoutUserAccessTokenAsync)).RequireAuthorization();
 

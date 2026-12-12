@@ -110,6 +110,23 @@ tests:
           path: spec.ingress[1].from[0].namespaceSelector.matchLabels
           value:
             kubernetes.io/metadata.name: cnpg-system
+  - it: lets the request history service alone, with its migration and pooler, reach its database
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-request-history-db
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: request-history-api-migrate-database
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                cnpg.io/poolerName: pricing-platform-request-history-db-pooler-rw
   - it: lets Keycloak alone reach its database
     documentSelector:
       path: metadata.name

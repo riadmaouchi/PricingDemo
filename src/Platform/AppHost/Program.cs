@@ -12,7 +12,8 @@ var positionsDatabase = postgres.AddDatabase("positions-db");
 var requestHistoryDatabase = postgres.AddDatabase("request-history-db");
 
 var orleansMembership = builder.AddRedis("orleans-clustering");
-var orleans = builder.AddOrleans("pricing-cluster").WithClustering(orleansMembership).WithGrainStorage("quoting", orleansMembership).WithGrainStorage("desk", orleansMembership);
+var deskState = builder.AddRedis("desk-state").WithDataVolume().WithPersistence(TimeSpan.FromMinutes(1));
+var orleans = builder.AddOrleans("pricing-cluster").WithClustering(orleansMembership).WithGrainStorage("quoting", deskState).WithGrainStorage("desk", deskState);
 
 var keycloak = builder.AddKeycloak("keycloak", 8080).WithRealmImport("../../../deploy/keycloak").WithDataVolume();
 var realmAuthority = ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing");
@@ -68,6 +69,8 @@ var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricin
     .WithReplicas(2)
     .WithReference(orleans)
     .WaitFor(orleansMembership)
+    .WithReference(deskState)
+    .WaitFor(deskState)
     .WithReference(instrumentsApi)
     .WithReference(pricingParametersApi)
     .WithEnvironment("InternalServices__InstrumentsGrpc", instrumentsApi.GetEndpoint("https"))
@@ -81,6 +84,7 @@ var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricin
 var gateway = builder.AddDotnetProject("gateway", "../../Gateway/Gateway/Gateway.csproj")
     .WithReplicas(2)
     .WithReference(orleans.AsClient())
+    .WithReference(deskState)
     .WaitFor(pricingSilo)
     .WithReference(instrumentsApi)
     .WithReference(pricingParametersApi)

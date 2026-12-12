@@ -29,6 +29,10 @@ spec:
   ttlSecondsAfterFinished: 3600
   {{- end }}
   template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $service.name }}-migrate-database
+        app.kubernetes.io/part-of: pricing-platform
     spec:
       restartPolicy: Never
       automountServiceAccountToken: false

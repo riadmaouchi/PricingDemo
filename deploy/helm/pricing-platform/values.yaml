@@ -59,6 +59,8 @@ nats:
           secretKeyRef:
             name: messaging-credentials
             key: request-history-api
+  natsBox:
+    enabled: false
   promExporter:
     enabled: true
     podMonitor:
@@ -152,6 +154,7 @@ identity:
 postgres:
   cloudNativePg:
     enabled: true
+    operatorNamespace: cnpg-system
     instances: 3
     storageSize: 20Gi
     probes: {}
@@ -187,6 +190,14 @@ orleansMembership:
   enabled: true
   image: valkey/valkey:8.1
   storageSize: 1Gi
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+deskState:
+  enabled: true
+  image: valkey/valkey:8.1
+  storageSize: 2Gi
   resources:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { memory: 256Mi }

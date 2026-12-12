@@ -93,6 +93,8 @@ app.kubernetes.io/instance: {{ .release }}
   value: orleans-clustering
 - name: ConnectionStrings__orleans-clustering
   value: {{ .Release.Name }}-orleans-membership:6379
+- name: ConnectionStrings__desk-state
+  value: {{ .Release.Name }}-desk-state:6379
 {{- end }}
 
 {{- define "pricing-platform.identityHost" -}}

@@ -471,6 +471,21 @@ public sealed class QuoteStream
             : new AutomaticQuote(bid >= tickSize ? bid : null, Math.Max(ask, tickSize), sizeTicksOnBid, sizeTicksOnAsk);
     }
 
+    public TradeExposure ExposureAt(decimal packagePrice)
+    {
+        var legs = Strategy.Legs
+            .Select(leg => (leg.Ratio, Inputs: lastLegInputs.TryGetValue(leg.Option.OptionId, out var inputs) ? inputs : lastInputs))
+            .ToArray();
+        return new TradeExposure(
+            Quantity * legs.Sum(leg => leg.Ratio),
+            Math.Abs(packagePrice) * Quantity,
+            Quantity * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.TheoreticalValue))),
+            Quantity * legs.Sum(leg => leg.Ratio * AmountOf(leg.Inputs.Conditions.SpotPrice)),
+            Quantity * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.Conditions.Vega) / 100)));
+    }
+
+    private static decimal AmountOf(double value) => double.IsFinite(value) ? decimal.Round((decimal)value, 8) : 0m;
+
     public const string VolatilityFromTheCalibration = "Parameters";
     public const double CalibratedVolatilityUncertaintyInPoints = 5;
 

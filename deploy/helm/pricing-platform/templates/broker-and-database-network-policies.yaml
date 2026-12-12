@@ -1,0 +1,168 @@
+{{- if .Values.networkPolicies.enabled }}
+{{- $messagingClients := list }}
+{{- range $key, $service := .Values.services }}
+{{- if and (include "pricing-platform.serviceEnabled" $service) (ne $service.name $.Values.services.web.name) }}
+{{- $messagingClients = append $messagingClients $service.name }}
+{{- if $service.migrateDatabase }}
+{{- $messagingClients = append $messagingClients (printf "%s-migrate-database" $service.name) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- $maintenance := ternary (printf "%s-maintenance" .Values.services.instrumentsApi.name) "" (and .Values.referenceData.enabled (not (empty (include "pricing-platform.serviceEnabled" .Values.services.instrumentsApi)))) }}
+{{- if $maintenance }}
+{{- $messagingClients = append $messagingClients $maintenance }}
+{{- end }}
+{{- if .Values.brokers.nats }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-allow-to-nats
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: nats
+      app.kubernetes.io/component: nats
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        {{- range $client := $messagingClients }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ $client }}
+        {{- end }}
+        {{- if (.Values.nats.natsBox | default dict).enabled }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: nats
+              app.kubernetes.io/component: nats-box
+        {{- end }}
+      ports:
+        - port: 4222
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: nats
+              app.kubernetes.io/component: nats
+              app.kubernetes.io/instance: {{ .Release.Name }}
+      ports:
+        - port: 6222
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - port: 8222
+        - port: 7777
+{{- end }}
+{{- if .Values.brokers.redpanda }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-allow-to-redpanda
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: redpanda
+      app.kubernetes.io/component: redpanda-statefulset
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        {{- range $client := $messagingClients }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ $client }}
+        {{- end }}
+      ports:
+        - port: 9093
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redpanda
+              app.kubernetes.io/instance: {{ .Release.Name }}
+      ports:
+        - port: 9093
+        - port: 33145
+        - port: 9644
+        - port: 8081
+        - port: 8082
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - port: 9644
+{{- end }}
+{{- if .Values.postgres.cloudNativePg.enabled }}
+{{- $owners := dict "instruments" .Values.services.instrumentsApi "pricing-parameters" .Values.services.pricingParametersApi "positions" .Values.services.positionsApi "request-history" .Values.services.requestHistoryApi }}
+{{- $clusters := list }}
+{{- range $database := include "pricing-platform.databases" . | fromJsonArray }}
+{{- $owner := get $owners $database }}
+{{- $clients := list $owner.name }}
+{{- if $owner.migrateDatabase }}
+{{- $clients = append $clients (printf "%s-migrate-database" $owner.name) }}
+{{- end }}
+{{- if and $maintenance (eq $owner.name $.Values.services.instrumentsApi.name) }}
+{{- $clients = append $clients $maintenance }}
+{{- end }}
+{{- $clusters = append $clusters (dict "database" $database "clients" $clients "pooler" (printf "%s-%s-db-pooler-rw" $.Release.Name $database)) }}
+{{- end }}
+{{- if .Values.identity.deployKeycloak }}
+{{- $clusters = append $clusters (dict "database" "keycloak" "clients" (list "keycloak") "pooler" "") }}
+{{- end }}
+{{- range $cluster := $clusters }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $.Release.Name }}-allow-to-{{ $cluster.database }}-db
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: {{ $.Release.Name }}-{{ $cluster.database }}-db
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        {{- range $client := $cluster.clients }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ $client }}
+        {{- end }}
+        {{- if $cluster.pooler }}
+        - podSelector:
+            matchLabels:
+              cnpg.io/poolerName: {{ $cluster.pooler }}
+        {{- end }}
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: {{ $.Release.Name }}-{{ $cluster.database }}-db
+      ports:
+        - port: 5432
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $.Values.postgres.cloudNativePg.operatorNamespace }}
+      ports:
+        - port: 5432
+        - port: 8000
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - port: 9187
+{{- end }}
+{{- end }}
+{{- end }}

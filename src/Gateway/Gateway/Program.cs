@@ -17,19 +17,20 @@ builder.AddServiceDefaults();
 builder.AddBackendForFrontendAuthentication();
 builder.AddDeskModelContext();
 builder.AddKeyedRedisClient(OrleansClusterMembership.ConnectionName);
-builder.ShareSessionKeysAcrossGatewayInstances(OrleansClusterMembership.ConnectionName);
+builder.AddKeyedRedisClient(DeskStateStore.ConnectionName);
+builder.ShareSessionKeysAcrossGatewayInstances(DeskStateStore.ConnectionName);
 builder.UseOrleansClient(client => client.AddActivityPropagation());
 builder.Services.Configure<OptionChainFeedsOptions>(builder.Configuration.GetSection("OptionChainFeeds"));
 builder.Services.AddSingleton<IOptionChainUpstream, OrleansOptionChainUpstream>();
 builder.Services.AddSingleton<IUnderlyingVenues, OrleansUnderlyingVenues>();
 builder.Services.AddSingleton<IChainPricingInputs, OrleansChainPricingInputs>();
 builder.Services.AddSingleton<IDeskVolatilityMarks, OrleansDeskVolatilityMarks>();
-builder.Services.AddSingleton<IFavouriteChainBook>(services => new ValkeyFavouriteChainBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(OrleansClusterMembership.ConnectionName)));
+builder.Services.AddSingleton<IFavouriteChainBook>(services => new ValkeyFavouriteChainBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<OptionChainFeeds>();
 builder.Services.AddSingleton<TraderStreamingMetrics>();
 builder.Services.AddSingleton<DeskExperienceMetrics>();
 builder.AddDeskRequestLimits();
-builder.Services.AddSingleton<IRevokedDeskSessions>(services => new ValkeyRevokedDeskSessions(services.GetRequiredKeyedService<IConnectionMultiplexer>(OrleansClusterMembership.ConnectionName)));
+builder.Services.AddSingleton<IRevokedDeskSessions>(services => new ValkeyRevokedDeskSessions(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSignalR(hubs => hubs.AddFilter<RevokedSessionHubFilter>()).AddMessagePackProtocol();
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))

@@ -93,4 +93,72 @@ spec:
     - name: valkey
       port: 6379
 {{- end }}
+{{- if .Values.deskState.enabled }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}-desk-state
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: desk-state
+spec:
+  serviceName: {{ .Release.Name }}-desk-state
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: desk-state
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: desk-state
+        app.kubernetes.io/part-of: pricing-platform
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        fsGroup: 999
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: valkey
+          image: {{ .Values.deskState.image }}
+          args: ["--appendonly", "yes", "--appendfsync", "everysec", "--save", "900 1 300 10 60 1000", "--aof-use-rdb-preamble", "yes"]
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: valkey
+              containerPort: 6379
+          readinessProbe:
+            exec: { command: ["valkey-cli", "ping"] }
+            periodSeconds: 5
+          resources:
+            {{- include "pricing-platform.containerResources" (dict "resources" .Values.deskState.resources "root" $) | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ .Values.deskState.storageSize }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-desk-state
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: desk-state
+  ports:
+    - name: valkey
+      port: 6379
+{{- end }}
 {{- end }}

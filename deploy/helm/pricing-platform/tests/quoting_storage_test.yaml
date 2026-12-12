@@ -18,7 +18,7 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: Orleans__GrainStorage__quoting__ServiceKey
-            value: orleans-clustering
+            value: desk-state
 
   - it: gives the gateway, an Orleans client, no grain storage
     documentSelector:

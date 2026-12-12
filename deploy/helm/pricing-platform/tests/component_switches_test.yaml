@@ -79,10 +79,24 @@ tests:
   - it: keeps the hosting role but not the membership store when only the store is disabled
     set:
       orleansMembership.enabled: false
+      deskState.enabled: false
     template: templates/orleans.yaml
     asserts:
       - hasDocuments:
           count: 2
+  - it: keeps the desk state store apart from the membership store
+    set:
+      orleansMembership.enabled: false
+    template: templates/orleans.yaml
+    asserts:
+      - hasDocuments:
+          count: 4
+      - equal:
+          path: metadata.name
+          value: pricing-platform-desk-state
+        documentSelector:
+          path: kind
+          value: StatefulSet
   - it: runs without feature flags and stops pointing services at flagd
     set:
       flagd.enabled: false

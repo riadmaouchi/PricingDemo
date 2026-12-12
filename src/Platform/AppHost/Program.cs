@@ -11,7 +11,7 @@ var pricingParametersDatabase = postgres.AddDatabase("pricing-parameters-db");
 var positionsDatabase = postgres.AddDatabase("positions-db");
 
 var orleansMembership = builder.AddRedis("orleans-clustering");
-var deskState = builder.AddRedis("desk-state").WithDataVolume().WithPersistence(TimeSpan.FromMinutes(1), 1);
+var deskState = builder.AddRedis("desk-state").WithDataVolume().WithPersistence(TimeSpan.FromMinutes(1));
 var orleans = builder.AddOrleans("pricing-cluster").WithClustering(orleansMembership).WithGrainStorage("quoting", deskState).WithGrainStorage("desk", deskState);
 
 var keycloak = builder.AddKeycloak("keycloak", 8080).WithRealmImport("../../../deploy/keycloak").WithDataVolume();

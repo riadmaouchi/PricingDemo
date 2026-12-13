@@ -142,9 +142,9 @@ url = "https://github.com/dagger/dagger/releases/download/v0.21.12/dagger_v0.21.
 url_api = "https://api.github.com/repos/dagger/dagger/releases/assets/760665344"
 
 [[tools.dotnet]]
-version = "11.0.100"
+version = "11.0.101"
 backend = "core:dotnet"
-specifiers = ["11.0.100"]
+specifiers = ["11.0.101"]
 
 [[tools.helm]]
 version = "4.3.2"

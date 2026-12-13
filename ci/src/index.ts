@@ -4,6 +4,7 @@ import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchRe
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100@sha256:df45bb838cf806ad4436aac1bf2246187824dd6b87c7c6d08b35238a33a57112";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100-resolute-aot";
+const chiseledAspnetVersion = "11.0.1";
 const nodeImage = "node:24.15.0-alpine@sha256:d1b3b4da11eefd5941e7f0b9cf17783fc99d9c6fc34884a665f40a06dbdfc94f";
 const nginxImage = "nginxinc/nginx-unprivileged:1.31.7-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7";
 const spectralImage = "stoplight/spectral:6.17.1";
@@ -574,10 +575,23 @@ export class PricingPlatform {
   }
 
   @func()
+  chiseledBaseImage(target: string, platform?: Platform, archiveDay = new Date().toISOString().slice(0, 10)): Container {
+    return this.source.directory("deploy/base-images").dockerBuild({
+      target,
+      ...(platform ? { platform } : {}),
+      buildArgs: [
+        { name: "UBUNTU_ARCHIVE_STATE", value: archiveDay },
+        { name: "ASPNET_VERSION", value: chiseledAspnetVersion },
+      ],
+    });
+  }
+
+  @func()
   serviceImages(): Container[] {
-    return containerizedServices.map((service) =>
-      dag
-        .container(service.nativeAot ? {} : { platform: "linux/amd64" as Platform })
+    return containerizedServices.map((service) => {
+      const platform = service.nativeAot ? undefined : ("linux/amd64" as Platform);
+      const published = dag
+        .container(platform ? { platform } : {})
         .import_(
           (service.nativeAot ? this.dotnetWorkspace(nativeAotSdkImage) : this.dotnetWorkspace())
             .withExec([
@@ -585,8 +599,16 @@ export class PricingPlatform {
               `-p:ContainerArchiveOutputPath=/images/${service.image}.tar`, `-p:ContainerRepository=${service.image}`, "-p:OpenApiGenerateDocuments=false",
             ])
             .file(`/images/${service.image}.tar`),
-        ),
-    );
+        );
+      const base = service.nativeAot ? "runtime-deps" : "aspnet-composite";
+      const rebased = published
+        .withRootfs(this.chiseledBaseImage(base, platform).rootfs().withDirectory("/app", published.directory("/app")))
+        .withLabel("org.opencontainers.image.base.name", `pricing/chiseled-${base}:${chiseledAspnetVersion}`)
+        .withoutLabel("org.opencontainers.image.base.digest");
+      return service.nativeAot
+        ? rebased
+        : rebased.withEnvVariable("DOTNET_VERSION", chiseledAspnetVersion).withEnvVariable("ASPNET_VERSION", chiseledAspnetVersion);
+    });
   }
 
   @func()
@@ -677,6 +699,25 @@ export class PricingPlatform {
       ),
     );
     return reports.join("\n");
+  }
+
+  @func()
+  async serviceImagesStart(): Promise<string> {
+    const images = this.serviceImages();
+    const checks = await Promise.all(
+      containerizedServices.map(async (service, index) => {
+        if (service.nativeAot) {
+          await images[index].file(`/app/${service.project.split("/").pop()}`).size();
+          return `${service.image}: native executable on runtime-deps`;
+        }
+        const runtimes = await images[index].withExec(["/usr/bin/dotnet", "--list-runtimes"]).stdout();
+        if (!runtimes.includes(`Microsoft.AspNetCore.App ${chiseledAspnetVersion}`)) {
+          throw new Error(`${service.image} does not run ASP.NET Core ${chiseledAspnetVersion} on the chiseled base:\n${runtimes}`);
+        }
+        return `${service.image}: ASP.NET Core ${chiseledAspnetVersion} starts on the chiseled base`;
+      }),
+    );
+    return checks.join("\n");
   }
 
   @func()
@@ -939,7 +980,7 @@ export class PricingPlatform {
       ],
       integration: () => [this.integrationTests(undefined, testcontainersHost, "", "", true)],
       watches: () => [this.dependencyAudit(), this.scanImages()],
-      images: () => [auditsDependencies ? this.scanImages() : this.buildImages()],
+      images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks()],
       contracts: () => [
         this.codeFormat(),

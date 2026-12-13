@@ -8,6 +8,11 @@ import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 const gatewayUrl = process.env.GATEWAY_URL ?? "http://localhost:5080";
+const testsReadingTheBrowser = [
+  "src/**/use*.test.ts",
+  "src/shell/webVitals.test.ts",
+  "src/chains/sharedHubConnection.test.ts",
+];
 const proxiedToGateway = { target: gatewayUrl, changeOrigin: false, secure: false, xfwd: true };
 
 function developmentCertificate() {
@@ -70,9 +75,23 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
     globals: true,
     setupFiles: ["./src/testSetup.ts"],
     exclude: ["e2e/**", "bench/**", "node_modules/**", ".stryker-tmp/**"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "logic",
+          environment: "node",
+          include: ["src/**/*.test.ts", "load/**/*.test.ts"],
+          exclude: testsReadingTheBrowser,
+        },
+      },
+      {
+        extends: true,
+        test: { name: "browser", environment: "jsdom", include: ["src/**/*.test.tsx", ...testsReadingTheBrowser] },
+      },
+    ],
   },
 });

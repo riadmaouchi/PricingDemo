@@ -164,7 +164,7 @@ export class PricingPlatform {
       "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info",
       "/d:sonar.python.coverage.reportPaths=python-coverage.xml",
       "/d:sonar.python.version=3.14",
-      "/d:sonar.coverage.exclusions=ci/src/index.ts",
+      "/d:sonar.coverage.exclusions=ci/src/index.ts,web/vite.config.ts",
       `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
       `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
       ...(pullRequest

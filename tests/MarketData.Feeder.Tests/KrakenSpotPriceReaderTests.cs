@@ -21,7 +21,8 @@ public sealed class KrakenSpotPriceReaderTests
     {
         var reader = new KrakenSpotPriceReader();
         var ticker = new KrakenTicker(answer);
-        using var httpClient = new HttpClient(ticker) { BaseAddress = reader.BaseAddress };
+        using var httpClient = new HttpClient(ticker);
+        httpClient.BaseAddress = reader.BaseAddress;
         var price = await reader.ReadLastPriceAsync(httpClient, underlyingSymbol, TestContext.Current.CancellationToken);
         return (price, ticker.Asked.ShouldHaveSingleItem());
     }

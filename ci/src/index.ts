@@ -1,5 +1,6 @@
 import { argument, type Container, type Directory, dag, type File, func, object, type Platform, type Secret, type Service, type Socket } from "@dagger.io/dagger";
 import { findingsByFile, verdictOf } from "./codeInspection.js";
+import { discoveredTests, inPool, testCountOf } from "./testPool.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100@sha256:df45bb838cf806ad4436aac1bf2246187824dd6b87c7c6d08b35238a33a57112";
@@ -35,6 +36,7 @@ const qualityExclusions = [
   "web/coverage/**",
 ];
 const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**"];
+const parallelTestProcesses = 4;
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
 const testProjectsNeedingContainers = [".IntegrationTests", ".ContractTests"];
 
@@ -110,20 +112,14 @@ export class PricingPlatform {
     return this.compiledWorkspace().stdout();
   }
 
-  private async testedInParallel(projects: string[], extraArguments: (project: string) => string[] = () => [], compiled = this.compiledWorkspace()): Promise<Container[]> {
-    const parallelTestProjects = 4;
-    const tested: Container[] = [];
-    for (let first = 0; first < projects.length; first += parallelTestProjects) {
-      const batch = projects.slice(first, first + parallelTestProjects);
-      tested.push(
-        ...(await Promise.all(
-          batch.map((project) =>
-            compiled.withExec(["dotnet", "test", project, "-c", "Release", "--no-build", ...extraArguments(project)]).sync(),
-          ),
-        )),
-      );
-    }
-    return tested;
+  private testedInParallel(projects: string[], extraArguments: (project: string) => string[] = () => [], compiled = this.compiledWorkspace()): Promise<Container[]> {
+    return this.testedInPool(projects.map((project) => ({ project, compiled })), extraArguments);
+  }
+
+  private testedInPool(runs: { project: string; compiled: Container }[], extraArguments: (project: string) => string[] = () => []): Promise<Container[]> {
+    return inPool(runs, parallelTestProcesses, ({ project, compiled }) =>
+      compiled.withExec(["dotnet", "test", project, "-c", "Release", "--no-build", ...extraArguments(project)]).sync(),
+    );
   }
 
   async testProjects(): Promise<string[]> {
@@ -164,7 +160,7 @@ export class PricingPlatform {
       "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info",
       "/d:sonar.python.coverage.reportPaths=python-coverage.xml",
       "/d:sonar.python.version=3.14",
-      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/plan/ciPlanCommand.ts,web/vite.config.ts",
+      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/plan/ciPlanCommand.ts,ci/budget/stageBudgetCommand.ts,web/vite.config.ts",
       `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
       `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
       ...(pullRequest
@@ -177,14 +173,6 @@ export class PricingPlatform {
       .withSecretVariable("SONAR_TOKEN", token)
       .withExec(["sh", "-c", `dotnet sonarscanner begin ${analysis.map((argument) => `'${argument}'`).join(" ")} "/d:sonar.token=$SONAR_TOKEN"`])
       .withExec(["dotnet", "build", "PricingDemo.slnx", "-c", "Release", "--no-restore"]);
-    const withCoverage = (project: string) => ["--", "--coverage", "--coverage-output-format", "xml", "--results-directory", coverageOf(project)];
-    const unitProjects = await this.coveredTestProjects();
-    const containerizedProjects = await this.containerizedTestProjects();
-    const projects = [...unitProjects, ...containerizedProjects];
-    const tested = [
-      ...(await this.testedInParallel(unitProjects, withCoverage, scanned)),
-      ...(await this.testedInParallel(containerizedProjects, withCoverage, this.withTheirOwnDockerEngine(scanned))),
-    ];
     const deskCoverage = this.webWorkspace()
       .withExec(["npm", "run", "test:coverage"])
       .withExec(["sh", "-c", "awk -v RS='end_of_record\\n' -v ORS='end_of_record\\n' '!/SF:[^\\n]*(testkit|testSetup)/' coverage/lcov.info | sed 's|^SF:|SF:web/|' > coverage/lcov.sonar && mv coverage/lcov.sonar coverage/lcov.info"])
@@ -203,6 +191,18 @@ export class PricingPlatform {
         "pytest", "-q", "-p", "no:cacheprovider", "--cov=/workspace/eng", "--cov-report=xml:/python-coverage.xml",
       ])
       .file("/python-coverage.xml");
+    const otherCoverage = Promise.all([deskCoverage.sync(), moduleCoverage.sync(), toolCoverage.sync()]);
+    otherCoverage.catch(() => undefined);
+    const withCoverage = (project: string) => ["--", "--coverage", "--coverage-output-format", "xml", "--results-directory", coverageOf(project)];
+    const unitProjects = await this.coveredTestProjects();
+    const containerizedProjects = await this.containerizedTestProjects();
+    const projects = [...containerizedProjects, ...unitProjects];
+    const withDockerEngine = this.withTheirOwnDockerEngine(scanned);
+    const tested = await this.testedInPool(
+      projects.map((project) => ({ project, compiled: containerizedProjects.includes(project) ? withDockerEngine : scanned })),
+      withCoverage,
+    );
+    await otherCoverage;
     const covered = projects.reduce(
       (container, project, index) => container.withDirectory(coverageOf(project), tested[index].directory(coverageOf(project))),
       scanned
@@ -228,8 +228,23 @@ export class PricingPlatform {
   }
 
   @func()
-  concurrencyTests(): Promise<string> {
-    return this.compiledWorkspace().withExec(["dotnet", "test", "tests/Concurrency.Tests", "-c", "Release", "--no-build"]).stdout();
+  async concurrencyTests(explorationIterations = 300): Promise<string> {
+    const compiled = this.compiledWorkspace().withEnvVariable("CONCURRENCY_EXPLORATION_ITERATIONS", `${explorationIterations}`);
+    const project = "tests/Concurrency.Tests";
+    const scenarioClass = "Concurrency.Tests.ConcurrencyScenariosTests";
+    const scenarios = discoveredTests(await compiled.withExec(["dotnet", "test", project, "-c", "Release", "--no-build", "--list-tests"]).stdout(), scenarioClass);
+    if (scenarios.length === 0) {
+      throw new Error(`No Coyote scenario discovered in ${scenarioClass}.`);
+    }
+    const runs = [...scenarios.map((scenario) => ({ filter: ["--filter-method", scenario], expected: (count: number) => count === 1 })), { filter: ["--filter-not-class", scenarioClass], expected: (count: number) => count > 0 }];
+    const explored = await inPool(runs, parallelTestProcesses, async ({ filter, expected }) => {
+      const summary = await compiled.withExec(["dotnet", "test", project, "-c", "Release", "--no-build", "--", ...filter]).stdout();
+      if (!expected(testCountOf(summary))) {
+        throw new Error(`Concurrency tests ${filter.join(" ")} ran ${testCountOf(summary)} tests:\n${summary}`);
+      }
+      return summary;
+    });
+    return `${scenarios.length} Coyote scenarios explored with ${explorationIterations} iterations each, ${parallelTestProcesses} at a time\n${explored.join("\n")}`;
   }
 
   @func()
@@ -567,8 +582,8 @@ export class PricingPlatform {
     const workspace = baseline
       ? this.webWorkspace().withDirectory("/web/reports", baseline, { include: ["stryker-incremental.json"] })
       : this.webWorkspace();
-    const onlyChangedFiles = mutatedFiles === "*" ? [] : ["--", "--mutate", mutatedFiles];
-    return workspace.withExec(["npm", "run", "test:mutation", ...onlyChangedFiles]).directory("/web/reports");
+    const onlyChangedFiles = mutatedFiles === "*" ? [] : ["--mutate", mutatedFiles];
+    return workspace.withExec(["npm", "run", "test:mutation", "--", "--concurrency", `${parallelTestProcesses}`, ...onlyChangedFiles]).directory("/web/reports");
   }
 
   @func()
@@ -959,6 +974,7 @@ export class PricingPlatform {
     pullRequestBranch = "",
     pullRequestBase = "",
     branch = "",
+    explorationIterations = 300,
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
     const checksOf: Record<string, () => Promise<string>[]> = {
@@ -966,7 +982,7 @@ export class PricingPlatform {
         this.build(),
         this.migrationsMatchTheModel(),
       ],
-      concurrency: () => [this.concurrencyTests()],
+      concurrency: () => [this.concurrencyTests(explorationIterations)],
       quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch) : this.unitTests()],
       benchmarks: () => [this.benchmarkAllocationBudget()],
       mutation: () => [
@@ -1035,7 +1051,7 @@ export class PricingPlatform {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "plan", "test", "mutation-targets.json"] })
+      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/testPool.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
       .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
       .withWorkdir("/workspace/ci");
   }

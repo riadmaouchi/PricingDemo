@@ -159,7 +159,7 @@ export class PricingPlatform {
       "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info",
       "/d:sonar.python.coverage.reportPaths=python-coverage.xml",
       "/d:sonar.python.version=3.14",
-      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/plan/ciPlanCommand.ts",
+      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/plan/ciPlanCommand.ts,ci/budget/stageBudgetCommand.ts",
       `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
       `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
       ...(pullRequest
@@ -1002,7 +1002,7 @@ export class PricingPlatform {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/testPool.ts", "plan", "test", "mutation-targets.json"] })
+      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/testPool.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
       .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
       .withWorkdir("/workspace/ci");
   }

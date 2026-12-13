@@ -82,7 +82,7 @@ flowchart LR
     release --> charts[publish-helm-charts]
 ```
 
-On GitHub, `checks` runs as one job per group (`checkGroup`: `dotnet`, `mutation`, `desk`, `integration`, `images`, `static`, `benchmarks`), planned from the changed paths by `eng/ci_plan.py` ([decision 0023](decisions/0023-ci-matrix-within-free-minutes.md)): mutation follows the diff (changed C# files for Stryker.NET, the incremental baseline kept in the Actions cache for the desk), InspectCode runs when C# or its rules change, benchmarks run weekly. Integration tests run against a Docker engine started as a Dagger service.
+On GitHub, `checks` runs as one job per group (`checkGroup`: `dotnet`, `mutation`, `desk`, `integration`, `images`, `static`, `benchmarks`), planned from the changed paths by `ci/plan/ciPlan.ts` ([decision 0023](decisions/0023-ci-matrix-within-free-minutes.md)): mutation follows the diff (changed C# files for Stryker.NET, the incremental baseline kept in the Actions cache for the desk, written by every merge of a desk change on `main` so each pull request mutates only its own changes), InspectCode runs when C# or its rules change, benchmarks run weekly. Integration tests run against a Docker engine started as a Dagger service.
 
 Test projects are discovered from their name: `*.Tests` are unit tests, `*.IntegrationTests` and `*.ContractTests` need containers; a new test project needs no CI change. The complete list of functions is in [commands.md](commands.md#dagger).
 

@@ -52,6 +52,9 @@ jobs:
         with:
           path: ${{ runner.temp }}/dagger-engine-image.tar
           key: dagger-engine-v0.21.12
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.15.0
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -63,7 +66,7 @@ jobs:
           if [[ "$EVENT" == "schedule" || "$EVENT" == "workflow_dispatch" || "$REF" == refs/tags/* || -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]]; then scope=everything; fi
           if [[ "$EVENT" == "pull_request" ]]; then scope=changes; changed=$(git diff --name-only "origin/$BASE_REF...HEAD"); else changed=$( [[ "$scope" == changes ]] && git diff --name-only "$BEFORE" HEAD || true ); fi
           merged=$([[ "$EVENT" == "push" && "$REF" == refs/heads/main ]] && echo merged || echo proposed)
-          result=$(printf '%s\n' "$changed" | python3 eng/ci_plan.py "$scope" "$merged")
+          result=$(printf '%s\n' "$changed" | node ci/plan/ciPlanCommand.ts "$scope" "$merged")
           echo "$result"
           echo "groups=$(jq -c .groups <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutated-projects=$(jq -r .mutatedProjects <<<"$result")" >> "$GITHUB_OUTPUT"

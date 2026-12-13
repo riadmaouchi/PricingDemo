@@ -12,12 +12,12 @@ RUN case "$TARGETARCH" in \
             chisel_sha384='90d2f15242594a20d634a66ed7a2bee7586cfd83498f42b284ca2dcb6ccd29772230172604881e168b5fc12ffd8dda91' ;; \
         *) echo "unsupported architecture $TARGETARCH" >&2; exit 1 ;; \
     esac \
-    && curl --proto '=https' --tlsv1.2 --fail --show-error --location --output chisel.tar.gz \
+    && curl --proto '=https' --tlsv1.2 --retry 5 --retry-max-time 300 --fail --show-error --location --output chisel.tar.gz \
         "https://github.com/canonical/chisel/releases/download/v1.5.0/chisel_v1.5.0_linux_${TARGETARCH}.tar.gz" \
     && echo "$chisel_sha384  chisel.tar.gz" | sha384sum -c - \
     && tar --gzip --extract --no-same-owner --file chisel.tar.gz --directory /usr/bin/ \
     && rm chisel.tar.gz \
-    && curl --proto '=https' --tlsv1.2 --fail --show-error --location --output /usr/bin/chisel-wrapper \
+    && curl --proto '=https' --tlsv1.2 --retry 5 --retry-max-time 300 --fail --show-error --location --output /usr/bin/chisel-wrapper \
         https://raw.githubusercontent.com/canonical/rocks-toolbox/v1.2.1/chisel-wrapper \
     && chisel_wrapper_sha256='6186db1e6a9cfb157e3a256a1eff26ba144096b02d4249eba9ac5d6681a646b9' \
     && echo "$chisel_wrapper_sha256  /usr/bin/chisel-wrapper" | sha256sum -c - \
@@ -56,7 +56,7 @@ RUN case "$TARGETARCH" in \
         *) echo "unsupported architecture $TARGETARCH" >&2; exit 1 ;; \
     esac \
     && runtime_archive="aspnetcore-runtime-composite-$ASPNET_VERSION-linux-$dotnet_architecture.tar.gz" \
-    && curl --proto '=https' --tlsv1.2 --fail --show-error --location --output aspnetcore-runtime.tar.gz \
+    && curl --proto '=https' --tlsv1.2 --retry 5 --retry-max-time 300 --fail --show-error --location --output aspnetcore-runtime.tar.gz \
         "https://builds.dotnet.microsoft.com/dotnet/aspnetcore/Runtime/$ASPNET_VERSION/$runtime_archive" \
     && echo "$runtime_sha512  aspnetcore-runtime.tar.gz" | sha512sum -c - \
     && mkdir --parents /usr/share/dotnet /dotnet-symlink \

@@ -1,11 +1,5 @@
 export type PackedValue =
-  | null
-  | boolean
-  | number
-  | string
-  | Uint8Array
-  | PackedValue[]
-  | { [key: string]: PackedValue };
+  null | boolean | number | string | Uint8Array | PackedValue[] | { [key: string]: PackedValue };
 
 class Writer {
   private bytes: number[] = [];

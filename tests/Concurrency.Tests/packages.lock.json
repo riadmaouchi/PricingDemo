@@ -947,7 +947,7 @@
           "Aspire.StackExchange.Redis": "[17.0.0, )",
           "Duende.AccessTokenManagement.OpenIdConnect": "[4.3.0, )",
           "HttpApiConventions": "[1.0.0, )",
-          "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.1, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[11.0.0, )",
           "Microsoft.AspNetCore.DataProtection.StackExchangeRedis": "[11.0.0, )",
           "Microsoft.AspNetCore.SignalR.Protocols.MessagePack": "[11.0.0, )",
@@ -964,8 +964,8 @@
       "httpapiconventions": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
-          "Microsoft.AspNetCore.OpenApi": "[11.0.0, )"
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.1, )",
+          "Microsoft.AspNetCore.OpenApi": "[11.0.1, )"
         }
       },
       "marketdata.entities": {
@@ -980,7 +980,7 @@
       "messaging": {
         "type": "Project",
         "dependencies": {
-          "MessagePack": "[3.1.12, )"
+          "MessagePack": "[4.1.1, )"
         }
       },
       "pricing.contracts": {
@@ -999,8 +999,8 @@
       "servicedefaults": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
-          "Microsoft.Extensions.ServiceDiscovery": "[11.0.1, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
+          "Microsoft.Extensions.ServiceDiscovery": "[11.1.0, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
           "OpenTelemetry.Extensions.Hosting": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.21.0, )",

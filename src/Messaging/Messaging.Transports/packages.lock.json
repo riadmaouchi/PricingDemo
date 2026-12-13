@@ -383,7 +383,7 @@
       "messaging": {
         "type": "Project",
         "dependencies": {
-          "MessagePack": "[3.1.12, )"
+          "MessagePack": "[4.1.1, )"
         }
       },
       "messaging.dapr": {
@@ -392,7 +392,7 @@
           "Dapr.Client": "[1.19.1, )",
           "Dapr.Messaging": "[1.19.1, )",
           "Messaging": "[1.0.0, )",
-          "Microsoft.Extensions.Hosting": "[11.0.0, )"
+          "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },
       "messaging.eventhubs": {
@@ -406,13 +406,13 @@
         "dependencies": {
           "Confluent.Kafka": "[2.16.0, )",
           "Messaging": "[1.0.0, )",
-          "Microsoft.Extensions.Hosting": "[11.0.0, )"
+          "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },
       "messaging.nats": {
         "type": "Project",
         "dependencies": {
-          "Aspire.NATS.Net": "[17.0.0, )",
+          "Aspire.NATS.Net": "[17.0.1, )",
           "Messaging": "[1.0.0, )",
           "NATS.Net": "[3.4.1, )"
         }

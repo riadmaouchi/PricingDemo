@@ -433,7 +433,7 @@ public sealed partial class QuoteStreamGrain(
         journaledHistoryArchived.Value = historyArchived;
         try
         {
-            await WriteStateAsync();
+            await WriteStateAsync(CancellationToken.None);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

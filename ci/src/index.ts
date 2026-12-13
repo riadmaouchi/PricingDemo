@@ -1,6 +1,7 @@
-import { argument, type Container, type Directory, dag, type File, func, object, type Platform, type Secret, type Service, type Socket } from "@dagger.io/dagger";
+import { argument, type Container, type Directory, dag, type File, func, object, type Platform, ReturnType, type Secret, type Service, type Socket } from "@dagger.io/dagger";
 import { findingsByFile, verdictOf } from "./codeInspection.js";
 import { discoveredTests, inPool, testCountOf } from "./testPool.js";
+import { groupSummary, lastLines, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100@sha256:df45bb838cf806ad4436aac1bf2246187824dd6b87c7c6d08b35238a33a57112";
@@ -112,15 +113,78 @@ export class PricingPlatform {
     return this.compiledWorkspace().stdout();
   }
 
-  private testedInParallel(projects: string[], extraArguments: (project: string) => string[] = () => [], compiled = this.compiledWorkspace()): Promise<Container[]> {
-    return this.testedInPool(projects.map((project) => ({ project, compiled })), extraArguments);
+  private testedInParallel(projects: string[], platformArguments: (project: string) => string[] = () => [], compiled = this.compiledWorkspace()): Promise<Container[]> {
+    return this.testedInPool(projects.map((project) => ({ project, compiled })), platformArguments);
   }
 
-  private testedInPool(runs: { project: string; compiled: Container }[], extraArguments: (project: string) => string[] = () => []): Promise<Container[]> {
+  private testedInPool(
+    runs: { project: string; compiled: Container }[],
+    platformArguments: (project: string) => string[] = () => [],
+    resultsDirectoryOf: (project: string) => string = (project) => `/reports/tests/${project.split("/").pop()}`,
+  ): Promise<Container[]> {
     return inPool(runs, parallelTestProcesses, ({ project, compiled }) =>
-      compiled.withExec(["dotnet", "test", project, "-c", "Release", "--no-build", ...extraArguments(project)]).sync(),
+      this.testedWithReport(compiled, project, `${project.split("/").pop()}`, resultsDirectoryOf(project), platformArguments(project)),
     );
   }
+
+  private readonly testReports: { name: string; directory: Directory }[] = [];
+
+  private async testedWithReport(compiled: Container, project: string, name: string, resultsDirectory: string, platformArguments: string[] = []): Promise<Container> {
+    const tested = compiled.withExec(
+      ["dotnet", "test", project, "-c", "Release", "--no-build", "--", ...platformArguments, "--report-trx", "--report-trx-filename", `${name}.trx`, "--results-directory", resultsDirectory],
+      { expect: ReturnType.Any },
+    );
+    const exitCode = await tested.exitCode();
+    this.testReports.push({ name, directory: tested.directory(resultsDirectory) });
+    if (exitCode !== 0) {
+      throw new Error(`${name} failed (exit code ${exitCode}):\n${lastLines(await tested.stdout(), 60)}`);
+    }
+    return tested;
+  }
+
+  @func()
+  async checkGroupReports(
+    group: string,
+    dockerSocket?: Socket,
+    testcontainersHost = "host.docker.internal",
+    contractBaseline?: Directory,
+    mutatedProjects = "*",
+    mutatedFiles = "*",
+    inspectsCode = true,
+    deskMutation = true,
+    auditsDependencies = true,
+    qualityToken?: Secret,
+    pullRequest = "",
+    pullRequestBranch = "",
+    pullRequestBase = "",
+    branch = "",
+    explorationIterations = 300,
+  ): Promise<Directory> {
+    let passed = true;
+    let detail: string;
+    try {
+      detail = await this.checkGroup(
+        group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, deskMutation, auditsDependencies,
+        qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations,
+      );
+    } catch (failure) {
+      passed = false;
+      detail = failure instanceof Error ? failure.message : String(failure);
+    }
+    let reports = dag.directory();
+    const outcomes: TestRunOutcome[] = [];
+    for (const { name, directory } of this.testReports) {
+      reports = reports.withDirectory(`tests/${name}`, directory, { include: ["**/*.trx"] });
+      const trx = directory.file(`${name}.trx`);
+      outcomes.push(outcomeOfTrx(name, await trx.contents().catch(() => "")));
+    }
+    for (const { name, directory } of this.otherReports) {
+      reports = reports.withDirectory(name, directory);
+    }
+    return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary(group, passed, detail, outcomes));
+  }
+
+  private readonly otherReports: { name: string; directory: Directory }[] = [];
 
   async testProjects(): Promise<string[]> {
     const entries = await this.source.directory("tests").entries();
@@ -193,7 +257,7 @@ export class PricingPlatform {
       .file("/python-coverage.xml");
     const otherCoverage = Promise.all([deskCoverage.sync(), moduleCoverage.sync(), toolCoverage.sync()]);
     otherCoverage.catch(() => undefined);
-    const withCoverage = (project: string) => ["--", "--coverage", "--coverage-output-format", "xml", "--results-directory", coverageOf(project)];
+    const withCoverage = () => ["--coverage", "--coverage-output-format", "xml"];
     const unitProjects = await this.coveredTestProjects();
     const containerizedProjects = await this.containerizedTestProjects();
     const projects = [...containerizedProjects, ...unitProjects];
@@ -201,6 +265,7 @@ export class PricingPlatform {
     const tested = await this.testedInPool(
       projects.map((project) => ({ project, compiled: containerizedProjects.includes(project) ? withDockerEngine : scanned })),
       withCoverage,
+      coverageOf,
     );
     await otherCoverage;
     const covered = projects.reduce(
@@ -238,7 +303,8 @@ export class PricingPlatform {
     }
     const runs = [...scenarios.map((scenario) => ({ filter: ["--filter-method", scenario], expected: (count: number) => count === 1 })), { filter: ["--filter-not-class", scenarioClass], expected: (count: number) => count > 0 }];
     const explored = await inPool(runs, parallelTestProcesses, async ({ filter, expected }) => {
-      const summary = await compiled.withExec(["dotnet", "test", project, "-c", "Release", "--no-build", "--", ...filter]).stdout();
+      const name = filter[0] === "--filter-method" ? `${filter[1].split(".").pop()}` : "Concurrency.Tests.Others";
+      const summary = await (await this.testedWithReport(compiled, project, name, `/reports/tests/${name}`, filter)).stdout();
       if (!expected(testCountOf(summary))) {
         throw new Error(`Concurrency tests ${filter.join(" ")} ran ${testCountOf(summary)} tests:\n${summary}`);
       }
@@ -264,10 +330,13 @@ export class PricingPlatform {
         ? workspace.withEnvVariable("DOCKER_HOST", dockerHost)
         : workspace.withUnixSocket("/var/run/docker.sock", dockerSocket!);
     }
+    const outputs: string[] = [];
     for (const project of (await this.containerizedTestProjects()).filter((candidate) => !onlyProject || candidate.endsWith(onlyProject))) {
-      workspace = workspace.withExec(["dotnet", "test", project, "-c", "Release", "--no-build"]);
+      const name = `${project.split("/").pop()}`;
+      workspace = await this.testedWithReport(workspace, project, name, `/reports/tests/${name}`);
+      outputs.push(await workspace.stdout());
     }
-    return workspace.stdout();
+    return outputs.join("\n");
   }
 
   private withTheirOwnDockerEngine(workspace: Container): Container {
@@ -987,7 +1056,10 @@ export class PricingPlatform {
       benchmarks: () => [this.benchmarkAllocationBudget()],
       mutation: () => [
         this.mutationTests(mutatedProjects, mutatedFiles)
-          .then((reports) => reports.entries())
+          .then((reports) => {
+            this.otherReports.push({ name: "mutation", directory: reports });
+            return reports.entries();
+          })
           .then((projects) => `mutation score of ${projects.length} projects at least 80`),
       ],
       desk: () => [
@@ -1051,7 +1123,7 @@ export class PricingPlatform {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/testPool.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
+      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
       .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
       .withWorkdir("/workspace/ci");
   }

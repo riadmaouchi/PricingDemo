@@ -706,6 +706,10 @@ export class PricingPlatform {
     const images = this.serviceImages();
     const checks = await Promise.all(
       containerizedServices.map(async (service, index) => {
+        const packages = await images[index].file("/var/lib/dpkg/status").contents();
+        if (!/^Package: libc6$/m.test(packages)) {
+          throw new Error(`${service.image} declares no libc6 in /var/lib/dpkg/status: an image scan would see no package and pass for nothing.`);
+        }
         if (service.nativeAot) {
           await images[index].file(`/app/${service.project.split("/").pop()}`).size();
           return `${service.image}: native executable on runtime-deps`;

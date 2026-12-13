@@ -3,6 +3,8 @@ FROM buildpack-deps:resolute-curl@sha256:67639ca52d052e9bae8cd9688295d33c11e9ce4
 ARG TARGETARCH
 ARG UBUNTU_ARCHIVE_STATE
 
+RUN apt-get update && apt-get install -y --no-install-recommends file && rm -rf /var/lib/apt/lists/*
+
 RUN case "$TARGETARCH" in \
         amd64) chisel_sha384='f8ba3f3d04165b50d91aae7eb3bcaca2a714f1877d2af005989617937cf2e375ab30d4a50b1308263e61a61ecb79de5c' ;; \
         arm64) chisel_sha384='90d2f15242594a20d634a66ed7a2bee7586cfd83498f42b284ca2dcb6ccd29772230172604881e168b5fc12ffd8dda91' ;; \

@@ -187,7 +187,7 @@
       "messaging": {
         "type": "Project",
         "dependencies": {
-          "MessagePack": "[4.1.1, )"
+          "MessagePack": "[3.1.12, )"
         }
       },
       "messaging.kafkaprotocol": {
@@ -195,7 +195,7 @@
         "dependencies": {
           "Confluent.Kafka": "[2.16.0, )",
           "Messaging": "[1.0.0, )",
-          "Microsoft.Extensions.Hosting": "[11.0.1, )"
+          "Microsoft.Extensions.Hosting": "[11.0.0, )"
         }
       },
       "Confluent.Kafka": {

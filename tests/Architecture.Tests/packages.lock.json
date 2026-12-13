@@ -1283,7 +1283,7 @@
       "featureflags": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Extensions.Hosting": "[11.0.1, )",
+          "Microsoft.Extensions.Hosting": "[11.0.0, )",
           "OpenFeature.Hosting": "[2.14.2, )",
           "OpenFeature.Providers.Flagd": "[0.8.2, )"
         }
@@ -1294,7 +1294,7 @@
           "Aspire.StackExchange.Redis": "[17.0.0, )",
           "Duende.AccessTokenManagement.OpenIdConnect": "[4.3.0, )",
           "HttpApiConventions": "[1.0.0, )",
-          "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.1, )",
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[11.0.0, )",
           "Microsoft.AspNetCore.DataProtection.StackExchangeRedis": "[11.0.0, )",
           "Microsoft.AspNetCore.SignalR.Protocols.MessagePack": "[11.0.0, )",
@@ -1311,8 +1311,8 @@
       "httpapiconventions": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.1, )",
-          "Microsoft.AspNetCore.OpenApi": "[11.0.1, )"
+          "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
+          "Microsoft.AspNetCore.OpenApi": "[11.0.0, )"
         }
       },
       "instruments.adapters": {
@@ -1323,7 +1323,7 @@
           "Instruments.UseCases": "[1.0.0, )",
           "Messaging.Outbox": "[1.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.0, )",
-          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
           "OpenFeature": "[2.14.2, )"
         }
       },
@@ -1337,7 +1337,7 @@
           "HttpApiConventions": "[1.0.0, )",
           "Instruments.Adapters": "[1.0.0, )",
           "Messaging.Transports": "[1.0.0, )",
-          "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
+          "Microsoft.AspNetCore.OpenApi": "[11.0.0, )",
           "Scalar.AspNetCore": "[3.2.1, )",
           "ServiceDefaults": "[1.0.0, )"
         }
@@ -1364,7 +1364,7 @@
         "dependencies": {
           "Duende.AccessTokenManagement": "[4.3.0, )",
           "Grpc.Net.ClientFactory": "[2.85.0, )",
-          "Microsoft.Extensions.Hosting": "[11.0.1, )"
+          "Microsoft.Extensions.Hosting": "[11.0.0, )"
         }
       },
       "marketdata.adapters": {
@@ -1375,7 +1375,7 @@
           "InternalServices": "[1.0.0, )",
           "MarketData.Contracts": "[1.0.0, )",
           "MarketData.UseCases": "[1.0.0, )",
-          "Microsoft.Extensions.Hosting": "[11.0.1, )",
+          "Microsoft.Extensions.Hosting": "[11.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.0, )",
           "OpenFeature": "[2.14.2, )"
         }
@@ -1407,7 +1407,7 @@
       "messaging": {
         "type": "Project",
         "dependencies": {
-          "MessagePack": "[4.1.1, )"
+          "MessagePack": "[3.1.12, )"
         }
       },
       "messaging.dapr": {
@@ -1416,7 +1416,7 @@
           "Dapr.Client": "[1.19.1, )",
           "Dapr.Messaging": "[1.19.1, )",
           "Messaging": "[1.0.0, )",
-          "Microsoft.Extensions.Hosting": "[11.0.1, )"
+          "Microsoft.Extensions.Hosting": "[11.0.0, )"
         }
       },
       "messaging.eventhubs": {
@@ -1430,13 +1430,13 @@
         "dependencies": {
           "Confluent.Kafka": "[2.16.0, )",
           "Messaging": "[1.0.0, )",
-          "Microsoft.Extensions.Hosting": "[11.0.1, )"
+          "Microsoft.Extensions.Hosting": "[11.0.0, )"
         }
       },
       "messaging.nats": {
         "type": "Project",
         "dependencies": {
-          "Aspire.NATS.Net": "[17.0.1, )",
+          "Aspire.NATS.Net": "[17.0.0, )",
           "Messaging": "[1.0.0, )",
           "NATS.Net": "[3.4.1, )"
         }
@@ -1478,7 +1478,7 @@
           "DatabaseMigrations": "[1.0.0, )",
           "HttpApiConventions": "[1.0.0, )",
           "Messaging.Transports": "[1.0.0, )",
-          "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
+          "Microsoft.AspNetCore.OpenApi": "[11.0.0, )",
           "Positions.Adapters": "[1.0.0, )",
           "Scalar.AspNetCore": "[3.2.1, )",
           "ServiceDefaults": "[1.0.0, )"
@@ -1551,7 +1551,7 @@
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.0-preview.1.26567.5, )",
           "Messaging.Outbox": "[1.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.0, )",
-          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
           "PricingParameters.Contracts": "[1.0.0, )",
           "PricingParameters.UseCases": "[1.0.0, )"
         }
@@ -1564,7 +1564,7 @@
           "Grpc.AspNetCore.HealthChecks": "[2.85.0, )",
           "HttpApiConventions": "[1.0.0, )",
           "Messaging.Transports": "[1.0.0, )",
-          "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
+          "Microsoft.AspNetCore.OpenApi": "[11.0.0, )",
           "PricingParameters.Adapters": "[1.0.0, )",
           "Scalar.AspNetCore": "[3.2.1, )",
           "ServiceDefaults": "[1.0.0, )"
@@ -1612,8 +1612,8 @@
       "servicedefaults": {
         "type": "Project",
         "dependencies": {
-          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
-          "Microsoft.Extensions.ServiceDiscovery": "[11.1.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "Microsoft.Extensions.ServiceDiscovery": "[11.0.1, )",
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": "[1.21.0, )",
           "OpenTelemetry.Extensions.Hosting": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.21.0, )",

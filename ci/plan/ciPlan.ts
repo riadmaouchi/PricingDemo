@@ -2,6 +2,10 @@ export const allGroups = ["dotnet", "quality", "concurrency", "mutation", "desk"
 export const pipelineGroups = allGroups.filter((group) => group !== "benchmarks");
 export const everyProject = "*";
 export const pipelineCanaryProject = "Positions.Entities";
+export const pipelineDeskCanaryFile = "src/desk/spotIndex.ts";
+
+const deskSourceRoot = "web/src/";
+const deskFilesNeverMutated = [/\.test\.tsx?$/, /\.generated\.ts$/, /\.testkit\.ts$/, /^src\/testSetup\.ts$/, /^src\/main\.tsx$/, /^src\/i18n\/messages\.ts$/, /^src\/shell\/(gridTheme|deskTheme)\.ts$/];
 
 const integrationTestSuffixes = [".IntegrationTests", ".ContractTests"];
 const analysedCode = ["src/", "tests/", "benchmarks/", "api/", "web/", "ci/", "deploy/", "eng/"];
@@ -18,6 +22,7 @@ export interface CiPlan {
   inspectsCode: boolean;
   auditsDependencies: boolean;
   mutatesDesk: boolean;
+  mutatedDeskFiles: string;
 }
 
 export interface ProjectsUnderTest {
@@ -92,15 +97,31 @@ function impactOf(path: string, projects: ProjectsUnderTest): ChangeImpact[] {
   return [{ groups: ["static"] }];
 }
 
+export function deskFilesToMutate(changedFiles: string[], deskFileExists: (path: string) => boolean = () => true): string[] {
+  const subjects = changedFiles
+    .filter((path) => path.startsWith(deskSourceRoot) && /\.tsx?$/.test(path))
+    .map((path) => path.slice("web/".length).replace(/\.test(\.tsx?)$/, "$1"));
+  return [...new Set(subjects)].filter((path) => !deskFilesNeverMutated.some((pattern) => pattern.test(path)) && deskFileExists(path)).sort(ordinal);
+}
+
 const inspectsCodeFor = (path: string) =>
   [".cs", ".csproj", ".editorconfig"].some((extension) => path.endsWith(extension)) || sharedDotnetInputs.has(path) || path === "eng/code-inspection-baseline.json";
 
-export function plan(changedFiles: string[], runsEverything: boolean, projects: ProjectsUnderTest): CiPlan {
+export function plan(changedFiles: string[], runsEverything: boolean, projects: ProjectsUnderTest, deskFileExists: (path: string) => boolean = () => true): CiPlan {
   if (runsEverything) {
-    return { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true };
+    return { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true, mutatedDeskFiles: everyProject };
   }
   if (changedFiles.some((path) => startsWithAny(path, pipelineSources))) {
-    return { groups: pipelineGroups, mutatedProjects: pipelineCanaryProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true };
+    const deskFiles = deskFilesToMutate(changedFiles, deskFileExists);
+    return {
+      groups: pipelineGroups,
+      mutatedProjects: pipelineCanaryProject,
+      mutatedFiles: everyProject,
+      inspectsCode: true,
+      auditsDependencies: true,
+      mutatesDesk: true,
+      mutatedDeskFiles: (deskFiles.length > 0 ? deskFiles : [pipelineDeskCanaryFile]).join(","),
+    };
   }
 
   const impacts = changedFiles.flatMap((path) => impactOf(path, projects));
@@ -118,7 +139,8 @@ export function plan(changedFiles: string[], runsEverything: boolean, projects: 
     mutatedFiles: changedFiles.filter((path) => path.startsWith("src/") && path.endsWith(".cs")).sort(ordinal).join(","),
     auditsDependencies: changedFiles.some(changesDependencies),
     inspectsCode: changedFiles.some(inspectsCodeFor),
-    mutatesDesk: groups.has("desk"),
+    mutatesDesk: deskFilesToMutate(changedFiles, deskFileExists).length > 0,
+    mutatedDeskFiles: deskFilesToMutate(changedFiles, deskFileExists).join(","),
   };
 }
 
@@ -128,7 +150,8 @@ export function afterMerge(planned: CiPlan, changedFiles: string[]): CiPlan {
   if (buildsImages) {
     groups.add("images");
   }
-  return { ...planned, groups: inOrder(groups) };
+  const mutatesDesk = groups.has("desk");
+  return { ...planned, groups: inOrder(groups), mutatesDesk, mutatedDeskFiles: mutatesDesk ? everyProject : "" };
 }
 
 export interface MutationTarget {
@@ -147,10 +170,10 @@ export function projectsUnderTest(mutationTargets: MutationTarget[], coyoteRewri
   };
 }
 
-export function planOfCommandLine(arguments_: string[], changedFilesText: string, readJson: (path: string) => unknown): CiPlan {
+export function planOfCommandLine(arguments_: string[], changedFilesText: string, readJson: (path: string) => unknown, deskFileExists: (path: string) => boolean = () => true): CiPlan {
   const [scope, merge] = arguments_;
   const runsEverything = scope === "everything";
   const changed = changedFilesText.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
-  const planned = plan(changed, runsEverything, projectsUnderTest(readJson("ci/mutation-targets.json") as MutationTarget[], readJson("tests/Concurrency.Tests/rewrite.coyote.json") as CoyoteRewriting));
+  const planned = plan(changed, runsEverything, projectsUnderTest(readJson("ci/mutation-targets.json") as MutationTarget[], readJson("tests/Concurrency.Tests/rewrite.coyote.json") as CoyoteRewriting), deskFileExists);
   return merge === "merged" && !runsEverything ? afterMerge(planned, changed) : planned;
 }

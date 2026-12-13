@@ -27,6 +27,7 @@ jobs:
       inspects-code: ${{ steps.plan.outputs.inspects-code }}
       audits-dependencies: ${{ steps.plan.outputs.audits-dependencies }}
       mutates-desk: ${{ steps.plan.outputs.mutates-desk }}
+      mutated-desk-files: ${{ steps.plan.outputs.mutated-desk-files }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,6 +75,7 @@ jobs:
           echo "inspects-code=$(jq -r .inspectsCode <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "audits-dependencies=$(jq -r .auditsDependencies <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutates-desk=$(jq -r .mutatesDesk <<<"$result")" >> "$GITHUB_OUTPUT"
+          echo "mutated-desk-files=$(jq -r .mutatedDeskFiles <<<"$result")" >> "$GITHUB_OUTPUT"
 
   check:
     needs: plan
@@ -151,6 +153,7 @@ jobs:
             desk-checks
             --baseline=.desk-mutation-baseline
             --mutates=${{ needs.plan.outputs.mutates-desk }}
+            --mutated-files=${{ needs.plan.outputs.mutated-desk-files || '*' }}
             export --path=.desk-mutation-report
       - name: Keep the desk mutation baseline
         if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'

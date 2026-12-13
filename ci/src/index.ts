@@ -562,11 +562,12 @@ export class PricingPlatform {
   }
 
   @func()
-  webMutationTests(baseline?: Directory): Directory {
+  webMutationTests(baseline?: Directory, mutatedFiles = "*"): Directory {
     const workspace = baseline
       ? this.webWorkspace().withDirectory("/web/reports", baseline, { include: ["stryker-incremental.json"] })
       : this.webWorkspace();
-    return workspace.withExec(["npm", "run", "test:mutation"]).directory("/web/reports");
+    const onlyChangedFiles = mutatedFiles === "*" ? [] : ["--", "--mutate", mutatedFiles];
+    return workspace.withExec(["npm", "run", "test:mutation", ...onlyChangedFiles]).directory("/web/reports");
   }
 
   @func()
@@ -600,13 +601,13 @@ export class PricingPlatform {
   }
 
   @func()
-  async deskChecks(baseline: Directory, mutates = true): Promise<Directory> {
+  async deskChecks(baseline: Directory, mutates = true, mutatedFiles = "*"): Promise<Directory> {
     const checked = [this.webChecks(), this.webSecurityHeaders()];
     if (!mutates) {
       await Promise.all(checked);
       return dag.directory();
     }
-    const reports = this.webMutationTests(baseline);
+    const reports = this.webMutationTests(baseline, mutatedFiles);
     await Promise.all([...checked, reports.sync()]);
     return reports;
   }

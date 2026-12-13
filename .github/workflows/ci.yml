@@ -27,6 +27,7 @@ jobs:
       inspects-code: ${{ steps.plan.outputs.inspects-code }}
       audits-dependencies: ${{ steps.plan.outputs.audits-dependencies }}
       mutates-desk: ${{ steps.plan.outputs.mutates-desk }}
+      mutated-desk-files: ${{ steps.plan.outputs.mutated-desk-files }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,6 +53,9 @@ jobs:
         with:
           path: ${{ runner.temp }}/dagger-engine-image.tar
           key: dagger-engine-v0.21.12
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.15.0
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -63,7 +67,7 @@ jobs:
           if [[ "$EVENT" == "schedule" || "$EVENT" == "workflow_dispatch" || "$REF" == refs/tags/* || -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]]; then scope=everything; fi
           if [[ "$EVENT" == "pull_request" ]]; then scope=changes; changed=$(git diff --name-only "origin/$BASE_REF...HEAD"); else changed=$( [[ "$scope" == changes ]] && git diff --name-only "$BEFORE" HEAD || true ); fi
           merged=$([[ "$EVENT" == "push" && "$REF" == refs/heads/main ]] && echo merged || echo proposed)
-          result=$(printf '%s\n' "$changed" | python3 eng/ci_plan.py "$scope" "$merged")
+          result=$(printf '%s\n' "$changed" | node ci/plan/ciPlanCommand.ts "$scope" "$merged")
           echo "$result"
           echo "groups=$(jq -c .groups <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutated-projects=$(jq -r .mutatedProjects <<<"$result")" >> "$GITHUB_OUTPUT"
@@ -71,6 +75,7 @@ jobs:
           echo "inspects-code=$(jq -r .inspectsCode <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "audits-dependencies=$(jq -r .auditsDependencies <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutates-desk=$(jq -r .mutatesDesk <<<"$result")" >> "$GITHUB_OUTPUT"
+          echo "mutated-desk-files=$(jq -r .mutatedDeskFiles <<<"$result")" >> "$GITHUB_OUTPUT"
 
   check:
     needs: plan
@@ -148,6 +153,7 @@ jobs:
             desk-checks
             --baseline=.desk-mutation-baseline
             --mutates=${{ needs.plan.outputs.mutates-desk }}
+            --mutated-files=${{ needs.plan.outputs.mutated-desk-files || '*' }}
             export --path=.desk-mutation-report
       - name: Keep the desk mutation baseline
         if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'

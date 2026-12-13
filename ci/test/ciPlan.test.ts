@@ -1,0 +1,167 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+import { afterMerge, allGroups, deskFilesToMutate, everyProject, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, planOfCommandLine, projectsUnderTest } from "../plan/ciPlan.ts";
+
+const repositoryRoot = new URL("../../", import.meta.url);
+const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, repositoryRoot), "utf8"));
+const projects = projectsUnderTest(readJson("ci/mutation-targets.json"), readJson("tests/Concurrency.Tests/rewrite.coyote.json"));
+const planOf = (changed: string[]) => plan(changed, false, projects);
+const groupsOf = (changed: string[]) => planOf(changed).groups;
+const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, auditsDependencies: false, mutatesDesk: false, mutatedDeskFiles: "" };
+
+describe("CI plan", () => {
+  it("runs everything on a schedule and every group but the benchmarks for a change of the pipeline", () => {
+    assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true, mutatedDeskFiles: everyProject });
+    assert.deepEqual(groupsOf(["ci/src/index.ts"]), pipelineGroups);
+    assert.ok(!pipelineGroups.includes("benchmarks") && allGroups.includes("benchmarks"));
+  });
+
+  it("mutates only a changed project and its test project", () => {
+    assert.deepEqual(planOf(["src/Pricing/Pricing.Entities/OptionChain.cs", "tests/Pricing.Entities.Tests/OptionChainTests.cs"]), {
+      groups: ["dotnet", "quality", "mutation", "integration", "contracts", "static"],
+      mutatedProjects: "Pricing.Entities,Pricing.Entities.Tests",
+      mutatedFiles: "src/Pricing/Pricing.Entities/OptionChain.cs",
+      inspectsCode: true,
+      auditsDependencies: false,
+      mutatesDesk: false,
+      mutatedDeskFiles: "",
+    });
+  });
+
+  it("mutates one canary project for a dependency upgrade, since no source changed", () => {
+    const shared = planOf(["Directory.Packages.props"]);
+    assert.deepEqual([shared.mutatedProjects, shared.mutatedFiles, shared.inspectsCode], [pipelineCanaryProject, "", true]);
+    const locks = planOf(["Directory.Packages.props", "src/Gateway/Gateway/packages.lock.json", "tests/Gateway.Tests/packages.lock.json"]);
+    assert.deepEqual([locks.mutatedProjects, locks.auditsDependencies], [pipelineCanaryProject, true]);
+  });
+
+  it("runs for the desk, the deployment and the documentation only what they can break", () => {
+    assert.deepEqual(planOf(["web/src/App.tsx"]), { ...nothing, groups: ["quality", "desk", "static"], mutatesDesk: true, mutatedDeskFiles: "src/App.tsx" });
+    assert.deepEqual(groupsOf(["web/nginx.conf"]), ["quality", "desk", "images", "static"]);
+    assert.deepEqual(groupsOf(["deploy/helm/pricing-platform/values.yaml"]), ["quality", "deployment", "static"]);
+    assert.deepEqual(groupsOf(["docs/pitfalls.md", "README.md"]), ["static"]);
+    assert.deepEqual(groupsOf(["api/positions-api.json"]), ["dotnet", "quality", "integration", "contracts", "static"]);
+    assert.deepEqual(planOf([]), nothing);
+  });
+
+  it("reads the changed files and the scope from the command line, and plans a merge on main without .NET mutation", () => {
+    assert.deepEqual(planOfCommandLine(["changes", "proposed"], "web/src/App.tsx\n\n", readJson).groups, ["quality", "desk", "static"]);
+    assert.ok(!planOfCommandLine(["changes", "merged"], "src/Pricing/Pricing.Entities/OptionChain.cs\n", readJson).groups.includes("mutation"));
+    assert.deepEqual(planOfCommandLine(["everything", "merged"], "", readJson).groups, allGroups);
+  });
+
+  it("prints the plan as JSON from the command", () => {
+    const output = execFileSync(process.execPath, [new URL("../plan/ciPlanCommand.ts", import.meta.url).pathname, "changes", "proposed"], { input: "web/src/App.tsx\n" });
+    assert.deepEqual(JSON.parse(output.toString()).groups, ["quality", "desk", "static"]);
+  });
+
+  it("inspects code only when C# or its rules change", () => {
+    assert.equal(planOf(["docs/pitfalls.md"]).inspectsCode, false);
+    assert.equal(planOf(["deploy/helm/pricing-platform/values.yaml"]).inspectsCode, false);
+    for (const path of ["src/Gateway/Gateway/Gateway.csproj", ".editorconfig", "eng/code-inspection-baseline.json"]) {
+      assert.equal(planOf([path]).inspectsCode, true, path);
+    }
+  });
+
+  it("mutates only changed sources, and a test change alone filters no file", () => {
+    const testsOnly = planOf(["tests/Pricing.Entities.Tests/OptionChainTests.cs"]);
+    assert.deepEqual([testsOnly.mutatedProjects, testsOnly.mutatedFiles], ["Pricing.Entities.Tests", ""]);
+    assert.equal(planOf(["src/Pricing/Pricing.Entities/Pricing.Entities.csproj"]).mutatedFiles, "");
+  });
+
+  it("runs the benchmarks weekly or when they or their budget change", () => {
+    assert.ok(!groupsOf(["src/Pricing/Pricing.Entities/OptionChain.cs"]).includes("benchmarks"));
+    assert.deepEqual(groupsOf(["benchmarks/allocation-budget.json"]), ["dotnet", "quality", "contracts", "benchmarks"]);
+    assert.ok(plan([], true, projects).groups.includes("benchmarks"));
+  });
+
+  it("mutates one canary project for a change of the pipeline instead of the whole solution", () => {
+    const pipeline = planOf([".github/workflows/ci.yml"]);
+    assert.deepEqual([pipeline.mutatedProjects, pipeline.auditsDependencies], [pipelineCanaryProject, true]);
+  });
+
+  it("gates advisories only on changes that touch dependencies or images", () => {
+    assert.equal(planOf(["src/Pricing/Pricing.Entities/OptionChain.cs"]).auditsDependencies, false);
+    for (const path of ["web/package-lock.json", "src/Gateway/Gateway/packages.lock.json", "Directory.Packages.props", "deploy/keycloak/Dockerfile", "src/Gateway/Gateway/Gateway.csproj", "mise.lock"]) {
+      assert.equal(planOf([path]).auditsDependencies, true, path);
+    }
+  });
+
+  it("does not mutate .NET again after a merge, since its pull request proved it", () => {
+    const changed = ["src/Pricing/Pricing.Entities/OptionChain.cs"];
+    const planned = planOf(changed);
+    assert.ok(planned.groups.includes("mutation") && !afterMerge(planned, changed).groups.includes("mutation"));
+  });
+
+  it("mutates the desk after a merge, so main keeps the baseline every pull request starts from", () => {
+    for (const changed of [["web/src/App.tsx"], [".github/workflows/ci.yml"]]) {
+      const merged = afterMerge(planOf(changed), changed);
+      assert.ok(merged.groups.includes("desk") && merged.mutatesDesk, changed[0]);
+    }
+    assert.equal(afterMerge(planOf(["src/Gateway/Gateway/Program.cs"]), ["src/Gateway/Gateway/Program.cs"]).mutatesDesk, false);
+  });
+
+  it("mutates on a pull request only the desk sources it changes, or the subject of a changed test", () => {
+    assert.deepEqual(deskFilesToMutate(["web/src/quotes/strategies.ts", "web/src/chains/traderBoard.test.ts", "web/src/quotes/strategies.test.ts", "docs/desk.md"]), ["src/chains/traderBoard.ts", "src/quotes/strategies.ts"]);
+    assert.deepEqual(deskFilesToMutate(["web/src/i18n/messages.ts", "web/src/wire/deskWire.generated.ts", "web/src/main.tsx", "web/src/testSetup.ts", "web/src/shell/deskTheme.ts", "web/src/index.css", "web/package.json"]), []);
+    assert.deepEqual(deskFilesToMutate(["web/src/desk.integration.test.tsx", "web/src/quotes/strategies.ts"], (path) => path !== "src/desk.integration.tsx"), ["src/quotes/strategies.ts"]);
+    const messagesOnly = planOf(["web/src/i18n/messages.ts"]);
+    assert.ok(messagesOnly.groups.includes("desk") && !messagesOnly.mutatesDesk);
+  });
+
+  it("mutates one canary desk file for a change of the pipeline, and the desk files it also changes", () => {
+    assert.equal(planOf(["ci/src/index.ts"]).mutatedDeskFiles, pipelineDeskCanaryFile);
+    assert.equal(planOf([".github/workflows/ci.yml", "web/src/quotes/strategies.ts"]).mutatedDeskFiles, "src/quotes/strategies.ts");
+  });
+
+  it("mutates the whole desk on main and on a schedule, incrementally from the baseline", () => {
+    assert.equal(afterMerge(planOf(["web/src/App.tsx"]), ["web/src/App.tsx"]).mutatedDeskFiles, everyProject);
+    assert.equal(afterMerge(planOf(["web/src/i18n/messages.ts"]), ["web/src/i18n/messages.ts"]).mutatesDesk, true);
+    assert.equal(plan([], true, projects).mutatedDeskFiles, everyProject);
+  });
+
+  it("builds images on a pull request only when their recipe changes, and on main after every merge of code", () => {
+    const source = planOf(["src/Gateway/Gateway/Program.cs"]);
+    assert.ok(!source.groups.includes("images"));
+    assert.ok(groupsOf(["src/Gateway/Gateway/Gateway.csproj"]).includes("images"));
+    assert.ok(groupsOf(["deploy/keycloak/Dockerfile"]).includes("images"));
+    assert.ok(afterMerge(source, ["src/Gateway/Gateway/Program.cs"]).groups.includes("images"));
+    assert.ok(!afterMerge(planOf(["docs/domain.md"]), ["docs/domain.md"]).groups.includes("images"));
+  });
+
+  it("runs only the kind of tests a test change belongs to", () => {
+    assert.deepEqual(groupsOf(["tests/Pricing.Entities.Tests/OptionChainTests.cs"]), ["dotnet", "quality", "mutation", "contracts", "static"]);
+    assert.deepEqual(groupsOf(["tests/Positions.Api.IntegrationTests/BookingTests.cs"]), ["quality", "integration", "contracts", "static"]);
+  });
+
+  it("never runs the .NET contracts for the desk", () => {
+    assert.ok(!groupsOf(["web/src/App.tsx", "docs/desk.md"]).includes("contracts"));
+  });
+
+  it("starts no mutation job for a project without mutation testing", () => {
+    const gateway = planOf(["src/Gateway/Gateway/Program.cs", "tests/Gateway.Tests/QuoteRequestHubTests.cs"]);
+    assert.ok(!gateway.groups.includes("mutation"));
+    assert.equal(gateway.mutatedProjects, "");
+    assert.ok(groupsOf(["src/Quoting/Quoting.Entities/QuoteStream.cs"]).includes("mutation"));
+  });
+
+  it("explores with Coyote only when a project it rewrites changes", () => {
+    for (const path of ["src/MarketData/MarketData.UseCases/RelayOptionChainQuotes.cs", "src/Messaging/Messaging/TraceContextPropagation.cs", "tests/Concurrency.Scenarios/FeedScenario.cs", "Directory.Packages.props"]) {
+      assert.ok(groupsOf([path]).includes("concurrency"), path);
+    }
+    assert.ok(!groupsOf(["src/Pricing/Pricing.Entities/OptionChain.cs"]).includes("concurrency"));
+  });
+
+  it("checks the chart apart from the images", () => {
+    assert.deepEqual(groupsOf(["deploy/keycloak/Dockerfile"]), ["quality", "images", "deployment", "static"]);
+    assert.ok(!groupsOf(["deploy/helm/pricing-platform/templates/gateway.yaml"]).includes("images"));
+  });
+
+  it("analyses every change of code with its coverage, and never the documentation", () => {
+    assert.ok(groupsOf(["web/src/App.tsx"]).includes("quality"));
+    assert.ok(groupsOf(["src/Gateway/Gateway/Program.cs"]).includes("quality"));
+    assert.ok(!groupsOf(["docs/domain.md", "README.md"]).includes("quality"));
+  });
+});

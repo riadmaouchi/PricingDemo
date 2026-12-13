@@ -164,7 +164,7 @@ export class PricingPlatform {
       "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info",
       "/d:sonar.python.coverage.reportPaths=python-coverage.xml",
       "/d:sonar.python.version=3.14",
-      "/d:sonar.coverage.exclusions=ci/src/index.ts,web/vite.config.ts",
+      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/plan/ciPlanCommand.ts,web/vite.config.ts",
       `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
       `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
       ...(pullRequest
@@ -189,11 +189,7 @@ export class PricingPlatform {
       .withExec(["npm", "run", "test:coverage"])
       .withExec(["sh", "-c", "awk -v RS='end_of_record\\n' -v ORS='end_of_record\\n' '!/SF:[^\\n]*(testkit|testSetup)/' coverage/lcov.info | sed 's|^SF:|SF:web/|' > coverage/lcov.sonar && mv coverage/lcov.sonar coverage/lcov.info"])
       .directory("/web/coverage");
-    const moduleCoverage = dag
-      .container()
-      .from(nodeImage)
-      .withDirectory("/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "test"] })
-      .withWorkdir("/ci")
+    const moduleCoverage = this.ciModuleWorkspace()
       .withExec(["sh", "-c", "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=/ci-coverage.info test/*.test.ts && sed -i 's|^SF:|SF:ci/|' /ci-coverage.info"])
       .file("/ci-coverage.info");
     const toolCoverage = dag
@@ -567,11 +563,12 @@ export class PricingPlatform {
   }
 
   @func()
-  webMutationTests(baseline?: Directory): Directory {
+  webMutationTests(baseline?: Directory, mutatedFiles = "*"): Directory {
     const workspace = baseline
       ? this.webWorkspace().withDirectory("/web/reports", baseline, { include: ["stryker-incremental.json"] })
       : this.webWorkspace();
-    return workspace.withExec(["npm", "run", "test:mutation"]).directory("/web/reports");
+    const onlyChangedFiles = mutatedFiles === "*" ? [] : ["--", "--mutate", mutatedFiles];
+    return workspace.withExec(["npm", "run", "test:mutation", ...onlyChangedFiles]).directory("/web/reports");
   }
 
   @func()
@@ -626,13 +623,13 @@ export class PricingPlatform {
   }
 
   @func()
-  async deskChecks(baseline: Directory, mutates = true): Promise<Directory> {
+  async deskChecks(baseline: Directory, mutates = true, mutatedFiles = "*"): Promise<Directory> {
     const checked = [this.webChecks(), this.webSecurityHeaders()];
     if (!mutates) {
       await Promise.all(checked);
       return dag.directory();
     }
-    const reports = this.webMutationTests(baseline);
+    const reports = this.webMutationTests(baseline, mutatedFiles);
     await Promise.all([...checked, reports.sync()]);
     return reports;
   }
@@ -1002,7 +999,6 @@ export class PricingPlatform {
         this.footprintBudgetTool(),
         this.provenanceTool(),
         this.vexTool(),
-        this.ciPlanTool(),
         this.ciModuleTests(),
       ],
     };
@@ -1035,33 +1031,22 @@ export class PricingPlatform {
     return requests.length === 0 ? "watches green, no issue open" : requests.map((request) => `${request.method} ${request.path}`).join("\n");
   }
 
-  @func()
-  ciModuleTests(): Promise<string> {
+  private ciModuleWorkspace(): Container {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "test"] })
-      .withWorkdir("/ci")
-      .withExec(["node", "--test", "test/watchReport.test.ts", "test/codeInspection.test.ts"])
-      .stdout();
+      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "plan", "test", "mutation-targets.json"] })
+      .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
+      .withWorkdir("/workspace/ci");
+  }
+
+  @func()
+  ciModuleTests(): Promise<string> {
+    return this.ciModuleWorkspace().withExec(["sh", "-c", "node --test test/*.test.ts"]).stdout();
   }
 
   private async mutationTargets(): Promise<{ testProject: string; project: string }[]> {
     return JSON.parse(await this.source.file("ci/mutation-targets.json").contents());
-  }
-
-  @func()
-  ciPlanTool(): Promise<string> {
-    return dag
-      .container()
-      .from(pythonImage)
-      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
-      .withDirectory("/workspace/eng", this.source.directory("eng"))
-      .withFile("/workspace/ci/mutation-targets.json", this.source.file("ci/mutation-targets.json"))
-      .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
-      .withWorkdir("/workspace/eng")
-      .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "ci_plan_test.py"])
-      .stdout();
   }
 
   private chartWithDependencies(chart: Directory): Container {

@@ -172,15 +172,6 @@ export class PricingPlatform {
       .withSecretVariable("SONAR_TOKEN", token)
       .withExec(["sh", "-c", `dotnet sonarscanner begin ${analysis.map((argument) => `'${argument}'`).join(" ")} "/d:sonar.token=$SONAR_TOKEN"`])
       .withExec(["dotnet", "build", "PricingDemo.slnx", "-c", "Release", "--no-restore"]);
-    const withCoverage = (project: string) => ["--", "--coverage", "--coverage-output-format", "xml", "--results-directory", coverageOf(project)];
-    const unitProjects = await this.coveredTestProjects();
-    const containerizedProjects = await this.containerizedTestProjects();
-    const projects = [...containerizedProjects, ...unitProjects];
-    const withDockerEngine = this.withTheirOwnDockerEngine(scanned);
-    const tested = await this.testedInPool(
-      projects.map((project) => ({ project, compiled: containerizedProjects.includes(project) ? withDockerEngine : scanned })),
-      withCoverage,
-    );
     const deskCoverage = this.webWorkspace()
       .withExec(["npm", "run", "test:coverage"])
       .withExec(["sh", "-c", "awk -v RS='end_of_record\\n' -v ORS='end_of_record\\n' '!/SF:[^\\n]*(testkit|testSetup)/' coverage/lcov.info | sed 's|^SF:|SF:web/|' > coverage/lcov.sonar && mv coverage/lcov.sonar coverage/lcov.info"])
@@ -199,6 +190,18 @@ export class PricingPlatform {
         "pytest", "-q", "-p", "no:cacheprovider", "--cov=/workspace/eng", "--cov-report=xml:/python-coverage.xml",
       ])
       .file("/python-coverage.xml");
+    const otherCoverage = Promise.all([deskCoverage.sync(), moduleCoverage.sync(), toolCoverage.sync()]);
+    otherCoverage.catch(() => undefined);
+    const withCoverage = (project: string) => ["--", "--coverage", "--coverage-output-format", "xml", "--results-directory", coverageOf(project)];
+    const unitProjects = await this.coveredTestProjects();
+    const containerizedProjects = await this.containerizedTestProjects();
+    const projects = [...containerizedProjects, ...unitProjects];
+    const withDockerEngine = this.withTheirOwnDockerEngine(scanned);
+    const tested = await this.testedInPool(
+      projects.map((project) => ({ project, compiled: containerizedProjects.includes(project) ? withDockerEngine : scanned })),
+      withCoverage,
+    );
+    await otherCoverage;
     const covered = projects.reduce(
       (container, project, index) => container.withDirectory(coverageOf(project), tested[index].directory(coverageOf(project))),
       scanned

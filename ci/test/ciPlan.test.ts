@@ -2,18 +2,18 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { afterMerge, allGroups, everyProject, pipelineCanaryProject, pipelineGroups, plan, planOfCommandLine, projectsUnderTest } from "../plan/ciPlan.ts";
+import { afterMerge, allGroups, deskFilesToMutate, everyProject, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, planOfCommandLine, projectsUnderTest } from "../plan/ciPlan.ts";
 
 const repositoryRoot = new URL("../../", import.meta.url);
 const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, repositoryRoot), "utf8"));
 const projects = projectsUnderTest(readJson("ci/mutation-targets.json"), readJson("tests/Concurrency.Tests/rewrite.coyote.json"));
 const planOf = (changed: string[]) => plan(changed, false, projects);
 const groupsOf = (changed: string[]) => planOf(changed).groups;
-const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, auditsDependencies: false, mutatesDesk: false };
+const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, auditsDependencies: false, mutatesDesk: false, mutatedDeskFiles: "" };
 
 describe("CI plan", () => {
   it("runs everything on a schedule and every group but the benchmarks for a change of the pipeline", () => {
-    assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true });
+    assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true, mutatedDeskFiles: everyProject });
     assert.deepEqual(groupsOf(["ci/src/index.ts"]), pipelineGroups);
     assert.ok(!pipelineGroups.includes("benchmarks") && allGroups.includes("benchmarks"));
   });
@@ -26,6 +26,7 @@ describe("CI plan", () => {
       inspectsCode: true,
       auditsDependencies: false,
       mutatesDesk: false,
+      mutatedDeskFiles: "",
     });
   });
 
@@ -37,7 +38,7 @@ describe("CI plan", () => {
   });
 
   it("runs for the desk, the deployment and the documentation only what they can break", () => {
-    assert.deepEqual(planOf(["web/src/App.tsx"]), { ...nothing, groups: ["quality", "desk", "static"], mutatesDesk: true });
+    assert.deepEqual(planOf(["web/src/App.tsx"]), { ...nothing, groups: ["quality", "desk", "static"], mutatesDesk: true, mutatedDeskFiles: "src/App.tsx" });
     assert.deepEqual(groupsOf(["web/nginx.conf"]), ["quality", "desk", "images", "static"]);
     assert.deepEqual(groupsOf(["deploy/helm/pricing-platform/values.yaml"]), ["quality", "deployment", "static"]);
     assert.deepEqual(groupsOf(["docs/pitfalls.md", "README.md"]), ["static"]);
@@ -100,6 +101,25 @@ describe("CI plan", () => {
       assert.ok(merged.groups.includes("desk") && merged.mutatesDesk, changed[0]);
     }
     assert.equal(afterMerge(planOf(["src/Gateway/Gateway/Program.cs"]), ["src/Gateway/Gateway/Program.cs"]).mutatesDesk, false);
+  });
+
+  it("mutates on a pull request only the desk sources it changes, or the subject of a changed test", () => {
+    assert.deepEqual(deskFilesToMutate(["web/src/quotes/strategies.ts", "web/src/chains/traderBoard.test.ts", "web/src/quotes/strategies.test.ts", "docs/desk.md"]), ["src/chains/traderBoard.ts", "src/quotes/strategies.ts"]);
+    assert.deepEqual(deskFilesToMutate(["web/src/i18n/messages.ts", "web/src/wire/deskWire.generated.ts", "web/src/main.tsx", "web/src/testSetup.ts", "web/src/shell/deskTheme.ts", "web/src/index.css", "web/package.json"]), []);
+    assert.deepEqual(deskFilesToMutate(["web/src/desk.integration.test.tsx", "web/src/quotes/strategies.ts"], (path) => path !== "src/desk.integration.tsx"), ["src/quotes/strategies.ts"]);
+    const messagesOnly = planOf(["web/src/i18n/messages.ts"]);
+    assert.ok(messagesOnly.groups.includes("desk") && !messagesOnly.mutatesDesk);
+  });
+
+  it("mutates one canary desk file for a change of the pipeline, and the desk files it also changes", () => {
+    assert.equal(planOf(["ci/src/index.ts"]).mutatedDeskFiles, pipelineDeskCanaryFile);
+    assert.equal(planOf([".github/workflows/ci.yml", "web/src/quotes/strategies.ts"]).mutatedDeskFiles, "src/quotes/strategies.ts");
+  });
+
+  it("mutates the whole desk on main and on a schedule, incrementally from the baseline", () => {
+    assert.equal(afterMerge(planOf(["web/src/App.tsx"]), ["web/src/App.tsx"]).mutatedDeskFiles, everyProject);
+    assert.equal(afterMerge(planOf(["web/src/i18n/messages.ts"]), ["web/src/i18n/messages.ts"]).mutatesDesk, true);
+    assert.equal(plan([], true, projects).mutatedDeskFiles, everyProject);
   });
 
   it("builds images on a pull request only when their recipe changes, and on main after every merge of code", () => {

@@ -57,7 +57,8 @@ Each step is one pull request, proven by the durations of its own run and of the
 | 1.1 | A push to `main` that changes `web/` (or the pipeline) runs the incremental desk mutation and saves `desk-mutation-main-<sha>`; `after_merge` keeps `mutatesDesk` for those changes |
 | 1.2 | Pull requests restore their own key, then the newest `desk-mutation-main-*` (already the restore order) |
 | 1.3 | The planner moves from `eng/ci_plan.py` to `ci/plan/ciPlan.ts` (rule: a script of `eng/` that is touched moves to TypeScript), its tests to `ci/test/ciPlan.test.ts` run by `ciModuleTests`; a test covers the merged desk change |
-| 1.4 | Measured: desk duration of a pull request touching one desk file, before and after |
+| 1.4 | A pull request mutates only the desk sources it changes (`--mutate`), a pipeline change one canary file; `main` and the weekly run mutate the whole desk from the baseline |
+| 1.5 | Measured: desk duration of a pull request touching one desk file, before and after |
 
 Risk: a baseline older than the branch point marks more mutants as changed; the run stays correct, only slower.
 

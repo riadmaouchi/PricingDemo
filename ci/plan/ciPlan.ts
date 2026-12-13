@@ -47,6 +47,54 @@ export function changesDependencies(path: string): boolean {
 
 const inOrder = (groups: ReadonlySet<string>) => allGroups.filter((group) => groups.has(group));
 
+interface ChangeImpact {
+  groups: string[];
+  mutated?: string;
+}
+
+function ordinal(left: string, right: string): number {
+  if (left === right) {
+    return 0;
+  }
+  return left < right ? -1 : 1;
+}
+
+const isIntegrationTestProject = (project: string | undefined) => project !== undefined && integrationTestSuffixes.some((suffix) => project.endsWith(suffix));
+
+function mutationOf(project: string | undefined, projects: ProjectsUnderTest): ChangeImpact {
+  return project !== undefined && projects.mutated.has(project) ? { groups: ["mutation"], mutated: project } : { groups: [] };
+}
+
+function impactOf(path: string, projects: ProjectsUnderTest): ChangeImpact[] {
+  const project = projectOf(path);
+  const imagesWhenDependencies = changesDependencies(path) ? ["images"] : [];
+  if (sharedDotnetInputs.has(path) || nameOf(path) === "packages.lock.json") {
+    return [{ groups: ["dotnet", "concurrency", "mutation", "integration", "images", "contracts", "static"], mutated: pipelineCanaryProject }];
+  }
+  if (path.startsWith("benchmarks/")) {
+    return [{ groups: ["benchmarks", "dotnet", "contracts"] }];
+  }
+  if (path.startsWith("tests/") && isIntegrationTestProject(project)) {
+    return [{ groups: ["integration", "contracts", "static"] }];
+  }
+  if (path.startsWith("tests/")) {
+    return [{ groups: ["dotnet", "contracts", "static"] }, mutationOf(project, projects)];
+  }
+  if (startsWithAny(path, dotnetSources)) {
+    return [{ groups: ["dotnet", "integration", "contracts", "static", ...imagesWhenDependencies] }, mutationOf(project, projects)];
+  }
+  if (path.startsWith("web/")) {
+    return [{ groups: ["desk", "static", ...(deskImageInputs.has(path) ? ["images"] : [])] }];
+  }
+  if (startsWithAny(path, ["deploy/", "eng/"])) {
+    return [{ groups: ["deployment", "static", ...imagesWhenDependencies] }];
+  }
+  return [{ groups: ["static"] }];
+}
+
+const inspectsCodeFor = (path: string) =>
+  [".cs", ".csproj", ".editorconfig"].some((extension) => path.endsWith(extension)) || sharedDotnetInputs.has(path) || path === "eng/code-inspection-baseline.json";
+
 export function plan(changedFiles: string[], runsEverything: boolean, projects: ProjectsUnderTest): CiPlan {
   if (runsEverything) {
     return { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true };
@@ -55,62 +103,21 @@ export function plan(changedFiles: string[], runsEverything: boolean, projects: 
     return { groups: pipelineGroups, mutatedProjects: pipelineCanaryProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true };
   }
 
-  const groups = new Set<string>();
-  const mutated = new Set<string>();
-  const add = (...names: string[]) => names.forEach((name) => groups.add(name));
-  for (const path of changedFiles) {
-    const project = projectOf(path);
-    if (sharedDotnetInputs.has(path) || nameOf(path) === "packages.lock.json") {
-      add("dotnet", "concurrency", "mutation", "integration", "images", "contracts", "static");
-      mutated.add(pipelineCanaryProject);
-    } else if (path.startsWith("benchmarks/")) {
-      add("benchmarks", "dotnet", "contracts");
-    } else if (path.startsWith("tests/") && project !== undefined && integrationTestSuffixes.some((suffix) => project.endsWith(suffix))) {
-      add("integration", "contracts", "static");
-    } else if (path.startsWith("tests/")) {
-      add("dotnet", "contracts", "static");
-      if (project !== undefined && projects.mutated.has(project)) {
-        add("mutation");
-        mutated.add(project);
-      }
-    } else if (startsWithAny(path, dotnetSources)) {
-      add("dotnet", "integration", "contracts", "static");
-      if (changesDependencies(path)) {
-        add("images");
-      }
-      if (project !== undefined && projects.mutated.has(project)) {
-        add("mutation");
-        mutated.add(project);
-      }
-    } else if (path.startsWith("web/")) {
-      add("desk", "static");
-      if (deskImageInputs.has(path)) {
-        add("images");
-      }
-    } else if (path.startsWith("deploy/") || path.startsWith("eng/")) {
-      add("deployment", "static");
-      if (changesDependencies(path)) {
-        add("images");
-      }
-    } else {
-      add("static");
-    }
-  }
-
+  const impacts = changedFiles.flatMap((path) => impactOf(path, projects));
+  const groups = new Set(impacts.flatMap((impact) => impact.groups));
   if (changedFiles.some((path) => startsWithAny(path, analysedCode) || sharedDotnetInputs.has(path))) {
-    add("quality");
+    groups.add("quality");
   }
   if (changedFiles.some((path) => projects.explored.has(projectOf(path) ?? ""))) {
-    add("concurrency");
+    groups.add("concurrency");
   }
+  const mutated = new Set(impacts.flatMap((impact) => (impact.mutated === undefined ? [] : [impact.mutated])));
   return {
     groups: inOrder(groups),
-    mutatedProjects: [...mutated].sort().join(","),
-    mutatedFiles: changedFiles.filter((path) => path.startsWith("src/") && path.endsWith(".cs")).sort().join(","),
+    mutatedProjects: [...mutated].sort(ordinal).join(","),
+    mutatedFiles: changedFiles.filter((path) => path.startsWith("src/") && path.endsWith(".cs")).sort(ordinal).join(","),
     auditsDependencies: changedFiles.some(changesDependencies),
-    inspectsCode: changedFiles.some(
-      (path) => path.endsWith(".cs") || path.endsWith(".csproj") || path.endsWith(".editorconfig") || sharedDotnetInputs.has(path) || path === "eng/code-inspection-baseline.json",
-    ),
+    inspectsCode: changedFiles.some(inspectsCodeFor),
     mutatesDesk: groups.has("desk"),
   };
 }

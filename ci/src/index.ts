@@ -578,7 +578,7 @@ export class PricingPlatform {
     const workspace = baseline
       ? this.webWorkspace().withDirectory("/web/reports", baseline, { include: ["stryker-incremental.json"] })
       : this.webWorkspace();
-    return workspace.withExec(["npm", "run", "test:mutation"]).directory("/web/reports");
+    return workspace.withExec(["npm", "run", "test:mutation", "--", "--concurrency", `${parallelTestProcesses}`]).directory("/web/reports");
   }
 
   @func()

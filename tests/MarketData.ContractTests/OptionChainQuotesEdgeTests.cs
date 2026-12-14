@@ -19,7 +19,7 @@ namespace MarketData.ContractTests;
 public sealed class OptionChainQuotesEdgeTests : IAsyncLifetime
 {
     private const int Partitions = 4;
-    private static readonly TimeSpan CoverDelay = TimeSpan.FromMilliseconds(50);
+    private static readonly TimeSpan CoverDelay = TimeSpan.FromMilliseconds(200);
 
     private readonly NatsContainer broker = new NatsBuilder("nats:2.15.3").Build();
     private readonly RedisContainer store = new RedisBuilder("valkey/valkey:8.1").WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new ValkeyAnswersPing())).Build();

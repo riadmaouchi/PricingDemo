@@ -14,8 +14,7 @@ public static class SystematicConcurrencyTesting
     {
         var configuration = Configuration.Create()
             .WithTestingIterations(ExplorationIterations(Environment.GetEnvironmentVariable("CONCURRENCY_EXPLORATION_ITERATIONS")))
-            .WithPartiallyControlledConcurrencyAllowed()
-            .WithPotentialDeadlocksReportedAsBugs(false);
+            .WithPartiallyControlledConcurrencyAllowed();
         using var engine = TestingEngine.Create(configuration, scenario);
         engine.Run();
         var report = engine.TestReport;

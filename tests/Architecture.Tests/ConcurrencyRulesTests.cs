@@ -15,6 +15,12 @@ public sealed class ConcurrencyRulesTests
     private static readonly Type[] ConcurrentCollections =
         [typeof(ConcurrentDictionary<,>), typeof(ConcurrentQueue<>), typeof(ConcurrentBag<>), typeof(ConcurrentStack<>)];
 
+    private static IEnumerable<Type> ExploredTypes =>
+        typeof(ExploresConcurrencyOfAttribute).Assembly
+            .GetTypes()
+            .SelectMany(type => type.GetCustomAttributes<ExploresConcurrencyOfAttribute>())
+            .SelectMany(attribute => attribute.Explored);
+
     private static IEnumerable<Type> PlatformTypes =>
         PlatformArchitecture.PlatformAssemblies
             .SelectMany(assembly => assembly.GetTypes())
@@ -30,13 +36,18 @@ public sealed class ConcurrencyRulesTests
     }
 
     [Fact]
+    public void No_type_explored_by_coyote_initializes_shared_state_through_a_lazy_whose_lock_coyote_cannot_control()
+    {
+        var lazyFields = ExploredTypes
+            .SelectMany(type => type.GetFields(DeclaredFields).Where(field => HoldsLazy(field.FieldType)).Select(field => $"{type.FullName}.{field.Name}"));
+
+        lazyFields.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Every_platform_type_sharing_state_between_threads_is_explored_by_a_coyote_scenario()
     {
-        var explored = typeof(ExploresConcurrencyOfAttribute).Assembly
-            .GetTypes()
-            .SelectMany(type => type.GetCustomAttributes<ExploresConcurrencyOfAttribute>())
-            .SelectMany(attribute => attribute.Explored)
-            .ToHashSet();
+        var explored = ExploredTypes.ToHashSet();
 
         var unexplored = PlatformTypes
             .Where(type => !type.IsAssignableTo(typeof(Orleans.Grain)) && type.GetFields(DeclaredFields).Any(GuardsSharedState))
@@ -46,6 +57,10 @@ public sealed class ConcurrencyRulesTests
         explored.ShouldNotBeEmpty();
         unexplored.ShouldBeEmpty();
     }
+
+    private static bool HoldsLazy(Type type) =>
+        (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Lazy<>))
+        || (type.IsGenericType && type.GetGenericArguments().Any(HoldsLazy));
 
     private static bool GuardsSharedState(FieldInfo field) =>
         field.IsInitOnly

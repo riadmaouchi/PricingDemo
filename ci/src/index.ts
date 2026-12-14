@@ -38,6 +38,7 @@ const qualityExclusions = [
 ];
 const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**"];
 const parallelTestProcesses = 4;
+const keptReports: { tests: { name: string; directory: Directory }[]; others: { name: string; directory: Directory }[] } = { tests: [], others: [] };
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
 const testProjectsNeedingContainers = [".IntegrationTests", ".ContractTests"];
 
@@ -127,15 +128,13 @@ export class PricingPlatform {
     );
   }
 
-  private readonly testReports: { name: string; directory: Directory }[] = [];
-
   private async testedWithReport(compiled: Container, project: string, name: string, resultsDirectory: string, platformArguments: string[] = []): Promise<Container> {
     const tested = compiled.withExec(
       ["dotnet", "test", project, "-c", "Release", "--no-build", "--", ...platformArguments, "--report-trx", "--report-trx-filename", `${name}.trx`, "--results-directory", resultsDirectory],
       { expect: ReturnType.Any },
     );
     const exitCode = await tested.exitCode();
-    this.testReports.push({ name, directory: tested.directory(resultsDirectory) });
+    keptReports.tests.push({ name, directory: tested.directory(resultsDirectory) });
     if (exitCode !== 0) {
       throw new Error(`${name} failed (exit code ${exitCode}):\n${lastLines(await tested.stdout(), 60)}`);
     }
@@ -173,18 +172,16 @@ export class PricingPlatform {
     }
     let reports = dag.directory();
     const outcomes: TestRunOutcome[] = [];
-    for (const { name, directory } of this.testReports) {
+    for (const { name, directory } of keptReports.tests) {
       reports = reports.withDirectory(`tests/${name}`, directory, { include: ["**/*.trx"] });
       const trx = directory.file(`${name}.trx`);
       outcomes.push(outcomeOfTrx(name, await trx.contents().catch(() => "")));
     }
-    for (const { name, directory } of this.otherReports) {
+    for (const { name, directory } of keptReports.others) {
       reports = reports.withDirectory(name, directory);
     }
     return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary(group, passed, detail, outcomes));
   }
-
-  private readonly otherReports: { name: string; directory: Directory }[] = [];
 
   async testProjects(): Promise<string[]> {
     const entries = await this.source.directory("tests").entries();
@@ -1057,7 +1054,7 @@ export class PricingPlatform {
       mutation: () => [
         this.mutationTests(mutatedProjects, mutatedFiles)
           .then((reports) => {
-            this.otherReports.push({ name: "mutation", directory: reports });
+            keptReports.others.push({ name: "mutation", directory: reports });
             return reports.entries();
           })
           .then((projects) => `mutation score of ${projects.length} projects at least 80`),

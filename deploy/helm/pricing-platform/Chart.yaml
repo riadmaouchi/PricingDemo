@@ -11,6 +11,6 @@ dependencies:
     repository: https://nats-io.github.io/k8s/helm/charts/
     condition: brokers.nats
   - name: redpanda
-    version: 26.3.1
+    version: 26.3.2
     repository: https://charts.redpanda.com
     condition: brokers.redpanda

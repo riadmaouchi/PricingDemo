@@ -62,7 +62,7 @@ releases:
   - name: argo-cd
     namespace: argocd
     chart: argo/argo-cd
-    version: 10.20.0
+    version: 10.20.12
     installed: {{ .Values.argocd }}
     values:
       - argocd/argo-cd-values.yaml
@@ -95,7 +95,7 @@ releases:
   - name: envoy-gateway
     namespace: envoy-gateway-system
     chart: envoyproxy/gateway-helm
-    version: v1.10.0
+    version: v1.10.1
     installed: {{ $components | get "envoyGateway" true }}
     values:
       {{- if $workstation }}
@@ -105,7 +105,7 @@ releases:
   - name: cloudnative-pg
     namespace: cnpg-system
     chart: cnpg/cloudnative-pg
-    version: 0.29.2
+    version: 0.30.0
     installed: {{ $components | get "cloudNativePg" true }}
     values:
       {{- if $workstation }}
@@ -126,7 +126,7 @@ releases:
   - name: dapr
     namespace: dapr-system
     chart: dapr/dapr
-    version: 1.19.2
+    version: 1.19.3
     installed: {{ .Values.dapr }}
 
   - name: keda
@@ -140,7 +140,7 @@ releases:
     namespace: argo-rollouts
     createNamespace: true
     chart: argo/argo-rollouts
-    version: 2.43.12
+    version: 2.44.1
     installed: {{ $components | get "argoRollouts" false }}
 
   - name: kyverno
@@ -152,7 +152,7 @@ releases:
   - name: harbor
     namespace: harbor
     chart: harbor/harbor
-    version: {{ .Values | get "harborChartVersion" "1.19.4" }}
+    version: {{ .Values | get "harborChartVersion" "1.20.0" }}
     installed: {{ .Values | get "harbor" false }}
     needs:
       - cert-manager/cert-manager
@@ -172,7 +172,7 @@ releases:
     labels:
       podSecurity: privileged
     chart: chaos-mesh/chaos-mesh
-    version: 2.8.8
+    version: 2.8.9
     installed: {{ .Values | get "chaosExperiments" false }}
     needs:
       - cert-manager/cert-manager
@@ -231,7 +231,7 @@ releases:
       podSecurity: privileged
     installed: {{ $components | get "profiling" false }}
     chart: grafana/pyroscope
-    version: 2.4.3
+    version: 2.5.1
     values:
       - observability/pyroscope.yaml
 
@@ -240,7 +240,7 @@ releases:
     labels:
       podSecurity: privileged
     chart: open-telemetry/opentelemetry-collector
-    version: 0.183.2
+    version: 0.184.3
     installed: {{ $components | get "monitoring" true }}
     needs:
       - monitoring/kube-prometheus-stack
@@ -263,14 +263,14 @@ releases:
     labels:
       podSecurity: privileged
     chart: istio/base
-    version: 1.30.8
+    version: 1.30.9
 
   - name: istiod
     namespace: istio-system
     labels:
       podSecurity: privileged
     chart: istio/istiod
-    version: 1.30.8
+    version: 1.30.9
     needs: [istio-system/istio-base]
     values:
       - profile: ambient
@@ -282,7 +282,7 @@ releases:
     labels:
       podSecurity: privileged
     chart: istio/cni
-    version: 1.30.8
+    version: 1.30.9
     needs: [istio-system/istiod]
     values:
       - profile: ambient
@@ -294,7 +294,7 @@ releases:
     labels:
       podSecurity: privileged
     chart: istio/ztunnel
-    version: 1.30.8
+    version: 1.30.9
     needs: [istio-system/istio-cni]
     values:
       - hub: docker.io/istio
@@ -308,7 +308,7 @@ releases:
       podSecurity: privileged
     installed: {{ .Values | get "logsAndTraces" true }}
     chart: open-telemetry/opentelemetry-collector
-    version: 0.183.2
+    version: 0.184.3
     needs:
       - monitoring/loki
       - monitoring/kube-prometheus-stack

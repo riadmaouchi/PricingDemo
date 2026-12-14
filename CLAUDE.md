@@ -160,6 +160,7 @@ mise run ci:group static|contracts|dotnet|mutation|desk|integration|images|bench
 mise run code:inspect [--record]
 mise run code:clean
 mise run platform:resize
+mise run platform:cluster-api [--apply]
 mise run platform:clock
 mise run platform:sync
 mise run platform:open

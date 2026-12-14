@@ -9,7 +9,7 @@ spec:
       pricing.platform/delivery: argo-cd
   repoURL: https://argoproj.github.io/argo-helm
   chartName: argo-cd
-  version: 10.20.0
+  version: 10.20.12
   releaseName: argo-cd
   namespace: argocd
   options:

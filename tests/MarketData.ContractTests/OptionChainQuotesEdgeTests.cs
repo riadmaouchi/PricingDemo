@@ -20,6 +20,7 @@ public sealed class OptionChainQuotesEdgeTests : IAsyncLifetime
 {
     private const int Partitions = 4;
     private static readonly TimeSpan CoverDelay = TimeSpan.FromMilliseconds(200);
+    private static readonly TimeSpan RoundInterval = TimeSpan.FromSeconds(1);
 
     private readonly NatsContainer broker = new NatsBuilder("nats:2.15.3").Build();
     private readonly RedisContainer store = new RedisBuilder("valkey/valkey:8.1").WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new ValkeyAnswersPing())).Build();
@@ -103,7 +104,7 @@ public sealed class OptionChainQuotesEdgeTests : IAsyncLifetime
         {
             for (var round = from; round < to; round++)
             {
-                var newestQuote = start.AddMilliseconds(250 * round);
+                var newestQuote = start + (RoundInterval * round);
                 foreach (var chain in chains)
                 {
                     await feeders.SendAsync(CopyOf(chain, newestQuote, "feeder A"), cancellation);
@@ -111,7 +112,7 @@ public sealed class OptionChainQuotesEdgeTests : IAsyncLifetime
                     published += 2;
                 }
 
-                await Task.Delay(TimeSpan.FromMilliseconds(250), cancellation);
+                await Task.Delay(RoundInterval, cancellation);
             }
         }
 

@@ -54,7 +54,7 @@ const containerizedServices = [
 
 const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json", "request-history-api.json"];
 
-const checkGroups = ["dotnet", "quality", "concurrency", "mutation", "desk", "integration", "images", "deployment", "contracts", "static", "benchmarks", "watches"];
+const checkGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "contracts", "static", "benchmarks", "watches"];
 
 @object()
 export class PricingPlatform {
@@ -211,6 +211,19 @@ export class PricingPlatform {
   }
 
   @func()
+  async everyTest(): Promise<string> {
+    const compiled = this.compiledWorkspace();
+    const containerizedProjects = await this.containerizedTestProjects();
+    const projects = [...containerizedProjects, ...(await this.coveredTestProjects())];
+    const withDockerEngine = this.withTheirOwnDockerEngine(compiled);
+    const [tested, migrations] = await Promise.all([
+      this.testedInPool(projects.map((project) => ({ project, compiled: containerizedProjects.includes(project) ? withDockerEngine : compiled }))),
+      this.migrationsMatchTheModel(compiled),
+    ]);
+    return `${tested.length} test projects passed\n${migrations}`;
+  }
+
+  @func()
   async qualityAnalysis(token: Secret, pullRequest = "", pullRequestBranch = "", pullRequestBase = "", branch = ""): Promise<string> {
     const coverageOf = (project: string) => `/coverage/${project.split("/").pop()}`;
     const analysis = [
@@ -259,11 +272,14 @@ export class PricingPlatform {
     const containerizedProjects = await this.containerizedTestProjects();
     const projects = [...containerizedProjects, ...unitProjects];
     const withDockerEngine = this.withTheirOwnDockerEngine(scanned);
+    const migrations = this.migrationsMatchTheModel(scanned);
+    migrations.catch(() => undefined);
     const tested = await this.testedInPool(
       projects.map((project) => ({ project, compiled: containerizedProjects.includes(project) ? withDockerEngine : scanned })),
       withCoverage,
       coverageOf,
     );
+    await migrations;
     await otherCoverage;
     const covered = projects.reduce(
       (container, project, index) => container.withDirectory(coverageOf(project), tested[index].directory(coverageOf(project))),
@@ -276,8 +292,8 @@ export class PricingPlatform {
   }
 
   @func()
-  migrationsMatchTheModel(): Promise<string> {
-    let workspace = this.compiledWorkspace();
+  migrationsMatchTheModel(compiled?: Container): Promise<string> {
+    let workspace = compiled ?? this.compiledWorkspace();
     for (const adapters of ["src/Instruments/Instruments.Adapters", "src/PricingParameters/PricingParameters.Adapters", "src/Positions/Positions.Adapters", "src/RequestHistory/RequestHistory.Adapters"]) {
       workspace = workspace.withExec(["dotnet", "ef", "migrations", "has-pending-model-changes", "--project", adapters, "--startup-project", adapters, "--configuration", "Release", "--no-build"]);
     }
@@ -1044,12 +1060,8 @@ export class PricingPlatform {
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
     const checksOf: Record<string, () => Promise<string>[]> = {
-      dotnet: () => [
-        this.build(),
-        this.migrationsMatchTheModel(),
-      ],
       concurrency: () => [this.concurrencyTests(explorationIterations)],
-      quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch) : this.unitTests()],
+      quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch) : this.everyTest()],
       benchmarks: () => [this.benchmarkAllocationBudget()],
       mutation: () => [
         this.mutationTests(mutatedProjects, mutatedFiles)
@@ -1064,7 +1076,6 @@ export class PricingPlatform {
         this.webSecurityHeaders(),
         ...(deskMutation ? [this.webMutationTests().entries().then(() => "desk mutation score at least 80")] : []),
       ],
-      integration: () => [this.integrationTests(undefined, testcontainersHost, "", "", true)],
       watches: () => [this.dependencyAudit(), this.scanImages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks()],

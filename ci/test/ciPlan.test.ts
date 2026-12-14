@@ -20,7 +20,7 @@ describe("CI plan", () => {
 
   it("mutates only a changed project and its test project", () => {
     assert.deepEqual(planOf(["src/Pricing/Pricing.Entities/OptionChain.cs", "tests/Pricing.Entities.Tests/OptionChainTests.cs"]), {
-      groups: ["dotnet", "quality", "mutation", "integration", "contracts", "static"],
+      groups: ["quality", "mutation", "contracts", "static"],
       mutatedProjects: "Pricing.Entities,Pricing.Entities.Tests",
       mutatedFiles: "src/Pricing/Pricing.Entities/OptionChain.cs",
       inspectsCode: true,
@@ -42,7 +42,7 @@ describe("CI plan", () => {
     assert.deepEqual(groupsOf(["web/nginx.conf"]), ["quality", "desk", "images", "static"]);
     assert.deepEqual(groupsOf(["deploy/helm/pricing-platform/values.yaml"]), ["quality", "deployment", "static"]);
     assert.deepEqual(groupsOf(["docs/pitfalls.md", "README.md"]), ["static"]);
-    assert.deepEqual(groupsOf(["api/positions-api.json"]), ["dotnet", "quality", "integration", "contracts", "static"]);
+    assert.deepEqual(groupsOf(["api/positions-api.json"]), ["quality", "contracts", "static"]);
     assert.deepEqual(planOf([]), nothing);
   });
 
@@ -73,7 +73,7 @@ describe("CI plan", () => {
 
   it("runs the benchmarks weekly or when they or their budget change", () => {
     assert.ok(!groupsOf(["src/Pricing/Pricing.Entities/OptionChain.cs"]).includes("benchmarks"));
-    assert.deepEqual(groupsOf(["benchmarks/allocation-budget.json"]), ["dotnet", "quality", "contracts", "benchmarks"]);
+    assert.deepEqual(groupsOf(["benchmarks/allocation-budget.json"]), ["quality", "contracts", "benchmarks"]);
     assert.ok(plan([], true, projects).groups.includes("benchmarks"));
   });
 
@@ -132,8 +132,8 @@ describe("CI plan", () => {
   });
 
   it("runs only the kind of tests a test change belongs to", () => {
-    assert.deepEqual(groupsOf(["tests/Pricing.Entities.Tests/OptionChainTests.cs"]), ["dotnet", "quality", "mutation", "contracts", "static"]);
-    assert.deepEqual(groupsOf(["tests/Positions.Api.IntegrationTests/BookingTests.cs"]), ["quality", "integration", "contracts", "static"]);
+    assert.deepEqual(groupsOf(["tests/Pricing.Entities.Tests/OptionChainTests.cs"]), ["quality", "mutation", "contracts", "static"]);
+    assert.deepEqual(groupsOf(["tests/Positions.Api.IntegrationTests/BookingTests.cs"]), ["quality", "contracts", "static"]);
   });
 
   it("never runs the .NET contracts for the desk", () => {

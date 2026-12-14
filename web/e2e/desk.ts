@@ -7,6 +7,17 @@ export async function chooseTheChristmasExpiry(page: Page) {
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
 }
 
+const amountOf = (displayed: string) => Number(displayed.replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
+
+export async function inspectTheStrikeNearestTheSpot(page: Page) {
+  const spot = amountOf((await page.getByTestId("spot-price").textContent()) ?? "");
+  const strikes = page.locator(".ag-cell.cell-strike").filter({ hasText: /\d/ });
+  await expect(strikes.first()).toBeVisible({ timeout: 30_000 });
+  const shown = (await strikes.allTextContents()).map(amountOf);
+  const nearest = shown.reduce((best, strike) => (Math.abs(strike - spot) < Math.abs(best - spot) ? strike : best));
+  await strikes.nth(shown.indexOf(nearest)).click();
+}
+
 export async function buyAtTheAsk(ticket: Locator) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     const buy = ticket.getByRole("button", { name: /^Acheter / });

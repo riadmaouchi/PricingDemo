@@ -1,5 +1,11 @@
 import { expect, test, type WebSocket } from "@playwright/test";
-import { blotterRowOf, buyAtTheAsk, chooseTheChristmasExpiry, requestDetailOf } from "./desk";
+import {
+  blotterRowOf,
+  buyAtTheAsk,
+  chooseTheChristmasExpiry,
+  inspectTheStrikeNearestTheSpot,
+  requestDetailOf,
+} from "./desk";
 import { signInAsTrader } from "./signIn";
 
 test.beforeEach(async ({ page }) => {
@@ -161,8 +167,8 @@ test("the inspector compares the theoretical value with the venues' market and i
   page,
 }) => {
   await expect(page.getByTestId("model-volatility")).toHaveText(/\d+,\d\s%/);
-  await page.getByRole("radio", { name: /25 déc\./ }).click();
-  await page.getByRole("gridcell", { name: "60 000,00", exact: true }).first().click({ timeout: 30_000 });
+  await chooseTheChristmasExpiry(page);
+  await inspectTheStrikeNearestTheSpot(page);
   const inspector = page.getByRole("region", { name: "Détail de l'option" });
 
   await expect(inspector.getByRole("row", { name: /^Bid\s/ })).toContainText(/\d/, { timeout: 30_000 });

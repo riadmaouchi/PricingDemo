@@ -12,11 +12,7 @@
     "!src/shell/gridTheme.ts",
     "!src/shell/deskTheme.ts"
   ],
-  "reporters": [
-    "clear-text",
-    "progress",
-    "html"
-  ],
+  "reporters": ["clear-text", "progress", "html"],
   "thresholds": {
     "high": 90,
     "low": 80,

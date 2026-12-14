@@ -107,6 +107,7 @@ Each line is a failure that already happened on this platform and the rule that 
 
 ## Kubernetes, Helm and Argo CD
 
+- The Argo CD repo server probes `/healthz?full=true` with a one-second timeout: on a loaded workstation the full check took longer, the kubelet killed the repo server 133 times, and every application went `Unknown` in the middle of a delivery. Its liveness and readiness probes wait 5 s (`deploy/argocd/argo-cd-values.yaml`).
 - Argo CD may lose a refresh requested while its controller restarts: workstation delivery waits until every pricing service carries the built image tag and refreshes again otherwise.
 - Every rendered namespaced resource carries an explicit namespace (subcharts too, e.g. `nats.namespaceOverride`); releases whose agents need the host carry the Helmfile label `podSecurity: privileged`.
 - Argo CD turns Helm `pre-install` hooks into `PreSync`, which runs before the operators exist, and reruns every hook on every sync. Environments delivered by Argo CD (`deliveredByArgoCd`) render database migrations and the desk-roles reconciliation as plain Jobs in wave 1 named after a digest of their inputs (image, script, settings): they run only when those inputs change, and the previous Job is pruned. Platforms installed by Helm directly keep Helm hooks. Poolers wave 1, services wave 2.

@@ -22,5 +22,8 @@
   "tsconfigFile": "stryker-does-not-rewrite-tsconfig.json",
   "incremental": true,
   "incrementalFile": "reports/stryker-incremental.json",
-  "concurrency": 3
+  "concurrency": 3,
+  "vitest": {
+    "related": false
+  }
 }

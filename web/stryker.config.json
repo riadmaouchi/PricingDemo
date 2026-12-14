@@ -10,6 +10,7 @@
     "!src/main.tsx",
     "!src/i18n/messages.ts",
     "!src/shell/gridTheme.ts",
+    "!src/shell/gridModules.ts",
     "!src/shell/deskTheme.ts"
   ],
   "reporters": ["clear-text", "progress", "html"],

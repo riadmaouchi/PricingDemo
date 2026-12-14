@@ -1,20 +1,19 @@
-import {
-  AllCommunityModule,
-  type CellClassParams,
-  type ColDef,
-  type ColGroupDef,
-  type ColumnResizedEvent,
-  type GridSizeChangedEvent,
-  type ICellRendererParams,
-  ModuleRegistry,
-  type RowClassRules,
-  type ValueFormatterParams,
+import type {
+  CellClassParams,
+  ColDef,
+  ColGroupDef,
+  ColumnResizedEvent,
+  GridSizeChangedEvent,
+  ICellRendererParams,
+  RowClassRules,
+  ValueFormatterParams,
 } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import type { TFunction } from "i18next";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { type DeskFormatters, useDeskFormatters } from "../i18n/deskLanguage";
+import { registerDeskGridModules } from "../shell/gridModules";
 import { deskGridTheme } from "../shell/gridTheme";
 import {
   type ChainColumn,
@@ -28,7 +27,7 @@ import { bestEdgeOf, isOutOfTheMoney, isSignal, marketPositionOf, type TradeSign
 import type { StrikeRow } from "./strikeRows";
 import type { OptionMeasure } from "./traderBoard";
 
-ModuleRegistry.registerModules([AllCommunityModule]);
+registerDeskGridModules();
 
 export type ChainSide = "call" | "put";
 type Side = ChainSide;

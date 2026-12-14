@@ -14,7 +14,7 @@ artifact_tag="local"
 image_tags_file="${state_directory}/image-tags.yaml"
 delivery="${PRICING_DELIVERY:-create}"
 public_https_port="8443"
-native_sdk_image="mcr.microsoft.com/dotnet/sdk:11.0.100-resolute-aot"
+native_sdk_image="mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:a0a791b4c4c8256cd3dcb83006c110222cfdd806fbce556604ccf8da02b24bff"
 container_runtime_identifier="linux-$( [[ "$(uname -m)" == "arm64" || "$(uname -m)" == "aarch64" ]] && echo arm64 || echo x64 )"
 services=(
   "src/Instruments/Instruments.Api:instruments-api"

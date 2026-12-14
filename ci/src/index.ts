@@ -1,29 +1,30 @@
-import { argument, type Container, type Directory, dag, type File, func, object, type Platform, type Secret, type Service, type Socket } from "@dagger.io/dagger";
+import { argument, type Container, type Directory, dag, type File, func, object, type Platform, ReturnType, type Secret, type Service, type Socket } from "@dagger.io/dagger";
 import { findingsByFile, verdictOf } from "./codeInspection.js";
 import { discoveredTests, inPool, testCountOf } from "./testPool.js";
+import { groupSummary, lastLines, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 
-const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100@sha256:df45bb838cf806ad4436aac1bf2246187824dd6b87c7c6d08b35238a33a57112";
-const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100-resolute-aot";
+const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
+const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:a0a791b4c4c8256cd3dcb83006c110222cfdd806fbce556604ccf8da02b24bff";
 const chiseledAspnetVersion = "11.0.1";
 const nodeImage = "node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e";
 const nginxImage = "nginxinc/nginx-unprivileged:1.31.7-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7";
 const spectralImage = "stoplight/spectral:6.17.1";
-const oasdiffImage = "tufin/oasdiff:v1.41.0";
-const bufImage = "bufbuild/buf:1.75.0";
-const helmImage = "alpine/helm:4.3.2";
+const oasdiffImage = "tufin/oasdiff:v1.44.0";
+const bufImage = "bufbuild/buf:1.76.0";
+const helmImage = "alpine/helm:4.3.3";
 const kubeconformImage = "ghcr.io/yannh/kubeconform:v0.8.0";
-const trivyImage = "aquasec/trivy:0.76.2";
-const dockerInDockerImage = "docker:29.9.3-dind";
+const trivyImage = "aquasec/trivy:0.77.0";
+const dockerInDockerImage = "docker:29.10.2-dind";
 const gitleaksImage = "zricethezav/gitleaks:v8.30.1";
 const osvScannerImage = "ghcr.io/google/osv-scanner:v2.7.1";
-const semgrepImage = "semgrep/semgrep:1.187.0";
+const semgrepImage = "semgrep/semgrep:1.189.0";
 const syftImage = "anchore/syft:v1.57.2";
-const cosignImage = "ghcr.io/sigstore/cosign/cosign:v3.1.5";
-const helmUnitTestImage = "helmunittest/helm-unittest:4.3.0-1.2.1";
-const helmfileImage = "ghcr.io/helmfile/helmfile:v1.8.5";
+const cosignImage = "ghcr.io/sigstore/cosign/cosign:v3.1.6";
+const helmUnitTestImage = "helmunittest/helm-unittest:4.3.2-1.3.0";
+const helmfileImage = "ghcr.io/helmfile/helmfile:v1.9.0";
 const uvImage = "ghcr.io/astral-sh/uv:0.13.10";
-const pythonImage = "python:3.14.10-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604";
+const pythonImage = "python:3.14.11-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e";
 const k6Image = "grafana/k6:2.4.0";
 
 const qualityExclusions = [
@@ -37,6 +38,7 @@ const qualityExclusions = [
 ];
 const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**"];
 const parallelTestProcesses = 4;
+const keptReports: { tests: { name: string; directory: Directory }[]; others: { name: string; directory: Directory }[] } = { tests: [], others: [] };
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
 const testProjectsNeedingContainers = [".IntegrationTests", ".ContractTests"];
 
@@ -112,14 +114,73 @@ export class PricingPlatform {
     return this.compiledWorkspace().stdout();
   }
 
-  private testedInParallel(projects: string[], extraArguments: (project: string) => string[] = () => [], compiled = this.compiledWorkspace()): Promise<Container[]> {
-    return this.testedInPool(projects.map((project) => ({ project, compiled })), extraArguments);
+  private testedInParallel(projects: string[], platformArguments: (project: string) => string[] = () => [], compiled = this.compiledWorkspace()): Promise<Container[]> {
+    return this.testedInPool(projects.map((project) => ({ project, compiled })), platformArguments);
   }
 
-  private testedInPool(runs: { project: string; compiled: Container }[], extraArguments: (project: string) => string[] = () => []): Promise<Container[]> {
+  private testedInPool(
+    runs: { project: string; compiled: Container }[],
+    platformArguments: (project: string) => string[] = () => [],
+    resultsDirectoryOf: (project: string) => string = (project) => `/reports/tests/${project.split("/").pop()}`,
+  ): Promise<Container[]> {
     return inPool(runs, parallelTestProcesses, ({ project, compiled }) =>
-      compiled.withExec(["dotnet", "test", project, "-c", "Release", "--no-build", ...extraArguments(project)]).sync(),
+      this.testedWithReport(compiled, project, `${project.split("/").pop()}`, resultsDirectoryOf(project), platformArguments(project)),
     );
+  }
+
+  private async testedWithReport(compiled: Container, project: string, name: string, resultsDirectory: string, platformArguments: string[] = []): Promise<Container> {
+    const tested = compiled.withExec(
+      ["dotnet", "test", project, "-c", "Release", "--no-build", "--", ...platformArguments, "--report-trx", "--report-trx-filename", `${name}.trx`, "--results-directory", resultsDirectory],
+      { expect: ReturnType.Any },
+    );
+    const exitCode = await tested.exitCode();
+    keptReports.tests.push({ name, directory: tested.directory(resultsDirectory) });
+    if (exitCode !== 0) {
+      throw new Error(`${name} failed (exit code ${exitCode}):\n${lastLines(await tested.stdout(), 60)}`);
+    }
+    return tested;
+  }
+
+  @func()
+  async checkGroupReports(
+    group: string,
+    dockerSocket?: Socket,
+    testcontainersHost = "host.docker.internal",
+    contractBaseline?: Directory,
+    mutatedProjects = "*",
+    mutatedFiles = "*",
+    inspectsCode = true,
+    deskMutation = true,
+    auditsDependencies = true,
+    qualityToken?: Secret,
+    pullRequest = "",
+    pullRequestBranch = "",
+    pullRequestBase = "",
+    branch = "",
+    explorationIterations = 300,
+  ): Promise<Directory> {
+    let passed = true;
+    let detail: string;
+    try {
+      detail = await this.checkGroup(
+        group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, deskMutation, auditsDependencies,
+        qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations,
+      );
+    } catch (failure) {
+      passed = false;
+      detail = failure instanceof Error ? failure.message : String(failure);
+    }
+    let reports = dag.directory();
+    const outcomes: TestRunOutcome[] = [];
+    for (const { name, directory } of keptReports.tests) {
+      reports = reports.withDirectory(`tests/${name}`, directory, { include: ["**/*.trx"] });
+      const trx = directory.file(`${name}.trx`);
+      outcomes.push(outcomeOfTrx(name, await trx.contents().catch(() => "")));
+    }
+    for (const { name, directory } of keptReports.others) {
+      reports = reports.withDirectory(name, directory);
+    }
+    return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary(group, passed, detail, outcomes));
   }
 
   async testProjects(): Promise<string[]> {
@@ -193,7 +254,7 @@ export class PricingPlatform {
       .file("/python-coverage.xml");
     const otherCoverage = Promise.all([deskCoverage.sync(), moduleCoverage.sync(), toolCoverage.sync()]);
     otherCoverage.catch(() => undefined);
-    const withCoverage = (project: string) => ["--", "--coverage", "--coverage-output-format", "xml", "--results-directory", coverageOf(project)];
+    const withCoverage = () => ["--coverage", "--coverage-output-format", "xml"];
     const unitProjects = await this.coveredTestProjects();
     const containerizedProjects = await this.containerizedTestProjects();
     const projects = [...containerizedProjects, ...unitProjects];
@@ -201,6 +262,7 @@ export class PricingPlatform {
     const tested = await this.testedInPool(
       projects.map((project) => ({ project, compiled: containerizedProjects.includes(project) ? withDockerEngine : scanned })),
       withCoverage,
+      coverageOf,
     );
     await otherCoverage;
     const covered = projects.reduce(
@@ -238,7 +300,8 @@ export class PricingPlatform {
     }
     const runs = [...scenarios.map((scenario) => ({ filter: ["--filter-method", scenario], expected: (count: number) => count === 1 })), { filter: ["--filter-not-class", scenarioClass], expected: (count: number) => count > 0 }];
     const explored = await inPool(runs, parallelTestProcesses, async ({ filter, expected }) => {
-      const summary = await compiled.withExec(["dotnet", "test", project, "-c", "Release", "--no-build", "--", ...filter]).stdout();
+      const name = filter[0] === "--filter-method" ? `${filter[1].split(".").pop()}` : "Concurrency.Tests.Others";
+      const summary = await (await this.testedWithReport(compiled, project, name, `/reports/tests/${name}`, filter)).stdout();
       if (!expected(testCountOf(summary))) {
         throw new Error(`Concurrency tests ${filter.join(" ")} ran ${testCountOf(summary)} tests:\n${summary}`);
       }
@@ -264,10 +327,13 @@ export class PricingPlatform {
         ? workspace.withEnvVariable("DOCKER_HOST", dockerHost)
         : workspace.withUnixSocket("/var/run/docker.sock", dockerSocket!);
     }
+    const outputs: string[] = [];
     for (const project of (await this.containerizedTestProjects()).filter((candidate) => !onlyProject || candidate.endsWith(onlyProject))) {
-      workspace = workspace.withExec(["dotnet", "test", project, "-c", "Release", "--no-build"]);
+      const name = `${project.split("/").pop()}`;
+      workspace = await this.testedWithReport(workspace, project, name, `/reports/tests/${name}`);
+      outputs.push(await workspace.stdout());
     }
-    return workspace.stdout();
+    return outputs.join("\n");
   }
 
   private withTheirOwnDockerEngine(workspace: Container): Container {
@@ -987,7 +1053,10 @@ export class PricingPlatform {
       benchmarks: () => [this.benchmarkAllocationBudget()],
       mutation: () => [
         this.mutationTests(mutatedProjects, mutatedFiles)
-          .then((reports) => reports.entries())
+          .then((reports) => {
+            keptReports.others.push({ name: "mutation", directory: reports });
+            return reports.entries();
+          })
           .then((projects) => `mutation score of ${projects.length} projects at least 80`),
       ],
       desk: () => [
@@ -1051,7 +1120,7 @@ export class PricingPlatform {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/testPool.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
+      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
       .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
       .withWorkdir("/workspace/ci");
   }

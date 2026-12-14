@@ -14,7 +14,7 @@ eng/workstation-tooling.sh uninstall   # removes only what the script installed
 |---|---|---|
 | [mise](https://mise.jdx.dev) | Installs and activates the project tools, runs the `mise run …` tasks | Official binary checked by SHA-256 in the script |
 | Podman | Linux virtual machine and containers (instead of Docker Desktop) | Homebrew, apt or dnf |
-| .NET SDK 11.0.100, Node.js 24.15 | Build, tests, Aspire, desk | `mise.toml` and `mise.lock` |
+| .NET SDK 11.0.100, Node.js 26.15 | Build, tests, Aspire, desk | `mise.toml` and `mise.lock` |
 | kind, clusterctl, kubectl, helm, helmfile, oras, k9s, kubeconform | Kubernetes platform and delivery | `mise.toml` and `mise.lock` |
 | uv, Dagger 0.21 | Python checks, CI | `mise.toml` and `mise.lock` |
 | JetBrains InspectCode, Stryker.NET, Coyote, dotnet-ef | .NET tools | `dotnet-tools.json` |

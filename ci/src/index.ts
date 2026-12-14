@@ -6,7 +6,7 @@ import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchRe
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100@sha256:df45bb838cf806ad4436aac1bf2246187824dd6b87c7c6d08b35238a33a57112";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100-resolute-aot";
 const chiseledAspnetVersion = "11.0.1";
-const nodeImage = "node:24.15.0-alpine@sha256:d1b3b4da11eefd5941e7f0b9cf17783fc99d9c6fc34884a665f40a06dbdfc94f";
+const nodeImage = "node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e";
 const nginxImage = "nginxinc/nginx-unprivileged:1.31.7-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7";
 const spectralImage = "stoplight/spectral:6.17.1";
 const oasdiffImage = "tufin/oasdiff:v1.41.0";

@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   issues: write
 
@@ -52,12 +53,21 @@ jobs:
           version: "0.21.12"
           verb: call
           args: check-group --group=watches
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.15.0
+      - id: budget
+        name: Every CI group stayed within its duration budget over the week
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node ci/budget/stageBudgetCommand.ts
       - name: Keep one issue telling what the world changed
         env:
           GITHUB_TOKEN_FOR_ISSUES: ${{ github.token }}
         run: >-
           dagger call report-watches
-          --watches-passed=${{ steps.watch.outcome == 'success' }}
+          --watches-passed=${{ steps.watch.outcome == 'success' && steps.budget.outcome == 'success' }}
           --run-url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           --repository=${{ github.repository }}
           --token=env:GITHUB_TOKEN_FOR_ISSUES

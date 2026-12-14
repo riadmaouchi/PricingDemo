@@ -4,9 +4,9 @@
     "net11.0": {
       "Aspire.NATS.Net": {
         "type": "Direct",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "tnPKHMwiqzyBNhzEltOLNGtRY3D/o9EjgSBCktzoUV+0odMItAQGRbxgjwgls+PkHmiOcnM3toDgAvQi8rU2fQ==",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "vn1uQApTaOv19dkXcpUEATxAVab7JysrryJ/XtaH7cvSyLTy9TsDvbhZTWpaKtnVBTgRpDrYQiWEiNgk2SaH8w==",
         "dependencies": {
           "Microsoft.Extensions.Configuration.Binder": "11.0.0",
           "Microsoft.Extensions.Configuration.EnvironmentVariables": "11.0.0",

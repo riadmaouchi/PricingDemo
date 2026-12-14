@@ -3,8 +3,8 @@ import { findingsByFile, verdictOf } from "./codeInspection.js";
 import { discoveredTests, inPool, testCountOf } from "./testPool.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 
-const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100@sha256:df45bb838cf806ad4436aac1bf2246187824dd6b87c7c6d08b35238a33a57112";
-const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.100-resolute-aot";
+const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
+const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:a0a791b4c4c8256cd3dcb83006c110222cfdd806fbce556604ccf8da02b24bff";
 const chiseledAspnetVersion = "11.0.1";
 const nodeImage = "node:24.15.0-alpine@sha256:d1b3b4da11eefd5941e7f0b9cf17783fc99d9c6fc34884a665f40a06dbdfc94f";
 const nginxImage = "nginxinc/nginx-unprivileged:1.31.7-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7";

@@ -1,4 +1,4 @@
-export const allGroups = ["dotnet", "quality", "concurrency", "mutation", "desk", "integration", "images", "deployment", "contracts", "static", "benchmarks"];
+export const allGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "contracts", "static", "benchmarks"];
 export const pipelineGroups = allGroups.filter((group) => group !== "benchmarks");
 export const everyProject = "*";
 export const pipelineCanaryProject = "Positions.Entities";
@@ -74,19 +74,19 @@ function impactOf(path: string, projects: ProjectsUnderTest): ChangeImpact[] {
   const project = projectOf(path);
   const imagesWhenDependencies = changesDependencies(path) ? ["images"] : [];
   if (sharedDotnetInputs.has(path) || nameOf(path) === "packages.lock.json") {
-    return [{ groups: ["dotnet", "concurrency", "mutation", "integration", "images", "contracts", "static"], mutated: pipelineCanaryProject }];
+    return [{ groups: ["quality", "concurrency", "mutation", "images", "contracts", "static"], mutated: pipelineCanaryProject }];
   }
   if (path.startsWith("benchmarks/")) {
-    return [{ groups: ["benchmarks", "dotnet", "contracts"] }];
+    return [{ groups: ["benchmarks", "quality", "contracts"] }];
   }
   if (path.startsWith("tests/") && isIntegrationTestProject(project)) {
-    return [{ groups: ["integration", "contracts", "static"] }];
+    return [{ groups: ["quality", "contracts", "static"] }];
   }
   if (path.startsWith("tests/")) {
-    return [{ groups: ["dotnet", "contracts", "static"] }, mutationOf(project, projects)];
+    return [{ groups: ["quality", "contracts", "static"] }, mutationOf(project, projects)];
   }
   if (startsWithAny(path, dotnetSources)) {
-    return [{ groups: ["dotnet", "integration", "contracts", "static", ...imagesWhenDependencies] }, mutationOf(project, projects)];
+    return [{ groups: ["quality", "contracts", "static", ...imagesWhenDependencies] }, mutationOf(project, projects)];
   }
   if (path.startsWith("web/")) {
     return [{ groups: ["desk", "static", ...(deskImageInputs.has(path) ? ["images"] : [])] }];

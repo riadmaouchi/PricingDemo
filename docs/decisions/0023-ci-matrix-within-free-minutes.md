@@ -16,12 +16,14 @@ A pull request runs what its change can break, nothing else:
 
 | Change | Groups |
 |---|---|
-| C# source | `dotnet`, `integration`, `contracts`, `static`, mutation of the changed files |
-| Unit tests | `dotnet`, `contracts`, `static`, mutation of that test project |
-| Integration or contract tests | `integration`, `contracts`, `static` |
+| C# source | `quality`, `contracts`, `static`, mutation of the changed files |
+| Unit tests | `quality`, `contracts`, `static`, mutation of that test project |
+| Integration or contract tests | `quality`, `contracts`, `static` |
 | Desk | `desk` (incremental mutation), `static` |
 | Image recipes (Dockerfile, project files, lock files, nginx), chart, `eng/` | `images` |
 | Documentation | `static` |
 | Pipeline (`ci/`, `.github/`) | every group, mutation of one canary project |
 
 `contracts` holds the .NET checks that do not run tests (format, InspectCode, OpenAPI and protobuf lint and breaking changes); `static` holds the checks that do not depend on a language (secrets, Semgrep, tool tests, dependency audit when dependencies change). After a merge, `main` builds every image (catching a Native AOT publish failure before delivery) and does not mutate again; the release job no longer reruns the checks; the weekly run runs everything.
+
+**Update (14 December 2026).** The `dotnet` and `integration` groups are folded into `quality`, which already built the solution and ran the unit, grain, integration and contract tests with coverage: it also checks that the migrations match the model, on the same build, and without the Sonar token (pull requests from forks) it runs the same tests without the analysis. One fewer build and one fewer Docker engine per pull request, and the integration and contract tests no longer pull their images twice.

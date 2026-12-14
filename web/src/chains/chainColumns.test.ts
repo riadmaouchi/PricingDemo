@@ -77,7 +77,7 @@ function ruleOf(column: Column, name: string): ClassRule {
 }
 
 const cell = (data: StrikeRow | undefined, value?: unknown) => ({ data, value }) as CellClassParams<StrikeRow>;
-const valueOf = (column: Column, data: StrikeRow | undefined) =>
+const measuredValue = (column: Column, data: StrikeRow | undefined) =>
   (column.valueGetter as (params: ValueGetterParams<StrikeRow>) => unknown)({ data } as ValueGetterParams<StrikeRow>);
 const formatted = (column: Column, value: unknown) =>
   (column.valueFormatter as (params: ValueFormatterParams<StrikeRow>) => string)({
@@ -118,10 +118,10 @@ describe("chain columns", () => {
   it("reads each measure from the side of its column and nothing without a row", () => {
     const data = row({ call: side({ BidPrice: 3_590 }), put: side({ BidPrice: 2_780 }) });
 
-    expect(valueOf(columnOf("call-BidPrice"), data)).toBe(3_590);
-    expect(valueOf(columnOf("put-BidPrice"), data)).toBe(2_780);
-    expect(valueOf(columnOf("call-BidPrice"), undefined)).toBeUndefined();
-    expect(valueOf(columnOf("call-BidPrice"), row())).toBeUndefined();
+    expect(measuredValue(columnOf("call-BidPrice"), data)).toBe(3_590);
+    expect(measuredValue(columnOf("put-BidPrice"), data)).toBe(2_780);
+    expect(measuredValue(columnOf("call-BidPrice"), undefined)).toBeUndefined();
+    expect(measuredValue(columnOf("call-BidPrice"), row())).toBeUndefined();
   });
 
   it("formats prices, amounts, greeks, gamma and volatilities each their own way, and leaves an unknown value empty", () => {
@@ -228,9 +228,9 @@ describe("chain columns", () => {
     const ticks = columnOf("call-VersusMidInTicks");
 
     expect(
-      valueOf(ticks, row({ call: side({ TheoreticalValue: 107, BidPrice: 100, AskPrice: 110, TickSize: 1 }) })),
+      measuredValue(ticks, row({ call: side({ TheoreticalValue: 107, BidPrice: 100, AskPrice: 110, TickSize: 1 }) })),
     ).toBeCloseTo(2);
-    expect(valueOf(ticks, row())).toBeUndefined();
+    expect(measuredValue(ticks, row())).toBeUndefined();
     expect(formatted(ticks, 2)).toBe("+2");
     expect(formatted(ticks, -1.5)).toBe("-1,5");
     expect(formatted(ticks, Number.NaN)).toBe("");
@@ -265,13 +265,15 @@ describe("chain columns", () => {
     const data = (strike: number) => row({ strike, call: quoted, put: quoted });
     const columns = columnsOf(everySet, {}, 2, true, 60_000);
 
-    expect(valueOf(columnOf("call-TradeSignal", columns), data(65_000))).not.toBeNull();
-    expect(valueOf(columnOf("call-TradeSignal", columns), data(55_000))).toBeNull();
-    expect(valueOf(columnOf("put-TradeSignal", columns), data(55_000))).not.toBeNull();
-    expect(valueOf(columnOf("put-TradeSignal", columns), data(65_000))).toBeNull();
-    expect(valueOf(columnOf("call-TradeSignal", columnsOf(everySet, {}, 2, false, 60_000)), data(65_000))).toBeNull();
-    expect(valueOf(columnOf("call-TradeSignal", columnsOf(everySet)), data(55_000))).not.toBeNull();
-    expect(valueOf(columnOf("call-TradeSignal", columns), undefined)).toBeNull();
+    expect(measuredValue(columnOf("call-TradeSignal", columns), data(65_000))).not.toBeNull();
+    expect(measuredValue(columnOf("call-TradeSignal", columns), data(55_000))).toBeNull();
+    expect(measuredValue(columnOf("put-TradeSignal", columns), data(55_000))).not.toBeNull();
+    expect(measuredValue(columnOf("put-TradeSignal", columns), data(65_000))).toBeNull();
+    expect(
+      measuredValue(columnOf("call-TradeSignal", columnsOf(everySet, {}, 2, false, 60_000)), data(65_000)),
+    ).toBeNull();
+    expect(measuredValue(columnOf("call-TradeSignal", columnsOf(everySet)), data(55_000))).not.toBeNull();
+    expect(measuredValue(columnOf("call-TradeSignal", columns), undefined)).toBeNull();
   });
 
   it("describes a signal with its direction and its signed edge, and compares signals by what they show", () => {

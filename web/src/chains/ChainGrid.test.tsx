@@ -216,17 +216,16 @@ describe("chain grid", () => {
       <ChainGrid rows={rows} selectedStrike={null} onSelectStrike={onSelectStrike} onRequestQuote={onRequestQuote} />,
     );
     const request = leaf("put-RequestQuote");
+    const clicksReachingTheRow = vi.fn();
+    document.body.addEventListener("click", clicksReachingTheRow);
     const cell = (data: StrikeRow | undefined) =>
-      render(
-        <div onClick={() => onSelectStrike(0)}>
-          {createElement(request.cellRenderer, { ...request.cellRendererParams, data })}
-        </div>,
-      );
+      render(createElement(request.cellRenderer, { ...request.cellRendererParams, data }));
 
     cell(atTheMoney);
     fireEvent.click(screen.getByRole("button", { name: /^Demander un prix sur le Put 60\s000 · RFS$/ }));
     expect(onRequestQuote).toHaveBeenCalledWith(60_000, "put");
-    expect(onSelectStrike).not.toHaveBeenCalled();
+    expect(clicksReachingTheRow).not.toHaveBeenCalled();
+    document.body.removeEventListener("click", clicksReachingTheRow);
     expect(screen.getByRole("button", { name: /RFS$/ })).toHaveTextContent("RFS");
 
     cell(inTheMoneyCall);

@@ -1,0 +1,13 @@
+{
+  "plan": 1,
+  "static": 4,
+  "dotnet": 5,
+  "contracts": 7,
+  "deployment": 5,
+  "integration": 7,
+  "images": 7,
+  "mutation": 15,
+  "quality": 9,
+  "concurrency": 7,
+  "desk": 9
+}

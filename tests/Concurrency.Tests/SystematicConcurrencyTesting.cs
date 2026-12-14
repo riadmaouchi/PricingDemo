@@ -5,10 +5,15 @@ namespace Concurrency.Tests;
 
 public static class SystematicConcurrencyTesting
 {
-    public static void ExploreInterleavings(Func<Task> scenario, uint iterations = 300)
+    public const uint IterationsOfAChange = 300;
+
+    public static uint ExplorationIterations(string? configured) =>
+        uint.TryParse(configured, out var iterations) && iterations > 0 ? iterations : IterationsOfAChange;
+
+    public static void ExploreInterleavings(Func<Task> scenario)
     {
         var configuration = Configuration.Create()
-            .WithTestingIterations(iterations)
+            .WithTestingIterations(ExplorationIterations(Environment.GetEnvironmentVariable("CONCURRENCY_EXPLORATION_ITERATIONS")))
             .WithPartiallyControlledConcurrencyAllowed();
         using var engine = TestingEngine.Create(configuration, scenario);
         engine.Run();

@@ -34,7 +34,7 @@ jobs:
           fetch-depth: 0
       - name: Dagger engine image kept in the Actions cache
         id: engine-image
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/dagger-engine-image.tar
           key: dagger-engine-v0.21.12
@@ -49,7 +49,7 @@ jobs:
           exit 1
       - name: Keep the Dagger engine image for every check job
         if: steps.engine-image.outputs.cache-hit != 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/dagger-engine-image.tar
           key: dagger-engine-v0.21.12
@@ -103,7 +103,7 @@ jobs:
           mkdir -p .contract-baseline
           git archive "$base" api buf.yaml $(git ls-tree -r --name-only "$base" | grep '\.proto$' | xargs -r dirname | sort -u) | tar -x -C .contract-baseline
       - name: Dagger engine image from the Actions cache, filled by the plan job
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/dagger-engine-image.tar
           key: dagger-engine-v0.21.12
@@ -135,7 +135,7 @@ jobs:
             ${{ matrix.group == 'concurrency' && github.event_name == 'schedule' && '--exploration-iterations=3000' || '' }}
       - name: Desk mutation baseline of this branch, or of main
         if: matrix.group == 'desk'
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .desk-mutation-baseline
           key: desk-mutation-${{ github.ref_name }}-${{ github.sha }}
@@ -160,7 +160,7 @@ jobs:
         if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'
         run: cp .desk-mutation-report/stryker-incremental.json .desk-mutation-baseline/
       - if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .desk-mutation-baseline
           key: desk-mutation-${{ github.ref_name }}-${{ github.sha }}
@@ -195,7 +195,7 @@ jobs:
           echo "::add-mask::$token"
           echo "SIGSTORE_ID_TOKEN=$token" >> "$GITHUB_ENV"
       - name: Dagger engine image from the Actions cache, filled by the plan job
-        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/dagger-engine-image.tar
           key: dagger-engine-v0.21.12

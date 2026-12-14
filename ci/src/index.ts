@@ -1,6 +1,7 @@
 import { argument, type Container, type Directory, dag, type File, func, object, type Platform, ReturnType, type Secret, type Service, type Socket } from "@dagger.io/dagger";
 import { findingsByFile, verdictOf } from "./codeInspection.js";
 import { discoveredTests, inPool, testCountOf } from "./testPool.js";
+import { mergedSarif } from "./sarifReports.js";
 import { groupSummary, lastLines, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 
@@ -38,7 +39,7 @@ const qualityExclusions = [
 ];
 const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**"];
 const parallelTestProcesses = 4;
-const keptReports: { tests: { name: string; directory: Directory }[]; others: { name: string; directory: Directory }[] } = { tests: [], others: [] };
+const keptReports: { tests: { name: string; directory: Directory }[]; others: { name: string; directory: Directory }[]; sarif: { name: string; file: File }[] } = { tests: [], others: [], sarif: [] };
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
 const testProjectsNeedingContainers = [".IntegrationTests", ".ContractTests"];
 
@@ -179,6 +180,10 @@ export class PricingPlatform {
     }
     for (const { name, directory } of keptReports.others) {
       reports = reports.withDirectory(name, directory);
+    }
+    const findings = mergedSarif(await Promise.all(keptReports.sarif.map(async ({ name, file }) => ({ name, sarif: await file.contents() }))));
+    if (findings) {
+      reports = reports.withNewFile("sarif/findings.sarif", findings);
     }
     return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary(group, passed, detail, outcomes));
   }
@@ -463,7 +468,9 @@ export class PricingPlatform {
 
   @func()
   async codeInspection(): Promise<string> {
-    const report = JSON.parse(await this.codeInspectionReport().contents());
+    const inspection = this.codeInspectionReport();
+    keptReports.sarif.push({ name: "inspectcode", file: inspection });
+    const report = JSON.parse(await inspection.contents());
     const baseline = JSON.parse(await this.source.file("eng/code-inspection-baseline.json").contents());
     const verdict = verdictOf(baseline, findingsByFile(report));
     if (!verdict.passed) {
@@ -778,19 +785,17 @@ export class PricingPlatform {
   @func()
   async scanImages(): Promise<string> {
     const vulnerabilityDatabases = this.vulnerabilityDatabases();
+    const scan = ["trivy", "image", "--input", "/image.tar", "--cache-dir", "/trivy", "--skip-db-update", "--skip-java-db-update", "--severity", "HIGH,CRITICAL", "--ignore-unfixed"];
     const reports = await Promise.all(
-      this.platformImages().map(({ image }) =>
-        dag
-          .container()
-          .from(trivyImage)
-          .withDirectory("/trivy", vulnerabilityDatabases)
-          .withFile("/image.tar", image.asTarball())
-          .withExec([
-            "trivy", "image", "--input", "/image.tar", "--cache-dir", "/trivy", "--skip-db-update", "--skip-java-db-update",
-            "--severity", "HIGH,CRITICAL", "--exit-code", "1", "--ignore-unfixed",
-          ])
-          .stdout(),
-      ),
+      this.platformImages().map(({ image, name }) => {
+        const scanner = dag.container().from(trivyImage).withDirectory("/trivy", vulnerabilityDatabases).withFile("/image.tar", image.asTarball());
+        return this.scannedWithFindings(
+          `trivy-${name}`,
+          scanner.withExec([...scan, "--format", "sarif", "--output", "/image.sarif"]),
+          [...scan, "--exit-code", "1"],
+          "/image.sarif",
+        );
+      }),
     );
     return reports.join("\n");
   }
@@ -850,25 +855,37 @@ export class PricingPlatform {
     return (await Promise.all([dotnetAudit, webAudit, lockfileScan])).join("\n");
   }
 
+  private async scannedWithFindings(name: string, scanner: Container, scan: string[], sarifPath: string): Promise<string> {
+    const scanned = scanner.withExec(scan, { expect: ReturnType.Any });
+    const exitCode = await scanned.exitCode();
+    keptReports.sarif.push({ name, file: scanned.file(sarifPath) });
+    const output = await scanned.stdout();
+    if (exitCode !== 0) {
+      throw new Error(`${name} found what it must refuse (exit code ${exitCode}):\n${lastLines(output + (await scanned.stderr()), 80)}`);
+    }
+    return output;
+  }
+
   @func()
   secretScan(): Promise<string> {
-    return dag
-      .container()
-      .from(gitleaksImage)
-      .withDirectory("/workspace", this.source)
-      .withExec(["gitleaks", "dir", "/workspace", "--redact", "--no-banner", "--exit-code", "1"])
-      .stdout();
+    const scanner = dag.container().from(gitleaksImage).withDirectory("/workspace", this.source);
+    return this.scannedWithFindings(
+      "gitleaks",
+      scanner,
+      ["gitleaks", "dir", "/workspace", "--redact", "--no-banner", "--exit-code", "1", "--report-format", "sarif", "--report-path", "/gitleaks.sarif"],
+      "/gitleaks.sarif",
+    );
   }
 
   @func()
   staticAnalysis(): Promise<string> {
-    return dag
-      .container()
-      .from(semgrepImage)
-      .withDirectory("/src", this.source)
-      .withWorkdir("/src")
-      .withExec(["semgrep", "scan", "--config", "p/csharp", "--config", "p/typescript", "--config", "p/kubernetes", "--config", "p/secrets", "--error", "--metrics", "off"])
-      .stdout();
+    const scanner = dag.container().from(semgrepImage).withDirectory("/src", this.source).withWorkdir("/src");
+    return this.scannedWithFindings(
+      "semgrep",
+      scanner,
+      ["semgrep", "scan", "--config", "p/csharp", "--config", "p/typescript", "--config", "p/kubernetes", "--config", "p/secrets", "--error", "--metrics", "off", "--sarif-output=/semgrep.sarif"],
+      "/semgrep.sarif",
+    );
   }
 
   @func()
@@ -876,12 +893,14 @@ export class PricingPlatform {
     const rendered = this.chartWithDependencies(this.source.directory("deploy/helm/pricing-platform"))
       .withExec(["helm", "template", "pricing", ".", "--set", "supplyChain.requireSignedImages=true", "--output-dir", "/rendered"])
       .directory("/rendered/pricing-platform/templates");
-    return dag
-      .container()
-      .from(trivyImage)
-      .withDirectory("/rendered", rendered)
-      .withExec(["trivy", "config", "--severity", "HIGH,CRITICAL", "--exit-code", "1", "/rendered"])
-      .stdout();
+    const scanner = dag.container().from(trivyImage).withDirectory("/rendered", rendered);
+    const scan = ["trivy", "config", "--severity", "HIGH,CRITICAL", "/rendered"];
+    return this.scannedWithFindings(
+      "trivy-kubernetes",
+      scanner.withExec([...scan, "--format", "sarif", "--output", "/trivy-config.sarif"]),
+      [...scan, "--exit-code", "1"],
+      "/trivy-config.sarif",
+    );
   }
 
   @func()
@@ -1131,7 +1150,7 @@ export class PricingPlatform {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
+      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "src/sarifReports.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
       .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
       .withWorkdir("/workspace/ci");
   }

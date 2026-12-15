@@ -50,51 +50,50 @@ url = "https://github.com/cilium/hubble/releases/download/v1.20.5/hubble-windows
 url_api = "https://api.github.com/repos/cilium/hubble/releases/assets/846009805"
 
 [[tools.clusterctl]]
-version = "1.14.4"
+version = "1.15.0"
 backend = "aqua:kubernetes-sigs/cluster-api"
-specifiers = ["1.14.4"]
+specifiers = ["1.15.0"]
 
 [tools.clusterctl."platforms.linux-arm64"]
-checksum = "sha256:25a693b888a307f68ea00f9a251aa02971026bc2795b518142a565737902289f"
+checksum = "sha256:dddcdef7cd9cb77583b096bdd379cba5e9b9475be47b67e5b137a8ec4b1bd5e7"
 checksum_source = "mise-versions"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.14.4/clusterctl-linux-arm64"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/706197770"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-linux-arm64"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973046"
 
 [tools.clusterctl."platforms.linux-arm64-musl"]
-checksum = "sha256:25a693b888a307f68ea00f9a251aa02971026bc2795b518142a565737902289f"
+checksum = "sha256:dddcdef7cd9cb77583b096bdd379cba5e9b9475be47b67e5b137a8ec4b1bd5e7"
 checksum_source = "mise-versions"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.14.4/clusterctl-linux-arm64"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/706197770"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-linux-arm64"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973046"
 
 [tools.clusterctl."platforms.linux-x64"]
-checksum = "sha256:c7301a8515ed329562b06c958463051dd55d9649fac591393f5df54a868fa79b"
+checksum = "sha256:7294fd8af691a586a7b66c300afc8938ff27918ed5e53d95c97e778589b5617c"
 checksum_source = "mise-versions"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.14.4/clusterctl-linux-amd64"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/706197775"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-linux-amd64"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973037"
 
 [tools.clusterctl."platforms.linux-x64-musl"]
-checksum = "sha256:c7301a8515ed329562b06c958463051dd55d9649fac591393f5df54a868fa79b"
+checksum = "sha256:7294fd8af691a586a7b66c300afc8938ff27918ed5e53d95c97e778589b5617c"
 checksum_source = "mise-versions"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.14.4/clusterctl-linux-amd64"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/706197775"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-linux-amd64"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973037"
 
 [tools.clusterctl."platforms.macos-arm64"]
-checksum = "sha256:bdd7e8dd0863f9c996f508b7525a86a0b894f36c6b05335b2659a1d928e8d20e"
-checksum_source = "mise-versions"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.14.4/clusterctl-darwin-arm64"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/706197767"
+checksum = "sha256:ffa9143642d544e407f4a5207efc454fdc86e672b658328a45195812cfc7010f"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-darwin-arm64"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973034"
 
 [tools.clusterctl."platforms.macos-x64"]
-checksum = "sha256:279842ecb14e89006395583e822fe0b0015aec497c490755690a71e83ac985a4"
+checksum = "sha256:d3afdee0c06d376a5fea4ead7b7f1e47e5100c50c84b1a17fe1bcf8a73c19c60"
 checksum_source = "mise-versions"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.14.4/clusterctl-darwin-amd64"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/706197766"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-darwin-amd64"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973039"
 
 [tools.clusterctl."platforms.windows-x64"]
-checksum = "sha256:4ce6e6492d2dacf91f4264ae315d9b07ec0df2c726e0065a8ba8574eb0e7c340"
+checksum = "sha256:6bb45e083baf35a839f548a99eb8a5a1e8fe7c8c598322488e4dfcb95ab98acc"
 checksum_source = "mise-versions"
-url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.14.4/clusterctl-windows-amd64.exe"
-url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/706197778"
+url = "https://github.com/kubernetes-sigs/cluster-api/releases/download/v1.15.0/clusterctl-windows-amd64.exe"
+url_api = "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/assets/850973027"
 
 [[tools.dagger]]
 version = "0.21.12"

@@ -73,11 +73,15 @@ function VenueFreshness({
   const now = clock.now();
   const spotAge = secondsSince(line.SpotQuotedAtUnixMilliseconds, now);
   const optionsAge = secondsSince(line.OptionsQuotedAtUnixMilliseconds, now);
+  const staleness = line.AreOptionsFresh ? "" : ` ${t("providers.health.stale")}`;
+  const options =
+    optionsAge === null
+      ? ""
+      : ` · ${t("providers.health.options", { seconds: optionsAge, expiries: line.QuotedExpiries })}${staleness}`;
   return (
     <span className="provider-feed" data-testid={`venue-health-${venue}`}>
       {spotAge === null ? t("providers.health.noSpot") : t("providers.health.spot", { seconds: spotAge })}
-      {optionsAge !== null &&
-        ` · ${t("providers.health.options", { seconds: optionsAge, expiries: line.QuotedExpiries })}${line.AreOptionsFresh ? "" : ` ${t("providers.health.stale")}`}`}
+      {options}
     </span>
   );
 }

@@ -23,6 +23,28 @@ export function nextFavouriteSpot(previous: FavouriteSpot | undefined, message: 
   };
 }
 
+type Spots = Record<string, FavouriteSpot>;
+
+function followSpotOf(
+  connection: Parameters<typeof streamFromOptionChainHub>[0],
+  chain: ChainSelection,
+  setSpots: (update: (current: Spots) => Spots) => void,
+): ISubscription<TraderBoardMessage> {
+  const key = favouriteKey(chain);
+  const recordSpot = (message: TraderBoardMessage) =>
+    setSpots((current) => ({ ...current, [key]: nextFavouriteSpot(current[key], message) }));
+  return streamFromOptionChainHub(
+    connection,
+    "StreamTheoreticalValues",
+    chain.underlyingSymbol,
+    chain.expiryDate,
+  ).subscribe({
+    next: recordSpot,
+    error: () => {},
+    complete: () => {},
+  });
+}
+
 export function useFavouriteSpots(
   favourites: ChainSelection[],
   hub: SharedHubConnection = optionChainConnection,
@@ -54,22 +76,7 @@ export function useFavouriteSpots(
             return;
           }
           disposeSubscriptions();
-          subscriptions = watched.map((chain) =>
-            streamFromOptionChainHub(
-              connection,
-              "StreamTheoreticalValues",
-              chain.underlyingSymbol,
-              chain.expiryDate,
-            ).subscribe({
-              next: (message) =>
-                setSpots((current) => ({
-                  ...current,
-                  [favouriteKey(chain)]: nextFavouriteSpot(current[favouriteKey(chain)], message),
-                })),
-              error: () => {},
-              complete: () => {},
-            }),
-          );
+          subscriptions = watched.map((chain) => followSpotOf(connection, chain, setSpots));
         })
         .catch(() => {});
     };

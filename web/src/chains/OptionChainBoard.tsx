@@ -73,7 +73,12 @@ function WaitingBoard({ status }: Readonly<{ status: StreamStatus }>) {
   );
 }
 
-function quoteRequestOf(board: TraderBoard, rows: readonly StrikeRow[], strike: number, side: ChainSide): QuotedOptionRequest | null {
+function quoteRequestOf(
+  board: TraderBoard,
+  rows: readonly StrikeRow[],
+  strike: number,
+  side: ChainSide,
+): QuotedOptionRequest | null {
   const row = rows.find((candidate) => candidate.strike === strike);
   const optionId = side === "call" ? row?.callOptionId : row?.putOptionId;
   if (!optionId) {

@@ -80,7 +80,7 @@ public sealed partial class OptionChainFeeds(
             feed.StartClosing();
         }
 
-        feed.UpstreamCancellation.Cancel();
+        feed.StopUpstreamRelay();
         if (feed.UpstreamRelay is { } relay)
         {
             await WaitForUpstreamRelayToStopAsync(relay);

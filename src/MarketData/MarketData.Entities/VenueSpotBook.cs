@@ -18,7 +18,7 @@ public sealed class VenueSpotBook
             var published = venueQuote;
             if (latest.TryGetValue(key, out var current))
             {
-                if (VenueTimeOrder.PublishedTimeOf(venueQuote.QuotedAt, venueQuote.Price.Equals(current.Quote.Price), current.VenueTime, current.Quote.QuotedAt) is not { } publishedTime)
+                if (VenueTimeOrder.PublishedTimeOf(venueQuote.QuotedAt, venueQuote.Price.CompareTo(current.Quote.Price) == 0, current.VenueTime, current.Quote.QuotedAt) is not { } publishedTime)
                 {
                     return;
                 }

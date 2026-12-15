@@ -235,6 +235,7 @@ export class PricingPlatform {
       "/k:riadmaouchi_PricingDemo",
       "/o:riadmaouchi",
       "/d:sonar.host.url=https://sonarcloud.io",
+      "/d:sonar.qualitygate.wait=true",
       "/d:sonar.cs.vscoveragexml.reportsPaths=/coverage/**/*.xml",
       "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info",
       "/d:sonar.python.coverage.reportPaths=python-coverage.xml",
@@ -431,7 +432,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async benchmarkAllocationBudget(): Promise<string> {
+  benchmarkAllocationBudget(): Promise<string> {
     return dag
       .container()
       .from(pythonImage)
@@ -973,7 +974,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async vexDocuments(references: string[], timestamp: string): Promise<Directory> {
+  vexDocuments(references: string[], timestamp: string): Directory {
     const reports = this.vulnerabilityReports();
     const described = this.platformImages().map(({ name }, index) => ({ name, reference: references[index] ?? "", report: `/reports/${name}.json` }));
     return dag
@@ -1027,7 +1028,7 @@ export class PricingPlatform {
     const sboms = this.softwareBillsOfMaterials();
     const provenance = await this.provenancePredicates(registry, tag, invocationId);
     const imageNames = this.platformImages().map(({ name }) => name);
-    const vex = await this.vexDocuments(publishedReferences, new Date().toISOString());
+    const vex = this.vexDocuments(publishedReferences, new Date().toISOString());
     return Promise.all(
       publishedReferences.map((reference, index) =>
         dag

@@ -98,7 +98,7 @@ public sealed class OptionChain
                 modelVolatilities[index] = volatility;
             }
 
-            destination[index] = volatility == market.Volatility
+            destination[index] = volatility.CompareTo(market.Volatility) == 0
                 ? BlackScholesModel.Value(in slice, chainRights[index], chainStrikes[index])
                 : BlackScholesModel.Value(slice.WithVolatility(volatility), chainRights[index], chainStrikes[index]);
         }

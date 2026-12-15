@@ -42,7 +42,7 @@ public static class OptionChainBoardMapping
 
         for (var index = 0; index < values.OptionCount; index++)
         {
-            if (composition.Strikes[index] != values.Strikes[index] || composition.IsCall[index] != (values.Rights[index] == OptionRightCode.Call))
+            if (composition.Strikes[index].CompareTo(values.Strikes[index]) != 0 || composition.IsCall[index] != (values.Rights[index] == OptionRightCode.Call))
             {
                 return false;
             }

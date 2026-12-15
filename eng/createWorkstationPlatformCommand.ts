@@ -16,6 +16,7 @@ import {
   applicationsToSynchronise,
   applicationsWithFailedSynchronisation,
   everyApplicationSyncedOn,
+  forcedSynchronisation,
   imagesToBuild,
   imageTagsYaml,
   isNativeAot,
@@ -247,7 +248,7 @@ function applicationStates(): ApplicationState[] {
   });
 }
 
-const syncWithHooks = (name: string) => succeeds("kubectl", ["-n", "argocd", "patch", `application/${name}`, "--type", "merge", "-p", '{"operation":{"initiatedBy":{"username":"workstation-delivery"},"sync":{"syncStrategy":{"hook":{}}}}}']);
+const syncWithHooks = (name: string) => succeeds("kubectl", ["-n", "argocd", "patch", `application/${name}`, "--type", "merge", "-p", forcedSynchronisation]);
 
 function refreshEveryApplication(): void {
   for (const { name } of applicationStates()) {

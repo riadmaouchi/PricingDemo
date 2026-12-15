@@ -4,6 +4,7 @@ import {
   applicationsToSynchronise,
   applicationsWithFailedSynchronisation,
   everyApplicationSyncedOn,
+  forcedSynchronisation,
   imagesToBuild,
   imageTagsYaml,
   isNativeAot,
@@ -58,5 +59,9 @@ describe("workstation delivery", () => {
     assert.equal(stageTimingLine(42.4, "Building web"), "   42s  Building web\n");
     assert.ok(isNativeAot("<PropertyGroup><PublishAot>true</PublishAot></PropertyGroup>"));
     assert.ok(!isNativeAot("<PropertyGroup></PropertyGroup>"));
+  });
+
+  it("forces a synchronisation with hooks and server-side apply, which large CRDs need", () => {
+    assert.deepEqual(JSON.parse(forcedSynchronisation).operation.sync, { syncOptions: ["ServerSideApply=true", "SkipDryRunOnMissingResource=true", "CreateNamespace=true"], syncStrategy: { hook: {} } });
   });
 });

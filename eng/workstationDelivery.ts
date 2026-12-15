@@ -35,3 +35,10 @@ export const runningOperations = (applications: readonly ApplicationState[]) => 
 export const stageTimingLine = (seconds: number, stage: string) => `${String(Math.round(seconds)).padStart(5)}s  ${stage}\n`;
 
 export const isNativeAot = (projectFile: string) => projectFile.includes("<PublishAot>true</PublishAot>");
+
+export const forcedSynchronisation = JSON.stringify({
+  operation: {
+    initiatedBy: { username: "workstation-delivery" },
+    sync: { syncOptions: ["ServerSideApply=true", "SkipDryRunOnMissingResource=true", "CreateNamespace=true"], syncStrategy: { hook: {} } },
+  },
+});

@@ -1,3 +1,13 @@
+export const deploymentEnvironments: Readonly<Record<string, string>> = { local: "local", workstation: "workstation", staging: "staging", production: "production" };
+
+export function deploymentEnvironmentNamed(name: string): string {
+  const environment = deploymentEnvironments[name];
+  if (environment === undefined) {
+    throw new Error(`unknown environment ${name}: ${Object.keys(deploymentEnvironments).join(", ")}`);
+  }
+  return environment;
+}
+
 export interface RenderChoices {
   environment: string;
   imageTag?: string | undefined;

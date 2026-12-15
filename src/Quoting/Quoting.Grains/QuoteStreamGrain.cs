@@ -227,7 +227,7 @@ public sealed partial class QuoteStreamGrain(
         stream ?? throw new QuoteStreamUnavailableException($"No stream was requested under {this.GetPrimaryKey()}.");
 
     private Task FollowTheoreticalValuesAsync(CancellationToken cancellationToken) =>
-        Task.WhenAll(stream!.Strategy.Chains.Select(chain => FollowChainAsync(OptionChainGrainKey.For(chain.UnderlyingSymbol, chain.ExpiryDate), cancellationToken)));
+        Task.WhenAll(stream!.Strategy.ChainsOfItsLegs().Select(chain => FollowChainAsync(OptionChainGrainKey.For(chain.UnderlyingSymbol, chain.ExpiryDate), cancellationToken)));
 
     private async Task FollowChainAsync(string chainKey, CancellationToken cancellationToken)
     {
@@ -253,7 +253,7 @@ public sealed partial class QuoteStreamGrain(
                         continue;
                     }
 
-                    legInputs = new Dictionary<Guid, OptionPricingInputs>(legInputs);
+                    legInputs = [with(legInputs)];
                     foreach (var line in legsInThisUpdate)
                     {
                         legInputs[line.OptionId] = line.ToPricingInputs(update);
@@ -277,10 +277,10 @@ public sealed partial class QuoteStreamGrain(
     private bool RejectedForTermsTheChainDoesNotList(QuoteStream followedStream, OptionChainTheoreticalValuesUpdate update)
     {
         var rejected = false;
-        foreach (var leg in followedStream.Strategy.Legs.Where(leg => leg.Option.UnderlyingSymbol == update.UnderlyingSymbol && leg.Option.ExpiryDate == update.ExpiryDate))
+        foreach (var option in followedStream.Strategy.Legs.Select(leg => leg.Option).Where(option => option.UnderlyingSymbol == update.UnderlyingSymbol && option.ExpiryDate == update.ExpiryDate))
         {
-            var listed = FindLine(update, leg.Option.OptionId) is { } line ? line.ToListedTerms() : (ListedTerms?)null;
-            rejected |= followedStream.RejectUnlessListedAs(leg.Option.OptionId, listed, timeProvider.GetUtcNow());
+            var listed = FindLine(update, option.OptionId) is { } line ? line.ToListedTerms() : (ListedTerms?)null;
+            rejected |= followedStream.RejectUnlessListedAs(option.OptionId, listed, timeProvider.GetUtcNow());
         }
 
         return rejected;

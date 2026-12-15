@@ -43,7 +43,7 @@ public static class StaticArbitrageCheck
         return breaches;
     }
 
-    public static IReadOnlyList<double> StandardDeviations => [.. Enumerable.Range(-24, 49).Select(step => step / 4.0)];
+    public static IReadOnlyList<double> StandardDeviations { get; } = [.. Enumerable.Range(-24, 49).Select(step => step / 4.0)];
 
     public static IReadOnlyList<StaticArbitrage> WhereQuoted(ITotalVarianceSurface surface, IReadOnlyList<(double YearsToExpiry, double MarketAtTheMoneyVariance)> expiries)
     {

@@ -14,6 +14,9 @@ public sealed partial class QuoteBlotterGrain(
     IOptions<QuotingGrainOptions> options,
     ILogger<QuoteBlotterGrain> logger) : Grain, IQuoteBlotterGrain
 {
+    private const string StreamingStatus = "Streaming";
+    private const string PulledStatus = "Pulled";
+
     public static readonly TimeSpan SettledStreamRetention = TimeSpan.FromMinutes(5);
 
     private readonly Dictionary<Guid, (QuoteStreamView View, DateTimeOffset RecordedAt)> views = [];
@@ -141,7 +144,7 @@ public sealed partial class QuoteBlotterGrain(
             await PersistAsync();
         }
 
-        var streaming = views.Values.Where(entry => entry.View.Status == "Streaming").Select(entry => entry.View.RequestId).ToArray();
+        var streaming = views.Values.Where(entry => entry.View.Status == StreamingStatus).Select(entry => entry.View.RequestId).ToArray();
         var pulls = await Task.WhenAll(streaming.Select(requestId => PullOrForgetAsync(requestId, desk.Halt?.DecidedBy ?? decidedBy)));
         if (pulls.Contains(PullOutcome.Forgotten))
         {
@@ -156,7 +159,7 @@ public sealed partial class QuoteBlotterGrain(
 
     private void PullAgainWhileHalted(QuoteStreamView view)
     {
-        if (desk.Halt is { } halt && view.Status == "Streaming")
+        if (desk.Halt is { } halt && view.Status == StreamingStatus)
         {
             _ = PullOrForgetAsync(view.RequestId, halt.DecidedBy);
         }
@@ -203,7 +206,7 @@ public sealed partial class QuoteBlotterGrain(
             ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason)
             : new DeskQuotingStatus(false, null, null, null));
 
-    private static bool IsOpen(QuoteStreamView view) => view.Status is "Streaming" or "Pulled";
+    private static bool IsOpen(QuoteStreamView view) => view.Status is StreamingStatus or PulledStatus;
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Request {RequestId} was still shown open after its expiry; refreshed from the request: {Status}")]
     private partial void LogOverdueRequestRefreshed(Guid requestId, string status);
@@ -219,7 +222,7 @@ public sealed partial class QuoteBlotterGrain(
         var forgotten = false;
         foreach (var (requestId, entry) in views.ToArray())
         {
-            if (entry.View.Status is not ("Streaming" or "Pulled") && entry.RecordedAt < threshold)
+            if (entry.View.Status is not (StreamingStatus or PulledStatus) && entry.RecordedAt < threshold)
             {
                 views.Remove(requestId);
                 forgotten = true;

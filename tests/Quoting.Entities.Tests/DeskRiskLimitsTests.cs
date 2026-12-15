@@ -6,10 +6,7 @@ public sealed class DeskRiskLimitsTests
     private static readonly DeskRiskLimits Limits = new(MaximumQuantity: 100m, MaximumPremiumPerTrade: 50_000m, MaximumOpenStreamsPerClient: 2);
 
     [Fact]
-    public void A_request_is_admitted_within_the_quantity_and_open_stream_limits_of_a_running_desk()
-    {
-        Limits.RefusalOfRequest(100m, openStreamsOfTheClient: 1, isDeskHalted: false).ShouldBeNull();
-    }
+    public void A_request_is_admitted_within_the_quantity_and_open_stream_limits_of_a_running_desk() => Limits.RefusalOfRequest(100m, openStreamsOfTheClient: 1, isDeskHalted: false).ShouldBeNull();
 
     [Fact]
     public void A_request_is_refused_first_because_the_desk_is_halted_then_for_its_size_then_for_the_open_streams_of_the_client()

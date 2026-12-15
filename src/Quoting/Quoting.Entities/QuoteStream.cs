@@ -183,7 +183,7 @@ public sealed class QuoteStream
             return null;
         }
 
-        marketLegInputs = new Dictionary<Guid, OptionPricingInputs>(legInputs);
+        marketLegInputs = [with(legInputs)];
         lastInputs = inputs;
         lastLegInputs = shiftedLegInputs;
         return Status == QuoteStreamStatus.Streaming ? Publish(now) : null;
@@ -444,7 +444,7 @@ public sealed class QuoteStream
 
     public static AutomaticQuote AutomaticPrices(OptionPricingInputs inputs, AutomaticPricing pricing, decimal quantity, bool isPackage = false)
     {
-        if (isPackage ? !double.IsFinite(inputs.TheoreticalValue) || !(inputs.TickSize > 0) : !inputs.IsQuotable)
+        if (isPackage ? !double.IsFinite(inputs.TheoreticalValue) || inputs.TickSize is not > 0 : !inputs.IsQuotable)
         {
             return AutomaticQuote.Nothing;
         }
@@ -493,7 +493,7 @@ public sealed class QuoteStream
 
     public int UncalibratedVolatilityTicks()
     {
-        if (!(lastInputs.TickSize > 0))
+        if (lastInputs.TickSize is not > 0)
         {
             return 0;
         }

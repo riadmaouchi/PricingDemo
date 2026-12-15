@@ -64,8 +64,5 @@ public sealed class WebVitalsTests
     }
 
     [Fact]
-    public void Web_vitals_are_a_desk_call_protected_against_forgery_and_never_redirected_to_sign_in()
-    {
-        BackendForFrontendAuthentication.IsCalledByTheDesk(new PathString(WebVitalEndpoints.Path)).ShouldBeTrue();
-    }
+    public void Web_vitals_are_a_desk_call_protected_against_forgery_and_never_redirected_to_sign_in() => BackendForFrontendAuthentication.IsCalledByTheDesk(new PathString(WebVitalEndpoints.Path)).ShouldBeTrue();
 }

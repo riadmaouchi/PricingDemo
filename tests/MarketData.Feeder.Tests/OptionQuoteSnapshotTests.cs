@@ -105,10 +105,7 @@ public sealed class OptionQuoteSnapshotTests
     }
 
     [Fact]
-    public void An_error_answer_instead_of_the_tickers_quotes_nothing()
-    {
-        BinanceOptionQuoteSnapshot.QuotesOf(JsonElement.Parse("""{"code":-1121,"msg":"Invalid symbol."}"""), null, new HashSet<string>(["BTC"]), ReadAt).ShouldBeEmpty();
-    }
+    public void An_error_answer_instead_of_the_tickers_quotes_nothing() => BinanceOptionQuoteSnapshot.QuotesOf(JsonElement.Parse("""{"code":-1121,"msg":"Invalid symbol."}"""), null, new HashSet<string>(["BTC"]), ReadAt).ShouldBeEmpty();
 
     [Fact]
     public void An_okx_summary_without_its_instrument_is_ignored()

@@ -30,7 +30,7 @@ public sealed class QuotedStrategy
 
     public bool SpansSeveralExpiries => Legs.Select(leg => leg.Option.ExpiryDate).Distinct().Count() > 1;
 
-    public IReadOnlyList<(string UnderlyingSymbol, DateOnly ExpiryDate)> Chains =>
+    public IReadOnlyList<(string UnderlyingSymbol, DateOnly ExpiryDate)> ChainsOfItsLegs() =>
         [.. Legs.Select(leg => (leg.Option.UnderlyingSymbol, leg.Option.ExpiryDate)).Distinct()];
 
     public static QuotedStrategy OfOneOption(QuotedOption option) => new("Option", [new StrategyLeg(option, 1, ClientSide.Buy)]);

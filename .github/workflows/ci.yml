@@ -124,6 +124,14 @@ jobs:
           fail-on-cache-miss: true
       - name: Dagger engine image loaded
         run: docker load --quiet --input "$RUNNER_TEMP/dagger-engine-image.tar"
+      - name: NuGet packages of the lock files, from the Actions cache
+        id: nuget-packages
+        if: matrix.group != 'desk' && matrix.group != 'deployment'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .nuget-packages
+          key: nuget-packages-${{ hashFiles('**/packages.lock.json', 'dotnet-tools.json', 'Directory.Packages.props', 'global.json') }}
+          restore-keys: nuget-packages-
       - name: Check group
         if: matrix.group != 'desk'
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
@@ -147,7 +155,21 @@ jobs:
             ${{ matrix.group == 'quality' && github.event_name != 'pull_request' && format('--branch={0}', github.ref_name) || '' }}
             ${{ matrix.group == 'contracts' && '--contract-baseline=.contract-baseline --breaking-change-declared=${BREAKING_CHANGE_DECLARED}' || '' }}
             ${{ matrix.group == 'concurrency' && github.event_name == 'schedule' && '--exploration-iterations=3000' || '' }}
+            ${{ steps.nuget-packages.outputs.cache-matched-key != '' && '--nuget-packages=.nuget-packages' || '' }}
             export --path=ci-reports
+      - name: NuGet packages restored by this run, kept for the next ones
+        if: matrix.group == 'contracts' && steps.nuget-packages.outputs.cache-hit != 'true'
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "0.21.12"
+          verb: call
+          args: nuget-packages export --path=.nuget-packages
+      - name: NuGet packages saved in the Actions cache
+        if: matrix.group == 'contracts' && steps.nuget-packages.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .nuget-packages
+          key: nuget-packages-${{ hashFiles('**/packages.lock.json', 'dotnet-tools.json', 'Directory.Packages.props', 'global.json') }}
       - name: Reports of the group
         if: always() && matrix.group != 'desk'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

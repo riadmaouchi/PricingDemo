@@ -39,6 +39,7 @@ const qualityExclusions = [
 ];
 const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**"];
 const parallelTestProcesses = 4;
+const restoredPackages: { nuget?: Directory } = {};
 const keptReports: { tests: { name: string; directory: Directory }[]; others: { name: string; directory: Directory }[]; sarif: { name: string; file: File }[] } = { tests: [], others: [], sarif: [] };
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
 const testProjectsNeedingContainers = [".IntegrationTests", ".ContractTests"];
@@ -84,6 +85,7 @@ export class PricingPlatform {
         ".vs",
         ".local",
         ".contract-baseline",
+        ".nuget-packages",
         "artifacts",
         "web/dist",
         "web/coverage",
@@ -107,13 +109,22 @@ export class PricingPlatform {
       .withEnvVariable("DOTNET_NOLOGO", "1")
       .withEnvVariable("DOTNET_ROLL_FORWARD", "Major")
       .withEnvVariable("NuGetAudit", this.auditsPackagesOnRestore ? "true" : "false")
-      .withMountedCache("/root/.nuget/packages", dag.cacheVolume(sdkImage === dotnetSdkImage ? "nuget-packages" : "nuget-packages-native-aot"))
+      .withMountedCache(
+        "/root/.nuget/packages",
+        dag.cacheVolume(sdkImage === dotnetSdkImage ? "nuget-packages" : "nuget-packages-native-aot"),
+        restoredPackages.nuget ? { source: restoredPackages.nuget } : {},
+      )
       .withDirectory("/workspace", this.source)
       .withWorkdir("/workspace")
       .withExec(["dotnet", "tool", "restore"])
       .withEnvVariable("ContinuousIntegrationBuild", "true")
       .withExec(["dotnet", "restore", "PricingDemo.slnx", "--locked-mode"])
       .withEnvVariable("PlatformRelease", this.buildsARelease ? "true" : "false");
+  }
+
+  @func()
+  nugetPackages(): Directory {
+    return this.dotnetWorkspace().withExec(["cp", "-a", "/root/.nuget/packages", "/restored-nuget-packages"]).directory("/restored-nuget-packages");
   }
 
   @func()
@@ -171,7 +182,9 @@ export class PricingPlatform {
     branch = "",
     explorationIterations = 300,
     breakingChangeDeclared = false,
+    nugetPackages?: Directory,
   ): Promise<Directory> {
+    restoredPackages.nuget = nugetPackages;
     let passed = true;
     let detail: string;
     try {

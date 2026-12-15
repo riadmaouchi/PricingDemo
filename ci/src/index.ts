@@ -37,7 +37,7 @@ const qualityExclusions = [
   "**/obj/**",
   "web/coverage/**",
 ];
-const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**"];
+const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**", "tests/TestCalendar/**"];
 const parallelTestProcesses = 4;
 const keptReports: { tests: { name: string; directory: Directory }[]; others: { name: string; directory: Directory }[]; sarif: { name: string; file: File }[] } = { tests: [], others: [], sarif: [] };
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);

@@ -41,7 +41,7 @@ run = "node eng/startWorkstationPlatformCommand.ts"
 
 [tasks."workstation:clean"]
 description = "Free disk space: Dagger cache, image builds older than the two latest, unused images in the cluster nodes and Podman, regenerable outputs, then hand freed space back to macOS"
-run = "eng/clean-workstation.sh"
+run = "node eng/cleanWorkstationCommand.ts"
 
 [tasks."platform:footprint"]
 description = "Sample CPU and memory of every platform container at rest for a minute and fail above deploy/footprint-budget.json (--record to write a new budget)"
@@ -53,12 +53,12 @@ run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent 
 
 [tasks."platform:update"]
 description = "Deliver what changed to the running platform: rebuilds only images whose content changed, pauses the nodes only if the machine lacks memory, restarts only the changed services"
-run = "eng/create-workstation-platform.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/createWorkstationPlatformCommand.ts"
 env = { PRICING_DELIVERY = "update" }
 
 [tasks."platform:create"]
 description = "Podman machine, Cluster API management cluster, workload cluster, Argo CD and the whole pricing platform"
-run = "eng/create-workstation-platform.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/createWorkstationPlatformCommand.ts"
 
 [tasks."ci:integration"]
 description = "Run the container-backed test projects in Dagger against a Docker engine started inside Dagger, as CI does: mise run ci:integration [Project.IntegrationTests]"
@@ -90,11 +90,11 @@ run = "eng/choose-workstation-hubble.sh"
 
 [tasks."platform:profiling"]
 description = "Turn continuous profiling of the .NET services (Pyroscope server, profiler in every JIT service) on or off, then deliver: mise run platform:profiling on|off"
-run = "eng/choose-workstation-profiling.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/chooseWorkstationComponentCommand.ts profiling"
 
 [tasks."platform:monitoring"]
 description = "Turn the workstation monitoring (Prometheus, Grafana, OpenTelemetry collector) on or off, then deliver: mise run platform:monitoring on|off"
-run = "eng/choose-workstation-monitoring.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/chooseWorkstationComponentCommand.ts monitoring"
 
 [tasks."platform:clock"]
 description = "Synchronise the Podman machine clock again when it drifted from the Mac (the machine freezes while the Mac sleeps)"
@@ -106,7 +106,7 @@ run = "eng/resize-workstation-machine.sh"
 
 [tasks."platform:sync"]
 description = "Republish deploy/ and the cluster definitions without rebuilding images, then follow the delivery"
-run = "eng/create-workstation-platform.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/createWorkstationPlatformCommand.ts"
 env = { PRICING_SKIP_IMAGES = "true" }
 
 [tasks."platform:cluster-api"]

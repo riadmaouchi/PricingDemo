@@ -141,14 +141,14 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | Script | Purpose |
 |---|---|
 | `workstation-tooling.sh install\|status\|uninstall` | Workstation tools |
-| `create-workstation-platform.sh` | Behind `platform:create`, `platform:update` and `platform:sync` |
+| `createWorkstationPlatformCommand.ts` | Behind `platform:create`, `platform:update` and `platform:sync` |
 | `startWorkstationPlatformCommand.ts`, `stopWorkstationPlatformCommand.ts`, `destroy-workstation-platform.sh` | Platform lifecycle |
 | `openWorkstationPlatformCommand.ts` | Gateway relay, URLs and credentials |
 | `resize-workstation-machine.sh`, `workstationClock.ts`, `workstationNodes.ts` | Machine memory, clock, node addresses |
-| `choose-workstation-monitoring.sh` | Monitoring on or off |
-| `clean-workstation.sh` | Disk cleaning |
-| `renderDeploymentCommand.ts`, `verifyDeploymentCommand.ts`, `deploymentChecks.ts`, `platform_applications.py`, `platformDelivery.ts`, `followPlatformDeliveryCommand.ts` | Rendering, verification and Argo CD delivery |
-| `image_fingerprints.py` | Content-addressed image tags |
+| `chooseWorkstationComponentCommand.ts` | Monitoring on or off |
+| `cleanWorkstationCommand.ts` | Disk cleaning |
+| `renderDeploymentCommand.ts`, `verifyDeploymentCommand.ts`, `deploymentChecks.ts`, `platformApplications.ts`, `platformDelivery.ts`, `followPlatformDeliveryCommand.ts` | Rendering, verification and Argo CD delivery |
+| `imageFingerprints.ts` | Content-addressed image tags |
 | `deploy-local.sh`, `destroy-local.sh` | Deployment on an existing cluster |
 | `smoke-test-local.sh`, `watch-option-chain.mjs` | Smoke test and live chain watcher |
 | `load-test-desk.sh` | Desk load test: k6 (`web/load`) plus CPU and memory of the gateway and the silo |

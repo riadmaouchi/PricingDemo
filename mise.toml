@@ -45,7 +45,7 @@ run = "node eng/cleanWorkstationCommand.ts"
 
 [tasks."platform:footprint"]
 description = "Sample CPU and memory of every platform container at rest for a minute and fail above deploy/footprint-budget.json (--record to write a new budget)"
-run = "python3 eng/platform_footprint.py deploy/footprint-budget.json"
+run = "node eng/platformFootprintCommand.ts deploy/footprint-budget.json"
 
 [tasks."platform:verify"]
 description = "Render every environment and check schemas, namespaces, Pod Security, network policy selectors and Argo CD ordering"
@@ -82,11 +82,11 @@ usage = 'flag "--record" help="write the findings as the new baseline"'
 
 [tasks."code:clean"]
 description = "Fix what can be fixed automatically (dotnet format, Biome, unused desk exports), then inspect"
-run = "eng/clean-code.sh"
+run = "node eng/cleanCodeCommand.ts"
 
 [tasks."platform:hubble"]
 description = "Turn Cilium Hubble on or off on the workstation cluster (Cluster API renders the Cilium values again), or follow the flows of the pricing namespace (observe) or open the Hubble UI (ui)"
-run = "eng/choose-workstation-hubble.sh"
+run = "node eng/hubbleCommand.ts"
 
 [tasks."platform:profiling"]
 description = "Turn continuous profiling of the .NET services (Pyroscope server, profiler in every JIT service) on or off, then deliver: mise run platform:profiling on|off"
@@ -102,7 +102,7 @@ run = "node eng/workstationClock.ts"
 
 [tasks."platform:resize"]
 description = "Give the Podman machine the memory of PRICING_MACHINE_MEMORY_MB (12288 by default): stops the platform, resizes the machine, starts the platform again"
-run = "eng/resize-workstation-machine.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/resizeWorkstationMachineCommand.ts"
 
 [tasks."platform:sync"]
 description = "Republish deploy/ and the cluster definitions without rebuilding images, then follow the delivery"
@@ -120,7 +120,7 @@ run = "node eng/openWorkstationPlatformCommand.ts"
 
 [tasks."desk:load"]
 description = "k6: distinct traders sign in, stream chains and request prices on the deployed desk (default 50 held 120 s); fails above web/load/load-budget.json"
-run = "eng/load-test-desk.sh {{arg(name='traders', default='50')}} {{arg(name='seconds', default='120')}}"
+run = "node eng/loadTestDeskCommand.ts {{arg(name='traders', default='50')}} {{arg(name='seconds', default='120')}}"
 
 [tasks."desk:e2e"]
 description = "Drive the deployed desk in Chromium and WebKit: sign-in, live chain, autocomplete, themes, favourites (installs the browsers the pinned Playwright expects first)"
@@ -133,4 +133,4 @@ run = "k9s --context pricing-admin@pricing --namespace pricing"
 
 [tasks."platform:destroy"]
 description = "Delete the clusters, the local registry and the Podman machine of the platform"
-run = "eng/destroy-workstation-platform.sh"
+run = "node eng/destroyWorkstationPlatformCommand.ts"

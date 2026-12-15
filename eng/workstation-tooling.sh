@@ -109,7 +109,7 @@ install_project_tools() {
 uninstall_platform() {
   if command -v podman >/dev/null 2>&1 && podman machine inspect "${PRICING_PODMAN_MACHINE:-pricing}" >/dev/null 2>&1; then
     announce "Removing the platform Podman machine and everything it runs"
-    "${repository_root}/eng/destroy-workstation-platform.sh"
+    (cd "${repository_root}" && "$(mise_command)" exec -- node eng/destroyWorkstationPlatformCommand.ts)
   fi
 }
 

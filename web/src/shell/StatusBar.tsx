@@ -4,6 +4,7 @@ import type { StreamStatus } from "../chains/useOptionChainStream";
 import { providersOf } from "../desk/providerCatalog";
 import { venueOptionQuotesLinesOf, venueSpotLinesOf } from "../desk/spotIndex";
 import { describeVenues, useVenueHealth } from "../desk/venueHealth";
+import { deskVersion } from "./deskVersion";
 
 type StatusBarProps = {
   status: StreamStatus;
@@ -86,6 +87,7 @@ export function StatusBar({
         />
       )}
       <span className="status-bar-item">{t("statusBar.model")}</span>
+      <span className="status-bar-item">{t("statusBar.deskVersion", { version: deskVersion })}</span>
     </footer>
   );
 }

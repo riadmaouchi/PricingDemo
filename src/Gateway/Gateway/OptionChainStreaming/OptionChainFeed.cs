@@ -49,6 +49,8 @@ public sealed class OptionChainFeed
 
     public void StartClosing() => IsClosing = true;
 
+    public void StopUpstreamRelay() => UpstreamCancellation.Cancel();
+
     public void MarkClosed() => closed.TrySetResult();
 
     public void PublishUpdate(OptionChainBoard update)

@@ -19,6 +19,9 @@ export function discoveredTests(listing: string, testNamespace: string): string[
 }
 
 export function testCountOf(summary: string): number {
-  const total = /^\s*total\s*:\s*(\d+)\s*$/m.exec(summary);
-  return total ? Number(total[1]) : 0;
+  const total = summary
+    .split("\n")
+    .map((line) => line.replaceAll(" ", "").trim())
+    .find((line) => /^total:\d+$/.test(line));
+  return total ? Number(total.slice("total:".length)) : 0;
 }

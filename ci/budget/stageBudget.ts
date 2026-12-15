@@ -47,5 +47,5 @@ export function budgetReport(overBudget: GroupOverBudget[], unbudgeted: string[]
 }
 
 export function unbudgetedGroups(jobs: FinishedJob[], budget: Record<string, number>, currentGroups: readonly string[]): string[] {
-  return [...new Set(jobs.map((job) => groupOf(job.name)))].filter((group) => currentGroups.includes(group) && !(group in budget)).sort();
+  return [...new Set(jobs.map((job) => groupOf(job.name)))].filter((group) => currentGroups.includes(group) && !(group in budget)).sort((left, right) => left.localeCompare(right));
 }

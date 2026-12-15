@@ -54,12 +54,12 @@ public readonly record struct OptionMarketQuote(
             return (candidatePrice, candidateAmount, candidateVenue);
         }
 
-        if (price == candidatePrice)
+        if (price.CompareTo(candidatePrice) == 0)
         {
             return (price, AmountAtTheSamePrice(amount, candidateAmount), venue);
         }
 
-        return better(price, candidatePrice) == price ? (price, amount, venue) : (candidatePrice, candidateAmount, candidateVenue);
+        return better(price, candidatePrice).CompareTo(price) == 0 ? (price, amount, venue) : (candidatePrice, candidateAmount, candidateVenue);
     }
 
     private static double AmountAtTheSamePrice(double amount, double candidateAmount) =>

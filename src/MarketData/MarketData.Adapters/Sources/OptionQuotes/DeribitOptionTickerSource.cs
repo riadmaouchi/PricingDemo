@@ -160,53 +160,64 @@ public sealed partial class DeribitOptionTickerSource(
 
         using (document)
         {
-            var root = document.RootElement;
-            if (!root.TryGetProperty("method", out var method) || !root.TryGetProperty("params", out var parameters))
-            {
-                return null;
-            }
-
-            if (method.GetString() == "heartbeat")
-            {
-                return parameters.TryGetProperty("type", out var type) && type.GetString() == "test_request" ? new DeribitNotification.HeartbeatRequested() : null;
-            }
-
-            if (method.GetString() != "subscription" || !parameters.TryGetProperty("channel", out var channel) || !parameters.TryGetProperty("data", out var data))
-            {
-                return null;
-            }
-
-            if (channel.GetString() == InstrumentStateChannel)
-            {
-                var instrumentName = data.TryGetProperty("instrument_name", out var name) ? name.GetString() : null;
-                var state = data.TryGetProperty("state", out var stateElement) ? stateElement.GetString() : null;
-                return state is "created" or "started"
-                    && instrumentName is not null
-                    && DeribitOptionInstrument.TryParse(instrumentName, out var option)
-                    && followedUnderlyings.Contains(option.UnderlyingSymbol)
-                    ? new DeribitNotification.OptionListed(instrumentName)
-                    : null;
-            }
-
-            var ticker = data.Deserialize(DeribitStreamJsonContext.Default.DeribitTicker);
-            return ticker is null
-                ? null
-                : DeribitOptionQuotes.ToUpdate(
-                    ticker.InstrumentName,
-                    DeribitOptionQuotes.IsQuotedInDollars(ticker.InstrumentName),
-                    ticker.BestBidPrice,
-                    ticker.BestAskPrice,
-                    ticker.MarkPrice,
-                    ticker.MarkImpliedVolatility,
-                    ticker.IndexPrice,
-                    DateTimeOffset.FromUnixTimeMilliseconds(ticker.TimestampMilliseconds),
-                    followedUnderlyings,
-                    ticker.BestBidAmount,
-                    ticker.BestAskAmount,
-                    DeribitOptionQuotes.ForwardOf(ticker.UnderlyingPrice, ticker.UnderlyingIndex, ticker.IndexPrice)) is { } update
-                    ? new DeribitNotification.TickerQuoted(update)
-                    : null;
+            return NotificationOf(document.RootElement, followedUnderlyings);
         }
+    }
+
+    private static DeribitNotification? NotificationOf(JsonElement root, IReadOnlySet<string> followedUnderlyings)
+    {
+        if (!root.TryGetProperty("method", out var method) || !root.TryGetProperty("params", out var parameters))
+        {
+            return null;
+        }
+
+        if (method.GetString() == "heartbeat")
+        {
+            return parameters.TryGetProperty("type", out var type) && type.GetString() == "test_request" ? new DeribitNotification.HeartbeatRequested() : null;
+        }
+
+        if (method.GetString() != "subscription" || !parameters.TryGetProperty("channel", out var channel) || !parameters.TryGetProperty("data", out var data))
+        {
+            return null;
+        }
+
+        return channel.GetString() == InstrumentStateChannel ? InstrumentStateNotification(data, followedUnderlyings) : TickerNotification(data, followedUnderlyings);
+    }
+
+    private static DeribitNotification.OptionListed? InstrumentStateNotification(JsonElement data, IReadOnlySet<string> followedUnderlyings)
+    {
+        var instrumentName = data.TryGetProperty("instrument_name", out var name) ? name.GetString() : null;
+        var state = data.TryGetProperty("state", out var stateElement) ? stateElement.GetString() : null;
+        return state is "created" or "started"
+            && instrumentName is not null
+            && DeribitOptionInstrument.TryParse(instrumentName, out var option)
+            && followedUnderlyings.Contains(option.UnderlyingSymbol)
+            ? new DeribitNotification.OptionListed(instrumentName)
+            : null;
+    }
+
+    private static DeribitNotification.TickerQuoted? TickerNotification(JsonElement data, IReadOnlySet<string> followedUnderlyings)
+    {
+        var ticker = data.Deserialize(DeribitStreamJsonContext.Default.DeribitTicker);
+        if (ticker is null)
+        {
+            return null;
+        }
+
+        var update = DeribitOptionQuotes.ToUpdate(
+            ticker.InstrumentName,
+            DeribitOptionQuotes.IsQuotedInDollars(ticker.InstrumentName),
+            ticker.BestBidPrice,
+            ticker.BestAskPrice,
+            ticker.MarkPrice,
+            ticker.MarkImpliedVolatility,
+            ticker.IndexPrice,
+            DateTimeOffset.FromUnixTimeMilliseconds(ticker.TimestampMilliseconds),
+            followedUnderlyings,
+            ticker.BestBidAmount,
+            ticker.BestAskAmount,
+            DeribitOptionQuotes.ForwardOf(ticker.UnderlyingPrice, ticker.UnderlyingIndex, ticker.IndexPrice));
+        return update is null ? null : new DeribitNotification.TickerQuoted(update);
     }
 
     public static string TickerChannel(string instrumentName) => $"ticker.{instrumentName}.100ms";

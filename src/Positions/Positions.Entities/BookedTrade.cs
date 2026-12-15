@@ -18,8 +18,15 @@ public sealed record BookedTrade(Guid TradeId, PositionedOption Option, DeskSide
 {
     public decimal SignedQuantity => DeskSide == DeskSide.Buy ? Quantity : -Quantity;
 
-    public static DeskSide DeskSideOpposite(string clientSide) =>
-        string.Equals(clientSide, "Buy", StringComparison.OrdinalIgnoreCase) ? DeskSide.Sell
-        : string.Equals(clientSide, "Sell", StringComparison.OrdinalIgnoreCase) ? DeskSide.Buy
-        : throw new ArgumentException($"Client side {clientSide} is neither Buy nor Sell.", nameof(clientSide));
+    public static DeskSide DeskSideOpposite(string clientSide)
+    {
+        if (string.Equals(clientSide, "Buy", StringComparison.OrdinalIgnoreCase))
+        {
+            return DeskSide.Sell;
+        }
+
+        return string.Equals(clientSide, "Sell", StringComparison.OrdinalIgnoreCase)
+            ? DeskSide.Buy
+            : throw new ArgumentException($"Client side {clientSide} is neither Buy nor Sell.", nameof(clientSide));
+    }
 }

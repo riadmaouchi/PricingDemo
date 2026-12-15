@@ -164,7 +164,7 @@ public sealed class VolatilitySurfaceComparison(TimeSpan smileLifetime, TimeProv
                 var model = Math.Sqrt(Math.Max(totalVarianceAt(quoted.LogMoneyness, years), 0) / years);
                 var bid = Math.Sqrt(quoted.Bid / years);
                 var ask = Math.Sqrt(quoted.Ask / years);
-                gaps.Add(model < bid ? bid - model : model > ask ? model - ask : 0);
+                gaps.Add(SpreadDistance.Outside(model, bid, ask));
             }
         }
 

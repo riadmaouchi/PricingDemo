@@ -36,12 +36,25 @@ public sealed record DeskRiskLimits(
         return openStreamsOfTheClient >= MaximumOpenStreamsPerClient ? RiskRefusal.TooManyOpenStreams : null;
     }
 
-    public RiskRefusal? RefusalOfTrade(TradeExposure trade) =>
-        trade.Contracts > MaximumQuantity ? RiskRefusal.QuantityTooLarge
-        : Math.Max(trade.NetPremium, trade.GrossPremium) > MaximumPremiumPerTrade ? RiskRefusal.PremiumTooLarge
-        : trade.UnderlyingNotional > MaximumNotionalPerTrade ? RiskRefusal.NotionalTooLarge
-        : trade.VegaPerVolatilityPoint > MaximumVegaPerVolatilityPointPerTrade ? RiskRefusal.VegaTooLarge
-        : null;
+    public RiskRefusal? RefusalOfTrade(TradeExposure trade)
+    {
+        if (trade.Contracts > MaximumQuantity)
+        {
+            return RiskRefusal.QuantityTooLarge;
+        }
+
+        if (Math.Max(trade.NetPremium, trade.GrossPremium) > MaximumPremiumPerTrade)
+        {
+            return RiskRefusal.PremiumTooLarge;
+        }
+
+        if (trade.UnderlyingNotional > MaximumNotionalPerTrade)
+        {
+            return RiskRefusal.NotionalTooLarge;
+        }
+
+        return trade.VegaPerVolatilityPoint > MaximumVegaPerVolatilityPointPerTrade ? RiskRefusal.VegaTooLarge : null;
+    }
 }
 
 public sealed record DeskHalt(DateTimeOffset At, string DecidedBy, string Reason);

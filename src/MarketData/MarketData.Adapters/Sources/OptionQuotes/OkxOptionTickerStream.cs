@@ -111,39 +111,47 @@ public sealed class OkxOptionTickerStream : IVenueOptionTickerStream
             switch (VenueOptionTickerParsing.Text(argument, ChannelField))
             {
                 case "index-tickers":
-                    foreach (var index in data.EnumerateArray())
-                    {
-                        if (VenueOptionTickerParsing.Text(index, InstrumentField) is { } family && VenueOptionTickerParsing.PositiveDecimal(index, "idxPx") is { } price)
-                        {
-                            indexByFamily[family] = price;
-                        }
-                    }
-
+                    RecordIndices(data);
                     return [];
                 case "opt-summary":
-                    foreach (var summary in data.EnumerateArray())
-                    {
-                        if (VenueOptionTickerParsing.Text(summary, InstrumentField) is not { } symbol)
-                        {
-                            continue;
-                        }
-
-                        if (VenueOptionTickerParsing.PositiveDouble(summary, "markVol") is { } volatility)
-                        {
-                            markVolatilityBySymbol[symbol] = volatility;
-                        }
-
-                        if (VenueOptionTickerParsing.PositiveDecimal(summary, "fwdPx") is { } forward)
-                        {
-                            forwardBySymbol[symbol] = forward;
-                        }
-                    }
-
+                    RecordSummaries(data);
                     return [];
                 case "tickers":
                     return [.. data.EnumerateArray().Select(ticker => QuoteOf(ticker, receivedAt)).OfType<OptionQuoteUpdate>()];
                 default:
                     return [];
+            }
+        }
+
+        private void RecordIndices(JsonElement data)
+        {
+            foreach (var index in data.EnumerateArray())
+            {
+                if (VenueOptionTickerParsing.Text(index, InstrumentField) is { } family && VenueOptionTickerParsing.PositiveDecimal(index, "idxPx") is { } price)
+                {
+                    indexByFamily[family] = price;
+                }
+            }
+        }
+
+        private void RecordSummaries(JsonElement data)
+        {
+            foreach (var summary in data.EnumerateArray())
+            {
+                if (VenueOptionTickerParsing.Text(summary, InstrumentField) is not { } symbol)
+                {
+                    continue;
+                }
+
+                if (VenueOptionTickerParsing.PositiveDouble(summary, "markVol") is { } volatility)
+                {
+                    markVolatilityBySymbol[symbol] = volatility;
+                }
+
+                if (VenueOptionTickerParsing.PositiveDecimal(summary, "fwdPx") is { } forward)
+                {
+                    forwardBySymbol[symbol] = forward;
+                }
             }
         }
 

@@ -86,7 +86,7 @@ Native Windows without WSL is not a target for the Kubernetes platform. Section 
 ### 3.4 Repository hygiene
 
 - `.gitattributes`: `* text=auto eol=lf`, with binary images and the snapshot PNGs declared `binary`. Only one renormalisation commit is needed, since every file is LF today.
-- A `platform:verify` check fails when a shell script, a YAML or a Dockerfile carries a CR.
+- The `lineEndings` Dagger check of the `static` group fails when any text file carries a carriage return.
 
 ### 3.5 Network and certificates for the Windows browser
 
@@ -118,7 +118,7 @@ Native Windows without WSL is not a target for the Kubernetes platform. Section 
 
 | # | Pull request | Proof |
 |---|---|---|
-| 1 | `.gitattributes` and the CR check in `platform:verify` | Check fails on a CRLF script; renormalisation is a no-op |
+| 1 | `.gitattributes` and the `lineEndings` Dagger check | Check fails on a CRLF script; renormalisation is a no-op |
 | 2 | `eng/workstationHost.ts` and every command moved onto it (macOS behaviour unchanged) | Unit tests per host; a Mac `platform:update` delivery unchanged |
 | 3 | `ci:*` and `platform:cluster-api` as TypeScript commands; `mise.toml` without shell constructs | `ci:group static` on the Mac |
 | 4 | Linux host in `workstation-tooling.sh` (apt-pinned Podman, rootful socket, WSL detection, `/mnt` refusal, systemd check) | CI job bootstraps `ubuntu-latest` and runs `platform:verify` |

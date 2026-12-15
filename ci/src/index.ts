@@ -1124,6 +1124,7 @@ export class PricingPlatform {
         ...(auditsDependencies ? [this.dependencyAudit()] : []),
         this.engToolTests(),
         this.ciModuleTests(),
+        this.lineEndings(),
       ],
     };
     const checksOfGroup = checksOf[group];
@@ -1159,9 +1160,21 @@ export class PricingPlatform {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "src/sarifReports.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
+      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/lineEndings.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "src/sarifReports.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
       .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
       .withWorkdir("/workspace/ci");
+  }
+
+  @func()
+  lineEndings(): Promise<string> {
+    return dag
+      .container()
+      .from(nodeImage)
+      .withDirectory("/workspace", this.source)
+      .withFile("/checker/lineEndings.ts", this.source.file("ci/src/lineEndings.ts"))
+      .withFile("/checker/lineEndingsCommand.ts", this.source.file("ci/src/lineEndingsCommand.ts"))
+      .withExec(["node", "/checker/lineEndingsCommand.ts"])
+      .stdout();
   }
 
   @func()

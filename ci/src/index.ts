@@ -565,7 +565,7 @@ export class PricingPlatform {
       .container()
       .from(helmfileImage)
       .withFile("/usr/local/bin/kubeconform", dag.container().from(kubeconformImage).file("/kubeconform"))
-      .withExec(["apk", "add", "--no-cache", "libstdc++"])
+      .withExec(["apk", "add", "--no-cache", "libstdc++", "libatomic"])
       .withFile("/usr/local/bin/node", dag.container().from(nodeImage).file("/usr/local/bin/node"))
       .withMountedCache("/var/cache/deployment-checks", dag.cacheVolume("deployment-checks"))
       .withEnvVariable("XDG_CACHE_HOME", "/var/cache/deployment-checks")

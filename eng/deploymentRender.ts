@@ -31,10 +31,16 @@ export function templateArguments(choices: RenderChoices, outputDirectory: strin
 }
 
 export function withCertificatesIssuedByCertManager(manifest: string): string {
-  return manifest.replace(/^(\s*rollme: ).*$/gm, '$1"certificates-issued-by-cert-manager"');
+  return manifest
+    .split("\n")
+    .map((line) => {
+      const indentation = line.length - line.trimStart().length;
+      return line.trimStart().startsWith("rollme: ") ? `${line.slice(0, indentation)}rollme: "certificates-issued-by-cert-manager"` : line;
+    })
+    .join("\n");
 }
 
 export function differingFiles(first: ReadonlyMap<string, string>, second: ReadonlyMap<string, string>): string[] {
   const paths = new Set([...first.keys(), ...second.keys()]);
-  return [...paths].filter((path) => first.get(path) !== second.get(path)).sort();
+  return [...paths].filter((path) => first.get(path) !== second.get(path)).sort((left, right) => left.localeCompare(right));
 }

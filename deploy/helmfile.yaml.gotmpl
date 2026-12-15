@@ -263,14 +263,14 @@ releases:
     labels:
       podSecurity: privileged
     chart: istio/base
-    version: 1.31.5
+    version: 1.32.1
 
   - name: istiod
     namespace: istio-system
     labels:
       podSecurity: privileged
     chart: istio/istiod
-    version: 1.31.5
+    version: 1.32.1
     needs: [istio-system/istio-base]
     values:
       - profile: ambient
@@ -282,7 +282,7 @@ releases:
     labels:
       podSecurity: privileged
     chart: istio/cni
-    version: 1.31.5
+    version: 1.32.1
     needs: [istio-system/istiod]
     values:
       - profile: ambient
@@ -294,7 +294,7 @@ releases:
     labels:
       podSecurity: privileged
     chart: istio/ztunnel
-    version: 1.31.5
+    version: 1.32.1
     needs: [istio-system/istio-cni]
     values:
       - hub: docker.io/istio

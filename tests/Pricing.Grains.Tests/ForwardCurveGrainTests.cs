@@ -9,7 +9,7 @@ public sealed class ForwardCurveGrainTests(PricingClusterFixture fixture)
     public async Task The_underlying_builds_its_forward_curve_from_the_forwards_its_venues_quote_with_their_chains()
     {
         var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("FWDCURVE");
-        var now = TimeProvider.System.GetUtcNow();
+        var now = TestClock.Current.GetUtcNow();
         var near = DateOnly.FromDateTime(now.UtcDateTime).AddDays(30);
         var far = near.AddDays(60);
         await underlying.QuoteVenueSpotAsync("deribit", 60_000, now);

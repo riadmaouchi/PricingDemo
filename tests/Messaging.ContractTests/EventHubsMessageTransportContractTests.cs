@@ -61,6 +61,6 @@ public sealed class EventHubsMessageTransportContractTests(EventHubsFixture fixt
     {
         var options = new KafkaProtocolOptions { InstanceId = instanceId, RedeliveryDelay = TimeSpan.FromMilliseconds(100) };
         EventHubsNamespace.ConnectThroughKafka(options, fixture.ConnectionString, fixture.KafkaEndpoint);
-        return new KafkaProtocolMessageTransport(Options.Create(options), TimeProvider.System);
+        return new KafkaProtocolMessageTransport(Options.Create(options), TestClock.Current);
     }
 }

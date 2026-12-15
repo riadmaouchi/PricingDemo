@@ -26,7 +26,7 @@ public sealed class PositionBookingTests(PositionsApiFactory factory) : IClassFi
     }
 
     private static TradeExecuted ClientTrade(Guid optionId, string clientSide, decimal quantity, decimal price, string underlyingSymbol = "BTC") =>
-        new(Guid.CreateVersion7(), Guid.NewGuid(), "client-1", optionId, underlyingSymbol, new DateOnly(2026, 12, 25), 62_000m, "Call", clientSide, quantity, price, 1, DateTimeOffset.UtcNow);
+        new(Guid.CreateVersion7(), Guid.NewGuid(), "client-1", optionId, underlyingSymbol, new DateOnly(2026, 12, 25), 62_000m, "Call", clientSide, quantity, price, 1, TestClock.Current.GetUtcNow());
 
     private async Task PublishAsync(TradeExecuted trade, string? messageId = null) =>
         await factory.Services.GetRequiredService<IMessagePublisher>().PublishIdempotentlyAsync(
@@ -88,7 +88,7 @@ public sealed class PositionBookingTests(PositionsApiFactory factory) : IClassFi
         {
             await using var scope = factory.Services.CreateAsyncScope();
             return await scope.ServiceProvider.GetRequiredService<BookExecutedTrade>()
-                .BookAsync(new BookedTrade(Guid.CreateVersion7(), option, DeskSide.Sell, 1m, 3_000m, DateTimeOffset.UtcNow), TestContext.Current.CancellationToken);
+                .BookAsync(new BookedTrade(Guid.CreateVersion7(), option, DeskSide.Sell, 1m, 3_000m, TestClock.Current.GetUtcNow()), TestContext.Current.CancellationToken);
         }));
 
         outcomes.ShouldAllBe(outcome => outcome == BookingOutcome.Booked);

@@ -28,7 +28,7 @@ public sealed class DeskVolatilityMarksGrainTests(PricingClusterFixture fixture)
     [Fact]
     public async Task The_desk_fair_of_a_watched_chain_moves_with_the_marks()
     {
-        var expiry = DateOnly.FromDateTime(TimeProvider.System.GetUtcNow().UtcDateTime).AddDays(40);
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime).AddDays(40);
         ListedChainsForTests.Shared.List(new OptionChain(
             new OptionChainKey("MARKSFAIR", expiry),
             [new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000), new ListedOption(Guid.NewGuid(), OptionRight.Put, 60_000)],
@@ -37,12 +37,12 @@ public sealed class DeskVolatilityMarksGrainTests(PricingClusterFixture fixture)
         var chain = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For("MARKSFAIR", expiry));
         using var watching = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         await using var watcher = chain.WatchTheoreticalValuesAsync(watching.Token).GetAsyncEnumerator(watching.Token);
-        await chain.QuoteSpotAsync(60_000, TimeProvider.System.GetUtcNow());
+        await chain.QuoteSpotAsync(60_000, TestClock.Current.GetUtcNow());
         await watcher.MoveNextAsync();
         watcher.Current.Values.DeskFairValues.ShouldNotBeNull().ShouldBe(watcher.Current.Values.TheoreticalValues);
 
         await fixture.Cluster.GrainFactory.GetGrain<IDeskVolatilityMarksGrain>("MARKSFAIR").ChangeAsync(expiry, 3, 0, 0, "alice");
-        await chain.QuoteSpotAsync(60_000, TimeProvider.System.GetUtcNow());
+        await chain.QuoteSpotAsync(60_000, TestClock.Current.GetUtcNow());
         while (await watcher.MoveNextAsync() && watcher.Current.DeskMarksVersion == 0)
         {
         }

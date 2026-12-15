@@ -12,7 +12,7 @@ namespace Instruments.Api.IntegrationTests;
 
 public sealed class OptionChainEndpointsTests(InstrumentsApiFactory factory) : IClassFixture<InstrumentsApiFactory>
 {
-    private static readonly DateOnly NextMonthExpiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+    private static readonly DateOnly NextMonthExpiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
 
     private HttpClient ClientWithScopes(params string[] scopes)
     {
@@ -133,7 +133,7 @@ public sealed class OptionChainEndpointsTests(InstrumentsApiFactory factory) : I
             services.GetRequiredService<IOptionContractRepository>(),
             services.GetRequiredService<IOptionContractListingNotifier>(),
             services.GetRequiredService<IInstrumentsUnitOfWork>(),
-            TimeProvider.System);
+            TestClock.Current);
         return await reconciliation.ExecuteAsync(TestContext.Current.CancellationToken);
     }
 

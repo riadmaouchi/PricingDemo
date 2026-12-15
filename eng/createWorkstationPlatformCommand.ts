@@ -10,7 +10,8 @@ import { openWorkstationPlatform } from "./openWorkstationPlatformCommand.ts";
 import { continuousDeliveryManifests, type HelmfileRelease } from "./platformApplications.ts";
 import { renderDeployment } from "./renderDeploymentCommand.ts";
 import { manifestMediaTypes } from "./workstationCleaning.ts";
-import { podmanMachine, syncWorkstationClock } from "./workstationClock.ts";
+import { syncWorkstationClock } from "./workstationClock.ts";
+import { availableMachineMegabytes, machineExists, podmanMachine, useTheMachine, workstationHost } from "./workstationHostCommands.ts";
 import {
   type ApplicationState,
   applicationsToSynchronise,
@@ -68,7 +69,6 @@ function printStageTimings(): void {
 const choiceOf = (name: string) => (existsSync(join(stateDirectory, name)) ? readFileSync(join(stateDirectory, name), "utf8").trim() : "");
 const kubectl = (...args: string[]) => output("kubectl", args);
 const kubectlOrNothing = (...args: string[]) => outputOrNothing("kubectl", args);
-const podmanMachineExists = () => linesOf(outputOrNothing("podman", ["machine", "list", "--format", "{{.Name}}"])).map((name) => name.replace(/\*$/, "")).includes(podmanMachine);
 
 function deliveredCommit(): string {
   const commit = outputOrNothing("git", ["-C", repositoryRoot, "rev-parse", "--short=12", "HEAD"]);
@@ -267,20 +267,23 @@ export async function deliverWorkstationPlatform(): Promise<void> {
   const requiredFreeGigabytes = Number(process.env.PRICING_REQUIRED_FREE_GIGABYTES ?? "35");
   const home = statfsSync(homedir());
   const availableGigabytes = Math.floor((home.bavail * home.bsize) / 1024 ** 3);
-  if (!podmanMachineExists() && availableGigabytes < requiredFreeGigabytes) {
+  if (!machineExists() && availableGigabytes < requiredFreeGigabytes) {
     throw new Error(`only ${availableGigabytes} GiB free on the disk, the platform needs ${requiredFreeGigabytes} GiB: free some space first`);
   }
 
-  stage(`Podman machine ${podmanMachine} (rootful, dedicated to the platform)`);
-  if (delivery === "update" && !podmanMachineExists()) {
+  stage(workstationHost.kind === "linux" ? "Rootful Podman of this Linux system, dedicated to the platform" : `Podman machine ${podmanMachine} (rootful, dedicated to the platform)`);
+  if (workstationHost.kind === "linux" && !machineExists()) {
+    throw new Error("No rootful Podman socket (podman.socket) on this system: run eng/workstation-tooling.sh install first");
+  }
+  if (delivery === "update" && !machineExists()) {
     throw new Error(`No Podman machine ${podmanMachine} yet: create the platform first with mise run platform:create`);
   }
-  if (!podmanMachineExists()) {
+  if (machineExists()) {
+    useTheMachine();
+  } else {
     run("podman", ["machine", "init", podmanMachine, "--rootful", "--cpus", "8", "--memory", process.env.PRICING_MACHINE_MEMORY_MB ?? "12288", "--disk-size", "60", "--now"]);
-  } else if (outputOrNothing("podman", ["machine", "inspect", podmanMachine, "--format", "{{.State}}"]) !== "running") {
-    run("podman", ["machine", "start", podmanMachine]);
+    useTheMachine();
   }
-  quietly("podman", ["system", "connection", "default", `${podmanMachine}-root`]);
   await syncWorkstationClock();
 
   if (linesOf(outputOrNothing("podman", ["ps", "-a", "--filter", "label=io.x-k8s.kind.cluster=pricing", "--filter", "status=exited", "--format", "{{.Names}}"])).length > 0) {
@@ -341,11 +344,11 @@ export async function deliverWorkstationPlatform(): Promise<void> {
 
   let pausedNodes: string[] = [];
   const minimumMachineMegabytes = Number(process.env.PRICING_MINIMUM_MACHINE_MEGABYTES_TO_BUILD ?? "3500");
-  const availableMachineMegabytes = Number(/^Mem:(?:\s+\S+){5}\s+(\d+)/m.exec(outputOrNothing("podman", ["machine", "ssh", podmanMachine, "free -m"]))?.[1] ?? "0");
-  if (dotnetImagesToBuild > 0 && availableMachineMegabytes < minimumMachineMegabytes) {
+  const machineMegabytes = availableMachineMegabytes();
+  if (dotnetImagesToBuild > 0 && machineMegabytes < minimumMachineMegabytes) {
     pausedNodes = clusterNodes();
     if (pausedNodes.length > 0) {
-      stage(`Cluster nodes paused while ${dotnetImagesToBuild} .NET images build: only ${availableMachineMegabytes} MB free in the machine`);
+      stage(`Cluster nodes paused while ${dotnetImagesToBuild} .NET images build: only ${machineMegabytes} MB free in the machine`);
       recordNodeAddresses(nodeAddressesFile);
       quietly("podman", ["stop", "--time", "30", ...pausedNodes]);
     }
@@ -417,7 +420,7 @@ export async function deliverWorkstationPlatform(): Promise<void> {
     await declareWorkloadCluster();
     kubectl("-n", "pricing-clusters", "wait", "cluster/pricing", "--for=condition=ControlPlaneAvailable", "--timeout=900s");
     writeFileSync(workloadKubeconfig, output("clusterctl", ["get", "kubeconfig", "pricing", "--namespace", "pricing-clusters"]));
-    if (process.platform === "darwin") {
+    if (workstationHost.apiServerReachedThroughLoadBalancerPort) {
       const loadBalancerPort = (outputOrNothing("podman", ["port", "pricing-lb", "6443/tcp"]).split("\n")[0] ?? "").replace(/.*:/, "");
       output("kubectl", ["config", "set-cluster", "pricing", `--server=https://127.0.0.1:${loadBalancerPort}`], { env: { KUBECONFIG: workloadKubeconfig } });
     }

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { announce, output, quietly, run, stateDirectory, succeeds } from "./externalCommands.ts";
 import { startWorkstationPlatform } from "./startWorkstationPlatformCommand.ts";
 import { stopWorkstationPlatform } from "./stopWorkstationPlatformCommand.ts";
-import { podmanMachine } from "./workstationClock.ts";
+import { podmanMachine, workstationHost } from "./workstationHostCommands.ts";
 import { withApiServerMemoryLimit } from "./workstationMachine.ts";
 import { clusterNodes } from "./workstationNodes.ts";
 
@@ -42,6 +42,19 @@ try {
     }
     rmSync(directory, { recursive: true, force: true });
   }
+  if (workstationHost.kind === "linux") {
+    announce(`The memory of this Linux system is not resized from inside: on WSL set memory=${wantedMegabytes / 1024}GB in %UserProfile%\\.wslconfig, then wsl --shutdown`);
+  } else {
+    resizeThePodmanMachine();
+  }
+} finally {
+  rmSync(deliveryLock, { recursive: true, force: true });
+}
+if (restartPlatform) {
+  await startWorkstationPlatform();
+}
+
+function resizeThePodmanMachine(): void {
   const currentMegabytes = Number(output("podman", ["machine", "inspect", podmanMachine, "--format", "{{.Resources.Memory}}"]));
   if (currentMegabytes >= wantedMegabytes) {
     announce(`Podman machine ${podmanMachine} already has ${currentMegabytes} MB`);
@@ -52,9 +65,4 @@ try {
     run("podman", ["machine", "set", "--memory", `${wantedMegabytes}`, podmanMachine]);
     restartPlatform = true;
   }
-} finally {
-  rmSync(deliveryLock, { recursive: true, force: true });
-}
-if (restartPlatform) {
-  await startWorkstationPlatform();
 }

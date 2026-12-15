@@ -141,7 +141,6 @@ public sealed class KafkaProtocolMessageTransport : IMessageTransport, IDisposab
         }
         catch (CreateTopicsException exception) when (exception.Results.TrueForAll(result => result.Error.Code == ErrorCode.TopicAlreadyExists))
         {
-            return;
         }
     }
 

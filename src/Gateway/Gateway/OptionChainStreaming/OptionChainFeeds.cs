@@ -131,7 +131,6 @@ public sealed partial class OptionChainFeeds(
         }
         catch (OperationCanceledException)
         {
-            return;
         }
     }
 

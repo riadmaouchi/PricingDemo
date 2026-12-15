@@ -114,13 +114,31 @@ Risk: two Coyote engines in one process share static state; separate processes a
 
 ## 6. Measurements
 
+Runs of 13 to 15 December 2026, GitHub-hosted runners (4 vCPU).
+
 | Step | Run before | Run after | Group | Before | After |
 |---|---|---|---|---|---|
-| 1 | 48957426749 | | desk | 34.3 min | |
-| 2 | 48957426749 | | concurrency | 13.5 min | |
-| 3 | 48957426749 | | quality | 10.2 min | |
-| 4 | 48957426749 | | desk tests | 41 s | |
-| 5 | 48957426749 | | fixed .NET cost | about 3 min | |
+| 1 | 48957426749 | #65 | desk, pipeline or small desk change | 34.3 min | 2.4 min |
+| 2 | 48957426749 | #70 | concurrency | 13.5 min | 3.8 min |
+| 3 | 48957426749 | #70 | quality | 10.2 min | 6.6 min |
+| 4 | 48957426749 | #66 | desk tests | 41 s | not measured apart (inside the desk group) |
+| 5 | — | — | fixed .NET cost | about 3 min | not done: under a minute per job, off the critical path |
+
+What the steps found on the way:
+
+- **Coyote** (#70): two scenarios took about 4 minutes each because `TopicProvisioningCache` used a `Lazy<Task>` whose lock Coyote does not control; iterations blocked until the deadlock monitor fired and were dropped. The 9 scenarios now explore in 3 seconds, with potential deadlocks reported as bugs.
+- **Groups** (#80): `dotnet` and `integration` are folded into `quality`, which already built and tested everything: one build, one Docker engine and one set of image pulls fewer per pull request.
+- **Desk mutation of a change** (#87, #92): related mode ran 28 of 409 tests and the incremental baseline kept old results; re-measured from scratch, the grids scored 11 % and 41 %. They are now tested (90 % and 91 %) and the weekly run mutates the desk without the baseline. A pull request that touches the two grids mutates about 500 mutants (14 minutes); a pull request that touches a small desk file stays within a few minutes.
+- **Reports** (#76, #81): every group publishes its test reports, a summary in the job, and the findings of its scanners in code scanning.
+
+Wall clock of a pull request now:
+
+| Change | Before | After |
+|---|---|---|
+| .NET code | 13 min (concurrency) | about 7 min (quality) |
+| Pipeline | 35 min (desk) | about 8 min (quality) |
+| A small desk file | 28 to 34 min | a few minutes |
+| The two grids of the desk | 28 to 34 min | about 16 min (their mutation) |
 
 ## Sources
 

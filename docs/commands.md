@@ -58,8 +58,8 @@ Mutation targets of the pipeline: `Quoting.Entities`, `Positions.Entities`, `Pos
 ```bash
 dotnet run -c Release --project benchmarks/Pricing.Benchmarks -- --filter "*" --job short
 dotnet run -c Release --project benchmarks/Pricing.Benchmarks -- --filter "*CalibrateSmileOfTheChain*" --job short
-node eng/benchmarkBudgetCommand.ts <results directory> benchmarks/allocation-budget.json            # compare
-node eng/benchmarkBudgetCommand.ts <results directory> benchmarks/allocation-budget.json --record   # record, and say why
+node eng/benchmarkBudgetCommand.ts            # from the repository root, after a run: compare BenchmarkDotNet.Artifacts/results with benchmarks/allocation-budget.json
+node eng/benchmarkBudgetCommand.ts --record   # record, and say why
 ```
 
 | Benchmark class | Measures |

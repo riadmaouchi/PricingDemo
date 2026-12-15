@@ -128,7 +128,7 @@ jobs:
         if: matrix.group != 'desk'
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         env:
-          SONAR_TOKEN: ${{ matrix.group == 'quality' && secrets.SONAR_TOKEN || '' }}
+          SONAR_TOKEN: ${{ matrix.group == 'quality' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && secrets.SONAR_TOKEN || '' }}
         with:
           version: "0.21.12"
           verb: call
@@ -142,9 +142,9 @@ jobs:
             --inspects-code=${{ needs.plan.outputs.inspects-code }}
             --desk-mutation=false
             --audits-dependencies=${{ needs.plan.outputs.audits-dependencies }}
-            ${{ matrix.group == 'quality' && '--quality-token=env:SONAR_TOKEN' || '' }}
+            ${{ matrix.group == 'quality' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && '--quality-token=env:SONAR_TOKEN' || '' }}
             ${{ matrix.group == 'quality' && github.event_name == 'pull_request' && format('--pull-request={0} --pull-request-branch={1} --pull-request-base={2}', github.event.pull_request.number, github.head_ref, github.base_ref) || '' }}
-            ${{ matrix.group == 'quality' && github.event_name != 'pull_request' && format('--branch={0}', github.ref_name) || '' }}
+            ${{ matrix.group == 'quality' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && '--branch=main' || '' }}
             ${{ matrix.group == 'contracts' && '--contract-baseline=.contract-baseline --breaking-change-declared=${BREAKING_CHANGE_DECLARED}' || '' }}
             ${{ matrix.group == 'concurrency' && github.event_name == 'schedule' && '--exploration-iterations=3000' || '' }}
             export --path=ci-reports

@@ -3,7 +3,9 @@ import { planOfCommandLine } from "./ciPlan.ts";
 import { type DotnetProject, referencesOf } from "./testedProjects.ts";
 
 const repositoryRoot = new URL("../../", import.meta.url);
-const dotnetProjects: DotnetProject[] = ["src", "tests", "benchmarks"].flatMap((root) =>
+const dotnetProjects: DotnetProject[] = ["src", "tests", "benchmarks"]
+  .filter((root) => existsSync(new URL(root, repositoryRoot)))
+  .flatMap((root) =>
   readdirSync(new URL(root, repositoryRoot), { recursive: true, encoding: "utf8" })
     .filter((path) => path.endsWith(".csproj") && !path.split("/").some((part) => part === "bin" || part === "obj"))
     .map((path) => {

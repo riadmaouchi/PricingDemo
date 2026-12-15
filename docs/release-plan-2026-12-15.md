@@ -22,48 +22,50 @@ Before `1.0.0` (SemVer item 4), a breaking change bumps MINOR; `1.0.0` is a deci
 
 The contract checks already exist; they become the guard of the label: a pull request whose OpenAPI or proto check reports a breaking change must carry `semver:major` (today such a change simply fails).
 
-## 3. How the bump is declared: labels
+## 3. How the bump is declared: Conventional Commits (decided)
 
-| Option | For | Against |
+The title of each pull request, which becomes the squash commit on `main`, follows Conventional Commits 1.0.0: `type(scope): description`, where the description keeps the business prose of the repository.
+
+| Type | Bump | Examples of this repository |
 |---|---|---|
-| **Labels** `semver:major`, `semver:minor`, `semver:patch`, `semver:none` (recommended) | Titles stay in the business prose of the repository; notes are grouped by label; one required check | One label to set per pull request |
-| Conventional Commits titles (`feat:`, `fix:`, `feat!:`) with release-please or semantic-release | Standard tools, no custom code | Changes the title style of every pull request; squash titles become prefixes |
+| `feat` | MINOR | a desk view, an endpoint, an event, a chart value |
+| `fix` | PATCH | a pricing defect, a quoting race |
+| `perf` | PATCH | an allocation budget gained |
+| `feat!`, `fix!` or a `BREAKING CHANGE:` footer | MAJOR (MINOR before 1.0.0) | a removed endpoint, a renamed event field |
+| `build`, `ci`, `test`, `docs`, `refactor`, `style`, `chore` | none | dependency of the tooling, pipeline, tests, documentation |
+| `deps` | PATCH | a shipped dependency upgraded (NuGet, npm, base image) |
 
-With labels: the plan job refuses a pull request without exactly one `semver:*` label (pure logic in `ci/plan`, tested), and the pull request template says which one to choose. Dependabot and dependency upgrade pull requests default to `semver:patch`.
+Scopes are the bounded contexts and the shipped parts: `pricing`, `quoting`, `positions`, `instruments`, `market-data`, `parameters`, `request-history`, `gateway`, `desk`, `messaging`, `deploy`, `ci`.
 
-## 4. How a release happens: a release pull request
+The plan job refuses a pull request whose title does not parse (pure logic in `ci/plan`, tested), and a pull request whose OpenAPI or proto check reports a breaking change must declare it (`!` or the footer) instead of failing as today. Dependabot titles are configured with the `deps` prefix.
 
-1. On every push to `main`, a Dagger function reads the pull requests merged since the last `v*` tag (GitHub API), computes the next version (highest label wins) and writes the notes grouped by label (`.github/release.yml` categories).
-2. It opens or updates one pull request, `Release X.Y.Z`, that only changes version files: `Directory.Build.props` (`VersionPrefix`), both `Chart.yaml` (`version`, `appVersion`), `web/package.json`, and `CHANGELOG.md`.
-3. Merging it (squash, through the ruleset like any change) is the release decision. The push of that merge tags `vX.Y.Z` from the CI, which starts the existing `release` job.
-4. The `release` job builds, signs and attests images and charts, then creates the GitHub release with the notes, the SBOMs, the provenance and the checksums attached, marked immutable.
+## 4. How a release happens: release-please (decided: release on the merge of the release pull request)
 
-Rejected alternatives: a draft GitHub release published by hand (the version files are never updated in the repository), automatic release on every merge (a release per dependency upgrade, no decision point).
+1. On every push to `main`, release-please (`googleapis/release-please-action`, pinned by commit) reads the Conventional Commits since the last `v*` tag and opens or updates one pull request, `chore(main): release X.Y.Z`, that changes only version files: `Directory.Build.props` (`VersionPrefix`), both `Chart.yaml` (`version`, `appVersion`), `web/package.json`, `.release-please-manifest.json` and `CHANGELOG.md` (sections by type).
+2. Merging it (squash, through the ruleset like any change) is the release decision: release-please tags `vX.Y.Z` and creates the GitHub release with the changelog section.
+3. The tag starts the existing `release` job, which builds, signs and attests images and charts and attaches the SBOMs, the provenance and the checksums to that release, then marks it immutable.
 
-## 5. Where releases are published
+The release pull request needs its checks like any other; a token from a GitHub App (or `GITHUB_TOKEN` with "Allow GitHub Actions to create pull requests") lets its push start them.
 
-| Option | For | Against |
-|---|---|---|
-| **GitHub Container Registry** `ghcr.io/riadmaouchi/pricing-*` and OCI charts (recommended) | Free for a public repository, authenticated by `GITHUB_TOKEN` (`packages: write`), no secret to keep, cosign keyless already works with the workflow identity | One more registry next to the workstation one |
-| Harbor (current code) | Already written | Needs a registry, a robot account and a secret; nothing configured |
+## 5. Where releases are published: GHCR (decided)
 
-The registry becomes a parameter of `release` (it already is); the workflow passes `ghcr.io/${{ github.repository_owner }}`.
+Images `ghcr.io/riadmaouchi/pricing-<service>:X.Y.Z` and charts `oci://ghcr.io/riadmaouchi/pricing-charts`, authenticated by `GITHUB_TOKEN` (`packages: write`), signed keyless with the workflow identity (already in place), public like the repository. Harbor is no longer the default target of the workflow; `release` keeps the registry as a parameter.
 
 ## 6. Work, in order
 
 | # | Pull request | Proof |
 |---|---|---|
-| 1 | Labels `semver:*` and the required label check in the plan job; template; Dependabot default | `ciModuleTests`; a pull request without label fails the plan |
-| 2 | Version of every build: `VersionPrefix` in `Directory.Build.props`, `X.Y.Z-dev.N+sha` computed by the plan job and passed to builds; assemblies, image labels, `service.version`, health endpoint, desk footer | A build shows its version on `/alive` and in the desk; tests of the version computation |
-| 3 | Breaking contract checks require `semver:major` instead of failing | A pull request with a breaking OpenAPI change and the label passes, without it fails |
-| 4 | Release pull request maintained on each push to `main`: next version, notes, version files, `CHANGELOG.md` | Tests of the next version and of the notes; the release pull request appears after a merge |
-| 5 | Tag on merge of the release pull request; `release` job to GHCR with immutable GitHub release and attached SBOMs, provenance, checksums; tag ruleset (only the workflow creates `v*`) | First release `v0.1.0` published and verified with `cosign verify` and `gh attestation verify` |
-| 6 | Deploy a release by version: Helmfile environments `staging` and `production` take a platform version, Argo CD follows it; the workstation keeps content tags | `platform:verify` renders a version; rollback is the previous version |
-| 7 | Decision record (0025) and documentation (`quality.md`, `operations.md`) | — |
+| 1 | Conventional Commits title check in the plan job (types, scopes, `!`), template and contributing note, Dependabot prefix | `ciModuleTests`; a pull request with a prose title fails the plan |
+| 2 | Version of every build: `VersionPrefix` `0.1.0` in `Directory.Build.props`, `X.Y.Z-dev.N+sha` computed by the plan job and passed to builds; assemblies, image labels, `service.version`, health endpoint, desk footer | A build shows its version on `/alive` and in the desk; tests of the version computation |
+| 3 | Breaking contract checks require a breaking title instead of failing | A breaking OpenAPI change with `feat(x)!:` passes, without `!` fails |
+| 4 | release-please: configuration, manifest at `0.1.0`, extra files (props, charts, package.json), workflow on `main` | The release pull request appears after the next `feat` or `fix` merge |
+| 5 | `release` job to GHCR: tag from release-please, images and charts signed, SBOMs, provenance and checksums attached, immutable release, tag ruleset (only the workflow creates `v*`) | First release `v0.1.0` (or the first computed one) verified with `cosign verify` and `gh attestation verify` |
+| 6 | Deploy a release by version: Helmfile `staging` and `production` take a platform version, Argo CD follows it; the workstation keeps content tags | `platform:verify` renders a version; rollback is the previous version |
+| 7 | Decision record 0025 and documentation (`quality.md`, `operations.md`, `CLAUDE.md` commit convention) | — |
 
-## 7. Decisions to take
+## 7. Decisions (15 December 2026)
 
-1. Labels (recommended) or Conventional Commits titles.
-2. GHCR (recommended) or Harbor.
-3. First version: `v0.1.0` (recommended, the platform is not yet consumed) or `v1.0.0`.
-4. Release cadence: when the maintainer merges the release pull request (recommended), or a weekly automatic release when the release pull request is not empty.
+1. Conventional Commits titles, with release-please.
+2. GitHub Container Registry.
+3. First version `v0.1.0`; `1.0.0` with the first environment consumers rely on.
+4. A release is published when the maintainer merges the release pull request.

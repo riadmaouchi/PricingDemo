@@ -98,4 +98,15 @@ Measured footprint of the workstation render: 0.46 CPU and 2.1 GiB requested, 5.
 | Very large chains | Columnar updates stay off the Large Object Heap up to about 5,300 options; viewport streaming to decide on a benchmark |
 | Native AOT | The feeder (decision 0015); not possible with Orleans and EF Core |
 | Staging and production | Pre-rendered delivery like the workstation; cloud foundations (OpenTofu or Crossplane) wait for the choice of a cloud provider |
+
+### Delivering a release
+
+Staging and production run released versions only: `imageTag` in `deploy/environments/staging.yaml` and `production.yaml` names a version published to `ghcr.io/riadmaouchi/pricing` by the `release` job, signed by the workflow identity that the Kyverno policy requires (`supplyChain.signingIdentityRegularExpression`).
+
+| Environment | How its version moves |
+|---|---|
+| Staging | The release pull request of release-please moves `imageTag` with the version it releases: merging it delivers the release to staging through Argo CD |
+| Production | A pull request `chore(deploy): promote X.Y.Z to production` moves `imageTag` in `production.yaml` once the version has run on staging |
+| Rollback | The same pull request with the previous version; database migrations are expand/contract, so the previous version runs on the newer schema |
+| Workstation | Content tags of the images built locally, never a release (`.local/image-tags.yaml`) |
 | Coyote 1.8 | Tagged on GitHub on 2026-11-26, not yet on NuGet: upgrade and use `--strict` when published |

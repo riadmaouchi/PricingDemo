@@ -37,7 +37,7 @@ const qualityExclusions = [
   "**/obj/**",
   "web/coverage/**",
 ];
-const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**"];
+const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**", "tests/TestCalendar/**"];
 const parallelTestProcesses = 4;
 const isTested = (project: string, testedProjects: string) => testedProjects === "*" || testedProjects.split(",").includes(project);
 const keptReports: { tests: { name: string; directory: Directory }[]; others: { name: string; directory: Directory }[]; sarif: { name: string; file: File }[] } = { tests: [], others: [], sarif: [] };
@@ -222,6 +222,14 @@ export class PricingPlatform {
   @func()
   private async coveredTestProjects(): Promise<string[]> {
     return [...(await this.unitTestProjects()), "tests/Pricing.Grains.Tests"];
+  }
+
+  @func()
+  async timeTravelTests(daysAhead = 365, onlyProject = ""): Promise<string> {
+    const travelling = this.compiledWorkspace().withEnvVariable("PRICING_TESTS_DAYS_AHEAD", `${daysAhead}`);
+    const projects = onlyProject ? [onlyProject] : await this.coveredTestProjects();
+    const tested = await this.testedInPool(projects.map((project) => ({ project, compiled: travelling })));
+    return `${tested.length} test projects passed ${daysAhead} days ahead`;
   }
 
   async unitTests(): Promise<string> {
@@ -1100,6 +1108,7 @@ export class PricingPlatform {
       concurrency: () => [this.concurrencyTests(explorationIterations)],
       quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, testedProjects) : this.everyTest(testedProjects)],
       benchmarks: () => [this.benchmarkAllocationBudget()],
+      "time-travel": () => [this.timeTravelTests()],
       mutation: () => [
         this.mutationTests(mutatedProjects, mutatedFiles)
           .then((reports) => {

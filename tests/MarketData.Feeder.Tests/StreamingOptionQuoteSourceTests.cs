@@ -56,7 +56,7 @@ public sealed class StreamingOptionQuoteSourceTests : IAsyncLifetime
             new VenueSwitches(),
             Options.Create(new OptionQuoteSourceOptions { SilenceTimeout = silenceTimeout, ReconnectionDelay = TimeSpan.FromMilliseconds(50), ApplicationPingInterval = TimeSpan.FromMilliseconds(100), ConnectionSpacing = TimeSpan.Zero }),
             new ConfiguredUnderlyings(Options.Create(new MarketDataUnderlyingsOptions { Symbols = ["BTC"] })),
-            TimeProvider.System,
+            TestClock.Current,
             new MarketDataMetrics(new ServiceCollection().AddMetrics().BuildServiceProvider().GetRequiredService<IMeterFactory>()),
             logger);
 

@@ -1,6 +1,6 @@
 publicHost: pricing-staging.example.com
 imageRegistry: ghcr.io/riadmaouchi/pricing
-imageTag: "0.1.0"
+imageTag: 0.1.0
 messagingTransport: Nats
 dapr: false
 kyverno: true

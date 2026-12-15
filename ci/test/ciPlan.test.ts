@@ -16,6 +16,7 @@ describe("CI plan", () => {
     assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: "*" });
     assert.deepEqual(groupsOf(["ci/src/index.ts"]), pipelineGroups);
     assert.ok(!pipelineGroups.includes("benchmarks") && allGroups.includes("benchmarks"));
+    assert.ok(!pipelineGroups.includes("time-travel") && allGroups.includes("time-travel"));
   });
 
   it("mutates only a changed project and its test project", () => {
@@ -76,6 +77,8 @@ describe("CI plan", () => {
     assert.ok(!groupsOf(["src/Pricing/Pricing.Entities/OptionChain.cs"]).includes("benchmarks"));
     assert.deepEqual(groupsOf(["benchmarks/allocation-budget.json"]), ["quality", "contracts", "benchmarks"]);
     assert.ok(plan([], true, projects).groups.includes("benchmarks"));
+    assert.ok(!groupsOf(["tests/Pricing.Entities.Tests/OptionChainTests.cs"]).includes("time-travel"));
+    assert.ok(plan([], true, projects).groups.includes("time-travel"));
   });
 
   it("mutates one canary project for a change of the pipeline instead of the whole solution", () => {

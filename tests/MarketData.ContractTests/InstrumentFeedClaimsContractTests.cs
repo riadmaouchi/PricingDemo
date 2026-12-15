@@ -10,7 +10,7 @@ namespace MarketData.ContractTests;
 
 public sealed class InMemoryInstrumentFeedClaimsContractTests : InstrumentFeedClaimsContract
 {
-    protected override IInstrumentFeedClaims Claims { get; } = new InMemoryInstrumentFeedClaims(TimeProvider.System);
+    protected override IInstrumentFeedClaims Claims { get; } = new InMemoryInstrumentFeedClaims(TestClock.Current);
 }
 
 public sealed class ValkeyInstrumentFeedClaimsContractTests : InstrumentFeedClaimsContract, IAsyncLifetime

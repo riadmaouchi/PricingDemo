@@ -11,7 +11,7 @@ namespace Instruments.Api.IntegrationTests;
 
 public sealed class TwoApiPodsTests(InstrumentsApiFactory firstPod) : IClassFixture<InstrumentsApiFactory>
 {
-    private static readonly DateOnly NextMonthExpiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+    private static readonly DateOnly NextMonthExpiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
 
     private static HttpClient ClientOf(WebApplicationFactory<Program> pod, params string[] scopes)
     {

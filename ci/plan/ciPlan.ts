@@ -1,7 +1,8 @@
 import { type DotnetProject, everyTestProject, testedProjects } from "./testedProjects.ts";
 
-export const allGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "contracts", "static", "benchmarks"];
-export const pipelineGroups = allGroups.filter((group) => group !== "benchmarks");
+export const weeklyGroups = ["benchmarks", "time-travel"];
+export const allGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "contracts", "static", ...weeklyGroups];
+export const pipelineGroups = allGroups.filter((group) => !weeklyGroups.includes(group));
 export const everyProject = "*";
 export const pipelineCanaryProject = "Positions.Entities";
 export const pipelineDeskCanaryFile = "src/desk/spotIndex.ts";

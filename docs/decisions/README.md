@@ -21,3 +21,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0015](0015-native-aot-feeder.md) | The market data feeder is compiled with Native AOT | Accepted |
 | [0016](0016-volatility-surface-in-shadow.md) | An arbitrage-free volatility surface, computed in shadow before it values | Accepted |
 | [0024](0024-service-images-on-our-own-chiseled-base.md) | Service images run on a chiseled base we build ourselves | Accepted |
+| [0025](0025-semantic-versions-released-by-release-please.md) | One semantic version for the platform, released by release-please | Accepted |

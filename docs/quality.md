@@ -78,7 +78,7 @@ flowchart LR
     end
     checks --> release
     release --> hit[helm-install-test]
-    release --> pub[publish-signed-images<br/>cosign keyless, SBOM attestation]
+    release --> pub[publish-signed-images<br/>ghcr.io, cosign keyless, SBOM, provenance, VEX]
     release --> charts[publish-helm-charts]
 ```
 

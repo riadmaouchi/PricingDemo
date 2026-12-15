@@ -7,7 +7,7 @@ public abstract class MessageTransportContract : IAsyncDisposable
 {
     private static readonly TimeSpan DeliveryTimeout = TimeSpan.FromSeconds(60);
 
-    private readonly ConcurrentBag<IMessageTransport> transportsCreated = [];
+    private readonly ConcurrentBag<object> transportsCreated = [];
 
     protected abstract IMessageTransport CreateTransport(string instanceId);
 

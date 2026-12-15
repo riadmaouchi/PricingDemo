@@ -61,6 +61,10 @@ function registryHostOf(registry: string): string {
   return registry.split("/")[0] ?? registry;
 }
 
+function acceptedBreakingChange(breaking: unknown): string {
+  return `breaking change declared by the title of the change (\`!\`), accepted:\n${breaking instanceof Error ? breaking.message : String(breaking)}`;
+}
+
 @object()
 export class PricingPlatform {
   source: Directory;
@@ -163,13 +167,14 @@ export class PricingPlatform {
     pullRequestBase = "",
     branch = "",
     explorationIterations = 300,
+    breakingChangeDeclared = false,
   ): Promise<Directory> {
     let passed = true;
     let detail: string;
     try {
       detail = await this.checkGroup(
         group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, deskMutation, auditsDependencies,
-        qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations,
+        qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared,
       );
     } catch (failure) {
       passed = false;
@@ -1081,6 +1086,7 @@ export class PricingPlatform {
     pullRequestBase = "",
     branch = "",
     explorationIterations = 300,
+    breakingChangeDeclared = false,
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
     const checksOf: Record<string, () => Promise<string>[]> = {
@@ -1109,7 +1115,9 @@ export class PricingPlatform {
         this.openApiLint(),
         this.protoLint(),
         ...(contractBaseline
-          ? [this.openApiBreakingChanges(contractBaseline.directory("api")), this.protoBreakingChanges(contractBaseline)]
+          ? [this.openApiBreakingChanges(contractBaseline.directory("api")), this.protoBreakingChanges(contractBaseline)].map((check) =>
+              breakingChangeDeclared ? check.catch((breaking: unknown) => acceptedBreakingChange(breaking)) : check,
+            )
           : []),
       ],
       static: () => [

@@ -20,7 +20,7 @@ The platform has never been released: no tag, no GitHub release. The `release` j
 
 Before `1.0.0` (SemVer item 4), a breaking change bumps MINOR; `1.0.0` is a decision taken with the first environment that consumers rely on (`staging`, issue #26).
 
-The contract checks already exist; they become the guard of the label: a pull request whose OpenAPI or proto check reports a breaking change must carry `semver:major` (today such a change simply fails).
+The contract checks already exist; they guard the title: a change whose OpenAPI or proto check reports a breaking change passes only when its title declares it with `!` (the `contracts` job reads the title again at each run, so editing the title and rerunning the job is enough).
 
 ## 3. How the bump is declared: Conventional Commits (decided)
 
@@ -37,7 +37,7 @@ The title of each pull request, which becomes the squash commit on `main`, follo
 
 Scopes are the bounded contexts and the shipped parts: `pricing`, `quoting`, `positions`, `instruments`, `market-data`, `parameters`, `request-history`, `gateway`, `desk`, `messaging`, `deploy`, `ci`.
 
-The plan job refuses a pull request whose title does not parse (pure logic in `ci/plan`, tested), and a pull request whose OpenAPI or proto check reports a breaking change must declare it (`!` or the footer) instead of failing as today. Dependabot titles are configured with the `deps` prefix.
+The plan job refuses a pull request whose title does not parse (pure logic in `ci/plan`, tested), and a pull request whose OpenAPI or proto check reports a breaking change must declare it with `!` in its title. Dependabot titles are configured with the `deps` prefix.
 
 ## 4. How a release happens: release-please (decided: release on the merge of the release pull request)
 

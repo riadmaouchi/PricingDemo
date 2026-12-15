@@ -105,6 +105,17 @@ jobs:
           base="${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD~1' }}"
           mkdir -p .contract-baseline
           git archive "$base" api buf.yaml $(git ls-tree -r --name-only "$base" | grep '\.proto$' | xargs -r dirname | sort -u) | tar -x -C .contract-baseline
+      - name: Breaking change declared by the title of the change
+        if: matrix.group == 'contracts'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: |
+          if [[ -n "$PULL_REQUEST" ]]; then title=$(gh pr view "$PULL_REQUEST" --repo "$GITHUB_REPOSITORY" --json title --jq .title); else title=$(git log -1 --format=%s); fi
+          breaking='^[a-z]+(\([a-z-]+\))?!: '
+          if [[ "$title" =~ $breaking ]]; then declared=true; else declared=false; fi
+          echo "BREAKING_CHANGE_DECLARED=$declared" >> "$GITHUB_ENV"
+          echo "\"$title\" declares a breaking change: $declared"
       - name: Dagger engine image from the Actions cache, filled by the plan job
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -134,7 +145,7 @@ jobs:
             ${{ matrix.group == 'quality' && '--quality-token=env:SONAR_TOKEN' || '' }}
             ${{ matrix.group == 'quality' && github.event_name == 'pull_request' && format('--pull-request={0} --pull-request-branch={1} --pull-request-base={2}', github.event.pull_request.number, github.head_ref, github.base_ref) || '' }}
             ${{ matrix.group == 'quality' && github.event_name != 'pull_request' && format('--branch={0}', github.ref_name) || '' }}
-            ${{ matrix.group == 'contracts' && '--contract-baseline=.contract-baseline' || '' }}
+            ${{ matrix.group == 'contracts' && '--contract-baseline=.contract-baseline --breaking-change-declared=${BREAKING_CHANGE_DECLARED}' || '' }}
             ${{ matrix.group == 'concurrency' && github.event_name == 'schedule' && '--exploration-iterations=3000' || '' }}
             export --path=ci-reports
       - name: Reports of the group

@@ -1,3 +1,5 @@
+<!-- Title: Conventional Commits, `type(scope): description` in lower case without a full stop. feat → minor, fix/perf/deps → patch, `!` → breaking; build/ci/test/docs/refactor/style/chore → no release. Scopes: pricing, quoting, positions, instruments, market-data, parameters, request-history, gateway, desk, messaging, platform, images, deploy, workstation, ci. -->
+
 ## What and why
 
 ## Checked

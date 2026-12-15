@@ -23,7 +23,14 @@ import {
   quantityPresets,
 } from "./quoteStreams";
 import { useQuoteTickets } from "./quoteTickets";
-import { availableStrategyKinds, describeLegs, type StrategyKind, strategyLegsOf, strategyNames } from "./strategies";
+import {
+  availableStrategyKinds,
+  type DescribedLeg,
+  describeLegs,
+  type StrategyKind,
+  strategyLegsOf,
+  strategyNames,
+} from "./strategies";
 import { usePriceFlash } from "./usePriceFlash";
 import { reasonOf, useTicker } from "./useTicker";
 
@@ -50,15 +57,17 @@ function ClientSideButton({
   const formatters = useDeskFormatters();
   const sidePrice = clientPriceOf(stream, side);
   const flash = usePriceFlash(amountOf(sidePrice));
+  const flashClass = flash ? ` quote-side--flash-${flash}` : "";
+  const priceLabelKey = side === "Buy" ? "quotes.buy" : "quotes.sell";
   return (
     <Button
       type="button"
-      className={`quote-side quote-side--${side.toLowerCase()}${flash ? ` quote-side--flash-${flash}` : ""}`}
+      className={`quote-side quote-side--${side.toLowerCase()}${flashClass}`}
       data-flash={flash ?? undefined}
       aria-label={
         sidePrice === null
           ? t("quotes.noPrice")
-          : t(side === "Buy" ? "quotes.buy" : "quotes.sell", { price: formatters.price.format(amountOf(sidePrice)) })
+          : t(priceLabelKey, { price: formatters.price.format(amountOf(sidePrice)) })
       }
       disabled={isDisabled}
       onClick={() => onHit(side)}
@@ -69,6 +78,196 @@ function ClientSideButton({
       </span>
     </Button>
   );
+}
+
+function shownLegsOf(
+  stream: QuoteStreamMessage | null,
+  strategyKind: StrategyKind,
+  legs: readonly DescribedLeg[] | null,
+): readonly DescribedLeg[] | null {
+  if (stream && stream.Legs.length > 1) {
+    return stream.Legs.map((leg) => ({
+      strike: leg.Strike,
+      right: leg.Right,
+      ratio: leg.Ratio,
+      direction: leg.Direction,
+      expiryDate: leg.ExpiryDate,
+    }));
+  }
+  return stream === null && strategyKind !== "Option" && legs ? legs : null;
+}
+
+function QuoteRequestForm({
+  strategyKindsOffered,
+  strategyKind,
+  onStrategyKind,
+  typedQuantity,
+  onTypedQuantity,
+  isSending,
+  onRequest,
+}: Readonly<{
+  strategyKindsOffered: readonly StrategyKind[];
+  strategyKind: StrategyKind;
+  onStrategyKind: (kind: StrategyKind) => void;
+  typedQuantity: string;
+  onTypedQuantity: (typed: string) => void;
+  isSending: boolean;
+  onRequest: () => void;
+}>) {
+  const { t } = useTranslation();
+  const { language } = useDeskLanguage();
+  const quantityInputId = useId();
+  const quantity = amountToWire(typedQuantity, language);
+  return (
+    <form
+      className="quote-ticket-body"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onRequest();
+      }}
+    >
+      {strategyKindsOffered.length > 1 && (
+        <fieldset className="quote-presets" aria-label={t("quotes.strategyPicker")}>
+          {strategyKindsOffered.map((kind) => (
+            <Button
+              key={kind}
+              type="button"
+              size="sm"
+              aria-pressed={strategyKind === kind}
+              variant={strategyKind === kind ? "secondary" : "outline"}
+              onClick={() => onStrategyKind(kind)}
+            >
+              {t(`quotes.strategy.${kind}`)}
+            </Button>
+          ))}
+        </fieldset>
+      )}
+      <div className="quote-quantity">
+        <label htmlFor={quantityInputId}>{t("quotes.quantity")}</label>
+        <Input
+          id={quantityInputId}
+          inputMode="decimal"
+          value={typedQuantity}
+          aria-invalid={quantity === null}
+          onChange={(event) => onTypedQuantity(event.target.value)}
+          className="font-mono"
+          autoFocus
+        />
+      </div>
+      <fieldset className="quote-presets" aria-label={t("quotes.presets")}>
+        {quantityPresets.map((preset) => (
+          <Button
+            key={preset}
+            type="button"
+            size="sm"
+            variant={typedQuantity === preset ? "secondary" : "outline"}
+            onClick={() => onTypedQuantity(preset)}
+          >
+            {preset}
+          </Button>
+        ))}
+      </fieldset>
+      {quantity === null && <p className="quote-notice">{t("quotes.invalidQuantity")}</p>}
+      <Button type="submit" size="sm" disabled={isSending || quantity === null}>
+        {t("quotes.request")}
+      </Button>
+    </form>
+  );
+}
+
+function LiveQuote({
+  stream,
+  now,
+  isSending,
+  onHit,
+  onCancel,
+}: Readonly<{
+  stream: QuoteStreamMessage;
+  now: number;
+  isSending: boolean;
+  onHit: (side: ClientSide) => void;
+  onCancel: () => void;
+}>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const price = (wire: string | null) => (wire === null ? "—" : formatters.price.format(amountOf(wire)));
+  const validity = () => {
+    if (stream.Status !== "Streaming" || stream.QuoteVersion <= 0) {
+      return t("quotes.waiting");
+    }
+    const version = t("quotes.version", { version: stream.QuoteVersion });
+    const validFor = t("quotes.validFor", {
+      seconds: formatters.amount.format(millisecondsLeftToHit(stream, now) / 1000),
+    });
+    return `${version} · ${validFor}`;
+  };
+  return (
+    <>
+      <div className="quote-sides">
+        {clientSides.map((side) => (
+          <ClientSideButton
+            key={side}
+            stream={stream}
+            side={side}
+            isDisabled={isSending || !canHit(stream, side, now)}
+            onHit={onHit}
+          />
+        ))}
+      </div>
+      <p className="quote-context" data-testid="quote-screen">
+        {t("quotes.screen", { bid: price(stream.ScreenBid), ask: price(stream.ScreenAsk) })}
+      </p>
+      <p className="quote-context" data-testid="quote-size">
+        {isSizeAdjusted(stream)
+          ? t("quotes.sizeAdjustment", { bid: stream.SizeTicksOnBid, ask: stream.SizeTicksOnAsk })
+          : t("quotes.sizeCovered")}
+      </p>
+      <p className="quote-validity" data-testid="quote-validity">
+        {validity()}
+      </p>
+      <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+        {t("quotes.cancel")}
+      </Button>
+    </>
+  );
+}
+
+function StreamOutcome({
+  stream,
+  now,
+  isSending,
+  onHit,
+  onCancel,
+}: Readonly<{
+  stream: QuoteStreamMessage;
+  now: number;
+  isSending: boolean;
+  onHit: (side: ClientSide) => void;
+  onCancel: () => void;
+}>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  if (stream.Status === "Rejected") {
+    return (
+      <output className="quote-rejected block">
+        {t("quotes.rejectedBecause", { reason: stream.RejectionReason ?? "" })}
+      </output>
+    );
+  }
+  if (stream.Status === "Accepted" && stream.TradeSide && stream.TradePrice) {
+    return (
+      <output className="quote-traded block">
+        {t("quotes.traded", {
+          side: t(`quotes.side.${stream.TradeSide}`),
+          quantity: formatters.amount.format(amountOf(stream.Quantity)),
+          price: formatters.price.format(amountOf(stream.TradePrice)),
+        })}
+      </output>
+    );
+  }
+  return isOpen(stream) ? (
+    <LiveQuote stream={stream} now={now} isSending={isSending} onHit={onHit} onCancel={onCancel} />
+  ) : null;
 }
 
 function QuoteTicketForOption({ option, requestId }: Readonly<QuoteTicketProps>) {
@@ -84,11 +283,9 @@ function QuoteTicketForOption({ option, requestId }: Readonly<QuoteTicketProps>)
   const [stream, setStream] = useState<QuoteStreamMessage | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
-  const quantityInputId = useId();
   const { language } = useDeskLanguage();
   const now = useTicker(stream !== null && isOpen(stream), countdownRefreshInMilliseconds);
   const quantity = amountToWire(typedQuantity, language);
-  const price = (wire: string | null) => (wire === null ? "—" : formatters.price.format(amountOf(wire)));
   const rightLabel = option.right === "Call" ? t("inspector.call") : t("inspector.put");
 
   useEffect(() => {
@@ -151,20 +348,10 @@ function QuoteTicketForOption({ option, requestId }: Readonly<QuoteTicketProps>)
   const expiryLabel = formatters.expiry.format(new Date(`${option.expiryDate}T00:00:00Z`));
   const formatStrike = (strike: number) => formatters.strike.format(strike);
   const formatExpiryDate = (expiryDate: string) => formatters.expiry.format(new Date(`${expiryDate}T00:00:00Z`));
-  const shownLegs =
-    stream && stream.Legs.length > 1
-      ? stream.Legs.map((leg) => ({
-          strike: leg.Strike,
-          right: leg.Right,
-          ratio: leg.Ratio,
-          direction: leg.Direction,
-          expiryDate: leg.ExpiryDate,
-        }))
-      : stream === null && strategyKind !== "Option" && legs
-        ? legs
-        : null;
+  const shownLegs = shownLegsOf(stream, strategyKind, legs);
+  const strategyLabel = t(`quotes.strategy.${stream ? kindOfName(stream.StrategyName) : strategyKind}`);
   const title = shownLegs
-    ? `${option.underlyingSymbol} ${expiryLabel} ${t(`quotes.strategy.${stream ? kindOfName(stream.StrategyName) : strategyKind}`)} ${describeLegs(shownLegs, formatStrike, formatExpiryDate)}`
+    ? `${option.underlyingSymbol} ${expiryLabel} ${strategyLabel} ${describeLegs(shownLegs, formatStrike, formatExpiryDate)}`
     : `${option.underlyingSymbol} ${expiryLabel} ${formatStrike(option.strike)} ${rightLabel}`;
 
   return (
@@ -184,109 +371,27 @@ function QuoteTicketForOption({ option, requestId }: Readonly<QuoteTicketProps>)
       </CardHeader>
       <CardContent className="quote-ticket-content">
         {stream === null ? (
-          <form
-            className="quote-ticket-body"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void request();
-            }}
-          >
-            {strategyKindsOffered.length > 1 && (
-              <fieldset className="quote-presets" aria-label={t("quotes.strategyPicker")}>
-                {strategyKindsOffered.map((kind) => (
-                  <Button
-                    key={kind}
-                    type="button"
-                    size="sm"
-                    aria-pressed={strategyKind === kind}
-                    variant={strategyKind === kind ? "secondary" : "outline"}
-                    onClick={() => setStrategyKind(kind)}
-                  >
-                    {t(`quotes.strategy.${kind}`)}
-                  </Button>
-                ))}
-              </fieldset>
-            )}
-            <div className="quote-quantity">
-              <label htmlFor={quantityInputId}>{t("quotes.quantity")}</label>
-              <Input
-                id={quantityInputId}
-                inputMode="decimal"
-                value={typedQuantity}
-                aria-invalid={quantity === null}
-                onChange={(event) => setTypedQuantity(event.target.value)}
-                className="font-mono"
-                autoFocus
-              />
-            </div>
-            <fieldset className="quote-presets" aria-label={t("quotes.presets")}>
-              {quantityPresets.map((preset) => (
-                <Button
-                  key={preset}
-                  type="button"
-                  size="sm"
-                  variant={typedQuantity === preset ? "secondary" : "outline"}
-                  onClick={() => setTypedQuantity(preset)}
-                >
-                  {preset}
-                </Button>
-              ))}
-            </fieldset>
-            {quantity === null && <p className="quote-notice">{t("quotes.invalidQuantity")}</p>}
-            <Button type="submit" size="sm" disabled={isSending || quantity === null}>
-              {t("quotes.request")}
-            </Button>
-          </form>
+          <QuoteRequestForm
+            strategyKindsOffered={strategyKindsOffered}
+            strategyKind={strategyKind}
+            onStrategyKind={setStrategyKind}
+            typedQuantity={typedQuantity}
+            onTypedQuantity={setTypedQuantity}
+            isSending={isSending}
+            onRequest={() => void request()}
+          />
         ) : (
           <div className="quote-ticket-body">
             <span className="quote-option">
               {t("quotes.quantity")} {formatters.amount.format(amountOf(stream.Quantity))}
             </span>
-            {stream.Status === "Rejected" ? (
-              <output className="quote-rejected block">
-                {t("quotes.rejectedBecause", { reason: stream.RejectionReason ?? "" })}
-              </output>
-            ) : stream.Status === "Accepted" && stream.TradeSide && stream.TradePrice ? (
-              <output className="quote-traded block">
-                {t("quotes.traded", {
-                  side: t(`quotes.side.${stream.TradeSide}`),
-                  quantity: formatters.amount.format(amountOf(stream.Quantity)),
-                  price: price(stream.TradePrice),
-                })}
-              </output>
-            ) : isOpen(stream) ? (
-              <>
-                <div className="quote-sides">
-                  {clientSides.map((side) => (
-                    <ClientSideButton
-                      key={side}
-                      stream={stream}
-                      side={side}
-                      isDisabled={isSending || !canHit(stream, side, now)}
-                      onHit={(hitSide) => void hit(hitSide)}
-                    />
-                  ))}
-                </div>
-                <p className="quote-context" data-testid="quote-screen">
-                  {t("quotes.screen", { bid: price(stream.ScreenBid), ask: price(stream.ScreenAsk) })}
-                </p>
-                <p className="quote-context" data-testid="quote-size">
-                  {isSizeAdjusted(stream)
-                    ? t("quotes.sizeAdjustment", { bid: stream.SizeTicksOnBid, ask: stream.SizeTicksOnAsk })
-                    : t("quotes.sizeCovered")}
-                </p>
-                <p className="quote-validity" data-testid="quote-validity">
-                  {stream.Status === "Streaming" && stream.QuoteVersion > 0
-                    ? `${t("quotes.version", { version: stream.QuoteVersion })} · ${t("quotes.validFor", {
-                        seconds: formatters.amount.format(millisecondsLeftToHit(stream, now) / 1000),
-                      })}`
-                    : t("quotes.waiting")}
-                </p>
-                <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-                  {t("quotes.cancel")}
-                </Button>
-              </>
-            ) : null}
+            <StreamOutcome
+              stream={stream}
+              now={now}
+              isSending={isSending}
+              onHit={(side) => void hit(side)}
+              onCancel={cancel}
+            />
             {!isOpen(stream) && (
               <Button
                 type="button"

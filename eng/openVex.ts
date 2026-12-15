@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { ordinal } from "./workspacePaths.ts";
 
 export const openVexContext = "https://openvex.dev/ns/v0.2.0";
 export const author = "Pricing platform CI";
@@ -62,7 +63,6 @@ export function imagePurl(reference: string): string {
   return `pkg:oci/${name}@${quoted(digest)}?repository_url=${quoted(repositoryUrl, "/")}`;
 }
 
-const byText = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
 
 export function findingsOf(report: TrivyReport): Finding[] {
   const findings = new Map<string, Finding>();
@@ -78,7 +78,7 @@ export function findingsOf(report: TrivyReport): Finding[] {
       });
     }
   }
-  return [...findings.keys()].sort(byText).map((key) => findings.get(key) as Finding);
+  return [...findings.keys()].sort(ordinal).map((key) => findings.get(key) as Finding);
 }
 
 export function assessmentOf(assessments: readonly Assessment[], image: string, finding: Finding): Assessment | undefined {
@@ -129,7 +129,7 @@ function canonical(value: unknown): unknown {
     return value.map(canonical);
   }
   if (value !== null && typeof value === "object") {
-    return Object.fromEntries(Object.keys(value).sort(byText).map((key) => [key, canonical((value as Record<string, unknown>)[key])]));
+    return Object.fromEntries(Object.keys(value).sort(ordinal).map((key) => [key, canonical((value as Record<string, unknown>)[key])]));
   }
   return value;
 }

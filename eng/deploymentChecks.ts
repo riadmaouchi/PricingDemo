@@ -1,4 +1,5 @@
 import { parseAllDocuments } from "yaml";
+import { ordinal } from "./workspacePaths.ts";
 
 export interface Metadata {
   name?: string;
@@ -56,7 +57,6 @@ const baselineAllowedCapabilities = new Set(["AUDIT_WRITE", "CHOWN", "DAC_OVERRI
 const workloadKinds = new Set(["Deployment", "StatefulSet", "DaemonSet", "ReplicaSet", "Job", "CronJob", "Pod"]);
 
 const field = <T>(value: unknown): T | undefined => (value ?? undefined) as T | undefined;
-const byText = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
 
 export function manifestsOf(yamlText: string): Manifest[] {
   return parseAllDocuments(yamlText, { logLevel: "silent" })
@@ -114,40 +114,28 @@ export function checkEveryNamespaceExists(resources: readonly Manifest[], namesp
       missing.set(namespace, (missing.get(namespace) ?? 0) + 1);
     }
   }
-  for (const [namespace, count] of [...missing].sort(([left], [right]) => byText(left, right))) {
+  for (const [namespace, count] of [...missing].sort(([left], [right]) => ordinal(left, right))) {
     findings.report(`namespace ${namespace} is used by ${count} resources but never created`);
   }
 }
 
+function containerViolations(container: Container): string[] {
+  const security = container.securityContext ?? {};
+  const added = (security.capabilities?.add ?? []).filter((capability) => !baselineAllowedCapabilities.has(capability)).sort(ordinal);
+  return [
+    ...(security.privileged ? [`privileged container ${container.name}`] : []),
+    ...(added.length > 0 ? [`capabilities ${JSON.stringify(added)} on ${container.name}`] : []),
+    ...(container.ports ?? []).filter((port) => port.hostPort).map((port) => `hostPort ${port.hostPort} on ${container.name}`),
+  ];
+}
+
 export function podSecurityViolations(template: PodTemplate): string[] {
   const spec = template.spec ?? {};
-  const violations: string[] = [];
-  for (const hostNamespace of ["hostNetwork", "hostPID", "hostIPC"] as const) {
-    if (spec[hostNamespace]) {
-      violations.push(hostNamespace);
-    }
-  }
-  for (const volume of spec.volumes ?? []) {
-    if ("hostPath" in volume) {
-      violations.push(`hostPath volume ${volume.name}`);
-    }
-  }
-  for (const container of [...(spec.initContainers ?? []), ...(spec.containers ?? [])]) {
-    const security = container.securityContext ?? {};
-    if (security.privileged) {
-      violations.push(`privileged container ${container.name}`);
-    }
-    const added = (security.capabilities?.add ?? []).filter((capability) => !baselineAllowedCapabilities.has(capability)).sort(byText);
-    if (added.length > 0) {
-      violations.push(`capabilities ${JSON.stringify(added)} on ${container.name}`);
-    }
-    for (const port of container.ports ?? []) {
-      if (port.hostPort) {
-        violations.push(`hostPort ${port.hostPort} on ${container.name}`);
-      }
-    }
-  }
-  return violations;
+  return [
+    ...(["hostNetwork", "hostPID", "hostIPC"] as const).filter((hostNamespace) => spec[hostNamespace]),
+    ...(spec.volumes ?? []).filter((volume) => "hostPath" in volume).map((volume) => `hostPath volume ${volume.name}`),
+    ...[...(spec.initContainers ?? []), ...(spec.containers ?? [])].flatMap(containerViolations),
+  ];
 }
 
 export function enforcedPodSecurity(namespace: string, namespaces: ReadonlyMap<string, Manifest>, privilegedNamespaces: ReadonlySet<string>, clusterDefault: string): string {

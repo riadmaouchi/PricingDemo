@@ -1,9 +1,9 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { run, stateDirectory, succeeds } from "./externalCommands.ts";
-import { podmanMachine } from "./workstationClock.ts";
+import { podmanMachine, workstationHost } from "./workstationHostCommands.ts";
 
-if (succeeds("podman", ["machine", "inspect", podmanMachine])) {
+if (workstationHost.kind === "podman-machine" && succeeds("podman", ["machine", "inspect", podmanMachine])) {
   succeeds("podman", ["machine", "stop", podmanMachine]);
   run("podman", ["machine", "rm", "--force", podmanMachine]);
 }

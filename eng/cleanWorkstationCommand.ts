@@ -1,9 +1,7 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, statfsSync } from "node:fs";
 import { join } from "node:path";
-import { installedTool } from "./installedTools.ts";
 import { announce, linesOf, output, outputOrNothing, quietly, repositoryRoot, stateDirectory, succeeds } from "./externalCommands.ts";
-import { podmanMachine } from "./workstationClock.ts";
+import { containerSocket, inMachineOrNothing, inMachineWithStatus, machineIsRunning, podmanMachine, workstationHost } from "./workstationHostCommands.ts";
 import { clusterNodes } from "./workstationNodes.ts";
 import { daggerCacheDecision, deliveredTagsOf, manifestMediaTypes, obsoleteBuildTags, trimOutcome } from "./workstationCleaning.ts";
 
@@ -15,11 +13,10 @@ export const freeGigabytes = () => {
   const disk = statfsSync(repositoryRoot);
   return Math.floor((disk.bavail * disk.bsize) / 1024 ** 3);
 };
-const machineIsRunning = () => outputOrNothing("podman", ["machine", "inspect", podmanMachine, "--format", "{{.State}}"]) === "running";
 
 function trimMachineDisk(): void {
-  const trimmed = spawnSync(installedTool("podman"), ["machine", "ssh", podmanMachine, "sudo fstrim --all --verbose"], { encoding: "utf8" });
-  console.log(trimOutcome(trimmed.status, `${trimmed.stdout ?? ""}${trimmed.stderr ?? ""}`));
+  const trimmed = inMachineWithStatus("sudo fstrim --all --verbose");
+  console.log(trimOutcome(trimmed.status, trimmed.output));
 }
 
 function regenerableOutputs(): void {
@@ -38,11 +35,11 @@ function regenerableOutputs(): void {
 }
 
 function daggerCaches(): void {
-  const socket = output("podman", ["machine", "inspect", podmanMachine, "--format", "{{.ConnectionInfo.PodmanSocket.Path}}"]);
+  const socket = containerSocket();
   for (const engine of linesOf(outputOrNothing("podman", ["ps", "--all", "--filter", "name=dagger-engine", "--format", "{{.Names}}"]))) {
     const volume = outputOrNothing("podman", ["inspect", engine, "--format", '{{range .Mounts}}{{if eq .Destination "/var/lib/dagger"}}{{.Name}}{{end}}{{end}}']);
     const mountpoint = volume ? outputOrNothing("podman", ["volume", "inspect", volume, "--format", "{{.Mountpoint}}"]) : "";
-    const kilobytes = mountpoint ? Number(outputOrNothing("podman", ["machine", "ssh", podmanMachine, `sudo du -sk ${mountpoint}`]).split(/\s+/)[0]) : Number.NaN;
+    const kilobytes = mountpoint ? Number(inMachineOrNothing(`sudo du -sk ${mountpoint}`).split(/\s+/)[0]) : Number.NaN;
     const gigabytes = Number.isNaN(kilobytes) ? undefined : Math.floor(kilobytes / 1024 ** 2);
     const restarts = Number(outputOrNothing("podman", ["inspect", engine, "--format", "{{.RestartCount}}"]) || "0");
     const decision = daggerCacheDecision(restarts, gigabytes, maximumDaggerCacheGigabytes);
@@ -95,7 +92,7 @@ async function obsoleteRegistryImages(): Promise<void> {
 export async function cleanWorkstation(): Promise<void> {
   announce(`Free space on the workstation before cleaning: ${freeGigabytes()} GB`);
   if (machineIsRunning() && freeGigabytes() < 5) {
-    announce("Less than 5 GB free: space freed inside the machine handed back to macOS first");
+    announce(`Less than 5 GB free: space freed inside the machine handed back to ${workstationHost.hostName} first`);
     trimMachineDisk();
   }
   announce("Regenerable outputs of the repository (mutation reports, browser test results, former single-file renders), keeping the incremental mutation results");
@@ -119,7 +116,7 @@ export async function cleanWorkstation(): Promise<void> {
   if (!succeeds("podman", ["image", "prune", "--all", "--force"])) {
     console.log("some images are still held by a container (podman ps --all --external): kept, cleaning goes on");
   }
-  announce("Space freed inside the machine handed back to macOS");
+  announce(`Space freed inside the machine handed back to ${workstationHost.hostName}`);
   trimMachineDisk();
   announce(`Free space on the workstation after cleaning: ${freeGigabytes()} GB`);
 }

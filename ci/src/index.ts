@@ -949,11 +949,11 @@ export class PricingPlatform {
       .withDirectory("/workspace/eng", this.source.directory("eng"))
       .withWorkdir("/workspace")
       .withExec([
-        "node", "eng/slsaProvenanceCommand.ts", JSON.stringify(described), "/provenance",
+        "node", "eng/slsaProvenanceCommand.ts", JSON.stringify(described), "/workspace/provenance",
         "--registry", registry, "--tag", tag, "--source-digest", sourceDigest, "--invocation-id", invocationId,
         "--started-on", startedOn, "--finished-on", new Date().toISOString(),
       ])
-      .directory("/provenance");
+      .directory("/workspace/provenance");
   }
 
   private vulnerabilityDatabases(): Directory {
@@ -990,16 +990,16 @@ export class PricingPlatform {
   @func()
   vexDocuments(references: string[], timestamp: string): Directory {
     const reports = this.vulnerabilityReports();
-    const described = this.platformImages().map(({ name }, index) => ({ name, reference: references[index] ?? "", report: `/reports/${name}.json` }));
+    const described = this.platformImages().map(({ name }, index) => ({ name, reference: references[index] ?? "", report: `/workspace/reports/${name}.json` }));
     return dag
       .container()
       .from(nodeImage)
       .withDirectory("/workspace/eng", this.source.directory("eng"))
       .withFile("/workspace/assessments.json", this.source.file("deploy/vex/assessments.json"))
-      .withDirectory("/reports", reports)
+      .withDirectory("/workspace/reports", reports)
       .withWorkdir("/workspace")
-      .withExec(["node", "eng/openVexCommand.ts", JSON.stringify(described), "/workspace/assessments.json", "/vex", "--timestamp", timestamp])
-      .directory("/vex");
+      .withExec(["node", "eng/openVexCommand.ts", JSON.stringify(described), "/workspace/assessments.json", "/workspace/vex", "--timestamp", timestamp])
+      .directory("/workspace/vex");
   }
 
   private engWithDependencies(): Directory {

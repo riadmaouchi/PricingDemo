@@ -44,3 +44,16 @@ describe("SLSA provenance", () => {
     assert.equal(JSON.parse(readFileSync(join(output, "web.provenance.json"), "utf8")).buildDefinition.externalParameters.image, "web");
   });
 });
+
+describe("workspace paths", () => {
+  it("keeps a path inside the working or temporary directory and refuses one outside", async () => {
+    const { confinedPath, ordinal } = await import("../workspacePaths.ts");
+
+    assert.equal(confinedPath("reports/a.json", [process.cwd()]), `${process.cwd()}/reports/a.json`);
+    assert.equal(confinedPath("/work/reports/a.json", ["/work"]), "/work/reports/a.json");
+    assert.equal(confinedPath("/work", ["/work"]), "/work");
+    assert.throws(() => confinedPath("/work/../etc/passwd", ["/work"]), /outside the working directory/);
+    assert.throws(() => confinedPath("/workshop/a", ["/work"]), /outside/);
+    assert.deepEqual(["b", "a", "b", "C"].sort(ordinal), ["C", "a", "b", "b"]);
+  });
+});

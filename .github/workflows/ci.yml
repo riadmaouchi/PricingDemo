@@ -28,6 +28,7 @@ jobs:
       audits-dependencies: ${{ steps.plan.outputs.audits-dependencies }}
       mutates-desk: ${{ steps.plan.outputs.mutates-desk }}
       mutated-desk-files: ${{ steps.plan.outputs.mutated-desk-files }}
+      tested-projects: ${{ steps.plan.outputs.tested-projects }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,6 +77,7 @@ jobs:
           echo "audits-dependencies=$(jq -r .auditsDependencies <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutates-desk=$(jq -r .mutatesDesk <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutated-desk-files=$(jq -r .mutatedDeskFiles <<<"$result")" >> "$GITHUB_OUTPUT"
+          echo "tested-projects=$(jq -r .testedProjects <<<"$result")" >> "$GITHUB_OUTPUT"
 
   check:
     needs: plan
@@ -143,6 +145,7 @@ jobs:
             --desk-mutation=false
             --audits-dependencies=${{ needs.plan.outputs.audits-dependencies }}
             ${{ matrix.group == 'quality' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && '--quality-token=env:SONAR_TOKEN' || '' }}
+            ${{ matrix.group == 'quality' && format('--tested-projects="{0}"', needs.plan.outputs.tested-projects) || '' }}
             ${{ matrix.group == 'quality' && github.event_name == 'pull_request' && format('--pull-request={0} --pull-request-branch={1} --pull-request-base={2}', github.event.pull_request.number, github.head_ref, github.base_ref) || '' }}
             ${{ matrix.group == 'quality' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && '--branch=main' || '' }}
             ${{ matrix.group == 'contracts' && '--contract-baseline=.contract-baseline --breaking-change-declared=${BREAKING_CHANGE_DECLARED}' || '' }}

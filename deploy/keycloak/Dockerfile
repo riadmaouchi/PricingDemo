@@ -1,10 +1,14 @@
 FROM docker.io/library/alpine:3.24 AS fixed-dependencies
 RUN apk add --no-cache curl \
- && curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-max-time 300 -o /guava.jar \
-      https://repo1.maven.org/maven2/com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.jar \
+ && maven_artifact() { \
+      for repository in https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2; do \
+        curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-max-time 120 -o "$2" "$repository/$1" && return 0; \
+      done; \
+      return 1; \
+    } \
+ && maven_artifact com/google/guava/guava/33.7.2-jre/guava-33.7.2-jre.jar /guava.jar \
  && echo "b530942257fb935f8b2cfaa5f8eb5bd59c555fd8e8d01b8ce98912e077ea606c  /guava.jar" | sha256sum -c - \
- && curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-max-time 300 -o /mariadb-java-client.jar \
-      https://repo1.maven.org/maven2/org/mariadb/jdbc/mariadb-java-client/3.5.11/mariadb-java-client-3.5.11.jar \
+ && maven_artifact org/mariadb/jdbc/mariadb-java-client/3.5.11/mariadb-java-client-3.5.11.jar /mariadb-java-client.jar \
  && echo "42604178b9e57ec08ee0035079961516f086e455d0141f0b22c6eff29fb2fff4  /mariadb-java-client.jar" | sha256sum -c -
 
 FROM quay.io/keycloak/keycloak:26.8.2 AS built-for-the-platform

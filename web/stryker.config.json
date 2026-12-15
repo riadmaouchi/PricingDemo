@@ -10,6 +10,7 @@
     "!src/main.tsx",
     "!src/i18n/messages.ts",
     "!src/shell/gridTheme.ts",
+    "!src/shell/gridModules.ts",
     "!src/shell/deskTheme.ts"
   ],
   "reporters": ["clear-text", "progress", "html"],
@@ -21,5 +22,8 @@
   "tsconfigFile": "stryker-does-not-rewrite-tsconfig.json",
   "incremental": true,
   "incrementalFile": "reports/stryker-incremental.json",
-  "concurrency": 3
+  "concurrency": 3,
+  "vitest": {
+    "related": false
+  }
 }

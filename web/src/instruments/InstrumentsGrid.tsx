@@ -1,10 +1,4 @@
-import {
-  AllCommunityModule,
-  type ColDef,
-  type IDatasource,
-  type IGetRowsParams,
-  ModuleRegistry,
-} from "ag-grid-community";
+import type { ColDef, IDatasource, IGetRowsParams } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import type { TFunction } from "i18next";
 import { useMemo } from "react";
@@ -13,6 +7,7 @@ import { isStillTrading } from "../chains/expiryCalendar";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { type DeskFormatters, useDeskFormatters } from "../i18n/deskLanguage";
 import { type DeskClock, useDeskClock } from "../shell/deskClock";
+import { registerDeskGridModules } from "../shell/gridModules";
 import { deskGridTheme } from "../shell/gridTheme";
 import {
   ContractPageCursors,
@@ -21,7 +16,7 @@ import {
   optionRightCodes,
 } from "./contractPageCursors";
 
-ModuleRegistry.registerModules([AllCommunityModule]);
+registerDeskGridModules();
 
 const blockSize = 200;
 

@@ -90,6 +90,15 @@ public static class DeskRolesRefresh
             ? [.. roles.EnumerateArray().Where(role => role.ValueKind == JsonValueKind.String).Select(role => role.GetString()!)]
             : [];
 
+    private static void CapTheCookieAtTheSessionEnd(CookieValidatePrincipalContext context, ClaimsPrincipal user)
+    {
+        if (SessionEndOf(user) is { } sessionEnd && (context.Properties.ExpiresUtc is not { } expires || expires > sessionEnd))
+        {
+            context.Properties.ExpiresUtc = sessionEnd;
+            context.ShouldRenew = true;
+        }
+    }
+
     public static async Task RefreshWhenDueAsync(CookieValidatePrincipalContext context)
     {
         var services = context.HttpContext.RequestServices;
@@ -107,12 +116,7 @@ public static class DeskRolesRefresh
             return;
         }
 
-        if (SessionEndOf(user) is { } sessionEnd && (context.Properties.ExpiresUtc is not { } expires || expires > sessionEnd))
-        {
-            context.Properties.ExpiresUtc = sessionEnd;
-            context.ShouldRenew = true;
-        }
-
+        CapTheCookieAtTheSessionEnd(context, user);
         if (!IsDue(user, now))
         {
             return;

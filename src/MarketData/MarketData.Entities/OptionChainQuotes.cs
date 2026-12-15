@@ -16,7 +16,19 @@ public sealed record ListedOptionQuote(
     double? MarkImpliedVolatility,
     decimal? BidAmount = null,
     decimal? AskAmount = null,
-    DateTimeOffset? QuotedAt = null);
+    DateTimeOffset? QuotedAt = null)
+{
+    public bool HasSameMarketAs(ListedOptionQuote other) =>
+        VenueSymbol == other.VenueSymbol
+        && Strike == other.Strike
+        && Right == other.Right
+        && BidPrice == other.BidPrice
+        && AskPrice == other.AskPrice
+        && MarkPrice == other.MarkPrice
+        && EqualityComparer<double?>.Default.Equals(MarkImpliedVolatility, other.MarkImpliedVolatility)
+        && BidAmount == other.BidAmount
+        && AskAmount == other.AskAmount;
+}
 
 public readonly record struct VenueForward(decimal Price, decimal IndexPrice, bool IsFuturesPrice)
 {

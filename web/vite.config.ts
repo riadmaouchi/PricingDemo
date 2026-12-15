@@ -8,6 +8,8 @@ import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 const gatewayUrl = process.env.GATEWAY_URL ?? "http://localhost:5080";
+const deskPackage = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
+const deskVersion = process.env.DESK_RELEASE === "true" ? deskPackage.version : `${deskPackage.version}-dev`;
 const testsReadingTheBrowser = [
   "src/**/use*.test.ts",
   "src/shell/webVitals.test.ts",
@@ -43,6 +45,7 @@ function httpsWithTheDevelopmentCertificate(): { https?: { cert: Buffer; key: Bu
 
 export default defineConfig({
   plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
+  define: { __DESK_VERSION__: JSON.stringify(deskVersion) },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     port: 5173,

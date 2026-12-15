@@ -243,6 +243,7 @@ const deskMessages = {
     sequence: { fr: "Séquence {{sequence}}", en: "Sequence {{sequence}}" },
     valuedAgo: { fr: "Valorisé il y a {{milliseconds}} ms", en: "Valued {{milliseconds}} ms ago" },
     parameters: { fr: "Paramètres v{{version}}", en: "Parameters v{{version}}" },
+    deskVersion: { fr: "Desk {{version}}", en: "Desk {{version}}" },
     model: {
       fr: "Prix théoriques · Black-Scholes · Actual/365",
       en: "Theoretical prices · Black-Scholes · Actual/365",

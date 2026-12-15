@@ -101,6 +101,15 @@ On the real Deribit snapshot (BTC 25 Dec 2026, 70 options quoted on both sides),
 
 Measured on the workstation cluster with the four option venues live: market-data-feeder 1.00 → 0.45 core, pricing-silo 0.28 → 0.16 core.
 
+On 15 December 2026 the weekly allocation budget found the book at 2.39 MB per interval: the same-instant ordering of venue updates (`VenueTimeOrder`) compared markets by copying the incoming quote (`with { QuotedAt = … }`) and copied it again to restamp it, twice per ticker. `ListedOptionQuote.HasSameMarketAs` compares the fields instead (a test fails when a field is added without it) and a quote is copied only when its published stamp differs from the venue's. Platform stopped, `--job short`:
+
+| Chains that move | Before | After |
+|---|---|---|
+| 0 % | 1.997 ms, 2.39 MB | 1.145 ms, 6.57 KB |
+| 10 % | 1.978 ms, 2.46 MB | 1.173 ms, 78.13 KB |
+
+The same run found `TraderBoardWireBenchmarks.SendSnapshotThenDisplayedChangesOnly(StrikeCount: 500)` at 364,450 B for a budget of 330,353 B. Measured again at the commit that recorded that budget (1ab1e84), it already allocated 355.91 KB (364,452 B): the budget was recorded wrong, not exceeded, and now holds the measured value.
+
 ## Uncrossed pricing market (`OptionChainRevaluationBenchmarks.RevalueQuotedChainAndBuildPublishedUpdate`)
 
 The pricing sheet now keeps, next to the best bid and ask across venues, the market it prices with: the merged market, or the tightest two-way venue when the merged market is crossed; quotes and theoretical value lines carry the venue of their bid and ask. Measured on the same machine with the workstation platform stopped, without and with the change:

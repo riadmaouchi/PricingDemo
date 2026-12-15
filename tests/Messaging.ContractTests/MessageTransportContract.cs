@@ -5,7 +5,6 @@ namespace Messaging.ContractTests;
 
 public abstract class MessageTransportContract : IAsyncDisposable
 {
-    private static readonly TimeSpan DeliveryTimeout = TimeSpan.FromSeconds(60);
 
     private readonly ConcurrentBag<object> transportsCreated = [];
 
@@ -223,7 +222,9 @@ public abstract class MessageTransportContract : IAsyncDisposable
         }
     }
 
-    private static CancellationTokenSource Timeout()
+    protected virtual TimeSpan DeliveryTimeout => TimeSpan.FromSeconds(60);
+
+    private CancellationTokenSource Timeout()
     {
         var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(DeliveryTimeout);

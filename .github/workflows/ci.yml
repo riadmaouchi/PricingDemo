@@ -157,7 +157,7 @@ jobs:
           cat ci-reports/summary.md >> "$GITHUB_STEP_SUMMARY"
           [[ "$(cat ci-reports/verdict)" == passed ]]
       - name: Desk mutation baseline of this branch, or of main
-        if: matrix.group == 'desk'
+        if: matrix.group == 'desk' && github.event_name != 'schedule'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .desk-mutation-baseline

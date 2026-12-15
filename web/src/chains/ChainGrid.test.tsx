@@ -1,0 +1,244 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import type { ColDef, ColGroupDef, RowClassRules } from "ag-grid-community";
+import i18next from "i18next";
+import { createElement } from "react";
+import type { StrikeRow } from "./strikeRows";
+
+type GridProps = {
+  rowData: StrikeRow[];
+  columnDefs: (ColDef<StrikeRow> | ColGroupDef<StrikeRow>)[];
+  rowClassRules: RowClassRules<StrikeRow>;
+  getRowId: (params: { data: StrikeRow }) => string;
+  onRowClicked: (event: { data?: StrikeRow }) => void;
+  onGridReady: (event: { api: GridApiDouble }) => void;
+  onGridSizeChanged: (event: { api: GridApiDouble }) => void;
+  onColumnResized: (event: {
+    finished: boolean;
+    source: string;
+    columns: unknown[] | null;
+    api: GridApiDouble;
+  }) => void;
+  overlayNoRowsTemplate: string;
+  cellFlashDuration: number;
+  suppressCellFocus: boolean;
+};
+
+type GridApiDouble = {
+  sizeColumnsToFit: ReturnType<typeof vi.fn>;
+  redrawRows: ReturnType<typeof vi.fn>;
+  isDestroyed: () => boolean;
+  getColumns: () => { getColId: () => string; getActualWidth: () => number }[] | null;
+};
+
+const gridProps: { latest?: GridProps } = {};
+
+vi.mock("ag-grid-react", () => ({
+  AgGridReact: (props: GridProps) => {
+    gridProps.latest = props;
+    return null;
+  },
+}));
+
+const { default: ChainGrid } = await import("./ChainGrid");
+
+const inTheMoneyCall: StrikeRow = {
+  strike: 55_000,
+  call: null,
+  put: null,
+  callOptionId: "c-55",
+  moneyness: "in-the-money-call",
+};
+const atTheMoney: StrikeRow = {
+  strike: 60_000,
+  call: null,
+  put: null,
+  callOptionId: "c-60",
+  putOptionId: "p-60",
+  moneyness: "at-the-money",
+};
+const rows: StrikeRow[] = [inTheMoneyCall, atTheMoney];
+
+function ruleNamed<T>(rules: Record<string, T | undefined>, name: string): T {
+  const rule = rules[name];
+  if (!rule) {
+    throw new Error(`no rule ${name}`);
+  }
+  return rule;
+}
+
+function apiDouble(columns: [string, number][] = []): GridApiDouble {
+  return {
+    sizeColumnsToFit: vi.fn(),
+    redrawRows: vi.fn(),
+    isDestroyed: () => false,
+    getColumns: () => columns.map(([id, width]) => ({ getColId: () => id, getActualWidth: () => width })),
+  };
+}
+
+function grid(): GridProps {
+  if (!gridProps.latest) {
+    throw new Error("the grid was not rendered");
+  }
+  return gridProps.latest;
+}
+
+function leaf(colId: string): ColDef<StrikeRow> {
+  const found = grid()
+    .columnDefs.flatMap((column) => ("children" in column ? (column.children as ColDef<StrikeRow>[]) : [column]))
+    .find((column) => column.colId === colId);
+  if (!found) {
+    throw new Error(`no column ${colId}`);
+  }
+  return found;
+}
+
+describe("chain grid", () => {
+  it("gives the grid the rows, one id per strike and the empty message of the desk", () => {
+    render(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} />);
+
+    expect(grid().rowData).toBe(rows);
+    expect(grid().getRowId({ data: atTheMoney })).toBe("60000");
+    expect(grid().overlayNoRowsTemplate).toBe(`<span class='grid-empty'>${i18next.t("board.noValues")}</span>`);
+    expect(grid().cellFlashDuration).toBe(350);
+    expect(grid().suppressCellFocus).toBe(true);
+  });
+
+  it("selects the strike of a clicked row and ignores a click outside the rows", () => {
+    const onSelectStrike = vi.fn();
+    render(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={onSelectStrike} />);
+
+    grid().onRowClicked({ data: inTheMoneyCall });
+    grid().onRowClicked({});
+
+    expect(onSelectStrike).toHaveBeenCalledTimes(1);
+    expect(onSelectStrike).toHaveBeenCalledWith(55_000);
+  });
+
+  it("marks the row at the money and the inspected row, and redraws the rows when the inspected strike changes", () => {
+    const { rerender } = render(<ChainGrid rows={rows} selectedStrike={55_000} onSelectStrike={vi.fn()} />);
+    const api = apiDouble();
+    grid().onGridReady({ api });
+    const rules = grid().rowClassRules as Record<string, (params: { data?: StrikeRow }) => boolean>;
+    const atTheMoneyRule = ruleNamed(rules, "row-at-the-money");
+    const inspectedRule = ruleNamed(rules, "row-inspected");
+
+    expect(atTheMoneyRule({ data: atTheMoney })).toBe(true);
+    expect(atTheMoneyRule({ data: inTheMoneyCall })).toBe(false);
+    expect(atTheMoneyRule({})).toBe(false);
+    expect(inspectedRule({ data: inTheMoneyCall })).toBe(true);
+    expect(inspectedRule({ data: atTheMoney })).toBe(false);
+
+    rerender(<ChainGrid rows={rows} selectedStrike={60_000} onSelectStrike={vi.fn()} />);
+    expect(inspectedRule({ data: atTheMoney })).toBe(true);
+    expect(api.redrawRows).toHaveBeenCalledTimes(1);
+    rerender(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} />);
+    expect(api.redrawRows).toHaveBeenCalledTimes(1);
+  });
+
+  it("fits the columns to the board until the trader chooses widths", () => {
+    const { rerender } = render(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} />);
+    const api = apiDouble();
+
+    grid().onGridReady({ api });
+    grid().onGridSizeChanged({ api });
+    expect(api.sizeColumnsToFit).toHaveBeenCalledTimes(2);
+
+    rerender(
+      <ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} columnWidths={{ "call-BidPrice": 140 }} />,
+    );
+    const chosen = apiDouble();
+    grid().onGridReady({ api: chosen });
+    grid().onGridSizeChanged({ api: chosen });
+    expect(chosen.sizeColumnsToFit).not.toHaveBeenCalled();
+  });
+
+  it("fits the columns again when the shown columns change and no width was chosen, unless the grid is gone", () => {
+    const { rerender } = render(
+      <ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} shownColumnSets={["delta"]} />,
+    );
+    const api = apiDouble();
+    grid().onGridReady({ api });
+    api.sizeColumnsToFit.mockClear();
+
+    rerender(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} shownColumnSets={["ticks"]} />);
+    expect(api.sizeColumnsToFit).toHaveBeenCalledTimes(1);
+
+    api.isDestroyed = () => true;
+    rerender(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} shownColumnSets={["greeks"]} />);
+    expect(api.sizeColumnsToFit).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the widths the trader set by hand, and only those", () => {
+    const onColumnWidthsChosen = vi.fn();
+    render(
+      <ChainGrid
+        rows={rows}
+        selectedStrike={null}
+        onSelectStrike={vi.fn()}
+        onColumnWidthsChosen={onColumnWidthsChosen}
+      />,
+    );
+    const api = apiDouble([
+      ["call-BidPrice", 140],
+      ["strike", 110],
+    ]);
+
+    grid().onColumnResized({ finished: false, source: "uiColumnResized", columns: [{}], api });
+    grid().onColumnResized({ finished: true, source: "sizeColumnsToFit", columns: [{}], api });
+    grid().onColumnResized({ finished: true, source: "uiColumnResized", columns: null, api });
+    expect(onColumnWidthsChosen).not.toHaveBeenCalled();
+
+    grid().onColumnResized({ finished: true, source: "uiColumnResized", columns: [{}], api });
+    expect(onColumnWidthsChosen).toHaveBeenCalledWith({ "call-BidPrice": 140, strike: 110 });
+  });
+
+  it("rounds the forward to the hundred before it decides which side signals", () => {
+    render(
+      <ChainGrid
+        rows={rows}
+        selectedStrike={null}
+        onSelectStrike={vi.fn()}
+        shownColumnSets={["signals"]}
+        forward={59_960}
+      />,
+    );
+    const quoted = { TheoreticalValue: 112, BidPrice: 100, AskPrice: 105, TickSize: 1, BidAmount: 1, AskAmount: 1 };
+    const signals = leaf("call-TradeSignal");
+    const getter = signals.valueGetter as (params: { data: StrikeRow }) => unknown;
+
+    expect(getter({ data: { ...atTheMoney, call: quoted as unknown as StrikeRow["call"] } })).not.toBeNull();
+  });
+
+  it("asks for a price on the side of the RFS button without selecting the row, and shows none for an unlisted side", () => {
+    const onRequestQuote = vi.fn();
+    const onSelectStrike = vi.fn();
+    render(
+      <ChainGrid rows={rows} selectedStrike={null} onSelectStrike={onSelectStrike} onRequestQuote={onRequestQuote} />,
+    );
+    const request = leaf("put-RequestQuote");
+    const clicksReachingTheRow = vi.fn();
+    document.body.addEventListener("click", clicksReachingTheRow);
+    const cell = (data: StrikeRow | undefined) =>
+      render(createElement(request.cellRenderer, { ...request.cellRendererParams, data }));
+
+    cell(atTheMoney);
+    fireEvent.click(screen.getByRole("button", { name: /^Demander un prix sur le Put 60\s000 · RFS$/ }));
+    expect(onRequestQuote).toHaveBeenCalledWith(60_000, "put");
+    expect(clicksReachingTheRow).not.toHaveBeenCalled();
+    document.body.removeEventListener("click", clicksReachingTheRow);
+    expect(screen.getByRole("button", { name: /RFS$/ })).toHaveTextContent("RFS");
+
+    cell(inTheMoneyCall);
+    cell(undefined);
+    expect(screen.getAllByRole("button", { name: /RFS$/ })).toHaveLength(1);
+    const callRequest = leaf("call-RequestQuote");
+    render(createElement(callRequest.cellRenderer, { ...callRequest.cellRendererParams, data: inTheMoneyCall }));
+    expect(screen.getByRole("button", { name: /^Demander un prix sur le Call 55\s000 · RFS$/ })).toBeInTheDocument();
+  });
+
+  it("offers no request for stream when the desk cannot request prices", () => {
+    render(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} />);
+
+    expect(() => leaf("call-RequestQuote")).toThrow();
+  });
+});

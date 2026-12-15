@@ -24,7 +24,7 @@ public sealed class QuoteRequestHubTests
 
     private static QuoteStreamView ViewRequestedBy(string clientId) =>
         new(RequestId, clientId, Guid.NewGuid(), "BTC", new DateOnly(2026, 12, 25), 60_000m, "Call", 10m, "Streaming", "Automatic", 2, 0,
-            3_590m, 3_615m, 1, DateTimeOffset.UtcNow.AddSeconds(2), 3_601.3, 5m, DateTimeOffset.UtcNow.AddMinutes(2), null, null, 2, 1, 3_600m, null,
+            3_590m, 3_615m, 1, TestClock.Current.GetUtcNow().AddSeconds(2), 3_601.3, 5m, TestClock.Current.GetUtcNow().AddMinutes(2), null, null, 2, 1, 3_600m, null,
             null, [new QuoteStreamDecision(DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000), clientId, "Requested", "BTC 2026-12-25 60000 Call x 10")], "Option", []);
 
     private QuoteRequestHub HubSignedInAs(string? subject, string? username = null)

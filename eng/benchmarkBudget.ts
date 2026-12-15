@@ -1,3 +1,5 @@
+import { ordinal } from "./workspacePaths.ts";
+
 export const allowedGrowth = 1.1;
 export const allowedSlackBytes = 64;
 
@@ -18,11 +20,10 @@ export function allocationsOf(reports: readonly BenchmarkReport[]): Map<string, 
   return allocations;
 }
 
-const byName = (left: string, right: string) => (left < right ? -1 : left > right ? 1 : 0);
 
 export function overspent(budget: Readonly<Record<string, number>>, measured: ReadonlyMap<string, number>): string[] {
   const findings: string[] = [];
-  for (const name of [...measured.keys()].sort(byName)) {
+  for (const name of [...measured.keys()].sort(ordinal)) {
     const allocated = measured.get(name) ?? 0;
     const budgeted = budget[name];
     if (budgeted === undefined) {
@@ -34,12 +35,12 @@ export function overspent(budget: Readonly<Record<string, number>>, measured: Re
       findings.push(`${name}: allocates ${allocated.toFixed(0)} B/op, budget ${budgeted.toFixed(0)} B/op (ceiling ${ceiling.toFixed(0)})`);
     }
   }
-  for (const name of Object.keys(budget).filter((budgeted) => !measured.has(budgeted)).sort(byName)) {
+  for (const name of Object.keys(budget).filter((budgeted) => !measured.has(budgeted)).sort(ordinal)) {
     findings.push(`${name}: budgeted but not measured; remove it from the budget or run it`);
   }
   return findings;
 }
 
 export function recordedBudget(measured: ReadonlyMap<string, number>): Record<string, number> {
-  return Object.fromEntries([...measured.entries()].sort(([left], [right]) => byName(left, right)).map(([name, allocated]) => [name, Math.round(allocated)]));
+  return Object.fromEntries([...measured.entries()].sort(([left], [right]) => ordinal(left, right)).map(([name, allocated]) => [name, Math.round(allocated)]));
 }

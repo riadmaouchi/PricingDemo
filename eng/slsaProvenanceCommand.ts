@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { type PublishedImage, provenancePredicate } from "./slsaProvenance.ts";
+import { confinedPath } from "./workspacePaths.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -34,8 +35,9 @@ const run = {
   finishedOn: required("finished-on"),
 };
 const images = JSON.parse(imagesJson) as PublishedImage[];
-mkdirSync(outputDirectory, { recursive: true });
+const output = confinedPath(outputDirectory);
+mkdirSync(output, { recursive: true });
 for (const image of images) {
-  writeFileSync(join(outputDirectory, `${image.name}.provenance.json`), `${JSON.stringify(provenancePredicate(image, run), null, 2)}\n`);
+  writeFileSync(join(output, `${image.name}.provenance.json`), `${JSON.stringify(provenancePredicate(image, run), null, 2)}\n`);
 }
 console.error(`wrote ${images.length} provenance predicates`);

@@ -2,16 +2,19 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { allocationsOf, overspent, recordedBudget } from "./benchmarkBudget.ts";
+import { confinedPath } from "./workspacePaths.ts";
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { record: { type: "boolean", default: false } } });
-const [resultsDirectory, budgetFile] = positionals;
-if (!resultsDirectory || !budgetFile) {
+const [resultsArgument, budgetArgument] = positionals;
+if (!resultsArgument || !budgetArgument) {
   throw new Error("usage: benchmarkBudgetCommand.ts <BenchmarkDotNet results directory> <budget file> [--record]");
 }
+const resultsDirectory = confinedPath(resultsArgument);
+const budgetFile = confinedPath(budgetArgument);
 const reports = readdirSync(resultsDirectory, { recursive: true, encoding: "utf8" })
   .filter((path) => /-report.*\.json$/.test(path))
   .sort()
-  .map((path) => JSON.parse(readFileSync(join(resultsDirectory, path), "utf8")));
+  .map((path) => JSON.parse(readFileSync(confinedPath(join(resultsDirectory, path)), "utf8")));
 const measured = allocationsOf(reports);
 if (measured.size === 0) {
   console.error(`no BenchmarkDotNet JSON report under ${resultsDirectory}`);

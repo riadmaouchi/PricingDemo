@@ -2,9 +2,10 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { type Assessment, documentOf, findingsOf, staleAssessments, type TrivyReport, validated } from "./openVex.ts";
+import { confinedPath } from "./workspacePaths.ts";
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { timestamp: { type: "string" }, validate: { type: "boolean", default: false } } });
-const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
+const readJson = (path: string) => JSON.parse(readFileSync(confinedPath(path), "utf8"));
 
 if (values.validate) {
   const [assessmentsFile] = positionals;
@@ -26,10 +27,11 @@ if (values.validate) {
     console.error(`Assessments no longer matching any finding, remove them: ${stale.join("; ")}`);
     process.exitCode = 1;
   } else {
-    mkdirSync(outputDirectory, { recursive: true });
+    const output = confinedPath(outputDirectory);
+    mkdirSync(output, { recursive: true });
     for (const image of images) {
       const report = reports.get(image.name) ?? {};
-      writeFileSync(join(outputDirectory, `${image.name}.openvex.json`), `${JSON.stringify(documentOf(image.name, image.reference, report, assessments, values.timestamp), null, 2)}\n`);
+      writeFileSync(join(output, `${image.name}.openvex.json`), `${JSON.stringify(documentOf(image.name, image.reference, report, assessments, values.timestamp), null, 2)}\n`);
     }
   }
 }

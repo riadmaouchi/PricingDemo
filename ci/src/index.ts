@@ -37,7 +37,7 @@ const qualityExclusions = [
   "**/obj/**",
   "web/coverage/**",
 ];
-const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**"];
+const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**", "eng/test/**"];
 const parallelTestProcesses = 4;
 const keptReports: { tests: { name: string; directory: Directory }[]; others: { name: string; directory: Directory }[]; sarif: { name: string; file: File }[] } = { tests: [], others: [], sarif: [] };
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
@@ -249,10 +249,10 @@ export class PricingPlatform {
       "/d:sonar.host.url=https://sonarcloud.io",
       "/d:sonar.qualitygate.wait=true",
       "/d:sonar.cs.vscoveragexml.reportsPaths=/coverage/**/*.xml",
-      "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info",
+      "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info,eng-coverage.info",
       "/d:sonar.python.coverage.reportPaths=python-coverage.xml",
       "/d:sonar.python.version=3.14",
-      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/plan/ciPlanCommand.ts,ci/plan/pullRequestTitleCommand.ts,ci/budget/stageBudgetCommand.ts,web/vite.config.ts",
+      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/plan/ciPlanCommand.ts,ci/plan/pullRequestTitleCommand.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,web/vite.config.ts",
       `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
       `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
       ...(pullRequest
@@ -272,6 +272,9 @@ export class PricingPlatform {
     const moduleCoverage = this.ciModuleWorkspace()
       .withExec(["sh", "-c", "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=/ci-coverage.info test/*.test.ts && sed -i 's|^SF:|SF:ci/|' /ci-coverage.info"])
       .file("/ci-coverage.info");
+    const engCoverage = this.engWorkspace()
+      .withExec(["sh", "-c", "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=/eng-coverage.info eng/test/*.test.ts"])
+      .file("/eng-coverage.info");
     const toolCoverage = dag
       .container()
       .from(pythonImage)
@@ -283,7 +286,7 @@ export class PricingPlatform {
         "pytest", "-q", "-p", "no:cacheprovider", "--cov=/workspace/eng", "--cov-report=xml:/python-coverage.xml",
       ])
       .file("/python-coverage.xml");
-    const otherCoverage = Promise.all([deskCoverage.sync(), moduleCoverage.sync(), toolCoverage.sync()]);
+    const otherCoverage = Promise.all([deskCoverage.sync(), moduleCoverage.sync(), engCoverage.sync(), toolCoverage.sync()]);
     otherCoverage.catch(() => undefined);
     const withCoverage = () => ["--coverage", "--coverage-output-format", "xml"];
     const unitProjects = await this.coveredTestProjects();
@@ -304,6 +307,7 @@ export class PricingPlatform {
       scanned
         .withDirectory("/workspace/web/coverage", deskCoverage)
         .withFile("/workspace/ci-coverage.info", moduleCoverage)
+        .withFile("/workspace/eng-coverage.info", engCoverage)
         .withFile("/workspace/python-coverage.xml", toolCoverage),
     );
     return covered.withExec(["sh", "-c", 'dotnet sonarscanner end "/d:sonar.token=$SONAR_TOKEN"']).stdout();
@@ -447,14 +451,12 @@ export class PricingPlatform {
   benchmarkAllocationBudget(): Promise<string> {
     return dag
       .container()
-      .from(pythonImage)
-      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .from(nodeImage)
       .withDirectory("/workspace/eng", this.source.directory("eng"))
       .withFile("/workspace/benchmarks/allocation-budget.json", this.source.file("benchmarks/allocation-budget.json"))
       .withDirectory("/workspace/results", this.benchmarks())
-      .withWorkdir("/workspace/eng")
-      .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "benchmark_budget_test.py"])
-      .withExec(["uv", "run", "--no-project", "python", "benchmark_budget.py", "/workspace/results", "/workspace/benchmarks/allocation-budget.json"])
+      .withWorkdir("/workspace")
+      .withExec(["node", "eng/benchmarkBudgetCommand.ts", "/workspace/results", "/workspace/benchmarks/allocation-budget.json"])
       .stdout();
   }
 
@@ -943,12 +945,11 @@ export class PricingPlatform {
     const sourceDigest = await this.source.digest();
     return dag
       .container()
-      .from(pythonImage)
-      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .from(nodeImage)
       .withDirectory("/workspace/eng", this.source.directory("eng"))
-      .withWorkdir("/workspace/eng")
+      .withWorkdir("/workspace")
       .withExec([
-        "uv", "run", "--no-project", "python", "slsa_provenance.py", JSON.stringify(described), "/provenance",
+        "node", "eng/slsaProvenanceCommand.ts", JSON.stringify(described), "/provenance",
         "--registry", registry, "--tag", tag, "--source-digest", sourceDigest, "--invocation-id", invocationId,
         "--started-on", startedOn, "--finished-on", new Date().toISOString(),
       ])
@@ -992,39 +993,29 @@ export class PricingPlatform {
     const described = this.platformImages().map(({ name }, index) => ({ name, reference: references[index] ?? "", report: `/reports/${name}.json` }));
     return dag
       .container()
-      .from(pythonImage)
-      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .from(nodeImage)
       .withDirectory("/workspace/eng", this.source.directory("eng"))
       .withFile("/workspace/assessments.json", this.source.file("deploy/vex/assessments.json"))
       .withDirectory("/reports", reports)
-      .withWorkdir("/workspace/eng")
-      .withExec(["uv", "run", "--no-project", "python", "openvex.py", JSON.stringify(described), "/workspace/assessments.json", "/vex", "--timestamp", timestamp])
+      .withWorkdir("/workspace")
+      .withExec(["node", "eng/openVexCommand.ts", JSON.stringify(described), "/workspace/assessments.json", "/vex", "--timestamp", timestamp])
       .directory("/vex");
   }
 
-  @func()
-  vexTool(): Promise<string> {
+  private engWorkspace(): Container {
     return dag
       .container()
-      .from(pythonImage)
-      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
-      .withDirectory("/workspace/eng", this.source.directory("eng"))
+      .from(nodeImage)
+      .withDirectory("/workspace/eng", this.source.directory("eng"), { include: ["*.ts", "test/**"] })
       .withFile("/workspace/deploy/vex/assessments.json", this.source.file("deploy/vex/assessments.json"))
-      .withWorkdir("/workspace/eng")
-      .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "openvex_test.py"])
-      .withExec(["uv", "run", "--no-project", "python", "-c", "import json, openvex; openvex.validated(json.load(open('/workspace/deploy/vex/assessments.json'))['assessments'])"])
-      .stdout();
+      .withWorkdir("/workspace");
   }
 
   @func()
-  provenanceTool(): Promise<string> {
-    return dag
-      .container()
-      .from(pythonImage)
-      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
-      .withDirectory("/workspace/eng", this.source.directory("eng"))
-      .withWorkdir("/workspace/eng")
-      .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "slsa_provenance_test.py"])
+  engToolTests(): Promise<string> {
+    return this.engWorkspace()
+      .withExec(["sh", "-c", "node --test eng/test/*.test.ts"])
+      .withExec(["node", "eng/openVexCommand.ts", "--validate", "deploy/vex/assessments.json"])
       .stdout();
   }
 
@@ -1129,8 +1120,7 @@ export class PricingPlatform {
         this.staticAnalysis(),
         ...(auditsDependencies ? [this.dependencyAudit()] : []),
         this.footprintBudgetTool(),
-        this.provenanceTool(),
-        this.vexTool(),
+        this.engToolTests(),
         this.ciModuleTests(),
       ],
     };

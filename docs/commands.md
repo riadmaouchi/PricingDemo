@@ -58,8 +58,8 @@ Mutation targets of the pipeline: `Quoting.Entities`, `Positions.Entities`, `Pos
 ```bash
 dotnet run -c Release --project benchmarks/Pricing.Benchmarks -- --filter "*" --job short
 dotnet run -c Release --project benchmarks/Pricing.Benchmarks -- --filter "*CalibrateSmileOfTheChain*" --job short
-python3 eng/benchmark_budget.py <results directory> benchmarks/allocation-budget.json            # compare
-python3 eng/benchmark_budget.py <results directory> benchmarks/allocation-budget.json --record   # record, and say why
+node eng/benchmarkBudgetCommand.ts <results directory> benchmarks/allocation-budget.json            # compare
+node eng/benchmarkBudgetCommand.ts <results directory> benchmarks/allocation-budget.json --record   # record, and say why
 ```
 
 | Benchmark class | Measures |
@@ -154,7 +154,7 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | `load-test-desk.sh` | Desk load test: k6 (`web/load`) plus CPU and memory of the gateway and the silo |
 | `chaos-test.sh` | Chaos experiments against a deployed desk (`CHAOS_EXPIRY`, `CHAOS_UNDERLYING`) |
 | `clean-code.sh` | Automatic fixes; the inspection ratchet is `mise run code:inspect` (`ci/src/codeInspection.ts`) |
-| `benchmark_budget.py` | Allocation budget |
+| `benchmarkBudgetCommand.ts` | Allocation budget |
 | `add-migration.sh` | EF Core migration without generated comments |
 
 Python scripts have their tests next to them (`*_test.py`), run in Dagger with pytest.

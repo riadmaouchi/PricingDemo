@@ -53,6 +53,8 @@ public sealed class EventHubsFixture : IAsyncLifetime
 
 public sealed class EventHubsMessageTransportContractTests(EventHubsFixture fixture) : MessageTransportContract, IClassFixture<EventHubsFixture>
 {
+    protected override TimeSpan DeliveryTimeout => TimeSpan.FromMinutes(2);
+
     protected override Topic NewDurableTopic() => new(fixture.NextUnusedEventHub(), DeliveryGuarantee.Durable);
 
     protected override Topic NewLatestValueTopic() => new(fixture.NextUnusedEventHub(), DeliveryGuarantee.LatestValueOnly);

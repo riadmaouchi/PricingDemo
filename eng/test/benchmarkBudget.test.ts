@@ -32,18 +32,19 @@ describe("benchmark allocation budget", () => {
     assert.deepEqual(Object.entries(recordedBudget(new Map([["b", 2.6], ["a", 1.2]]))), [["a", 1], ["b", 3]]);
   });
 
-  it("fails the command over budget, records a budget, and refuses a directory without report", () => {
-    const results = mkdtempSync(join(tmpdir(), "benchmarks-"));
-    mkdirSync(join(results, "nested"));
-    writeFileSync(join(results, "nested", "Pricing.Benchmarks.X-report-full-compressed.json"), JSON.stringify({ Benchmarks: [{ FullName: "X", Memory: { BytesAllocatedPerOperation: 500 } }] }));
-    const budget = join(results, "budget.json");
+  it("fails the command over budget, records a budget, and refuses a run without report", () => {
+    const workspace = mkdtempSync(join(tmpdir(), "benchmarks-"));
+    mkdirSync(join(workspace, "BenchmarkDotNet.Artifacts", "results", "nested"), { recursive: true });
+    mkdirSync(join(workspace, "benchmarks"));
+    writeFileSync(join(workspace, "BenchmarkDotNet.Artifacts", "results", "nested", "Pricing.Benchmarks.X-report-full-compressed.json"), JSON.stringify({ Benchmarks: [{ FullName: "X", Memory: { BytesAllocatedPerOperation: 500 } }] }));
+    const budget = join(workspace, "benchmarks", "allocation-budget.json");
     writeFileSync(budget, JSON.stringify({ X: 100 }));
     const command = new URL("../benchmarkBudgetCommand.ts", import.meta.url).pathname;
 
-    assert.equal(spawnSync(process.execPath, [command, results, budget]).status, 1);
-    execFileSync(process.execPath, [command, results, budget, "--record"]);
+    assert.equal(spawnSync(process.execPath, [command], { cwd: workspace }).status, 1);
+    execFileSync(process.execPath, [command, "--record"], { cwd: workspace });
     assert.deepEqual(JSON.parse(readFileSync(budget, "utf8")), { X: 500 });
-    assert.equal(spawnSync(process.execPath, [command, results, budget]).status, 0);
-    assert.equal(spawnSync(process.execPath, [command, mkdtempSync(join(tmpdir(), "empty-")), budget]).status, 1);
+    assert.equal(spawnSync(process.execPath, [command], { cwd: workspace }).status, 0);
+    assert.equal(spawnSync(process.execPath, [command], { cwd: mkdtempSync(join(tmpdir(), "empty-")) }).status, 1);
   });
 });

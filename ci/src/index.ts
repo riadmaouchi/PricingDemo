@@ -57,6 +57,13 @@ const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "po
 
 const checkGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "contracts", "static", "benchmarks", "watches"];
 
+function filesOfEachImage(printed: string, kind: string): Directory {
+  return Object.entries(JSON.parse(printed) as Record<string, unknown>).reduce(
+    (directory, [image, document]) => directory.withNewFile(`${image}.${kind}.json`, `${JSON.stringify(document, null, 2)}\n`),
+    dag.directory(),
+  );
+}
+
 function registryHostOf(registry: string): string {
   return registry.split("/")[0] ?? registry;
 }
@@ -462,9 +469,9 @@ export class PricingPlatform {
       .from(nodeImage)
       .withDirectory("/workspace/eng", this.source.directory("eng"))
       .withFile("/workspace/benchmarks/allocation-budget.json", this.source.file("benchmarks/allocation-budget.json"))
-      .withDirectory("/workspace/results", this.benchmarks())
+      .withDirectory("/workspace/BenchmarkDotNet.Artifacts/results", this.benchmarks())
       .withWorkdir("/workspace")
-      .withExec(["node", "eng/benchmarkBudgetCommand.ts", "/workspace/results", "/workspace/benchmarks/allocation-budget.json"])
+      .withExec(["node", "eng/benchmarkBudgetCommand.ts"])
       .stdout();
   }
 
@@ -951,17 +958,18 @@ export class PricingPlatform {
       })),
     );
     const sourceDigest = await this.source.digest();
-    return dag
+    const predicates = await dag
       .container()
       .from(nodeImage)
       .withDirectory("/workspace/eng", this.source.directory("eng"))
       .withWorkdir("/workspace")
       .withExec([
-        "node", "eng/slsaProvenanceCommand.ts", JSON.stringify(described), "/workspace/provenance",
+        "node", "eng/slsaProvenanceCommand.ts", JSON.stringify(described),
         "--registry", registry, "--tag", tag, "--source-digest", sourceDigest, "--invocation-id", invocationId,
         "--started-on", startedOn, "--finished-on", new Date().toISOString(),
       ])
-      .directory("/workspace/provenance");
+      .stdout();
+    return filesOfEachImage(predicates, "provenance");
   }
 
   private vulnerabilityDatabases(): Directory {
@@ -996,18 +1004,18 @@ export class PricingPlatform {
   }
 
   @func()
-  vexDocuments(references: string[], timestamp: string): Directory {
-    const reports = this.vulnerabilityReports();
-    const described = this.platformImages().map(({ name }, index) => ({ name, reference: references[index] ?? "", report: `/workspace/reports/${name}.json` }));
-    return dag
+  async vexDocuments(references: string[], timestamp: string): Promise<Directory> {
+    const referencesByImage = Object.fromEntries(this.platformImages().map(({ name }, index) => [name, references[index] ?? ""]));
+    const documents = await dag
       .container()
       .from(nodeImage)
       .withDirectory("/workspace/eng", this.source.directory("eng"))
-      .withFile("/workspace/assessments.json", this.source.file("deploy/vex/assessments.json"))
-      .withDirectory("/workspace/reports", reports)
+      .withFile("/workspace/deploy/vex/assessments.json", this.source.file("deploy/vex/assessments.json"))
+      .withDirectory("/workspace/vex-reports", this.vulnerabilityReports())
       .withWorkdir("/workspace")
-      .withExec(["node", "eng/openVexCommand.ts", JSON.stringify(described), "/workspace/assessments.json", "/workspace/vex", "--timestamp", timestamp])
-      .directory("/workspace/vex");
+      .withExec(["node", "eng/openVexCommand.ts", JSON.stringify(referencesByImage), "--timestamp", timestamp])
+      .stdout();
+    return filesOfEachImage(documents, "openvex");
   }
 
   private engWorkspace(): Container {
@@ -1023,7 +1031,7 @@ export class PricingPlatform {
   engToolTests(): Promise<string> {
     return this.engWorkspace()
       .withExec(["sh", "-c", "node --test eng/test/*.test.ts"])
-      .withExec(["node", "eng/openVexCommand.ts", "--validate", "deploy/vex/assessments.json"])
+      .withExec(["node", "eng/openVexCommand.ts", "--validate"])
       .stdout();
   }
 
@@ -1040,7 +1048,7 @@ export class PricingPlatform {
     const sboms = this.softwareBillsOfMaterials();
     const provenance = await this.provenancePredicates(registry, tag, invocationId);
     const imageNames = this.platformImages().map(({ name }) => name);
-    const vex = this.vexDocuments(publishedReferences, new Date().toISOString());
+    const vex = await this.vexDocuments(publishedReferences, new Date().toISOString());
     return Promise.all(
       publishedReferences.map((reference, index) =>
         dag

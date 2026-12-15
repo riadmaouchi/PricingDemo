@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -80,25 +80,26 @@ describe("OpenVEX documents", () => {
     assert.deepEqual(staleAssessments([notAffected], new Map([["silo", []]])), []);
   });
 
-  it("writes one document per image, validates the assessments and fails on a stale one", () => {
-    const directory = mkdtempSync(join(tmpdir(), "vex-"));
-    const gatewayReport = join(directory, "gateway.json");
-    writeFileSync(gatewayReport, JSON.stringify(report(vulnerability("CVE-2026-3", "zlib"))));
-    const images = JSON.stringify([{ name: "gateway", reference, report: gatewayReport }]);
-    const empty = join(directory, "empty.json");
-    writeFileSync(empty, JSON.stringify({ assessments: [] }));
-    const stale = join(directory, "stale.json");
-    writeFileSync(stale, JSON.stringify({ assessments: [notAffected] }));
+  it("prints one document per image report, validates the assessments and fails on a stale one", () => {
+    const workspaceWith = (assessments: Assessment[]) => {
+      const workspace = mkdtempSync(join(tmpdir(), "vex-"));
+      mkdirSync(join(workspace, "deploy", "vex"), { recursive: true });
+      mkdirSync(join(workspace, "vex-reports"));
+      writeFileSync(join(workspace, "deploy", "vex", "assessments.json"), JSON.stringify({ assessments }));
+      writeFileSync(join(workspace, "vex-reports", "gateway.json"), JSON.stringify(report(vulnerability("CVE-2026-3", "zlib"))));
+      return workspace;
+    };
     const command = new URL("../openVexCommand.ts", import.meta.url).pathname;
+    const references = JSON.stringify({ gateway: reference });
 
-    const written = spawnSync(process.execPath, [command, images, empty, join(directory, "vex"), "--timestamp", "t"], { encoding: "utf8" });
-    const refused = spawnSync(process.execPath, [command, images, stale, join(directory, "refused"), "--timestamp", "t"], { encoding: "utf8" });
+    const written = spawnSync(process.execPath, [command, references, "--timestamp", "t"], { cwd: workspaceWith([]), encoding: "utf8" });
+    const refused = spawnSync(process.execPath, [command, references, "--timestamp", "t"], { cwd: workspaceWith([notAffected]), encoding: "utf8" });
 
     assert.equal(written.status, 0);
-    assert.equal(JSON.parse(readFileSync(join(directory, "vex", "gateway.openvex.json"), "utf8")).statements[0].vulnerability.name, "CVE-2026-3");
+    assert.equal(JSON.parse(written.stdout).gateway.statements[0].vulnerability.name, "CVE-2026-3");
     assert.equal(refused.status, 1);
     assert.match(refused.stderr, /CVE-2026-1 in libsqlite3 of gateway/);
-    assert.equal(existsSync(join(directory, "refused")), false);
-    assert.equal(spawnSync(process.execPath, [command, "--validate", empty]).status, 0);
+    assert.equal(refused.stdout, "");
+    assert.equal(spawnSync(process.execPath, [command, "--validate"], { cwd: workspaceWith([]) }).status, 0);
   });
 });

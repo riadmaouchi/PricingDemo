@@ -3,11 +3,38 @@ using System.Text;
 
 namespace Messaging.ContractTests;
 
-public abstract class MessageTransportContract
+public abstract class MessageTransportContract : IAsyncDisposable
 {
     private static readonly TimeSpan DeliveryTimeout = TimeSpan.FromSeconds(60);
 
+    private readonly ConcurrentBag<object> transportsCreated = [];
+
     protected abstract IMessageTransport CreateTransport(string instanceId);
+
+    private IMessageTransport Transport(string instanceId)
+    {
+        var transport = CreateTransport(instanceId);
+        transportsCreated.Add(transport);
+        return transport;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var transport in transportsCreated)
+        {
+            switch (transport)
+            {
+                case IAsyncDisposable asynchronous:
+                    await asynchronous.DisposeAsync();
+                    break;
+                case IDisposable synchronous:
+                    synchronous.Dispose();
+                    break;
+            }
+        }
+
+        GC.SuppressFinalize(this);
+    }
 
     protected virtual string? RedeliveryLimitation => null;
 
@@ -21,7 +48,7 @@ public abstract class MessageTransportContract
     [Fact]
     public async Task Durable_messages_published_before_subscription_reach_a_competing_consumer_with_key_payload_and_headers()
     {
-        var transport = CreateTransport("single");
+        var transport = Transport("single");
         var topic = NewDurableTopic();
         await transport.EnsureTopicExistsAsync(topic, TestContext.Current.CancellationToken);
         await transport.SendAsync(MessageWithKey(topic, "BTC"), TestContext.Current.CancellationToken);
@@ -41,7 +68,7 @@ public abstract class MessageTransportContract
     public async Task A_competing_consumer_keeps_up_with_a_burst_because_acknowledging_never_waits_for_the_broker()
     {
         const int burst = 300;
-        var transport = CreateTransport("burst");
+        var transport = Transport("burst");
         var topic = NewDurableTopic();
         await transport.EnsureTopicExistsAsync(topic, TestContext.Current.CancellationToken);
         foreach (var number in Enumerable.Range(0, burst))
@@ -60,8 +87,8 @@ public abstract class MessageTransportContract
     public async Task Competing_consumers_of_one_group_share_the_messages_and_every_message_is_delivered_at_least_once()
     {
         var topic = NewDurableTopic();
-        var firstMember = CreateTransport("member-1");
-        var secondMember = CreateTransport("member-2");
+        var firstMember = Transport("member-1");
+        var secondMember = Transport("member-2");
         await firstMember.EnsureTopicExistsAsync(topic, TestContext.Current.CancellationToken);
         var publishedKeys = Enumerable.Range(0, 30).Select(index => $"key-{index}").ToArray();
         foreach (var key in publishedKeys)
@@ -82,14 +109,14 @@ public abstract class MessageTransportContract
     public async Task Broadcast_subscribers_each_receive_messages_published_after_they_subscribed()
     {
         var topic = NewDurableTopic();
-        var publisher = CreateTransport("publisher");
+        var publisher = Transport("publisher");
         await publisher.EnsureTopicExistsAsync(topic, TestContext.Current.CancellationToken);
         var firstReceived = new ConcurrentDictionary<string, int>();
         var secondReceived = new ConcurrentDictionary<string, int>();
         using var timeout = Timeout();
         var subscription = new Subscription(topic, "contract-broadcast", ConsumptionMode.Broadcast);
-        var firstSubscriber = ConsumeUntilAsync(CreateTransport("subscriber-1"), subscription, firstReceived, () => !firstReceived.IsEmpty, timeout);
-        var secondSubscriber = ConsumeUntilAsync(CreateTransport("subscriber-2"), subscription, secondReceived, () => !secondReceived.IsEmpty, timeout);
+        var firstSubscriber = ConsumeUntilAsync(Transport("subscriber-1"), subscription, firstReceived, () => !firstReceived.IsEmpty, timeout);
+        var secondSubscriber = ConsumeUntilAsync(Transport("subscriber-2"), subscription, secondReceived, () => !secondReceived.IsEmpty, timeout);
 
         while (!firstSubscriber.IsCompleted || !secondSubscriber.IsCompleted)
         {
@@ -106,7 +133,7 @@ public abstract class MessageTransportContract
     public async Task Business_headers_reach_a_broadcast_subscriber_of_a_latest_value_topic_unchanged()
     {
         var topic = NewLatestValueTopic();
-        var publisher = CreateTransport("publisher");
+        var publisher = Transport("publisher");
         await publisher.EnsureTopicExistsAsync(topic, TestContext.Current.CancellationToken);
         var businessHeaders = new Dictionary<string, string>
         {
@@ -120,7 +147,7 @@ public abstract class MessageTransportContract
         var received = new TaskCompletionSource<IReadOnlyDictionary<string, string>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var subscriber = Task.Run(async () =>
         {
-            await foreach (var incoming in CreateTransport("subscriber-1").ReceiveAsync(new Subscription(topic, "contract-headers", ConsumptionMode.Broadcast), giveUp))
+            await foreach (var incoming in Transport("subscriber-1").ReceiveAsync(new Subscription(topic, "contract-headers", ConsumptionMode.Broadcast), giveUp))
             {
                 await incoming.AcknowledgeAsync(giveUp);
                 received.TrySetResult(incoming.Headers);
@@ -150,7 +177,7 @@ public abstract class MessageTransportContract
             Assert.Skip(limitation);
         }
 
-        var transport = CreateTransport("redelivery");
+        var transport = Transport("redelivery");
         var topic = NewDurableTopic();
         await transport.EnsureTopicExistsAsync(topic, TestContext.Current.CancellationToken);
         await transport.SendAsync(MessageWithKey(topic, "retry-me"), TestContext.Current.CancellationToken);
@@ -179,7 +206,7 @@ public abstract class MessageTransportContract
     [Fact]
     public async Task Resending_a_durable_message_already_published_succeeds_and_it_is_delivered()
     {
-        var transport = CreateTransport("resend");
+        var transport = Transport("resend");
         var topic = NewDurableTopic();
         await transport.EnsureTopicExistsAsync(topic, TestContext.Current.CancellationToken);
         var message = MessageWithKey(topic, "sent-twice");

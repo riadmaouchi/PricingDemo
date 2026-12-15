@@ -1,5 +1,5 @@
 publicHost: pricing.example.com
-imageRegistry: ghcr.io/pricing
+imageRegistry: ghcr.io/riadmaouchi/pricing
 imageTag: "0.1.0"
 messagingTransport: Nats
 dapr: false
@@ -11,7 +11,7 @@ developmentTraderAccount: false
 postgresInstances: 3
 argocd: true
 lightweight: false
-gitRepository: https://github.com/pricing/pricing-platform.git
+gitRepository: https://github.com/riadmaouchi/PricingDemo.git
 meshMutualTls: true
 chaosExperiments: false
 deliveredByArgoCd: true

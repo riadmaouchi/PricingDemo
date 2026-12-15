@@ -250,7 +250,7 @@ observability:
 
 supplyChain:
   requireSignedImages: false
-  signingIdentityRegularExpression: "^https://github.com/pricing/pricing-platform/"
+  signingIdentityRegularExpression: "^https://github.com/riadmaouchi/PricingDemo/"
   oidcIssuer: https://token.actions.githubusercontent.com
   provenanceBuilderId: https://github.com/pricing/pricing-platform/ci@v1
 

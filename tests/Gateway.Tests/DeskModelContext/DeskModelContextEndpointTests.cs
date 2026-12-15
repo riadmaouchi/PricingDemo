@@ -53,7 +53,7 @@ public sealed class DeskModelContextEndpointTests : IAsyncLifetime
         {
             Issuer = Authority,
             Audience = audience,
-            Expires = DateTime.UtcNow.AddMinutes(5),
+            Expires = TestClock.Current.GetUtcNow().UtcDateTime.AddMinutes(5),
             Claims = new Dictionary<string, object> { ["sub"] = "desk-tests", ["desk_roles"] = deskRoles },
             SigningCredentials = new SigningCredentials(SigningKey, SecurityAlgorithms.HmacSha256),
         });

@@ -12,11 +12,11 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
 
     private async Task<(IQuoteStreamGrain Stream, StreamRequest Request)> OpenOnQuotedChainAsync(string underlyingSymbol, decimal quantity = 10m)
     {
-        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
         var call = new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false));
         ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, expiry), [call], OptionChain.DefaultExpiryCutoff));
         ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
-        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, DateTimeOffset.UtcNow);
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, TestClock.Current.GetUtcNow());
         var request = new StreamRequest($"client-{Guid.NewGuid():N}", call.OptionId, underlyingSymbol, expiry, 60_000m, "Call", quantity);
         var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
         await stream.OpenAsync(request);
@@ -73,12 +73,12 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     public async Task Buying_a_call_spread_publishes_one_trade_per_leg_whose_prices_add_up_to_the_package_price()
     {
         const string underlyingSymbol = "RFSSPREAD";
-        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
         var ticks = new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false);
         var (bought, sold) = (new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, ticks), new ListedOption(Guid.NewGuid(), OptionRight.Call, 65_000, ticks));
         ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, expiry), [bought, sold], OptionChain.DefaultExpiryCutoff));
         ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
-        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, DateTimeOffset.UtcNow);
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, TestClock.Current.GetUtcNow());
         var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
         await stream.OpenAsync(new StreamRequest($"client-{Guid.NewGuid():N}", bought.OptionId, underlyingSymbol, expiry, 60_000m, "Call", 3m, "Call spread",
             [new StrategyLegRequest(bought.OptionId, 60_000m, "Call", 1, "Buy"), new StrategyLegRequest(sold.OptionId, 65_000m, "Call", 1, "Sell")]));
@@ -100,12 +100,12 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     public async Task Each_leg_of_a_trade_is_published_once_and_in_turn_while_the_broker_answers_slowly()
     {
         const string underlyingSymbol = "RFSSLOWBROKER";
-        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
         var ticks = new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false);
         var (bought, sold) = (new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, ticks), new ListedOption(Guid.NewGuid(), OptionRight.Call, 65_000, ticks));
         ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, expiry), [bought, sold], OptionChain.DefaultExpiryCutoff));
         ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
-        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, DateTimeOffset.UtcNow);
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, TestClock.Current.GetUtcNow());
         var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
         await stream.OpenAsync(new StreamRequest($"client-{Guid.NewGuid():N}", bought.OptionId, underlyingSymbol, expiry, 60_000m, "Call", 3m, "Call spread",
             [new StrategyLegRequest(bought.OptionId, 60_000m, "Call", 1, "Buy"), new StrategyLegRequest(sold.OptionId, 65_000m, "Call", 1, "Sell")]));
@@ -155,13 +155,13 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     public async Task A_calendar_spread_is_valued_from_both_chains_and_books_each_leg_on_its_own_expiry()
     {
         const string underlyingSymbol = "RFSCALENDAR";
-        var (nearExpiry, farExpiry) = (DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30)), DateOnly.FromDateTime(DateTime.UtcNow.AddDays(60)));
+        var (nearExpiry, farExpiry) = (DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30)), DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(60)));
         var ticks = new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false);
         var (near, far) = (new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, ticks), new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, ticks));
         ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, nearExpiry), [near], OptionChain.DefaultExpiryCutoff));
         ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, farExpiry), [far], OptionChain.DefaultExpiryCutoff));
         ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
-        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, DateTimeOffset.UtcNow);
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, TestClock.Current.GetUtcNow());
         var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
         await stream.OpenAsync(new StreamRequest($"client-{Guid.NewGuid():N}", near.OptionId, underlyingSymbol, nearExpiry, 60_000m, "Call", 2m, "Calendar",
             [new StrategyLegRequest(near.OptionId, 60_000m, "Call", 1, "Sell", nearExpiry), new StrategyLegRequest(far.OptionId, 60_000m, "Call", 1, "Buy", farExpiry)]));
@@ -589,7 +589,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     public async Task A_quantity_outside_the_desk_limits_is_refused()
     {
         var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
-        var request = new StreamRequest($"client-{Guid.NewGuid():N}", Guid.NewGuid(), "RFSLIMIT", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30)), 60_000m, "Call", 0m);
+        var request = new StreamRequest($"client-{Guid.NewGuid():N}", Guid.NewGuid(), "RFSLIMIT", DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30)), 60_000m, "Call", 0m);
 
         await Should.ThrowAsync<ArgumentOutOfRangeException>(() => stream.OpenAsync(request));
         (await Should.ThrowAsync<QuoteRequestRefusedException>(() => stream.OpenAsync(request with { Quantity = 1_000.01m }))).Message.ShouldBe("QuantityTooLarge");

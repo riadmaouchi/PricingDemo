@@ -60,7 +60,7 @@ public sealed class OptionChainQuotesEdgeTests : IAsyncLifetime
         valkey!,
         Options.Create(new MarketDataEdgeOptions { Enabled = true, Partitions = Partitions, MaximumPairs = 4, CoverDelay = CoverDelay }),
         Options.Create(new FeedSharingOptions { Enabled = true, ReplicaOrdinal = ordinal }),
-        TimeProvider.System,
+        TestClock.Current,
         NullLogger<OptionChainQuotesEdge>.Instance);
 
     private static OutgoingMessage CopyOf(string chain, DateTimeOffset newestQuote, string feeder) => new(
@@ -97,7 +97,7 @@ public sealed class OptionChainQuotesEdgeTests : IAsyncLifetime
         }
 
         string[] chains = [.. Enumerable.Range(0, 24).Select(index => $"UND{index}:2026-12-19")];
-        var start = DateTimeOffset.UtcNow;
+        var start = TestClock.Current.GetUtcNow();
         var published = 0;
 
         async Task PublishRoundsAsync(int from, int to)
@@ -141,10 +141,10 @@ public sealed class OptionChainQuotesEdgeTests : IAsyncLifetime
 
     private static async Task WaitUntilAsync(Func<Task<bool>> condition)
     {
-        var giveUpAt = DateTimeOffset.UtcNow.AddSeconds(30);
+        var giveUpAt = TestClock.Current.GetUtcNow().AddSeconds(30);
         while (!await condition())
         {
-            if (DateTimeOffset.UtcNow > giveUpAt)
+            if (TestClock.Current.GetUtcNow() > giveUpAt)
             {
                 throw new TimeoutException("The edge did not forward what was expected in time.");
             }

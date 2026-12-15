@@ -9,7 +9,7 @@ The platform has never been released: no tag, no GitHub release. The `release` j
 - **One version for the platform**, `MAJOR.MINOR.PATCH` (SemVer 2.0.0), shared by the services, the desk, the images and the charts: they are built, tested and delivered together, and the published contracts are tested together.
 - **Every merge on `main` says what it changes for a consumer**; the next version follows from the merged pull requests, never from a guess at release time.
 - **A release is one decision**: a release pull request, kept up to date by the CI, shows the next version and its notes; merging it tags, builds, signs and publishes.
-- **Every build carries its version**: a release carries `X.Y.Z`, any other build `X.Y.Z-dev.N+sha` (the next version, the commits since the last tag and the commit), in the assemblies, the image labels, the OpenTelemetry `service.version`, the health endpoint and the desk.
+- **Every build carries its version**: a release carries `X.Y.Z`, any other build `X.Y.Z-dev+sha` (the current version, a development suffix and the commit when the build sees the repository), in the assemblies, the image labels, the OpenTelemetry `service.version`, the health endpoint and the desk.
 
 ## 2. What a version number means here
 
@@ -58,7 +58,7 @@ Images `ghcr.io/riadmaouchi/pricing-<service>:X.Y.Z` and charts `oci://ghcr.io/r
 | # | Pull request | Proof |
 |---|---|---|
 | 1 | Conventional Commits title check in the plan job (types, scopes, `!`), template and contributing note, Dependabot prefix | `ciModuleTests`; a pull request with a prose title fails the plan |
-| 2 | Version of every build: `VersionPrefix` `0.1.0` in `Directory.Build.props`, `X.Y.Z-dev.N+sha` computed by the plan job and passed to builds; assemblies, image labels, `service.version`, health endpoint, desk footer | A build shows its version on `/alive` and in the desk; tests of the version computation |
+| 2 | Version of every build: `VersionPrefix` `0.1.0` in `Directory.Build.props`, suffix `dev` unless `PlatformRelease` (set by the `release` function), commit appended by the SDK; assemblies, image labels, `service.version`, liveness answer, desk status bar (`DESK_RELEASE`) | A build shows its version on `/alive` and in the desk; tests of the version computation |
 | 3 | Breaking contract checks require a breaking title instead of failing | A breaking OpenAPI change with `feat(x)!:` passes, without `!` fails |
 | 4 | release-please: configuration, manifest at `0.1.0`, extra files (props, charts, package.json), workflow on `main` | The release pull request appears after the next `feat` or `fix` merge |
 | 5 | `release` job to GHCR: tag from release-please, images and charts signed, SBOMs, provenance and checksums attached, immutable release, tag ruleset (only the workflow creates `v*`) | First release `v0.1.0` (or the first computed one) verified with `cosign verify` and `gh attestation verify` |

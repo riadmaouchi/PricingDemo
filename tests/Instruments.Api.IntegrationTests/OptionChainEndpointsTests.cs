@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using Instruments.Contracts;
 using Instruments.Entities;
 using Instruments.UseCases;
@@ -35,6 +36,10 @@ public sealed class OptionChainEndpointsTests(InstrumentsApiFactory factory) : I
         using var response = await factory.CreateClient().GetAsync("/alive", TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var liveness = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        liveness.GetProperty("status").GetString().ShouldBe("Healthy");
+        liveness.GetProperty("version").GetString().ShouldBe(ServiceDefaults.ServiceVersion.Current);
+        ServiceDefaults.ServiceVersion.Current.ShouldContain("-dev");
     }
 
     [Fact]

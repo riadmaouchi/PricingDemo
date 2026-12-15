@@ -67,6 +67,8 @@ export class PricingPlatform {
 
   private auditsPackagesOnRestore = true;
 
+  private buildsARelease = false;
+
   constructor(
     @argument({ defaultPath: "/", ignore: [
         "**/bin",
@@ -106,7 +108,8 @@ export class PricingPlatform {
       .withWorkdir("/workspace")
       .withExec(["dotnet", "tool", "restore"])
       .withEnvVariable("ContinuousIntegrationBuild", "true")
-      .withExec(["dotnet", "restore", "PricingDemo.slnx", "--locked-mode"]);
+      .withExec(["dotnet", "restore", "PricingDemo.slnx", "--locked-mode"])
+      .withEnvVariable("PlatformRelease", this.buildsARelease ? "true" : "false");
   }
 
   @func()
@@ -651,6 +654,7 @@ export class PricingPlatform {
       await this.checks(dockerSocket, testcontainersHost);
     }
     await this.helmInstallTest();
+    this.buildsARelease = true;
     const images = await this.publishSignedImages(registry, username, password, version, identityToken, invocationId);
     await this.publishHelmCharts(registry, username, password, version, identityToken);
     return images;
@@ -658,7 +662,7 @@ export class PricingPlatform {
 
   @func()
   deskBuild(): Container {
-    return this.webWorkspace().withExec(["npm", "run", "build"]);
+    return this.webWorkspace().withEnvVariable("DESK_RELEASE", this.buildsARelease ? "true" : "false").withExec(["npm", "run", "build"]);
   }
 
   @func()

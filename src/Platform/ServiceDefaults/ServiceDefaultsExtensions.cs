@@ -1,11 +1,14 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
 namespace ServiceDefaults;
@@ -22,7 +25,7 @@ public static class ServiceDefaultsExtensions
         builder.ConfigureOpenTelemetry();
         builder.AddDefaultHealthChecks();
         builder.Services.AddServiceDiscovery();
-        var userAgent = $"pricing-platform-{builder.Environment.ApplicationName.ToLowerInvariant()}/1.0 (+https://github.com/pricing/pricing-platform)";
+        var userAgent = $"pricing-platform-{builder.Environment.ApplicationName.ToLowerInvariant()}/{ServiceVersion.Current} (+https://github.com/riadmaouchi/PricingDemo)";
         builder.Services.ConfigureHttpClientDefaults(http =>
         {
             http.ConfigureHttpClient(client => client.DefaultRequestHeaders.UserAgent.ParseAdd(userAgent));
@@ -36,8 +39,19 @@ public static class ServiceDefaultsExtensions
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
         app.MapHealthChecks(ReadinessEndpointPath).AllowAnonymous();
-        app.MapHealthChecks(LivenessEndpointPath, new HealthCheckOptions { Predicate = check => check.Tags.Contains(LivenessTag) }).AllowAnonymous();
+        app.MapHealthChecks(LivenessEndpointPath, new HealthCheckOptions { Predicate = check => check.Tags.Contains(LivenessTag), ResponseWriter = WriteStatusAndVersionAsync }).AllowAnonymous();
         return app;
+    }
+
+    private static async Task WriteStatusAndVersionAsync(HttpContext context, HealthReport report)
+    {
+        context.Response.ContentType = "application/json";
+        await using var json = new Utf8JsonWriter(context.Response.Body);
+        json.WriteStartObject();
+        json.WriteString("status", report.Status.ToString());
+        json.WriteString("version", ServiceVersion.Current);
+        json.WriteEndObject();
+        await json.FlushAsync(context.RequestAborted);
     }
 
     private static void ConfigureOpenTelemetry<TBuilder>(this TBuilder builder)
@@ -50,6 +64,7 @@ public static class ServiceDefaultsExtensions
         });
 
         builder.Services.AddOpenTelemetry()
+            .ConfigureResource(resource => resource.AddAttributes([new("service.version", ServiceVersion.Current)]))
             .WithMetrics(metrics => metrics
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()

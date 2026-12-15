@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Positions.Entities;
 
 namespace Positions.UseCases;
@@ -15,7 +14,7 @@ public sealed class BookExecutedTrade(IPositionBook book)
 
     public async Task<BookingOutcome> BookAsync(BookedTrade trade, CancellationToken cancellationToken)
     {
-        for (var attempt = 1; attempt <= MaximumAttempts; attempt++)
+        for (var attempt = 1; ; attempt++)
         {
             if (await book.HasBookedAsync(trade.TradeId, cancellationToken))
             {
@@ -35,11 +34,8 @@ public sealed class BookExecutedTrade(IPositionBook book)
             }
             catch (ConcurrentBookingException) when (attempt < MaximumAttempts)
             {
-                continue;
             }
         }
-
-        throw new UnreachableException("The last attempt either books the trade or lets its concurrency conflict through.");
     }
 }
 

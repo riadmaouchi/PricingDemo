@@ -244,24 +244,36 @@ jobs:
           fail-on-cache-miss: true
       - name: Dagger engine image loaded
         run: docker load --quiet --input "$RUNNER_TEMP/dagger-engine-image.tar"
-      - uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+      - id: published
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         env:
-          REGISTRY_PASSWORD: ${{ secrets.HARBOR_ROBOT_SECRET }}
+          REGISTRY_PASSWORD: ${{ github.token }}
         with:
           version: "0.21.12"
           verb: call
           args: >-
             release
             --checked=true
-            --registry=${{ vars.HARBOR_REGISTRY }}
-            --username=${{ vars.HARBOR_ROBOT_NAME }}
+            --registry=ghcr.io/${{ github.repository_owner }}/pricing
+            --username=${{ github.actor }}
             --password=env:REGISTRY_PASSWORD
             --version=${GITHUB_REF_NAME#v}
             --identity-token=env:SIGSTORE_ID_TOKEN
             --docker-socket=/var/run/docker.sock
             --testcontainers-host=172.17.0.1
             --invocation-id=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
-      - name: Release notes from the merged pull requests
+      - name: Software bills of materials of the released images
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "0.21.12"
+          verb: call
+          args: software-bills-of-materials export --path=release-assets/sboms
+      - name: Published images and their bills of materials attached to the release that release-please created
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
+          PUBLISHED_IMAGES: ${{ steps.published.outputs.output }}
+        run: |
+          printf '%s\n' "$PUBLISHED_IMAGES" | tr -d '[]" ' | tr ',' '\n' | grep . > release-assets/images.txt
+          (cd release-assets/sboms && tar -czf ../software-bills-of-materials.tar.gz .)
+          (cd release-assets && sha256sum images.txt software-bills-of-materials.tar.gz > checksums.sha256)
+          gh release upload "$GITHUB_REF_NAME" release-assets/images.txt release-assets/software-bills-of-materials.tar.gz release-assets/checksums.sha256 --clobber

@@ -57,6 +57,10 @@ const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "po
 
 const checkGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "contracts", "static", "benchmarks", "watches"];
 
+function registryHostOf(registry: string): string {
+  return registry.split("/")[0] ?? registry;
+}
+
 function acceptedBreakingChange(breaking: unknown): string {
   return `breaking change declared by the title of the change (\`!\`), accepted:\n${breaking instanceof Error ? breaking.message : String(breaking)}`;
 }
@@ -620,7 +624,7 @@ export class PricingPlatform {
       .withSecretVariable("REGISTRY_PASSWORD", password)
       .withDirectory("/charts", this.source.directory("deploy/helm"))
       .withWorkdir("/charts")
-      .withExec(["sh", "-c", `printenv REGISTRY_PASSWORD | helm registry login ${registry} -u ${username} --password-stdin`])
+      .withExec(["sh", "-c", `printenv REGISTRY_PASSWORD | helm registry login ${registryHostOf(registry)} -u ${username} --password-stdin`])
       .withExec(["helm", "dependency", "build", "pricing-platform"])
       .withExec(["helm", "package", "pricing-platform", "--version", version, "--app-version", version, "--destination", "/packages"])
       .withExec(["helm", "package", "cluster-baseline", "--version", version, "--destination", "/packages"])
@@ -632,7 +636,7 @@ export class PricingPlatform {
       .from(cosignImage)
       .withSecretVariable("SIGSTORE_ID_TOKEN", identityToken)
       .withSecretVariable("REGISTRY_PASSWORD", password)
-      .withExec(["sh", "-c", `cosign login ${registry} -u ${username} -p "$REGISTRY_PASSWORD"`])
+      .withExec(["sh", "-c", `cosign login ${registryHostOf(registry)} -u ${username} -p "$REGISTRY_PASSWORD"`])
       .withExec(["cosign", "sign", "--yes", `${registry}/pricing-charts/pricing-platform:${version}`])
       .withExec(["cosign", "sign", "--yes", `${registry}/pricing-charts/cluster-baseline:${version}`])
       .stdout();
@@ -1048,7 +1052,7 @@ export class PricingPlatform {
           .withFile("/sbom.cdx.json", sboms.file(`${imageNames[index]}.cdx.json`))
           .withFile("/provenance.json", provenance.file(`${imageNames[index]}.provenance.json`))
           .withFile("/vex.json", vex.file(`${imageNames[index]}.openvex.json`))
-          .withExec(["sh", "-c", `cosign login ${registry} -u ${username} -p "$REGISTRY_PASSWORD"`])
+          .withExec(["sh", "-c", `cosign login ${registryHostOf(registry)} -u ${username} -p "$REGISTRY_PASSWORD"`])
           .withExec(["cosign", "sign", "--yes", reference])
           .withExec(["cosign", "attest", "--yes", "--type", "cyclonedx", "--predicate", "/sbom.cdx.json", reference])
           .withExec(["cosign", "attest", "--yes", "--type", "slsaprovenance1", "--predicate", "/provenance.json", reference])

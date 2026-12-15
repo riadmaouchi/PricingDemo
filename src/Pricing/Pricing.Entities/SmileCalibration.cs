@@ -158,6 +158,7 @@ public static class SmileCalibration
         simplex[1] = (start.Shift + (0.1 * moneynessRange), startLog, Error(start.Shift + (0.1 * moneynessRange), startLog));
         simplex[2] = (start.Shift, startLog + 0.5, Error(start.Shift, startLog + 0.5));
 
+        Func<double, double, double> error = Error;
         for (var iteration = 0; iteration < MaximumIterations; iteration++)
         {
             Array.Sort(simplex, (left, right) => left.Error.CompareTo(right.Error));
@@ -166,48 +167,53 @@ public static class SmileCalibration
                 break;
             }
 
-            var centroidShift = (simplex[0].Shift + simplex[1].Shift) / 2;
-            var centroidLog = (simplex[0].LogCurvature + simplex[1].LogCurvature) / 2;
-            var worst = simplex[2];
-            var reflected = Point(centroidShift, centroidLog, worst, -1);
-            if (reflected.Error < simplex[0].Error)
-            {
-                var expanded = Point(centroidShift, centroidLog, worst, -2);
-                simplex[2] = expanded.Error < reflected.Error ? expanded : reflected;
-            }
-            else if (reflected.Error < simplex[1].Error)
-            {
-                simplex[2] = reflected;
-            }
-            else
-            {
-                var contracted = Point(centroidShift, centroidLog, worst, 0.5);
-                if (contracted.Error < worst.Error)
-                {
-                    simplex[2] = contracted;
-                }
-                else
-                {
-                    for (var vertex = 1; vertex < simplex.Length; vertex++)
-                    {
-                        var shift = (simplex[0].Shift + simplex[vertex].Shift) / 2;
-                        var logCurvature = (simplex[0].LogCurvature + simplex[vertex].LogCurvature) / 2;
-                        simplex[vertex] = (shift, logCurvature, Error(shift, logCurvature));
-                    }
-                }
-            }
+            MoveTheWorstVertex(simplex, error);
         }
 
         Array.Sort(simplex, (left, right) => left.Error.CompareTo(right.Error));
         return (
             Math.Clamp(simplex[0].Shift, lowestMoneyness, highestMoneyness),
             Math.Clamp(Math.Exp(simplex[0].LogCurvature), SmallestCurvature, LargestCurvature));
+    }
 
-        (double Shift, double LogCurvature, double Error) Point(double shift, double logCurvature, (double Shift, double LogCurvature, double Error) worst, double factor)
+    private static void MoveTheWorstVertex((double Shift, double LogCurvature, double Error)[] simplex, Func<double, double, double> error)
+    {
+        var centroidShift = (simplex[0].Shift + simplex[1].Shift) / 2;
+        var centroidLog = (simplex[0].LogCurvature + simplex[1].LogCurvature) / 2;
+        var worst = simplex[2];
+        var reflected = Point(-1);
+        if (reflected.Error < simplex[0].Error)
         {
-            var movedShift = shift + (factor * (worst.Shift - shift));
-            var movedLog = logCurvature + (factor * (worst.LogCurvature - logCurvature));
-            return (movedShift, movedLog, Error(movedShift, movedLog));
+            var expanded = Point(-2);
+            simplex[2] = expanded.Error < reflected.Error ? expanded : reflected;
+            return;
+        }
+
+        if (reflected.Error < simplex[1].Error)
+        {
+            simplex[2] = reflected;
+            return;
+        }
+
+        var contracted = Point(0.5);
+        if (contracted.Error < worst.Error)
+        {
+            simplex[2] = contracted;
+            return;
+        }
+
+        for (var vertex = 1; vertex < simplex.Length; vertex++)
+        {
+            var shift = (simplex[0].Shift + simplex[vertex].Shift) / 2;
+            var logCurvature = (simplex[0].LogCurvature + simplex[vertex].LogCurvature) / 2;
+            simplex[vertex] = (shift, logCurvature, error(shift, logCurvature));
+        }
+
+        (double Shift, double LogCurvature, double Error) Point(double factor)
+        {
+            var movedShift = centroidShift + (factor * (worst.Shift - centroidShift));
+            var movedLog = centroidLog + (factor * (worst.LogCurvature - centroidLog));
+            return (movedShift, movedLog, error(movedShift, movedLog));
         }
     }
 

@@ -126,8 +126,7 @@ public sealed class OptionChain
                 continue;
             }
 
-            var spreadInVolatility = implied.Ask > 0 && implied.Bid > 0 ? implied.Ask - implied.Bid : double.NaN;
-            var weight = spreadInVolatility > 0 ? 1 / Math.Max(spreadInVolatility, 0.005) : 0;
+            var weight = SmileWeightOf(implied);
             if (weight > 0)
             {
                 if (!quotedSpreads.IsEmpty)
@@ -140,6 +139,12 @@ public sealed class OptionChain
         }
 
         return count;
+    }
+
+    private static double SmileWeightOf(OptionImpliedVolatilities implied)
+    {
+        var spreadInVolatility = implied.Ask > 0 && implied.Bid > 0 ? implied.Ask - implied.Bid : double.NaN;
+        return spreadInVolatility > 0 ? 1 / Math.Max(spreadInVolatility, 0.005) : 0;
     }
 
     public void ImplyVolatilitiesInto(

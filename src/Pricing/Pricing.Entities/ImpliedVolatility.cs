@@ -9,25 +9,14 @@ public static class ImpliedVolatility
 
     public static double Solve(UnderlyingMarket market, OptionRight right, double strike, double yearsToExpiry, double premium, double startingVolatility = double.NaN)
     {
-        if (!(premium > 0) || !(yearsToExpiry > 0) || !(strike > 0) || !(market.Spot > 0))
-        {
-            return double.NaN;
-        }
-
-        var discountedSpot = market.Spot * Math.Exp(-market.DividendYield * yearsToExpiry);
-        var discountedStrike = strike * Math.Exp(-market.RiskFreeRate * yearsToExpiry);
-        var lowestPremium = right == OptionRight.Call ? Math.Max(discountedSpot - discountedStrike, 0) : Math.Max(discountedStrike - discountedSpot, 0);
-        var highestPremium = right == OptionRight.Call ? discountedSpot : discountedStrike;
-        if (premium <= lowestPremium || premium >= highestPremium)
+        if (!IsWithinNoArbitrageBounds(market, right, strike, yearsToExpiry, premium))
         {
             return double.NaN;
         }
 
         var lower = LowestVolatility;
         var upper = HighestVolatility;
-        var volatility = startingVolatility is > LowestVolatility and < HighestVolatility
-            ? startingVolatility
-            : Math.Clamp(Math.Sqrt(2 * Math.PI / yearsToExpiry) * premium / market.Spot, LowestVolatility, HighestVolatility);
+        var volatility = FirstGuess(market, yearsToExpiry, premium, startingVolatility);
         var tolerance = PriceTolerance * Math.Max(1, premium);
         for (var iteration = 0; iteration < MaximumIterations; iteration++)
         {
@@ -57,6 +46,25 @@ public static class ImpliedVolatility
 
         return volatility;
     }
+
+    private static bool IsWithinNoArbitrageBounds(UnderlyingMarket market, OptionRight right, double strike, double yearsToExpiry, double premium)
+    {
+        if (premium is not > 0 || yearsToExpiry is not > 0 || strike is not > 0 || market.Spot is not > 0)
+        {
+            return false;
+        }
+
+        var discountedSpot = market.Spot * Math.Exp(-market.DividendYield * yearsToExpiry);
+        var discountedStrike = strike * Math.Exp(-market.RiskFreeRate * yearsToExpiry);
+        var lowestPremium = right == OptionRight.Call ? Math.Max(discountedSpot - discountedStrike, 0) : Math.Max(discountedStrike - discountedSpot, 0);
+        var highestPremium = right == OptionRight.Call ? discountedSpot : discountedStrike;
+        return premium > lowestPremium && premium < highestPremium;
+    }
+
+    private static double FirstGuess(UnderlyingMarket market, double yearsToExpiry, double premium, double startingVolatility) =>
+        startingVolatility is > LowestVolatility and < HighestVolatility
+            ? startingVolatility
+            : Math.Clamp(Math.Sqrt(2 * Math.PI / yearsToExpiry) * premium / market.Spot, LowestVolatility, HighestVolatility);
 
     private static OptionValuation PremiumAt(UnderlyingMarket market, OptionRight right, double strike, double yearsToExpiry, double volatility) =>
         BlackScholesModel.Value(ExpirySlice.ForTimeToExpiry(market with { Volatility = volatility }, yearsToExpiry), right, strike);

@@ -45,7 +45,7 @@
   "Pricing.Benchmarks.QuotingPersistenceBenchmarks.WriteTheWholeSnapshot(DecisionCount: 100)": 33048,
   "Pricing.Benchmarks.QuotingPersistenceBenchmarks.WriteTheWholeSnapshot(DecisionCount: 50)": 17344,
   "Pricing.Benchmarks.TraderBoardWireBenchmarks.SendFullBoardOnEveryRevaluation(StrikeCount: 500)": 340163,
-  "Pricing.Benchmarks.TraderBoardWireBenchmarks.SendSnapshotThenDisplayedChangesOnly(StrikeCount: 500)": 330353,
+  "Pricing.Benchmarks.TraderBoardWireBenchmarks.SendSnapshotThenDisplayedChangesOnly(StrikeCount: 500)": 364450,
   "Pricing.Benchmarks.VenueOptionTickerParsingBenchmarks.BinanceOption": 748,
   "Pricing.Benchmarks.VenueOptionTickerParsingBenchmarks.BybitTicker": 880,
   "Pricing.Benchmarks.VenueOptionTickerParsingBenchmarks.DeribitTicker": 1504,

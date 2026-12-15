@@ -16,7 +16,7 @@ public static class TestAccessTokens
         {
             Issuer = Issuer,
             Audience = Audience,
-            Expires = DateTime.UtcNow.AddMinutes(5),
+            Expires = TestClock.Current.GetUtcNow().UtcDateTime.AddMinutes(5),
             Claims = new Dictionary<string, object> { ["sub"] = "integration-trader", ["scope"] = string.Join(' ', scopes) },
             SigningCredentials = new SigningCredentials(SigningKey, SecurityAlgorithms.HmacSha256),
         });

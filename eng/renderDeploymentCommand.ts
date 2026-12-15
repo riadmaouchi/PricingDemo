@@ -1,8 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { releaseListArguments, templateArguments, withCertificatesIssuedByCertManager } from "./deploymentRender.ts";
-import { confinedPath } from "./workspacePaths.ts";
+import { deploymentEnvironmentNamed, releaseListArguments, templateArguments, withCertificatesIssuedByCertManager } from "./deploymentRender.ts";
 
 const repositoryRoot = resolve(import.meta.dirname, "..");
 const choiceOf = (name: string) => (existsSync(join(repositoryRoot, ".local", name)) ? readFileSync(join(repositoryRoot, ".local", name), "utf8").trim() : "");
@@ -32,9 +31,9 @@ export function renderDeployment(environment: string, outputDirectory = join(rep
 }
 
 if (import.meta.main) {
-  const [environment, outputDirectory] = process.argv.slice(2);
+  const [environment] = process.argv.slice(2);
   if (!environment) {
-    throw new Error("usage: renderDeploymentCommand.ts <environment> [output directory]");
+    throw new Error("usage: renderDeploymentCommand.ts <environment>");
   }
-  console.log(renderDeployment(environment, outputDirectory ? confinedPath(outputDirectory) : undefined));
+  console.log(renderDeployment(deploymentEnvironmentNamed(environment)));
 }

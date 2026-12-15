@@ -3,12 +3,12 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deploymentProblems, installedReleases, manifestsOf, type Release } from "./deploymentChecks.ts";
-import { differingFiles } from "./deploymentRender.ts";
+import { deploymentEnvironmentNamed, deploymentEnvironments, differingFiles } from "./deploymentRender.ts";
 import { renderDeployment } from "./renderDeploymentCommand.ts";
 
 const kubernetesVersion = "1.37.0";
 const crdSchemas = "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json";
-const environments = process.argv.length > 2 ? process.argv.slice(2) : ["local", "workstation", "staging", "production"];
+const environments = process.argv.length > 2 ? process.argv.slice(2).map(deploymentEnvironmentNamed) : Object.values(deploymentEnvironments);
 const announce = (step: string) => console.log(`\n\u001b[1;34m▶ ${step}\u001b[0m`);
 const filesOf = (directory: string) =>
   new Map(

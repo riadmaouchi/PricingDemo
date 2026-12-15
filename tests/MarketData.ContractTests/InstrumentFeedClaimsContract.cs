@@ -91,8 +91,8 @@ public abstract class InstrumentFeedClaimsContract
 
         await Claims.RenewAsync([feed], new FeederPair(1), LongLease, Cancellation);
 
-        var observedFor = DateTimeOffset.UtcNow + (ShortLease * 2);
-        while (DateTimeOffset.UtcNow < observedFor)
+        var observedFor = TestClock.Current.GetUtcNow() + (ShortLease * 2);
+        while (TestClock.Current.GetUtcNow() < observedFor)
         {
             (await ClaimOfAsync(feed)).ShouldBe(new FeedClaim(new FeederPair(1), IsOffered: true));
         }
@@ -115,10 +115,10 @@ public abstract class InstrumentFeedClaimsContract
 
     private static async Task WaitUntilAsync(Func<Task<bool>> condition)
     {
-        var giveUpAt = DateTimeOffset.UtcNow + PatienceForExpiry;
+        var giveUpAt = TestClock.Current.GetUtcNow() + PatienceForExpiry;
         while (!await condition())
         {
-            if (DateTimeOffset.UtcNow > giveUpAt)
+            if (TestClock.Current.GetUtcNow() > giveUpAt)
             {
                 throw new TimeoutException("The claim was still there after its lease.");
             }

@@ -58,7 +58,7 @@ The harness is strict: a run fails when Coyote reports a bug, an **uncontrolled 
 
 ## Performance discipline
 
-Every optimisation ships with a BenchmarkDotNet benchmark and before and after numbers in [benchmarks.md](benchmarks.md); no gain is claimed without a measurement. The allocation budget turns every benchmark into a regression test; a new budget is recorded with `node eng/benchmarkBudgetCommand.ts <results> <budget> --record` and the reason is given in the change.
+Every optimisation ships with a BenchmarkDotNet benchmark and before and after numbers in [benchmarks.md](benchmarks.md); no gain is claimed without a measurement. The allocation budget turns every benchmark into a regression test; a new budget is recorded with `node eng/benchmarkBudgetCommand.ts --record` and the reason is given in the change.
 
 ## CI with Dagger
 

@@ -1,8 +1,5 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { describe, it } from "node:test";
 import { builderId, provenancePredicate } from "../slsaProvenance.ts";
 
@@ -34,26 +31,20 @@ describe("SLSA provenance", () => {
     ]);
   });
 
-  it("writes one predicate file per image", () => {
-    const output = mkdtempSync(join(tmpdir(), "provenance-"));
+  it("prints one predicate per image", () => {
     const command = new URL("../slsaProvenanceCommand.ts", import.meta.url).pathname;
 
-    execFileSync(process.execPath, [command, JSON.stringify([gateway, { name: "web", baseImage: "", baseDigest: "" }]), output, "--registry", "r", "--tag", "t", "--source-digest", "d".repeat(64), "--invocation-id", "i", "--started-on", "s", "--finished-on", "f"], { stdio: "pipe" });
+    const printed = JSON.parse(execFileSync(process.execPath, [command, JSON.stringify([gateway, { name: "web", baseImage: "", baseDigest: "" }]), "--registry", "r", "--tag", "t", "--source-digest", "d".repeat(64), "--invocation-id", "i", "--started-on", "s", "--finished-on", "f"], { encoding: "utf8" }));
 
-    assert.deepEqual(readdirSync(output).sort(), ["gateway.provenance.json", "web.provenance.json"]);
-    assert.equal(JSON.parse(readFileSync(join(output, "web.provenance.json"), "utf8")).buildDefinition.externalParameters.image, "web");
+    assert.deepEqual(Object.keys(printed), ["gateway", "web"]);
+    assert.equal(printed.web.buildDefinition.externalParameters.image, "web");
   });
 });
 
-describe("workspace paths", () => {
-  it("keeps a path inside the working or temporary directory and refuses one outside", async () => {
-    const { confinedPath, ordinal } = await import("../workspacePaths.ts");
+describe("ordinal order", () => {
+  it("compares texts by code points", async () => {
+    const { ordinal } = await import("../workspacePaths.ts");
 
-    assert.equal(confinedPath("reports/a.json", [process.cwd()]), `${process.cwd()}/reports/a.json`);
-    assert.equal(confinedPath("/work/reports/a.json", ["/work"]), "/work/reports/a.json");
-    assert.equal(confinedPath("/work", ["/work"]), "/work");
-    assert.throws(() => confinedPath("/work/../etc/passwd", ["/work"]), /outside the working directory/);
-    assert.throws(() => confinedPath("/workshop/a", ["/work"]), /outside/);
     assert.deepEqual(["b", "a", "b", "C"].sort(ordinal), ["C", "a", "b", "b"]);
   });
 });

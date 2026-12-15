@@ -17,11 +17,11 @@ public sealed class TradeTracingTests(PricingClusterFixture fixture)
         listener.ShouldListenTo = _ => true;
         listener.Sample = (ref _) => ActivitySamplingResult.AllDataAndRecorded;
         ActivitySource.AddActivityListener(listener);
-        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
         var call = new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false));
         ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey("RFSTRACE", expiry), [call], OptionChain.DefaultExpiryCutoff));
         ListedChainsForTests.Shared.Define("RFSTRACE", new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
-        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("RFSTRACE").QuoteVenueSpotAsync("binance", 60_000, DateTimeOffset.UtcNow);
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("RFSTRACE").QuoteVenueSpotAsync("binance", 60_000, TestClock.Current.GetUtcNow());
         var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
         await stream.OpenAsync(new StreamRequest($"client-{Guid.NewGuid():N}", call.OptionId, "RFSTRACE", expiry, 60_000m, "Call", 1m));
         var quoted = await QuotedAsync(stream);

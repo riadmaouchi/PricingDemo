@@ -38,14 +38,14 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
     [Fact]
     public async Task Watcher_receives_theoretical_values_once_the_underlying_spot_is_quoted()
     {
-        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
         var chainKey = ListChain("WATCHED", expiry);
         await using var watcher = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(chainKey)
             .WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken)
             .GetAsyncEnumerator(TestContext.Current.CancellationToken);
         var nextUpdate = NextUpdateMatchingAsync(watcher, update => update.SpotPrice == 61_000);
 
-        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("WATCHED").QuoteVenueSpotAsync("binance", 61_000, DateTimeOffset.UtcNow);
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("WATCHED").QuoteVenueSpotAsync("binance", 61_000, TestClock.Current.GetUtcNow());
 
         var update = await nextUpdate;
         update.UnderlyingSymbol.ShouldBe("WATCHED");
@@ -61,13 +61,13 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
     [Fact]
     public async Task Revised_pricing_parameters_reach_the_watched_chain_through_the_underlying()
     {
-        var chainKey = ListChain("REVISED", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(60)));
+        var chainKey = ListChain("REVISED", DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(60)));
         await using var watcher = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(chainKey)
             .WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken)
             .GetAsyncEnumerator(TestContext.Current.CancellationToken);
         var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("REVISED");
         var firstUpdate = NextUpdateMatchingAsync(watcher, update => update.PricingParametersVersion == 1);
-        await underlying.QuoteVenueSpotAsync("binance", 60_000, DateTimeOffset.UtcNow);
+        await underlying.QuoteVenueSpotAsync("binance", 60_000, TestClock.Current.GetUtcNow());
         var initial = await firstUpdate;
 
         var revisedUpdate = NextUpdateMatchingAsync(watcher, update => update.PricingParametersVersion == 2);
@@ -81,7 +81,7 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
     [Fact]
     public async Task Watching_a_chain_that_is_not_listed_ends_immediately()
     {
-        var unlistedChainKey = OptionChainGrainKey.For("UNLISTED", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10)));
+        var unlistedChainKey = OptionChainGrainKey.For("UNLISTED", DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(10)));
 
         var updates = await fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(unlistedChainKey)
             .WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken)
@@ -93,14 +93,14 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
     [Fact]
     public async Task Two_watchers_of_the_same_chain_receive_the_same_revaluation()
     {
-        var chainKey = ListChain("SHARED", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(90)));
+        var chainKey = ListChain("SHARED", DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(90)));
         var chainGrain = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(chainKey);
         await using var firstWatcher = chainGrain.WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
         await using var secondWatcher = chainGrain.WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
         var firstUpdate = NextUpdateMatchingAsync(firstWatcher, update => update.SpotPrice == 62_000);
         var secondUpdate = NextUpdateMatchingAsync(secondWatcher, update => update.SpotPrice == 62_000);
 
-        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("SHARED").QuoteVenueSpotAsync("binance", 62_000, DateTimeOffset.UtcNow);
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("SHARED").QuoteVenueSpotAsync("binance", 62_000, TestClock.Current.GetUtcNow());
 
         (await firstUpdate).Values.TheoreticalValues.ShouldBe((await secondUpdate).Values.TheoreticalValues);
     }
@@ -108,19 +108,19 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
     [Fact]
     public async Task A_burst_of_spot_quotes_is_revalued_once_at_the_revaluation_rate()
     {
-        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
         var chainKey = ListChain("BURST", expiry);
         var chainGrain = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(chainKey);
         await using var watcher = chainGrain.WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken)
             .GetAsyncEnumerator(TestContext.Current.CancellationToken);
         var firstUpdate = NextUpdateMatchingAsync(watcher, update => update.SpotPrice == 60_000);
-        await chainGrain.QuoteSpotAsync(60_000, DateTimeOffset.UtcNow);
+        await chainGrain.QuoteSpotAsync(60_000, TestClock.Current.GetUtcNow());
         var initial = await firstUpdate;
 
         var lastOfTheBurst = NextUpdateMatchingAsync(watcher, update => update.SpotPrice == 60_100);
         for (var tick = 1; tick <= 100; tick++)
         {
-            await chainGrain.QuoteSpotAsync(60_000 + tick, DateTimeOffset.UtcNow);
+            await chainGrain.QuoteSpotAsync(60_000 + tick, TestClock.Current.GetUtcNow());
         }
 
         var conflated = await lastOfTheBurst;
@@ -130,13 +130,13 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
     [Fact]
     public async Task Two_active_feeders_sending_the_same_venue_ticks_give_the_spot_of_a_single_feeder()
     {
-        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
         var chainKey = ListChain("TWOFEEDERS", expiry);
         await using var watcher = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(chainKey)
             .WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken)
             .GetAsyncEnumerator(TestContext.Current.CancellationToken);
         var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("TWOFEEDERS");
-        var quotedAt = DateTimeOffset.UtcNow;
+        var quotedAt = TestClock.Current.GetUtcNow();
         (string Venue, double Price, DateTimeOffset QuotedAt)[] venueTicks =
         [
             ("binance", 60_000, quotedAt), ("coinbase", 60_100, quotedAt.AddMilliseconds(1)), ("kraken", 59_950, quotedAt.AddMilliseconds(2)),
@@ -171,13 +171,13 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
     [Fact]
     public async Task Option_quotes_from_two_active_feeders_keep_the_newest_quote_of_each_option()
     {
-        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
         var chainKey = ListChain("TWOQUOTERS", expiry);
         await using var watcher = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(chainKey)
             .WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken)
             .GetAsyncEnumerator(TestContext.Current.CancellationToken);
         var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("TWOQUOTERS");
-        var quotedAt = DateTimeOffset.UtcNow;
+        var quotedAt = TestClock.Current.GetUtcNow();
         await underlying.QuoteVenueSpotAsync("binance", 60_000, quotedAt);
         OptionChainMarketQuotes CallQuotedAt(double bid, DateTimeOffset at) =>
             new("deribit", at, [new OptionMarketQuoteLine(60_000, OptionRightCode.Call, bid, bid + 40, 0.5, 10, 10, at, "TWOQUOTERS-CALL-60000")]);
@@ -196,7 +196,7 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
     [Fact]
     public async Task An_unreachable_referential_reaches_the_watcher_as_a_readable_error_across_silos()
     {
-        var chainKey = OptionChainGrainKey.For(ListedChainsForTests.UnreachableUnderlying, DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30)));
+        var chainKey = OptionChainGrainKey.For(ListedChainsForTests.UnreachableUnderlying, DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30)));
         await using var watcher = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(chainKey)
             .WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken)
             .GetAsyncEnumerator(TestContext.Current.CancellationToken);
@@ -210,7 +210,7 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
     public async Task The_underlying_describes_the_spot_and_option_quotes_each_venue_sent_it()
     {
         var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("VENUEHEALTH");
-        var now = DateTimeOffset.UtcNow;
+        var now = TestClock.Current.GetUtcNow();
         await underlying.QuoteVenueSpotAsync("okx", 60_010, now);
         await underlying.QuoteOptionChainMarketAsync(new DateOnly(2026, 12, 25), new OptionChainMarketQuotes("okx", now, [new OptionMarketQuoteLine(60_000, OptionRightCode.Call, 2_900, 2_950, 0.5, 1, 1, now, "BTC-USD-261225-60000-C")]));
         await underlying.QuoteVenueSpotAsync("kraken", 60_020, now.AddMinutes(-5));

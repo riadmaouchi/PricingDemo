@@ -13,7 +13,7 @@ namespace Instruments.Api.IntegrationTests;
 
 public sealed class TradedExpiriesGrpcTests(InstrumentsApiFactory factory) : IClassFixture<InstrumentsApiFactory>
 {
-    private static readonly DateOnly NextMonthExpiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(31));
+    private static readonly DateOnly NextMonthExpiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(31));
 
     private OptionChainCatalogService.OptionChainCatalogServiceClient CatalogFor(params string[] scopes)
     {
@@ -40,7 +40,7 @@ public sealed class TradedExpiriesGrpcTests(InstrumentsApiFactory factory) : ICl
             services.GetRequiredService<IOptionContractRepository>(),
             services.GetRequiredService<IOptionContractListingNotifier>(),
             services.GetRequiredService<IInstrumentsUnitOfWork>(),
-            TimeProvider.System);
+            TestClock.Current);
         await reconciliation.ExecuteAsync(TestContext.Current.CancellationToken);
     }
 

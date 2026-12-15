@@ -75,7 +75,7 @@ public sealed class DeskReadingToolsTests
         var underlying = Substitute.For<IUnderlyingGrain>();
         var grains = Substitute.For<IGrainFactory>();
         grains.GetGrain<IUnderlyingGrain>("BTC").Returns(underlying);
-        return (new DeskReadingTools(null!, Substitute.For<IUnderlyingVenues>(), grains, TimeProvider.System), underlying);
+        return (new DeskReadingTools(null!, Substitute.For<IUnderlyingVenues>(), grains, TestClock.Current), underlying);
     }
 
     [Fact]
@@ -129,18 +129,18 @@ public sealed class DeskReadingToolsTests
         {
             Watched.Add(optionChainKey);
             yield return update;
-            await Task.Delay(Timeout.InfiniteTimeSpan, TimeProvider.System, cancellationToken);
+            await Task.Delay(Timeout.InfiniteTimeSpan, TestClock.Current, cancellationToken);
         }
     }
 
     private static OptionChainFeeds FeedsOver(IOptionChainUpstream upstream) =>
-        new(upstream, Options.Create(new OptionChainFeedsOptions()), TimeProvider.System, NullLogger<OptionChainFeeds>.Instance);
+        new(upstream, Options.Create(new OptionChainFeedsOptions()), TestClock.Current, NullLogger<OptionChainFeeds>.Instance);
 
     [Fact]
     public async Task The_chain_is_read_from_the_first_board_of_its_feed_for_the_upper_case_key_of_the_expiry()
     {
         var upstream = new OneUpdateThenSilence(UpdateAroundForward(62_000));
-        var tools = new DeskReadingTools(FeedsOver(upstream), Substitute.For<IUnderlyingVenues>(), Substitute.For<IGrainFactory>(), TimeProvider.System);
+        var tools = new DeskReadingTools(FeedsOver(upstream), Substitute.For<IUnderlyingVenues>(), Substitute.For<IGrainFactory>(), TestClock.Current);
 
         var reading = await tools.DescribeOptionChainAsync("btc", "2026-12-25", strikes: 2, TestContext.Current.CancellationToken);
 
@@ -170,7 +170,7 @@ public sealed class DeskReadingToolsTests
         desk.WatchAsync(Arg.Any<CancellationToken>()).Returns(BlotterViews([ViewWithStatus("Streaming"), ViewWithStatus("Streaming"), ViewWithStatus("Pulled"), ViewWithStatus("Traded")]));
         var grains = Substitute.For<IGrainFactory>();
         grains.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).Returns(desk);
-        var tools = new DeskReadingTools(null!, Substitute.For<IUnderlyingVenues>(), grains, TimeProvider.System);
+        var tools = new DeskReadingTools(null!, Substitute.For<IUnderlyingVenues>(), grains, TestClock.Current);
 
         var reading = await tools.DescribeDeskQuotingAsync(TestContext.Current.CancellationToken);
 

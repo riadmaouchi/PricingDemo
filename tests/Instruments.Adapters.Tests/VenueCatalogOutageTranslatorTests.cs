@@ -20,11 +20,11 @@ public sealed class VenueCatalogOutageTranslatorTests
         }
     }
 
-    public static TheoryData<Exception> ResilienceRejections() => new()
-    {
+    public static TheoryData<Exception> ResilienceRejections() =>
+    [
         new TimeoutRejectedException("The operation didn't complete within the allowed timeout"),
         new BrokenCircuitException("The circuit is now open"),
-    };
+    ];
 
     [Theory]
     [MemberData(nameof(ResilienceRejections))]

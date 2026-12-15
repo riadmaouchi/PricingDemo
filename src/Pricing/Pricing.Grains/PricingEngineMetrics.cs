@@ -4,6 +4,8 @@ namespace Pricing.Grains;
 
 public sealed class PricingEngineMetrics
 {
+    private const string UnderlyingTag = "underlying";
+
     public const string MeterName = "Pricing.Engine";
 
     private readonly Counter<long> chainRevaluations;
@@ -32,7 +34,7 @@ public sealed class PricingEngineMetrics
 
     public void RecordRevaluation(string underlyingSymbol, TimeSpan duration, TimeSpan spotAge)
     {
-        var underlying = new KeyValuePair<string, object?>("underlying", underlyingSymbol);
+        var underlying = new KeyValuePair<string, object?>(UnderlyingTag, underlyingSymbol);
         chainRevaluations.Add(1, underlying);
         chainRevaluationDuration.Record(duration.TotalSeconds, underlying);
         spotAgeAtRevaluation.Record(Math.Max(0, spotAge.TotalSeconds), underlying);
@@ -40,14 +42,14 @@ public sealed class PricingEngineMetrics
 
     public void RecordCompositeSpot(string underlyingSymbol, int contributorCount)
     {
-        var underlying = new KeyValuePair<string, object?>("underlying", underlyingSymbol);
+        var underlying = new KeyValuePair<string, object?>(UnderlyingTag, underlyingSymbol);
         compositeSpotPublications.Add(1, underlying);
         compositeSpotContributors.Record(contributorCount, underlying);
     }
 
     public void RecordSurfaceComparison(string underlyingSymbol, TimeSpan calibration, double surfaceError, double smilesError, int smileArbitrages, int surfaceArbitrages)
     {
-        var underlying = new KeyValuePair<string, object?>("underlying", underlyingSymbol);
+        var underlying = new KeyValuePair<string, object?>(UnderlyingTag, underlyingSymbol);
         var surface = new KeyValuePair<string, object?>("model", "surface");
         var smiles = new KeyValuePair<string, object?>("model", "smiles");
         surfaceCalibrationDuration.Record(calibration.TotalSeconds, underlying);
@@ -57,7 +59,7 @@ public sealed class PricingEngineMetrics
         calendarArbitrages.Record(smileArbitrages, underlying, smiles);
     }
 
-    public void RecordWatcherJoined(string underlyingSymbol) => chainWatchers.Add(1, new KeyValuePair<string, object?>("underlying", underlyingSymbol));
+    public void RecordWatcherJoined(string underlyingSymbol) => chainWatchers.Add(1, new KeyValuePair<string, object?>(UnderlyingTag, underlyingSymbol));
 
-    public void RecordWatcherLeft(string underlyingSymbol) => chainWatchers.Add(-1, new KeyValuePair<string, object?>("underlying", underlyingSymbol));
+    public void RecordWatcherLeft(string underlyingSymbol) => chainWatchers.Add(-1, new KeyValuePair<string, object?>(UnderlyingTag, underlyingSymbol));
 }

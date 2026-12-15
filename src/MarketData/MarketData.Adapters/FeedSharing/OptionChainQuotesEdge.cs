@@ -50,6 +50,7 @@ public sealed partial class OptionChainQuotesEdge(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
+            return;
         }
         finally
         {

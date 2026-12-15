@@ -12,6 +12,9 @@ namespace Gateway.Authentication;
 
 public static class DeskRolesRefresh
 {
+    private const string AccessTokenName = "access_token";
+    private const string RefreshTokenName = "refresh_token";
+
     public const string CheckedAtClaimType = "desk_roles_checked_at";
     public const string SessionStartedAtClaimType = "desk_session_started_at";
     public static readonly TimeSpan SessionLifetime = TimeSpan.FromHours(12);
@@ -117,16 +120,16 @@ public static class DeskRolesRefresh
 
         var cancellationToken = context.HttpContext.RequestAborted;
         var configuration = await configurationManager.GetConfigurationAsync(cancellationToken);
-        var (userInfo, userInfoCheck) = await UserInfoAsync(openIdConnect, configuration.UserInfoEndpoint, context.Properties.GetTokenValue("access_token"), cancellationToken);
+        var (userInfo, userInfoCheck) = await UserInfoAsync(openIdConnect, configuration.UserInfoEndpoint, context.Properties.GetTokenValue(AccessTokenName), cancellationToken);
         RolesCheck? tokenRefreshCheck = null;
         if (userInfo is null)
         {
-            var (refreshed, refreshCheck) = await RefreshedTokensAsync(openIdConnect, configuration.TokenEndpoint, context.Properties.GetTokenValue("refresh_token"), now, cancellationToken);
+            var (refreshed, refreshCheck) = await RefreshedTokensAsync(openIdConnect, configuration.TokenEndpoint, context.Properties.GetTokenValue(RefreshTokenName), now, cancellationToken);
             tokenRefreshCheck = refreshCheck;
             if (refreshed is not null)
             {
                 context.Properties.StoreTokens(refreshed);
-                (userInfo, userInfoCheck) = await UserInfoAsync(openIdConnect, configuration.UserInfoEndpoint, context.Properties.GetTokenValue("access_token"), cancellationToken);
+                (userInfo, userInfoCheck) = await UserInfoAsync(openIdConnect, configuration.UserInfoEndpoint, context.Properties.GetTokenValue(AccessTokenName), cancellationToken);
             }
         }
 
@@ -226,8 +229,8 @@ public static class DeskRolesRefresh
         using var request = new HttpRequestMessage(HttpMethod.Post, tokenEndpoint);
         request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["grant_type"] = "refresh_token",
-            ["refresh_token"] = refreshToken,
+            ["grant_type"] = RefreshTokenName,
+            [RefreshTokenName] = refreshToken,
             ["client_id"] = openIdConnect.ClientId ?? string.Empty,
             ["client_secret"] = openIdConnect.ClientSecret ?? string.Empty,
         });
@@ -244,15 +247,15 @@ public static class DeskRolesRefresh
 
     public static AuthenticationToken[]? TokensOf(JsonElement tokenResponse, DateTimeOffset now)
     {
-        if (!tokenResponse.TryGetProperty("access_token", out var accessToken) || accessToken.GetString() is not { Length: > 0 } access)
+        if (!tokenResponse.TryGetProperty(AccessTokenName, out var accessToken) || accessToken.GetString() is not { Length: > 0 } access)
         {
             return null;
         }
 
-        var tokens = new List<AuthenticationToken> { new() { Name = "access_token", Value = access } };
-        if (tokenResponse.TryGetProperty("refresh_token", out var refreshToken) && refreshToken.GetString() is { Length: > 0 } refresh)
+        var tokens = new List<AuthenticationToken> { new() { Name = AccessTokenName, Value = access } };
+        if (tokenResponse.TryGetProperty(RefreshTokenName, out var refreshToken) && refreshToken.GetString() is { Length: > 0 } refresh)
         {
-            tokens.Add(new AuthenticationToken { Name = "refresh_token", Value = refresh });
+            tokens.Add(new AuthenticationToken { Name = RefreshTokenName, Value = refresh });
         }
 
         if (tokenResponse.TryGetProperty("id_token", out var identityToken) && identityToken.GetString() is { Length: > 0 } identity)

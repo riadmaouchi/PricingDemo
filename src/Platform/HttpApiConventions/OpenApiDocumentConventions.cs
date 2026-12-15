@@ -63,7 +63,7 @@ public static class OpenApiDocumentConventions
             [new OpenApiSecuritySchemeReference(OpenApiConventionsServiceCollectionExtensions.OAuthSecuritySchemeName, context.Document)] = requiredScopes,
         });
 
-        operation.Responses ??= new OpenApiResponses();
+        operation.Responses ??= [];
         AddProblemResponseWhenMissing(operation, StatusCodes.Status401Unauthorized, "The caller is not authenticated.");
         AddProblemResponseWhenMissing(operation, StatusCodes.Status403Forbidden, "The caller lacks the required scope.");
         AddProblemResponseWhenMissing(operation, StatusCodes.Status429TooManyRequests, "The caller exceeded its rate limit.");

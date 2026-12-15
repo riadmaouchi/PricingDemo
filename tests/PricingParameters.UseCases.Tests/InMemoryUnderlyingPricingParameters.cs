@@ -4,7 +4,7 @@ namespace PricingParameters.UseCases.Tests;
 
 public sealed class InMemoryUnderlyingPricingParameters : IUnderlyingPricingParametersRepository, IPricingParametersChangeNotifier
 {
-    private readonly Dictionary<string, UnderlyingPricingParameters> stored = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, UnderlyingPricingParameters> stored = [with(StringComparer.Ordinal)];
 
     public List<(string UnderlyingSymbol, long Version)> PublishedChanges { get; } = [];
 

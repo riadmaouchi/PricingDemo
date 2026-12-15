@@ -94,9 +94,9 @@ public sealed class OptionQuoteBook
 
     private sealed class ChainQuotes
     {
-        public Dictionary<string, ListedOptionQuote> Quotes { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, ListedOptionQuote> Quotes { get; } = [with(StringComparer.Ordinal)];
 
-        public Dictionary<string, DateTimeOffset> VenueTimes { get; } = new(StringComparer.Ordinal);
+        public Dictionary<string, DateTimeOffset> VenueTimes { get; } = [with(StringComparer.Ordinal)];
 
         public DateTimeOffset LastQuotedAt { get; set; }
 

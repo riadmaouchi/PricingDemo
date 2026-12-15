@@ -10,6 +10,8 @@ namespace Gateway.QuoteRequests;
 [Authorize]
 public sealed class QuoteRequestHub(IGrainFactory grainFactory) : Hub
 {
+    private const string ExpiryDateFormat = "yyyy-MM-dd";
+
     public const string Path = "/hubs/quote-requests";
 
     private string DecidedBy =>
@@ -29,7 +31,7 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory) : Hub
         string right,
         string quantity)
     {
-        if (!DateOnly.TryParseExact(expiryDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedExpiryDate))
+        if (!DateOnly.TryParseExact(expiryDate, ExpiryDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedExpiryDate))
         {
             throw new HubException("Expiry date must be formatted as yyyy-MM-dd.");
         }
@@ -51,7 +53,7 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory) : Hub
         StrategyLegMessage[] legs,
         string quantity)
     {
-        if (!DateOnly.TryParseExact(expiryDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedExpiryDate))
+        if (!DateOnly.TryParseExact(expiryDate, ExpiryDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedExpiryDate))
         {
             throw new HubException("Expiry date must be formatted as yyyy-MM-dd.");
         }
@@ -202,8 +204,8 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory) : Hub
     }
 
     private static bool IsExpiryDate(string text) =>
-        DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+        DateOnly.TryParseExact(text, ExpiryDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
 
     private static DateOnly ExpiryDateOf(string text) =>
-        DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        DateOnly.ParseExact(text, ExpiryDateFormat, CultureInfo.InvariantCulture);
 }

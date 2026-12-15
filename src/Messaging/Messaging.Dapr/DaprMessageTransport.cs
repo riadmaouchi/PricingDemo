@@ -20,7 +20,7 @@ public sealed class DaprMessageTransport(
 
     public async ValueTask SendAsync(OutgoingMessage message, CancellationToken cancellationToken)
     {
-        var envelope = new DaprMessageEnvelope(message.Key, message.MessageId, new Dictionary<string, string>(message.Headers), message.Payload.ToArray());
+        var envelope = new DaprMessageEnvelope(message.Key, message.MessageId, [with(message.Headers)], message.Payload.ToArray());
         await daprClient.PublishByteEventAsync(
             transportOptions.CompetingPubSubName,
             message.Topic.Name,

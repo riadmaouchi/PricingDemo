@@ -1,0 +1,6 @@
+P:System.DateTime.Now;Read the time of a test from TestClock.Current, which the time-travel group moves ahead
+P:System.DateTime.UtcNow;Read the time of a test from TestClock.Current, which the time-travel group moves ahead
+P:System.DateTime.Today;Read the time of a test from TestClock.Current, which the time-travel group moves ahead
+P:System.DateTimeOffset.Now;Read the time of a test from TestClock.Current, which the time-travel group moves ahead
+P:System.DateTimeOffset.UtcNow;Read the time of a test from TestClock.Current, which the time-travel group moves ahead
+P:System.TimeProvider.System;Give the code under test TestClock.Current, which the time-travel group moves ahead

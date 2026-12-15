@@ -17,7 +17,7 @@ public sealed class SiloFailureTests : IAsyncLifetime
     [Fact]
     public async Task Pricing_resumes_on_the_surviving_silo_after_the_other_silo_stops()
     {
-        var expiry = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(45));
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(45));
         ListedChainsForTests.Shared.List(new OptionChain(
             new OptionChainKey("FAILOVER", expiry),
             [new ListedOption(Guid.NewGuid(), OptionRight.Call, 3_000)],
@@ -70,7 +70,7 @@ public sealed class SiloFailureTests : IAsyncLifetime
         {
             try
             {
-                await cluster.GrainFactory.GetGrain<IUnderlyingGrain>("FAILOVER").QuoteVenueSpotAsync("binance", spotPrice, DateTimeOffset.UtcNow);
+                await cluster.GrainFactory.GetGrain<IUnderlyingGrain>("FAILOVER").QuoteVenueSpotAsync("binance", spotPrice, TestClock.Current.GetUtcNow());
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

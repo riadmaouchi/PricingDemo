@@ -24,5 +24,5 @@ public sealed class RedpandaMessageTransportContractTests(RedpandaFixture fixtur
             InstanceId = instanceId,
             PartitionCount = 3,
             RedeliveryDelay = TimeSpan.FromMilliseconds(100),
-        }), TimeProvider.System);
+        }), TestClock.Current);
 }

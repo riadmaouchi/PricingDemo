@@ -45,7 +45,7 @@ public sealed class MessagingChaosTests : IAsyncLifetime
             transport,
             MessageSerializers.Of(MessagingChaosJsonContext.Default),
             services.GetRequiredService<IServiceScopeFactory>(),
-            TimeProvider.System,
+            TestClock.Current,
             NullLogger<MessageConsumerService<string>>.Instance);
         await consumer.StartAsync(TestContext.Current.CancellationToken);
         await publisher.PublishAsync(PriceEvents, "before", "before-outage", TestContext.Current.CancellationToken);

@@ -1,5 +1,7 @@
 # Semantic versioning and releases — plan of 15 December 2026
 
+Status: steps 1 to 7 delivered on 15 December 2026 (#98, #102 to #107); decision 0025. The first release waits for the release pull request.
+
 The platform has never been released: no tag, no GitHub release. The `release` job of `ci.yml` exists (triggered by a `v*` tag, it signs and publishes images and charts with SBOM, SLSA provenance and VEX), but it targets a Harbor registry whose variables and secret are not configured on the public repository, so it would fail. Versions are written by hand and never move: `0.1.0` in both charts and in the desk, the SDK default `1.0.0` in every assembly and image label.
 
 ## 1. Target

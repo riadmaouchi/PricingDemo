@@ -6,6 +6,7 @@ Option pricing platform built as resilient microservices on .NET 11, Orleans 10,
 
 - **No comments in code.** Names of types, methods and variables must make intent explicit. Generated code (EF migrations) is stripped by `eng/add-migration.sh`.
 - **No attribution.** Never add `Co-Authored-By` or "Generated with Claude Code" lines to commits or pull requests.
+- **Conventional Commits titles.** A pull request title is `type(scope): description`, lower case, no full stop: `feat` (minor), `fix`/`perf`/`deps`/`revert` (patch), `!` for a breaking contract change, `build`/`ci`/`test`/`docs`/`refactor`/`style`/`chore` release nothing; scopes are the contexts and shipped parts (`ci/plan/pullRequestTitle.ts`). Releases come from the release pull request of release-please, merged by the maintainer only (decision 0025).
 - **Business vocabulary first.** Name things the way an option trader would (see glossary). Technical words are only acceptable inside technical adapters (messaging, persistence, hosting).
 - **No catch-all names.** No project, namespace or type named `Core`, `Domain`, `Common`, `Shared`, `Helpers`, `Utils`, `Manager`. Enforced by `tests/Architecture.Tests`.
 - **Performance claims need a benchmark.** Any optimization ships with a BenchmarkDotNet benchmark (`[MemoryDiagnoser]`) and before/after numbers recorded in `docs/benchmarks.md`. Never claim a gain without measuring it.

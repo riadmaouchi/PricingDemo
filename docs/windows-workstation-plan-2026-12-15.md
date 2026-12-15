@@ -1,6 +1,6 @@
 # Workstation on Windows — plan of 15 December 2026
 
-Status: proposed, waiting for the decisions of section 6.
+Status: decided on 15 December 2026 (section 6); delivery follows section 4.
 
 Today, the workstation runs only on a Mac. Two things are concerned:
 - the daily development loop (`mise run dev`, Aspire);
@@ -137,8 +137,8 @@ Steps 1 to 3 benefit the Mac too and need no Windows machine. Step 4 makes any L
   - the Windows development certificate (`dotnet dev-certs https --trust`, native).
 - It brings the daily loop without WSL, but not the Kubernetes platform. Recommendation: not now, because WSL gives both with one path.
 
-## 6. Decisions to take
+## 6. Decisions (15 December 2026)
 
-1. **Target:** Windows through WSL 2, Kubernetes platform included (recommended), or also native Windows for `mise run dev` (section 5).
-2. **Live proof:** is a Windows machine (16 GB or more, virtualisation enabled) available to run steps 5 and 6? Without one, steps 1 to 4 can be delivered and proven, and Windows stays "expected to work" until a first live run.
-3. **Container engine inside WSL:** rootful Podman (recommended; the same engine as the Mac, and the CAPD socket is already `/run/podman/podman.sock`), or Docker Engine (more common on Windows, but a second engine to support).
+1. Windows through WSL 2, Kubernetes platform included; no native Windows path for now (section 5 stays optional).
+2. A Windows machine (16 GB or more, virtualisation enabled) is available: steps 5 and 6 are proven by a live `platform:create` on it.
+3. Rootful Podman inside WSL, the same engine as the Mac.

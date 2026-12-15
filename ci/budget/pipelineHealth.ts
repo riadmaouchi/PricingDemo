@@ -39,8 +39,8 @@ export function unstableJobs(attempts: JobAttempt[]): UnstableJob[] {
 export function failuresOnMain(attempts: JobAttempt[]): Map<string, number> {
   const failures = new Map<string, number>();
   for (const jobAttempts of attemptsByJob(attempts.filter((attempt) => attempt.onMain)).values()) {
-    const latest = jobAttempts.reduce((newest, attempt) => (attempt.attempt > newest.attempt ? attempt : newest));
-    if (failed(latest)) {
+    const latest = [...jobAttempts].sort((left, right) => right.attempt - left.attempt)[0];
+    if (latest !== undefined && failed(latest)) {
       const group = groupOf(latest.name);
       failures.set(group, (failures.get(group) ?? 0) + 1);
     }

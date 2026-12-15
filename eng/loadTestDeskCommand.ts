@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { installedTool } from "./installedTools.ts";
 import { outputOrNothing, pause, repositoryRoot, stateDirectory } from "./externalCommands.ts";
 import { podUsageLines } from "./platformResilience.ts";
 import { syncWorkstationClock } from "./workstationClock.ts";
@@ -31,7 +32,7 @@ await syncWorkstationClock();
 mkdirSync(results, { recursive: true });
 console.log("At rest:");
 printUsage();
-const load = spawn("mise", ["exec", "--", "k6", "run", "--quiet", "--summary-export", join(results, "summary.json"), join(repositoryRoot, "web", "load", "deskTraders.ts")], {
+const load = spawn(installedTool("mise"), ["exec", "--", "k6", "run", "--quiet", "--summary-export", join(results, "summary.json"), join(repositoryRoot, "web", "load", "deskTraders.ts")], {
   stdio: "inherit",
   env: { ...process.env, DESK_URL: deskUrl, TRADERS: `${traders}`, RAMP_SECONDS: `${rampSeconds}`, HOLD_SECONDS: `${holdSeconds}` },
 });

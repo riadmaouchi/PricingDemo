@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { setTimeout as waitFor } from "node:timers/promises";
+import { installedTool } from "./installedTools.ts";
 
 export const repositoryRoot = resolve(import.meta.dirname, "..");
 export const stateDirectory = resolve(repositoryRoot, ".local");
@@ -14,19 +15,23 @@ export interface CommandOptions {
 const environmentOf = (options: CommandOptions) => (options.env ? { ...process.env, ...options.env } : process.env);
 
 export function run(command: string, args: readonly string[], options: CommandOptions = {}): void {
-  execFileSync(command, args, { cwd: options.cwd, env: environmentOf(options), input: options.input, stdio: [options.input === undefined ? "inherit" : "pipe", "inherit", "inherit"] });
+  execFileSync(installedTool(command), args, { cwd: options.cwd, env: environmentOf(options), input: options.input, stdio: [options.input === undefined ? "inherit" : "pipe", "inherit", "inherit"] });
 }
 
 export function quietly(command: string, args: readonly string[], options: CommandOptions = {}): void {
-  execFileSync(command, args, { cwd: options.cwd, env: environmentOf(options), input: options.input, stdio: [options.input === undefined ? "ignore" : "pipe", "ignore", "inherit"] });
+  execFileSync(installedTool(command), args, { cwd: options.cwd, env: environmentOf(options), input: options.input, stdio: [options.input === undefined ? "ignore" : "pipe", "ignore", "inherit"] });
 }
 
 export function output(command: string, args: readonly string[], options: CommandOptions = {}): string {
-  return execFileSync(command, args, { cwd: options.cwd, env: environmentOf(options), input: options.input, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["pipe", "pipe", "pipe"] }).trim();
+  return execFileSync(installedTool(command), args, { cwd: options.cwd, env: environmentOf(options), input: options.input, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["pipe", "pipe", "pipe"] }).trim();
 }
 
 export function succeeds(command: string, args: readonly string[], options: CommandOptions = {}): boolean {
-  return spawnSync(command, args, { cwd: options.cwd, env: environmentOf(options), input: options.input, stdio: ["pipe", "ignore", "ignore"] }).status === 0;
+  try {
+    return spawnSync(installedTool(command), args, { cwd: options.cwd, env: environmentOf(options), input: options.input, stdio: ["pipe", "ignore", "ignore"] }).status === 0;
+  } catch {
+    return false;
+  }
 }
 
 export function outputOrNothing(command: string, args: readonly string[], options: CommandOptions = {}): string {

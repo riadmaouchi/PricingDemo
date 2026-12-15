@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { installedTool } from "./installedTools.ts";
 import { outputOrNothing, pause, quietly, repositoryRoot, run, stateDirectory } from "./externalCommands.ts";
 import { hubbleConverged } from "./workstationMachine.ts";
 
@@ -7,7 +8,7 @@ process.env.KUBECONFIG ??= join(stateDirectory, "pricing.kubeconfig");
 const [choice = "", ...observeFlags] = process.argv.slice(2);
 
 if (choice === "observe") {
-  const forward = spawn("kubectl", ["-n", "kube-system", "port-forward", "service/hubble-relay", "4245:80"], { stdio: "ignore" });
+  const forward = spawn(installedTool("kubectl"), ["-n", "kube-system", "port-forward", "service/hubble-relay", "4245:80"], { stdio: "ignore" });
   try {
     await pause(2);
     run("hubble", ["observe", "--server", "localhost:4245", "--namespace", "pricing", "--follow", ...observeFlags]);

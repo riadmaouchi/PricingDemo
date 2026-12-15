@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, statfsSync } from "node:fs";
 import { join } from "node:path";
+import { installedTool } from "./installedTools.ts";
 import { announce, linesOf, output, outputOrNothing, quietly, repositoryRoot, stateDirectory, succeeds } from "./externalCommands.ts";
 import { podmanMachine } from "./workstationClock.ts";
 import { clusterNodes } from "./workstationNodes.ts";
@@ -17,7 +18,7 @@ export const freeGigabytes = () => {
 const machineIsRunning = () => outputOrNothing("podman", ["machine", "inspect", podmanMachine, "--format", "{{.State}}"]) === "running";
 
 function trimMachineDisk(): void {
-  const trimmed = spawnSync("podman", ["machine", "ssh", podmanMachine, "sudo fstrim --all --verbose"], { encoding: "utf8" });
+  const trimmed = spawnSync(installedTool("podman"), ["machine", "ssh", podmanMachine, "sudo fstrim --all --verbose"], { encoding: "utf8" });
   console.log(trimOutcome(trimmed.status, `${trimmed.stdout ?? ""}${trimmed.stderr ?? ""}`));
 }
 

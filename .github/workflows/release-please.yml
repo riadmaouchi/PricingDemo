@@ -26,15 +26,20 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
-      - name: Checks of the release pull request, which a pull request opened by the workflow token does not start
-        if: steps.release.outputs.pr != ''
+      - name: Checks of the release pull request, which a pull request updated by the workflow token does not start
+        if: steps.release.outputs.release_created != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
-          RELEASE_TITLE: ${{ fromJSON(steps.release.outputs.pr).title }}
         run: |
-          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_BRANCH"
-          gh workflow run pull-request-title.yml --repo "$GITHUB_REPOSITORY" --ref "$RELEASE_BRANCH" -f title="$RELEASE_TITLE"
+          release=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --label "autorelease: pending" --json headRefName,headRefOid,title --jq '.[0] // empty')
+          if [[ -z "$release" ]]; then echo "No release pull request open"; exit 0; fi
+          branch=$(jq -r .headRefName <<< "$release")
+          head=$(jq -r .headRefOid <<< "$release")
+          title=$(jq -r .title <<< "$release")
+          checked=$(gh api "repos/$GITHUB_REPOSITORY/commits/$head/check-runs?check_name=checks" --jq .total_count)
+          if [[ "$checked" != "0" ]]; then echo "$head of $branch is already checked"; exit 0; fi
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
+          gh workflow run pull-request-title.yml --repo "$GITHUB_REPOSITORY" --ref "$branch" -f title="$title"
       - name: Release built, signed and published from its tag, which a tag pushed by the workflow token does not start
         if: steps.release.outputs.release_created == 'true'
         env:

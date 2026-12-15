@@ -57,12 +57,12 @@ export function restartStoppedNodesOnTheirAddresses(file = nodeAddressesFile): v
 }
 
 if (import.meta.main) {
-  const [action, file = nodeAddressesFile] = process.argv.slice(2);
+  const [action] = process.argv.slice(2);
   if (action === "record") {
-    recordNodeAddresses(file);
+    recordNodeAddresses();
   } else if (action === "restart") {
-    restartStoppedNodesOnTheirAddresses(file);
+    restartStoppedNodesOnTheirAddresses();
   } else {
-    throw new Error("usage: workstationNodes.ts record|restart [addresses file]");
+    throw new Error("usage: workstationNodes.ts record|restart");
   }
 }

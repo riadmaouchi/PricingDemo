@@ -3,7 +3,7 @@
 How many instruments the platform takes, projected from what one platform measured. Recompute after any change that moves a footprint:
 
 ```bash
-node eng/capacityModelCommand.ts docs/capacity-measurement.json --feeder-pairs 4 --listings-per-instrument 1
+node eng/capacityModelCommand.ts --feeder-pairs 4 --listings-per-instrument 1
 ```
 
 ## Measured (2026-12-01, workstation, live crypto venues)

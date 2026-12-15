@@ -41,7 +41,7 @@ dotnet test tests/Concurrency.Tests                        # Coyote exploration,
 dotnet run --project src/Platform/AppHost -- --Messaging:Transport=Redpanda
 dotnet format PricingDemo.slnx --verify-no-changes         # whitespace, style, import order, analyzers
 dotnet jb inspectcode PricingDemo.slnx --no-build --severity=WARNING --format=Sarif --output=.local/inspection/report.sarif
-node eng/addMigrationCommand.ts src/Instruments/Instruments.Adapters <MigrationName>
+node eng/addMigrationCommand.ts Instruments <MigrationName>
 UPDATE_DESK_WIRE=1 dotnet test tests/Gateway.Tests -- --filter-class "*DeskWireTypesTests"   # regenerate the desk wire types
 ```
 

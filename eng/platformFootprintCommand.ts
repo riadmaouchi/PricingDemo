@@ -1,15 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { linesOf, output, pause } from "./externalCommands.ts";
+import { linesOf, output, pause, repositoryRoot } from "./externalCommands.ts";
 import { footprintOf, footprintOverspent, type Sample, sampleOf } from "./platformFootprint.ts";
-import { confinedPath } from "./workspacePaths.ts";
+import { join } from "node:path";
 
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { samples: { type: "string", default: "12" }, interval: { type: "string", default: "5" }, record: { type: "boolean", default: false } } });
-const [budgetArgument] = positionals;
-if (!budgetArgument) {
-  throw new Error("usage: platformFootprintCommand.ts <budget file> [--samples 12] [--interval 5] [--record]");
-}
-const budgetFile = confinedPath(budgetArgument);
+const { values } = parseArgs({ options: { samples: { type: "string", default: "12" }, interval: { type: "string", default: "5" }, record: { type: "boolean", default: false } } });
+const budgetFile = join(repositoryRoot, "deploy", "footprint-budget.json");
 const nodes = linesOf(output("podman", ["ps", "--format", "{{.Names}}"])).filter((name) => name.startsWith("pricing-") && !["pricing-lb", "pricing-registry", "pricing-gateway-proxy"].includes(name));
 const samples: Sample[] = [];
 for (let index = 0; index < Number(values.samples); index++) {

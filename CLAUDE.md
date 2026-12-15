@@ -137,7 +137,7 @@ dotnet run --project src/Platform/AppHost -- --Messaging:Transport=Dapr
 dotnet run --project src/Platform/AppHost -- --Messaging:Transport=EventHubs
 dotnet run -c Release --project benchmarks/Pricing.Benchmarks -- --filter "*" --job short
 cd tests/Pricing.Entities.Tests && dotnet stryker --project Pricing.Entities.csproj
-node eng/addMigrationCommand.ts src/Instruments/Instruments.Adapters <MigrationName>
+node eng/addMigrationCommand.ts Instruments <MigrationName>
 cd web && npm test && npm run lint && npm run build
 dagger call checks --docker-socket=/var/run/docker.sock
 dagger call publish-signed-images --registry=... --username=... --password=env:REGISTRY_PASSWORD --tag=... --identity-token=env:SIGSTORE_ID_TOKEN

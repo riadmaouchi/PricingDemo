@@ -45,7 +45,7 @@ run = "node eng/cleanWorkstationCommand.ts"
 
 [tasks."platform:footprint"]
 description = "Sample CPU and memory of every platform container at rest for a minute and fail above deploy/footprint-budget.json (--record to write a new budget)"
-run = "node eng/platformFootprintCommand.ts deploy/footprint-budget.json"
+run = "node eng/platformFootprintCommand.ts"
 
 [tasks."platform:verify"]
 description = "Render every environment and check schemas, namespaces, Pod Security, network policy selectors and Argo CD ordering"

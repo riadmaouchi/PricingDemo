@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { arch } from "node:os";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
@@ -86,8 +87,7 @@ export function imageFingerprints(repositoryRoot: string, runtimeIdentifier: str
 }
 
 if (import.meta.main) {
-  const [repositoryRoot = ".", runtimeIdentifier = "linux-arm64"] = process.argv.slice(2);
-  for (const { repository, valuesKey, tag } of imageFingerprints(repositoryRoot, runtimeIdentifier)) {
+  for (const { repository, valuesKey, tag } of imageFingerprints(resolve(import.meta.dirname, ".."), `linux-${arch() === "arm64" ? "arm64" : "x64"}`)) {
     console.log(repository, valuesKey, tag);
   }
 }

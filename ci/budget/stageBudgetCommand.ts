@@ -1,5 +1,6 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { allGroups } from "../plan/ciPlan.ts";
+import { failuresOnMain, healthReport, type JobAttempt, unstableJobs } from "./pipelineHealth.ts";
 import { budgetReport, type FinishedJob, groupsOverBudget, unbudgetedGroups } from "./stageBudget.ts";
 
 const repository = process.env.GITHUB_REPOSITORY;
@@ -23,10 +24,26 @@ for (const run of runs) {
     }
   }
 }
+type JobAnswer = { name: string; conclusion: string };
+const weekRuns = (await github(`actions/workflows/ci.yml/runs?created=>=${since}&per_page=100`)).workflow_runs as { id: number; run_attempt: number; head_branch: string; event: string }[];
+const attempts: JobAttempt[] = [];
+for (const run of weekRuns) {
+  const onMain = run.head_branch === "main" && run.event === "push";
+  if (!onMain && run.run_attempt === 1) {
+    continue;
+  }
+  for (let attempt = 1; attempt <= run.run_attempt; attempt++) {
+    const answer = await github(`actions/runs/${run.id}/attempts/${attempt}/jobs?per_page=100`);
+    for (const job of answer.jobs as JobAnswer[]) {
+      attempts.push({ runId: run.id, attempt, name: job.name, conclusion: job.conclusion, onMain });
+    }
+  }
+}
+const health = healthReport(unstableJobs(attempts), failuresOnMain(attempts), (runId) => `https://github.com/${repository}/actions/runs/${runId}`);
 const budget = JSON.parse(readFileSync(new URL("../stage-budget.json", import.meta.url), "utf8"));
 const overBudget = groupsOverBudget(jobs, budget);
 const unbudgeted = unbudgetedGroups(jobs, budget, ["plan", ...allGroups]);
-const report = budgetReport(overBudget, unbudgeted);
+const report = `${budgetReport(overBudget, unbudgeted)}\n\n${health}`;
 console.log(report);
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report}\n`);

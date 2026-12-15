@@ -39,6 +39,7 @@ const qualityExclusions = [
 ];
 const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**"];
 const parallelTestProcesses = 4;
+const isTested = (project: string, testedProjects: string) => testedProjects === "*" || testedProjects.split(",").includes(project);
 const keptReports: { tests: { name: string; directory: Directory }[]; others: { name: string; directory: Directory }[]; sarif: { name: string; file: File }[] } = { tests: [], others: [], sarif: [] };
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
 const testProjectsNeedingContainers = [".IntegrationTests", ".ContractTests"];
@@ -171,13 +172,14 @@ export class PricingPlatform {
     branch = "",
     explorationIterations = 300,
     breakingChangeDeclared = false,
+    testedProjects = "*",
   ): Promise<Directory> {
     let passed = true;
     let detail: string;
     try {
       detail = await this.checkGroup(
         group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, deskMutation, auditsDependencies,
-        qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared,
+        qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects,
       );
     } catch (failure) {
       passed = false;
@@ -228,10 +230,10 @@ export class PricingPlatform {
   }
 
   @func()
-  async everyTest(): Promise<string> {
+  async everyTest(testedProjects = "*"): Promise<string> {
     const compiled = this.compiledWorkspace();
     const containerizedProjects = await this.containerizedTestProjects();
-    const projects = [...containerizedProjects, ...(await this.coveredTestProjects())];
+    const projects = [...containerizedProjects, ...(await this.coveredTestProjects())].filter((project) => isTested(project, testedProjects));
     const withDockerEngine = this.withTheirOwnDockerEngine(compiled);
     const [tested, migrations] = await Promise.all([
       this.testedInPool(projects.map((project) => ({ project, compiled: containerizedProjects.includes(project) ? withDockerEngine : compiled }))),
@@ -241,7 +243,7 @@ export class PricingPlatform {
   }
 
   @func()
-  async qualityAnalysis(token: Secret, pullRequest = "", pullRequestBranch = "", pullRequestBase = "", branch = ""): Promise<string> {
+  async qualityAnalysis(token: Secret, pullRequest = "", pullRequestBranch = "", pullRequestBase = "", branch = "", testedProjects = "*"): Promise<string> {
     const coverageOf = (project: string) => `/coverage/${project.split("/").pop()}`;
     const analysis = [
       "/k:riadmaouchi_PricingDemo",
@@ -288,7 +290,7 @@ export class PricingPlatform {
     const withCoverage = () => ["--coverage", "--coverage-output-format", "xml"];
     const unitProjects = await this.coveredTestProjects();
     const containerizedProjects = await this.containerizedTestProjects();
-    const projects = [...containerizedProjects, ...unitProjects];
+    const projects = [...containerizedProjects, ...unitProjects].filter((project) => isTested(project, testedProjects));
     const withDockerEngine = this.withTheirOwnDockerEngine(scanned);
     const migrations = this.migrationsMatchTheModel(scanned);
     migrations.catch(() => undefined);
@@ -1091,11 +1093,12 @@ export class PricingPlatform {
     branch = "",
     explorationIterations = 300,
     breakingChangeDeclared = false,
+    testedProjects = "*",
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
     const checksOf: Record<string, () => Promise<string>[]> = {
       concurrency: () => [this.concurrencyTests(explorationIterations)],
-      quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch) : this.everyTest()],
+      quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, testedProjects) : this.everyTest(testedProjects)],
       benchmarks: () => [this.benchmarkAllocationBudget()],
       mutation: () => [
         this.mutationTests(mutatedProjects, mutatedFiles)

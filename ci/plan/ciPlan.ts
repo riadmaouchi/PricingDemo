@@ -1,3 +1,5 @@
+import { type DotnetProject, everyTestProject, testedProjects } from "./testedProjects.ts";
+
 export const allGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "contracts", "static", "benchmarks"];
 export const pipelineGroups = allGroups.filter((group) => group !== "benchmarks");
 export const everyProject = "*";
@@ -23,6 +25,7 @@ export interface CiPlan {
   auditsDependencies: boolean;
   mutatesDesk: boolean;
   mutatedDeskFiles: string;
+  testedProjects: string;
 }
 
 export interface ProjectsUnderTest {
@@ -107,9 +110,15 @@ export function deskFilesToMutate(changedFiles: string[], deskFileExists: (path:
 const inspectsCodeFor = (path: string) =>
   [".cs", ".csproj", ".editorconfig"].some((extension) => path.endsWith(extension)) || sharedDotnetInputs.has(path) || path === "eng/code-inspection-baseline.json";
 
-export function plan(changedFiles: string[], runsEverything: boolean, projects: ProjectsUnderTest, deskFileExists: (path: string) => boolean = () => true): CiPlan {
+export function plan(
+  changedFiles: string[],
+  runsEverything: boolean,
+  projects: ProjectsUnderTest,
+  deskFileExists: (path: string) => boolean = () => true,
+  dotnetProjects: readonly DotnetProject[] = [],
+): CiPlan {
   if (runsEverything) {
-    return { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true, mutatedDeskFiles: everyProject };
+    return { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: everyTestProject };
   }
   if (changedFiles.some((path) => startsWithAny(path, pipelineSources))) {
     const deskFiles = deskFilesToMutate(changedFiles, deskFileExists);
@@ -121,6 +130,7 @@ export function plan(changedFiles: string[], runsEverything: boolean, projects: 
       auditsDependencies: true,
       mutatesDesk: true,
       mutatedDeskFiles: (deskFiles.length > 0 ? deskFiles : [pipelineDeskCanaryFile]).join(","),
+      testedProjects: everyTestProject,
     };
   }
 
@@ -141,6 +151,7 @@ export function plan(changedFiles: string[], runsEverything: boolean, projects: 
     inspectsCode: changedFiles.some(inspectsCodeFor),
     mutatesDesk: deskFilesToMutate(changedFiles, deskFileExists).length > 0,
     mutatedDeskFiles: deskFilesToMutate(changedFiles, deskFileExists).join(","),
+    testedProjects: testedProjects(changedFiles, dotnetProjects),
   };
 }
 
@@ -170,10 +181,16 @@ export function projectsUnderTest(mutationTargets: MutationTarget[], coyoteRewri
   };
 }
 
-export function planOfCommandLine(arguments_: string[], changedFilesText: string, readJson: (path: string) => unknown, deskFileExists: (path: string) => boolean = () => true): CiPlan {
+export function planOfCommandLine(
+  arguments_: string[],
+  changedFilesText: string,
+  readJson: (path: string) => unknown,
+  deskFileExists: (path: string) => boolean = () => true,
+  dotnetProjects: readonly DotnetProject[] = [],
+): CiPlan {
   const [scope, merge] = arguments_;
   const runsEverything = scope === "everything";
   const changed = changedFilesText.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
-  const planned = plan(changed, runsEverything, projectsUnderTest(readJson("ci/mutation-targets.json") as MutationTarget[], readJson("tests/Concurrency.Tests/rewrite.coyote.json") as CoyoteRewriting), deskFileExists);
+  const planned = plan(changed, runsEverything, projectsUnderTest(readJson("ci/mutation-targets.json") as MutationTarget[], readJson("tests/Concurrency.Tests/rewrite.coyote.json") as CoyoteRewriting), deskFileExists, dotnetProjects);
   return merge === "merged" && !runsEverything ? afterMerge(planned, changed) : planned;
 }

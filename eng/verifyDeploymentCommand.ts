@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { deploymentProblems, installedReleases, manifestsOf, type Release } from "./deploymentChecks.ts";
 import { deploymentEnvironmentNamed, deploymentEnvironments, differingFiles } from "./deploymentRender.ts";
 import { renderDeployment } from "./renderDeploymentCommand.ts";
+import { installedTool } from "./installedTools.ts";
 
 const kubernetesVersion = "1.37.0";
 const crdSchemas = "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json";
@@ -33,7 +34,7 @@ for (const environment of environments) {
 
   announce(`Schemas of ${environment} (kubeconform, Kubernetes ${kubernetesVersion})`);
   try {
-    execFileSync("kubeconform", ["-strict", "-summary", "-ignore-missing-schemas", "-ignore-filename-pattern", "releases[.]json", "-kubernetes-version", kubernetesVersion, "-schema-location", "default", "-schema-location", crdSchemas, rendered], { stdio: "inherit" });
+    execFileSync(installedTool("kubeconform"), ["-strict", "-summary", "-ignore-missing-schemas", "-ignore-filename-pattern", "releases[.]json", "-kubernetes-version", kubernetesVersion, "-schema-location", "default", "-schema-location", crdSchemas, rendered], { stdio: "inherit" });
   } catch {
     failures++;
   }

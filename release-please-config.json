@@ -1,0 +1,35 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "474167d0c624376ab8964fa30ab8c7286be9b4e8",
+  "include-component-in-tag": false,
+  "include-v-in-tag": true,
+  "bump-minor-pre-major": true,
+  "changelog-sections": [
+    { "type": "feat", "section": "Features" },
+    { "type": "fix", "section": "Fixes" },
+    { "type": "perf", "section": "Performance" },
+    { "type": "deps", "section": "Dependencies" },
+    { "type": "revert", "section": "Reverts" },
+    { "type": "build", "hidden": true },
+    { "type": "ci", "hidden": true },
+    { "type": "test", "hidden": true },
+    { "type": "docs", "hidden": true },
+    { "type": "refactor", "hidden": true },
+    { "type": "style", "hidden": true },
+    { "type": "chore", "hidden": true }
+  ],
+  "packages": {
+    ".": {
+      "release-type": "simple",
+      "package-name": "pricing-platform",
+      "initial-version": "0.1.0",
+      "extra-files": [
+        { "type": "xml", "path": "Directory.Build.props", "xpath": "//Project/PropertyGroup/VersionPrefix" },
+        { "type": "yaml", "path": "deploy/helm/pricing-platform/Chart.yaml", "jsonpath": "$.version" },
+        { "type": "yaml", "path": "deploy/helm/pricing-platform/Chart.yaml", "jsonpath": "$.appVersion" },
+        { "type": "yaml", "path": "deploy/helm/cluster-baseline/Chart.yaml", "jsonpath": "$.version" },
+        { "type": "json", "path": "web/package.json", "jsonpath": "$.version" }
+      ]
+    }
+  }
+}

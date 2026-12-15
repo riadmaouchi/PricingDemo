@@ -3,12 +3,18 @@ name: pull request title
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
+  workflow_dispatch:
+    inputs:
+      title:
+        description: Title of the release pull request, whose checks the release workflow starts
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: pull-request-title-${{ github.event.pull_request.number }}
+  group: pull-request-title-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,5 +30,5 @@ jobs:
           node-version: 26.15.0
       - name: The title is a Conventional Commits title
         env:
-          PULL_REQUEST_TITLE: ${{ github.event.pull_request.title }}
+          PULL_REQUEST_TITLE: ${{ github.event.pull_request.title || inputs.title }}
         run: node ci/plan/pullRequestTitleCommand.ts

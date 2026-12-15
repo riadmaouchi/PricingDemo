@@ -395,7 +395,7 @@ if [[ -n "${running_nodes}" ]]; then
 fi
 
 announce "Rendered manifests of every release published as an OCI artifact for Argo CD"
-rendered_directory="$(PRICING_IMAGE_TAGS_FILE="${image_tags_file}" "${repository_root}/eng/render-deployment.sh" workstation)"
+rendered_directory="$(PRICING_IMAGE_TAGS_FILE="${image_tags_file}" node "${repository_root}/eng/renderDeploymentCommand.ts" workstation)"
 artifact_directory="$(mktemp -d)"
 COPYFILE_DISABLE=1 tar --exclude '._*' --exclude '.DS_Store' -czf "${artifact_directory}/platform-deployment.tar.gz" -C "${rendered_directory}" .
 (cd "${artifact_directory}" && oras push --plain-http "localhost:${registry_host_port}/pricing/platform-deployment:${artifact_tag}" \

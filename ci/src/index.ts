@@ -565,16 +565,16 @@ export class PricingPlatform {
       .container()
       .from(helmfileImage)
       .withFile("/usr/local/bin/kubeconform", dag.container().from(kubeconformImage).file("/kubeconform"))
-      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
+      .withExec(["apk", "add", "--no-cache", "libstdc++"])
+      .withFile("/usr/local/bin/node", dag.container().from(nodeImage).file("/usr/local/bin/node"))
       .withMountedCache("/var/cache/deployment-checks", dag.cacheVolume("deployment-checks"))
       .withEnvVariable("XDG_CACHE_HOME", "/var/cache/deployment-checks")
       .withEnvVariable("HELM_CACHE_HOME", "/var/cache/deployment-checks/helm")
       .withEnvVariable("HELMFILE_CACHE_HOME", "/var/cache/deployment-checks/helmfile")
-      .withEnvVariable("UV_CACHE_DIR", "/var/cache/deployment-checks/uv")
       .withDirectory("/workspace/deploy", this.source.directory("deploy"))
-      .withDirectory("/workspace/eng", this.source.directory("eng"))
+      .withDirectory("/workspace/eng", this.engWithDependencies())
       .withWorkdir("/workspace")
-      .withExec(["bash", "eng/verify-deployment.sh"])
+      .withExec(["node", "eng/verifyDeploymentCommand.ts"])
       .stdout();
   }
 
@@ -1002,11 +1002,22 @@ export class PricingPlatform {
       .directory("/vex");
   }
 
+  private engWithDependencies(): Directory {
+    return dag
+      .container()
+      .from(nodeImage)
+      .withDirectory("/eng", this.source.directory("eng"), { include: ["*.ts", "test/**", "package.json", "package-lock.json", ".npmrc"] })
+      .withWorkdir("/eng")
+      .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict", "--no-audit"])
+      .withExec(["npm", "audit", "signatures"])
+      .directory("/eng");
+  }
+
   private engWorkspace(): Container {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/workspace/eng", this.source.directory("eng"), { include: ["*.ts", "test/**"] })
+      .withDirectory("/workspace/eng", this.engWithDependencies())
       .withFile("/workspace/deploy/vex/assessments.json", this.source.file("deploy/vex/assessments.json"))
       .withWorkdir("/workspace");
   }

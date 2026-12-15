@@ -147,7 +147,7 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | `resize-workstation-machine.sh`, `sync-workstation-clock.sh`, `workstation-node-addresses.sh` | Machine memory, clock, node addresses |
 | `choose-workstation-monitoring.sh` | Monitoring on or off |
 | `clean-workstation.sh` | Disk cleaning |
-| `render-deployment.sh`, `verify-deployment.sh`, `deployment_checks.py`, `platform_applications.py`, `platform_delivery.py`, `follow-platform-delivery.sh` | Rendering, verification and Argo CD delivery |
+| `renderDeploymentCommand.ts`, `verifyDeploymentCommand.ts`, `deploymentChecks.ts`, `platform_applications.py`, `platform_delivery.py`, `follow-platform-delivery.sh` | Rendering, verification and Argo CD delivery |
 | `image_fingerprints.py` | Content-addressed image tags |
 | `deploy-local.sh`, `destroy-local.sh` | Deployment on an existing cluster |
 | `smoke-test-local.sh`, `watch-option-chain.mjs` | Smoke test and live chain watcher |

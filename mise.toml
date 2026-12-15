@@ -49,7 +49,7 @@ run = "python3 eng/platform_footprint.py deploy/footprint-budget.json"
 
 [tasks."platform:verify"]
 description = "Render every environment and check schemas, namespaces, Pod Security, network policy selectors and Argo CD ordering"
-run = "eng/verify-deployment.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/verifyDeploymentCommand.ts"
 
 [tasks."platform:update"]
 description = "Deliver what changed to the running platform: rebuilds only images whose content changed, pauses the nodes only if the machine lacks memory, restarts only the changed services"

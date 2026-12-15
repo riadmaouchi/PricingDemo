@@ -193,7 +193,7 @@ releases:
     labels:
       podSecurity: privileged
     chart: prometheus-community/kube-prometheus-stack
-    version: 93.11.0
+    version: 96.2.1
     installed: {{ $components | get "monitoring" true }}
     values:
       - observability/kube-prometheus-stack.yaml

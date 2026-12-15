@@ -1,10 +1,12 @@
 apiVersion: v2
 name: pricing-platform
-description: Option pricing platform (instruments, pricing parameters, market data, Orleans pricing engine, gateway, desk UI)
+description: >-
+  Option pricing platform (instruments, pricing parameters, market data, Orleans
+  pricing engine, gateway, desk UI)
 type: application
 version: 0.1.0
-appVersion: "0.1.0"
-kubeVersion: ">=1.30.0-0"
+appVersion: 0.1.0
+kubeVersion: '>=1.30.0-0'
 dependencies:
   - name: nats
     version: 2.15.3

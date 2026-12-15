@@ -95,11 +95,10 @@ public static class RelayedUnderlyingsFollowing
         }
         catch (OperationCanceledException)
         {
-            return;
         }
     }
 
-    private static async Task WaitForTheOverlapAsync(TimeProvider timeProvider, CancellationToken cancellationToken)
+    private static async Task StopAfterOverlapAsync((Task Streaming, CancellationTokenSource Stopping) generation, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         try
         {
@@ -107,13 +106,8 @@ public static class RelayedUnderlyingsFollowing
         }
         catch (OperationCanceledException)
         {
-            return;
         }
-    }
 
-    private static async Task StopAfterOverlapAsync((Task Streaming, CancellationTokenSource Stopping) generation, TimeProvider timeProvider, CancellationToken cancellationToken)
-    {
-        await WaitForTheOverlapAsync(timeProvider, cancellationToken);
         await generation.Stopping.CancelAsync();
         await generation.Streaming.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         generation.Stopping.Dispose();

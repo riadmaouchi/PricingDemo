@@ -1,5 +1,7 @@
 apiVersion: v2
 name: cluster-baseline
-description: Cluster-scoped prerequisites of the pricing platform (Gateway API class, hardened namespace)
+description: >-
+  Cluster-scoped prerequisites of the pricing platform (Gateway API class,
+  hardened namespace)
 type: application
 version: 0.1.0

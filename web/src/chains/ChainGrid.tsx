@@ -95,15 +95,26 @@ const requestQuoteColumnWidth = 52;
 
 const flashedMeasures: ReadonlySet<Measure> = new Set(["BidPrice", "AskPrice", "TheoreticalValue"]);
 
+export interface ChainColumnOptions {
+  shownColumnSets?: readonly OptionalColumnSet[] | undefined;
+  columnWidths?: Readonly<Record<string, number>> | undefined;
+  signalThresholdInTicks?: number | undefined;
+  isMarketReliable?: boolean | undefined;
+  forward?: number | undefined;
+  onRequestQuote?: ((strike: number, side: ChainSide) => void) | null | undefined;
+}
+
 export function chainColumns(
   t: TFunction,
   formatters: DeskFormatters,
-  shownColumnSets: readonly OptionalColumnSet[] = ["impliedVolatilities", "ticks", "delta"],
-  columnWidths: Readonly<Record<string, number>> = {},
-  signalThresholdInTicks = 2,
-  isMarketReliable = true,
-  forward = Number.NaN,
-  onRequestQuote: ((strike: number, side: ChainSide) => void) | null = null,
+  {
+    shownColumnSets = ["impliedVolatilities", "ticks", "delta"],
+    columnWidths = {},
+    signalThresholdInTicks = 2,
+    isMarketReliable = true,
+    forward = Number.NaN,
+    onRequestQuote = null,
+  }: ChainColumnOptions = {},
 ): (ColDef<StrikeRow> | ColGroupDef<StrikeRow>)[] {
   const widthOf = (side: ChainSide, column: ChainColumn) => columnWidths[`${side}-${column}`] ?? defaultWidthOf(column);
   const formatPrice = formatWith(formatters.price);
@@ -111,6 +122,18 @@ export function chainColumns(
   const formatGamma = formatWith(formatters.gamma);
   const formatAmount = formatWith(formatters.amount);
   const formatVolatility = formatWith(formatters.volatility);
+  const formatterOf = (measure: Measure) => {
+    if (volatilityMeasures.has(measure)) {
+      return formatVolatility;
+    }
+    if (measure === "BidAmount" || measure === "AskAmount") {
+      return formatAmount;
+    }
+    if (measure === "Gamma") {
+      return formatGamma;
+    }
+    return measure === "Delta" ? formatGreek : formatPrice;
+  };
   const measureColumn = (side: ChainSide, measure: Measure): ColDef<StrikeRow> => {
     const isTheoreticalValue = measure === "TheoreticalValue";
     return {
@@ -118,15 +141,7 @@ export function chainColumns(
       colId: `${side}-${measure}`,
       valueGetter: (params) => params.data?.[side]?.[measure],
       equals: sameDisplayedNumber,
-      valueFormatter: volatilityMeasures.has(measure)
-        ? formatVolatility
-        : measure === "BidAmount" || measure === "AskAmount"
-          ? formatAmount
-          : measure === "Gamma"
-            ? formatGamma
-            : measure === "Delta"
-              ? formatGreek
-              : formatPrice,
+      valueFormatter: formatterOf(measure),
       enableCellChangeFlash: flashedMeasures.has(measure),
       type: "rightAligned",
       width: widthOf(side, measure),
@@ -168,10 +183,14 @@ export function chainColumns(
     maximumFractionDigits: 1,
     signDisplay: "always",
   });
-  const describeEdge = (edge: TradeSignal | null | undefined) =>
-    edge
-      ? `${edge.action === "buy" ? "▲" : "▼"} ${t(`signal.${edge.action}`)} ${formatSignedEdge.format(edge.edgeInTicks)}`
-      : "";
+  const describeEdge = (edge: TradeSignal | null | undefined) => {
+    if (!edge) {
+      return "";
+    }
+    const arrow = edge.action === "buy" ? "▲" : "▼";
+    const action = t(`signal.${edge.action}`);
+    return `${arrow} ${action} ${formatSignedEdge.format(edge.edgeInTicks)}`;
+  };
   const signalColumn = (side: ChainSide): ColDef<StrikeRow> => ({
     headerName: t("signal.column"),
     headerTooltip: t("signal.columnHelp"),
@@ -203,12 +222,12 @@ export function chainColumns(
       },
     },
   });
-  const columnOf = (side: ChainSide, column: ChainColumn): ColDef<StrikeRow> =>
-    column === "VersusMidInTicks"
-      ? ticksColumn(side)
-      : column === "TradeSignal"
-        ? signalColumn(side)
-        : measureColumn(side, column);
+  const columnOf = (side: ChainSide, column: ChainColumn): ColDef<StrikeRow> => {
+    if (column === "VersusMidInTicks") {
+      return ticksColumn(side);
+    }
+    return column === "TradeSignal" ? signalColumn(side) : measureColumn(side, column);
+  };
   const requestQuoteColumn = (side: ChainSide): ColDef<StrikeRow>[] =>
     onRequestQuote === null
       ? []
@@ -302,16 +321,14 @@ export default function ChainGrid({
   const requestQuote = useCallback((strike: number, side: ChainSide) => requestQuoteRef.current?.(strike, side), []);
   const columns = useMemo(
     () =>
-      chainColumns(
-        t,
-        formatters,
+      chainColumns(t, formatters, {
         shownColumnSets,
-        chosenColumnWidths.current,
+        columnWidths: chosenColumnWidths.current,
         signalThresholdInTicks,
         isMarketReliable,
-        roundedForward,
-        hasQuoteRequests ? requestQuote : null,
-      ),
+        forward: roundedForward,
+        onRequestQuote: hasQuoteRequests ? requestQuote : null,
+      }),
     [
       t,
       formatters,

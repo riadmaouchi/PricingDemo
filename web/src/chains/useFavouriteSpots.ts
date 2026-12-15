@@ -8,14 +8,19 @@ import type { ChainSelection } from "./useOptionChainStream";
 
 export type FavouriteSpot = { spotPrice: number; isSpotStale: boolean; direction: "up" | "down" | "flat" };
 
+function directionOf(previous: FavouriteSpot | undefined, spotPrice: number): FavouriteSpot["direction"] {
+  if (previous === undefined || previous.spotPrice === spotPrice) {
+    return previous?.direction ?? "flat";
+  }
+  return spotPrice > previous.spotPrice ? "up" : "down";
+}
+
 export function nextFavouriteSpot(previous: FavouriteSpot | undefined, message: TraderBoardMessage): FavouriteSpot {
-  const direction =
-    previous === undefined || previous.spotPrice === message.SpotPrice
-      ? (previous?.direction ?? "flat")
-      : message.SpotPrice > previous.spotPrice
-        ? "up"
-        : "down";
-  return { spotPrice: message.SpotPrice, isSpotStale: message.IsSpotStale, direction };
+  return {
+    spotPrice: message.SpotPrice,
+    isSpotStale: message.IsSpotStale,
+    direction: directionOf(previous, message.SpotPrice),
+  };
 }
 
 export function useFavouriteSpots(

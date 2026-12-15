@@ -156,7 +156,13 @@ export function MarketDataProviders({
   };
 
   const lastRunOf = (section: ProviderSection) => {
-    const run = section === "listings" ? lastReconciliation : section === "spot" ? null : lastCalibration;
+    const runs: Record<ProviderSection, typeof lastCalibration | typeof lastReconciliation | null> = {
+      listings: lastReconciliation,
+      spot: null,
+      volatility: lastCalibration,
+      rates: lastCalibration,
+    };
+    const run = runs[section];
     return run ? t("providers.lastRun", { time: timeFormatter.format(run.at) }) : null;
   };
 

@@ -83,6 +83,13 @@ function writeLength(
   }
 }
 
+function unsignedByteCountOf(value: number): 1 | 2 | 4 {
+  if (value < 0x100) {
+    return 1;
+  }
+  return value < 0x10000 ? 2 : 4;
+}
+
 function writeNumber(writer: Writer, value: number) {
   if (!Number.isInteger(value) || value > 0xffffffff || value < -0x80000000) {
     const view = new DataView(new ArrayBuffer(8));
@@ -92,7 +99,7 @@ function writeNumber(writer: Writer, value: number) {
   } else if (value >= 0 && value < 0x80) {
     writer.byte(value);
   } else if (value >= 0) {
-    const byteCount = value < 0x100 ? 1 : value < 0x10000 ? 2 : 4;
+    const byteCount = unsignedByteCountOf(value);
     writer.byte({ 1: 0xcc, 2: 0xcd, 4: 0xce }[byteCount] ?? 0xce);
     writer.bigEndian(value, byteCount);
   } else if (value >= -32) {

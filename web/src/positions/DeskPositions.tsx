@@ -7,6 +7,7 @@ import type { TraderBoard } from "../chains/traderBoard";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { useDeskClock } from "../shell/deskClock";
+import { signedValueClassOf } from "../shell/signedValueClass";
 import {
   type DeskPosition,
   deskGreeksOf,
@@ -19,6 +20,13 @@ import {
 } from "./positionMarks";
 
 const refreshIntervalInMilliseconds = 3_000;
+
+function positionStateOf(netQuantity: number, isExpired: boolean): "flat" | "expired" | "open" {
+  if (netQuantity === 0) {
+    return "flat";
+  }
+  return isExpired ? "expired" : "open";
+}
 
 function PositionsTable({
   title,
@@ -34,7 +42,6 @@ function PositionsTable({
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const amount = (value: number) => (Number.isFinite(value) ? formatters.price.format(value) : "—");
-  const signedClass = (value: number) => (value > 0 ? "pnl-gain" : value < 0 ? "pnl-loss" : undefined);
   return (
     <Table className="desk-table text-xs" aria-label={title}>
       <TableHeader>
@@ -64,7 +71,7 @@ function PositionsTable({
                   {group.underlyingSymbol} {describeExpiry(group.expiryDate, formatters.expiry)} ·{" "}
                   {t("positions.count", { count: group.positions.length })}
                 </TableCell>
-                <TableCell className={`text-right ${isMarked ? (signedClass(unrealizedOfGroup) ?? "") : ""}`}>
+                <TableCell className={`text-right ${isMarked ? (signedValueClassOf(unrealizedOfGroup) ?? "") : ""}`}>
                   {isMarked ? amount(unrealizedOfGroup) : "—"}
                 </TableCell>
                 <TableCell colSpan={2} />
@@ -74,10 +81,7 @@ function PositionsTable({
                 const theoretical = theoreticalValueOf(board, position.optionId);
                 const unrealized = unrealizedProfitAndLossOf(position, theoretical);
                 return (
-                  <TableRow
-                    key={position.optionId}
-                    data-state={position.netQuantity === 0 ? "flat" : isExpired ? "expired" : "open"}
-                  >
+                  <TableRow key={position.optionId} data-state={positionStateOf(position.netQuantity, isExpired)}>
                     <TableCell className="whitespace-nowrap">
                       {position.underlyingSymbol} {position.expiryDate} {formatters.strike.format(position.strike)}{" "}
                       {position.right === "Call" ? "C" : "P"}
@@ -85,17 +89,17 @@ function PositionsTable({
                         <span className="position-expired"> {t("positions.expired")}</span>
                       )}
                     </TableCell>
-                    <TableCell className={`text-right ${signedClass(position.netQuantity) ?? ""}`}>
+                    <TableCell className={`text-right ${signedValueClassOf(position.netQuantity) ?? ""}`}>
                       {formatters.amount.format(position.netQuantity)}
                     </TableCell>
                     <TableCell className="text-right">
                       {position.netQuantity === 0 ? "—" : amount(position.averageOpenPrice)}
                     </TableCell>
                     <TableCell className="text-right">{amount(theoretical)}</TableCell>
-                    <TableCell className={`text-right ${signedClass(unrealized) ?? ""}`}>
+                    <TableCell className={`text-right ${signedValueClassOf(unrealized) ?? ""}`}>
                       {amount(unrealized)}
                     </TableCell>
-                    <TableCell className={`text-right ${signedClass(position.realizedProfitAndLoss) ?? ""}`}>
+                    <TableCell className={`text-right ${signedValueClassOf(position.realizedProfitAndLoss) ?? ""}`}>
                       {amount(position.realizedProfitAndLoss)}
                     </TableCell>
                     <TableCell className="text-right">{position.tradeCount}</TableCell>

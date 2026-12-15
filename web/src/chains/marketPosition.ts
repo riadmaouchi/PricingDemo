@@ -8,6 +8,16 @@ export type MarketPosition = {
   volatilityPointsAboveMarket: number;
 };
 
+function pricedVolatilityOf(
+  values: { DeskVolatility: number; ModelVolatility: number },
+  modelVolatility: number,
+): number {
+  if (values.DeskVolatility > 0) {
+    return values.DeskVolatility;
+  }
+  return values.ModelVolatility > 0 ? values.ModelVolatility : modelVolatility;
+}
+
 export function fairValueOf(values: OptionSideValues): number {
   return values.DeskFairValue > 0 ? values.DeskFairValue : values.TheoreticalValue;
 }
@@ -24,14 +34,7 @@ export function marketPositionOf(values: OptionSideValues | null, modelVolatilit
     versusMidInDollars,
     versusMidInTicks: values.TickSize > 0 ? versusMidInDollars / values.TickSize : Number.NaN,
     placeInSpread: spread > 0 ? (fair - values.BidPrice) / spread : Number.NaN,
-    volatilityPointsAboveMarket:
-      ((values.DeskVolatility > 0
-        ? values.DeskVolatility
-        : values.ModelVolatility > 0
-          ? values.ModelVolatility
-          : modelVolatility) -
-        values.MidImpliedVolatility) *
-      100,
+    volatilityPointsAboveMarket: (pricedVolatilityOf(values, modelVolatility) - values.MidImpliedVolatility) * 100,
   };
 }
 

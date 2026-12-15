@@ -45,6 +45,20 @@ export function compositeSpotOf(health: readonly VenueHealthMessage[]): Composit
   return { price, contributors: fresh.length };
 }
 
+function spotStateOf(spotPrice: number | null, isFresh: boolean): VenueSpotLine["state"] {
+  if (spotPrice === null) {
+    return "silent";
+  }
+  return isFresh ? "contributes" : "stale";
+}
+
+function optionQuotesStateOf(ageInSeconds: number | null, isFresh: boolean): VenueOptionQuotesLine["state"] {
+  if (ageInSeconds === null) {
+    return "none";
+  }
+  return isFresh ? "fresh" : "stale";
+}
+
 export function venueSpotLinesOf(
   providers: readonly MarketDataProvider[],
   health: readonly VenueHealthMessage[],
@@ -62,7 +76,7 @@ export function venueSpotLinesOf(
       ageInSeconds: line ? ageOf(line.SpotQuotedAtUnixMilliseconds, nowUnixMilliseconds) : null,
       gapInBasisPoints:
         spotPrice !== null && composite ? ((spotPrice - composite.price) / composite.price) * 10_000 : null,
-      state: spotPrice === null ? "silent" : line?.IsSpotFresh ? "contributes" : "stale",
+      state: spotStateOf(spotPrice, line?.IsSpotFresh === true),
     };
   });
 }
@@ -80,7 +94,7 @@ export function venueOptionQuotesLinesOf(
       name: provider.name,
       quotedExpiries: line?.QuotedExpiries ?? 0,
       ageInSeconds,
-      state: ageInSeconds === null ? "none" : line?.AreOptionsFresh ? "fresh" : "stale",
+      state: optionQuotesStateOf(ageInSeconds, line?.AreOptionsFresh === true),
     };
   });
 }

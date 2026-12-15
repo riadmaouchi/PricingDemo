@@ -35,6 +35,13 @@ type PricingParametersPanelProps = {
   expiryDate: string;
 };
 
+function parameterFailureOf(status: number): "parameters.conflict" | "parameters.forbidden" | "parameters.failed" {
+  if (status === 409) {
+    return "parameters.conflict";
+  }
+  return status === 403 ? "parameters.forbidden" : "parameters.failed";
+}
+
 export function PricingParametersPanel({ underlyingSymbol, expiryDate }: Readonly<PricingParametersPanelProps>) {
   const { t } = useTranslation();
   const canChange = canMakePrices(useSignedInTrader().data);
@@ -156,13 +163,7 @@ function ChangeParametersForm({
     },
     onError: (error) => {
       if (error instanceof GatewayRequestError) {
-        toast.error(
-          error.status === 409
-            ? t("parameters.conflict")
-            : error.status === 403
-              ? t("parameters.forbidden")
-              : t("parameters.failed"),
-        );
+        toast.error(t(parameterFailureOf(error.status)));
         void queryClient.invalidateQueries({ queryKey: pricingParametersQueryKey(underlyingSymbol) });
       }
     },

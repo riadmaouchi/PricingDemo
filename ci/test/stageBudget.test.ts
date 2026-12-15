@@ -29,7 +29,8 @@ describe("stage budget", () => {
     const jobs = [job("check (static)", 2), job("check (newcomer)", 1), job("checks", 0.1)];
 
     assert.deepEqual(groupsOverBudget(jobs, { static: 4 }), []);
-    assert.deepEqual(unbudgetedGroups(jobs, { static: 4 }, ["checks"]), ["newcomer"]);
+    assert.deepEqual(unbudgetedGroups(jobs, { static: 4 }, ["static", "newcomer"]), ["newcomer"]);
+    assert.deepEqual(unbudgetedGroups([...jobs, job("check (retired)", 3)], { static: 4 }, ["static", "newcomer"]), ["newcomer"]);
     assert.equal(budgetReport([], []), "Every CI group of the week stayed within its budget.");
     assert.equal(
       budgetReport([{ group: "desk", medianMinutes: 30, budgetMinutes: 9, runs: 3 }], ["newcomer"]),

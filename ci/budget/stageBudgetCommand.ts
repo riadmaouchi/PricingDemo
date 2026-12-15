@@ -1,4 +1,5 @@
 import { appendFileSync, readFileSync } from "node:fs";
+import { allGroups } from "../plan/ciPlan.ts";
 import { budgetReport, type FinishedJob, groupsOverBudget, unbudgetedGroups } from "./stageBudget.ts";
 
 const repository = process.env.GITHUB_REPOSITORY;
@@ -24,7 +25,7 @@ for (const run of runs) {
 }
 const budget = JSON.parse(readFileSync(new URL("../stage-budget.json", import.meta.url), "utf8"));
 const overBudget = groupsOverBudget(jobs, budget);
-const unbudgeted = unbudgetedGroups(jobs, budget, ["checks", "release"]);
+const unbudgeted = unbudgetedGroups(jobs, budget, ["plan", ...allGroups]);
 const report = budgetReport(overBudget, unbudgeted);
 console.log(report);
 if (process.env.GITHUB_STEP_SUMMARY) {

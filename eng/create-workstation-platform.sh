@@ -99,10 +99,11 @@ elif [[ "$(podman machine inspect "${podman_machine}" --format '{{.State}}')" !=
   podman machine start "${podman_machine}"
 fi
 podman system connection default "${podman_machine}-root"
-"${repository_root}/eng/sync-workstation-clock.sh"
+node "${repository_root}/eng/workstationClock.ts"
 node_addresses_file="${state_directory}/node-addresses"
 
-source "${repository_root}/eng/workstation-node-addresses.sh"
+record_node_addresses() { node "${repository_root}/eng/workstationNodes.ts" record "$1"; }
+restart_stopped_nodes_on_their_addresses() { node "${repository_root}/eng/workstationNodes.ts" restart "$1"; }
 
 if [[ -n "$(podman ps -a --filter label=io.x-k8s.kind.cluster=pricing --filter status=exited --format '{{.Names}}')" ]]; then
   announce "Restarting the cluster nodes stopped with the machine, on the addresses their certificates name"
@@ -496,9 +497,9 @@ for attempt in $(seq 1 120); do
   sleep 5
 done
 delivered || { echo "Argo CD did not deliver revision ${published_revision} with the built images" >&2; exit 1; }
-"${repository_root}/eng/follow-platform-delivery.sh" "${PRICING_DELIVERY_TIMEOUT_MINUTES:-30}"
+node "${repository_root}/eng/followPlatformDeliveryCommand.ts" "${PRICING_DELIVERY_TIMEOUT_MINUTES:-30}"
 
 announce "Workstation cleaned now that the built images are delivered"
 "${repository_root}/eng/clean-workstation.sh" || echo "Cleaning failed; run mise run workstation:clean" >&2
 
-"${repository_root}/eng/open-workstation-platform.sh"
+node "${repository_root}/eng/openWorkstationPlatformCommand.ts"

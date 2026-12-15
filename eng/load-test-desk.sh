@@ -26,7 +26,7 @@ if (( traders > 200 )); then
   exit 2
 fi
 
-"${repository_root}/eng/sync-workstation-clock.sh"
+node "${repository_root}/eng/workstationClock.ts"
 mkdir -p "${results}"
 echo "At rest:"
 usage_of

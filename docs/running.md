@@ -132,7 +132,7 @@ sequenceDiagram
 | Manifests | Pre-rendered by Helmfile per release (`eng/renderDeploymentCommand.ts`, about 20 s), the exact manifests `platform:verify` checked, pushed as an OCI artifact with oras |
 | Argo CD | One application per Helmfile release, generated from `helmfile list` (`eng/platform_applications.py`); no Helm, Helmfile or plugin inside the cluster; `retry.refresh` restarts each attempt on the latest revision |
 | Order | Within `pricing-platform`: PostgreSQL clusters in wave 0, migrations and PgBouncer poolers in wave 1 (jobs named after a digest of their inputs, run only when they change), services in wave 2 |
-| Follow-up | `eng/follow-platform-delivery.sh` prints every minute the applications not yet delivered with their message and the stuck pods with their reason |
+| Follow-up | `eng/followPlatformDeliveryCommand.ts` prints every minute the applications not yet delivered with their message and the stuck pods with their reason |
 
 ### Lifecycle
 

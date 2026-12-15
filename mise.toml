@@ -33,11 +33,11 @@ env = { DOTNET_ASPIRE_CONTAINER_RUNTIME = "podman" }
 
 [tasks."platform:stop"]
 description = "Stop the Kubernetes platform without destroying it (frees the machine for Aspire)"
-run = "eng/stop-workstation-platform.sh"
+run = "node eng/stopWorkstationPlatformCommand.ts"
 
 [tasks."platform:start"]
 description = "Start the stopped Kubernetes platform again on its recorded node addresses"
-run = "eng/start-workstation-platform.sh"
+run = "node eng/startWorkstationPlatformCommand.ts"
 
 [tasks."workstation:clean"]
 description = "Free disk space: Dagger cache, image builds older than the two latest, unused images in the cluster nodes and Podman, regenerable outputs, then hand freed space back to macOS"
@@ -98,7 +98,7 @@ run = "eng/choose-workstation-monitoring.sh"
 
 [tasks."platform:clock"]
 description = "Synchronise the Podman machine clock again when it drifted from the Mac (the machine freezes while the Mac sleeps)"
-run = "eng/sync-workstation-clock.sh"
+run = "node eng/workstationClock.ts"
 
 [tasks."platform:resize"]
 description = "Give the Podman machine the memory of PRICING_MACHINE_MEMORY_MB (12288 by default): stops the platform, resizes the machine, starts the platform again"
@@ -116,7 +116,7 @@ run = "KUBECONFIG=.local/pricing.kubeconfig clusterctl upgrade plan && if [ \"${
 
 [tasks."platform:open"]
 description = "Expose the gateway on https://pricing.localtest.me:8443 and print URLs and credentials"
-run = "eng/open-workstation-platform.sh"
+run = "node eng/openWorkstationPlatformCommand.ts"
 
 [tasks."desk:load"]
 description = "k6: distinct traders sign in, stream chains and request prices on the deployed desk (default 50 held 120 s); fails above web/load/load-budget.json"

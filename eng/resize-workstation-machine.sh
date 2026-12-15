@@ -61,9 +61,9 @@ if (( current_megabytes >= wanted_megabytes )); then
 fi
 
 announce "Podman machine ${machine_name}: ${current_megabytes} MB → ${wanted_megabytes} MB (the platform stops and starts again)"
-"${repository_root}/eng/stop-workstation-platform.sh"
+node "${repository_root}/eng/stopWorkstationPlatformCommand.ts"
 podman machine stop "${machine_name}"
 podman machine set --memory "${wanted_megabytes}" "${machine_name}"
 rm -rf "${delivery_lock}"
 trap - EXIT
-"${repository_root}/eng/start-workstation-platform.sh"
+node "${repository_root}/eng/startWorkstationPlatformCommand.ts"

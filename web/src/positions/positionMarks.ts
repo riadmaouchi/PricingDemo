@@ -99,7 +99,7 @@ export function groupedByChain(positions: readonly DeskPosition[]): PositionGrou
   const groups: PositionGroup[] = [];
   for (const position of positions) {
     const last = groups.at(-1);
-    if (last && last.underlyingSymbol === position.underlyingSymbol && last.expiryDate === position.expiryDate) {
+    if (last?.underlyingSymbol === position.underlyingSymbol && last.expiryDate === position.expiryDate) {
       last.positions.push(position);
     } else {
       groups.push({

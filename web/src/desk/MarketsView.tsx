@@ -7,7 +7,7 @@ import { describeVenues, useVenueHealth } from "./venueHealth";
 
 type MarketsViewProps = { underlyingSymbol: string; readVenueHealth?: typeof describeVenues };
 
-export function MarketsView({ underlyingSymbol, readVenueHealth = describeVenues }: MarketsViewProps) {
+export function MarketsView({ underlyingSymbol, readVenueHealth = describeVenues }: Readonly<MarketsViewProps>) {
   const { t } = useTranslation();
   const venueHealth = useVenueHealth(underlyingSymbol, readVenueHealth);
   const now = useDeskClock().now();

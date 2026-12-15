@@ -61,7 +61,7 @@ type OptionInspectorProps = {
   venueNames?: readonly string[];
 };
 
-function CrossedMarketLine({ crossed, side }: { crossed: CrossedMarket | null; side: string }) {
+function CrossedMarketLine({ crossed, side }: Readonly<{ crossed: CrossedMarket | null; side: string }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   if (!crossed) {
@@ -92,7 +92,7 @@ function placeLabelOf(position: MarketPosition | null): "aboveAsk" | "belowBid" 
   return position.placeInSpread > 1 ? "aboveAsk" : position.placeInSpread < 0 ? "belowBid" : "inside";
 }
 
-function SignalLine({ edge, thresholdInTicks }: { edge: TradeSignal | null; thresholdInTicks: number }) {
+function SignalLine({ edge, thresholdInTicks }: Readonly<{ edge: TradeSignal | null; thresholdInTicks: number }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   if (!edge) {
@@ -121,12 +121,12 @@ function PositionGauge({
   position,
   signal,
   thresholdInTicks,
-}: {
+}: Readonly<{
   label: string;
   position: MarketPosition | null;
   signal: TradeSignal | null;
   thresholdInTicks: number;
-}) {
+}>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const place = placeLabelOf(position);
@@ -171,7 +171,7 @@ export function OptionInspector({
   onRequestQuote,
   spotPrice = Number.NaN,
   venueNames = [],
-}: OptionInspectorProps) {
+}: Readonly<OptionInspectorProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const [tab, setTab] = useState<InspectorTab>("market");

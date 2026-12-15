@@ -51,7 +51,7 @@ export function describeCalibration(t: TFunction, outcome: CalibrationOutcome): 
 
 type Run<TResult> = { result: TResult; at: Date } | null;
 
-function StatusDot({ status, label }: { status: ProviderStatus; label: string }) {
+function StatusDot({ status, label }: Readonly<{ status: ProviderStatus; label: string }>) {
   return (
     <span className={`provider-status provider-status--${status}`} title={label}>
       <span className="status-dot" aria-hidden="true" />
@@ -60,7 +60,10 @@ function StatusDot({ status, label }: { status: ProviderStatus; label: string })
   );
 }
 
-function VenueFreshness({ health, venue }: { health: readonly VenueHealthMessage[] | undefined; venue: string }) {
+function VenueFreshness({
+  health,
+  venue,
+}: Readonly<{ health: readonly VenueHealthMessage[] | undefined; venue: string }>) {
   const { t } = useTranslation();
   const clock = useDeskClock();
   const line = health?.find((candidate) => candidate.Venue === venue);

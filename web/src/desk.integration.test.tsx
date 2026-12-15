@@ -264,7 +264,7 @@ describe("pricing desk", () => {
 
     await push(delta(7, 8, 60_100, 2_500));
 
-    await waitFor(() => expect(pricingEngine.streams.length).toBe(2));
+    await waitFor(() => expect(pricingEngine.streams).toHaveLength(2));
     expect(firstStream.disposed).toBe(true);
   });
 
@@ -414,7 +414,7 @@ describe("pricing desk", () => {
       "aria-pressed",
       "true",
     );
-    await waitFor(() => expect(streamOf("BTC", "2026-12-04").length).toBe(2));
+    await waitFor(() => expect(streamOf("BTC", "2026-12-04")).toHaveLength(2));
     const favouriteStream = streamOf("BTC", "2026-12-04").at(-1) as OpenedStream;
     await pushTo(favouriteStream, snapshot("BTC", "2026-12-04", 5, 61_500, 2_600));
     expect(screen.getByTestId("favourite-spot-BTC|2026-12-04")).toHaveTextContent(/61\s500,00/);
@@ -435,7 +435,7 @@ describe("pricing desk", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: /^ETH 11 déc\./ }));
 
-    await waitFor(() => expect(streamOf("ETH", "2026-12-11").length).toBe(2));
+    await waitFor(() => expect(streamOf("ETH", "2026-12-11")).toHaveLength(2));
     expect(screen.getByRole("combobox", { name: "Changer de sous-jacent" })).toHaveTextContent("ETH");
   });
 });

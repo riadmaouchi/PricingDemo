@@ -29,7 +29,7 @@ type UnderlyingPickerProps = {
   onPick: (underlyingSymbol: string) => void;
 };
 
-export function UnderlyingPicker({ underlyingSymbol, onPick }: UnderlyingPickerProps) {
+export function UnderlyingPicker({ underlyingSymbol, onPick }: Readonly<UnderlyingPickerProps>) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [typedPrefix, setTypedPrefix] = useState("");

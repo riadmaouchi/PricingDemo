@@ -66,7 +66,7 @@ export function OptionChainBoard({
   onToggleFavourite,
   theme = "terminal",
   canRequestPrices = false,
-}: OptionChainBoardProps) {
+}: Readonly<OptionChainBoardProps>) {
   const rows = useMemo(() => (board ? buildStrikeRows(board) : []), [board]);
   const canRequestPricesOnThisChain = canRequestPrices && board !== null && !board.IsExpired;
   const { open: openQuoteTicket } = useQuoteTickets();
@@ -282,7 +282,7 @@ export function OptionChainBoard({
   );
 }
 
-function SpotIndexPopover({ underlyingSymbol }: { underlyingSymbol: string }) {
+function SpotIndexPopover({ underlyingSymbol }: Readonly<{ underlyingSymbol: string }>) {
   const { t } = useTranslation();
   const clock = useDeskClock();
   const venueHealth = useVenueHealth(underlyingSymbol);

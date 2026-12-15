@@ -5,7 +5,7 @@ import { type DeskThemePreference, deskThemePreferences } from "./deskTheme";
 
 type ThemeSwitcherProps = { preference: DeskThemePreference; onChange: (preference: DeskThemePreference) => void };
 
-export function ThemeSwitcher({ preference, onChange }: ThemeSwitcherProps) {
+export function ThemeSwitcher({ preference, onChange }: Readonly<ThemeSwitcherProps>) {
   const { t } = useTranslation();
   return (
     <Select value={preference} onValueChange={(value) => onChange(value as DeskThemePreference)}>

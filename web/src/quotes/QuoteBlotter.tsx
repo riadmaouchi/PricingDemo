@@ -38,7 +38,10 @@ import {
 import { describeLegs } from "./strategies";
 import { reasonOf } from "./useTicker";
 
-function ManualQuote({ stream, onFailure }: { stream: QuoteStreamMessage; onFailure: (reason: string) => void }) {
+function ManualQuote({
+  stream,
+  onFailure,
+}: Readonly<{ stream: QuoteStreamMessage; onFailure: (reason: string) => void }>) {
   const { t } = useTranslation();
   const client = useQuoteRequestClient();
   const { language } = useDeskLanguage();
@@ -81,7 +84,10 @@ function ManualQuote({ stream, onFailure }: { stream: QuoteStreamMessage; onFail
   );
 }
 
-function RejectRequest({ stream, onFailure }: { stream: QuoteStreamMessage; onFailure: (reason: string) => void }) {
+function RejectRequest({
+  stream,
+  onFailure,
+}: Readonly<{ stream: QuoteStreamMessage; onFailure: (reason: string) => void }>) {
   const { t } = useTranslation();
   const client = useQuoteRequestClient();
   const [typedReason, setTypedReason] = useState("");
@@ -112,7 +118,7 @@ function RejectRequest({ stream, onFailure }: { stream: QuoteStreamMessage; onFa
 
 export const recentDecisionCount = 6;
 
-function DecisionHistory({ stream }: { stream: QuoteStreamMessage }) {
+function DecisionHistory({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const [isShowingEveryDecision, setShowingEveryDecision] = useState(false);
@@ -186,12 +192,12 @@ function Stepper({
   value,
   decrease,
   increase,
-}: {
+}: Readonly<{
   label: string;
   value: string;
   decrease: { label: string; icon: React.ReactNode; onClick: () => void };
   increase: { label: string; icon: React.ReactNode; onClick: () => void };
-}) {
+}>) {
   return (
     <fieldset className="request-stepper" aria-label={label}>
       <span className="request-stepper-label">{label}</span>
@@ -206,7 +212,7 @@ function Stepper({
   );
 }
 
-function PricedWith({ stream }: { stream: QuoteStreamMessage }) {
+function PricedWith({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const legs = pricedLegsOf(stream);
@@ -257,11 +263,11 @@ function RequestDetail({
   stream,
   act,
   onFailure,
-}: {
+}: Readonly<{
   stream: QuoteStreamMessage;
   act: Act;
   onFailure: (reason: string) => void;
-}) {
+}>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useQuoteRequestClient();
@@ -377,7 +383,7 @@ function RequestDetail({
   );
 }
 
-function HaltQuoting({ onHalt }: { onHalt: (reason: string) => Promise<boolean> }) {
+function HaltQuoting({ onHalt }: Readonly<{ onHalt: (reason: string) => Promise<boolean> }>) {
   const { t } = useTranslation();
   const [isOpenDialog, setIsOpenDialog] = useState(false);
   const [haltReason, setHaltReason] = useState("");
@@ -508,7 +514,7 @@ export function QuoteBlotter() {
       </header>
       {desk?.IsHalted && (
         <div className="desk-halt">
-          <p role="status">
+          <output className="block">
             {t("blotter.halted", {
               by: desk.HaltedBy ?? "?",
               time:
@@ -516,7 +522,7 @@ export function QuoteBlotter() {
               reason: desk.Reason ?? "",
             })}
             {pulledCount !== null && ` · ${t("blotter.haltedCount", { count: pulledCount })}`}
-          </p>
+          </output>
           <Button type="button" size="sm" onClick={resumeQuoting}>
             {t("blotter.resumeQuoting")}
           </Button>

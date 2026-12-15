@@ -23,7 +23,7 @@ export function isDarkDeskTheme(theme: DeskTheme): boolean {
 function readStoredPreference(): DeskThemePreference {
   try {
     const stored = window.localStorage.getItem(deskThemeStorageKey);
-    return deskThemePreferences.some((preference) => preference === stored)
+    return (deskThemePreferences as readonly (string | null)[]).includes(stored)
       ? (stored as DeskThemePreference)
       : "terminal";
   } catch {
@@ -40,7 +40,7 @@ function storePreference(preference: DeskThemePreference) {
 }
 
 export function useDeskTheme() {
-  const [preference, setPreferenceState] = useState<DeskThemePreference>(readStoredPreference);
+  const [preference, setPreference] = useState<DeskThemePreference>(readStoredPreference);
   const [systemPrefersDark, setSystemPrefersDark] = useState(() => window.matchMedia(darkSchemeQuery).matches);
   const theme = resolveDeskTheme(preference, systemPrefersDark);
 
@@ -56,10 +56,10 @@ export function useDeskTheme() {
     document.documentElement.style.colorScheme = isDarkDeskTheme(theme) ? "dark" : "light";
   }, [theme]);
 
-  const setPreference = useCallback((next: DeskThemePreference) => {
+  const choosePreference = useCallback((next: DeskThemePreference) => {
     storePreference(next);
-    setPreferenceState(next);
+    setPreference(next);
   }, []);
 
-  return { preference, theme, setPreference };
+  return { preference, theme, setPreference: choosePreference };
 }

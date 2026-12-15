@@ -30,7 +30,6 @@ import type { OptionMeasure } from "./traderBoard";
 registerDeskGridModules();
 
 export type ChainSide = "call" | "put";
-type Side = ChainSide;
 type Measure = OptionMeasure;
 
 const strikeColumnWidth = 100;
@@ -53,7 +52,7 @@ function isOffMarket(values: StrikeRow["call"]): boolean {
   );
 }
 
-function isInTheMoney(side: Side, params: CellClassParams<StrikeRow>): boolean {
+function isInTheMoney(side: ChainSide, params: CellClassParams<StrikeRow>): boolean {
   const moneyness = params.data?.moneyness;
   return side === "call" ? moneyness === "in-the-money-call" : moneyness === "in-the-money-put";
 }
@@ -68,9 +67,9 @@ function formatWith(formatter: Intl.NumberFormat) {
 }
 
 type RequestQuoteCellProps = ICellRendererParams<StrikeRow> & {
-  side: Side;
+  side: ChainSide;
   label: (strike: number) => string;
-  onRequestQuote: (strike: number, side: Side) => void;
+  onRequestQuote: (strike: number, side: ChainSide) => void;
 };
 
 function RequestQuoteCell({ data, side, label, onRequestQuote }: RequestQuoteCellProps) {
@@ -104,15 +103,15 @@ export function chainColumns(
   signalThresholdInTicks = 2,
   isMarketReliable = true,
   forward = Number.NaN,
-  onRequestQuote: ((strike: number, side: Side) => void) | null = null,
+  onRequestQuote: ((strike: number, side: ChainSide) => void) | null = null,
 ): (ColDef<StrikeRow> | ColGroupDef<StrikeRow>)[] {
-  const widthOf = (side: Side, column: ChainColumn) => columnWidths[`${side}-${column}`] ?? defaultWidthOf(column);
+  const widthOf = (side: ChainSide, column: ChainColumn) => columnWidths[`${side}-${column}`] ?? defaultWidthOf(column);
   const formatPrice = formatWith(formatters.price);
   const formatGreek = formatWith(formatters.greek);
   const formatGamma = formatWith(formatters.gamma);
   const formatAmount = formatWith(formatters.amount);
   const formatVolatility = formatWith(formatters.volatility);
-  const measureColumn = (side: Side, measure: Measure): ColDef<StrikeRow> => {
+  const measureColumn = (side: ChainSide, measure: Measure): ColDef<StrikeRow> => {
     const isTheoreticalValue = measure === "TheoreticalValue";
     return {
       headerName: t(`measures.${measure}`),
@@ -151,7 +150,7 @@ export function chainColumns(
       signDisplay: "exceptZero",
     }),
   );
-  const ticksColumn = (side: Side): ColDef<StrikeRow> => ({
+  const ticksColumn = (side: ChainSide): ColDef<StrikeRow> => ({
     headerName: t("measures.VersusMidInTicks"),
     colId: `${side}-VersusMidInTicks`,
     valueGetter: (params) => marketPositionOf(params.data?.[side] ?? null, Number.NaN)?.versusMidInTicks,
@@ -173,7 +172,7 @@ export function chainColumns(
     edge
       ? `${edge.action === "buy" ? "▲" : "▼"} ${t(`signal.${edge.action}`)} ${formatSignedEdge.format(edge.edgeInTicks)}`
       : "";
-  const signalColumn = (side: Side): ColDef<StrikeRow> => ({
+  const signalColumn = (side: ChainSide): ColDef<StrikeRow> => ({
     headerName: t("signal.column"),
     headerTooltip: t("signal.columnHelp"),
     colId: `${side}-TradeSignal`,
@@ -204,13 +203,13 @@ export function chainColumns(
       },
     },
   });
-  const columnOf = (side: Side, column: ChainColumn): ColDef<StrikeRow> =>
+  const columnOf = (side: ChainSide, column: ChainColumn): ColDef<StrikeRow> =>
     column === "VersusMidInTicks"
       ? ticksColumn(side)
       : column === "TradeSignal"
         ? signalColumn(side)
         : measureColumn(side, column);
-  const requestQuoteColumn = (side: Side): ColDef<StrikeRow>[] =>
+  const requestQuoteColumn = (side: ChainSide): ColDef<StrikeRow>[] =>
     onRequestQuote === null
       ? []
       : [
@@ -274,7 +273,7 @@ type ChainGridProps = {
   signalThresholdInTicks?: number;
   isMarketReliable?: boolean;
   forward?: number;
-  onRequestQuote?: (strike: number, side: Side) => void;
+  onRequestQuote?: (strike: number, side: ChainSide) => void;
 };
 
 const noColumnWidths: Readonly<Record<string, number>> = {};
@@ -291,7 +290,7 @@ export default function ChainGrid({
   isMarketReliable = true,
   forward = Number.NaN,
   onRequestQuote,
-}: ChainGridProps) {
+}: Readonly<ChainGridProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const roundedForward = Number.isFinite(forward) ? Math.round(forward / 100) * 100 : Number.NaN;
@@ -300,7 +299,7 @@ export default function ChainGrid({
   const requestQuoteRef = useRef(onRequestQuote);
   requestQuoteRef.current = onRequestQuote;
   const hasQuoteRequests = onRequestQuote !== undefined;
-  const requestQuote = useCallback((strike: number, side: Side) => requestQuoteRef.current?.(strike, side), []);
+  const requestQuote = useCallback((strike: number, side: ChainSide) => requestQuoteRef.current?.(strike, side), []);
   const columns = useMemo(
     () =>
       chainColumns(

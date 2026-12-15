@@ -24,7 +24,7 @@ type FavouriteTabsProps = {
   onRemove: (chain: ChainSelection) => void;
 };
 
-export function FavouriteTabs({ favourites, current, spots, onOpen, onRemove }: FavouriteTabsProps) {
+export function FavouriteTabs({ favourites, current, spots, onOpen, onRemove }: Readonly<FavouriteTabsProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
 

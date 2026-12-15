@@ -17,7 +17,7 @@ type QuoteTickets = {
 
 const QuoteTicketsContext = createContext<QuoteTickets | null>(null);
 
-export function QuoteTicketsProvider({ children }: { children: ReactNode }) {
+export function QuoteTicketsProvider({ children }: Readonly<{ children: ReactNode }>) {
   const client = useQuoteRequestClient();
   const [ticket, setTicket] = useState<QuoteTicketState | null>(null);
   const isStreamOpen = useRef(false);

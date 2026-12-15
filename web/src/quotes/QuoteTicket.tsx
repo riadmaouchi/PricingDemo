@@ -40,12 +40,12 @@ function ClientSideButton({
   side,
   isDisabled,
   onHit,
-}: {
+}: Readonly<{
   stream: QuoteStreamMessage;
   side: ClientSide;
   isDisabled: boolean;
   onHit: (side: ClientSide) => void;
-}) {
+}>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const sidePrice = clientPriceOf(stream, side);
@@ -71,7 +71,7 @@ function ClientSideButton({
   );
 }
 
-function QuoteTicketForOption({ option, requestId }: QuoteTicketProps) {
+function QuoteTicketForOption({ option, requestId }: Readonly<QuoteTicketProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useQuoteRequestClient();
@@ -243,17 +243,17 @@ function QuoteTicketForOption({ option, requestId }: QuoteTicketProps) {
               {t("quotes.quantity")} {formatters.amount.format(amountOf(stream.Quantity))}
             </span>
             {stream.Status === "Rejected" ? (
-              <p className="quote-rejected" role="status">
+              <output className="quote-rejected block">
                 {t("quotes.rejectedBecause", { reason: stream.RejectionReason ?? "" })}
-              </p>
+              </output>
             ) : stream.Status === "Accepted" && stream.TradeSide && stream.TradePrice ? (
-              <p className="quote-traded" role="status">
+              <output className="quote-traded block">
                 {t("quotes.traded", {
                   side: t(`quotes.side.${stream.TradeSide}`),
                   quantity: formatters.amount.format(amountOf(stream.Quantity)),
                   price: price(stream.TradePrice),
                 })}
-              </p>
+              </output>
             ) : isOpen(stream) ? (
               <>
                 <div className="quote-sides">

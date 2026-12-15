@@ -78,7 +78,7 @@ export function applyTraderBoardMessage(board: TraderBoard | null, message: Trad
       },
     };
   }
-  if (board === null || message.BaseSequence !== board.Sequence || message.Measures.length !== board.Measures.length) {
+  if (message.BaseSequence !== board?.Sequence || message.Measures.length !== board.Measures.length) {
     return { resynchronizationRequired: true };
   }
   const measures = board.Measures.map((values, measureIndex) => {

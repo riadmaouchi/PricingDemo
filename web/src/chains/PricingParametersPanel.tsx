@@ -35,7 +35,7 @@ type PricingParametersPanelProps = {
   expiryDate: string;
 };
 
-export function PricingParametersPanel({ underlyingSymbol, expiryDate }: PricingParametersPanelProps) {
+export function PricingParametersPanel({ underlyingSymbol, expiryDate }: Readonly<PricingParametersPanelProps>) {
   const { t } = useTranslation();
   const canChange = canMakePrices(useSignedInTrader().data);
   const inputs = usePricingInputs(underlyingSymbol, expiryDate);
@@ -57,7 +57,7 @@ export function PricingParametersPanel({ underlyingSymbol, expiryDate }: Pricing
   );
 }
 
-function UsedByTheEngine({ inputs }: { inputs: PricingInputs | null }) {
+function UsedByTheEngine({ inputs }: Readonly<{ inputs: PricingInputs | null }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   if (!inputs) {
@@ -99,7 +99,7 @@ function UsedByTheEngine({ inputs }: { inputs: PricingInputs | null }) {
   );
 }
 
-function CurrentParameters({ parameters }: { parameters: UnderlyingPricingParameters }) {
+function CurrentParameters({ parameters }: Readonly<{ parameters: UnderlyingPricingParameters }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   return (
@@ -132,10 +132,10 @@ function CurrentParameters({ parameters }: { parameters: UnderlyingPricingParame
 function ChangeParametersForm({
   underlyingSymbol,
   parameters,
-}: {
+}: Readonly<{
   underlyingSymbol: string;
   parameters: UnderlyingPricingParameters;
-}) {
+}>) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<PricingParametersDraft>(() => draftOf(parameters));
@@ -219,7 +219,10 @@ function ChangeParametersForm({
   );
 }
 
-function DeskMarksSection({ underlyingSymbol, expiryDate }: { underlyingSymbol: string; expiryDate: string }) {
+function DeskMarksSection({
+  underlyingSymbol,
+  expiryDate,
+}: Readonly<{ underlyingSymbol: string; expiryDate: string }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const queryClient = useQueryClient();
@@ -330,7 +333,7 @@ function DeskMarksSection({ underlyingSymbol, expiryDate }: { underlyingSymbol: 
   );
 }
 
-function RevisionHistory({ revisions }: { revisions: readonly PricingParametersRevision[] }) {
+function RevisionHistory({ revisions }: Readonly<{ revisions: readonly PricingParametersRevision[] }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   return (

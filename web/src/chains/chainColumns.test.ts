@@ -301,7 +301,7 @@ describe("chain columns", () => {
     expect(classes(signal("sell", -2, -2))).toEqual(["cell-edge-far"]);
     expect(classes(signal("buy", -5, -5))).toEqual(["cell-edge-far"]);
     expect(classes(null)).toEqual([]);
-    expect(classes(signal("buy", 3, 3)).length).toBe(1);
+    expect(classes(signal("buy", 3, 3))).toHaveLength(1);
     const lowThreshold = columnOf("call-TradeSignal", columnsOf(everySet, {}, 1));
     expect(ruleOf(lowThreshold, "cell-signal-buy")(cell(row(), signal("buy", 1.5, 1.5)))).toBe(true);
   });

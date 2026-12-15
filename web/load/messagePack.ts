@@ -2,7 +2,7 @@ export type PackedValue =
   null | boolean | number | string | Uint8Array | PackedValue[] | { [key: string]: PackedValue };
 
 class Writer {
-  private bytes: number[] = [];
+  private readonly bytes: number[] = [];
 
   byte(value: number) {
     this.bytes.push(value & 0xff);
@@ -14,9 +14,9 @@ class Writer {
     }
   }
 
-  all(values: ArrayLike<number>) {
-    for (let index = 0; index < values.length; index++) {
-      this.byte(values[index] ?? 0);
+  all(values: Iterable<number>) {
+    for (const value of values) {
+      this.byte(value);
     }
   }
 

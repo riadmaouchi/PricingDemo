@@ -24,6 +24,7 @@ public sealed class OptionQuoteBook
             }
 
             var isKnown = chain.Quotes.TryGetValue(update.Quote.VenueSymbol, out var current);
+            var isSameMarket = isKnown && update.Quote.HasSameMarketAs(current!);
             var quote = update.Quote;
             var quotedAt = update.QuotedAt;
             if (isKnown)
@@ -37,12 +38,12 @@ public sealed class OptionQuoteBook
                     && current!.QuotedAt is { } keptPublishedTime
                     && chain.VenueTimes.TryGetValue(update.Quote.VenueSymbol, out var keptVenueTime))
                 {
-                    if (VenueTimeOrder.PublishedTimeOf(incomingVenueTime, SameMarket(update.Quote, current), keptVenueTime, keptPublishedTime) is not { } publishedTime)
+                    if (VenueTimeOrder.PublishedTimeOf(incomingVenueTime, isSameMarket, keptVenueTime, keptPublishedTime) is not { } publishedTime)
                     {
                         return;
                     }
 
-                    quote = update.Quote with { QuotedAt = publishedTime };
+                    quote = publishedTime == incomingVenueTime ? update.Quote : update.Quote with { QuotedAt = publishedTime };
                     quotedAt = VenueTimeOrder.Later(publishedTime, quotedAt);
                 }
             }
@@ -54,7 +55,7 @@ public sealed class OptionQuoteBook
             }
 
             chain.LastQuotedAt = VenueTimeOrder.Later(quotedAt, chain.LastQuotedAt);
-            var hasMoved = !isKnown || !SameMarket(update.Quote, current!);
+            var hasMoved = !isKnown || !isSameMarket;
             chain.HasChanged |= hasMoved;
             chain.IsRestampedSincePublished |= !hasMoved;
         }
@@ -107,8 +108,4 @@ public sealed class OptionQuoteBook
 
         public DateTimeOffset LastPublishedAt { get; set; } = DateTimeOffset.MinValue;
     }
-
-    private static bool SameMarket(ListedOptionQuote incoming, ListedOptionQuote kept) =>
-        incoming with { QuotedAt = kept.QuotedAt } == kept;
-
 }

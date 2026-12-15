@@ -124,7 +124,7 @@ No measurable cost. These absolute figures are higher than the earlier tables ab
 
 ## Desk load (workstation, 2026-11-28)
 
-`mise run desk:load` (`eng/load-test-desk.sh`, `eng/load-desk.mjs`) opens N SignalR MessagePack connections on the deployed gateway, each subscribed to the next four BTC expiries, and measures the messages received, the longest silence of a stream and the pod consumption (`crictl stats`). One trader session for all: the per-trader rate limits apply to every connection at once.
+`mise run desk:load` (`eng/loadTestDeskCommand.ts`, `eng/load-desk.mjs`) opens N SignalR MessagePack connections on the deployed gateway, each subscribed to the next four BTC expiries, and measures the messages received, the longest silence of a stream and the pod consumption (`crictl stats`). One trader session for all: the per-trader rate limits apply to every connection at once.
 
 | Traders | Streams | Messages/s | Worst silence | Failures | Gateway (CPU, memory) | Silo (CPU, memory) |
 |---|---|---|---|---|---|---|

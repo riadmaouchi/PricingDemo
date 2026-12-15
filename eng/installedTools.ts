@@ -25,6 +25,9 @@ function isExecutable(file: string): boolean {
 }
 
 export function installedTool(name: string, path = process.env.PATH ?? ""): string {
+  if (isAbsolute(name)) {
+    return name;
+  }
   const found = trustedDirectories(path, isTrustedDirectory)
     .map((directory) => join(directory, name))
     .find(isExecutable);

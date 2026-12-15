@@ -41,7 +41,7 @@ dotnet test tests/Concurrency.Tests                        # Coyote exploration,
 dotnet run --project src/Platform/AppHost -- --Messaging:Transport=Redpanda
 dotnet format PricingDemo.slnx --verify-no-changes         # whitespace, style, import order, analyzers
 dotnet jb inspectcode PricingDemo.slnx --no-build --severity=WARNING --format=Sarif --output=.local/inspection/report.sarif
-eng/add-migration.sh src/Instruments/Instruments.Adapters <MigrationName>
+node eng/addMigrationCommand.ts Instruments <MigrationName>
 UPDATE_DESK_WIRE=1 dotnet test tests/Gateway.Tests -- --filter-class "*DeskWireTypesTests"   # regenerate the desk wire types
 ```
 
@@ -141,21 +141,21 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | Script | Purpose |
 |---|---|
 | `workstation-tooling.sh install\|status\|uninstall` | Workstation tools |
-| `create-workstation-platform.sh` | Behind `platform:create`, `platform:update` and `platform:sync` |
-| `start-workstation-platform.sh`, `stop-workstation-platform.sh`, `destroy-workstation-platform.sh` | Platform lifecycle |
-| `open-workstation-platform.sh` | Gateway relay, URLs and credentials |
-| `resize-workstation-machine.sh`, `sync-workstation-clock.sh`, `workstation-node-addresses.sh` | Machine memory, clock, node addresses |
-| `choose-workstation-monitoring.sh` | Monitoring on or off |
-| `clean-workstation.sh` | Disk cleaning |
-| `renderDeploymentCommand.ts`, `verifyDeploymentCommand.ts`, `deploymentChecks.ts`, `platform_applications.py`, `platform_delivery.py`, `follow-platform-delivery.sh` | Rendering, verification and Argo CD delivery |
-| `image_fingerprints.py` | Content-addressed image tags |
-| `deploy-local.sh`, `destroy-local.sh` | Deployment on an existing cluster |
-| `smoke-test-local.sh`, `watch-option-chain.mjs` | Smoke test and live chain watcher |
-| `load-test-desk.sh` | Desk load test: k6 (`web/load`) plus CPU and memory of the gateway and the silo |
-| `chaos-test.sh` | Chaos experiments against a deployed desk (`CHAOS_EXPIRY`, `CHAOS_UNDERLYING`) |
-| `clean-code.sh` | Automatic fixes; the inspection ratchet is `mise run code:inspect` (`ci/src/codeInspection.ts`) |
+| `createWorkstationPlatformCommand.ts` | Behind `platform:create`, `platform:update` and `platform:sync` |
+| `startWorkstationPlatformCommand.ts`, `stopWorkstationPlatformCommand.ts`, `destroyWorkstationPlatformCommand.ts` | Platform lifecycle |
+| `openWorkstationPlatformCommand.ts` | Gateway relay, URLs and credentials |
+| `resizeWorkstationMachineCommand.ts`, `workstationClock.ts`, `workstationNodes.ts` | Machine memory, clock, node addresses |
+| `chooseWorkstationComponentCommand.ts` | Monitoring on or off |
+| `cleanWorkstationCommand.ts` | Disk cleaning |
+| `renderDeploymentCommand.ts`, `verifyDeploymentCommand.ts`, `deploymentChecks.ts`, `platformApplications.ts`, `platformDelivery.ts`, `followPlatformDeliveryCommand.ts` | Rendering, verification and Argo CD delivery |
+| `imageFingerprints.ts` | Content-addressed image tags |
+| `deployLocalCommand.ts`, `destroyLocalCommand.ts` | Deployment on an existing cluster |
+| `smokeTestLocalCommand.ts`, `watchOptionChainCommand.ts` | Smoke test and live chain watcher |
+| `loadTestDeskCommand.ts` | Desk load test: k6 (`web/load`) plus CPU and memory of the gateway and the silo |
+| `chaosTestCommand.ts` | Chaos experiments against a deployed desk (`CHAOS_EXPIRY`, `CHAOS_UNDERLYING`) |
+| `cleanCodeCommand.ts` | Automatic fixes; the inspection ratchet is `mise run code:inspect` (`ci/src/codeInspection.ts`) |
 | `benchmarkBudgetCommand.ts` | Allocation budget |
-| `add-migration.sh` | EF Core migration without generated comments |
+| `addMigrationCommand.ts` | EF Core migration without generated comments |
 
 Python scripts have their tests next to them (`*_test.py`), run in Dagger with pytest.
 

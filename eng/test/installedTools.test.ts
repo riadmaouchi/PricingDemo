@@ -18,6 +18,7 @@ describe("installed tools", () => {
 
     assert.equal(installedTool(runtime, [everybody, dirname(process.execPath)].join(delimiter)), process.execPath);
     assert.throws(() => installedTool(runtime, everybody), /not installed in a directory of PATH that only its owner can write/);
+    assert.equal(installedTool(process.execPath, ""), process.execPath);
     assert.throws(() => installedTool("no-such-tool-anywhere", dirname(process.execPath)), /no-such-tool-anywhere/);
   });
 });

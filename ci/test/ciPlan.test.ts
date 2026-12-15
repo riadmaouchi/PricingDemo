@@ -105,7 +105,7 @@ describe("CI plan", () => {
 
   it("mutates on a pull request only the desk sources it changes, or the subject of a changed test", () => {
     assert.deepEqual(deskFilesToMutate(["web/src/quotes/strategies.ts", "web/src/chains/traderBoard.test.ts", "web/src/quotes/strategies.test.ts", "docs/desk.md"]), ["src/chains/traderBoard.ts", "src/quotes/strategies.ts"]);
-    assert.deepEqual(deskFilesToMutate(["web/src/i18n/messages.ts", "web/src/wire/deskWire.generated.ts", "web/src/main.tsx", "web/src/testSetup.ts", "web/src/shell/deskTheme.ts", "web/src/index.css", "web/package.json"]), []);
+    assert.deepEqual(deskFilesToMutate(["web/src/i18n/messages.ts", "web/src/wire/deskWire.generated.ts", "web/src/main.tsx", "web/src/testSetup.ts", "web/src/shell/deskTheme.ts", "web/src/shell/gridModules.ts", "web/src/index.css", "web/package.json"]), []);
     assert.deepEqual(deskFilesToMutate(["web/src/desk.integration.test.tsx", "web/src/quotes/strategies.ts"], (path) => path !== "src/desk.integration.tsx"), ["src/quotes/strategies.ts"]);
     const messagesOnly = planOf(["web/src/i18n/messages.ts"]);
     assert.ok(messagesOnly.groups.includes("desk") && !messagesOnly.mutatesDesk);

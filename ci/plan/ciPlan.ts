@@ -5,7 +5,7 @@ export const pipelineCanaryProject = "Positions.Entities";
 export const pipelineDeskCanaryFile = "src/desk/spotIndex.ts";
 
 const deskSourceRoot = "web/src/";
-const deskFilesNeverMutated = [/\.test\.tsx?$/, /\.generated\.ts$/, /\.testkit\.ts$/, /^src\/testSetup\.ts$/, /^src\/main\.tsx$/, /^src\/i18n\/messages\.ts$/, /^src\/shell\/(gridTheme|deskTheme)\.ts$/];
+const deskFilesNeverMutated = [/\.test\.tsx?$/, /\.generated\.ts$/, /\.testkit\.ts$/, /^src\/testSetup\.ts$/, /^src\/main\.tsx$/, /^src\/i18n\/messages\.ts$/, /^src\/shell\/(gridTheme|deskTheme|gridModules)\.ts$/];
 
 const integrationTestSuffixes = [".IntegrationTests", ".ContractTests"];
 const analysedCode = ["src/", "tests/", "benchmarks/", "api/", "web/", "ci/", "deploy/", "eng/"];

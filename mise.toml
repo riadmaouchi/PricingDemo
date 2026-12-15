@@ -62,12 +62,12 @@ run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent 
 
 [tasks."ci:integration"]
 description = "Run the container-backed test projects in Dagger against a Docker engine started inside Dagger, as CI does: mise run ci:integration [Project.IntegrationTests]"
-run = "DOCKER_HOST=unix://$(podman machine inspect pricing --format '{{'{{'}}.ConnectionInfo.PodmanSocket.Path{{'}}'}}') caffeinate -i dagger call integration-tests --with-own-docker-engine --only-project=${usage_project:-}"
+run = "node eng/ciDaggerCommand.ts integration-tests"
 usage = 'arg "[project]" help="one test project, for example Gateway.IntegrationTests"'
 
 [tasks."ci:group"]
 description = "Run one CI check group exactly as its GitHub job does, before pushing: mise run ci:group static|contracts|quality|concurrency|mutation|desk|images|deployment|benchmarks|time-travel"
-run = "DOCKER_HOST=unix://$(podman machine inspect pricing --format '{{'{{'}}.ConnectionInfo.PodmanSocket.Path{{'}}'}}') caffeinate -i dagger call check-group --group=${usage_group} --desk-mutation=false"
+run = "node eng/ciDaggerCommand.ts check-group"
 usage = 'arg "<group>" help="static, contracts, quality, concurrency, mutation, desk, images, deployment, benchmarks, time-travel or watches"'
 
 [tasks."code:inspect"]
@@ -112,7 +112,7 @@ env = { PRICING_SKIP_IMAGES = "true" }
 [tasks."platform:cluster-api"]
 description = "Show, then apply with --apply, the Cluster API provider upgrades of the self-managed workstation cluster to the clusterctl pinned here"
 usage = 'flag "--apply" help="apply the upgrade instead of planning it"'
-run = "KUBECONFIG=.local/pricing.kubeconfig clusterctl upgrade plan && if [ \"${usage_apply:-false}\" = true ]; then KUBECONFIG=.local/pricing.kubeconfig clusterctl upgrade apply --contract v1beta2; fi"
+run = "node eng/clusterApiUpgradeCommand.ts"
 
 [tasks."platform:open"]
 description = "Expose the gateway on https://pricing.localtest.me:8443 and print URLs and credentials"

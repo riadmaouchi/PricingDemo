@@ -282,7 +282,7 @@ flowchart TB
     proxy --> gwns
 ```
 
-The same Helmfile (`deploy/helmfile.yaml.gotmpl`) describes `local`, `workstation`, `staging` and `production`. On the workstation, Helmfile pre-renders every release (`eng/render-deployment.sh`), the manifests are pushed as an OCI artifact, and Argo CD applies one application per release. Remote environments are delivered by an Argo CD `ApplicationSet` over the same Helmfile. Details: [running.md](running.md) and [configuration.md](configuration.md).
+The same Helmfile (`deploy/helmfile.yaml.gotmpl`) describes `local`, `workstation`, `staging` and `production`. On the workstation, Helmfile pre-renders every release (`eng/renderDeploymentCommand.ts`), the manifests are pushed as an OCI artifact, and Argo CD applies one application per release. Remote environments are delivered by an Argo CD `ApplicationSet` over the same Helmfile. Details: [running.md](running.md) and [configuration.md](configuration.md).
 
 ## Concurrency model
 

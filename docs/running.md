@@ -129,7 +129,7 @@ sequenceDiagram
 | Cluster | `deploy/cluster-api/`: Kubernetes 1.37, one control plane and one worker, Pod Security `baseline` cluster-wide, containerd mirror to the local registry; the same `Cluster` targets a cloud by changing the infrastructure provider |
 | Pivot | `clusterctl move` hands Cluster API to the workload cluster itself: a node that disappears is recreated; later runs detect it and only reapply definitions |
 | Images | Tagged by content (`c-<digest of the project, its references and shared build files>`, `eng/image_fingerprints.py`): an image already in the registry is not rebuilt, and only changed services restart |
-| Manifests | Pre-rendered by Helmfile per release (`eng/render-deployment.sh`, about 20 s), the exact manifests `platform:verify` checked, pushed as an OCI artifact with oras |
+| Manifests | Pre-rendered by Helmfile per release (`eng/renderDeploymentCommand.ts`, about 20 s), the exact manifests `platform:verify` checked, pushed as an OCI artifact with oras |
 | Argo CD | One application per Helmfile release, generated from `helmfile list` (`eng/platform_applications.py`); no Helm, Helmfile or plugin inside the cluster; `retry.refresh` restarts each attempt on the latest revision |
 | Order | Within `pricing-platform`: PostgreSQL clusters in wave 0, migrations and PgBouncer poolers in wave 1 (jobs named after a digest of their inputs, run only when they change), services in wave 2 |
 | Follow-up | `eng/follow-platform-delivery.sh` prints every minute the applications not yet delivered with their message and the stuck pods with their reason |

@@ -46,6 +46,6 @@ export function budgetReport(overBudget: GroupOverBudget[], unbudgeted: string[]
   return lines.length + missing.length === 0 ? "Every CI group of the week stayed within its budget." : ["CI groups above their budget this week:", ...lines, ...missing].join("\n");
 }
 
-export function unbudgetedGroups(jobs: FinishedJob[], budget: Record<string, number>, ignored: string[]): string[] {
-  return [...new Set(jobs.map((job) => groupOf(job.name)))].filter((group) => !(group in budget) && !ignored.includes(group)).sort();
+export function unbudgetedGroups(jobs: FinishedJob[], budget: Record<string, number>, currentGroups: readonly string[]): string[] {
+  return [...new Set(jobs.map((job) => groupOf(job.name)))].filter((group) => currentGroups.includes(group) && !(group in budget)).sort();
 }

@@ -20,12 +20,12 @@ function VenueCoverage({
   now,
   onOpenMarkets,
   readVenueHealth,
-}: {
+}: Readonly<{
   underlyingSymbol: string;
   now: number;
   onOpenMarkets: () => void;
   readVenueHealth: typeof describeVenues;
-}) {
+}>) {
   const { t } = useTranslation();
   const health = useVenueHealth(underlyingSymbol, readVenueHealth).data ?? [];
   const spots = venueSpotLinesOf(providersOf("spot"), health, now);
@@ -58,7 +58,7 @@ export function StatusBar({
   underlyingSymbol,
   onOpenMarkets,
   readVenueHealth = describeVenues,
-}: StatusBarProps) {
+}: Readonly<StatusBarProps>) {
   const { t } = useTranslation();
   return (
     <footer className="status-bar">

@@ -116,7 +116,7 @@ export function readChainLayout(stored: string | null): ChainLayout {
         : defaultChainLayout.shownColumnSets,
       isSmileShown: typeof parsed.isSmileShown === "boolean" ? parsed.isSmileShown : true,
       isInspectorShown: typeof parsed.isInspectorShown === "boolean" ? parsed.isInspectorShown : true,
-      signalThresholdInTicks: signalThresholdsInTicks.some((threshold) => threshold === parsed.signalThresholdInTicks)
+      signalThresholdInTicks: (signalThresholdsInTicks as readonly unknown[]).includes(parsed.signalThresholdInTicks)
         ? (parsed.signalThresholdInTicks as number)
         : defaultSignalThresholdInTicks,
       columnWidths:

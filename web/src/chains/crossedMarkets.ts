@@ -1,3 +1,4 @@
+import { isPositive } from "./positiveNumber";
 import type { OptionSideValues, StrikeRow } from "./strikeRows";
 
 export type VenueTakerFee = { ofUnderlying: number; maximumOfPremium: number };
@@ -49,7 +50,7 @@ export function crossedMarketOf(
   spotPrice: number,
   venueNames: readonly string[],
 ): CrossedMarket | null {
-  if (!values || !isCrossedMarket(values) || !(spotPrice > 0)) {
+  if (!values || !isCrossedMarket(values) || !isPositive(spotPrice)) {
     return null;
   }
   const feesInDollars =

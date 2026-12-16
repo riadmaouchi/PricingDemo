@@ -17,7 +17,7 @@ type MarketTableProps = { health: readonly VenueHealthMessage[]; now: number };
 const spotStateTone: Record<VenueSpotState, string> = { contributes: "positive", stale: "warning", silent: "muted" };
 const optionsStateTone: Record<VenueOptionQuotesState, string> = { fresh: "positive", stale: "warning", none: "muted" };
 
-function StateBadge({ tone, label }: { tone: string; label: string }) {
+function StateBadge({ tone, label }: Readonly<{ tone: string; label: string }>) {
   return (
     <span className={`state-badge state-badge--${tone}`}>
       <span className="status-dot" aria-hidden="true" />
@@ -26,7 +26,7 @@ function StateBadge({ tone, label }: { tone: string; label: string }) {
   );
 }
 
-export function SpotIndexTable({ health, now }: MarketTableProps) {
+export function SpotIndexTable({ health, now }: Readonly<MarketTableProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const composite = compositeSpotOf(health);
@@ -86,7 +86,7 @@ export function SpotIndexTable({ health, now }: MarketTableProps) {
   );
 }
 
-export function OptionQuotesTable({ health, now }: MarketTableProps) {
+export function OptionQuotesTable({ health, now }: Readonly<MarketTableProps>) {
   const { t } = useTranslation();
   return (
     <Table className="desk-table market-table" aria-label={t("markets.optionQuotes")}>

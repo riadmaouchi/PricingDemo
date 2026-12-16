@@ -20,7 +20,7 @@ export function ChainOpportunities({
   thresholdInTicks,
   isMarketReliable,
   onSelectStrike,
-}: ChainOpportunitiesProps) {
+}: Readonly<ChainOpportunitiesProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const opportunities = opportunitiesOf(rows, isMarketReliable, shownOpportunities, forward);
@@ -78,7 +78,7 @@ export function CrossVenueArbitrages({
   venueNames,
   isMarketReliable,
   onSelectStrike,
-}: CrossVenueArbitragesProps) {
+}: Readonly<CrossVenueArbitragesProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const arbitrages = arbitragesOf(rows, spotPrice, venueNames, isMarketReliable, shownOpportunities);

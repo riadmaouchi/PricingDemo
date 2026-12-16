@@ -25,7 +25,7 @@ export function spotStatusOf(venue: string, health: readonly VenueHealthMessage[
   if (!health) {
     return "unknown";
   }
-  if (!line || line.SpotQuotedAtUnixMilliseconds === null) {
+  if (line?.SpotQuotedAtUnixMilliseconds == null) {
     return "unavailable";
   }
   return line.IsSpotFresh ? "streaming" : "stale";

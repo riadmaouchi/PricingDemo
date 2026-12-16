@@ -11,7 +11,7 @@ function cssColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
 }
 
-export default function SmileChart({ points, modelVolatility, spotPrice, theme }: SmileChartProps) {
+export default function SmileChart({ points, modelVolatility, spotPrice, theme }: Readonly<SmileChartProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const container = useRef<HTMLDivElement>(null);

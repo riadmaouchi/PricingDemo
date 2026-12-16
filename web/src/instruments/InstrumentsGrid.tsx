@@ -95,7 +95,7 @@ function contractPageDatasource(underlyingSymbol: string | null): IDatasource {
 
 type InstrumentsGridProps = { underlyingSymbol: string | null };
 
-export default function InstrumentsGrid({ underlyingSymbol }: InstrumentsGridProps) {
+export default function InstrumentsGrid({ underlyingSymbol }: Readonly<InstrumentsGridProps>) {
   const datasource = useMemo(() => contractPageDatasource(underlyingSymbol), [underlyingSymbol]);
   const { t } = useTranslation();
   const formatters = useDeskFormatters();

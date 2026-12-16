@@ -25,12 +25,12 @@ function PositionsTable({
   positions,
   board,
   now,
-}: {
+}: Readonly<{
   title: string;
   positions: DeskPosition[];
   board: TraderBoard | null;
   now: number;
-}) {
+}>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const amount = (value: number) => (Number.isFinite(value) ? formatters.price.format(value) : "—");
@@ -110,7 +110,7 @@ function PositionsTable({
   );
 }
 
-export function DeskPositions({ board }: { board: TraderBoard | null }) {
+export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const [isShowingFlat, setIsShowingFlat] = useState(false);

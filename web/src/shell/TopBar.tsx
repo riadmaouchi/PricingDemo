@@ -73,7 +73,7 @@ export function TopBar({
   themePreference,
   onThemeChange,
   instrumentPicker,
-}: TopBarProps) {
+}: Readonly<TopBarProps>) {
   const { t } = useTranslation();
   return (
     <header className="top-bar">

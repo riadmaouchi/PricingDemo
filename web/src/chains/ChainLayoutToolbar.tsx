@@ -21,7 +21,7 @@ export function ChainLayoutToolbar({
   onToggleInspector,
   onResetColumnWidths,
   onChooseSignalThreshold,
-}: ChainLayoutToolbarProps) {
+}: Readonly<ChainLayoutToolbarProps>) {
   const { t } = useTranslation();
   return (
     <div className="chain-toolbar" role="toolbar" aria-label={t("layout.toolbar")}>

@@ -1,3 +1,4 @@
+import { isPositive } from "./positiveNumber";
 import { marketMidOf, type OptionSideValues, type StrikeRow } from "./strikeRows";
 
 export type MarketPosition = {
@@ -46,7 +47,7 @@ export const signalThresholdsInTicks = [0, 1, 2, 3, 5, 10] as const;
 export const defaultSignalThresholdInTicks = 2;
 
 export function bestEdgeOf(values: OptionSideValues | null, isMarketReliable = true): TradeSignal | null {
-  if (!values || !isMarketReliable || !(fairValueOf(values) > 0) || !(values.TickSize > 0)) {
+  if (!values || !isMarketReliable || !isPositive(fairValueOf(values)) || !isPositive(values.TickSize)) {
     return null;
   }
   const fair = fairValueOf(values);
@@ -96,7 +97,7 @@ export function tradeSignalOf(
 export type ChainOpportunity = { strike: number; side: "call" | "put"; edge: TradeSignal };
 
 export function isOutOfTheMoney(strike: number, side: "call" | "put", forward: number): boolean {
-  if (!(forward > 0)) {
+  if (!isPositive(forward)) {
     return true;
   }
   return side === "call" ? strike >= forward : strike < forward;

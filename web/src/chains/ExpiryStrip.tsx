@@ -29,7 +29,12 @@ type ExpiryStripProps = {
   onNearestExpiry?: (expiryDate: string) => void;
 };
 
-export function ExpiryStrip({ underlyingSymbol, expiryDate, onSelect, onNearestExpiry = onSelect }: ExpiryStripProps) {
+export function ExpiryStrip({
+  underlyingSymbol,
+  expiryDate,
+  onSelect,
+  onNearestExpiry = onSelect,
+}: Readonly<ExpiryStripProps>) {
   const expiries = useQuery({
     queryKey: ["expiries", underlyingSymbol],
     queryFn: () => readFromGateway<string[]>(`/api/instruments/underlyings/${underlyingSymbol}/expiries`),

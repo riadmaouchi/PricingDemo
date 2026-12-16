@@ -2621,3 +2621,25 @@ fieldset.request-stepper {
 .quote-blotter-body > [data-slot="table-container"] {
   overflow-x: auto;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-dot {
+    animation: none;
+  }
+
+  .smile-skeleton {
+    animation: none;
+  }
+
+  .grid-skeleton {
+    animation: none;
+  }
+
+  .quote-side--flash-up {
+    animation: none;
+  }
+
+  .quote-side--flash-down {
+    animation: none;
+  }
+}

@@ -68,6 +68,15 @@ function registryHostOf(registry: string): string {
   return registry.split("/")[0] ?? registry;
 }
 
+function analysedRevisionOf(pullRequest: string, pullRequestBranch: string, pullRequestBase: string, branch: string): string[] {
+  if (pullRequest) {
+    return [`/d:sonar.pullrequest.key=${pullRequest}`, `/d:sonar.pullrequest.branch=${pullRequestBranch}`, `/d:sonar.pullrequest.base=${pullRequestBase}`];
+  }
+  return branch ? [`/d:sonar.branch.name=${branch}`] : [];
+}
+
+const quotedForTheShell = (argument: string) => ["'", argument, "'"].join("");
+
 function acceptedBreakingChange(breaking: unknown): string {
   return `breaking change declared by the title of the change (\`!\`), accepted:\n${breaking instanceof Error ? breaking.message : String(breaking)}`;
 }
@@ -187,9 +196,9 @@ export class PricingPlatform {
         group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, deskMutation, auditsDependencies,
         qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects,
       );
-    } catch (failure) {
+    } catch (groupError) {
       passed = false;
-      detail = failure instanceof Error ? failure.message : String(failure);
+      detail = groupError instanceof Error ? groupError.message : String(groupError);
     }
     let reports = dag.directory();
     const outcomes: TestRunOutcome[] = [];
@@ -269,19 +278,15 @@ export class PricingPlatform {
       "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/plan/ciPlanCommand.ts,ci/plan/pullRequestTitleCommand.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,web/vite.config.ts",
       `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
       `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
-      ...(pullRequest
-        ? [`/d:sonar.pullrequest.key=${pullRequest}`, `/d:sonar.pullrequest.branch=${pullRequestBranch}`, `/d:sonar.pullrequest.base=${pullRequestBase}`]
-        : branch
-          ? [`/d:sonar.branch.name=${branch}`]
-          : []),
+      ...analysedRevisionOf(pullRequest, pullRequestBranch, pullRequestBase, branch),
     ];
     const scanned = this.dotnetWorkspace()
       .withSecretVariable("SONAR_TOKEN", token)
-      .withExec(["sh", "-c", `dotnet sonarscanner begin ${analysis.map((argument) => `'${argument}'`).join(" ")} "/d:sonar.token=$SONAR_TOKEN"`])
+      .withExec(["sh", "-c", `dotnet sonarscanner begin ${analysis.map(quotedForTheShell).join(" ")} "/d:sonar.token=$SONAR_TOKEN"`])
       .withExec(["dotnet", "build", "PricingDemo.slnx", "-c", "Release", "--no-restore"]);
     const deskCoverage = this.webWorkspace()
       .withExec(["npm", "run", "test:coverage"])
-      .withExec(["sh", "-c", "awk -v RS='end_of_record\\n' -v ORS='end_of_record\\n' '!/SF:[^\\n]*(testkit|testSetup)/' coverage/lcov.info | sed 's|^SF:|SF:web/|' > coverage/lcov.sonar && mv coverage/lcov.sonar coverage/lcov.info"])
+      .withExec(["sh", "-c", String.raw`awk -v RS='end_of_record\n' -v ORS='end_of_record\n' '!/SF:[^\n]*(testkit|testSetup)/' coverage/lcov.info | sed 's|^SF:|SF:web/|' > coverage/lcov.sonar && mv coverage/lcov.sonar coverage/lcov.info`])
       .directory("/web/coverage");
     const moduleCoverage = this.ciModuleWorkspace()
       .withExec(["sh", "-c", "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=/ci-coverage.info test/*.test.ts && sed -i 's|^SF:|SF:ci/|' /ci-coverage.info"])
@@ -1115,7 +1120,7 @@ export class PricingPlatform {
         this.protoLint(),
         ...(contractBaseline
           ? [this.openApiBreakingChanges(contractBaseline.directory("api")), this.protoBreakingChanges(contractBaseline)].map((check) =>
-              breakingChangeDeclared ? check.catch((breaking: unknown) => acceptedBreakingChange(breaking)) : check,
+              breakingChangeDeclared ? check.catch((breakingError: unknown) => acceptedBreakingChange(breakingError)) : check,
             )
           : []),
       ],

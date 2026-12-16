@@ -28,8 +28,5 @@ public sealed class TraceContextPropagationTests
     }
 
     [Fact]
-    public void Without_a_listener_no_publication_activity_is_created()
-    {
-        TraceContextPropagation.StartProducerActivity(Trades, new ActivityContext(ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded)).ShouldBeNull();
-    }
+    public void Without_a_listener_no_publication_activity_is_created() => TraceContextPropagation.StartProducerActivity(Trades, new ActivityContext(ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded)).ShouldBeNull();
 }

@@ -1,0 +1,517 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import i18next from "i18next";
+import { formattersFor } from "../i18n/deskLanguage";
+import { QuoteBlotter } from "./QuoteBlotter";
+import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
+import type { DeskQuotingMessage, QuoteStreamMessage } from "./quoteStreams";
+import { quoteStream } from "./quoteStreams.testkit";
+
+const formatters = formattersFor("fr");
+const shown = (text: string) => text.replace(/\s+/g, " ");
+const openDesk: DeskQuotingMessage = { IsHalted: false, HaltedAtUnixMilliseconds: null, HaltedBy: null, Reason: null };
+
+function blotterClient(desk: DeskQuotingMessage = openDesk) {
+  let blotter: ((views: QuoteStreamMessage[]) => void) | null = null;
+  const stopWatching = vi.fn();
+  const client = {
+    requestStream: vi.fn(async () => quoteStream()),
+    watchStream: vi.fn(() => () => {}),
+    accept: vi.fn(async () => ({ IsAccepted: true, Rejection: null, TradeId: "trade-1", Price: "3615" })),
+    cancel: vi.fn(async () => {}),
+    watchBlotter: vi.fn((onViews: (views: QuoteStreamMessage[]) => void) => {
+      blotter = onViews;
+      return stopWatching;
+    }),
+    adjustAutomaticPricing: vi.fn(async () => {}),
+    shiftVolatility: vi.fn(async () => {}),
+    priceManually: vi.fn(async () => {}),
+    pull: vi.fn(async () => {}),
+    resume: vi.fn(async () => {}),
+    reject: vi.fn(async () => {}),
+    requestStrategy: vi.fn(async () => quoteStream()),
+    haltQuoting: vi.fn(async () => 3),
+    resumeQuoting: vi.fn(async () => {}),
+    describeDesk: vi.fn(async () => desk),
+  } satisfies QuoteRequestClient;
+  const view = render(
+    <QuoteRequestClientContext.Provider value={client}>
+      <QuoteBlotter />
+    </QuoteRequestClientContext.Provider>,
+  );
+  return { client, stopWatching, view, pushBlotter: (views: QuoteStreamMessage[]) => act(() => blotter?.(views)) };
+}
+
+const blotter = () => screen.getByRole("region", { name: i18next.t("blotter.title") });
+const detail = () => screen.getByRole("complementary", { name: i18next.t("blotter.detail") });
+const rowOf = (requestId: string) => document.querySelector(`tr[data-request-id="${requestId}"]`) as HTMLElement;
+const cellsOf = (requestId: string) => within(rowOf(requestId)).getAllByRole("cell");
+
+describe("quote blotter", () => {
+  it("names its columns and stops watching the requests when it leaves the desk", () => {
+    const { pushBlotter, stopWatching, view } = blotterClient();
+    pushBlotter([quoteStream()]);
+
+    expect(screen.getByRole("heading", { level: 2, name: i18next.t("blotter.title") })).toHaveClass("panel-title");
+    expect(
+      within(blotter())
+        .getAllByRole("columnheader")
+        .slice(0, 8)
+        .map((header) => header.textContent),
+    ).toEqual(
+      ["client", "option", "quantity", "status", "bid", "ask", "theoretical", "pricing"].map((column) =>
+        i18next.t(`blotter.${column}`),
+      ),
+    );
+
+    view.unmount();
+
+    expect(stopWatching).toHaveBeenCalledOnce();
+  });
+
+  it("shows each request with its client, option, quantity, prices and automatic pricing", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ Quantity: "12.5", HalfSpreadInTicks: 3, SkewInTicks: -1 })]);
+
+    const [client, option, quantity, status, bid, ask, theoretical, pricing] = cellsOf("request-1");
+    expect(client).toHaveTextContent("trader-1");
+    expect(client).toHaveAttribute("title", "trader-1");
+    expect(option?.textContent).toBe(`BTC 2026-12-25 ${formatters.strike.format(60_000)} C`);
+    expect(quantity?.textContent).toBe(formatters.amount.format(12.5));
+    expect(status).toHaveTextContent(i18next.t("quotes.status.Streaming"));
+    expect(within(status as HTMLElement).getByText(i18next.t("quotes.status.Streaming"))).toHaveAttribute(
+      "data-variant",
+      "default",
+    );
+    expect(bid?.textContent).toBe(formatters.price.format(3_590));
+    expect(ask?.textContent).toBe(formatters.price.format(3_615));
+    expect(theoretical?.textContent).toBe(formatters.price.format(3_601.3));
+    expect(pricing).toHaveTextContent(shown(i18next.t("blotter.automatic", { halfSpread: 3, skew: -1 })));
+    expect(rowOf("request-1")).toHaveAttribute("data-state", "open");
+    expect(rowOf("request-1")).toHaveClass("blotter-row");
+  });
+
+  it("shows a settled request with dashes, its trade or its rejection, and a manual price", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({
+        RequestId: "traded",
+        Status: "Accepted",
+        Bid: null,
+        Ask: null,
+        TheoreticalValue: 0,
+        TradeSide: "Buy",
+        TradePrice: "3615",
+        Right: "Put",
+        Mode: "Manual",
+      }),
+      quoteStream({ RequestId: "rejected", Status: "Rejected", RejectionReason: "Size too large" }),
+      quoteStream({ RequestId: "rejected-silently", Status: "Rejected", RejectionReason: null }),
+    ]);
+
+    const [, option, , status, bid, ask, theoretical, pricing] = cellsOf("traded");
+    expect(rowOf("traded")).toHaveAttribute("data-state", "settled");
+    expect(option?.textContent).toMatch(/ P$/);
+    expect(within(status as HTMLElement).getByText(i18next.t("quotes.status.Accepted"))).toHaveAttribute(
+      "data-variant",
+      "secondary",
+    );
+    expect(status?.querySelector(".blotter-trade")?.textContent).toBe(
+      ` ${i18next.t("quotes.side.Buy")} ${formatters.price.format(3_615)}`,
+    );
+    expect([bid?.textContent, ask?.textContent, theoretical?.textContent]).toEqual(["—", "—", "—"]);
+    expect(pricing).toHaveTextContent(i18next.t("blotter.manual"));
+
+    expect(cellsOf("rejected")[3]?.querySelector(".blotter-trade")?.textContent).toBe(" Size too large");
+    expect(cellsOf("rejected-silently")[3]?.querySelector(".blotter-trade")).toBeNull();
+  });
+
+  it("shows no trade for a request without a trade price", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ Status: "Accepted", TradeSide: "Sell", TradePrice: null })]);
+
+    expect(cellsOf("request-1")[3]?.querySelector(".blotter-trade")).toBeNull();
+  });
+
+  it("describes a strategy by its legs, in the table and in the detail", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({
+        StrategyName: "Call spread",
+        Legs: [
+          { OptionId: "low", Strike: "60000", Right: "Call", Ratio: 1, Direction: "Buy", ExpiryDate: null },
+          { OptionId: "high", Strike: "65000", Right: "Call", Ratio: 1, Direction: "Sell", ExpiryDate: null },
+        ],
+      }),
+    ]);
+
+    const option = cellsOf("request-1")[1] as HTMLElement;
+    expect(option).toHaveTextContent("BTC 2026-12-25 Call spread");
+    expect(option.querySelector(".blotter-legs")?.textContent).toContain(formatters.strike.format(65_000));
+    expect(detail().querySelector(".request-detail-option .blotter-legs")).not.toBeNull();
+  });
+
+  it("selects the request the trader opens, else the first open one, else the first one", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({ RequestId: "settled", Status: "Expired" }),
+      quoteStream({ RequestId: "open", ClientId: "client-2" }),
+    ]);
+
+    expect(rowOf("open")).toHaveAttribute("aria-selected", "true");
+    expect(rowOf("settled")).toHaveAttribute("aria-selected", "false");
+
+    fireEvent.click(within(rowOf("settled")).getByRole("button"));
+
+    expect(rowOf("settled")).toHaveAttribute("aria-selected", "true");
+    expect(within(detail()).getByText(i18next.t("blotter.settled"))).toHaveClass("panel-hint");
+    expect(within(detail()).queryByRole("button", { name: i18next.t("blotter.widen") })).toBeNull();
+    expect(within(detail()).getByText(i18next.t("quotes.status.Expired"))).toHaveAttribute("data-variant", "secondary");
+  });
+
+  it("selects the first settled request when none is open", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({ RequestId: "first", Status: "Expired" }),
+      quoteStream({ RequestId: "second", Status: "Cancelled" }),
+    ]);
+
+    expect(rowOf("first")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("filters the open requests and keeps the filter when the trader clicks it again", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ RequestId: "settled", Status: "Expired" }), quoteStream({ RequestId: "open" })]);
+    const openOnly = screen.getByRole("radio", { name: i18next.t("blotter.openOnly") });
+
+    fireEvent.click(openOnly);
+
+    expect(rowOf("settled")).toBeNull();
+    expect(rowOf("open")).not.toBeNull();
+
+    fireEvent.click(openOnly);
+
+    expect(rowOf("settled")).toBeNull();
+
+    fireEvent.click(screen.getByRole("radio", { name: i18next.t("blotter.all") }));
+
+    expect(rowOf("settled")).not.toBeNull();
+  });
+
+  it("says the blotter is empty when the filter hides every request", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ Status: "Expired" })]);
+
+    fireEvent.click(screen.getByRole("radio", { name: i18next.t("blotter.openOnly") }));
+
+    expect(screen.getByText(i18next.t("blotter.empty"))).toHaveClass("panel-hint");
+    expect(screen.queryByRole("complementary")).toBeNull();
+  });
+
+  it("shows the prices of the selected request, with dashes for a side not quoted", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ Bid: null, TheoreticalValue: 0, ScreenAsk: null })]);
+
+    const prices = Array.from(detail().querySelectorAll(".request-detail-prices dd")).map((price) => price.textContent);
+    expect(prices).toEqual(["—", "—", formatters.price.format(3_615)]);
+    expect(detail().querySelector(".request-detail-context")?.textContent).toContain(
+      `${formatters.price.format(3_600)} / —`,
+    );
+    expect(detail().querySelector(".request-detail-context")?.textContent).not.toContain(
+      shown(i18next.t("blotter.sizeTicks", { bid: 0, ask: 0 })),
+    );
+  });
+
+  it("names the manual pricing of the selected request and offers to return to automatic", () => {
+    const { client, pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ Mode: "Manual" })]);
+
+    expect(detail().querySelector(".request-detail-context")).toHaveTextContent(i18next.t("blotter.manual"));
+    fireEvent.click(within(detail()).getByRole("button", { name: i18next.t("blotter.backToAutomatic") }));
+
+    expect(client.adjustAutomaticPricing).toHaveBeenCalledWith("request-1", 2, 0);
+  });
+
+  it("offers no return to automatic pricing on an automatic request", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ Mode: "Automatic" })]);
+
+    expect(within(detail()).queryByRole("button", { name: i18next.t("blotter.backToAutomatic") })).toBeNull();
+  });
+
+  it("tightens the spread, skews up and lowers the volatility of the selected request", () => {
+    const { client, pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ HalfSpreadInTicks: 3, SkewInTicks: 1 })]);
+
+    expect(
+      within(detail())
+        .getByRole("group", { name: i18next.t("blotter.spread") })
+        .querySelector(".request-stepper-value"),
+    ).toHaveTextContent(shown(i18next.t("blotter.halfSpreadTicks", { count: 3 })));
+    expect(
+      within(detail())
+        .getByRole("group", { name: i18next.t("blotter.skew") })
+        .querySelector(".request-stepper-label"),
+    ).toHaveTextContent(i18next.t("blotter.skew"));
+    fireEvent.click(within(detail()).getByRole("button", { name: i18next.t("blotter.tighten") }));
+    fireEvent.click(within(detail()).getByRole("button", { name: i18next.t("blotter.skewUp") }));
+    fireEvent.click(within(detail()).getByRole("button", { name: i18next.t("blotter.volatilityDown") }));
+
+    expect(client.adjustAutomaticPricing.mock.calls).toEqual([
+      ["request-1", 2, 1],
+      ["request-1", 3, 2],
+    ]);
+    expect(client.shiftVolatility).toHaveBeenCalledWith("request-1", -0.5);
+  });
+
+  it("keeps the volatility the trader asked for until the request confirms it", () => {
+    const { pushBlotter } = blotterClient();
+    const shiftedBy = (shift: number) => quoteStream({ DeskPricing: { VolatilityShift: shift, PricedWith: [] } });
+    const volatility = () => within(detail()).getByRole("group", { name: i18next.t("blotter.volatilityShift") });
+    pushBlotter([shiftedBy(0)]);
+
+    fireEvent.click(within(detail()).getByRole("button", { name: i18next.t("blotter.volatilityUp") }));
+    pushBlotter([shiftedBy(0)]);
+
+    expect(volatility()).toHaveTextContent(
+      shown(i18next.t("blotter.volatilityPoints", { points: formatters.volatilityPoints.format(0.5) })),
+    );
+
+    pushBlotter([shiftedBy(0.5)]);
+    pushBlotter([shiftedBy(1)]);
+
+    expect(volatility()).toHaveTextContent(
+      shown(i18next.t("blotter.volatilityPoints", { points: formatters.volatilityPoints.format(1) })),
+    );
+  });
+
+  it("clears a refused action once the next one succeeds", async () => {
+    const { client, pushBlotter } = blotterClient();
+    client.pull.mockRejectedValueOnce(new Error("HubException: The desk is halted."));
+    pushBlotter([quoteStream()]);
+
+    fireEvent.click(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.pull")) }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The desk is halted.");
+    expect(screen.getByRole("alert")).toHaveClass("quote-notice");
+
+    fireEvent.click(within(detail()).getByRole("button", { name: i18next.t("blotter.widen") }));
+
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("resumes a pulled request", () => {
+    const { client, pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ Status: "Pulled" })]);
+
+    fireEvent.click(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.resume")) }));
+
+    expect(client.resume).toHaveBeenCalledWith("request-1");
+    expect(within(detail()).queryByRole("button", { name: new RegExp(i18next.t("blotter.pull")) })).toBeNull();
+  });
+
+  it("quotes manually only with prices the desk can read, on one side or both", async () => {
+    const { client, pushBlotter } = blotterClient();
+    pushBlotter([quoteStream()]);
+    const bid = within(detail()).getByLabelText(i18next.t("blotter.manualBid"));
+    const ask = within(detail()).getByLabelText(i18next.t("blotter.manualAsk"));
+    const apply = within(detail()).getByRole("button", { name: i18next.t("blotter.applyManual") });
+
+    expect(bid).toHaveAttribute("placeholder", i18next.t("blotter.bid"));
+    expect(ask).toHaveAttribute("placeholder", i18next.t("blotter.ask"));
+    expect(bid).toHaveAttribute("inputmode", "decimal");
+    expect(apply).toBeDisabled();
+
+    fireEvent.change(bid, { target: { value: "   " } });
+    expect(apply).toBeDisabled();
+
+    fireEvent.change(bid, { target: { value: "not a price" } });
+    fireEvent.change(ask, { target: { value: "3 620" } });
+    expect(apply).toBeDisabled();
+
+    fireEvent.change(bid, { target: { value: "" } });
+    expect(apply).toBeEnabled();
+
+    fireEvent.change(ask, { target: { value: "lots" } });
+    expect(apply).toBeDisabled();
+
+    fireEvent.change(bid, { target: { value: "3 580" } });
+    fireEvent.change(ask, { target: { value: "3 620" } });
+    fireEvent.click(apply);
+
+    await waitFor(() => expect(client.priceManually).toHaveBeenCalledWith("request-1", "3580", "3620"));
+  });
+
+  it("reports a manual price the request refuses", async () => {
+    const { client, pushBlotter } = blotterClient();
+    client.priceManually.mockRejectedValue(new Error("HubException: A manual ask is below the desk fair."));
+    pushBlotter([quoteStream()]);
+
+    fireEvent.change(within(detail()).getByLabelText(i18next.t("blotter.manualAsk")), { target: { value: "3 000" } });
+    fireEvent.click(within(detail()).getByRole("button", { name: i18next.t("blotter.applyManual") }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("A manual ask is below the desk fair.");
+  });
+
+  it("rejects only with a reason, and reports a rejection the request refuses", async () => {
+    const { client, pushBlotter } = blotterClient();
+    client.reject.mockRejectedValue(new Error("HubException: This request is already settled."));
+    pushBlotter([quoteStream()]);
+    const reason = within(detail()).getByLabelText(i18next.t("blotter.rejectionReason"));
+    const reject = within(detail()).getByRole("button", { name: i18next.t("blotter.reject") });
+
+    expect(reason).toHaveAttribute("maxlength", "200");
+    expect(reason).toHaveAttribute("placeholder", i18next.t("blotter.rejectionPlaceholder"));
+    fireEvent.change(reason, { target: { value: "    " } });
+    expect(reject).toBeDisabled();
+    fireEvent.submit(reject.closest("form") as HTMLFormElement);
+    expect(client.reject).not.toHaveBeenCalled();
+
+    fireEvent.change(reason, { target: { value: "stale market" } });
+    fireEvent.click(reject);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("This request is already settled.");
+  });
+
+  it("shows how long a decision history is and when each decision was taken", () => {
+    const { pushBlotter } = blotterClient();
+    const at = Date.UTC(2026, 11, 3, 9, 30, 0);
+    pushBlotter([
+      quoteStream({ Decisions: [{ AtUnixMilliseconds: at, DecidedBy: "ada", Kind: "Pulled", Detail: "" }] }),
+    ]);
+
+    const history = detail().querySelector(".blotter-history") as HTMLElement;
+    expect(within(history).getByText(i18next.t("blotter.historyTitle"))).toHaveClass("panel-title");
+    expect(history.querySelector("time")).toHaveAttribute("dateTime", new Date(at).toISOString());
+    expect(history.querySelector("time")?.textContent).toBe(formatters.time.format(at));
+    expect(within(history).getByText(i18next.t("blotter.decidedBy", { who: "ada" }))).toHaveClass(
+      "blotter-history-author",
+    );
+    expect(within(history).queryByRole("button")).toBeNull();
+  });
+
+  it("names the leg a request was priced with and the parameters it read", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({
+        DeskPricing: {
+          VolatilityShift: 0,
+          PricedWith: [
+            {
+              OptionId: "option-1",
+              TheoreticalValue: 3_621.3,
+              ModelVolatility: 0.52,
+              Vega: 1_000,
+              Forward: 60_400,
+              SpotPrice: 60_000,
+              ParametersVersion: 9,
+              VolatilitySource: "Parameters",
+              CarrySource: "Forced",
+              MarketTheoreticalValue: 3_601.3,
+              DeskMarksVersion: 0,
+            },
+          ],
+        },
+      }),
+    ]);
+
+    const pricedWith = within(detail()).getByRole("region", { name: i18next.t("blotter.pricedWith") });
+    expect(
+      within(pricedWith)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual([
+      i18next.t("blotter.pricedOption"),
+      i18next.t("blotter.theoretical"),
+      i18next.t("blotter.pricedVolatility"),
+      i18next.t("board.forward"),
+    ]);
+    const leg = within(pricedWith).getByTestId("priced-leg");
+    expect(leg).toHaveTextContent(shown(formatters.price.format(3_621.3)));
+    expect(leg).toHaveTextContent(shown(formatters.price.format(60_400)));
+    expect(within(pricedWith).getByText(i18next.t("blotter.pricedParameters", { version: 9 }))).toHaveClass(
+      "pricing-parameters-author",
+    );
+  });
+});
+
+describe("desk halt", () => {
+  it("keeps the dialog open and the reason typed when the halt is refused", async () => {
+    const { client } = blotterClient();
+    client.haltQuoting.mockRejectedValue(new Error("HubException: refused"));
+
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(i18next.t("blotter.haltOpen")) }));
+    const dialog = await screen.findByRole("dialog");
+    const reason = within(dialog).getByLabelText(i18next.t("blotter.haltReason"));
+    fireEvent.change(reason, { target: { value: "venue outage" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: i18next.t("blotter.halt") }));
+
+    await waitFor(() => expect(client.haltQuoting).toHaveBeenCalledWith("venue outage"));
+    expect(await screen.findByRole("alert", { hidden: true })).toHaveTextContent("refused");
+    expect(reason).toHaveValue("venue outage");
+  });
+
+  it("halts nothing without a reason", async () => {
+    const { client } = blotterClient();
+
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(i18next.t("blotter.haltOpen")) }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(i18next.t("blotter.haltDescription"))).toBeInTheDocument();
+    fireEvent.submit(
+      within(dialog)
+        .getByRole("button", { name: i18next.t("blotter.halt") })
+        .closest("form") as HTMLFormElement,
+    );
+
+    expect(client.haltQuoting).not.toHaveBeenCalled();
+  });
+
+  it("closes the dialog, empties the reason and counts the prices pulled once the desk is halted", async () => {
+    const { client } = blotterClient();
+    client.describeDesk.mockResolvedValue({
+      IsHalted: true,
+      HaltedAtUnixMilliseconds: null,
+      HaltedBy: null,
+      Reason: null,
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(i18next.t("blotter.haltOpen")) }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(i18next.t("blotter.haltReason")), { target: { value: "risk" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: i18next.t("blotter.halt") }));
+
+    const status = await screen.findByRole("status", { hidden: true });
+    expect(status.textContent).toBe(
+      `${i18next.t("blotter.halted", { by: "?", time: "?", reason: "" })} · ${i18next.t("blotter.haltedCount", { count: 3 })}`,
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("button", { name: new RegExp(i18next.t("blotter.haltOpen")) })).toBeNull();
+  });
+
+  it("asks the desk for its state again every three seconds and stops when the blotter leaves", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    try {
+      const { client, view } = blotterClient();
+      expect(client.describeDesk).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        vi.advanceTimersByTime(3_000);
+      });
+      expect(client.describeDesk).toHaveBeenCalledTimes(2);
+
+      view.unmount();
+      await act(async () => {
+        vi.advanceTimersByTime(9_000);
+      });
+      expect(client.describeDesk).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the blotter working when the desk state cannot be read", async () => {
+    const { client } = blotterClient();
+    client.describeDesk.mockRejectedValue(new Error("hub down"));
+
+    expect(await screen.findByRole("button", { name: new RegExp(i18next.t("blotter.haltOpen")) })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});

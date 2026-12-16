@@ -21,7 +21,7 @@
     <RestoreLockedMode Condition="'$(ContinuousIntegrationBuild)' == 'true'">true</RestoreLockedMode>
     <Deterministic>true</Deterministic>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionPrefix>0.1.2</VersionPrefix>
     <VersionSuffix Condition="'$(VersionSuffix)' == '' and '$(PlatformRelease)' != 'true'">dev</VersionSuffix>
   </PropertyGroup>
 

@@ -93,8 +93,5 @@ public static class ServiceDefaultsExtensions
     }
 
     private static void AddDefaultHealthChecks<TBuilder>(this TBuilder builder)
-        where TBuilder : IHostApplicationBuilder
-    {
-        builder.Services.AddHealthChecks().AddCheck("self", () => HealthCheckResult.Healthy(), [LivenessTag]);
-    }
+        where TBuilder : IHostApplicationBuilder => builder.Services.AddHealthChecks().AddCheck("self", () => HealthCheckResult.Healthy(), [LivenessTag]);
 }

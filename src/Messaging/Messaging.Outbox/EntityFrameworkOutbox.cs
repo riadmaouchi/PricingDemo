@@ -13,7 +13,7 @@ public sealed class EntityFrameworkOutbox<TDbContext>(TDbContext dbContext, Mess
             Guarantee = topic.Guarantee,
             MessageKey = key,
             Payload = serializers.For(topic).Serialize(message),
-            Headers = new Dictionary<string, string>(TraceContextPropagation.CaptureCurrentTraceHeaders()),
+            Headers = [with(TraceContextPropagation.CaptureCurrentTraceHeaders())],
             OccurredAt = timeProvider.GetUtcNow(),
         });
 }

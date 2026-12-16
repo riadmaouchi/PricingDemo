@@ -33,41 +33,41 @@ env = { DOTNET_ASPIRE_CONTAINER_RUNTIME = "podman" }
 
 [tasks."platform:stop"]
 description = "Stop the Kubernetes platform without destroying it (frees the machine for Aspire)"
-run = "eng/stop-workstation-platform.sh"
+run = "node eng/stopWorkstationPlatformCommand.ts"
 
 [tasks."platform:start"]
 description = "Start the stopped Kubernetes platform again on its recorded node addresses"
-run = "eng/start-workstation-platform.sh"
+run = "node eng/startWorkstationPlatformCommand.ts"
 
 [tasks."workstation:clean"]
 description = "Free disk space: Dagger cache, image builds older than the two latest, unused images in the cluster nodes and Podman, regenerable outputs, then hand freed space back to macOS"
-run = "eng/clean-workstation.sh"
+run = "node eng/cleanWorkstationCommand.ts"
 
 [tasks."platform:footprint"]
 description = "Sample CPU and memory of every platform container at rest for a minute and fail above deploy/footprint-budget.json (--record to write a new budget)"
-run = "python3 eng/platform_footprint.py deploy/footprint-budget.json"
+run = "node eng/platformFootprintCommand.ts"
 
 [tasks."platform:verify"]
 description = "Render every environment and check schemas, namespaces, Pod Security, network policy selectors and Argo CD ordering"
-run = "eng/verify-deployment.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/verifyDeploymentCommand.ts"
 
 [tasks."platform:update"]
 description = "Deliver what changed to the running platform: rebuilds only images whose content changed, pauses the nodes only if the machine lacks memory, restarts only the changed services"
-run = "eng/create-workstation-platform.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/createWorkstationPlatformCommand.ts"
 env = { PRICING_DELIVERY = "update" }
 
 [tasks."platform:create"]
 description = "Podman machine, Cluster API management cluster, workload cluster, Argo CD and the whole pricing platform"
-run = "eng/create-workstation-platform.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/createWorkstationPlatformCommand.ts"
 
 [tasks."ci:integration"]
 description = "Run the container-backed test projects in Dagger against a Docker engine started inside Dagger, as CI does: mise run ci:integration [Project.IntegrationTests]"
-run = "DOCKER_HOST=unix://$(podman machine inspect pricing --format '{{'{{'}}.ConnectionInfo.PodmanSocket.Path{{'}}'}}') caffeinate -i dagger call integration-tests --with-own-docker-engine --only-project=${usage_project:-}"
+run = "node eng/ciDaggerCommand.ts integration-tests"
 usage = 'arg "[project]" help="one test project, for example Gateway.IntegrationTests"'
 
 [tasks."ci:group"]
 description = "Run one CI check group exactly as its GitHub job does, before pushing: mise run ci:group static|contracts|quality|concurrency|mutation|desk|images|deployment|benchmarks|time-travel"
-run = "DOCKER_HOST=unix://$(podman machine inspect pricing --format '{{'{{'}}.ConnectionInfo.PodmanSocket.Path{{'}}'}}') caffeinate -i dagger call check-group --group=${usage_group} --desk-mutation=false"
+run = "node eng/ciDaggerCommand.ts check-group"
 usage = 'arg "<group>" help="static, contracts, quality, concurrency, mutation, desk, images, deployment, benchmarks, time-travel or watches"'
 
 [tasks."code:inspect"]
@@ -82,45 +82,45 @@ usage = 'flag "--record" help="write the findings as the new baseline"'
 
 [tasks."code:clean"]
 description = "Fix what can be fixed automatically (dotnet format, Biome, unused desk exports), then inspect"
-run = "eng/clean-code.sh"
+run = "node eng/cleanCodeCommand.ts"
 
 [tasks."platform:hubble"]
 description = "Turn Cilium Hubble on or off on the workstation cluster (Cluster API renders the Cilium values again), or follow the flows of the pricing namespace (observe) or open the Hubble UI (ui)"
-run = "eng/choose-workstation-hubble.sh"
+run = "node eng/hubbleCommand.ts"
 
 [tasks."platform:profiling"]
 description = "Turn continuous profiling of the .NET services (Pyroscope server, profiler in every JIT service) on or off, then deliver: mise run platform:profiling on|off"
-run = "eng/choose-workstation-profiling.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/chooseWorkstationComponentCommand.ts profiling"
 
 [tasks."platform:monitoring"]
 description = "Turn the workstation monitoring (Prometheus, Grafana, OpenTelemetry collector) on or off, then deliver: mise run platform:monitoring on|off"
-run = "eng/choose-workstation-monitoring.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/chooseWorkstationComponentCommand.ts monitoring"
 
 [tasks."platform:clock"]
 description = "Synchronise the Podman machine clock again when it drifted from the Mac (the machine freezes while the Mac sleeps)"
-run = "eng/sync-workstation-clock.sh"
+run = "node eng/workstationClock.ts"
 
 [tasks."platform:resize"]
 description = "Give the Podman machine the memory of PRICING_MACHINE_MEMORY_MB (12288 by default): stops the platform, resizes the machine, starts the platform again"
-run = "eng/resize-workstation-machine.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/resizeWorkstationMachineCommand.ts"
 
 [tasks."platform:sync"]
 description = "Republish deploy/ and the cluster definitions without rebuilding images, then follow the delivery"
-run = "eng/create-workstation-platform.sh"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/createWorkstationPlatformCommand.ts"
 env = { PRICING_SKIP_IMAGES = "true" }
 
 [tasks."platform:cluster-api"]
 description = "Show, then apply with --apply, the Cluster API provider upgrades of the self-managed workstation cluster to the clusterctl pinned here"
 usage = 'flag "--apply" help="apply the upgrade instead of planning it"'
-run = "KUBECONFIG=.local/pricing.kubeconfig clusterctl upgrade plan && if [ \"${usage_apply:-false}\" = true ]; then KUBECONFIG=.local/pricing.kubeconfig clusterctl upgrade apply --contract v1beta2; fi"
+run = "node eng/clusterApiUpgradeCommand.ts"
 
 [tasks."platform:open"]
 description = "Expose the gateway on https://pricing.localtest.me:8443 and print URLs and credentials"
-run = "eng/open-workstation-platform.sh"
+run = "node eng/openWorkstationPlatformCommand.ts"
 
 [tasks."desk:load"]
 description = "k6: distinct traders sign in, stream chains and request prices on the deployed desk (default 50 held 120 s); fails above web/load/load-budget.json"
-run = "eng/load-test-desk.sh {{arg(name='traders', default='50')}} {{arg(name='seconds', default='120')}}"
+run = "node eng/loadTestDeskCommand.ts {{arg(name='traders', default='50')}} {{arg(name='seconds', default='120')}}"
 
 [tasks."desk:e2e"]
 description = "Drive the deployed desk in Chromium and WebKit: sign-in, live chain, autocomplete, themes, favourites (installs the browsers the pinned Playwright expects first)"
@@ -133,4 +133,4 @@ run = "k9s --context pricing-admin@pricing --namespace pricing"
 
 [tasks."platform:destroy"]
 description = "Delete the clusters, the local registry and the Podman machine of the platform"
-run = "eng/destroy-workstation-platform.sh"
+run = "node eng/destroyWorkstationPlatformCommand.ts"

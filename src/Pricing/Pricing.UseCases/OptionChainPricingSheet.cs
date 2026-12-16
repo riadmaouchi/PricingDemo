@@ -16,9 +16,9 @@ public sealed class OptionChainPricingSheet
     private readonly double[] deskVolatilities;
     private readonly SmileObservation[] smileObservations;
     private readonly Dictionary<(double Strike, OptionRight Right), int> optionIndexByTerms;
-    private readonly Dictionary<string, VenueOptionQuote[]> quotesByVenue = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, DateTimeOffset> quotedAtByVenue = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, VenueForwardQuote> forwardsByVenue = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, VenueOptionQuote[]> quotesByVenue = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, DateTimeOffset> quotedAtByVenue = [with(StringComparer.Ordinal)];
+    private readonly Dictionary<string, VenueForwardQuote> forwardsByVenue = [with(StringComparer.Ordinal)];
     private readonly TimeSpan spotStalenessThreshold;
     private readonly TimeSpan venueQuoteStalenessThreshold;
     private long sequence;
@@ -45,7 +45,7 @@ public sealed class OptionChainPricingSheet
         marketQuotes.AsSpan().Fill(OptionMarketQuote.Missing);
         pricingMarketQuotes.AsSpan().Fill(OptionMarketQuote.Missing);
         impliedVolatilities.AsSpan().Fill(OptionImpliedVolatilities.Unknown);
-        optionIndexByTerms = new Dictionary<(double, OptionRight), int>(chain.Count);
+        optionIndexByTerms = [with(chain.Count)];
         for (var index = 0; index < chain.Count; index++)
         {
             optionIndexByTerms[(chain.Strikes[index], chain.Rights[index])] = index;
@@ -209,15 +209,46 @@ public sealed class OptionChainPricingSheet
         PricingParameters = pricingParameters;
     }
 
-    public string? LatestVolatilitySource => PricingParameters is not { } parameters || LatestMarket is null
-        ? null
-        : LatestSmile is not null ? ChainPricingInputs.FromTheSmile : parameters.ForcesVolatility ? ChainPricingInputs.ForcedByTheDesk : ChainPricingInputs.FromTheParameters;
+    public string? LatestVolatilitySource
+    {
+        get
+        {
+            if (PricingParameters is not { } parameters || LatestMarket is null)
+            {
+                return null;
+            }
 
-    public string? LatestCarrySource => PricingParameters is not { } parameters || LatestMarket is null
-        ? null
-        : LatestCarry is not null ? ChainPricingInputs.FromPutCallParity
-        : LatestFuturesCarry is not null ? ChainPricingInputs.FromFutures
-        : parameters.ForcesCarry ? ChainPricingInputs.ForcedByTheDesk : ChainPricingInputs.FromTheParameters;
+            if (LatestSmile is not null)
+            {
+                return ChainPricingInputs.FromTheSmile;
+            }
+
+            return parameters.ForcesVolatility ? ChainPricingInputs.ForcedByTheDesk : ChainPricingInputs.FromTheParameters;
+        }
+    }
+
+    public string? LatestCarrySource
+    {
+        get
+        {
+            if (PricingParameters is not { } parameters || LatestMarket is null)
+            {
+                return null;
+            }
+
+            if (LatestCarry is not null)
+            {
+                return ChainPricingInputs.FromPutCallParity;
+            }
+
+            if (LatestFuturesCarry is not null)
+            {
+                return ChainPricingInputs.FromFutures;
+            }
+
+            return parameters.ForcesCarry ? ChainPricingInputs.ForcedByTheDesk : ChainPricingInputs.FromTheParameters;
+        }
+    }
 
     public ChainPricingInputs? DescribePricingInputs()
     {

@@ -4,7 +4,7 @@ Option pricing platform built as resilient microservices on .NET 11, Orleans 10,
 
 ## Non-negotiable rules
 
-- **No comments in code.** Names of types, methods and variables must make intent explicit. Generated code (EF migrations) is stripped by `eng/add-migration.sh`.
+- **No comments in code.** Names of types, methods and variables must make intent explicit. Generated code (EF migrations) is stripped by `eng/addMigrationCommand.ts`.
 - **No attribution.** Never add `Co-Authored-By` or "Generated with Claude Code" lines to commits or pull requests.
 - **Conventional Commits titles.** A pull request title is `type(scope): description`, lower case, no full stop: `feat` (minor), `fix`/`perf`/`deps`/`revert` (patch), `!` for a breaking contract change, `build`/`ci`/`test`/`docs`/`refactor`/`style`/`chore` release nothing; scopes are the contexts and shipped parts (`ci/plan/pullRequestTitle.ts`). Releases come from the release pull request of release-please, merged by the maintainer only (decision 0025).
 - **Business vocabulary first.** Name things the way an option trader would (see glossary). Technical words are only acceptable inside technical adapters (messaging, persistence, hosting).
@@ -15,7 +15,7 @@ Option pricing platform built as resilient microservices on .NET 11, Orleans 10,
 - **Time comes from a provider.** Services read time, wait and time out through the injected `TimeProvider` (banned otherwise by `src/BannedSymbols.txt`, RS0030); the desk reads time through `useDeskClock()` only.
 - **No warning left behind.** Biome fails on warnings, knip on unused desk code, and InspectCode (the engine of Rider) on any rule above `eng/code-inspection-baseline.json`; lower the baseline when you fix findings.
 - **Every check runs in Dagger.** A new kind of check becomes a function in `ci/src/index.ts` and is added to `checks`.
-- **Tooling is typed and tested.** No new shell or Python script: pipeline logic is a Dagger function in `ci/src` (pure logic in its own file, tested by `ciModuleTests`), a task in `mise.toml` calls a tool directly, and the existing scripts of `eng/` move to TypeScript when they are touched.
+- **Tooling is typed and tested.** No shell or Python script: pipeline logic is a Dagger function in `ci/src` (pure logic in its own file, tested by `ciModuleTests`); workstation and platform tools are TypeScript in `eng/` (pure logic in `eng/<tool>.ts`, the command line in `eng/<tool>Command.ts`, tests in `eng/test` run by `engToolTests`, dependencies in `eng/package.json`), run with the Node that mise pins; a task in `mise.toml` calls a tool directly. The one exception is `eng/workstation-tooling.sh`, which installs mise and therefore runs before any Node exists.
 - **Previews are allowed** when the stable package lags behind .NET 11.
 - **Stateless, every replica active.** Every service runs several interchangeable pods at once: shared state lives in an external store, duplicates are removed deterministically downstream (A/B arbitration on venue timestamps, versions, sequences). No leader election, no active/standby, no sticky sessions; if active-active is impossible for a component, ask before choosing another pattern. Multi-instance behaviour is proven by tests.
 
@@ -137,7 +137,7 @@ dotnet run --project src/Platform/AppHost -- --Messaging:Transport=Dapr
 dotnet run --project src/Platform/AppHost -- --Messaging:Transport=EventHubs
 dotnet run -c Release --project benchmarks/Pricing.Benchmarks -- --filter "*" --job short
 cd tests/Pricing.Entities.Tests && dotnet stryker --project Pricing.Entities.csproj
-eng/add-migration.sh src/Instruments/Instruments.Adapters <MigrationName>
+node eng/addMigrationCommand.ts Instruments <MigrationName>
 cd web && npm test && npm run lint && npm run build
 dagger call checks --docker-socket=/var/run/docker.sock
 dagger call publish-signed-images --registry=... --username=... --password=env:REGISTRY_PASSWORD --tag=... --identity-token=env:SIGSTORE_ID_TOKEN
@@ -167,11 +167,11 @@ mise run platform:sync
 mise run platform:open
 mise run platform:k9s
 mise run platform:destroy
-eng/deploy-local.sh
+node eng/deployLocalCommand.ts
 dotnet dev-certs https --trust
-eng/smoke-test-local.sh
-DESK_URL=https://pricing.localtest.me:8443 COOKIE_JAR=.local/trader.cookies eng/smoke-test-local.sh
-node eng/watch-option-chain.mjs https://localhost:5173 "<session cookie>" BTC 2026-12-25 15
+node eng/smokeTestLocalCommand.ts
+DESK_URL=https://pricing.localtest.me:8443 COOKIE_JAR=.local/trader.cookies node eng/smokeTestLocalCommand.ts
+node eng/watchOptionChainCommand.ts https://localhost:5173 "<session cookie>" BTC 2026-12-25 15
 ```
 
 Deployment is fully declarative in `deploy/helmfile.yaml.gotmpl` (environments `local`, `workstation`, `staging`, `production`); Argo CD renders that same Helmfile through its CMP plugin. The workstation cluster is declared with Cluster API (`deploy/cluster-api/`: ClusterClass, `Cluster`, CAAPH `HelmChartProxy` for Cilium and Argo CD, `ClusterResourceSet` for storage) on a dedicated Podman machine, pivoted to manage itself, and fed by an OCI artifact of `deploy/`. Workstation tools are pinned in `mise.toml`/`mise.lock`; never install a tool by hand or with brew in a script. Every chart change needs a helm-unittest case in `deploy/helm/pricing-platform/tests`. Secrets are generated inside the cluster once by External Secrets Operator (`Password` generator, `ExternalSecret` with `refreshPolicy: CreatedOnce`); the chart never renders a secret value, so renders are reproducible. Never use `lookup` or `rand*` in a chart: Argo CD and offline renders do not support `lookup`, so every render would rotate passwords. Third-party charts that generate a password when none is given (Grafana) get an `existingSecret` produced by External Secrets; `platform:verify` renders every environment twice and fails if the two renders differ. Never commit a secret.

@@ -38,25 +38,25 @@ var pricingEngineClientSecret = builder.AddParameter("pricing-engine-client-secr
 var instrumentsApi = builder.AddDotnetProject("instruments-api", "../../Instruments/Instruments.Api/Instruments.Api.csproj")
     .WithReference(instrumentsDatabase).WaitFor(instrumentsDatabase)
     .WithReference(flagd).WaitFor(flagd)
-    .WithEnvironment("Authentication__Authority", realmAuthority)
+    .WithEnvironment(AuthorityVariable, realmAuthority)
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
 
 var pricingParametersApi = builder.AddDotnetProject("pricing-parameters-api", "../../PricingParameters/PricingParameters.Api/PricingParameters.Api.csproj")
     .WithReference(pricingParametersDatabase).WaitFor(pricingParametersDatabase)
-    .WithEnvironment("Authentication__Authority", realmAuthority)
+    .WithEnvironment(AuthorityVariable, realmAuthority)
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
 
 var positionsApi = builder.AddDotnetProject("positions-api", "../../Positions/Positions.Api/Positions.Api.csproj")
     .WithReference(positionsDatabase).WaitFor(positionsDatabase)
-    .WithEnvironment("Authentication__Authority", realmAuthority)
+    .WithEnvironment(AuthorityVariable, realmAuthority)
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
 
 var requestHistoryApi = builder.AddDotnetProject("request-history-api", "../../RequestHistory/RequestHistory.Api/RequestHistory.Api.csproj")
     .WithReference(requestHistoryDatabase).WaitFor(requestHistoryDatabase)
-    .WithEnvironment("Authentication__Authority", realmAuthority)
+    .WithEnvironment(AuthorityVariable, realmAuthority)
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
 
@@ -90,7 +90,7 @@ var gateway = builder.AddDotnetProject("gateway", "../../Gateway/Gateway/Gateway
     .WithReference(pricingParametersApi)
     .WithReference(positionsApi)
     .WithReference(requestHistoryApi)
-    .WithEnvironment("Authentication__Authority", realmAuthority)
+    .WithEnvironment(AuthorityVariable, realmAuthority)
     .WithEnvironment("Authentication__ClientSecret", gatewayClientSecret)
     .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")
     .WaitFor(keycloak)
@@ -113,4 +113,9 @@ await builder.Build().RunAsync();
 internal static partial class Program
 {
     private const string KeycloakPlainHttpPort = "8080";
+}
+
+internal static partial class Program
+{
+    private const string AuthorityVariable = "Authentication__Authority";
 }

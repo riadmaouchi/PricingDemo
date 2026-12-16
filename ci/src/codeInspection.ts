@@ -62,7 +62,8 @@ export function verdictOf(baseline: FindingsByFile, found: FindingsByFile, inspe
   const worse = regressions(baseline, found);
   const lines = [...worse, ...improvements(baseline, found, inspectedFiles)];
   if (worse.length === 0) {
-    lines.push(`code inspection: ${totalOf(found)} finding(s), none above the baseline${inspectedFiles ? ` of the ${inspectedFiles.length} inspected file(s)` : ` of ${totalOf(baseline)}`}`);
+    const scope = inspectedFiles ? `of the ${inspectedFiles.length} inspected file(s)` : `of ${totalOf(baseline)}`;
+    lines.push(`code inspection: ${totalOf(found)} finding(s), none above the baseline ${scope}`);
   }
   return { passed: worse.length === 0, lines };
 }

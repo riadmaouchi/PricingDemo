@@ -70,10 +70,10 @@ public sealed class ReconcileOptionChains(
                 .Select(option => option.Listing)
                 .ToList();
             changes.AddRange(offeredListings.Select(contract.ReconcileVenueListing));
-            changes.AddRange(contract.VenueListings
+            var vanishedListings = contract.VenueListings
                 .Where(listing => listing.IsActive && answeringVenues.Contains(listing.Venue) && !offeredListings.Exists(listing.IsSameListingAs))
-                .ToList()
-                .Select(listing => contract.Delist(listing, now)));
+                .ToList();
+            changes.AddRange(vanishedListings.Select(listing => contract.Delist(listing, now)));
         }
 
         return new OptionChainRevision(

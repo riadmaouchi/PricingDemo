@@ -259,8 +259,8 @@ public sealed class QuotedStrategyTests
         var calendar = QuotedStrategy.Of("Calendar", [new StrategyLeg(Call60, 1, ClientSide.Sell), new StrategyLeg(nextMonthCall, 1, ClientSide.Buy)]);
         var stream = new QuoteStream(Guid.NewGuid(), "client-1", calendar, 4m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
 
-        calendar.Chains.ShouldBe([("BTC", Christmas), ("BTC", new DateOnly(2027, 1, 29))]);
-        CallSpread().Chains.ShouldHaveSingleItem().ShouldBe(("BTC", Christmas));
+        calendar.ChainsOfItsLegs().ShouldBe([("BTC", Christmas), ("BTC", new DateOnly(2027, 1, 29))]);
+        CallSpread().ChainsOfItsLegs().ShouldHaveSingleItem().ShouldBe(("BTC", Christmas));
         CallSpread().SpansSeveralExpiries.ShouldBeFalse();
         stream.Decisions[0].Detail.ShouldBe("Calendar BTC -1 2026-12-25 60000 Call +1 2027-01-29 60000 Call x 4");
         calendar.PackageInputs(Values((Call60, 3_600, 5m, 10m, 10m), (nextMonthCall, 5_100, 5m, 10m, 10m))).TheoreticalValue.ShouldBe(1_500);

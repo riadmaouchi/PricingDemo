@@ -8,7 +8,7 @@ public sealed class DeskWireTypeScript
     private const int LineWidth = 120;
 
     private readonly NullabilityInfoContext nullability = new();
-    private readonly SortedDictionary<string, Type> messages = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, Type> messages = [with(StringComparer.Ordinal)];
 
     public static string Of(params Type[] hubs) => new DeskWireTypeScript().Render(hubs);
 

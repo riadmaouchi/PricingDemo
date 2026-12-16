@@ -49,7 +49,8 @@ public static class BlackScholesModel
     {
         var isInTheMoney = right == OptionRight.Call ? spot > strike : spot < strike;
         var intrinsicValue = right == OptionRight.Call ? Math.Max(spot - strike, 0) : Math.Max(strike - spot, 0);
-        var delta = isInTheMoney ? (right == OptionRight.Call ? 1.0 : -1.0) : 0.0;
+        var deltaInTheMoney = right == OptionRight.Call ? 1.0 : -1.0;
+        var delta = isInTheMoney ? deltaInTheMoney : 0.0;
         return new OptionValuation(intrinsicValue, delta, 0, 0, 0, 0);
     }
 }

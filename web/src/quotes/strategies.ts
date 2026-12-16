@@ -115,7 +115,7 @@ export function availableStrategyKinds(
   return strategyKinds.filter((kind) => strategyLegsOf(kind, option, laterExpiryOption) !== null);
 }
 
-type DescribedLeg = {
+export type DescribedLeg = {
   strike: number | string;
   right: string;
   ratio: number;
@@ -130,9 +130,11 @@ export function describeLegs(
 ): string {
   const spansSeveralExpiries = new Set(legs.map((leg) => leg.expiryDate ?? "")).size > 1;
   return legs
-    .map(
-      (leg) =>
-        `${leg.direction === "Buy" ? "+" : "−"}${leg.ratio}${spansSeveralExpiries && leg.expiryDate ? ` ${formatExpiry(leg.expiryDate)}` : ""} ${formatStrike(Number(leg.strike))} ${leg.right === "Call" ? "C" : "P"}`,
-    )
+    .map((leg) => {
+      const sign = leg.direction === "Buy" ? "+" : "−";
+      const expiry = spansSeveralExpiries && leg.expiryDate ? [formatExpiry(leg.expiryDate)] : [];
+      const right = leg.right === "Call" ? "C" : "P";
+      return [`${sign}${leg.ratio}`, ...expiry, formatStrike(Number(leg.strike)), right].join(" ");
+    })
     .join(" / ");
 }

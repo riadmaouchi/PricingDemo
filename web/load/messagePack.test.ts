@@ -1,6 +1,6 @@
 import { decode, encode } from "@msgpack/msgpack";
 import { describe, expect, it } from "vitest";
-import { framed, messagesOf, type PackedValue, pack, textOf, unpack, utf8Of } from "./messagePack.ts";
+import { describedValue, framed, messagesOf, type PackedValue, pack, textOf, unpack, utf8Of } from "./messagePack.ts";
 
 const traderBoardSnapshot = {
   Kind: "Snapshot",
@@ -103,5 +103,16 @@ describe("the MessagePack codec of the load test", () => {
 
     expect(messagesOf(frame).map((message) => unpack(message))).toEqual([[6], "x".repeat(300)]);
     expect(framed(large).slice(0, 2)).toEqual(new Uint8Array([0xaf, 0x02]));
+  });
+});
+
+describe("described hub value", () => {
+  it("writes a text as it is and any other value readably, never as [object Object]", () => {
+    expect(describedValue("BTC")).toBe("BTC");
+    expect(describedValue(42)).toBe("42");
+    expect(describedValue(false)).toBe("false");
+    expect(describedValue(new Error("refused"))).toBe("refused");
+    expect(describedValue({ Kind: "Snapshot" })).toBe('{"Kind":"Snapshot"}');
+    expect(describedValue(undefined)).toBe("undefined");
   });
 });

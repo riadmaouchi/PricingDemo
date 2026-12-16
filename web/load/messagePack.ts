@@ -83,6 +83,13 @@ function writeLength(
   }
 }
 
+function unsignedByteCountOf(value: number): 1 | 2 | 4 {
+  if (value < 0x100) {
+    return 1;
+  }
+  return value < 0x10000 ? 2 : 4;
+}
+
 function writeNumber(writer: Writer, value: number) {
   if (!Number.isInteger(value) || value > 0xffffffff || value < -0x80000000) {
     const view = new DataView(new ArrayBuffer(8));
@@ -92,7 +99,7 @@ function writeNumber(writer: Writer, value: number) {
   } else if (value >= 0 && value < 0x80) {
     writer.byte(value);
   } else if (value >= 0) {
-    const byteCount = value < 0x100 ? 1 : value < 0x10000 ? 2 : 4;
+    const byteCount = unsignedByteCountOf(value);
     writer.byte({ 1: 0xcc, 2: 0xcd, 4: 0xce }[byteCount] ?? 0xce);
     writer.bigEndian(value, byteCount);
   } else if (value >= -32) {
@@ -105,6 +112,29 @@ function writeNumber(writer: Writer, value: number) {
   }
 }
 
+function writeText(writer: Writer, value: string) {
+  const bytes = utf8Of(value);
+  if (bytes.length < 32) {
+    writer.byte(0xa0 | bytes.length);
+  } else if (bytes.length < 0x100) {
+    writer.byte(0xd9);
+    writer.byte(bytes.length);
+  } else {
+    writeLength(writer, bytes.length, 0, 0, [0, 0xda, 0xdb]);
+  }
+  writer.all(bytes);
+}
+
+export function describedValue(value: unknown): string {
+  if (typeof value === "string") {
+    return value;
+  }
+  if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
+    return `${value}`;
+  }
+  return value instanceof Error ? value.message : (JSON.stringify(value) ?? "undefined");
+}
+
 function write(writer: Writer, value: PackedValue) {
   if (value === null) {
     writer.byte(0xc0);
@@ -113,16 +143,7 @@ function write(writer: Writer, value: PackedValue) {
   } else if (typeof value === "number") {
     writeNumber(writer, value);
   } else if (typeof value === "string") {
-    const bytes = utf8Of(value);
-    if (bytes.length < 32) {
-      writer.byte(0xa0 | bytes.length);
-    } else if (bytes.length < 0x100) {
-      writer.byte(0xd9);
-      writer.byte(bytes.length);
-    } else {
-      writeLength(writer, bytes.length, 0, 0, [0, 0xda, 0xdb]);
-    }
-    writer.all(bytes);
+    writeText(writer, value);
   } else if (value instanceof Uint8Array) {
     writeLength(writer, value.length, 0, 0, [0, 0xc5, 0xc6]);
     writer.all(value);
@@ -268,6 +289,40 @@ function skip(reader: Reader) {
   throw new Error(`MessagePack format 0x${format.toString(16)} is not used by the desk hubs`);
 }
 
+const formatReaders: Readonly<Record<number, (reader: Reader) => PackedValue>> = {
+  192: () => null,
+  194: () => false,
+  195: () => true,
+  196: (reader) => reader.slice(reader.uint(1)),
+  197: (reader) => reader.slice(reader.uint(2)),
+  198: (reader) => reader.slice(reader.uint(4)),
+  199: (reader) => reader.slice(reader.uint(1) + 1),
+  200: (reader) => reader.slice(reader.uint(2) + 1),
+  201: (reader) => reader.slice(reader.uint(4) + 1),
+  202: (reader) => reader.float(4),
+  203: (reader) => reader.float(8),
+  204: (reader) => reader.uint(1),
+  205: (reader) => reader.uint(2),
+  206: (reader) => reader.uint(4),
+  207: (reader) => reader.uint(8),
+  208: (reader) => reader.int(1),
+  209: (reader) => reader.int(2),
+  210: (reader) => reader.int(4),
+  211: (reader) => reader.int(8),
+  212: (reader) => reader.slice(2),
+  213: (reader) => reader.slice(3),
+  214: (reader) => reader.slice(5),
+  215: (reader) => reader.slice(9),
+  216: (reader) => reader.slice(17),
+  217: (reader) => textOf(reader.slice(reader.uint(1))),
+  218: (reader) => textOf(reader.slice(reader.uint(2))),
+  219: (reader) => textOf(reader.slice(reader.uint(4))),
+  220: (reader) => readArray(reader, reader.uint(2)),
+  221: (reader) => readArray(reader, reader.uint(4)),
+  222: (reader) => readMap(reader, reader.uint(2)),
+  223: (reader) => readMap(reader, reader.uint(4)),
+};
+
 function read(reader: Reader): PackedValue {
   const format = reader.uint(1);
   if (format < 0x80) return format;
@@ -275,72 +330,11 @@ function read(reader: Reader): PackedValue {
   if (format < 0xa0) return readArray(reader, format & 0x0f);
   if (format < 0xc0) return textOf(reader.slice(format & 0x1f));
   if (format >= 0xe0) return format - 0x100;
-  switch (format) {
-    case 0xc0:
-      return null;
-    case 0xc2:
-      return false;
-    case 0xc3:
-      return true;
-    case 0xc4:
-      return reader.slice(reader.uint(1));
-    case 0xc5:
-      return reader.slice(reader.uint(2));
-    case 0xc6:
-      return reader.slice(reader.uint(4));
-    case 0xc7:
-      return reader.slice(reader.uint(1) + 1);
-    case 0xc8:
-      return reader.slice(reader.uint(2) + 1);
-    case 0xc9:
-      return reader.slice(reader.uint(4) + 1);
-    case 0xca:
-      return reader.float(4);
-    case 0xcb:
-      return reader.float(8);
-    case 0xcc:
-      return reader.uint(1);
-    case 0xcd:
-      return reader.uint(2);
-    case 0xce:
-      return reader.uint(4);
-    case 0xcf:
-      return reader.uint(8);
-    case 0xd0:
-      return reader.int(1);
-    case 0xd1:
-      return reader.int(2);
-    case 0xd2:
-      return reader.int(4);
-    case 0xd3:
-      return reader.int(8);
-    case 0xd4:
-      return reader.slice(2);
-    case 0xd5:
-      return reader.slice(3);
-    case 0xd6:
-      return reader.slice(5);
-    case 0xd7:
-      return reader.slice(9);
-    case 0xd8:
-      return reader.slice(17);
-    case 0xd9:
-      return textOf(reader.slice(reader.uint(1)));
-    case 0xda:
-      return textOf(reader.slice(reader.uint(2)));
-    case 0xdb:
-      return textOf(reader.slice(reader.uint(4)));
-    case 0xdc:
-      return readArray(reader, reader.uint(2));
-    case 0xdd:
-      return readArray(reader, reader.uint(4));
-    case 0xde:
-      return readMap(reader, reader.uint(2));
-    case 0xdf:
-      return readMap(reader, reader.uint(4));
-    default:
-      throw new Error(`MessagePack format 0x${format.toString(16)} is not used by the desk hubs`);
+  const readFormat = formatReaders[format];
+  if (readFormat === undefined) {
+    throw new Error(`MessagePack format 0x${format.toString(16)} is not used by the desk hubs`);
   }
+  return readFormat(reader);
 }
 
 export function unpack(bytes: Uint8Array, skippedKeys: ReadonlySet<string> = new Set()): PackedValue {

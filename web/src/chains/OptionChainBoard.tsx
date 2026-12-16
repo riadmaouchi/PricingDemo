@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { SpotIndexTable } from "../desk/MarketTables";
 import { useVenueHealth } from "../desk/venueHealth";
 import { QuoteTicket } from "../quotes/QuoteTicket";
+import type { QuotedOptionRequest } from "../quotes/quoteStreams";
 import { useQuoteTickets } from "../quotes/quoteTickets";
 import type { ChainSide } from "./ChainGrid";
 import { ChainLayoutToolbar } from "./ChainLayoutToolbar";
@@ -16,7 +17,7 @@ import { describeExpiry, expiryCountdownOf } from "./expiryCalendar";
 import { smileOf } from "./marketPosition";
 import { OptionInspector } from "./OptionInspector";
 import { PricingParametersPanel } from "./PricingParametersPanel";
-import { buildStrikeRows, nearestStrikeToSpot, spotAgeInSeconds } from "./strikeRows";
+import { buildStrikeRows, nearestStrikeToSpot, type StrikeRow, spotAgeInSeconds } from "./strikeRows";
 import type { TraderBoard } from "./traderBoard";
 import type { StreamStatus } from "./useOptionChainStream";
 
@@ -58,6 +59,45 @@ type OptionChainBoardProps = {
   canRequestPrices?: boolean;
 };
 
+const spotArrows: Readonly<Record<SpotDirection, string>> = { up: "▲ ", down: "▼ ", flat: "" };
+
+function WaitingBoard({ status }: Readonly<{ status: StreamStatus }>) {
+  const { t } = useTranslation();
+  return (
+    <section className="board board--waiting">
+      <div className="board-placeholder">
+        <div className="pulse-dot" />
+        <p>{status === "connecting" ? t("board.connecting") : t("board.pickExpiry")}</p>
+      </div>
+    </section>
+  );
+}
+
+function quoteRequestOf(
+  board: TraderBoard,
+  rows: readonly StrikeRow[],
+  strike: number,
+  side: ChainSide,
+): QuotedOptionRequest | null {
+  const row = rows.find((candidate) => candidate.strike === strike);
+  const optionId = side === "call" ? row?.callOptionId : row?.putOptionId;
+  if (!optionId) {
+    return null;
+  }
+  return {
+    optionId,
+    underlyingSymbol: board.UnderlyingSymbol,
+    expiryDate: board.ExpiryDate,
+    strike,
+    right: side === "call" ? "Call" : "Put",
+    chainStrikes: rows.map((candidate) => ({
+      strike: candidate.strike,
+      callOptionId: candidate.callOptionId ?? null,
+      putOptionId: candidate.putOptionId ?? null,
+    })),
+  };
+}
+
 export function OptionChainBoard({
   board,
   status,
@@ -88,38 +128,20 @@ export function OptionChainBoard({
   const formatters = useDeskFormatters();
 
   if (!board) {
-    return (
-      <section className="board board--waiting">
-        <div className="board-placeholder">
-          <div className="pulse-dot" />
-          <p>{status === "connecting" ? t("board.connecting") : t("board.pickExpiry")}</p>
-        </div>
-      </section>
-    );
+    return <WaitingBoard status={status} />;
   }
 
   const shownStrike = selectedStrike ?? nearestStrikeToSpot(rows, board.SpotPrice);
   const inspectedRow = rows.find((row) => row.strike === shownStrike) ?? null;
   const requestQuote = (strike: number, side: ChainSide) => {
-    const row = rows.find((candidate) => candidate.strike === strike);
-    const optionId = side === "call" ? row?.callOptionId : row?.putOptionId;
-    if (board && optionId) {
-      if (!layout.isInspectorShown) {
-        toggleInspector();
-      }
-      openQuoteTicket({
-        optionId,
-        underlyingSymbol: board.UnderlyingSymbol,
-        expiryDate: board.ExpiryDate,
-        strike,
-        right: side === "call" ? "Call" : "Put",
-        chainStrikes: rows.map((candidate) => ({
-          strike: candidate.strike,
-          callOptionId: candidate.callOptionId ?? null,
-          putOptionId: candidate.putOptionId ?? null,
-        })),
-      });
+    const quoteRequest = quoteRequestOf(board, rows, strike, side);
+    if (quoteRequest === null) {
+      return;
     }
+    if (!layout.isInspectorShown) {
+      toggleInspector();
+    }
+    openQuoteTicket(quoteRequest);
   };
   const spotAge = spotAgeInSeconds(board, now);
   const expiryLabel = describeExpiry(board.ExpiryDate, formatters.expiry);
@@ -150,7 +172,7 @@ export function OptionChainBoard({
             >
               <span className="ticker-label">{t("board.spot")}</span>
               <span className="ticker-value" data-testid="spot-price">
-                {spotDirection === "up" ? "▲ " : spotDirection === "down" ? "▼ " : ""}
+                {spotArrows[spotDirection]}
                 {formatters.price.format(board.SpotPrice)}
               </span>
             </button>

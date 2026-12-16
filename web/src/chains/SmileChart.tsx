@@ -5,6 +5,13 @@ import "uplot/dist/uPlot.min.css";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import type { SmilePoint } from "./marketPosition";
 
+function modelPointOf(model: number, modelVolatility: number): number | null {
+  if (Number.isFinite(model)) {
+    return model;
+  }
+  return Number.isFinite(modelVolatility) ? modelVolatility : null;
+}
+
 type SmileChartProps = { points: SmilePoint[]; modelVolatility: number; spotPrice: number; theme: string };
 
 function cssColor(name: string): string {
@@ -22,9 +29,7 @@ export default function SmileChart({ points, modelVolatility, spotPrice, theme }
     points.map((point) => (Number.isFinite(point.mid) ? point.mid : null)),
     points.map((point) => (Number.isFinite(point.ask) ? point.ask : null)),
     points.map((point) => (Number.isFinite(point.mark) ? point.mark : null)),
-    points.map((point) =>
-      Number.isFinite(point.model) ? point.model : Number.isFinite(modelVolatility) ? modelVolatility : null,
-    ),
+    points.map((point) => modelPointOf(point.model, modelVolatility)),
   ];
 
   useEffect(() => {

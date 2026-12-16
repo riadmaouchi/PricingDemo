@@ -32,12 +32,14 @@ export function referentialColumns(
       field: "expiryDate",
       headerName: t("referential.expiry"),
       flex: 1,
-      valueFormatter: (params) =>
-        params.value == null
-          ? ""
-          : isStillTrading(params.value, clock.now())
-            ? params.value
-            : `${params.value} · ${t("referential.expired")}`,
+      valueFormatter: (params) => {
+        if (params.value == null) {
+          return "";
+        }
+        return isStillTrading(params.value, clock.now())
+          ? params.value
+          : `${params.value} · ${t("referential.expired")}`;
+      },
       cellClassRules: {
         "cell-expired": (params) => params.value != null && !isStillTrading(params.value, clock.now()),
       },
@@ -46,12 +48,12 @@ export function referentialColumns(
       field: "right",
       headerName: t("referential.right"),
       flex: 1,
-      valueFormatter: (params) =>
-        params.value === optionRightCodes.call
-          ? t("inspector.call")
-          : params.value === optionRightCodes.put
-            ? t("inspector.put")
-            : "",
+      valueFormatter: (params) => {
+        if (params.value === optionRightCodes.call) {
+          return t("inspector.call");
+        }
+        return params.value === optionRightCodes.put ? t("inspector.put") : "";
+      },
       cellClassRules: {
         "cell-call": (params) => params.value === optionRightCodes.call,
         "cell-put": (params) => params.value === optionRightCodes.put,

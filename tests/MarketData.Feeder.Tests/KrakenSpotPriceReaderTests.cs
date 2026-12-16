@@ -44,8 +44,5 @@ public sealed class KrakenSpotPriceReaderTests
     }
 
     [Fact]
-    public async Task Dogecoin_is_asked_under_its_kraken_name()
-    {
-        (await ReadAsync("DOGE", """{"error":[],"result":{"XDGUSD":{"c":["0.41","100"]}}}""")).Asked.Query.ShouldBe("?pair=XDGUSD");
-    }
+    public async Task Dogecoin_is_asked_under_its_kraken_name() => (await ReadAsync("DOGE", """{"error":[],"result":{"XDGUSD":{"c":["0.41","100"]}}}""")).Asked.Query.ShouldBe("?pair=XDGUSD");
 }

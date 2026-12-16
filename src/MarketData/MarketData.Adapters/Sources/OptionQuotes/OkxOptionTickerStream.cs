@@ -5,6 +5,9 @@ namespace MarketData.Adapters.Sources.OptionQuotes;
 
 public sealed class OkxOptionTickerStream : IVenueOptionTickerStream
 {
+    private const string InstrumentField = "instId";
+    private const string ChannelField = "channel";
+
     public const string VenueName = "okx";
     public const int ChannelsPerSubscription = 60;
     public const int TickersPerConnection = 300;
@@ -60,7 +63,7 @@ public sealed class OkxOptionTickerStream : IVenueOptionTickerStream
         foreach (var instrument in instruments.EnumerateArray())
         {
             if (VenueOptionTickerParsing.Text(instrument, "state") == "live"
-                && VenueOptionTickerParsing.Text(instrument, "instId") is { } symbol
+                && VenueOptionTickerParsing.Text(instrument, InstrumentField) is { } symbol
                 && VenueOptionTickerParsing.PositiveDecimal(instrument, "ctVal") is { } value)
             {
                 sizes[symbol] = value * (VenueOptionTickerParsing.PositiveDecimal(instrument, "ctMult") ?? 1m);
@@ -74,14 +77,14 @@ public sealed class OkxOptionTickerStream : IVenueOptionTickerStream
     {
         IEnumerable<IReadOnlyList<(string, string)>> familyChannels =
         [
-            .. families.Select(family => (IReadOnlyList<(string, string)>)[("channel", "index-tickers"), ("instId", family)]),
-            .. families.Select(family => (IReadOnlyList<(string, string)>)[("channel", "opt-summary"), ("instFamily", family)]),
+            .. families.Select(family => (IReadOnlyList<(string, string)>)[(ChannelField, "index-tickers"), (InstrumentField, family)]),
+            .. families.Select(family => (IReadOnlyList<(string, string)>)[(ChannelField, "opt-summary"), ("instFamily", family)]),
         ];
         return
         [
             VenueOptionTickerParsing.SubscriptionOf(familyChannels),
             .. symbols.Chunk(ChannelsPerSubscription).Select(chunk =>
-                VenueOptionTickerParsing.SubscriptionOf(chunk.Select(symbol => (IReadOnlyList<(string, string)>)[("channel", "tickers"), ("instId", symbol)]))),
+                VenueOptionTickerParsing.SubscriptionOf(chunk.Select(symbol => (IReadOnlyList<(string, string)>)[(ChannelField, "tickers"), (InstrumentField, symbol)]))),
         ];
     }
 
@@ -92,9 +95,9 @@ public sealed class OkxOptionTickerStream : IVenueOptionTickerStream
 
     private sealed class Session(IReadOnlyList<string> subscriptions, IReadOnlyDictionary<string, decimal> contractSizes, IReadOnlySet<string> followed) : IVenueOptionTickerSession
     {
-        private readonly Dictionary<string, decimal> indexByFamily = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, double> markVolatilityBySymbol = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, decimal> forwardBySymbol = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, decimal> indexByFamily = [with(StringComparer.Ordinal)];
+        private readonly Dictionary<string, double> markVolatilityBySymbol = [with(StringComparer.Ordinal)];
+        private readonly Dictionary<string, decimal> forwardBySymbol = [with(StringComparer.Ordinal)];
 
         public IReadOnlyList<string> Subscriptions => subscriptions;
 
@@ -105,37 +108,13 @@ public sealed class OkxOptionTickerStream : IVenueOptionTickerStream
                 return [];
             }
 
-            switch (VenueOptionTickerParsing.Text(argument, "channel"))
+            switch (VenueOptionTickerParsing.Text(argument, ChannelField))
             {
                 case "index-tickers":
-                    foreach (var index in data.EnumerateArray())
-                    {
-                        if (VenueOptionTickerParsing.Text(index, "instId") is { } family && VenueOptionTickerParsing.PositiveDecimal(index, "idxPx") is { } price)
-                        {
-                            indexByFamily[family] = price;
-                        }
-                    }
-
+                    RecordIndices(data);
                     return [];
                 case "opt-summary":
-                    foreach (var summary in data.EnumerateArray())
-                    {
-                        if (VenueOptionTickerParsing.Text(summary, "instId") is not { } symbol)
-                        {
-                            continue;
-                        }
-
-                        if (VenueOptionTickerParsing.PositiveDouble(summary, "markVol") is { } volatility)
-                        {
-                            markVolatilityBySymbol[symbol] = volatility;
-                        }
-
-                        if (VenueOptionTickerParsing.PositiveDecimal(summary, "fwdPx") is { } forward)
-                        {
-                            forwardBySymbol[symbol] = forward;
-                        }
-                    }
-
+                    RecordSummaries(data);
                     return [];
                 case "tickers":
                     return [.. data.EnumerateArray().Select(ticker => QuoteOf(ticker, receivedAt)).OfType<OptionQuoteUpdate>()];
@@ -144,9 +123,41 @@ public sealed class OkxOptionTickerStream : IVenueOptionTickerStream
             }
         }
 
+        private void RecordIndices(JsonElement data)
+        {
+            foreach (var index in data.EnumerateArray())
+            {
+                if (VenueOptionTickerParsing.Text(index, InstrumentField) is { } family && VenueOptionTickerParsing.PositiveDecimal(index, "idxPx") is { } price)
+                {
+                    indexByFamily[family] = price;
+                }
+            }
+        }
+
+        private void RecordSummaries(JsonElement data)
+        {
+            foreach (var summary in data.EnumerateArray())
+            {
+                if (VenueOptionTickerParsing.Text(summary, InstrumentField) is not { } symbol)
+                {
+                    continue;
+                }
+
+                if (VenueOptionTickerParsing.PositiveDouble(summary, "markVol") is { } volatility)
+                {
+                    markVolatilityBySymbol[symbol] = volatility;
+                }
+
+                if (VenueOptionTickerParsing.PositiveDecimal(summary, "fwdPx") is { } forward)
+                {
+                    forwardBySymbol[symbol] = forward;
+                }
+            }
+        }
+
         private OptionQuoteUpdate? QuoteOf(JsonElement ticker, DateTimeOffset receivedAt)
         {
-            if (VenueOptionTickerParsing.Text(ticker, "instId") is not { } symbol
+            if (VenueOptionTickerParsing.Text(ticker, InstrumentField) is not { } symbol
                 || TermsOf(symbol) is not { } terms
                 || !followed.Contains(terms.UnderlyingSymbol)
                 || !indexByFamily.TryGetValue(FamilyOf(terms.UnderlyingSymbol), out var dollarsPerCoin))

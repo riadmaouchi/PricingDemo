@@ -104,7 +104,10 @@ if [[ -n "${MARKET_DATA_FEEDER_CLIENT_SECRET:-}" ]]; then
   fi
 fi
 
-user_exists() { keycloak_admin get users -r "${realm}" -q exact=true -q username="$1" --fields id --format csv --noquotes | grep -q .; }
+user_exists() {
+  local username="$1"
+  keycloak_admin get users -r "${realm}" -q exact=true -q username="${username}" --fields id --format csv --noquotes | grep -q .
+}
 
 if [[ "${DEVELOPMENT_ACCOUNTS:-false}" == "true" ]]; then
   if user_exists trader; then

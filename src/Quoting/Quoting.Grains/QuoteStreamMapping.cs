@@ -13,13 +13,14 @@ public static class QuoteStreamMapping
             return QuotedStrategy.OfOneOption(request.ToQuotedOption());
         }
 
+        const string requestParameter = nameof(request);
         return QuotedStrategy.Of(
             request.StrategyName ?? "Strategy",
             [
                 .. legs.Select(leg => new StrategyLeg(
                     new QuotedOption(leg.OptionId, request.UnderlyingSymbol.Trim().ToUpperInvariant(), leg.ExpiryDate ?? request.ExpiryDate, leg.Strike, RightOf(leg.Right)),
                     leg.Ratio,
-                    TryParseSide(leg.Direction, out var direction) ? direction : throw new ArgumentException($"Leg direction {leg.Direction} is neither Buy nor Sell.", nameof(request)))),
+                    TryParseSide(leg.Direction, out var direction) ? direction : throw new ArgumentException($"Leg direction {leg.Direction} is neither Buy nor Sell.", requestParameter))),
             ]);
     }
 

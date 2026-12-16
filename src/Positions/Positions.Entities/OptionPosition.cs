@@ -61,9 +61,7 @@ public sealed class OptionPosition
             var closedQuantity = Math.Min(trade.Quantity, Math.Abs(NetQuantity));
             RealizedProfitAndLoss += closedQuantity * (trade.Price - AverageOpenPrice) * Math.Sign(NetQuantity);
             NetQuantity += tradedQuantity;
-            AverageOpenPrice = NetQuantity == 0 ? 0m
-                : Math.Sign(NetQuantity) == Math.Sign(tradedQuantity) ? trade.Price
-                : AverageOpenPrice;
+            AverageOpenPrice = AverageOpenPriceAfterClosing(trade.Price, tradedQuantity);
         }
 
         TradeCount++;
@@ -72,4 +70,14 @@ public sealed class OptionPosition
     }
 
     public decimal UnrealizedProfitAndLossAt(decimal markPrice) => NetQuantity * (markPrice - AverageOpenPrice);
+
+    private decimal AverageOpenPriceAfterClosing(decimal tradePrice, decimal tradedQuantity)
+    {
+        if (NetQuantity == 0)
+        {
+            return 0m;
+        }
+
+        return Math.Sign(NetQuantity) == Math.Sign(tradedQuantity) ? tradePrice : AverageOpenPrice;
+    }
 }

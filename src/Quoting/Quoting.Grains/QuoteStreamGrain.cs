@@ -227,7 +227,7 @@ public sealed partial class QuoteStreamGrain(
         stream ?? throw new QuoteStreamUnavailableException($"No stream was requested under {this.GetPrimaryKey()}.");
 
     private Task FollowTheoreticalValuesAsync(CancellationToken cancellationToken) =>
-        Task.WhenAll(stream!.Strategy.Chains.Select(chain => FollowChainAsync(OptionChainGrainKey.For(chain.UnderlyingSymbol, chain.ExpiryDate), cancellationToken)));
+        Task.WhenAll(stream!.Strategy.ChainsOfItsLegs().Select(chain => FollowChainAsync(OptionChainGrainKey.For(chain.UnderlyingSymbol, chain.ExpiryDate), cancellationToken)));
 
     private async Task FollowChainAsync(string chainKey, CancellationToken cancellationToken)
     {
@@ -238,31 +238,9 @@ public sealed partial class QuoteStreamGrain(
             {
                 await foreach (var update in GrainFactory.GetGrain<IOptionChainGrain>(chainKey).WatchTheoreticalValuesAsync(cancellationToken))
                 {
-                    if (RejectedForTermsTheChainDoesNotList(followedStream, update))
+                    if (await StopsFollowingAfterAsync(followedStream, update))
                     {
-                        await NotifyAsync();
                         break;
-                    }
-
-                    var legsInThisUpdate = followedStream.Strategy.Legs
-                        .Select(leg => FindLine(update, leg.Option.OptionId))
-                        .OfType<OptionTheoreticalValueLine>()
-                        .ToArray();
-                    if (legsInThisUpdate.Length == 0)
-                    {
-                        continue;
-                    }
-
-                    legInputs = new Dictionary<Guid, OptionPricingInputs>(legInputs);
-                    foreach (var line in legsInThisUpdate)
-                    {
-                        legInputs[line.OptionId] = line.ToPricingInputs(update);
-                    }
-
-                    var quoted = followedStream.CurrentQuote;
-                    if (followedStream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || followedStream.CurrentQuote != quoted)
-                    {
-                        await NotifyAsync();
                     }
                 }
             }
@@ -274,13 +252,45 @@ public sealed partial class QuoteStreamGrain(
         }
     }
 
+    private async Task<bool> StopsFollowingAfterAsync(QuoteStream followedStream, OptionChainTheoreticalValuesUpdate update)
+    {
+        if (RejectedForTermsTheChainDoesNotList(followedStream, update))
+        {
+            await NotifyAsync();
+            return true;
+        }
+
+        var legsInThisUpdate = followedStream.Strategy.Legs
+            .Select(leg => FindLine(update, leg.Option.OptionId))
+            .OfType<OptionTheoreticalValueLine>()
+            .ToArray();
+        if (legsInThisUpdate.Length == 0)
+        {
+            return false;
+        }
+
+        legInputs = [with(legInputs)];
+        foreach (var line in legsInThisUpdate)
+        {
+            legInputs[line.OptionId] = line.ToPricingInputs(update);
+        }
+
+        var quoted = followedStream.CurrentQuote;
+        if (followedStream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || followedStream.CurrentQuote != quoted)
+        {
+            await NotifyAsync();
+        }
+
+        return false;
+    }
+
     private bool RejectedForTermsTheChainDoesNotList(QuoteStream followedStream, OptionChainTheoreticalValuesUpdate update)
     {
         var rejected = false;
-        foreach (var leg in followedStream.Strategy.Legs.Where(leg => leg.Option.UnderlyingSymbol == update.UnderlyingSymbol && leg.Option.ExpiryDate == update.ExpiryDate))
+        foreach (var option in followedStream.Strategy.Legs.Select(leg => leg.Option).Where(option => option.UnderlyingSymbol == update.UnderlyingSymbol && option.ExpiryDate == update.ExpiryDate))
         {
-            var listed = FindLine(update, leg.Option.OptionId) is { } line ? line.ToListedTerms() : (ListedTerms?)null;
-            rejected |= followedStream.RejectUnlessListedAs(leg.Option.OptionId, listed, timeProvider.GetUtcNow());
+            var listed = FindLine(update, option.OptionId) is { } line ? line.ToListedTerms() : (ListedTerms?)null;
+            rejected |= followedStream.RejectUnlessListedAs(option.OptionId, listed, timeProvider.GetUtcNow());
         }
 
         return rejected;
@@ -316,24 +326,29 @@ public sealed partial class QuoteStreamGrain(
 
         if (!stream.IsOpen && unpublishedTrade is null)
         {
-            if (pricingFeed is { } feed)
-            {
-                await feed.CancelAsync();
-                feed.Dispose();
-                pricingFeed = null;
-            }
+            await SettleAsync();
+        }
+    }
 
-            if (settledAt is null)
-            {
-                settledAt = timeProvider.GetUtcNow();
-                await PersistIfChangedAsync();
-            }
+    private async Task SettleAsync()
+    {
+        if (pricingFeed is { } feed)
+        {
+            await feed.CancelAsync();
+            feed.Dispose();
+            pricingFeed = null;
+        }
 
-            await ArchiveHistoryAsync();
-            if (historyArchived && timeProvider.GetUtcNow() - settledAt >= options.Value.SettledStreamRetention)
-            {
-                DeactivateOnIdle();
-            }
+        if (settledAt is null)
+        {
+            settledAt = timeProvider.GetUtcNow();
+            await PersistIfChangedAsync();
+        }
+
+        await ArchiveHistoryAsync();
+        if (historyArchived && timeProvider.GetUtcNow() - settledAt >= options.Value.SettledStreamRetention)
+        {
+            DeactivateOnIdle();
         }
     }
 

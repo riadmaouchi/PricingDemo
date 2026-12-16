@@ -4,7 +4,7 @@ public readonly record struct VenueSpotQuote(string Venue, double Price, DateTim
 
 public sealed class CompositeSpot(TimeSpan venueQuoteStalenessThreshold)
 {
-    private readonly Dictionary<string, VenueSpotQuote> latestByVenue = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, VenueSpotQuote> latestByVenue = [with(StringComparer.Ordinal)];
 
     public int VenueCount => latestByVenue.Count;
 

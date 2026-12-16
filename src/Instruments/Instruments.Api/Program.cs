@@ -24,7 +24,7 @@ if (!BuildTimeDocumentGeneration.IsRunning)
 {
     builder.AddMessagingTransport();
     builder.AddInstrumentsAdapters();
-    builder.AddPlatformFeatureFlags();//
+    builder.AddPlatformFeatureFlags();
 }
 
 var app = builder.Build();

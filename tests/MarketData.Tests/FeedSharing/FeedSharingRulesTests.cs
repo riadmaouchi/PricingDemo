@@ -51,16 +51,10 @@ public sealed class FeedSharingRulesTests
     [InlineData(1, 0)]
     [InlineData(2, 1)]
     [InlineData(7, 3)]
-    public void Two_consecutive_replicas_form_a_pair(int ordinal, int pair)
-    {
-        FeederPair.OfReplica(ordinal).ShouldBe(new FeederPair(pair));
-    }
+    public void Two_consecutive_replicas_form_a_pair(int ordinal, int pair) => FeederPair.OfReplica(ordinal).ShouldBe(new FeederPair(pair));
 
     [Fact]
-    public void A_negative_replica_ordinal_is_refused()
-    {
-        Should.Throw<ArgumentOutOfRangeException>(() => FeederPair.OfReplica(-1));
-    }
+    public void A_negative_replica_ordinal_is_refused() => Should.Throw<ArgumentOutOfRangeException>(() => FeederPair.OfReplica(-1));
 
     [Fact]
     public void Every_feeder_starts_its_next_round_at_the_same_clock_instant()
@@ -125,10 +119,7 @@ public sealed class FeedSharingRulesTests
     }
 
     [Fact]
-    public void A_feeder_holding_a_single_feed_keeps_it()
-    {
-        Overloaded().FeedToOffer([Held("SPY", 40_000, TimeSpan.FromHours(1))], Now).ShouldBeNull();
-    }
+    public void A_feeder_holding_a_single_feed_keeps_it() => Overloaded().FeedToOffer([Held("SPY", 40_000, TimeSpan.FromHours(1))], Now).ShouldBeNull();
 
     [Fact]
     public void After_offering_a_feeder_waits_before_offering_another_and_starts_watching_its_rounds_again()

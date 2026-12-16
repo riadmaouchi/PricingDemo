@@ -1,0 +1,376 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import i18next from "i18next";
+import { useEffect } from "react";
+import { formattersFor } from "../i18n/deskLanguage";
+import type { QuoteAcceptanceMessage } from "../wire/deskWire.generated";
+import { QuoteTicket } from "./QuoteTicket";
+import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
+import type { QuotedOptionRequest, QuoteStreamMessage } from "./quoteStreams";
+import { quoteStream } from "./quoteStreams.testkit";
+import { QuoteTicketsProvider, useQuoteTickets } from "./quoteTickets";
+
+const formatters = formattersFor("fr");
+const shown = (text: string) => text.replace(/\s+/g, " ");
+const christmasPut: QuotedOptionRequest = {
+  optionId: "put-60000",
+  underlyingSymbol: "BTC",
+  expiryDate: "2026-12-25",
+  strike: 60_000,
+  right: "Put",
+};
+
+function OpenOnMount({ option }: { option: QuotedOptionRequest }) {
+  const { open } = useQuoteTickets();
+  useEffect(() => open(option), [open, option]);
+  return null;
+}
+
+function ticketFor(option: QuotedOptionRequest = christmasPut) {
+  const watchers = new Map<string, (view: QuoteStreamMessage) => void>();
+  const stopWatching = vi.fn();
+  const client = {
+    requestStream: vi.fn(async () =>
+      quoteStream({ QuoteVersion: 0, Bid: null, Ask: null, ValidUntilUnixMilliseconds: null }),
+    ),
+    watchStream: vi.fn((requestId: string, onView: (view: QuoteStreamMessage) => void) => {
+      watchers.set(requestId, onView);
+      return stopWatching;
+    }),
+    accept: vi.fn(
+      async (): Promise<QuoteAcceptanceMessage> => ({
+        IsAccepted: true,
+        Rejection: null,
+        TradeId: "trade-1",
+        Price: "3615",
+      }),
+    ),
+    cancel: vi.fn(async () => {}),
+    watchBlotter: vi.fn(() => () => {}),
+    adjustAutomaticPricing: vi.fn(async () => {}),
+    shiftVolatility: vi.fn(async () => {}),
+    priceManually: vi.fn(async () => {}),
+    pull: vi.fn(async () => {}),
+    resume: vi.fn(async () => {}),
+    reject: vi.fn(async () => {}),
+    requestStrategy: vi.fn(async () => quoteStream()),
+    haltQuoting: vi.fn(async () => 0),
+    resumeQuoting: vi.fn(async () => {}),
+    describeDesk: vi.fn(async () => ({
+      IsHalted: false,
+      HaltedAtUnixMilliseconds: null,
+      HaltedBy: null,
+      Reason: null,
+    })),
+  } satisfies QuoteRequestClient;
+  const view = render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QuoteRequestClientContext.Provider value={client}>
+        <QuoteTicketsProvider>
+          <OpenOnMount option={option} />
+          <QuoteTicket />
+        </QuoteTicketsProvider>
+      </QuoteRequestClientContext.Provider>
+    </QueryClientProvider>,
+  );
+  return {
+    client,
+    stopWatching,
+    view,
+    push: (stream: QuoteStreamMessage) => act(() => watchers.get(stream.RequestId)?.(stream)),
+  };
+}
+
+const ticket = () => screen.getByRole("region", { name: /^Ticket/ });
+const requestButton = () => screen.getByRole("button", { name: i18next.t("quotes.request") });
+const quantityInput = () => screen.getByLabelText(i18next.t("quotes.quantity"));
+
+async function streaming(stream: Partial<QuoteStreamMessage> = {}) {
+  const opened = ticketFor();
+  fireEvent.click(requestButton());
+  await waitFor(() => expect(opened.client.watchStream).toHaveBeenCalled());
+  opened.push(quoteStream(stream));
+  return opened;
+}
+
+describe("quote ticket", () => {
+  beforeEach(() =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 404 })),
+    ),
+  );
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("names the option, says it is ready and offers a quantity of one", () => {
+    ticketFor();
+    const title = `BTC ${formatters.expiry.format(new Date("2026-12-25T00:00:00Z"))} ${formatters.strike.format(60_000)} ${i18next.t("inspector.put")}`;
+
+    expect(ticket()).toHaveAccessibleName(i18next.t("quotes.ticket", { option: title }));
+    expect(ticket()).toHaveClass("quote-ticket");
+    expect(ticket()).not.toHaveAttribute("data-request-id");
+    expect(within(ticket()).getByText(i18next.t("quotes.title"))).toHaveClass("panel-title");
+    expect(within(ticket()).getByText(i18next.t("quotes.ready"))).toHaveAttribute("data-variant", "secondary");
+    expect(quantityInput()).toHaveValue("1");
+    expect(quantityInput()).toHaveAttribute("aria-invalid", "false");
+    expect(quantityInput()).toHaveAttribute("inputmode", "decimal");
+    expect(within(ticket()).getByRole("button", { name: "1" })).toHaveAttribute("data-variant", "secondary");
+    expect(within(ticket()).getByRole("button", { name: "5" })).toHaveAttribute("data-variant", "outline");
+    expect(screen.queryByText(i18next.t("quotes.invalidQuantity"))).toBeNull();
+    expect(requestButton()).toBeEnabled();
+  });
+
+  it("offers every quantity preset and picks the one the client clicks", () => {
+    ticketFor();
+    const presets = within(ticket()).getByRole("group", { name: i18next.t("quotes.presets") });
+
+    expect(
+      within(presets)
+        .getAllByRole("button")
+        .map((preset) => preset.textContent),
+    ).toEqual(["1", "5", "10", "25"]);
+    fireEvent.click(within(presets).getByRole("button", { name: "25" }));
+
+    expect(quantityInput()).toHaveValue("25");
+    expect(within(presets).getByRole("button", { name: "25" })).toHaveAttribute("data-variant", "secondary");
+  });
+
+  it("requests nothing for a quantity it cannot read", () => {
+    const { client } = ticketFor();
+
+    fireEvent.change(quantityInput(), { target: { value: "-2" } });
+
+    expect(quantityInput()).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(i18next.t("quotes.invalidQuantity"))).toHaveClass("quote-notice");
+    fireEvent.submit(requestButton().closest("form") as HTMLFormElement);
+    expect(client.requestStream).not.toHaveBeenCalled();
+  });
+
+  it("disables the request while it is being sent", async () => {
+    const { client } = ticketFor();
+    client.requestStream.mockReturnValue(new Promise(() => {}));
+
+    fireEvent.click(requestButton());
+
+    await waitFor(() => expect(requestButton()).toBeDisabled());
+  });
+
+  it("explains a request the desk refuses, by its reason or by the hub's message", async () => {
+    const { client } = ticketFor();
+    client.requestStream.mockRejectedValueOnce(new Error("HubException: Refused: DeskHalted"));
+
+    fireEvent.click(requestButton());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("quotes.refused.DeskHalted"));
+    expect(screen.getByRole("alert")).toHaveClass("quote-notice");
+
+    client.requestStream.mockRejectedValueOnce(new Error("HubException: hub unavailable"));
+    fireEvent.click(requestButton());
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(i18next.t("quotes.failed", { reason: "hub unavailable" })),
+    );
+    expect(requestButton()).toBeEnabled();
+  });
+
+  it("waits for a first price, then shows the quantity, both sides and the version with its validity", async () => {
+    const { push } = await streaming({ QuoteVersion: 0, Bid: null, Ask: null, ValidUntilUnixMilliseconds: null });
+
+    expect(screen.getByTestId("quote-validity")).toHaveTextContent(i18next.t("quotes.waiting"));
+    expect(
+      screen.getAllByRole("button", { name: i18next.t("quotes.noPrice") }).map((side) => side.hasAttribute("disabled")),
+    ).toEqual([true, true]);
+    expect(ticket()).toHaveAttribute("data-request-id", "request-1");
+    expect(within(ticket()).getByText(i18next.t("quotes.status.Streaming"))).toHaveAttribute("data-variant", "default");
+    expect(
+      within(ticket()).getByText(shown(`${i18next.t("quotes.quantity")} ${formatters.amount.format(10)}`)),
+    ).toHaveClass("quote-option");
+
+    push(quoteStream({ QuoteVersion: 4, ValidUntilUnixMilliseconds: Date.now() + 1_500 }));
+
+    const buy = screen.getByRole("button", {
+      name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }),
+    });
+    const sell = screen.getByRole("button", {
+      name: i18next.t("quotes.sell", { price: formatters.price.format(3_590) }),
+    });
+    expect(buy).toBeEnabled();
+    expect(buy).toHaveClass("quote-side", "quote-side--buy");
+    expect(sell).toHaveClass("quote-side--sell");
+    expect(within(buy).getByText(i18next.t("quotes.buyLabel"))).toHaveClass("quote-side-label");
+    expect(within(sell).getByText(i18next.t("quotes.sellLabel"))).toHaveClass("quote-side-label");
+    expect(buy.querySelector(".quote-side-price")?.textContent).toBe(formatters.price.format(3_615));
+    expect(
+      screen
+        .getAllByRole("button")
+        .filter((button) => button.classList.contains("quote-side"))
+        .map((side) => side.classList[side.classList.length - 1]),
+    ).toContain("quote-side--sell");
+    expect(screen.getByTestId("quote-validity")).toHaveTextContent(
+      shown(
+        `${i18next.t("quotes.version", { version: 4 })} · ${i18next.t("quotes.validFor", { seconds: formatters.amount.format(1.5) })}`,
+      ),
+    );
+    expect(screen.getByTestId("quote-size")).toHaveTextContent(i18next.t("quotes.sizeCovered"));
+    expect(screen.getByTestId("quote-screen")).toHaveTextContent(
+      shown(i18next.t("quotes.screen", { bid: formatters.price.format(3_600), ask: formatters.price.format(3_620) })),
+    );
+  });
+
+  it("lists the sell side before the buy side", async () => {
+    await streaming();
+
+    const sides = screen.getAllByRole("button").filter((button) => button.classList.contains("quote-side"));
+    expect(sides.map((side) => side.classList.contains("quote-side--sell"))).toEqual([true, false]);
+  });
+
+  it("flashes the price of a side that moves", async () => {
+    const { push } = await streaming({ Ask: "3615" });
+
+    push(quoteStream({ Ask: "3625", QuoteVersion: 2 }));
+
+    const buy = screen.getByRole("button", {
+      name: i18next.t("quotes.buy", { price: formatters.price.format(3_625) }),
+    });
+    expect(buy).toHaveAttribute("data-flash", "up");
+    expect(buy).toHaveClass("quote-side--flash-up");
+  });
+
+  it("shows a pulled price as waiting, without a hittable side", async () => {
+    await streaming({ Status: "Pulled" });
+
+    expect(screen.getByTestId("quote-validity")).toHaveTextContent(i18next.t("quotes.waiting"));
+    expect(
+      screen.getByRole("button", { name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }) }),
+    ).toBeDisabled();
+  });
+
+  it("tells why a hit was refused, a missing reason as a stream no longer open", async () => {
+    const { client } = await streaming();
+    client.accept.mockResolvedValueOnce({ IsAccepted: false, Rejection: null, TradeId: null, Price: null });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }) }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("quotes.rejection.NotStreaming"));
+  });
+
+  it("explains a hit that fails, and clears the notice once a hit goes through", async () => {
+    const { client } = await streaming();
+    client.accept.mockRejectedValueOnce(new Error("HubException: connection lost"));
+    const buy = () =>
+      screen.getByRole("button", { name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }) });
+
+    fireEvent.click(buy());
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      i18next.t("quotes.failed", { reason: "connection lost" }),
+    );
+
+    fireEvent.click(buy());
+
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(client.accept).toHaveBeenLastCalledWith("request-1", 1, "Buy", "3615");
+  });
+
+  it("sells at the bid", async () => {
+    const { client } = await streaming();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: i18next.t("quotes.sell", { price: formatters.price.format(3_590) }) }),
+    );
+
+    await waitFor(() => expect(client.accept).toHaveBeenCalledWith("request-1", 1, "Sell", "3590"));
+  });
+
+  it("explains a cancellation that fails", async () => {
+    const { client } = await streaming();
+    client.cancel.mockRejectedValueOnce(new Error("HubException: gone"));
+
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("quotes.cancel") }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("quotes.failed", { reason: "gone" }));
+  });
+
+  it("shows nothing to hit once the request is settled without a trade, and starts over on demand", async () => {
+    const { push, client } = await streaming();
+    client.accept.mockRejectedValueOnce(new Error("HubException: late"));
+    fireEvent.click(
+      screen.getByRole("button", { name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }) }),
+    );
+    await screen.findByRole("alert");
+
+    push(quoteStream({ Status: "Accepted", TradeSide: "Buy", TradePrice: null }));
+
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("button", { name: i18next.t("quotes.cancel") })).toBeNull();
+    expect(within(ticket()).getByText(i18next.t("quotes.status.Accepted"))).toHaveAttribute(
+      "data-variant",
+      "secondary",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("quotes.newRequest") }));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(requestButton()).toBeInTheDocument();
+  });
+
+  it("names a rejection without a reason", async () => {
+    await streaming({ Status: "Rejected", RejectionReason: null });
+
+    expect(screen.getByRole("status").textContent).toBe(i18next.t("quotes.rejectedBecause", { reason: "" }));
+    expect(screen.getByRole("status")).toHaveClass("quote-rejected");
+  });
+
+  it("names a trade with its side, quantity and price", async () => {
+    await streaming({ Status: "Accepted", TradeSide: "Sell", TradePrice: "3590" });
+
+    const traded = screen.getByRole("status");
+    expect(traded).toHaveClass("quote-traded");
+    expect(traded).toHaveTextContent(
+      shown(
+        i18next.t("quotes.traded", {
+          side: i18next.t("quotes.side.Sell"),
+          quantity: formatters.amount.format(10),
+          price: formatters.price.format(3_590),
+        }),
+      ),
+    );
+  });
+
+  it("names a strategy request by its legs and the strategy it is", async () => {
+    await streaming({
+      StrategyName: "Put spread",
+      Legs: [
+        { OptionId: "low", Strike: "55000", Right: "Put", Ratio: 1, Direction: "Sell", ExpiryDate: null },
+        { OptionId: "high", Strike: "60000", Right: "Put", Ratio: 1, Direction: "Buy", ExpiryDate: null },
+      ],
+    });
+
+    expect(within(ticket()).getByText(new RegExp(i18next.t("quotes.strategy.PutSpread")))).toHaveClass(
+      "quote-ticket-title",
+    );
+  });
+
+  it("names an unknown strategy as an option", async () => {
+    await streaming({
+      StrategyName: "Iron condor",
+      Legs: [
+        { OptionId: "low", Strike: "55000", Right: "Put", Ratio: 1, Direction: "Sell", ExpiryDate: null },
+        { OptionId: "high", Strike: "60000", Right: "Put", Ratio: 1, Direction: "Buy", ExpiryDate: null },
+      ],
+    });
+
+    expect(
+      within(ticket()).getByText(new RegExp(`^BTC .* ${i18next.t("quotes.strategy.Option")} `)),
+    ).toBeInTheDocument();
+  });
+
+  it("stops watching the request when the ticket leaves the desk", async () => {
+    const { view, stopWatching } = await streaming();
+
+    view.unmount();
+
+    expect(stopWatching).toHaveBeenCalled();
+  });
+});

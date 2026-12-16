@@ -39,7 +39,7 @@ flowchart TD
     start -- write and debug code --> aspire[Aspire<br/>mise run dev]
     start -- another message transport --> transport[Aspire with --Messaging:Transport=Redpanda or Dapr]
     start -- validate a real deployment --> station[Kubernetes on the workstation<br/>mise run platform:create]
-    start -- deploy on a cluster you already have --> existing[eng/deploy-local.sh]
+    start -- deploy on a cluster you already have --> existing[node eng/deployLocalCommand.ts]
     start -- staging or production --> gitops[Argo CD ApplicationSet]
 ```
 
@@ -104,7 +104,7 @@ The cluster is not created by hand: it is declared and reconciled by operators.
 ```mermaid
 sequenceDiagram
     autonumber
-    participant S as create-workstation-platform.sh
+    participant S as createWorkstationPlatformCommand.ts
     participant P as Podman machine pricing
     participant K as Temporary kind cluster
     participant W as Workload cluster pricing
@@ -128,11 +128,11 @@ sequenceDiagram
 | Machine | Dedicated Podman machine `pricing`, rootful, 8 vCPU, 12 GB, 60 GB disk; refused under 35 GB of free disk (`PRICING_REQUIRED_FREE_GIGABYTES`) |
 | Cluster | `deploy/cluster-api/`: Kubernetes 1.37, one control plane and one worker, Pod Security `baseline` cluster-wide, containerd mirror to the local registry; the same `Cluster` targets a cloud by changing the infrastructure provider |
 | Pivot | `clusterctl move` hands Cluster API to the workload cluster itself: a node that disappears is recreated; later runs detect it and only reapply definitions |
-| Images | Tagged by content (`c-<digest of the project, its references and shared build files>`, `eng/image_fingerprints.py`): an image already in the registry is not rebuilt, and only changed services restart |
-| Manifests | Pre-rendered by Helmfile per release (`eng/render-deployment.sh`, about 20 s), the exact manifests `platform:verify` checked, pushed as an OCI artifact with oras |
-| Argo CD | One application per Helmfile release, generated from `helmfile list` (`eng/platform_applications.py`); no Helm, Helmfile or plugin inside the cluster; `retry.refresh` restarts each attempt on the latest revision |
+| Images | Tagged by content (`c-<digest of the project, its references and shared build files>`, `eng/imageFingerprints.ts`): an image already in the registry is not rebuilt, and only changed services restart |
+| Manifests | Pre-rendered by Helmfile per release (`eng/renderDeploymentCommand.ts`, about 20 s), the exact manifests `platform:verify` checked, pushed as an OCI artifact with oras |
+| Argo CD | One application per Helmfile release, generated from `helmfile list` (`eng/platformApplications.ts`); no Helm, Helmfile or plugin inside the cluster; `retry.refresh` restarts each attempt on the latest revision |
 | Order | Within `pricing-platform`: PostgreSQL clusters in wave 0, migrations and PgBouncer poolers in wave 1 (jobs named after a digest of their inputs, run only when they change), services in wave 2 |
-| Follow-up | `eng/follow-platform-delivery.sh` prints every minute the applications not yet delivered with their message and the stuck pods with their reason |
+| Follow-up | `eng/followPlatformDeliveryCommand.ts` prints every minute the applications not yet delivered with their message and the stuck pods with their reason |
 
 ### Lifecycle
 
@@ -184,8 +184,8 @@ Kubernetes access: `.local/pricing.kubeconfig`, context `pricing-admin@pricing`,
 ## Mode 3 — An existing cluster
 
 ```bash
-eng/deploy-local.sh       # build the images, helmfile apply on the current kubeconfig context, environment local
-eng/destroy-local.sh
+node eng/deployLocalCommand.ts       # build the images, helmfile apply on the current kubeconfig context, environment local
+node eng/destroyLocalCommand.ts
 ```
 
 No Cluster API nor Argo CD: Helmfile applies the releases directly and database migrations stay Helm `pre-install`/`pre-upgrade` hooks.
@@ -216,17 +216,17 @@ A fresh database has no chains nor parameters: without these two steps the chain
 ## Verifying a running platform
 
 ```bash
-eng/smoke-test-local.sh                                                                    # Aspire
-DESK_URL=https://pricing.localtest.me:8443 COOKIE_JAR=.local/trader.cookies eng/smoke-test-local.sh   # workstation
-node eng/watch-option-chain.mjs https://localhost:5173 "<session cookie>" BTC 2026-12-25 15
+node eng/smokeTestLocalCommand.ts                                                                    # Aspire
+DESK_URL=https://pricing.localtest.me:8443 COOKIE_JAR=.local/trader.cookies node eng/smokeTestLocalCommand.ts   # workstation
+node eng/watchOptionChainCommand.ts https://localhost:5173 "<session cookie>" BTC 2026-12-25 15
 DESK_URL=https://pricing.localtest.me:8443 mise run desk:e2e
 mise run desk:load 50 120
 ```
 
 | Check | What it proves |
 |---|---|
-| `smoke-test-local.sh` | Signs in like a browser (OIDC redirect, Keycloak form, `form_post`, BFF session), checks that a call without the anti-forgery header is refused and that a call with the trader token succeeds; answers the forced password change (`TRADER_NEW_PASSWORD`) |
-| `watch-option-chain.mjs` | Counts snapshots and deltas of a live chain, prints the sequence, the spot and its freshness; pass every `__Host-pricing-session` cookie chunk |
+| `smokeTestLocalCommand.ts` | Signs in like a browser (OIDC redirect, Keycloak form, `form_post`, BFF session), checks that a call without the anti-forgery header is refused and that a call with the trader token succeeds; answers the forced password change (`TRADER_NEW_PASSWORD`) |
+| `watchOptionChainCommand.ts` | Counts snapshots and deltas of a live chain, prints the sequence, the spot and its freshness; pass every `__Host-pricing-session` cookie chunk |
 | `desk:e2e` | Playwright in Chromium and WebKit: sign-in, live chain, autocomplete, themes, favourites, referential, English, requests for stream, strategies, calendars, blotter, positions, markets, roles, accessibility (axe, three themes), content security policy, rendering budget, one WebSocket per hub |
 | `desk:load N S` | k6 (`web/load/deskTraders.ts`): N distinct traders join over 60 s and stay S seconds. Each signs in through Keycloak like a browser, opens its own SignalR MessagePack connections, streams three BTC chains in sessions of 90 s, and one in four requests a price every 10 s, hitting one request in two and cancelling the other. Thresholds of `web/load/load-budget.json` fail the run: sign-in, first snapshot, update gaps, sequence breaks, first quote, acceptance, accepted rate, any failure. CPU and memory of the gateway and the silo are sampled under load; the summary is kept in `.local/load/summary.json` |
 

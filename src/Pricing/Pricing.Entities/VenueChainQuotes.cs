@@ -4,7 +4,7 @@ public readonly record struct VenueOptionTick(string VenueSymbol, double Strike,
 
 public sealed class VenueChainQuotes
 {
-    private readonly Dictionary<string, VenueOptionTick> latestBySymbol = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, VenueOptionTick> latestBySymbol = [with(StringComparer.Ordinal)];
 
     public IReadOnlyCollection<VenueOptionTick> Latest => latestBySymbol.Values;
 

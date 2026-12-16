@@ -37,7 +37,7 @@ Rules for tests: never `Thread.Sleep` nor a fixed delay to wait for a condition 
 | Rendering | Median of three 10 s windows of the streaming chain under `e2e/render-budget.json` | Playwright and Chrome DevTools |
 | Desk load | Distinct traders signing in, streaming chains and requesting prices stay within `web/load/load-budget.json` | k6 (`mise run desk:load`, Dagger `desk-load`) |
 | Trusted Types | The desk requires Trusted Types (`require-trusted-types-for 'script'`); only the default policy exists and it refuses any string with markup; no violation across every view | nginx CSP, `check-security-headers.mjs`, `e2e/trustedTypes.spec.ts` |
-| Footprint | CPU and memory at rest of each platform container under `deploy/footprint-budget.json` (+15 % + 16 MiB, CPU ×1.5 + 0.05 core) | `eng/platform_footprint.py` | see [desk.md](desk.md#quality-gates-of-the-desk) |
+| Footprint | CPU and memory at rest of each platform container under `deploy/footprint-budget.json` (+15 % + 16 MiB, CPU ×1.5 + 0.05 core) | `node eng/platformFootprintCommand.ts` | see [desk.md](desk.md#quality-gates-of-the-desk) |
 | Security | No vulnerable dependency, no secret, no SAST finding, no HIGH or CRITICAL image CVE, rendered manifests scanned | NuGet audit, `npm audit`, OSV-Scanner, gitleaks, Semgrep, Trivy |
 | Deployment | Schemas, namespaces, Pod Security, network policy selectors, Argo CD ordering, reproducible renders | `mise run platform:verify`, Dagger `deployment-checks` |
 

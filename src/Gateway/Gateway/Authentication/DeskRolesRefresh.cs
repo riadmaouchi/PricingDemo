@@ -12,6 +12,9 @@ namespace Gateway.Authentication;
 
 public static class DeskRolesRefresh
 {
+    private const string AccessTokenName = "access_token";
+    private const string RefreshTokenName = "refresh_token";
+
     public const string CheckedAtClaimType = "desk_roles_checked_at";
     public const string SessionStartedAtClaimType = "desk_session_started_at";
     public static readonly TimeSpan SessionLifetime = TimeSpan.FromHours(12);
@@ -45,10 +48,16 @@ public static class DeskRolesRefresh
         return user;
     }
 
-    public static RolesCheck Concluded(RolesCheck userInfo, RolesCheck? tokenRefresh) =>
-        userInfo == RolesCheck.Read ? RolesCheck.Read
-        : tokenRefresh == RolesCheck.Refused || (tokenRefresh is null && userInfo == RolesCheck.Refused) ? RolesCheck.Refused
-        : RolesCheck.Unreachable;
+    public static RolesCheck Concluded(RolesCheck userInfo, RolesCheck? tokenRefresh)
+    {
+        if (userInfo == RolesCheck.Read)
+        {
+            return RolesCheck.Read;
+        }
+
+        var isRefused = tokenRefresh == RolesCheck.Refused || (tokenRefresh is null && userInfo == RolesCheck.Refused);
+        return isRefused ? RolesCheck.Refused : RolesCheck.Unreachable;
+    }
 
     private static DateTimeOffset? InstantOf(ClaimsPrincipal user, string claimType) =>
         long.TryParse(user.FindFirst(claimType)?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)
@@ -81,6 +90,15 @@ public static class DeskRolesRefresh
             ? [.. roles.EnumerateArray().Where(role => role.ValueKind == JsonValueKind.String).Select(role => role.GetString()!)]
             : [];
 
+    private static void CapTheCookieAtTheSessionEnd(CookieValidatePrincipalContext context, ClaimsPrincipal user)
+    {
+        if (SessionEndOf(user) is { } sessionEnd && (context.Properties.ExpiresUtc is not { } expires || expires > sessionEnd))
+        {
+            context.Properties.ExpiresUtc = sessionEnd;
+            context.ShouldRenew = true;
+        }
+    }
+
     public static async Task RefreshWhenDueAsync(CookieValidatePrincipalContext context)
     {
         var services = context.HttpContext.RequestServices;
@@ -98,12 +116,7 @@ public static class DeskRolesRefresh
             return;
         }
 
-        if (SessionEndOf(user) is { } sessionEnd && (context.Properties.ExpiresUtc is not { } expires || expires > sessionEnd))
-        {
-            context.Properties.ExpiresUtc = sessionEnd;
-            context.ShouldRenew = true;
-        }
-
+        CapTheCookieAtTheSessionEnd(context, user);
         if (!IsDue(user, now))
         {
             return;
@@ -117,16 +130,16 @@ public static class DeskRolesRefresh
 
         var cancellationToken = context.HttpContext.RequestAborted;
         var configuration = await configurationManager.GetConfigurationAsync(cancellationToken);
-        var (userInfo, userInfoCheck) = await UserInfoAsync(openIdConnect, configuration.UserInfoEndpoint, context.Properties.GetTokenValue("access_token"), cancellationToken);
+        var (userInfo, userInfoCheck) = await UserInfoAsync(openIdConnect, configuration.UserInfoEndpoint, context.Properties.GetTokenValue(AccessTokenName), cancellationToken);
         RolesCheck? tokenRefreshCheck = null;
         if (userInfo is null)
         {
-            var (refreshed, refreshCheck) = await RefreshedTokensAsync(openIdConnect, configuration.TokenEndpoint, context.Properties.GetTokenValue("refresh_token"), now, cancellationToken);
+            var (refreshed, refreshCheck) = await RefreshedTokensAsync(openIdConnect, configuration.TokenEndpoint, context.Properties.GetTokenValue(RefreshTokenName), now, cancellationToken);
             tokenRefreshCheck = refreshCheck;
             if (refreshed is not null)
             {
                 context.Properties.StoreTokens(refreshed);
-                (userInfo, userInfoCheck) = await UserInfoAsync(openIdConnect, configuration.UserInfoEndpoint, context.Properties.GetTokenValue("access_token"), cancellationToken);
+                (userInfo, userInfoCheck) = await UserInfoAsync(openIdConnect, configuration.UserInfoEndpoint, context.Properties.GetTokenValue(AccessTokenName), cancellationToken);
             }
         }
 
@@ -166,10 +179,12 @@ public static class DeskRolesRefresh
         await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     }
 
-    public static RolesCheck CheckOf(HttpStatusCode status) =>
-        (int)status is >= 200 and < 300 ? RolesCheck.Read
-        : status is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ? RolesCheck.Refused
-        : RolesCheck.Unreachable;
+    public static RolesCheck CheckOf(HttpStatusCode status) => status switch
+    {
+        _ when (int)status is >= 200 and < 300 => RolesCheck.Read,
+        HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => RolesCheck.Refused,
+        _ => RolesCheck.Unreachable,
+    };
 
     private static async Task<(JsonDocument? UserInfo, RolesCheck Check)> UserInfoAsync(OpenIdConnectOptions openIdConnect, string userInfoEndpoint, string? accessToken, CancellationToken cancellationToken)
     {
@@ -226,8 +241,8 @@ public static class DeskRolesRefresh
         using var request = new HttpRequestMessage(HttpMethod.Post, tokenEndpoint);
         request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
         {
-            ["grant_type"] = "refresh_token",
-            ["refresh_token"] = refreshToken,
+            ["grant_type"] = RefreshTokenName,
+            [RefreshTokenName] = refreshToken,
             ["client_id"] = openIdConnect.ClientId ?? string.Empty,
             ["client_secret"] = openIdConnect.ClientSecret ?? string.Empty,
         });
@@ -244,15 +259,15 @@ public static class DeskRolesRefresh
 
     public static AuthenticationToken[]? TokensOf(JsonElement tokenResponse, DateTimeOffset now)
     {
-        if (!tokenResponse.TryGetProperty("access_token", out var accessToken) || accessToken.GetString() is not { Length: > 0 } access)
+        if (!tokenResponse.TryGetProperty(AccessTokenName, out var accessToken) || accessToken.GetString() is not { Length: > 0 } access)
         {
             return null;
         }
 
-        var tokens = new List<AuthenticationToken> { new() { Name = "access_token", Value = access } };
-        if (tokenResponse.TryGetProperty("refresh_token", out var refreshToken) && refreshToken.GetString() is { Length: > 0 } refresh)
+        var tokens = new List<AuthenticationToken> { new() { Name = AccessTokenName, Value = access } };
+        if (tokenResponse.TryGetProperty(RefreshTokenName, out var refreshToken) && refreshToken.GetString() is { Length: > 0 } refresh)
         {
-            tokens.Add(new AuthenticationToken { Name = "refresh_token", Value = refresh });
+            tokens.Add(new AuthenticationToken { Name = RefreshTokenName, Value = refresh });
         }
 
         if (tokenResponse.TryGetProperty("id_token", out var identityToken) && identityToken.GetString() is { Length: > 0 } identity)

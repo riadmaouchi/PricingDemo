@@ -183,7 +183,7 @@ public sealed class QuoteStream
             return null;
         }
 
-        marketLegInputs = new Dictionary<Guid, OptionPricingInputs>(legInputs);
+        marketLegInputs = [with(legInputs)];
         lastInputs = inputs;
         lastLegInputs = shiftedLegInputs;
         return Status == QuoteStreamStatus.Streaming ? Publish(now) : null;
@@ -434,9 +434,7 @@ public sealed class QuoteStream
             return Invariant($"{first.UnderlyingSymbol} {first.ExpiryDate:yyyy-MM-dd} {first.Strike} {first.Right}");
         }
 
-        var legs = string.Join(" ", strategy.Legs.Select(leg => strategy.SpansSeveralExpiries
-            ? Invariant($"{(leg.Direction == ClientSide.Buy ? "+" : "-")}{leg.Ratio} {leg.Option.ExpiryDate:yyyy-MM-dd} {leg.Option.Strike} {leg.Option.Right}")
-            : Invariant($"{(leg.Direction == ClientSide.Buy ? "+" : "-")}{leg.Ratio} {leg.Option.Strike} {leg.Option.Right}")));
+        var legs = string.Join(" ", strategy.Legs.Select(leg => LegDescription(leg, strategy.SpansSeveralExpiries)));
         return strategy.SpansSeveralExpiries
             ? Invariant($"{strategy.Name} {first.UnderlyingSymbol} {legs}")
             : Invariant($"{strategy.Name} {first.UnderlyingSymbol} {first.ExpiryDate:yyyy-MM-dd} {legs}");
@@ -444,7 +442,7 @@ public sealed class QuoteStream
 
     public static AutomaticQuote AutomaticPrices(OptionPricingInputs inputs, AutomaticPricing pricing, decimal quantity, bool isPackage = false)
     {
-        if (isPackage ? !double.IsFinite(inputs.TheoreticalValue) || !(inputs.TickSize > 0) : !inputs.IsQuotable)
+        if (isPackage ? !double.IsFinite(inputs.TheoreticalValue) || inputs.TickSize is not > 0 : !inputs.IsQuotable)
         {
             return AutomaticQuote.Nothing;
         }
@@ -466,9 +464,13 @@ public sealed class QuoteStream
             ask = matchedAsk;
         }
 
-        return isPackage
-            ? new AutomaticQuote(bid, ask, sizeTicksOnBid, sizeTicksOnAsk)
-            : new AutomaticQuote(bid >= tickSize ? bid : null, Math.Max(ask, tickSize), sizeTicksOnBid, sizeTicksOnAsk);
+        if (isPackage)
+        {
+            return new AutomaticQuote(bid, ask, sizeTicksOnBid, sizeTicksOnAsk);
+        }
+
+        decimal? executableBid = bid >= tickSize ? bid : null;
+        return new AutomaticQuote(executableBid, Math.Max(ask, tickSize), sizeTicksOnBid, sizeTicksOnAsk);
     }
 
     public TradeExposure ExposureAt(decimal packagePrice)
@@ -493,7 +495,7 @@ public sealed class QuoteStream
 
     public int UncalibratedVolatilityTicks()
     {
-        if (!(lastInputs.TickSize > 0))
+        if (lastInputs.TickSize is not > 0)
         {
             return 0;
         }
@@ -509,10 +511,23 @@ public sealed class QuoteStream
 
     public bool IsMarketFreshAt(DateTimeOffset now) => marketLegInputs.Values.All(inputs => inputs.IsFreshAt(now, marketDataTolerance));
 
-    private string? OnTheWrongSideOfTheFair(decimal? bid, decimal? ask) =>
-        bid is { } b && (double)b > lastInputs.TheoreticalValue ? "bid"
-        : ask is { } a && (double)a < lastInputs.TheoreticalValue ? "ask"
-        : null;
+    private static string LegDescription(StrategyLeg leg, bool namesItsExpiry)
+    {
+        var sign = leg.Direction == ClientSide.Buy ? "+" : "-";
+        return namesItsExpiry
+            ? Invariant($"{sign}{leg.Ratio} {leg.Option.ExpiryDate:yyyy-MM-dd} {leg.Option.Strike} {leg.Option.Right}")
+            : Invariant($"{sign}{leg.Ratio} {leg.Option.Strike} {leg.Option.Right}");
+    }
+
+    private string? OnTheWrongSideOfTheFair(decimal? bid, decimal? ask)
+    {
+        if (bid is { } b && (double)b > lastInputs.TheoreticalValue)
+        {
+            return "bid";
+        }
+
+        return ask is { } a && (double)a < lastInputs.TheoreticalValue ? "ask" : null;
+    }
 
     private AutomaticQuote ManualPricesOnTheRightSideOfTheFair() =>
         new(

@@ -61,6 +61,30 @@ public sealed class SurfaceBuildingBlocksTests
     }
 
     [Fact]
+    public void Nelder_mead_without_iterations_returns_the_best_vertex_of_its_first_simplex_one_step_further()
+    {
+        static double Parabola(double[] point) => Math.Pow(point[0] - 1, 2);
+
+        NelderMead.Minimise([0], Parabola, maximumIterations: 0, step: 0.5).ShouldBe([0.5]);
+    }
+
+    [Fact]
+    public void Nelder_mead_reflects_the_worst_vertex_through_the_others_when_expanding_gains_nothing()
+    {
+        static double Parabola(double[] point) => Math.Pow(point[0] - 1, 2);
+
+        NelderMead.Minimise([0], Parabola, maximumIterations: 1, step: 0.5).ShouldBe([1.0]);
+    }
+
+    [Fact]
+    public void Nelder_mead_expands_twice_as_far_when_the_reflected_vertex_keeps_improving()
+    {
+        static double Parabola(double[] point) => Math.Pow(point[0] - 3, 2);
+
+        NelderMead.Minimise([0], Parabola, maximumIterations: 1, step: 0.5).ShouldBe([1.5]);
+    }
+
+    [Fact]
     public void Nelder_mead_finds_the_minimum_of_a_shifted_bowl_and_stops_after_its_iterations()
     {
         static double Bowl(double[] point) => Math.Pow(point[0] - 3, 2) + (2 * Math.Pow(point[1] + 1, 2));

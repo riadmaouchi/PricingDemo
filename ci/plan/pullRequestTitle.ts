@@ -51,8 +51,8 @@ export function verdictOf(title: string): TitleVerdict {
   if (!parsed?.groups) {
     return { valid: false, breaking: false, problems: ['the title must read "type(scope): description", for example "feat(desk): show the forward of each expiry"'] };
   }
-  const { type, scope, description } = parsed.groups as { type: string; scope?: string; description: string };
-  const breaking = parsed.groups.breaking === "!";
+  const { type, scope, description, breaking: breakingMark } = parsed.groups as { type: string; scope?: string; description: string; breaking?: string };
+  const breaking = breakingMark === "!";
   const problems: string[] = [];
   if (!(type in releaseTypes)) {
     problems.push(`"${type}" is not a release type: ${Object.keys(releaseTypes).join(", ")}`);
@@ -66,12 +66,21 @@ export function verdictOf(title: string): TitleVerdict {
   if (breaking && releaseTypes[type] === "none") {
     problems.push(`a "${type}" change ships nothing, so it cannot break a published contract`);
   }
-  const bump: Bump | undefined = type in releaseTypes ? (breaking ? "major" : releaseTypes[type]) : undefined;
+  const bump = bumpOf(type, breaking);
   return { valid: problems.length === 0, type, ...(scope === undefined ? {} : { scope }), breaking, ...(bump === undefined ? {} : { bump }), problems };
 }
 
+function bumpOf(type: string, breaking: boolean): Bump | undefined {
+  if (!(type in releaseTypes)) {
+    return undefined;
+  }
+  return breaking ? "major" : releaseTypes[type];
+}
+
 export function verdictMessage(title: string, verdict: TitleVerdict): string {
-  return verdict.valid
-    ? `"${title}" is a ${verdict.breaking ? "breaking " : ""}${verdict.type} change: version bump ${verdict.bump}`
-    : [`"${title}" is not a Conventional Commits title:`, ...verdict.problems.map((problem) => `- ${problem}`)].join("\n");
+  if (!verdict.valid) {
+    return [`"${title}" is not a Conventional Commits title:`, ...verdict.problems.map((problem) => `- ${problem}`)].join("\n");
+  }
+  const kind = verdict.breaking ? `breaking ${verdict.type}` : verdict.type;
+  return `"${title}" is a ${kind} change: version bump ${verdict.bump}`;
 }

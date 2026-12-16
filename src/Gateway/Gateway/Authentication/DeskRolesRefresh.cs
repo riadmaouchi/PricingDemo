@@ -48,10 +48,16 @@ public static class DeskRolesRefresh
         return user;
     }
 
-    public static RolesCheck Concluded(RolesCheck userInfo, RolesCheck? tokenRefresh) =>
-        userInfo == RolesCheck.Read ? RolesCheck.Read
-        : tokenRefresh == RolesCheck.Refused || (tokenRefresh is null && userInfo == RolesCheck.Refused) ? RolesCheck.Refused
-        : RolesCheck.Unreachable;
+    public static RolesCheck Concluded(RolesCheck userInfo, RolesCheck? tokenRefresh)
+    {
+        if (userInfo == RolesCheck.Read)
+        {
+            return RolesCheck.Read;
+        }
+
+        var isRefused = tokenRefresh == RolesCheck.Refused || (tokenRefresh is null && userInfo == RolesCheck.Refused);
+        return isRefused ? RolesCheck.Refused : RolesCheck.Unreachable;
+    }
 
     private static DateTimeOffset? InstantOf(ClaimsPrincipal user, string claimType) =>
         long.TryParse(user.FindFirst(claimType)?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)
@@ -84,6 +90,15 @@ public static class DeskRolesRefresh
             ? [.. roles.EnumerateArray().Where(role => role.ValueKind == JsonValueKind.String).Select(role => role.GetString()!)]
             : [];
 
+    private static void CapTheCookieAtTheSessionEnd(CookieValidatePrincipalContext context, ClaimsPrincipal user)
+    {
+        if (SessionEndOf(user) is { } sessionEnd && (context.Properties.ExpiresUtc is not { } expires || expires > sessionEnd))
+        {
+            context.Properties.ExpiresUtc = sessionEnd;
+            context.ShouldRenew = true;
+        }
+    }
+
     public static async Task RefreshWhenDueAsync(CookieValidatePrincipalContext context)
     {
         var services = context.HttpContext.RequestServices;
@@ -101,12 +116,7 @@ public static class DeskRolesRefresh
             return;
         }
 
-        if (SessionEndOf(user) is { } sessionEnd && (context.Properties.ExpiresUtc is not { } expires || expires > sessionEnd))
-        {
-            context.Properties.ExpiresUtc = sessionEnd;
-            context.ShouldRenew = true;
-        }
-
+        CapTheCookieAtTheSessionEnd(context, user);
         if (!IsDue(user, now))
         {
             return;
@@ -169,10 +179,12 @@ public static class DeskRolesRefresh
         await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
     }
 
-    public static RolesCheck CheckOf(HttpStatusCode status) =>
-        (int)status is >= 200 and < 300 ? RolesCheck.Read
-        : status is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden ? RolesCheck.Refused
-        : RolesCheck.Unreachable;
+    public static RolesCheck CheckOf(HttpStatusCode status) => status switch
+    {
+        _ when (int)status is >= 200 and < 300 => RolesCheck.Read,
+        HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => RolesCheck.Refused,
+        _ => RolesCheck.Unreachable,
+    };
 
     private static async Task<(JsonDocument? UserInfo, RolesCheck Check)> UserInfoAsync(OpenIdConnectOptions openIdConnect, string userInfoEndpoint, string? accessToken, CancellationToken cancellationToken)
     {

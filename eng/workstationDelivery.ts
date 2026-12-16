@@ -2,7 +2,10 @@ import type { ImageFingerprint } from "./imageFingerprints.ts";
 
 export const runtimeIdentifierOf = (machine: string) => `linux-${machine === "arm64" || machine === "aarch64" ? "arm64" : "x64"}`;
 
-export const imageTagsYaml = (fingerprints: readonly ImageFingerprint[]) => `imageTags:\n${fingerprints.map(({ valuesKey, tag }) => `  ${valuesKey}: ${tag}\n`).join("")}`;
+export function imageTagsYaml(fingerprints: readonly ImageFingerprint[]): string {
+  const tagLines = fingerprints.map(({ valuesKey, tag }) => ["  ", valuesKey, ": ", tag, "\n"].join("")).join("");
+  return `imageTags:\n${tagLines}`;
+}
 
 export function imagesToBuild(fingerprints: readonly ImageFingerprint[], alreadyBuilt: (repository: string, tag: string) => boolean, profilingOn: boolean): ImageFingerprint[] {
   return fingerprints.filter((image) => (image.repository !== "dotnet-profiler" || profilingOn) && !alreadyBuilt(image.repository, image.tag));

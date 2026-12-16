@@ -10,7 +10,7 @@ export const workloadKubeconfig = join(stateDirectory, "pricing.kubeconfig");
 
 const kubectl = (...args: string[]) => outputOrNothing("kubectl", args, { env: { KUBECONFIG: workloadKubeconfig } });
 const secretValue = (namespace: string, secret: string, key: string) => {
-  const encoded = kubectl("-n", namespace, "get", "secret", secret, "-o", `jsonpath={.data.${key.replaceAll(".", "\\.")}}`);
+  const encoded = kubectl("-n", namespace, "get", "secret", secret, "-o", `jsonpath={.data.${key.replaceAll(".", String.raw`\.`)}}`);
   return encoded ? Buffer.from(encoded, "base64").toString("utf8") : "";
 };
 

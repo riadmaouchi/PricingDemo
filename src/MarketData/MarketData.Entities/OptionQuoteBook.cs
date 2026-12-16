@@ -11,12 +11,7 @@ public sealed class OptionQuoteBook
     {
         lock (gate)
         {
-            var key = (update.UnderlyingSymbol, update.ExpiryDate, update.Venue);
-            if (!chains.TryGetValue(key, out var chain))
-            {
-                chain = new ChainQuotes();
-                chains[key] = chain;
-            }
+            var chain = ChainOf((update.UnderlyingSymbol, update.ExpiryDate, update.Venue));
 
             if (update.Forward is { IsUsable: true } forward)
             {
@@ -27,25 +22,9 @@ public sealed class OptionQuoteBook
             var isSameMarket = isKnown && update.Quote.HasSameMarketAs(current!);
             var quote = update.Quote;
             var quotedAt = update.QuotedAt;
-            if (isKnown)
+            if (isKnown && !IsPublishedAfterTheKeptQuote(chain, update, current!, isSameMarket, ref quote, ref quotedAt))
             {
-                if (current == update.Quote)
-                {
-                    return;
-                }
-
-                if (update.Quote.QuotedAt is { } incomingVenueTime
-                    && current!.QuotedAt is { } keptPublishedTime
-                    && chain.VenueTimes.TryGetValue(update.Quote.VenueSymbol, out var keptVenueTime))
-                {
-                    if (VenueTimeOrder.PublishedTimeOf(incomingVenueTime, isSameMarket, keptVenueTime, keptPublishedTime) is not { } publishedTime)
-                    {
-                        return;
-                    }
-
-                    quote = publishedTime == incomingVenueTime ? update.Quote : update.Quote with { QuotedAt = publishedTime };
-                    quotedAt = VenueTimeOrder.Later(publishedTime, quotedAt);
-                }
+                return;
             }
 
             chain.Quotes[update.Quote.VenueSymbol] = quote;
@@ -59,6 +38,41 @@ public sealed class OptionQuoteBook
             chain.HasChanged |= hasMoved;
             chain.IsRestampedSincePublished |= !hasMoved;
         }
+    }
+
+    private ChainQuotes ChainOf((string UnderlyingSymbol, DateOnly ExpiryDate, string Venue) key)
+    {
+        if (!chains.TryGetValue(key, out var chain))
+        {
+            chain = new ChainQuotes();
+            chains[key] = chain;
+        }
+
+        return chain;
+    }
+
+    private static bool IsPublishedAfterTheKeptQuote(ChainQuotes chain, OptionQuoteUpdate update, ListedOptionQuote current, bool isSameMarket, ref ListedOptionQuote quote, ref DateTimeOffset quotedAt)
+    {
+        if (current == update.Quote)
+        {
+            return false;
+        }
+
+        if (update.Quote.QuotedAt is not { } incomingVenueTime
+            || current.QuotedAt is not { } keptPublishedTime
+            || !chain.VenueTimes.TryGetValue(update.Quote.VenueSymbol, out var keptVenueTime))
+        {
+            return true;
+        }
+
+        if (VenueTimeOrder.PublishedTimeOf(incomingVenueTime, isSameMarket, keptVenueTime, keptPublishedTime) is not { } publishedTime)
+        {
+            return false;
+        }
+
+        quote = publishedTime == incomingVenueTime ? update.Quote : update.Quote with { QuotedAt = publishedTime };
+        quotedAt = VenueTimeOrder.Later(publishedTime, quotedAt);
+        return true;
     }
 
     public IReadOnlyList<OptionChainQuotes> TakeChangedChains() => TakeChangedChains(DateTimeOffset.MinValue, TimeSpan.MaxValue);

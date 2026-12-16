@@ -396,7 +396,7 @@ export class PricingPlatform {
       .withEnvVariable("DOCKER_TLS_CERTDIR", "")
       .withMountedCache("/var/lib/docker", dag.cacheVolume("integration-docker-engine"))
       .withExposedPort(2375)
-      .asService({ args: ["dockerd", "--host=tcp://0.0.0.0:2375", "--tls=false"], useEntrypoint: true, insecureRootCapabilities: true });
+      .asService({ args: ["dockerd", "--host=tcp://0.0.0.0:2375", "--tls=false", "--registry-mirror=https://mirror.gcr.io"], useEntrypoint: true, insecureRootCapabilities: true });
   }
 
   @func()

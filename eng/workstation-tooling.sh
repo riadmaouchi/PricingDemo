@@ -116,6 +116,33 @@ enable_rootful_podman_socket() {
   fi
 }
 
+windows_profile_directory() {
+  wslpath "$(cmd.exe /c 'echo %UserProfile%' 2>/dev/null | tr -d '\r')"
+}
+
+configure_wsl_on_windows() {
+  is_wsl || return 0
+  local wslconfig
+  wslconfig="$(windows_profile_directory)/.wslconfig"
+  if [[ ! -f "${wslconfig}" ]]; then
+    announce "Writing ${wslconfig}: 12 GB of memory, mirrored networking, a sparse disk and gradual memory reclaim"
+    printf '[wsl2]\nmemory=12GB\nprocessors=8\nnetworkingMode=mirrored\n\n[experimental]\nsparseVhd=true\nautoMemoryReclaim=gradual\n' > "${wslconfig}"
+    echo "Run 'wsl --shutdown' from Windows so WSL starts with it, then reopen the distribution" >&2
+  elif ! grep -q '^networkingMode=mirrored' "${wslconfig}"; then
+    echo "${wslconfig} has no networkingMode=mirrored under [wsl2]: the Windows browser cannot reach the desk on localhost until it does" >&2
+  fi
+}
+
+trust_development_certificate_on_windows() {
+  is_wsl || return 0
+  local export_directory
+  export_directory="$(mktemp -d)"
+  announce "Trusting the development certificate of the desk in the Windows user store"
+  (cd "${repository_root}" && "$(mise_command)" exec -- dotnet dev-certs https --export-path "${export_directory}/desk.crt" --format Pem --no-password >/dev/null)
+  certutil.exe -user -addstore -f Root "$(wslpath -w "${export_directory}/desk.crt")" >/dev/null
+  rm -rf "${export_directory}"
+}
+
 install_podman() {
   if command -v podman >/dev/null 2>&1; then
     announce "Podman already present: $(podman version --format '{{.Client.Version}}' 2>/dev/null || podman --version)"
@@ -221,7 +248,9 @@ case "${1:-}" in
     activate_mise_in_shell_profile
     install_podman
     enable_rootful_podman_socket
+    configure_wsl_on_windows
     install_project_tools
+    trust_development_certificate_on_windows
     announce "Workstation ready: open a new shell, then run 'mise run platform:create'"
     ;;
   uninstall)

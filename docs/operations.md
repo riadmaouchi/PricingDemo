@@ -24,7 +24,7 @@ flowchart LR
 | `MarketData.Feeder` | Quotes and failures per venue, publications, deferred publications |
 | `Gateway.Streaming` | Open trader streams, snapshot and delta messages, option values sent |
 | `Gateway.Desk` | `desk.web_vitals` histogram (LCP, INP, CLS, FCP, TTFB by rating) |
-| `Messaging` | Publications and consumption |
+| `Messaging` | Publications and consumption, `messaging.redeliveries`, `messaging.dead_letters` |
 | `Microsoft.Orleans` | Grain activations, messages |
 
 ### Dashboards (folder *Pricing platform*)
@@ -46,6 +46,22 @@ Stale spot, composite spot resting on one venue, silent venue, error rate above 
 
 `mise run platform:profiling on` installs Pyroscope in `monitoring` and attaches its .NET profiler to every JIT service (gateway, silo, the three APIs): an init container copies the profiler (`deploy/profiling`, debug symbols stripped) into an `emptyDir`, and the CLR loads it through `CORECLR_*` variables. CPU, allocations, lock contention, exceptions and GC are sent every 10 s, labelled by service. The Native AOT feeder has no CLR to attach to and the desk is nginx: neither is profiled. `off` removes Pyroscope and restarts the services without the profiler. Read the profiles in the Pyroscope UI (`kubectl -n monitoring port-forward svc/pyroscope 4040`) or in Grafana (datasource *Pyroscope*) when monitoring is on. See [decision 0018](decisions/0018-continuous-profiling-on-demand.md).
 
+## Desk controls
+
+What a trader can set over the market, where it is recorded and how the chain goes back to the market.
+
+| Control | Set by | Recorded | Back to the market |
+|---|---|---|---|
+| Forced volatility or carry ([decision 0019](decisions/0019-desk-forces-pricing-parameters.md)) | **Parameters** of a chain, `PUT /v1/underlying-pricing-parameters/{symbol}` with `forcesVolatility` or `forcesCarry` | A revision with its author in PostgreSQL (`pricing_parameters`), listed by `/revisions`; calibration never overwrites a forced value | Save the parameters with the force unticked: the smile and the put-call parity (or the futures carry) take over at the next revaluation |
+| Desk marks ([decision 0022](decisions/0022-desk-fair-price-from-volatility-marks.md)) | **Parameters** of a chain, `ChangeDeskVolatilityMarks` | Revisions per expiry with author in the `desk-state` store, applied to the chain grain | Set both shifts to 0: the desk fair equals the theoretical value again |
+| Request volatility shift ([decision 0020](decisions/0020-quotes-carry-their-pricing-and-a-volatility-shift.md)) | The blotter, `ShiftVolatility` | A decision of the request, the desk parameters untouched | Shift back to 0, or let the request settle |
+| Manual price, pull, rejection | The blotter | Decisions of the request with their author, archived by RequestHistory once settled | Back to automatic pricing, **Resume** |
+| Desk halt | The blotter, `HaltQuoting` with a reason | The desk grain in `desk-state` | `ResumeQuoting` accepts new requests again; the prices the halt pulled stay pulled until resumed one by one |
+
+The pricing inputs a chain was really valued with (volatility and carry sources, rate, dividend, discount factor, forward) are shown in the same panel (`DescribePricingInputs`), and each trade keeps them leg by leg in its pricing trace. Futures carry ([decision 0021](decisions/0021-forward-curve-from-venue-futures.md)) replaces the calibrated rate on an expiry the put-call parity cannot read.
+
+A message no consumer could handle after 20 attempts (about 15 minutes of backoff) goes to `messaging.dead-letters` with its origin topic, consumer group, reason and attempts in headers; `messaging.dead_letters` counts them. Read it with the broker tools (`nats`, `rpk topic consume messaging.dead-letters`), fix the cause, then republish the message to its origin topic: handlers are idempotent, so a resend that already took effect is ignored.
+
 ## Troubleshooting
 
 | Symptom | Where to look |
@@ -62,6 +78,9 @@ Stale spot, composite spot resting on one venue, silent venue, error rate above 
 | Migration blocked | `kubectl -n pricing logs job/<service>-migrate-database-<digest>` |
 | Reconciliation failing | `kubectl -n pricing get cronjobs`, then the logs of the last `instruments-api-reconcile-option-chains-*` job |
 | New database times out | Read the PgBouncer pooler logs for login attempts first |
+| A chain is valued away from the market | **Parameters** of the chain: a forced volatility or carry, desk marks, or a `Parameters` volatility source (too few quoted strikes for a smile, see [desk controls](#desk-controls)) |
+| A client is refused a request (`TooManyOpenStreams`, a risk limit) or the whole desk refuses | `DescribeDesk` (blotter header): open requests per client, limits of `Quoting` ([configuration](configuration.md)), a desk halt and its reason |
+| `messaging.dead_letters` grows | The `messaging.dead-letters` topic holds each message with its reason; see [desk controls](#desk-controls) |
 | Workstation delivery does not converge | `eng/followPlatformDeliveryCommand.ts` prints the applications not delivered and the stuck pods with their reason; read logs and events instead of waiting for a status |
 | OIDC "Correlation failed", every quote expired on the desk | The machine clock drifted after the Mac slept: `mise run platform:clock` |
 | `ImagePullBackOff` after a machine restart | The local registry is down: `mise run platform:start` starts it |

@@ -143,7 +143,7 @@ dagger call checks --docker-socket=/var/run/docker.sock
 dagger call publish-signed-images --registry=... --username=... --password=env:REGISTRY_PASSWORD --tag=... --identity-token=env:SIGSTORE_ID_TOKEN
 helm template pricing deploy/helm/pricing-platform --set messaging.transport=Redpanda --set brokers.nats=false --set brokers.redpanda=true
 docker run --rm -v "$PWD/deploy/helm/pricing-platform:/apps" helmunittest/helm-unittest -f 'tests/*_test.yaml' .
-eng/workstation-tooling.sh install|status|uninstall
+eng/workstation-tooling.sh install|status|uninstall   # on Windows inside WSL 2, after: winget configure --file deploy/workstation/windows.winget.yaml
 mise run dev
 mise run platform:stop
 mise run platform:start
@@ -176,7 +176,7 @@ node eng/watchOptionChainCommand.ts https://localhost:5173 "<session cookie>" BT
 
 Deployment is fully declarative in `deploy/helmfile.yaml.gotmpl` (environments `local`, `workstation`, `staging`, `production`); Argo CD renders that same Helmfile through its CMP plugin. The workstation cluster is declared with Cluster API (`deploy/cluster-api/`: ClusterClass, `Cluster`, CAAPH `HelmChartProxy` for Cilium and Argo CD, `ClusterResourceSet` for storage) on a dedicated Podman machine, pivoted to manage itself, and fed by an OCI artifact of `deploy/`. Workstation tools are pinned in `mise.toml`/`mise.lock`; never install a tool by hand or with brew in a script. Every chart change needs a helm-unittest case in `deploy/helm/pricing-platform/tests`. Secrets are generated inside the cluster once by External Secrets Operator (`Password` generator, `ExternalSecret` with `refreshPolicy: CreatedOnce`); the chart never renders a secret value, so renders are reproducible. Never use `lookup` or `rand*` in a chart: Argo CD and offline renders do not support `lookup`, so every render would rotate passwords. Third-party charts that generate a password when none is given (Grafana) get an `existingSecret` produced by External Secrets; `platform:verify` renders every environment twice and fails if the two renders differ. Never commit a secret.
 
-Local development needs Podman (installed by `eng/workstation-tooling.sh`); Docker Desktop is not used. Dapr mode needs the Dapr CLI (`dapr init --slim`). Development identities: user `trader` / `trader` in the Keycloak realm `pricing`.
+Local development needs Podman (installed by `eng/workstation-tooling.sh`); Docker Desktop is not used. On Windows the whole workstation runs inside WSL 2 with rootful Podman (decision 0026). Dapr mode needs the Dapr CLI (`dapr init --slim`). Development identities: user `trader` / `trader` in the Keycloak realm `pricing`.
 
 ## Testing pyramid
 

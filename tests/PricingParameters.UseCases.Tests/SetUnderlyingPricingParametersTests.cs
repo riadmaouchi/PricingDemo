@@ -117,7 +117,7 @@ public sealed class SetUnderlyingPricingParametersTests
 
         var revisions = await new BrowseUnderlyingPricingParameters(history).ListRevisionsAsync("btc", 10, TestContext.Current.CancellationToken);
         revisions.Select(revision => revision.Version).ShouldBe([2L, 1L]);
-        revisions[0].ShouldBe(new PricingParametersRevision("BTC", 2, 0.55, 0.04, 0, true, false, PricingParametersOrigin.Trader, "alice", clock.GetUtcNow()));
+        revisions[0].ShouldBe(new PricingParametersRevision("BTC", 2, 0.55, 0.04, 0, true, false, PricingParametersOrigin.Trader, "alice", clock.GetUtcNow(), null));
         revisions[1].ChangedBy.ShouldBe(PricingParametersAuthor.Unattributed.Name);
         (await new BrowseUnderlyingPricingParameters(history).ListRevisionsAsync("BTC", 1, TestContext.Current.CancellationToken)).ShouldHaveSingleItem().Version.ShouldBe(2);
     }

@@ -90,7 +90,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | A/B feeds | Several active feeders publish the same venue ticks; the engine keeps the newest tick per venue (or per option venue symbol) by venue timestamp and drops duplicates (`CompositeSpot`, `VenueChainQuotes`) |
 | Venue | Exchange providing quotes or listings (Deribit, Binance, OKX, Bybit, Coinbase, Kraken, Bitstamp) |
 | Calibration | Setting pricing parameters from market sources |
-| Forced parameter | A trader forces the desk volatility (no smile) or carry (no put-call parity) over what the market implies; calibration never overwrites it; every change is a revision with its author (`PricingParametersHold`, `PricingParametersRevision`, decision 0019) |
+| Forced parameter | A trader forces the desk volatility (no smile) or carry (no put-call parity) over what the market implies; calibration never overwrites it; every change is a revision with its author (`PricingParametersHold`, `PricingParametersRevision`, decision 0019); a trader change beyond 5 volatility points or 1 rate point needs a reason kept on the revision, one beyond 25 or 10 points is made in steps (`PricingParametersChangePolicy`) |
 | Pricing inputs | What a chain was really valued with: volatility source (smile, parameters, forced), carry source (put-call parity, parameters, forced), rate, dividend, discount factor, forward (`ChainPricingInputs`) |
 | Trader board | What one trader currently sees for a chain; fed by snapshot and delta messages |
 | Venue listing | How a venue trades a contract: venue symbol, premium currency, contract multiplier, minimum quantity, tick sizes (`VenueListing`) |

@@ -9,4 +9,5 @@ public sealed record SetUnderlyingPricingParametersCommand(
     double DividendYield,
     long? ExpectedVersion,
     PricingParametersHold Hold = default,
-    PricingParametersAuthor? Author = null);
+    PricingParametersAuthor? Author = null,
+    string? Reason = null);

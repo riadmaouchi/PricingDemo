@@ -35,7 +35,7 @@ if (choice === "observe") {
     await pause(5);
   }
 } else {
-  const current = outputOrNothing("kubectl", ["-n", "pricing-clusters", "get", "cluster", "pricing", "-o", "jsonpath={.metadata.labels.pricing\\.platform/hubble}"]) || "off";
+  const current = outputOrNothing("kubectl", ["-n", "pricing-clusters", "get", "cluster", "pricing", "-o", String.raw`jsonpath={.metadata.labels.pricing\.platform/hubble}`]) || "off";
   console.error(`usage: mise run platform:hubble on|off|observe [hubble observe flags]|ui (currently ${current})`);
   process.exitCode = 2;
 }

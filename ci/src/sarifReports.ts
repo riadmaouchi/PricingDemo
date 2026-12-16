@@ -19,7 +19,7 @@ export function mergedSarif(reports: ScannerReport[]): string | undefined {
     const log = JSON.parse(sarif) as SarifLog;
     return (log.runs ?? []).map((run, index) => ({
       ...run,
-      automationDetails: { ...run.automationDetails, id: `${name}${index === 0 ? "" : `-${index + 1}`}/` },
+      automationDetails: { ...run.automationDetails, id: index === 0 ? `${name}/` : `${name}-${index + 1}/` },
     }));
   });
   if (runs.length === 0) {

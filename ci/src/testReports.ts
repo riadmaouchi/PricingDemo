@@ -6,7 +6,7 @@ export interface TestRunOutcome {
   failedTests: string[];
 }
 
-const attributeOf = (element: string, attribute: string) => new RegExp(`\\b${attribute}="([^"]*)"`).exec(element)?.[1];
+const attributeOf = (element: string, attribute: string) => new RegExp(String.raw`\b${attribute}="([^"]*)"`).exec(element)?.[1];
 
 export function outcomeOfTrx(name: string, trx: string): TestRunOutcome {
   const counters = /<Counters\b[^>]*>/.exec(trx)?.[0] ?? "";

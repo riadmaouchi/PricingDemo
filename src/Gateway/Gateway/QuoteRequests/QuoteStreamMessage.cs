@@ -52,10 +52,26 @@ public sealed record LegPricingMessage(
 
 public sealed record StrategyLegMessage(Guid OptionId, string Strike, string Right, int Ratio, string Direction, string? ExpiryDate = null);
 
-public sealed record DeskQuotingMessage(bool IsHalted, long? HaltedAtUnixMilliseconds, string? HaltedBy, string? Reason)
+public sealed record DeskExposureMessage(string UnderlyingSymbol, string DollarDelta, string VegaPerVolatilityPoint);
+
+public sealed record DeskQuotingMessage(
+    bool IsHalted,
+    long? HaltedAtUnixMilliseconds,
+    string? HaltedBy,
+    string? Reason,
+    DeskExposureMessage[] Exposure,
+    string NetVegaPerVolatilityPoint)
 {
     public static DeskQuotingMessage Of(DeskQuotingStatus status) =>
-        new(status.IsHalted, status.HaltedAt?.ToUnixTimeMilliseconds(), status.HaltedBy, status.Reason);
+        new(
+            status.IsHalted,
+            status.HaltedAt?.ToUnixTimeMilliseconds(),
+            status.HaltedBy,
+            status.Reason,
+            [.. (status.Exposure ?? []).Select(underlying => new DeskExposureMessage(underlying.UnderlyingSymbol, Invariant(underlying.DollarDelta), Invariant(underlying.VegaPerVolatilityPoint)))],
+            Invariant(status.NetVegaPerVolatilityPoint));
+
+    private static string Invariant(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
 }
 
 public sealed record QuoteDecisionMessage(long AtUnixMilliseconds, string DecidedBy, string Kind, string Detail);

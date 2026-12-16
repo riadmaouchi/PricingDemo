@@ -24,6 +24,12 @@ public sealed class QuotingGrainOptions
 
     public decimal MaximumVegaPerVolatilityPointPerTrade { get; set; } = 100_000m;
 
+    public decimal MaximumNetDollarDeltaPerUnderlying { get; set; } = DeskGreekLimits.Default.MaximumNetDollarDeltaPerUnderlying;
+
+    public decimal MaximumNetVegaPerVolatilityPoint { get; set; } = DeskGreekLimits.Default.MaximumNetVegaPerVolatilityPoint;
+
+    public DeskGreekLimits GreekLimits => new(MaximumNetDollarDeltaPerUnderlying, MaximumNetVegaPerVolatilityPoint);
+
     public DeskRiskLimits RiskLimits => new(MaximumQuantity, MaximumPremiumPerTrade, MaximumOpenStreamsPerClient, MaximumNotionalPerTrade, MaximumVegaPerVolatilityPointPerTrade);
 
     public TimeSpan SettledStreamRetention { get; set; } = TimeSpan.FromMinutes(5);

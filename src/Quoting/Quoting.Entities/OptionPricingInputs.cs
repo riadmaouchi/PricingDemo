@@ -17,7 +17,8 @@ public readonly record struct PricingConditions(
     long DeskMarksVersion = 0,
     DateTimeOffset ValuedAt = default,
     bool IsSpotStale = false,
-    bool IsExpired = false);
+    bool IsExpired = false,
+    double Delta = double.NaN);
 
 public readonly record struct OptionPricingInputs(double TheoreticalValue, decimal TickSize, ScreenMarket Screen, PricingConditions Conditions = default)
 {

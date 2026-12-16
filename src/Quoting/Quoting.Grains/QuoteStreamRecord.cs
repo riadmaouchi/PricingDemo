@@ -1,3 +1,4 @@
+using Quoting.Contracts;
 using Quoting.Entities;
 
 namespace Quoting.Grains;
@@ -22,6 +23,9 @@ public sealed class QuotingDeskRecord
 
     [Id(3)]
     public List<Guid> FollowedRequests { get; set; } = [];
+
+    [Id(4)]
+    public List<DeskChainGreeks> HeldGreeks { get; set; } = [];
 
     public DeskHalt? HaltOrNone() => HaltedAt is { } at ? new DeskHalt(at, HaltedBy ?? string.Empty, HaltReason ?? string.Empty) : null;
 }

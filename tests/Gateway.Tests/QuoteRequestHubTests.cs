@@ -257,7 +257,7 @@ public sealed class QuoteRequestHubTests
         grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
         desk.HaltQuotingAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(4);
         var haltedAt = new DateTimeOffset(2026, 11, 27, 22, 0, 0, TimeSpan.Zero);
-        desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(true, haltedAt, "alice", "venue outage"));
+        desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(true, haltedAt, "alice", "venue outage", [new DeskUnderlyingExposure("BTC", -90_000.5m, -180m)], -180m));
         var hub = HubSignedInAs("sub-1", "alice");
 
         (await hub.HaltQuoting("venue outage")).ShouldBe(4);
@@ -266,7 +266,8 @@ public sealed class QuoteRequestHubTests
 
         await desk.Received(1).HaltQuotingAsync("venue outage", "alice");
         await desk.Received(1).ResumeQuotingAsync("alice");
-        status.ShouldBe(new DeskQuotingMessage(true, haltedAt.ToUnixTimeMilliseconds(), "alice", "venue outage"));
+        (status.IsHalted, status.HaltedAtUnixMilliseconds, status.HaltedBy, status.Reason, status.NetVegaPerVolatilityPoint).ShouldBe((true, haltedAt.ToUnixTimeMilliseconds(), "alice", "venue outage", "-180"));
+        status.Exposure.ShouldBe([new DeskExposureMessage("BTC", "-90000.5", "-180")]);
     }
 
     [Fact]

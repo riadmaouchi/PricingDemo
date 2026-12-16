@@ -21,12 +21,14 @@ public sealed partial class QuoteBlotterGrain(
 
     private readonly Dictionary<Guid, (QuoteStreamView View, DateTimeOffset RecordedAt)> views = [];
     private QuotingDesk desk = new();
+    private DeskExposure exposure = new();
     private long sequence;
     private TaskCompletionSource changed = NewSignal();
 
     public override Task OnActivateAsync(CancellationToken cancellationToken)
     {
         desk = new QuotingDesk(record.State.HaltOrNone());
+        exposure = new DeskExposure(record.State.HeldGreeks.Select(QuoteStreamMapping.ToEntity));
         if (record.State.FollowedRequests.Count > 0)
         {
             this.RegisterGrainTimer(ReloadFollowedRequestsAsync, TimeSpan.Zero, Timeout.InfiniteTimeSpan);
@@ -109,6 +111,7 @@ public sealed partial class QuoteBlotterGrain(
         record.State.HaltedAt = desk.Halt?.At;
         record.State.HaltedBy = desk.Halt?.DecidedBy;
         record.State.HaltReason = desk.Halt?.Reason;
+        record.State.HeldGreeks = [.. exposure.Chains.Select(QuoteStreamMapping.ToContract)];
         await record.WriteStateAsync();
     }
 
@@ -201,10 +204,38 @@ public sealed partial class QuoteBlotterGrain(
         }
     }
 
-    public Task<DeskQuotingStatus> DescribeDeskAsync() =>
-        Task.FromResult(desk.Halt is { } halt
-            ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason)
-            : new DeskQuotingStatus(false, null, null, null));
+    public Task<DeskQuotingStatus> DescribeDeskAsync()
+    {
+        exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
+        var held = exposure.ByUnderlying.Select(underlying => new DeskUnderlyingExposure(underlying.UnderlyingSymbol, underlying.DollarDelta, underlying.VegaPerVolatilityPoint)).ToArray();
+        return Task.FromResult(desk.Halt is { } halt
+            ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason, held, exposure.NetVegaPerVolatilityPoint)
+            : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint));
+    }
+
+    public async Task<string?> ReserveExposureAsync(IReadOnlyList<DeskChainGreeks> trade)
+    {
+        var greeks = trade.Select(QuoteStreamMapping.ToEntity).ToArray();
+        exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
+        if (exposure.RefusalOf(greeks, options.Value.GreekLimits) is { } refusal)
+        {
+            LogExposureRefused(refusal.ToString());
+            return refusal.ToString();
+        }
+
+        exposure.Book(greeks);
+        await PersistAsync();
+        return null;
+    }
+
+    public async Task ReleaseExposureAsync(IReadOnlyList<DeskChainGreeks> trade)
+    {
+        exposure.Release(trade.Select(QuoteStreamMapping.ToEntity).ToArray());
+        await PersistAsync();
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A trade was refused: it would take the desk {Refusal}")]
+    private partial void LogExposureRefused(string refusal);
 
     private static bool IsOpen(QuoteStreamView view) => view.Status is StreamingStatus or PulledStatus;
 

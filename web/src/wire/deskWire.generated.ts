@@ -1,3 +1,9 @@
+export type DeskExposureMessage = {
+  UnderlyingSymbol: string;
+  DollarDelta: string;
+  VegaPerVolatilityPoint: string;
+};
+
 export type DeskPricingMessage = {
   VolatilityShift: number;
   PricedWith: LegPricingMessage[];
@@ -8,6 +14,8 @@ export type DeskQuotingMessage = {
   HaltedAtUnixMilliseconds: number | null;
   HaltedBy: string | null;
   Reason: string | null;
+  Exposure: DeskExposureMessage[];
+  NetVegaPerVolatilityPoint: string;
 };
 
 export type DeskVolatilityMarksChangeMessage = {

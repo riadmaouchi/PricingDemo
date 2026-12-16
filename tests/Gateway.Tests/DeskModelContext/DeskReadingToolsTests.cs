@@ -166,7 +166,7 @@ public sealed class DeskReadingToolsTests
     public async Task The_desk_quoting_counts_the_requests_of_the_first_blotter_view_by_status()
     {
         var desk = Substitute.For<IQuoteBlotterGrain>();
-        desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(true, DateTimeOffset.UnixEpoch, "trader", "Venue outage"));
+        desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(true, DateTimeOffset.UnixEpoch, "trader", "Venue outage", [new DeskUnderlyingExposure("BTC", -90_000m, -180m)], -180m));
         desk.WatchAsync(Arg.Any<CancellationToken>()).Returns(BlotterViews([ViewWithStatus("Streaming"), ViewWithStatus("Streaming"), ViewWithStatus("Pulled"), ViewWithStatus("Traded")]));
         var grains = Substitute.For<IGrainFactory>();
         grains.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).Returns(desk);
@@ -174,7 +174,9 @@ public sealed class DeskReadingToolsTests
 
         var reading = await tools.DescribeDeskQuotingAsync(TestContext.Current.CancellationToken);
 
-        reading.ShouldBe(new DeskQuotingReading(true, "trader", "Venue outage", 2, 1, 1));
+        (reading.IsHalted, reading.HaltedBy, reading.HaltReason, reading.StreamingRequests, reading.PulledRequests, reading.SettledRequests).ShouldBe((true, "trader", "Venue outage", 2, 1, 1));
+        reading.Exposure.ShouldBe([new DeskUnderlyingExposure("BTC", -90_000m, -180m)]);
+        reading.NetVegaPerVolatilityPoint.ShouldBe(-180m);
     }
 
     private static async IAsyncEnumerable<IReadOnlyList<QuoteStreamView>> BlotterViews(IReadOnlyList<QuoteStreamView> first)

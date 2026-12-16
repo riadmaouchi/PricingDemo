@@ -535,6 +535,11 @@ const deskMessages = {
         en: "Underlying notional above the desk limit",
       },
       VegaTooLarge: { fr: "Vega au-delà de la limite du desk", en: "Vega above the desk limit" },
+      NetDeltaTooLarge: {
+        fr: "Le desk ne prend plus de delta sur ce sous-jacent",
+        en: "The desk takes no more delta on this underlying",
+      },
+      NetVegaTooLarge: { fr: "Le desk ne prend plus de vega", en: "The desk takes no more vega" },
     },
     refused: {
       DeskHalted: {
@@ -585,6 +590,13 @@ const deskMessages = {
       en: "Quoting halted by {{by}} at {{time}}: {{reason}}",
     },
     haltedCount: { fr: "{{count}} prix retirés", en: "{{count}} prices pulled" },
+    exposure: { fr: "Exposition nette du desk", en: "Net desk exposure" },
+    exposureLine: {
+      fr: "{{underlying}} Δ {{delta}} $ · vega {{vega}} $/pt",
+      en: "{{underlying}} Δ {{delta}} USD · vega {{vega}} USD/pt",
+    },
+    netVega: { fr: "Vega net {{vega}} $/pt", en: "Net vega {{vega}} USD/pt" },
+    noExposure: { fr: "Aucune exposition", en: "No exposure" },
     empty: { fr: "Aucune demande de prix pour l'instant.", en: "No request for stream yet." },
     client: { fr: "Client", en: "Client" },
     option: { fr: "Option", en: "Option" },

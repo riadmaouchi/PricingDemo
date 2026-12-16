@@ -101,6 +101,10 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Quoting:MaximumQuantity` | `1000` | Largest quantity a client may request |
 | `Quoting:MaximumPremiumPerTrade` | `5000000` | Largest premium of one trade, in dollars |
 | `Quoting:MaximumOpenStreamsPerClient` | `10` | Open requests per client |
+| `Quoting:MaximumNotionalPerTrade` | `50000000` | Largest underlying notional of one trade, in dollars |
+| `Quoting:MaximumVegaPerVolatilityPointPerTrade` | `100000` | Largest vega of one trade, in dollars per volatility point |
+| `Quoting:MaximumNetDollarDeltaPerUnderlying` | `5000000` | Largest net dollar delta the desk holds on one underlying; a trade taking it further is refused (`NetDeltaTooLarge`), one reducing it never |
+| `Quoting:MaximumNetVegaPerVolatilityPoint` | `250000` | Largest net vega of the whole desk, in dollars per volatility point (`NetVegaTooLarge`) |
 | `Quoting:SettledStreamRetention` | `00:05:00` | How long a settled request stays visible |
 
 ## Gateway

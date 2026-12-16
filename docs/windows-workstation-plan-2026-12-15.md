@@ -121,7 +121,7 @@ Native Windows without WSL is not a target for the Kubernetes platform. Section 
 | 1 | `.gitattributes` and the `lineEndings` Dagger check | Check fails on a CRLF script; renormalisation is a no-op |
 | 2 | `eng/workstationHost.ts` and every command moved onto it (macOS behaviour unchanged) | Unit tests per host; a Mac `platform:update` delivery unchanged |
 | 3 | `ci:*` and `platform:cluster-api` as TypeScript commands; `mise.toml` without shell constructs | `ci:group static` on the Mac |
-| 4 | Linux host in `workstation-tooling.sh` (apt-pinned Podman, rootful socket, WSL detection, `/mnt` refusal, systemd check) | CI job bootstraps `ubuntu-latest` and runs `platform:verify` |
+| 4 | Linux host in `workstation-tooling.sh` (rootful Podman socket for the group `podman`, minimum Podman version, chrony, WSL detection, `/mnt` refusal, systemd check) and `CONTAINER_HOST` on the Linux host | ShellCheck in the `static` group (`workstationToolingScript`); the bootstrap itself needs systemd and sudo, which a Dagger container lacks, so it is proven by the live WSL run of step 6 |
 | 5 | WinGet configuration, `.wslconfig` and `wsl.conf`, certificate import, Windows README | `winget configure --validate`; live run on Windows |
 | 6 | Kubernetes platform on the Linux host: management cluster socket, API server address, cleaning, clock, free space | `platform:create` and `smoke-test-local` on WSL |
 | 7 | Decision record 0026, `operations.md`, `CLAUDE.md` commands, pitfalls found during the live run | — |

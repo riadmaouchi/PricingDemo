@@ -73,6 +73,49 @@ activate_mise_in_shell_profile() {
   printf '\n%s\neval "$(%s activate %s)"\n%s\n' "${profile_block_start}" "$(mise_command)" "$(basename "${SHELL:-zsh}")" "${profile_block_end}" >> "${shell_profile}"
 }
 
+is_wsl() { [[ -n "${WSL_DISTRO_NAME:-}" || -e /proc/sys/fs/binfmt_misc/WSLInterop ]]; }
+minimum_podman_version="4.9"
+
+check_linux_host() {
+  [[ "$(uname -s)" == "Linux" ]] || return 0
+  if is_wsl && [[ "${repository_root}" == /mnt/* ]]; then
+    echo "The repository is on a Windows drive (${repository_root}): clone it in the WSL file system (for example ~/workspaces), where builds, file watching and image builds are several times faster" >&2
+    exit 1
+  fi
+  if [[ ! -d /run/systemd/system ]]; then
+    if is_wsl; then
+      announce "Turning systemd on in /etc/wsl.conf (Podman's socket and chrony need it)"
+      printf '[boot]\nsystemd=true\n' | sudo tee -a /etc/wsl.conf >/dev/null
+      echo "Run 'wsl --shutdown' from Windows, open the distribution again and rerun $0 install" >&2
+    else
+      echo "systemd is not running: the platform needs the podman.socket unit" >&2
+    fi
+    exit 1
+  fi
+}
+
+enable_rootful_podman_socket() {
+  [[ "$(uname -s)" == "Linux" ]] || return 0
+  local version
+  version="$(podman version --format '{{.Client.Version}}' 2>/dev/null || echo 0)"
+  if [[ "$(printf '%s\n%s\n' "${minimum_podman_version}" "${version}" | sort -V | head -1)" != "${minimum_podman_version}" ]]; then
+    echo "Podman ${version} is older than ${minimum_podman_version}: kind and Cluster API need a newer one" >&2
+    exit 1
+  fi
+  announce "Rootful Podman socket for the platform, readable by the group podman"
+  getent group podman >/dev/null || sudo groupadd --system podman
+  id -nG "${USER}" | tr ' ' '\n' | grep -qx podman || sudo usermod -aG podman "${USER}"
+  sudo mkdir -p /etc/systemd/system/podman.socket.d
+  printf '[Socket]\nSocketGroup=podman\nSocketMode=0660\n' | sudo tee /etc/systemd/system/podman.socket.d/pricing-platform.conf >/dev/null
+  sudo systemctl daemon-reload
+  sudo systemctl enable --now podman.socket
+  sudo systemctl restart podman.socket
+  if ! command -v chronyc >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then
+    announce "Installing chrony (the platform resynchronises the clock after a sleep)"
+    sudo apt-get install -y -qq chrony
+  fi
+}
+
 install_podman() {
   if command -v podman >/dev/null 2>&1; then
     announce "Podman already present: $(podman version --format '{{.Client.Version}}' 2>/dev/null || podman --version)"
@@ -165,13 +208,19 @@ status() {
   if command -v podman >/dev/null 2>&1 && podman machine inspect "${PRICING_PODMAN_MACHINE:-pricing}" >/dev/null 2>&1; then
     printf '  %-10s %s\n' "machine" "$(podman machine inspect "${PRICING_PODMAN_MACHINE:-pricing}" --format '{{.Name}} {{.State}}')"
   fi
+  if [[ "$(uname -s)" == "Linux" ]]; then
+    printf '  %-10s %s\n' "host" "$(is_wsl && echo "WSL ${WSL_DISTRO_NAME:-}" || echo Linux), $(free -g | awk '/^Mem:/ {print $2}') GB of memory, $(df -BG --output=avail "${repository_root}" | tail -1 | tr -d ' ') free"
+    printf '  %-10s %s\n' "socket" "podman.socket $(systemctl is-active podman.socket 2>/dev/null || echo absent)"
+  fi
 }
 
 case "${1:-}" in
   install)
+    check_linux_host
     install_mise
     activate_mise_in_shell_profile
     install_podman
+    enable_rootful_podman_socket
     install_project_tools
     announce "Workstation ready: open a new shell, then run 'mise run platform:create'"
     ;;

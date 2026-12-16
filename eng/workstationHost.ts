@@ -10,6 +10,7 @@ export interface WorkstationHost {
   readonly machine: string;
   readonly hostName: string;
   readonly connection: string;
+  readonly containerHost: string | undefined;
   readonly apiServerReachedThroughLoadBalancerPort: boolean;
   readonly state: HostCommand;
   readonly start: HostCommand;
@@ -41,6 +42,7 @@ export function workstationHostOf(kind: HostKind, machine: string, platform: str
       machine,
       hostName: hostNameOf(platform),
       connection: `${machine}-root`,
+      containerHost: `unix://${rootfulPodmanSocket}`,
       apiServerReachedThroughLoadBalancerPort: false,
       state: { tool: "systemctl", args: ["is-active", "podman.socket"] },
       start: { tool: "sudo", args: ["systemctl", "start", "podman.socket"] },
@@ -53,6 +55,7 @@ export function workstationHostOf(kind: HostKind, machine: string, platform: str
     machine,
     hostName: hostNameOf(platform),
     connection: `${machine}-root`,
+    containerHost: undefined,
     apiServerReachedThroughLoadBalancerPort: true,
     state: { tool: "podman", args: ["machine", "inspect", machine, "--format", "{{.State}}"] },
     start: { tool: "podman", args: ["machine", "start", machine] },

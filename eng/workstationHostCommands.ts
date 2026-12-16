@@ -5,6 +5,9 @@ import { availableMegabytesOf, hostKindOf, rootfulPodmanSocket, workstationHostO
 
 export const workstationHost = workstationHostOf(hostKindOf(process.platform, process.env.PRICING_WORKSTATION_HOST), process.env.PRICING_PODMAN_MACHINE ?? "pricing", process.platform);
 export const podmanMachine = workstationHost.machine;
+if (workstationHost.containerHost !== undefined) {
+  process.env.CONTAINER_HOST ??= workstationHost.containerHost;
+}
 
 const outputOf = (command: HostCommand) => output(command.tool, command.args);
 const outputOrNothingOf = (command: HostCommand) => outputOrNothing(command.tool, command.args);

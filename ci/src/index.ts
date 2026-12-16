@@ -1126,6 +1126,7 @@ export class PricingPlatform {
         this.engToolTests(),
         this.ciModuleTests(),
         this.workstationToolingScript(),
+        this.lineEndings(),
       ],
     };
     const checksOfGroup = checksOf[group];
@@ -1161,7 +1162,7 @@ export class PricingPlatform {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "src/sarifReports.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
+      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/lineEndings.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "src/sarifReports.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
       .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
       .withWorkdir("/workspace/ci");
   }
@@ -1173,6 +1174,18 @@ export class PricingPlatform {
       .from(shellcheckImage)
       .withFile("/eng/workstation-tooling.sh", this.source.file("eng/workstation-tooling.sh"))
       .withExec(["shellcheck", "--severity=warning", "--shell=bash", "/eng/workstation-tooling.sh"])
+      .stdout();
+  }
+
+  @func()
+  lineEndings(): Promise<string> {
+    return dag
+      .container()
+      .from(nodeImage)
+      .withDirectory("/workspace", this.source)
+      .withFile("/checker/src/lineEndings.ts", this.source.file("ci/src/lineEndings.ts"))
+      .withFile("/checker/cli/lineEndings.ts", this.source.file("ci/cli/lineEndings.ts"))
+      .withExec(["node", "/checker/cli/lineEndings.ts"])
       .stdout();
   }
 

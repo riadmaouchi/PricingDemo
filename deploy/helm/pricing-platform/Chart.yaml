@@ -4,8 +4,8 @@ description: >-
   Option pricing platform (instruments, pricing parameters, market data, Orleans
   pricing engine, gateway, desk UI)
 type: application
-version: 0.1.1
-appVersion: 0.1.1
+version: 0.1.2
+appVersion: 0.1.2
 kubeVersion: '>=1.30.0-0'
 dependencies:
   - name: nats

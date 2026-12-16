@@ -69,6 +69,10 @@ public sealed class ImpliedVolatilityTests
         double.IsNaN(ImpliedVolatility.Solve(HullTextbookMarket, OptionRight.Put, 40, 0.5, premium)).ShouldBeTrue();
 
     [Fact]
+    public void An_option_at_its_expiry_has_no_implied_volatility_even_for_a_premium_inside_its_bounds() =>
+        ImpliedVolatility.Solve(new UnderlyingMarket(100, 0.2, 0, 0), OptionRight.Call, 100, 0, 5).ShouldBe(double.NaN);
+
+    [Fact]
     public void An_expired_option_has_no_implied_volatility() =>
         double.IsNaN(ImpliedVolatility.Solve(HullTextbookMarket, OptionRight.Call, 40, 0, 2.0)).ShouldBeTrue();
 }

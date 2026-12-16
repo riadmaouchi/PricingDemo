@@ -1,5 +1,5 @@
 import { existsSync, statSync } from "node:fs";
-import { outputOrNothing, pause, quietly, run, succeeds } from "./externalCommands.ts";
+import { outputOrNothing, pause, quietly, succeeds } from "./externalCommands.ts";
 import { followPlatformDelivery } from "./followPlatformDeliveryCommand.ts";
 import { openWorkstationPlatform, workloadKubeconfig } from "./openWorkstationPlatformCommand.ts";
 import { syncWorkstationClock } from "./workstationClock.ts";
@@ -18,10 +18,12 @@ export async function startWorkstationPlatform(): Promise<void> {
     console.log("Local registry pricing-registry started: the nodes pull every platform image from it");
   }
   restartStoppedNodesOnTheirAddresses();
-  for (let attempt = 1; !succeeds("kubectl", ["get", "--raw", "/readyz", "--request-timeout=10s"]); attempt++) {
-    if (attempt === 90) {
+  let attempts = 1;
+  while (!succeeds("kubectl", ["get", "--raw", "/readyz", "--request-timeout=10s"])) {
+    if (attempts === 90) {
       throw new Error("The API server of cluster 'pricing' did not become ready: read 'podman logs' of the control plane");
     }
+    attempts++;
     await pause(5);
   }
   await followPlatformDelivery(20);

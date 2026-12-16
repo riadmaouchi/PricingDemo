@@ -4,8 +4,8 @@ import { type Application, applicationsNotDelivered, type Pod, podsNotReady } fr
 function kubectlItems<Item>(args: readonly string[]): { items: Item[]; unreachable?: string } {
   try {
     return JSON.parse(output("kubectl", ["--request-timeout=30s", ...args, "-o", "json"])) as { items: Item[] };
-  } catch (failure) {
-    return { items: [], unreachable: String((failure as { stderr?: string }).stderr ?? failure).trim() };
+  } catch (unreachableError) {
+    return { items: [], unreachable: String((unreachableError as { stderr?: string }).stderr ?? unreachableError).trim() };
   }
 }
 

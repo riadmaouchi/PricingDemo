@@ -242,7 +242,7 @@ function publishNativeImage(project: string, repository: string, tag: string): v
 }
 
 function applicationStates(): ApplicationState[] {
-  return linesOf(kubectlOrNothing("-n", "argocd", "get", "applications.argoproj.io", "-o", 'jsonpath={range .items[*]}{.metadata.name}{" "}{.status.sync.status}{" "}{.status.sync.revision}{" "}{.status.operationState.phase}{"\\n"}{end}')).map((line) => {
+  return linesOf(kubectlOrNothing("-n", "argocd", "get", "applications.argoproj.io", "-o", String.raw`jsonpath={range .items[*]}{.metadata.name}{" "}{.status.sync.status}{" "}{.status.sync.revision}{" "}{.status.operationState.phase}{"\n"}{end}`)).map((line) => {
     const [name = "", syncStatus = "", revision = "", operationPhase = ""] = line.split(" ");
     return { name, syncStatus, revision, operationPhase };
   });
@@ -322,7 +322,7 @@ export async function deliverWorkstationPlatform(): Promise<void> {
   const minimumFreeGigabytes = Number(process.env.PRICING_MINIMUM_FREE_GIGABYTES ?? "15");
   if (freeGigabytes() < minimumFreeGigabytes) {
     stage(`Less than ${minimumFreeGigabytes} GB free on the workstation: cleaning before building images`);
-    await cleanWorkstation().catch((failure: unknown) => console.error(`cleaning did not finish (${failure}); checking the free space anyway`));
+    await cleanWorkstation().catch((cleaningError: unknown) => console.error(`cleaning did not finish (${cleaningError}); checking the free space anyway`));
     if (freeGigabytes() < minimumFreeGigabytes) {
       throw new Error(`Only ${freeGigabytes()} GB free after cleaning; building images needs ${minimumFreeGigabytes} GB. Free space on macOS (IDE, Homebrew, npm caches) and run again.`);
     }
@@ -355,7 +355,8 @@ export async function deliverWorkstationPlatform(): Promise<void> {
   }
 
   if (toBuild.length > 0) {
-    stage(`Building ${toBuild.map(({ repository, tag }) => `${repository}:${tag}`).join(" ")}`);
+    const imagesBuilt = toBuild.map(({ repository, tag }) => [repository, tag].join(":")).join(" ");
+    stage(`Building ${imagesBuilt}`);
   }
   for (const { repository, project } of dotnetImages) {
     if (!needsBuild(repository)) {
@@ -421,7 +422,8 @@ export async function deliverWorkstationPlatform(): Promise<void> {
     kubectl("-n", "pricing-clusters", "wait", "cluster/pricing", "--for=condition=ControlPlaneAvailable", "--timeout=900s");
     writeFileSync(workloadKubeconfig, output("clusterctl", ["get", "kubeconfig", "pricing", "--namespace", "pricing-clusters"]));
     if (workstationHost.apiServerReachedThroughLoadBalancerPort) {
-      const loadBalancerPort = (outputOrNothing("podman", ["port", "pricing-lb", "6443/tcp"]).split("\n")[0] ?? "").replace(/.*:/, "");
+      const loadBalancerAddress = outputOrNothing("podman", ["port", "pricing-lb", "6443/tcp"]).split("\n")[0] ?? "";
+      const loadBalancerPort = loadBalancerAddress.slice(loadBalancerAddress.lastIndexOf(":") + 1);
       output("kubectl", ["config", "set-cluster", "pricing", `--server=https://127.0.0.1:${loadBalancerPort}`], { env: { KUBECONFIG: workloadKubeconfig } });
     }
     output("kubectl", ["wait", "--for=condition=Ready", "node", "--all", "--timeout=900s"], { env: { KUBECONFIG: workloadKubeconfig } });
@@ -452,7 +454,7 @@ export async function deliverWorkstationPlatform(): Promise<void> {
   }
   refreshEveryApplication();
   const delivered = () => {
-    const declaredImages = linesOf(kubectlOrNothing("-n", "pricing", "get", "deployments", "-l", "app.kubernetes.io/part-of=pricing-platform", "-o", 'jsonpath={range .items[*]}{.spec.template.spec.containers[0].image}{"\\n"}{end}'));
+    const declaredImages = linesOf(kubectlOrNothing("-n", "pricing", "get", "deployments", "-l", "app.kubernetes.io/part-of=pricing-platform", "-o", String.raw`jsonpath={range .items[*]}{.spec.template.spec.containers[0].image}{"\n"}{end}`));
     return servicesDeclaredOnTheBuiltTags(declaredImages, fingerprints) && everyApplicationSyncedOn(applicationStates(), publishedRevision);
   };
   for (let attempt = 1; attempt <= 120 && !delivered(); attempt++) {
@@ -476,7 +478,7 @@ export async function deliverWorkstationPlatform(): Promise<void> {
   await followPlatformDelivery(Number(process.env.PRICING_DELIVERY_TIMEOUT_MINUTES ?? "30"));
 
   stage("Workstation cleaned now that the built images are delivered");
-  await cleanWorkstation().catch((failure: unknown) => console.error(`Cleaning failed (${failure}); run mise run workstation:clean`));
+  await cleanWorkstation().catch((cleaningError: unknown) => console.error(`Cleaning failed (${cleaningError}); run mise run workstation:clean`));
 
   await openWorkstationPlatform();
 }

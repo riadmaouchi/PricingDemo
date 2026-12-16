@@ -43,7 +43,7 @@ try {
     rmSync(directory, { recursive: true, force: true });
   }
   if (workstationHost.kind === "linux") {
-    announce(`The memory of this Linux system is not resized from inside: on WSL set memory=${wantedMegabytes / 1024}GB in %UserProfile%\\.wslconfig, then wsl --shutdown`);
+    announce(String.raw`The memory of this Linux system is not resized from inside: on WSL set memory=${wantedMegabytes / 1024}GB in %UserProfile%\.wslconfig, then wsl --shutdown`);
   } else {
     resizeThePodmanMachine();
   }

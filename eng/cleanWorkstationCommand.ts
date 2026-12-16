@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, rmSync, statfsSync } from "node:fs";
 import { join } from "node:path";
-import { announce, linesOf, output, outputOrNothing, quietly, repositoryRoot, stateDirectory, succeeds } from "./externalCommands.ts";
+import { announce, linesOf, outputOrNothing, quietly, repositoryRoot, stateDirectory, succeeds } from "./externalCommands.ts";
 import { containerSocket, inMachineOrNothing, inMachineWithStatus, machineIsRunning, podmanMachine, workstationHost } from "./workstationHostCommands.ts";
 import { clusterNodes } from "./workstationNodes.ts";
 import { daggerCacheDecision, deliveredTagsOf, manifestMediaTypes, obsoleteBuildTags, trimOutcome } from "./workstationCleaning.ts";

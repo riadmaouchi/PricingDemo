@@ -80,7 +80,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Expiry slice | Discount factors and time scaling shared by every option of an expiry (`ExpirySlice`) |
 | Underlying market | Spot, volatility, rate and dividend yield used to value (`UnderlyingMarket`) |
 | Theoretical value | Model price of an option, with its greeks (`OptionValuation`) |
-| Desk marks | The trader's volatility view per underlying and expiry, relative to the market smile: ATM shift and skew shift in volatility points (`DeskVolatilityMarks`, decision 0022) |
+| Desk marks | The trader's volatility view per underlying and expiry, relative to the market smile: ATM shift and skew shift in volatility points (`DeskVolatilityMarks`, decision 0022); a change beyond 2 points needs a reason, beyond 10 points is made in steps, and marks go back to the market after 24 hours (`DeskMarksPolicy`) |
 | Desk fair price | Value of an option at the desk volatility (market smile shifted by the desk marks); requests for stream are quoted around it, edge is measured against it, clients never see it |
 | Pricing sheet | Revaluation state of one chain: latest spot, parameters, valuations (`OptionChainPricingSheet`) |
 | Revalue | Recompute the theoretical values of a chain |

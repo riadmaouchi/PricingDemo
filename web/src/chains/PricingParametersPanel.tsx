@@ -17,6 +17,7 @@ import {
   deskMarksChangeOf,
   deskMarksDraftOf,
   deskMarksQueryKey,
+  deskMarksRejectionOf,
   draftOf,
   inputSourceOf,
   type PricingInputs,
@@ -228,7 +229,7 @@ function DeskMarksSection({
   const formatters = useDeskFormatters();
   const queryClient = useQueryClient();
   const marks = useDeskMarks(underlyingSymbol, expiryDate, true);
-  const [draft, setDraft] = useState<DeskMarksDraft>({ atTheMoneyShift: "0", skewShift: "0" });
+  const [draft, setDraft] = useState<DeskMarksDraft>({ atTheMoneyShift: "0", skewShift: "0", reason: "" });
   const [problems, setProblems] = useState<DeskMarksProblem[]>([]);
   const formId = useId();
   useEffect(() => {
@@ -249,6 +250,7 @@ function DeskMarksSection({
         outcome.atTheMoneyShift,
         outcome.skewShift,
         marks.data.Version,
+        outcome.reason,
       );
     },
     onSuccess: (change) => {
@@ -258,16 +260,23 @@ function DeskMarksSection({
       if (change.IsAccepted) {
         toast.success(t("parameters.marks.changed", { expiry: expiryDate }));
       } else {
-        toast.error(change.Rejection === "VersionConflict" ? t("parameters.conflict") : t("parameters.failed"));
+        toast.error(rejectionMessageOf(change.Rejection));
       }
       queryClient.setQueryData(deskMarksQueryKey(underlyingSymbol, expiryDate), change.Marks);
     },
     onError: () => toast.error(t("parameters.failed")),
   });
+  const rejectionMessageOf = (rejection: string | null) => {
+    if (rejection === "VersionConflict") {
+      return t("parameters.conflict");
+    }
+    const known = deskMarksRejectionOf(rejection);
+    return known ? t(`parameters.marks.rejections.${known}`) : t("parameters.failed");
+  };
   if (!marks.data) {
     return null;
   }
-  const field = (key: keyof DeskMarksDraft) => (
+  const field = (key: "atTheMoneyShift" | "skewShift") => (
     <label className="pricing-parameters-field" htmlFor={`${formId}-${key}`}>
       <span>{t(`parameters.marks.${key}`)}</span>
       <Input
@@ -295,6 +304,15 @@ function DeskMarksSection({
       >
         {field("atTheMoneyShift")}
         {field("skewShift")}
+        <label className="pricing-parameters-field pricing-parameters-reason-field" htmlFor={`${formId}-reason`}>
+          <span>{t("parameters.marks.reason")}</span>
+          <Input
+            id={`${formId}-reason`}
+            value={draft.reason}
+            maxLength={200}
+            onChange={(event) => setDraft({ ...draft, reason: event.target.value })}
+          />
+        </label>
         {problems.length > 0 && (
           <p className="pricing-parameters-problem">
             {problems.map((problem) => t(`parameters.marks.problems.${problem}`)).join(" · ")}
@@ -308,7 +326,7 @@ function DeskMarksSection({
           size="sm"
           variant="ghost"
           disabled={apply.isPending}
-          onClick={() => apply.mutate({ atTheMoneyShift: "0", skewShift: "0" })}
+          onClick={() => apply.mutate({ atTheMoneyShift: "0", skewShift: "0", reason: "" })}
         >
           {t("parameters.marks.backToMarket")}
         </Button>
@@ -326,6 +344,7 @@ function DeskMarksSection({
                   skew: formatters.volatilityPoints.format(revision.SkewShift),
                 })}
               </span>
+              {revision.Reason && <span className="pricing-parameters-reason"> {revision.Reason}</span>}
             </li>
           ))}
         </ol>

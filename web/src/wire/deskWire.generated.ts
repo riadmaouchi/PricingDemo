@@ -30,6 +30,7 @@ export type DeskVolatilityMarksRevisionMessage = {
   SkewShift: number;
   ChangedBy: string;
   ChangedAtUnixMilliseconds: number;
+  Reason: string | null;
 };
 
 export type LegPricingMessage = {
@@ -169,6 +170,7 @@ export type OptionChainHubInvocations = {
     atTheMoneyShift: number,
     skewShift: number,
     expectedVersion: number,
+    reason: string | null,
   ) => DeskVolatilityMarksChangeMessage;
   DescribeDeskVolatilityMarks: (underlyingSymbol: string, expiryDate: string) => DeskVolatilityMarksMessage;
   DescribePricingInputs: (underlyingSymbol: string, expiryDate: string) => PricingInputsMessage | null;

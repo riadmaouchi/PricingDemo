@@ -172,7 +172,17 @@ export function inputSourceOf(source: string): InputSource {
 
 export type DeskVolatilityMarks = Wire.DeskVolatilityMarksMessage;
 
-export type DeskMarksDraft = { atTheMoneyShift: string; skewShift: string };
+export type DeskMarksDraft = { atTheMoneyShift: string; skewShift: string; reason: string };
+
+export const deskMarksRejections = ["ReasonRequired", "ChangeTooLarge", "ReasonTooLong", "OutOfRange"] as const;
+
+export type DeskMarksRejection = (typeof deskMarksRejections)[number];
+
+export function deskMarksRejectionOf(rejection: string | null): DeskMarksRejection | null {
+  return (deskMarksRejections as readonly (string | null)[]).includes(rejection)
+    ? (rejection as DeskMarksRejection)
+    : null;
+}
 
 export type DeskMarksProblem = "atTheMoneyShift" | "skewShift";
 
@@ -197,6 +207,7 @@ export async function changeDeskMarks(
   atTheMoneyShift: number,
   skewShift: number,
   expectedVersion: number,
+  reason: string | null,
 ): Promise<Wire.DeskVolatilityMarksChangeMessage> {
   return invokeOnOptionChainHub(
     await optionChainConnection.connected(),
@@ -206,6 +217,7 @@ export async function changeDeskMarks(
     atTheMoneyShift,
     skewShift,
     expectedVersion,
+    reason,
   );
 }
 
@@ -223,7 +235,7 @@ export function useDeskMarks(
 }
 
 export function deskMarksDraftOf(marks: DeskVolatilityMarks): DeskMarksDraft {
-  return { atTheMoneyShift: String(marks.AtTheMoneyShift), skewShift: String(marks.SkewShift) };
+  return { atTheMoneyShift: String(marks.AtTheMoneyShift), skewShift: String(marks.SkewShift), reason: "" };
 }
 
 function pointsOf(text: string): number | null {
@@ -233,7 +245,9 @@ function pointsOf(text: string): number | null {
 
 export function deskMarksChangeOf(
   draft: DeskMarksDraft,
-): { atTheMoneyShift: number; skewShift: number; problems: [] } | { problems: DeskMarksProblem[] } {
+):
+  | { atTheMoneyShift: number; skewShift: number; reason: string | null; problems: [] }
+  | { problems: DeskMarksProblem[] } {
   const atTheMoneyShift = pointsOf(draft.atTheMoneyShift);
   const skewShift = pointsOf(draft.skewShift);
   const problems: DeskMarksProblem[] = [];
@@ -245,5 +259,10 @@ export function deskMarksChangeOf(
   }
   return problems.length > 0
     ? { problems }
-    : { atTheMoneyShift: atTheMoneyShift as number, skewShift: skewShift as number, problems: [] };
+    : {
+        atTheMoneyShift: atTheMoneyShift as number,
+        skewShift: skewShift as number,
+        reason: draft.reason.trim() === "" ? null : draft.reason.trim(),
+        problems: [],
+      };
 }

@@ -73,6 +73,7 @@ const marks = {
       SkewShift: -0.5,
       ChangedBy: "alice",
       ChangedAtUnixMilliseconds: Date.UTC(2026, 11, 3, 9),
+      Reason: "earnings next week",
     },
     {
       Version: 1,
@@ -245,14 +246,14 @@ describe("pricing parameters panel", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual([
-      expect.stringMatching(/^v2.*alice.*ATM \+1,5 pt · skew -0,5 pt$/),
+      expect.stringMatching(/^v2.*alice.*ATM \+1,5 pt · skew -0,5 pt earnings next week$/),
       expect.stringMatching(/^v1.*bob.*ATM \+1,0 pt · skew 0,0 pt$/),
     ]);
     fireEvent.change(within(form).getByLabelText("Vol ATM (pts)"), { target: { value: "2,5" } });
     fireEvent.click(within(form).getByRole("button", { name: "Appliquer" }));
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Marks du desk du 2026-12-25 modifiés"));
-    expect(hub.invoke).toHaveBeenCalledWith("ChangeDeskVolatilityMarks", "BTC", "2026-12-25", 2.5, -0.5, 2);
+    expect(hub.invoke).toHaveBeenCalledWith("ChangeDeskVolatilityMarks", "BTC", "2026-12-25", 2.5, -0.5, 2, null);
     expect(await within(section).findByText(/Marks du desk · v3/)).toBeInTheDocument();
   });
 
@@ -269,7 +270,45 @@ describe("pricing parameters panel", () => {
         "Les paramètres ont changé entre-temps : relisez-les avant de modifier.",
       ),
     );
-    expect(hub.invoke).toHaveBeenCalledWith("ChangeDeskVolatilityMarks", "BTC", "2026-12-25", 0, 0, 2);
+    expect(hub.invoke).toHaveBeenCalledWith("ChangeDeskVolatilityMarks", "BTC", "2026-12-25", 0, 0, 2, null);
+    deskChange = {
+      IsAccepted: true,
+      Rejection: null,
+      Marks: { ...marks, AtTheMoneyShift: 0, SkewShift: 0, Version: 3 },
+    };
+  });
+
+  it("sends the reason of a large change and names a change the desk guards refuse", async () => {
+    gateway(["trader"]);
+    deskChange = { IsAccepted: false, Rejection: "ReasonRequired", Marks: marks };
+    renderPanel(<PricingParametersPanel underlyingSymbol="BTC" expiryDate="2026-12-25" />);
+    const form = within(await screen.findByRole("region", { name: "Marks du desk" })).getByRole("form", {
+      name: "Modifier les marks du desk",
+    });
+
+    fireEvent.change(within(form).getByLabelText("Vol ATM (pts)"), { target: { value: "5" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Appliquer" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Un changement de plus de 2 pts demande un motif"));
+    expect(within(form).getByLabelText("Motif (obligatoire au-delà de 2 pts)")).toHaveAttribute("maxlength", "200");
+    fireEvent.change(within(form).getByLabelText("Motif (obligatoire au-delà de 2 pts)"), {
+      target: { value: " fed tomorrow " },
+    });
+    deskChange = { IsAccepted: false, Rejection: "Unknown", Marks: marks };
+    fireEvent.click(within(form).getByRole("button", { name: "Appliquer" }));
+
+    await waitFor(() =>
+      expect(hub.invoke).toHaveBeenCalledWith(
+        "ChangeDeskVolatilityMarks",
+        "BTC",
+        "2026-12-25",
+        5,
+        -0.5,
+        2,
+        "fed tomorrow",
+      ),
+    );
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("La modification des paramètres a échoué."));
     deskChange = {
       IsAccepted: true,
       Rejection: null,
@@ -290,6 +329,7 @@ describe("pricing parameters panel", () => {
     expect(await within(form).findByText("skew entre −20 et +20 pts")).toBeInTheDocument();
     expect(hub.invoke).not.toHaveBeenCalledWith(
       "ChangeDeskVolatilityMarks",
+      expect.anything(),
       expect.anything(),
       expect.anything(),
       expect.anything(),

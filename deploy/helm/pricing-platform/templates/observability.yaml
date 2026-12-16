@@ -45,6 +45,18 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "Venue {{ "{{ $labels.venue }}" }} stopped quoting"
+    - name: pricing-platform.desk
+      rules:
+        - alert: DeskMarksMovedSharply
+          expr: sum by (underlying) (increase(pricing_desk_marks_changes_total{kind="large"}[10m])) > 0
+          labels: { severity: info }
+          annotations:
+            summary: "The desk marks of {{ "{{ $labels.underlying }}" }} moved by more than the reason threshold; read the reason in the marks history"
+        - alert: DeskMarksExpired
+          expr: sum by (underlying) (increase(pricing_desk_marks_changes_total{kind="expired"}[10m])) > 0
+          labels: { severity: info }
+          annotations:
+            summary: "Desk marks of {{ "{{ $labels.underlying }}" }} reached the end of their lifetime and went back to the market"
     - name: pricing-platform.services
       rules:
         - alert: ServiceErrorRateHigh

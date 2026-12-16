@@ -3,6 +3,7 @@ import {
   changeOf,
   deskMarksChangeOf,
   deskMarksDraftOf,
+  deskMarksRejectionOf,
   draftOf,
   inputSourceOf,
   pricingInputsQueryKey,
@@ -97,19 +98,39 @@ describe("pricing parameters cache", () => {
   });
 });
 
+describe("desk marks rejections", () => {
+  it("names the refusals of the desk guards and nothing else", () => {
+    expect(["ReasonRequired", "ChangeTooLarge", "ReasonTooLong", "OutOfRange"].map(deskMarksRejectionOf)).toEqual([
+      "ReasonRequired",
+      "ChangeTooLarge",
+      "ReasonTooLong",
+      "OutOfRange",
+    ]);
+    expect(deskMarksRejectionOf("VersionConflict")).toBeNull();
+    expect(deskMarksRejectionOf(null)).toBeNull();
+  });
+});
+
 describe("desk marks draft", () => {
   it("reads points, accepts the bounds and names every field beyond them", () => {
-    expect(deskMarksChangeOf({ atTheMoneyShift: " 1,5 ", skewShift: "-20" })).toEqual({
+    expect(deskMarksChangeOf({ atTheMoneyShift: " 1,5 ", skewShift: "-20", reason: "" })).toEqual({
       atTheMoneyShift: 1.5,
       skewShift: -20,
+      reason: null,
       problems: [],
     });
-    expect(deskMarksChangeOf({ atTheMoneyShift: "30", skewShift: "20" }).problems).toEqual([]);
-    expect(deskMarksChangeOf({ atTheMoneyShift: "30.5", skewShift: "x" }).problems).toEqual([
+    expect(deskMarksChangeOf({ atTheMoneyShift: "3", skewShift: "0", reason: "  earnings  " })).toEqual({
+      atTheMoneyShift: 3,
+      skewShift: 0,
+      reason: "earnings",
+      problems: [],
+    });
+    expect(deskMarksChangeOf({ atTheMoneyShift: "30", skewShift: "20", reason: "" }).problems).toEqual([]);
+    expect(deskMarksChangeOf({ atTheMoneyShift: "30.5", skewShift: "x", reason: "" }).problems).toEqual([
       "atTheMoneyShift",
       "skewShift",
     ]);
-    expect(deskMarksChangeOf({ atTheMoneyShift: "-31", skewShift: "20.1" }).problems).toEqual([
+    expect(deskMarksChangeOf({ atTheMoneyShift: "-31", skewShift: "20.1", reason: "" }).problems).toEqual([
       "atTheMoneyShift",
       "skewShift",
     ]);
@@ -121,6 +142,7 @@ describe("desk marks draft", () => {
     ).toEqual({
       atTheMoneyShift: "2",
       skewShift: "-0.5",
+      reason: "",
     });
   });
 });

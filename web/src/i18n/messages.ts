@@ -371,6 +371,19 @@ const deskMessages = {
         atTheMoneyShift: { fr: "vol ATM entre −30 et +30 pts", en: "ATM vol between −30 and +30 pts" },
         skewShift: { fr: "skew entre −20 et +20 pts", en: "skew between −20 and +20 pts" },
       },
+      reason: { fr: "Motif (obligatoire au-delà de 2 pts)", en: "Reason (required beyond 2 pts)" },
+      rejections: {
+        ReasonRequired: {
+          fr: "Un changement de plus de 2 pts demande un motif",
+          en: "A change of more than 2 pts needs a reason",
+        },
+        ChangeTooLarge: {
+          fr: "Un changement de plus de 10 pts se fait par étapes",
+          en: "A change of more than 10 pts is made in steps",
+        },
+        ReasonTooLong: { fr: "Motif de 200 caractères au plus", en: "Reason of at most 200 characters" },
+        OutOfRange: { fr: "Marks hors des bornes du desk", en: "Marks outside the desk bounds" },
+      },
     },
   },
   providers: {

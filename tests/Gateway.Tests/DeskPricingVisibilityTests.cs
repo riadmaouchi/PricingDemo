@@ -72,6 +72,6 @@ public sealed class DeskPricingVisibilityTests
 
         (message.IsAccepted, message.Rejection).ShouldBe((false, IDeskVolatilityMarksGrain.VersionConflict));
         (message.Marks.ExpiryDate, message.Marks.AtTheMoneyShift, message.Marks.SkewShift, message.Marks.Version).ShouldBe(("2027-03-26", 2.0, -1.0, 2L));
-        message.Marks.Revisions.ShouldHaveSingleItem().ShouldBe(new DeskVolatilityMarksRevisionMessage(2, 2, -1, "alice", 5_000));
+        message.Marks.Revisions.ShouldHaveSingleItem().ShouldBe(new DeskVolatilityMarksRevisionMessage(2, 2, -1, "alice", 5_000, null));
     }
 }

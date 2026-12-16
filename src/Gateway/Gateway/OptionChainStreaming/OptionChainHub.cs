@@ -61,8 +61,9 @@ public sealed class OptionChainHub(
         string expiryDate,
         double atTheMoneyShift,
         double skewShift,
-        long expectedVersion) =>
-        DeskVolatilityMarksChangeMessage.Of(await deskMarks.ChangeAsync(underlyingSymbol, ExpiryOf(expiryDate), atTheMoneyShift, skewShift, expectedVersion, ChangedBy));
+        long expectedVersion,
+        string? reason) =>
+        DeskVolatilityMarksChangeMessage.Of(await deskMarks.ChangeAsync(underlyingSymbol, ExpiryOf(expiryDate), atTheMoneyShift, skewShift, expectedVersion, ChangedBy, reason));
 
     private string ChangedBy =>
         Context.User?.FindFirst("preferred_username")?.Value is { Length: > 0 } username ? username : Context.UserIdentifier ?? "desk";

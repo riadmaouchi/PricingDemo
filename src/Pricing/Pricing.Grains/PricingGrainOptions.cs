@@ -1,3 +1,5 @@
+using Pricing.Entities;
+
 namespace Pricing.Grains;
 
 public sealed class PricingGrainOptions
@@ -21,4 +23,12 @@ public sealed class PricingGrainOptions
     public TimeSpan VolatilitySurfaceComparisonInterval { get; set; } = TimeSpan.FromSeconds(5);
 
     public TimeSpan VolatilitySurfaceSmileLifetime { get; set; } = TimeSpan.FromMinutes(2);
+
+    public double MarksReasonThresholdInPoints { get; set; } = DeskMarksPolicy.Default.ReasonThresholdInPoints;
+
+    public double MarksMaximumChangeInPoints { get; set; } = DeskMarksPolicy.Default.MaximumChangeInPoints;
+
+    public TimeSpan MarksLifetime { get; set; } = DeskMarksPolicy.Default.Lifetime;
+
+    public DeskMarksPolicy MarksPolicy => new(MarksReasonThresholdInPoints, MarksMaximumChangeInPoints, MarksLifetime);
 }

@@ -35,3 +35,26 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
+
+  - it: alerts when the desk marks move sharply or expire, per underlying
+    set:
+      observability.enabled: true
+    documentSelector:
+      path: kind
+      value: PrometheusRule
+    asserts:
+      - equal:
+          path: spec.groups[1].name
+          value: pricing-platform.desk
+      - equal:
+          path: spec.groups[1].rules[0].alert
+          value: DeskMarksMovedSharply
+      - equal:
+          path: spec.groups[1].rules[0].expr
+          value: sum by (underlying) (increase(pricing_desk_marks_changes_total{kind="large"}[10m])) > 0
+      - equal:
+          path: spec.groups[1].rules[1].alert
+          value: DeskMarksExpired
+      - equal:
+          path: spec.groups[1].rules[1].expr
+          value: sum by (underlying) (increase(pricing_desk_marks_changes_total{kind="expired"}[10m])) > 0

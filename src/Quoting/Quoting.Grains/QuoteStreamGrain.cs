@@ -238,31 +238,9 @@ public sealed partial class QuoteStreamGrain(
             {
                 await foreach (var update in GrainFactory.GetGrain<IOptionChainGrain>(chainKey).WatchTheoreticalValuesAsync(cancellationToken))
                 {
-                    if (RejectedForTermsTheChainDoesNotList(followedStream, update))
+                    if (await StopsFollowingAfterAsync(followedStream, update))
                     {
-                        await NotifyAsync();
                         break;
-                    }
-
-                    var legsInThisUpdate = followedStream.Strategy.Legs
-                        .Select(leg => FindLine(update, leg.Option.OptionId))
-                        .OfType<OptionTheoreticalValueLine>()
-                        .ToArray();
-                    if (legsInThisUpdate.Length == 0)
-                    {
-                        continue;
-                    }
-
-                    legInputs = [with(legInputs)];
-                    foreach (var line in legsInThisUpdate)
-                    {
-                        legInputs[line.OptionId] = line.ToPricingInputs(update);
-                    }
-
-                    var quoted = followedStream.CurrentQuote;
-                    if (followedStream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || followedStream.CurrentQuote != quoted)
-                    {
-                        await NotifyAsync();
                     }
                 }
             }
@@ -272,6 +250,38 @@ public sealed partial class QuoteStreamGrain(
                 await Task.Delay(FeedRetryDelay, timeProvider, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
             }
         }
+    }
+
+    private async Task<bool> StopsFollowingAfterAsync(QuoteStream followedStream, OptionChainTheoreticalValuesUpdate update)
+    {
+        if (RejectedForTermsTheChainDoesNotList(followedStream, update))
+        {
+            await NotifyAsync();
+            return true;
+        }
+
+        var legsInThisUpdate = followedStream.Strategy.Legs
+            .Select(leg => FindLine(update, leg.Option.OptionId))
+            .OfType<OptionTheoreticalValueLine>()
+            .ToArray();
+        if (legsInThisUpdate.Length == 0)
+        {
+            return false;
+        }
+
+        legInputs = [with(legInputs)];
+        foreach (var line in legsInThisUpdate)
+        {
+            legInputs[line.OptionId] = line.ToPricingInputs(update);
+        }
+
+        var quoted = followedStream.CurrentQuote;
+        if (followedStream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || followedStream.CurrentQuote != quoted)
+        {
+            await NotifyAsync();
+        }
+
+        return false;
     }
 
     private bool RejectedForTermsTheChainDoesNotList(QuoteStream followedStream, OptionChainTheoreticalValuesUpdate update)
@@ -316,24 +326,29 @@ public sealed partial class QuoteStreamGrain(
 
         if (!stream.IsOpen && unpublishedTrade is null)
         {
-            if (pricingFeed is { } feed)
-            {
-                await feed.CancelAsync();
-                feed.Dispose();
-                pricingFeed = null;
-            }
+            await SettleAsync();
+        }
+    }
 
-            if (settledAt is null)
-            {
-                settledAt = timeProvider.GetUtcNow();
-                await PersistIfChangedAsync();
-            }
+    private async Task SettleAsync()
+    {
+        if (pricingFeed is { } feed)
+        {
+            await feed.CancelAsync();
+            feed.Dispose();
+            pricingFeed = null;
+        }
 
-            await ArchiveHistoryAsync();
-            if (historyArchived && timeProvider.GetUtcNow() - settledAt >= options.Value.SettledStreamRetention)
-            {
-                DeactivateOnIdle();
-            }
+        if (settledAt is null)
+        {
+            settledAt = timeProvider.GetUtcNow();
+            await PersistIfChangedAsync();
+        }
+
+        await ArchiveHistoryAsync();
+        if (historyArchived && timeProvider.GetUtcNow() - settledAt >= options.Value.SettledStreamRetention)
+        {
+            DeactivateOnIdle();
         }
     }
 

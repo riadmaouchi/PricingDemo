@@ -209,15 +209,46 @@ public sealed class OptionChainPricingSheet
         PricingParameters = pricingParameters;
     }
 
-    public string? LatestVolatilitySource => PricingParameters is not { } parameters || LatestMarket is null
-        ? null
-        : LatestSmile is not null ? ChainPricingInputs.FromTheSmile : parameters.ForcesVolatility ? ChainPricingInputs.ForcedByTheDesk : ChainPricingInputs.FromTheParameters;
+    public string? LatestVolatilitySource
+    {
+        get
+        {
+            if (PricingParameters is not { } parameters || LatestMarket is null)
+            {
+                return null;
+            }
 
-    public string? LatestCarrySource => PricingParameters is not { } parameters || LatestMarket is null
-        ? null
-        : LatestCarry is not null ? ChainPricingInputs.FromPutCallParity
-        : LatestFuturesCarry is not null ? ChainPricingInputs.FromFutures
-        : parameters.ForcesCarry ? ChainPricingInputs.ForcedByTheDesk : ChainPricingInputs.FromTheParameters;
+            if (LatestSmile is not null)
+            {
+                return ChainPricingInputs.FromTheSmile;
+            }
+
+            return parameters.ForcesVolatility ? ChainPricingInputs.ForcedByTheDesk : ChainPricingInputs.FromTheParameters;
+        }
+    }
+
+    public string? LatestCarrySource
+    {
+        get
+        {
+            if (PricingParameters is not { } parameters || LatestMarket is null)
+            {
+                return null;
+            }
+
+            if (LatestCarry is not null)
+            {
+                return ChainPricingInputs.FromPutCallParity;
+            }
+
+            if (LatestFuturesCarry is not null)
+            {
+                return ChainPricingInputs.FromFutures;
+            }
+
+            return parameters.ForcesCarry ? ChainPricingInputs.ForcedByTheDesk : ChainPricingInputs.FromTheParameters;
+        }
+    }
 
     public ChainPricingInputs? DescribePricingInputs()
     {

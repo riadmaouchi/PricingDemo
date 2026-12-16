@@ -4,8 +4,7 @@ public readonly record struct QuotedTotalVariance(double LogMoneyness, double Bi
 {
     public const double PullTowardsMid = 0.01;
 
-    public double OutsideTheSpread(double totalVariance) =>
-        totalVariance < Bid ? Bid - totalVariance : totalVariance > Ask ? totalVariance - Ask : 0;
+    public double OutsideTheSpread(double totalVariance) => SpreadDistance.Outside(totalVariance, Bid, Ask);
 
     public double Cost(double totalVariance)
     {

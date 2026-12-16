@@ -126,6 +126,8 @@ jobs:
           fail-on-cache-miss: true
       - name: Dagger engine image loaded
         run: docker load --quiet --input "$RUNNER_TEMP/dagger-engine-image.tar"
+      - name: Dagger engine reading Docker Hub through a mirror
+        uses: ./.github/actions/dagger-engine-through-a-mirror
       - name: Check group
         if: matrix.group != 'desk'
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
@@ -247,6 +249,8 @@ jobs:
           fail-on-cache-miss: true
       - name: Dagger engine image loaded
         run: docker load --quiet --input "$RUNNER_TEMP/dagger-engine-image.tar"
+      - name: Dagger engine reading Docker Hub through a mirror
+        uses: ./.github/actions/dagger-engine-through-a-mirror
       - id: published
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         env:

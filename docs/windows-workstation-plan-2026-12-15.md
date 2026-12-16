@@ -1,6 +1,6 @@
 # Workstation on Windows — plan of 15 December 2026
 
-Status: decided on 15 December 2026 (section 6); delivery follows section 4.
+Status: steps 1 to 5 delivered on 16 December 2026 (#127, #128, #130, #131, #134), step 6 delivered for what runs without Windows (#137) and waiting for the live run on a Windows machine, step 7 with decision 0026.
 
 Today, the workstation runs only on a Mac. Two things are concerned:
 - the daily development loop (`mise run dev`, Aspire);

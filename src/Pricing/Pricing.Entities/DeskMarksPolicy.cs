@@ -14,7 +14,7 @@ public sealed record DeskMarksPolicy(double ReasonThresholdInPoints, double Maxi
     public static readonly DeskMarksPolicy Default = new(2, 10, TimeSpan.FromHours(24));
 
     public static double ChangeInPoints(DeskVolatilityMarks current, DeskVolatilityMarks next) =>
-        Math.Max(Math.Abs(next.AtTheMoneyShift - current.AtTheMoneyShift), Math.Abs(next.SkewShift - current.SkewShift));
+        Math.Round(Math.Max(Math.Abs(next.AtTheMoneyShift - current.AtTheMoneyShift), Math.Abs(next.SkewShift - current.SkewShift)), 9);
 
     public bool IsLarge(DeskVolatilityMarks current, DeskVolatilityMarks next) => ChangeInPoints(current, next) > ReasonThresholdInPoints;
 

@@ -10,6 +10,7 @@ public sealed class DeskMarksPolicyTests
     {
         Policy.RefusalOf(new DeskVolatilityMarks(1, 0), new DeskVolatilityMarks(3, -1), null).ShouldBeNull();
         Policy.IsLarge(new DeskVolatilityMarks(1, 0), new DeskVolatilityMarks(3, -1)).ShouldBeFalse();
+        Policy.RefusalOf(new DeskVolatilityMarks(0.1, 0), new DeskVolatilityMarks(2.1, 0), null).ShouldBeNull();
     }
 
     [Fact]

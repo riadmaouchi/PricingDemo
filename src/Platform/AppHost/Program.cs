@@ -17,7 +17,7 @@ var orleans = builder.AddOrleans("pricing-cluster").WithClustering(orleansMember
 
 var keycloak = builder.AddKeycloak("keycloak", 8080).WithRealmImport("../../../deploy/keycloak").WithDataVolume();
 var realmAuthority = ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing");
-var keycloakDeskRoles = builder.AddContainer("keycloak-desk-roles", "quay.io/keycloak/keycloak", "26.8.2")
+var keycloakDeskRoles = builder.AddContainer("keycloak-desk-roles", "quay.io/keycloak/keycloak", "26.8.3")
     .WithBindMount("../../../deploy/keycloak/reconcile-desk-roles.sh", "/scripts/reconcile-desk-roles.sh", isReadOnly: true)
     .WithEntrypoint("/bin/bash")
     .WithArgs("/scripts/reconcile-desk-roles.sh")

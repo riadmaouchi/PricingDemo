@@ -1,7 +1,7 @@
-import { existsSync, readdirSync, readFileSync, rmSync, statfsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { announce, linesOf, outputOrNothing, quietly, repositoryRoot, stateDirectory, succeeds } from "./externalCommands.ts";
-import { containerSocket, inMachineOrNothing, inMachineWithStatus, machineIsRunning, podmanMachine, workstationHost } from "./workstationHostCommands.ts";
+import { containerSocket, freeGigabytesUnder, inMachineOrNothing, inMachineWithStatus, machineIsRunning, podmanMachine, workstationHost } from "./workstationHostCommands.ts";
 import { clusterNodes } from "./workstationNodes.ts";
 import { daggerCacheDecision, deliveredTagsOf, manifestMediaTypes, obsoleteBuildTags, trimOutcome } from "./workstationCleaning.ts";
 
@@ -9,10 +9,7 @@ const registryName = "pricing-registry";
 const registryUrl = `http://127.0.0.1:${process.env.PRICING_REGISTRY_PORT ?? "5101"}`;
 const maximumDaggerCacheGigabytes = Number(process.env.PRICING_MAXIMUM_DAGGER_CACHE_GIGABYTES ?? "15");
 
-export const freeGigabytes = () => {
-  const disk = statfsSync(repositoryRoot);
-  return Math.floor((disk.bavail * disk.bsize) / 1024 ** 3);
-};
+export const freeGigabytes = () => freeGigabytesUnder(repositoryRoot);
 
 function trimMachineDisk(): void {
   const trimmed = inMachineWithStatus("sudo fstrim --all --verbose");

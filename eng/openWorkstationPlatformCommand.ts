@@ -1,6 +1,9 @@
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { outputOrNothing, pause, quietly, stateDirectory, succeeds } from "./externalCommands.ts";
+import { trustInTheUserStoreCommand, windowsCertificateTool } from "./windowsHost.ts";
+import { isWsl } from "./workstationHostCommands.ts";
 import { platformSummary } from "./workstationPlatformSummary.ts";
 
 const publicHost = "pricing.localtest.me";
@@ -13,6 +16,24 @@ const secretValue = (namespace: string, secret: string, key: string) => {
   const encoded = kubectl("-n", namespace, "get", "secret", secret, "-o", `jsonpath={.data.${key.replaceAll(".", String.raw`\.`)}}`);
   return encoded ? Buffer.from(encoded, "base64").toString("utf8") : "";
 };
+
+function trustTheGatewayCertificateOnWindows(): void {
+  if (!isWsl()) {
+    return;
+  }
+  const certificate = secretValue("pricing", "pricing-platform-public-tls", "tls.crt");
+  if (!certificate) {
+    console.log("The gateway certificate is not issued yet: the Windows browser will warn until the next platform:open");
+    return;
+  }
+  const directory = mkdtempSync(join(tmpdir(), "gateway-certificate-"));
+  const file = join(directory, "gateway.crt");
+  writeFileSync(file, certificate);
+  if (succeeds(windowsCertificateTool, trustInTheUserStoreCommand(outputOrNothing("wslpath", ["-w", file])))) {
+    console.log(`The Windows browser trusts https://${publicHost}:${publicHttpsPort} (certificate in the user store)`);
+  }
+  rmSync(directory, { recursive: true, force: true });
+}
 
 export async function openWorkstationPlatform(): Promise<void> {
   const gatewayService = kubectl("-n", "envoy-gateway-system", "get", "service", "-l", "gateway.envoyproxy.io/owning-gateway-name", "-o", "jsonpath={.items[0].metadata.name}");
@@ -36,6 +57,7 @@ export async function openWorkstationPlatform(): Promise<void> {
   for (let attempt = 0; attempt < 30 && !succeeds("curl", ["-sk", "-o", "/dev/null", "--max-time", "2", `https://${publicHost}:${publicHttpsPort}/`]); attempt++) {
     await pause(1);
   }
+  trustTheGatewayCertificateOnWindows();
   const monitoringFile = join(stateDirectory, "monitoring");
   console.log(
     platformSummary({

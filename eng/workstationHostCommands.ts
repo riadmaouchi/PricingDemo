@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import { existsSync, statfsSync } from "node:fs";
+import { windowsDriveOf, freeBytesCommand, gigabytesOf, isWslOf, localApplicationDataCommand, windowsPowerShell } from "./windowsHost.ts";
 import { installedTool } from "./installedTools.ts";
 import { linesOf, output, outputOrNothing, quietly, run } from "./externalCommands.ts";
 import { availableMegabytesOf, hostKindOf, rootfulPodmanSocket, workstationHostOf, type HostCommand } from "./workstationHost.ts";
@@ -44,3 +46,20 @@ export const availableMachineMegabytes = () => availableMegabytesOf(inMachineOrN
 
 export const containerSocket = () =>
   workstationHost.kind === "linux" ? rootfulPodmanSocket : output("podman", ["machine", "inspect", podmanMachine, "--format", "{{.ConnectionInfo.PodmanSocket.Path}}"]);
+
+export const isWsl = () => isWslOf(process.env.WSL_DISTRO_NAME, existsSync("/proc/sys/fs/binfmt_misc/WSLInterop"));
+
+function windowsDriveFreeGigabytes(): number | undefined {
+  const drive = windowsDriveOf(outputOrNothing(windowsPowerShell, localApplicationDataCommand));
+  return drive === undefined ? undefined : gigabytesOf(outputOrNothing(windowsPowerShell, freeBytesCommand(drive)));
+}
+
+export function freeGigabytesUnder(path: string): number {
+  const disk = statfsSync(path);
+  const ownDisk = Math.floor((disk.bavail * disk.bsize) / 1024 ** 3);
+  if (!isWsl()) {
+    return ownDisk;
+  }
+  const windowsDrive = windowsDriveFreeGigabytes();
+  return windowsDrive === undefined ? ownDisk : Math.min(ownDisk, windowsDrive);
+}

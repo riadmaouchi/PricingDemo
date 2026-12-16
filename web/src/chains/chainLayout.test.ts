@@ -1,6 +1,18 @@
-import { callSideColumns, defaultChainLayout, putSideColumns, readChainLayout } from "./chainLayout";
+import {
+  callSideColumns,
+  columnSetsOfferedTo,
+  defaultChainLayout,
+  optionalColumnSets,
+  putSideColumns,
+  readChainLayout,
+} from "./chainLayout";
 
 describe("chain layout", () => {
+  it("offers the desk fair columns to the desk only", () => {
+    expect(columnSetsOfferedTo(true)).toEqual(optionalColumnSets);
+    expect(columnSetsOfferedTo(false)).toEqual(optionalColumnSets.filter((set) => set !== "deskFair"));
+  });
+
   it("shows by default the market, the implied volatilities, the ticks and the delta", () => {
     expect(callSideColumns(defaultChainLayout.shownColumnSets)).toEqual([
       "BidImpliedVolatility",

@@ -30,6 +30,7 @@ describe("workstation host", () => {
     assert.equal(host.isRunning("stopped"), false);
     assert.equal(host.connection, "pricing-root");
     assert.equal(host.apiServerReachedThroughLoadBalancerPort, true);
+    assert.equal(host.containerHost, undefined);
     assert.equal(host.hostName, "macOS");
   });
 
@@ -43,6 +44,7 @@ describe("workstation host", () => {
     assert.equal(host.isRunning("inactive"), false);
     assert.equal(host.connection, "pricing-root");
     assert.equal(host.apiServerReachedThroughLoadBalancerPort, false);
+    assert.equal(host.containerHost, "unix:///run/podman/podman.sock");
   });
 
   it("reads the memory still available in the machine", () => {

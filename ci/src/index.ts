@@ -19,6 +19,7 @@ const trivyImage = "aquasec/trivy:0.77.0";
 const dockerInDockerImage = "docker:29.10.2-dind";
 const gitleaksImage = "zricethezav/gitleaks:v8.30.1";
 const osvScannerImage = "ghcr.io/google/osv-scanner:v2.7.1";
+const shellcheckImage = "koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d";
 const semgrepImage = "semgrep/semgrep:1.189.0";
 const syftImage = "anchore/syft:v1.57.2";
 const cosignImage = "ghcr.io/sigstore/cosign/cosign:v3.1.6";
@@ -1124,6 +1125,7 @@ export class PricingPlatform {
         ...(auditsDependencies ? [this.dependencyAudit()] : []),
         this.engToolTests(),
         this.ciModuleTests(),
+        this.workstationToolingScript(),
       ],
     };
     const checksOfGroup = checksOf[group];
@@ -1162,6 +1164,16 @@ export class PricingPlatform {
       .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "src/sarifReports.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
       .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
       .withWorkdir("/workspace/ci");
+  }
+
+  @func()
+  workstationToolingScript(): Promise<string> {
+    return dag
+      .container()
+      .from(shellcheckImage)
+      .withFile("/eng/workstation-tooling.sh", this.source.file("eng/workstation-tooling.sh"))
+      .withExec(["shellcheck", "--severity=warning", "--shell=bash", "/eng/workstation-tooling.sh"])
+      .stdout();
   }
 
   @func()

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import i18next from "i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DeskClockContext } from "../shell/deskClock";
-import i18next from "i18next";
 import { countdownLabel, ExpiryStrip } from "./ExpiryStrip";
 
 function stripAt(now: number, expiryDate: string, onSelect = vi.fn(), onNearestExpiry?: (expiryDate: string) => void) {
@@ -69,20 +69,31 @@ describe("the expiry strip", () => {
 
     expect(screen.getByText(i18next.t("expiries.loading"))).toHaveClass("expiry-strip-hint");
     expect(screen.getByRole("navigation", { name: i18next.t("expiries.label") })).toHaveClass("expiry-strip");
-    expect((fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls[0]?.[0]).toBe("/api/instruments/underlyings/BTC/expiries");
+    expect((fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls[0]?.[0]).toBe(
+      "/api/instruments/underlyings/BTC/expiries",
+    );
     await screen.findByRole("radiogroup");
     expect(screen.queryByText(i18next.t("expiries.loading"))).toBeNull();
   });
 
   it("says when the expiries cannot be read and when there is none", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 503 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 503 })),
+    );
     stripAt(lateNovember, "");
 
-    expect(await screen.findByText(i18next.t("expiries.unavailable"))).toHaveClass("expiry-strip-hint", "expiry-strip-hint--alert");
+    expect(await screen.findByText(i18next.t("expiries.unavailable"))).toHaveClass(
+      "expiry-strip-hint",
+      "expiry-strip-hint--alert",
+    );
     expect(screen.queryByText(i18next.t("expiries.none"))).toBeNull();
     cleanup();
 
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("[]", { status: 200 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("[]", { status: 200 })),
+    );
     stripAt(lateNovember, "");
 
     expect(await screen.findByText(i18next.t("expiries.none"))).toHaveClass("expiry-strip-hint");
@@ -91,7 +102,10 @@ describe("the expiry strip", () => {
   });
 
   it("shows the chain on screen as chosen, picks another one and ignores a click on the chosen one", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(["2026-12-25", "2027-01-29"]), { status: 200 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify(["2026-12-25", "2027-01-29"]), { status: 200 })),
+    );
     const onSelect = stripAt(lateNovember, "2026-12-25");
 
     const group = await screen.findByRole("radiogroup", { name: i18next.t("expiries.group") });
@@ -100,7 +114,9 @@ describe("the expiry strip", () => {
     expect(christmas).toHaveAttribute("aria-checked", "true");
     expect(january).toHaveAttribute("aria-checked", "false");
     expect(january).toHaveClass("expiry-tab");
-    expect(january.querySelector(".expiry-tab-countdown")).toHaveTextContent(i18next.t("expiries.daysLeft", { days: 62 }));
+    expect(january.querySelector(".expiry-tab-countdown")).toHaveTextContent(
+      i18next.t("expiries.daysLeft", { days: 62 }),
+    );
 
     fireEvent.click(christmas);
     expect(onSelect).not.toHaveBeenCalled();
@@ -153,14 +169,22 @@ describe("the expiry strip", () => {
     const menu = await screen.findByRole("button", { name: /Échues/ });
     expect(menu).not.toHaveClass("expiry-tab--active");
     expect(menu.querySelector(".expiry-tab-date")).toHaveTextContent(i18next.t("expiries.expiredTitle"));
-    expect(menu.querySelector(".expiry-tab-countdown")).toHaveTextContent(i18next.t("expiries.expiredCount", { count: 2 }));
+    expect(menu.querySelector(".expiry-tab-countdown")).toHaveTextContent(
+      i18next.t("expiries.expiredCount", { count: 2 }),
+    );
   });
 
   it("labels the countdown of an expired, an expiring and a later chain", () => {
     const t = i18next.t.bind(i18next);
 
-    expect(countdownLabel(t, { kind: "expired" } as Parameters<typeof countdownLabel>[1])).toBe(i18next.t("expiries.expired"));
-    expect(countdownLabel(t, { kind: "today" } as Parameters<typeof countdownLabel>[1])).toBe(i18next.t("expiries.today"));
-    expect(countdownLabel(t, { kind: "days", days: 3 } as Parameters<typeof countdownLabel>[1])).toBe(i18next.t("expiries.daysLeft", { days: 3 }));
+    expect(countdownLabel(t, { kind: "expired" } as Parameters<typeof countdownLabel>[1])).toBe(
+      i18next.t("expiries.expired"),
+    );
+    expect(countdownLabel(t, { kind: "today" } as Parameters<typeof countdownLabel>[1])).toBe(
+      i18next.t("expiries.today"),
+    );
+    expect(countdownLabel(t, { kind: "days", days: 3 } as Parameters<typeof countdownLabel>[1])).toBe(
+      i18next.t("expiries.daysLeft", { days: 3 }),
+    );
   });
 });

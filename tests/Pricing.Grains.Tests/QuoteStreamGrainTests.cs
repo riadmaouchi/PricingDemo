@@ -193,7 +193,8 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     public async Task A_trade_taking_the_net_vega_of_the_desk_beyond_its_limit_is_refused_and_one_reducing_it_is_accepted()
     {
         var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
-        var heldElsewhere = new[] { new DeskChainGreeks("RFSNETVEGAHELD", DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(90)), 0m, 249_990m) };
+        var heldBefore = (await desk.DescribeDeskAsync()).NetVegaPerVolatilityPoint;
+        var heldElsewhere = new[] { new DeskChainGreeks("RFSNETVEGAHELD", DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(90)), 0m, 249_990m - heldBefore) };
         (await desk.ReserveExposureAsync(heldElsewhere)).ShouldBeNull();
         try
         {
@@ -213,6 +214,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
             traded.VegaPerVolatilityPoint.ShouldBeLessThan(0m);
             traded.DollarDelta.ShouldBeLessThan(0m);
             status.NetVegaPerVolatilityPoint.ShouldBeLessThan(249_990m);
+            status.NetVegaPerVolatilityPoint.ShouldBe(249_990m + traded.VegaPerVolatilityPoint, 0.000001m);
         }
         finally
         {

@@ -17,7 +17,9 @@ public readonly record struct PricingConditions(
     long DeskMarksVersion = 0,
     DateTimeOffset ValuedAt = default,
     bool IsSpotStale = false,
-    bool IsExpired = false);
+    bool IsExpired = false,
+    double ExactlyShiftedVolatilityPoints = 0,
+    double ExactlyShiftedTheoreticalValue = double.NaN);
 
 public readonly record struct OptionPricingInputs(double TheoreticalValue, decimal TickSize, ScreenMarket Screen, PricingConditions Conditions = default)
 {
@@ -26,14 +28,31 @@ public readonly record struct OptionPricingInputs(double TheoreticalValue, decim
     public bool IsFreshAt(DateTimeOffset now, TimeSpan tolerance) =>
         !Conditions.IsSpotStale && !Conditions.IsExpired && (Conditions.ValuedAt == default || now - Conditions.ValuedAt <= tolerance);
 
-    public OptionPricingInputs ShiftedBy(double volatilityPoints) =>
-        volatilityPoints == 0 || !double.IsFinite(Conditions.Vega) || !double.IsFinite(TheoreticalValue)
-            ? this
-            : this with
-            {
-                TheoreticalValue = Math.Max(0, TheoreticalValue + (Conditions.Vega * volatilityPoints / 100)),
-                Conditions = Conditions with { ModelVolatility = Conditions.ModelVolatility + (volatilityPoints / 100) },
-            };
+    public OptionPricingInputs ShiftedBy(double volatilityPoints)
+    {
+        if (volatilityPoints == 0 || !double.IsFinite(TheoreticalValue))
+        {
+            return this;
+        }
+
+        var shiftedConditions = Conditions with { ModelVolatility = Conditions.ModelVolatility + (volatilityPoints / 100) };
+        if (IsExactlyShiftedBy(volatilityPoints))
+        {
+            return this with { TheoreticalValue = Conditions.ExactlyShiftedTheoreticalValue, Conditions = shiftedConditions };
+        }
+
+        return double.IsFinite(Conditions.Vega)
+            ? this with { TheoreticalValue = Math.Max(0, TheoreticalValue + (Conditions.Vega * volatilityPoints / 100)), Conditions = shiftedConditions }
+            : this;
+    }
+
+    public OptionPricingInputs WithExactShift(double volatilityPoints, double theoreticalValue) =>
+        double.IsFinite(theoreticalValue) && theoreticalValue >= 0
+            ? this with { Conditions = Conditions with { ExactlyShiftedVolatilityPoints = volatilityPoints, ExactlyShiftedTheoreticalValue = theoreticalValue } }
+            : this;
+
+    private bool IsExactlyShiftedBy(double volatilityPoints) =>
+        double.IsFinite(Conditions.ExactlyShiftedTheoreticalValue) && Math.Abs(Conditions.ExactlyShiftedVolatilityPoints - volatilityPoints) < 1e-9;
 }
 
 public readonly record struct LegPricingTrace(

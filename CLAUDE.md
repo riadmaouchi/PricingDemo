@@ -103,7 +103,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Request for stream (RFS) | A client asks for a continuously refreshed executable price on one listed option and quantity (`QuoteStream`) |
 | Executable quote | Bid and ask the client can hit, with a version and a validity (`ExecutableQuote`) |
 | Half spread / skew | Automatic pricing around the theoretical value rounded to the nearest tick, in ticks of the option; a package takes the half spread once per contract of its legs (ratios summed) (`AutomaticPricing`) |
-| Volatility shift | A trader moves the volatility of one request for stream by a few points; each leg's theoretical value moves by vega × shift; recorded as a decision, the desk parameters untouched (`QuoteStream.ShiftVolatility`, decision 0020) |
+| Volatility shift | A trader moves the volatility of one request for stream by a few points; each leg is revalued by the engine at its desk volatility plus the shift (vega × shift only while the engine cannot answer); recorded as a decision, the desk parameters untouched (`QuoteStream.ShiftVolatility`, `IOptionChainGrain.ValueWithVolatilityShiftAsync`, decisions 0020 and 0028) |
 | Pricing trace | What an executable quote was priced with, leg by leg: theoretical value, model volatility, vega, forward, spot, parameters version and sources; kept on the trade (`LegPricingTrace`) |
 | Size adjustment | One tick per doubling of the requested quantity beyond the size shown on the screen, per side (`SizeAdjustment`); a covered size is never quoted wider than the screen (`ScreenMarket`) |
 | Pull | The trader withdraws the price; the client cannot trade until it is resumed |

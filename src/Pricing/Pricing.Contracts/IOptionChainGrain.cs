@@ -30,4 +30,15 @@ public interface IOptionChainGrain : IGrainWithStringKey
     [AlwaysInterleave]
     [Alias("DescribePricingInputs")]
     Task<PricingInputsReading?> DescribePricingInputsAsync();
+
+    [AlwaysInterleave]
+    [Alias("ValueWithVolatilityShift")]
+    Task<IReadOnlyList<ShiftedTheoreticalValue>> ValueWithVolatilityShiftAsync(IReadOnlyList<Guid> optionIds, double shiftInVolatilityPoints);
 }
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Pricing.ShiftedTheoreticalValue")]
+public sealed record ShiftedTheoreticalValue(
+    [property: Id(0)] Guid OptionId,
+    [property: Id(1)] double TheoreticalValue);

@@ -85,11 +85,18 @@ function CrossedMarketLine({ crossed, side }: Readonly<{ crossed: CrossedMarket 
   );
 }
 
+function optionIdOf(row: StrikeRow, side: "call" | "put") {
+  return side === "call" ? row.callOptionId : row.putOptionId;
+}
+
 function placeLabelOf(position: MarketPosition | null): "aboveAsk" | "belowBid" | "inside" | "unknown" {
   if (!position || Number.isNaN(position.placeInSpread)) {
     return "unknown";
   }
-  return position.placeInSpread > 1 ? "aboveAsk" : position.placeInSpread < 0 ? "belowBid" : "inside";
+  if (position.placeInSpread > 1) {
+    return "aboveAsk";
+  }
+  return position.placeInSpread < 0 ? "belowBid" : "inside";
 }
 
 function SignalLine({ edge, thresholdInTicks }: Readonly<{ edge: TradeSignal | null; thresholdInTicks: number }>) {
@@ -200,7 +207,7 @@ export function OptionInspector({
           <div className="inspector-quote-requests">
             <span className="inspector-quote-requests-label">{t("quotes.requestLabel")}</span>
             {(["call", "put"] as const).map((side) =>
-              (side === "call" ? row.callOptionId : row.putOptionId) ? (
+              optionIdOf(row, side) ? (
                 <Button
                   key={side}
                   type="button"

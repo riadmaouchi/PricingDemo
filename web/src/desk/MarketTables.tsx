@@ -2,6 +2,7 @@ import { ExternalLinkIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { signedValueClassOf } from "../shell/signedValueClass";
 import { providersOf } from "./providerCatalog";
 import {
   compositeSpotOf,
@@ -57,9 +58,7 @@ export function SpotIndexTable({ health, now }: Readonly<MarketTableProps>) {
             <TableCell className="text-right">
               {line.spotPrice === null ? "—" : formatters.price.format(line.spotPrice)}
             </TableCell>
-            <TableCell
-              className={`text-right ${line.gapInBasisPoints !== null && line.gapInBasisPoints > 0 ? "pnl-gain" : line.gapInBasisPoints !== null && line.gapInBasisPoints < 0 ? "pnl-loss" : ""}`}
-            >
+            <TableCell className={`text-right ${signedValueClassOf(line.gapInBasisPoints) ?? ""}`}>
               {line.gapInBasisPoints === null
                 ? "—"
                 : t("markets.basisPoints", { value: basisPoints.format(line.gapInBasisPoints) })}

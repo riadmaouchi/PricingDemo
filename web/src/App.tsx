@@ -7,6 +7,7 @@ import { lastExpiredDateAt } from "./chains/expiryCalendar";
 import { FavouriteTabs } from "./chains/FavouriteTabs";
 import { isFavourite, useFavouriteChains } from "./chains/favouriteChains";
 import { OptionChainBoard } from "./chains/OptionChainBoard";
+import type { TraderBoard } from "./chains/traderBoard";
 import { UnderlyingPicker } from "./chains/UnderlyingPicker";
 import { useFavouriteSpots } from "./chains/useFavouriteSpots";
 import { type ChainSelection, useOptionChainStream } from "./chains/useOptionChainStream";
@@ -31,6 +32,39 @@ function useNow(refreshIntervalMilliseconds: number) {
     return () => clearInterval(timer);
   }, [clock, refreshIntervalMilliseconds]);
   return now;
+}
+
+function SignIn() {
+  const { t } = useTranslation();
+  return (
+    <main className="splash">
+      <div className="sign-in-card">
+        <span className="brand-mark brand-mark--large">◆</span>
+        <h1>{t("brand")}</h1>
+        <p>{t("signIn.pitch")}</p>
+        <a className="primary-button" href={signInLocation(window.location.pathname)}>
+          {t("signIn.action")}
+        </a>
+      </div>
+    </main>
+  );
+}
+
+function FullWidthView({
+  view,
+  board,
+  underlyingSymbol,
+}: Readonly<{ view: DeskView; board: TraderBoard | null; underlyingSymbol: string }>) {
+  switch (view) {
+    case "quoteRequests":
+      return <QuoteBlotter />;
+    case "positions":
+      return <DeskPositions board={board} />;
+    case "markets":
+      return <MarketsView underlyingSymbol={underlyingSymbol} />;
+    default:
+      return <InstrumentsBrowser />;
+  }
 }
 
 export function App() {
@@ -58,18 +92,7 @@ export function App() {
   }
 
   if (!trader.data) {
-    return (
-      <main className="splash">
-        <div className="sign-in-card">
-          <span className="brand-mark brand-mark--large">◆</span>
-          <h1>{t("brand")}</h1>
-          <p>{t("signIn.pitch")}</p>
-          <a className="primary-button" href={signInLocation(window.location.pathname)}>
-            {t("signIn.action")}
-          </a>
-        </div>
-      </main>
-    );
+    return <SignIn />;
   }
 
   const shownStatus = streamedSelection ? status : "disconnected";
@@ -126,21 +149,9 @@ export function App() {
                 />
               </main>
             </>
-          ) : shownView === "quoteRequests" ? (
-            <main className="terminal-main terminal-main--full">
-              <QuoteBlotter />
-            </main>
-          ) : shownView === "positions" ? (
-            <main className="terminal-main terminal-main--full">
-              <DeskPositions board={board} />
-            </main>
-          ) : shownView === "markets" ? (
-            <main className="terminal-main terminal-main--full">
-              <MarketsView underlyingSymbol={selection.underlyingSymbol} />
-            </main>
           ) : (
             <main className="terminal-main terminal-main--full">
-              <InstrumentsBrowser />
+              <FullWidthView view={shownView} board={board} underlyingSymbol={selection.underlyingSymbol} />
             </main>
           )}
           <StatusBar

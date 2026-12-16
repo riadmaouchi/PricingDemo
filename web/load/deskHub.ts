@@ -1,7 +1,7 @@
 import type { CookieJar } from "k6/http";
 import { clearInterval, setInterval } from "k6/timers";
 import { WebSocket } from "k6/websockets";
-import { framed, messagesOf, type PackedValue, pack, textOf, unpack, utf8Of } from "./messagePack.ts";
+import { describedValue, framed, messagesOf, type PackedValue, pack, textOf, unpack, utf8Of } from "./messagePack.ts";
 
 const recordSeparator = "\u001e";
 const invocation = 1;
@@ -40,7 +40,7 @@ export class DeskHub {
       this.socket.send(`${JSON.stringify({ protocol: "messagepack", version: 1 })}${recordSeparator}`);
     this.socket.onmessage = (event) => this.receive(event?.data, onFailure);
     this.socket.onerror = (event) =>
-      onFailure(`hub ${url}: ${String((event as { error?: unknown } | undefined)?.error ?? "socket error")}`);
+      onFailure(`hub ${url}: ${describedValue((event as { error?: unknown } | undefined)?.error ?? "socket error")}`);
     this.socket.onclose = () => {
       if (!this.isClosing) {
         onFailure(`hub ${url} closed by the gateway`);
@@ -118,14 +118,14 @@ export class DeskHub {
   private dispatch(message: PackedValue[], byteCount: number, onFailure: HubFailureListener) {
     const [type, , invocationId] = message;
     if (type === streamItem) {
-      this.pending.get(String(invocationId))?.onItem(message[3] ?? null, byteCount);
+      this.pending.get(describedValue(invocationId))?.onItem(message[3] ?? null, byteCount);
     } else if (type === completion) {
-      const pending = this.pending.get(String(invocationId));
-      this.pending.delete(String(invocationId));
+      const pending = this.pending.get(describedValue(invocationId));
+      this.pending.delete(describedValue(invocationId));
       const resultKind = message[3];
-      pending?.onCompletion(resultKind === errorResult ? String(message[4]) : null, message[4] ?? null);
+      pending?.onCompletion(resultKind === errorResult ? describedValue(message[4]) : null, message[4] ?? null);
     } else if (type === close) {
-      onFailure(`hub closed: ${String(message[1] ?? "without error")}`);
+      onFailure(`hub closed: ${describedValue(message[1] ?? "without error")}`);
     }
   }
 }

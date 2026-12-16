@@ -4,7 +4,7 @@ import type { Options } from "k6/options";
 import { setTimeout } from "k6/timers";
 import { DeskHub } from "./deskHub.ts";
 import { type DeskSession, listedExpiriesOf, signIn } from "./deskSession.ts";
-import type { PackedValue } from "./messagePack.ts";
+import { describedValue, type PackedValue } from "./messagePack.ts";
 
 type LoadBudget = {
   signInMillisecondsP95: number;
@@ -113,7 +113,7 @@ function watchChain(hub: DeskHub, expiryDate: string, boards: Map<string, Board>
     [underlyingSymbol, expiryDate],
     (item, byteCount) => {
       const board = item as Board;
-      boardMessageBytes.add(byteCount, { kind: String(board.Kind) });
+      boardMessageBytes.add(byteCount, { kind: describedValue(board.Kind) });
       const now = Date.now();
       if (lastAt === null) {
         firstSnapshot.add(now - subscribedAt);
@@ -153,7 +153,7 @@ function requestForStream(hub: DeskHub, expiryDate: string, board: Board, hits: 
         fail(`request for stream: ${error}`);
         return;
       }
-      const requestId = String((result as Board).RequestId);
+      const requestId = describedValue((result as Board).RequestId);
       let isPriced = false;
       hub.stream(
         "WatchStream",
@@ -172,7 +172,7 @@ function requestForStream(hub: DeskHub, expiryDate: string, board: Board, hits: 
           const hitAt = Date.now();
           hub.invoke(
             "Accept",
-            [requestId, Number(view.QuoteVersion), "Buy", String(view.Ask)],
+            [requestId, Number(view.QuoteVersion), "Buy", describedValue(view.Ask)],
             (acceptError, outcome) => {
               if (acceptError) {
                 fail(`accept: ${acceptError}`);

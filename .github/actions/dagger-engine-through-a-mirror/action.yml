@@ -1,0 +1,23 @@
+name: Dagger engine reading Docker Hub through a mirror
+description: >-
+  Starts the loaded Dagger engine with ci/engine.toml, which pulls Docker Hub images through Google's mirror,
+  points the Dagger CLI at it, and gives the runner's own Docker the same mirror for Testcontainers.
+  Docker Hub answers 429 to anonymous pulls from the shared addresses of GitHub runners.
+runs:
+  using: composite
+  steps:
+    - name: Docker of the runner pulls through the mirror
+      shell: bash
+      run: |
+        config=/etc/docker/daemon.json
+        current="$( [[ -f "$config" ]] && sudo cat "$config" || echo '{}' )"
+        echo "$current" | jq '. + {"registry-mirrors": ["https://mirror.gcr.io"]}' | sudo tee "$config" > /dev/null
+        sudo systemctl restart docker
+    - name: Dagger engine started with the mirror
+      shell: bash
+      run: |
+        docker run --detach --privileged --name pricing-dagger-engine \
+          --volume "$GITHUB_WORKSPACE/ci/engine.toml:/etc/dagger/engine.toml:ro" \
+          --volume pricing-dagger-engine-state:/var/lib/dagger \
+          registry.dagger.io/engine:v0.21.12
+        echo "_EXPERIMENTAL_DAGGER_RUNNER_HOST=docker-container://pricing-dagger-engine" >> "$GITHUB_ENV"

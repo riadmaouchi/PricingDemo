@@ -1,7 +1,7 @@
 import type { CellClassParams, ColDef, ColGroupDef, ValueFormatterParams, ValueGetterParams } from "ag-grid-community";
 import i18next from "i18next";
 import { formattersFor } from "../i18n/deskLanguage";
-import { chainColumns } from "./ChainGrid";
+import { type ChainColumnOptions, chainColumns } from "./ChainGrid";
 import type { OptionalColumnSet } from "./chainLayout";
 import type { TradeSignal } from "./marketPosition";
 import type { OptionSideValues, StrikeRow } from "./strikeRows";
@@ -51,9 +51,21 @@ function row(values: Partial<StrikeRow> = {}): StrikeRow {
 }
 
 function columnsOf(
-  ...options: Parameters<typeof chainColumns> extends [unknown, unknown, ...infer Rest] ? Rest : never
+  shownColumnSets?: ChainColumnOptions["shownColumnSets"],
+  columnWidths?: ChainColumnOptions["columnWidths"],
+  signalThresholdInTicks?: number,
+  isMarketReliable?: boolean,
+  forward?: number,
+  onRequestQuote?: ChainColumnOptions["onRequestQuote"],
 ) {
-  return chainColumns(i18next.t, formattersFor("fr"), ...options);
+  return chainColumns(i18next.t, formattersFor("fr"), {
+    shownColumnSets,
+    columnWidths,
+    signalThresholdInTicks,
+    isMarketReliable,
+    forward,
+    onRequestQuote,
+  });
 }
 
 function leaves(columns: (Column | ColGroupDef<StrikeRow>)[]): Column[] {

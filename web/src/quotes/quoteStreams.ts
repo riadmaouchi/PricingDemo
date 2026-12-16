@@ -160,7 +160,10 @@ export function signedAmountToWire(typed: string, language: DeskLanguage): strin
   const normalized = typed.trim().replace("−", "-");
   const isNegative = normalized.startsWith("-");
   const magnitude = amountToWire(isNegative ? normalized.slice(1) : normalized, language);
-  return magnitude === null ? null : `${isNegative ? "-" : ""}${magnitude}`;
+  if (magnitude === null) {
+    return null;
+  }
+  return isNegative ? `-${magnitude}` : magnitude;
 }
 
 export function manualPriceToWire(stream: QuoteStreamMessage, typed: string, language: DeskLanguage): string | null {

@@ -1,0 +1,45 @@
+properties:
+  configurationVersion: 0.2.0
+  assertions:
+    - resource: Microsoft.Windows.Developer/OsVersion
+      directives:
+        description: Windows 11 22H2 or later, which runs WSL 2 with mirrored networking
+        allowPrerelease: true
+      settings:
+        MinVersion: "10.0.22621"
+  resources:
+    - resource: PSDscResources/WindowsOptionalFeature
+      id: VirtualMachinePlatform
+      directives:
+        description: Virtual Machine Platform, which WSL 2 runs on
+        securityContext: elevated
+      settings:
+        Name: VirtualMachinePlatform
+        Ensure: Present
+    - resource: PSDscResources/WindowsOptionalFeature
+      id: WindowsSubsystemForLinux
+      directives:
+        description: Windows Subsystem for Linux
+        securityContext: elevated
+      settings:
+        Name: Microsoft-Windows-Subsystem-Linux
+        Ensure: Present
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: Wsl
+      dependsOn:
+        - VirtualMachinePlatform
+        - WindowsSubsystemForLinux
+      directives:
+        description: WSL from the Microsoft Store channel of WinGet
+      settings:
+        id: Microsoft.WSL
+        source: winget
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: Ubuntu
+      dependsOn:
+        - Wsl
+      directives:
+        description: Ubuntu 24.04 LTS, the distribution the workstation runs in
+      settings:
+        id: Canonical.Ubuntu.2404
+        source: winget

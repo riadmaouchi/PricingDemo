@@ -35,11 +35,27 @@ current_platform() {
   echo "${os}-${architecture}"
 }
 
-announce() { printf '\033[1;34m▶ %s\033[0m\n' "$1"; }
-remember_installed() { mkdir -p "${state_directory}"; touch "${state_directory}/$1.installed-by-pricing-platform"; }
-installed_by_us() { [[ -f "${state_directory}/$1.installed-by-pricing-platform" ]]; }
-forget_installed() { rm -f "${state_directory}/$1.installed-by-pricing-platform"; }
-sha256_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'; else shasum -a 256 "$1" | awk '{print $1}'; fi; }
+announce() {
+  local step="$1"
+  printf '\033[1;34m▶ %s\033[0m\n' "${step}"
+}
+remember_installed() {
+  local tool="$1"
+  mkdir -p "${state_directory}"
+  touch "${state_directory}/${tool}.installed-by-pricing-platform"
+}
+installed_by_us() {
+  local tool="$1"
+  [[ -f "${state_directory}/${tool}.installed-by-pricing-platform" ]]
+}
+forget_installed() {
+  local tool="$1"
+  rm -f "${state_directory}/${tool}.installed-by-pricing-platform"
+}
+sha256_of() {
+  local file="$1"
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "${file}" | awk '{print $1}'; else shasum -a 256 "${file}" | awk '{print $1}'; fi
+}
 mise_command() { if command -v mise >/dev/null 2>&1; then command -v mise; elif [[ -x "${mise_binary}" ]]; then echo "${mise_binary}"; fi; }
 
 install_mise() {
@@ -114,6 +130,33 @@ enable_rootful_podman_socket() {
     announce "Installing chrony (the platform resynchronises the clock after a sleep)"
     sudo apt-get install -y -qq chrony
   fi
+}
+
+windows_profile_directory() {
+  wslpath "$(cmd.exe /c 'echo %UserProfile%' 2>/dev/null | tr -d '\r')"
+}
+
+configure_wsl_on_windows() {
+  is_wsl || return 0
+  local wslconfig
+  wslconfig="$(windows_profile_directory)/.wslconfig"
+  if [[ ! -f "${wslconfig}" ]]; then
+    announce "Writing ${wslconfig}: 12 GB of memory, mirrored networking, a sparse disk and gradual memory reclaim"
+    printf '[wsl2]\nmemory=12GB\nprocessors=8\nnetworkingMode=mirrored\n\n[experimental]\nsparseVhd=true\nautoMemoryReclaim=gradual\n' > "${wslconfig}"
+    echo "Run 'wsl --shutdown' from Windows so WSL starts with it, then reopen the distribution" >&2
+  elif ! grep -q '^networkingMode=mirrored' "${wslconfig}"; then
+    echo "${wslconfig} has no networkingMode=mirrored under [wsl2]: the Windows browser cannot reach the desk on localhost until it does" >&2
+  fi
+}
+
+trust_development_certificate_on_windows() {
+  is_wsl || return 0
+  local export_directory
+  export_directory="$(mktemp -d)"
+  announce "Trusting the development certificate of the desk in the Windows user store"
+  (cd "${repository_root}" && "$(mise_command)" exec -- dotnet dev-certs https --export-path "${export_directory}/desk.crt" --format Pem --no-password >/dev/null)
+  certutil.exe -user -addstore -f Root "$(wslpath -w "${export_directory}/desk.crt")" >/dev/null
+  rm -rf "${export_directory}"
 }
 
 install_podman() {
@@ -221,7 +264,9 @@ case "${1:-}" in
     activate_mise_in_shell_profile
     install_podman
     enable_rootful_podman_socket
+    configure_wsl_on_windows
     install_project_tools
+    trust_development_certificate_on_windows
     announce "Workstation ready: open a new shell, then run 'mise run platform:create'"
     ;;
   uninstall)

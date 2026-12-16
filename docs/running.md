@@ -29,6 +29,22 @@ Once per workstation, trust the HTTPS development certificate (internal calls in
 dotnet dev-certs https --trust
 ```
 
+### On Windows
+
+Windows runs the Linux workstation inside WSL 2 (plan `docs/windows-workstation-plan-2026-12-15.md`). Once per machine, from an elevated terminal:
+
+```powershell
+winget configure --file deploy/workstation/windows.winget.yaml
+```
+
+It enables WSL 2 and installs Ubuntu 24.04. Open Ubuntu, clone the repository in the Linux file system (`~/workspaces`, never `/mnt/c`), then run `eng/workstation-tooling.sh install` there. On WSL the script also:
+- turns systemd on (it asks for `wsl --shutdown` once);
+- writes `%UserProfile%\.wslconfig` (12 GB, mirrored networking so the Windows browser reaches the desk on `localhost`, sparse disk);
+- starts the rootful Podman socket;
+- trusts the development certificate in the Windows user store.
+
+Every `mise run …` command then works as on a Mac.
+
 In Rider, after pulling new projects, use **File → Reload All from Disk**: otherwise the editor reports false unnecessary usings (`IDE0005`) on namespaces of projects it has not loaded yet; the build is not affected. Naming and severities come from `.editorconfig`, shared by Rider, the build and InspectCode.
 
 ## Choosing a mode

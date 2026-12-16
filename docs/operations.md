@@ -85,6 +85,13 @@ The Podman machine has 12 GB ([decision 0008](decisions/0008-podman-machine-at-1
 - run long checks under `caffeinate -s -i`, and `mise run platform:clock` after the Mac slept;
 - `mise run workstation:clean` keeps the disk under control (the machine disk only grows by itself).
 
+On Windows the workstation is the WSL 2 distribution ([decision 0026](decisions/0026-windows-runs-the-linux-workstation-in-wsl.md)):
+
+- memory comes from `%UserProfile%\.wslconfig` (`memory=12GB`, written by `eng/workstation-tooling.sh install`); change it there, then `wsl --shutdown`, since `platform:resize` cannot resize WSL from inside;
+- `autoMemoryReclaim=gradual` hands the page cache back to Windows after an image build;
+- the sparse distribution disk only grows: `mise run workstation:clean` trims it, and the free space guard reads the Windows drive that holds it;
+- the desk opens in the Windows browser on `https://pricing.localtest.me:8443` through mirrored networking, with the gateway certificate trusted in the Windows user store by `platform:open`.
+
 Measured footprint of the workstation render: 0.46 CPU and 2.1 GiB requested, 5.5 GiB of limits for every component deployed by Helmfile; the desk load test with 50 traders produced 1,013 messages per second for a gateway at 180 MB ([benchmarks](benchmarks.md)).
 
 ## Known limits and roadmap

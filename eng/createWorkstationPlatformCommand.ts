@@ -1,4 +1,4 @@
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statfsSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { arch, homedir } from "node:os";
 import { join } from "node:path";
 import { cleanWorkstation, freeGigabytes } from "./cleanWorkstationCommand.ts";
@@ -11,7 +11,7 @@ import { continuousDeliveryManifests, type HelmfileRelease } from "./platformApp
 import { renderDeployment } from "./renderDeploymentCommand.ts";
 import { manifestMediaTypes } from "./workstationCleaning.ts";
 import { syncWorkstationClock } from "./workstationClock.ts";
-import { availableMachineMegabytes, machineExists, podmanMachine, useTheMachine, workstationHost } from "./workstationHostCommands.ts";
+import { availableMachineMegabytes, freeGigabytesUnder, machineExists, podmanMachine, useTheMachine, workstationHost } from "./workstationHostCommands.ts";
 import {
   type ApplicationState,
   applicationsToSynchronise,
@@ -265,8 +265,7 @@ export async function deliverWorkstationPlatform(): Promise<void> {
   writeFileSync(stageTimings, "");
 
   const requiredFreeGigabytes = Number(process.env.PRICING_REQUIRED_FREE_GIGABYTES ?? "35");
-  const home = statfsSync(homedir());
-  const availableGigabytes = Math.floor((home.bavail * home.bsize) / 1024 ** 3);
+  const availableGigabytes = freeGigabytesUnder(homedir());
   if (!machineExists() && availableGigabytes < requiredFreeGigabytes) {
     throw new Error(`only ${availableGigabytes} GiB free on the disk, the platform needs ${requiredFreeGigabytes} GiB: free some space first`);
   }

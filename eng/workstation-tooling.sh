@@ -35,11 +35,27 @@ current_platform() {
   echo "${os}-${architecture}"
 }
 
-announce() { printf '\033[1;34m▶ %s\033[0m\n' "$1"; }
-remember_installed() { mkdir -p "${state_directory}"; touch "${state_directory}/$1.installed-by-pricing-platform"; }
-installed_by_us() { [[ -f "${state_directory}/$1.installed-by-pricing-platform" ]]; }
-forget_installed() { rm -f "${state_directory}/$1.installed-by-pricing-platform"; }
-sha256_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}'; else shasum -a 256 "$1" | awk '{print $1}'; fi; }
+announce() {
+  local step="$1"
+  printf '\033[1;34m▶ %s\033[0m\n' "${step}"
+}
+remember_installed() {
+  local tool="$1"
+  mkdir -p "${state_directory}"
+  touch "${state_directory}/${tool}.installed-by-pricing-platform"
+}
+installed_by_us() {
+  local tool="$1"
+  [[ -f "${state_directory}/${tool}.installed-by-pricing-platform" ]]
+}
+forget_installed() {
+  local tool="$1"
+  rm -f "${state_directory}/${tool}.installed-by-pricing-platform"
+}
+sha256_of() {
+  local file="$1"
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "${file}" | awk '{print $1}'; else shasum -a 256 "${file}" | awk '{print $1}'; fi
+}
 mise_command() { if command -v mise >/dev/null 2>&1; then command -v mise; elif [[ -x "${mise_binary}" ]]; then echo "${mise_binary}"; fi; }
 
 install_mise() {

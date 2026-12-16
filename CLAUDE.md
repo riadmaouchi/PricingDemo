@@ -110,7 +110,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Desk roles | Keycloak roles `client` (request, watch, hit, cancel a stream) and `trader` (blotter, pricing, pull, reject) carried by the `desk_roles` claim, required per hub method (`DeskRoles`) |
 | Rejection | The trader declines an open request with a reason (`QuoteStream.Reject`) |
 | Decision history | Every effective change of a request with its time and author (`StreamDecision`), the request itself always kept |
-| Desk position | Net quantity of one option the desk holds after its clients' trades (client buys, desk sells), with weighted average open price and realized profit and loss (`OptionPosition`) |
+| Desk position | Net quantity of one option the desk holds after its clients' trades (client buys, desk sells), with weighted average open price and realized profit and loss (`OptionPosition`); on the desk it is marked at the market mid and at the desk fair, and its profit and loss since a reference is explained by delta, gamma, vega, theta and the desk marks (`positionMarksOf`, `profitAndLossExplainOf`) |
 | Booking | Recording an executed trade into the desk positions exactly once (`BookExecutedTrade`) |
 | Last look | Acceptance checks validity and the quote version; a replaced version is still served at the current price when that price is no worse for the client than the price seen (`AcceptanceRejection`) |
 | Volatility smile | SVI curve fitted per expiry on out-of-the-money mid implied volatilities, plus a kernel-smoothed residual correction (`VolatilitySmile`, `SmileCalibration`) |

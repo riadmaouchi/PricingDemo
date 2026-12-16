@@ -1,0 +1,43 @@
+import { spawnSync } from "node:child_process";
+import { installedTool } from "./installedTools.ts";
+import { linesOf, output, outputOrNothing, quietly, run } from "./externalCommands.ts";
+import { availableMegabytesOf, hostKindOf, rootfulPodmanSocket, workstationHostOf, type HostCommand } from "./workstationHost.ts";
+
+export const workstationHost = workstationHostOf(hostKindOf(process.platform, process.env.PRICING_WORKSTATION_HOST), process.env.PRICING_PODMAN_MACHINE ?? "pricing", process.platform);
+export const podmanMachine = workstationHost.machine;
+
+const outputOf = (command: HostCommand) => output(command.tool, command.args);
+const outputOrNothingOf = (command: HostCommand) => outputOrNothing(command.tool, command.args);
+
+export const machineIsRunning = () => workstationHost.isRunning(outputOrNothingOf(workstationHost.state));
+
+export function machineExists(): boolean {
+  if (workstationHost.kind === "linux") {
+    return outputOrNothing("systemctl", ["cat", "podman.socket"]) !== "";
+  }
+  return linesOf(outputOrNothing("podman", ["machine", "list", "--format", "{{.Name}}"])).map((name) => name.replace(/\*$/, "")).includes(podmanMachine);
+}
+
+export function useTheMachine(): void {
+  if (!machineIsRunning()) {
+    run(workstationHost.start.tool, workstationHost.start.args);
+  }
+  if (workstationHost.kind === "linux" && !linesOf(outputOrNothing("podman", ["system", "connection", "list", "--format", "{{.Name}}"])).includes(workstationHost.connection)) {
+    quietly("podman", ["system", "connection", "add", workstationHost.connection, `unix://${rootfulPodmanSocket}`]);
+  }
+  quietly("podman", ["system", "connection", "default", workstationHost.connection]);
+}
+
+export const inMachine = (shellCommand: string) => outputOf(workstationHost.inMachine(shellCommand));
+export const inMachineOrNothing = (shellCommand: string) => outputOrNothingOf(workstationHost.inMachine(shellCommand));
+
+export function inMachineWithStatus(shellCommand: string): { status: number | null; output: string } {
+  const command = workstationHost.inMachine(shellCommand);
+  const finished = spawnSync(installedTool(command.tool), command.args, { encoding: "utf8" });
+  return { status: finished.status, output: `${finished.stdout ?? ""}${finished.stderr ?? ""}` };
+}
+
+export const availableMachineMegabytes = () => availableMegabytesOf(inMachineOrNothing("free -m"));
+
+export const containerSocket = () =>
+  workstationHost.kind === "linux" ? rootfulPodmanSocket : output("podman", ["machine", "inspect", podmanMachine, "--format", "{{.ConnectionInfo.PodmanSocket.Path}}"]);

@@ -62,7 +62,7 @@ Stale spot, composite spot resting on one venue, silent venue, error rate above 
 | Migration blocked | `kubectl -n pricing logs job/<service>-migrate-database-<digest>` |
 | Reconciliation failing | `kubectl -n pricing get cronjobs`, then the logs of the last `instruments-api-reconcile-option-chains-*` job |
 | New database times out | Read the PgBouncer pooler logs for login attempts first |
-| Workstation delivery does not converge | `eng/follow-platform-delivery.sh` prints the applications not delivered and the stuck pods with their reason; read logs and events instead of waiting for a status |
+| Workstation delivery does not converge | `eng/followPlatformDeliveryCommand.ts` prints the applications not delivered and the stuck pods with their reason; read logs and events instead of waiting for a status |
 | OIDC "Correlation failed", every quote expired on the desk | The machine clock drifted after the Mac slept: `mise run platform:clock` |
 | `ImagePullBackOff` after a machine restart | The local registry is down: `mise run platform:start` starts it |
 | API server, etcd or controller-manager restarting | Memory pressure on the Mac (see below); `kubectl get --raw /readyz`, `podman exec <node> uptime` |

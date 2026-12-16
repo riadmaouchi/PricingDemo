@@ -24,8 +24,6 @@ const syftImage = "anchore/syft:v1.57.2";
 const cosignImage = "ghcr.io/sigstore/cosign/cosign:v3.1.6";
 const helmUnitTestImage = "helmunittest/helm-unittest:4.3.2-1.3.0";
 const helmfileImage = "ghcr.io/helmfile/helmfile:v1.9.0";
-const uvImage = "ghcr.io/astral-sh/uv:0.13.10";
-const pythonImage = "python:3.14.11-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e";
 const k6Image = "grafana/k6:2.4.0";
 
 const qualityExclusions = [
@@ -37,7 +35,7 @@ const qualityExclusions = [
   "**/obj/**",
   "web/coverage/**",
 ];
-const qualityTestInclusions = ["eng/**/*_test.py", "web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
+const qualityTestInclusions = ["web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
 const parallelTestProcesses = 4;
 const isTested = (project: string, testedProjects: string) => testedProjects === "*" || testedProjects.split(",").includes(project);
 const keptReports: { tests: { name: string; directory: Directory }[]; others: { name: string; directory: Directory }[]; sarif: { name: string; file: File }[] } = { tests: [], others: [], sarif: [] };
@@ -267,8 +265,6 @@ export class PricingPlatform {
       "/d:sonar.qualitygate.wait=true",
       "/d:sonar.cs.vscoveragexml.reportsPaths=/coverage/**/*.xml",
       "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info,eng-coverage.info",
-      "/d:sonar.python.coverage.reportPaths=python-coverage.xml",
-      "/d:sonar.python.version=3.14",
       "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/plan/ciPlanCommand.ts,ci/plan/pullRequestTitleCommand.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,web/vite.config.ts",
       `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
       `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
@@ -292,18 +288,7 @@ export class PricingPlatform {
     const engCoverage = this.engWorkspace()
       .withExec(["sh", "-c", "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=/eng-coverage.info eng/test/*.test.ts"])
       .file("/eng-coverage.info");
-    const toolCoverage = dag
-      .container()
-      .from(pythonImage)
-      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
-      .withDirectory("/workspace", this.source, { include: ["eng/**", "ci/mutation-targets.json", "tests/Concurrency.Tests/rewrite.coyote.json", "deploy/**"] })
-      .withWorkdir("/workspace/eng")
-      .withExec([
-        "uv", "run", "--no-project", "--with", "pytest==9.2.0", "--with", "pytest-cov==7.0.0", "--with", "pyyaml==6.0.4",
-        "pytest", "-q", "-p", "no:cacheprovider", "--cov=/workspace/eng", "--cov-report=xml:/python-coverage.xml",
-      ])
-      .file("/python-coverage.xml");
-    const otherCoverage = Promise.all([deskCoverage.sync(), moduleCoverage.sync(), engCoverage.sync(), toolCoverage.sync()]);
+    const otherCoverage = Promise.all([deskCoverage.sync(), moduleCoverage.sync(), engCoverage.sync()]);
     otherCoverage.catch(() => undefined);
     const withCoverage = () => ["--coverage", "--coverage-output-format", "xml"];
     const unitProjects = await this.coveredTestProjects();
@@ -324,8 +309,7 @@ export class PricingPlatform {
       scanned
         .withDirectory("/workspace/web/coverage", deskCoverage)
         .withFile("/workspace/ci-coverage.info", moduleCoverage)
-        .withFile("/workspace/eng-coverage.info", engCoverage)
-        .withFile("/workspace/python-coverage.xml", toolCoverage),
+        .withFile("/workspace/eng-coverage.info", engCoverage),
     );
     return covered.withExec(["sh", "-c", 'dotnet sonarscanner end "/d:sonar.token=$SONAR_TOKEN"']).stdout();
   }
@@ -450,18 +434,6 @@ export class PricingPlatform {
     return this.dotnetWorkspace()
       .withExec(["dotnet", "run", "-c", "Release", "--project", "benchmarks/Pricing.Benchmarks", "--", "--filter", "*", "--job", "short", "--exporters", "json", "--artifacts", "/benchmarks"])
       .directory("/benchmarks/results");
-  }
-
-  @func()
-  footprintBudgetTool(): Promise<string> {
-    return dag
-      .container()
-      .from(pythonImage)
-      .withFile("/usr/local/bin/uv", dag.container().from(uvImage).file("/uv"))
-      .withDirectory("/workspace/eng", this.source.directory("eng"))
-      .withWorkdir("/workspace/eng")
-      .withExec(["uv", "run", "--no-project", "--with", "pytest==9.2.0", "pytest", "-q", "-p", "no:cacheprovider", "platform_footprint_test.py"])
-      .stdout();
   }
 
   @func()
@@ -1150,7 +1122,6 @@ export class PricingPlatform {
         this.secretScan(),
         this.staticAnalysis(),
         ...(auditsDependencies ? [this.dependencyAudit()] : []),
-        this.footprintBudgetTool(),
         this.engToolTests(),
         this.ciModuleTests(),
       ],

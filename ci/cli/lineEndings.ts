@@ -1,4 +1,4 @@
-import { filesWithCarriageReturns, lineEndingsVerdict } from "./lineEndings.ts";
+import { filesWithCarriageReturns, lineEndingsVerdict } from "../src/lineEndings.ts";
 
 const verdict = lineEndingsVerdict(filesWithCarriageReturns("/workspace"));
 console.log(verdict.report);

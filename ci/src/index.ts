@@ -1171,9 +1171,9 @@ export class PricingPlatform {
       .container()
       .from(nodeImage)
       .withDirectory("/workspace", this.source)
-      .withFile("/checker/lineEndings.ts", this.source.file("ci/src/lineEndings.ts"))
-      .withFile("/checker/lineEndingsCommand.ts", this.source.file("ci/src/lineEndingsCommand.ts"))
-      .withExec(["node", "/checker/lineEndingsCommand.ts"])
+      .withFile("/checker/src/lineEndings.ts", this.source.file("ci/src/lineEndings.ts"))
+      .withFile("/checker/cli/lineEndings.ts", this.source.file("ci/cli/lineEndings.ts"))
+      .withExec(["node", "/checker/cli/lineEndings.ts"])
       .stdout();
   }
 

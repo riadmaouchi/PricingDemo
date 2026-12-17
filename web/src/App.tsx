@@ -51,6 +51,9 @@ function SignIn() {
 const DeskPositions = lazy(() =>
   import("./positions/DeskPositions").then((module) => ({ default: module.DeskPositions })),
 );
+const ParametersAndMarksView = lazy(() =>
+  import("./parameters/ParametersAndMarksView").then((module) => ({ default: module.ParametersAndMarksView })),
+);
 const QuoteBlotter = lazy(() => import("./quotes/QuoteBlotter").then((module) => ({ default: module.QuoteBlotter })));
 
 function FullWidthView({
@@ -63,6 +66,8 @@ function FullWidthView({
       return <QuoteBlotter />;
     case "positions":
       return <DeskPositions board={board} />;
+    case "parameters":
+      return <ParametersAndMarksView />;
     case "markets":
       return <MarketsView underlyingSymbol={underlyingSymbol} />;
     default:

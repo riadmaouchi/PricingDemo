@@ -59,8 +59,8 @@ describe("top bar", () => {
         .getAllByRole("radio")
         .map((tab) => tab.textContent),
     ).toEqual(
-      ["chainView", "quoteRequestsView", "positionsView", "marketsView", "referentialView"].map((label) =>
-        i18next.t(`topBar.${label}`),
+      ["chainView", "quoteRequestsView", "positionsView", "parametersView", "marketsView", "referentialView"].map(
+        (label) => i18next.t(`topBar.${label}`),
       ),
     );
     expect(viewTabs().getByRole("radio", { name: i18next.t("topBar.chainView") })).toHaveAttribute(
@@ -84,7 +84,7 @@ describe("top bar", () => {
         .getAllByRole("radio")
         .map((tab) => tab.textContent),
     ).toEqual(["chainView", "marketsView", "referentialView"].map((label) => i18next.t(`topBar.${label}`)));
-    expect(traderOnlyViews).toEqual(["quoteRequests", "positions"]);
+    expect(traderOnlyViews).toEqual(["quoteRequests", "positions", "parameters"]);
   });
 
   it("signs the trader out through the gateway with the anti-forgery header", async () => {

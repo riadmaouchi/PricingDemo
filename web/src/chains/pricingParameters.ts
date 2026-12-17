@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { readFromGateway, replaceOnGateway } from "../gateway/gatewayRequests";
+import { type GatewayRequestError, readFromGateway, replaceOnGateway } from "../gateway/gatewayRequests";
 import type * as Wire from "../wire/deskWire.generated";
 import { invokeOnOptionChainHub, optionChainConnection } from "./optionChainHub";
 
@@ -56,6 +56,17 @@ export type ParametersRefusal = (typeof parametersRefusals)[number];
 
 export function parametersRefusalOf(refusal: string | null): ParametersRefusal | null {
   return (parametersRefusals as readonly (string | null)[]).includes(refusal) ? (refusal as ParametersRefusal) : null;
+}
+
+export function parametersFailureOf(error: GatewayRequestError) {
+  const refusal = parametersRefusalOf(error.refusal);
+  if (refusal) {
+    return `parameters.refusals.${refusal}` as const;
+  }
+  if (error.status === 409) {
+    return "parameters.conflict";
+  }
+  return error.status === 403 ? "parameters.forbidden" : "parameters.failed";
 }
 
 export type DraftProblem = "volatility" | "riskFreeRate" | "dividendYield";

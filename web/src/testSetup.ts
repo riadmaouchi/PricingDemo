@@ -1,13 +1,20 @@
 import "@testing-library/jest-dom/vitest";
 import { beforeEach, vi } from "vitest";
+import { clientMessages } from "./i18n/clientMessages";
 import { cockpitMessages } from "./i18n/cockpitMessages";
 import { startDeskTranslations } from "./i18n/deskLanguage";
 
-startDeskTranslations("fr", cockpitMessages);
+startDeskTranslations("fr", {
+  fr: { ...cockpitMessages.fr, ...clientMessages.fr },
+  en: { ...cockpitMessages.en, ...clientMessages.en },
+});
 export const deskTestInstant = Date.UTC(2026, 11, 3, 10, 0, 0);
 
 beforeEach(() => {
-  startDeskTranslations("fr", cockpitMessages);
+  startDeskTranslations("fr", {
+    fr: { ...cockpitMessages.fr, ...clientMessages.fr },
+    en: { ...cockpitMessages.en, ...clientMessages.en },
+  });
   vi.useFakeTimers({ toFake: ["Date"], now: deskTestInstant });
 });
 

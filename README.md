@@ -9,7 +9,9 @@
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=riadmaouchi_PricingDemo&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=riadmaouchi_PricingDemo)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=riadmaouchi_PricingDemo&metric=coverage)](https://sonarcloud.io/summary/new_code?id=riadmaouchi_PricingDemo)
 [![Maintainability](https://sonarcloud.io/api/project_badges/measure?project=riadmaouchi_PricingDemo&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=riadmaouchi_PricingDemo)
-![Mutation](https://img.shields.io/badge/mutation-%E2%89%A5%2080%25-brightgreen?logo=stryker)
+[![Rules proved](https://img.shields.io/endpoint?url=https%3A%2F%2Friadmaouchi.github.io%2FPricingDemo%2Fbadges%2Frules.json)](https://riadmaouchi.github.io/PricingDemo/)
+[![Mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Friadmaouchi.github.io%2FPricingDemo%2Fbadges%2Fmutation.json&logo=stryker)](docs/quality.md)
+[![Release](https://img.shields.io/github/v/release/riadmaouchi/PricingDemo?sort=semver)](https://github.com/riadmaouchi/PricingDemo/releases)
 ![Supply chain](https://img.shields.io/badge/supply%20chain-SBOM%20%C2%B7%20SLSA%20%C2%B7%20cosign-0A7BBB)
 
 ![.NET](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
@@ -27,12 +29,12 @@
 
 ## What it does
 
-A reference data service consolidates the listed option chains of four venues, pricing parameters are calibrated on market sources, a composite spot index is fed by seven venues, and an Orleans valuation engine revalues whole chains and fits a volatility smile on every change. Clients request streams of executable two-way prices; the desk prices them around its own view of volatility, trades are booked into desk positions, and a secure Backend-for-Frontend serves a real-time trading desk.
+A reference data service consolidates the listed option chains of four venues, pricing parameters are calibrated on market sources, a composite spot index is fed by seven venues, and an Orleans valuation engine revalues whole chains and fits a volatility smile on every change. Clients request streams of executable two-way prices on their own site; traders price them from a cockpit around the desk's own view of volatility; trades are booked into desk positions and every settled request is archived. Two Backend-for-Frontend gateways serve the two front doors, each sending only what its audience may see.
 
 | | |
 |---|---|
 | **Pricing** | Black-Scholes per strike with greeks, SVI smile per expiry, eSSVI surface free of static arbitrage, market carry from put-call parity and venue futures |
-| **Trading** | Requests for stream with last look, multi-leg strategies and calendars, desk volatility marks and desk fair price, risk limits and a desk halt, pricing trace on every quote |
+| **Trading** | Requests for stream with last look, multi-leg strategies and calendars, desk volatility marks and desk fair price, risk limits and a desk halt, pricing trace on every quote, pricing sheets per trader |
 | **Resilience** | Every replica active (no leader election), A/B feeds deduplicated on venue timestamps, transactional outbox, conflation at every stage, explicit degradation |
 | **Messaging** | One abstraction over NATS JetStream, Redpanda, Dapr and Azure Event Hubs, proven by one contract test suite |
 
@@ -42,7 +44,7 @@ A reference data service consolidates the listed option chains of four venues, p
 |---|---|
 | **Backend** | .NET 11, Orleans 10, ASP.NET Core, EF Core, gRPC, SignalR (MessagePack), YARP |
 | **Data** | PostgreSQL (CloudNativePG), Valkey |
-| **Desk** | React 19, Vite, shadcn/ui, AG Grid, uPlot, TanStack Query |
+| **Front ends** | Trader cockpit and client site, two pages of one React 19 app: Vite, shadcn/ui, AG Grid, uPlot, TanStack Query |
 | **Identity** | Keycloak (OIDC), BFF cookie session, roles per hub method |
 | **Run modes** | Aspire for daily work, Kubernetes on the workstation (Cluster API + Argo CD on Podman), any cluster with Helmfile, GitOps environments |
 | **CI** | One Dagger module, identical on a laptop and on any runner; pull requests run only what their change can break |
@@ -50,11 +52,11 @@ A reference data service consolidates the listed option chains of four venues, p
 | Quality gate | How it is enforced |
 |---|---|
 | Architecture | Clean architecture per bounded context, checked by ArchUnitNET |
-| Tests | 750+ .NET tests (examples, FsCheck properties, Orleans test cluster, Testcontainers), Vitest and Playwright for the desk |
-| Mutation | Stryker.NET and Stryker JS, score never below 80 % |
+| Tests | Over 1,000 rules proved by tests, [published every week](https://riadmaouchi.github.io/PricingDemo/) (examples, FsCheck properties, Orleans test cluster, Testcontainers), Vitest and Playwright for the desk |
+| Mutation | Stryker.NET and Stryker JS: the score of a changed project never decreases and breaks below 80 %, or below the measured floor of a newly mutated project until its tests reach 80 |
 | Concurrency | Coyote systematic exploration of every lock and shared collection |
 | Performance | BenchmarkDotNet allocation budgets, render and bundle budgets for the desk |
-| Code quality | SonarCloud with coverage, InspectCode ratchet, Roslyn analyzers, Biome, knip |
+| Code quality | SonarCloud with coverage, InspectCode with zero tolerated finding, Roslyn analyzers, Biome, knip |
 | Supply chain | Locked restores, SBOM, SLSA provenance, OpenVEX, keyless cosign signatures, daily advisory watches |
 
 ---
@@ -129,6 +131,9 @@ Every mode, with its prerequisites, URLs and verification steps, is described in
 | [Quality and CI](docs/quality.md) | Testing pyramid, quality gates, Dagger pipeline, mutation testing, concurrency testing, benchmarks and budgets |
 | [Rules the tests prove](https://riadmaouchi.github.io/PricingDemo/) | Living documentation: every test name read as a business rule, by context and subject, with its outcome and the commit that proved it; published every week and with each release |
 | [Feed licences](docs/feed-licences-2026-12-17.md) | What the terms of each market data source allow: internal use, redistribution to clients, actions before commercial use |
+| [UI redesign plan](docs/ui-redesign-plan-2026-12-17.md) | A dealer cockpit that opens on its request inbox and prices against the market, and a classic client trading app, sharing only a kit |
+| [CI/CD improvement plan](docs/ci-cd-improvement-plan-2026-12-17.md) | What the pipeline still lacks: a main that cannot break silently, trustworthy and fast checks, readable failures, delivery to staging and production, supply chain |
+| [Architecture improvement plan](docs/architecture-improvement-plan-2026-12-17.md) | What remains after the review of 9 December and the client site split: money path, isolation of quoting, front doors, market inputs, operability, in order |
 | [Operations](docs/operations.md) | Observability, dashboards, alerts, troubleshooting, footprint |
 | [Security](docs/security.md) | Identity, APIs, services, Kubernetes, encryption, images, supply chain |
 | [Benchmarks](docs/benchmarks.md) | Every measured optimisation with before and after numbers |
@@ -149,10 +154,11 @@ src/
   Pricing/            Pricing.{Entities,UseCases,Adapters,Contracts,Grains,Silo}
   Quoting/            Quoting.{Entities,Contracts,Grains}   hosted by Pricing.Silo
   Positions/          Positions.{Entities,UseCases,Adapters,Api}
-  Gateway/            Gateway (BFF, YARP, SignalR hubs)
+  RequestHistory/     RequestHistory.{Entities,UseCases,Adapters,Api}   archive of settled requests
+  Gateway/            Gateway (BFF, YARP, SignalR hubs, MCP), deployed twice: cockpit and client audiences
   Messaging/          Messaging abstraction, NATS, Redpanda, Dapr, outbox, transports
   Platform/           AppHost (Aspire), ServiceDefaults, HttpApiConventions, FeatureFlags
-web/                  Trading desk (React, Vite), Playwright end-to-end tests
+web/                  Trader cockpit and client site (React, Vite), Playwright end-to-end tests
 tests/                Unit, property, Orleans, contract, integration, architecture, Coyote tests
 benchmarks/           BenchmarkDotNet benchmarks and the allocation budget
 api/                  OpenAPI 3.1 documents generated at build

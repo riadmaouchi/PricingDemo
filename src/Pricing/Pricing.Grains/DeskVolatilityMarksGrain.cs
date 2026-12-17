@@ -16,6 +16,17 @@ public sealed class DeskVolatilityMarksRecord
 {
     [Id(0)]
     public Dictionary<DateOnly, List<DeskVolatilityMarksRevision>> RevisionsByExpiry { get; set; } = [];
+
+    public bool ForgetExpiriesBefore(DateOnly today)
+    {
+        var expired = RevisionsByExpiry.Keys.Where(expiryDate => expiryDate < today).ToArray();
+        foreach (var expiryDate in expired)
+        {
+            RevisionsByExpiry.Remove(expiryDate);
+        }
+
+        return expired.Length > 0;
+    }
 }
 
 public sealed partial class DeskVolatilityMarksGrain(
@@ -32,8 +43,15 @@ public sealed partial class DeskVolatilityMarksGrain(
 
     public override async Task OnActivateAsync(CancellationToken cancellationToken)
     {
+        if (record.State.ForgetExpiriesBefore(Today))
+        {
+            await record.WriteStateAsync(cancellationToken);
+        }
+
         await ExpireOutlivedMarksAsync(cancellationToken);
     }
+
+    private DateOnly Today => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
 
     public Task<DeskVolatilityMarksView> DescribeAsync(DateOnly expiryDate) => Task.FromResult(ViewOf(expiryDate));
 
@@ -81,6 +99,7 @@ public sealed partial class DeskVolatilityMarksGrain(
         }
 
         record.State.RevisionsByExpiry[expiryDate] = revisions;
+        record.State.ForgetExpiriesBefore(Today);
         await record.WriteStateAsync();
         await GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For(this.GetPrimaryKeyString(), expiryDate))
             .ApplyDeskVolatilityMarksAsync(marks.AtTheMoneyShift, marks.SkewShift, revision.Version);

@@ -1,102 +1,215 @@
 # Architecture
 
+Every diagram uses the same colours: amber for people, blue for what runs in the browser, violet for the edge, green for services, rose for the pricing engine, slate for data and orange for systems outside the platform.
+
 ## System context
 
 ```mermaid
-flowchart TB
-    trader([Trader<br/>roles trader])
-    client([Client<br/>role client])
-    venues[[Public venues<br/>Deribit · Binance · Bybit · OKX<br/>Coinbase · Kraken · Bitstamp]]
-    fred[[FRED<br/>3-month Treasury bill]]
-    keycloak[[Keycloak<br/>OIDC identity provider]]
-    platform[Pricing platform]
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, sans-serif", "fontSize": "15px", "lineColor": "#64748b", "edgeLabelBackground": "#ffffff", "clusterBkg": "#f8fafc"}}}%%
+flowchart LR
+    trader(["👩‍💼 Trader<br/><small>role trader</small>"]):::person
+    client(["🧑‍💻 Client<br/><small>role client</small>"]):::person
+    agent(["🤖 AI assistant<br/><small>MCP client, read only</small>"]):::person
 
-    trader -- desk in the browser --> platform
-    client -- desk in the browser --> platform
-    platform -- WebSocket ticks, REST listings --> venues
-    platform -- risk-free rate --> fred
-    platform -- sign-in, tokens, roles --> keycloak
+    subgraph platform["🏛️ Pricing platform"]
+        direction TB
+        cockpit["🖥️ Trader cockpit<br/><small>desk.&lt;host&gt;</small>"]:::front
+        site["🌐 Client site<br/><small>client.&lt;host&gt;</small>"]:::front
+        engine{{"⚙️ Pricing and quoting engine"}}:::engine
+        cockpit --> engine
+        site --> engine
+    end
+
+    venues[["🏦 Public venues<br/><small>Deribit · Binance · Bybit · OKX<br/>Coinbase · Kraken · Bitstamp</small>"]]:::external
+    fred[["📈 FRED<br/><small>3-month Treasury bill</small>"]]:::external
+    idp[["🔐 Identity provider<br/><small>Keycloak · Entra ID in Azure</small>"]]:::external
+
+    trader == "chains, blotter, positions,<br/>pricing sheets, marks" ==> cockpit
+    client == "chains, requests for stream,<br/>own trades" ==> site
+    agent -. "MCP over HTTPS" .-> cockpit
+    engine -- "WebSocket ticks, REST listings" --> venues
+    engine -- "risk-free rate" --> fred
+    platform -- "sign-in, tokens, desk roles" --> idp
+
+    classDef person fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#1f2937
+    classDef front fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#0f172a
+    classDef engine fill:#ffe4e6,stroke:#e11d48,stroke-width:2px,color:#0f172a
+    classDef external fill:#fff7ed,stroke:#ea580c,stroke-width:2px,stroke-dasharray:5 3,color:#1f2937
+    style platform fill:#f8fafc,stroke:#94a3b8,stroke-width:1px,color:#0f172a
 ```
 
-The platform never trades on the venues: it reads their public market data, values the listed options, streams theoretical values and executable prices to traders and clients, and books the trades its clients make with the desk.
+The platform never trades on the venues: it reads their public market data, values the listed options, streams theoretical values and executable prices, and books the trades clients make with the desk. Traders and clients come through two front doors ([decision 0030](decisions/0030-client-site-and-trader-cockpit.md)): the cockpit, where traders see everything the desk knows, and the client site, which shows only what a client may see.
+
+## Two front doors
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, sans-serif", "fontSize": "14px", "lineColor": "#64748b", "edgeLabelBackground": "#ffffff", "clusterBkg": "#f8fafc"}}}%%
+flowchart LR
+    subgraph browser["Browser"]
+        direction TB
+        cockpitApp["🖥️ <b>Cockpit</b> · index.html<br/><small>chains · smile · inspector · blotter<br/>positions · pricing sheets · parameters and marks</small>"]:::front
+        siteApp["🌐 <b>Client site</b> · client.html<br/><small>chains · requests for stream · my trades<br/>markets · referential</small>"]:::front
+    end
+
+    subgraph edge["Edge"]
+        direction TB
+        envoy{{"🚦 Envoy Gateway<br/><small>TLS · one route per host</small>"}}:::edge
+        web["📦 web image<br/><small>nginx serves the page<br/>of the host</small>"]:::edge
+    end
+
+    subgraph gateways["Gateways: one image, two audiences"]
+        direction TB
+        gwc["🛡️ <b>gateway</b><br/><small>Gateway:Audience = Cockpit<br/>OptionChainHub · QuoteRequestHub<br/>/mcp · /bff/pricing-sheets · every API route</small>"]:::edge
+        gwl["🛡️ <b>gateway-client</b><br/><small>Gateway:Audience = Client<br/>ClientOptionChainHub · ClientQuoteRequestHub<br/>own request history only</small>"]:::edge
+    end
+
+    engine{{"⚙️ Orleans silo<br/><small>chains · requests for stream · blotter</small>"}}:::engine
+
+    cockpitApp -- "desk.&lt;host&gt;" --> envoy
+    siteApp -- "client.&lt;host&gt;" --> envoy
+    envoy -- "/ assets" --> web
+    envoy -- "/api · /hubs · /bff · /mcp" --> gwc
+    envoy -- "/api · /hubs · /bff" --> gwl
+    gwc == "desk fair, marks, venue quotes,<br/>pricing trace, blotter" ==> engine
+    gwl == "theoretical values, executable prices<br/>(desk pricing and venue quotes masked)" ==> engine
+
+    classDef front fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#0f172a
+    classDef edge fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#0f172a
+    classDef engine fill:#ffe4e6,stroke:#e11d48,stroke-width:2px,color:#0f172a
+    style browser fill:#eff6ff,stroke:#93c5fd,color:#0f172a
+    style edge fill:#f5f3ff,stroke:#c4b5fd,color:#0f172a
+    style gateways fill:#f5f3ff,stroke:#c4b5fd,color:#0f172a
+```
+
+| | Cockpit | Client site |
+|---|---|---|
+| Host | `desk.<host>` (the public host) | `client.<host>` |
+| Page | `index.html`, `src/App.tsx` | `client.html`, `src/client/ClientApp.tsx` |
+| Gateway | `gateway`, audience `Cockpit`, OIDC client `pricing-gateway` | `gateway-client`, audience `Client`, OIDC client `pricing-client-site` |
+| What it never sends | — | Desk fair price and volatility, pricing trace, decisions and authors of the desk, venue quotes without a redistribution licence (`ClientSite:ShowsVenueQuotes`) |
+| Proof | `DeskAudience` tests, desk wire types | `bundle:client-leaks` refuses cockpit code in the client bundle |
 
 ## Containers
 
+Two views of the same containers: how a request travels from the browser, and how state travels between contexts on the bus.
+
+### Request path
+
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, sans-serif", "fontSize": "14px", "lineColor": "#64748b", "edgeLabelBackground": "#ffffff", "clusterBkg": "#f8fafc"}}}%%
 flowchart LR
-    subgraph Browser
-        desk[Desk<br/>React · SignalR MessagePack]
+    subgraph browser["Browser"]
+        direction TB
+        cockpit["🖥️ Cockpit"]:::front
+        site["🌐 Client site"]:::front
     end
 
-    subgraph Edge
-        gw[Gateway<br/>BFF cookie session · YARP · SignalR hubs]
+    subgraph edge["Edge · BFF cookie session"]
+        direction TB
+        gw["🛡️ gateway<br/><small>audience Cockpit<br/>hubs · YARP · MCP</small>"]:::edge
+        gwl["🛡️ gateway-client<br/><small>audience Client<br/>client hubs</small>"]:::edge
     end
 
-    subgraph Services
-        ins[Instruments.Api<br/>REST · gRPC · outbox]
-        par[PricingParameters.Api<br/>REST · gRPC · outbox]
-        pos[Positions.Api<br/>REST · competing consumer]
-        feed[MarketData.Feeder<br/>A/B feeds]
-        silo[Pricing.Silo<br/>Orleans: pricing and quoting grains]
+    subgraph hot["Hot path · Orleans"]
+        silo{{"⚙️ Pricing.Silo<br/><small>chains · requests for stream<br/>blotter · desk marks</small>"}}:::engine
     end
 
-    subgraph Infrastructure
-        bus[(Message bus<br/>NATS JetStream · Redpanda · Dapr)]
-        pgi[(PostgreSQL<br/>instruments)]
-        pgp[(PostgreSQL<br/>pricing_parameters)]
-        pgo[(PostgreSQL<br/>positions)]
-        valkey[(Valkey<br/>Orleans membership · quoting state<br/>session keys · favourites)]
-        flagd[flagd<br/>feature flags]
-        kc[Keycloak]
+    subgraph reads["Reads · REST and gRPC"]
+        direction TB
+        ins["📚 Instruments"]:::service
+        par["🎛️ PricingParameters"]:::service
+        pos["📒 Positions"]:::service
+        his["🗂️ RequestHistory"]:::service
     end
 
-    desk -- HTTPS cookie + X-CSRF --> gw
-    desk -- WebSocket /hubs/option-chains --> gw
-    desk -- WebSocket /hubs/quote-requests --> gw
-    gw -- REST with the user token --> ins & par & pos
-    gw -- Orleans client streaming --> silo
-    gw --- valkey
-    gw -- OIDC code flow --> kc
-    silo -- gRPC, client credentials --> ins & par
-    silo --- valkey
-    feed -- venue-spot-ticks, option-chain-quotes --> bus
-    ins -- option-chain-listed, option-chain-revised --> bus
-    par -- underlying-parameters-changed --> bus
-    bus --> silo
-    silo -- trades-executed --> bus
-    bus --> pos
-    ins --- pgi
-    par --- pgp
-    pos --- pgo
-    feed & ins --- flagd
+    desk[("💾 Valkey desk-state<br/><small>sessions · favourites<br/>pricing sheets · grain state</small>")]:::data
+
+    cockpit == "WebSockets + cookie" ==> gw
+    site == "WebSockets + cookie" ==> gwl
+    gw == "streaming grain calls" ==> silo
+    gwl == "streaming grain calls" ==> silo
+    gw -- "REST, user token" --> reads
+    gwl -. "own requests only" .-> his
+    silo -- "gRPC" --> ins
+    silo -- "gRPC" --> par
+    gw & gwl & silo --- desk
+
+    classDef front fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#0f172a
+    classDef edge fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#0f172a
+    classDef service fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#0f172a
+    classDef engine fill:#ffe4e6,stroke:#e11d48,stroke-width:2px,color:#0f172a
+    classDef data fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#0f172a
+    style browser fill:#eff6ff,stroke:#93c5fd,color:#0f172a
+    style edge fill:#f5f3ff,stroke:#c4b5fd,color:#0f172a
+    style hot fill:#fff1f2,stroke:#fda4af,color:#0f172a
+    style reads fill:#f0fdf4,stroke:#86efac,color:#0f172a
+```
+
+### Event backbone
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, sans-serif", "fontSize": "14px", "lineColor": "#64748b", "edgeLabelBackground": "#ffffff", "clusterBkg": "#f8fafc"}}}%%
+flowchart LR
+    venues[["🏦 Venues"]]:::external
+    feed["📡 MarketData.Feeder<br/><small>feeder pairs · A/B</small>"]:::service
+    ins["📚 Instruments<br/><small>outbox</small>"]:::service
+    par["🎛️ PricingParameters<br/><small>outbox</small>"]:::service
+
+    bus[("📨 Message bus<br/><small>NATS · Redpanda · Dapr · Event Hubs</small>")]:::data
+
+    silo{{"⚙️ Pricing.Silo"}}:::engine
+    pos["📒 Positions<br/><small>competing · idempotent</small>"]:::service
+    his["🗂️ RequestHistory<br/><small>archive</small>"]:::service
+
+    venues == "WebSocket ticks" ==> feed
+    feed -- "venue-spot-ticks<br/>option-chain-quotes<br/><i>latest value</i>" --> bus
+    ins -- "option-chain-revised<br/><i>durable</i>" --> bus
+    par -- "underlying-parameters-changed<br/><i>durable</i>" --> bus
+    bus ==> silo
+    silo -- "trades-executed<br/>requests-settled<br/><i>durable</i>" --> bus
+    bus ==> pos
+    bus ==> his
+
+    classDef service fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#0f172a
+    classDef engine fill:#ffe4e6,stroke:#e11d48,stroke-width:2px,color:#0f172a
+    classDef data fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#0f172a
+    classDef external fill:#fff7ed,stroke:#ea580c,stroke-width:2px,stroke-dasharray:5 3,color:#1f2937
 ```
 
 | Container | Host project | Responsibility |
 |---|---|---|
 | Instruments | `Instruments.Api` | Listed option chains consolidated from Deribit, OKX, Bybit and Binance; venue listings (symbol, premium currency, multiplier, minimum quantity, tick size schedule); reconciliation and delisting; REST and gRPC reads |
-| Pricing parameters | `PricingParameters.Api` | Versioned volatility, risk-free rate and dividend yield per underlying; calibration from the Deribit DVOL index, 30-day realised volatility and FRED |
-| Market data | `MarketData.Feeder` | Venue spot ticks and option chain quotes over WebSocket (REST polling as fallback), conflated and published only when they change |
+| Pricing parameters | `PricingParameters.Api` | Versioned volatility, risk-free rate and dividend yield per underlying; calibration from the Deribit DVOL index, 30-day realised volatility and FRED; forced parameters with their author |
+| Market data | `MarketData.Feeder` | Venue spot ticks and option chain quotes over WebSocket (REST polling as fallback), conflated and published only when they change; feeder pairs share the instrument feeds through claims in Valkey |
 | Pricing | `Pricing.Silo` | `UnderlyingGrain` arbitrates the A/B feeds and computes the composite spot; `OptionChainGrain` revalues a whole chain, fits the smile and streams theoretical values |
-| Quoting | `Pricing.Silo` (hosted) | `QuoteStreamGrain` streams executable two-way prices for a request, applies last look and publishes trades; `QuoteBlotterGrain` serves the trader blotter and the desk halt |
+| Quoting | `Pricing.Silo` (hosted) | `QuoteStreamGrain` streams executable two-way prices for a request, applies last look and publishes trades; `QuoteBlotterGrain` serves the trader blotter, the risk limits and the desk halt |
 | Positions | `Positions.Api` | Books every executed trade exactly once into desk positions; REST reads |
-| Gateway | `Gateway` | OIDC session in a `__Host-` cookie, YARP to the APIs with the user token, SignalR hubs for chains and requests for stream, per-trader rate limits, favourites, web vitals |
-| Desk | `web` | Trading desk: option chains, smile, inspector, requests for stream, blotter, positions, markets, referential |
+| Request history | `RequestHistory.Api` | Archives every settled request for stream; traders browse every request, a client reads only its own |
+| Gateway | `Gateway` (`gateway`, `gateway-client`) | OIDC session in a `__Host-` cookie, YARP to the APIs with the user token, SignalR hubs for chains and requests for stream, per-trader rate limits, favourites, pricing sheets, MCP; the audience setting decides what is mapped |
+| Cockpit and client site | `web` (one image) | Two Vite pages on one shell: the trader cockpit and the client site, served by nginx according to the host |
 
 ## Bounded contexts and clean architecture
 
 Each bounded context is split into layers whose dependencies point inwards only; `tests/Architecture.Tests` fails the build otherwise.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, sans-serif", "fontSize": "14px", "lineColor": "#64748b", "edgeLabelBackground": "#ffffff", "clusterBkg": "#f8fafc"}}}%%
 flowchart LR
-    host[Host<br/>Api · Silo · Feeder<br/>composition root]
-    adapters[Adapters<br/>EF Core · messaging · gRPC · HTTP · venues]
-    usecases[UseCases<br/>application rules and ports]
-    entities[Entities<br/>business rules, no dependency]
-    contracts[Contracts<br/>integration events · topics · protos · grain interfaces]
+    host["🚀 Host<br/><small>Api · Silo · Feeder<br/>composition root</small>"]:::edge
+    adapters["🔌 Adapters<br/><small>EF Core · messaging · gRPC<br/>HTTP · venues</small>"]:::service
+    usecases["🧩 UseCases<br/><small>application rules and ports</small>"]:::engine
+    entities(("💎 Entities<br/><small>business rules,<br/>no dependency</small>")):::core
+    contracts[["📜 Contracts<br/><small>integration events · topics<br/>protos · grain interfaces</small>"]]:::data
 
     host --> adapters --> usecases --> entities
     host --> contracts
     adapters --> contracts
+
+    classDef edge fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#0f172a
+    classDef service fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#0f172a
+    classDef engine fill:#ffe4e6,stroke:#e11d48,stroke-width:2px,color:#0f172a
+    classDef core fill:#fef3c7,stroke:#b45309,stroke-width:3px,color:#0f172a
+    classDef data fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#0f172a
 ```
 
 | Rule | Enforced by |
@@ -107,6 +220,7 @@ flowchart LR
 | No `System.Threading.Lock`; every type holding a lock or a concurrent collection is explored by a Coyote scenario | `ConcurrencyRulesTests` |
 | Time is read through `TimeProvider`, never `DateTime.UtcNow`, `Stopwatch`, `Task.Delay` without a provider, `Thread.Sleep` | `src/BannedSymbols.txt` (RS0030, a build error) |
 
+
 ## Communication styles
 
 | Need | Style | Where |
@@ -114,8 +228,9 @@ flowchart LR
 | State propagation between contexts | Message bus through the `Messaging` abstraction; outbox for events born in a database transaction | Instruments, PricingParameters, Quoting |
 | Hot path of pricing | Orleans calls and `IAsyncEnumerable` streaming grain calls | Gateway → `OptionChainGrain`, `QuoteStreamGrain` |
 | Synchronous internal reads | gRPC (`Protos/` in Contracts, linted by buf), client-side round robin over `dns:///` addresses | Silo → Instruments, PricingParameters |
-| External and desk calls | REST with OpenAPI 3.1 generated at build into `api/`, linted by Spectral | Gateway → APIs |
-| Trader stream | SignalR with MessagePack: snapshot, then deltas computed per trader with display-precision tolerance, periodic snapshot refresh, sequence gap detection | Gateway → desk |
+| External and desk calls | REST with OpenAPI 3.1 generated at build into `api/`, linted by Spectral | Gateways → APIs |
+| Trader stream | SignalR with MessagePack: snapshot, then deltas computed per trader with display-precision tolerance, periodic snapshot refresh, sequence gap detection | Gateways → cockpit and client site |
+| AI assistants | MCP (Streamable HTTP), read-only tools, desk roles of the signed-in user | Cockpit gateway `/mcp` |
 
 ## Message topics
 
@@ -127,16 +242,18 @@ flowchart LR
 | `instruments.option-chain-revised` | Durable | Instruments (outbox) | Silo (`OptionChainRevisedHandler`: chains reload their composition) |
 | `pricing-parameters.underlying-parameters-changed` | Durable | PricingParameters (outbox) | Silo (`UnderlyingPricingParametersChangedHandler`) |
 | `quoting.trades-executed` | Durable, idempotent by trade id | Quoting (grain state written first, then published) | Positions (competing consumer, booked exactly once) |
+| `quoting.requests-settled` | Durable | Quoting (when a request ends: traded, rejected, cancelled, expired) | RequestHistory (archive, read by traders and by the client that asked) |
+| `messaging.dead-letters` | Durable | Every consumer, after 20 failed deliveries or an unreadable message | Operators (origin topic, consumer group, reason and attempts in headers) |
 
 ### Transports
 
 The transport is chosen with `Messaging:Transport`; application code only knows `IMessagePublisher` and `IMessageHandler<T>`. Every transport passes the same contract suite (`tests/Messaging.ContractTests/MessageTransportContract.cs`) against real brokers.
 
-| Mode | NATS | Redpanda | Dapr |
-|---|---|---|---|
-| Latest value only | Core pub/sub, queue group when competing | Compacted topic | Component semantics |
-| Durable, competing | JetStream durable pull consumer | Consumer group, offset committed on acknowledgement | Component `messaging`, `consumerGroup={appID}` |
-| Durable, broadcast | JetStream ordered consumer | One group per instance | Component `messaging-broadcast`, `consumerGroup={uuid}` |
+| Mode | NATS | Redpanda | Dapr | Event Hubs (Kafka endpoint) |
+|---|---|---|---|---|
+| Latest value only | Core pub/sub, queue group when competing | Compacted topic | Component semantics | Event hub with short retention |
+| Durable, competing | JetStream durable pull consumer | Consumer group, offset stored on acknowledgement and committed every second | Component `messaging`, `consumerGroup={appID}` | As Redpanda |
+| Durable, broadcast | JetStream ordered consumer | One group per instance | Component `messaging-broadcast`, `consumerGroup={uuid}` | As Redpanda |
 
 Handlers are idempotent (at-least-once delivery): they compare versions, sequences or venue timestamps and never assume exactly-once.
 
@@ -155,15 +272,26 @@ Handlers are idempotent (at-least-once delivery): they compare versions, sequenc
 ### From a venue tick to the desk
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, sans-serif", "fontSize": "14px", "actorBkg": "#ffffff", "actorBorder": "#64748b", "noteBkgColor": "#fef3c7", "noteBorderColor": "#b45309", "signalColor": "#334155", "signalTextColor": "#0f172a"}}}%%
 sequenceDiagram
     autonumber
-    participant V as Venue WebSocket
-    participant F as Feeder (A and B)
-    participant B as Bus
-    participant U as UnderlyingGrain
-    participant C as OptionChainGrain
-    participant G as Gateway
-    participant D as Desk
+    box rgb(255, 247, 237) Outside
+        participant V as 🏦 Venue WebSocket
+    end
+    box rgb(240, 253, 244) Market data
+        participant F as 📡 Feeder pair (A and B)
+        participant B as 📨 Bus
+    end
+    box rgb(255, 241, 242) Pricing engine
+        participant U as UnderlyingGrain
+        participant C as OptionChainGrain
+    end
+    box rgb(245, 243, 255) Edge
+        participant G as 🛡️ Gateways
+    end
+    box rgb(239, 246, 255) Browser
+        participant D as 🖥️ Cockpit · 🌐 Client site
+    end
 
     V->>F: ticker / trade (venue timestamp)
     F->>F: OptionQuoteBook / VenueSpotBook keep the latest per instrument
@@ -174,43 +302,57 @@ sequenceDiagram
     C->>C: mark changed, timer revalues at most every 250 ms
     C-->>G: IAsyncEnumerable of columnar updates (latest value only)
     G->>G: OptionChainFeed shares one upstream per chain across traders
-    G-->>D: snapshot, then deltas of what each trader would see change
+    Note over G: client audience: desk fair, desk volatility<br/>and unlicensed venue quotes become unknown
+    G-->>D: snapshot, then deltas of what each viewer would see change
 ```
 
 ### Request for stream, trade and booking
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, sans-serif", "fontSize": "14px", "actorBkg": "#ffffff", "actorBorder": "#64748b", "noteBkgColor": "#fef3c7", "noteBorderColor": "#b45309", "signalColor": "#334155", "signalTextColor": "#0f172a"}}}%%
 sequenceDiagram
     autonumber
-    participant Cl as Client desk
-    participant G as Gateway QuoteRequestHub
-    participant Q as QuoteStreamGrain
-    participant C as OptionChainGrain
-    participant V as Valkey
-    participant B as Bus
-    participant P as Positions.Api
-    participant T as Trader blotter
+    box rgb(239, 246, 255) Client
+        participant Cl as 🌐 Client site
+        participant GL as 🛡️ gateway-client
+    end
+    box rgb(255, 241, 242) Pricing engine
+        participant Q as QuoteStreamGrain
+        participant C as OptionChainGrain
+        participant V as 💾 desk-state
+    end
+    box rgb(240, 253, 244) Downstream
+        participant B as 📨 Bus
+        participant P as 📒 Positions
+        participant H as 🗂️ RequestHistory
+    end
+    box rgb(245, 243, 255) Trader
+        participant T as 🖥️ Cockpit blotter
+    end
 
-    Cl->>G: RequestStream(option, quantity)
-    G->>Q: open (desk limits, halt, client identity)
+    Cl->>GL: RequestStream(option, quantity)
+    GL->>Q: open (desk limits, halt, client identity)
     Q->>C: follow theoretical values
     loop every Quoting:RefreshInterval
         C-->>Q: theoretical value, screen, tick size
-        Q->>V: persist a new quote version only when the price changes
+        Q->>V: journal a new quote version only when the price changes
         Q-->>Cl: executable bid and ask, version, validity
-        Q-->>T: blotter view
+        Q-->>T: blotter view with the pricing trace
     end
-    Cl->>G: Accept(version, side, price seen)
-    G->>Q: last look: validity, version, price no worse for the client
-    Q->>V: write the trade and its legs
+    Cl->>GL: Accept(version, side, price seen)
+    GL->>Q: last look: validity, version, price no worse for the client
+    Q->>V: journal the trade and its legs
+    Q-->>Cl: traded
     Q->>B: TradeExecuted per leg (message id = trade id)
-    B->>P: competing consumer
-    P->>P: book once per trade id (optimistic version, retries)
+    B->>P: competing consumer books once per trade id
+    Q->>B: QuoteRequestSettled
+    B->>H: archive, read back on "My trades"
 ```
 
 ### Reference data reconciliation
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, sans-serif", "fontSize": "14px", "actorBkg": "#ffffff", "actorBorder": "#64748b", "signalColor": "#334155", "signalTextColor": "#0f172a"}}}%%
 sequenceDiagram
     autonumber
     participant J as CronJob or desk Synchronize
@@ -235,7 +377,7 @@ No component relies on leader election, active/standby or sticky sessions.
 | Component | How several replicas stay correct |
 |---|---|
 | Feeder | Every replica publishes the raw venue ticks with the venue timestamp; `UnderlyingGrain` keeps the newest per venue or option venue symbol, so two feeders give exactly the spot of one and losing one leaves no gap |
-| Gateway | The session lives in the cookie, encrypted by a key ring shared in Valkey; the desk opens SignalR WebSockets without negotiation, so any gateway serves any request |
+| Gateways (`gateway`, `gateway-client`) | The session lives in the cookie, encrypted by a key ring shared in Valkey; the desk opens SignalR WebSockets without negotiation, so any pod of an audience serves any request |
 | APIs | The outbox is dispatched by every pod (`FOR UPDATE SKIP LOCKED`); a resend already stored by the broker is a success; a concurrent listing on two pods answers 201 and 409 |
 | Positions | Competing consumer, idempotent by trade id, optimistic versioning |
 | Silo | Orleans places each grain once in the cluster; grain state that must survive is in Valkey |
@@ -249,37 +391,44 @@ Proven by `Gateway.IntegrationTests` (two gateways on one Valkey), `TwoApiPodsTe
 | PostgreSQL, schema `instruments` | Instruments | Option contracts, venue listings, outbox |
 | PostgreSQL, schema `pricing_parameters` | PricingParameters | Versioned parameters, outbox |
 | PostgreSQL, schema `positions` | Positions | Positions, booked trade ids |
-| Valkey | Silo | Orleans membership, `quoting` grain storage (AOF) |
-| Valkey | Gateway | Data Protection key ring, favourite chains per trader |
+| PostgreSQL, schema `request_history` | RequestHistory | Settled requests for stream, their legs and outcome |
+| Valkey `orleans-clustering` | Silo, feeders | Orleans membership, feed claims of the feeder pairs (rebuilt in seconds) |
+| Valkey `desk-state` (append-only file and snapshots) | Silo, gateways | `quoting` and `desk` grain storage, request journals; Data Protection key ring, revoked sessions, favourite chains and pricing sheets per trader |
 
 Each service owns its database and schema; nothing lives in `public`. Migrations run once per release with the owner role (Helm hook or Argo CD job); pods use a DML-only role.
 
 ## Deployment topology
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, sans-serif", "fontSize": "14px", "lineColor": "#64748b", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart TB
-    subgraph Mac[Workstation]
-        subgraph VM[Podman machine pricing · 8 vCPU · 12 GB]
-            reg[(pricing-registry<br/>OCI images and the deployment artifact)]
-            subgraph K8s[Cluster API workload cluster · Kubernetes 1.37]
-                cp[control plane]
-                wk[worker]
-                subgraph ns[namespaces]
-                    argocd[argocd<br/>one Application per Helmfile release]
-                    pricing[pricing<br/>services, PostgreSQL clusters, Keycloak, NATS, Valkey, flagd]
-                    cnpg[cnpg-system<br/>CloudNativePG operator, Barman plugin]
-                    gwns[envoy-gateway-system]
-                    infra[cert-manager · external-secrets · capi-system · capd-system]
-                    mon[monitoring<br/>on demand]
-                end
+    subgraph Mac["💻 Workstation"]
+        proxy["🔀 pricing-gateway-proxy<br/><small>127.0.0.1:8443</small>"]:::edge
+        subgraph VM["🐧 Podman machine pricing · 8 vCPU · 12 GB"]
+            reg[("📦 pricing-registry<br/><small>OCI images and the deployment artifact</small>")]:::data
+            subgraph K8s["☸️ Cluster API workload cluster · Kubernetes 1.37"]
+                direction TB
+                argocd["🐙 argocd<br/><small>one Application per Helmfile release</small>"]:::edge
+                gwns["🚦 envoy-gateway-system<br/><small>desk.&lt;host&gt; · client.&lt;host&gt;</small>"]:::edge
+                pricing["🏛️ pricing<br/><small>cockpit and client gateways · services · silo<br/>PostgreSQL clusters · Keycloak · NATS · Valkey · flagd</small>"]:::service
+                cnpg["🐘 cnpg-system<br/><small>CloudNativePG operator, Barman plugin</small>"]:::data
+                infra["🔧 cert-manager · external-secrets<br/>capi-system · capd-system"]:::data
+                mon["📊 monitoring<br/><small>on demand</small>"]:::data
             end
         end
-        proxy[pricing-gateway-proxy<br/>127.0.0.1:8443]
     end
 
-    reg -- images, artifact --> argocd
+    reg -- "images, artifact" --> argocd
     argocd --> pricing & cnpg & gwns & infra & mon
     proxy --> gwns
+    gwns --> pricing
+
+    classDef edge fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#0f172a
+    classDef service fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#0f172a
+    classDef data fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#0f172a
+    style Mac fill:#f8fafc,stroke:#94a3b8,color:#0f172a
+    style VM fill:#f1f5f9,stroke:#94a3b8,color:#0f172a
+    style K8s fill:#eff6ff,stroke:#93c5fd,color:#0f172a
 ```
 
 The same Helmfile (`deploy/helmfile.yaml.gotmpl`) describes `local`, `workstation`, `staging` and `production`. On the workstation, Helmfile pre-renders every release (`eng/renderDeploymentCommand.ts`), the manifests are pushed as an OCI artifact, and Argo CD applies one application per release. Remote environments are delivered by an Argo CD `ApplicationSet` over the same Helmfile. Details: [running.md](running.md) and [configuration.md](configuration.md).

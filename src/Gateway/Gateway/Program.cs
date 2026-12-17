@@ -4,7 +4,6 @@ using Gateway.DeskExperience;
 using Gateway.DeskModelContext;
 using Gateway.DeskPreferences;
 using Gateway.OptionChainStreaming;
-using Gateway.QuoteRequests;
 using Gateway.RequestLimits;
 using Gateway.ReverseProxy;
 using HttpApiConventions;
@@ -60,9 +59,7 @@ app.MapDefaultEndpoints();
 app.MapBackendForFrontendEndpoints();
 app.MapFavouriteChainEndpoints();
 app.MapWebVitalEndpoints();
-app.MapHub<OptionChainHub>(OptionChainHub.Path, hub => hub.CloseOnAuthenticationExpiration = true);
-app.MapHub<QuoteRequestHub>(QuoteRequestHub.Path, hub => hub.CloseOnAuthenticationExpiration = true);
-app.MapDeskModelContext();
+app.MapDeskEndpointsFor(DeskAudience.Of(app.Configuration));
 app.MapReverseProxy(proxy => proxy.Use(UserAccessTokenForwarding.EndSessionWithoutUserAccessTokenAsync)).RequireAuthorization();
 
 await app.RunAsync();

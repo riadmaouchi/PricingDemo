@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text;
+using Microsoft.AspNetCore.SignalR;
 
 namespace Gateway.Tests.DeskWire;
 
@@ -37,8 +38,12 @@ public sealed class DeskWireTypeScript
     private static string NameOf(string declaration) => declaration.Split(' ', 4)[2];
 
     private static IEnumerable<MethodInfo> HubMethodsOf(Type hub) =>
-        hub.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-            .Where(method => !method.IsSpecialName && method.GetBaseDefinition().DeclaringType == hub)
+        hub.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+            .Where(method => !method.IsSpecialName
+                && method.DeclaringType is { } declaring
+                && declaring != typeof(Hub)
+                && declaring.IsAssignableTo(typeof(Hub))
+                && method.GetBaseDefinition().DeclaringType == declaring)
             .OrderBy(method => method.Name, StringComparer.Ordinal);
 
     private static bool IsStream(MethodInfo method) =>

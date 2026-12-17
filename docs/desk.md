@@ -8,7 +8,7 @@ The desk is two applications ([decision 0030](decisions/0030-client-site-and-tra
 
 | View | Who | Content |
 |---|---|---|
-| **Option chain** | everyone | Expiry strip, chain header, smile, grid, inspector, price request ticket (with the payoff at expiry of the option or strategy: its shape before the price, then at the ask with max gain, max loss and breakevens; none for a calendar), best opportunities, cross-venue arbitrages |
+| **Option chain** | everyone | Expiry strip, chain header, smile, grid, inspector, price request ticket (a ring counting down the validity of the live price, a receipt once traded with the total premium, execution time and reference; with the payoff at expiry of the option or strategy: its shape before the price, then at the ask with max gain, max loss and breakevens; none for a calendar), best opportunities, cross-venue arbitrages |
 | **Requests for stream** | trader | Blotter of every request with its detail panel, desk halt |
 | **My trades** | client (client app, Activity) | The client's own settled requests, newest first: instrument and legs, quantity, outcome, side and price of the trade, the desk's reason on a refusal; never the decisions of the desk (`/api/request-history/mine`) |
 | **Positions** | trader | Desk positions by chain: open, expired, flat; realised and unrealised P&L; risk of the chain on screen; personal what-if: spot move in percent, volatility move in points and days ahead applied to the desk greeks of the chain on screen (delta, gamma, vega, theta), with a grid of spot and volatility moves; kept in the trader's browser only, it never reaches the desk parameters nor client prices |

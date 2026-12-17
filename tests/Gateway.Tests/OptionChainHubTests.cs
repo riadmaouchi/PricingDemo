@@ -1,0 +1,122 @@
+using System.Diagnostics.Metrics;
+using System.Runtime.CompilerServices;
+using System.Security.Claims;
+using Gateway.Authentication;
+using Gateway.OptionChainStreaming;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using NSubstitute;
+using Pricing.Contracts;
+
+namespace Gateway.Tests;
+
+public sealed class OptionChainHubTests
+{
+    private static readonly OptionChainTheoreticalValuesUpdate UpdateWithDeskFair = new(
+        "BTC",
+        new DateOnly(2026, 12, 25),
+        4,
+        DateTimeOffset.UnixEpoch,
+        60_000,
+        DateTimeOffset.UnixEpoch,
+        1,
+        false,
+        false,
+        OptionTheoreticalValueColumns.Of([
+            new OptionTheoreticalValueLine(Guid.NewGuid(), OptionRightCode.Call, 60_000, 3_000, 0.5, 0.0001, 70, -90, 30,
+                double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, 5, double.NaN, double.NaN, 0.5, DeskFairValue: 3_120, DeskVolatility: 0.52),
+        ]),
+        0.5,
+        60_100);
+
+    private readonly IUnderlyingVenues venues = Substitute.For<IUnderlyingVenues>();
+    private readonly IChainPricingInputs pricingInputs = Substitute.For<IChainPricingInputs>();
+    private readonly IDeskVolatilityMarks deskMarks = Substitute.For<IDeskVolatilityMarks>();
+    private readonly TraderStreamingMetrics metrics = new(new ServiceCollection().AddMetrics().BuildServiceProvider().GetRequiredService<IMeterFactory>());
+
+    private static OptionChainFeeds FeedsOver(IOptionChainUpstream upstream) =>
+        new(upstream, Options.Create(new OptionChainFeedsOptions()), TestClock.Current, NullLogger<OptionChainFeeds>.Instance);
+
+    private static HubCallerContext SignedInWith(params string[] deskRoles)
+    {
+        var context = Substitute.For<HubCallerContext>();
+        Claim[] claims = [new("sub", "user-1"), new("preferred_username", "alice"), .. deskRoles.Select(role => new Claim(DeskRoles.ClaimType, role))];
+        context.User.Returns(new ClaimsPrincipal(new ClaimsIdentity(claims, "cookie")));
+        return context;
+    }
+
+    private ClientOptionChainHub ClientHub(HubCallerContext context) =>
+        new(FeedsOver(new OneUpdateThenSilence(UpdateWithDeskFair)), venues, TestClock.Current, metrics) { Context = context };
+
+    private OptionChainHub CockpitHub(HubCallerContext context) =>
+        new(FeedsOver(new OneUpdateThenSilence(UpdateWithDeskFair)), venues, pricingInputs, deskMarks, TestClock.Current, metrics) { Context = context };
+
+    private static async Task<TraderBoardMessage> FirstBoardOf(IAsyncEnumerable<TraderBoardMessage> stream)
+    {
+        await using var boards = stream.GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        (await boards.MoveNextAsync()).ShouldBeTrue();
+        return boards.Current;
+    }
+
+    [Fact]
+    public async Task The_client_site_streams_a_chain_without_the_desk_fair_even_to_a_trader()
+    {
+        var board = await FirstBoardOf(ClientHub(SignedInWith(DeskRoles.Trader)).StreamTheoreticalValues("BTC", "2026-12-25", TestContext.Current.CancellationToken));
+
+        board.MeasureNamed("TheoreticalValue").ShouldBe([3_000]);
+        double.IsNaN(board.MeasureNamed("DeskFairValue")[0]).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task The_cockpit_streams_the_desk_fair_to_a_trader_and_hides_it_from_anyone_else()
+    {
+        var traderBoard = await FirstBoardOf(CockpitHub(SignedInWith(DeskRoles.Trader)).StreamTheoreticalValues("BTC", "2026-12-25", TestContext.Current.CancellationToken));
+        var clientBoard = await FirstBoardOf(CockpitHub(SignedInWith("client")).StreamTheoreticalValues("BTC", "2026-12-25", TestContext.Current.CancellationToken));
+
+        traderBoard.MeasureNamed("DeskFairValue").ShouldBe([3_120]);
+        double.IsNaN(clientBoard.MeasureNamed("DeskFairValue")[0]).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_badly_formatted_expiry_is_refused_before_any_stream_opens()
+    {
+        var stream = ClientHub(SignedInWith("client")).StreamTheoreticalValues("BTC", "25/12/2026", TestContext.Current.CancellationToken);
+
+        (await Should.ThrowAsync<HubException>(() => FirstBoardOf(stream))).Message.ShouldContain("yyyy-MM-dd");
+    }
+
+    [Fact]
+    public async Task Venues_are_described_on_both_sites()
+    {
+        venues.DescribeAsync("BTC").Returns([new VenueHealthLine("deribit", 60_000, DateTimeOffset.UnixEpoch, true, DateTimeOffset.UnixEpoch, 12, true)]);
+
+        (await ClientHub(SignedInWith("client")).DescribeVenues("BTC")).Select(venue => venue.Venue).ShouldBe(["deribit"]);
+    }
+
+    [Fact]
+    public async Task The_cockpit_reads_and_changes_the_marks_in_the_name_of_the_trader_and_reads_the_pricing_inputs()
+    {
+        var expiry = new DateOnly(2026, 12, 25);
+        var view = new DeskVolatilityMarksView(expiry, 2, -1, 3, []);
+        deskMarks.DescribeAsync("BTC", expiry).Returns(view);
+        deskMarks.ChangeAsync("BTC", expiry, 1, 0, 3, "alice", "smile").Returns(new DeskVolatilityMarksChange(true, null, view with { Version = 4 }));
+        pricingInputs.DescribeAsync("BTC", expiry).Returns((PricingInputsReading?)null);
+        var hub = CockpitHub(SignedInWith(DeskRoles.Trader));
+
+        (await hub.DescribeDeskVolatilityMarks("BTC", "2026-12-25")).Version.ShouldBe(3);
+        (await hub.ChangeDeskVolatilityMarks("BTC", "2026-12-25", 1, 0, 3, "smile")).IsAccepted.ShouldBeTrue();
+        (await hub.DescribePricingInputs("BTC", "2026-12-25")).ShouldBeNull();
+        await Should.ThrowAsync<HubException>(() => hub.DescribeDeskVolatilityMarks("BTC", "2026/12/25"));
+    }
+
+    private sealed class OneUpdateThenSilence(OptionChainTheoreticalValuesUpdate update) : IOptionChainUpstream
+    {
+        public async IAsyncEnumerable<OptionChainTheoreticalValuesUpdate> WatchTheoreticalValuesAsync(string optionChainKey, [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            yield return update;
+            await Task.Delay(Timeout.InfiniteTimeSpan, TestClock.Current, cancellationToken);
+        }
+    }
+}

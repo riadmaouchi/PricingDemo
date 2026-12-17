@@ -173,6 +173,17 @@ Measured by `npm run build` (Vite gzip sizes): the entry point and the modules `
 
 The cause was not code splitting (both grids were already lazy): a `vite.config.js` emitted by a `tsc` without `noEmit` shadowed `vite.config.ts`. Its `grid` group (`/ag-grid/`, no priority) captured the React JSX runtime, which the entry then imported from the AG Grid chunk. `tsconfig.json` now forbids any emission, and the `react`, `realtime` and `grid` groups carry a priority and a test limited to their packages. The startup JavaScript is now budgeted (`web/bundle-budget.json`: 240 KB gzip at start, 360 KB for the largest lazy chunk; 216.7 KB and 325.8 KB on 2026-11-29).
 
+## The client app on its own shell (2026-12-17)
+
+`npm run build`, gzip sizes of the startup JavaScript (`bundle:budget`). The client app stops using the shell of the cockpit (top bar, status bar, favourite tabs, theme switcher) and gets its own small shell; its texts move to `clientMessages`.
+
+| Page | Before | After | Budget |
+|---|---|---|---|
+| Client app (`client.html`) | 216.8 KB | 206.4 KB | 219 → 208 |
+| Cockpit (`index.html`) | 228.9 KB | 231.1 KB | 231 → 232 |
+
+The cockpit runs the same code; it grows because that code leaves the chunk the two pages shared for the cockpit chunk, and gzip compresses two files a little less well than one.
+
 ## Side panels and web vitals loaded on demand (2026-12-17)
 
 `npm run build`, gzip sizes of the startup JavaScript of each page (`bundle:budget`). The quote ticket, the option inspector, the opportunity and cross-venue panels and the `web-vitals` library left the startup bundle: the panels load with the first chain shown, `web-vitals` once the desk is rendered (its observers are buffered, so FCP, LCP and TTFB are still measured).

@@ -2860,3 +2860,102 @@ fieldset.request-stepper {
 .own-trade--cancelled td {
   color: var(--text-muted);
 }
+
+.client-app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface, #f8fafc);
+}
+
+.client-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--panel, #ffffff);
+  border-bottom: 1px solid var(--border);
+}
+
+.client-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.client-nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.client-nav-item {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.client-nav-item:hover {
+  color: var(--text);
+}
+
+.client-nav-item[aria-current="page"] {
+  background: var(--accent-soft, #eef2ff);
+  color: var(--accent, #4f46e5);
+}
+
+.client-header-spacer {
+  flex: 1;
+}
+
+.client-name {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.client-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.client-trade {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.client-trade-pickers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .client-header {
+    flex-wrap: wrap;
+    padding: 0.75rem 1rem;
+  }
+
+  .client-nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .client-main {
+    padding: 1rem;
+  }
+}

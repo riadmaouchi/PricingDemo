@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { StreamStatus } from "../chains/useOptionChainStream";
-import { antiForgeryHeaders } from "../gateway/gatewayRequests";
+import { signOut } from "../session/signOut";
 import type { DeskThemePreference } from "./deskTheme";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeSwitcher } from "./ThemeSwitcher";
@@ -24,16 +24,6 @@ export const allDeskViews: readonly DeskView[] = [
 ];
 
 export const traderOnlyViews: readonly DeskView[] = ["quoteRequests", "positions", "sheets", "parameters"];
-
-async function signOut() {
-  const response = await fetch("/bff/logout", {
-    method: "POST",
-    headers: antiForgeryHeaders,
-    credentials: "same-origin",
-    redirect: "manual",
-  });
-  window.location.assign(response.type === "opaqueredirect" ? "/" : response.url || "/");
-}
 
 function traderInitials(traderName: string): string {
   return (

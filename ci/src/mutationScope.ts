@@ -21,7 +21,7 @@ export function mutationScopeOf(target: MutationTarget, files: string): Mutation
   const sources = changed.filter((file) => file.startsWith("src/") && file.includes(projectFolder)).map(fileNameOf);
   const tests = changed.filter((file) => file.startsWith(`${target.testProject}/`));
   const subjects = tests.flatMap((file) => subjectNameOf(file) ?? []);
-  const names = [...new Set([...sources, ...subjects])].sort();
+  const names = [...new Set([...sources, ...subjects])].sort((left, right) => left.localeCompare(right));
   if (names.length > 0) {
     return { kind: "files", names };
   }

@@ -238,6 +238,22 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_shifted_request_is_quoted_at_the_value_the_engine_computes_at_the_shifted_volatility()
+    {
+        var (stream, request) = await OpenOnQuotedChainAsync("RFSEXACTSHIFT");
+        await NextViewAsync(stream, view => view.Ask is not null);
+
+        await stream.ShiftVolatilityAsync(10, "alice");
+        var shifted = await NextViewAsync(stream, view => view is { VolatilityShift: 10, PricedWith: [_] });
+
+        var chain = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For("RFSEXACTSHIFT", request.ExpiryDate));
+        var exact = (await chain.ValueWithVolatilityShiftAsync([request.OptionId], 10)).ShouldHaveSingleItem().TheoreticalValue;
+        var leg = shifted.PricedWith!.ShouldHaveSingleItem();
+        leg.TheoreticalValue.ShouldBe(exact, 0.01);
+        Math.Abs(leg.TheoreticalValue - (leg.MarketTheoreticalValue + (leg.Vega * 0.10))).ShouldBeGreaterThan(0.05);
+    }
+
+    [Fact]
     public async Task A_trade_whose_premium_exceeds_the_desk_limit_is_refused_and_nothing_is_published()
     {
         var (stream, _) = await OpenOnQuotedChainAsync("RFSPREMIUM", quantity: 500m);

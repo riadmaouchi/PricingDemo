@@ -483,6 +483,12 @@
           "changedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -535,6 +541,12 @@
           "forcesCarry": {
             "type": "boolean",
             "default": false
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

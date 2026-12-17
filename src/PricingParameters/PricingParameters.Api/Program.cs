@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddApiSecurity(PricingParametersApiScopes.All);
 builder.Services.AddPricingParametersUseCases();
+builder.Services.AddSingleton<PricingParametersChangeMetrics>();
 builder.Services.AddConventionalOpenApi(
     "Pricing Parameters API",
     "Versioned market parameters (volatility, rates, dividends) used to value options.",

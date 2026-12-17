@@ -7,6 +7,7 @@ import { signalThresholdsInTicks } from "./marketPosition";
 
 type ChainLayoutToolbarProps = {
   layout: ChainLayout;
+  offeredColumnSets?: readonly OptionalColumnSet[];
   onToggleColumnSet: (set: OptionalColumnSet) => void;
   onToggleSmile: () => void;
   onToggleInspector: () => void;
@@ -16,6 +17,7 @@ type ChainLayoutToolbarProps = {
 
 export function ChainLayoutToolbar({
   layout,
+  offeredColumnSets = optionalColumnSets,
   onToggleColumnSet,
   onToggleSmile,
   onToggleInspector,
@@ -35,7 +37,7 @@ export function ChainLayoutToolbar({
         <PopoverContent className="w-60 p-2" align="start">
           <fieldset className="chain-columns">
             <legend className="provider-section-title">{t("layout.columns")}</legend>
-            {optionalColumnSets.map((set) => (
+            {offeredColumnSets.map((set) => (
               <label key={set} className="chain-columns-choice">
                 <input
                   type="checkbox"

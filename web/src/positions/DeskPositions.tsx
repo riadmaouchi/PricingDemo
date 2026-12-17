@@ -22,6 +22,7 @@ import {
   type ValuationPoint,
   valuationPointOf,
 } from "./positionMarks";
+import { WhatIfPanel } from "./WhatIfPanel";
 
 const refreshIntervalInMilliseconds = 3_000;
 
@@ -231,6 +232,7 @@ export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>
               ))}
             </div>
           )}
+          {board && greeks.positionsOnTheChain > 0 && <WhatIfPanel greeks={greeks} spot={board.SpotPrice} />}
           {explain && reference && explain.positionsExplained > 0 && (
             <ProfitAndLossExplainPanel explain={explain} since={reference.valuedAt} onNewReference={renew} />
           )}

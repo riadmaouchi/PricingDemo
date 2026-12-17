@@ -195,8 +195,42 @@ public sealed partial class QuoteStreamGrain(
 
     public async Task ShiftVolatilityAsync(double volatilityPoints, string decidedBy)
     {
-        OpenStream().ShiftVolatility(volatilityPoints, timeProvider.GetUtcNow(), decidedBy);
+        var shifted = OpenStream();
+        if (Math.Abs(volatilityPoints) <= QuoteStream.MaximumVolatilityShift)
+        {
+            foreach (var chain in shifted.Strategy.Legs.GroupBy(leg => (leg.Option.UnderlyingSymbol, leg.Option.ExpiryDate)))
+            {
+                await AddExactShiftAsync(OptionChainGrainKey.For(chain.Key.UnderlyingSymbol, chain.Key.ExpiryDate), [.. chain.Select(leg => leg.Option.OptionId)], volatilityPoints);
+            }
+        }
+
+        shifted.ShiftVolatility(volatilityPoints, timeProvider.GetUtcNow(), decidedBy, legInputs.Count > 0 ? legInputs : null);
         await NotifyAsync();
+    }
+
+    private async Task AddExactShiftAsync(string chainKey, IReadOnlyList<Guid> optionIds, double volatilityPoints)
+    {
+        if (volatilityPoints == 0 || optionIds.Count == 0)
+        {
+            return;
+        }
+
+        IReadOnlyList<ShiftedTheoreticalValue> exact;
+        try
+        {
+            exact = await GrainFactory.GetGrain<IOptionChainGrain>(chainKey).ValueWithVolatilityShiftAsync(optionIds, volatilityPoints);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogExactShiftUnavailable(exception, chainKey);
+            return;
+        }
+
+        legInputs = [with(legInputs)];
+        foreach (var value in exact.Where(value => legInputs.ContainsKey(value.OptionId)))
+        {
+            legInputs[value.OptionId] = legInputs[value.OptionId].WithExactShift(volatilityPoints, value.TheoreticalValue);
+        }
     }
 
     public async Task PriceManuallyAsync(decimal? bid, decimal? ask, string decidedBy)
@@ -283,6 +317,8 @@ public sealed partial class QuoteStreamGrain(
         {
             legInputs[line.OptionId] = line.ToPricingInputs(update);
         }
+
+        await AddExactShiftAsync(OptionChainGrainKey.For(update.UnderlyingSymbol, update.ExpiryDate), [.. legsInThisUpdate.Select(line => line.OptionId)], followedStream.VolatilityShift);
 
         var quoted = followedStream.CurrentQuote;
         if (followedStream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || followedStream.CurrentQuote != quoted)
@@ -538,4 +574,7 @@ public sealed partial class QuoteStreamGrain(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Trade {TradeId} not published yet, retrying")]
     private partial void LogTradePublicationDeferred(Exception exception, Guid tradeId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The engine could not value the shifted volatility of {ChainKey}; the request keeps the first order shift through vega")]
+    private partial void LogExactShiftUnavailable(Exception exception, string chainKey);
 }

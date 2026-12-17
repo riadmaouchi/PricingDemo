@@ -70,6 +70,14 @@ public sealed class OptionChain
         }
     }
 
+    public double ValueAtVolatility(UnderlyingMarket market, double yearsToExpiry, int index, double volatility)
+    {
+        var slice = ExpirySlice.ForTimeToExpiry(market, yearsToExpiry);
+        return BlackScholesModel.Value(slice.WithVolatility(Math.Max(volatility, DeskVolatilityMarks.LowestDeskVolatility)), rights[index], strikes[index]).TheoreticalValue;
+    }
+
+    public int IndexOf(Guid optionId) => Array.IndexOf(optionIds, optionId);
+
     public void RevalueInto(UnderlyingMarket market, DateTimeOffset valuationTime, Span<OptionValuation> destination) =>
         RevalueInto(market, valuationTime, smile: null, destination, []);
 

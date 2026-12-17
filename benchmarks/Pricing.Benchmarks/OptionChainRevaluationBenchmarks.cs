@@ -21,6 +21,10 @@ public class OptionChainRevaluationBenchmarks
     private OptionImpliedVolatilities[] impliedVolatilities = null!;
     private double yearsToExpiry;
     private SmileObservation[] smileObservations = null!;
+    private OptionChainPricingSheet markedPricingSheet = null!;
+    private double[] modelVolatilities = null!;
+    private double[] deskFairValues = null!;
+    private double[] deskVolatilities = null!;
 
     [Params(50, 500, 2_000)]
     public int StrikeCount { get; set; }
@@ -54,6 +58,14 @@ public class OptionChainRevaluationBenchmarks
         smileObservations = new SmileObservation[chain.Count];
         smileObservations = smileObservations[..chain.SmileObservationsInto(chain.ForwardOf(BitcoinMarket, ValuationTime), marketQuotes, impliedVolatilities, smileObservations)];
         quotedPricingSheet.QuoteMarket("deribit", ValuationTime, [.. listedOptions.Select((option, index) => new VenueOptionQuote(option.Strike, option.Right, marketQuotes[index]))]);
+        markedPricingSheet = new OptionChainPricingSheet(chain, new UnderlyingPricingParameters(0.55, 0.04, 0, 1), TimeSpan.FromSeconds(5));
+        markedPricingSheet.QuoteSpot(new SpotQuote(60_000, ValuationTime));
+        markedPricingSheet.QuoteMarket("deribit", ValuationTime, [.. listedOptions.Select((option, index) => new VenueOptionQuote(option.Strike, option.Right, marketQuotes[index]))]);
+        markedPricingSheet.ApplyDeskMarks(new DeskVolatilityMarks(2, -1), 1);
+        modelVolatilities = new double[chain.Count];
+        deskFairValues = new double[chain.Count];
+        deskVolatilities = new double[chain.Count];
+        chain.RevalueInto(BitcoinMarket, ValuationTime, smile: null, valuations, modelVolatilities);
     }
 
     [Benchmark(Baseline = true)]
@@ -74,6 +86,17 @@ public class OptionChainRevaluationBenchmarks
         chain.RevalueInto(BitcoinMarket, ValuationTime, valuations);
         return valuations[^1];
     }
+
+    [Benchmark]
+    public double ValueTheDeskFairWithMarks()
+    {
+        chain.DeskFairValuesInto(BitcoinMarket, ValuationTime, new DeskVolatilityMarks(2, -1), valuations, modelVolatilities, deskFairValues, deskVolatilities);
+        return deskFairValues[^1];
+    }
+
+    [Benchmark]
+    public OptionChainTheoreticalValuesUpdate RevalueQuotedChainWithDeskMarksAndBuildPublishedUpdate() =>
+        markedPricingSheet.ToUpdate(markedPricingSheet.Revalue(ValuationTime)!);
 
     [Benchmark]
     public OptionChainTheoreticalValuesUpdate RevalueAndBuildPublishedUpdate() => pricingSheet.ToUpdate(pricingSheet.Revalue(ValuationTime)!);

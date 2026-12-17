@@ -28,3 +28,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0029](0029-exit-plan-from-alpha-orleans-journaling.md) | Exit plan from the alpha Orleans Journaling package | Accepted |
 | [0030](0030-client-site-and-trader-cockpit.md) | A client site and a trader cockpit | Accepted |
 | [0031](0031-unlisted-options-valued-on-the-surface.md) | Unlisted options valued on the surface, for the desk only | Accepted |
+| [0032](0032-azure-target-aks-declared-like-the-workstation.md) | Azure target: AKS declared like the workstation, managed data, feeders on premises | Accepted |

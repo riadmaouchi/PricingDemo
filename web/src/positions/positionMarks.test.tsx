@@ -12,8 +12,8 @@ import {
   groupedByChain,
   isExpiredPosition,
   openPositionsFirst,
+  positionMarksOf,
   positionSectionsOf,
-  theoreticalValueOf,
   unrealizedProfitAndLossOf,
 } from "./positionMarks";
 
@@ -68,9 +68,9 @@ describe("desk positions", () => {
   it("marks a position to the theoretical value of the chain on screen", () => {
     const board = boardWithCallWorth(3_000);
 
-    expect(theoreticalValueOf(board, "call-62000")).toBe(3_000);
-    expect(theoreticalValueOf(board, "another-option")).toBeNaN();
-    expect(theoreticalValueOf(null, "call-62000")).toBeNaN();
+    expect(positionMarksOf(board, "call-62000").theoretical).toBe(3_000);
+    expect(positionMarksOf(board, "another-option").theoretical).toBeNaN();
+    expect(positionMarksOf(null, "call-62000").theoretical).toBeNaN();
     expect(unrealizedProfitAndLossOf(position(), 3_000)).toBe(300);
     expect(unrealizedProfitAndLossOf(position(), Number.NaN)).toBeNaN();
   });
@@ -175,7 +175,9 @@ describe("desk positions", () => {
       expect.stringMatching(/BTC 2026-12-25 62\s000 C/),
       "-3",
       expect.stringMatching(/3\s100,00/),
+      "—",
       expect.stringMatching(/3\s000,00/),
+      "—",
       "300,00",
       "200,00",
       "4",

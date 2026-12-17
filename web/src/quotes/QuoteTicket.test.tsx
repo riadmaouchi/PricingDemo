@@ -227,6 +227,27 @@ describe("quote ticket", () => {
     expect(screen.queryByTestId("quote-size")).toBeNull();
   });
 
+  it("draws the payoff of the option at expiry, its shape before the price and its risk at the price", async () => {
+    const first = ticketFor();
+
+    const before = screen.getByRole("figure", { name: i18next.t("quotes.payoff.title") });
+    expect(before).toHaveTextContent(i18next.t("quotes.payoff.beforeThePrice"));
+    expect(within(before).getByRole("img", { name: i18next.t("quotes.payoff.chart") })).toBeInTheDocument();
+    first.view.unmount();
+
+    await streaming({ Ask: "3615", Quantity: "10" });
+
+    const atThePrice = screen.getByRole("figure", { name: i18next.t("quotes.payoff.title") });
+    expect(shown(atThePrice.querySelector("figcaption")?.textContent ?? "")).toBe(
+      shown(i18next.t("quotes.payoff.atThePrice", { price: formatters.price.format(3_615) })),
+    );
+    expect(atThePrice.querySelector(".payoff-summary-loss")?.textContent).toBe(formatters.price.format(-36_150));
+    expect(atThePrice.querySelector(".payoff-summary-gain")?.textContent).toBe(formatters.price.format(563_850));
+    expect(shown(atThePrice.querySelector(".payoff-summary div:last-child dd")?.textContent ?? "")).toBe(
+      shown(formatters.strike.format(56_385)),
+    );
+  });
+
   it("lists the sell side before the buy side", async () => {
     await streaming();
 

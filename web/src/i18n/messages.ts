@@ -413,6 +413,23 @@ const deskMessages = {
     },
   },
   quotes: {
+    payoff: {
+      title: { fr: "Gain à l'échéance", en: "Payoff at expiry" },
+      chart: {
+        fr: "Gain ou perte selon le prix du sous-jacent à l'échéance",
+        en: "Profit or loss by the underlying price at expiry",
+      },
+      atThePrice: { fr: "À l'achat au prix de {{price}}", en: "Bought at {{price}}" },
+      beforeThePrice: { fr: "Forme du gain, avant le prix", en: "Shape of the payoff, before the price" },
+      maxGain: { fr: "Gain max", en: "Max gain" },
+      maxLoss: { fr: "Perte max", en: "Max loss" },
+      breakevens: { fr: "Points morts", en: "Breakevens" },
+      unlimited: { fr: "Illimité", en: "Unlimited" },
+      calendar: {
+        fr: "Le gain d'un calendrier dépend de la volatilité à l'échéance la plus lointaine : pas de courbe à l'échéance.",
+        en: "A calendar's payoff depends on volatility at the later expiry: no payoff at expiry is drawn.",
+      },
+    },
     title: { fr: "Demande de prix", en: "Request for stream" },
     hint: {
       fr: "Cliquez sur RFS dans la grille, ou sur « Demander un prix » dans le détail de l'option.",

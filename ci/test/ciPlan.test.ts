@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { everyTestProject } from "../plan/testedProjects.ts";
 import { afterMerge, allGroups, deskFilesToMutate, everyProject, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, planOfCommandLine, projectsUnderTest } from "../plan/ciPlan.ts";
 
 const repositoryRoot = new URL("../../", import.meta.url);
@@ -133,6 +134,15 @@ describe("CI plan", () => {
     assert.ok(groupsOf(["deploy/keycloak/Dockerfile"]).includes("images"));
     assert.ok(afterMerge(source, ["src/Gateway/Gateway/Program.cs"]).groups.includes("images"));
     assert.ok(!afterMerge(planOf(["docs/domain.md"]), ["docs/domain.md"]).groups.includes("images"));
+  });
+
+  it("analyses main with the coverage of every test project, since an analysis of main replaces the coverage of the whole branch", () => {
+    const deskOnly = ["web/src/App.tsx"];
+    const gatewayOnly = ["src/Gateway/Gateway/Program.cs"];
+
+    assert.ok(afterMerge(planOf(deskOnly), deskOnly).groups.includes("quality"));
+    assert.equal(afterMerge(planOf(deskOnly), deskOnly).testedProjects, everyTestProject);
+    assert.equal(afterMerge(planOf(gatewayOnly), gatewayOnly).testedProjects, everyTestProject);
   });
 
   it("runs only the kind of tests a test change belongs to", () => {

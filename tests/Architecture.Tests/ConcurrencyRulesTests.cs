@@ -50,7 +50,7 @@ public sealed class ConcurrencyRulesTests
         var explored = ExploredTypes.ToHashSet();
 
         var unexplored = PlatformTypes
-            .Where(type => !type.IsAssignableTo(typeof(Orleans.Grain)) && type.GetFields(DeclaredFields).Any(GuardsSharedState))
+            .Where(type => !type.IsAssignableTo(typeof(Grain)) && type.GetFields(DeclaredFields).Any(GuardsSharedState))
             .Where(type => !explored.Contains(type))
             .Select(type => type.FullName);
 

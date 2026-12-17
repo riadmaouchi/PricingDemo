@@ -105,7 +105,7 @@ public sealed class MarketCarryTests
     {
         var market = new UnderlyingMarket(Spot, 0.5, 0.06, 0.01);
         var (strikes, rights, quotes) = QuotedChain(market);
-        var flipped = quotes.Select((quote, index) => rights[index] == OptionRight.Call ? quotes[index + 1] : quotes[index - 1]).ToArray();
+        var flipped = quotes.Select((_, index) => rights[index] == OptionRight.Call ? quotes[index + 1] : quotes[index - 1]).ToArray();
 
         MarketCarry.ImpliedByPutCallParity(strikes, rights, quotes, 0, Years, 0.06).ShouldBeNull();
         MarketCarry.ImpliedByPutCallParity(strikes, rights, flipped, Spot, Years, 0.06).ShouldBeNull();

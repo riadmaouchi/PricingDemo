@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Gateway.Authentication;
 using Gateway.DeskPreferences;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -83,7 +84,7 @@ public sealed class FavouriteChainTests
     [InlineData("/bff/login", false)]
     [InlineData("/", false)]
     public void Calls_made_by_the_desk_are_answered_instead_of_redirected_to_sign_in(string path, bool isCalledByTheDesk) =>
-        Gateway.Authentication.BackendForFrontendAuthentication.IsCalledByTheDesk(path).ShouldBe(isCalledByTheDesk);
+        BackendForFrontendAuthentication.IsCalledByTheDesk(path).ShouldBe(isCalledByTheDesk);
 
     [Theory]
     [InlineData("/api/positions/", 401, true)]
@@ -100,7 +101,7 @@ public sealed class FavouriteChainTests
             new Microsoft.AspNetCore.Authentication.OpenIdConnect.OpenIdConnectOptions(),
             new Microsoft.AspNetCore.Authentication.AuthenticationProperties());
 
-        await Gateway.Authentication.BackendForFrontendAuthentication.AnswerDeskCallsInsteadOfSigningIn(redirect);
+        await BackendForFrontendAuthentication.AnswerDeskCallsInsteadOfSigningIn(redirect);
 
         context.Response.StatusCode.ShouldBe(status);
         redirect.Handled.ShouldBe(isHandled);

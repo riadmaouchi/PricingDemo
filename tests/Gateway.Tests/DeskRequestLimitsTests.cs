@@ -47,7 +47,7 @@ public sealed class DeskRequestLimitsTests
         var filter = new HubInvocationLimitFilter(limiter);
         var caller = Substitute.For<HubCallerContext>();
         caller.User.Returns(new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "trader-1")], "cookie")));
-        var invocation = new HubInvocationContext(caller, Substitute.For<IServiceProvider>(), Substitute.For<Microsoft.AspNetCore.SignalR.Hub>(), typeof(Microsoft.AspNetCore.SignalR.Hub).GetMethod(nameof(Microsoft.AspNetCore.SignalR.Hub.Dispose))!, []);
+        var invocation = new HubInvocationContext(caller, Substitute.For<IServiceProvider>(), Substitute.For<Hub>(), typeof(Hub).GetMethod(nameof(Hub.Dispose))!, []);
         var reachedTheHub = 0;
         ValueTask<object?> ReachTheHub(HubInvocationContext _)
         {

@@ -623,7 +623,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         var twentyRefreshesOfTheGrain = TimeSpan.FromSeconds(1);
         await Task.Delay(twentyRefreshesOfTheGrain, TestContext.Current.CancellationToken);
 
-        var comeback = await NextViewAsync(stream, view => true);
+        var comeback = await NextViewAsync(stream, _ => true);
 
         comeback.Status.ShouldBe("Rejected");
         comeback.RejectionReason.ShouldBe("Size too large");

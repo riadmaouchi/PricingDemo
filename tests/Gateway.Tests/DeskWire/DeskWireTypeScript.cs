@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text;
+using Gateway.QuoteRequests;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Gateway.Tests.DeskWire;
@@ -104,7 +105,7 @@ public sealed class DeskWireTypeScript
             _ when type == typeof(bool) => "boolean",
             _ when type == typeof(int) || type == typeof(long) || type == typeof(double) || type == typeof(byte) || type == typeof(short) => "number",
             { IsArray: true } => ArrayOf(TypeOf(info.ElementType!)),
-            { IsEnum: true } or { IsClass: true } when type.Assembly == typeof(Gateway.QuoteRequests.QuoteStreamMessage).Assembly => Registered(type),
+            { IsEnum: true } or { IsClass: true } when type.Assembly == typeof(QuoteStreamMessage).Assembly => Registered(type),
             _ => throw new NotSupportedException($"{type} has no TypeScript form on the desk wire yet."),
         };
         return info.ReadState == NullabilityState.Nullable ? $"{rendered} | null" : rendered;

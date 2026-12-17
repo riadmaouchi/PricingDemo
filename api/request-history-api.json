@@ -105,6 +105,76 @@
           }
         ]
       }
+    },
+    "/v1/requests/mine": {
+      "get": {
+        "tags": [
+          "Request history"
+        ],
+        "summary": "Browse the settled requests for stream of the signed-in client, newest first: outcome and trade, without the decisions of the desk.",
+        "operationId": "browseOwnSettledRequests",
+        "parameters": [
+          {
+            "name": "underlyingSymbol",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OwnRequestResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "request-history.read-own"
+            ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -272,6 +342,88 @@
             }
           }
         }
+      },
+      "OwnRequestResponse": {
+        "required": [
+          "requestId",
+          "strategyName",
+          "underlyingSymbol",
+          "legs",
+          "quantity",
+          "requestedAt",
+          "settledAt",
+          "outcome",
+          "tradeId",
+          "tradeSide",
+          "tradePrice",
+          "rejectionReason"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "strategyName": {
+            "type": "string"
+          },
+          "underlyingSymbol": {
+            "type": "string"
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArchivedLegResponse"
+            }
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "settledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "tradeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "tradeSide": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tradePrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "rejectionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -282,14 +434,16 @@
           "clientCredentials": {
             "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
             "scopes": {
-              "request-history.read": "Read the requests for stream the desk settled, with their decisions and outcome."
+              "request-history.read": "Read the requests for stream the desk settled, with their decisions and outcome.",
+              "request-history.read-own": "Read the requests for stream the signed-in client made, with their outcome and trade, never the decisions of the desk."
             }
           },
           "authorizationCode": {
             "authorizationUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/auth",
             "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
             "scopes": {
-              "request-history.read": "Read the requests for stream the desk settled, with their decisions and outcome."
+              "request-history.read": "Read the requests for stream the desk settled, with their decisions and outcome.",
+              "request-history.read-own": "Read the requests for stream the signed-in client made, with their outcome and trade, never the decisions of the desk."
             }
           }
         }

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using HttpApiConventions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using RequestHistory.UseCases;
@@ -13,6 +14,11 @@ public static class ArchivedRequestEndpoints
             .WithName("browseSettledRequests")
             .WithSummary("Browse the settled requests for stream, newest first, by client, underlying and settlement time.")
             .RequireScope(RequestHistoryApiScopes.Read);
+        endpoints.MapGroup("/requests").WithTags("Request history")
+            .MapGet("/mine", BrowseOwnAsync)
+            .WithName("browseOwnSettledRequests")
+            .WithSummary("Browse the settled requests for stream of the signed-in client, newest first: outcome and trade, without the decisions of the desk.")
+            .RequireScope(RequestHistoryApiScopes.ReadOwn);
         return endpoints;
     }
 
@@ -27,5 +33,21 @@ public static class ArchivedRequestEndpoints
     {
         var requests = await browse.BrowseAsync(RequestHistoryQuery.Of(clientId, underlyingSymbol, settledFrom, settledBefore, limit), cancellationToken);
         return TypedResults.Ok((IReadOnlyList<ArchivedRequestResponse>)[.. requests.Select(ArchivedRequestResponse.Of)]);
+    }
+
+    private static async Task<Results<Ok<IReadOnlyList<OwnRequestResponse>>, ForbidHttpResult>> BrowseOwnAsync(
+        ClaimsPrincipal user,
+        BrowseRequestHistory browse,
+        CancellationToken cancellationToken,
+        string? underlyingSymbol = null,
+        int? limit = null)
+    {
+        if (user.FindFirst("sub")?.Value is not { Length: > 0 } clientId)
+        {
+            return TypedResults.Forbid();
+        }
+
+        var requests = await browse.BrowseAsync(RequestHistoryQuery.Of(clientId, underlyingSymbol, null, null, limit), cancellationToken);
+        return TypedResults.Ok((IReadOnlyList<OwnRequestResponse>)[.. requests.Select(OwnRequestResponse.Of)]);
     }
 }

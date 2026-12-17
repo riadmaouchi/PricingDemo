@@ -3,12 +3,13 @@ using System.Runtime.CompilerServices;
 using Gateway.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Options;
 using Quoting.Contracts;
 
 namespace Gateway.QuoteRequests;
 
 [Authorize]
-public class ClientQuoteRequestHub(IGrainFactory grainFactory) : Hub
+public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSiteOptions> clientSite) : Hub
 {
     private const string ExpiryDateFormat = "yyyy-MM-dd";
 
@@ -42,7 +43,7 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory) : Hub
         }
 
         var request = new StreamRequest(ClientId, optionId, underlyingSymbol, parsedExpiryDate, AmountOf(strike), right, AmountOf(quantity));
-        return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToClientMessage();
+        return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToClientMessage(clientSite.Value.ShowsVenueQuotes);
     }
 
     [Authorize(Policy = DeskRoles.ClientPolicy)]
@@ -84,7 +85,7 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory) : Hub
             AmountOf(quantity),
             strategyName,
             [.. legs.Select(leg => new StrategyLegRequest(leg.OptionId, AmountOf(leg.Strike), leg.Right, leg.Ratio, leg.Direction, leg.ExpiryDate is { } legExpiry ? ExpiryDateOf(legExpiry) : null))]);
-        return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToClientMessage();
+        return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToClientMessage(clientSite.Value.ShowsVenueQuotes);
     }
 
     [Authorize(Policy = DeskRoles.ClientPolicy)]
@@ -93,7 +94,7 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory) : Hub
         await RequestedByCallerAsync(requestId);
         await foreach (var view in StreamOf(requestId).WatchAsync(cancellationToken))
         {
-            yield return view.ToClientMessage();
+            yield return view.ToClientMessage(clientSite.Value.ShowsVenueQuotes);
         }
     }
 

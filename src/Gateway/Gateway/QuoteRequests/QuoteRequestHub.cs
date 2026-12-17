@@ -1,12 +1,13 @@
 using System.Runtime.CompilerServices;
 using Gateway.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
 using Quoting.Contracts;
 
 namespace Gateway.QuoteRequests;
 
 [Authorize]
-public sealed class QuoteRequestHub(IGrainFactory grainFactory) : ClientQuoteRequestHub(grainFactory)
+public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSiteOptions> clientSite) : ClientQuoteRequestHub(grainFactory, clientSite)
 {
     [Authorize(Policy = DeskRoles.TraderPolicy)]
     public async IAsyncEnumerable<QuoteStreamMessage[]> WatchBlotter([EnumeratorCancellation] CancellationToken cancellationToken)

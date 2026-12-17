@@ -7,6 +7,7 @@ import {
   canHit,
   clientPriceOf,
   deskRefusalOf,
+  isMadeAgainstAScreen,
   isOpen,
   isSizeAdjusted,
   isStrategy,
@@ -176,6 +177,9 @@ describe("quote stream boundaries", () => {
   it("says a price is widened for size when either side is", () => {
     expect(isSizeAdjusted(quoteStream({ SizeTicksOnBid: 0, SizeTicksOnAsk: 0 }))).toBe(false);
     expect(isSizeAdjusted(quoteStream({ SizeTicksOnBid: 1, SizeTicksOnAsk: 0 }))).toBe(true);
+    expect(isMadeAgainstAScreen(quoteStream({ ScreenBid: null, ScreenAsk: null }))).toBe(false);
+    expect(isMadeAgainstAScreen(quoteStream({ ScreenBid: "3600", ScreenAsk: null }))).toBe(true);
+    expect(isMadeAgainstAScreen(quoteStream({ ScreenBid: null, ScreenAsk: "3620" }))).toBe(true);
     expect(isSizeAdjusted(quoteStream({ SizeTicksOnBid: 0, SizeTicksOnAsk: 2 }))).toBe(true);
   });
 

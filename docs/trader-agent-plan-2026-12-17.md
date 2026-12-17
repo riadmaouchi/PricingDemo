@@ -104,7 +104,7 @@ A trader can also simply ask in a cockpit chat panel. Each trader has one conver
 - **Bounded autonomy**: autonomy is opt-in per trader and per class. Bounds are configured in `Quoting` options and reviewed like risk limits.
 - **Audit**:
   - every proposal, approval, refusal and outcome is a decision with both authors;
-  - session transcripts are retained in Managed Agents and linked from the decision;
+  - each conversation is kept in `desk-state` for 30 days and linked from the decisions it led to;
   - meter `desk.agent.actions` by class and outcome;
   - alerts on refused calls and on a kill-switch use.
 - **Prompt injection**: tool results and client text are data. The system prompt says so. More importantly, the policy and the guards do not depend on the model behaving: a fooled agent can still only propose.

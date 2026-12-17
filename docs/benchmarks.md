@@ -173,6 +173,15 @@ Measured by `npm run build` (Vite gzip sizes): the entry point and the modules `
 
 The cause was not code splitting (both grids were already lazy): a `vite.config.js` emitted by a `tsc` without `noEmit` shadowed `vite.config.ts`. Its `grid` group (`/ag-grid/`, no priority) captured the React JSX runtime, which the entry then imported from the AG Grid chunk. `tsconfig.json` now forbids any emission, and the `react`, `realtime` and `grid` groups carry a priority and a test limited to their packages. The startup JavaScript is now budgeted (`web/bundle-budget.json`: 240 KB gzip at start, 360 KB for the largest lazy chunk; 216.7 KB and 325.8 KB on 2026-11-29).
 
+## Side panels and web vitals loaded on demand (2026-12-17)
+
+`npm run build`, gzip sizes of the startup JavaScript of each page (`bundle:budget`). The quote ticket, the option inspector, the opportunity and cross-venue panels and the `web-vitals` library left the startup bundle: the panels load with the first chain shown, `web-vitals` once the desk is rendered (its observers are buffered, so FCP, LCP and TTFB are still measured).
+
+| Page | Before | After | Budget |
+|---|---|---|---|
+| Cockpit (`index.html`) | 238.5 KB | 228.9 KB | 243 → 231 |
+| Client site (`client.html`) | 226.5 KB | 216.8 KB | 227 → 219 |
+
 ## SignalR connections of a trader (2026-11-28)
 
 Measured in Chromium by the end-to-end test "the desk keeps one connection to the option chain hub" (`page.on("websocket")`): desk reload, then two chain changes.

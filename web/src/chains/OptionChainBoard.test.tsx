@@ -295,7 +295,7 @@ describe("option chain board", () => {
   it("opens a price request on a strike of the grid with the whole chain around it", async () => {
     boardView({ canRequestPrices: true });
     await screen.findByTestId("chain-grid");
-    expect(screen.getByTestId("quote-ticket")).toBeInTheDocument();
+    expect(await screen.findByTestId("quote-ticket")).toBeInTheDocument();
 
     act(() => (gridProps().onRequestQuote as (strike: number, side: "call" | "put") => void)(60_000, "put"));
 

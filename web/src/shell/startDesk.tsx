@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { startDeskTranslations } from "../i18n/deskLanguage";
 import { deskQueryClient } from "../session/sessionExpiry";
 import { requireMarkupFreeHtml } from "./trustedTypes";
-import { reportWebVitals } from "./webVitals";
+import { loadWebVitalListeners, reportWebVitals, sendToGateway } from "./webVitals";
 import "../styles.css";
 
 export function startDesk(application: ReactNode, pageMessages?: Parameters<typeof startDeskTranslations>[1]) {
@@ -19,5 +19,7 @@ export function startDesk(application: ReactNode, pageMessages?: Parameters<type
       <QueryClientProvider client={deskQueryClient()}>{application}</QueryClientProvider>
     </StrictMode>,
   );
-  reportWebVitals();
+  void loadWebVitalListeners()
+    .then((listeners) => reportWebVitals(sendToGateway, listeners))
+    .catch(() => {});
 }

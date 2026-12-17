@@ -5,23 +5,28 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SpotIndexTable } from "../desk/MarketTables";
 import { useVenueHealth } from "../desk/venueHealth";
-import { QuoteTicket } from "../quotes/QuoteTicket";
 import type { QuotedOptionRequest } from "../quotes/quoteStreams";
 import { useQuoteTickets } from "../quotes/quoteTickets";
 import { canMakePrices, useSignedInTrader } from "../session/useSignedInTrader";
 import type { ChainSide } from "./ChainGrid";
 import { ChainLayoutToolbar } from "./ChainLayoutToolbar";
-import { ChainOpportunities, CrossVenueArbitrages } from "./ChainOpportunities";
 import { clientColumnSets, optionalColumnSets, useChainLayout } from "./chainLayout";
 import { countdownLabel } from "./ExpiryStrip";
 import { describeExpiry, expiryCountdownOf } from "./expiryCalendar";
 import { smileOf } from "./marketPosition";
-import { OptionInspector } from "./OptionInspector";
 import { buildStrikeRows, nearestStrikeToSpot, type StrikeRow, spotAgeInSeconds } from "./strikeRows";
 import type { TraderBoard } from "./traderBoard";
 import type { StreamStatus } from "./useOptionChainStream";
 
 const ChainGrid = lazy(() => import("./ChainGrid"));
+const QuoteTicket = lazy(() => import("../quotes/QuoteTicket").then((module) => ({ default: module.QuoteTicket })));
+const OptionInspector = lazy(() => import("./OptionInspector").then((module) => ({ default: module.OptionInspector })));
+const ChainOpportunities = lazy(() =>
+  import("./ChainOpportunities").then((module) => ({ default: module.ChainOpportunities })),
+);
+const CrossVenueArbitrages = lazy(() =>
+  import("./ChainOpportunities").then((module) => ({ default: module.CrossVenueArbitrages })),
+);
 const SmileChart = lazy(() => import("./SmileChart"));
 
 import { useDeskFormatters } from "../i18n/deskLanguage";
@@ -270,40 +275,42 @@ export function OptionChainBoard({
         </div>
         {layout.isInspectorShown && (
           <aside className="board-side">
-            {canRequestPrices && <QuoteTicket />}
-            <OptionInspector
-              row={inspectedRow}
-              underlyingSymbol={board.UnderlyingSymbol}
-              expiryLabel={expiryLabel}
-              modelVolatility={board.ModelVolatility}
-              spotPrice={board.SpotPrice}
-              venueNames={board.VenueNames}
-              signalThresholdInTicks={layout.signalThresholdInTicks}
-              isMarketReliable={!board.IsSpotStale && !board.IsExpired}
-              {...(canRequestPricesOnThisChain
-                ? {
-                    onRequestQuote: (side: "call" | "put") => {
-                      if (inspectedRow) {
-                        requestQuote(inspectedRow.strike, side);
-                      }
-                    },
-                  }
-                : {})}
-            />
-            <ChainOpportunities
-              rows={rows}
-              forward={board.Forward}
-              thresholdInTicks={layout.signalThresholdInTicks}
-              isMarketReliable={!board.IsSpotStale && !board.IsExpired}
-              onSelectStrike={(strike) => setInspection({ chainKey, strike })}
-            />
-            <CrossVenueArbitrages
-              rows={rows}
-              spotPrice={board.SpotPrice}
-              venueNames={board.VenueNames}
-              isMarketReliable={!board.IsSpotStale && !board.IsExpired}
-              onSelectStrike={(strike) => setInspection({ chainKey, strike })}
-            />
+            <Suspense fallback={null}>
+              {canRequestPrices && <QuoteTicket />}
+              <OptionInspector
+                row={inspectedRow}
+                underlyingSymbol={board.UnderlyingSymbol}
+                expiryLabel={expiryLabel}
+                modelVolatility={board.ModelVolatility}
+                spotPrice={board.SpotPrice}
+                venueNames={board.VenueNames}
+                signalThresholdInTicks={layout.signalThresholdInTicks}
+                isMarketReliable={!board.IsSpotStale && !board.IsExpired}
+                {...(canRequestPricesOnThisChain
+                  ? {
+                      onRequestQuote: (side: "call" | "put") => {
+                        if (inspectedRow) {
+                          requestQuote(inspectedRow.strike, side);
+                        }
+                      },
+                    }
+                  : {})}
+              />
+              <ChainOpportunities
+                rows={rows}
+                forward={board.Forward}
+                thresholdInTicks={layout.signalThresholdInTicks}
+                isMarketReliable={!board.IsSpotStale && !board.IsExpired}
+                onSelectStrike={(strike) => setInspection({ chainKey, strike })}
+              />
+              <CrossVenueArbitrages
+                rows={rows}
+                spotPrice={board.SpotPrice}
+                venueNames={board.VenueNames}
+                isMarketReliable={!board.IsSpotStale && !board.IsExpired}
+                onSelectStrike={(strike) => setInspection({ chainKey, strike })}
+              />
+            </Suspense>
           </aside>
         )}
       </div>

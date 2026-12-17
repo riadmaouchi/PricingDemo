@@ -153,7 +153,7 @@ export function plan(
   return {
     groups: inOrder(groups),
     mutatedProjects: [...mutated].sort(ordinal).join(","),
-    mutatedFiles: changedFiles.filter((path) => path.startsWith("src/") && path.endsWith(".cs")).sort(ordinal).join(","),
+    mutatedFiles: changedFiles.filter((path) => (path.startsWith("src/") || path.startsWith("tests/")) && path.endsWith(".cs")).sort(ordinal).join(","),
     auditsDependencies: changedFiles.some(changesDependencies),
     inspectsCode: changedFiles.some(inspectsCodeFor),
     mutatesDesk: deskFilesToMutate(changedFiles, deskFileExists).length > 0,

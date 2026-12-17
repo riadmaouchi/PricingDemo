@@ -3081,3 +3081,49 @@ fieldset.request-stepper {
 .payoff-summary-loss {
   color: var(--negative);
 }
+
+.quote-validity-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.quote-countdown {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: conic-gradient(var(--positive) var(--countdown, 0deg), var(--border) 0);
+}
+
+.quote-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--positive);
+  border-radius: var(--radius-panel);
+  background: var(--positive-soft);
+}
+
+.quote-receipt-title {
+  color: var(--positive);
+}
+
+.quote-receipt-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-receipt-details dt {
+  color: var(--text-muted);
+}
+
+.quote-receipt-details dd {
+  margin: 0;
+  text-align: right;
+}

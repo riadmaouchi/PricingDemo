@@ -38,4 +38,10 @@ public sealed class BookedTradeRecord
     public decimal Price { get; set; }
 
     public DateTimeOffset ExecutedAt { get; set; }
+
+    public Guid? RequestId { get; set; }
+
+    public string? ClientId { get; set; }
+
+    public long? QuoteVersion { get; set; }
 }

@@ -12,14 +12,14 @@ namespace Positions.Adapters.Persistence.Migrations;
 [DbContext(typeof(PositionsDbContext))]
 partial class PositionsDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261127132423_InitialPositions";
+    public override string LastMigrationId => "20261217183344_BookedTradeOrigin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
             .HasDefaultSchema("positions")
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -30,6 +30,11 @@ partial class PositionsDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uuid")
                     .HasColumnName("trade_id");
+
+                b.Property<string>("ClientId")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("client_id");
 
                 b.Property<string>("DeskSide")
                     .IsRequired()
@@ -55,9 +60,19 @@ partial class PositionsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(28,10)")
                     .HasColumnName("quantity");
 
+                b.Property<long?>("QuoteVersion")
+                    .HasColumnType("bigint")
+                    .HasColumnName("quote_version");
+
+                b.Property<Guid?>("RequestId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("request_id");
+
                 b.HasKey("TradeId");
 
                 b.HasIndex("OptionId");
+
+                b.HasIndex("RequestId");
 
                 b.ToTable("booked_trades", "positions");
             });

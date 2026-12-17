@@ -5,6 +5,7 @@ import {
   amountToWire,
   canHit,
   clientPriceOf,
+  countdownFraction,
   deskRefusalOf,
   isMadeAgainstAScreen,
   isOpen,
@@ -18,6 +19,7 @@ import {
   rejectionReasonOf,
   shiftedVolatility,
   signedAmountToWire,
+  tradedAtOf,
   volatilityShiftOf,
   volatilityStep,
 } from "./quoteStreams";
@@ -235,5 +237,23 @@ describe("volatility shift of a request", () => {
     expect(pricedLegsOf(stream).map((priced) => priced.label)).toEqual(["65000 C", "61000 P"]);
     expect(pricedLegsOf(stream)[0]).toMatchObject({ theoreticalValue: 100, parametersVersion: 3, forward: 60400 });
     expect(pricedLegsOf(quoteStream())).toEqual([]);
+  });
+
+  it("turns the time left on a price into the share of its validity, never outside zero and one", () => {
+    expect(countdownFraction(1_000, 2_000)).toBe(0.5);
+    expect(countdownFraction(3_000, 2_000)).toBe(1);
+    expect(countdownFraction(-5, 2_000)).toBe(0);
+    expect(countdownFraction(1_000, 0)).toBe(0);
+  });
+
+  it("reads when a request traded from its latest trade decision", () => {
+    const traded = quoteStream({
+      Decisions: [
+        { AtUnixMilliseconds: 1, DecidedBy: "client-1", Kind: "Requested", Detail: "" },
+        { AtUnixMilliseconds: 5, DecidedBy: "client-1", Kind: "Traded", Detail: "" },
+      ],
+    });
+    expect(tradedAtOf(traded)).toBe(5);
+    expect(tradedAtOf(quoteStream())).toBeNull();
   });
 });

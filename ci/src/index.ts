@@ -423,17 +423,27 @@ export class PricingPlatform {
       targets.map((target) =>
         workspace
           .withWorkdir(`/workspace/${target.testProject}`)
-          .withExec([
-            "dotnet", "stryker", "--project", target.project, "--test-runner", "mtp", "--break-at", String(target.breakAt ?? 80), "--concurrency", "2",
-            "--reporter", "html", "--reporter", "progress", "--output", `/mutation/${target.project}`, ...mutatedFilesOf(target.project),
-          ])
+          .withExec(
+            [
+              "dotnet", "stryker", "--project", target.project, "--test-runner", "mtp", "--break-at", String(target.breakAt ?? 80), "--concurrency", "2",
+              "--reporter", "html", "--reporter", "json", "--reporter", "progress", "--output", `/mutation/${target.project}`, ...mutatedFilesOf(target.project),
+            ],
+            { expect: ReturnType.Any },
+          )
           .sync(),
       ),
     );
-    return mutated.reduce(
-      (reports, container, index) => reports.withDirectory(targets[index].project, container.directory(`/mutation/${targets[index].project}`)),
+    const reports = mutated.reduce(
+      (kept, container, index) => kept.withDirectory(targets[index].project, container.directory(`/mutation/${targets[index].project}`)),
       dag.directory(),
     );
+    keptReports.others.push({ name: "mutation", directory: reports });
+    const exitCodes = await Promise.all(mutated.map((container) => container.exitCode()));
+    const belowTheirFloor = targets.filter((_, index) => exitCodes[index] !== 0).map((target) => `${target.project} (floor ${target.breakAt ?? 80})`);
+    if (belowTheirFloor.length > 0) {
+      throw new Error(`mutation score below the floor of ${belowTheirFloor.join(", ")}; the HTML and JSON reports of every project are in the mutation reports`);
+    }
+    return reports;
   }
 
   @func()
@@ -1100,11 +1110,8 @@ export class PricingPlatform {
       "time-travel": () => [this.timeTravelTests()],
       mutation: () => [
         this.mutationTests(mutatedProjects, mutatedFiles)
-          .then((reports) => {
-            keptReports.others.push({ name: "mutation", directory: reports });
-            return reports.entries();
-          })
-          .then((projects) => `mutation score of ${projects.length} projects at least 80`),
+          .then((reports) => reports.entries())
+          .then((projects) => `mutation score of ${projects.length} projects at least their floor`),
       ],
       desk: () => [
         this.webChecks(),

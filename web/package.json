@@ -14,7 +14,8 @@
     "bundle:budget": "node scripts/check-bundle-budget.mjs dist bundle-budget.json",
     "knip": "knip --no-progress",
     "bench:render": "scripts/render-ab.sh",
-    "test:coverage": "vitest run --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcov --coverage.reportsDirectory=coverage"
+    "test:coverage": "vitest run --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcov --coverage.reportsDirectory=coverage",
+    "bundle:client-leaks": "node scripts/check-client-site-holds-no-desk-code.mjs dist client.html"
   },
   "dependencies": {
     "@fontsource-variable/geist": "5.3.1",

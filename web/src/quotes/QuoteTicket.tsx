@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
+import { useClientQuoteRequests } from "./clientQuoteRequests";
 import { useLaterExpiryOption } from "./laterExpiryOption";
-import { useQuoteRequestClient } from "./quoteRequestClient";
 import {
   amountOf,
   amountToWire,
@@ -273,7 +273,7 @@ function StreamOutcome({
 function QuoteTicketForOption({ option, requestId }: Readonly<QuoteTicketProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
-  const client = useQuoteRequestClient();
+  const client = useClientQuoteRequests();
   const [typedQuantity, setTypedQuantity] = useState("1");
   const [strategyKind, setStrategyKind] = useState<StrategyKind>("Option");
   const laterExpiryOption = useLaterExpiryOption(option);

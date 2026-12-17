@@ -276,7 +276,7 @@ export class PricingPlatform {
       "/d:sonar.qualitygate.wait=true",
       "/d:sonar.cs.vscoveragexml.reportsPaths=/coverage/**/*.xml",
       "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info,eng-coverage.info",
-      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/plan/ciPlanCommand.ts,ci/plan/pullRequestTitleCommand.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,web/vite.config.ts",
+      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/plan/ciPlanCommand.ts,ci/plan/pullRequestTitleCommand.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,web/vite.config.ts,web/src/main.tsx,web/src/client/main.tsx,web/scripts/check-*.mjs",
       `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
       `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
       ...analysedRevisionOf(pullRequest, pullRequestBranch, pullRequestBase, branch),
@@ -673,7 +673,7 @@ export class PricingPlatform {
     const outcomes = await Promise.all([
       workspace.withExec(["npm", "run", "lint"]).withExec(["npm", "run", "knip"]).stdout(),
       workspace.withExec(["npm", "test"]).stdout(),
-      this.deskBuild().withExec(["npm", "run", "bundle:budget"]).stdout(),
+      this.deskBuild().withExec(["npm", "run", "bundle:budget"]).withExec(["npm", "run", "bundle:client-leaks"]).stdout(),
     ]);
     return outcomes.join("\n");
   }

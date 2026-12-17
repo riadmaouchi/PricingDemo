@@ -1,0 +1,44 @@
+import { useContext } from "react";
+import { QuoteRequestClientContext } from "./clientQuoteRequests";
+import { type QuoteRequestHub, type StopWatching, sharedQuoteRequestHub } from "./quoteRequestHub";
+import type { DeskQuotingMessage, QuoteStreamMessage } from "./quoteStreams";
+
+export interface DeskQuoteRequests {
+  watchBlotter(onViews: (views: QuoteStreamMessage[]) => void): StopWatching;
+  adjustAutomaticPricing(requestId: string, halfSpreadInTicks: number, skewInTicks: number): Promise<void>;
+  priceManually(requestId: string, bid: string | null, ask: string | null): Promise<void>;
+  shiftVolatility(requestId: string, volatilityPoints: number): Promise<void>;
+  pull(requestId: string): Promise<void>;
+  resume(requestId: string): Promise<void>;
+  reject(requestId: string, reason: string): Promise<void>;
+  haltQuoting(reason: string): Promise<number>;
+  resumeQuoting(): Promise<void>;
+  describeDesk(): Promise<DeskQuotingMessage>;
+}
+
+export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
+  return {
+    watchBlotter: (onViews) => hub.watch("WatchBlotter", [], onViews, () => {}),
+    adjustAutomaticPricing: (requestId, halfSpreadInTicks, skewInTicks) =>
+      hub.call("AdjustAutomaticPricing", requestId, halfSpreadInTicks, skewInTicks),
+    priceManually: (requestId, bid, ask) => hub.call("PriceManually", requestId, bid, ask),
+    shiftVolatility: (requestId, volatilityPoints) => hub.call("ShiftVolatility", requestId, volatilityPoints),
+    pull: (requestId) => hub.call("Pull", requestId),
+    resume: (requestId) => hub.call("Resume", requestId),
+    reject: (requestId, reason) => hub.call("Reject", requestId, reason),
+    haltQuoting: (reason) => hub.call("HaltQuoting", reason),
+    resumeQuoting: () => hub.call("ResumeQuoting"),
+    describeDesk: () => hub.call("DescribeDesk"),
+  };
+}
+
+let sharedDeskRequests: DeskQuoteRequests | null = null;
+
+export function useDeskQuoteRequests(): DeskQuoteRequests {
+  const provided = useContext(QuoteRequestClientContext);
+  if (provided) {
+    return provided;
+  }
+  sharedDeskRequests ??= deskQuoteRequestsOver(sharedQuoteRequestHub());
+  return sharedDeskRequests;
+}

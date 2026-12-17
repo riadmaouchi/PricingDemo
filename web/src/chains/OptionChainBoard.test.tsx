@@ -21,7 +21,6 @@ const capture = (name: string) => (props: Record<string, unknown>) => {
 
 vi.mock("./ChainGrid", () => ({ default: capture("chain-grid") }));
 vi.mock("./SmileChart", () => ({ default: capture("smile-chart") }));
-vi.mock("./PricingParametersPanel", () => ({ PricingParametersPanel: capture("pricing-parameters") }));
 vi.mock("./ChainOpportunities", () => ({
   ChainOpportunities: capture("opportunities"),
   CrossVenueArbitrages: capture("arbitrages"),
@@ -83,6 +82,8 @@ function boardView(props: Partial<BoardProps> = {}) {
     now,
     isFavourite: false,
     onToggleFavourite,
+    pricingParametersOf: (underlyingSymbol, expiryDate) =>
+      capture("pricing-parameters")({ underlyingSymbol, expiryDate }),
     ...props,
   };
   const view = render(withDesk(<OptionChainBoard {...all} />));
@@ -118,6 +119,22 @@ describe("option chain board", () => {
     );
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it("offers no pricing parameters where the host gives none", () => {
+    render(
+      withDesk(
+        <OptionChainBoard
+          board={boardOf()}
+          status="streaming"
+          now={now}
+          isFavourite={false}
+          onToggleFavourite={vi.fn()}
+        />,
+      ),
+    );
+
+    expect(screen.queryByTestId("pricing-parameters-trigger")).toBeNull();
+  });
 
   it("never shows the desk fair columns to a client, even from a layout saved with them", async () => {
     window.localStorage.setItem(

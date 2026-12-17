@@ -80,6 +80,14 @@ Traders price in sheets. They type a row, read its values, copy it, change a str
 
 Phase 1 changes no behaviour and can merge on its own. Phase 2 removes the leak class. Phases 3 and 4 can run in parallel once phase 2 has merged.
 
+## Progress
+
+- Phase 1, step 1 (17 December 2026): one package, two Vite pages, `index.html` (cockpit, `src/App.tsx`) and `client.html` (client site, `src/client/ClientApp.tsx`), on one shell (`src/shell/DeskShell.tsx`).
+  - The quote request hub is split into client requests and desk requests (`clientQuoteRequests.ts`, `deskQuoteRequests.ts`), and the chain board receives its pricing parameters panel from the cockpit only.
+  - `bundle:client-leaks` fails the `desk` group if any chunk the client page can reach, static or lazy, names a desk-only hub method or route.
+  - The startup budget is kept per page (client 230 KB, cockpit 243 KB).
+  - The client page is served at `/client.html` until step 2 gives it its host. Messages are still shared.
+
 ## Risks
 
 - **Two sessions for a user holding both roles.** One sign-in per host, accepted; Keycloak SSO makes the second one silent.

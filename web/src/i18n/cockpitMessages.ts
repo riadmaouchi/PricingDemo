@@ -119,6 +119,13 @@ const cockpitMessageTree = {
     unavailable: { fr: "Paramètres indisponibles.", en: "Parameters unavailable." },
   },
   blotter: {
+    pass: { fr: "Passer", en: "Pass" },
+    passReasons: {
+      sizeTooLarge: { fr: "Taille trop importante", en: "Size too large" },
+      marketTooFast: { fr: "Marché trop agité", en: "Market moving too fast" },
+      noAppetite: { fr: "Pas d'appétit sur ce strike", en: "No appetite at this strike" },
+    },
+    arrived: { fr: "Nouvelle demande : {{client}} · {{option}}", en: "New request: {{client}} · {{option}}" },
     timeLeft: { fr: "Reste", en: "Left" },
     secondsLeft: { fr: "{{count}} s", en: "{{count}} s" },
     edge: { fr: "Edge bid / ask", en: "Edge bid / ask" },

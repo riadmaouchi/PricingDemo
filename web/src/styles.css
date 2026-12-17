@@ -3081,3 +3081,12 @@ fieldset.request-stepper {
 .payoff-summary-loss {
   color: var(--negative);
 }
+
+.pass-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

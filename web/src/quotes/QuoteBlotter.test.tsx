@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
+import { toast } from "sonner";
 import { formattersFor } from "../i18n/deskLanguage";
 import { QuoteBlotter } from "./QuoteBlotter";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
@@ -388,6 +389,42 @@ describe("quote blotter", () => {
     fireEvent.click(within(detail()).getByRole("button", { name: i18next.t("blotter.applyManual") }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("A manual ask is below the desk fair.");
+  });
+
+  it("passes on a request in one click with a preset reason", async () => {
+    const { client, pushBlotter } = blotterClient();
+    pushBlotter([quoteStream()]);
+
+    const reasons = screen.getByRole("group", { name: i18next.t("blotter.pass") });
+    fireEvent.click(
+      within(reasons).getByRole("button", {
+        name: `${i18next.t("blotter.pass")} · ${i18next.t("blotter.passReasons.sizeTooLarge")}`,
+      }),
+    );
+
+    await waitFor(() =>
+      expect(client.reject).toHaveBeenCalledWith("request-1", i18next.t("blotter.passReasons.sizeTooLarge")),
+    );
+    expect(within(reasons).getAllByRole("button")).toHaveLength(3);
+  });
+
+  it("announces a request that arrives after the inbox opened, and counts it in the title while the page is hidden", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ RequestId: "first" })]);
+    const announce = vi.spyOn(toast, "info");
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.title = "Pricing Desk";
+
+    pushBlotter([quoteStream({ RequestId: "first" }), quoteStream({ RequestId: "second", ClientId: "client-9" })]);
+
+    expect(announce).toHaveBeenCalledOnce();
+    expect(announce.mock.calls[0]?.[0]).toContain("client-9");
+    expect(document.title).toBe("(1) Pricing Desk");
+    hidden.mockReturnValue("visible");
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect(document.title).toBe("Pricing Desk");
+    hidden.mockRestore();
+    announce.mockRestore();
   });
 
   it("rejects only with a reason, and reports a rejection the request refuses", async () => {

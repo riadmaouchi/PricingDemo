@@ -7,9 +7,9 @@ import { requireMarkupFreeHtml } from "./trustedTypes";
 import { reportWebVitals } from "./webVitals";
 import "../styles.css";
 
-export function startDesk(application: ReactNode) {
+export function startDesk(application: ReactNode, pageMessages?: Parameters<typeof startDeskTranslations>[1]) {
   requireMarkupFreeHtml();
-  startDeskTranslations();
+  startDeskTranslations(undefined, pageMessages);
   const rootElement = document.getElementById("root");
   if (!rootElement) {
     return;

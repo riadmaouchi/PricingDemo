@@ -1928,6 +1928,67 @@ fieldset.quote-presets {
   letter-spacing: -0.01em;
 }
 
+.desk-what-if {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.desk-what-if-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.desk-what-if-input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.desk-what-if-input label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.desk-what-if-input input {
+  width: 7rem;
+}
+
+.desk-what-if-problem {
+  color: var(--negative);
+}
+
+.desk-what-if-grid {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+}
+
+.desk-what-if-grid caption {
+  text-align: left;
+  color: var(--text-muted);
+  padding-bottom: 0.3rem;
+}
+
+.desk-what-if-grid th,
+.desk-what-if-grid td {
+  padding: 0.25rem 0.5rem;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+
+.desk-what-if-loss {
+  color: var(--negative);
+}
+
+.desk-what-if-gain {
+  color: var(--positive);
+}
+
 .position-expired {
   margin-left: 0.4rem;
   padding: 0.05rem 0.4rem;

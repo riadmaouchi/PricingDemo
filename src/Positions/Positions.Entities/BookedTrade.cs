@@ -14,7 +14,9 @@ public enum DeskSide
 
 public sealed record PositionedOption(Guid OptionId, string UnderlyingSymbol, DateOnly ExpiryDate, decimal Strike, OptionRight Right);
 
-public sealed record BookedTrade(Guid TradeId, PositionedOption Option, DeskSide DeskSide, decimal Quantity, decimal Price, DateTimeOffset ExecutedAt)
+public sealed record TradeOrigin(Guid RequestId, string ClientId, long QuoteVersion);
+
+public sealed record BookedTrade(Guid TradeId, PositionedOption Option, DeskSide DeskSide, decimal Quantity, decimal Price, DateTimeOffset ExecutedAt, TradeOrigin Origin)
 {
     public decimal SignedQuantity => DeskSide == DeskSide.Buy ? Quantity : -Quantity;
 

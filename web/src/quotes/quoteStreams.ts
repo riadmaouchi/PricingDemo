@@ -211,3 +211,14 @@ export function deskRefusalOf(reason: string): DeskRefusal | null {
 }
 
 export type DeskQuotingMessage = Wire.DeskQuotingMessage;
+
+export function countdownFraction(millisecondsLeft: number, validForMilliseconds: number): number {
+  if (validForMilliseconds <= 0) {
+    return 0;
+  }
+  return Math.min(1, Math.max(0, millisecondsLeft / validForMilliseconds));
+}
+
+export function tradedAtOf(stream: QuoteStreamMessage): number | null {
+  return stream.Decisions.findLast((decision) => decision.Kind === "Traded")?.AtUnixMilliseconds ?? null;
+}

@@ -1,0 +1,29 @@
+export type MutationTarget = { testProject: string; project: string; breakAt?: number };
+
+export type MutationScope = { kind: "wholeProject" } | { kind: "files"; names: string[] } | { kind: "nothing" };
+
+const testNameSuffixes = ["PropertiesTests.cs", "Properties.cs", "Tests.cs", "Test.cs"];
+
+const fileNameOf = (path: string) => path.split("/").pop() ?? path;
+
+export function subjectNameOf(testFile: string): string | null {
+  const name = fileNameOf(testFile);
+  const suffix = testNameSuffixes.find((candidate) => name.endsWith(candidate) && name.length > candidate.length);
+  return suffix === undefined ? null : `${name.slice(0, -suffix.length)}.cs`;
+}
+
+export function mutationScopeOf(target: MutationTarget, files: string): MutationScope {
+  if (files === "*") {
+    return { kind: "wholeProject" };
+  }
+  const changed = files.split(",").map((file) => file.trim()).filter((file) => file.endsWith(".cs"));
+  const projectFolder = `/${target.project.replace(/\.csproj$/, "")}/`;
+  const sources = changed.filter((file) => file.startsWith("src/") && file.includes(projectFolder)).map(fileNameOf);
+  const tests = changed.filter((file) => file.startsWith(`${target.testProject}/`));
+  const subjects = tests.flatMap((file) => subjectNameOf(file) ?? []);
+  const names = [...new Set([...sources, ...subjects])].sort();
+  if (names.length > 0) {
+    return { kind: "files", names };
+  }
+  return tests.length > 0 ? { kind: "nothing" } : { kind: "wholeProject" };
+}

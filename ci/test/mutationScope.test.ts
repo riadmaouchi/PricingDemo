@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { mutationScopeOf, subjectNameOf } from "../src/mutationScope.ts";
+
+const gateway = { testProject: "tests/Gateway.Tests", project: "Gateway.csproj" };
+
+describe("mutation scope", () => {
+  it("names the subject of a test file", () => {
+    assert.equal(subjectNameOf("tests/Gateway.Tests/Hubs/ClientBoardViewTests.cs"), "ClientBoardView.cs");
+    assert.equal(subjectNameOf("tests/Pricing.Entities.Tests/CompositeSpotPropertiesTests.cs"), "CompositeSpot.cs");
+    assert.equal(subjectNameOf("tests/Pricing.Entities.Tests/SmileProperties.cs"), "Smile.cs");
+    assert.equal(subjectNameOf("tests/Gateway.Tests/Tests.cs"), null);
+    assert.equal(subjectNameOf("tests/Gateway.Tests/DeskWire/WireNames.cs"), null);
+  });
+
+  it("mutates the whole project on a full run", () => {
+    assert.deepEqual(mutationScopeOf(gateway, "*"), { kind: "wholeProject" });
+  });
+
+  it("mutates the changed sources of the project and the subjects of its changed tests, never the whole project", () => {
+    const scope = mutationScopeOf(
+      gateway,
+      "src/Gateway/Gateway/Hubs/ClientOptionChainHub.cs,tests/Gateway.Tests/Hubs/ClientBoardViewTests.cs,src/Pricing/Pricing.Entities/OptionChain.cs",
+    );
+    assert.deepEqual(scope, { kind: "files", names: ["ClientBoardView.cs", "ClientOptionChainHub.cs"] });
+  });
+
+  it("mutates nothing when only tests without a named subject changed", () => {
+    assert.deepEqual(mutationScopeOf(gateway, "tests/Gateway.Tests/DeskWire/WireNames.cs"), { kind: "nothing" });
+  });
+
+  it("mutates the whole project when no C# file of it changed, as for a project file", () => {
+    assert.deepEqual(mutationScopeOf(gateway, "src/Pricing/Pricing.Entities/OptionChain.cs"), { kind: "wholeProject" });
+  });
+});

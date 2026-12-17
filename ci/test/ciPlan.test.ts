@@ -24,7 +24,7 @@ describe("CI plan", () => {
     assert.deepEqual(planOf(["src/Pricing/Pricing.Entities/OptionChain.cs", "tests/Pricing.Entities.Tests/OptionChainTests.cs"]), {
       groups: ["quality", "mutation", "contracts", "static"],
       mutatedProjects: "Pricing.Entities,Pricing.Entities.Tests",
-      mutatedFiles: "src/Pricing/Pricing.Entities/OptionChain.cs",
+      mutatedFiles: "src/Pricing/Pricing.Entities/OptionChain.cs,tests/Pricing.Entities.Tests/OptionChainTests.cs",
       inspectsCode: true,
       auditsDependencies: false,
       mutatesDesk: false,
@@ -68,9 +68,9 @@ describe("CI plan", () => {
     }
   });
 
-  it("mutates only changed sources, and a test change alone filters no file", () => {
+  it("mutates only changed sources and the subjects of changed tests", () => {
     const testsOnly = planOf(["tests/Pricing.Entities.Tests/OptionChainTests.cs"]);
-    assert.deepEqual([testsOnly.mutatedProjects, testsOnly.mutatedFiles], ["Pricing.Entities.Tests", ""]);
+    assert.deepEqual([testsOnly.mutatedProjects, testsOnly.mutatedFiles], ["Pricing.Entities.Tests", "tests/Pricing.Entities.Tests/OptionChainTests.cs"]);
     assert.equal(planOf(["src/Pricing/Pricing.Entities/Pricing.Entities.csproj"]).mutatedFiles, "");
   });
 

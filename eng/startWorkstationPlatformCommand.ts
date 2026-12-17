@@ -2,6 +2,7 @@ import { existsSync, statSync } from "node:fs";
 import { outputOrNothing, pause, quietly, succeeds } from "./externalCommands.ts";
 import { followPlatformDelivery } from "./followPlatformDeliveryCommand.ts";
 import { openWorkstationPlatform, workloadKubeconfig } from "./openWorkstationPlatformCommand.ts";
+import { recoverGatewayAddress } from "./recoverGatewayAddressCommand.ts";
 import { syncWorkstationClock } from "./workstationClock.ts";
 import { useTheMachine } from "./workstationHostCommands.ts";
 import { nodeAddressesFile, restartStoppedNodesOnTheirAddresses } from "./workstationNodes.ts";
@@ -27,6 +28,7 @@ export async function startWorkstationPlatform(): Promise<void> {
     await pause(5);
   }
   await followPlatformDelivery(20);
+  await recoverGatewayAddress();
   await openWorkstationPlatform();
 }
 

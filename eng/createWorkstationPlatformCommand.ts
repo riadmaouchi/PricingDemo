@@ -7,6 +7,7 @@ import { announce, linesOf, output, outputOrNothing, pause, quietly, repositoryR
 import { followPlatformDelivery } from "./followPlatformDeliveryCommand.ts";
 import { dotnetImages, imageFingerprints } from "./imageFingerprints.ts";
 import { openWorkstationPlatform } from "./openWorkstationPlatformCommand.ts";
+import { recoverGatewayAddress } from "./recoverGatewayAddressCommand.ts";
 import { continuousDeliveryManifests, type HelmfileRelease } from "./platformApplications.ts";
 import { renderDeployment } from "./renderDeploymentCommand.ts";
 import { manifestMediaTypes } from "./workstationCleaning.ts";
@@ -475,6 +476,7 @@ export async function deliverWorkstationPlatform(): Promise<void> {
     throw new Error(`Argo CD did not deliver revision ${publishedRevision} with the built images`);
   }
   await followPlatformDelivery(Number(process.env.PRICING_DELIVERY_TIMEOUT_MINUTES ?? "30"));
+  await recoverGatewayAddress();
 
   stage("Workstation cleaned now that the built images are delivered");
   await cleanWorkstation().catch((cleaningError: unknown) => console.error(`Cleaning failed (${cleaningError}); run mise run workstation:clean`));

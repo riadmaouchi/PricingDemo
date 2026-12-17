@@ -17,7 +17,7 @@ describe("workstation tasks", () => {
   it("keeps a Mac awake for a long run and runs the command as it is elsewhere", () => {
     const dagger = { tool: "dagger", args: ["call", "check-group"] };
 
-    assert.deepEqual(keptAwake("darwin", dagger), { tool: "caffeinate", args: ["-i", "dagger", "call", "check-group"] });
+    assert.deepEqual(keptAwake("darwin", dagger), { tool: "caffeinate", args: ["-s", "-i", "dagger", "call", "check-group"] });
     assert.deepEqual(keptAwake("linux", dagger), dagger);
   });
 

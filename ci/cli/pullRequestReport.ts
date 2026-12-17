@@ -12,7 +12,7 @@ if (!token || !repository || !pullRequest || !runUrl) {
   const api = (path: string, init: RequestInit = {}) =>
     fetch(`https://api.github.com/repos/${repository}${path}`, {
       ...init,
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "pricing-platform-ci", ...(init.headers ?? {}) },
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "pricing-platform-ci", ...init.headers },
     });
   const comments: PullRequestComment[] = [];
   for (let page = 1; page <= 10; page += 1) {

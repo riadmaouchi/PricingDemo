@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import i18next from "i18next";
 import { ChainLayoutToolbar } from "./ChainLayoutToolbar";
-import { type ChainLayout, columnSetsOfferedTo, defaultChainLayout, optionalColumnSets } from "./chainLayout";
+import { type ChainLayout, clientColumnSets, defaultChainLayout, optionalColumnSets } from "./chainLayout";
 import { signalThresholdsInTicks } from "./marketPosition";
 
-function toolbarFor(layout: ChainLayout, offeredColumnSets?: ReturnType<typeof columnSetsOfferedTo>) {
+function toolbarFor(layout: ChainLayout, offeredColumnSets?: typeof clientColumnSets) {
   const handlers = {
     onToggleColumnSet: vi.fn(),
     onToggleSmile: vi.fn(),
@@ -51,12 +51,12 @@ describe("chain layout toolbar", () => {
   });
 
   it("offers only the column sets it is given", () => {
-    toolbarFor(defaultChainLayout, columnSetsOfferedTo(false));
+    toolbarFor(defaultChainLayout, clientColumnSets);
     openColumns();
 
     const choices = within(screen.getByRole("group", { name: i18next.t("layout.columns") })).getAllByRole("checkbox");
     expect(choices.map((choice) => choice.parentElement?.textContent)).toEqual(
-      columnSetsOfferedTo(false).map((set) => i18next.t(`layout.sets.${set}`)),
+      clientColumnSets.map((set) => i18next.t(`layout.sets.${set}`)),
     );
   });
 

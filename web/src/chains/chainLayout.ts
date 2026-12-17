@@ -16,11 +16,11 @@ export const optionalColumnSets = [
 ] as const;
 export type OptionalColumnSet = (typeof optionalColumnSets)[number];
 
-const deskOnlyColumnSets: readonly OptionalColumnSet[] = ["deskFair"];
+const deskOnlyColumnSets: ReadonlySet<OptionalColumnSet> = new Set(["deskFair"]);
 
-export function columnSetsOfferedTo(isDesk: boolean): readonly OptionalColumnSet[] {
-  return isDesk ? optionalColumnSets : optionalColumnSets.filter((set) => !deskOnlyColumnSets.includes(set));
-}
+export const clientColumnSets: readonly OptionalColumnSet[] = optionalColumnSets.filter(
+  (set) => !deskOnlyColumnSets.has(set),
+);
 
 export type ChainColumn = OptionMeasure | "VersusMidInTicks" | "TradeSignal";
 

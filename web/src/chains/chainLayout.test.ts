@@ -1,6 +1,6 @@
 import {
   callSideColumns,
-  columnSetsOfferedTo,
+  clientColumnSets,
   defaultChainLayout,
   optionalColumnSets,
   putSideColumns,
@@ -9,8 +9,8 @@ import {
 
 describe("chain layout", () => {
   it("offers the desk fair columns to the desk only", () => {
-    expect(columnSetsOfferedTo(true)).toEqual(optionalColumnSets);
-    expect(columnSetsOfferedTo(false)).toEqual(optionalColumnSets.filter((set) => set !== "deskFair"));
+    expect(clientColumnSets).toEqual(optionalColumnSets.filter((set) => set !== "deskFair"));
+    expect(optionalColumnSets).toContain("deskFair");
   });
 
   it("shows by default the market, the implied volatilities, the ticks and the delta", () => {

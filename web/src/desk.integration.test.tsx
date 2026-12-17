@@ -204,6 +204,12 @@ beforeAll(async () => {
     import("./chains/OptionInspector"),
     import("./quotes/QuoteTicket"),
     import("./chains/ChainOpportunities"),
+    import("./positions/DeskPositions"),
+    import("./quotes/QuoteBlotter"),
+    import("./sheets/PricingSheetView"),
+    import("./parameters/ParametersAndMarksView"),
+    import("./client/OwnTrades"),
+    import("./instruments/InstrumentsGrid"),
   ]);
 });
 

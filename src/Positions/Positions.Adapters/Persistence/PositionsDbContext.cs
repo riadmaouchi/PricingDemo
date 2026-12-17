@@ -38,7 +38,11 @@ public sealed class PositionsDbContext(DbContextOptions<PositionsDbContext> opti
             entity.Property(trade => trade.Quantity).HasColumnName("quantity").HasPrecision(28, 10);
             entity.Property(trade => trade.Price).HasColumnName("price").HasPrecision(28, 10);
             entity.Property(trade => trade.ExecutedAt).HasColumnName("executed_at");
+            entity.Property(trade => trade.RequestId).HasColumnName("request_id");
+            entity.Property(trade => trade.ClientId).HasColumnName("client_id").HasMaxLength(200);
+            entity.Property(trade => trade.QuoteVersion).HasColumnName("quote_version");
             entity.HasIndex(trade => trade.OptionId);
+            entity.HasIndex(trade => trade.RequestId);
         });
     }
 }

@@ -186,30 +186,150 @@ export function tallyOf(contexts: readonly Context[]): Tally {
 
 const outcomeMarks: Record<RuleOutcome, string> = { passed: "✓", failed: "✗", skipped: "–" };
 
+const contextIcons: Record<string, string> = {
+  Architecture: "🏛️",
+  Desk: "🖥️",
+  Gateway: "🛡️",
+  Instruments: "📚",
+  MarketData: "📡",
+  Messaging: "📨",
+  Positions: "📒",
+  Pricing: "⚙️",
+  PricingParameters: "🎛️",
+  Quoting: "💬",
+  RequestHistory: "🗂️",
+};
+
+const kindLabels: Record<TestKind, string> = { unit: "unit", integration: "integration", contract: "contract", scenario: "scenario", desk: "desk" };
+
 const anchorOf = (name: string) => name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
 
+export const displayNameOf = (context: string) => sentenceOf(wordsOf(context));
+
+const rulesCount = (count: number) => `${count} ${count === 1 ? "rule" : "rules"}`;
+
+const percentOf = (part: number, whole: number) => (whole === 0 ? 0 : Math.round((part / whole) * 1000) / 10);
+
 function ruleLine(rule: Rule): string {
-  const examples = rule.examples > 1 ? ` <span class="examples">${rule.examples} examples</span>` : "";
-  const kind = rule.kind === "unit" || rule.kind === "desk" ? "" : ` <span class="kind">${rule.kind}</span>`;
-  return `<li class="rule ${rule.outcome}"><span class="mark" aria-label="${rule.outcome}">${outcomeMarks[rule.outcome]}</span> ${escaped(rule.sentence)}${examples}${kind}</li>`;
+  const examples = rule.examples > 1 ? `<span class="badge examples">${rule.examples} examples</span>` : "";
+  const kind = rule.kind === "unit" || rule.kind === "desk" ? "" : `<span class="badge kind-${rule.kind}">${kindLabels[rule.kind]}</span>`;
+  return `<li class="rule ${rule.outcome}" data-text="${escaped(rule.sentence.toLowerCase())}"><span class="mark" aria-label="${rule.outcome}">${outcomeMarks[rule.outcome]}</span><span class="sentence">${escaped(rule.sentence)}</span>${examples}${kind}</li>`;
 }
+
+function kindsOf(contexts: readonly Context[]): [TestKind, number][] {
+  const counts = new Map<TestKind, number>();
+  for (const rule of contexts.flatMap((context) => context.topics.flatMap((topic) => topic.rules))) {
+    counts.set(rule.kind, (counts.get(rule.kind) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort(([, left], [, right]) => right - left);
+}
+
+const page = String.raw`
+:root { --text: #0f172a; --muted: #64748b; --surface: #f8fafc; --card: #ffffff; --border: #e2e8f0; --passed: #16a34a; --passed-soft: #dcfce7; --failed: #dc2626; --failed-soft: #fee2e2; --skipped: #94a3b8; --accent: #4f46e5; --accent-soft: #eef2ff; --shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 4px 16px rgb(15 23 42 / 6%); }
+@media (prefers-color-scheme: dark) { :root { --text: #e2e8f0; --muted: #94a3b8; --surface: #0b1120; --card: #111827; --border: #1f2937; --passed: #4ade80; --passed-soft: #052e16; --failed: #f87171; --failed-soft: #450a0a; --skipped: #64748b; --accent: #818cf8; --accent-soft: #1e1b4b; --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 16px rgb(0 0 0 / 30%); } }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--surface); color: var(--text); font: 15px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.hero { background: linear-gradient(135deg, #312e81 0%, #4f46e5 45%, #7c3aed 100%); color: #fff; padding: 48px 16px 88px; }
+.hero-inner, main { max-width: 1120px; margin: 0 auto; }
+.hero h1 { margin: 0 0 8px; font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -0.02em; }
+.hero p { margin: 0; max-width: 720px; color: rgb(255 255 255 / 85%); }
+.chip { display: inline-flex; gap: 6px; align-items: center; margin-top: 16px; padding: 4px 12px; border-radius: 999px; background: rgb(255 255 255 / 14%); color: #fff; font-size: 0.85rem; text-decoration: none; }
+main { padding: 0 16px 64px; margin-top: -56px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
+.kpi { padding: 20px; display: flex; align-items: center; gap: 16px; }
+.kpi strong { display: block; font-size: 1.9rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.kpi span { color: var(--muted); font-size: 0.9rem; }
+.ring { --value: 0; width: 64px; height: 64px; border-radius: 50%; flex: none; background: conic-gradient(var(--passed) calc(var(--value) * 1%), var(--failed-soft) 0); display: grid; place-items: center; }
+.ring::after { content: attr(data-label); width: 48px; height: 48px; border-radius: 50%; background: var(--card); display: grid; place-items: center; font-size: 0.75rem; font-weight: 700; }
+.kinds { padding: 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 16px; padding: 12px; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(8px); border-radius: 12px; }
+.toolbar input[type=search] { flex: 1 1 280px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; }
+.toolbar label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 0.9rem; }
+.contexts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 32px; }
+.context-card { padding: 14px 16px; text-decoration: none; color: inherit; transition: transform 120ms ease, border-color 120ms ease; }
+.context-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.context-card .name { font-weight: 650; }
+.context-card .count { color: var(--muted); font-size: 0.85rem; }
+.bar { height: 6px; border-radius: 999px; background: var(--failed-soft); overflow: hidden; margin-top: 10px; }
+.bar > i { display: block; height: 100%; background: var(--passed); border-radius: 999px; }
+section { margin: 40px 0; scroll-margin-top: 80px; }
+section > header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+section h2 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
+.tally { color: var(--muted); font-size: 0.9rem; }
+.tally strong { color: var(--failed); }
+details { margin: 8px 0; overflow: hidden; }
+summary { cursor: pointer; list-style: none; padding: 12px 16px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "›"; color: var(--muted); transition: transform 120ms ease; display: inline-block; }
+details[open] > summary::before { transform: rotate(90deg); }
+summary .count { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+ul { list-style: none; margin: 0; padding: 0 16px 12px 40px; }
+.rule { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 6px 0; border-top: 1px dashed var(--border); }
+.mark { flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 0.75rem; font-weight: 800; color: #fff; transform: translateY(3px); }
+.passed .mark { background: var(--passed); }
+.failed .mark { background: var(--failed); }
+.skipped .mark { background: var(--skipped); }
+.failed .sentence { color: var(--failed); font-weight: 600; }
+.sentence { flex: 1 1 320px; }
+.badge { font-size: 0.72rem; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.kind-integration { background: #e0f2fe; color: #0369a1; }
+.kind-contract { background: #fef3c7; color: #b45309; }
+.kind-scenario { background: #fce7f3; color: #be185d; }
+.kind-desk { background: #ede9fe; color: #6d28d9; }
+.kind-unit { background: var(--passed-soft); color: var(--passed); }
+@media (prefers-color-scheme: dark) { .kind-integration { background: #082f49; color: #7dd3fc; } .kind-contract { background: #451a03; color: #fcd34d; } .kind-scenario { background: #500724; color: #f9a8d4; } .kind-desk { background: #2e1065; color: #c4b5fd; } }
+.hidden { display: none !important; }
+footer { color: var(--muted); font-size: 0.85rem; text-align: center; padding: 24px 16px 48px; }
+`;
+
+const script = String.raw`
+const search = document.getElementById("search");
+const onlyBroken = document.getElementById("only-broken");
+function filter() {
+  const words = search.value.trim().toLowerCase();
+  for (const topic of document.querySelectorAll("details")) {
+    let shown = 0;
+    for (const rule of topic.querySelectorAll(".rule")) {
+      const visible = (!words || rule.dataset.text.includes(words) || topic.dataset.topic.includes(words)) && (!onlyBroken.checked || rule.classList.contains("failed"));
+      rule.classList.toggle("hidden", !visible);
+      shown += visible ? 1 : 0;
+    }
+    topic.classList.toggle("hidden", shown === 0);
+    topic.open = shown > 0 && (words.length > 0 || onlyBroken.checked || topic.dataset.broken === "true");
+  }
+  for (const section of document.querySelectorAll("section")) {
+    section.classList.toggle("hidden", section.querySelectorAll("details:not(.hidden)").length === 0);
+  }
+}
+search.addEventListener("input", filter);
+onlyBroken.addEventListener("change", filter);
+`;
 
 export function renderedPage(contexts: readonly Context[], provenance: Provenance): string {
   const tally = tallyOf(contexts);
-  const navigation = contexts
-    .map((context) => `<a href="#${anchorOf(context.name)}">${escaped(context.name)} <span>${tallyOf([context]).rules}</span></a>`)
+  const health = percentOf(tally.passed, tally.rules - tally.skipped);
+  const contextCards = contexts
+    .map((context) => {
+      const contextTally = tallyOf([context]);
+      return `<a class="card context-card" href="#${anchorOf(context.name)}"><div class="name">${contextIcons[context.name] ?? "📦"} ${escaped(displayNameOf(context.name))}</div><div class="count">${rulesCount(contextTally.rules)}${contextTally.failed > 0 ? ` · ${contextTally.failed} broken` : ""}</div><div class="bar"><i style="width:${percentOf(contextTally.passed, contextTally.rules - contextTally.skipped)}%"></i></div></a>`;
+    })
     .join("");
   const sections = contexts
     .map((context) => {
       const contextTally = tallyOf([context]);
       const topics = context.topics
-        .map(
-          (topic) =>
-            `<details${topic.rules.some((rule) => rule.outcome === "failed") ? " open" : ""}><summary>${escaped(topic.name)} <span>${topic.rules.length}</span></summary><ul>${topic.rules.map(ruleLine).join("")}</ul></details>`,
-        )
+        .map((topic) => {
+          const broken = topic.rules.some((rule) => rule.outcome === "failed");
+          return `<details class="card"${broken ? " open" : ""} data-topic="${escaped(topic.name.toLowerCase())}" data-broken="${broken}"><summary>${escaped(topic.name)}<span class="count">${topic.rules.length}</span></summary><ul>${topic.rules.map(ruleLine).join("")}</ul></details>`;
+        })
         .join("");
-      return `<section id="${anchorOf(context.name)}"><h2>${escaped(context.name)}</h2><p class="tally">${contextTally.rules} rules · ${contextTally.passed} hold${contextTally.failed > 0 ? ` · <strong>${contextTally.failed} broken</strong>` : ""}</p>${topics}</section>`;
+      return `<section id="${anchorOf(context.name)}"><header><h2>${contextIcons[context.name] ?? "📦"} ${escaped(displayNameOf(context.name))}</h2><span class="tally">${rulesCount(contextTally.rules)} · ${contextTally.passed} hold${contextTally.failed > 0 ? ` · <strong>${contextTally.failed} broken</strong>` : ""}</span></header>${topics}</section>`;
     })
+    .join("");
+  const kinds = kindsOf(contexts)
+    .map(([kind, count]) => `<span class="badge kind-${kind}">${count} ${kindLabels[kind]}</span>`)
     .join("");
   const commitLink = `https://github.com/${provenance.repository}/commit/${provenance.commit}`;
   return `<!doctype html>
@@ -218,42 +338,28 @@ export function renderedPage(contexts: readonly Context[], provenance: Provenanc
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pricing platform rules</title>
-<style>
-:root { --text: #1c2024; --muted: #60646c; --surface: #ffffff; --panel: #f6f7f9; --border: #e0e1e6; --passed: #1a7f37; --failed: #cf222e; --accent: #0b5cad; }
-@media (prefers-color-scheme: dark) { :root { --text: #edeef0; --muted: #a0a4ab; --surface: #111316; --panel: #1a1d21; --border: #2e3238; --passed: #3fb950; --failed: #ff7b72; --accent: #58a6ff; } }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--surface); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-header, main { max-width: 960px; margin: 0 auto; padding: 0 16px; }
-header { padding-top: 32px; }
-h1 { margin: 0 0 4px; font-size: 1.6rem; }
-.provenance, .tally, summary span, nav a span, .examples, .kind { color: var(--muted); }
-.provenance a { color: var(--accent); }
-.summary { display: flex; gap: 24px; margin: 16px 0; font-variant-numeric: tabular-nums; }
-.summary strong { display: block; font-size: 1.4rem; }
-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
-nav a { padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); text-decoration: none; background: var(--panel); }
-section { margin: 32px 0; }
-h2 { margin: 0; font-size: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
-details { border: 1px solid var(--border); border-radius: 8px; margin: 8px 0; background: var(--panel); }
-summary { cursor: pointer; padding: 8px 12px; font-weight: 600; }
-ul { list-style: none; margin: 0; padding: 0 12px 10px; }
-.rule { padding: 3px 0; }
-.mark { display: inline-block; width: 1.2em; font-weight: 700; }
-.passed .mark { color: var(--passed); }
-.failed { color: var(--failed); }
-.skipped { color: var(--muted); }
-.examples, .kind { font-size: 0.85em; margin-left: 6px; }
-.kind { border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
-</style>
+<style>${page}</style>
 </head>
 <body>
-<header>
+<div class="hero"><div class="hero-inner">
 <h1>Pricing platform rules</h1>
-<p class="provenance">Every rule below is a test of the platform, read from its name and run by the CI on commit <a href="${commitLink}">${escaped(provenance.commit.slice(0, 8))}</a>, ${escaped(provenance.generatedAt)}.</p>
-<div class="summary"><div><strong>${tally.rules}</strong>rules</div><div><strong>${tally.passed}</strong>hold</div><div><strong>${tally.failed}</strong>broken</div><div><strong>${contexts.length}</strong>contexts</div></div>
-<nav>${navigation}</nav>
-</header>
-<main>${sections}</main>
+<p>Every rule below is a test of the platform, read from its name and proved by the CI. Rename a test and its rule follows.</p>
+<a class="chip" href="${commitLink}">commit ${escaped(provenance.commit.slice(0, 8))} · ${escaped(provenance.generatedAt)}</a>
+</div></div>
+<main>
+<div class="kpis">
+<div class="card kpi"><div class="ring" style="--value:${health}" data-label="${health}%"></div><div><strong>${tally.passed}</strong><span>rules hold</span></div></div>
+<div class="card kpi"><div><strong>${tally.rules}</strong><span>${tally.rules === 1 ? "rule" : "rules"} in ${contexts.length} contexts</span></div></div>
+<div class="card kpi"><div><strong>${tally.failed}</strong><span>broken</span></div></div>
+<div class="card kpi"><div><strong>${tally.skipped}</strong><span>skipped</span></div></div>
+<div class="card kinds">${kinds}</div>
+</div>
+<div class="toolbar"><input id="search" type="search" placeholder="Filter the rules: spread, last look, venue…" aria-label="Filter the rules"><label><input id="only-broken" type="checkbox"> only broken rules</label></div>
+<nav class="contexts">${contextCards}</nav>
+${sections}
+</main>
+<footer>Generated from the test reports of the CI by <code>ci/cli/livingDocumentation.ts</code>.</footer>
+<script>${script}</script>
 </body>
 </html>
 `;

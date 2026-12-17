@@ -21,4 +21,5 @@ public sealed record PricingParametersRevisionDescription(
     bool ForcesCarry,
     string Origin,
     string ChangedBy,
-    DateTimeOffset ChangedAt);
+    DateTimeOffset ChangedAt,
+    string? Reason = null);

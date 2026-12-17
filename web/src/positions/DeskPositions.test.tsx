@@ -117,6 +117,7 @@ describe("desk positions panel", () => {
     expect(document.querySelector(".desk-positions-summary")).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByTestId("desk-greeks")).toBeNull();
+    expect(screen.queryByRole("region", { name: i18next.t("positions.whatIf.title") })).toBeNull();
   });
 
   it("names the columns of the open positions", async () => {
@@ -200,6 +201,7 @@ describe("desk positions panel", () => {
     expect(cells(group)[1]).toHaveTextContent("—");
     expect(cells(group)[1]).not.toHaveClass("pnl-loss");
     expect(screen.queryByTestId("desk-greeks")).toBeNull();
+    expect(screen.queryByRole("region", { name: i18next.t("positions.whatIf.title") })).toBeNull();
   });
 
   it("adds up the marked positions of a chain on its group row, spanning the columns it does not fill", async () => {
@@ -288,6 +290,7 @@ describe("desk positions panel", () => {
     deskWith([position()], boardWorth(3_000, 2_000));
 
     const greeks = await screen.findByTestId("desk-greeks");
+    expect(screen.getByRole("region", { name: i18next.t("positions.whatIf.title") })).toBeInTheDocument();
     expect(greeks).toHaveClass("desk-greeks");
     expect(within(greeks).getByText(i18next.t("positions.greeksOnTheChain", { count: 1 }))).toHaveClass(
       "desk-greeks-caption",

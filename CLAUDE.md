@@ -90,7 +90,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | A/B feeds | Several active feeders publish the same venue ticks; the engine keeps the newest tick per venue (or per option venue symbol) by venue timestamp and drops duplicates (`CompositeSpot`, `VenueChainQuotes`) |
 | Venue | Exchange providing quotes or listings (Deribit, Binance, OKX, Bybit, Coinbase, Kraken, Bitstamp) |
 | Calibration | Setting pricing parameters from market sources |
-| Forced parameter | A trader forces the desk volatility (no smile) or carry (no put-call parity) over what the market implies; calibration never overwrites it; every change is a revision with its author (`PricingParametersHold`, `PricingParametersRevision`, decision 0019) |
+| Forced parameter | A trader forces the desk volatility (no smile) or carry (no put-call parity) over what the market implies; calibration never overwrites it; every change is a revision with its author (`PricingParametersHold`, `PricingParametersRevision`, decision 0019); a trader change beyond 5 volatility points or 1 rate point needs a reason kept on the revision, one beyond 25 or 10 points is made in steps (`PricingParametersChangePolicy`) |
 | Pricing inputs | What a chain was really valued with: volatility source (smile, parameters, forced), carry source (put-call parity, parameters, forced), rate, dividend, discount factor, forward (`ChainPricingInputs`) |
 | Trader board | What one trader currently sees for a chain; fed by snapshot and delta messages |
 | Venue listing | How a venue trades a contract: venue symbol, premium currency, contract multiplier, minimum quantity, tick sizes (`VenueListing`) |
@@ -103,7 +103,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Request for stream (RFS) | A client asks for a continuously refreshed executable price on one listed option and quantity (`QuoteStream`) |
 | Executable quote | Bid and ask the client can hit, with a version and a validity (`ExecutableQuote`) |
 | Half spread / skew | Automatic pricing around the theoretical value rounded to the nearest tick, in ticks of the option; a package takes the half spread once per contract of its legs (ratios summed) (`AutomaticPricing`) |
-| Volatility shift | A trader moves the volatility of one request for stream by a few points; each leg's theoretical value moves by vega × shift; recorded as a decision, the desk parameters untouched (`QuoteStream.ShiftVolatility`, decision 0020) |
+| Volatility shift | A trader moves the volatility of one request for stream by a few points; each leg is revalued by the engine at its desk volatility plus the shift (vega × shift only while the engine cannot answer); recorded as a decision, the desk parameters untouched (`QuoteStream.ShiftVolatility`, `IOptionChainGrain.ValueWithVolatilityShiftAsync`, decisions 0020 and 0028) |
 | Pricing trace | What an executable quote was priced with, leg by leg: theoretical value, model volatility, vega, forward, spot, parameters version and sources; kept on the trade (`LegPricingTrace`) |
 | Size adjustment | One tick per doubling of the requested quantity beyond the size shown on the screen, per side (`SizeAdjustment`); a covered size is never quoted wider than the screen (`ScreenMarket`) |
 | Pull | The trader withdraws the price; the client cannot trade until it is resumed |
@@ -123,6 +123,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Instrument feed | What a feeder pair relays: the options and spot of one underlying, or one expiry of an underlying listing more than 5,000 contracts (`InstrumentFeed`) |
 | Feeder pair | Two consecutive feeder replicas (StatefulSet ordinal / 2) relaying the same instrument feeds, so a feed is always received twice (`FeederPair`) |
 | Feed claim | The Valkey key naming the pair that relays a feed; taken by the first feeder to finish its round, renewed by both members, offered when the pair's rounds overrun (`ShareInstrumentFeeds`, ADR 0012) |
+| What-if scenario | A trader's personal spot, volatility and time move applied to the desk greeks of the chain on screen, second order in spot; kept in that trader's browser, never sent to the desk nor to clients (desk `whatIfScenario`) |
 | Trade signal | Edge of an out-of-the-money option at or beyond the trader's threshold in ticks; the strike is valued from its neighbours only so an outlier quote stands out; silent on stale, expired, crossed or tickless markets (desk `tradeSignalOf`) |
 
 ## Commands

@@ -82,6 +82,7 @@ public static class UnderlyingPricingParametersEndpoints
         string underlyingSymbol,
         SetUnderlyingPricingParametersRequest request,
         SetUnderlyingPricingParameters setParameters,
+        PricingParametersChangeMetrics metrics,
         ClaimsPrincipal user,
         CancellationToken cancellationToken)
     {
@@ -93,8 +94,14 @@ public static class UnderlyingPricingParametersEndpoints
                 request.DividendYield,
                 request.ExpectedVersion,
                 new PricingParametersHold(request.ForcesVolatility, request.ForcesCarry),
-                PricingParametersAuthor.TraderNamed(user.FindFirst("preferred_username")?.Value ?? user.FindFirst("azp")?.Value ?? user.FindFirst("sub")?.Value ?? "")),
+                PricingParametersAuthor.TraderNamed(user.FindFirst("preferred_username")?.Value ?? user.FindFirst("azp")?.Value ?? user.FindFirst("sub")?.Value ?? ""),
+                request.Reason),
             cancellationToken);
+        if (result.Parameters is { Origin: PricingParametersOrigin.Trader } changed)
+        {
+            metrics.RecordTraderChange(changed.UnderlyingSymbol, changed.ChangedBy, changed.WasLargeChange, changed.ChangeReason);
+        }
+
         return result switch
         {
             { Parameters: { } parameters } => TypedResults.Ok(parameters.ToDescription()),

@@ -28,6 +28,7 @@ export type PricingParametersRevision = {
   origin: "Trader" | "Calibration";
   changedBy: string;
   changedAt: string;
+  reason?: string | null;
 };
 
 export type PricingParametersDraft = {
@@ -36,6 +37,7 @@ export type PricingParametersDraft = {
   dividendYieldPercent: string;
   forcesVolatility: boolean;
   forcesCarry: boolean;
+  reason: string;
 };
 
 export type PricingParametersChange = {
@@ -45,7 +47,16 @@ export type PricingParametersChange = {
   expectedVersion: number;
   forcesVolatility: boolean;
   forcesCarry: boolean;
+  reason: string | null;
 };
+
+export const parametersRefusals = ["ReasonRequired", "ChangeTooLarge", "ReasonTooLong"] as const;
+
+export type ParametersRefusal = (typeof parametersRefusals)[number];
+
+export function parametersRefusalOf(refusal: string | null): ParametersRefusal | null {
+  return (parametersRefusals as readonly (string | null)[]).includes(refusal) ? (refusal as ParametersRefusal) : null;
+}
 
 export type DraftProblem = "volatility" | "riskFreeRate" | "dividendYield";
 
@@ -118,6 +129,7 @@ export function draftOf(parameters: UnderlyingPricingParameters): PricingParamet
     dividendYieldPercent: percentText(parameters.dividendYield),
     forcesVolatility: parameters.forcesVolatility,
     forcesCarry: parameters.forcesCarry,
+    reason: "",
   };
 }
 
@@ -157,6 +169,7 @@ export function changeOf(
       expectedVersion,
       forcesVolatility: draft.forcesVolatility,
       forcesCarry: draft.forcesCarry,
+      reason: draft.reason.trim() === "" ? null : draft.reason.trim(),
     },
     problems: [],
   };

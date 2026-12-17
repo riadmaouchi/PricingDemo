@@ -23,6 +23,7 @@ import {
   type PricingInputs,
   type PricingParametersDraft,
   type PricingParametersRevision,
+  parametersRefusalOf,
   pricingParametersQueryKey,
   type UnderlyingPricingParameters,
   useDeskMarks,
@@ -36,11 +37,15 @@ type PricingParametersPanelProps = {
   expiryDate: string;
 };
 
-function parameterFailureOf(status: number): "parameters.conflict" | "parameters.forbidden" | "parameters.failed" {
-  if (status === 409) {
+function parameterFailureOf(error: GatewayRequestError) {
+  const refusal = parametersRefusalOf(error.refusal);
+  if (refusal) {
+    return `parameters.refusals.${refusal}` as const;
+  }
+  if (error.status === 409) {
     return "parameters.conflict";
   }
-  return status === 403 ? "parameters.forbidden" : "parameters.failed";
+  return error.status === 403 ? "parameters.forbidden" : "parameters.failed";
 }
 
 export function PricingParametersPanel({ underlyingSymbol, expiryDate }: Readonly<PricingParametersPanelProps>) {
@@ -164,7 +169,7 @@ function ChangeParametersForm({
     },
     onError: (error) => {
       if (error instanceof GatewayRequestError) {
-        toast.error(t(parameterFailureOf(error.status)));
+        toast.error(t(parameterFailureOf(error)));
         void queryClient.invalidateQueries({ queryKey: pricingParametersQueryKey(underlyingSymbol) });
       }
     },
@@ -208,6 +213,15 @@ function ChangeParametersForm({
           onChange={() => setDraft({ ...draft, forcesCarry: !draft.forcesCarry })}
         />
         {t("parameters.forceCarry")}
+      </label>
+      <label className="pricing-parameters-field pricing-parameters-reason-field" htmlFor={`${formId}-reason`}>
+        <span>{t("parameters.reason")}</span>
+        <Input
+          id={`${formId}-reason`}
+          value={draft.reason}
+          maxLength={200}
+          onChange={(event) => setDraft({ ...draft, reason: event.target.value })}
+        />
       </label>
       {problems.length > 0 && (
         <p className="pricing-parameters-problem">
@@ -366,6 +380,7 @@ function RevisionHistory({ revisions }: Readonly<{ revisions: readonly PricingPa
             <span>{revision.changedBy}</span> <span>σ {formatters.volatility.format(revision.volatility)}</span>{" "}
             <span>r {formatters.rate.format(revision.riskFreeRate)}</span>{" "}
             <span>q {formatters.rate.format(revision.dividendYield)}</span>
+            {revision.reason && <span className="pricing-parameters-reason"> {revision.reason}</span>}
             {(revision.forcesVolatility || revision.forcesCarry) && (
               <span className="badge badge--alert">{t("parameters.forced")}</span>
             )}

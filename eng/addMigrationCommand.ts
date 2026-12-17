@@ -4,7 +4,10 @@ import { repositoryRoot, run } from "./externalCommands.ts";
 import { withoutCommentLines } from "./generatedCode.ts";
 
 const adaptersProjects = new Map(
-  readdirSync(join(repositoryRoot, "src")).flatMap((context) =>
+  readdirSync(join(repositoryRoot, "src"), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .flatMap((context) =>
     readdirSync(join(repositoryRoot, "src", context))
       .filter((project) => project === `${context}.Adapters`)
       .map((project) => [context, join(repositoryRoot, "src", context, project)] as const),

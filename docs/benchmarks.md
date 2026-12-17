@@ -413,3 +413,15 @@ Live accuracy of every model measured in shadow is in decision 0016.
 | 2,000 (4,000) | 645,130 → 709,344 B | 1,123,174 → 1,187,368 B | 64,000 B |
 
 The growth is exactly the two columns (+10 % on a bare revaluation, +6 % on a quoted chain); every array stays below the Large Object Heap threshold up to about 5,300 options. Budget recorded with these values.
+
+## Desk fair with active marks (workstation, 2026-12-16)
+
+`OptionChainRevaluationBenchmarks`, BenchmarkDotNet short job on the Mac (arm64, Podman machine running, times indicative only). With marks, every revaluation values each option a second time, at its desk volatility (audit 2026-12-03, finding I16).
+
+| Strikes (options) | Desk fair alone, marks set | Quoted chain without marks | Quoted chain with marks | Allocated, both |
+|---|---|---|---|---|
+| 50 (100) | 3.8 µs, 0 B | 45.7 µs | 49.6 µs | 29,832 B |
+| 500 (1,000) | 30.5 µs, 0 B | 772 µs | 813 µs | 294,304 B |
+| 2,000 (4,000) | 116 µs, 0 B | 5.4 ms (± 9.1 ms) | 5.2 ms (± 2.6 ms) | 1,187,560 B |
+
+The second valuation is allocation-free and costs about 30 ns per option, at most a few percent of a quoted revaluation dominated by the implied volatilities and the smile; at 2,000 strikes the gap is below the noise of the short job. The two benchmarks join the allocation budget (`ValueTheDeskFairWithMarks` at 0 B, `RevalueQuotedChainWithDeskMarksAndBuildPublishedUpdate` at the bytes above), so a desk fair that starts allocating fails the weekly `benchmarks` group.

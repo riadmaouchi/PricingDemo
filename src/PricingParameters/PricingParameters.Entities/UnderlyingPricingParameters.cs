@@ -38,10 +38,14 @@ public sealed class UnderlyingPricingParameters
 
     public string ChangedBy { get; private set; }
 
+    public string? ChangeReason { get; private set; }
+
+    public bool WasLargeChange { get; private set; }
+
     public PricingParametersHold Hold => new(ForcesVolatility, ForcesCarry);
 
     public PricingParametersRevision LatestRevision =>
-        new(UnderlyingSymbol, Version, Volatility, RiskFreeRate, DividendYield, ForcesVolatility, ForcesCarry, Origin, ChangedBy, UpdatedAt);
+        new(UnderlyingSymbol, Version, Volatility, RiskFreeRate, DividendYield, ForcesVolatility, ForcesCarry, Origin, ChangedBy, UpdatedAt, ChangeReason);
 
     public static PricingParametersChangeResult Define(
         string underlyingSymbol,
@@ -63,7 +67,7 @@ public sealed class UnderlyingPricingParameters
         }
 
         var defined = new UnderlyingPricingParameters(NormalizeUnderlyingSymbol(underlyingSymbol), volatility, riskFreeRate, dividendYield, 1, definedAt);
-        defined.Attribute(hold, author ?? PricingParametersAuthor.Unattributed);
+        defined.Attribute(hold, author ?? PricingParametersAuthor.Unattributed, null);
         return PricingParametersChangeResult.Changed(defined);
     }
 
@@ -74,7 +78,9 @@ public sealed class UnderlyingPricingParameters
         long expectedVersion,
         DateTimeOffset revisedAt,
         PricingParametersHold hold = default,
-        PricingParametersAuthor? author = null)
+        PricingParametersAuthor? author = null,
+        string? reason = null,
+        PricingParametersChangePolicy? policy = null)
     {
         if (expectedVersion != Version)
         {
@@ -86,12 +92,22 @@ public sealed class UnderlyingPricingParameters
             return PricingParametersChangeResult.Rejected(violation);
         }
 
+        var changedBy = author ?? PricingParametersAuthor.Unattributed;
+        var current = (Volatility, RiskFreeRate, DividendYield);
+        var next = (volatility, riskFreeRate, dividendYield);
+        var guards = changedBy.Origin == PricingParametersOrigin.Trader ? policy ?? PricingParametersChangePolicy.Default : null;
+        if (guards?.RefusalOf(current, next, reason) is { } refusal)
+        {
+            return PricingParametersChangeResult.Rejected(refusal);
+        }
+
+        WasLargeChange = guards?.IsLarge(current, next) ?? false;
         Volatility = volatility;
         RiskFreeRate = riskFreeRate;
         DividendYield = dividendYield;
         Version++;
         UpdatedAt = revisedAt;
-        Attribute(hold, author ?? PricingParametersAuthor.Unattributed);
+        Attribute(hold, changedBy, string.IsNullOrWhiteSpace(reason) ? null : reason.Trim());
         return PricingParametersChangeResult.Changed(this);
     }
 
@@ -104,8 +120,9 @@ public sealed class UnderlyingPricingParameters
             _ => (calibratedVolatility, calibratedRiskFreeRate, DividendYield),
         };
 
-    private void Attribute(PricingParametersHold hold, PricingParametersAuthor author)
+    private void Attribute(PricingParametersHold hold, PricingParametersAuthor author, string? reason)
     {
+        ChangeReason = reason;
         ForcesVolatility = hold.ForcesVolatility;
         ForcesCarry = hold.ForcesCarry;
         Origin = author.Origin;

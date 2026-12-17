@@ -32,6 +32,7 @@ describe("pricing parameters draft", () => {
       dividendYieldPercent: "0",
       forcesVolatility: true,
       forcesCarry: false,
+      reason: "",
     });
   });
 
@@ -46,6 +47,7 @@ describe("pricing parameters draft", () => {
         expectedVersion: 7,
         forcesVolatility: true,
         forcesCarry: true,
+        reason: null,
       },
       problems: [],
     });

@@ -13,6 +13,62 @@ public sealed class VolatilityShiftTests
         new(Guid.NewGuid(), "client-1", Call60, 1m, Now, streamLifetime: TimeSpan.FromMinutes(2), quoteValidity: TimeSpan.FromSeconds(2));
 
     [Fact]
+    public void A_shift_the_engine_valued_exactly_takes_the_engine_value_instead_of_the_vega()
+    {
+        var inputs = Valued(3_601.3, vega: 1_000).WithExactShift(10, 3_755.4);
+
+        var shifted = inputs.ShiftedBy(10);
+        var otherShift = inputs.ShiftedBy(5);
+
+        (shifted.TheoreticalValue, shifted.Conditions.ModelVolatility).ShouldBe((3_755.4, 0.6));
+        otherShift.TheoreticalValue.ShouldBe(3_651.3, 1e-9);
+        inputs.ShiftedBy(0).ShouldBe(inputs);
+    }
+
+    [Fact]
+    public void An_engine_value_that_is_missing_or_negative_is_ignored()
+    {
+        var inputs = Valued(3_601.3, vega: 1_000);
+
+        inputs.WithExactShift(10, double.NaN).ShouldBe(inputs);
+        inputs.WithExactShift(10, -1).ShouldBe(inputs);
+        inputs.WithExactShift(10, 0).ShiftedBy(10).TheoreticalValue.ShouldBe(0);
+    }
+
+    [Fact]
+    public void A_request_quotes_its_shift_at_the_engine_value_when_the_engine_valued_it()
+    {
+        var stream = Stream();
+        stream.ShiftVolatility(10, Now);
+
+        var quote = stream.Reprice(Valued(3_601.3, vega: 1_000).WithExactShift(10, 3_755.4), Now.AddSeconds(1)).ShouldNotBeNull();
+
+        quote.PricedWith.ShouldNotBeNull().ShouldHaveSingleItem().TheoreticalValue.ShouldBe(3_755.4);
+    }
+
+    [Fact]
+    public void A_shift_given_the_engine_values_is_quoted_at_once_at_those_values()
+    {
+        var stream = Stream();
+        stream.Reprice(Valued(3_601.3, vega: 1_000), Now);
+
+        var shifted = stream.ShiftVolatility(10, Now.AddSeconds(1), "alice", new Dictionary<Guid, OptionPricingInputs> { [Call60.OptionId] = Valued(3_601.3, vega: 1_000).WithExactShift(10, 3_755.4) }).ShouldNotBeNull();
+
+        shifted.PricedWith.ShouldNotBeNull().ShouldHaveSingleItem().TheoreticalValue.ShouldBe(3_755.4);
+    }
+
+    [Fact]
+    public void Engine_values_for_legs_the_request_does_not_hold_are_ignored()
+    {
+        var stream = Stream();
+        stream.Reprice(Valued(3_601.3, vega: 1_000), Now);
+
+        var shifted = stream.ShiftVolatility(10, Now.AddSeconds(1), "alice", new Dictionary<Guid, OptionPricingInputs> { [Guid.NewGuid()] = Valued(1, vega: 1).WithExactShift(10, 2) }).ShouldNotBeNull();
+
+        shifted.PricedWith.ShouldNotBeNull().ShouldHaveSingleItem().TheoreticalValue.ShouldBe(3_701.3, 1e-9);
+    }
+
+    [Fact]
     public void A_shift_reprices_the_option_by_its_vega_and_the_quote_says_what_it_was_priced_with()
     {
         var stream = Stream();

@@ -28,5 +28,6 @@ public static class UnderlyingPricingParametersDescriptionMapping
             revision.ForcesCarry,
             revision.Origin.ToString(),
             revision.ChangedBy,
-            revision.ChangedAt);
+            revision.ChangedAt,
+            revision.Reason);
 }

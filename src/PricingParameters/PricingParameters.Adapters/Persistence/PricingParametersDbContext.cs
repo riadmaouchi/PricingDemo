@@ -29,6 +29,8 @@ public sealed class PricingParametersDbContext(DbContextOptions<PricingParameter
             entity.Property(parameters => parameters.ChangedBy).HasColumnName("changed_by").HasMaxLength(PricingParametersAuthor.MaximumNameLength).HasDefaultValue("unattributed");
             entity.Ignore(parameters => parameters.Hold);
             entity.Ignore(parameters => parameters.LatestRevision);
+            entity.Ignore(parameters => parameters.ChangeReason);
+            entity.Ignore(parameters => parameters.WasLargeChange);
         });
         modelBuilder.Entity<PricingParametersRevision>(entity =>
         {
@@ -44,6 +46,7 @@ public sealed class PricingParametersDbContext(DbContextOptions<PricingParameter
             entity.Property(revision => revision.Origin).HasColumnName("origin").HasConversion<string>().HasMaxLength(16);
             entity.Property(revision => revision.ChangedBy).HasColumnName("changed_by").HasMaxLength(PricingParametersAuthor.MaximumNameLength);
             entity.Property(revision => revision.ChangedAt).HasColumnName("changed_at");
+            entity.Property(revision => revision.Reason).HasColumnName("reason").HasMaxLength(PricingParametersChangePolicy.MaximumReasonLength);
         });
         modelBuilder.MapOutboxMessages();
     }

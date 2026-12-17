@@ -8,10 +8,11 @@ import { useVenueHealth } from "../desk/venueHealth";
 import { QuoteTicket } from "../quotes/QuoteTicket";
 import type { QuotedOptionRequest } from "../quotes/quoteStreams";
 import { useQuoteTickets } from "../quotes/quoteTickets";
+import { canMakePrices, useSignedInTrader } from "../session/useSignedInTrader";
 import type { ChainSide } from "./ChainGrid";
 import { ChainLayoutToolbar } from "./ChainLayoutToolbar";
 import { ChainOpportunities, CrossVenueArbitrages } from "./ChainOpportunities";
-import { useChainLayout } from "./chainLayout";
+import { clientColumnSets, optionalColumnSets, useChainLayout } from "./chainLayout";
 import { countdownLabel } from "./ExpiryStrip";
 import { describeExpiry, expiryCountdownOf } from "./expiryCalendar";
 import { smileOf } from "./marketPosition";
@@ -120,6 +121,8 @@ export function OptionChainBoard({
     resetColumnWidths,
     chooseSignalThreshold,
   } = useChainLayout();
+  const offeredColumnSets = canMakePrices(useSignedInTrader().data) ? optionalColumnSets : clientColumnSets;
+  const shownColumnSets = layout.shownColumnSets.filter((set) => offeredColumnSets.includes(set));
   const [inspection, setInspection] = useState<{ chainKey: string; strike: number } | null>(null);
   const spotDirection = useSpotDirection(board?.SpotPrice);
   const chainKey = board ? `${board.UnderlyingSymbol}|${board.ExpiryDate}` : "";
@@ -228,6 +231,7 @@ export function OptionChainBoard({
         <div className="board-main">
           <ChainLayoutToolbar
             layout={layout}
+            offeredColumnSets={offeredColumnSets}
             onToggleColumnSet={toggleColumnSet}
             onToggleSmile={toggleSmile}
             onToggleInspector={toggleInspector}
@@ -250,7 +254,7 @@ export function OptionChainBoard({
                 rows={rows}
                 selectedStrike={shownStrike}
                 onSelectStrike={(strike) => setInspection({ chainKey, strike })}
-                shownColumnSets={layout.shownColumnSets}
+                shownColumnSets={shownColumnSets}
                 columnWidths={layout.columnWidths}
                 onColumnWidthsChosen={recordColumnWidths}
                 signalThresholdInTicks={layout.signalThresholdInTicks}

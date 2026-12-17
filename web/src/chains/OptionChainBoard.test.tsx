@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18next from "i18next";
 import type { ReactNode } from "react";
 import { formattersFor } from "../i18n/deskLanguage";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "../quotes/quoteRequestClient";
 import { QuoteTicketsProvider, useQuoteTickets } from "../quotes/quoteTickets";
+import { chainLayoutStorageKey, defaultChainLayout } from "./chainLayout";
 import { describeExpiry } from "./expiryCalendar";
 import type { StrikeRow } from "./strikeRows";
 import { applyTraderBoardMessage, type TraderBoard, type TraderBoardMessage } from "./traderBoard";
@@ -117,6 +118,35 @@ describe("option chain board", () => {
     );
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it("never shows the desk fair columns to a client, even from a layout saved with them", async () => {
+    window.localStorage.setItem(
+      chainLayoutStorageKey,
+      JSON.stringify({ ...defaultChainLayout, shownColumnSets: ["delta", "deskFair"] }),
+    );
+    boardView();
+
+    await screen.findByTestId("chain-grid");
+    expect(gridProps().shownColumnSets).toEqual(["delta"]);
+  });
+
+  it("shows the desk fair columns a trader chose", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) =>
+        path === "/bff/user"
+          ? new Response(JSON.stringify({ name: "Ada", deskRoles: ["trader"] }), { status: 200 })
+          : new Response("[]", { status: 200 }),
+      ),
+    );
+    window.localStorage.setItem(
+      chainLayoutStorageKey,
+      JSON.stringify({ ...defaultChainLayout, shownColumnSets: ["delta", "deskFair"] }),
+    );
+    boardView();
+
+    await waitFor(() => expect(gridProps().shownColumnSets).toEqual(["delta", "deskFair"]));
+  });
 
   it("waits for the chain, connecting or asking for an expiry", () => {
     const { rerender } = boardView({ board: null, status: "connecting" });

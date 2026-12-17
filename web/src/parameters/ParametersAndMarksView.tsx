@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -174,6 +174,7 @@ function UnderlyingParametersRow({
 
 export function ParametersAndMarksView() {
   const { t } = useTranslation();
+  const reasonId = useId();
   const [reason, setReason] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const parameters = useQuery({
@@ -185,9 +186,9 @@ export function ParametersAndMarksView() {
     <section className="parameters-view" aria-label={t("parametersView.title")}>
       <header className="parameters-view-header">
         <h2 className="panel-title">{t("parametersView.title")}</h2>
-        <label className="parameters-view-reason">
+        <label className="parameters-view-reason" htmlFor={reasonId}>
           {t("parametersView.reasonForActions")}
-          <Input value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} />
+          <Input id={reasonId} value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} />
         </label>
       </header>
       {parameters.isError ? (

@@ -131,6 +131,7 @@ Every mode, with its prerequisites, URLs and verification steps, is described in
 | [Quality and CI](docs/quality.md) | Testing pyramid, quality gates, Dagger pipeline, mutation testing, concurrency testing, benchmarks and budgets |
 | [Rules the tests prove](https://riadmaouchi.github.io/PricingDemo/) | Living documentation: every test name read as a business rule, by context and subject, with its outcome and the commit that proved it; published every week and with each release |
 | [Feed licences](docs/feed-licences-2026-12-17.md) | What the terms of each market data source allow: internal use, redistribution to clients, actions before commercial use |
+| [Architecture improvement plan](docs/architecture-improvement-plan-2026-12-17.md) | What remains after the review of 9 December and the client site split: money path, isolation of quoting, front doors, market inputs, operability, in order |
 | [Operations](docs/operations.md) | Observability, dashboards, alerts, troubleshooting, footprint |
 | [Security](docs/security.md) | Identity, APIs, services, Kubernetes, encryption, images, supply chain |
 | [Benchmarks](docs/benchmarks.md) | Every measured optimisation with before and after numbers |

@@ -13,6 +13,8 @@ public sealed class OptionChainPricingSheet
     private readonly double[] tickSizes;
     private readonly double[] modelVolatilities;
     private readonly double[] deskFairValues;
+    private FuturesCarry? smoothedFuturesCarry;
+    private DateTimeOffset smoothedFuturesCarryAt;
     private readonly double[] deskVolatilities;
     private readonly SmileObservation[] smileObservations;
     private readonly Dictionary<(double Strike, OptionRight Right), int> optionIndexByTerms;
@@ -304,7 +306,7 @@ public sealed class OptionChainPricingSheet
 
         if (LatestCarry is null && !parameters.ForcesCarry)
         {
-            LatestFuturesCarry = FuturesCarry.Of(forwardsByVenue.Values, Chain.YearsToExpiryAt(valuationTime));
+            LatestFuturesCarry = FuturesCarry.Of(forwardsByVenue.Values, Chain.YearsToExpiryAt(valuationTime))?.SmoothedAfter(smoothedFuturesCarry, valuationTime - smoothedFuturesCarryAt);
             market = LatestFuturesCarry?.Apply(market) ?? market;
         }
 
@@ -323,6 +325,8 @@ public sealed class OptionChainPricingSheet
 
         Chain.RevalueInto(market, valuationTime, LatestSmile, valuations, modelVolatilities);
         Chain.DeskFairValuesInto(market, valuationTime, DeskMarks, valuations, modelVolatilities, deskFairValues, deskVolatilities);
+        smoothedFuturesCarry = LatestFuturesCarry;
+        smoothedFuturesCarryAt = valuationTime;
         LatestForward = Chain.ForwardOf(market, valuationTime);
         LatestMarket = market;
         LatestYearsToExpiry = Chain.YearsToExpiryAt(valuationTime);

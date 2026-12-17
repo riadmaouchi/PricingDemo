@@ -3,6 +3,8 @@ description: >-
   Starts the loaded Dagger engine with ci/engine.toml, which pulls Docker Hub images through Google's mirror,
   points the Dagger CLI at it, and gives the runner's own Docker the same mirror for Testcontainers.
   Docker Hub answers 429 to anonymous pulls from the shared addresses of GitHub runners.
+  The mirror has a per-minute quota that a burst of check jobs exceeds: the module, whose SDK runtime images
+  every call needs, is loaded once here and again after a pause while the mirror answers 429.
 runs:
   using: composite
   steps:
@@ -21,3 +23,23 @@ runs:
           --volume pricing-dagger-engine-state:/var/lib/dagger \
           registry.dagger.io/engine:v0.21.12
         echo "_EXPERIMENTAL_DAGGER_RUNNER_HOST=docker-container://pricing-dagger-engine" >> "$GITHUB_ENV"
+    - name: Dagger CLI
+      uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+      with:
+        version: "0.21.12"
+    - name: Pricing module loaded, again while the mirror answers its per-minute quota
+      shell: bash
+      run: |
+        for attempt in 1 2 3 4 5; do
+          if dagger functions > /dev/null 2> "$RUNNER_TEMP/module-load.log"; then
+            exit 0
+          fi
+          if ! grep -qE "429 Too Many Requests|toomanyrequests" "$RUNNER_TEMP/module-load.log"; then
+            cat "$RUNNER_TEMP/module-load.log"
+            exit 1
+          fi
+          echo "The mirror refused a pull (attempt $attempt), next one in $((attempt * 40)) s."
+          sleep $((attempt * 40))
+        done
+        cat "$RUNNER_TEMP/module-load.log"
+        exit 1

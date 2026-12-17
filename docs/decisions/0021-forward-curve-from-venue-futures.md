@@ -9,3 +9,6 @@
 - `UnderlyingGrain.DescribeForwardCurve` gives the curve of every quoted expiry (carry, forward on the composite spot, venues, real futures); MCP tool `describe_forward_curve`.
 
 **Consequences.** Expiries without enough paired strikes get a market carry instead of a Treasury bill. The very short end is noisy (a few dollars of basis over one or two days is a large annual carry), which is why parity keeps priority. A rate curve per currency (MSD) remains the source of discounting.
+
+**Revision (16 December 2026).** The carry of an expiry shorter than a week is read over a week (`FuturesCarry.MaturityFloorInYears`): divided by a year fraction of a day or two, a few dollars of basis turned into a double-digit annual carry (12.8 % at 1.6 days, audit 2026-12-03 finding I5). A chain also smooths its futures carry from one revaluation to the next (exponential, one-minute half-life, `FuturesCarry.SmoothedAfter`), so one noisy tick no longer moves every forward of the expiry.
+

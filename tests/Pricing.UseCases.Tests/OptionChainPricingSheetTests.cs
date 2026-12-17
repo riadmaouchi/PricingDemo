@@ -640,6 +640,25 @@ public sealed class OptionChainPricingSheetTests
     }
 
     [Fact]
+    public void A_chain_smooths_its_futures_carry_from_one_revaluation_to_the_next()
+    {
+        var sheet = SheetWithOneCallAndOnePut(CalibratedParameters);
+        sheet.QuoteSpot(new SpotQuote(60_000, Now));
+        var years = (new DateTimeOffset(ChristmasChain.ExpiryDate.ToDateTime(OptionChain.DefaultExpiryCutoff), TimeSpan.Zero) - Now).TotalDays / 365;
+        sheet.QuoteMarket("deribit", Now, [], new VenueForwardQuote(60_000 * Math.Exp(0.04 * years), 60_000, true, Now));
+        sheet.Revalue(Now);
+        sheet.LatestFuturesCarry.ShouldNotBeNull().Carry.ShouldBe(0.04, 1e-9);
+
+        var later = Now.AddMinutes(1);
+        var laterYears = (new DateTimeOffset(ChristmasChain.ExpiryDate.ToDateTime(OptionChain.DefaultExpiryCutoff), TimeSpan.Zero) - later).TotalDays / 365;
+        sheet.QuoteSpot(new SpotQuote(60_000, later));
+        sheet.QuoteMarket("deribit", later, [], new VenueForwardQuote(60_000 * Math.Exp(0.08 * laterYears), 60_000, true, later));
+        sheet.Revalue(later);
+
+        sheet.LatestFuturesCarry.ShouldNotBeNull().Carry.ShouldBe(0.06, 1e-9);
+    }
+
+    [Fact]
     public void The_parity_of_enough_quoted_strikes_keeps_priority_over_the_futures()
     {
         var sheet = SheetQuotingASmile(CalibratedParameters);

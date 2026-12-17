@@ -35,6 +35,10 @@ public static class QuoteStreamMapping
             request.Strike,
             string.Equals(request.Right, nameof(QuotedRight.Put), StringComparison.OrdinalIgnoreCase) ? QuotedRight.Put : QuotedRight.Call);
 
+    public static ChainGreeks ToEntity(DeskChainGreeks greeks) => new(greeks.UnderlyingSymbol, greeks.ExpiryDate, greeks.DollarDelta, greeks.VegaPerVolatilityPoint);
+
+    public static DeskChainGreeks ToContract(ChainGreeks greeks) => new(greeks.UnderlyingSymbol, greeks.ExpiryDate, greeks.DollarDelta, greeks.VegaPerVolatilityPoint);
+
     public static OptionPricingInputs ToPricingInputs(this OptionTheoreticalValueLine line, OptionChainTheoreticalValuesUpdate? update = null) =>
         new(
             double.IsFinite(line.DeskFairValue) ? line.DeskFairValue : line.TheoreticalValue,
@@ -52,7 +56,8 @@ public static class QuoteStreamMapping
                 update?.DeskMarksVersion ?? 0,
                 update?.ValuedAt ?? default,
                 update?.IsSpotStale ?? false,
-                update?.IsExpired ?? false));
+                update?.IsExpired ?? false,
+                line.Delta));
 
     private static LegPricingView ToView(this LegPricingTrace trace) =>
         new(

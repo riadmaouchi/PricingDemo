@@ -491,6 +491,22 @@ public sealed class QuoteStream
             Quantity * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.Conditions.Vega) / 100)));
     }
 
+    public IReadOnlyList<ChainGreeks> DeskGreeksOf(ClientSide side)
+    {
+        var deskSign = side == ClientSide.Buy ? -1 : 1;
+        return
+        [
+            .. Strategy.Legs
+                .Select(leg => (leg, Inputs: lastLegInputs.TryGetValue(leg.Option.OptionId, out var inputs) ? inputs : lastInputs))
+                .GroupBy(entry => (entry.leg.Option.UnderlyingSymbol, entry.leg.Option.ExpiryDate))
+                .Select(chain => new ChainGreeks(
+                    chain.Key.UnderlyingSymbol,
+                    chain.Key.ExpiryDate,
+                    chain.Sum(entry => deskSign * entry.leg.Sign * entry.leg.Ratio * Quantity * AmountOf(entry.Inputs.Conditions.Delta * entry.Inputs.Conditions.SpotPrice)),
+                    chain.Sum(entry => deskSign * entry.leg.Sign * entry.leg.Ratio * Quantity * AmountOf(entry.Inputs.Conditions.Vega / 100)))),
+        ];
+    }
+
     private static decimal AmountOf(double value) => double.IsFinite(value) ? decimal.Round((decimal)value, 8) : 0m;
 
     private const double UnchangedVolatilityShift = 1e-9;

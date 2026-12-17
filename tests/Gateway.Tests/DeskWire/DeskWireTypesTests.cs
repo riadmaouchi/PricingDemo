@@ -47,7 +47,7 @@ public sealed class DeskWireTypesTests
             TraderBoardMessageKind.Snapshot, 3, 0, "BTC", "2026-12-25", 1, 90_000, 1, 7, 0.55, 90_100, false, false,
             new OptionChainComposition(["call"], [true], [90_000]), ["TheoreticalValue"], [0], [[1_250]], ["deribit"]),
         new VenueHealthMessage("deribit", 90_000, 1, true, null, 12, false),
-        new DeskQuotingMessage(true, 1, "trader", "venue outage"),
+        new DeskQuotingMessage(true, 1, "trader", "venue outage", [new DeskExposureMessage("BTC", "-90000", "-180")], "-180"),
         new QuoteAcceptanceMessage(false, "QuoteExpired", null, null),
     ];
 

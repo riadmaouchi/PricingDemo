@@ -428,6 +428,33 @@ function HaltQuoting({ onHalt }: Readonly<{ onHalt: (reason: string) => Promise<
   );
 }
 
+function DeskExposure({ desk }: Readonly<{ desk: DeskQuotingMessage }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const dollars = (wire: string) => formatters.amount.format(Math.round(amountOf(wire)));
+  return (
+    <section className="desk-exposure" aria-label={t("blotter.exposure")}>
+      <h3 className="provider-section-title">{t("blotter.exposure")}</h3>
+      {desk.Exposure.length === 0 ? (
+        <p className="panel-hint">{t("blotter.noExposure")}</p>
+      ) : (
+        <ul className="desk-exposure-lines">
+          {desk.Exposure.map((underlying) => (
+            <li key={underlying.UnderlyingSymbol}>
+              {t("blotter.exposureLine", {
+                underlying: underlying.UnderlyingSymbol,
+                delta: dollars(underlying.DollarDelta),
+                vega: dollars(underlying.VegaPerVolatilityPoint),
+              })}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="desk-exposure-total">{t("blotter.netVega", { vega: dollars(desk.NetVegaPerVolatilityPoint) })}</p>
+    </section>
+  );
+}
+
 type BlotterFilter = "all" | "open";
 
 const deskStatusRefreshInMilliseconds = 3_000;
@@ -528,6 +555,7 @@ export function QuoteBlotter() {
           </Button>
         </div>
       )}
+      {desk && <DeskExposure desk={desk} />}
       {failure && (
         <p className="quote-notice" role="alert">
           {t("blotter.failed", { reason: failure })}

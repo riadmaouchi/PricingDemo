@@ -18,6 +18,7 @@ public readonly record struct PricingConditions(
     DateTimeOffset ValuedAt = default,
     bool IsSpotStale = false,
     bool IsExpired = false,
+    double Delta = double.NaN,
     double ExactlyShiftedVolatilityPoints = 0,
     double ExactlyShiftedTheoreticalValue = double.NaN);
 

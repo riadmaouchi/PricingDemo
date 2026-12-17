@@ -141,14 +141,22 @@ public sealed partial class QuoteStreamGrain(
             return new AcceptanceOutcome(false, refusal.ToString(), null, null);
         }
 
-        if (await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).IsQuotingHaltedAsync())
+        var blotter = GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        if (await blotter.IsQuotingHaltedAsync())
         {
             return new AcceptanceOutcome(false, DeskHalted, null, null);
+        }
+
+        var deskGreeks = current.DeskGreeksOf(clientSide).Select(QuoteStreamMapping.ToContract).ToArray();
+        if (await blotter.ReserveExposureAsync(deskGreeks) is { } exposureRefusal)
+        {
+            return new AcceptanceOutcome(false, exposureRefusal, null, null);
         }
 
         var acceptance = current.Accept(quoteVersion, clientSide, seenPrice, Guid.CreateVersion7(), timeProvider.GetUtcNow());
         if (acceptance.Trade is not { } trade)
         {
+            await blotter.ReleaseExposureAsync(deskGreeks);
             await NotifyAsync();
             return new AcceptanceOutcome(false, acceptance.Rejection.ToString(), null, null);
         }
@@ -162,6 +170,7 @@ public sealed partial class QuoteStreamGrain(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            await blotter.ReleaseExposureAsync(deskGreeks);
             return new AcceptanceOutcome(false, TradeNotRecorded, null, null);
         }
 

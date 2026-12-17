@@ -140,7 +140,26 @@ public sealed record DeskQuotingStatus(
     [property: Id(0)] bool IsHalted,
     [property: Id(1)] DateTimeOffset? HaltedAt,
     [property: Id(2)] string? HaltedBy,
-    [property: Id(3)] string? Reason);
+    [property: Id(3)] string? Reason,
+    [property: Id(4)] IReadOnlyList<DeskUnderlyingExposure>? Exposure = null,
+    [property: Id(5)] decimal NetVegaPerVolatilityPoint = 0m);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.DeskUnderlyingExposure")]
+public sealed record DeskUnderlyingExposure(
+    [property: Id(0)] string UnderlyingSymbol,
+    [property: Id(1)] decimal DollarDelta,
+    [property: Id(2)] decimal VegaPerVolatilityPoint);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.DeskChainGreeks")]
+public sealed record DeskChainGreeks(
+    [property: Id(0)] string UnderlyingSymbol,
+    [property: Id(1)] DateOnly ExpiryDate,
+    [property: Id(2)] decimal DollarDelta,
+    [property: Id(3)] decimal VegaPerVolatilityPoint);
 
 [Alias("Quoting.IQuoteStreamGrain")]
 public interface IQuoteStreamGrain : IGrainWithGuidKey
@@ -201,6 +220,12 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
 
     [Alias("DescribeDesk")]
     Task<DeskQuotingStatus> DescribeDeskAsync();
+
+    [Alias("ReserveExposure")]
+    Task<string?> ReserveExposureAsync(IReadOnlyList<DeskChainGreeks> trade);
+
+    [Alias("ReleaseExposure")]
+    Task ReleaseExposureAsync(IReadOnlyList<DeskChainGreeks> trade);
 
     [Orleans.Concurrency.AlwaysInterleave]
     [Alias("IsQuotingHalted")]

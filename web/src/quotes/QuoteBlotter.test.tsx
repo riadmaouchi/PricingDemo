@@ -8,7 +8,14 @@ import { quoteStream } from "./quoteStreams.testkit";
 
 const formatters = formattersFor("fr");
 const shown = (text: string) => text.replace(/\s+/g, " ");
-const openDesk: DeskQuotingMessage = { IsHalted: false, HaltedAtUnixMilliseconds: null, HaltedBy: null, Reason: null };
+const openDesk: DeskQuotingMessage = {
+  IsHalted: false,
+  HaltedAtUnixMilliseconds: null,
+  HaltedBy: null,
+  Reason: null,
+  Exposure: [],
+  NetVegaPerVolatilityPoint: "0",
+};
 
 function blotterClient(desk: DeskQuotingMessage = openDesk) {
   let blotter: ((views: QuoteStreamMessage[]) => void) | null = null;
@@ -433,6 +440,51 @@ describe("quote blotter", () => {
   });
 });
 
+describe("desk exposure", () => {
+  it("says the desk holds nothing before its first trade", async () => {
+    blotterClient();
+
+    const exposure = await screen.findByRole("region", { name: i18next.t("blotter.exposure") });
+    expect(within(exposure).getByText(i18next.t("blotter.noExposure"))).toHaveClass("panel-hint");
+    expect(exposure.querySelector(".desk-exposure-total")).toHaveTextContent(
+      shown(i18next.t("blotter.netVega", { vega: "0" })),
+    );
+  });
+
+  it("shows the net dollar delta and vega the desk holds per underlying, rounded to the dollar, and its net vega", async () => {
+    blotterClient({
+      ...openDesk,
+      Exposure: [
+        { UnderlyingSymbol: "BTC", DollarDelta: "-90000.4", VegaPerVolatilityPoint: "-180.6" },
+        { UnderlyingSymbol: "ETH", DollarDelta: "12000", VegaPerVolatilityPoint: "40" },
+      ],
+      NetVegaPerVolatilityPoint: "-140.6",
+    });
+
+    const exposure = await screen.findByRole("region", { name: i18next.t("blotter.exposure") });
+    expect(
+      within(exposure)
+        .getAllByRole("listitem")
+        .map((line) => line.textContent),
+    ).toEqual([
+      i18next.t("blotter.exposureLine", {
+        underlying: "BTC",
+        delta: formatters.amount.format(-90_000),
+        vega: formatters.amount.format(-181),
+      }),
+      i18next.t("blotter.exposureLine", {
+        underlying: "ETH",
+        delta: formatters.amount.format(12_000),
+        vega: formatters.amount.format(40),
+      }),
+    ]);
+    expect(exposure.querySelector(".desk-exposure-total")?.textContent).toBe(
+      i18next.t("blotter.netVega", { vega: formatters.amount.format(-141) }),
+    );
+    expect(within(exposure).queryByText(i18next.t("blotter.noExposure"))).toBeNull();
+  });
+});
+
 describe("desk halt", () => {
   it("keeps the dialog open and the reason typed when the halt is refused", async () => {
     const { client } = blotterClient();
@@ -471,6 +523,8 @@ describe("desk halt", () => {
       HaltedAtUnixMilliseconds: null,
       HaltedBy: null,
       Reason: null,
+      Exposure: [],
+      NetVegaPerVolatilityPoint: "0",
     });
 
     fireEvent.click(await screen.findByRole("button", { name: new RegExp(i18next.t("blotter.haltOpen")) }));

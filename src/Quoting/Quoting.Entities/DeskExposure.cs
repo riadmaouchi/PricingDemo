@@ -1,0 +1,96 @@
+namespace Quoting.Entities;
+
+public sealed record ChainGreeks(string UnderlyingSymbol, DateOnly ExpiryDate, decimal DollarDelta, decimal VegaPerVolatilityPoint);
+
+public sealed record UnderlyingExposure(string UnderlyingSymbol, decimal DollarDelta, decimal VegaPerVolatilityPoint);
+
+public sealed record DeskGreekLimits(decimal MaximumNetDollarDeltaPerUnderlying, decimal MaximumNetVegaPerVolatilityPoint)
+{
+    public static readonly DeskGreekLimits Default = new(5_000_000m, 250_000m);
+}
+
+public sealed class DeskExposure
+{
+    private static readonly TimeOnly OptionExpiryTime = new(8, 0);
+    private readonly Dictionary<(string UnderlyingSymbol, DateOnly ExpiryDate), (decimal DollarDelta, decimal Vega)> chains = [];
+
+    public DeskExposure(IEnumerable<ChainGreeks>? held = null)
+    {
+        foreach (var chain in held ?? [])
+        {
+            Add(chain, 1);
+        }
+    }
+
+    public IReadOnlyList<ChainGreeks> Chains =>
+        [.. chains.Select(chain => new ChainGreeks(chain.Key.UnderlyingSymbol, chain.Key.ExpiryDate, chain.Value.DollarDelta, chain.Value.Vega))];
+
+    public IReadOnlyList<UnderlyingExposure> ByUnderlying =>
+        [
+            .. chains
+                .GroupBy(chain => chain.Key.UnderlyingSymbol, StringComparer.Ordinal)
+                .OrderBy(underlying => underlying.Key, StringComparer.Ordinal)
+                .Select(underlying => new UnderlyingExposure(underlying.Key, underlying.Sum(chain => chain.Value.DollarDelta), underlying.Sum(chain => chain.Value.Vega))),
+        ];
+
+    public decimal NetVegaPerVolatilityPoint => chains.Values.Sum(chain => chain.Vega);
+
+    public void ForgetExpiredChains(DateTimeOffset now)
+    {
+        foreach (var expired in chains.Keys.Where(chain => now >= new DateTimeOffset(chain.ExpiryDate.ToDateTime(OptionExpiryTime), TimeSpan.Zero)).ToArray())
+        {
+            chains.Remove(expired);
+        }
+    }
+
+    public RiskRefusal? RefusalOf(IReadOnlyList<ChainGreeks> trade, DeskGreekLimits limits)
+    {
+        foreach (var underlying in trade.Select(chain => chain.UnderlyingSymbol).Distinct(StringComparer.Ordinal))
+        {
+            var held = DollarDeltaOf(underlying);
+            var after = held + trade.Where(chain => chain.UnderlyingSymbol == underlying).Sum(chain => chain.DollarDelta);
+            if (IsBeyondAndGrowing(held, after, limits.MaximumNetDollarDeltaPerUnderlying))
+            {
+                return RiskRefusal.NetDeltaTooLarge;
+            }
+        }
+
+        var vegaAfter = NetVegaPerVolatilityPoint + trade.Sum(chain => chain.VegaPerVolatilityPoint);
+        return IsBeyondAndGrowing(NetVegaPerVolatilityPoint, vegaAfter, limits.MaximumNetVegaPerVolatilityPoint) ? RiskRefusal.NetVegaTooLarge : null;
+    }
+
+    public void Book(IReadOnlyList<ChainGreeks> trade)
+    {
+        foreach (var chain in trade)
+        {
+            Add(chain, 1);
+        }
+    }
+
+    public void Release(IReadOnlyList<ChainGreeks> trade)
+    {
+        foreach (var chain in trade)
+        {
+            Add(chain, -1);
+        }
+    }
+
+    private decimal DollarDeltaOf(string underlyingSymbol) =>
+        chains.Where(chain => chain.Key.UnderlyingSymbol == underlyingSymbol).Sum(chain => chain.Value.DollarDelta);
+
+    private static bool IsBeyondAndGrowing(decimal held, decimal after, decimal limit) => Math.Abs(after) > limit && Math.Abs(after) > Math.Abs(held);
+
+    private void Add(ChainGreeks chain, int sign)
+    {
+        var key = (chain.UnderlyingSymbol, chain.ExpiryDate);
+        var held = chains.TryGetValue(key, out var current) ? current : default;
+        var next = (held.DollarDelta + (sign * chain.DollarDelta), held.Vega + (sign * chain.VegaPerVolatilityPoint));
+        if (next is { Item1: 0, Item2: 0 })
+        {
+            chains.Remove(key);
+            return;
+        }
+
+        chains[key] = next;
+    }
+}

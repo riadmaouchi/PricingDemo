@@ -190,6 +190,54 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_trade_taking_the_net_vega_of_the_desk_beyond_its_limit_is_refused_and_one_reducing_it_is_accepted()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var heldBefore = (await desk.DescribeDeskAsync()).NetVegaPerVolatilityPoint;
+        var heldElsewhere = new[] { new DeskChainGreeks("RFSNETVEGAHELD", DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(90)), 0m, 249_990m - heldBefore) };
+        (await desk.ReserveExposureAsync(heldElsewhere)).ShouldBeNull();
+        try
+        {
+            var (stream, _) = await OpenOnQuotedChainAsync("RFSNETVEGA");
+            var quoted = await NextViewAsync(stream, view => view is { Bid: not null, Ask: not null });
+
+            var addingVega = await stream.AcceptAsync(quoted.QuoteVersion, "Sell", null);
+
+            addingVega.Rejection.ShouldBe("NetVegaTooLarge");
+            PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+
+            var reducingVega = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+            reducingVega.IsAccepted.ShouldBeTrue();
+            var status = await desk.DescribeDeskAsync();
+            var traded = status.Exposure!.Single(underlying => underlying.UnderlyingSymbol == "RFSNETVEGA");
+            traded.VegaPerVolatilityPoint.ShouldBeLessThan(0m);
+            traded.DollarDelta.ShouldBeLessThan(0m);
+            status.NetVegaPerVolatilityPoint.ShouldBeLessThan(249_990m);
+            status.NetVegaPerVolatilityPoint.ShouldBe(249_990m + traded.VegaPerVolatilityPoint, 0.000001m);
+        }
+        finally
+        {
+            await desk.ReleaseExposureAsync(heldElsewhere);
+        }
+    }
+
+    [Fact]
+    public async Task The_desk_keeps_its_exposure_across_a_reactivation_and_forgets_nothing_released()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(45));
+        var trade = new[] { new DeskChainGreeks("RFSEXPOSUREKEPT", expiry, 12_000m, 30m) };
+
+        (await desk.ReserveExposureAsync(trade)).ShouldBeNull();
+        (await desk.DescribeDeskAsync()).Exposure!.ShouldContain(new DeskUnderlyingExposure("RFSEXPOSUREKEPT", 12_000m, 30m));
+
+        await desk.ReleaseExposureAsync(trade);
+
+        (await desk.DescribeDeskAsync()).Exposure!.ShouldNotContain(underlying => underlying.UnderlyingSymbol == "RFSEXPOSUREKEPT");
+    }
+
+    [Fact]
     public async Task A_shifted_request_is_quoted_at_the_value_the_engine_computes_at_the_shifted_volatility()
     {
         var (stream, request) = await OpenOnQuotedChainAsync("RFSEXACTSHIFT");

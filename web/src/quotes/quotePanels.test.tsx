@@ -12,7 +12,14 @@ import { QuoteTicketsProvider, useQuoteTickets } from "./quoteTickets";
 import { flashOf, priceFlashDurationInMilliseconds, usePriceFlash } from "./usePriceFlash";
 
 const deskState: { status: DeskQuotingMessage } = {
-  status: { IsHalted: false, HaltedAtUnixMilliseconds: null, HaltedBy: null, Reason: null },
+  status: {
+    IsHalted: false,
+    HaltedAtUnixMilliseconds: null,
+    HaltedBy: null,
+    Reason: null,
+    Exposure: [],
+    NetVegaPerVolatilityPoint: "0",
+  },
 };
 
 function fakeClient() {
@@ -386,7 +393,14 @@ describe("request for stream ticket", () => {
 describe("trader blotter", () => {
   afterEach(() => {
     cleanup();
-    deskState.status = { IsHalted: false, HaltedAtUnixMilliseconds: null, HaltedBy: null, Reason: null };
+    deskState.status = {
+      IsHalted: false,
+      HaltedAtUnixMilliseconds: null,
+      HaltedBy: null,
+      Reason: null,
+      Exposure: [],
+      NetVegaPerVolatilityPoint: "0",
+    };
   });
 
   it("halts every price with a reason, shows who halted the desk, then resumes quoting", async () => {
@@ -397,11 +411,20 @@ describe("trader blotter", () => {
         HaltedAtUnixMilliseconds: Date.UTC(2026, 10, 27, 21, 0, 0),
         HaltedBy: "alice",
         Reason: "venue outage",
+        Exposure: [],
+        NetVegaPerVolatilityPoint: "0",
       };
       return 2;
     });
     client.resumeQuoting.mockImplementation(async () => {
-      deskState.status = { IsHalted: false, HaltedAtUnixMilliseconds: null, HaltedBy: null, Reason: null };
+      deskState.status = {
+        IsHalted: false,
+        HaltedAtUnixMilliseconds: null,
+        HaltedBy: null,
+        Reason: null,
+        Exposure: [],
+        NetVegaPerVolatilityPoint: "0",
+      };
     });
     render(withClient(client, <QuoteBlotter />));
     fireEvent.click(await screen.findByRole("button", { name: "Couper la cotation…" }));
@@ -485,6 +508,8 @@ describe("trader blotter", () => {
       HaltedAtUnixMilliseconds: Date.UTC(2026, 10, 27, 21, 0, 0),
       HaltedBy: "bob",
       Reason: "risk check",
+      Exposure: [],
+      NetVegaPerVolatilityPoint: "0",
     };
     const { client } = fakeClient();
 

@@ -61,6 +61,8 @@ function ticketFor(option: QuotedOptionRequest = christmasPut) {
       HaltedAtUnixMilliseconds: null,
       HaltedBy: null,
       Reason: null,
+      Exposure: [],
+      NetVegaPerVolatilityPoint: "0",
     })),
   } satisfies QuoteRequestClient;
   const view = render(

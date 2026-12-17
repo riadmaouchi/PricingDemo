@@ -20,7 +20,15 @@ public sealed record OptionChainReading(
     int ListedOptions,
     IReadOnlyList<StrikeLine> StrikesAroundTheForward);
 
-public sealed record DeskQuotingReading(bool IsHalted, string? HaltedBy, string? HaltReason, int StreamingRequests, int PulledRequests, int SettledRequests);
+public sealed record DeskQuotingReading(
+    bool IsHalted,
+    string? HaltedBy,
+    string? HaltReason,
+    int StreamingRequests,
+    int PulledRequests,
+    int SettledRequests,
+    IReadOnlyList<DeskUnderlyingExposure> Exposure,
+    decimal NetVegaPerVolatilityPoint);
 
 [McpServerToolType]
 public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues venues, IGrainFactory grainFactory, TimeProvider timeProvider)
@@ -76,7 +84,7 @@ public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues v
     }
 
     [McpServerTool(Name = "describe_desk_quoting", ReadOnly = true, Idempotent = false, OpenWorld = false)]
-    [Description("Whether the desk is halted, by whom and why, and how many requests for stream are streaming, pulled or settled.")]
+    [Description("Whether the desk is halted, by whom and why, how many requests for stream are streaming, pulled or settled, and the net dollar delta and vega per volatility point the desk holds per underlying from the trades it booked.")]
     public async Task<DeskQuotingReading> DescribeDeskQuotingAsync(CancellationToken cancellationToken = default)
     {
         var desk = grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
@@ -91,7 +99,9 @@ public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues v
             status.Reason,
             requests.Count(view => view.Status == "Streaming"),
             requests.Count(view => view.Status == "Pulled"),
-            requests.Count(view => view.Status is not ("Streaming" or "Pulled")));
+            requests.Count(view => view.Status is not ("Streaming" or "Pulled")),
+            status.Exposure ?? [],
+            status.NetVegaPerVolatilityPoint);
     }
 
     private static DateOnly ExpiryOf(string expiryDate) =>

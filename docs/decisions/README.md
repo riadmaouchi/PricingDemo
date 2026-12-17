@@ -23,5 +23,6 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0024](0024-service-images-on-our-own-chiseled-base.md) | Service images run on a chiseled base we build ourselves | Accepted |
 | [0025](0025-semantic-versions-released-by-release-please.md) | One semantic version for the platform, released by release-please | Accepted |
 | [0026](0026-windows-runs-the-linux-workstation-in-wsl.md) | Windows runs the Linux workstation inside WSL 2 | Accepted |
+| [0027](0027-desk-greek-limits-on-the-booked-exposure.md) | The desk refuses trades beyond its net delta and vega, measured on what it booked | Accepted |
 | [0028](0028-the-engine-values-a-shifted-request-exactly.md) | The engine values a shifted request exactly | Accepted |
 | [0030](0030-client-site-and-trader-cockpit.md) | A client site and a trader cockpit | Accepted |

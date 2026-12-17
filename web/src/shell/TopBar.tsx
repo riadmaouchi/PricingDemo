@@ -10,18 +10,19 @@ import type { DeskThemePreference } from "./deskTheme";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
-export type DeskView = "chain" | "quoteRequests" | "positions" | "parameters" | "markets" | "instruments";
+export type DeskView = "chain" | "quoteRequests" | "positions" | "sheets" | "parameters" | "markets" | "instruments";
 
 export const allDeskViews: readonly DeskView[] = [
   "chain",
   "quoteRequests",
   "positions",
+  "sheets",
   "parameters",
   "markets",
   "instruments",
 ];
 
-export const traderOnlyViews: readonly DeskView[] = ["quoteRequests", "positions", "parameters"];
+export const traderOnlyViews: readonly DeskView[] = ["quoteRequests", "positions", "sheets", "parameters"];
 
 async function signOut() {
   const response = await fetch("/bff/logout", {
@@ -61,6 +62,7 @@ const views: {
     | "topBar.chainView"
     | "topBar.quoteRequestsView"
     | "topBar.positionsView"
+    | "topBar.sheetsView"
     | "topBar.parametersView"
     | "topBar.marketsView"
     | "topBar.referentialView";
@@ -68,6 +70,7 @@ const views: {
   { view: "chain", label: "topBar.chainView" },
   { view: "quoteRequests", label: "topBar.quoteRequestsView" },
   { view: "positions", label: "topBar.positionsView" },
+  { view: "sheets", label: "topBar.sheetsView" },
   { view: "parameters", label: "topBar.parametersView" },
   { view: "markets", label: "topBar.marketsView" },
   { view: "instruments", label: "topBar.referentialView" },

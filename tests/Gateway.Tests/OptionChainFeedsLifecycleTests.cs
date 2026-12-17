@@ -99,8 +99,8 @@ public sealed class OptionChainFeedsLifecycleTests
     {
         using var firstLeaves = new CancellationTokenSource();
         using var secondLeaves = new CancellationTokenSource();
-        await using var first = feeds.SubscribeAsync("BTC-2026-12-25", firstLeaves.Token).GetAsyncEnumerator(firstLeaves.Token);
-        await using var second = feeds.SubscribeAsync("BTC-2026-12-25", secondLeaves.Token).GetAsyncEnumerator(secondLeaves.Token);
+        var first = feeds.SubscribeAsync("BTC-2026-12-25", firstLeaves.Token).GetAsyncEnumerator(firstLeaves.Token);
+        var second = feeds.SubscribeAsync("BTC-2026-12-25", secondLeaves.Token).GetAsyncEnumerator(secondLeaves.Token);
         var firstBoard = NextAsync(first);
         var secondBoard = NextAsync(second);
         await WatchStartedAsync();
@@ -193,7 +193,7 @@ public sealed class OptionChainFeedsLifecycleTests
     public async Task A_trader_leaving_while_the_upstream_waits_to_reconnect_closes_the_feed_at_once()
     {
         using var leaves = new CancellationTokenSource();
-        await using var subscriber = feeds.SubscribeAsync("BTC-2026-12-25", leaves.Token).GetAsyncEnumerator(leaves.Token);
+        var subscriber = feeds.SubscribeAsync("BTC-2026-12-25", leaves.Token).GetAsyncEnumerator(leaves.Token);
         var next = subscriber.MoveNextAsync().AsTask();
         await WatchStartedAsync();
         upstream.Latest.Updates.Writer.Complete(new InvalidOperationException("silo lost"));

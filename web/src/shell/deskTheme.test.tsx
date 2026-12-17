@@ -36,6 +36,18 @@ describe("desk theme", () => {
     expect(document.documentElement.style.colorScheme).toBe("dark");
   });
 
+  it("starts on the default of the page when nothing was chosen, and when the browser refuses its storage", () => {
+    window.localStorage.removeItem(deskThemeStorageKey);
+    expect(renderHook(() => useDeskTheme("day")).result.current.theme).toBe("day");
+
+    const refuse = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("storage disabled");
+    });
+    expect(renderHook(() => useDeskTheme("day")).result.current.preference).toBe("day");
+    expect(renderHook(() => useDeskTheme()).result.current.preference).toBe("terminal");
+    refuse.mockRestore();
+  });
+
   it("remembers the chosen theme for the next visit", () => {
     const { result, unmount } = renderHook(() => useDeskTheme());
     act(() => result.current.setPreference("day"));

@@ -58,3 +58,9 @@ tests:
       - equal:
           path: spec.groups[1].rules[1].expr
           value: sum by (underlying) (increase(pricing_desk_marks_changes_total{kind="expired"}[10m])) > 0
+      - equal:
+          path: spec.groups[1].rules[2].alert
+          value: PricingParametersMovedSharply
+      - equal:
+          path: spec.groups[1].rules[2].expr
+          value: sum by (underlying) (increase(pricing_parameters_trader_changes_total{kind="large"}[10m])) > 0

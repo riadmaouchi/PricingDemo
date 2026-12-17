@@ -57,6 +57,11 @@ spec:
           labels: { severity: info }
           annotations:
             summary: "Desk marks of {{ "{{ $labels.underlying }}" }} reached the end of their lifetime and went back to the market"
+        - alert: PricingParametersMovedSharply
+          expr: sum by (underlying) (increase(pricing_parameters_trader_changes_total{kind="large"}[10m])) > 0
+          labels: { severity: info }
+          annotations:
+            summary: "A trader moved the pricing parameters of {{ "{{ $labels.underlying }}" }} beyond the reason threshold; read the reason in the parameters revisions"
     - name: pricing-platform.services
       rules:
         - alert: ServiceErrorRateHigh

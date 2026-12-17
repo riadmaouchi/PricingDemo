@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
-import { useQuoteRequestClient } from "./quoteRequestClient";
+import { useClientQuoteRequests } from "./clientQuoteRequests";
 import type { QuotedOptionRequest } from "./quoteStreams";
 
 export type QuoteTicketState = {
@@ -18,7 +18,7 @@ type QuoteTickets = {
 const QuoteTicketsContext = createContext<QuoteTickets | null>(null);
 
 export function QuoteTicketsProvider({ children }: Readonly<{ children: ReactNode }>) {
-  const client = useQuoteRequestClient();
+  const client = useClientQuoteRequests();
   const [ticket, setTicket] = useState<QuoteTicketState | null>(null);
   const isStreamOpen = useRef(false);
   const open = useCallback(

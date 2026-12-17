@@ -17,7 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { inputSourceOf } from "../chains/pricingParameters";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
-import { useQuoteRequestClient } from "./quoteRequestClient";
+import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import {
   adjustedPricing,
   amountOf,
@@ -43,7 +43,7 @@ function ManualQuote({
   onFailure,
 }: Readonly<{ stream: QuoteStreamMessage; onFailure: (reason: string) => void }>) {
   const { t } = useTranslation();
-  const client = useQuoteRequestClient();
+  const client = useDeskQuoteRequests();
   const { language } = useDeskLanguage();
   const [bid, setBid] = useState("");
   const [ask, setAsk] = useState("");
@@ -89,7 +89,7 @@ function RejectRequest({
   onFailure,
 }: Readonly<{ stream: QuoteStreamMessage; onFailure: (reason: string) => void }>) {
   const { t } = useTranslation();
-  const client = useQuoteRequestClient();
+  const client = useDeskQuoteRequests();
   const [typedReason, setTypedReason] = useState("");
   const reason = rejectionReasonOf(typedReason);
   return (
@@ -270,7 +270,7 @@ function RequestDetail({
 }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
-  const client = useQuoteRequestClient();
+  const client = useDeskQuoteRequests();
   const priceOf = (wire: string | null) => (wire === null ? "—" : formatters.price.format(amountOf(wire)));
   const [volatilityTarget, setVolatilityTarget] = useState<number | null>(null);
   const confirmedShift = volatilityShiftOf(stream);
@@ -462,7 +462,7 @@ const deskStatusRefreshInMilliseconds = 3_000;
 export function QuoteBlotter() {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
-  const client = useQuoteRequestClient();
+  const client = useDeskQuoteRequests();
   const [streams, setStreams] = useState<QuoteStreamMessage[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);

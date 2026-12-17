@@ -1,5 +1,5 @@
 import { ChevronDownIcon, SlidersHorizontalIcon, StarIcon } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -17,7 +17,6 @@ import { countdownLabel } from "./ExpiryStrip";
 import { describeExpiry, expiryCountdownOf } from "./expiryCalendar";
 import { smileOf } from "./marketPosition";
 import { OptionInspector } from "./OptionInspector";
-import { PricingParametersPanel } from "./PricingParametersPanel";
 import { buildStrikeRows, nearestStrikeToSpot, type StrikeRow, spotAgeInSeconds } from "./strikeRows";
 import type { TraderBoard } from "./traderBoard";
 import type { StreamStatus } from "./useOptionChainStream";
@@ -58,6 +57,7 @@ type OptionChainBoardProps = {
   onToggleFavourite: () => void;
   theme?: string;
   canRequestPrices?: boolean;
+  pricingParametersOf?: (underlyingSymbol: string, expiryDate: string) => ReactNode;
 };
 
 const spotArrows: Readonly<Record<SpotDirection, string>> = { up: "▲ ", down: "▼ ", flat: "" };
@@ -107,6 +107,7 @@ export function OptionChainBoard({
   onToggleFavourite,
   theme = "terminal",
   canRequestPrices = false,
+  pricingParametersOf,
 }: Readonly<OptionChainBoardProps>) {
   const rows = useMemo(() => (board ? buildStrikeRows(board) : []), [board]);
   const canRequestPricesOnThisChain = canRequestPrices && board !== null && !board.IsExpired;
@@ -206,25 +207,27 @@ export function OptionChainBoard({
             {Number.isNaN(board.ModelVolatility) ? "—" : formatters.volatility.format(board.ModelVolatility)}
           </span>
         </div>
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className="ticker-item ticker-item--action"
-              title={t("parameters.open")}
-              data-testid="pricing-parameters-trigger"
-            >
-              <span className="ticker-label">{t("board.parameters")}</span>{" "}
-              <span className="ticker-value ticker-value--action">
-                <SlidersHorizontalIcon aria-hidden="true" />v{board.PricingParametersVersion}
-                <ChevronDownIcon aria-hidden="true" />
-              </span>
-            </button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="pricing-parameters-popover">
-            <PricingParametersPanel underlyingSymbol={board.UnderlyingSymbol} expiryDate={board.ExpiryDate} />
-          </PopoverContent>
-        </Popover>
+        {pricingParametersOf && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className="ticker-item ticker-item--action"
+                title={t("parameters.open")}
+                data-testid="pricing-parameters-trigger"
+              >
+                <span className="ticker-label">{t("board.parameters")}</span>{" "}
+                <span className="ticker-value ticker-value--action">
+                  <SlidersHorizontalIcon aria-hidden="true" />v{board.PricingParametersVersion}
+                  <ChevronDownIcon aria-hidden="true" />
+                </span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="pricing-parameters-popover">
+              {pricingParametersOf(board.UnderlyingSymbol, board.ExpiryDate)}
+            </PopoverContent>
+          </Popover>
+        )}
         {board.IsExpired && <span className="badge badge--alert">{t("board.expired")}</span>}
       </header>
       <div className="board-body">

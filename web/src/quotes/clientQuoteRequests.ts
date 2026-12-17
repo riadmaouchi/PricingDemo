@@ -1,0 +1,72 @@
+import { createContext, useContext } from "react";
+import type { DeskQuoteRequests } from "./deskQuoteRequests";
+import { type QuoteRequestHub, type StopWatching, sharedQuoteRequestHub } from "./quoteRequestHub";
+import type { ClientSide, QuoteAcceptanceMessage, QuotedOptionRequest, QuoteStreamMessage } from "./quoteStreams";
+import type { StrategyLegRequest } from "./strategies";
+
+export interface ClientQuoteRequests {
+  requestStream(option: QuotedOptionRequest, quantity: string): Promise<QuoteStreamMessage>;
+  requestStrategy(
+    strategyName: string,
+    option: QuotedOptionRequest,
+    legs: StrategyLegRequest[],
+    quantity: string,
+  ): Promise<QuoteStreamMessage>;
+  watchStream(requestId: string, onView: (view: QuoteStreamMessage) => void, onEnd: () => void): StopWatching;
+  accept(
+    requestId: string,
+    quoteVersion: number,
+    side: ClientSide,
+    seenPrice: string | null,
+  ): Promise<QuoteAcceptanceMessage>;
+  cancel(requestId: string): Promise<void>;
+}
+
+export type QuoteRequestClient = ClientQuoteRequests & DeskQuoteRequests;
+
+export function clientQuoteRequestsOver(hub: QuoteRequestHub): ClientQuoteRequests {
+  return {
+    requestStream: (option, quantity) =>
+      hub.call(
+        "RequestStream",
+        option.optionId,
+        option.underlyingSymbol,
+        option.expiryDate,
+        String(option.strike),
+        option.right,
+        quantity,
+      ),
+    requestStrategy: (strategyName, option, legs, quantity) =>
+      hub.call(
+        "RequestStrategy",
+        strategyName,
+        option.underlyingSymbol,
+        option.expiryDate,
+        legs.map((leg) => ({
+          OptionId: leg.optionId,
+          Strike: String(leg.strike),
+          Right: leg.right,
+          Ratio: leg.ratio,
+          Direction: leg.direction,
+          ExpiryDate: leg.expiryDate ?? null,
+        })),
+        quantity,
+      ),
+    watchStream: (requestId, onView, onEnd) => hub.watch("WatchStream", [requestId], onView, onEnd),
+    accept: (requestId, quoteVersion, side, seenPrice) => hub.call("Accept", requestId, quoteVersion, side, seenPrice),
+    cancel: (requestId) => hub.call("Cancel", requestId),
+  };
+}
+
+export const QuoteRequestClientContext = createContext<QuoteRequestClient | null>(null);
+
+let sharedClientRequests: ClientQuoteRequests | null = null;
+
+export function useClientQuoteRequests(): ClientQuoteRequests {
+  const provided = useContext(QuoteRequestClientContext);
+  if (provided) {
+    return provided;
+  }
+  sharedClientRequests ??= clientQuoteRequestsOver(sharedQuoteRequestHub());
+  return sharedClientRequests;
+}

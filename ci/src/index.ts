@@ -673,7 +673,7 @@ export class PricingPlatform {
     const outcomes = await Promise.all([
       workspace.withExec(["npm", "run", "lint"]).withExec(["npm", "run", "knip"]).stdout(),
       workspace.withExec(["npm", "test"]).stdout(),
-      this.deskBuild().withExec(["npm", "run", "bundle:budget"]).stdout(),
+      this.deskBuild().withExec(["npm", "run", "bundle:budget"]).withExec(["npm", "run", "bundle:client-leaks"]).stdout(),
     ]);
     return outcomes.join("\n");
   }

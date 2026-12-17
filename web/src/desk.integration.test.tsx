@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { type TraderBoardMessage, TraderBoardMessageKind } from "./chains/traderBoard";
 import { traderBoardMessage } from "./chains/traderBoardMessages.testkit";
+import { ClientApp } from "./client/ClientApp";
 
 type StreamObserver = {
   next: (message: TraderBoardMessage) => void;
@@ -378,6 +379,24 @@ describe("pricing desk", () => {
 
     expect(screen.queryByRole("button", { name: /Demander un prix sur le/ })).toBeNull();
     expect(screen.queryByRole("region", { name: /Demande de prix/ })).toBeNull();
+  });
+
+  it("serves the client site with the chain, markets and referential only, and no pricing parameters", async () => {
+    signedInRoles.current = ["client", "trader"];
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ClientApp />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => latestStream());
+    await push(snapshot("BTC", "2026-12-04", 1, 60_000, 2_450));
+
+    const views = within(screen.getByRole("radiogroup", { name: "Vue" }))
+      .getAllByRole("radio")
+      .map((view) => view.textContent);
+    expect(views).toEqual(["Chaîne d'options", "Marchés", "Référentiel"]);
+    expect(screen.queryByTestId("pricing-parameters-trigger")).toBeNull();
+    expect(screen.getByRole("button", { name: /Demander un prix sur le Put/ })).toBeInTheDocument();
   });
 
   it("offers no price request on an expired chain", async () => {

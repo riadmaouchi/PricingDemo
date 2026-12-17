@@ -66,6 +66,10 @@ export default defineConfig({
     manifest: true,
     chunkSizeWarningLimit: 1500,
     rolldownOptions: {
+      input: {
+        cockpit: fileURLToPath(new URL("./index.html", import.meta.url)),
+        client: fileURLToPath(new URL("./client.html", import.meta.url)),
+      },
       output: {
         codeSplitting: {
           groups: [

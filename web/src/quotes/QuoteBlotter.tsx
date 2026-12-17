@@ -17,11 +17,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { inputSourceOf } from "../chains/pricingParameters";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
+import { useNow } from "../shell/useNow";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import {
   adjustedPricing,
   amountOf,
-  blotterOrder,
   type DeskQuotingMessage,
   isOpen,
   isSizeAdjusted,
@@ -35,6 +35,7 @@ import {
   volatilityShiftOf,
   volatilityStep,
 } from "./quoteStreams";
+import { inboxOrder, priceAgainstTheMarketOf, timeLeftInSeconds, urgencyOf } from "./requestInbox";
 import { describeLegs } from "./strategies";
 import { reasonOf } from "./useTicker";
 
@@ -259,6 +260,50 @@ function PricedWith({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
   );
 }
 
+function ticksOf(value: number | null, format: (value: number) => string) {
+  return value === null ? "—" : format(value);
+}
+
+function EdgeInTicks({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
+  const formatters = useDeskFormatters();
+  const against = priceAgainstTheMarketOf(stream);
+  const format = (value: number) => formatters.ticks.format(value);
+  return (
+    <span className="blotter-edge">
+      {ticksOf(against.bidEdgeInTicks, format)} / {ticksOf(against.askEdgeInTicks, format)}
+    </span>
+  );
+}
+
+function AgainstTheMarket({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const against = priceAgainstTheMarketOf(stream);
+  const ticks = (value: number | null) =>
+    value === null ? "—" : t("blotter.ticks", { value: formatters.ticks.format(value) });
+  return (
+    <section className="against-the-market" aria-label={t("blotter.againstTheMarket")}>
+      <h3 className="against-the-market-title">{t("blotter.againstTheMarket")}</h3>
+      <dl className="against-the-market-grid">
+        <dt>{t("blotter.edgeToFair")}</dt>
+        <dd>
+          {t("blotter.bid")} {ticks(against.bidEdgeInTicks)} · {t("blotter.ask")} {ticks(against.askEdgeInTicks)}
+        </dd>
+        <dt title={t("blotter.betterThanTheScreen")}>{t("blotter.againstTheScreen")}</dt>
+        <dd>
+          {t("blotter.bid")} {ticks(against.bidAgainstScreenInTicks)} · {t("blotter.ask")}{" "}
+          {ticks(against.askAgainstScreenInTicks)}
+        </dd>
+      </dl>
+      {against.isThroughTheMarket && (
+        <p className="quote-notice" role="alert">
+          {t("blotter.throughTheMarket")}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function RequestDetail({
   stream,
   act,
@@ -317,6 +362,7 @@ function RequestDetail({
         {isSizeAdjusted(stream) &&
           ` · ${t("blotter.sizeTicks", { bid: stream.SizeTicksOnBid, ask: stream.SizeTicksOnAsk })}`}
       </p>
+      <AgainstTheMarket stream={stream} />
       {isOpen(stream) ? (
         <div className="request-detail-controls">
           <Stepper
@@ -468,7 +514,8 @@ export function QuoteBlotter() {
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
   const [filter, setFilter] = useState<BlotterFilter>("all");
 
-  useEffect(() => client.watchBlotter((views) => setStreams(blotterOrder(views))), [client]);
+  const now = useNow(1_000);
+  useEffect(() => client.watchBlotter(setStreams), [client]);
 
   const [desk, setDesk] = useState<DeskQuotingMessage | null>(null);
   const [pulledCount, setPulledCount] = useState<number | null>(null);
@@ -507,7 +554,7 @@ export function QuoteBlotter() {
   };
 
   const priceOf = (wire: string | null) => (wire === null ? "—" : formatters.price.format(amountOf(wire)));
-  const shownStreams = filter === "open" ? streams.filter(isOpen) : streams;
+  const shownStreams = inboxOrder(filter === "open" ? streams.filter(isOpen) : streams);
   const selected =
     shownStreams.find((stream) => stream.RequestId === selectedRequestId) ??
     shownStreams.find(isOpen) ??
@@ -572,9 +619,11 @@ export function QuoteBlotter() {
                 <TableHead>{t("blotter.option")}</TableHead>
                 <TableHead className="text-right">{t("blotter.quantity")}</TableHead>
                 <TableHead>{t("blotter.status")}</TableHead>
+                <TableHead className="text-right">{t("blotter.timeLeft")}</TableHead>
                 <TableHead className="text-right">{t("blotter.bid")}</TableHead>
                 <TableHead className="text-right">{t("blotter.ask")}</TableHead>
                 <TableHead className="text-right">{t("blotter.theoretical")}</TableHead>
+                <TableHead className="text-right">{t("blotter.edge")}</TableHead>
                 <TableHead>{t("blotter.pricing")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -585,7 +634,7 @@ export function QuoteBlotter() {
                   data-state={isOpen(stream) ? "open" : "settled"}
                   data-request-id={stream.RequestId}
                   aria-selected={selected?.RequestId === stream.RequestId}
-                  className="blotter-row"
+                  className={`blotter-row blotter-row--${urgencyOf(stream, now)}`}
                 >
                   <TableCell className="blotter-client" title={stream.ClientId}>
                     {stream.ClientId}
@@ -614,10 +663,16 @@ export function QuoteBlotter() {
                       </span>
                     )}
                   </TableCell>
+                  <TableCell className="text-right blotter-time-left">
+                    {isOpen(stream) ? t("blotter.secondsLeft", { count: timeLeftInSeconds(stream, now) }) : "—"}
+                  </TableCell>
                   <TableCell className="text-right">{priceOf(stream.Bid)}</TableCell>
                   <TableCell className="text-right">{priceOf(stream.Ask)}</TableCell>
                   <TableCell className="text-right">
                     {stream.TheoreticalValue > 0 ? formatters.price.format(stream.TheoreticalValue) : "—"}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <EdgeInTicks stream={stream} />
                   </TableCell>
                   <TableCell className="whitespace-nowrap">
                     {stream.Mode === "Manual"

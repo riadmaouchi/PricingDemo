@@ -2861,6 +2861,64 @@ fieldset.request-stepper {
   color: var(--text-muted);
 }
 
+.quote-blotter-body {
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
+}
+
+.blotter-row--expiring .blotter-time-left {
+  color: var(--negative);
+  font-weight: 700;
+}
+
+.blotter-row--expiring {
+  box-shadow: inset 3px 0 0 var(--negative);
+}
+
+.blotter-row--open {
+  box-shadow: inset 3px 0 0 var(--positive);
+}
+
+.blotter-time-left,
+.blotter-edge {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.against-the-market {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.against-the-market-title {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.against-the-market-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.against-the-market-grid dt {
+  color: var(--text-muted);
+}
+
+.against-the-market-grid dd {
+  margin: 0;
+  text-align: right;
+}
+
 .client-app {
   min-height: 100vh;
   display: flex;

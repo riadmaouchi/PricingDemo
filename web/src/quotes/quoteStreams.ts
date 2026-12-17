@@ -187,13 +187,6 @@ export function adjustedPricing(
   };
 }
 
-export function blotterOrder(streams: readonly QuoteStreamMessage[]): QuoteStreamMessage[] {
-  return [...streams].sort(
-    (left, right) =>
-      Number(isOpen(right)) - Number(isOpen(left)) || right.ExpiresAtUnixMilliseconds - left.ExpiresAtUnixMilliseconds,
-  );
-}
-
 export type DeskRefusal = "DeskHalted" | "QuantityTooLarge" | "TooManyOpenStreams" | "PremiumTooLarge";
 
 const deskRefusals: readonly DeskRefusal[] = [

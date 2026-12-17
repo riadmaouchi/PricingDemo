@@ -143,6 +143,15 @@ export class PricingPlatform {
     return this.compiledWorkspace().stdout();
   }
 
+  @func()
+  async buildGate(): Promise<string> {
+    const [dotnet, desk] = await Promise.all([
+      this.compiledWorkspace().stdout(),
+      this.webWorkspace().withExec(["npx", "tsc", "-p", ".", "--noEmit"]).stdout(),
+    ]);
+    return `${lastLines(dotnet, 5)}\n${desk}desk types checked`;
+  }
+
   private testedInParallel(projects: string[], platformArguments: (project: string) => string[] = () => [], compiled = this.compiledWorkspace()): Promise<Container[]> {
     return this.testedInPool(projects.map((project) => ({ project, compiled })), platformArguments);
   }

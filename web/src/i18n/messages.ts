@@ -340,6 +340,21 @@ const deskMessages = {
       fr: "Forcer le taux et le dividende (ignorer la parité)",
       en: "Force rate and dividend (ignore the parity)",
     },
+    reason: {
+      fr: "Motif (obligatoire au-delà de 5 pts de vol ou 1 pt de taux)",
+      en: "Reason (required beyond 5 vol pts or 1 rate pt)",
+    },
+    refusals: {
+      ReasonRequired: {
+        fr: "Un changement de plus de 5 pts de vol ou 1 pt de taux demande un motif",
+        en: "A change of more than 5 vol pts or 1 rate pt needs a reason",
+      },
+      ChangeTooLarge: {
+        fr: "Un changement de plus de 25 pts de vol ou 10 pts de taux se fait par étapes",
+        en: "A change of more than 25 vol pts or 10 rate pts is made in steps",
+      },
+      ReasonTooLong: { fr: "Motif de 200 caractères au plus", en: "Reason of at most 200 characters" },
+    },
     problems: {
       volatility: { fr: "volatilité entre 0 et 500 %", en: "volatility between 0 and 500 %" },
       riskFreeRate: { fr: "taux entre −10 et 100 %", en: "rate between −10 and 100 %" },

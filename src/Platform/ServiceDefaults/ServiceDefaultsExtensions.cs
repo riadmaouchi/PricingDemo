@@ -74,6 +74,7 @@ public static class ServiceDefaultsExtensions
                 .AddMeter("MarketData.Feeder")
                 .AddMeter("Gateway.Streaming")
                 .AddMeter("Gateway.Desk")
+                .AddMeter("PricingParameters.Changes")
                 .AddMeter("Messaging"))
             .WithTracing(tracing => tracing
                 .AddSource(builder.Environment.ApplicationName)

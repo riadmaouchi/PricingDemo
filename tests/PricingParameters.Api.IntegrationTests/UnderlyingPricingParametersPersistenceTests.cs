@@ -40,7 +40,7 @@ public sealed class UnderlyingPricingParametersPersistenceTests(PricingParameter
         var revisions = await Task.WhenAll(Enumerable.Range(0, 8).Select(attempt =>
             TraderWithScopes("pricing-parameters.write").PutAsJsonAsync(
                 "/v1/underlying-pricing-parameters/ETH",
-                new { volatility = 0.5 + (attempt / 100.0), riskFreeRate = 0.04, dividendYield = 0.0, expectedVersion = 1L },
+                new { volatility = 0.7 + ((attempt + 1) / 1000.0), riskFreeRate = 0.04, dividendYield = 0.0, expectedVersion = 1L },
                 TestContext.Current.CancellationToken)));
 
         revisions.Count(response => response.StatusCode == HttpStatusCode.OK).ShouldBe(1);

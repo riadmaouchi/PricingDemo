@@ -16,7 +16,7 @@ public sealed class SetUnderlyingPricingParameters(
         {
             (null, null) => UnderlyingPricingParameters.Define(normalizedSymbol, command.Volatility, command.RiskFreeRate, command.DividendYield, now, command.Hold, command.Author),
             (null, _) or (_, null) => PricingParametersChangeResult.Rejected(PricingParametersRejection.VersionConflict),
-            ({ } current, { } expectedVersion) => current.Revise(command.Volatility, command.RiskFreeRate, command.DividendYield, expectedVersion, now, command.Hold, command.Author),
+            ({ } current, { } expectedVersion) => current.Revise(command.Volatility, command.RiskFreeRate, command.DividendYield, expectedVersion, now, command.Hold, command.Author, command.Reason),
         };
 
         if (result.Parameters is not { } changedParameters)

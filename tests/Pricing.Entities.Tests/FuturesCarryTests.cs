@@ -39,6 +39,33 @@ public sealed class FuturesCarryTests
     }
 
     [Fact]
+    public void A_carry_shorter_than_a_week_is_read_over_a_week_so_a_few_dollars_of_basis_stay_a_few_dollars()
+    {
+        var oneAndAHalfDays = 1.5 / 365;
+        var forward = Forward(60_000 * Math.Exp(0.128 * oneAndAHalfDays));
+
+        var carry = FuturesCarry.Of([forward], oneAndAHalfDays).ShouldNotBeNull().Carry;
+
+        carry.ShouldBe(0.128 * 1.5 / 7, 1e-9);
+        FuturesCarry.Of([forward], FuturesCarry.MaturityFloorInYears).ShouldNotBeNull().Carry.ShouldBe(0.128 * 1.5 / 7, 1e-9);
+        FuturesCarry.Of([Forward(60_000 * Math.Exp(0.05 * 0.25))], 0.25).ShouldNotBeNull().Carry.ShouldBe(0.05, 1e-12);
+    }
+
+    [Fact]
+    public void A_new_carry_moves_half_way_towards_its_value_each_minute()
+    {
+        var held = new FuturesCarry(0.04, 2, 2);
+        var read = new FuturesCarry(0.08, 3, 1);
+
+        read.SmoothedAfter(held, TimeSpan.FromMinutes(1)).ShouldBe(read with { Carry = 0.06 });
+        read.SmoothedAfter(held, TimeSpan.FromMinutes(2)).Carry.ShouldBe(0.07, 1e-12);
+        read.SmoothedAfter(held, TimeSpan.Zero).Carry.ShouldBe(0.04, 1e-12);
+        read.SmoothedAfter(null, TimeSpan.FromMinutes(1)).ShouldBe(read);
+        read.SmoothedAfter(held, TimeSpan.FromSeconds(-1)).ShouldBe(read);
+        FuturesCarry.HalfLife.ShouldBe(TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
     public void The_carry_replaces_the_dividend_yield_so_the_rate_keeps_discounting()
     {
         var market = new FuturesCarry(0.03, 1, 1).Apply(new UnderlyingMarket(60_000, 0.5, 0.045, 0));

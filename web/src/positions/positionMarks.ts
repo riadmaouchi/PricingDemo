@@ -20,14 +20,6 @@ export function deskPositionsPath(underlyingSymbol?: string): string {
     : "/api/positions/";
 }
 
-export function theoreticalValueOf(board: TraderBoard | null, optionId: string): number {
-  if (!board) {
-    return Number.NaN;
-  }
-  const index = board.Composition.OptionIds.indexOf(optionId);
-  return index < 0 ? Number.NaN : (measureOf(board, "TheoreticalValue")[index] ?? Number.NaN);
-}
-
 export function unrealizedProfitAndLossOf(position: DeskPosition, markPrice: number): number {
   return Number.isFinite(markPrice) ? position.netQuantity * (markPrice - position.averageOpenPrice) : Number.NaN;
 }
@@ -110,4 +102,123 @@ export function groupedByChain(positions: readonly DeskPosition[]): PositionGrou
     }
   }
   return groups;
+}
+
+export type PositionMarks = { market: number; theoretical: number; deskFair: number };
+
+function measureAt(board: TraderBoard, measure: Parameters<typeof measureOf>[1], index: number): number {
+  return measureOf(board, measure)[index] ?? Number.NaN;
+}
+
+export function positionMarksOf(board: TraderBoard | null, optionId: string): PositionMarks {
+  const index = board ? board.Composition.OptionIds.indexOf(optionId) : -1;
+  if (!board || index < 0) {
+    return { market: Number.NaN, theoretical: Number.NaN, deskFair: Number.NaN };
+  }
+  const bid = measureAt(board, "BidPrice", index);
+  const ask = measureAt(board, "AskPrice", index);
+  const theoretical = measureAt(board, "TheoreticalValue", index);
+  const deskFair = measureAt(board, "DeskFairValue", index);
+  return {
+    market: bid > 0 && ask > 0 ? (bid + ask) / 2 : Number.NaN,
+    theoretical,
+    deskFair: Number.isFinite(deskFair) ? deskFair : theoretical,
+  };
+}
+
+export function marksEffectOf(position: DeskPosition, marks: PositionMarks): number {
+  return position.netQuantity * (marks.deskFair - marks.theoretical);
+}
+
+export type ValuationPoint = {
+  valuedAt: number;
+  spot: number;
+  options: Record<string, OptionValuationPoint>;
+};
+
+export type OptionValuationPoint = {
+  theoretical: number;
+  deskFair: number;
+  delta: number;
+  gamma: number;
+  vega: number;
+  theta: number;
+  modelVolatility: number;
+};
+
+export function valuationPointOf(board: TraderBoard): ValuationPoint {
+  const options: Record<string, OptionValuationPoint> = {};
+  board.Composition.OptionIds.forEach((optionId, index) => {
+    const marks = positionMarksOf(board, optionId);
+    options[optionId] = {
+      theoretical: marks.theoretical,
+      deskFair: marks.deskFair,
+      delta: measureAt(board, "Delta", index),
+      gamma: measureAt(board, "Gamma", index),
+      vega: measureAt(board, "Vega", index),
+      theta: measureAt(board, "Theta", index),
+      modelVolatility: measureAt(board, "ModelVolatility", index),
+    };
+  });
+  return { valuedAt: board.ValuedAtUnixMilliseconds, spot: board.SpotPrice, options };
+}
+
+export type ProfitAndLossExplain = {
+  delta: number;
+  gamma: number;
+  vega: number;
+  theta: number;
+  marks: number;
+  unexplained: number;
+  total: number;
+  positionsExplained: number;
+};
+
+const millisecondsPerYear = 365 * 24 * 60 * 60 * 1000;
+
+export function profitAndLossExplainOf(
+  positions: readonly DeskPosition[],
+  reference: ValuationPoint,
+  current: ValuationPoint,
+): ProfitAndLossExplain {
+  const explain: ProfitAndLossExplain = {
+    delta: 0,
+    gamma: 0,
+    vega: 0,
+    theta: 0,
+    marks: 0,
+    unexplained: 0,
+    total: 0,
+    positionsExplained: 0,
+  };
+  const spotMove = current.spot - reference.spot;
+  const yearsElapsed = (current.valuedAt - reference.valuedAt) / millisecondsPerYear;
+  for (const position of positions) {
+    const before = reference.options[position.optionId];
+    const after = current.options[position.optionId];
+    if (!before || !after || position.netQuantity === 0) {
+      continue;
+    }
+    const quantity = position.netQuantity;
+    const parts = {
+      delta: quantity * before.delta * spotMove,
+      gamma: quantity * 0.5 * before.gamma * spotMove * spotMove,
+      vega: quantity * before.vega * (after.modelVolatility - before.modelVolatility),
+      theta: quantity * before.theta * yearsElapsed,
+      marks: quantity * (after.deskFair - after.theoretical - (before.deskFair - before.theoretical)),
+    };
+    const total = quantity * (after.deskFair - before.deskFair);
+    if (![...Object.values(parts), total].every(Number.isFinite)) {
+      continue;
+    }
+    explain.delta += parts.delta;
+    explain.gamma += parts.gamma;
+    explain.vega += parts.vega;
+    explain.theta += parts.theta;
+    explain.marks += parts.marks;
+    explain.total += total;
+    explain.unexplained += total - (parts.delta + parts.gamma + parts.vega + parts.theta + parts.marks);
+    explain.positionsExplained += 1;
+  }
+  return explain;
 }

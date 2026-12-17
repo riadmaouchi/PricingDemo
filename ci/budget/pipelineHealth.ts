@@ -6,6 +6,7 @@ export interface JobAttempt {
   name: string;
   conclusion: string;
   onMain: boolean;
+  jobId?: number;
 }
 
 export interface UnstableJob {
@@ -55,4 +56,47 @@ export function healthReport(unstable: UnstableJob[], mainFailures: Map<string, 
     unstableLines.length === 0 ? "No CI job of the week passed only on a rerun." : ["CI jobs of the week that passed only on a rerun (unstable, find the cause):", ...unstableLines].join("\n"),
     failureLines.length === 0 ? "No run of main ended red this week." : ["Groups that ended red on main this week:", ...failureLines].join("\n"),
   ].join("\n\n");
+}
+
+export function failedAttemptJobIds(attempts: JobAttempt[], unstable: UnstableJob[]): number[] {
+  const unstableKeys = new Set(unstable.map((job) => `${job.runId} ${job.group}`));
+  return attempts
+    .filter((attempt) => failed(attempt) && attempt.jobId !== undefined && unstableKeys.has(`${attempt.runId} ${groupOf(attempt.name)}`))
+    .map((attempt) => attempt.jobId ?? 0);
+}
+
+const ansiEscape = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+const deskFailure = /FAIL\s+(?:\w+\s+)?(\S+\.test\.tsx?)\s+>\s+(.+?)\s*$/;
+const dotnetFailure = /\bfailed ([A-Za-z_][\w.]*\.[A-Za-z_]\w*(?:\([^)]*\))?) \(\d/;
+const nodeFailure = /✖ (.+?) \(\d+(?:\.\d+)?ms\)\s*$/;
+
+export function failedTestsOf(log: string): string[] {
+  const names = new Set<string>();
+  for (const line of log.replace(ansiEscape, "").split("\n")) {
+    const desk = deskFailure.exec(line);
+    const dotnet = dotnetFailure.exec(line);
+    const node = nodeFailure.exec(line);
+    if (desk) {
+      names.add(`${desk[1]} > ${desk[2]}`);
+    } else if (dotnet) {
+      names.add(dotnet[1]);
+    } else if (node) {
+      names.add(node[1]);
+    }
+  }
+  return [...names].sort((left, right) => left.localeCompare(right));
+}
+
+export function flakyTestsReport(failedTestsPerAttempt: string[][]): string {
+  const counts = new Map<string, number>();
+  for (const name of failedTestsPerAttempt.flat()) {
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  if (counts.size === 0) {
+    return "No test failed and then passed on a rerun this week.";
+  }
+  const lines = [...counts.entries()]
+    .sort(([leftName, left], [rightName, right]) => right - left || leftName.localeCompare(rightName))
+    .map(([name, count]) => `- ${name}: failed in ${count} attempt(s) that passed on a rerun`);
+  return ["Tests that failed, then passed on a rerun (flaky, fix or quarantine them):", ...lines].join("\n");
 }

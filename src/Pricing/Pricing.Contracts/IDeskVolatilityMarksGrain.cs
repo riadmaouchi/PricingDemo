@@ -8,7 +8,8 @@ public sealed record DeskVolatilityMarksRevision(
     [property: Id(1)] double AtTheMoneyShift,
     [property: Id(2)] double SkewShift,
     [property: Id(3)] string ChangedBy,
-    [property: Id(4)] DateTimeOffset ChangedAt);
+    [property: Id(4)] DateTimeOffset ChangedAt,
+    [property: Id(5)] string? Reason = null);
 
 [GenerateSerializer]
 [Immutable]
@@ -33,11 +34,12 @@ public interface IDeskVolatilityMarksGrain : IGrainWithStringKey
 {
     const string VersionConflict = "VersionConflict";
     const string OutOfRange = "OutOfRange";
+    const string ExpiredBy = "desk-marks-lifetime";
 
     [Orleans.Concurrency.AlwaysInterleave]
     [Alias("Describe")]
     Task<DeskVolatilityMarksView> DescribeAsync(DateOnly expiryDate);
 
     [Alias("Change")]
-    Task<DeskVolatilityMarksChange> ChangeAsync(DateOnly expiryDate, double atTheMoneyShift, double skewShift, long expectedVersion, string changedBy);
+    Task<DeskVolatilityMarksChange> ChangeAsync(DateOnly expiryDate, double atTheMoneyShift, double skewShift, long expectedVersion, string changedBy, string? reason = null);
 }

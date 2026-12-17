@@ -41,7 +41,7 @@ public sealed class DeskVolatilityMarksGrainTests(PricingClusterFixture fixture)
         await watcher.MoveNextAsync();
         watcher.Current.Values.DeskFairValues.ShouldNotBeNull().ShouldBe(watcher.Current.Values.TheoreticalValues);
 
-        await fixture.Cluster.GrainFactory.GetGrain<IDeskVolatilityMarksGrain>("MARKSFAIR").ChangeAsync(expiry, 3, 0, 0, "alice");
+        await fixture.Cluster.GrainFactory.GetGrain<IDeskVolatilityMarksGrain>("MARKSFAIR").ChangeAsync(expiry, 3, 0, 0, "alice", "earnings next week");
         await chain.QuoteSpotAsync(60_000, TestClock.Current.GetUtcNow());
         while (await watcher.MoveNextAsync() && watcher.Current.DeskMarksVersion == 0)
         {
@@ -50,6 +50,46 @@ public sealed class DeskVolatilityMarksGrainTests(PricingClusterFixture fixture)
         (watcher.Current.DeskAtTheMoneyShift, watcher.Current.DeskMarksVersion).ShouldBe((3.0, 1L));
         watcher.Current.Values.DeskFairValues![0].ShouldBeGreaterThan(watcher.Current.Values.TheoreticalValues[0]);
         watcher.Current.Values.LineAt(0).DeskVolatility.ShouldBe(watcher.Current.Values.ModelVolatilities[0] + 0.03, 1e-12);
+    }
+
+    [Fact]
+    public async Task A_large_change_needs_a_reason_kept_with_its_revision_and_a_change_beyond_ten_points_is_refused()
+    {
+        var marks = fixture.Cluster.GrainFactory.GetGrain<IDeskVolatilityMarksGrain>("MARKSGUARDS");
+        var expiry = new DateOnly(2027, 6, 25);
+
+        var withoutReason = await marks.ChangeAsync(expiry, 4, 0, 0, "alice");
+        var withReason = await marks.ChangeAsync(expiry, 4, 0, 0, "alice", "  vol event after the fed  ");
+        var tooLarge = await marks.ChangeAsync(expiry, 15, 0, 1, "alice", "squeeze");
+        var backToTheMarket = await marks.ChangeAsync(expiry, 0, 0, 1, "bob");
+
+        (withoutReason.IsAccepted, withoutReason.Rejection).ShouldBe((false, "ReasonRequired"));
+        withReason.IsAccepted.ShouldBeTrue();
+        withReason.View.Revisions[0].Reason.ShouldBe("vol event after the fed");
+        (tooLarge.IsAccepted, tooLarge.Rejection).ShouldBe((false, "ChangeTooLarge"));
+        backToTheMarket.IsAccepted.ShouldBeTrue();
+        backToTheMarket.View.Revisions[0].Reason.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Marks_go_back_to_the_market_at_the_end_of_their_lifetime_with_a_revision_saying_so()
+    {
+        var marks = fixture.Cluster.GrainFactory.GetGrain<IDeskVolatilityMarksGrain>("MARKSLIFETIME");
+        var expiry = new DateOnly(2027, 9, 24);
+        (await marks.ChangeAsync(expiry, 1.5, -1, 0, "alice")).IsAccepted.ShouldBeTrue();
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(PricingSiloConfigurator.MarksLifetime * 3);
+        var view = await marks.DescribeAsync(expiry);
+        while (view.Version < 2)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(200), timeout.Token);
+            view = await marks.DescribeAsync(expiry);
+        }
+
+        (view.AtTheMoneyShift, view.SkewShift).ShouldBe((0.0, 0.0));
+        (view.Revisions[0].ChangedBy, view.Revisions[0].Reason).ShouldBe((IDeskVolatilityMarksGrain.ExpiredBy, DeskVolatilityMarksGrain.ExpiryReason));
+        (view.Revisions[0].ChangedAt - view.Revisions[1].ChangedAt).ShouldBeGreaterThanOrEqualTo(PricingSiloConfigurator.MarksLifetime);
     }
 
     private sealed class DeskMarksViewComparer : IEqualityComparer<DeskVolatilityMarksView>

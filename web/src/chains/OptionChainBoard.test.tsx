@@ -109,6 +109,10 @@ const openedTicket = () =>
   JSON.parse(screen.getByTestId("ticket").textContent || "null") as Record<string, unknown> | null;
 const tickerValue = (testId: string) => screen.getByTestId(testId).textContent;
 
+beforeAll(async () => {
+  await Promise.all([import("./OptionInspector"), import("../quotes/QuoteTicket"), import("./ChainOpportunities")]);
+});
+
 describe("option chain board", () => {
   beforeEach(() => {
     for (const name of Object.keys(captured)) {

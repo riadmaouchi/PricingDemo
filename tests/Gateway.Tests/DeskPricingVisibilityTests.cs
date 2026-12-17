@@ -41,10 +41,10 @@ public sealed class DeskPricingVisibilityTests
     public void A_client_board_never_carries_the_desk_fair_and_keeps_everything_else()
     {
         var board = BoardWithDeskFair(3_120, 0.52);
-        var view = new ClientBoardView();
+        var view = new ClientBoardView(showsVenueQuotes: true);
 
-        var hidden = view.WithoutDeskPricing(board);
-        var again = view.WithoutDeskPricing(board);
+        var hidden = view.ForClients(board);
+        var again = view.ForClients(board);
 
         foreach (var measure in TraderBoardMeasures.DeskOnly)
         {

@@ -21,6 +21,7 @@ builder.AddKeyedRedisClient(DeskStateStore.ConnectionName);
 builder.ShareSessionKeysAcrossGatewayInstances(DeskStateStore.ConnectionName);
 builder.UseOrleansClient(client => client.AddActivityPropagation());
 builder.Services.Configure<OptionChainFeedsOptions>(builder.Configuration.GetSection("OptionChainFeeds"));
+builder.Services.Configure<ClientSiteOptions>(builder.Configuration.GetSection(ClientSiteOptions.Section));
 builder.Services.AddSingleton<IOptionChainUpstream, OrleansOptionChainUpstream>();
 builder.Services.AddSingleton<IUnderlyingVenues, OrleansUnderlyingVenues>();
 builder.Services.AddSingleton<IChainPricingInputs, OrleansChainPricingInputs>();

@@ -112,6 +112,10 @@ export function isSizeAdjusted(stream: QuoteStreamMessage): boolean {
   return stream.SizeTicksOnBid > 0 || stream.SizeTicksOnAsk > 0;
 }
 
+export function isMadeAgainstAScreen(stream: QuoteStreamMessage): boolean {
+  return stream.ScreenBid !== null || stream.ScreenAsk !== null;
+}
+
 export function isOpen(stream: QuoteStreamMessage): boolean {
   return stream.Status === "Streaming" || stream.Status === "Pulled";
 }

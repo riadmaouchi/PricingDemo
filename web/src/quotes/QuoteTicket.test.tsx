@@ -219,6 +219,14 @@ describe("quote ticket", () => {
     );
   });
 
+  it("says nothing of a screen when the desk may not show the venues' market to its clients", async () => {
+    await streaming({ ScreenBid: null, ScreenAsk: null, SizeTicksOnBid: 0, SizeTicksOnAsk: 0 });
+
+    expect(await screen.findByTestId("quote-validity")).toBeInTheDocument();
+    expect(screen.queryByTestId("quote-screen")).toBeNull();
+    expect(screen.queryByTestId("quote-size")).toBeNull();
+  });
+
   it("lists the sell side before the buy side", async () => {
     await streaming();
 

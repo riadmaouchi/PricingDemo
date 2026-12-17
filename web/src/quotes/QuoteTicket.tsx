@@ -15,6 +15,7 @@ import {
   canHit,
   clientPriceOf,
   deskRefusalOf,
+  isMadeAgainstAScreen,
   isOpen,
   isSizeAdjusted,
   millisecondsLeftToHit,
@@ -214,14 +215,18 @@ function LiveQuote({
           />
         ))}
       </div>
-      <p className="quote-context" data-testid="quote-screen">
-        {t("quotes.screen", { bid: price(stream.ScreenBid), ask: price(stream.ScreenAsk) })}
-      </p>
-      <p className="quote-context" data-testid="quote-size">
-        {isSizeAdjusted(stream)
-          ? t("quotes.sizeAdjustment", { bid: stream.SizeTicksOnBid, ask: stream.SizeTicksOnAsk })
-          : t("quotes.sizeCovered")}
-      </p>
+      {isMadeAgainstAScreen(stream) && (
+        <>
+          <p className="quote-context" data-testid="quote-screen">
+            {t("quotes.screen", { bid: price(stream.ScreenBid), ask: price(stream.ScreenAsk) })}
+          </p>
+          <p className="quote-context" data-testid="quote-size">
+            {isSizeAdjusted(stream)
+              ? t("quotes.sizeAdjustment", { bid: stream.SizeTicksOnBid, ask: stream.SizeTicksOnAsk })
+              : t("quotes.sizeCovered")}
+          </p>
+        </>
+      )}
       <p className="quote-validity" data-testid="quote-validity">
         {validity()}
       </p>

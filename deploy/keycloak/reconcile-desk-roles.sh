@@ -104,6 +104,27 @@ if [[ -n "${MARKET_DATA_FEEDER_CLIENT_SECRET:-}" ]]; then
   fi
 fi
 
+if [[ -n "${CLIENT_SITE_CLIENT_SECRET:-}" ]]; then
+  client_site_id="${CLIENT_SITE_CLIENT_ID:?}"
+  client_site_origin="${CLIENT_SITE_ORIGIN:?}"
+  client_site="$(keycloak_admin get clients -r "${realm}" -q clientId="${client_site_id}" --fields id --format csv --noquotes)"
+  if [[ -z "${client_site}" ]]; then
+    client_site="$(keycloak_admin create clients -r "${realm}" -s clientId="${client_site_id}" -s name="Client site" \
+      -s publicClient=false -s standardFlowEnabled=true -s directAccessGrantsEnabled=false -s implicitFlowEnabled=false \
+      -s serviceAccountsEnabled=false -i)"
+    echo "client ${client_site_id} created"
+  fi
+  keycloak_admin update "clients/${client_site}" -r "${realm}" -s "secret=${CLIENT_SITE_CLIENT_SECRET}" \
+    -s "redirectUris=[\"${client_site_origin}/signin-oidc\"]" -s "webOrigins=[\"${client_site_origin}\"]" \
+    -s "attributes.\"post.logout.redirect.uris\"=${client_site_origin}/*" -s 'attributes."pkce.code.challenge.method"=S256' >/dev/null
+  for default_scope in $(keycloak_admin get "clients/${gateway_client}/default-client-scopes" -r "${realm}" --fields id --format csv --noquotes); do
+    keycloak_admin update "clients/${client_site}/default-client-scopes/${default_scope}" -r "${realm}" >/dev/null
+  done
+  for optional_scope in $(keycloak_admin get "clients/${gateway_client}/optional-client-scopes" -r "${realm}" --fields id,name --format csv --noquotes | grep -v -E ',(positions\.read|request-history\.read)$' | cut -d, -f1); do
+    keycloak_admin update "clients/${client_site}/optional-client-scopes/${optional_scope}" -r "${realm}" >/dev/null
+  done
+fi
+
 user_exists() {
   local username="$1"
   keycloak_admin get users -r "${realm}" -q exact=true -q username="${username}" --fields id --format csv --noquotes | grep -q .

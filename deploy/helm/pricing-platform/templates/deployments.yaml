@@ -98,7 +98,7 @@ spec:
       {{- end }}
       containers:
         - name: {{ $service.name }}
-          image: {{ include "pricing-platform.image" (dict "root" $ "service" $service) }}
+          image: {{ include "pricing-platform.image" (dict "root" $ "service" (ternary (index $.Values.services (default "" $service.imageFrom)) $service (not (empty $service.imageFrom)))) }}
           imagePullPolicy: {{ $.Values.image.pullPolicy }}
           securityContext:
             {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
@@ -238,6 +238,15 @@ spec:
                   key: pricing-engine
             {{- end }}
             {{- if $service.orleansClient }}
+            {{- if $service.oidcClient }}
+            - name: Authentication__ClientId
+              value: {{ $service.oidcClient.clientId | quote }}
+            - name: Authentication__ClientSecret
+              valueFrom:
+                secretKeyRef:
+                  name: {{ printf "%s-%s" $.Release.Name $service.oidcClient.secretName }}
+                  key: client-secret
+            {{- else }}
             - name: Authentication__ClientId
               value: {{ $.Values.identity.gatewayClientId | quote }}
             - name: Authentication__ClientSecret
@@ -245,6 +254,7 @@ spec:
                 secretKeyRef:
                   name: {{ include "pricing-platform.oidcClientsSecretName" $ }}
                   key: pricing-gateway
+            {{- end }}
             {{- end }}
           {{- end }}
           volumeMounts:

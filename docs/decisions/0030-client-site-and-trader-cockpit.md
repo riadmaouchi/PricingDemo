@@ -40,3 +40,12 @@
 - Two more images, one more gateway deployment and one more Keycloak client.
 - AG Grid Enterprise is a paid licence, per developer, to be bought by the owner before phase 4b ships its Enterprise features.
 - The previous host `pricing.<publicHost>` redirects by role. A user with both roles signs in once per site, silently thanks to Keycloak single sign-on.
+
+**Revision (17 December 2026).** The client site and the cockpit share one `web` image instead of two.
+- nginx serves `client.html` on the `client.` host and `index.html` elsewhere (`map $host`). The security headers check of the `desk` group proves both hosts.
+- The two pages hold the same static assets, so two images would double the scan, signature, SBOM and provenance for no isolation.
+- The isolation lives where it matters:
+  - the client gateway maps no desk method (`Gateway:Audience`);
+  - the client bundle reaches no desk code (`bundle:client-leaks`);
+  - the client host routes to the client gateway only.
+- The client gateway runs from the gateway image (`imageFrom: gateway`) with its own Keycloak client (`pricing-client-site`). Its secret is generated once in the cluster and reconciled by the desk roles job.

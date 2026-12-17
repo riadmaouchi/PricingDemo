@@ -1,3 +1,5 @@
+import { request } from "node:http";
+
 const [deskUrl = "http://localhost:8080"] = process.argv.slice(2);
 
 const pageHeaders = {
@@ -41,6 +43,31 @@ const failures = [
   ...missing(page, pageHeaders).map((failure) => `/ ${failure}`),
   ...missing(script, assetHeaders).map((failure) => `${asset} ${failure}`),
 ];
+const pageAsHost = (host) =>
+  new Promise((resolve, reject) => {
+    const url = new URL("/", deskUrl);
+    request({ hostname: url.hostname, port: url.port, path: "/", headers: { host } }, (response) => {
+      let body = "";
+      response.setEncoding("utf8");
+      response.on("data", (chunk) => {
+        body += chunk;
+      });
+      response.on("end", () => resolve(body));
+    })
+      .on("error", reject)
+      .end();
+  });
+const entryOf = (pageHtml) => /\/assets\/(cockpit|client)-[^"]+\.js/.exec(pageHtml)?.[1];
+const [deskEntry, clientEntry] = await Promise.all([
+  pageAsHost("desk.pricing.test"),
+  pageAsHost("client.pricing.test"),
+]);
+if (entryOf(deskEntry) !== "cockpit") {
+  failures.push("the desk host does not serve the cockpit page");
+}
+if (entryOf(clientEntry) !== "client") {
+  failures.push("the client host does not serve the client site page");
+}
 if (failures.length > 0) {
   process.stderr.write(`${failures.join("\n")}\n`);
   process.exit(1);

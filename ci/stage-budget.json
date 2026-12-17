@@ -8,5 +8,6 @@
   "quality": 9,
   "concurrency": 7,
   "desk": 9,
-  "time-travel": 10
+  "time-travel": 10,
+  "benchmarks": 12
 }

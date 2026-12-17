@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { describeExpiry } from "../chains/expiryCalendar";
@@ -14,9 +14,13 @@ import {
   deskPositionsPath,
   groupedByChain,
   isExpiredPosition,
+  type ProfitAndLossExplain,
+  positionMarksOf,
   positionSectionsOf,
-  theoreticalValueOf,
+  profitAndLossExplainOf,
   unrealizedProfitAndLossOf,
+  type ValuationPoint,
+  valuationPointOf,
 } from "./positionMarks";
 
 const refreshIntervalInMilliseconds = 3_000;
@@ -49,7 +53,9 @@ function PositionsTable({
           <TableHead>{t("positions.option")}</TableHead>
           <TableHead className="text-right">{t("positions.netQuantity")}</TableHead>
           <TableHead className="text-right">{t("positions.averageOpenPrice")}</TableHead>
-          <TableHead className="text-right">{t("positions.theoretical")}</TableHead>
+          <TableHead className="text-right">{t("positions.market")}</TableHead>
+          <TableHead className="text-right">{t("positions.deskFair")}</TableHead>
+          <TableHead className="text-right">{t("positions.unrealizedAtMarket")}</TableHead>
           <TableHead className="text-right">{t("positions.unrealized")}</TableHead>
           <TableHead className="text-right">{t("positions.realized")}</TableHead>
           <TableHead className="text-right">{t("positions.trades")}</TableHead>
@@ -58,16 +64,16 @@ function PositionsTable({
       <TableBody>
         {groupedByChain(positions).map((group) => {
           const unrealizedOfGroup = group.positions
-            .map((position) => unrealizedProfitAndLossOf(position, theoreticalValueOf(board, position.optionId)))
+            .map((position) => unrealizedProfitAndLossOf(position, positionMarksOf(board, position.optionId).deskFair))
             .filter(Number.isFinite)
             .reduce((total, value) => total + value, 0);
           const isMarked = group.positions.some((position) =>
-            Number.isFinite(theoreticalValueOf(board, position.optionId)),
+            Number.isFinite(positionMarksOf(board, position.optionId).deskFair),
           );
           return (
             <Fragment key={`${group.underlyingSymbol}|${group.expiryDate}`}>
               <TableRow className="positions-group">
-                <TableCell colSpan={4}>
+                <TableCell colSpan={6}>
                   {group.underlyingSymbol} {describeExpiry(group.expiryDate, formatters.expiry)} ·{" "}
                   {t("positions.count", { count: group.positions.length })}
                 </TableCell>
@@ -78,8 +84,9 @@ function PositionsTable({
               </TableRow>
               {group.positions.map((position) => {
                 const isExpired = isExpiredPosition(position, now);
-                const theoretical = theoreticalValueOf(board, position.optionId);
-                const unrealized = unrealizedProfitAndLossOf(position, theoretical);
+                const marks = positionMarksOf(board, position.optionId);
+                const unrealized = unrealizedProfitAndLossOf(position, marks.deskFair);
+                const unrealizedAtMarket = unrealizedProfitAndLossOf(position, marks.market);
                 return (
                   <TableRow key={position.optionId} data-state={positionStateOf(position.netQuantity, isExpired)}>
                     <TableCell className="whitespace-nowrap">
@@ -95,7 +102,11 @@ function PositionsTable({
                     <TableCell className="text-right">
                       {position.netQuantity === 0 ? "—" : amount(position.averageOpenPrice)}
                     </TableCell>
-                    <TableCell className="text-right">{amount(theoretical)}</TableCell>
+                    <TableCell className="text-right">{amount(marks.market)}</TableCell>
+                    <TableCell className="text-right">{amount(marks.deskFair)}</TableCell>
+                    <TableCell className={`text-right ${signedValueClassOf(unrealizedAtMarket) ?? ""}`}>
+                      {amount(unrealizedAtMarket)}
+                    </TableCell>
                     <TableCell className={`text-right ${signedValueClassOf(unrealized) ?? ""}`}>
                       {amount(unrealized)}
                     </TableCell>
@@ -114,6 +125,52 @@ function PositionsTable({
   );
 }
 
+function ProfitAndLossExplainPanel({
+  explain,
+  since,
+  onNewReference,
+}: Readonly<{ explain: ProfitAndLossExplain; since: number; onNewReference: () => void }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const parts = ["delta", "gamma", "vega", "theta", "marks", "unexplained", "total"] as const;
+  return (
+    <section className="desk-explain" aria-label={t("positions.explain.title")}>
+      <header className="desk-explain-header">
+        <h3 className="provider-section-title">
+          {t("positions.explain.title")} · {t("positions.explain.since", { time: formatters.time.format(since) })}
+        </h3>
+        <button type="button" className="desk-explain-reset" onClick={onNewReference}>
+          {t("positions.explain.newReference")}
+        </button>
+      </header>
+      <dl className="desk-explain-parts">
+        {parts.map((part) => (
+          <div key={part} className={`desk-explain-part desk-explain-part--${part}`}>
+            <dt>{t(`positions.explain.${part}`)}</dt>
+            <dd>{formatters.price.format(explain[part])}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function useReferenceValuation(board: TraderBoard | null) {
+  const [references, setReferences] = useState<Record<string, ValuationPoint>>({});
+  const chainKey = board ? `${board.UnderlyingSymbol}|${board.ExpiryDate}` : null;
+  useEffect(() => {
+    if (board && chainKey && !(chainKey in references)) {
+      setReferences((held) => ({ ...held, [chainKey]: valuationPointOf(board) }));
+    }
+  }, [board, chainKey, references]);
+  const renew = () => {
+    if (board && chainKey) {
+      setReferences((held) => ({ ...held, [chainKey]: valuationPointOf(board) }));
+    }
+  };
+  return { reference: chainKey ? (references[chainKey] ?? null) : null, renew };
+}
+
 export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -127,6 +184,9 @@ export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>
   const now = useDeskClock().now();
   const greeks = deskGreeksOf(positions.data ?? [], board);
   const sections = positionSectionsOf(positions.data ?? [], now);
+  const { reference, renew } = useReferenceValuation(board);
+  const explain =
+    board && reference ? profitAndLossExplainOf(positions.data ?? [], reference, valuationPointOf(board)) : null;
   const realized = (positions.data ?? []).reduce((total, position) => total + position.realizedProfitAndLoss, 0);
   return (
     <section className="desk-positions" aria-label={t("positions.title")}>
@@ -170,6 +230,9 @@ export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>
                 </dl>
               ))}
             </div>
+          )}
+          {explain && reference && explain.positionsExplained > 0 && (
+            <ProfitAndLossExplainPanel explain={explain} since={reference.valuedAt} onNewReference={renew} />
           )}
           {sections.open.length > 0 && (
             <PositionsTable title={t("positions.openSection")} positions={sections.open} board={board} now={now} />

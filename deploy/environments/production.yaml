@@ -16,6 +16,7 @@ meshMutualTls: true
 chaosExperiments: false
 deliveredByArgoCd: true
 components:
+  clientSite: true
   keda: true
   argoRollouts: true
   databaseBackups: true

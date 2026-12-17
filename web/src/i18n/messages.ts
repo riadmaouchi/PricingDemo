@@ -20,6 +20,7 @@ const deskMessages = {
     quoteRequestsView: { fr: "Demandes de prix", en: "Requests for stream" },
     positionsView: { fr: "Positions", en: "Positions" },
     marketsView: { fr: "Marchés", en: "Markets" },
+    tradesView: { fr: "Mes trades", en: "My trades" },
     parametersView: { fr: "Paramètres et marks", en: "Parameters and marks" },
     sheetsView: { fr: "Feuilles", en: "Sheets" },
     views: { fr: "Vue", en: "View" },
@@ -476,6 +477,35 @@ const deskMessages = {
     loading: { fr: "Chargement des paramètres…", en: "Loading the parameters…" },
     empty: { fr: "Aucun paramètre : lancez une calibration.", en: "No parameters: run a calibration." },
     unavailable: { fr: "Paramètres indisponibles.", en: "Parameters unavailable." },
+  },
+  trades: {
+    title: { fr: "Mes trades", en: "My trades" },
+    loading: { fr: "Chargement de vos demandes…", en: "Loading your requests…" },
+    empty: { fr: "Aucune demande réglée pour l'instant.", en: "No settled request yet." },
+    unavailable: { fr: "Historique indisponible.", en: "History unavailable." },
+    columns: {
+      settledAt: { fr: "Réglée", en: "Settled" },
+      instrument: { fr: "Instrument", en: "Instrument" },
+      quantity: { fr: "Quantité", en: "Quantity" },
+      outcome: { fr: "Résultat", en: "Outcome" },
+      side: { fr: "Sens", en: "Side" },
+      price: { fr: "Prix", en: "Price" },
+    },
+    outcomes: {
+      Accepted: { fr: "Traité", en: "Traded" },
+      Rejected: { fr: "Refusé par le desk", en: "Declined by the desk" },
+      Cancelled: { fr: "Annulé", en: "Cancelled" },
+      Expired: { fr: "Expiré", en: "Expired" },
+      other: { fr: "Réglé", en: "Settled" },
+    },
+    sides: {
+      Buy: { fr: "Achat", en: "Buy" },
+      Sell: { fr: "Vente", en: "Sell" },
+    },
+    rights: {
+      Call: { fr: "Call", en: "Call" },
+      Put: { fr: "Put", en: "Put" },
+    },
   },
   providers: {
     title: { fr: "Fournisseurs de données", en: "Market data providers" },

@@ -394,7 +394,7 @@ describe("pricing desk", () => {
     const views = within(screen.getByRole("radiogroup", { name: "Vue" }))
       .getAllByRole("radio")
       .map((view) => view.textContent);
-    expect(views).toEqual(["Chaîne d'options", "Marchés", "Référentiel"]);
+    expect(views).toEqual(["Chaîne d'options", "Mes trades", "Marchés", "Référentiel"]);
     expect(screen.queryByTestId("pricing-parameters-trigger")).toBeNull();
     expect(screen.getByRole("button", { name: /Demander un prix sur le Put/ })).toBeInTheDocument();
 

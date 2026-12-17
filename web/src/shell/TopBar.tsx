@@ -10,7 +10,8 @@ import type { DeskThemePreference } from "./deskTheme";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
-export type DeskView = "chain" | "quoteRequests" | "positions" | "sheets" | "parameters" | "markets" | "instruments";
+export type DeskView =
+  "chain" | "trades" | "quoteRequests" | "positions" | "sheets" | "parameters" | "markets" | "instruments";
 
 export const allDeskViews: readonly DeskView[] = [
   "chain",
@@ -60,6 +61,7 @@ const views: {
   view: DeskView;
   label:
     | "topBar.chainView"
+    | "topBar.tradesView"
     | "topBar.quoteRequestsView"
     | "topBar.positionsView"
     | "topBar.sheetsView"
@@ -68,6 +70,7 @@ const views: {
     | "topBar.referentialView";
 }[] = [
   { view: "chain", label: "topBar.chainView" },
+  { view: "trades", label: "topBar.tradesView" },
   { view: "quoteRequests", label: "topBar.quoteRequestsView" },
   { view: "positions", label: "topBar.positionsView" },
   { view: "sheets", label: "topBar.sheetsView" },

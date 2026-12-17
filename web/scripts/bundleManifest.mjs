@@ -47,7 +47,6 @@ export const deskOnlyMarkers = [
   "DescribePricingInputs",
   "ValueSheetRows",
   "/api/positions",
-  "/api/request-history",
 ];
 
 export function deskCodeIn(files, codeOf) {

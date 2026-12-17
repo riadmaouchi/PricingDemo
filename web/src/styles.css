@@ -2829,3 +2829,34 @@ fieldset.request-stepper {
   text-decoration: underline dotted;
   cursor: pointer;
 }
+
+.own-trades {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  overflow: auto;
+}
+
+.own-trades-table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+}
+
+.own-trades-table th,
+.own-trades-table td {
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.own-trade-strategy {
+  font-weight: 650;
+}
+
+.own-trade--rejected td,
+.own-trade--expired td,
+.own-trade--cancelled td {
+  color: var(--text-muted);
+}

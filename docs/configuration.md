@@ -191,3 +191,9 @@ The chart renders **no secret value**: renders are reproducible and can be compa
 | `pricing-platform-database-backup-credentials` | Object storage credentials of the backups (staging, production) |
 
 The Keycloak realm is a ConfigMap without secrets: Keycloak substitutes `${PRICING_GATEWAY_CLIENT_SECRET}` and `${PRICING_ENGINE_CLIENT_SECRET}` from its environment. Never use `lookup` or `rand*` in a chart: Argo CD and offline renders do not support `lookup`, so every render would rotate passwords.
+
+## Autoscaling
+
+| Key | Default | Effect |
+|---|---|---|
+| `messaging.eventHubs.scalerCredentialsSecret` | `""` | Secret (keys `sasl`, `username`, `password`, `tls`; in Azure produced by External Secrets from Key Vault with `username` `$ConnectionString`) that lets KEDA read the consumer group lag of an event hub; empty keeps Event Hubs services on the processor trigger only |

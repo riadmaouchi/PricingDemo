@@ -12,6 +12,7 @@ messaging:
     connectionStringSecret: ""
     connectionStringKey: connection-string
     kafkaEndpoint: ""
+    scalerCredentialsSecret: ""
   natsAuthentication:
     enabled: true
     credentialsSecret: messaging-credentials
@@ -352,7 +353,7 @@ services:
       minReplicas: 2
       maxReplicas: 4
       cpuUtilization: 70
-      backlog: { stream: QUOTING_TRADES_EXECUTED, consumer: positions, messagesPerReplica: 500 }
+      backlog: { stream: QUOTING_TRADES_EXECUTED, topic: quoting.trades-executed, consumer: positions, messagesPerReplica: 500 }
   requestHistoryApi:
     enabled: true
     name: request-history-api
@@ -372,7 +373,7 @@ services:
       minReplicas: 2
       maxReplicas: 4
       cpuUtilization: 70
-      backlog: { stream: QUOTING_REQUESTS_SETTLED, consumer: request-history, messagesPerReplica: 500 }
+      backlog: { stream: QUOTING_REQUESTS_SETTLED, topic: quoting.requests-settled, consumer: request-history, messagesPerReplica: 500 }
   marketDataFeeder:
     enabled: true
     name: market-data-feeder

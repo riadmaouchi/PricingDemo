@@ -34,5 +34,20 @@
   {
     "testProject": "tests/PricingParameters.UseCases.Tests",
     "project": "PricingParameters.UseCases.csproj"
+  },
+  {
+    "testProject": "tests/Pricing.Grains.Tests",
+    "project": "Pricing.Grains.csproj",
+    "breakAt": 35
+  },
+  {
+    "testProject": "tests/Pricing.Grains.Tests",
+    "project": "Quoting.Grains.csproj",
+    "breakAt": 49
+  },
+  {
+    "testProject": "tests/Gateway.Tests",
+    "project": "Gateway.csproj",
+    "breakAt": 49
   }
 ]

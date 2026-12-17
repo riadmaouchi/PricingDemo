@@ -145,9 +145,10 @@ describe("CI plan", () => {
   });
 
   it("starts no mutation job for a project without mutation testing", () => {
-    const gateway = planOf(["src/Gateway/Gateway/Program.cs", "tests/Gateway.Tests/QuoteRequestHubTests.cs"]);
-    assert.ok(!gateway.groups.includes("mutation"));
-    assert.equal(gateway.mutatedProjects, "");
+    const positionsApi = planOf(["src/Positions/Positions.Api/Program.cs", "tests/Positions.Api.IntegrationTests/BookingTests.cs"]);
+    assert.ok(!positionsApi.groups.includes("mutation"));
+    assert.equal(positionsApi.mutatedProjects, "");
+    assert.ok(planOf(["src/Gateway/Gateway/Program.cs"]).groups.includes("mutation"));
     assert.ok(groupsOf(["src/Quoting/Quoting.Entities/QuoteStream.cs"]).includes("mutation"));
   });
 

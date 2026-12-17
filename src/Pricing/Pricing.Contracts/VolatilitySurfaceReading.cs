@@ -47,3 +47,22 @@ public sealed record ForwardCurvePoint(
     [property: Id(3)] double Forward,
     [property: Id(4)] int Venues,
     [property: Id(5)] int FuturesPrices);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Pricing.UnlistedOptionReading")]
+public sealed record UnlistedOptionReading(
+    [property: Id(0)] DateOnly ExpiryDate,
+    [property: Id(1)] double Strike,
+    [property: Id(2)] OptionRightCode Right,
+    [property: Id(3)] string? Refusal,
+    [property: Id(4)] double? TheoreticalValue = null,
+    [property: Id(5)] double? Delta = null,
+    [property: Id(6)] double? Gamma = null,
+    [property: Id(7)] double? Vega = null,
+    [property: Id(8)] double? Theta = null,
+    [property: Id(9)] double? Volatility = null,
+    [property: Id(10)] double? Forward = null,
+    [property: Id(11)] double? Carry = null,
+    [property: Id(12)] string? CarrySource = null,
+    [property: Id(13)] double? YearsToExpiry = null);

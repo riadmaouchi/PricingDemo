@@ -153,16 +153,50 @@ public sealed partial class UnderlyingGrain(IOptions<PricingGrainOptions> option
 
     public Task<ForwardCurvePoint[]> DescribeForwardCurveAsync()
     {
+        var curve = ForwardCurveAt(timeProvider.GetUtcNow());
+        return Task.FromResult<ForwardCurvePoint[]>([.. curve.Select(point => new ForwardCurvePoint(point.ExpiryDate, point.YearsToExpiry, point.Carry, point.Forward, point.Venues, point.FuturesPrices))]);
+    }
+
+    public Task<UnlistedOptionReading> ValueUnlistedOptionAsync(DateOnly expiryDate, double strike, OptionRightCode right)
+    {
         var now = timeProvider.GetUtcNow();
-        var curve = ForwardCurve.Of(
+        var eSsvi = latestComparison?.Comparison.Candidates.FirstOrDefault(candidate => candidate.Model == "eSSVI");
+        var market = new UnlistedMarket(
+            latestComparison?.Comparison.Surface,
+            eSsvi?.ShareWithinTheSpread ?? double.NaN,
+            ForwardCurveAt(now),
+            compositeSpot.IndexAt(now)?.Price ?? double.NaN,
+            latestPricingParameters?.RiskFreeRate ?? 0,
+            latestPricingParameters?.DividendYield ?? 0);
+        var expiresAt = new DateTimeOffset(expiryDate.ToDateTime(OptionChain.DefaultExpiryCutoff), TimeSpan.Zero);
+        var (value, refusal) = UnlistedOptionValuation.Of(market, YearFraction.Actual365Fixed(now, expiresAt), strike, right == OptionRightCode.Call ? OptionRight.Call : OptionRight.Put);
+        return Task.FromResult(value is { } unlisted
+            ? new UnlistedOptionReading(
+                expiryDate,
+                strike,
+                right,
+                null,
+                unlisted.Valuation.TheoreticalValue,
+                unlisted.Valuation.Delta,
+                unlisted.Valuation.Gamma,
+                unlisted.Valuation.Vega,
+                unlisted.Valuation.Theta,
+                unlisted.Volatility,
+                unlisted.Forward,
+                unlisted.Carry,
+                unlisted.CarrySource.ToString(),
+                unlisted.YearsToExpiry)
+            : new UnlistedOptionReading(expiryDate, strike, right, refusal?.ToString()));
+    }
+
+    private IReadOnlyList<ExpiryForward> ForwardCurveAt(DateTimeOffset now) =>
+        ForwardCurve.Of(
             latestMarketQuotes
                 .Where(entry => entry.Value.LatestForward is not null)
                 .Select(entry => (entry.Key.ExpiryDate, entry.Value.LatestForward!.Value)),
             compositeSpot.IndexAt(now)?.Price,
             now,
             options.Value.VenueOptionQuoteStalenessThreshold);
-        return Task.FromResult<ForwardCurvePoint[]>([.. curve.Select(point => new ForwardCurvePoint(point.ExpiryDate, point.YearsToExpiry, point.Carry, point.Forward, point.Venues, point.FuturesPrices))]);
-    }
 
     public Task<VenueHealthLine[]> DescribeVenuesAsync() =>
         Task.FromResult<VenueHealthLine[]>(

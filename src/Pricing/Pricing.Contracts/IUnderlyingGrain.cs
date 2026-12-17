@@ -38,4 +38,7 @@ public interface IUnderlyingGrain : IGrainWithStringKey
 
     [Alias("VolatilitiesOnTheSurface")]
     Task<SurfaceVolatilityPoint[]> VolatilitiesOnTheSurfaceAsync(DateOnly expiryDate, double[] strikesOverForward);
+
+    [Alias("ValueUnlistedOption")]
+    Task<UnlistedOptionReading> ValueUnlistedOptionAsync(DateOnly expiryDate, double strike, OptionRightCode right);
 }

@@ -5,6 +5,7 @@ import { mergedSarif } from "./sarifReports.js";
 import { groupSummary, lastLines, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
+import { mutationScopeOf } from "./mutationScope.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:a0a791b4c4c8256cd3dcb83006c110222cfdd806fbce556604ccf8da02b24bff";
@@ -413,21 +414,19 @@ export class PricingPlatform {
   async mutationTests(projects = "*", files = "*"): Promise<Directory> {
     const workspace = this.dotnetWorkspace();
     const named = new Set(projects.split(",").map((project) => project.trim()).filter((project) => project.length > 0));
-    const changedSources = files === "*" ? [] : files.split(",").map((file) => file.trim()).filter((file) => file.length > 0);
-    const mutatedFilesOf = (project: string): string[] => {
-      if (files === "*") {
-        return [];
-      }
-      const projectFolder = `/${project.replace(/\.csproj$/, "")}/`;
-      return changedSources
-        .filter((file) => file.includes(projectFolder))
-        .flatMap((file) => ["--mutate", `**/${file.split("/").pop()}`]);
-    };
-    const targets = named.has("*")
+    const sourceNames = new Set((await this.source.glob("src/**/*.cs")).map((path) => path.split("/").pop() ?? path));
+    const scoped = (named.has("*")
       ? await this.mutationTargets()
       : (await this.mutationTargets()).filter(
           (target) => named.has(target.project.replace(/\.csproj$/, "")) || named.has(target.testProject.split("/").pop() ?? ""),
-        );
+        )
+    ).map((target) => {
+      const scope = mutationScopeOf(target, files);
+      const names = scope.kind === "files" ? scope.names.filter((name) => sourceNames.has(name)) : [];
+      return { target, mutate: scope.kind === "wholeProject" ? [] : names.flatMap((name) => ["--mutate", `**/${name}`]), runs: scope.kind === "wholeProject" || names.length > 0 };
+    });
+    const targets = scoped.filter((entry) => entry.runs).map((entry) => entry.target);
+    const mutatedFilesOf = (project: string): string[] => scoped.find((entry) => entry.target.project === project)?.mutate ?? [];
     const mutated = await Promise.all(
       targets.map((target) =>
         workspace

@@ -25,6 +25,32 @@ import {
   isOnTheMarket,
 } from "./marketReturn";
 
+function marksRejectionMessageOf(rejection: string | null) {
+  if (rejection === "VersionConflict") {
+    return "parameters.conflict";
+  }
+  const known = deskMarksRejectionOf(rejection);
+  return known ? (`parameters.marks.rejections.${known}` as const) : "parameters.failed";
+}
+
+function ColumnHeaders({ labels }: Readonly<{ labels: readonly string[] }>) {
+  const { t } = useTranslation();
+  return (
+    <thead>
+      <tr>
+        {labels.map((label) => (
+          <th key={label} scope="col">
+            {label}
+          </th>
+        ))}
+        <th scope="col">
+          <span className="sr-only">{t("parametersView.actions")}</span>
+        </th>
+      </tr>
+    </thead>
+  );
+}
+
 function ExpiryMarksRow({
   underlyingSymbol,
   expiryDate,
@@ -43,14 +69,7 @@ function ExpiryMarksRow({
         toast.success(t("parameters.marks.changed", { expiry: expiryDate }));
         return;
       }
-      const known = deskMarksRejectionOf(change.Rejection);
-      toast.error(
-        change.Rejection === "VersionConflict"
-          ? t("parameters.conflict")
-          : known
-            ? t(`parameters.marks.rejections.${known}`)
-            : t("parameters.failed"),
-      );
+      toast.error(t(marksRejectionMessageOf(change.Rejection)));
     },
     onError: () => toast.error(t("parameters.failed")),
   });
@@ -92,18 +111,15 @@ function UnderlyingMarks({ underlyingSymbol, reason }: Readonly<{ underlyingSymb
   return (
     <table className="parameters-table parameters-table--marks">
       <caption>{t("parametersView.marksOf", { underlying: underlyingSymbol })}</caption>
-      <thead>
-        <tr>
-          <th scope="col">{t("parametersView.expiry")}</th>
-          <th scope="col">{t("parameters.marks.atTheMoneyShift")}</th>
-          <th scope="col">{t("parameters.marks.skewShift")}</th>
-          <th scope="col">{t("parametersView.changedBy")}</th>
-          <th scope="col">{t("parametersView.reason")}</th>
-          <th scope="col">
-            <span className="sr-only">{t("parametersView.actions")}</span>
-          </th>
-        </tr>
-      </thead>
+      <ColumnHeaders
+        labels={[
+          t("parametersView.expiry"),
+          t("parameters.marks.atTheMoneyShift"),
+          t("parameters.marks.skewShift"),
+          t("parametersView.changedBy"),
+          t("parametersView.reason"),
+        ]}
+      />
       <tbody>
         {(expiries.data ?? []).map((expiryDate) => (
           <ExpiryMarksRow
@@ -191,29 +207,28 @@ export function ParametersAndMarksView() {
           <Input id={reasonId} value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} />
         </label>
       </header>
-      {parameters.isError ? (
+      {parameters.isError && (
         <p className="quote-notice" role="alert">
           {t("parametersView.unavailable")}
         </p>
-      ) : rows.length === 0 ? (
+      )}
+      {!parameters.isError && rows.length === 0 && (
         <p className="panel-hint">{parameters.isLoading ? t("parametersView.loading") : t("parametersView.empty")}</p>
-      ) : (
+      )}
+      {rows.length > 0 && (
         <>
           <table className="parameters-table">
             <caption className="sr-only">{t("parametersView.title")}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t("parametersView.underlying")}</th>
-                <th scope="col">{t("parameters.fields.volatility")}</th>
-                <th scope="col">{t("parameters.fields.riskFreeRate")}</th>
-                <th scope="col">{t("parameters.fields.dividendYield")}</th>
-                <th scope="col">{t("parametersView.source")}</th>
-                <th scope="col">{t("parametersView.changedBy")}</th>
-                <th scope="col">
-                  <span className="sr-only">{t("parametersView.actions")}</span>
-                </th>
-              </tr>
-            </thead>
+            <ColumnHeaders
+              labels={[
+                t("parametersView.underlying"),
+                t("parameters.fields.volatility"),
+                t("parameters.fields.riskFreeRate"),
+                t("parameters.fields.dividendYield"),
+                t("parametersView.source"),
+                t("parametersView.changedBy"),
+              ]}
+            />
             <tbody>
               {rows.map((row) => (
                 <UnderlyingParametersRow

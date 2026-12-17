@@ -139,7 +139,7 @@ describe("parameters and marks view", () => {
       reason: "smile is back",
     });
     await waitFor(() =>
-      expect(calls.filter((call) => call.method === "GET" && call.path.endsWith("parameters")).length).toBe(2),
+      expect(calls.filter((call) => call.method === "GET" && call.path.endsWith("parameters"))).toHaveLength(2),
     );
   });
 

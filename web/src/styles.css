@@ -3017,3 +3017,67 @@ fieldset.request-stepper {
     padding: 1rem;
   }
 }
+
+.payoff-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.payoff-preview-caption {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.payoff-chart {
+  width: 100%;
+  height: auto;
+}
+
+.payoff-gain {
+  fill: var(--positive-soft);
+}
+
+.payoff-loss {
+  fill: color-mix(in srgb, var(--negative) 14%, transparent);
+}
+
+.payoff-zero {
+  stroke: var(--border);
+  stroke-dasharray: 3 3;
+}
+
+.payoff-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.payoff-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.payoff-summary dt {
+  color: var(--text-muted);
+}
+
+.payoff-summary dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.payoff-summary-gain {
+  color: var(--positive);
+}
+
+.payoff-summary-loss {
+  color: var(--negative);
+}

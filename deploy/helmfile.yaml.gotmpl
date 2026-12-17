@@ -373,13 +373,13 @@ releases:
           registry: {{ .Values.imageRegistry }}
           tag: {{ .Values.imageTag | quote }}
           pullPolicy: {{ .Values | get "imagePullPolicy" (ternary "Never" "IfNotPresent" (eq .Environment.Name "local")) }}
-        {{- with .Values | get "imageTags" dict }}
         services:
-          {{- range $service, $tag := omit . "keycloak" "dotnetProfiler" }}
+          gatewayClient:
+            enabled: {{ $components | get "clientSite" false }}
+          {{- range $service, $tag := omit (.Values | get "imageTags" dict) "keycloak" "dotnetProfiler" "gatewayClient" }}
           {{ $service }}:
             imageTag: {{ $tag | quote }}
           {{- end }}
-        {{- end }}
         nats:
           namespaceOverride: pricing
         messaging:

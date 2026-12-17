@@ -11,6 +11,8 @@ namespace Pricing.Grains.Tests;
 
 public sealed class PricingSiloConfigurator : ISiloConfigurator
 {
+    public static readonly TimeSpan MarksLifetime = TimeSpan.FromSeconds(10);
+
     public static readonly JournalOutagesForTests JournalSharedBySilos = new(new VolatileJournalStorageProvider());
 
     public void Configure(ISiloBuilder siloBuilder)
@@ -19,6 +21,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         siloBuilder.Services.Configure<PricingGrainOptions>(options =>
         {
             options.SpotConflationInterval = TimeSpan.FromMilliseconds(20);
+            options.MarksLifetime = MarksLifetime;
             options.RevaluationInterval = TimeSpan.FromMilliseconds(50);
             options.TimeDecayRevaluationInterval = TimeSpan.FromMilliseconds(200);
             options.FollowRenewalInterval = TimeSpan.FromMilliseconds(200);

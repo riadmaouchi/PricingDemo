@@ -87,6 +87,9 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Pricing:SpotStalenessThreshold` | `00:00:05` | Older spot: theoretical values are flagged stale |
 | `Pricing:VenueQuoteStalenessThreshold` | `00:00:10` | Older venue spot: the venue no longer contributes to the composite |
 | `Pricing:VenueOptionQuoteStalenessThreshold` | `00:02:00` | A venue whose option chains were not refreshed is forgotten by pricing |
+| `Pricing:MarksReasonThresholdInPoints` | `2` | A desk marks change larger than this, on the ATM or the skew shift, needs a reason (`ReasonRequired`), is logged and counted as large |
+| `Pricing:MarksMaximumChangeInPoints` | `10` | A larger desk marks change is refused (`ChangeTooLarge`) and made in steps; going back to the market is always allowed |
+| `Pricing:MarksLifetime` | `1.00:00:00` | Desk marks go back to the market this long after they were set, with a revision by `desk-marks-lifetime` |
 | `InternalServices:InstrumentsGrpc`, `InternalServices:PricingParametersGrpc` | `https://instruments-api`, `https://pricing-parameters-api` | gRPC addresses (Aspire service discovery, `dns:///` addresses for client-side round robin in Kubernetes) |
 | `InternalServices:CallDeadline` | `00:00:05` | Deadline of every internal gRPC call |
 | `ServiceAuthentication:ClientId`, `ServiceAuthentication:ClientSecret` | `pricing-engine` | Client credentials of the silo for gRPC calls |

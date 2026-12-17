@@ -6,7 +6,7 @@ public interface IDeskVolatilityMarks
 {
     Task<DeskVolatilityMarksView> DescribeAsync(string underlyingSymbol, DateOnly expiryDate);
 
-    Task<DeskVolatilityMarksChange> ChangeAsync(string underlyingSymbol, DateOnly expiryDate, double atTheMoneyShift, double skewShift, long expectedVersion, string changedBy);
+    Task<DeskVolatilityMarksChange> ChangeAsync(string underlyingSymbol, DateOnly expiryDate, double atTheMoneyShift, double skewShift, long expectedVersion, string changedBy, string? reason);
 }
 
 public sealed class OrleansDeskVolatilityMarks(IClusterClient clusterClient) : IDeskVolatilityMarks
@@ -17,11 +17,11 @@ public sealed class OrleansDeskVolatilityMarks(IClusterClient clusterClient) : I
     public Task<DeskVolatilityMarksView> DescribeAsync(string underlyingSymbol, DateOnly expiryDate) =>
         MarksOf(underlyingSymbol).DescribeAsync(expiryDate);
 
-    public Task<DeskVolatilityMarksChange> ChangeAsync(string underlyingSymbol, DateOnly expiryDate, double atTheMoneyShift, double skewShift, long expectedVersion, string changedBy) =>
-        MarksOf(underlyingSymbol).ChangeAsync(expiryDate, atTheMoneyShift, skewShift, expectedVersion, changedBy);
+    public Task<DeskVolatilityMarksChange> ChangeAsync(string underlyingSymbol, DateOnly expiryDate, double atTheMoneyShift, double skewShift, long expectedVersion, string changedBy, string? reason) =>
+        MarksOf(underlyingSymbol).ChangeAsync(expiryDate, atTheMoneyShift, skewShift, expectedVersion, changedBy, reason);
 }
 
-public sealed record DeskVolatilityMarksRevisionMessage(long Version, double AtTheMoneyShift, double SkewShift, string ChangedBy, long ChangedAtUnixMilliseconds);
+public sealed record DeskVolatilityMarksRevisionMessage(long Version, double AtTheMoneyShift, double SkewShift, string ChangedBy, long ChangedAtUnixMilliseconds, string? Reason);
 
 public sealed record DeskVolatilityMarksMessage(string ExpiryDate, double AtTheMoneyShift, double SkewShift, long Version, DeskVolatilityMarksRevisionMessage[] Revisions)
 {
@@ -31,7 +31,7 @@ public sealed record DeskVolatilityMarksMessage(string ExpiryDate, double AtTheM
             view.AtTheMoneyShift,
             view.SkewShift,
             view.Version,
-            [.. view.Revisions.Select(revision => new DeskVolatilityMarksRevisionMessage(revision.Version, revision.AtTheMoneyShift, revision.SkewShift, revision.ChangedBy, revision.ChangedAt.ToUnixTimeMilliseconds()))]);
+            [.. view.Revisions.Select(revision => new DeskVolatilityMarksRevisionMessage(revision.Version, revision.AtTheMoneyShift, revision.SkewShift, revision.ChangedBy, revision.ChangedAt.ToUnixTimeMilliseconds(), revision.Reason))]);
 }
 
 public sealed record DeskVolatilityMarksChangeMessage(bool IsAccepted, string? Rejection, DeskVolatilityMarksMessage Marks)

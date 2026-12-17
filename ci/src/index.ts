@@ -1180,7 +1180,7 @@ export class PricingPlatform {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/prereleasePackages.ts", "src/lineEndings.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "src/sarifReports.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
+      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/prereleasePackages.ts", "src/lineEndings.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "src/sarifReports.ts", "src/livingDocumentation.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
       .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
       .withWorkdir("/workspace/ci");
   }

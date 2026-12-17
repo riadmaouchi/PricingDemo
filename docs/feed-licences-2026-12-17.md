@@ -39,7 +39,7 @@ The client site makes the platform a redistributor of venue data: that is the us
 |---|---|---|
 | Counsel confirms this reading | Owner of the platform | Open |
 | Choose direct venue agreements or one aggregator with redistribution rights | Owner | Open (needs budget) |
-| Client site hides venue quotes until a licence covers redistribution (a client audience measure filter in the gateway, like the desk-only measures) | Engineering | Ready once decided |
+| Client site hides venue quotes until a licence covers redistribution | Engineering | Done: `ClientSite:ShowsVenueQuotes`, off outside development |
 | MSD (rate curves) and LPS connections | Owner | Waits for access to those systems |
 
 Sources: [Deribit membership terms](https://support.deribit.com/hc/en-us/articles/25944532191645-Deribit-Exchange-Membership-Terms-Deribit-FZE), [Deribit terms update](https://insights.deribit.com/exchange-updates/deribit-updates-terms-of-service-as-of-29-january-2021/), [OKX API Agreement](https://www.okx.com/en-us/help/okx-api-agreement), [Bybit API Terms](https://bybit.nl/en/help-center/article/API-Terms), [Binance developer forum](https://dev.binance.vision/t/public-rest-api-for-commercial-use-case/23067), [Binance Vision terms](https://data.binance.vision/Binance_Vision-Terms_of_Use.pdf), [Coinbase Market Data Terms](https://www.coinbase.com/legal/market_data), [Coinbase market data partners](https://www.coinbase.com/institutional/market-data), [FRED API terms](https://fred.stlouisfed.org/docs/api/terms_of_use.html), [FRED legal notices](https://fred.stlouisfed.org/legal/terms_of_use.html).

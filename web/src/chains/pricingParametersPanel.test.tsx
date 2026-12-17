@@ -29,7 +29,7 @@ const parameters: UnderlyingPricingParameters = {
 };
 
 const revisions: PricingParametersRevision[] = [
-  { ...parameters, changedAt: parameters.updatedAt },
+  { ...parameters, changedAt: parameters.updatedAt, reason: "earnings next week" },
   {
     ...parameters,
     version: 6,
@@ -151,7 +151,7 @@ describe("pricing parameters panel", () => {
     expect(current).toHaveTextContent(/Modifié par alice à/);
     const history = within(await screen.findByRole("list", { name: "Historique" })).getAllByRole("listitem");
     expect(history.map((item) => item.textContent)).toEqual([
-      expect.stringMatching(/^v7.*alice.*Forcé$/),
+      expect.stringMatching(/^v7.*alice.* earnings next weekForcé$/),
       expect.stringMatching(/^v6.*market calibration/),
     ]);
   });
@@ -196,6 +196,7 @@ describe("pricing parameters panel", () => {
         expectedVersion: 7,
         forcesVolatility: true,
         forcesCarry: true,
+        reason: null,
       },
     });
   });
@@ -217,6 +218,39 @@ describe("pricing parameters panel", () => {
       }),
     );
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Seul un trader peut modifier les paramètres."));
+  });
+
+  it("sends the reason of a change and names a change the guards of the desk refuse", async () => {
+    const requests = gateway(["trader"], { status: 400, body: { errors: { parameters: ["ReasonRequired"] } } });
+    renderPanel(<PricingParametersPanel underlyingSymbol="BTC" expiryDate="2026-12-25" />);
+    const form = await screen.findByRole("form", { name: "Modifier les paramètres" });
+    const reason = within(form).getByLabelText("Motif (obligatoire au-delà de 5 pts de vol ou 1 pt de taux)");
+
+    expect(reason).toHaveAttribute("maxlength", "200");
+    fireEvent.change(reason, { target: { value: "  fed tomorrow " } });
+    fireEvent.click(within(form).getByRole("button", { name: "Appliquer" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Un changement de plus de 5 pts de vol ou 1 pt de taux demande un motif",
+      ),
+    );
+    expect(
+      (requests.find((request) => request.method === "PUT")?.body as { reason?: string } | undefined)?.reason,
+    ).toBe("fed tomorrow");
+  });
+
+  it("names a refusal it does not know as a failed change", async () => {
+    gateway(["trader"], { status: 400, body: { errors: { parameters: ["VolatilityOutOfRange"] } } });
+    renderPanel(<PricingParametersPanel underlyingSymbol="BTC" expiryDate="2026-12-25" />);
+
+    fireEvent.click(
+      within(await screen.findByRole("form", { name: "Modifier les paramètres" })).getByRole("button", {
+        name: "Appliquer",
+      }),
+    );
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("La modification des paramètres a échoué."));
   });
 
   it("names the fields out of range and sends nothing", async () => {

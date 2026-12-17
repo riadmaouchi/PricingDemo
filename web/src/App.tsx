@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -13,8 +13,6 @@ import { useFavouriteSpots } from "./chains/useFavouriteSpots";
 import { type ChainSelection, useOptionChainStream } from "./chains/useOptionChainStream";
 import { MarketsView } from "./desk/MarketsView";
 import { InstrumentsBrowser } from "./instruments/InstrumentsBrowser";
-import { DeskPositions } from "./positions/DeskPositions";
-import { QuoteBlotter } from "./quotes/QuoteBlotter";
 import { QuoteTicketsProvider } from "./quotes/quoteTickets";
 import { canMakePrices, canRequestPrices, signInLocation, useSignedInTrader } from "./session/useSignedInTrader";
 import { useDeskClock } from "./shell/deskClock";
@@ -49,6 +47,11 @@ function SignIn() {
     </main>
   );
 }
+
+const DeskPositions = lazy(() =>
+  import("./positions/DeskPositions").then((module) => ({ default: module.DeskPositions })),
+);
+const QuoteBlotter = lazy(() => import("./quotes/QuoteBlotter").then((module) => ({ default: module.QuoteBlotter })));
 
 function FullWidthView({
   view,
@@ -151,7 +154,9 @@ export function App() {
             </>
           ) : (
             <main className="terminal-main terminal-main--full">
-              <FullWidthView view={shownView} board={board} underlyingSymbol={selection.underlyingSymbol} />
+              <Suspense fallback={<div className="grid-skeleton" />}>
+                <FullWidthView view={shownView} board={board} underlyingSymbol={selection.underlyingSymbol} />
+              </Suspense>
             </main>
           )}
           <StatusBar

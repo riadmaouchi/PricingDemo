@@ -123,6 +123,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Instrument feed | What a feeder pair relays: the options and spot of one underlying, or one expiry of an underlying listing more than 5,000 contracts (`InstrumentFeed`) |
 | Feeder pair | Two consecutive feeder replicas (StatefulSet ordinal / 2) relaying the same instrument feeds, so a feed is always received twice (`FeederPair`) |
 | Feed claim | The Valkey key naming the pair that relays a feed; taken by the first feeder to finish its round, renewed by both members, offered when the pair's rounds overrun (`ShareInstrumentFeeds`, ADR 0012) |
+| What-if scenario | A trader's personal spot, volatility and time move applied to the desk greeks of the chain on screen, second order in spot; kept in that trader's browser, never sent to the desk nor to clients (desk `whatIfScenario`) |
 | Trade signal | Edge of an out-of-the-money option at or beyond the trader's threshold in ticks; the strike is valued from its neighbours only so an outlier quote stands out; silent on stale, expired, crossed or tickless markets (desk `tradeSignalOf`) |
 
 ## Commands

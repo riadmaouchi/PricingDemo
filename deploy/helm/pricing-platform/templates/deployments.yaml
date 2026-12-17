@@ -213,6 +213,10 @@ spec:
               value: Redis
             - name: Orleans__GrainStorage__desk__ServiceKey
               value: desk-state
+            - name: Orleans__Reminders__ProviderType
+              value: Redis
+            - name: Orleans__Reminders__ServiceKey
+              value: desk-state
             - name: Orleans__Endpoints__SiloPort
               value: {{ $service.siloPort | quote }}
             - name: Orleans__Endpoints__GatewayPort

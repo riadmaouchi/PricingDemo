@@ -32,6 +32,8 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         siloBuilder.AddActivityPropagation();
         siloBuilder.AddMemoryGrainStorage(QuotingStorage.Name);
         siloBuilder.AddMemoryGrainStorage(DeskStorage.Name);
+        siloBuilder.UseInMemoryReminderService();
+        siloBuilder.Services.Configure<ReminderOptions>(options => options.MinimumReminderPeriod = TimeSpan.FromSeconds(1));
         siloBuilder.AddQuoteStreamJournal().AddJournalStorage(ProviderConstants.DEFAULT_STORAGE_PROVIDER_NAME, _ => JournalSharedBySilos);
         siloBuilder.Services.Configure<QuotingGrainOptions>(options =>
         {
@@ -40,6 +42,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.MaximumPremiumPerTrade = 1_000_000m;
             options.MaximumOpenStreamsPerClient = 3;
             options.OverdueRequestCheckInterval = TimeSpan.FromMilliseconds(100);
+            options.UnpublishedLegsRetry = TimeSpan.FromSeconds(1);
         });
         siloBuilder.Services.AddSingleton<IMessagePublisher>(PublishedTradesForTests.Shared);
         siloBuilder.Services.AddSingleton<IQuoteRequestJournalRetention>(JournalRetentionForTests.Shared);

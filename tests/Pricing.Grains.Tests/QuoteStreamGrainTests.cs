@@ -136,6 +136,21 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task The_legs_of_a_trade_are_published_after_the_grain_lost_its_timers_without_anyone_calling_the_request_again()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSREMINDED");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        PublishedTradesForTests.Shared.MakeUnreachableFor(stream.GetPrimaryKey());
+
+        (await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null)).IsAccepted.ShouldBeTrue();
+        await stream.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+        PublishedTradesForTests.Shared.MakeReachableFor(stream.GetPrimaryKey());
+
+        (await PublishedLegsAsync(stream, expected: 1)).ShouldHaveSingleItem().Trade.RequestId.ShouldBe(stream.GetPrimaryKey());
+    }
+
+    [Fact]
     public async Task A_trade_the_journal_could_not_record_is_refused_and_never_published()
     {
         var (stream, _) = await OpenOnQuotedChainAsync("RFSJOURNALDOWN");

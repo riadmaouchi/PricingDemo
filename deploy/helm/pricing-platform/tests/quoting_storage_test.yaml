@@ -20,6 +20,22 @@ tests:
             name: Orleans__GrainStorage__quoting__ServiceKey
             value: desk-state
 
+  - it: keeps the reminders that publish the legs of a trade after a silo crash in the durable Valkey of the cluster
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Orleans__Reminders__ProviderType
+            value: Redis
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Orleans__Reminders__ServiceKey
+            value: desk-state
+
   - it: gives the gateway, an Orleans client, no grain storage
     documentSelector:
       path: metadata.name

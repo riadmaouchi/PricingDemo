@@ -494,15 +494,15 @@ public sealed partial class QuoteStreamGrain(
     }
 
     private Task<IGrainReminder> RemindUntilTheLegsArePublishedAsync() =>
-        this.RegisterOrUpdateReminder(UnpublishedLegsReminder, options.Value.UnpublishedLegsRetry, options.Value.UnpublishedLegsRetry);
+        this.RegisterOrUpdateReminder(UnpublishedLegsReminder, options.Value.UnpublishedLegsRetry, options.Value.UnpublishedLegsRetry, CancellationToken.None);
 
     private async Task StopRemindingAsync()
     {
         try
         {
-            if (await this.GetReminder(UnpublishedLegsReminder) is { } reminder)
+            if (await this.GetReminder(UnpublishedLegsReminder, CancellationToken.None) is { } reminder)
             {
-                await this.UnregisterReminder(reminder);
+                await this.UnregisterReminder(reminder, CancellationToken.None);
             }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

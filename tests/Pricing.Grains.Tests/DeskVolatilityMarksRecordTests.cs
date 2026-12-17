@@ -7,7 +7,7 @@ public sealed class DeskVolatilityMarksRecordTests
     private static readonly DateOnly Today = new(2026, 12, 17);
 
     private static List<DeskVolatilityMarksRevision> RevisionsOf(DateOnly expiryDate) =>
-        [new DeskVolatilityMarksRevision(1, 2, 0, "alice", new DateTimeOffset(expiryDate.AddDays(-3), TimeOnly.MinValue, TimeSpan.Zero), null)];
+        [new DeskVolatilityMarksRevision(1, 2, 0, "alice", new DateTimeOffset(expiryDate.AddDays(-3), TimeOnly.MinValue, TimeSpan.Zero))];
 
     [Fact]
     public void Marks_of_expiries_before_today_are_forgotten_and_the_others_kept()

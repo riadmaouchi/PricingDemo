@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.3.0](https://github.com/riadmaouchi/PricingDemo/compare/v0.2.0...v0.3.0) (2026-12-17)
+
+
+### Features
+
+* **deploy:** scale durable consumers on their consumer group lag with Redpanda and Event Hubs ([#169](https://github.com/riadmaouchi/PricingDemo/issues/169)) ([6a0204c](https://github.com/riadmaouchi/PricingDemo/commit/6a0204c36fa8d38a6aa6a818c38a02c517c1322d))
+* **deploy:** serve the client site on its own host through the client gateway ([#166](https://github.com/riadmaouchi/PricingDemo/issues/166)) ([86da0dd](https://github.com/riadmaouchi/PricingDemo/commit/86da0dd4c912d35f5d03edfb05565abb5233bdc6))
+* **deploy:** turn the client site on in staging and production ([#170](https://github.com/riadmaouchi/PricingDemo/issues/170)) ([00e3eaa](https://github.com/riadmaouchi/PricingDemo/commit/00e3eaa7d77b1d27cb9f6a95c99d1687bcc952e7))
+* **desk:** build the client site and the trader cockpit as two pages and keep desk code out of the client ([#161](https://github.com/riadmaouchi/PricingDemo/issues/161)) ([286cc51](https://github.com/riadmaouchi/PricingDemo/commit/286cc513b3d153126388bcd62864f5579e72ca22))
+* **desk:** keep each trader's pricing sheets on the gateway ([#173](https://github.com/riadmaouchi/PricingDemo/issues/173)) ([cfb338b](https://github.com/riadmaouchi/PricingDemo/commit/cfb338b28dc84560024b2ac152e11954c58b78ca))
+* **desk:** parameters and marks view with back to the market ([#157](https://github.com/riadmaouchi/PricingDemo/issues/157)) ([6589e24](https://github.com/riadmaouchi/PricingDemo/commit/6589e240f6c679fd6d29f43d4d713f34e1d366aa))
+* **desk:** pricing sheet in the cockpit, rows typed in the last line and valued by the engine ([#172](https://github.com/riadmaouchi/PricingDemo/issues/172)) ([97cebad](https://github.com/riadmaouchi/PricingDemo/commit/97cebad921f2947815bdf20194b1d77c09226ce0))
+* **desk:** show a client its own trades on the client site ([#176](https://github.com/riadmaouchi/PricingDemo/issues/176)) ([d2a14db](https://github.com/riadmaouchi/PricingDemo/commit/d2a14dba135a36090b488d32033084c7a6b34aff))
+* **gateway:** serve the cockpit or the client site, the client audience holding no desk method ([#164](https://github.com/riadmaouchi/PricingDemo/issues/164)) ([74ff5d9](https://github.com/riadmaouchi/PricingDemo/commit/74ff5d9e5fe867f74f8ded253eaeb49f5cb017ed))
+* **gateway:** value the rows of a pricing sheet, listed on their chain and unlisted on the surface ([#171](https://github.com/riadmaouchi/PricingDemo/issues/171)) ([a089ce1](https://github.com/riadmaouchi/PricingDemo/commit/a089ce11bdf4d3db0fe7378351992ffb19d9b94c))
+* **pricing:** value unlisted options on the volatility surface for the desk ([#158](https://github.com/riadmaouchi/PricingDemo/issues/158)) ([f310ecc](https://github.com/riadmaouchi/PricingDemo/commit/f310ecc7977b8bebfe6c933337d90159378670b9))
+* **request-history:** let a client read its own settled requests without the desk's decisions ([#168](https://github.com/riadmaouchi/PricingDemo/issues/168)) ([ef72fc7](https://github.com/riadmaouchi/PricingDemo/commit/ef72fc736714abc85fe097d32cbbc7cc6b5655e2))
+
+
+### Fixes
+
+* **workstation:** give the gateway its address back and keep the Mac awake during live checks ([#163](https://github.com/riadmaouchi/PricingDemo/issues/163)) ([07e060d](https://github.com/riadmaouchi/PricingDemo/commit/07e060dedff3117ad6abdd73f4b2dfadb96893d1))
+
+
+### Performance
+
+* **desk:** load the cockpit texts on the cockpit page only ([#174](https://github.com/riadmaouchi/PricingDemo/issues/174)) ([476c7ea](https://github.com/riadmaouchi/PricingDemo/commit/476c7eabe6453581054b9607dcafca2e96224000))
+* **desk:** load the side panels and web vitals on demand ([#178](https://github.com/riadmaouchi/PricingDemo/issues/178)) ([b3c0c5f](https://github.com/riadmaouchi/PricingDemo/commit/b3c0c5fa2ecf50720bff1fae1f86beac973c88d1))
+
 ## [0.2.0](https://github.com/riadmaouchi/PricingDemo/compare/v0.1.3...v0.2.0) (2026-12-17)
 
 

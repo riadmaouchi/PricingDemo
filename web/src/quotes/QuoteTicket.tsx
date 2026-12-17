@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { useClientQuoteRequests } from "./clientQuoteRequests";
 import { useLaterExpiryOption } from "./laterExpiryOption";
+import { PayoffPreview } from "./PayoffPreview";
+import type { PayoffLeg } from "./payoff";
 import {
   amountOf,
   amountToWire,
@@ -275,6 +277,24 @@ function StreamOutcome({
   ) : null;
 }
 
+function payoffLegsOf(
+  shownLegs: readonly DescribedLeg[] | null,
+  option: { strike: number; right: string },
+): PayoffLeg[] | null {
+  const legs = shownLegs ?? [
+    { strike: option.strike, right: option.right, ratio: 1, direction: "Buy", expiryDate: null },
+  ];
+  if (new Set(legs.map((leg) => leg.expiryDate ?? "")).size > 1) {
+    return null;
+  }
+  return legs.map((leg) => ({
+    strike: Number(leg.strike),
+    right: leg.right === "Put" ? "Put" : "Call",
+    ratio: leg.ratio,
+    direction: leg.direction === "Sell" ? "Sell" : "Buy",
+  }));
+}
+
 function QuoteTicketForOption({ option, requestId }: Readonly<QuoteTicketProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -354,6 +374,7 @@ function QuoteTicketForOption({ option, requestId }: Readonly<QuoteTicketProps>)
   const formatStrike = (strike: number) => formatters.strike.format(strike);
   const formatExpiryDate = (expiryDate: string) => formatters.expiry.format(new Date(`${expiryDate}T00:00:00Z`));
   const shownLegs = shownLegsOf(stream, strategyKind, legs);
+  const payoffLegs = payoffLegsOf(shownLegs, option);
   const strategyLabel = t(`quotes.strategy.${stream ? kindOfName(stream.StrategyName) : strategyKind}`);
   const title = shownLegs
     ? `${option.underlyingSymbol} ${expiryLabel} ${strategyLabel} ${describeLegs(shownLegs, formatStrike, formatExpiryDate)}`
@@ -411,6 +432,15 @@ function QuoteTicketForOption({ option, requestId }: Readonly<QuoteTicketProps>)
               </Button>
             )}
           </div>
+        )}
+        {payoffLegs ? (
+          <PayoffPreview
+            legs={payoffLegs}
+            premiumPerPackage={stream?.Ask ? amountOf(stream.Ask) : null}
+            quantity={stream ? amountOf(stream.Quantity) : amountOf(quantity ?? "1")}
+          />
+        ) : (
+          <p className="quote-context">{t("quotes.payoff.calendar")}</p>
         )}
         <p className="quote-notice" role={notice ? "alert" : undefined}>
           {notice ?? ""}

@@ -2769,3 +2769,63 @@ fieldset.request-stepper {
   text-decoration: underline dotted;
   cursor: pointer;
 }
+
+.pricing-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  overflow: auto;
+}
+
+.pricing-sheet-table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+}
+
+.pricing-sheet-table th,
+.pricing-sheet-table td {
+  padding: 0.25rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pricing-sheet-table input,
+.pricing-sheet-table select {
+  width: 100%;
+  min-width: 5.5rem;
+  padding: 0.15rem 0.3rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.pricing-sheet-table input:focus,
+.pricing-sheet-table select:focus {
+  border-color: var(--border);
+  background: var(--surface-2);
+}
+
+.pricing-sheet-row--new td {
+  opacity: 0.7;
+}
+
+.pricing-sheet-source--unavailable {
+  color: var(--negative);
+}
+
+.pricing-sheet-totals th,
+.pricing-sheet-totals td {
+  font-weight: 650;
+  border-top: 2px solid var(--border);
+}
+
+.pricing-sheet-action {
+  margin-left: 0.3rem;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}

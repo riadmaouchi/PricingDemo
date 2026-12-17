@@ -120,6 +120,9 @@ if [[ -n "${CLIENT_SITE_CLIENT_SECRET:-}" ]]; then
   for default_scope in $(keycloak_admin get "clients/${gateway_client}/default-client-scopes" -r "${realm}" --fields id --format csv --noquotes); do
     keycloak_admin update "clients/${client_site}/default-client-scopes/${default_scope}" -r "${realm}" >/dev/null
   done
+  for optional_scope in $(keycloak_admin get "clients/${gateway_client}/optional-client-scopes" -r "${realm}" --fields id,name --format csv --noquotes | grep -v -E ',(positions\.read|request-history\.read)$' | cut -d, -f1); do
+    keycloak_admin update "clients/${client_site}/optional-client-scopes/${optional_scope}" -r "${realm}" >/dev/null
+  done
 fi
 
 user_exists() {

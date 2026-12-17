@@ -24,7 +24,7 @@ spec:
   (dict "to" .Values.services.pricingSilo.name "from" (concat (list .Values.services.pricingSilo.name) $gateways) "ports" (list .Values.services.pricingSilo.siloPort .Values.services.pricingSilo.gatewayPort))
   (dict "to" .Values.services.positionsApi.name "from" (list .Values.services.gateway.name) "ports" (list .Values.services.positionsApi.httpPort))
   (dict "to" "positions-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-positions-db-pooler-rw" .Release.Name)) "from" (list .Values.services.positionsApi.name) "ports" (list 5432))
-  (dict "to" .Values.services.requestHistoryApi.name "from" (list .Values.services.gateway.name) "ports" (list .Values.services.requestHistoryApi.httpPort))
+  (dict "to" .Values.services.requestHistoryApi.name "from" $gateways "ports" (list .Values.services.requestHistoryApi.httpPort))
   (dict "to" "request-history-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-request-history-db-pooler-rw" .Release.Name)) "from" (list .Values.services.requestHistoryApi.name) "ports" (list 5432))
   (dict "to" "orleans-membership" "from" (concat (list .Values.services.pricingSilo.name) $gateways $sharingFeeders) "ports" (list 6379))
   (dict "to" "desk-state" "from" (concat (list .Values.services.pricingSilo.name) $gateways) "ports" (list 6379))

@@ -139,7 +139,7 @@ tests:
           content:
             name: CLIENT_SITE_ORIGIN
             value: https://client.pricing.test
-  - it: lets the client gateway reach the pricing engine and keeps positions and request history out of its reach
+  - it: lets the client gateway reach the pricing engine and its own request history, and keeps the desk positions out of its reach
     template: templates/network-policies.yaml
     set:
       services.gatewayClient.enabled: true
@@ -162,3 +162,12 @@ tests:
         documentSelector:
           path: metadata.name
           value: RELEASE-NAME-allow-to-positions-api
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: gateway-client
+        documentSelector:
+          path: metadata.name
+          value: RELEASE-NAME-allow-to-request-history-api

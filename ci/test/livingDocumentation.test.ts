@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   contextOf,
+  displayNameOf,
   kindOf,
   livingDocumentation,
   renderedPage,
@@ -41,6 +42,8 @@ describe("living documentation", () => {
     assert.equal(topicOf("Pricing.Tests.UnderlyingGrainTests"), "Underlying grain");
     assert.equal(sentenceOf("a_client_sees__its_prices_"), "A client sees its prices");
     assert.equal(sentenceOf(""), "");
+    assert.equal(displayNameOf("PricingParameters"), "Pricing parameters");
+    assert.equal(displayNameOf("MarketData"), "Market data");
   });
 
   it("reads each result of a TRX report, without the arguments of a theory", () => {
@@ -99,12 +102,14 @@ describe("living documentation", () => {
     const page = renderedPage(contexts, { commit: "0123456789abcdef", generatedAt: "2026-12-17 16:00 UTC", repository: "owner/repo" });
 
     assert.match(page, /<title>Pricing platform rules<\/title>/);
-    assert.match(page, /https:\/\/github\.com\/owner\/repo\/commit\/0123456789abcdef">01234567<\/a>, 2026-12-17 16:00 UTC/);
-    assert.match(page, /<details open><summary>Quote ticket <span>2<\/span>/);
-    assert.match(page, /<details><summary>Spot index/);
-    assert.match(page, /Books &lt;every&gt; leg <span class="kind">integration<\/span>/);
-    assert.match(page, /Hits the ask &amp; shows the trade/);
+    assert.match(page, /href="https:\/\/github\.com\/owner\/repo\/commit\/0123456789abcdef">commit 01234567 · 2026-12-17 16:00 UTC<\/a>/);
+    assert.match(page, /<details class="card" open data-topic="quote ticket" data-broken="true"><summary>Quote ticket<span class="count">2<\/span>/);
+    assert.match(page, /<details class="card" data-topic="spot index" data-broken="false">/);
+    assert.match(page, /<span class="sentence">Books &lt;every&gt; leg<\/span><span class="badge kind-integration">integration<\/span>/);
+    assert.match(page, /<span class="sentence">Hits the ask &amp; shows the trade<\/span><\/li>/);
     assert.match(page, /<strong>1 broken<\/strong>/);
-    assert.match(page, /<a href="#positions">Positions <span>1<\/span><\/a>/);
+    assert.match(page, /class="ring" style="--value:75" data-label="75%"/);
+    assert.match(page, /<a class="card context-card" href="#positions"><div class="name">📒 Positions<\/div><div class="count">1 rule<\/div><div class="bar"><i style="width:100%"><\/i>/);
+    assert.match(page, /<span class="badge kind-desk">4 desk<\/span><span class="badge kind-integration">1 integration<\/span>/);
   });
 });

@@ -25,4 +25,18 @@ public sealed class ForwardCurveGrainTests(PricingClusterFixture fixture)
         curve[1].Carry.ShouldBe(Math.Log(61_000 / 60_000.0) / curve[1].YearsToExpiry, 1e-9);
         curve[1].Forward.ShouldBeGreaterThan(60_000);
     }
+
+    [Fact]
+    public async Task An_unlisted_option_is_refused_by_name_until_the_underlying_holds_a_surface()
+    {
+        var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("UNLISTEDNOSURFACE");
+        var now = TestClock.Current.GetUtcNow();
+        var expiry = DateOnly.FromDateTime(now.UtcDateTime).AddDays(45);
+        await underlying.QuoteVenueSpotAsync("deribit", 60_000, now);
+
+        var reading = await underlying.ValueUnlistedOptionAsync(expiry, 62_000, OptionRightCode.Put);
+
+        reading.ShouldBe(new UnlistedOptionReading(expiry, 62_000, OptionRightCode.Put, "NoSurface"));
+        reading.TheoreticalValue.ShouldBeNull();
+    }
 }

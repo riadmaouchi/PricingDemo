@@ -83,6 +83,20 @@ public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues v
         return points.Length > 0 ? points : throw new InvalidOperationException($"No volatility surface for {underlyingSymbol} on {expiryDate}.");
     }
 
+    [McpServerTool(Name = "value_unlisted_option", ReadOnly = true, Idempotent = false, OpenWorld = false)]
+    [Description("Theoretical value and greeks of an option no venue lists, valued on the eSSVI surface between the first and last listed expiries at the futures carry interpolated in time, only while the surface keeps 80 % of the quoted options within their bid-ask spread. A refusal names why: NoSurface, NoSpot, InvalidTerms, BeyondTheListedExpiries, SurfaceOutsideTheSpreads. Desk information, never a client price.")]
+    public Task<UnlistedOptionReading> ValueUnlistedOptionAsync(
+        [Description("Underlying symbol, for example BTC or ETH.")] string underlyingSymbol,
+        [Description("Expiry date formatted yyyy-MM-dd, listed or not.")] string expiryDate,
+        [Description("Strike in the quote currency of the underlying.")] double strike,
+        [Description("Call or Put.")] string right) =>
+        grainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol.ToUpperInvariant()).ValueUnlistedOptionAsync(ExpiryOf(expiryDate), strike, RightOf(right));
+
+    private static OptionRightCode RightOf(string right) =>
+        Enum.TryParse<OptionRightCode>(right, ignoreCase: true, out var code) && Enum.IsDefined(code)
+            ? code
+            : throw new ArgumentException("Right must be Call or Put.", nameof(right));
+
     [McpServerTool(Name = "describe_desk_quoting", ReadOnly = true, Idempotent = false, OpenWorld = false)]
     [Description("Whether the desk is halted, by whom and why, how many requests for stream are streaming, pulled or settled, and the net dollar delta and vega per volatility point the desk holds per underlying from the trades it booked.")]
     public async Task<DeskQuotingReading> DescribeDeskQuotingAsync(CancellationToken cancellationToken = default)

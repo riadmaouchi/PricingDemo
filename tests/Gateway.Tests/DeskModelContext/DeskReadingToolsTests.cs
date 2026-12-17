@@ -111,6 +111,19 @@ public sealed class DeskReadingToolsTests
     }
 
     [Fact]
+    public async Task An_unlisted_option_is_valued_by_its_underlying_for_the_parsed_terms_and_bad_terms_are_refused()
+    {
+        var (tools, underlying) = ToolsOverOneUnderlying();
+        var reading = new UnlistedOptionReading(new DateOnly(2027, 3, 26), 70_000, OptionRightCode.Put, null, 9_500);
+        underlying.ValueUnlistedOptionAsync(new DateOnly(2027, 3, 26), 70_000, OptionRightCode.Put).Returns(reading);
+
+        (await tools.ValueUnlistedOptionAsync("btc", "2027-03-26", 70_000, "put")).ShouldBe(reading);
+        (await Should.ThrowAsync<ArgumentException>(() => tools.ValueUnlistedOptionAsync("BTC", "2027-03-26", 70_000, "straddle"))).ParamName.ShouldBe("right");
+        (await Should.ThrowAsync<ArgumentException>(() => tools.ValueUnlistedOptionAsync("BTC", "2027-03-26", 70_000, "7"))).ParamName.ShouldBe("right");
+        (await Should.ThrowAsync<ArgumentException>(() => tools.ValueUnlistedOptionAsync("BTC", "26/03/2027", 70_000, "Call"))).ParamName.ShouldBe("expiryDate");
+    }
+
+    [Fact]
     public async Task The_forward_curve_is_read_from_the_underlying_and_an_empty_one_is_explained()
     {
         var (tools, underlying) = ToolsOverOneUnderlying();

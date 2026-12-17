@@ -83,3 +83,27 @@ test("a trader marks the volatility of an expiry above the market, the history r
   await expect(marks.getByRole("heading")).toHaveText(`Marks du desk · v${versionBefore + 2}`, { timeout: 20_000 });
   await expect(form.getByLabel("Vol ATM (pts)")).toHaveValue("0");
 });
+
+test("a trader reads every underlying in the parameters view and brings a forced one back to the market", async ({
+  page,
+}, testInfo) => {
+  const underlying = underlyingOf(testInfo);
+  await signInAsTrader(page);
+  const panel = await openTheChainParameters(page, underlying);
+  const form = panel.getByRole("form", { name: "Modifier les paramètres" });
+  await form.getByRole("checkbox", { name: "Forcer la volatilité (ignorer le smile)" }).check();
+  await form.getByRole("button", { name: "Appliquer" }).click();
+  await expect(panel.getByTestId("pricing-parameters-current")).toContainText("Forcé");
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("radio", { name: "Paramètres et marks" }).click();
+  const view = page.getByRole("region", { name: "Paramètres et marks du desk" });
+  const row = view.getByRole("row").filter({ has: page.getByRole("button", { name: underlying, exact: true }) });
+  await expect(row.getByText("Vol forcée")).toBeVisible();
+
+  await view.getByLabel(/Motif des retours au marché/).fill("e2e back to the market");
+  await row.getByRole("button", { name: "Revenir au marché" }).click();
+
+  await expect(row.getByText("Marché", { exact: true })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Revenir au marché" })).toHaveCount(0);
+});

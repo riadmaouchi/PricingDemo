@@ -1,0 +1,233 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  changeDeskMarks,
+  changePricingParameters,
+  deskMarksQueryKey,
+  deskMarksRejectionOf,
+  parametersFailureOf,
+  pricingParametersQueryKey,
+  type UnderlyingPricingParameters,
+  useDeskMarks,
+} from "../chains/pricingParameters";
+import { GatewayRequestError, readFromGateway } from "../gateway/gatewayRequests";
+import { useDeskFormatters } from "../i18n/deskLanguage";
+import {
+  allPricingParametersPath,
+  allPricingParametersQueryKey,
+  areMarksNeutral,
+  backToTheMarketOf,
+  bySymbol,
+  isOnTheMarket,
+} from "./marketReturn";
+
+function ExpiryMarksRow({
+  underlyingSymbol,
+  expiryDate,
+  reason,
+}: Readonly<{ underlyingSymbol: string; expiryDate: string; reason: string }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const queryClient = useQueryClient();
+  const marks = useDeskMarks(underlyingSymbol, expiryDate, true);
+  const release = useMutation({
+    mutationFn: (version: number) =>
+      changeDeskMarks(underlyingSymbol, expiryDate, 0, 0, version, reason.trim() === "" ? null : reason.trim()),
+    onSuccess: (change) => {
+      queryClient.setQueryData(deskMarksQueryKey(underlyingSymbol, expiryDate), change.Marks);
+      if (change.IsAccepted) {
+        toast.success(t("parameters.marks.changed", { expiry: expiryDate }));
+        return;
+      }
+      const known = deskMarksRejectionOf(change.Rejection);
+      toast.error(
+        change.Rejection === "VersionConflict"
+          ? t("parameters.conflict")
+          : known
+            ? t(`parameters.marks.rejections.${known}`)
+            : t("parameters.failed"),
+      );
+    },
+    onError: () => toast.error(t("parameters.failed")),
+  });
+  if (!marks.data) {
+    return null;
+  }
+  const latest = marks.data.Revisions[0];
+  const neutral = areMarksNeutral(marks.data);
+  return (
+    <tr className={neutral ? "parameters-row" : "parameters-row parameters-row--held"}>
+      <th scope="row">{formatters.expiry.format(new Date(`${expiryDate}T00:00:00Z`))}</th>
+      <td>{formatters.volatilityPoints.format(marks.data.AtTheMoneyShift)}</td>
+      <td>{formatters.volatilityPoints.format(marks.data.SkewShift)}</td>
+      <td>{latest ? latest.ChangedBy : "—"}</td>
+      <td>{latest?.Reason ?? ""}</td>
+      <td>
+        {!neutral && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={release.isPending}
+            onClick={() => release.mutate(marks.data.Version)}
+          >
+            {t("parameters.marks.backToMarket")}
+          </Button>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+function UnderlyingMarks({ underlyingSymbol, reason }: Readonly<{ underlyingSymbol: string; reason: string }>) {
+  const { t } = useTranslation();
+  const expiries = useQuery({
+    queryKey: ["expiries", underlyingSymbol],
+    queryFn: () =>
+      readFromGateway<string[]>(`/api/instruments/underlyings/${encodeURIComponent(underlyingSymbol)}/expiries`),
+  });
+  return (
+    <table className="parameters-table parameters-table--marks">
+      <caption>{t("parametersView.marksOf", { underlying: underlyingSymbol })}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{t("parametersView.expiry")}</th>
+          <th scope="col">{t("parameters.marks.atTheMoneyShift")}</th>
+          <th scope="col">{t("parameters.marks.skewShift")}</th>
+          <th scope="col">{t("parametersView.changedBy")}</th>
+          <th scope="col">{t("parametersView.reason")}</th>
+          <th scope="col">
+            <span className="sr-only">{t("parametersView.actions")}</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {(expiries.data ?? []).map((expiryDate) => (
+          <ExpiryMarksRow
+            key={expiryDate}
+            underlyingSymbol={underlyingSymbol}
+            expiryDate={expiryDate}
+            reason={reason}
+          />
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function UnderlyingParametersRow({
+  parameters,
+  reason,
+  isExpanded,
+  onToggle,
+}: Readonly<{ parameters: UnderlyingPricingParameters; reason: string; isExpanded: boolean; onToggle: () => void }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const queryClient = useQueryClient();
+  const release = useMutation({
+    mutationFn: () => changePricingParameters(parameters.underlyingSymbol, backToTheMarketOf(parameters, reason)),
+    onSuccess: () => toast.success(t("parameters.changed", { underlying: parameters.underlyingSymbol })),
+    onError: (error) =>
+      toast.error(t(error instanceof GatewayRequestError ? parametersFailureOf(error) : "parameters.failed")),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: allPricingParametersQueryKey });
+      void queryClient.invalidateQueries({ queryKey: pricingParametersQueryKey(parameters.underlyingSymbol) });
+    },
+  });
+  const onTheMarket = isOnTheMarket(parameters);
+  return (
+    <tr className={onTheMarket ? "parameters-row" : "parameters-row parameters-row--held"}>
+      <th scope="row">
+        <button type="button" className="parameters-expand" aria-expanded={isExpanded} onClick={onToggle}>
+          {parameters.underlyingSymbol}
+        </button>
+      </th>
+      <td>{formatters.volatility.format(parameters.volatility)}</td>
+      <td>{formatters.rate.format(parameters.riskFreeRate)}</td>
+      <td>{formatters.rate.format(parameters.dividendYield)}</td>
+      <td>
+        {parameters.forcesVolatility && (
+          <span className="parameters-badge">{t("parametersView.forcedVolatility")}</span>
+        )}
+        {parameters.forcesCarry && <span className="parameters-badge">{t("parametersView.forcedCarry")}</span>}
+        {onTheMarket && t("parametersView.market")}
+      </td>
+      <td>
+        {t(`parameters.origins.${parameters.origin}`, {
+          author: parameters.changedBy,
+          time: formatters.time.format(new Date(parameters.updatedAt)),
+        })}
+      </td>
+      <td>
+        {!onTheMarket && (
+          <Button variant="outline" size="sm" disabled={release.isPending} onClick={() => release.mutate()}>
+            {t("parameters.marks.backToMarket")}
+          </Button>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+export function ParametersAndMarksView() {
+  const { t } = useTranslation();
+  const [reason, setReason] = useState("");
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const parameters = useQuery({
+    queryKey: allPricingParametersQueryKey,
+    queryFn: () => readFromGateway<UnderlyingPricingParameters[]>(allPricingParametersPath),
+  });
+  const rows = bySymbol(parameters.data ?? []);
+  return (
+    <section className="parameters-view" aria-label={t("parametersView.title")}>
+      <header className="parameters-view-header">
+        <h2 className="panel-title">{t("parametersView.title")}</h2>
+        <label className="parameters-view-reason">
+          {t("parametersView.reasonForActions")}
+          <Input value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} />
+        </label>
+      </header>
+      {parameters.isError ? (
+        <p className="quote-notice" role="alert">
+          {t("parametersView.unavailable")}
+        </p>
+      ) : rows.length === 0 ? (
+        <p className="panel-hint">{parameters.isLoading ? t("parametersView.loading") : t("parametersView.empty")}</p>
+      ) : (
+        <>
+          <table className="parameters-table">
+            <caption className="sr-only">{t("parametersView.title")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t("parametersView.underlying")}</th>
+                <th scope="col">{t("parameters.fields.volatility")}</th>
+                <th scope="col">{t("parameters.fields.riskFreeRate")}</th>
+                <th scope="col">{t("parameters.fields.dividendYield")}</th>
+                <th scope="col">{t("parametersView.source")}</th>
+                <th scope="col">{t("parametersView.changedBy")}</th>
+                <th scope="col">
+                  <span className="sr-only">{t("parametersView.actions")}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <UnderlyingParametersRow
+                  key={row.underlyingSymbol}
+                  parameters={row}
+                  reason={reason}
+                  isExpanded={expanded === row.underlyingSymbol}
+                  onToggle={() => setExpanded((held) => (held === row.underlyingSymbol ? null : row.underlyingSymbol))}
+                />
+              ))}
+            </tbody>
+          </table>
+          {expanded && <UnderlyingMarks underlyingSymbol={expanded} reason={reason} />}
+        </>
+      )}
+    </section>
+  );
+}

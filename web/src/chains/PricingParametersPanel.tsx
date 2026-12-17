@@ -23,7 +23,7 @@ import {
   type PricingInputs,
   type PricingParametersDraft,
   type PricingParametersRevision,
-  parametersRefusalOf,
+  parametersFailureOf,
   pricingParametersQueryKey,
   type UnderlyingPricingParameters,
   useDeskMarks,
@@ -36,17 +36,6 @@ type PricingParametersPanelProps = {
   underlyingSymbol: string;
   expiryDate: string;
 };
-
-function parameterFailureOf(error: GatewayRequestError) {
-  const refusal = parametersRefusalOf(error.refusal);
-  if (refusal) {
-    return `parameters.refusals.${refusal}` as const;
-  }
-  if (error.status === 409) {
-    return "parameters.conflict";
-  }
-  return error.status === 403 ? "parameters.forbidden" : "parameters.failed";
-}
 
 export function PricingParametersPanel({ underlyingSymbol, expiryDate }: Readonly<PricingParametersPanelProps>) {
   const { t } = useTranslation();
@@ -169,7 +158,7 @@ function ChangeParametersForm({
     },
     onError: (error) => {
       if (error instanceof GatewayRequestError) {
-        toast.error(t(parameterFailureOf(error)));
+        toast.error(t(parametersFailureOf(error)));
         void queryClient.invalidateQueries({ queryKey: pricingParametersQueryKey(underlyingSymbol) });
       }
     },

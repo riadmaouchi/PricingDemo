@@ -9,6 +9,7 @@ A trading terminal built with React 19, [shadcn/ui](https://ui.shadcn.com) (Radi
 | **Option chain** | everyone | Expiry strip, chain header, smile, grid, inspector, price request ticket, best opportunities, cross-venue arbitrages |
 | **Requests for stream** | trader | Blotter of every request with its detail panel, desk halt |
 | **Positions** | trader | Desk positions by chain: open, expired, flat; realised and unrealised P&L; risk of the chain on screen; personal what-if: spot move in percent, volatility move in points and days ahead applied to the desk greeks of the chain on screen (delta, gamma, vega, theta), with a grid of spot and volatility moves; kept in the trader's browser only, it never reaches the desk parameters nor client prices |
+| **Parameters and marks** | trader | Every underlying with its desk volatility, rate and dividend, what a trader forces (volatility, carry), who changed it and when; the desk marks of each expiry of an underlying with their author and reason; **Back to the market** releases what is forced or sets the marks to zero, with the reason typed once for the actions (required beyond the reason thresholds of decisions 0019 and 0022) |
 | **Markets** | everyone | Composite spot index per venue, option quotes per venue, data providers (listings, volatility, rates) with **Synchronize** and **Calibrate** |
 | **Referential** | everyone | Listed contracts, paged by cursor (200 per page), expired contracts marked |
 

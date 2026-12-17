@@ -8,6 +8,7 @@ test("a client account requests prices but sees neither the trader blotter nor a
 
   await expect(page.getByRole("radio", { name: "Demandes de prix" })).toHaveCount(0);
   await expect(page.getByRole("radio", { name: "Positions" })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Paramètres et marks" })).toHaveCount(0);
   await chooseTheChristmasExpiry(page);
   await page
     .getByRole("region", { name: "Détail de l'option" })

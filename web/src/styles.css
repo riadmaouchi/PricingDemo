@@ -2704,3 +2704,68 @@ fieldset.request-stepper {
     animation: none;
   }
 }
+
+.parameters-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  overflow: auto;
+}
+
+.parameters-view-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.parameters-view-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: min(28rem, 100%);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.parameters-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+}
+
+.parameters-table caption {
+  text-align: left;
+  padding: 0.5rem 0;
+  color: var(--text-muted);
+}
+
+.parameters-table th,
+.parameters-table td {
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.parameters-row--held {
+  background: var(--warning-soft);
+}
+
+.parameters-badge {
+  display: inline-block;
+  margin-right: 0.3rem;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.7rem;
+}
+
+.parameters-expand {
+  font-weight: 650;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}

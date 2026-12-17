@@ -7,6 +7,7 @@ import { App } from "./App";
 import { type TraderBoardMessage, TraderBoardMessageKind } from "./chains/traderBoard";
 import { traderBoardMessage } from "./chains/traderBoardMessages.testkit";
 import { ClientApp } from "./client/ClientApp";
+import { deskThemeStorageKey } from "./shell/deskTheme";
 
 const lazyPanelTimeoutInMilliseconds = 5_000;
 
@@ -401,8 +402,9 @@ describe("pricing desk", () => {
     expect(screen.queryByRole("region", { name: /Demande de prix/ })).toBeNull();
   });
 
-  it("serves clients their own app: markets, trade and activity, in a light theme, without the desk tools", async () => {
+  it("serves clients their own app: markets, trade and activity, light unless they chose a theme, without the desk tools", async () => {
     signedInRoles.current = ["client", "trader"];
+    window.localStorage.removeItem(deskThemeStorageKey);
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <ClientApp />
@@ -419,6 +421,8 @@ describe("pricing desk", () => {
     ).toEqual(["Marchés", "Trader", "Activité"]);
     expect(within(navigation).getByRole("button", { name: "Trader" })).toHaveAttribute("aria-current", "page");
     expect(document.documentElement.dataset.theme).toBe("day");
+    expect(screen.getByRole("radio", { name: "Jour" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "EN" })).toBeInTheDocument();
     expect(screen.queryByRole("radiogroup", { name: "Vue" })).toBeNull();
     expect(screen.queryByTestId("pricing-parameters-trigger")).toBeNull();
     expect(

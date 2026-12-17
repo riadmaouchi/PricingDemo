@@ -46,6 +46,23 @@ function boardWorth(callValue: number, putValue: number): TraderBoard {
   return application.board;
 }
 
+function boardOf(values: Record<string, number[]>, spot = 60_000, valuedAt = 1_000): TraderBoard {
+  const message = traderBoardMessage({
+    Sequence: 1,
+    UnderlyingSymbol: "BTC",
+    ExpiryDate: "2026-12-25",
+    SpotPrice: spot,
+    ValuedAtUnixMilliseconds: valuedAt,
+    values,
+  });
+  message.Composition = { OptionIds: ["call-62000", "put-62000"], IsCall: [true, false], Strikes: [62_000, 62_000] };
+  const application = applyTraderBoardMessage(null, message);
+  if (!("board" in application)) {
+    throw new Error("the test board was not applied");
+  }
+  return application.board;
+}
+
 function deskWith(positions: DeskPosition[] | "unavailable" | "pending", board: TraderBoard | null = null) {
   const fetch = vi.fn(async (_path: string) => {
     if (positions === "pending") {
@@ -56,12 +73,21 @@ function deskWith(positions: DeskPosition[] | "unavailable" | "pending", board: 
       : new Response(JSON.stringify(positions), { status: 200 });
   });
   vi.stubGlobal("fetch", fetch);
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(
+    <QueryClientProvider client={client}>
       <DeskPositions board={board} />
     </QueryClientProvider>,
   );
-  return fetch;
+  Object.assign(fetch, {
+    showBoard: (next: TraderBoard) =>
+      view.rerender(
+        <QueryClientProvider client={client}>
+          <DeskPositions board={next} />
+        </QueryClientProvider>,
+      ),
+  });
+  return fetch as typeof fetch & { showBoard: (next: TraderBoard) => void };
 }
 
 const cellTexts = (row: HTMLElement) =>
@@ -91,6 +117,7 @@ describe("desk positions panel", () => {
     expect(document.querySelector(".desk-positions-summary")).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByTestId("desk-greeks")).toBeNull();
+    expect(screen.queryByRole("region", { name: i18next.t("positions.whatIf.title") })).toBeNull();
   });
 
   it("names the columns of the open positions", async () => {
@@ -103,9 +130,17 @@ describe("desk positions panel", () => {
         .getAllByRole("columnheader")
         .map((header) => header.textContent),
     ).toEqual(
-      ["option", "netQuantity", "averageOpenPrice", "theoretical", "unrealized", "realized", "trades"].map((column) =>
-        i18next.t(`positions.${column}`),
-      ),
+      [
+        "option",
+        "netQuantity",
+        "averageOpenPrice",
+        "market",
+        "deskFair",
+        "unrealizedAtMarket",
+        "unrealized",
+        "realized",
+        "trades",
+      ].map((column) => i18next.t(`positions.${column}`)),
     );
     expect(screen.queryByRole("heading", { level: 3, name: i18next.t("positions.expiredSection") })).toBeNull();
     expect(screen.queryByRole("table", { name: i18next.t("positions.expiredSection") })).toBeNull();
@@ -127,7 +162,7 @@ describe("desk positions panel", () => {
     );
 
     const row = await screen.findByRole("row", { name: /62\s000 P/ });
-    const [, quantity, , theoretical, unrealized, realized, trades] = cells(row);
+    const [, quantity, , , theoretical, , unrealized, realized, trades] = cells(row);
     expect(row).toHaveAttribute("data-state", "open");
     expect(quantity).toHaveClass("pnl-gain");
     expect(theoretical?.textContent).toBe(formatters.price.format(3_100));
@@ -144,7 +179,7 @@ describe("desk positions panel", () => {
     );
 
     const row = await screen.findByRole("row", { name: /62\s000 C/ });
-    const [, quantity, , , unrealized, realized] = cells(row);
+    const [, quantity, , , , , unrealized, realized] = cells(row);
     expect(quantity).toHaveClass("pnl-loss");
     expect(unrealized).toHaveClass("pnl-loss");
     expect(realized).not.toHaveClass("pnl-gain");
@@ -155,7 +190,9 @@ describe("desk positions panel", () => {
     deskWith([position({ optionId: "elsewhere" })], boardWorth(3_000, 2_000));
 
     const row = await screen.findByRole("row", { name: /62\s000 C/ });
-    const [, , , theoretical, unrealized] = cells(row);
+    const [, , , market, theoretical, unrealizedAtMarket, unrealized] = cells(row);
+    expect(market).toHaveTextContent("—");
+    expect(unrealizedAtMarket).toHaveTextContent("—");
     expect(theoretical).toHaveTextContent("—");
     expect(unrealized).toHaveTextContent("—");
     expect(unrealized).not.toHaveClass("pnl-gain");
@@ -164,6 +201,7 @@ describe("desk positions panel", () => {
     expect(cells(group)[1]).toHaveTextContent("—");
     expect(cells(group)[1]).not.toHaveClass("pnl-loss");
     expect(screen.queryByTestId("desk-greeks")).toBeNull();
+    expect(screen.queryByRole("region", { name: i18next.t("positions.whatIf.title") })).toBeNull();
   });
 
   it("adds up the marked positions of a chain on its group row, spanning the columns it does not fill", async () => {
@@ -178,7 +216,7 @@ describe("desk positions panel", () => {
 
     const group = await screen.findByRole("row", { name: /^BTC .* · / });
     expect(group).toHaveClass("positions-group");
-    expect(cells(group)[0]).toHaveAttribute("colspan", "4");
+    expect(cells(group)[0]).toHaveAttribute("colspan", "6");
     expect(cells(group)[0]).toHaveTextContent(i18next.t("positions.count", { count: 3 }));
     expect(cells(group)[1]?.textContent).toBe(formatters.price.format(300 - 500));
     expect(cells(group)[1]).toHaveClass("pnl-loss");
@@ -252,10 +290,85 @@ describe("desk positions panel", () => {
     deskWith([position()], boardWorth(3_000, 2_000));
 
     const greeks = await screen.findByTestId("desk-greeks");
+    expect(screen.getByRole("region", { name: i18next.t("positions.whatIf.title") })).toBeInTheDocument();
     expect(greeks).toHaveClass("desk-greeks");
     expect(within(greeks).getByText(i18next.t("positions.greeksOnTheChain", { count: 1 }))).toHaveClass(
       "desk-greeks-caption",
     );
     expect(greeks.querySelectorAll("dl.desk-greek")).toHaveLength(4);
+  });
+
+  it("marks a position at the mid of the market and at the desk fair, with its unrealized profit and loss at both", async () => {
+    deskWith(
+      [position({ netQuantity: 2, averageOpenPrice: 2_900 })],
+      boardOf({
+        TheoreticalValue: [3_000, 2_000],
+        DeskFairValue: [3_050, Number.NaN],
+        BidPrice: [2_980, 1_990],
+        AskPrice: [3_020, 2_010],
+      }),
+    );
+
+    const row = await screen.findByRole("row", { name: /62\s000 C/ });
+    const [, , , market, deskFair, unrealizedAtMarket, unrealized] = cells(row);
+    expect(market?.textContent).toBe(formatters.price.format(3_000));
+    expect(deskFair?.textContent).toBe(formatters.price.format(3_050));
+    expect(unrealizedAtMarket?.textContent).toBe(formatters.price.format(200));
+    expect(unrealizedAtMarket).toHaveClass("pnl-gain");
+    expect(unrealized?.textContent).toBe(formatters.price.format(300));
+  });
+
+  it("explains the profit and loss of the chain since the board was first seen, and from a new reference on demand", async () => {
+    const greeks = {
+      Delta: [0.5, -0.4],
+      Gamma: [0.0001, 0.0002],
+      Vega: [7_000, 5_000],
+      Theta: [-36_500, -18_250],
+      ModelVolatility: [0.55, 0.55],
+    };
+    const desk = deskWith(
+      [position({ netQuantity: 2 })],
+      boardOf(
+        { ...greeks, TheoreticalValue: [3_000, 2_000], DeskFairValue: [3_100, 2_000] },
+        60_000,
+        Date.UTC(2026, 11, 3, 9),
+      ),
+    );
+    expect(await screen.findByRole("row", { name: /62\s000 C/ })).toBeInTheDocument();
+    expect(
+      (await screen.findByRole("region", { name: i18next.t("positions.explain.title") })).querySelector(
+        ".desk-explain-part--total dd",
+      )?.textContent,
+    ).toBe(formatters.price.format(0));
+
+    desk.showBoard(
+      boardOf(
+        { ...greeks, TheoreticalValue: [3_050, 2_000], DeskFairValue: [3_170, 2_000] },
+        60_100,
+        Date.UTC(2026, 11, 3, 10),
+      ),
+    );
+
+    const explain = await screen.findByRole("region", { name: i18next.t("positions.explain.title") });
+    const parts = Object.fromEntries(
+      Array.from(explain.querySelectorAll(".desk-explain-part")).map((part) => [
+        part.querySelector("dt")?.textContent,
+        part.querySelector("dd")?.textContent,
+      ]),
+    );
+    expect(parts[i18next.t("positions.explain.delta")]).toBe(formatters.price.format(2 * 0.5 * 100));
+    expect(parts[i18next.t("positions.explain.marks")]).toBe(formatters.price.format(2 * (120 - 100)));
+    expect(parts[i18next.t("positions.explain.total")]).toBe(formatters.price.format(2 * 70));
+    expect(explain.querySelector("h3")?.textContent).toContain(
+      i18next.t("positions.explain.since", { time: formatters.time.format(Date.UTC(2026, 11, 3, 9)) }),
+    );
+
+    fireEvent.click(within(explain).getByRole("button", { name: i18next.t("positions.explain.newReference") }));
+
+    const renewed = screen.getByRole("region", { name: i18next.t("positions.explain.title") });
+    expect(renewed.querySelector(".desk-explain-part--total dd")?.textContent).toBe(formatters.price.format(0));
+    expect(renewed.querySelector("h3")?.textContent).toContain(
+      i18next.t("positions.explain.since", { time: formatters.time.format(Date.UTC(2026, 11, 3, 10)) }),
+    );
   });
 });

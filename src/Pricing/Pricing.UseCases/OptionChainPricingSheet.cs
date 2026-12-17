@@ -13,6 +13,8 @@ public sealed class OptionChainPricingSheet
     private readonly double[] tickSizes;
     private readonly double[] modelVolatilities;
     private readonly double[] deskFairValues;
+    private FuturesCarry? smoothedFuturesCarry;
+    private DateTimeOffset smoothedFuturesCarryAt;
     private readonly double[] deskVolatilities;
     private readonly SmileObservation[] smileObservations;
     private readonly Dictionary<(double Strike, OptionRight Right), int> optionIndexByTerms;
@@ -273,6 +275,17 @@ public sealed class OptionChainPricingSheet
             LatestFuturesCarry?.Venues ?? 0);
     }
 
+    public double? ValueWithVolatilityShift(Guid optionId, double shiftInVolatilityPoints)
+    {
+        var index = Chain.IndexOf(optionId);
+        if (LatestTheoreticalValues is null || LatestMarket is not { } market || index < 0 || !double.IsFinite(deskVolatilities[index]))
+        {
+            return null;
+        }
+
+        return Chain.ValueAtVolatility(market, LatestYearsToExpiry, index, deskVolatilities[index] + (shiftInVolatilityPoints / 100));
+    }
+
     public OptionChainTheoreticalValues? Revalue(DateTimeOffset valuationTime)
     {
         ForgetSilentVenues(valuationTime);
@@ -293,7 +306,7 @@ public sealed class OptionChainPricingSheet
 
         if (LatestCarry is null && !parameters.ForcesCarry)
         {
-            LatestFuturesCarry = FuturesCarry.Of(forwardsByVenue.Values, Chain.YearsToExpiryAt(valuationTime));
+            LatestFuturesCarry = FuturesCarry.Of(forwardsByVenue.Values, Chain.YearsToExpiryAt(valuationTime))?.SmoothedAfter(smoothedFuturesCarry, valuationTime - smoothedFuturesCarryAt);
             market = LatestFuturesCarry?.Apply(market) ?? market;
         }
 
@@ -312,6 +325,8 @@ public sealed class OptionChainPricingSheet
 
         Chain.RevalueInto(market, valuationTime, LatestSmile, valuations, modelVolatilities);
         Chain.DeskFairValuesInto(market, valuationTime, DeskMarks, valuations, modelVolatilities, deskFairValues, deskVolatilities);
+        smoothedFuturesCarry = LatestFuturesCarry;
+        smoothedFuturesCarryAt = valuationTime;
         LatestForward = Chain.ForwardOf(market, valuationTime);
         LatestMarket = market;
         LatestYearsToExpiry = Chain.YearsToExpiryAt(valuationTime);

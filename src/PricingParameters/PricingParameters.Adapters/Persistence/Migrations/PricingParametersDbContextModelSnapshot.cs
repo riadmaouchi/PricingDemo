@@ -12,14 +12,14 @@ namespace PricingParameters.Adapters.Persistence.Migrations;
 [DbContext(typeof(PricingParametersDbContext))]
 partial class PricingParametersDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261203122103_ForcedParametersAndRevisions";
+    public override string LastMigrationId => "20261216202439_ParameterChangeReasons";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
             .HasDefaultSchema("pricing_parameters")
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -113,6 +113,11 @@ partial class PricingParametersDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)")
                     .HasColumnName("origin");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("reason");
 
                 b.Property<double>("RiskFreeRate")
                     .HasColumnType("double precision")

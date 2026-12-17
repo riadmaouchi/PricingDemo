@@ -640,6 +640,25 @@ public sealed class OptionChainPricingSheetTests
     }
 
     [Fact]
+    public void A_chain_smooths_its_futures_carry_from_one_revaluation_to_the_next()
+    {
+        var sheet = SheetWithOneCallAndOnePut(CalibratedParameters);
+        sheet.QuoteSpot(new SpotQuote(60_000, Now));
+        var years = (new DateTimeOffset(ChristmasChain.ExpiryDate.ToDateTime(OptionChain.DefaultExpiryCutoff), TimeSpan.Zero) - Now).TotalDays / 365;
+        sheet.QuoteMarket("deribit", Now, [], new VenueForwardQuote(60_000 * Math.Exp(0.04 * years), 60_000, true, Now));
+        sheet.Revalue(Now);
+        sheet.LatestFuturesCarry.ShouldNotBeNull().Carry.ShouldBe(0.04, 1e-9);
+
+        var later = Now.AddMinutes(1);
+        var laterYears = (new DateTimeOffset(ChristmasChain.ExpiryDate.ToDateTime(OptionChain.DefaultExpiryCutoff), TimeSpan.Zero) - later).TotalDays / 365;
+        sheet.QuoteSpot(new SpotQuote(60_000, later));
+        sheet.QuoteMarket("deribit", later, [], new VenueForwardQuote(60_000 * Math.Exp(0.08 * laterYears), 60_000, true, later));
+        sheet.Revalue(later);
+
+        sheet.LatestFuturesCarry.ShouldNotBeNull().Carry.ShouldBe(0.06, 1e-9);
+    }
+
+    [Fact]
     public void The_parity_of_enough_quoted_strikes_keeps_priority_over_the_futures()
     {
         var sheet = SheetQuotingASmile(CalibratedParameters);
@@ -649,6 +668,36 @@ public sealed class OptionChainPricingSheetTests
 
         sheet.DescribePricingInputs()!.CarrySource.ShouldBe(ChainPricingInputs.FromPutCallParity);
         sheet.LatestFuturesCarry.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Values_an_option_at_its_desk_volatility_plus_a_shift_on_the_last_valuation()
+    {
+        var sheet = SheetWithOneCallAndOnePut(CalibratedParameters);
+        var call = sheet.Chain.OptionIds[0];
+        sheet.ValueWithVolatilityShift(call, 10).ShouldBeNull();
+        sheet.QuoteSpot(new SpotQuote(60_000, Now));
+        sheet.Revalue(Now);
+
+        var unshifted = sheet.ValueWithVolatilityShift(call, 0).ShouldNotBeNull();
+        var shifted = sheet.ValueWithVolatilityShift(call, 10).ShouldNotBeNull();
+
+        unshifted.ShouldBe(sheet.LatestDeskFairValues[0], 1e-9);
+        var exact = BlackScholesModel.Value(ExpirySlice.ForTimeToExpiry(sheet.LatestMarket!.Value with { Volatility = 0.65 }, sheet.LatestYearsToExpiry), OptionRight.Call, 60_000).TheoreticalValue;
+        shifted.ShouldBe(exact, 1e-9);
+        Math.Abs(shifted - (unshifted + (sheet.LatestValuations[0].Vega * 0.10))).ShouldBeGreaterThan(1e-3);
+        sheet.ValueWithVolatilityShift(Guid.NewGuid(), 10).ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_shift_far_below_the_desk_volatility_values_at_the_lowest_volatility()
+    {
+        var sheet = SheetWithOneCallAndOnePut(CalibratedParameters);
+        sheet.QuoteSpot(new SpotQuote(60_000, Now));
+        sheet.Revalue(Now);
+
+        var floor = BlackScholesModel.Value(ExpirySlice.ForTimeToExpiry(sheet.LatestMarket!.Value with { Volatility = DeskVolatilityMarks.LowestDeskVolatility }, sheet.LatestYearsToExpiry), OptionRight.Call, 60_000).TheoreticalValue;
+        sheet.ValueWithVolatilityShift(sheet.Chain.OptionIds[0], -60).ShouldNotBeNull().ShouldBe(floor, 1e-9);
     }
 
     [Fact]

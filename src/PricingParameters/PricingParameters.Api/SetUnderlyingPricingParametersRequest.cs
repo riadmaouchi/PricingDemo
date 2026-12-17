@@ -6,4 +6,5 @@ public sealed record SetUnderlyingPricingParametersRequest(
     double DividendYield,
     long? ExpectedVersion,
     bool ForcesVolatility = false,
-    bool ForcesCarry = false);
+    bool ForcesCarry = false,
+    string? Reason = null);

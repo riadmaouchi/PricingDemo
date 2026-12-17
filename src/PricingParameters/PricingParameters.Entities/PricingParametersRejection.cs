@@ -7,4 +7,7 @@ public enum PricingParametersRejection
     RiskFreeRateOutOfRange,
     DividendYieldOutOfRange,
     VersionConflict,
+    ReasonRequired,
+    ChangeTooLarge,
+    ReasonTooLong,
 }

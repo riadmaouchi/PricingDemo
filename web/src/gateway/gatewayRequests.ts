@@ -4,6 +4,7 @@ export class GatewayRequestError extends Error {
   constructor(
     readonly status: number,
     readonly path: string,
+    readonly refusal: string | null = null,
   ) {
     super(`Gateway request to ${path} failed with status ${status}`);
   }
@@ -30,6 +31,15 @@ export async function submitToGateway<TResponse>(path: string, body: unknown): P
   return (await response.json()) as TResponse;
 }
 
+async function refusalOf(response: Response): Promise<string | null> {
+  try {
+    const problem = (await response.json()) as { errors?: Record<string, string[]> };
+    return Object.values(problem.errors ?? {})[0]?.[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function replaceOnGateway(path: string, body: unknown): Promise<void> {
   const response = await fetch(path, {
     method: "PUT",
@@ -38,6 +48,6 @@ export async function replaceOnGateway(path: string, body: unknown): Promise<voi
     body: JSON.stringify(body),
   });
   if (!response.ok) {
-    throw new GatewayRequestError(response.status, path);
+    throw new GatewayRequestError(response.status, path, response.status === 400 ? await refusalOf(response) : null);
   }
 }

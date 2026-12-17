@@ -189,7 +189,7 @@ public sealed class QuoteStream
         return Status == QuoteStreamStatus.Streaming ? Publish(now) : null;
     }
 
-    public ExecutableQuote? ShiftVolatility(double volatilityPoints, DateTimeOffset now, string decidedBy = Desk)
+    public ExecutableQuote? ShiftVolatility(double volatilityPoints, DateTimeOffset now, string decidedBy = Desk, IReadOnlyDictionary<Guid, OptionPricingInputs>? exactlyShiftedLegInputs = null)
     {
         if (!double.IsFinite(volatilityPoints) || Math.Abs(volatilityPoints) > MaximumVolatilityShift)
         {
@@ -203,6 +203,11 @@ public sealed class QuoteStream
 
         VolatilityShift = volatilityPoints;
         Record(now, decidedBy, StreamDecisionKind.VolatilityShifted, Invariant($"volatility {volatilityPoints:+0.0;-0.0;0.0} pts"));
+        if (exactlyShiftedLegInputs is not null && exactlyShiftedLegInputs.Keys.All(marketLegInputs.ContainsKey))
+        {
+            marketLegInputs = [with(exactlyShiftedLegInputs)];
+        }
+
         lastLegInputs = ShiftedByTheDesk(marketLegInputs);
         lastInputs = Strategy.PackageInputs(lastLegInputs);
 

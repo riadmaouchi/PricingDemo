@@ -120,12 +120,12 @@ run = "node eng/openWorkstationPlatformCommand.ts"
 
 [tasks."desk:load"]
 description = "k6: distinct traders sign in, stream chains and request prices on the deployed desk (default 50 held 120 s); fails above web/load/load-budget.json"
-run = "node eng/loadTestDeskCommand.ts {{arg(name='traders', default='50')}} {{arg(name='seconds', default='120')}}"
+run = "node eng/keptAwakeCommand.ts node eng/loadTestDeskCommand.ts {{arg(name='traders', default='50')}} {{arg(name='seconds', default='120')}}"
 
 [tasks."desk:e2e"]
 description = "Drive the deployed desk in Chromium and WebKit: sign-in, live chain, autocomplete, themes, favourites (installs the browsers the pinned Playwright expects first)"
 dir = "web"
-run = ["npx playwright install chromium webkit", "npx playwright test"]
+run = ["npx playwright install chromium webkit", "node ../eng/keptAwakeCommand.ts npx playwright test"]
 
 [tasks."platform:k9s"]
 description = "Open k9s on the pricing cluster, in the pricing namespace"

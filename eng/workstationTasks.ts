@@ -16,7 +16,7 @@ export function daggerCallOf(task: DaggerTask, choice: string | undefined): stri
 }
 
 export function keptAwake(platform: string, command: TaskCommand): TaskCommand {
-  return platform === "darwin" ? { tool: "caffeinate", args: ["-i", command.tool, ...command.args] } : command;
+  return platform === "darwin" ? { tool: "caffeinate", args: ["-s", "-i", command.tool, ...command.args] } : command;
 }
 
 export function clusterApiUpgradeCommands(apply: boolean): TaskCommand[] {

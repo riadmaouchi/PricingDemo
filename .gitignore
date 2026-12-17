@@ -5,7 +5,7 @@ TestResults/
 .idea/
 .vs/
 *.user
-node_modules/
+node_modules
 web/dist/
 web/coverage/
 ci/node_modules/

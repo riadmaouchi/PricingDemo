@@ -401,7 +401,7 @@ describe("pricing desk", () => {
     expect(screen.queryByRole("region", { name: /Demande de prix/ })).toBeNull();
   });
 
-  it("serves the client site with the chain, markets and referential only, and no pricing parameters", async () => {
+  it("serves clients their own app: markets, trade and activity, in a light theme, without the desk tools", async () => {
     signedInRoles.current = ["client", "trader"];
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -411,10 +411,15 @@ describe("pricing desk", () => {
     await waitFor(() => latestStream());
     await push(snapshot("BTC", "2026-12-04", 1, 60_000, 2_450));
 
-    const views = within(screen.getByRole("radiogroup", { name: "Vue" }))
-      .getAllByRole("radio")
-      .map((view) => view.textContent);
-    expect(views).toEqual(["Chaîne d'options", "Mes trades", "Marchés", "Référentiel"]);
+    const navigation = screen.getByRole("navigation", { name: "Navigation" });
+    expect(
+      within(navigation)
+        .getAllByRole("button")
+        .map((section) => section.textContent),
+    ).toEqual(["Marchés", "Trader", "Activité"]);
+    expect(within(navigation).getByRole("button", { name: "Trader" })).toHaveAttribute("aria-current", "page");
+    expect(document.documentElement.dataset.theme).toBe("day");
+    expect(screen.queryByRole("radiogroup", { name: "Vue" })).toBeNull();
     expect(screen.queryByTestId("pricing-parameters-trigger")).toBeNull();
     expect(
       await screen.findByRole(
@@ -424,9 +429,13 @@ describe("pricing desk", () => {
       ),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("radio", { name: "Référentiel" }));
-    expect(await screen.findByRole("radio", { name: "Référentiel", checked: true })).toBeInTheDocument();
+    fireEvent.click(within(navigation).getByRole("button", { name: "Activité" }));
+    expect(within(navigation).getByRole("button", { name: "Activité" })).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByRole("region", { name: "Mes trades" })).toBeInTheDocument();
     expect(screen.queryByRole("radiogroup", { name: "Échéance" })).toBeNull();
+
+    fireEvent.click(within(navigation).getByRole("button", { name: "Marchés" }));
+    expect(within(navigation).getByRole("button", { name: "Marchés" })).toHaveAttribute("aria-current", "page");
   });
 
   it("offers no price request on an expired chain", async () => {

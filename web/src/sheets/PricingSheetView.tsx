@@ -6,9 +6,11 @@ import { useDeskFormatters } from "../i18n/deskLanguage";
 import type * as Wire from "../wire/deskWire.generated";
 import {
   emptySheetRow,
+  gatewayPricingSheetStore,
   isBlank,
   isComplete,
   mostSheetRows,
+  type PricingSheetStore,
   pricingSheetStorageKey,
   readPricingSheet,
   type SheetRow,
@@ -79,13 +81,47 @@ function refusalOf(refusal: string): (typeof knownRefusals)[number] | "other" {
   return knownRefusals.find((known) => known === refusal) ?? "other";
 }
 
-export function PricingSheetView({ valueRows = valueSheetRows }: Readonly<{ valueRows?: typeof valueSheetRows }>) {
+const saveDelayInMilliseconds = 500;
+
+export function PricingSheetView({
+  valueRows = valueSheetRows,
+  store = gatewayPricingSheetStore,
+}: Readonly<{ valueRows?: typeof valueSheetRows; store?: PricingSheetStore }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const [rows, setRows] = useState(() => withTrailingBlankRow(savedRows(), newRowId));
   const values = useSheetValues(rows, valueRows);
   const totals = sheetTotalsOf(rows, values);
-  useEffect(() => saveRows(rows), [rows]);
+  const [isRead, setIsRead] = useState(false);
+  useEffect(() => {
+    let isCurrent = true;
+    store
+      .read()
+      .then((saved) => {
+        if (isCurrent && saved) {
+          setRows(withTrailingBlankRow(saved, newRowId));
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (isCurrent) {
+          setIsRead(true);
+        }
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [store]);
+  useEffect(() => {
+    saveRows(rows);
+    if (!isRead) {
+      return;
+    }
+    const pending = setTimeout(() => {
+      store.save(rows.filter((row) => !isBlank(row))).catch(() => undefined);
+    }, saveDelayInMilliseconds);
+    return () => clearTimeout(pending);
+  }, [rows, isRead, store]);
 
   const change = (id: string, patch: Partial<SheetRow>) =>
     setRows((held) =>

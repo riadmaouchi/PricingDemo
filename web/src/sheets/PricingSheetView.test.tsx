@@ -4,7 +4,7 @@ import i18next from "i18next";
 import { formattersFor } from "../i18n/deskLanguage";
 import type * as Wire from "../wire/deskWire.generated";
 import { PricingSheetView } from "./PricingSheetView";
-import { pricingSheetStorageKey, type SheetRowValue } from "./pricingSheet";
+import { type PricingSheetStore, pricingSheetStorageKey, type SheetRow, type SheetRowValue } from "./pricingSheet";
 
 const formatters = formattersFor("fr");
 
@@ -24,10 +24,15 @@ const listed = (overrides: Partial<SheetRowValue> = {}): SheetRowValue => ({
   ...overrides,
 });
 
-function sheet(valueRows: (rows: Wire.PricingSheetRowMessage[]) => Promise<SheetRowValue[]>) {
-  render(
+const emptyStore = (): PricingSheetStore => ({ read: vi.fn(async () => null), save: vi.fn(async () => {}) });
+
+function sheet(
+  valueRows: (rows: Wire.PricingSheetRowMessage[]) => Promise<SheetRowValue[]>,
+  store: PricingSheetStore = emptyStore(),
+) {
+  return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <PricingSheetView valueRows={valueRows} />
+      <PricingSheetView valueRows={valueRows} store={store} />
     </QueryClientProvider>,
   );
 }
@@ -97,11 +102,7 @@ describe("pricing sheet view", () => {
 
   it("sells, duplicates and removes rows, and keeps the sheet for the next visit", async () => {
     const valueRows = vi.fn(async (rows: Wire.PricingSheetRowMessage[]) => rows.map(() => listed()));
-    const { unmount } = render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <PricingSheetView valueRows={valueRows} />
-      </QueryClientProvider>,
-    );
+    const { unmount } = sheet(valueRows);
     type("underlying", 1, "BTC");
     type("expiry", 1, "2026-12-25");
     type("strike", 1, "60000");
@@ -129,6 +130,40 @@ describe("pricing sheet view", () => {
     sheet(valueRows);
     expect(cell("strike", 1)).toHaveValue("60000");
     expect(bodyRows()).toHaveLength(2);
+  });
+
+  it("opens the sheet the trader saved on the gateway and saves every change there", async () => {
+    const saved: SheetRow = {
+      id: "s1",
+      underlyingSymbol: "ETH",
+      expiryDate: "2026-12-25",
+      strike: "3000",
+      right: "Put",
+      quantity: "5",
+      side: "Sell",
+    };
+    const store: PricingSheetStore = { read: vi.fn(async () => [saved]), save: vi.fn(async () => {}) };
+    sheet(async (rows) => rows.map(() => listed()), store);
+
+    await waitFor(() => expect(cell("strike", 1)).toHaveValue("3000"));
+    expect(bodyRows()).toHaveLength(2);
+
+    type("strike", 1, "3100");
+
+    await waitFor(() => expect(store.save).toHaveBeenLastCalledWith([{ ...saved, strike: "3100" }]), {
+      timeout: 2_000,
+    });
+  });
+
+  it("keeps working from the browser copy when the gateway cannot read the sheet", async () => {
+    const store: PricingSheetStore = {
+      read: vi.fn(async () => Promise.reject(new Error("offline"))),
+      save: vi.fn(async () => {}),
+    };
+    sheet(vi.fn(), store);
+
+    await waitFor(() => expect(store.read).toHaveBeenCalled());
+    expect(bodyRows()).toHaveLength(1);
   });
 
   it("asks the engine nothing while no row is complete", async () => {

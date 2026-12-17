@@ -88,6 +88,9 @@ Phase 1 changes no behaviour and can merge on its own. Phase 2 removes the leak 
   - The startup budget is kept per page (client 230 KB, cockpit 243 KB).
   - The client page is served at `/client.html` until step 2 gives it its host. Messages are still shared.
 
+- Phase 1, step 2a: the gateway serves the cockpit or the client site (`Gateway:Audience`); the client hubs hold no desk method.
+- Phase 1, step 2b: the client host is routed to the client gateway (`services.gatewayClient`, off until an environment turns it on), with its own Keycloak client and secret. One `web` image serves the page of each host (decision 0030, revision).
+
 ## Risks
 
 - **Two sessions for a user holding both roles.** One sign-in per host, accepted; Keycloak SSO makes the second one silent.

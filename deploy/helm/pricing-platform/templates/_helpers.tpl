@@ -101,6 +101,14 @@ app.kubernetes.io/instance: {{ .release }}
 identity.{{ .Values.publicHost }}
 {{- end }}
 
+{{- define "pricing-platform.clientSiteHost" -}}
+client.{{ .Values.publicHost }}
+{{- end }}
+
+{{- define "pricing-platform.clientSiteOrigin" -}}
+https://{{ include "pricing-platform.clientSiteHost" . }}{{ include "pricing-platform.portSuffix" . }}
+{{- end }}
+
 {{- define "pricing-platform.portSuffix" -}}
 {{- if ne (int .Values.publicHttpsPort) 443 -}}:{{ .Values.publicHttpsPort }}{{- end -}}
 {{- end }}

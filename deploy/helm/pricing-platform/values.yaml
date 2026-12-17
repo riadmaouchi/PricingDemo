@@ -427,6 +427,23 @@ services:
       requests: { cpu: 200m, memory: 256Mi }
       limits: { memory: 512Mi }
     autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 8, cpuUtilization: 70 }
+  gatewayClient:
+    enabled: false
+    name: gateway-client
+    imageFrom: gateway
+    replicas: 2
+    httpPort: 8080
+    orleansClient: true
+    oidcClient:
+      clientId: pricing-client-site
+      secretName: client-site-identity
+    resources:
+      requests: { cpu: 200m, memory: 256Mi }
+      limits: { memory: 512Mi }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 8, cpuUtilization: 70 }
+    configuration:
+      Gateway:
+        Audience: Client
   web:
     enabled: true
     name: web

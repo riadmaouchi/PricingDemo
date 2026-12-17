@@ -1,0 +1,164 @@
+suite: Client site served by its own gateway on its own host (decision 0030)
+templates:
+  - templates/deployments.yaml
+  - templates/gateway-api.yaml
+  - templates/client-site-identity.yaml
+  - templates/keycloak-desk-roles.yaml
+  - templates/service-configuration.yaml
+  - templates/network-policies.yaml
+set:
+  publicHost: pricing.test
+  image.registry: registry.example.com/pricing
+  image.tag: build-1
+tests:
+  - it: serves no client site until it is enabled
+    template: templates/gateway-api.yaml
+    asserts:
+      - notContains:
+          path: spec.hostnames
+          content: client.pricing.test
+        documentSelector:
+          path: metadata.name
+          value: RELEASE-NAME-desk
+  - it: renders no client site identity until it is enabled
+    template: templates/client-site-identity.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: runs the client gateway from the gateway image and tag with its own Keycloak client
+    template: templates/deployments.yaml
+    set:
+      services.gatewayClient.enabled: true
+      services.gateway.imageTag: c-gateway
+    documentSelector:
+      path: metadata.name
+      value: gateway-client
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.com/pricing/gateway:c-gateway
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Authentication__ClientId
+            value: pricing-client-site
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Authentication__ClientSecret
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-client-site-identity
+                key: client-secret
+  - it: keeps the cockpit gateway on the gateway Keycloak client
+    template: templates/deployments.yaml
+    set:
+      services.gatewayClient.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Authentication__ClientId
+            value: pricing-gateway
+  - it: configures the client gateway for the client audience
+    template: templates/service-configuration.yaml
+    set:
+      services.gatewayClient.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: gateway-client-configuration
+    asserts:
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"Audience": "Client"'
+  - it: routes the client host to the client gateway without the desk assistant, and its pages to the desk UI
+    template: templates/gateway-api.yaml
+    set:
+      services.gatewayClient.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-client-site
+    asserts:
+      - equal:
+          path: spec.hostnames[0]
+          value: client.pricing.test
+      - equal:
+          path: spec.rules[0].matches[0].path.value
+          value: /api
+      - equal:
+          path: spec.rules[0].backendRefs[0].name
+          value: gateway-client
+      - notContains:
+          path: spec.rules
+          content:
+            matches:
+              - path: { type: PathPrefix, value: /mcp }
+            backendRefs:
+              - name: gateway-client
+                port: 8080
+            timeouts:
+              request: 0s
+      - equal:
+          path: spec.rules[5].backendRefs[0].name
+          value: web
+  - it: lists the client host in the certificate of the public gateway
+    template: templates/gateway-api.yaml
+    set:
+      services.gatewayClient.enabled: true
+      gatewayApi.tls.selfSigned: true
+    documentSelector:
+      path: kind
+      value: Certificate
+    asserts:
+      - contains:
+          path: spec.dnsNames
+          content: client.pricing.test
+  - it: generates the client site secret once in the cluster
+    template: templates/client-site-identity.yaml
+    set:
+      services.gatewayClient.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: spec.refreshPolicy
+          value: CreatedOnce
+        documentIndex: 1
+  - it: has Keycloak reconcile the client site client with its origin
+    template: templates/keycloak-desk-roles.yaml
+    set:
+      services.gatewayClient.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CLIENT_SITE_ORIGIN
+            value: https://client.pricing.test
+  - it: lets the client gateway reach the pricing engine and keeps positions and request history out of its reach
+    template: templates/network-policies.yaml
+    set:
+      services.gatewayClient.enabled: true
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: gateway-client
+        documentSelector:
+          path: metadata.name
+          value: RELEASE-NAME-allow-to-pricing-silo
+      - notContains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: gateway-client
+        documentSelector:
+          path: metadata.name
+          value: RELEASE-NAME-allow-to-positions-api

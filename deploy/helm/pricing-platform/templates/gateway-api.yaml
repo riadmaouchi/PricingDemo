@@ -24,6 +24,9 @@ spec:
   dnsNames:
     - {{ .Values.publicHost | quote }}
     - {{ include "pricing-platform.identityHost" . | quote }}
+    {{- if include "pricing-platform.serviceEnabled" .Values.services.gatewayClient }}
+    - {{ include "pricing-platform.clientSiteHost" . | quote }}
+    {{- end }}
     - {{ printf "grafana.%s" .Values.publicHost | quote }}
   issuerRef:
     {{- if .Values.gatewayApi.tls.selfSigned }}
@@ -112,6 +115,38 @@ spec:
     {{- end }}
     {{- end }}
     {{- if $deskEnabled }}
+    - matches:
+        - path: { type: PathPrefix, value: / }
+      backendRefs:
+        - name: {{ .Values.services.web.name }}
+          port: {{ .Values.services.web.httpPort }}
+    {{- end }}
+{{- end }}
+{{- if include "pricing-platform.serviceEnabled" .Values.services.gatewayClient }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ .Release.Name }}-client-site
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ .Release.Name }}
+      sectionName: https
+  hostnames: [{{ include "pricing-platform.clientSiteHost" . | quote }}]
+  rules:
+    {{- range $path := list "/api" "/bff" "/hubs" "/signin-oidc" "/signout-callback-oidc" }}
+    - matches:
+        - path: { type: PathPrefix, value: {{ $path }} }
+      backendRefs:
+        - name: {{ $.Values.services.gatewayClient.name }}
+          port: {{ $.Values.services.gatewayClient.httpPort }}
+      timeouts:
+        request: 0s
+    {{- end }}
+    {{- if include "pricing-platform.serviceEnabled" .Values.services.web }}
     - matches:
         - path: { type: PathPrefix, value: / }
       backendRefs:

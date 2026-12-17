@@ -45,6 +45,14 @@ spec:
               value: platform-admin
             - name: KEYCLOAK_ADMIN_PASSWORD
               valueFrom: { secretKeyRef: { name: {{ include "pricing-platform.oidcClientsSecretName" . }}, key: keycloak-admin } }
+            {{- if include "pricing-platform.serviceEnabled" .Values.services.gatewayClient }}
+            - name: CLIENT_SITE_CLIENT_ID
+              value: {{ .Values.services.gatewayClient.oidcClient.clientId | quote }}
+            - name: CLIENT_SITE_ORIGIN
+              value: {{ include "pricing-platform.clientSiteOrigin" . | quote }}
+            - name: CLIENT_SITE_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: {{ printf "%s-%s" .Release.Name .Values.services.gatewayClient.oidcClient.secretName }}, key: client-secret } }
+            {{- end }}
             {{- if $feederSharesFeeds }}
             - name: MARKET_DATA_FEEDER_CLIENT_SECRET
               valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-market-data-feeder-identity, key: client-secret } }

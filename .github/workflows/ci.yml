@@ -195,11 +195,11 @@ jobs:
             --mutates=${{ needs.plan.outputs.mutates-desk }}
             --mutated-files=${{ needs.plan.outputs.mutated-desk-files || '*' }}
             export --path=.desk-mutation-report
-      - name: Desk mutation report
+      - name: Desk test and mutation reports
         if: always() && matrix.group == 'desk'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: reports-desk-mutation
+          name: reports-desk
           path: .desk-mutation-report
           retention-days: 14
           if-no-files-found: ignore
@@ -224,6 +224,48 @@ jobs:
         run: |
           echo "plan: $PLAN, checks: $CHECK"
           [[ "$PLAN" == success && ( "$CHECK" == success || "$CHECK" == skipped ) ]]
+
+  documentation:
+    needs: check
+    if: always() && needs.check.result != 'cancelled' && (((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main') || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+      - name: Test reports of the .NET projects
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reports-quality
+          path: test-reports
+      - name: Test reports of the desk
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reports-desk
+          path: test-reports
+      - name: Living documentation of the rules the tests prove
+        run: node ci/cli/livingDocumentation.ts test-reports living-documentation "$GITHUB_SHA" "$GITHUB_REPOSITORY" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: living-documentation
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Living documentation attached to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -czf living-documentation.tar.gz -C living-documentation .
+          gh release upload "$GITHUB_REF_NAME" living-documentation.tar.gz --clobber
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

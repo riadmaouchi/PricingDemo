@@ -41,6 +41,12 @@ Rules for tests: never `Thread.Sleep` nor a fixed delay to wait for a condition 
 | Security | No vulnerable dependency, no secret, no SAST finding, no HIGH or CRITICAL image CVE, rendered manifests scanned | NuGet audit, `npm audit`, OSV-Scanner, gitleaks, Semgrep, Trivy |
 | Deployment | Schemas, namespaces, Pod Security, network policy selectors, Argo CD ordering, reproducible renders | `mise run platform:verify`, Dagger `deployment-checks` |
 
+## Living documentation
+
+The tests are named as rules a trader would state (`A_client_hitting_a_replaced_version_at_the_same_price_is_served`), so the rules of the platform are read from them instead of being written twice in Gherkin. The weekly run, a run started by hand on `main` and every release publish them on [GitHub Pages](https://riadmaouchi.github.io/PricingDemo/): one page per context (Pricing, Quoting, Positions, Gateway, Desk …), one section per tested subject, one line per rule with its outcome, the examples of a theory counted once, integration, contract and scenario tests marked as such, and the commit that proved them. A release also carries the page as `living-documentation.tar.gz`.
+
+`ci/cli/livingDocumentation.ts` reads the TRX reports of every .NET test project (`reports-quality`) and the JUnit report of the desk (`reports-desk`, written by Vitest in `deskChecks`); the logic lives in `ci/src/livingDocumentation.ts`, tested by `ciModuleTests`. A renamed test renames its rule: there is nothing else to maintain. Gherkin (Reqnroll, playwright-bdd) is kept for the day a business reader must write or sign off scenarios.
+
 ## Concurrency testing with Coyote
 
 Coyote rewrites the IL of the tested assemblies so that its scheduler decides every interleaving of the calls it controls (`Task`, `Monitor`, `TaskCompletionSource`…). It explores 300 interleavings per scenario.

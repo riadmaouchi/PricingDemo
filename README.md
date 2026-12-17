@@ -19,7 +19,7 @@
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-Helm%20%C2%B7%20Argo%20CD-326CE5?logo=kubernetes&logoColor=white)
 ![Dagger](https://img.shields.io/badge/CI-Dagger-000000?logo=dagger&logoColor=white)
 
-[Architecture](docs/architecture.md) · [Run it](docs/running.md) · [Domain](docs/domain.md) · [Quality](docs/quality.md) · [Decisions](docs/decisions/README.md)
+[Architecture](docs/architecture.md) · [Run it](docs/running.md) · [Domain](docs/domain.md) · [Rules the tests prove](https://riadmaouchi.github.io/PricingDemo/) · [Quality](docs/quality.md) · [Decisions](docs/decisions/README.md)
 
 </div>
 

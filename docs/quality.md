@@ -43,11 +43,9 @@ Rules for tests: never `Thread.Sleep` nor a fixed delay to wait for a condition 
 
 ## A main that cannot break silently
 
-Two pull requests, each green, once broke `main` together (a test and a signature met at merge). Three things now prevent it:
+Two pull requests, each green, once broke `main` together (a test and a signature met at merge). A `build` job now compiles the solution in Release and type-checks the desk (`buildGate` in Dagger) before any group starts, on every pull request and every push to `main` whose changes can break compilation (`buildsCode`): a broken `main` shows in minutes, not in every group of every open pull request.
 
-- `main` requires a branch up to date with it before merging (ruleset `strict_required_status_checks_policy`), so a pull request is always checked against the latest `main`.
-- `keep pull requests current` runs on every push to `main`: it updates each pull request waiting to merge (auto-merge on, behind `main`) and starts its checks again. Commits of the workflow token start no workflow, so it dispatches `ci.yml` with `base-ref` and `pull-request`, which plan the run from the changes of the pull request as a pull request event would, and the title check.
-- A `build` job compiles the solution in Release and type-checks the desk (`buildGate` in Dagger) before any group starts, whenever the planner sees a change that can break compilation (`buildsCode`): a broken build fails in minutes, not in every group.
+Requiring branches up to date with `main` before merging was tried and turned off the same day: every merge sent every other green pull request back to a full run, and with about ten open pull requests the 20 concurrent jobs of the free runners queued for hours. A dispatched run (`workflow_dispatch` with `base-ref` and `pull-request`) is still planned like a pull request; the release pull request uses it.
 
 ## Living documentation
 

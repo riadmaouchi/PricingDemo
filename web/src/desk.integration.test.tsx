@@ -197,6 +197,14 @@ function renderDesk() {
   );
 }
 
+beforeAll(async () => {
+  await Promise.all([
+    import("./chains/OptionInspector"),
+    import("./quotes/QuoteTicket"),
+    import("./chains/ChainOpportunities"),
+  ]);
+});
+
 describe("pricing desk", () => {
   beforeEach(() => {
     pricingEngine.streams.length = 0;

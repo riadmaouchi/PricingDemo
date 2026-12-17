@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/riadmaouchi/PricingDemo/compare/v0.3.0...v0.4.0) (2026-12-17)
+
+
+### Features
+
+* **desk:** give the client app its own shell: markets, trade and activity ([#200](https://github.com/riadmaouchi/PricingDemo/issues/200)) ([22e7b45](https://github.com/riadmaouchi/PricingDemo/commit/22e7b45e8d38bd3d8522c5431233f5ab7ab66a2c))
+* **gateway:** keep the venues' market from clients until a licence covers redistribution ([#182](https://github.com/riadmaouchi/PricingDemo/issues/182)) ([8144b99](https://github.com/riadmaouchi/PricingDemo/commit/8144b992a1ff254cf76b258b615f3469ff390cdd))
+
+
+### Fixes
+
+* **gateway:** build main again after two merges met on ToClientMessage ([#189](https://github.com/riadmaouchi/PricingDemo/issues/189)) ([e701880](https://github.com/riadmaouchi/PricingDemo/commit/e701880a40e0210fabb67c7f05c5fb8a31cff4da))
+
 ## [0.3.0](https://github.com/riadmaouchi/PricingDemo/compare/v0.2.0...v0.3.0) (2026-12-17)
 
 

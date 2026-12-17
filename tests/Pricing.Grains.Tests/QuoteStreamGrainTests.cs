@@ -199,6 +199,54 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         (await IsRemindedAsync(stream)).ShouldBeFalse();
     }
 
+    private IReminderTable Reminders() =>
+        fixture.Cluster.Primary.ShouldBeOfType<InProcessSiloHandle>().SiloHost.Services.GetRequiredService<IReminderTable>();
+
+    private async Task PlantReminderAsync(IQuoteStreamGrain stream) =>
+        await Reminders().UpsertRow(new ReminderEntry
+        {
+            GrainId = stream.GetGrainId(),
+            ReminderName = QuoteStreamGrain.UnpublishedLegsReminder,
+            StartAt = DateTime.UnixEpoch.AddYears(100),
+            Period = TimeSpan.FromHours(1),
+        });
+
+    [Fact]
+    public async Task A_reminder_left_behind_is_removed_when_it_arrives_with_nothing_to_publish_and_another_reminder_leaves_it()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSLEFTREMINDER");
+        await NextViewAsync(stream, view => view.Ask is not null);
+        await PlantReminderAsync(stream);
+        var remindable = stream.AsReference<IRemindable>();
+
+        await remindable.ReceiveReminder("another-reminder", default, TestContext.Current.CancellationToken);
+        (await IsRemindedAsync(stream)).ShouldBeTrue();
+
+        await remindable.ReceiveReminder(QuoteStreamGrain.UnpublishedLegsReminder, default, TestContext.Current.CancellationToken);
+        (await IsRemindedAsync(stream)).ShouldBeFalse();
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_request_restored_with_legs_still_waiting_for_the_broker_is_reminded_again()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSRESTOREDREMINDER");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        PublishedTradesForTests.Shared.MakeUnreachableFor(stream.GetPrimaryKey());
+        (await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null)).IsAccepted.ShouldBeTrue();
+        var reminder = await Reminders().ReadRow(stream.GetGrainId(), QuoteStreamGrain.UnpublishedLegsReminder, TestContext.Current.CancellationToken);
+        var etag = reminder.ShouldNotBeNull().ETag.ShouldNotBeNull();
+        (await Reminders().RemoveRow(stream.GetGrainId(), QuoteStreamGrain.UnpublishedLegsReminder, etag, TestContext.Current.CancellationToken)).ShouldBeTrue();
+        await stream.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+
+        await stream.AsReference<IRemindable>().ReceiveReminder("another-reminder", default, TestContext.Current.CancellationToken);
+
+        (await IsRemindedAsync(stream)).ShouldBeTrue();
+        PublishedTradesForTests.Shared.MakeReachableFor(stream.GetPrimaryKey());
+        await PublishedLegsAsync(stream, expected: 1);
+        await WaitUntilAsync(async () => !await IsRemindedAsync(stream));
+    }
+
     [Fact]
     public async Task A_request_for_nothing_a_side_that_is_neither_buy_nor_sell_and_a_stream_never_requested_are_refused()
     {
@@ -206,7 +254,8 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         var quoted = await NextViewAsync(stream, view => view.Ask is not null);
         var neverRequested = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
 
-        await Should.ThrowAsync<ArgumentOutOfRangeException>(() => fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid()).OpenAsync(request with { Quantity = 0m }));
+        var forNothing = await Should.ThrowAsync<ArgumentOutOfRangeException>(() => fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid()).OpenAsync(request with { Quantity = 0m }));
+        forNothing.Message.ShouldContain("positive quantity");
         (await Should.ThrowAsync<ArgumentException>(() => stream.AcceptAsync(quoted.QuoteVersion, "Hold", null))).Message.ShouldContain("neither Buy nor Sell");
         (await Should.ThrowAsync<QuoteStreamUnavailableException>(() => neverRequested.DescribeAsync())).Message.ShouldContain(neverRequested.GetPrimaryKey().ToString());
     }

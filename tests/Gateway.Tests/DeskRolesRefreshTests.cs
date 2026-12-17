@@ -70,7 +70,7 @@ public sealed class DeskRolesRefreshTests
         tokens["refresh_token"].ShouldBe("refresh");
         tokens["id_token"].ShouldBe("identity");
         tokens["token_type"].ShouldBe("Bearer");
-        DateTimeOffset.Parse(tokens["expires_at"], System.Globalization.CultureInfo.InvariantCulture).ShouldBe(Now.AddMinutes(5));
+        tokens["expires_at"].ShouldBe(Now.AddMinutes(5).ToString("o", System.Globalization.CultureInfo.InvariantCulture));
     }
 
     [Fact]
@@ -90,6 +90,9 @@ public sealed class DeskRolesRefreshTests
     [InlineData(System.Net.HttpStatusCode.Forbidden, DeskRolesRefresh.RolesCheck.Refused)]
     [InlineData(System.Net.HttpStatusCode.ServiceUnavailable, DeskRolesRefresh.RolesCheck.Unreachable)]
     [InlineData(System.Net.HttpStatusCode.TooManyRequests, DeskRolesRefresh.RolesCheck.Unreachable)]
+    [InlineData(System.Net.HttpStatusCode.NoContent, DeskRolesRefresh.RolesCheck.Read)]
+    [InlineData((System.Net.HttpStatusCode)299, DeskRolesRefresh.RolesCheck.Read)]
+    [InlineData(System.Net.HttpStatusCode.MultipleChoices, DeskRolesRefresh.RolesCheck.Unreachable)]
     public void Keycloak_answers_are_read_as_roles_a_definitive_refusal_or_an_outage(System.Net.HttpStatusCode status, DeskRolesRefresh.RolesCheck check) =>
         DeskRolesRefresh.CheckOf(status).ShouldBe(check);
 
@@ -129,5 +132,17 @@ public sealed class DeskRolesRefreshTests
         DeskRolesRefresh.SessionStartOf(later).ShouldBe(Now);
         DeskRolesRefresh.SessionEndOf(later).ShouldBe(Now.AddHours(12));
         DeskRolesRefresh.IsPastSessionLifetime(SessionWith(), Now).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_principal_with_its_roles_read_again_keeps_its_display_name()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "ada"), new Claim("name", "Ada Lovelace"), new Claim(DeskRoles.ClaimType, "client")], "cookie"));
+
+        var refreshed = DeskRolesRefresh.WithDeskRoles(user, ["trader", "trader"], Now);
+
+        refreshed.Identity!.Name.ShouldBe("Ada Lovelace");
+        refreshed.IsInRole("trader").ShouldBeTrue();
+        refreshed.FindAll(DeskRoles.ClaimType).Select(claim => claim.Value).ShouldBe(["trader"]);
     }
 }

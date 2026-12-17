@@ -29,6 +29,26 @@ public sealed class WebVitalsTests
         WebVitalEndpoints.AreValid([null!]).ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData("CLS", "good")]
+    [InlineData("FCP", "needs-improvement")]
+    [InlineData("INP", "poor")]
+    [InlineData("LCP", "good")]
+    [InlineData("TTFB", "poor")]
+    public void Every_core_web_vital_is_accepted_with_every_rating(string name, string rating) =>
+        WebVitalEndpoints.AreValid([new WebVitalMeasurement(name, 120, rating)]).ShouldBeTrue();
+
+    [Fact]
+    public void A_full_batch_is_accepted_and_one_bad_measurement_refuses_the_whole_batch_with_what_is_expected()
+    {
+        WebVitalEndpoints.AreValid([.. Enumerable.Repeat(Lcp(), WebVitalEndpoints.MaximumMeasurements)]).ShouldBeTrue();
+        WebVitalEndpoints.AreValid([Lcp(), Lcp(rating: "excellent")]).ShouldBeFalse();
+
+        var refused = WebVitalEndpoints.Record(null!, [Lcp(), new WebVitalMeasurement("FID", 12, "good")]).ShouldBeOfType<BadRequest<string>>();
+
+        refused.Value.ShouldBe("Between 1 and 20 measurements named CLS, FCP, INP, LCP, TTFB, rated good, needs-improvement, poor, with a value from 0 to 600000.");
+    }
+
     [Fact]
     public void Each_measurement_of_a_valid_batch_is_recorded_with_its_metric_and_rating()
     {

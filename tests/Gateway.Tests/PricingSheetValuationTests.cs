@@ -91,6 +91,38 @@ public sealed class PricingSheetValuationTests
     }
 
     [Fact]
+    public async Task Only_the_listed_right_at_the_listed_strike_is_read_from_the_chain()
+    {
+        underlying.ValueUnlistedOptionAsync(Arg.Any<DateOnly>(), Arg.Any<double>(), Arg.Any<OptionRightCode>())
+            .Returns(new UnlistedOptionReading(Christmas, 0, OptionRightCode.Put, null, 1, 2, 3, 4, 5, 6, 7, 8, "Futures", 9));
+        var valuation = ValuationOver(new ChainsListed(ListedChain));
+
+        var values = await valuation.ValueAsync(
+            [
+                new PricingSheetRowMessage("BTC", "2026-12-25", 60_000, "Put"),
+                new PricingSheetRowMessage("BTC", "2026-12-25", 60_000.5, "Call"),
+                new PricingSheetRowMessage("BTC", "2026-12-25", 60_000 + 1e-7, "Call"),
+            ],
+            TestContext.Current.CancellationToken);
+
+        values.Select(value => value.Source).ShouldBe([PricingSheetValueMessage.Unlisted, PricingSheetValueMessage.Unlisted, PricingSheetValueMessage.Listed]);
+        (values[0].TheoreticalValue, values[0].Delta, values[0].Gamma, values[0].Vega, values[0].Theta, values[0].ModelVolatility, values[0].Forward)
+            .ShouldBe((1, 2, 3, 4, 5, 6, 7));
+    }
+
+    [Fact]
+    public async Task A_sheet_of_exactly_the_most_rows_over_the_most_chains_is_valued()
+    {
+        underlying.ValueUnlistedOptionAsync(Arg.Any<DateOnly>(), Arg.Any<double>(), Arg.Any<OptionRightCode>())
+            .Returns(new UnlistedOptionReading(Christmas, 0, OptionRightCode.Call, "NoSurface"));
+        var rows = Enumerable.Range(0, PricingSheetValuation.MostRowsPerCall)
+            .Select(row => new PricingSheetRowMessage("BTC", Christmas.AddDays(row % PricingSheetValuation.MostChainsPerCall).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), 60_000, "Call"))
+            .ToArray();
+
+        (await ValuationOver(new ChainsListed(ListedChain)).ValueAsync(rows, TestContext.Current.CancellationToken)).Length.ShouldBe(PricingSheetValuation.MostRowsPerCall);
+    }
+
+    [Fact]
     public async Task A_sheet_is_bounded_in_rows_and_in_chains()
     {
         var valuation = ValuationOver(new ChainsListed(ListedChain));

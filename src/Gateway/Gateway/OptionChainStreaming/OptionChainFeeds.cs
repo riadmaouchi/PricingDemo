@@ -149,13 +149,8 @@ public sealed partial class OptionChainFeeds(
         }
     }
 
-    private TimeSpan ComputeJitteredReconnectionDelay(int consecutiveFailures)
-    {
-        var settings = options.Value;
-        var exponentialDelay = settings.MinimumReconnectionDelay * Math.Pow(2, Math.Min(consecutiveFailures, 10));
-        var cappedDelay = exponentialDelay < settings.MaximumReconnectionDelay ? exponentialDelay : settings.MaximumReconnectionDelay;
-        return cappedDelay * (0.5 + Random.Shared.NextDouble() * 0.5);
-    }
+    private TimeSpan ComputeJitteredReconnectionDelay(int consecutiveFailures) =>
+        options.Value.ReconnectionDelayAfter(consecutiveFailures, Random.Shared.NextDouble());
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Theoretical values stream of {OptionChainKey} interrupted, reconnecting")]
     private partial void LogUpstreamInterrupted(Exception exception, string optionChainKey);

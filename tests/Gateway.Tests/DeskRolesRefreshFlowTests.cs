@@ -28,10 +28,16 @@ public sealed class DeskRolesRefreshFlowTests
 
         public Queue<Func<HttpResponseMessage>> TokenAnswers { get; } = new();
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        public List<(string Uri, string? Authorization, string Body)> Requests { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            Requests.Add((
+                request.RequestUri!.AbsoluteUri,
+                request.Headers.Authorization?.ToString(),
+                request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken)));
             var answers = request.RequestUri!.AbsoluteUri == TokenEndpoint ? TokenAnswers : UserInfoAnswers;
-            return Task.FromResult(answers.Dequeue()());
+            return answers.Dequeue()();
         }
     }
 
@@ -92,6 +98,7 @@ public sealed class DeskRolesRefreshFlowTests
         var openIdConnect = new OpenIdConnectOptions
         {
             ClientId = "pricing-gateway",
+            ClientSecret = "gateway-secret",
             Backchannel = new HttpClient(keycloak),
             ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(new OpenIdConnectConfiguration { UserInfoEndpoint = UserInfoEndpoint, TokenEndpoint = TokenEndpoint }),
         };
@@ -143,6 +150,37 @@ public sealed class DeskRolesRefreshFlowTests
 
         session.Context.Properties.GetTokenValue("access_token").ShouldBe("renewed");
         session.Context.Principal!.HasClaim(DeskRoles.ClaimType, "client").ShouldBeTrue();
+        session.Revocations.Revoked.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Roles_are_read_with_the_access_token_and_tokens_renewed_with_the_refresh_token_and_the_gateway_credentials()
+    {
+        var session = SessionOf(Now.AddHours(-1), Now.AddMinutes(-10), "client");
+        session.Keycloak.UserInfoAnswers.Enqueue(() => Answer(HttpStatusCode.Unauthorized));
+        session.Keycloak.TokenAnswers.Enqueue(() => Answer(HttpStatusCode.OK, """{"access_token":"renewed","expires_in":300}"""));
+        session.Keycloak.UserInfoAnswers.Enqueue(() => Answer(HttpStatusCode.OK, """{"desk_roles":["client"]}"""));
+
+        await DeskRolesRefresh.RefreshWhenDueAsync(session.Context);
+
+        session.Keycloak.Requests.ShouldBe([
+            (UserInfoEndpoint, "Bearer access", string.Empty),
+            (TokenEndpoint, null, "grant_type=refresh_token&refresh_token=refresh&client_id=pricing-gateway&client_secret=gateway-secret"),
+            (UserInfoEndpoint, "Bearer renewed", string.Empty),
+        ]);
+    }
+
+    [Fact]
+    public async Task A_keycloak_that_cannot_be_reached_keeps_recent_roles_without_revoking()
+    {
+        var session = SessionOf(Now.AddHours(-1), Now.AddMinutes(-10), "trader");
+        session.Keycloak.UserInfoAnswers.Enqueue(() => throw new HttpRequestException("connection refused"));
+        session.Keycloak.TokenAnswers.Enqueue(() => throw new TaskCanceledException("timed out"));
+
+        await DeskRolesRefresh.RefreshWhenDueAsync(session.Context);
+
+        session.Context.Principal!.HasClaim(DeskRoles.ClaimType, "trader").ShouldBeTrue();
+        session.SignOuts.Count.ShouldBe(0);
         session.Revocations.Revoked.ShouldBeEmpty();
     }
 

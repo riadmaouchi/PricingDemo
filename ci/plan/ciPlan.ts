@@ -163,7 +163,13 @@ export function afterMerge(planned: CiPlan, changedFiles: string[]): CiPlan {
     groups.add("images");
   }
   const mutatesDesk = groups.has("desk");
-  return { ...planned, groups: inOrder(groups), mutatesDesk, mutatedDeskFiles: mutatesDesk ? everyProject : "" };
+  return {
+    ...planned,
+    groups: inOrder(groups),
+    mutatesDesk,
+    mutatedDeskFiles: mutatesDesk ? everyProject : "",
+    testedProjects: groups.has("quality") ? everyTestProject : planned.testedProjects,
+  };
 }
 
 export interface MutationTarget {

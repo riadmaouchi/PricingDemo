@@ -143,6 +143,7 @@ Every mode, with its prerequisites, URLs and verification steps, is described in
 | [Market data, pricing and trading](docs/domain.md) | Venues, reference data, valuation model, volatility smile, market carry, crossed markets, signals, requests for stream, strategies, positions |
 | [The desk](docs/desk.md) | Views and features of the trading desk, its wire contract and its quality gates |
 | [Quality and CI](docs/quality.md) | Testing pyramid, quality gates, Dagger pipeline, mutation testing, concurrency testing, benchmarks and budgets |
+| [Rules the tests prove](https://riadmaouchi.github.io/PricingDemo/) | Living documentation: every test name read as a business rule, by context and subject, with its outcome and the commit that proved it; published every week and with each release |
 | [Operations](docs/operations.md) | Observability, dashboards, alerts, troubleshooting, footprint |
 | [Security](docs/security.md) | Identity, APIs, services, Kubernetes, encryption, images, supply chain |
 | [Benchmarks](docs/benchmarks.md) | Every measured optimisation with before and after numbers |

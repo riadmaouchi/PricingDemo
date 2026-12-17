@@ -74,6 +74,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
           REF: ${{ github.ref }}
         run: |
+          if [[ -n "$BASE_REF" && ! "$BASE_REF" =~ ^[A-Za-z0-9._/-]+$ ]]; then echo "not a branch name: $BASE_REF" >&2; exit 1; fi
           scope=changes
           if [[ "$EVENT" == "schedule" || "$EVENT" == "workflow_dispatch" || "$REF" == refs/tags/* || -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]]; then scope=everything; fi
           if [[ "$EVENT" == "pull_request" || ( "$EVENT" == "workflow_dispatch" && -n "$BASE_REF" ) ]]; then scope=changes; changed=$(git diff --name-only "origin/$BASE_REF...HEAD"); else changed=$( [[ "$scope" == changes ]] && git diff --name-only "$BEFORE" HEAD || true ); fi
@@ -141,8 +142,11 @@ jobs:
           fetch-depth: 0
       - name: Published contracts of the branch this change targets
         if: matrix.group == 'contracts'
+        env:
+          TARGET_BRANCH: ${{ github.base_ref || inputs.base-ref }}
         run: |
-          base="${{ (github.base_ref || inputs.base-ref) && format('origin/{0}', github.base_ref || inputs.base-ref) || 'HEAD~1' }}"
+          if [[ -n "$TARGET_BRANCH" && ! "$TARGET_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]; then echo "not a branch name: $TARGET_BRANCH" >&2; exit 1; fi
+          base=$([[ -n "$TARGET_BRANCH" ]] && echo "origin/$TARGET_BRANCH" || echo "HEAD~1")
           mkdir -p .contract-baseline
           git archive "$base" api buf.yaml $(git ls-tree -r --name-only "$base" | grep '\.proto$' | xargs -r dirname | sort -u) | tar -x -C .contract-baseline
       - name: Breaking change declared by the title of the change

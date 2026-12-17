@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.2.0](https://github.com/riadmaouchi/PricingDemo/compare/v0.1.3...v0.2.0) (2026-12-17)
+
+
+### Features
+
+* **desk:** offer the desk fair columns to traders only ([#152](https://github.com/riadmaouchi/PricingDemo/issues/152)) ([eb4eac2](https://github.com/riadmaouchi/PricingDemo/commit/eb4eac2ba8b6e5edf1dbf165675192a6fb4131fb))
+* **desk:** personal what-if scenario on the desk positions ([#154](https://github.com/riadmaouchi/PricingDemo/issues/154)) ([568482d](https://github.com/riadmaouchi/PricingDemo/commit/568482d5ce57d9a441b908f03d8b665f695d6c65))
+* **parameters:** guard trader changes of the pricing parameters with a reason and a maximum change ([#141](https://github.com/riadmaouchi/PricingDemo/issues/141)) ([716f56c](https://github.com/riadmaouchi/PricingDemo/commit/716f56c215dcdb58292658d5d0109fea8126b9ea))
+* **positions:** mark desk positions at the market and the desk fair and explain their profit and loss ([#142](https://github.com/riadmaouchi/PricingDemo/issues/142)) ([70d6692](https://github.com/riadmaouchi/PricingDemo/commit/70d6692fb5dd61b5637be87bff6ae11be64708e5))
+* **pricing:** guard the desk marks with a reason, a maximum change and a lifetime ([#140](https://github.com/riadmaouchi/PricingDemo/issues/140)) ([c6f8704](https://github.com/riadmaouchi/PricingDemo/commit/c6f87047227ff93ad5a20e54582fe6c1492f3d8a))
+* **pricing:** smooth the futures carry of short expiries ([#145](https://github.com/riadmaouchi/PricingDemo/issues/145)) ([7762462](https://github.com/riadmaouchi/PricingDemo/commit/7762462592df9e3de39434d9fd94884acf97ced6))
+* **quoting:** refuse trades beyond the net delta and vega of the desk ([#139](https://github.com/riadmaouchi/PricingDemo/issues/139)) ([39f40db](https://github.com/riadmaouchi/PricingDemo/commit/39f40dba5fda1ef7efbb8943df8c40e9dfc2c769))
+* **quoting:** value a shifted request exactly with the engine ([#143](https://github.com/riadmaouchi/PricingDemo/issues/143)) ([0a2e591](https://github.com/riadmaouchi/PricingDemo/commit/0a2e5911123f9cb4ea88499dc8e8da1e974486e0))
+
+
+### Performance
+
+* **pricing:** benchmark the desk fair with active marks and hold its allocations to a budget ([#146](https://github.com/riadmaouchi/PricingDemo/issues/146)) ([fbcf566](https://github.com/riadmaouchi/PricingDemo/commit/fbcf5662c2bedcec3472f4d2ca5b88f1f5aa5392))
+
+
+### Dependencies
+
+* **images:** move keycloak to 26.8.3 and patch its OpenTelemetry API ([#148](https://github.com/riadmaouchi/PricingDemo/issues/148)) ([0f87b35](https://github.com/riadmaouchi/PricingDemo/commit/0f87b3563ad2acf3327b8c2d34bb1f3fcef29674))
+
 ## [0.1.3](https://github.com/riadmaouchi/PricingDemo/compare/v0.1.2...v0.1.3) (2026-12-16)
 
 

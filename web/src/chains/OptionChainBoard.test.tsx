@@ -11,6 +11,8 @@ import type { StrikeRow } from "./strikeRows";
 import { applyTraderBoardMessage, type TraderBoard, type TraderBoardMessage } from "./traderBoard";
 import { traderBoardMessage } from "./traderBoardMessages.testkit";
 
+const lazyPanelTimeoutInMilliseconds = 5_000;
+
 type Captured = Record<string, Record<string, unknown> | undefined>;
 const captured = vi.hoisted(() => ({}) as Captured);
 
@@ -295,7 +297,9 @@ describe("option chain board", () => {
   it("opens a price request on a strike of the grid with the whole chain around it", async () => {
     boardView({ canRequestPrices: true });
     await screen.findByTestId("chain-grid");
-    expect(screen.getByTestId("quote-ticket")).toBeInTheDocument();
+    expect(
+      await screen.findByTestId("quote-ticket", {}, { timeout: lazyPanelTimeoutInMilliseconds }),
+    ).toBeInTheDocument();
 
     act(() => (gridProps().onRequestQuote as (strike: number, side: "call" | "put") => void)(60_000, "put"));
 

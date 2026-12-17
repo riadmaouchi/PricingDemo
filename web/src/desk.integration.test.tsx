@@ -8,6 +8,8 @@ import { type TraderBoardMessage, TraderBoardMessageKind } from "./chains/trader
 import { traderBoardMessage } from "./chains/traderBoardMessages.testkit";
 import { ClientApp } from "./client/ClientApp";
 
+const lazyPanelTimeoutInMilliseconds = 5_000;
+
 type StreamObserver = {
   next: (message: TraderBoardMessage) => void;
   error: (error: unknown) => void;
@@ -244,7 +246,11 @@ describe("pricing desk", () => {
 
     await push(snapshot("BTC", "2026-12-04", 1, 60_120.5, 2_450));
     expect(screen.getByTestId("spot-price")).toHaveTextContent(/60\s120,50/);
-    const inspector = screen.getByRole("region", { name: "Détail de l'option" });
+    const inspector = await screen.findByRole(
+      "region",
+      { name: "Détail de l'option" },
+      { timeout: lazyPanelTimeoutInMilliseconds },
+    );
     expect(within(inspector).getByRole("row", { name: /^Théorique\s+\d/ })).toHaveTextContent(/2\s450,00/);
     expect(await screen.findByText("Temps réel", { selector: "[data-slot=badge]" })).toBeInTheDocument();
 
@@ -369,7 +375,13 @@ describe("pricing desk", () => {
     await push(snapshot("BTC", "2026-12-04", 1, 60_000, 2_450));
 
     expect(screen.queryByRole("radio", { name: "Demandes de prix" })).toBeNull();
-    expect(screen.getByRole("button", { name: /Demander un prix sur le Put/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole(
+        "button",
+        { name: /Demander un prix sur le Put/ },
+        { timeout: lazyPanelTimeoutInMilliseconds },
+      ),
+    ).toBeInTheDocument();
     unmount();
 
     signedInRoles.current = ["trader"];
@@ -396,7 +408,13 @@ describe("pricing desk", () => {
       .map((view) => view.textContent);
     expect(views).toEqual(["Chaîne d'options", "Mes trades", "Marchés", "Référentiel"]);
     expect(screen.queryByTestId("pricing-parameters-trigger")).toBeNull();
-    expect(screen.getByRole("button", { name: /Demander un prix sur le Put/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole(
+        "button",
+        { name: /Demander un prix sur le Put/ },
+        { timeout: lazyPanelTimeoutInMilliseconds },
+      ),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: "Référentiel" }));
     expect(await screen.findByRole("radio", { name: "Référentiel", checked: true })).toBeInTheDocument();
@@ -417,7 +435,11 @@ describe("pricing desk", () => {
     await waitFor(() => latestStream());
     await push(snapshot("BTC", "2026-12-04", 1, 60_000, 2_450));
 
-    const inspector = screen.getByRole("region", { name: "Détail de l'option" });
+    const inspector = await screen.findByRole(
+      "region",
+      { name: "Détail de l'option" },
+      { timeout: lazyPanelTimeoutInMilliseconds },
+    );
     fireEvent.click(within(inspector).getByRole("button", { name: /Demander un prix sur le Put/ }));
 
     const ticket = await screen.findByRole("region", { name: /Ticket de prix BTC 04 déc\. 26 .* Put/ });

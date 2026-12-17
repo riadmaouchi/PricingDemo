@@ -1,4 +1,4 @@
-import { type Metric, onCLS, onFCP, onINP, onLCP, onTTFB } from "web-vitals";
+import type { Metric } from "web-vitals";
 import { antiForgeryHeaders } from "../gateway/gatewayRequests";
 
 const webVitalsPath = "/bff/web-vitals";
@@ -8,7 +8,10 @@ export type WebVitalMeasurement = { name: Metric["name"]; value: number; rating:
 
 type Listen = (report: (metric: Metric) => void) => void;
 
-const webVitalListeners: readonly Listen[] = [onCLS, onFCP, onINP, onLCP, onTTFB];
+export async function loadWebVitalListeners(): Promise<readonly Listen[]> {
+  const { onCLS, onFCP, onINP, onLCP, onTTFB } = await import("web-vitals");
+  return [onCLS, onFCP, onINP, onLCP, onTTFB];
+}
 
 export function sendToGateway(measurements: readonly WebVitalMeasurement[]): void {
   void fetch(webVitalsPath, {
@@ -21,8 +24,8 @@ export function sendToGateway(measurements: readonly WebVitalMeasurement[]): voi
 }
 
 export function reportWebVitals(
-  send: (measurements: readonly WebVitalMeasurement[]) => void = sendToGateway,
-  listeners = webVitalListeners,
+  send: (measurements: readonly WebVitalMeasurement[]) => void,
+  listeners: readonly Listen[],
 ) {
   let pending: WebVitalMeasurement[] = [];
   const flush = () => {

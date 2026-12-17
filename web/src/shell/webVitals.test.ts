@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Metric } from "web-vitals";
-import { maximumMeasurementsPerReport, reportWebVitals, sendToGateway, type WebVitalMeasurement } from "./webVitals";
+import {
+  loadWebVitalListeners,
+  maximumMeasurementsPerReport,
+  reportWebVitals,
+  sendToGateway,
+  type WebVitalMeasurement,
+} from "./webVitals";
 
 function metric(name: Metric["name"], value: number, rating: Metric["rating"] = "good") {
   return { name, value, rating } as Metric;
@@ -66,5 +72,17 @@ describe("web vitals of the desk", () => {
       headers: { "X-CSRF": "1", "Content-Type": "application/json" },
       body: '[{"name":"LCP","value":1200,"rating":"good"}]',
     });
+  });
+
+  it("listens to the five core web vitals", async () => {
+    const webVitals = await import("web-vitals");
+
+    expect(await loadWebVitalListeners()).toEqual([
+      webVitals.onCLS,
+      webVitals.onFCP,
+      webVitals.onINP,
+      webVitals.onLCP,
+      webVitals.onTTFB,
+    ]);
   });
 });

@@ -1,0 +1,107 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import i18next from "i18next";
+import { formattersFor } from "../i18n/deskLanguage";
+import { type OwnRequest, OwnTrades, ownRequestsPath } from "./OwnTrades";
+
+const formatters = formattersFor("fr");
+
+const traded: OwnRequest = {
+  requestId: "r1",
+  strategyName: "Call",
+  underlyingSymbol: "BTC",
+  legs: [
+    {
+      optionId: "o1",
+      underlyingSymbol: "BTC",
+      expiryDate: "2026-12-25",
+      strike: 62_000,
+      right: "Call",
+      ratio: 1,
+      direction: "Buy",
+    },
+  ],
+  quantity: 10,
+  requestedAt: "2026-12-17T09:00:00Z",
+  settledAt: "2026-12-17T09:01:00Z",
+  outcome: "Accepted",
+  tradeId: "t1",
+  tradeSide: "Buy",
+  tradePrice: 3_050,
+  rejectionReason: null,
+};
+
+const declined: OwnRequest = {
+  ...traded,
+  requestId: "r2",
+  strategyName: "Put spread",
+  legs: [
+    { ...traded.legs[0], optionId: "o2", right: "Put", strike: 58_000 } as OwnRequest["legs"][number],
+    {
+      ...traded.legs[0],
+      optionId: "o3",
+      right: "Put",
+      strike: 55_000,
+      direction: "Sell",
+    } as OwnRequest["legs"][number],
+  ],
+  outcome: "Rejected",
+  tradeId: null,
+  tradeSide: null,
+  tradePrice: null,
+  rejectionReason: "too large",
+};
+
+function view() {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <OwnTrades />
+    </QueryClientProvider>,
+  );
+}
+
+const region = () => screen.getByRole("region", { name: i18next.t("trades.title") });
+
+describe("own trades of a client", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lists the client's settled requests with their outcome, side and price, and the desk's reason on a refusal", async () => {
+    const fetch = vi.fn(async (_path: string) => new Response(JSON.stringify([traded, declined]), { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+    view();
+
+    const rows = await within(region()).findAllByRole("row");
+    expect(fetch.mock.calls[0]?.[0]).toBe(ownRequestsPath);
+    const [, tradedRow, declinedRow] = rows;
+    expect(tradedRow).toHaveClass("own-trade--accepted");
+    expect(tradedRow?.textContent).toContain(i18next.t("trades.outcomes.Accepted"));
+    expect(tradedRow?.textContent).toContain(i18next.t("trades.sides.Buy"));
+    expect(tradedRow?.textContent).toContain(formatters.price.format(3_050));
+    expect(tradedRow?.textContent).toContain(`+1 BTC`);
+    expect(declinedRow).toHaveClass("own-trade--rejected");
+    expect(within(declinedRow as HTMLElement).getByText(i18next.t("trades.outcomes.Rejected"))).toHaveAttribute(
+      "title",
+      "too large",
+    );
+    expect(declinedRow?.textContent).toContain("−1 BTC");
+    expect(declinedRow?.textContent).toContain("—");
+  });
+
+  it("says when there is nothing yet and when the history is unavailable", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("[]", { status: 200 })),
+    );
+    view();
+    expect(await within(region()).findByText(i18next.t("trades.empty"))).toHaveClass("panel-hint");
+  });
+
+  it("alerts when the history cannot be read", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 503 })),
+    );
+    view();
+    await waitFor(() => expect(within(region()).getByRole("alert")).toHaveTextContent(i18next.t("trades.unavailable")));
+  });
+});

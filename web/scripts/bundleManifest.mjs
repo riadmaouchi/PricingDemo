@@ -48,7 +48,6 @@ export const deskOnlyMarkers = [
   "ValueSheetRows",
   "/bff/pricing-sheets",
   "/api/positions",
-  "/api/request-history",
 ];
 
 export function deskCodeIn(files, codeOf) {

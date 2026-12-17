@@ -235,9 +235,9 @@ describe("pricing parameters panel", () => {
         "Un changement de plus de 5 pts de vol ou 1 pt de taux demande un motif",
       ),
     );
-    expect((requests.find((request) => request.method === "PUT")?.body as { reason: string }).reason).toBe(
-      "fed tomorrow",
-    );
+    expect(
+      (requests.find((request) => request.method === "PUT")?.body as { reason?: string } | undefined)?.reason,
+    ).toBe("fed tomorrow");
   });
 
   it("names a refusal it does not know as a failed change", async () => {

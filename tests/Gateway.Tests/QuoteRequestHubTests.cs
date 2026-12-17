@@ -79,7 +79,7 @@ public sealed class QuoteRequestHubTests
     {
         var view = ViewRequestedBy("client-1") with { Decisions = [new QuoteStreamDecision(DateTimeOffset.UnixEpoch, "alice", kind, "detail")] };
 
-        view.ToClientMessage().Decisions.ShouldHaveSingleItem().Kind.ShouldBe(kind);
+        view.ToClientMessage(showsVenueQuotes: true).Decisions.ShouldHaveSingleItem().Kind.ShouldBe(kind);
     }
 
     [Fact]

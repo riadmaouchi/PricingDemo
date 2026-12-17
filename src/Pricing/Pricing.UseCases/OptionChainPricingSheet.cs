@@ -275,6 +275,17 @@ public sealed class OptionChainPricingSheet
             LatestFuturesCarry?.Venues ?? 0);
     }
 
+    public double? ValueWithVolatilityShift(Guid optionId, double shiftInVolatilityPoints)
+    {
+        var index = Chain.IndexOf(optionId);
+        if (LatestTheoreticalValues is null || LatestMarket is not { } market || index < 0 || !double.IsFinite(deskVolatilities[index]))
+        {
+            return null;
+        }
+
+        return Chain.ValueAtVolatility(market, LatestYearsToExpiry, index, deskVolatilities[index] + (shiftInVolatilityPoints / 100));
+    }
+
     public OptionChainTheoreticalValues? Revalue(DateTimeOffset valuationTime)
     {
         ForgetSilentVenues(valuationTime);

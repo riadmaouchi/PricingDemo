@@ -142,6 +142,18 @@ public sealed class OptionChainGrain(
     public Task<PricingInputsReading?> DescribePricingInputsAsync() =>
         Task.FromResult(pricingSheet?.DescribePricingInputs()?.ToReading());
 
+    public Task<IReadOnlyList<ShiftedTheoreticalValue>> ValueWithVolatilityShiftAsync(IReadOnlyList<Guid> optionIds, double shiftInVolatilityPoints)
+    {
+        IReadOnlyList<ShiftedTheoreticalValue> values =
+        [
+            .. optionIds
+                .Select(optionId => (optionId, Value: pricingSheet?.ValueWithVolatilityShift(optionId, shiftInVolatilityPoints)))
+                .Where(entry => entry.Value is not null)
+                .Select(entry => new ShiftedTheoreticalValue(entry.optionId, entry.Value!.Value)),
+        ];
+        return Task.FromResult(values);
+    }
+
     public Task ApplyPricingParametersAsync(UnderlyingPricingParametersUpdate pricingParameters)
     {
         pricingSheet?.ApplyPricingParameters(pricingParameters.ToPricingParameters());

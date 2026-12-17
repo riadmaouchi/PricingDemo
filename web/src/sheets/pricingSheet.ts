@@ -1,3 +1,4 @@
+import { readFromGateway, replaceOnGateway } from "../gateway/gatewayRequests";
 import type * as Wire from "../wire/deskWire.generated";
 
 export type SheetSide = "Buy" | "Sell";
@@ -123,3 +124,21 @@ export function readPricingSheet(stored: string | null): SheetRow[] {
     return [];
   }
 }
+
+export type PricingSheetStore = {
+  read: () => Promise<SheetRow[] | null>;
+  save: (rows: SheetRow[]) => Promise<void>;
+};
+
+export const pricingSheetsPath = "/bff/pricing-sheets";
+
+export const gatewayPricingSheetStore: PricingSheetStore = {
+  read: async () => {
+    const stored: unknown = await readFromGateway(pricingSheetsPath);
+    if (!Array.isArray(stored) || stored.length === 0) {
+      return null;
+    }
+    return readPricingSheet(JSON.stringify((stored[0] as { rows?: unknown }).rows ?? []));
+  },
+  save: (rows) => replaceOnGateway(pricingSheetsPath, [{ name: "desk", rows }]),
+};

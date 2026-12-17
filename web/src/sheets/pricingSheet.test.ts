@@ -1,5 +1,6 @@
 import {
   emptySheetRow,
+  gatewayPricingSheetStore,
   isBlank,
   isComplete,
   mostSheetRows,
@@ -124,5 +125,39 @@ describe("pricing sheet", () => {
     expect(readPricingSheet("{")).toEqual([]);
     expect(readPricingSheet(JSON.stringify({ rows: [] }))).toEqual([]);
     expect(readPricingSheet(null)).toEqual([]);
+  });
+
+  it("reads the first sheet the gateway keeps, and saves the rows as the desk sheet with the anti-forgery header", async () => {
+    const fetch = vi.fn(async (_path: string, init?: RequestInit) =>
+      init?.method === "PUT"
+        ? new Response(null, { status: 204 })
+        : new Response(
+            JSON.stringify([
+              { name: "desk", rows: [row()] },
+              { name: "other", rows: [] },
+            ]),
+            { status: 200 },
+          ),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    expect(await gatewayPricingSheetStore.read()).toEqual([row()]);
+    await gatewayPricingSheetStore.save([row()]);
+
+    const put = fetch.mock.calls.find(([, init]) => init?.method === "PUT");
+    expect(put?.[0]).toBe("/bff/pricing-sheets");
+    expect(JSON.parse(String(put?.[1]?.body))).toEqual([{ name: "desk", rows: [row()] }]);
+    expect((put?.[1]?.headers as Record<string, string> | undefined)?.["X-CSRF"]).toBe("1");
+    vi.unstubAllGlobals();
+  });
+
+  it("has nothing to open when the gateway keeps no sheet", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("[]", { status: 200 })),
+    );
+
+    expect(await gatewayPricingSheetStore.read()).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

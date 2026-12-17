@@ -1,6 +1,7 @@
 using System.Reflection;
 using Gateway.Authentication;
 using Gateway.DeskModelContext;
+using Gateway.DeskPreferences;
 using Gateway.OptionChainStreaming;
 using Gateway.QuoteRequests;
 using Microsoft.AspNetCore.Authorization;
@@ -60,6 +61,7 @@ public sealed class DeskAudienceTests
         HubOf(endpoints, ClientOptionChainHub.Path).ShouldBe(optionChainHub);
         HubOf(endpoints, ClientQuoteRequestHub.Path).ShouldBe(quoteRequestHub);
         endpoints.Any(endpoint => endpoint.RoutePattern.RawText?.StartsWith(DeskModelContextEndpoint.Path, StringComparison.Ordinal) is true).ShouldBe(servesTheDeskAssistant);
+        endpoints.Any(endpoint => endpoint.RoutePattern.RawText == PricingSheetEndpoints.Path).ShouldBe(servesTheDeskAssistant);
     }
 
     private static Type? HubOf(IEnumerable<RouteEndpoint> endpoints, string path) =>

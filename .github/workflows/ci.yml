@@ -122,6 +122,7 @@ jobs:
     needs: [plan, build]
     permissions:
       contents: read
+      pull-requests: write
       security-events: write
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.groups != '[]' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     timeout-minutes: ${{ matrix.group == 'mutation' && 210 || matrix.group == 'concurrency' && github.event_name == 'schedule' && 90 || matrix.group == 'desk' && 75 || matrix.group == 'benchmarks' && 60 || 45 }}
@@ -209,6 +210,18 @@ jobs:
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: ci-reports/sarif/findings.sarif
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: always() && matrix.group != 'desk' && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
+        with:
+          node-version: 26.15.0
+      - name: Failure of the group told in the pull request, and its recovery
+        if: always() && matrix.group != 'desk' && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node ci/cli/pullRequestReport.ts "${{ matrix.group }}" ci-reports
       - name: Verdict of the group
         if: matrix.group != 'desk'
         run: |

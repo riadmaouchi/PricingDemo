@@ -48,13 +48,37 @@ function SignIn() {
 
 export type FullWidthViewOf = (view: DeskView, board: TraderBoard | null, underlyingSymbol: string) => ReactNode;
 
+export const deskViewStorageKey = "pricing-desk-view";
+
+function rememberedView(): DeskView | null {
+  try {
+    return (window.localStorage.getItem(deskViewStorageKey) as DeskView | null) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberView(view: DeskView) {
+  try {
+    window.localStorage.setItem(deskViewStorageKey, view);
+  } catch {
+    return;
+  }
+}
+
 type DeskShellProps = {
   availableViewsOf: (user: SignedInTrader) => readonly DeskView[];
+  firstViewOf?: (user: SignedInTrader) => DeskView;
   fullWidthViewOf: FullWidthViewOf;
   pricingParametersOf?: (underlyingSymbol: string, expiryDate: string) => ReactNode;
 };
 
-export function DeskShell({ availableViewsOf, fullWidthViewOf, pricingParametersOf }: Readonly<DeskShellProps>) {
+export function DeskShell({
+  availableViewsOf,
+  firstViewOf = () => "chain",
+  fullWidthViewOf,
+  pricingParametersOf,
+}: Readonly<DeskShellProps>) {
   const { t } = useTranslation();
   const trader = useSignedInTrader();
   const { preference, theme, setPreference } = useDeskTheme();
@@ -62,7 +86,11 @@ export function DeskShell({ availableViewsOf, fullWidthViewOf, pricingParameters
     underlyingSymbol: defaultUnderlyingSymbol,
     expiryDate: "",
   });
-  const [view, setView] = useState<DeskView>("chain");
+  const [chosenView, setChosenView] = useState<DeskView | null>(rememberedView);
+  const setView = useCallback((next: DeskView) => {
+    rememberView(next);
+    setChosenView(next);
+  }, []);
   const streamedSelection = selection.expiryDate ? selection : null;
   const { board, status } = useOptionChainStream(streamedSelection);
   const now = useNow(1_000);
@@ -84,6 +112,7 @@ export function DeskShell({ availableViewsOf, fullWidthViewOf, pricingParameters
 
   const shownStatus = streamedSelection ? status : "disconnected";
   const availableViews = availableViewsOf(trader.data);
+  const view = chosenView ?? firstViewOf(trader.data);
   const shownView = availableViews.includes(view) ? view : "chain";
   const boardHostProps = pricingParametersOf ? { pricingParametersOf } : {};
   return (

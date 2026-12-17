@@ -7,6 +7,7 @@ import { App } from "./App";
 import { type TraderBoardMessage, TraderBoardMessageKind } from "./chains/traderBoard";
 import { traderBoardMessage } from "./chains/traderBoardMessages.testkit";
 import { ClientApp } from "./client/ClientApp";
+import { deskViewStorageKey } from "./shell/DeskShell";
 
 const lazyPanelTimeoutInMilliseconds = 5_000;
 
@@ -190,6 +191,7 @@ async function push(message: TraderBoardMessage) {
 }
 
 function renderDesk() {
+  window.localStorage.setItem(deskViewStorageKey, "chain");
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <App />
@@ -427,6 +429,26 @@ describe("pricing desk", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Référentiel" }));
     expect(await screen.findByRole("radio", { name: "Référentiel", checked: true })).toBeInTheDocument();
     expect(screen.queryByRole("radiogroup", { name: "Échéance" })).toBeNull();
+  });
+
+  it("opens the cockpit of a trader on the request inbox, then on the view the trader chose last", async () => {
+    window.localStorage.removeItem(deskViewStorageKey);
+    const first = render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <App />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole("radio", { name: "Demandes de prix", checked: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Positions" }));
+    first.unmount();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <App />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole("radio", { name: "Positions", checked: true })).toBeInTheDocument();
   });
 
   it("offers no price request on an expired chain", async () => {

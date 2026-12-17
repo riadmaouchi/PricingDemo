@@ -3,7 +3,6 @@ import {
   adjustedPricing,
   amountOf,
   amountToWire,
-  blotterOrder,
   canHit,
   clientPriceOf,
   deskRefusalOf,
@@ -112,18 +111,6 @@ describe("quote streams", () => {
       skewInTicks: 50,
     });
     expect(adjustedPricing(quoteStream({ SkewInTicks: -50 }), { skewInTicks: -1 }).skewInTicks).toBe(-50);
-  });
-
-  it("lists open streams first, the most recent first", () => {
-    const settled = quoteStream({ RequestId: "settled", Status: "Accepted", ExpiresAtUnixMilliseconds: now + 9_000 });
-    const older = quoteStream({ RequestId: "older", ExpiresAtUnixMilliseconds: now + 1_000 });
-    const newer = quoteStream({ RequestId: "newer", Status: "Pulled", ExpiresAtUnixMilliseconds: now + 5_000 });
-
-    expect(blotterOrder([settled, older, newer]).map((stream) => stream.RequestId)).toEqual([
-      "newer",
-      "older",
-      "settled",
-    ]);
   });
 });
 

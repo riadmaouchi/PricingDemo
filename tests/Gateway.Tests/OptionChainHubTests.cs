@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Security.Claims;
 using Gateway.Authentication;
 using Gateway.OptionChainStreaming;
+using Gateway.PricingSheets;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -51,7 +52,7 @@ public sealed class OptionChainHubTests
         new(FeedsOver(new OneUpdateThenSilence(UpdateWithDeskFair)), venues, TestClock.Current, metrics) { Context = context };
 
     private OptionChainHub CockpitHub(HubCallerContext context) =>
-        new(FeedsOver(new OneUpdateThenSilence(UpdateWithDeskFair)), venues, pricingInputs, deskMarks, TestClock.Current, metrics) { Context = context };
+        new(FeedsOver(new OneUpdateThenSilence(UpdateWithDeskFair)), venues, pricingInputs, deskMarks, new PricingSheetValuation(FeedsOver(new OneUpdateThenSilence(UpdateWithDeskFair)), Substitute.For<IGrainFactory>(), TestClock.Current), TestClock.Current, metrics) { Context = context };
 
     private static async Task<TraderBoardMessage> FirstBoardOf(IAsyncEnumerable<TraderBoardMessage> stream)
     {

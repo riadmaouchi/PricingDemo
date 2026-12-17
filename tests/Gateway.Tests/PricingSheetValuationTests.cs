@@ -1,0 +1,119 @@
+using System.Runtime.CompilerServices;
+using Gateway.OptionChainStreaming;
+using Gateway.PricingSheets;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using NSubstitute;
+using Pricing.Contracts;
+
+namespace Gateway.Tests;
+
+public sealed class PricingSheetValuationTests
+{
+    private static readonly DateOnly Christmas = new(2026, 12, 25);
+
+    private static readonly OptionChainTheoreticalValuesUpdate ListedChain = new(
+        "BTC",
+        Christmas,
+        4,
+        DateTimeOffset.UnixEpoch,
+        60_000,
+        DateTimeOffset.UnixEpoch,
+        1,
+        false,
+        false,
+        OptionTheoreticalValueColumns.Of([
+            new OptionTheoreticalValueLine(Guid.NewGuid(), OptionRightCode.Call, 60_000, 3_000, 0.5, 0.0001, 70, -90, 30,
+                2_990, 3_010, 0.52, 0.53, 0.54, 0.53, 5, 4, 6, 0.55, DeskFairValue: 3_120, DeskVolatility: 0.57),
+        ]),
+        0.55,
+        60_100);
+
+    private readonly IGrainFactory grains = Substitute.For<IGrainFactory>();
+    private readonly IUnderlyingGrain underlying = Substitute.For<IUnderlyingGrain>();
+
+    public PricingSheetValuationTests() => grains.GetGrain<IUnderlyingGrain>("BTC", Arg.Any<string?>()).Returns(underlying);
+
+    private PricingSheetValuation ValuationOver(IOptionChainUpstream upstream) =>
+        new(new OptionChainFeeds(upstream, Options.Create(new OptionChainFeedsOptions()), TestClock.Current, NullLogger<OptionChainFeeds>.Instance), grains, TestClock.Current);
+
+    [Fact]
+    public async Task A_listed_option_takes_its_values_from_its_chain_with_the_desk_fair_and_the_screen()
+    {
+        var values = await ValuationOver(new ChainsListed(ListedChain)).ValueAsync([new PricingSheetRowMessage("btc", "2026-12-25", 60_000, "Call")], TestContext.Current.CancellationToken);
+
+        var value = values.ShouldHaveSingleItem();
+        value.Source.ShouldBe(PricingSheetValueMessage.Listed);
+        (value.TheoreticalValue, value.DeskFairValue, value.Delta, value.BidPrice, value.AskPrice, value.ModelVolatility, value.Forward)
+            .ShouldBe((3_000, 3_120, 0.5, 2_990, 3_010, 0.55, 60_100));
+        await underlying.DidNotReceiveWithAnyArgs().ValueUnlistedOptionAsync(default, default, default);
+    }
+
+    [Fact]
+    public async Task A_strike_the_chain_does_not_list_is_valued_on_the_surface()
+    {
+        underlying.ValueUnlistedOptionAsync(Christmas, 61_000, OptionRightCode.Put)
+            .Returns(new UnlistedOptionReading(Christmas, 61_000, OptionRightCode.Put, null, 4_200, -0.6, 0.0001, 72, -95, 0.56, 60_100, 0.04, "Futures", 0.02));
+
+        var value = (await ValuationOver(new ChainsListed(ListedChain)).ValueAsync([new PricingSheetRowMessage("BTC", "2026-12-25", 61_000, "Put")], TestContext.Current.CancellationToken)).ShouldHaveSingleItem();
+
+        value.Source.ShouldBe(PricingSheetValueMessage.Unlisted);
+        (value.TheoreticalValue, value.DeskFairValue, value.Delta, value.ModelVolatility, value.Forward).ShouldBe((4_200, 4_200, -0.6, 0.56, 60_100));
+        double.IsNaN(value.BidPrice).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task An_expiry_no_venue_lists_is_valued_on_the_surface_and_a_surface_refusal_is_named()
+    {
+        var march = new DateOnly(2027, 3, 26);
+        underlying.ValueUnlistedOptionAsync(march, 70_000, OptionRightCode.Call)
+            .Returns(new UnlistedOptionReading(march, 70_000, OptionRightCode.Call, "SurfaceOutsideTheSpreads"));
+
+        var value = (await ValuationOver(new ChainsListed(ListedChain)).ValueAsync([new PricingSheetRowMessage("BTC", "2027-03-26", 70_000, "Call")], TestContext.Current.CancellationToken)).ShouldHaveSingleItem();
+
+        value.Source.ShouldBe(PricingSheetValueMessage.Unavailable);
+        value.Refusal.ShouldBe("SurfaceOutsideTheSpreads");
+    }
+
+    [Theory]
+    [InlineData("", "2026-12-25", 60_000, "Call")]
+    [InlineData("BTC", "25/12/2026", 60_000, "Call")]
+    [InlineData("BTC", "2026-12-25", 0, "Call")]
+    [InlineData("BTC", "2026-12-25", double.NaN, "Put")]
+    [InlineData("BTC", "2026-12-25", 60_000, "Straddle")]
+    public async Task A_row_with_invalid_terms_is_refused_without_reaching_the_engine(string symbol, string expiry, double strike, string right)
+    {
+        var value = (await ValuationOver(new ChainsListed(ListedChain)).ValueAsync([new PricingSheetRowMessage(symbol, expiry, strike, right)], TestContext.Current.CancellationToken)).ShouldHaveSingleItem();
+
+        (value.Source, value.Refusal).ShouldBe((PricingSheetValueMessage.Unavailable, "InvalidTerms"));
+        await underlying.DidNotReceiveWithAnyArgs().ValueUnlistedOptionAsync(default, default, default);
+    }
+
+    [Fact]
+    public async Task A_sheet_is_bounded_in_rows_and_in_chains()
+    {
+        var valuation = ValuationOver(new ChainsListed(ListedChain));
+        var tooManyRows = Enumerable.Repeat(new PricingSheetRowMessage("BTC", "2026-12-25", 60_000, "Call"), PricingSheetValuation.MostRowsPerCall + 1).ToArray();
+        var tooManyChains = Enumerable.Range(0, PricingSheetValuation.MostChainsPerCall + 1)
+            .Select(day => new PricingSheetRowMessage("BTC", Christmas.AddDays(day).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), 60_000, "Call"))
+            .ToArray();
+
+        (await Should.ThrowAsync<HubException>(() => valuation.ValueAsync(tooManyRows, TestContext.Current.CancellationToken))).Message.ShouldContain("500");
+        (await Should.ThrowAsync<HubException>(() => valuation.ValueAsync(tooManyChains, TestContext.Current.CancellationToken))).Message.ShouldContain("20");
+    }
+
+    private sealed class ChainsListed(OptionChainTheoreticalValuesUpdate listed) : IOptionChainUpstream
+    {
+        public async IAsyncEnumerable<OptionChainTheoreticalValuesUpdate> WatchTheoreticalValuesAsync(string optionChainKey, [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            if (optionChainKey != OptionChainGrainKey.For(listed.UnderlyingSymbol, listed.ExpiryDate))
+            {
+                yield break;
+            }
+
+            yield return listed;
+            await Task.Delay(Timeout.InfiniteTimeSpan, TestClock.Current, cancellationToken);
+        }
+    }
+}

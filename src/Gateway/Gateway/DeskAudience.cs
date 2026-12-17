@@ -1,4 +1,5 @@
 using Gateway.DeskModelContext;
+using Gateway.DeskPreferences;
 using Gateway.OptionChainStreaming;
 using Gateway.QuoteRequests;
 
@@ -34,6 +35,7 @@ public static class DeskAudience
         endpoints.MapHub<OptionChainHub>(ClientOptionChainHub.Path, hub => hub.CloseOnAuthenticationExpiration = true);
         endpoints.MapHub<QuoteRequestHub>(ClientQuoteRequestHub.Path, hub => hub.CloseOnAuthenticationExpiration = true);
         endpoints.MapDeskModelContext();
+        endpoints.MapPricingSheetEndpoints();
         return endpoints;
     }
 }

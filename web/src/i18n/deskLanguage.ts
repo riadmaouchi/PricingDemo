@@ -34,18 +34,27 @@ function readStoredLanguage(): string | null {
   }
 }
 
-export function startDeskTranslations(language?: DeskLanguage) {
+type PageMessages = { readonly fr: object; readonly en: object };
+
+export function startDeskTranslations(language?: DeskLanguage, pageMessages?: PageMessages) {
   const initialLanguage =
     language ?? preferredDeskLanguage(readStoredLanguage(), navigator.languages ?? [navigator.language]);
   if (!i18next.isInitialized) {
     void i18next.use(initReactI18next).init({
-      resources: { fr: { translation: fr }, en: { translation: en } },
+      resources: {
+        fr: { translation: { ...fr, ...pageMessages?.fr } },
+        en: { translation: { ...en, ...pageMessages?.en } },
+      },
       lng: initialLanguage,
       fallbackLng: "fr",
       interpolation: { escapeValue: false },
       initAsync: false,
     });
-  } else if (i18next.language !== initialLanguage) {
+  } else if (pageMessages) {
+    i18next.addResourceBundle("fr", "translation", pageMessages.fr, true, false);
+    i18next.addResourceBundle("en", "translation", pageMessages.en, true, false);
+  }
+  if (i18next.isInitialized && i18next.language !== initialLanguage) {
     void i18next.changeLanguage(initialLanguage);
   }
   return i18next;

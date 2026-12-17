@@ -91,6 +91,8 @@ Phase 1 changes no behaviour and can merge on its own. Phase 2 removes the leak 
 - Phase 1, step 2a: the gateway serves the cockpit or the client site (`Gateway:Audience`); the client hubs hold no desk method.
 - Phase 1, step 2b: the client host is routed to the client gateway (`services.gatewayClient`, off until an environment turns it on), with its own Keycloak client and secret. One `web` image serves the page of each host (decision 0030, revision).
 
+- Phase 1, step 3 (first part): messages are split per page. The desk view texts (`parameters`, `parametersView`, `blotter`, `positions`) live in `cockpitMessages.ts`, added by the cockpit entry only. The client startup budget goes from 230 to 227 KB. The npm workspaces remain to do.
+
 ## Risks
 
 - **Two sessions for a user holding both roles.** One sign-in per host, accepted; Keycloak SSO makes the second one silent.

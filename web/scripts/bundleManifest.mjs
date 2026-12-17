@@ -46,6 +46,7 @@ export const deskOnlyMarkers = [
   "DescribeDeskVolatilityMarks",
   "DescribePricingInputs",
   "ValueSheetRows",
+  "/bff/pricing-sheets",
   "/api/positions",
 ];
 

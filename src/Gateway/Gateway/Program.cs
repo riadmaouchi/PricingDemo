@@ -25,6 +25,7 @@ builder.Services.AddSingleton<IOptionChainUpstream, OrleansOptionChainUpstream>(
 builder.Services.AddSingleton<IUnderlyingVenues, OrleansUnderlyingVenues>();
 builder.Services.AddSingleton<IChainPricingInputs, OrleansChainPricingInputs>();
 builder.Services.AddSingleton<IDeskVolatilityMarks, OrleansDeskVolatilityMarks>();
+builder.Services.AddSingleton<IPricingSheetBook>(services => new ValkeyPricingSheetBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<IFavouriteChainBook>(services => new ValkeyFavouriteChainBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<OptionChainFeeds>();
 builder.Services.AddSingleton<PricingSheetValuation>();

@@ -1,0 +1,77 @@
+name: living documentation
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: Run of ci whose test reports are published
+        required: true
+
+concurrency:
+  group: living-documentation
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion != 'cancelled' &&
+       (startsWith(github.event.workflow_run.head_branch, 'v') ||
+        ((github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'workflow_dispatch') && github.event.workflow_run.head_branch == 'main')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      REPORTS_RUN: ${{ inputs.run-id || github.event.workflow_run.id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+      - name: Test reports of the .NET projects
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reports-quality
+          path: test-reports
+          run-id: ${{ env.REPORTS_RUN }}
+          github-token: ${{ github.token }}
+      - name: Test reports of the desk
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reports-desk
+          path: test-reports
+          run-id: ${{ env.REPORTS_RUN }}
+          github-token: ${{ github.token }}
+      - name: Living documentation of the rules the tests prove
+        run: |
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REPORTS_RUN" --jq .head_sha)
+          node ci/cli/livingDocumentation.ts test-reports living-documentation "$commit" "$GITHUB_REPOSITORY" | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: living-documentation
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Living documentation attached to the release
+        if: github.event_name == 'workflow_run' && startsWith(github.event.workflow_run.head_branch, 'v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          tar -czf living-documentation.tar.gz -C living-documentation .
+          gh release upload "$RELEASE_TAG" living-documentation.tar.gz --clobber

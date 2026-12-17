@@ -85,6 +85,7 @@ export function DeskShell({ availableViewsOf, fullWidthViewOf, pricingParameters
   const shownStatus = streamedSelection ? status : "disconnected";
   const availableViews = availableViewsOf(trader.data);
   const shownView = availableViews.includes(view) ? view : "chain";
+  const boardHostProps = pricingParametersOf ? { pricingParametersOf } : {};
   return (
     <TooltipProvider>
       <QuoteTicketsProvider>
@@ -127,7 +128,7 @@ export function DeskShell({ availableViewsOf, fullWidthViewOf, pricingParameters
                   theme={theme}
                   isFavourite={streamedSelection !== null && isFavourite(favourites, streamedSelection)}
                   canRequestPrices={canRequestPrices(trader.data)}
-                  {...(pricingParametersOf ? { pricingParametersOf } : {})}
+                  {...boardHostProps}
                   onToggleFavourite={() => {
                     if (streamedSelection) {
                       toggleFavourite(streamedSelection);

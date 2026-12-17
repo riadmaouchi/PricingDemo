@@ -397,6 +397,10 @@ describe("pricing desk", () => {
     expect(views).toEqual(["Chaîne d'options", "Marchés", "Référentiel"]);
     expect(screen.queryByTestId("pricing-parameters-trigger")).toBeNull();
     expect(screen.getByRole("button", { name: /Demander un prix sur le Put/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Référentiel" }));
+    expect(await screen.findByRole("radio", { name: "Référentiel", checked: true })).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup", { name: "Échéance" })).toBeNull();
   });
 
   it("offers no price request on an expired chain", async () => {

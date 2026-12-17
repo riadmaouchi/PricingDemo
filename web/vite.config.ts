@@ -91,7 +91,7 @@ export default defineConfig({
         test: {
           name: "logic",
           environment: "node",
-          include: ["src/**/*.test.ts", "load/**/*.test.ts"],
+          include: ["src/**/*.test.ts", "load/**/*.test.ts", "scripts/**/*.test.ts"],
           exclude: testsReadingTheBrowser,
         },
       },

@@ -12,6 +12,9 @@ const DeskPositions = lazy(() =>
 const ParametersAndMarksView = lazy(() =>
   import("./parameters/ParametersAndMarksView").then((module) => ({ default: module.ParametersAndMarksView })),
 );
+const PricingSheetView = lazy(() =>
+  import("./sheets/PricingSheetView").then((module) => ({ default: module.PricingSheetView })),
+);
 const QuoteBlotter = lazy(() => import("./quotes/QuoteBlotter").then((module) => ({ default: module.QuoteBlotter })));
 
 const cockpitViewOf: FullWidthViewOf = (view, board, underlyingSymbol) => {
@@ -20,6 +23,8 @@ const cockpitViewOf: FullWidthViewOf = (view, board, underlyingSymbol) => {
       return <QuoteBlotter />;
     case "positions":
       return <DeskPositions board={board} />;
+    case "sheets":
+      return <PricingSheetView />;
     case "parameters":
       return <ParametersAndMarksView />;
     case "markets":

@@ -280,6 +280,60 @@ const cockpitMessageTree = {
     vegaPerPoint: { fr: "Vega $/pt", en: "Vega $/pt" },
     thetaPerDay: { fr: "Theta $/jour", en: "Theta $/day" },
   },
+  sheets: {
+    title: { fr: "Feuille de pricing", en: "Pricing sheet" },
+    hint: {
+      fr: "Tapez dans la dernière ligne pour pricer une option, listée ou non ; les valeurs suivent le marché chaque seconde.",
+      en: "Type in the last row to price an option, listed or not; values follow the market every second.",
+    },
+    cell: { fr: "{{column}}, ligne {{row}}", en: "{{column}}, row {{row}}" },
+    columns: {
+      underlying: { fr: "Sous-jacent", en: "Underlying" },
+      expiry: { fr: "Échéance", en: "Expiry" },
+      strike: { fr: "Strike", en: "Strike" },
+      right: { fr: "Type", en: "Right" },
+      side: { fr: "Sens", en: "Side" },
+      quantity: { fr: "Quantité", en: "Quantity" },
+      source: { fr: "Source", en: "Source" },
+      deskFair: { fr: "Fair du desk", en: "Desk fair" },
+      theoretical: { fr: "Théorique", en: "Theoretical" },
+      bid: { fr: "Bid", en: "Bid" },
+      ask: { fr: "Ask", en: "Ask" },
+      delta: { fr: "Delta", en: "Delta" },
+      vega: { fr: "Vega", en: "Vega" },
+      theta: { fr: "Theta", en: "Theta" },
+      actions: { fr: "Actions", en: "Actions" },
+    },
+    call: { fr: "Call", en: "Call" },
+    put: { fr: "Put", en: "Put" },
+    buy: { fr: "Achat", en: "Buy" },
+    sell: { fr: "Vente", en: "Sell" },
+    duplicate: { fr: "Dupliquer", en: "Duplicate" },
+    remove: { fr: "Supprimer", en: "Remove" },
+    totals: {
+      fr: "Paquet ({{count}} lignes valorisées)",
+      en: "Package ({{count}} rows valued)",
+    },
+    sources: {
+      Listed: { fr: "Listée", en: "Listed" },
+      Unlisted: { fr: "Surface", en: "Surface" },
+      Unavailable: { fr: "Indisponible", en: "Unavailable" },
+    },
+    refusals: {
+      InvalidTerms: { fr: "Termes invalides", en: "Invalid terms" },
+      NoSurface: { fr: "Pas encore de surface de vol", en: "No volatility surface yet" },
+      NoSpot: { fr: "Pas de spot", en: "No spot" },
+      BeyondTheListedExpiries: {
+        fr: "Au-delà des échéances listées : pas d'extrapolation",
+        en: "Beyond the listed expiries: no extrapolation",
+      },
+      SurfaceOutsideTheSpreads: {
+        fr: "La surface sort des spreads du marché",
+        en: "The surface leaves the market spreads",
+      },
+      other: { fr: "Indisponible", en: "Unavailable" },
+    },
+  },
 } as const satisfies MessageTree;
 
 export type CockpitMessages = InOneLanguage<typeof cockpitMessageTree>;

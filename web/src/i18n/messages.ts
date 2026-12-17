@@ -21,6 +21,7 @@ const deskMessages = {
     positionsView: { fr: "Positions", en: "Positions" },
     marketsView: { fr: "Marchés", en: "Markets" },
     parametersView: { fr: "Paramètres et marks", en: "Parameters and marks" },
+    sheetsView: { fr: "Feuilles", en: "Sheets" },
     views: { fr: "Vue", en: "View" },
     signOut: { fr: "Déconnexion", en: "Sign out" },
     theme: { fr: "Thème", en: "Theme" },

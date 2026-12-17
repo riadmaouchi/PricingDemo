@@ -87,11 +87,13 @@ Phase 1 changes no behaviour and can merge on its own. Phase 2 removes the leak 
 - **Workstation memory.** One more gateway pod (about 180 MB under load) and two nginx pods. Measure before turning it on in `workstation`; the light profile may keep one gateway serving both audiences, routed by host.
 - **Mutation baselines.** The incremental desk baseline is keyed per workspace; the first run of each app mutates it fully.
 
-## Decisions to take
+## Decisions
 
-1. What a client sees on a chain: screen market only, or also our theoretical value and greeks?
-2. Hosts: `client.` and `desk.` subdomains, or paths on one host. Subdomains are recommended: separate cookies, CSP and Keycloak clients.
-3. One gateway image with two audiences (recommended), or two gateway projects.
-4. Does the client site show positions (net per option across its own trades) or only trades?
-5. Pricing sheets: stay on AG Grid Community (editing, row transactions, keyboard), or license AG Grid Enterprise for range selection, the fill handle and pasting blocks?
-6. How many rows a sheet may hold and how many sheets a trader may keep (stream size and `desk-state` memory)?
+Taken in [decision 0030](decisions/0030-client-site-and-trader-cockpit.md) on 17 December 2026:
+
+1. A client sees the screen market of the venues and our executable price inside its own request only; never our theoretical value, greeks, smile, desk fair, marks, trace or decisions.
+2. Subdomains `client.` and `desk.`, each with its own cookie, CSP, Keycloak client and image.
+3. One gateway image with two compositions (`Gateway:Audience`), deployed separately; one shared deployment on the workstation.
+4. The client sees its own trades and its net position per option derived from them.
+5. AG Grid Enterprise for the cockpit (licence to buy before phase 4b), Community for the client site.
+6. At most 20 sheets of 500 rows per trader; only rows in the viewport streamed, conflated every 250 ms; hub messages decoded in a Web Worker.

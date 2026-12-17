@@ -203,6 +203,26 @@
           }
         }
       ]
+    },
+    {
+      "name": "request-history.read-own",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "request-history-api-audience-own",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "request-history-api",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "clients": [
@@ -240,7 +260,8 @@
         "pricing-parameters.read",
         "pricing-parameters.write",
         "positions.read",
-        "request-history.read"
+        "request-history.read",
+        "request-history.read-own"
       ],
       "fullScopeAllowed": false
     },

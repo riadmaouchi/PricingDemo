@@ -11,13 +11,15 @@ public static class TestAccessTokens
 
     public static readonly SymmetricSecurityKey SigningKey = new(RandomNumberGenerator.GetBytes(32));
 
-    public static string IssueFor(params string[] scopes) =>
+    public static string IssueFor(params string[] scopes) => IssueForSubject("integration-trader", scopes);
+
+    public static string IssueForSubject(string subject, params string[] scopes) =>
         new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = Issuer,
             Audience = Audience,
             Expires = TestClock.Current.GetUtcNow().UtcDateTime.AddMinutes(5),
-            Claims = new Dictionary<string, object> { ["sub"] = "integration-trader", ["scope"] = string.Join(' ', scopes) },
+            Claims = new Dictionary<string, object> { ["sub"] = subject, ["scope"] = string.Join(' ', scopes) },
             SigningCredentials = new SigningCredentials(SigningKey, SecurityAlgorithms.HmacSha256),
         });
 }

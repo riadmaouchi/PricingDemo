@@ -39,3 +39,33 @@ public sealed record ArchivedRequestResponse(
             request.RejectionReason,
             [.. request.Decisions.Select(decision => new ArchivedDecisionResponse(decision.DecidedAt, decision.DecidedBy, decision.Kind, decision.Detail))]);
 }
+
+public sealed record OwnRequestResponse(
+    Guid RequestId,
+    string StrategyName,
+    string UnderlyingSymbol,
+    IReadOnlyList<ArchivedLegResponse> Legs,
+    decimal Quantity,
+    DateTimeOffset RequestedAt,
+    DateTimeOffset SettledAt,
+    string Outcome,
+    Guid? TradeId,
+    string? TradeSide,
+    decimal? TradePrice,
+    string? RejectionReason)
+{
+    public static OwnRequestResponse Of(ArchivedRequest request) =>
+        new(
+            request.RequestId,
+            request.StrategyName,
+            request.UnderlyingSymbol,
+            [.. request.Legs.Select(leg => new ArchivedLegResponse(leg.OptionId, leg.UnderlyingSymbol, leg.ExpiryDate, leg.Strike, leg.Right, leg.Ratio, leg.Direction))],
+            request.Quantity,
+            request.RequestedAt,
+            request.SettledAt,
+            request.Outcome.ToString(),
+            request.Trade?.TradeId,
+            request.Trade?.ClientSide,
+            request.Trade?.Price,
+            request.RejectionReason);
+}

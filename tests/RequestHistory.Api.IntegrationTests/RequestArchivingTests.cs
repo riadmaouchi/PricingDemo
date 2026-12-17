@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Quoting.Contracts;
@@ -139,6 +140,51 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
         outcomes.Order().ShouldBe([ArchivingOutcome.Archived, ArchivingOutcome.AlreadyArchived]);
         (await RequestsOnceArchivedAsync(TraderWithScopes("request-history.read"), string.Empty, requests => requests.Length == 1))
             .ShouldHaveSingleItem().RequestId.ShouldBe(settled.RequestId);
+    }
+
+    [Fact]
+    public async Task A_client_reads_its_own_settled_requests_without_the_decisions_of_the_desk()
+    {
+        var alice = $"client-{Guid.NewGuid():N}";
+        var traded = Settled("Accepted", alice);
+        var rejected = Settled("Rejected", alice, settledAt: SettledAt.AddMinutes(1));
+        var someoneElse = Settled("Accepted", $"client-{Guid.NewGuid():N}");
+        foreach (var settled in new[] { traded, rejected, someoneElse })
+        {
+            await PublishAsync(settled);
+        }
+
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestAccessTokens.IssueForSubject(alice, "request-history.read-own"));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(ArchivingTimeout);
+        JsonElement own;
+        while (true)
+        {
+            own = await client.GetFromJsonAsync<JsonElement>("/v1/requests/mine", timeout.Token);
+            if (own.GetArrayLength() == 2)
+            {
+                break;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(200), timeout.Token);
+        }
+
+        own.EnumerateArray().Select(request => request.GetProperty("requestId").GetGuid()).ShouldBe([rejected.RequestId, traded.RequestId]);
+        own[1].GetProperty("tradePrice").GetDecimal().ShouldBe(3_050m);
+        own[0].GetProperty("rejectionReason").GetString().ShouldBe("too large");
+        own.EnumerateArray().SelectMany(request => request.EnumerateObject().Select(property => property.Name)).ShouldNotContain("decisions");
+        own.EnumerateArray().SelectMany(request => request.EnumerateObject().Select(property => property.Name)).ShouldNotContain("clientId");
+    }
+
+    [Fact]
+    public async Task Reading_ones_own_requests_needs_its_own_scope_and_the_desk_scope_does_not_give_it()
+    {
+        using var withTheDeskScope = await TraderWithScopes("request-history.read").GetAsync("/v1/requests/mine", TestContext.Current.CancellationToken);
+        using var withTheOwnScope = await TraderWithScopes("request-history.read-own").GetAsync("/v1/requests", TestContext.Current.CancellationToken);
+
+        withTheDeskScope.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        withTheOwnScope.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Fact]

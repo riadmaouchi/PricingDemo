@@ -22,7 +22,7 @@ public sealed class GatewayAuthenticationOptions
         "instruments.read", "instruments.write", "instruments.import",
         "pricing-parameters.read", "pricing-parameters.write",
         "positions.read",
-        "request-history.read",
+        "request-history.read", "request-history.read-own",
     ];
 
     public IReadOnlyList<string> EffectiveScopes => Scopes.Length > 0 ? Scopes : DefaultScopes;

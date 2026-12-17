@@ -10,7 +10,9 @@ public sealed class OptionPositionTests
     private static readonly PositionedOption ChristmasCall = new(Guid.NewGuid(), "BTC", new DateOnly(2026, 12, 25), 62_000m, OptionRight.Call);
 
     private static BookedTrade Desk(DeskSide side, decimal quantity, decimal price, int minutesLater = 0) =>
-        new(Guid.NewGuid(), ChristmasCall, side, quantity, price, Now.AddMinutes(minutesLater));
+        new(Guid.NewGuid(), ChristmasCall, side, quantity, price, Now.AddMinutes(minutesLater), Origin);
+
+    private static readonly TradeOrigin Origin = new(Guid.NewGuid(), "client-1", 1);
 
     [Theory]
     [InlineData("Buy", DeskSide.Sell)]
@@ -104,7 +106,7 @@ public sealed class OptionPositionTests
         var position = new OptionPosition(ChristmasCall);
         var otherOption = ChristmasCall with { OptionId = Guid.NewGuid() };
 
-        Should.Throw<ArgumentException>(() => position.Book(new BookedTrade(Guid.NewGuid(), otherOption, DeskSide.Buy, 1m, 1m, Now)));
+        Should.Throw<ArgumentException>(() => position.Book(new BookedTrade(Guid.NewGuid(), otherOption, DeskSide.Buy, 1m, 1m, Now, Origin)));
         Should.Throw<ArgumentOutOfRangeException>(() => position.Book(Desk(DeskSide.Buy, 0m, 1m)));
         Should.Throw<ArgumentOutOfRangeException>(() => position.Book(Desk(DeskSide.Buy, 1m, -1m)));
         position.TradeCount.ShouldBe(0);

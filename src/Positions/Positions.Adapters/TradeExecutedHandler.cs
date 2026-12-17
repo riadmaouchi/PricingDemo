@@ -22,5 +22,6 @@ public sealed class TradeExecutedHandler(BookExecutedTrade booking) : IMessageHa
             BookedTrade.DeskSideOpposite(trade.Side),
             trade.Quantity,
             trade.Price,
-            trade.ExecutedAt);
+            trade.ExecutedAt,
+            new TradeOrigin(trade.RequestId, trade.ClientId, trade.QuoteVersion));
 }

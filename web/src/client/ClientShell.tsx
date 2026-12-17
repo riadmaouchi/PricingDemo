@@ -1,5 +1,5 @@
 import { LogOutIcon } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
@@ -12,8 +12,10 @@ import { MarketsView } from "../desk/MarketsView";
 import { QuoteTicketsProvider } from "../quotes/quoteTickets";
 import { signOut } from "../session/signOut";
 import { canRequestPrices, useSignedInTrader } from "../session/useSignedInTrader";
+import { isDarkDeskTheme, useDeskTheme } from "../shell/deskTheme";
 import { LanguageSwitcher } from "../shell/LanguageSwitcher";
 import { SignIn } from "../shell/SignIn";
+import { ThemeToggle } from "../shell/ThemeToggle";
 import { useNow } from "../shell/useNow";
 
 const OwnTrades = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnTrades })));
@@ -21,12 +23,12 @@ const OwnTrades = lazy(() => import("./OwnTrades").then((module) => ({ default: 
 export const clientSections = ["markets", "trade", "activity"] as const;
 export type ClientSection = (typeof clientSections)[number];
 
-const clientTheme = "day";
 const defaultUnderlyingSymbol = "BTC";
 
 export function ClientShell() {
   const { t } = useTranslation();
   const client = useSignedInTrader();
+  const { preference, theme, setPreference } = useDeskTheme("day");
   const [section, setSection] = useState<ClientSection>("trade");
   const [selection, setSelection] = useState<ChainSelection>({
     underlyingSymbol: defaultUnderlyingSymbol,
@@ -40,11 +42,6 @@ export function ClientShell() {
     (expiryDate: string) => setSelection((current) => (current.expiryDate ? current : { ...current, expiryDate })),
     [],
   );
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = clientTheme;
-    document.documentElement.style.colorScheme = "light";
-  }, []);
 
   if (client.isLoading) {
     return <main className="splash">{t("signIn.loading")}</main>;
@@ -79,6 +76,7 @@ export function ClientShell() {
             </nav>
             <span className="client-header-spacer" />
             <LanguageSwitcher />
+            <ThemeToggle preference={preference} onChange={setPreference} />
             <span className="client-name">{client.data.displayName}</span>
             <Button variant="ghost" size="sm" onClick={() => void signOut()}>
               <LogOutIcon />
@@ -105,7 +103,7 @@ export function ClientShell() {
                   board={board}
                   status={status}
                   now={now}
-                  theme={clientTheme}
+                  theme={theme}
                   isFavourite={false}
                   canRequestPrices={canRequestPrices(client.data)}
                   onToggleFavourite={() => undefined}
@@ -118,7 +116,7 @@ export function ClientShell() {
               </Suspense>
             )}
           </main>
-          <Toaster theme="light" position="bottom-right" />
+          <Toaster theme={isDarkDeskTheme(theme) ? "dark" : "light"} position="bottom-right" />
         </div>
       </QuoteTicketsProvider>
     </TooltipProvider>

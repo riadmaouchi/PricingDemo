@@ -17,6 +17,10 @@ const dependencyFiles = new Set(["packages.lock.json", "package-lock.json", "pac
 const sharedDotnetInputs = new Set(["Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "nuget.config", "global.json", "PricingDemo.slnx", "dotnet-tools.json"]);
 const dotnetSources = ["src/", "tests/", "benchmarks/", "api/"];
 const pipelineSources = [".github/", "ci/"];
+const compiledSources = ["src/", "tests/", "benchmarks/", "web/"];
+
+export const buildsCode = (changedFiles: string[]) =>
+  changedFiles.some((path) => startsWithAny(path, [...compiledSources, ...pipelineSources]) || sharedDotnetInputs.has(path));
 
 export interface CiPlan {
   groups: string[];
@@ -27,6 +31,7 @@ export interface CiPlan {
   mutatesDesk: boolean;
   mutatedDeskFiles: string;
   testedProjects: string;
+  builds: boolean;
 }
 
 export interface ProjectsUnderTest {
@@ -119,7 +124,7 @@ export function plan(
   dotnetProjects: readonly DotnetProject[] = [],
 ): CiPlan {
   if (runsEverything) {
-    return { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: everyTestProject };
+    return { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: everyTestProject, builds: true };
   }
   if (changedFiles.some((path) => startsWithAny(path, pipelineSources))) {
     const deskFiles = deskFilesToMutate(changedFiles, deskFileExists);
@@ -132,6 +137,7 @@ export function plan(
       mutatesDesk: true,
       mutatedDeskFiles: (deskFiles.length > 0 ? deskFiles : [pipelineDeskCanaryFile]).join(","),
       testedProjects: everyTestProject,
+      builds: true,
     };
   }
 
@@ -147,12 +153,13 @@ export function plan(
   return {
     groups: inOrder(groups),
     mutatedProjects: [...mutated].sort(ordinal).join(","),
-    mutatedFiles: changedFiles.filter((path) => path.startsWith("src/") && path.endsWith(".cs")).sort(ordinal).join(","),
+    mutatedFiles: changedFiles.filter((path) => (path.startsWith("src/") || path.startsWith("tests/")) && path.endsWith(".cs")).sort(ordinal).join(","),
     auditsDependencies: changedFiles.some(changesDependencies),
     inspectsCode: changedFiles.some(inspectsCodeFor),
     mutatesDesk: deskFilesToMutate(changedFiles, deskFileExists).length > 0,
     mutatedDeskFiles: deskFilesToMutate(changedFiles, deskFileExists).join(","),
     testedProjects: testedProjects(changedFiles, dotnetProjects),
+    builds: buildsCode(changedFiles),
   };
 }
 

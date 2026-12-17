@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { useEffect, useId, useState } from "react";
+import { type CSSProperties, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import {
   type ClientSide,
   canHit,
   clientPriceOf,
+  countdownFraction,
   deskRefusalOf,
   isMadeAgainstAScreen,
   isOpen,
@@ -24,6 +25,7 @@ import {
   type QuotedOptionRequest,
   type QuoteStreamMessage,
   quantityPresets,
+  tradedAtOf,
 } from "./quoteStreams";
 import { useQuoteTickets } from "./quoteTickets";
 import {
@@ -193,6 +195,14 @@ function LiveQuote({
 }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
+  const [validFor, setValidFor] = useState<{ version: number; milliseconds: number } | null>(null);
+  const left = millisecondsLeftToHit(stream, now);
+  useEffect(() => {
+    setValidFor((held) =>
+      held?.version === stream.QuoteVersion ? held : { version: stream.QuoteVersion, milliseconds: left },
+    );
+  }, [stream.QuoteVersion, left]);
+  const fraction = countdownFraction(left, validFor?.version === stream.QuoteVersion ? validFor.milliseconds : left);
   const price = (wire: string | null) => (wire === null ? "—" : formatters.price.format(amountOf(wire)));
   const validity = () => {
     if (stream.Status !== "Streaming" || stream.QuoteVersion <= 0) {
@@ -229,9 +239,23 @@ function LiveQuote({
           </p>
         </>
       )}
-      <p className="quote-validity" data-testid="quote-validity">
-        {validity()}
-      </p>
+      <div className="quote-validity-row">
+        <span
+          className="quote-countdown"
+          aria-hidden="true"
+          style={{ "--countdown": `${fraction * 360}deg` } as CSSProperties}
+        />
+        <meter
+          className="sr-only"
+          aria-label={t("quotes.countdown")}
+          min={0}
+          max={100}
+          value={Math.round(fraction * 100)}
+        />
+        <p className="quote-validity" data-testid="quote-validity">
+          {validity()}
+        </p>
+      </div>
       <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
         {t("quotes.cancel")}
       </Button>
@@ -262,13 +286,30 @@ function StreamOutcome({
     );
   }
   if (stream.Status === "Accepted" && stream.TradeSide && stream.TradePrice) {
+    const tradedAt = tradedAtOf(stream);
     return (
-      <output className="quote-traded block">
-        {t("quotes.traded", {
-          side: t(`quotes.side.${stream.TradeSide}`),
-          quantity: formatters.amount.format(amountOf(stream.Quantity)),
-          price: formatters.price.format(amountOf(stream.TradePrice)),
-        })}
+      <output className="quote-traded quote-receipt block">
+        <strong className="quote-receipt-title">✓ {t("quotes.receipt.title")}</strong>
+        <span>
+          {t("quotes.traded", {
+            side: t(`quotes.side.${stream.TradeSide}`),
+            quantity: formatters.amount.format(amountOf(stream.Quantity)),
+            price: formatters.price.format(amountOf(stream.TradePrice)),
+          })}
+        </span>
+        <dl className="quote-receipt-details">
+          <dt>{t("quotes.receipt.premium")}</dt>
+          <dd>{formatters.price.format(amountOf(stream.TradePrice) * amountOf(stream.Quantity))}</dd>
+          {tradedAt !== null && (
+            <>
+              <dt>{t("quotes.receipt.executedAt")}</dt>
+              <dd>{formatters.time.format(tradedAt)}</dd>
+            </>
+          )}
+          <dt>{t("quotes.receipt.reference")}</dt>
+          <dd className="font-mono">{stream.RequestId.slice(0, 8)}</dd>
+        </dl>
+        <span className="quote-context">{t("quotes.receipt.activity")}</span>
       </output>
     );
   }

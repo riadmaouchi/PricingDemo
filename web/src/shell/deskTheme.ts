@@ -20,14 +20,14 @@ export function isDarkDeskTheme(theme: DeskTheme): boolean {
   return theme !== "day";
 }
 
-function readStoredPreference(): DeskThemePreference {
+function readStoredPreference(defaultPreference: DeskThemePreference): DeskThemePreference {
   try {
     const stored = window.localStorage.getItem(deskThemeStorageKey);
     return (deskThemePreferences as readonly (string | null)[]).includes(stored)
       ? (stored as DeskThemePreference)
-      : "terminal";
+      : defaultPreference;
   } catch {
-    return "terminal";
+    return defaultPreference;
   }
 }
 
@@ -39,8 +39,8 @@ function storePreference(preference: DeskThemePreference) {
   }
 }
 
-export function useDeskTheme() {
-  const [preference, setPreference] = useState<DeskThemePreference>(readStoredPreference);
+export function useDeskTheme(defaultPreference: DeskThemePreference = "terminal") {
+  const [preference, setPreference] = useState<DeskThemePreference>(() => readStoredPreference(defaultPreference));
   const [systemPrefersDark, setSystemPrefersDark] = useState(() => window.matchMedia(darkSchemeQuery).matches);
   const theme = resolveDeskTheme(preference, systemPrefersDark);
 

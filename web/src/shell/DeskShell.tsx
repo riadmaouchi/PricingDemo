@@ -1,4 +1,4 @@
-import { type ReactNode, Suspense, useCallback, useEffect, useState } from "react";
+import { type ReactNode, Suspense, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -12,39 +12,14 @@ import { UnderlyingPicker } from "../chains/UnderlyingPicker";
 import { useFavouriteSpots } from "../chains/useFavouriteSpots";
 import { type ChainSelection, useOptionChainStream } from "../chains/useOptionChainStream";
 import { QuoteTicketsProvider } from "../quotes/quoteTickets";
-import { canRequestPrices, type SignedInTrader, signInLocation, useSignedInTrader } from "../session/useSignedInTrader";
-import { useDeskClock } from "./deskClock";
+import { canRequestPrices, type SignedInTrader, useSignedInTrader } from "../session/useSignedInTrader";
 import { isDarkDeskTheme, useDeskTheme } from "./deskTheme";
+import { SignIn } from "./SignIn";
 import { StatusBar } from "./StatusBar";
 import { type DeskView, TopBar } from "./TopBar";
+import { useNow } from "./useNow";
 
 const defaultUnderlyingSymbol = "BTC";
-
-function useNow(refreshIntervalMilliseconds: number) {
-  const clock = useDeskClock();
-  const [now, setNow] = useState(() => clock.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(clock.now()), refreshIntervalMilliseconds);
-    return () => clearInterval(timer);
-  }, [clock, refreshIntervalMilliseconds]);
-  return now;
-}
-
-function SignIn() {
-  const { t } = useTranslation();
-  return (
-    <main className="splash">
-      <div className="sign-in-card">
-        <span className="brand-mark brand-mark--large">◆</span>
-        <h1>{t("brand")}</h1>
-        <p>{t("signIn.pitch")}</p>
-        <a className="primary-button" href={signInLocation(window.location.pathname)}>
-          {t("signIn.action")}
-        </a>
-      </div>
-    </main>
-  );
-}
 
 export type FullWidthViewOf = (view: DeskView, board: TraderBoard | null, underlyingSymbol: string) => ReactNode;
 

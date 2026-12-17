@@ -226,6 +226,7 @@ Argo CD renders the same Helmfile through a config management plugin. The `Appli
 2. Open **Markets** and click **Synchronize**: Deribit, OKX, Bybit and Binance listings are consolidated with their venue listings (symbol, tick sizes, premium currency, multiplier).
 3. Click **Calibrate**: DVOL for BTC and ETH, 30-day realised volatility otherwise, FRED 3-month rate.
 4. Back in **Option chain**, pick an underlying: the nearest expiry opens and is valued live.
+5. The **Parameters** button of the chain shows what the chain is really valued with (volatility source: smile, parameters or forced; carry source: put-call parity, futures, parameters or forced; rate, dividend, forward) and lets a trader force a volatility or a carry, or set the desk marks of the expiry. Every change is a revision with its author; see [operations](operations.md#desk-controls) to bring a chain back to the market.
 
 A fresh database has no chains nor parameters: without these two steps the chain stays on "Connecting to the pricing engine…".
 
@@ -259,6 +260,7 @@ The gateway serves a read-only MCP endpoint at `https://pricing.localtest.me:844
 | OpenAPI Instruments | `api/instruments-api.json` |
 | OpenAPI Pricing parameters | `api/pricing-parameters-api.json` |
 | OpenAPI Positions | `api/positions-api.json` |
+| OpenAPI Request history | `api/request-history-api.json` |
 | gRPC Instruments | `src/Instruments/Instruments.Contracts/Protos/pricing/instruments/v1/` |
 | gRPC Pricing parameters | `src/PricingParameters/PricingParameters.Contracts/Protos/pricing/pricing_parameters/v1/` |
 | Desk SignalR wire (hubs, methods, messages) | `web/src/wire/deskWire.generated.ts`, generated from the gateway by `tests/Gateway.Tests/DeskWire` |
@@ -273,16 +275,19 @@ The gateway serves a read-only MCP endpoint at `https://pricing.localtest.me:844
 | `GET` | `/v1/option-contracts`, `/v1/option-contracts/{optionId}` | `instruments.read` |
 | `POST` | `/v1/option-chains` | `instruments.write` |
 | `POST` | `/v1/option-chains/reconciliations` | `instruments.import` |
-| `GET` | `/v1/underlying-pricing-parameters`, `/{underlyingSymbol}` | `pricing-parameters.read` |
+| `GET` | `/v1/underlying-pricing-parameters`, `/{underlyingSymbol}`, `/{underlyingSymbol}/revisions` | `pricing-parameters.read` |
 | `PUT` | `/v1/underlying-pricing-parameters/{underlyingSymbol}` | `pricing-parameters.write` |
 | `POST` | `/v1/underlying-pricing-parameters/calibrations` | `pricing-parameters.write` |
 | `GET` | `/v1/positions` | `positions.read` |
+| `GET` | `/v1/requests` | `request-history.read` |
 
-Through the gateway they are reached under `/api/instruments/…`, `/api/pricing-parameters/…` and `/api/positions/…` with the session cookie and the `X-CSRF: 1` header.
+Through the gateway they are reached under `/api/instruments/…`, `/api/pricing-parameters/…`, `/api/positions/…` and `/api/request-history/…` with the session cookie and the `X-CSRF: 1` header; every route that changes something, and positions and request history, require the `trader` desk role.
 
 ### Hubs
 
 | Hub | Methods |
 |---|---|
-| `/hubs/option-chains` | `StreamTheoreticalValues(underlying, expiry)`, `DescribeVenues(underlying)` |
-| `/hubs/quote-requests` | Client: `RequestStream`, `RequestStrategy`, `WatchStream`, `Accept`, `Cancel`. Trader: `WatchBlotter`, `AdjustAutomaticPricing`, `PriceManually`, `Pull`, `Resume`, `Reject`, `HaltQuoting`, `ResumeQuoting`, `DescribeDesk` |
+| `/hubs/option-chains` | `StreamTheoreticalValues(underlying, expiry)`, `DescribeVenues(underlying)`, `DescribePricingInputs(underlying, expiry)`. Trader: `DescribeDeskVolatilityMarks(underlying, expiry)`, `ChangeDeskVolatilityMarks(underlying, expiry, atTheMoneyShift, skewShift, expectedVersion)` |
+| `/hubs/quote-requests` | Client: `RequestStream`, `RequestStrategy`, `WatchStream`, `Accept`, `Cancel`. Trader: `WatchBlotter`, `AdjustAutomaticPricing`, `PriceManually`, `ShiftVolatility`, `Pull`, `Resume`, `Reject`, `HaltQuoting`, `ResumeQuoting`, `DescribeDesk` |
+
+The exact signatures are those of `web/src/wire/deskWire.generated.ts`, regenerated from the gateway.

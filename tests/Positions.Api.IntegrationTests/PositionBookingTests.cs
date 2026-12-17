@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using Messaging;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Positions.Adapters.Persistence;
 using Positions.Entities;
 using Positions.UseCases;
 using Quoting.Contracts;
@@ -49,6 +51,21 @@ public sealed class PositionBookingTests(PositionsApiFactory factory) : IClassFi
     }
 
     [Fact]
+    public async Task A_booked_trade_names_the_request_the_client_and_the_quote_version_it_was_executed_on()
+    {
+        var optionId = Guid.NewGuid();
+        var trade = ClientTrade(optionId, "Buy", 1m, 3_000m) with { ClientId = "client-7", QuoteVersion = 42 };
+        await PublishAsync(trade);
+        await PositionOnceBookedAsync(TraderWithScopes("positions.read"), optionId, position => position.TradeCount == 1);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var booked = await scope.ServiceProvider.GetRequiredService<PositionsDbContext>().BookedTrades.AsNoTracking()
+            .SingleAsync(candidate => candidate.TradeId == trade.TradeId, TestContext.Current.CancellationToken);
+
+        (booked.RequestId, booked.ClientId, booked.QuoteVersion).ShouldBe((trade.RequestId, "client-7", 42L));
+    }
+
+    [Fact]
     public async Task A_trade_a_client_executed_on_a_stream_becomes_a_desk_position()
     {
         var trader = TraderWithScopes("positions.read");
@@ -88,7 +105,7 @@ public sealed class PositionBookingTests(PositionsApiFactory factory) : IClassFi
         {
             await using var scope = factory.Services.CreateAsyncScope();
             return await scope.ServiceProvider.GetRequiredService<BookExecutedTrade>()
-                .BookAsync(new BookedTrade(Guid.CreateVersion7(), option, DeskSide.Sell, 1m, 3_000m, TestClock.Current.GetUtcNow()), TestContext.Current.CancellationToken);
+                .BookAsync(new BookedTrade(Guid.CreateVersion7(), option, DeskSide.Sell, 1m, 3_000m, TestClock.Current.GetUtcNow(), new TradeOrigin(Guid.NewGuid(), "client-1", 1)), TestContext.Current.CancellationToken);
         }));
 
         outcomes.ShouldAllBe(outcome => outcome == BookingOutcome.Booked);

@@ -47,7 +47,7 @@ public sealed class BookExecutedTradeTests
     }
 
     private static BookedTrade Trade(DeskSide side, decimal quantity, decimal price, Guid? tradeId = null) =>
-        new(tradeId ?? Guid.NewGuid(), ChristmasCall, side, quantity, price, Now);
+        new(tradeId ?? Guid.NewGuid(), ChristmasCall, side, quantity, price, Now, new TradeOrigin(Guid.NewGuid(), "client-1", 1));
 
     [Fact]
     public async Task A_trade_opens_the_position_of_its_option()

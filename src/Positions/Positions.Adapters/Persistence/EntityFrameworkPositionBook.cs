@@ -44,6 +44,9 @@ public sealed class EntityFrameworkPositionBook(PositionsDbContext context) : IP
                 Quantity = trade.Quantity,
                 Price = trade.Price,
                 ExecutedAt = trade.ExecutedAt,
+                RequestId = trade.Origin.RequestId,
+                ClientId = trade.Origin.ClientId,
+                QuoteVersion = trade.Origin.QuoteVersion,
             });
             await SaveOrExplainAsync(trade.TradeId, position.Option.OptionId, cancellationToken);
             if (position.Version == 1)

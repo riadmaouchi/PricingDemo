@@ -1,4 +1,13 @@
-import { buildStrikeRows, classifyMoneyness, marketMidOf, nearestStrikeToSpot, spotAgeInSeconds } from "./strikeRows";
+import {
+  boardAgeInSeconds,
+  buildStrikeRows,
+  classifyMoneyness,
+  frozenBoardAfterMilliseconds,
+  isBoardFrozenAt,
+  marketMidOf,
+  nearestStrikeToSpot,
+  spotAgeInSeconds,
+} from "./strikeRows";
 import { optionMeasures, type TraderBoard } from "./traderBoard";
 import { measuresFor } from "./traderBoardMessages.testkit";
 
@@ -80,6 +89,15 @@ describe("spotAgeInSeconds", () => {
   it("measures how old the spot quote is and never goes negative", () => {
     expect(spotAgeInSeconds(boardOf([]), 11_000)).toBe(3);
     expect(spotAgeInSeconds(boardOf([]), 7_000)).toBe(0);
+  });
+});
+
+describe("frozen board", () => {
+  it("measures the age of the last valuation and calls the board frozen only beyond a minute", () => {
+    expect(boardAgeInSeconds(boardOf([]), 13_400)).toBe(3);
+    expect(boardAgeInSeconds(boardOf([]), 9_000)).toBe(0);
+    expect(isBoardFrozenAt(boardOf([]), 10_000 + frozenBoardAfterMilliseconds)).toBe(false);
+    expect(isBoardFrozenAt(boardOf([]), 10_001 + frozenBoardAfterMilliseconds)).toBe(true);
   });
 });
 

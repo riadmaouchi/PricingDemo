@@ -39,6 +39,7 @@ function boardOf(overrides: Partial<TraderBoardMessage> = {}): TraderBoard {
   const message = traderBoardMessage({
     SpotPrice: 60_100,
     SpotQuotedAtUnixMilliseconds: now - 4_000,
+    ValuedAtUnixMilliseconds: now - 2_000,
     PricingParametersVersion: 3,
     Composition: {
       OptionIds: ["c-55", "p-55", "c-60", "p-60", "c-65"],
@@ -210,6 +211,15 @@ describe("option chain board", () => {
     expect(tickerValue("forward")).toBe("—");
     expect(tickerValue("model-volatility")).toBe("—");
     expect(screen.getByText(i18next.t("board.expired"))).toHaveClass("badge", "badge--alert");
+  });
+
+  it("says a board that stopped receiving valuations is frozen, even when its last spot was fresh", () => {
+    boardView({ board: boardOf({ ValuedAtUnixMilliseconds: now - 61_000 }) });
+
+    const frozen = screen.getByRole("alert");
+    expect(frozen).toHaveTextContent(i18next.t("board.frozen", { seconds: 61 }));
+    expect(frozen).toHaveClass("ticker-item--alert");
+    expect(screen.queryByText(i18next.t("board.stale", { seconds: 4 }))).not.toBeInTheDocument();
   });
 
   it("marks the chain as a favourite or not and toggles it", () => {

@@ -45,6 +45,7 @@ export const deskOnlyMarkers = [
   "ChangeDeskVolatilityMarks",
   "DescribeDeskVolatilityMarks",
   "DescribePricingInputs",
+  "ValueSheetRows",
   "/api/positions",
   "/api/request-history",
 ];

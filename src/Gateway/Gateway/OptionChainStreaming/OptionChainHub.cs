@@ -1,4 +1,5 @@
 using Gateway.Authentication;
+using Gateway.PricingSheets;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Gateway.OptionChainStreaming;
@@ -9,9 +10,14 @@ public sealed class OptionChainHub(
     IUnderlyingVenues venues,
     IChainPricingInputs pricingInputs,
     IDeskVolatilityMarks deskMarks,
+    PricingSheetValuation pricingSheets,
     TimeProvider timeProvider,
     TraderStreamingMetrics metrics) : ClientOptionChainHub(feeds, venues, timeProvider, metrics)
 {
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public Task<PricingSheetValueMessage[]> ValueSheetRows(PricingSheetRowMessage[] rows) =>
+        pricingSheets.ValueAsync(rows, Context.ConnectionAborted);
+
     protected override bool SeesDeskPricing => Context.User?.HasClaim(DeskRoles.ClaimType, DeskRoles.Trader) is true;
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]

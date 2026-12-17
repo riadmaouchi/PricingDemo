@@ -82,6 +82,28 @@ export type PricingInputsMessage = {
   FuturesVenues: number;
 };
 
+export type PricingSheetRowMessage = {
+  UnderlyingSymbol: string;
+  ExpiryDate: string;
+  Strike: number;
+  Right: string;
+};
+
+export type PricingSheetValueMessage = {
+  Source: string;
+  Refusal: string | null;
+  TheoreticalValue: number;
+  DeskFairValue: number;
+  Delta: number;
+  Gamma: number;
+  Vega: number;
+  Theta: number;
+  BidPrice: number;
+  AskPrice: number;
+  ModelVolatility: number;
+  Forward: number;
+};
+
 export type QuoteAcceptanceMessage = {
   IsAccepted: boolean;
   Rejection: string | null;
@@ -183,6 +205,7 @@ export type OptionChainHubInvocations = {
   DescribeDeskVolatilityMarks: (underlyingSymbol: string, expiryDate: string) => DeskVolatilityMarksMessage;
   DescribePricingInputs: (underlyingSymbol: string, expiryDate: string) => PricingInputsMessage | null;
   DescribeVenues: (underlyingSymbol: string) => VenueHealthMessage[];
+  ValueSheetRows: (rows: PricingSheetRowMessage[]) => PricingSheetValueMessage[];
 };
 
 export type OptionChainHubStreams = {

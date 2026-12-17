@@ -1,0 +1,74 @@
+using Gateway.Authentication;
+using Gateway.DeskPreferences;
+using NSubstitute;
+using StackExchange.Redis;
+
+namespace Gateway.Tests;
+
+public sealed class DeskStateOnValkeyTests
+{
+    private readonly IDatabase database = Substitute.For<IDatabase>();
+    private readonly IConnectionMultiplexer valkey = Substitute.For<IConnectionMultiplexer>();
+
+    public DeskStateOnValkeyTests() => valkey.GetDatabase(Arg.Any<int>(), Arg.Any<object?>()).Returns(database);
+
+    private (string Key, string Value, object? Expiry) SingleWrite()
+    {
+        var write = database.ReceivedCalls().Single(call => call.GetMethodInfo().Name == nameof(IDatabase.StringSetAsync)).GetArguments();
+        return (((RedisKey)write[0]!).ToString(), ((RedisValue)write[1]!).ToString(), write[2]);
+    }
+
+    private void Holds(string key, string? value) =>
+        database.StringGetAsync((RedisKey)key, Arg.Any<CommandFlags>()).Returns(value is null ? RedisValue.Null : (RedisValue)value);
+
+    [Fact]
+    public async Task A_revoked_session_is_kept_under_its_subject_for_the_rest_of_its_lifetime_and_forgotten_at_the_next_sign_in()
+    {
+        var sessions = new ValkeyRevokedDeskSessions(valkey);
+        database.KeyExistsAsync((RedisKey)"desk:revoked-sessions:ada", Arg.Any<CommandFlags>()).Returns(true);
+
+        await sessions.RevokeAsync("ada", TimeSpan.FromHours(12), TestContext.Current.CancellationToken);
+        var revoked = await sessions.IsRevokedAsync("ada", TestContext.Current.CancellationToken);
+        var other = await sessions.IsRevokedAsync("grace", TestContext.Current.CancellationToken);
+        await sessions.ForgetAsync("ada", TestContext.Current.CancellationToken);
+
+        var (key, value, expiry) = SingleWrite();
+        (key, value).ShouldBe(("desk:revoked-sessions:ada", "revoked"));
+        expiry?.ToString().ShouldBe("EX 43200");
+        (revoked, other).ShouldBe((true, false));
+        await database.Received(1).KeyDeleteAsync((RedisKey)"desk:revoked-sessions:ada", Arg.Any<CommandFlags>());
+    }
+
+    [Fact]
+    public async Task Favourite_chains_are_kept_per_trader_as_json_and_read_back()
+    {
+        var book = new ValkeyFavouriteChainBook(valkey);
+        Holds("desk:favourite-chains:ada", """[{"underlyingSymbol":"BTC","expiryDate":"2026-12-25"}]""");
+        Holds("desk:favourite-chains:grace", null);
+
+        await book.SaveAsync("ada", [new FavouriteChain("ETH", "2027-03-26")]);
+
+        var (key, value, _) = SingleWrite();
+        (key, value).ShouldBe(("desk:favourite-chains:ada", """[{"underlyingSymbol":"ETH","expiryDate":"2027-03-26"}]"""));
+        (await book.ReadAsync("ada")).ShouldBe([new FavouriteChain("BTC", "2026-12-25")]);
+        (await book.ReadAsync("grace")).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Pricing_sheets_are_kept_per_trader_as_json_and_read_back()
+    {
+        var book = new ValkeyPricingSheetBook(valkey);
+        var sheet = new SavedPricingSheet("Morning", [new PricingSheetLine("r1", "BTC", "2026-12-25", "60000", "Call", "10", "Buy")]);
+        Holds("desk:pricing-sheets:grace", null);
+
+        await book.SaveAsync("ada", [sheet]);
+        var (key, value, _) = SingleWrite();
+        Holds("desk:pricing-sheets:ada", value);
+
+        key.ShouldBe("desk:pricing-sheets:ada");
+        value.ShouldContain("\"name\":\"Morning\"");
+        var read = (await book.ReadAsync("ada")).ShouldHaveSingleItem();
+        (read.Name, read.Rows!.ShouldHaveSingleItem()).ShouldBe(("Morning", sheet.Rows![0]));
+        (await book.ReadAsync("grace")).ShouldBeEmpty();
+    }
+}

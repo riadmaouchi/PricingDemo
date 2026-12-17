@@ -66,6 +66,22 @@ public sealed class QuoteRequestHubTests
         view.ToDeskMessage().Decisions.Length.ShouldBe(7);
     }
 
+    [Theory]
+    [InlineData("Requested")]
+    [InlineData("Pulled")]
+    [InlineData("Resumed")]
+    [InlineData("Rejected")]
+    [InlineData("HitRefused")]
+    [InlineData("Traded")]
+    [InlineData("Cancelled")]
+    [InlineData("Expired")]
+    public void A_client_sees_every_decision_on_its_own_request_that_concerns_it(string kind)
+    {
+        var view = ViewRequestedBy("client-1") with { Decisions = [new QuoteStreamDecision(DateTimeOffset.UnixEpoch, "alice", kind, "detail")] };
+
+        view.ToClientMessage().Decisions.ShouldHaveSingleItem().Kind.ShouldBe(kind);
+    }
+
     [Fact]
     public void Only_the_trader_blotter_receives_what_a_request_was_priced_with()
     {
@@ -145,6 +161,81 @@ public sealed class QuoteRequestHubTests
 
         await stream.DidNotReceive().OpenAsync(Arg.Any<StreamRequest>());
     }
+
+    [Theory]
+    [InlineData("25/12/2026", "Call", "Buy", 2, "Expiry date must be formatted as yyyy-MM-dd.")]
+    [InlineData("2026-12-25", "Call", "Buy", 5, "A strategy has between 2 and 4 legs.")]
+    [InlineData("2026-12-25", "Straddle", "Buy", 2, "Each leg is a Call or a Put, bought or sold.")]
+    public async Task A_malformed_strategy_is_refused_with_what_is_expected(string expiryDate, string right, string direction, int legCount, string refusal)
+    {
+        StrategyLegMessage[] legs = [.. Enumerable.Range(0, legCount).Select(index => new StrategyLegMessage(Guid.NewGuid(), (60_000 + (index * 5_000)).ToString(System.Globalization.CultureInfo.InvariantCulture), right, 1, direction))];
+
+        (await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Spread", "BTC", expiryDate, legs, "1"))).Message.ShouldBe(refusal);
+    }
+
+    [Fact]
+    public async Task A_four_leg_strategy_reaches_the_desk_and_one_bad_leg_among_good_ones_is_refused()
+    {
+        stream.OpenAsync(Arg.Any<StreamRequest>()).Returns(ViewRequestedBy("client-1"));
+        StrategyLegMessage[] condor =
+        [
+            new(Guid.NewGuid(), "55000", "Put", 1, "Buy"),
+            new(Guid.NewGuid(), "58000", "Put", 1, "Sell"),
+            new(Guid.NewGuid(), "62000", "Call", 1, "Sell"),
+            new(Guid.NewGuid(), "65000", "Call", 1, "Buy"),
+        ];
+
+        await HubSignedInAs("client-1").RequestStrategy("Iron condor", "BTC", "2026-12-25", condor, "1");
+        (await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Iron condor", "BTC", "2026-12-25", [.. condor[..3], condor[3] with { Direction = "Hold" }], "1")))
+            .Message.ShouldBe("Each leg is a Call or a Put, bought or sold.");
+        (await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Calendar", "BTC", "2026-12-25", [condor[0], condor[1] with { ExpiryDate = "29/01/2027" }], "1")))
+            .Message.ShouldBe("Leg expiry dates must be formatted as yyyy-MM-dd.");
+
+        await stream.Received(1).OpenAsync(Arg.Is<StreamRequest>(request => request.Legs!.Length == 4));
+    }
+
+    [Theory]
+    [InlineData("25/12/2026", "Call", "10", "Expiry date must be formatted as yyyy-MM-dd.")]
+    [InlineData("2026-12-25", "Straddle", "10", "Right must be Call or Put.")]
+    [InlineData("2026-12-25", "Call", "ten", "ten is not an amount written with a decimal point.")]
+    public async Task A_malformed_request_is_refused_with_what_is_expected(string expiryDate, string right, string quantity, string refusal) =>
+        (await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", expiryDate, "60000", right, quantity))).Message.ShouldBe(refusal);
+
+    [Fact]
+    public async Task Both_rights_reach_the_desk()
+    {
+        stream.OpenAsync(Arg.Any<StreamRequest>()).Returns(ViewRequestedBy("client-1"));
+        await HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "10");
+        await HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Put", "10");
+
+        await stream.Received(2).OpenAsync(Arg.Any<StreamRequest>());
+    }
+
+    [Fact]
+    public async Task The_requesting_client_cancels_and_watches_its_stream()
+    {
+        stream.WatchAsync(Arg.Any<CancellationToken>()).Returns(new[] { ViewRequestedBy("client-1") }.ToAsyncEnumerable());
+        var hub = HubSignedInAs("client-1");
+
+        await hub.Cancel(RequestId);
+        var watched = new List<QuoteStreamMessage>();
+        await foreach (var message in hub.WatchStream(RequestId, TestContext.Current.CancellationToken))
+        {
+            watched.Add(message);
+            break;
+        }
+
+        await stream.Received(1).CancelAsync();
+        watched.ShouldHaveSingleItem().RequestId.ShouldBe(RequestId.ToString());
+    }
+
+    [Fact]
+    public async Task Another_client_is_told_the_stream_is_not_theirs() =>
+        (await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-2").Cancel(RequestId))).Message.ShouldBe("This stream was requested by another client.");
+
+    [Fact]
+    public async Task A_user_without_subject_is_told_so() =>
+        (await Should.ThrowAsync<HubException>(() => HubSignedInAs(null).RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "10"))).Message.ShouldBe("The signed-in user has no subject.");
 
     [Theory]
     [InlineData("25/12/2026", "Call", "10")]

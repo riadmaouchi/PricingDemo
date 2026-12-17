@@ -41,6 +41,12 @@ Rules for tests: never `Thread.Sleep` nor a fixed delay to wait for a condition 
 | Security | No vulnerable dependency, no secret, no SAST finding, no HIGH or CRITICAL image CVE, rendered manifests scanned | NuGet audit, `npm audit`, OSV-Scanner, gitleaks, Semgrep, Trivy |
 | Deployment | Schemas, namespaces, Pod Security, network policy selectors, Argo CD ordering, reproducible renders | `mise run platform:verify`, Dagger `deployment-checks` |
 
+## A main that cannot break silently
+
+Two pull requests, each green, once broke `main` together (a test and a signature met at merge). A `build` job now compiles the solution in Release and type-checks the desk (`buildGate` in Dagger) before any group starts, on every pull request and every push to `main` whose changes can break compilation (`buildsCode`): a broken `main` shows in minutes, not in every group of every open pull request.
+
+Requiring branches up to date with `main` before merging was tried and turned off the same day: every merge sent every other green pull request back to a full run, and with about ten open pull requests the 20 concurrent jobs of the free runners queued for hours. A dispatched run (`workflow_dispatch` with `base-ref` and `pull-request`) is still planned like a pull request; the release pull request uses it.
+
 ## Living documentation
 
 The tests are named as rules a trader would state (`A_client_hitting_a_replaced_version_at_the_same_price_is_served`), so the rules of the platform are read from them instead of being written twice in Gherkin. The weekly run, a run started by hand on `main` and every release publish them on [GitHub Pages](https://riadmaouchi.github.io/PricingDemo/): one page per context (Pricing, Quoting, Positions, Gateway, Desk …), one section per tested subject, one line per rule with its outcome, the examples of a theory counted once, integration, contract and scenario tests marked as such, and the commit that proved them. A release also carries the page as `living-documentation.tar.gz`.

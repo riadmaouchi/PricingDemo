@@ -47,6 +47,10 @@ Two pull requests, each green, once broke `main` together (a test and a signatur
 
 Requiring branches up to date with `main` before merging was tried and turned off the same day: every merge sent every other green pull request back to a full run, and with about ten open pull requests the 20 concurrent jobs of the free runners queued for hours. A dispatched run (`workflow_dispatch` with `base-ref` and `pull-request`) is still planned like a pull request; the release pull request uses it.
 
+## Flaky tests named every day
+
+The daily `watches` workflow lists the CI jobs of the week that failed and then passed on a rerun of the same run, reads the log of each failed attempt and names the tests that failed there (desk Vitest, .NET Microsoft Testing Platform and Node test runner formats, `failedTestsOf` in `ci/budget/pipelineHealth.ts`), ranked by the attempts they failed, in the job summary and the watches issue. A test named there is fixed at its cause (on 17 December, a view loaded on demand that came too late under coverage) or quarantined, never retried silently.
+
 ## Living documentation
 
 The tests are named as rules a trader would state (`A_client_hitting_a_replaced_version_at_the_same_price_is_served`), so the rules of the platform are read from them instead of being written twice in Gherkin. The weekly run, a run started by hand on `main` and every release publish them on [GitHub Pages](https://riadmaouchi.github.io/PricingDemo/): one page per context (Pricing, Quoting, Positions, Gateway, Desk …), one section per tested subject, one line per rule with its outcome, the examples of a theory counted once, integration, contract and scenario tests marked as such, and the commit that proved them. A release also carries the page as `living-documentation.tar.gz`.

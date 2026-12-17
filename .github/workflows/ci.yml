@@ -195,11 +195,11 @@ jobs:
             --mutates=${{ needs.plan.outputs.mutates-desk }}
             --mutated-files=${{ needs.plan.outputs.mutated-desk-files || '*' }}
             export --path=.desk-mutation-report
-      - name: Desk mutation report
+      - name: Desk test and mutation reports
         if: always() && matrix.group == 'desk'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: reports-desk-mutation
+          name: reports-desk
           path: .desk-mutation-report
           retention-days: 14
           if-no-files-found: ignore

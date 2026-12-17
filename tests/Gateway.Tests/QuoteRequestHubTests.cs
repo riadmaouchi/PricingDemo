@@ -32,7 +32,7 @@ public sealed class QuoteRequestHubTests
         var context = Substitute.For<HubCallerContext>();
         Claim[] claims = [.. subject is null ? [] : new[] { new Claim("sub", subject) }, .. username is null ? [] : new[] { new Claim("preferred_username", username) }];
         context.User.Returns(new ClaimsPrincipal(new ClaimsIdentity(claims, "cookie")));
-        return new QuoteRequestHub(grainFactory) { Context = context };
+        return new QuoteRequestHub(grainFactory, Microsoft.Extensions.Options.Options.Create(new ClientSiteOptions { ShowsVenueQuotes = true })) { Context = context };
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class QuoteRequestHubTests
             ],
         };
 
-        var message = view.ToClientMessage();
+        var message = view.ToClientMessage(showsVenueQuotes: true);
 
         (message.TheoreticalValue, message.HalfSpreadInTicks, message.SkewInTicks, message.Mode).ShouldBe((0.0, 0, 0, "Automatic"));
         (message.Bid, message.Ask, message.ScreenBid, message.SizeTicksOnBid).ShouldBe(("3590", "3615", "3600", 2));
@@ -79,7 +79,16 @@ public sealed class QuoteRequestHubTests
     {
         var view = ViewRequestedBy("client-1") with { Decisions = [new QuoteStreamDecision(DateTimeOffset.UnixEpoch, "alice", kind, "detail")] };
 
-        view.ToClientMessage().Decisions.ShouldHaveSingleItem().Kind.ShouldBe(kind);
+        view.ToClientMessage(showsVenueQuotes: true).Decisions.ShouldHaveSingleItem().Kind.ShouldBe(kind);
+    }
+
+    [Fact]
+    public void Without_a_redistribution_licence_a_client_never_sees_the_screen_its_price_is_made_against()
+    {
+        var message = ViewRequestedBy("client-1").ToClientMessage(showsVenueQuotes: false);
+
+        (message.ScreenBid, message.ScreenAsk, message.SizeTicksOnBid, message.SizeTicksOnAsk).ShouldBe((null, null, 0, 0));
+        (message.Bid, message.Ask).ShouldBe(("3590", "3615"));
     }
 
     [Fact]

@@ -124,6 +124,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Gateway:RequestLimits:MaximumHubMessageBytes` | `32768` | Largest hub message accepted |
 | `OptionChainFeeds:MinimumReconnectionDelay` | `00:00:00.200` | First delay before reconnecting to a chain grain (jittered, exponential) |
 | `OptionChainFeeds:MaximumReconnectionDelay` | `00:00:10` | Longest reconnection delay |
+| `ClientSite:ShowsVenueQuotes` | `false` (`true` in Development) | Whether clients see the venues' market: bid, ask, sizes, venue names, implied volatilities of the quotes, spot per venue, and the screen a request is priced against. Off until a licence covers redistribution ([feed licences](feed-licences-2026-12-17.md)); traders always see it |
 
 Limits are held per pod, a deliberate approximation ([decision 0005](decisions/0005-rate-limits-per-pod.md)).
 

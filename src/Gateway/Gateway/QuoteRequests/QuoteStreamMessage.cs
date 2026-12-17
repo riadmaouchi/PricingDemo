@@ -92,11 +92,15 @@ public static class QuoteStreamMessages
     private static readonly HashSet<string> DecisionsTheClientSees =
         ["Requested", "Pulled", "Resumed", "Rejected", "HitRefused", "Traded", "Cancelled", "Expired"];
 
-    public static QuoteStreamMessage ToClientMessage(this QuoteStreamView view)
+    public static QuoteStreamMessage ToClientMessage(this QuoteStreamView view, bool showsVenueQuotes)
     {
         var message = view.ToMessage();
         return message with
         {
+            ScreenBid = showsVenueQuotes ? message.ScreenBid : null,
+            ScreenAsk = showsVenueQuotes ? message.ScreenAsk : null,
+            SizeTicksOnBid = showsVenueQuotes ? message.SizeTicksOnBid : 0,
+            SizeTicksOnAsk = showsVenueQuotes ? message.SizeTicksOnAsk : 0,
             Mode = "Automatic",
             HalfSpreadInTicks = 0,
             SkewInTicks = 0,

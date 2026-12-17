@@ -677,12 +677,16 @@ export class PricingPlatform {
     return this.webWorkspace().withEnvVariable("DESK_RELEASE", this.buildsARelease ? "true" : "false").withExec(["npm", "run", "build"]);
   }
 
+  private deskTested(): Container {
+    return this.webWorkspace().withExec(["npm", "test", "--", "--reporter=default", "--reporter=junit", "--outputFile.junit=/web/test-reports/desk.xml"]);
+  }
+
   @func()
   async webChecks(): Promise<string> {
     const workspace = this.webWorkspace();
     const outcomes = await Promise.all([
       workspace.withExec(["npm", "run", "lint"]).withExec(["npm", "run", "knip"]).stdout(),
-      workspace.withExec(["npm", "test"]).stdout(),
+      this.deskTested().stdout(),
       this.deskBuild().withExec(["npm", "run", "bundle:budget"]).withExec(["npm", "run", "bundle:client-leaks"]).stdout(),
     ]);
     return outcomes.join("\n");
@@ -751,13 +755,14 @@ export class PricingPlatform {
   @func()
   async deskChecks(baseline: Directory, mutates = true, mutatedFiles = "*"): Promise<Directory> {
     const checked = [this.webChecks(), this.webSecurityHeaders()];
+    const testReports = dag.directory().withDirectory("desk-tests", this.deskTested().directory("/web/test-reports"));
     if (!mutates) {
       await Promise.all(checked);
-      return dag.directory();
+      return testReports;
     }
     const reports = this.webMutationTests(baseline, mutatedFiles);
     await Promise.all([...checked, reports.sync()]);
-    return reports;
+    return reports.withDirectory("desk-tests", testReports.directory("desk-tests"));
   }
 
   @func()
@@ -1175,7 +1180,7 @@ export class PricingPlatform {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/prereleasePackages.ts", "src/lineEndings.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "src/sarifReports.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
+      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
       .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
       .withWorkdir("/workspace/ci");
   }

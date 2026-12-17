@@ -1,6 +1,7 @@
 using Gateway.Authentication;
 using Gateway.PricingSheets;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
 
 namespace Gateway.OptionChainStreaming;
 
@@ -12,7 +13,8 @@ public sealed class OptionChainHub(
     IDeskVolatilityMarks deskMarks,
     PricingSheetValuation pricingSheets,
     TimeProvider timeProvider,
-    TraderStreamingMetrics metrics) : ClientOptionChainHub(feeds, venues, timeProvider, metrics)
+    TraderStreamingMetrics metrics,
+    IOptions<ClientSiteOptions> clientSite) : ClientOptionChainHub(feeds, venues, timeProvider, metrics, clientSite)
 {
     [Authorize(Policy = DeskRoles.TraderPolicy)]
     public Task<PricingSheetValueMessage[]> ValueSheetRows(PricingSheetRowMessage[] rows) =>

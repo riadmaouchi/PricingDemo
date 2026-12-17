@@ -40,11 +40,12 @@ public sealed record DeskVolatilityMarksChangeMessage(bool IsAccepted, string? R
         new(change.IsAccepted, change.Rejection, DeskVolatilityMarksMessage.Of(change.View));
 }
 
-public sealed class ClientBoardView
+public sealed class ClientBoardView(bool showsVenueQuotes)
 {
+    private readonly int[] hiddenMeasures = showsVenueQuotes ? TraderBoardMeasures.DeskOnly : [.. TraderBoardMeasures.DeskOnly, .. TraderBoardMeasures.VenueQuotes];
     private double[] unknownValues = [];
 
-    public OptionChainBoard WithoutDeskPricing(OptionChainBoard board)
+    public OptionChainBoard ForClients(OptionChainBoard board)
     {
         var optionCount = board.Composition.OptionCount;
         if (unknownValues.Length != optionCount)
@@ -54,7 +55,7 @@ public sealed class ClientBoardView
         }
 
         var measures = (double[][])board.Measures.Clone();
-        foreach (var measure in TraderBoardMeasures.DeskOnly)
+        foreach (var measure in hiddenMeasures)
         {
             measures[measure] = unknownValues;
         }

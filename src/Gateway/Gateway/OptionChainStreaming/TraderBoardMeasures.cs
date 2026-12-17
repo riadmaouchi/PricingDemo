@@ -46,6 +46,20 @@ public static class TraderBoardMeasures
 
     public static readonly int[] DeskOnly = [IndexOf("DeskFairValue"), IndexOf("DeskVolatility")];
 
+    public static readonly int[] VenueQuotes =
+    [
+        IndexOf("BidPrice"),
+        IndexOf("AskPrice"),
+        IndexOf("BidImpliedVolatility"),
+        IndexOf("MidImpliedVolatility"),
+        IndexOf("AskImpliedVolatility"),
+        IndexOf("MarkImpliedVolatility"),
+        IndexOf("BidAmount"),
+        IndexOf("AskAmount"),
+        IndexOf("BidVenue"),
+        IndexOf("AskVenue"),
+    ];
+
     public static bool DisplayChanged(double sent, double current, double tolerance) =>
         double.IsNaN(sent) ? !double.IsNaN(current) : double.IsNaN(current) || Math.Abs(current - sent) >= tolerance;
 }

@@ -48,11 +48,11 @@ public sealed class OptionChainHubTests
         return context;
     }
 
-    private ClientOptionChainHub ClientHub(HubCallerContext context) =>
-        new(FeedsOver(new OneUpdateThenSilence(UpdateWithDeskFair)), venues, TestClock.Current, metrics) { Context = context };
+    private ClientOptionChainHub ClientHub(HubCallerContext context, bool showsVenueQuotes = true) =>
+        new(FeedsOver(new OneUpdateThenSilence(UpdateWithDeskFair)), venues, TestClock.Current, metrics, Options.Create(new ClientSiteOptions { ShowsVenueQuotes = showsVenueQuotes })) { Context = context };
 
     private OptionChainHub CockpitHub(HubCallerContext context) =>
-        new(FeedsOver(new OneUpdateThenSilence(UpdateWithDeskFair)), venues, pricingInputs, deskMarks, new PricingSheetValuation(FeedsOver(new OneUpdateThenSilence(UpdateWithDeskFair)), Substitute.For<IGrainFactory>(), TestClock.Current), TestClock.Current, metrics) { Context = context };
+        new(FeedsOver(new OneUpdateThenSilence(UpdateWithDeskFair)), venues, pricingInputs, deskMarks, new PricingSheetValuation(FeedsOver(new OneUpdateThenSilence(UpdateWithDeskFair)), Substitute.For<IGrainFactory>(), TestClock.Current), TestClock.Current, metrics, Options.Create(new ClientSiteOptions())) { Context = context };
 
     private static async Task<TraderBoardMessage> FirstBoardOf(IAsyncEnumerable<TraderBoardMessage> stream)
     {
@@ -110,6 +110,27 @@ public sealed class OptionChainHubTests
         (await hub.ChangeDeskVolatilityMarks("BTC", "2026-12-25", 1, 0, 3, "smile")).IsAccepted.ShouldBeTrue();
         (await hub.DescribePricingInputs("BTC", "2026-12-25")).ShouldBeNull();
         await Should.ThrowAsync<HubException>(() => hub.DescribeDeskVolatilityMarks("BTC", "2026/12/25"));
+    }
+
+    [Fact]
+    public async Task Without_a_redistribution_licence_a_client_sees_neither_venue_quotes_nor_venue_spots_and_a_trader_still_does()
+    {
+        venues.DescribeAsync("BTC").Returns([new VenueHealthLine("deribit", 60_000, DateTimeOffset.UnixEpoch, true, DateTimeOffset.UnixEpoch, 3, true)]);
+
+        var client = await FirstBoardOf(ClientHub(SignedInWith("client"), showsVenueQuotes: false).StreamTheoreticalValues("BTC", "2026-12-25", TestContext.Current.CancellationToken));
+        var trader = await FirstBoardOf(CockpitHub(SignedInWith(DeskRoles.Trader)).StreamTheoreticalValues("BTC", "2026-12-25", TestContext.Current.CancellationToken));
+
+        foreach (var measure in TraderBoardMeasures.VenueQuotes)
+        {
+            client.Measures[measure].ShouldAllBe(value => double.IsNaN(value));
+        }
+
+        client.MeasureNamed("TheoreticalValue").ShouldBe([3_000]);
+        client.MeasureNamed("ModelVolatility").ShouldBe([0.5]);
+        client.SpotPrice.ShouldBe(60_000);
+        trader.MeasureNamed("TickSize").ShouldBe([5]);
+        (await ClientHub(SignedInWith("client"), showsVenueQuotes: false).DescribeVenues("BTC")).ShouldBeEmpty();
+        (await CockpitHub(SignedInWith(DeskRoles.Trader)).DescribeVenues("BTC")).ShouldHaveSingleItem();
     }
 
     private sealed class OneUpdateThenSilence(OptionChainTheoreticalValuesUpdate update) : IOptionChainUpstream

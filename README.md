@@ -19,7 +19,7 @@
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-Helm%20%C2%B7%20Argo%20CD-326CE5?logo=kubernetes&logoColor=white)
 ![Dagger](https://img.shields.io/badge/CI-Dagger-000000?logo=dagger&logoColor=white)
 
-[Architecture](docs/architecture.md) · [Run it](docs/running.md) · [Domain](docs/domain.md) · [Quality](docs/quality.md) · [Decisions](docs/decisions/README.md)
+[Architecture](docs/architecture.md) · [Run it](docs/running.md) · [Domain](docs/domain.md) · [Rules the tests prove](https://riadmaouchi.github.io/PricingDemo/) · [Quality](docs/quality.md) · [Decisions](docs/decisions/README.md)
 
 </div>
 
@@ -62,47 +62,31 @@ A reference data service consolidates the listed option chains of four venues, p
 ## Architecture at a glance
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, sans-serif", "fontSize": "15px", "lineColor": "#64748b", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph Venues[Public venues]
-        DRB[Deribit]
-        BIN[Binance]
-        BYB[Bybit]
-        OKX[OKX]
-        SPOT[Coinbase · Kraken · Bitstamp]
-        FRED[FRED]
-    end
+    venues[["🏦 Venues<br/><small>Deribit · OKX · Bybit · Binance<br/>Coinbase · Kraken · Bitstamp</small>"]]:::outside
+    feed["📡 Feeders<br/><small>A/B pairs · conflated</small>"]:::service
+    bus[("📨 Bus<br/><small>NATS · Redpanda<br/>Dapr · Event Hubs</small>")]:::data
+    engine{{"⚙️ Pricing engine<br/><small>Orleans · smiles · theoretical<br/>values · requests for stream</small>"}}:::engine
+    gateways["🛡️ Gateways<br/><small>BFF · SignalR</small>"]:::edge
+    cockpit(["👩‍💼 Trader cockpit"]):::front
+    site(["🧑‍💻 Client site"]):::front
+    books["📚 Reference and books<br/><small>instruments · parameters<br/>positions · request history</small>"]:::service
 
-    subgraph Platform[Pricing platform]
-        FEED[MarketData.Feeder<br/>A/B feeds, conflation]
-        INS[Instruments.Api<br/>listed chains]
-        PAR[PricingParameters.Api<br/>vol, rates, dividends]
-        SILO[Pricing.Silo<br/>Orleans: pricing + quoting]
-        POS[Positions.Api<br/>desk positions]
-        GW[Gateway<br/>BFF · YARP · SignalR]
-        WEB[Desk<br/>React]
-        BUS[(NATS / Redpanda / Dapr)]
-        PG[(PostgreSQL)]
-        VK[(Valkey)]
-        KC[Keycloak]
-    end
+    venues == ticks ==> feed == quotes ==> bus ==> engine == "snapshot + deltas" ==> gateways
+    gateways ==> cockpit
+    gateways ==> site
+    books <-. "listings, parameters, trades" .-> engine
 
-    DRB & BIN & BYB & OKX & SPOT -- WebSocket ticks --> FEED
-    DRB & BIN & BYB & OKX -- listings --> INS
-    DRB & BIN & FRED -- calibration --> PAR
-    FEED -- spot and option quotes --> BUS
-    INS & PAR -- outbox events --> BUS
-    BUS --> SILO
-    SILO -- trades --> BUS --> POS
-    SILO -- gRPC --> INS & PAR
-    INS & PAR & POS --- PG
-    SILO & GW --- VK
-    GW -- Orleans streaming --> SILO
-    GW -- REST with the user token --> INS & PAR & POS
-    WEB -- SignalR snapshot then deltas --> GW
-    WEB & GW -- OIDC --> KC
+    classDef outside fill:#fff7ed,stroke:#ea580c,stroke-width:2px,stroke-dasharray:5 3,color:#1f2937
+    classDef service fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#0f172a
+    classDef data fill:#f1f5f9,stroke:#475569,stroke-width:2px,color:#0f172a
+    classDef engine fill:#ffe4e6,stroke:#e11d48,stroke-width:2px,color:#0f172a
+    classDef edge fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#0f172a
+    classDef front fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#0f172a
 ```
 
-The full description, with the bounded contexts, the flows and the deployment topology, is in [docs/architecture.md](docs/architecture.md).
+From a venue tick to a trader screen in one line; the two front doors, the containers, the flows and the deployment are drawn in [docs/architecture.md](docs/architecture.md).
 
 ---
 
@@ -143,6 +127,7 @@ Every mode, with its prerequisites, URLs and verification steps, is described in
 | [Market data, pricing and trading](docs/domain.md) | Venues, reference data, valuation model, volatility smile, market carry, crossed markets, signals, requests for stream, strategies, positions |
 | [The desk](docs/desk.md) | Views and features of the trading desk, its wire contract and its quality gates |
 | [Quality and CI](docs/quality.md) | Testing pyramid, quality gates, Dagger pipeline, mutation testing, concurrency testing, benchmarks and budgets |
+| [Rules the tests prove](https://riadmaouchi.github.io/PricingDemo/) | Living documentation: every test name read as a business rule, by context and subject, with its outcome and the commit that proved it; published every week and with each release |
 | [Feed licences](docs/feed-licences-2026-12-17.md) | What the terms of each market data source allow: internal use, redistribution to clients, actions before commercial use |
 | [Operations](docs/operations.md) | Observability, dashboards, alerts, troubleshooting, footprint |
 | [Security](docs/security.md) | Identity, APIs, services, Kubernetes, encryption, images, supply chain |

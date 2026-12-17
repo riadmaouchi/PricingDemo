@@ -25,4 +25,5 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0026](0026-windows-runs-the-linux-workstation-in-wsl.md) | Windows runs the Linux workstation inside WSL 2 | Accepted |
 | [0027](0027-desk-greek-limits-on-the-booked-exposure.md) | The desk refuses trades beyond its net delta and vega, measured on what it booked | Accepted |
 | [0028](0028-the-engine-values-a-shifted-request-exactly.md) | The engine values a shifted request exactly | Accepted |
+| [0029](0029-exit-plan-from-alpha-orleans-journaling.md) | Exit plan from the alpha Orleans Journaling package | Accepted |
 | [0030](0030-client-site-and-trader-cockpit.md) | A client site and a trader cockpit | Accepted |

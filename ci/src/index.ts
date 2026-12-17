@@ -4,6 +4,7 @@ import { discoveredTests, inPool, testCountOf } from "./testPool.js";
 import { mergedSarif } from "./sarifReports.js";
 import { groupSummary, lastLines, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
+import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:a0a791b4c4c8256cd3dcb83006c110222cfdd806fbce556604ccf8da02b24bff";
@@ -1110,7 +1111,7 @@ export class PricingPlatform {
         this.webSecurityHeaders(),
         ...(deskMutation ? [this.webMutationTests().entries().then(() => "desk mutation score at least 80")] : []),
       ],
-      watches: () => [this.dependencyAudit(), this.scanImages()],
+      watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks()],
       contracts: () => [
@@ -1167,7 +1168,7 @@ export class PricingPlatform {
     return dag
       .container()
       .from(nodeImage)
-      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/lineEndings.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "src/sarifReports.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
+      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src/watchReport.ts", "src/prereleasePackages.ts", "src/lineEndings.ts", "src/codeInspection.ts", "src/testPool.ts", "src/testReports.ts", "src/sarifReports.ts", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
       .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
       .withWorkdir("/workspace/ci");
   }
@@ -1192,6 +1193,28 @@ export class PricingPlatform {
       .withFile("/checker/cli/lineEndings.ts", this.source.file("ci/cli/lineEndings.ts"))
       .withExec(["node", "/checker/cli/lineEndings.ts"])
       .stdout();
+  }
+
+  @func()
+  async prereleasePackages(): Promise<string> {
+    const dependencies = prereleasePackagesOf(await this.source.file("Directory.Packages.props").contents());
+    const released = await Promise.all(
+      dependencies.map(async (dependency) => {
+        const answer = await fetch(`https://api.nuget.org/v3-flatcontainer/${dependency.id.toLowerCase()}/index.json`, {
+          headers: { "User-Agent": "pricing-platform-ci" },
+        });
+        if (!answer.ok) {
+          throw new Error(`NuGet answered ${answer.status} for ${dependency.id}.`);
+        }
+        const { versions } = (await answer.json()) as { versions: string[] };
+        return { dependency, stable: stableReleaseOf(dependency, versions) };
+      }),
+    );
+    const verdict = prereleaseVerdict(released);
+    if (!verdict.passed) {
+      throw new Error(verdict.report);
+    }
+    return verdict.report;
   }
 
   @func()

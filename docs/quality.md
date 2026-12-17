@@ -26,7 +26,7 @@ Rules for tests: never `Thread.Sleep` nor a fixed delay to wait for a condition 
 | Banned APIs | No `DateTime.UtcNow`, `DateTimeOffset.UtcNow`, `Stopwatch`, `Task.Delay` without `TimeProvider`, `Thread.Sleep`, `CancelAfter`, `System.Threading.Timer`, `System.Threading.Lock` in `src/` | `src/BannedSymbols.txt`, RS0030 |
 | Format | Whitespace, style, import order, analyzers as committed | `dotnet format --verify-no-changes` (Dagger `code-format`) |
 | Inspection | No rule of the ReSharper engine with more warnings than the recorded baseline (21 on 2026-11-29); lower it when you fix findings | `mise run code:inspect`, Dagger `code-inspection` |
-| Mutation | Mutation score of the changed projects never decreases; the pipeline breaks below 80 | Stryker.NET (`--test-runner mtp`), Stryker JS |
+| Mutation | Mutation score of the changed projects never decreases; the pipeline breaks below 80, or below the floor a newly measured target carries in `ci/mutation-targets.json` (`breakAt`) until its tests reach 80 | Stryker.NET (`--test-runner mtp`), Stryker JS |
 | Concurrency | Every type sharing state between threads is explored by a Coyote scenario, without uncontrolled call | `Concurrency.Tests`, `ConcurrencyRulesTests` |
 | Allocations | Every benchmark within its budget (+10 % + 64 B) | `benchmarks/allocation-budget.json`, Dagger `benchmark-allocation-budget` |
 | Contracts | No breaking change of OpenAPI or protobuf against the base branch on pull requests | oasdiff, buf |
@@ -89,3 +89,15 @@ Test projects are discovered from their name: `*.Tests` are unit tests, `*.Integ
 ### On the workstation
 
 The Dagger engine runs in the Podman machine. `mise run ci:integration` runs integration tests as CI does, against a Docker engine started inside Dagger, since Dagger cannot relay `docker start` through a forwarded socket. Do not run Dagger while images build or a delivery runs: the machine has 12 GB.
+
+## Mutation of the grains and the gateway (17 December 2026)
+
+Measured for the first time on whole projects (audit 2026-12-03, I13). Each target joins the pipeline with a floor at its measured score, so it cannot decrease, and the floor is raised as tests kill the surviving mutants, up to 80.
+
+| Project | Score | Survived | Floor (`breakAt`) |
+|---|---:|---:|---:|
+| Gateway | 49.79 % | 145 | 49 |
+| Quoting.Grains | 49.42 % | 142 | 49 |
+| Pricing.Grains | 35.86 % | 123 | 35 |
+
+The grain projects are exercised through the two-silo `TestCluster`: Stryker runs the covering cluster tests per mutant (about 40 minutes per project on a runner).

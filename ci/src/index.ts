@@ -424,7 +424,7 @@ export class PricingPlatform {
         workspace
           .withWorkdir(`/workspace/${target.testProject}`)
           .withExec([
-            "dotnet", "stryker", "--project", target.project, "--test-runner", "mtp", "--break-at", "80", "--concurrency", "2",
+            "dotnet", "stryker", "--project", target.project, "--test-runner", "mtp", "--break-at", String(target.breakAt ?? 80), "--concurrency", "2",
             "--reporter", "html", "--reporter", "progress", "--output", `/mutation/${target.project}`, ...mutatedFilesOf(target.project),
           ])
           .sync(),
@@ -1222,7 +1222,7 @@ export class PricingPlatform {
     return this.ciModuleWorkspace().withExec(["sh", "-c", "node --test test/*.test.ts"]).stdout();
   }
 
-  private async mutationTargets(): Promise<{ testProject: string; project: string }[]> {
+  private async mutationTargets(): Promise<{ testProject: string; project: string; breakAt?: number }[]> {
     return JSON.parse(await this.source.file("ci/mutation-targets.json").contents());
   }
 

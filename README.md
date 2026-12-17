@@ -143,6 +143,7 @@ Every mode, with its prerequisites, URLs and verification steps, is described in
 | [Market data, pricing and trading](docs/domain.md) | Venues, reference data, valuation model, volatility smile, market carry, crossed markets, signals, requests for stream, strategies, positions |
 | [The desk](docs/desk.md) | Views and features of the trading desk, its wire contract and its quality gates |
 | [Quality and CI](docs/quality.md) | Testing pyramid, quality gates, Dagger pipeline, mutation testing, concurrency testing, benchmarks and budgets |
+| [Feed licences](docs/feed-licences-2026-12-17.md) | What the terms of each market data source allow: internal use, redistribution to clients, actions before commercial use |
 | [Operations](docs/operations.md) | Observability, dashboards, alerts, troubleshooting, footprint |
 | [Security](docs/security.md) | Identity, APIs, services, Kubernetes, encryption, images, supply chain |
 | [Benchmarks](docs/benchmarks.md) | Every measured optimisation with before and after numbers |

@@ -4,4 +4,4 @@ description: >-
   Cluster-scoped prerequisites of the pricing platform (Gateway API class,
   hardened namespace)
 type: application
-version: 0.2.0
+version: 0.3.0

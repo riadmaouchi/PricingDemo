@@ -35,6 +35,24 @@ spec:
         stream: {{ .stream | quote }}
         consumer: {{ .consumer | quote }}
         lagThreshold: {{ .messagesPerReplica | quote }}
+    {{- else if eq $.Values.messaging.transport "Redpanda" }}
+    - type: kafka
+      metadata:
+        bootstrapServers: {{ $.Values.messaging.redpandaBootstrapServers | default (printf "%s-redpanda:9093" $.Release.Name) | quote }}
+        consumerGroup: {{ .consumer | quote }}
+        topic: {{ .topic | quote }}
+        lagThreshold: {{ .messagesPerReplica | quote }}
+        offsetResetPolicy: earliest
+    {{- else if and (eq $.Values.messaging.transport "EventHubs") $.Values.messaging.eventHubs.scalerCredentialsSecret }}
+    - type: kafka
+      metadata:
+        bootstrapServers: {{ required "messaging.eventHubs.kafkaEndpoint names the Kafka endpoint of the Event Hubs namespace" $.Values.messaging.eventHubs.kafkaEndpoint | quote }}
+        consumerGroup: {{ .consumer | quote }}
+        topic: {{ .topic | quote }}
+        lagThreshold: {{ .messagesPerReplica | quote }}
+        offsetResetPolicy: earliest
+      authenticationRef:
+        name: {{ $.Release.Name }}-event-hubs-scaler
     {{- end }}
     {{- end }}
 {{- else }}
@@ -63,4 +81,28 @@ spec:
 {{- end }}
 {{- end }}
 {{- end }}
+{{- end }}
+{{- if and (eq .Values.autoscalingEngine "Keda") (eq .Values.messaging.transport "EventHubs") .Values.messaging.eventHubs.scalerCredentialsSecret }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: {{ .Release.Name }}-event-hubs-scaler
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  secretTargetRef:
+    - parameter: sasl
+      name: {{ .Values.messaging.eventHubs.scalerCredentialsSecret }}
+      key: sasl
+    - parameter: username
+      name: {{ .Values.messaging.eventHubs.scalerCredentialsSecret }}
+      key: username
+    - parameter: password
+      name: {{ .Values.messaging.eventHubs.scalerCredentialsSecret }}
+      key: password
+    - parameter: tls
+      name: {{ .Values.messaging.eventHubs.scalerCredentialsSecret }}
+      key: tls
 {{- end }}

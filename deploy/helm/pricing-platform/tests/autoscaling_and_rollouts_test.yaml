@@ -42,6 +42,70 @@ tests:
       - equal:
           path: spec.triggers[1].metadata.natsServerMonitoringEndpoint
           value: RELEASE-NAME-nats.NAMESPACE.svc:8222
+  - it: scales the request history on the consumer group lag of its Redpanda topic
+    template: templates/autoscaling.yaml
+    set:
+      autoscalingEngine: Keda
+      messaging.transport: Redpanda
+    documentSelector:
+      path: metadata.name
+      value: request-history-api
+    asserts:
+      - equal:
+          path: spec.triggers[1]
+          value:
+            type: kafka
+            metadata:
+              bootstrapServers: RELEASE-NAME-redpanda:9093
+              consumerGroup: request-history
+              topic: quoting.requests-settled
+              lagThreshold: "500"
+              offsetResetPolicy: earliest
+  - it: scales positions on the consumer group lag of its event hub with the scaler credentials Key Vault provides
+    template: templates/autoscaling.yaml
+    set:
+      autoscalingEngine: Keda
+      messaging.transport: EventHubs
+      messaging.eventHubs.connectionStringSecret: event-hubs
+      messaging.eventHubs.kafkaEndpoint: pricing.servicebus.windows.net:9093
+      messaging.eventHubs.scalerCredentialsSecret: event-hubs-scaler
+    asserts:
+      - equal:
+          path: spec.triggers[1].metadata.topic
+          value: quoting.trades-executed
+        documentSelector:
+          path: metadata.name
+          value: positions-api
+      - equal:
+          path: spec.triggers[1].metadata.bootstrapServers
+          value: pricing.servicebus.windows.net:9093
+        documentSelector:
+          path: metadata.name
+          value: positions-api
+      - equal:
+          path: spec.triggers[1].authenticationRef.name
+          value: RELEASE-NAME-event-hubs-scaler
+        documentSelector:
+          path: metadata.name
+          value: positions-api
+      - equal:
+          path: spec.secretTargetRef[1]
+          value: { parameter: username, name: event-hubs-scaler, key: username }
+        documentSelector:
+          path: kind
+          value: TriggerAuthentication
+  - it: keeps Event Hubs services on the processor only while no scaler credentials are given
+    template: templates/autoscaling.yaml
+    set:
+      autoscalingEngine: Keda
+      messaging.transport: EventHubs
+      messaging.eventHubs.connectionStringSecret: event-hubs
+    documentSelector:
+      path: metadata.name
+      value: positions-api
+    asserts:
+      - notExists:
+          path: spec.triggers[1]
   - it: renders no HorizontalPodAutoscaler next to a ScaledObject
     template: templates/autoscaling.yaml
     set:
@@ -49,11 +113,11 @@ tests:
     asserts:
       - isKind:
           of: ScaledObject
-  - it: keeps only the CPU trigger when the transport is not NATS
+  - it: keeps only the CPU trigger when the transport gives no consumer lag (Dapr)
     template: templates/autoscaling.yaml
     set:
       autoscalingEngine: Keda
-      messaging.transport: Redpanda
+      messaging.transport: Dapr
     documentSelector:
       path: metadata.name
       value: positions-api

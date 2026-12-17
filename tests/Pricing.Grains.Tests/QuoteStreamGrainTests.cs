@@ -1,5 +1,5 @@
-using Orleans.TestingHost;
 using Microsoft.Extensions.DependencyInjection;
+using Orleans.TestingHost;
 using Pricing.Contracts;
 using Pricing.Entities;
 using Quoting.Contracts;

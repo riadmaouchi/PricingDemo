@@ -3155,6 +3155,35 @@ fieldset.request-stepper {
   text-align: right;
 }
 
+.request-lifecycle {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+
+.request-lifecycle-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-top: 0.3rem;
+  border-top: 3px solid var(--border);
+  color: var(--text-muted);
+}
+
+.request-lifecycle-step--done {
+  border-top-color: var(--positive);
+  color: var(--text);
+}
+
+.request-lifecycle-step--current {
+  border-top-color: var(--accent, var(--positive));
+  color: var(--text);
+  font-weight: 600;
+}
+
 .price-shortcuts {
   display: flex;
   flex-basis: 100%;

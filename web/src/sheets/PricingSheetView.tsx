@@ -81,12 +81,13 @@ function refusalOf(refusal: string): (typeof knownRefusals)[number] | "other" {
   return knownRefusals.find((known) => known === refusal) ?? "other";
 }
 
-const saveDelayInMilliseconds = 500;
+const defaultSaveDelayInMilliseconds = 500;
 
 export function PricingSheetView({
   valueRows = valueSheetRows,
   store = gatewayPricingSheetStore,
-}: Readonly<{ valueRows?: typeof valueSheetRows; store?: PricingSheetStore }>) {
+  saveDelayInMilliseconds = defaultSaveDelayInMilliseconds,
+}: Readonly<{ valueRows?: typeof valueSheetRows; store?: PricingSheetStore; saveDelayInMilliseconds?: number }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const [rows, setRows] = useState(() => withTrailingBlankRow(savedRows(), newRowId));
@@ -121,7 +122,7 @@ export function PricingSheetView({
       store.save(rows.filter((row) => !isBlank(row))).catch(() => undefined);
     }, saveDelayInMilliseconds);
     return () => clearTimeout(pending);
-  }, [rows, isRead, store]);
+  }, [rows, isRead, store, saveDelayInMilliseconds]);
 
   const change = (id: string, patch: Partial<SheetRow>) =>
     setRows((held) =>

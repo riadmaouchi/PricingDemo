@@ -70,7 +70,9 @@ describe("own trades of a client", () => {
     vi.stubGlobal("fetch", fetch);
     view();
 
-    const rows = await within(region()).findAllByRole("row");
+    const rows = within(await within(region()).findByRole("table", { name: i18next.t("trades.title") })).getAllByRole(
+      "row",
+    );
     expect(fetch.mock.calls[0]?.[0]).toBe(ownRequestsPath);
     const [, tradedRow, declinedRow] = rows;
     expect(tradedRow).toHaveClass("own-trade--accepted");
@@ -85,6 +87,20 @@ describe("own trades of a client", () => {
     );
     expect(declinedRow?.textContent).toContain("−1 BTC");
     expect(declinedRow?.textContent).toContain("—");
+  });
+
+  it("nets the contracts the client holds above its trades, with the premium it paid", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify([traded, declined]), { status: 200 })),
+    );
+    view();
+
+    const portfolio = await screen.findByRole("region", { name: i18next.t("trades.portfolio.title") });
+    const [, line] = within(portfolio).getAllByRole("row");
+    expect(line?.textContent).toContain("+10");
+    expect(line?.textContent).toContain(i18next.t("trades.portfolio.live"));
+    expect(portfolio.textContent).toContain(formatters.price.format(30_500));
   });
 
   it("says when there is nothing yet and when the history is unavailable", async () => {

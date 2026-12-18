@@ -313,6 +313,16 @@ const deskMessages = {
   },
   trades: {
     title: { fr: "Mes trades", en: "My trades" },
+    portfolio: {
+      title: { fr: "Mon portefeuille", en: "My portfolio" },
+      empty: { fr: "Aucune position ouverte.", en: "No open position." },
+      option: { fr: "Option", en: "Option" },
+      contracts: { fr: "Contrats", en: "Contracts" },
+      state: { fr: "État", en: "State" },
+      live: { fr: "En vie", en: "Live" },
+      expired: { fr: "Échue", en: "Expired" },
+      premium: { fr: "Prime nette payée sur {{trades}} trades", en: "Net premium paid over {{trades}} trades" },
+    },
     loading: { fr: "Chargement de vos demandes…", en: "Loading your requests…" },
     empty: { fr: "Aucune demande réglée pour l'instant.", en: "No settled request yet." },
     unavailable: { fr: "Historique indisponible.", en: "History unavailable." },

@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.5.0](https://github.com/riadmaouchi/PricingDemo/compare/v0.4.0...v0.5.0) (2026-12-18)
+
+
+### Features
+
+* **desk:** count down the live price and show a receipt once traded ([#208](https://github.com/riadmaouchi/PricingDemo/issues/208)) ([683a936](https://github.com/riadmaouchi/PricingDemo/commit/683a93667735adaa9de94513df2a801fd35f5552))
+* **desk:** fill manual prices from the market or the desk fair in one click ([#213](https://github.com/riadmaouchi/PricingDemo/issues/213)) ([7d97772](https://github.com/riadmaouchi/PricingDemo/commit/7d977724a8d300d6b31fbb3e0b3c3bca16740ee5))
+* **desk:** let clients choose their theme and language like traders ([#203](https://github.com/riadmaouchi/PricingDemo/issues/203)) ([4c4b56d](https://github.com/riadmaouchi/PricingDemo/commit/4c4b56d5ccf06856ab00ebc99779657bfb453b1b))
+* **desk:** open the cockpit on its request inbox, priced against the market ([#201](https://github.com/riadmaouchi/PricingDemo/issues/201)) ([5f165c5](https://github.com/riadmaouchi/PricingDemo/commit/5f165c53261566ed357f97845c92c02e7a59cba5))
+* **desk:** pass on a request in one click and announce new requests ([#207](https://github.com/riadmaouchi/PricingDemo/issues/207)) ([0952183](https://github.com/riadmaouchi/PricingDemo/commit/0952183c4441fd54c3c0af9a741a7db5a6d22906))
+* **desk:** say a board is frozen once no valuation arrived for a minute ([#211](https://github.com/riadmaouchi/PricingDemo/issues/211)) ([45f9956](https://github.com/riadmaouchi/PricingDemo/commit/45f9956502215a7ee45f3ba140f1094dfd6c82f7))
+* **desk:** show the client its portfolio from its trades ([#216](https://github.com/riadmaouchi/PricingDemo/issues/216)) ([4c4d0af](https://github.com/riadmaouchi/PricingDemo/commit/4c4d0afea6abcd95cd0633d9f4d3c074f89242d3))
+* **desk:** show the payoff at expiry of what a client asks a price for ([#204](https://github.com/riadmaouchi/PricingDemo/issues/204)) ([603751f](https://github.com/riadmaouchi/PricingDemo/commit/603751f55ef5d16cbf7cc753f2b79ca873956754))
+* **desk:** show the steps of a request for stream to the client ([#215](https://github.com/riadmaouchi/PricingDemo/issues/215)) ([a1f245d](https://github.com/riadmaouchi/PricingDemo/commit/a1f245d6a935223f790df17853dfae0bdd4768ba))
+* **positions:** keep the request, client and quote version of every booked trade ([#197](https://github.com/riadmaouchi/PricingDemo/issues/197)) ([265d2cb](https://github.com/riadmaouchi/PricingDemo/commit/265d2cb578e9d873bb44c65e86a71ad91759793d))
+* **quoting:** publish the legs of a trade after a silo crash with a reminder ([#198](https://github.com/riadmaouchi/PricingDemo/issues/198)) ([e9f455e](https://github.com/riadmaouchi/PricingDemo/commit/e9f455e9e607bd153f2863c163cbec605d6c7f7b))
+
+
+### Fixes
+
+* **messaging:** drop a Kafka acknowledgement that arrives after its subscription ended ([#186](https://github.com/riadmaouchi/PricingDemo/issues/186)) ([a40a3ee](https://github.com/riadmaouchi/PricingDemo/commit/a40a3ee4549a4bac065406223edf5eda910b5d6f))
+
 ## [0.4.0](https://github.com/riadmaouchi/PricingDemo/compare/v0.3.0...v0.4.0) (2026-12-17)
 
 

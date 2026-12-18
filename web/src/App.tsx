@@ -38,12 +38,21 @@ function viewsOf(user: SignedInTrader) {
   return allDeskViews.filter((view) => canMakePrices(user) || !traderOnlyViews.includes(view));
 }
 
+function firstViewOf(user: SignedInTrader) {
+  return canMakePrices(user) ? "quoteRequests" : "chain";
+}
+
 function pricingParametersOf(underlyingSymbol: string, expiryDate: string) {
   return <PricingParametersPanel underlyingSymbol={underlyingSymbol} expiryDate={expiryDate} />;
 }
 
 export function App() {
   return (
-    <DeskShell availableViewsOf={viewsOf} fullWidthViewOf={cockpitViewOf} pricingParametersOf={pricingParametersOf} />
+    <DeskShell
+      availableViewsOf={viewsOf}
+      firstViewOf={firstViewOf}
+      fullWidthViewOf={cockpitViewOf}
+      pricingParametersOf={pricingParametersOf}
+    />
   );
 }

@@ -1,6 +1,6 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { allGroups } from "../plan/ciPlan.ts";
-import { failuresOnMain, healthReport, type JobAttempt, unstableJobs } from "./pipelineHealth.ts";
+import { failedAttemptJobIds, failedTestsOf, failuresOnMain, flakyTestsReport, healthReport, type JobAttempt, unstableJobs } from "./pipelineHealth.ts";
 import { budgetReport, type FinishedJob, groupsOverBudget, unbudgetedGroups } from "./stageBudget.ts";
 
 const repository = process.env.GITHUB_REPOSITORY;
@@ -24,7 +24,7 @@ for (const run of runs) {
     }
   }
 }
-type JobAnswer = { name: string; conclusion: string };
+type JobAnswer = { id: number; name: string; conclusion: string };
 const weekRuns = (await github(`actions/workflows/ci.yml/runs?created=>=${since}&per_page=100`)).workflow_runs as { id: number; run_attempt: number; head_branch: string; event: string }[];
 const attempts: JobAttempt[] = [];
 for (const run of weekRuns) {
@@ -35,11 +35,17 @@ for (const run of weekRuns) {
   for (let attempt = 1; attempt <= run.run_attempt; attempt++) {
     const answer = await github(`actions/runs/${run.id}/attempts/${attempt}/jobs?per_page=100`);
     for (const job of answer.jobs as JobAnswer[]) {
-      attempts.push({ runId: run.id, attempt, name: job.name, conclusion: job.conclusion, onMain });
+      attempts.push({ runId: run.id, attempt, name: job.name, conclusion: job.conclusion, onMain, jobId: job.id });
     }
   }
 }
-const health = healthReport(unstableJobs(attempts), failuresOnMain(attempts), (runId) => `https://github.com/${repository}/actions/runs/${runId}`);
+const unstable = unstableJobs(attempts);
+const failedTestsPerAttempt: string[][] = [];
+for (const jobId of failedAttemptJobIds(attempts, unstable)) {
+  const response = await fetch(`https://api.github.com/repos/${repository}/actions/jobs/${jobId}/logs`, { headers: { authorization: `Bearer ${token}` } });
+  failedTestsPerAttempt.push(response.ok ? failedTestsOf(await response.text()) : []);
+}
+const health = `${healthReport(unstable, failuresOnMain(attempts), (runId) => `https://github.com/${repository}/actions/runs/${runId}`)}\n\n${flakyTestsReport(failedTestsPerAttempt)}`;
 const budget = JSON.parse(readFileSync(new URL("../stage-budget.json", import.meta.url), "utf8"));
 const overBudget = groupsOverBudget(jobs, budget);
 const unbudgeted = unbudgetedGroups(jobs, budget, ["plan", ...allGroups]);

@@ -84,7 +84,7 @@ public sealed class QuoteStream
         ExpiresAt = requestedAt + streamLifetime;
         this.quoteValidity = quoteValidity;
         this.marketDataTolerance = marketDataTolerance ?? DefaultMarketDataTolerance;
-        Record(requestedAt, clientId, StreamDecisionKind.Requested, $"{DescriptionOf(strategy)} x {quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+        Record(requestedAt, clientId, StreamDecisionKind.Requested, $"{DescriptionOf(strategy)} x {quantity.ToString(CultureInfo.InvariantCulture)}");
     }
 
     private QuoteStream(QuoteStreamSnapshot snapshot, TimeSpan quoteValidity, TimeSpan marketDataTolerance)

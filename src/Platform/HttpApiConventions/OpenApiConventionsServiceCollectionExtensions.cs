@@ -17,14 +17,14 @@ public static class OpenApiConventionsServiceCollectionExtensions
         services.AddOpenApi(DocumentName, options =>
         {
             options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_1;
-            options.AddDocumentTransformer((document, context, cancellationToken) =>
+            options.AddDocumentTransformer((document, context, _) =>
             {
                 var securityOptions = context.ApplicationServices.GetService<ApiSecurityOptions>() ?? new ApiSecurityOptions();
                 OpenApiDocumentConventions.DescribeDocument(document, title, description);
                 OpenApiDocumentConventions.DeclareOAuthSecurityScheme(document, securityOptions, scopes);
                 return Task.CompletedTask;
             });
-            options.AddOperationTransformer((operation, context, cancellationToken) =>
+            options.AddOperationTransformer((operation, context, _) =>
             {
                 OpenApiDocumentConventions.DescribeSecurityOfOperation(operation, context);
                 return Task.CompletedTask;

@@ -1,4 +1,6 @@
+using Instruments.Adapters.Persistence;
 using Instruments.UseCases;
+using Messaging.Outbox;
 
 namespace Instruments.Api;
 
@@ -30,7 +32,7 @@ public static class ReferenceDataMaintenanceCommands
             logger.LogInformation("Expired option contracts purged: {PurgedContracts}", purgedContracts);
         }
 
-        await app.Services.GetRequiredService<Messaging.Outbox.OutboxDispatcher<Instruments.Adapters.Persistence.InstrumentsDbContext>>()
+        await app.Services.GetRequiredService<OutboxDispatcher<InstrumentsDbContext>>()
             .DispatchPendingBatchAsync(app.Lifetime.ApplicationStopping);
     }
 }

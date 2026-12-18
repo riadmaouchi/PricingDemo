@@ -106,7 +106,7 @@ public sealed class DaprSidecarsFixture : IAsyncLifetime
 
 public sealed class DaprMessageTransportContractTests(DaprSidecarsFixture fixture) : MessageTransportContract, IClassFixture<DaprSidecarsFixture>
 {
-    protected override string? RedeliveryLimitation =>
+    protected override string RedeliveryLimitation =>
         "Dapr 1.19 streaming subscription with pubsub.redis does not redeliver a RETRY response within 60 s; under investigation.";
 
     protected override IMessageTransport CreateTransport(string instanceId)

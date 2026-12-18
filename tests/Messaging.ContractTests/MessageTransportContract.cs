@@ -239,15 +239,7 @@ public abstract class MessageTransportContract : IAsyncDisposable
         CancellationTokenSource timeout)
     {
         using var stopWhenSatisfied = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
-        var watcher = Task.Run(async () =>
-        {
-            while (!isSatisfied())
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token);
-            }
-
-            await stopWhenSatisfied.CancelAsync();
-        }, timeout.Token);
+        var watcher = StopWhenSatisfiedAsync(isSatisfied, stopWhenSatisfied, timeout.Token);
         try
         {
             await foreach (var incoming in transport.ReceiveAsync(subscription, stopWhenSatisfied.Token))
@@ -261,5 +253,15 @@ public abstract class MessageTransportContract : IAsyncDisposable
         }
 
         await watcher;
+    }
+
+    private static async Task StopWhenSatisfiedAsync(Func<bool> isSatisfied, CancellationTokenSource stopWhenSatisfied, CancellationToken timeout)
+    {
+        while (!isSatisfied())
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), timeout);
+        }
+
+        await stopWhenSatisfied.CancelAsync();
     }
 }

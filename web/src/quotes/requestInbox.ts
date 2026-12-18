@@ -59,3 +59,17 @@ export function priceAgainstTheMarketOf(stream: QuoteStreamMessage): PriceAgains
       (ask !== null && ask !== undefined && screenBid !== null && screenBid !== undefined && ask < screenBid),
   };
 }
+
+export function arrivedRequestsOf(
+  known: ReadonlySet<string>,
+  streams: readonly QuoteStreamMessage[],
+): QuoteStreamMessage[] {
+  return streams.filter((stream) => isOpen(stream) && !known.has(stream.RequestId));
+}
+
+export function titleWithUnseen(title: string, unseen: number): string {
+  const bare = title.replace(/^\(\d+\) /, "");
+  return unseen > 0 ? `(${unseen}) ${bare}` : bare;
+}
+
+export const passReasons = ["sizeTooLarge", "marketTooFast", "noAppetite"] as const;

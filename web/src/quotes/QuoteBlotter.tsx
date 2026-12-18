@@ -1,6 +1,7 @@
 import { BanIcon, MinusIcon, OctagonXIcon, PauseIcon, PlayIcon, PlusIcon } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,7 +36,15 @@ import {
   volatilityShiftOf,
   volatilityStep,
 } from "./quoteStreams";
-import { inboxOrder, priceAgainstTheMarketOf, timeLeftInSeconds, urgencyOf } from "./requestInbox";
+import {
+  arrivedRequestsOf,
+  inboxOrder,
+  passReasons,
+  priceAgainstTheMarketOf,
+  timeLeftInSeconds,
+  titleWithUnseen,
+  urgencyOf,
+} from "./requestInbox";
 import { describeLegs } from "./strategies";
 import { reasonOf } from "./useTicker";
 
@@ -93,27 +102,44 @@ function RejectRequest({
   const client = useDeskQuoteRequests();
   const [typedReason, setTypedReason] = useState("");
   const reason = rejectionReasonOf(typedReason);
+  const pass = (chosen: string) =>
+    client.reject(stream.RequestId, chosen).catch((error: unknown) => onFailure(reasonOf(error)));
   return (
-    <form
-      className="manual-quote"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (reason !== null) {
-          client.reject(stream.RequestId, reason).catch((error: unknown) => onFailure(reasonOf(error)));
-        }
-      }}
-    >
-      <Input
-        aria-label={t("blotter.rejectionReason")}
-        placeholder={t("blotter.rejectionPlaceholder")}
-        value={typedReason}
-        maxLength={200}
-        onChange={(event) => setTypedReason(event.target.value)}
-      />
-      <Button type="submit" size="sm" variant="destructive" disabled={reason === null}>
-        <BanIcon /> {t("blotter.reject")}
-      </Button>
-    </form>
+    <>
+      <fieldset className="pass-reasons" aria-label={t("blotter.pass")}>
+        {passReasons.map((preset) => (
+          <Button
+            key={preset}
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => void pass(t(`blotter.passReasons.${preset}`))}
+          >
+            {t("blotter.pass")} · {t(`blotter.passReasons.${preset}`)}
+          </Button>
+        ))}
+      </fieldset>
+      <form
+        className="manual-quote"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (reason !== null) {
+            client.reject(stream.RequestId, reason).catch((error: unknown) => onFailure(reasonOf(error)));
+          }
+        }}
+      >
+        <Input
+          aria-label={t("blotter.rejectionReason")}
+          placeholder={t("blotter.rejectionPlaceholder")}
+          value={typedReason}
+          maxLength={200}
+          onChange={(event) => setTypedReason(event.target.value)}
+        />
+        <Button type="submit" size="sm" variant="destructive" disabled={reason === null}>
+          <BanIcon /> {t("blotter.reject")}
+        </Button>
+      </form>
+    </>
   );
 }
 
@@ -516,6 +542,47 @@ export function QuoteBlotter() {
 
   const now = useNow(1_000);
   useEffect(() => client.watchBlotter(setStreams), [client]);
+  const knownRequests = useRef<Set<string> | null>(null);
+  const [unseen, setUnseen] = useState(0);
+  useEffect(() => {
+    if (knownRequests.current === null) {
+      if (streams.length > 0) {
+        knownRequests.current = new Set(streams.map((stream) => stream.RequestId));
+      }
+      return;
+    }
+    const known = knownRequests.current;
+    const arrived = arrivedRequestsOf(known, streams);
+    for (const stream of streams) {
+      known.add(stream.RequestId);
+    }
+    for (const stream of arrived) {
+      toast.info(
+        t("blotter.arrived", {
+          client: stream.ClientId,
+          option: `${stream.UnderlyingSymbol} ${stream.ExpiryDate} ${stream.Strike} ${stream.Right}`,
+        }),
+      );
+    }
+    if (arrived.length > 0 && document.visibilityState === "hidden") {
+      setUnseen((count) => count + arrived.length);
+    }
+  }, [streams, t]);
+  useEffect(() => {
+    document.title = titleWithUnseen(document.title, unseen);
+  }, [unseen]);
+  useEffect(() => {
+    const seen = () => {
+      if (document.visibilityState === "visible") {
+        setUnseen(0);
+      }
+    };
+    document.addEventListener("visibilitychange", seen);
+    return () => {
+      document.removeEventListener("visibilitychange", seen);
+      document.title = titleWithUnseen(document.title, 0);
+    };
+  }, []);
 
   const [desk, setDesk] = useState<DeskQuotingMessage | null>(null);
   const [pulledCount, setPulledCount] = useState<number | null>(null);

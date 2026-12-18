@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { useDeskClock } from "../shell/deskClock";
+import { portfolioOf } from "./portfolio";
 
 export type OwnRequestLeg = {
   optionId: string;
@@ -36,6 +38,55 @@ function outcomeOf(outcome: string): (typeof knownOutcomes)[number] | "other" {
   return knownOutcomes.find((known) => known === outcome) ?? "other";
 }
 
+function OwnPortfolio({ requests }: Readonly<{ requests: readonly OwnRequest[] }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const today = new Date(useDeskClock().now()).toISOString().slice(0, 10);
+  const portfolio = portfolioOf(requests, today);
+  return (
+    <section className="own-portfolio" aria-label={t("trades.portfolio.title")}>
+      <h2 className="panel-title">{t("trades.portfolio.title")}</h2>
+      {portfolio.lines.length === 0 ? (
+        <p className="panel-hint">{t("trades.portfolio.empty")}</p>
+      ) : (
+        <table className="own-trades-table">
+          <caption className="sr-only">{t("trades.portfolio.title")}</caption>
+          <thead>
+            <tr>
+              {(["option", "contracts", "state"] as const).map((column) => (
+                <th key={column} scope="col">
+                  {t(`trades.portfolio.${column}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {portfolio.lines.map((line) => (
+              <tr key={line.optionId} className={line.isExpired ? "own-trade own-trade--expired" : "own-trade"}>
+                <td>
+                  {line.underlyingSymbol} {formatters.expiry.format(new Date(`${line.expiryDate}T00:00:00Z`))}{" "}
+                  {formatters.strike.format(line.strike)} {t(`trades.rights.${line.right === "Put" ? "Put" : "Call"}`)}
+                </td>
+                <td className="font-mono">
+                  {line.netContracts > 0 ? "+" : "−"}
+                  {formatters.amount.format(Math.abs(line.netContracts))}
+                </td>
+                <td>{t(line.isExpired ? "trades.portfolio.expired" : "trades.portfolio.live")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {portfolio.trades > 0 && (
+        <p className="panel-hint">
+          {t("trades.portfolio.premium", { trades: portfolio.trades })}{" "}
+          {formatters.price.format(portfolio.netPremiumPaid)}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function OwnTrades() {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -53,6 +104,7 @@ export function OwnTrades() {
       .join(" · ");
   return (
     <section className="own-trades" aria-label={t("trades.title")}>
+      {(requests.data ?? []).length > 0 && <OwnPortfolio requests={requests.data ?? []} />}
       <h2 className="panel-title">{t("trades.title")}</h2>
       {requests.isError && (
         <p className="quote-notice" role="alert">

@@ -10,7 +10,7 @@ function renderPicker(onPick: (symbol: string) => void) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
-      <UnderlyingPicker underlyingSymbol="BTC" onPick={onPick} />
+      <UnderlyingPicker underlyingSymbol="BTC" onPick={onPick} typingPauseInMilliseconds={0} />
     </QueryClientProvider>,
   );
 }
@@ -23,7 +23,7 @@ async function openAndType(text: string, expected: string[]) {
   fireEvent.click(screen.getByRole("combobox", { name: "Changer de sous-jacent" }));
   const search = await screen.findByRole("combobox", { name: "Sous-jacent" });
   fireEvent.change(search, { target: { value: text } });
-  await waitFor(() => expect(displayedSuggestions()).toEqual(expected), { timeout: 2_000 });
+  await waitFor(() => expect(displayedSuggestions()).toEqual(expected));
   return search;
 }
 
@@ -109,7 +109,7 @@ describe("underlying picker", () => {
 
     await openAndType("zz", []);
 
-    expect(await screen.findByText(/Aucun sous-jacent listé ne commence par « ZZ »/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText(/Aucun sous-jacent listé ne commence par « ZZ »/)).toBeInTheDocument());
   });
 
   it("never picks a suggestion left over from what was typed before", async () => {

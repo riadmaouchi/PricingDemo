@@ -8,32 +8,37 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { readFromGateway } from "../gateway/gatewayRequests";
 
 const suggestionLimit = 10;
-const typingPauseInMilliseconds = 150;
+const defaultTypingPauseInMilliseconds = 150;
 
 export function underlyingSuggestionsPath(typedPrefix: string): string {
   const query = new URLSearchParams({ startingWith: typedPrefix.trim().toUpperCase(), limit: String(suggestionLimit) });
   return `/api/instruments/underlyings?${query.toString()}`;
 }
 
-function useValueAfterTypingPause(value: string): string {
+function useValueAfterTypingPause(value: string, typingPauseInMilliseconds: number): string {
   const [settledValue, setSettledValue] = useState(value);
   useEffect(() => {
     const timer = window.setTimeout(() => setSettledValue(value), typingPauseInMilliseconds);
     return () => window.clearTimeout(timer);
-  }, [value]);
+  }, [value, typingPauseInMilliseconds]);
   return settledValue;
 }
 
 type UnderlyingPickerProps = {
   underlyingSymbol: string;
   onPick: (underlyingSymbol: string) => void;
+  typingPauseInMilliseconds?: number;
 };
 
-export function UnderlyingPicker({ underlyingSymbol, onPick }: Readonly<UnderlyingPickerProps>) {
+export function UnderlyingPicker({
+  underlyingSymbol,
+  onPick,
+  typingPauseInMilliseconds = defaultTypingPauseInMilliseconds,
+}: Readonly<UnderlyingPickerProps>) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [typedPrefix, setTypedPrefix] = useState("");
-  const searchedPrefix = useValueAfterTypingPause(typedPrefix).trim().toUpperCase();
+  const searchedPrefix = useValueAfterTypingPause(typedPrefix, typingPauseInMilliseconds).trim().toUpperCase();
   const suggestions = useQuery({
     queryKey: ["underlyings", searchedPrefix],
     queryFn: () => readFromGateway<string[]>(underlyingSuggestionsPath(searchedPrefix)),

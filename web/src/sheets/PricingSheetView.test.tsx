@@ -32,7 +32,7 @@ function sheet(
 ) {
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <PricingSheetView valueRows={valueRows} store={store} />
+      <PricingSheetView valueRows={valueRows} store={store} saveDelayInMilliseconds={0} />
     </QueryClientProvider>,
   );
 }
@@ -150,9 +150,7 @@ describe("pricing sheet view", () => {
 
     type("strike", 1, "3100");
 
-    await waitFor(() => expect(store.save).toHaveBeenLastCalledWith([{ ...saved, strike: "3100" }]), {
-      timeout: 2_000,
-    });
+    await waitFor(() => expect(store.save).toHaveBeenLastCalledWith([{ ...saved, strike: "3100" }]));
   });
 
   it("keeps working from the browser copy when the gateway cannot read the sheet", async () => {

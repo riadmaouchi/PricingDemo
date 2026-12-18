@@ -328,7 +328,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
 
             var addingVega = await stream.AcceptAsync(quoted.QuoteVersion, "Sell", null);
 
-            addingVega.Rejection.ShouldBe("NetVegaTooLarge");
+            (addingVega.IsAccepted, addingVega.Rejection, addingVega.TradeId).ShouldBe((false, "NetVegaTooLarge", null));
             PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
 
             var reducingVega = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
@@ -386,7 +386,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
 
         var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
 
-        outcome.Rejection.ShouldBe("PremiumTooLarge");
+        (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, "PremiumTooLarge", null));
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
         (await stream.DescribeAsync()).Status.ShouldBe("Streaming");
     }
@@ -591,7 +591,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
 
         var outcome = await stream.AcceptAsync(quoted.QuoteVersion + 1_000, "Buy", null);
 
-        outcome.Rejection.ShouldBe("StaleQuote");
+        (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, "StaleQuote", null));
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
     }
 

@@ -481,6 +481,15 @@ const deskMessages = {
     noPrice: { fr: "Pas de prix", en: "No price" },
     validFor: { fr: "Valable {{seconds}} s", en: "Valid {{seconds}} s" },
     countdown: { fr: "Temps restant pour traiter ce prix", en: "Time left to trade this price" },
+    lifecycle: {
+      label: { fr: "Étapes de la demande", en: "Steps of the request" },
+      requested: { fr: "Demandée", en: "Requested" },
+      priced: { fr: "Cotée", en: "Priced" },
+      traded: { fr: "Traitée", en: "Traded" },
+      expired: { fr: "Expirée", en: "Expired" },
+      cancelled: { fr: "Annulée", en: "Cancelled" },
+      rejected: { fr: "Refusée par le desk", en: "Declined by the desk" },
+    },
     receipt: {
       title: { fr: "Trade confirmé", en: "Trade confirmed" },
       premium: { fr: "Prime totale", en: "Total premium" },

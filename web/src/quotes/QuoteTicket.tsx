@@ -28,6 +28,7 @@ import {
   tradedAtOf,
 } from "./quoteStreams";
 import { useQuoteTickets } from "./quoteTickets";
+import { lifecycleOf } from "./requestLifecycle";
 import {
   availableStrategyKinds,
   type DescribedLeg,
@@ -263,6 +264,25 @@ function LiveQuote({
   );
 }
 
+function RequestLifecycle({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  return (
+    <ol className="request-lifecycle" aria-label={t("quotes.lifecycle.label")}>
+      {lifecycleOf(stream).map((step) => (
+        <li
+          key={step.name}
+          className={`request-lifecycle-step request-lifecycle-step--${step.state}`}
+          {...(step.state === "current" ? { "aria-current": "step" as const } : {})}
+        >
+          <span>{t(`quotes.lifecycle.${step.name}`)}</span>
+          {step.at !== null && <time className="font-mono">{formatters.time.format(step.at)}</time>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function StreamOutcome({
   stream,
   now,
@@ -452,6 +472,7 @@ function QuoteTicketForOption({ option, requestId }: Readonly<QuoteTicketProps>)
             <span className="quote-option">
               {t("quotes.quantity")} {formatters.amount.format(amountOf(stream.Quantity))}
             </span>
+            <RequestLifecycle stream={stream} />
             <StreamOutcome
               stream={stream}
               now={now}

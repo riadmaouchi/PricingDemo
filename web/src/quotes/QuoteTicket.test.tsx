@@ -404,4 +404,23 @@ describe("quote ticket", () => {
 
     expect(stopWatching).toHaveBeenCalled();
   });
+
+  it("shows the steps of the request, the live price being the current one", async () => {
+    await streaming({});
+
+    const steps = await screen.findByRole("list", { name: i18next.t("quotes.lifecycle.label") });
+    expect(
+      within(steps)
+        .getAllByRole("listitem")
+        .map((step) => step.firstChild?.textContent),
+    ).toEqual([
+      i18next.t("quotes.lifecycle.requested"),
+      i18next.t("quotes.lifecycle.priced"),
+      i18next.t("quotes.lifecycle.traded"),
+    ]);
+    expect(within(steps).getByText(i18next.t("quotes.lifecycle.priced")).parentElement).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+  });
 });

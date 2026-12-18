@@ -83,6 +83,10 @@ const deskMessages = {
     spot: { fr: "Spot composite", en: "Composite spot" },
     freshness: { fr: "Fraîcheur", en: "Freshness" },
     stale: { fr: "Obsolète · {{seconds}} s", en: "Stale · {{seconds}} s" },
+    frozen: {
+      fr: "Figé · aucune valorisation depuis {{seconds}} s",
+      en: "Frozen · no valuation for {{seconds}} s",
+    },
     fresh: { fr: "{{seconds}} s", en: "{{seconds}} s" },
     options: { fr: "Options", en: "Options" },
     modelVolatility: { fr: "Vol modèle", en: "Model vol" },

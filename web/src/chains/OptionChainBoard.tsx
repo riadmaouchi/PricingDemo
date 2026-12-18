@@ -14,7 +14,14 @@ import { clientColumnSets, optionalColumnSets, useChainLayout } from "./chainLay
 import { countdownLabel } from "./ExpiryStrip";
 import { describeExpiry, expiryCountdownOf } from "./expiryCalendar";
 import { smileOf } from "./marketPosition";
-import { buildStrikeRows, nearestStrikeToSpot, type StrikeRow, spotAgeInSeconds } from "./strikeRows";
+import {
+  boardAgeInSeconds,
+  buildStrikeRows,
+  isBoardFrozenAt,
+  nearestStrikeToSpot,
+  type StrikeRow,
+  spotAgeInSeconds,
+} from "./strikeRows";
 import type { TraderBoard } from "./traderBoard";
 import type { StreamStatus } from "./useOptionChainStream";
 
@@ -153,6 +160,8 @@ export function OptionChainBoard({
     openQuoteTicket(quoteRequest);
   };
   const spotAge = spotAgeInSeconds(board, now);
+  const isFrozen = isBoardFrozenAt(board, now);
+  const isMarketReliable = !board.IsSpotStale && !board.IsExpired && !isFrozen;
   const expiryLabel = describeExpiry(board.ExpiryDate, formatters.expiry);
   return (
     <section className="board">
@@ -190,10 +199,17 @@ export function OptionChainBoard({
             <SpotIndexPopover underlyingSymbol={board.UnderlyingSymbol} />
           </PopoverContent>
         </Popover>
-        <div className={`ticker-item ${board.IsSpotStale ? "ticker-item--alert" : "ticker-item--ok"}`}>
+        <div
+          className={`ticker-item ${board.IsSpotStale || isFrozen ? "ticker-item--alert" : "ticker-item--ok"}`}
+          {...(isFrozen ? { role: "alert" } : {})}
+        >
           <span className="ticker-label">{t("board.freshness")}</span>
           <span className="ticker-value">
-            {board.IsSpotStale ? t("board.stale", { seconds: spotAge }) : t("board.fresh", { seconds: spotAge })}
+            {isFrozen
+              ? t("board.frozen", { seconds: boardAgeInSeconds(board, now) })
+              : board.IsSpotStale
+                ? t("board.stale", { seconds: spotAge })
+                : t("board.fresh", { seconds: spotAge })}
           </span>
         </div>
         <div className="ticker-item">
@@ -266,7 +282,7 @@ export function OptionChainBoard({
                 columnWidths={layout.columnWidths}
                 onColumnWidthsChosen={recordColumnWidths}
                 signalThresholdInTicks={layout.signalThresholdInTicks}
-                isMarketReliable={!board.IsSpotStale && !board.IsExpired}
+                isMarketReliable={isMarketReliable}
                 forward={board.Forward}
                 {...(canRequestPricesOnThisChain ? { onRequestQuote: requestQuote } : {})}
               />
@@ -285,7 +301,7 @@ export function OptionChainBoard({
                 spotPrice={board.SpotPrice}
                 venueNames={board.VenueNames}
                 signalThresholdInTicks={layout.signalThresholdInTicks}
-                isMarketReliable={!board.IsSpotStale && !board.IsExpired}
+                isMarketReliable={isMarketReliable}
                 {...(canRequestPricesOnThisChain
                   ? {
                       onRequestQuote: (side: "call" | "put") => {
@@ -300,14 +316,14 @@ export function OptionChainBoard({
                 rows={rows}
                 forward={board.Forward}
                 thresholdInTicks={layout.signalThresholdInTicks}
-                isMarketReliable={!board.IsSpotStale && !board.IsExpired}
+                isMarketReliable={isMarketReliable}
                 onSelectStrike={(strike) => setInspection({ chainKey, strike })}
               />
               <CrossVenueArbitrages
                 rows={rows}
                 spotPrice={board.SpotPrice}
                 venueNames={board.VenueNames}
-                isMarketReliable={!board.IsSpotStale && !board.IsExpired}
+                isMarketReliable={isMarketReliable}
                 onSelectStrike={(strike) => setInspection({ chainKey, strike })}
               />
             </Suspense>

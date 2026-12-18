@@ -210,6 +210,12 @@ const cockpitMessageTree = {
     manualBid: { fr: "Bid manuel", en: "Manual bid" },
     manualAsk: { fr: "Ask manuel", en: "Manual ask" },
     applyManual: { fr: "Coter manuellement", en: "Quote manually" },
+    shortcuts: {
+      label: { fr: "Raccourcis de prix", en: "Price shortcuts" },
+      joinTheMarket: { fr: "Aligner sur le marché", en: "Join the market" },
+      improveByATick: { fr: "Améliorer d'un tick", en: "Improve by a tick" },
+      aroundTheFair: { fr: "Juste valeur ± {{ticks}} ticks", en: "Fair ± {{ticks}} ticks" },
+    },
     failed: { fr: "Action refusée : {{reason}}", en: "Action refused: {{reason}}" },
     reject: { fr: "Refuser", en: "Reject" },
     rejectionReason: { fr: "Motif du refus", en: "Rejection reason" },

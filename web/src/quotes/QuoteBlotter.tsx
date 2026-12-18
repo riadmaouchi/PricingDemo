@@ -20,6 +20,7 @@ import { inputSourceOf } from "../chains/pricingParameters";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { useNow } from "../shell/useNow";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
+import { priceShortcuts, shortcutPricesOf } from "./priceShortcuts";
 import {
   adjustedPricing,
   amountOf,
@@ -90,6 +91,28 @@ function ManualQuote({
       <Button type="submit" size="sm" variant="outline" disabled={!isValid}>
         {t("blotter.applyManual")}
       </Button>
+      <fieldset className="price-shortcuts" aria-label={t("blotter.shortcuts.label")}>
+        {priceShortcuts.map((shortcut) => {
+          const prices = shortcutPricesOf(stream, shortcut, language);
+          return (
+            <Button
+              key={shortcut}
+              type="button"
+              size="sm"
+              variant="ghost"
+              disabled={prices === null}
+              onClick={() => {
+                if (prices) {
+                  setBid(prices.bid);
+                  setAsk(prices.ask);
+                }
+              }}
+            >
+              {t(`blotter.shortcuts.${shortcut}`, { ticks: Math.max(1, stream.HalfSpreadInTicks) })}
+            </Button>
+          );
+        })}
+      </fieldset>
     </form>
   );
 }

@@ -120,6 +120,16 @@ const cockpitMessageTree = {
   },
   blotter: {
     pass: { fr: "Passer", en: "Pass" },
+    clientCard: {
+      title: { fr: "Client {{client}}", en: "Client {{client}}" },
+      requests: { fr: "Demandes", en: "Requests" },
+      open: { fr: "Ouvertes", en: "Open" },
+      hitRatio: { fr: "Taux de réalisation", en: "Hit ratio" },
+      traded: { fr: "Traités", en: "Traded" },
+      contracts: { fr: "Contrats traités", en: "Contracts traded" },
+      sides: { fr: "{{bought}} achats · {{sold}} ventes", en: "{{bought}} buys · {{sold}} sells" },
+      scope: { fr: "Sur les demandes que montre le blotter", en: "Over the requests the blotter shows" },
+    },
     passReasons: {
       sizeTooLarge: { fr: "Taille trop importante", en: "Size too large" },
       marketTooFast: { fr: "Marché trop agité", en: "Market moving too fast" },

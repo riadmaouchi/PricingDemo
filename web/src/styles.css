@@ -3137,6 +3137,24 @@ fieldset.request-stepper {
   text-align: right;
 }
 
+.client-card-figures {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.75rem;
+  margin: 0.25rem 0;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.client-card-figures dt {
+  color: var(--text-muted);
+}
+
+.client-card-figures dd {
+  margin: 0;
+  text-align: right;
+}
+
 .request-lifecycle {
   display: flex;
   gap: 0.35rem;

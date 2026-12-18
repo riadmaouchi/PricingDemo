@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { budgetReport, groupOf, groupsOverBudget, median, unbudgetedGroups } from "../budget/stageBudget.ts";
+import { budgetReport, groupOf, groupsOverBudget, median, runnerMinutesByGroup, runnerMinutesReport, unbudgetedGroups } from "../budget/stageBudget.ts";
 
 const job = (name: string, minutes: number) => ({ name, startedAt: "2026-12-13T10:00:00Z", completedAt: new Date(Date.parse("2026-12-13T10:00:00Z") + minutes * 60_000).toISOString() });
 
@@ -36,5 +36,21 @@ describe("stage budget", () => {
       budgetReport([{ group: "desk", medianMinutes: 30, budgetMinutes: 9, runs: 3 }], ["newcomer"]),
       "CI groups above their budget this week:\n- desk: median 30 min over 3 pull request runs, budget 9 min\n- newcomer: no budget in ci/stage-budget.json",
     );
+  });
+
+  it("adds the runner minutes of every job of the week per group, each job rounded up to the minute", () => {
+    const job = (name: string, seconds: number) => ({ name, startedAt: "2026-12-18T10:00:00Z", completedAt: new Date(Date.parse("2026-12-18T10:00:00Z") + seconds * 1_000).toISOString() });
+    const byGroup = runnerMinutesByGroup([job("check (quality)", 610), job("check (quality)", 5), job("plan", 20), job("check (mutation)", 1_500)]);
+
+    assert.deepEqual(byGroup, [
+      { group: "mutation", minutes: 25, jobs: 1 },
+      { group: "quality", minutes: 12, jobs: 2 },
+      { group: "plan", minutes: 1, jobs: 1 },
+    ]);
+    assert.equal(
+      runnerMinutesReport(byGroup),
+      "Runner minutes of the week, every CI run and outcome (38 min, each job rounded up to the minute as GitHub counts it):\n- mutation: 25 min over 1 job(s), 66 %\n- quality: 12 min over 2 job(s), 32 %\n- plan: 1 min over 1 job(s), 3 %",
+    );
+    assert.equal(runnerMinutesReport([]), "No CI job ran this week.");
   });
 });

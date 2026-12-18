@@ -1,7 +1,7 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { allGroups } from "../plan/ciPlan.ts";
 import { failedAttemptJobIds, failedTestsOf, failuresOnMain, flakyTestsReport, healthReport, type JobAttempt, unstableJobs } from "./pipelineHealth.ts";
-import { budgetReport, type FinishedJob, groupsOverBudget, unbudgetedGroups } from "./stageBudget.ts";
+import { budgetReport, type FinishedJob, groupsOverBudget, runnerMinutesByGroup, runnerMinutesReport, unbudgetedGroups } from "./stageBudget.ts";
 
 const repository = process.env.GITHUB_REPOSITORY;
 const token = process.env.GITHUB_TOKEN;
@@ -39,6 +39,15 @@ for (const run of weekRuns) {
     }
   }
 }
+const everyJobOfTheWeek: FinishedJob[] = [];
+for (const run of weekRuns) {
+  const answer = await github(`actions/runs/${run.id}/jobs?per_page=100`);
+  for (const job of answer.jobs as { name: string; started_at: string | null; completed_at: string | null }[]) {
+    if (job.started_at !== null && job.completed_at !== null) {
+      everyJobOfTheWeek.push({ name: job.name, startedAt: job.started_at, completedAt: job.completed_at });
+    }
+  }
+}
 const unstable = unstableJobs(attempts);
 const failedTestsPerAttempt: string[][] = [];
 for (const jobId of failedAttemptJobIds(attempts, unstable)) {
@@ -49,7 +58,7 @@ const health = `${healthReport(unstable, failuresOnMain(attempts), (runId) => `h
 const budget = JSON.parse(readFileSync(new URL("../stage-budget.json", import.meta.url), "utf8"));
 const overBudget = groupsOverBudget(jobs, budget);
 const unbudgeted = unbudgetedGroups(jobs, budget, ["plan", ...allGroups]);
-const report = `${budgetReport(overBudget, unbudgeted)}\n\n${health}`;
+const report = `${budgetReport(overBudget, unbudgeted)}\n\n${runnerMinutesReport(runnerMinutesByGroup(everyJobOfTheWeek))}\n\n${health}`;
 console.log(report);
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report}\n`);

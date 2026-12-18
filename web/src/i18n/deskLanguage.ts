@@ -85,6 +85,7 @@ export function useDeskLanguage() {
 
 export type DeskFormatters = {
   price: Intl.NumberFormat;
+  ticks: Intl.NumberFormat;
   volatility: Intl.NumberFormat;
   rate: Intl.NumberFormat;
   volatilityPoints: Intl.NumberFormat;
@@ -109,6 +110,7 @@ export function formattersFor(language: DeskLanguage): DeskFormatters {
     }),
     greek: new Intl.NumberFormat(locale, { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
     amount: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
+    ticks: new Intl.NumberFormat(locale, { maximumFractionDigits: 1, signDisplay: "exceptZero" }),
     gamma: new Intl.NumberFormat(locale, {
       minimumFractionDigits: 4,
       maximumFractionDigits: 7,

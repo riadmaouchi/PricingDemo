@@ -445,3 +445,15 @@ The growth is exactly the two columns (+10 % on a bare revaluation, +6 % on a qu
 | 2,000 (4,000) | 116 µs, 0 B | 5.4 ms (± 9.1 ms) | 5.2 ms (± 2.6 ms) | 1,187,560 B |
 
 The second valuation is allocation-free and costs about 30 ns per option, at most a few percent of a quoted revaluation dominated by the implied volatilities and the smile; at 2,000 strikes the gap is below the noise of the short job. The two benchmarks join the allocation budget (`ValueTheDeskFairWithMarks` at 0 B, `RevalueQuotedChainWithDeskMarksAndBuildPublishedUpdate` at the bytes above), so a desk fair that starts allocating fails the weekly `benchmarks` group.
+
+## Startup budgets after the cockpit and client gap items (18 December 2026)
+
+`npm run build`, gzip sizes of the startup JavaScript (`bundle:budget`). The request inbox, the one-click pass with its preset reasons and arrival notifications, the payoff preview, the countdown ring and trade receipt, the client theme toggle and the frozen board added 0.8 KB to the cockpit and 0.5 KB to the client since the last budget; the Dagger build measured 0.4 to 0.5 KB above the same build on the Mac (232.0 and 208.1 KB against 231.5 and 207.7 KB), so both pages crossed their budget with no new dependency.
+
+| Page | Before | After | Budget |
+|---|---:|---:|---:|
+| `index.html` (cockpit) | 230.7 KB | 231.5 KB (232.0 KB in Dagger) | 232 → 234 KB |
+| `client.html` (client site) | 207.2 KB | 207.7 KB (208.1 KB in Dagger) | 208 → 210 KB |
+
+The client site still holds no cockpit code (`bundle:client-leaks`). Bringing the client page towards 120 KB stays item K8 of the UI plan, with the npm workspaces of E4.
+

@@ -17,7 +17,7 @@ References read: Paradigm (RFQ builder, unified markets), Deribit Block RFQ (mak
 | Post-trade analysis: execution price against the market mid at the time of the trade | Single-dealer platforms (TCA) | My trades lists outcome and price | Slippage to mid and to the desk's theoretical at execution | Medium |
 | Allocation of one trade to several accounts | Deribit (split across accounts) | One client account | Sub-accounts and allocation at the hit | Low |
 | Request a price in words ("buy 10 BTC Dec 70k calls") | Reactive Trader Credit NLP | None | Command bar parsing a request into the builder | Low |
-| Portfolio: positions from my trades, marked, with P&L and expiries | Single-dealer platforms | None for clients | Client positions (UI plan K5) | High |
+| Portfolio: positions from my trades, marked, with P&L and expiries | Single-dealer platforms | None for clients | Client positions (UI plan K5; done: net contracts per option and net premium paid from my trades; marking at the market and P&L still to come) | High |
 
 ## 2. Trader cockpit (maker)
 

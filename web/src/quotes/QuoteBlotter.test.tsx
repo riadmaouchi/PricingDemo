@@ -348,6 +348,27 @@ describe("quote blotter", () => {
     expect(within(detail()).queryByRole("button", { name: new RegExp(i18next.t("blotter.pull")) })).toBeNull();
   });
 
+  it("fills the manual prices from a shortcut, which the trader still applies", async () => {
+    const { client, pushBlotter } = blotterClient();
+    pushBlotter([quoteStream()]);
+    const shortcuts = within(detail()).getByRole("group", { name: i18next.t("blotter.shortcuts.label") });
+
+    fireEvent.click(
+      within(shortcuts).getByRole("button", { name: i18next.t("blotter.shortcuts.aroundTheFair", { ticks: 2 }) }),
+    );
+
+    expect(within(detail()).getByLabelText(i18next.t("blotter.manualBid"))).toHaveValue("3590");
+    expect(within(detail()).getByLabelText(i18next.t("blotter.manualAsk"))).toHaveValue("3615");
+    expect(client.priceManually).not.toHaveBeenCalled();
+
+    fireEvent.click(within(shortcuts).getByRole("button", { name: i18next.t("blotter.shortcuts.joinTheMarket") }));
+    expect(within(detail()).getByLabelText(i18next.t("blotter.manualAsk"))).toHaveValue("3620");
+    fireEvent.click(within(shortcuts).getByRole("button", { name: i18next.t("blotter.shortcuts.improveByATick") }));
+    fireEvent.click(within(detail()).getByRole("button", { name: i18next.t("blotter.applyManual") }));
+
+    await waitFor(() => expect(client.priceManually).toHaveBeenCalledWith("request-1", "3600", "3615"));
+  });
+
   it("quotes manually only with prices the desk can read, on one side or both", async () => {
     const { client, pushBlotter } = blotterClient();
     pushBlotter([quoteStream()]);

@@ -3154,3 +3154,13 @@ fieldset.request-stepper {
   margin: 0;
   text-align: right;
 }
+
+.price-shortcuts {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

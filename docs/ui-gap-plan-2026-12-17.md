@@ -13,7 +13,7 @@ References read: Paradigm (RFQ builder, unified markets), Deribit Block RFQ (mak
 | Payoff chart at expiry and today, profit in green and loss in red, max gain, max loss, breakevens, greeks | TradingView, Barchart, OptionStrat | None | Payoff and risk summary in the ticket | High |
 | Price tile: the live executable price with a countdown, accepted in the tile, confirmation in the blotter | Reactive Trader credit RFQ | Ticket with live bid and ask, validity, hit buttons | A countdown ring, a confirmation receipt, the trade appearing at once in Activity | High |
 | Clear lifecycle: open, quoted, filled, cancelled, expired, with the reason (done: steps with their times in the price request ticket) | Deribit Block RFQ states | Statuses and the desk's reason on a refusal | Status timeline in plain words, expiry shown before it happens | Medium |
-| Notifications: request sent, price received, filled, pulled | Reactive Trader 4.5 | Toasts | Notification centre and optional browser notifications | Medium |
+| Notifications: request sent, price received, filled, pulled (done: price arrived and outcome, toast and title count) | Reactive Trader 4.5 | Toasts | Notification centre and optional browser notifications | Medium |
 | Post-trade analysis: execution price against the market mid at the time of the trade | Single-dealer platforms (TCA) | My trades lists outcome and price | Slippage to mid and to the desk's theoretical at execution | Medium |
 | Allocation of one trade to several accounts | Deribit (split across accounts) | One client account | Sub-accounts and allocation at the hit | Low |
 | Request a price in words ("buy 10 BTC Dec 70k calls") | Reactive Trader Credit NLP | None | Command bar parsing a request into the builder | Low |

@@ -1,9 +1,11 @@
 import { quoteStream } from "./quoteStreams.testkit";
 import {
+  arrivedRequestsOf,
   expiringWithinMilliseconds,
   inboxOrder,
   priceAgainstTheMarketOf,
   timeLeftInSeconds,
+  titleWithUnseen,
   urgencyOf,
 } from "./requestInbox";
 
@@ -84,5 +86,22 @@ describe("request inbox", () => {
       isThroughTheMarket: false,
     });
     expect(priceAgainstTheMarketOf(quoteStream({ TickSize: "0" })).bidEdgeInTicks).toBeNull();
+  });
+
+  it("tells which open requests arrived since the inbox last looked, never a settled one", () => {
+    const known = new Set(["seen"]);
+    const arrived = arrivedRequestsOf(known, [
+      quoteStream({ RequestId: "seen" }),
+      quoteStream({ RequestId: "new" }),
+      quoteStream({ RequestId: "settled", Status: "Accepted" }),
+    ]);
+
+    expect(arrived.map((stream) => stream.RequestId)).toEqual(["new"]);
+  });
+
+  it("counts the requests not seen yet in the title of the page", () => {
+    expect(titleWithUnseen("Pricing Desk", 2)).toBe("(2) Pricing Desk");
+    expect(titleWithUnseen("(2) Pricing Desk", 3)).toBe("(3) Pricing Desk");
+    expect(titleWithUnseen("(3) Pricing Desk", 0)).toBe("Pricing Desk");
   });
 });

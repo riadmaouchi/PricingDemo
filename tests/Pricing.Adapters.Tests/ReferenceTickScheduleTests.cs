@@ -1,5 +1,6 @@
 using Instruments.Contracts.Grpc;
 using Pricing.Adapters.Catalogs;
+using Pricing.Entities;
 
 namespace Pricing.Adapters.Tests;
 
@@ -37,7 +38,7 @@ public sealed class ReferenceTickScheduleTests
         var schedule = GrpcListedOptionChainCatalog.ReferenceTickSchedule(contract).ShouldNotBeNull();
 
         schedule.IsQuotedInUnderlying.ShouldBeTrue();
-        schedule.Steps.ShouldBe([new Pricing.Entities.PremiumTickStep(0.005, 0.0005)]);
+        schedule.Steps.ShouldBe([new PremiumTickStep(0.005, 0.0005)]);
     }
 
     [Fact]

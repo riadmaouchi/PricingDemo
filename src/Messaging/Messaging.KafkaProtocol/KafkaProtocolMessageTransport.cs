@@ -66,12 +66,7 @@ public sealed class KafkaProtocolMessageTransport : IMessageTransport, IDisposab
                     continue;
                 }
 
-                yield return new IncomingMessage(
-                    result.Message.Key ?? string.Empty,
-                    result.Message.Value ?? [],
-                    ReadHeaders(result.Message.Headers),
-                    _ => StoreAcknowledgedOffset(consumer, result, subscription),
-                    token => RewindToOffsetAsync(consumer, result, token));
+                yield return IncomingMessageOf(consumer, result, subscription);
             }
         }
         finally
@@ -102,11 +97,19 @@ public sealed class KafkaProtocolMessageTransport : IMessageTransport, IDisposab
         return new ConsumerBuilder<string, byte[]>(consumerConfig).Build();
     }
 
+    private IncomingMessage IncomingMessageOf(IConsumer<string, byte[]> consumer, ConsumeResult<string, byte[]> result, Subscription subscription) =>
+        new(
+            result.Message.Key ?? string.Empty,
+            result.Message.Value ?? [],
+            ReadHeaders(result.Message.Headers),
+            _ => StoreAcknowledgedOffset(consumer, result, subscription),
+            token => RewindToOffsetAsync(consumer, result, token));
+
     private static ValueTask StoreAcknowledgedOffset(IConsumer<string, byte[]> consumer, ConsumeResult<string, byte[]> result, Subscription subscription)
     {
         if (subscription.Mode == ConsumptionMode.Competing)
         {
-            consumer.StoreOffset(result);
+            WhileTheSubscriptionIsOpen(() => consumer.StoreOffset(result));
         }
 
         return ValueTask.CompletedTask;
@@ -115,7 +118,20 @@ public sealed class KafkaProtocolMessageTransport : IMessageTransport, IDisposab
     private async ValueTask RewindToOffsetAsync(IConsumer<string, byte[]> consumer, ConsumeResult<string, byte[]> result, CancellationToken cancellationToken)
     {
         await Task.Delay(transportOptions.RedeliveryDelay, timeProvider, cancellationToken);
-        consumer.Seek(result.TopicPartitionOffset);
+        WhileTheSubscriptionIsOpen(() => consumer.Seek(result.TopicPartitionOffset));
+    }
+
+    public static bool WhileTheSubscriptionIsOpen(Action onTheConsumer)
+    {
+        try
+        {
+            onTheConsumer();
+            return true;
+        }
+        catch (Exception exception) when (exception is ObjectDisposedException or KafkaException)
+        {
+            return false;
+        }
     }
 
     private async Task ProvisionTopicAsync(Topic topic)

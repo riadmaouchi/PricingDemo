@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using Orleans.TestingHost;
 using Pricing.Contracts;
 using Pricing.Entities;
 using Quoting.Contracts;
@@ -136,6 +138,129 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task The_legs_of_a_trade_are_published_after_the_grain_lost_its_timers_without_anyone_calling_the_request_again()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSREMINDED");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        PublishedTradesForTests.Shared.MakeUnreachableFor(stream.GetPrimaryKey());
+
+        (await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null)).IsAccepted.ShouldBeTrue();
+        await stream.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+        PublishedTradesForTests.Shared.MakeReachableFor(stream.GetPrimaryKey());
+
+        (await PublishedLegsAsync(stream, expected: 1)).ShouldHaveSingleItem().Trade.RequestId.ShouldBe(stream.GetPrimaryKey());
+    }
+
+    private async Task<bool> IsRemindedAsync(IQuoteStreamGrain stream)
+    {
+        var silo = fixture.Cluster.Primary.ShouldBeOfType<InProcessSiloHandle>();
+        var reminders = await silo.SiloHost.Services.GetRequiredService<IReminderTable>().ReadRows(stream.GetGrainId());
+        return reminders.Reminders.Any(reminder => reminder.ReminderName == QuoteStreamGrain.UnpublishedLegsReminder);
+    }
+
+    private static async Task WaitUntilAsync(Func<Task<bool>> condition)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        while (!await condition())
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token);
+        }
+    }
+
+    [Fact]
+    public async Task A_trade_is_reminded_while_its_legs_wait_for_the_broker_and_no_longer_once_they_are_out()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSREMINDER");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        (await IsRemindedAsync(stream)).ShouldBeFalse();
+        PublishedTradesForTests.Shared.MakeUnreachableFor(stream.GetPrimaryKey());
+
+        (await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null)).IsAccepted.ShouldBeTrue();
+
+        (await IsRemindedAsync(stream)).ShouldBeTrue();
+        PublishedTradesForTests.Shared.MakeReachableFor(stream.GetPrimaryKey());
+        await PublishedLegsAsync(stream, expected: 1);
+        await WaitUntilAsync(async () => !await IsRemindedAsync(stream));
+    }
+
+    [Fact]
+    public async Task A_reminder_of_another_name_or_arriving_once_every_leg_is_out_publishes_nothing()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSIDLEREMINDER");
+        await NextViewAsync(stream, view => view.Ask is not null);
+        var remindable = stream.AsReference<IRemindable>();
+
+        await remindable.ReceiveReminder("another-reminder", default, TestContext.Current.CancellationToken);
+        await remindable.ReceiveReminder(QuoteStreamGrain.UnpublishedLegsReminder, default, TestContext.Current.CancellationToken);
+
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+        (await IsRemindedAsync(stream)).ShouldBeFalse();
+    }
+
+    private IReminderTable Reminders() =>
+        fixture.Cluster.Primary.ShouldBeOfType<InProcessSiloHandle>().SiloHost.Services.GetRequiredService<IReminderTable>();
+
+    private async Task PlantReminderAsync(IQuoteStreamGrain stream) =>
+        await Reminders().UpsertRow(new ReminderEntry
+        {
+            GrainId = stream.GetGrainId(),
+            ReminderName = QuoteStreamGrain.UnpublishedLegsReminder,
+            StartAt = DateTime.UnixEpoch.AddYears(100),
+            Period = TimeSpan.FromHours(1),
+        });
+
+    [Fact]
+    public async Task A_reminder_left_behind_is_removed_when_it_arrives_with_nothing_to_publish_and_another_reminder_leaves_it()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSLEFTREMINDER");
+        await NextViewAsync(stream, view => view.Ask is not null);
+        await PlantReminderAsync(stream);
+        var remindable = stream.AsReference<IRemindable>();
+
+        await remindable.ReceiveReminder("another-reminder", default, TestContext.Current.CancellationToken);
+        (await IsRemindedAsync(stream)).ShouldBeTrue();
+
+        await remindable.ReceiveReminder(QuoteStreamGrain.UnpublishedLegsReminder, default, TestContext.Current.CancellationToken);
+        (await IsRemindedAsync(stream)).ShouldBeFalse();
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_request_restored_with_legs_still_waiting_for_the_broker_is_reminded_again()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSRESTOREDREMINDER");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        PublishedTradesForTests.Shared.MakeUnreachableFor(stream.GetPrimaryKey());
+        (await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null)).IsAccepted.ShouldBeTrue();
+        var reminder = await Reminders().ReadRow(stream.GetGrainId(), QuoteStreamGrain.UnpublishedLegsReminder, TestContext.Current.CancellationToken);
+        var etag = reminder.ShouldNotBeNull().ETag.ShouldNotBeNull();
+        (await Reminders().RemoveRow(stream.GetGrainId(), QuoteStreamGrain.UnpublishedLegsReminder, etag, TestContext.Current.CancellationToken)).ShouldBeTrue();
+        await stream.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+
+        await stream.AsReference<IRemindable>().ReceiveReminder("another-reminder", default, TestContext.Current.CancellationToken);
+
+        (await IsRemindedAsync(stream)).ShouldBeTrue();
+        PublishedTradesForTests.Shared.MakeReachableFor(stream.GetPrimaryKey());
+        await PublishedLegsAsync(stream, expected: 1);
+        await WaitUntilAsync(async () => !await IsRemindedAsync(stream));
+    }
+
+    [Fact]
+    public async Task A_request_for_nothing_a_side_that_is_neither_buy_nor_sell_and_a_stream_never_requested_are_refused()
+    {
+        var (stream, request) = await OpenOnQuotedChainAsync("RFSREFUSALS");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        var neverRequested = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+
+        var forNothing = await Should.ThrowAsync<ArgumentOutOfRangeException>(() => fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid()).OpenAsync(request with { Quantity = 0m }));
+        forNothing.Message.ShouldContain("positive quantity");
+        (await Should.ThrowAsync<ArgumentException>(() => stream.AcceptAsync(quoted.QuoteVersion, "Hold", null))).Message.ShouldContain("neither Buy nor Sell");
+        (await Should.ThrowAsync<QuoteStreamUnavailableException>(() => neverRequested.DescribeAsync())).Message.ShouldContain(neverRequested.GetPrimaryKey().ToString());
+    }
+
+    [Fact]
     public async Task A_trade_the_journal_could_not_record_is_refused_and_never_published()
     {
         var (stream, _) = await OpenOnQuotedChainAsync("RFSJOURNALDOWN");
@@ -203,7 +328,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
 
             var addingVega = await stream.AcceptAsync(quoted.QuoteVersion, "Sell", null);
 
-            addingVega.Rejection.ShouldBe("NetVegaTooLarge");
+            (addingVega.IsAccepted, addingVega.Rejection, addingVega.TradeId).ShouldBe((false, "NetVegaTooLarge", null));
             PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
 
             var reducingVega = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
@@ -261,7 +386,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
 
         var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
 
-        outcome.Rejection.ShouldBe("PremiumTooLarge");
+        (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, "PremiumTooLarge", null));
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
         (await stream.DescribeAsync()).Status.ShouldBe("Streaming");
     }
@@ -466,7 +591,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
 
         var outcome = await stream.AcceptAsync(quoted.QuoteVersion + 1_000, "Buy", null);
 
-        outcome.Rejection.ShouldBe("StaleQuote");
+        (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, "StaleQuote", null));
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
     }
 
@@ -623,7 +748,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         var twentyRefreshesOfTheGrain = TimeSpan.FromSeconds(1);
         await Task.Delay(twentyRefreshesOfTheGrain, TestContext.Current.CancellationToken);
 
-        var comeback = await NextViewAsync(stream, view => true);
+        var comeback = await NextViewAsync(stream, _ => true);
 
         comeback.Status.ShouldBe("Rejected");
         comeback.RejectionReason.ShouldBe("Size too large");

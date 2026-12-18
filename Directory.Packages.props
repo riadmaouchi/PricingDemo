@@ -31,6 +31,8 @@
     <PackageVersion Include="Microsoft.Orleans.Clustering.Redis" Version="$(OrleansVersion)" />
     <PackageVersion Include="Microsoft.Orleans.Persistence.Redis" Version="$(OrleansVersion)" />
     <PackageVersion Include="Microsoft.Orleans.Persistence.Memory" Version="$(OrleansVersion)" />
+    <PackageVersion Include="Microsoft.Orleans.Reminders" Version="$(OrleansVersion)" />
+    <PackageVersion Include="Microsoft.Orleans.Reminders.Redis" Version="$(OrleansVersion)" />
     <PackageVersion Include="Microsoft.Orleans.Journaling" Version="$(OrleansVersion)-alpha.1" />
     <PackageVersion Include="Microsoft.Orleans.Journaling.Redis" Version="$(OrleansVersion)-alpha.1" />
     <PackageVersion Include="Microsoft.Orleans.Runtime" Version="$(OrleansVersion)" />

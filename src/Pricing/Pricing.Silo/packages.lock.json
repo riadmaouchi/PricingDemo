@@ -105,6 +105,28 @@
           "System.Memory.Data": "10.0.3"
         }
       },
+      "Microsoft.Orleans.Reminders.Redis": {
+        "type": "Direct",
+        "requested": "[10.4.2, )",
+        "resolved": "10.4.2",
+        "contentHash": "X26bJLcSTAl2wMCuvrslAUYYT5YinSykIgb7tpsdST/X38RMYELE17bTcxZZprIj9BXdgFXPlfxn1d2siRpCNQ==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.Analyzers": "5.9.0",
+          "Microsoft.CodeAnalysis.Common": "5.0.0",
+          "Microsoft.CodeAnalysis.Workspaces.Common": "5.0.0",
+          "Microsoft.Extensions.DependencyModel": "10.0.5",
+          "Microsoft.Orleans.Analyzers": "10.4.2",
+          "Microsoft.Orleans.CodeGenerator": "10.4.2",
+          "Microsoft.Orleans.Reminders": "10.4.2",
+          "Microsoft.Orleans.Runtime": "10.4.2",
+          "Newtonsoft.Json": "13.0.4",
+          "Polly": "8.6.4",
+          "Polly.Extensions": "8.6.5",
+          "StackExchange.Redis": "2.11.0",
+          "System.IO.Hashing": "10.0.3",
+          "System.Memory.Data": "10.0.3"
+        }
+      },
       "Microsoft.Orleans.Server": {
         "type": "Direct",
         "requested": "[10.4.2, )",
@@ -792,6 +814,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Orleans.Journaling": "[10.4.2-alpha.1, )",
+          "Microsoft.Orleans.Reminders": "[10.4.2, )",
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
           "Pricing.Contracts": "[1.0.0, )",
@@ -983,6 +1006,28 @@
           "Microsoft.Orleans.Analyzers": "10.4.2",
           "Microsoft.Orleans.CodeGenerator": "10.4.2",
           "Microsoft.Orleans.Runtime": "10.4.2",
+          "Newtonsoft.Json": "13.0.4",
+          "Polly": "8.6.4",
+          "Polly.Extensions": "8.6.5",
+          "System.IO.Hashing": "10.0.3",
+          "System.Memory.Data": "10.0.3"
+        }
+      },
+      "Microsoft.Orleans.Reminders": {
+        "type": "CentralTransitive",
+        "requested": "[10.4.2, )",
+        "resolved": "10.4.2",
+        "contentHash": "onPTn9r1X1h7XgBvFRTo6pRFmzyqX6OXlqNlfI3h88PRKbuihKAdf14cHxkSrcwhqcpkW3eMp8GKlhYYBNkV9A==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.Analyzers": "5.9.0",
+          "Microsoft.CodeAnalysis.Common": "5.0.0",
+          "Microsoft.CodeAnalysis.Workspaces.Common": "5.0.0",
+          "Microsoft.Extensions.DependencyModel": "10.0.5",
+          "Microsoft.Orleans.Analyzers": "10.4.2",
+          "Microsoft.Orleans.CodeGenerator": "10.4.2",
+          "Microsoft.Orleans.Core.Abstractions": "10.4.2",
+          "Microsoft.Orleans.Runtime": "10.4.2",
+          "Microsoft.Orleans.Sdk": "10.4.2",
           "Newtonsoft.Json": "13.0.4",
           "Polly": "8.6.4",
           "Polly.Extensions": "8.6.5",

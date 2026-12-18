@@ -65,6 +65,16 @@ export function spotAgeInSeconds(board: TraderBoard, nowUnixMilliseconds: number
   return Math.max(0, Math.round((nowUnixMilliseconds - board.SpotQuotedAtUnixMilliseconds) / 1000));
 }
 
+export const frozenBoardAfterMilliseconds = 60_000;
+
+export function boardAgeInSeconds(board: TraderBoard, nowUnixMilliseconds: number): number {
+  return Math.max(0, Math.round((nowUnixMilliseconds - board.ValuedAtUnixMilliseconds) / 1000));
+}
+
+export function isBoardFrozenAt(board: TraderBoard, nowUnixMilliseconds: number): boolean {
+  return nowUnixMilliseconds - board.ValuedAtUnixMilliseconds > frozenBoardAfterMilliseconds;
+}
+
 export function nearestStrikeToSpot(rows: StrikeRow[], spotPrice: number): number | null {
   let nearest: number | null = null;
   for (const row of rows) {

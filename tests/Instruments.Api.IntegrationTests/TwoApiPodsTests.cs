@@ -37,7 +37,8 @@ public sealed class TwoApiPodsTests(InstrumentsApiFactory firstPod) : IClassFixt
         var sentinelReceived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var listener = CountListingsAsync(received, "PODSSENTINEL", sentinelReceived, listening.Token);
 
-        var responses = await Task.WhenAll(symbols.Select((symbol, index) => ListChainAsync(index % 2 == 0 ? firstPod : secondPod, symbol)));
+        WebApplicationFactory<Program>[] pods = [firstPod, secondPod];
+        var responses = await Task.WhenAll(symbols.Select((symbol, index) => ListChainAsync(pods[index % 2], symbol)));
         await WaitUntilAsync(() => symbols.All(received.ContainsKey), listening.Token);
         using var sentinel = await ListChainAsync(secondPod, "PODSSENTINEL");
         await sentinelReceived.Task.WaitAsync(listening.Token);

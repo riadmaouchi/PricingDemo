@@ -11,6 +11,7 @@
     <PackageReference Include="Microsoft.Orleans.Sdk" />
     <PackageReference Include="Microsoft.Orleans.Runtime" />
     <PackageReference Include="Microsoft.Orleans.Journaling" />
+    <PackageReference Include="Microsoft.Orleans.Reminders" />
     <PackageReference Include="StackExchange.Redis" />
   </ItemGroup>
 </Project>

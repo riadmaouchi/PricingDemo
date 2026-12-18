@@ -39,4 +39,6 @@ public sealed class QuotingGrainOptions
     public TimeSpan OverdueRequestCheckInterval { get; set; } = TimeSpan.FromSeconds(15);
 
     public TimeSpan OverdueRequestGrace { get; set; } = TimeSpan.FromSeconds(10);
+
+    public TimeSpan UnpublishedLegsRetry { get; set; } = TimeSpan.FromMinutes(1);
 }

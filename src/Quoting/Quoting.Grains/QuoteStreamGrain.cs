@@ -23,8 +23,9 @@ public sealed partial class QuoteStreamGrain(
     IOptions<QuotingGrainOptions> options,
     IMessagePublisher publisher,
     TimeProvider timeProvider,
-    ILogger<QuoteStreamGrain> logger) : DurableGrain, IQuoteStreamGrain, IDisposable
+    ILogger<QuoteStreamGrain> logger) : DurableGrain, IQuoteStreamGrain, IRemindable, IDisposable
 {
+    public const string UnpublishedLegsReminder = "unpublished-trade-legs";
     private static readonly TimeSpan FeedRetryDelay = TimeSpan.FromSeconds(1);
     private const string DeskHalted = "DeskHalted";
 
@@ -87,6 +88,10 @@ public sealed partial class QuoteStreamGrain(
         unpublishedTrade = unpublishedFills.Count > 0 ? stream.Trade : null;
         persistedShape = ShapeOf(stream);
         LogRestored(stream.RequestId, stream.Status.ToString(), unpublishedFills.Count);
+        if (unpublishedTrade is not null)
+        {
+            await RemindUntilTheLegsArePublishedAsync();
+        }
         if (stream.IsOpen || unpublishedTrade is not null || !historyArchived)
         {
             StartQuoting();
@@ -166,6 +171,7 @@ public sealed partial class QuoteStreamGrain(
         tradeTraceContext = Activity.Current?.Context;
         try
         {
+            await RemindUntilTheLegsArePublishedAsync();
             await PersistIfChangedAsync();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -265,6 +271,9 @@ public sealed partial class QuoteStreamGrain(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Stream {RequestId} restored as {Status} with {UnpublishedLegs} trade legs still to publish")]
     private partial void LogRestored(Guid requestId, string status, int unpublishedLegs);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Reminder of the unpublished legs of {RequestId} could not be removed; it will remove itself at its next tick")]
+    private partial void LogReminderKept(Exception exception, Guid requestId);
 
     private QuoteStream OpenStream() =>
         stream ?? throw new QuoteStreamUnavailableException($"No stream was requested under {this.GetPrimaryKey()}.");
@@ -460,10 +469,45 @@ public sealed partial class QuoteStreamGrain(
 
             unpublishedTrade = null;
             tradeTraceContext = null;
+            await StopRemindingAsync();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             LogTradePublicationDeferred(exception, trade.TradeId);
+        }
+    }
+
+    public async Task ReceiveReminder(string reminderName, TickStatus status)
+    {
+        if (reminderName != UnpublishedLegsReminder)
+        {
+            return;
+        }
+
+        if (unpublishedTrade is null)
+        {
+            await StopRemindingAsync();
+            return;
+        }
+
+        await PublishTradeAsync();
+    }
+
+    private Task<IGrainReminder> RemindUntilTheLegsArePublishedAsync() =>
+        this.RegisterOrUpdateReminder(UnpublishedLegsReminder, options.Value.UnpublishedLegsRetry, options.Value.UnpublishedLegsRetry, CancellationToken.None);
+
+    private async Task StopRemindingAsync()
+    {
+        try
+        {
+            if (await this.GetReminder(UnpublishedLegsReminder, CancellationToken.None) is { } reminder)
+            {
+                await this.UnregisterReminder(reminder, CancellationToken.None);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogReminderKept(exception, stream?.RequestId ?? Guid.Empty);
         }
     }
 

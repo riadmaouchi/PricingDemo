@@ -19,6 +19,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { inputSourceOf } from "../chains/pricingParameters";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { useNow } from "../shell/useNow";
+import { clientCardOf } from "./clientCard";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import {
   adjustedPricing,
@@ -330,12 +331,41 @@ function AgainstTheMarket({ stream }: Readonly<{ stream: QuoteStreamMessage }>) 
   );
 }
 
+function ClientCardOf({
+  stream,
+  streams,
+}: Readonly<{ stream: QuoteStreamMessage; streams: readonly QuoteStreamMessage[] }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const card = clientCardOf(stream.ClientId, streams);
+  return (
+    <section className="client-card" aria-label={t("blotter.clientCard.title", { client: card.clientId })}>
+      <h4 className="panel-title">{t("blotter.clientCard.title", { client: card.clientId })}</h4>
+      <dl className="client-card-figures">
+        <dt>{t("blotter.clientCard.requests")}</dt>
+        <dd>{card.requests}</dd>
+        <dt>{t("blotter.clientCard.open")}</dt>
+        <dd>{card.open}</dd>
+        <dt>{t("blotter.clientCard.hitRatio")}</dt>
+        <dd>{card.hitRatio === null ? "—" : formatters.volatility.format(card.hitRatio)}</dd>
+        <dt>{t("blotter.clientCard.traded")}</dt>
+        <dd>{t("blotter.clientCard.sides", { bought: card.bought, sold: card.sold })}</dd>
+        <dt>{t("blotter.clientCard.contracts")}</dt>
+        <dd>{formatters.amount.format(card.tradedContracts)}</dd>
+      </dl>
+      <p className="panel-hint">{t("blotter.clientCard.scope")}</p>
+    </section>
+  );
+}
+
 function RequestDetail({
   stream,
+  streams,
   act,
   onFailure,
 }: Readonly<{
   stream: QuoteStreamMessage;
+  streams: readonly QuoteStreamMessage[];
   act: Act;
   onFailure: (reason: string) => void;
 }>) {
@@ -449,6 +479,7 @@ function RequestDetail({
       ) : (
         <p className="panel-hint">{t("blotter.settled")}</p>
       )}
+      <ClientCardOf stream={stream} streams={streams} />
       <PricedWith stream={stream} />
       <DecisionHistory stream={stream} />
     </aside>
@@ -750,7 +781,15 @@ export function QuoteBlotter() {
               ))}
             </TableBody>
           </Table>
-          {selected && <RequestDetail key={selected.RequestId} stream={selected} act={act} onFailure={setFailure} />}
+          {selected && (
+            <RequestDetail
+              key={selected.RequestId}
+              stream={selected}
+              streams={streams}
+              act={act}
+              onFailure={setFailure}
+            />
+          )}
         </div>
       )}
     </section>

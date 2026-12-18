@@ -391,6 +391,28 @@ describe("quote blotter", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("A manual ask is below the desk fair.");
   });
 
+  it("shows a card of the client of the selected request", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({ RequestId: "request-1", ClientId: "client-7" }),
+      quoteStream({
+        RequestId: "request-2",
+        ClientId: "client-7",
+        Status: "Accepted",
+        TradeSide: "Buy",
+        Quantity: "3",
+      }),
+      quoteStream({ RequestId: "request-3", ClientId: "client-7", Status: "Expired" }),
+    ]);
+
+    const card = within(detail()).getByRole("region", {
+      name: i18next.t("blotter.clientCard.title", { client: "client-7" }),
+    });
+
+    expect(within(card).getByText(i18next.t("blotter.clientCard.sides", { bought: 1, sold: 0 }))).toBeInTheDocument();
+    expect(within(card).getByText("50,0 %")).toBeInTheDocument();
+  });
+
   it("passes on a request in one click with a preset reason", async () => {
     const { client, pushBlotter } = blotterClient();
     pushBlotter([quoteStream()]);

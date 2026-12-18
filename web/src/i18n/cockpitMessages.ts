@@ -119,6 +119,21 @@ const cockpitMessageTree = {
     unavailable: { fr: "Paramètres indisponibles.", en: "Parameters unavailable." },
   },
   blotter: {
+    timeLeft: { fr: "Reste", en: "Left" },
+    secondsLeft: { fr: "{{count}} s", en: "{{count}} s" },
+    edge: { fr: "Edge bid / ask", en: "Edge bid / ask" },
+    ticks: { fr: "{{value}} t", en: "{{value}} t" },
+    againstTheMarket: { fr: "Face au marché", en: "Against the market" },
+    edgeToFair: { fr: "Edge sur la juste valeur", en: "Edge to fair" },
+    againstTheScreen: { fr: "Face à l'écran", en: "Against the screen" },
+    betterThanTheScreen: {
+      fr: "Positif : meilleur que le marché pour le client",
+      en: "Positive: better than the market for the client",
+    },
+    throughTheMarket: {
+      fr: "Ce prix traverse le marché : un client peut l'arbitrer contre les venues.",
+      en: "This price crosses the market: a client can trade it against the venues.",
+    },
     volatilityShift: { fr: "Vol", en: "Vol" },
     volatilityPoints: { fr: "{{points}} pt", en: "{{points}} pt" },
     volatilityDown: { fr: "Baisser la volatilité de 0,5 pt", en: "Lower the volatility by 0.5 pt" },

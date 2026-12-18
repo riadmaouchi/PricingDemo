@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { failuresOnMain, healthReport, type JobAttempt, unstableJobs } from "../budget/pipelineHealth.ts";
+import { failedAttemptJobIds, failedTestsOf, failuresOnMain, flakyTestsReport, healthReport, type JobAttempt, unstableJobs } from "../budget/pipelineHealth.ts";
 
 const attempt = (runId: number, attemptNumber: number, name: string, conclusion: string, onMain = false): JobAttempt => ({ runId, attempt: attemptNumber, name, conclusion, onMain });
 
@@ -43,6 +43,41 @@ describe("pipeline health", () => {
     assert.equal(
       healthReport([{ group: "quality", runId: 7, failedAttempts: 1 }], new Map([["benchmarks", 2]]), runUrl),
       "CI jobs of the week that passed only on a rerun (unstable, find the cause):\n- quality: failed 1 time(s), then passed on a rerun of https://ci.example/runs/7\n\nGroups that ended red on main this week:\n- benchmarks: 2 run(s) of main ended red",
+    );
+  });
+
+  it("keeps the jobs of the failed attempts of unstable jobs, to read their logs", () => {
+    const attempts = [
+      { ...attempt(1, 1, "check (quality)", "failure"), jobId: 11 },
+      { ...attempt(1, 2, "check (quality)", "success"), jobId: 12 },
+      { ...attempt(2, 1, "check (desk)", "failure"), jobId: 21 },
+    ];
+
+    assert.deepEqual(failedAttemptJobIds(attempts, unstableJobs(attempts)), [11]);
+  });
+
+  it("reads the failed tests of a log, whatever the runner", () => {
+    const log = [
+      "2026-12-17T20:15:20Z 15  : ┆ [1m23s] |  FAIL   browser  src/desk.integration.test.tsx > pricing desk > opens the trader blotter of requests for stream",
+      "2026-12-17T20:15:20Z 15  : ┆ [1m23s] |  FAIL  src/desk.integration.test.tsx > pricing desk > opens the trader blotter of requests for stream",
+      "\u001b[31mfailed Pricing.Grains.Tests.QuoteStreamGrainTests.A_trade_is_reminded (2s 104ms)\u001b[0m",
+      "✖ mutates only changed sources (1.2ms)",
+      "  failed: 0",
+      "Test Files  1 failed | 69 passed (70)",
+    ].join("\n");
+
+    assert.deepEqual(failedTestsOf(log), [
+      "mutates only changed sources",
+      "Pricing.Grains.Tests.QuoteStreamGrainTests.A_trade_is_reminded",
+      "src/desk.integration.test.tsx > pricing desk > opens the trader blotter of requests for stream",
+    ]);
+  });
+
+  it("ranks the flaky tests by the attempts they failed", () => {
+    assert.equal(flakyTestsReport([]), "No test failed and then passed on a rerun this week.");
+    assert.equal(
+      flakyTestsReport([["b", "a"], ["a"]]),
+      "Tests that failed, then passed on a rerun (flaky, fix or quarantine them):\n- a: failed in 2 attempt(s) that passed on a rerun\n- b: failed in 1 attempt(s) that passed on a rerun",
     );
   });
 });

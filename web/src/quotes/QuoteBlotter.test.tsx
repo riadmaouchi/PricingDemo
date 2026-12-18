@@ -62,11 +62,11 @@ describe("quote blotter", () => {
     expect(
       within(blotter())
         .getAllByRole("columnheader")
-        .slice(0, 8)
+        .slice(0, 10)
         .map((header) => header.textContent),
     ).toEqual(
-      ["client", "option", "quantity", "status", "bid", "ask", "theoretical", "pricing"].map((column) =>
-        i18next.t(`blotter.${column}`),
+      ["client", "option", "quantity", "status", "timeLeft", "bid", "ask", "theoretical", "edge", "pricing"].map(
+        (column) => i18next.t(`blotter.${column}`),
       ),
     );
 
@@ -79,7 +79,7 @@ describe("quote blotter", () => {
     const { pushBlotter } = blotterClient();
     pushBlotter([quoteStream({ Quantity: "12.5", HalfSpreadInTicks: 3, SkewInTicks: -1 })]);
 
-    const [client, option, quantity, status, bid, ask, theoretical, pricing] = cellsOf("request-1");
+    const [client, option, quantity, status, timeLeft, bid, ask, theoretical, edge, pricing] = cellsOf("request-1");
     expect(client).toHaveTextContent("trader-1");
     expect(client).toHaveAttribute("title", "trader-1");
     expect(option?.textContent).toBe(`BTC 2026-12-25 ${formatters.strike.format(60_000)} C`);
@@ -92,9 +92,34 @@ describe("quote blotter", () => {
     expect(bid?.textContent).toBe(formatters.price.format(3_590));
     expect(ask?.textContent).toBe(formatters.price.format(3_615));
     expect(theoretical?.textContent).toBe(formatters.price.format(3_601.3));
+    expect(timeLeft?.textContent).toMatch(/^\d+ s$/);
+    expect(edge?.textContent).toBe(`${formatters.ticks.format(2.3)} / ${formatters.ticks.format(2.7)}`);
     expect(pricing).toHaveTextContent(shown(i18next.t("blotter.automatic", { halfSpread: 3, skew: -1 })));
     expect(rowOf("request-1")).toHaveAttribute("data-state", "open");
-    expect(rowOf("request-1")).toHaveClass("blotter-row");
+    expect(rowOf("request-1")).toHaveClass("blotter-row", "blotter-row--open");
+  });
+
+  it("shows in the workbench how far my price is from the desk fair and from the market, and warns when it crosses the market", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({ Bid: "3590", Ask: "3615", ScreenBid: "3595", ScreenAsk: "3625", TheoreticalValue: 3_601 }),
+    ]);
+
+    const against = screen.getByRole("region", { name: i18next.t("blotter.againstTheMarket") });
+    const ticks = (value: number) => i18next.t("blotter.ticks", { value: formatters.ticks.format(value) });
+    expect(against).toHaveTextContent(
+      shown(`${i18next.t("blotter.bid")} ${ticks(2.2)} · ${i18next.t("blotter.ask")} ${ticks(2.8)}`),
+    );
+    expect(against).toHaveTextContent(
+      shown(`${i18next.t("blotter.bid")} ${ticks(-1)} · ${i18next.t("blotter.ask")} ${ticks(2)}`),
+    );
+    expect(within(against).queryByRole("alert")).toBeNull();
+
+    pushBlotter([quoteStream({ Bid: "3630", Ask: "3640", ScreenBid: "3595", ScreenAsk: "3625" })]);
+
+    expect(
+      within(screen.getByRole("region", { name: i18next.t("blotter.againstTheMarket") })).getByRole("alert"),
+    ).toHaveTextContent(i18next.t("blotter.throughTheMarket"));
   });
 
   it("shows a settled request with dashes, its trade or its rejection, and a manual price", () => {
@@ -115,7 +140,7 @@ describe("quote blotter", () => {
       quoteStream({ RequestId: "rejected-silently", Status: "Rejected", RejectionReason: null }),
     ]);
 
-    const [, option, , status, bid, ask, theoretical, pricing] = cellsOf("traded");
+    const [, option, , status, timeLeft, bid, ask, theoretical, edge, pricing] = cellsOf("traded");
     expect(rowOf("traded")).toHaveAttribute("data-state", "settled");
     expect(option?.textContent).toMatch(/ P$/);
     expect(within(status as HTMLElement).getByText(i18next.t("quotes.status.Accepted"))).toHaveAttribute(
@@ -125,7 +150,14 @@ describe("quote blotter", () => {
     expect(status?.querySelector(".blotter-trade")?.textContent).toBe(
       ` ${i18next.t("quotes.side.Buy")} ${formatters.price.format(3_615)}`,
     );
-    expect([bid?.textContent, ask?.textContent, theoretical?.textContent]).toEqual(["—", "—", "—"]);
+    expect([
+      timeLeft?.textContent,
+      bid?.textContent,
+      ask?.textContent,
+      theoretical?.textContent,
+      edge?.textContent,
+    ]).toEqual(["—", "—", "—", "—", "— / —"]);
+    expect(rowOf("traded")).toHaveClass("blotter-row--settled");
     expect(pricing).toHaveTextContent(i18next.t("blotter.manual"));
 
     expect(cellsOf("rejected")[3]?.querySelector(".blotter-trade")?.textContent).toBe(" Size too large");

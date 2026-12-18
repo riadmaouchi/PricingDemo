@@ -49,3 +49,28 @@ export function budgetReport(overBudget: GroupOverBudget[], unbudgeted: string[]
 export function unbudgetedGroups(jobs: FinishedJob[], budget: Record<string, number>, currentGroups: readonly string[]): string[] {
   return [...new Set(jobs.map((job) => groupOf(job.name)))].filter((group) => currentGroups.includes(group) && !(group in budget)).sort((left, right) => left.localeCompare(right));
 }
+
+export interface RunnerMinutes {
+  group: string;
+  minutes: number;
+  jobs: number;
+}
+
+export function runnerMinutesByGroup(jobs: FinishedJob[]): RunnerMinutes[] {
+  const byGroup = new Map<string, RunnerMinutes>();
+  for (const job of jobs) {
+    const group = groupOf(job.name);
+    const held = byGroup.get(group) ?? { group, minutes: 0, jobs: 0 };
+    byGroup.set(group, { group, minutes: held.minutes + Math.max(1, Math.ceil(minutesOf(job))), jobs: held.jobs + 1 });
+  }
+  return [...byGroup.values()].sort((left, right) => right.minutes - left.minutes || left.group.localeCompare(right.group));
+}
+
+export function runnerMinutesReport(byGroup: RunnerMinutes[]): string {
+  if (byGroup.length === 0) {
+    return "No CI job ran this week.";
+  }
+  const total = byGroup.reduce((sum, row) => sum + row.minutes, 0);
+  const lines = byGroup.map((row) => `- ${row.group}: ${row.minutes} min over ${row.jobs} job(s), ${Math.round((row.minutes / total) * 100)} %`);
+  return [`Runner minutes of the week, every CI run and outcome (${total} min, each job rounded up to the minute as GitHub counts it):`, ...lines].join("\n");
+}

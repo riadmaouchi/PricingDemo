@@ -62,6 +62,7 @@ public sealed class DeskAudienceTests
         HubOf(endpoints, ClientQuoteRequestHub.Path).ShouldBe(quoteRequestHub);
         endpoints.Any(endpoint => endpoint.RoutePattern.RawText?.StartsWith(DeskModelContextEndpoint.Path, StringComparison.Ordinal) is true).ShouldBe(servesTheDeskAssistant);
         endpoints.Any(endpoint => endpoint.RoutePattern.RawText == PricingSheetEndpoints.Path).ShouldBe(servesTheDeskAssistant);
+        endpoints.Any(endpoint => endpoint.RoutePattern.RawText == DeskLayoutEndpoints.Path).ShouldBe(servesTheDeskAssistant);
     }
 
     private static Type? HubOf(IEnumerable<RouteEndpoint> endpoints, string path) =>

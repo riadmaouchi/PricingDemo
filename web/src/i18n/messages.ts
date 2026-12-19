@@ -14,6 +14,12 @@ const deskMessages = {
     action: { fr: "Se connecter", en: "Sign in" },
     loading: { fr: "Chargement…", en: "Loading…" },
   },
+  panels: {
+    sidePanel: { fr: "Panneau à côté de la chaîne", en: "Panel beside the chain" },
+    none: { fr: "Aucun", en: "None" },
+    beside: { fr: "{{view}} à côté", en: "{{view}} beside" },
+    resize: { fr: "Redimensionner les panneaux", en: "Resize the panels" },
+  },
   topBar: {
     chainView: { fr: "Chaîne d'options", en: "Option chain" },
     referentialView: { fr: "Référentiel", en: "Referential" },

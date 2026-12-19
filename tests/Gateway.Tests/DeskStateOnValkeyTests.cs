@@ -71,4 +71,20 @@ public sealed class DeskStateOnValkeyTests
         (read.Name, read.Rows!.ShouldHaveSingleItem()).ShouldBe(("Morning", sheet.Rows![0]));
         (await book.ReadAsync("grace")).ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task The_desk_layout_is_kept_per_trader_as_json_and_read_back()
+    {
+        var book = new ValkeyDeskLayoutBook(valkey);
+        Holds("desk:layout:grace", null);
+
+        await book.SaveAsync("ada", new DeskLayout("sheets", 35));
+        var (key, value, _) = SingleWrite();
+        Holds("desk:layout:ada", value);
+
+        key.ShouldBe("desk:layout:ada");
+        value.ShouldBe("""{"sidePanel":"sheets","sidePanelPercent":35}""");
+        (await book.ReadAsync("ada")).ShouldBe(new DeskLayout("sheets", 35));
+        (await book.ReadAsync("grace")).ShouldBeNull();
+    }
 }

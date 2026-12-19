@@ -8,7 +8,8 @@
     "enabled": true,
     "schedule": [
       "before 6am on monday"
-    ]
+    ],
+    "automerge": true
   },
   "vulnerabilityAlerts": {
     "enabled": true,
@@ -16,73 +17,162 @@
   },
   "packageRules": [
     {
-      "matchManagers": [
+      "matchDatasources": [
         "nuget"
       ],
-      "matchPackagePatterns": [
-        "^Microsoft\\.Orleans"
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
       ],
-      "groupName": "Orleans"
+      "groupName": ".NET packages (non-major)",
+      "automerge": true
     },
     {
-      "matchManagers": [
-        "nuget"
-      ],
-      "matchPackagePatterns": [
-        "^Aspire\\.",
-        "^CommunityToolkit\\.Aspire"
-      ],
-      "groupName": "Aspire"
-    },
-    {
-      "matchManagers": [
-        "nuget"
-      ],
-      "matchPackagePatterns": [
-        "^OpenTelemetry"
-      ],
-      "groupName": "OpenTelemetry"
-    },
-    {
-      "matchManagers": [
-        "nuget"
-      ],
-      "matchPackagePatterns": [
-        "^Testcontainers"
-      ],
-      "groupName": "Testcontainers"
-    },
-    {
-      "matchManagers": [
-        "nuget"
-      ],
-      "matchPackagePatterns": [
-        "^Dapr\\."
-      ],
-      "groupName": "Dapr"
-    },
-    {
-      "matchManagers": [
+      "matchDatasources": [
         "npm"
       ],
       "matchUpdateTypes": [
+        "minor",
         "patch",
-        "minor"
+        "digest",
+        "pin",
+        "pinDigest"
       ],
-      "groupName": "web non-major"
+      "groupName": "npm packages (non-major)",
+      "automerge": true
+    },
+    {
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "container images (non-major)",
+      "automerge": true
     },
     {
       "matchManagers": [
-        "helmv3"
+        "github-actions"
       ],
-      "groupName": "helm dependencies"
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "GitHub Actions (non-major)",
+      "automerge": true
+    },
+    {
+      "matchDatasources": [
+        "helm"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "Helm charts (non-major)",
+      "automerge": true
+    },
+    {
+      "matchManagers": [
+        "mise"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "workstation tools (non-major)",
+      "automerge": true
+    },
+    {
+      "matchDatasources": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "/^Microsoft\\.Orleans/"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "Orleans (major)"
+    },
+    {
+      "matchDatasources": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "/^Aspire\\./",
+        "/^CommunityToolkit\\.Aspire/"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "Aspire (major)"
+    },
+    {
+      "matchDatasources": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "/^OpenTelemetry/"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "OpenTelemetry (major)"
+    },
+    {
+      "matchDatasources": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "/^Testcontainers/"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "Testcontainers (major)"
+    },
+    {
+      "matchDatasources": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "/^Dapr\\./"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "Dapr (major)"
+    },
+    {
+      "matchCurrentVersion": "/^0\\./",
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "automerge": false
     },
     {
       "matchUpdateTypes": [
-        "patch"
+        "major"
       ],
-      "matchCurrentVersion": "!/^0/",
-      "automerge": true
+      "automerge": false
     }
   ],
   "schedule": [
@@ -105,5 +195,10 @@
   ],
   "semanticCommits": "enabled",
   "semanticCommitType": "deps",
-  "semanticCommitScope": null
+  "semanticCommitScope": null,
+  "automergeType": "pr",
+  "platformAutomerge": true,
+  "postUpdateOptions": [
+    "npmDedupe"
+  ]
 }

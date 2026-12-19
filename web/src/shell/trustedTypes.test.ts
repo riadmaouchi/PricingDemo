@@ -27,8 +27,8 @@ describe("the default Trusted Types policy", () => {
       createHTML: markupFreeHtmlOf,
       createScriptURL: expect.any(Function),
     });
-    const { createScriptURL } = createPolicy.mock.calls[0]?.[1] as { createScriptURL: (url: string) => string | null };
-    expect(createScriptURL("https://evil.example/worker.js")).toBeNull();
+    const rules = createPolicy.mock.calls[0]?.[1] as { createScriptURL: (url: string) => string | null } | undefined;
+    expect(rules?.createScriptURL("https://evil.example/worker.js")).toBeNull();
   });
 
   it("does nothing where the browser has no Trusted Types", () => {

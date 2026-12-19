@@ -1160,6 +1160,7 @@ export class PricingPlatform {
       .from(nodeImage)
       .withDirectory("/workspace/eng", this.engWithDependencies())
       .withFile("/workspace/deploy/vex/assessments.json", this.source.file("deploy/vex/assessments.json"))
+      .withFile("/workspace/deploy/helm/pricing-platform/values.yaml", this.source.file("deploy/helm/pricing-platform/values.yaml"))
       .withWorkdir("/workspace");
   }
 

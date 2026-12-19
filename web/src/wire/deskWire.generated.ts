@@ -13,6 +13,8 @@ export type DeskExposureMessage = {
 export type DeskPricingMessage = {
   VolatilityShift: number;
   PricedWith: LegPricingMessage[];
+  DeskDollarDeltaIfClientBuys: string;
+  DeskVegaIfClientBuys: string;
 };
 
 export type DeskQuotingMessage = {

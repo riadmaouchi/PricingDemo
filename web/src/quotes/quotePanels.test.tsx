@@ -459,6 +459,8 @@ describe("trader blotter", () => {
     pushBlotter([
       quoteStream({
         DeskPricing: {
+          DeskDollarDeltaIfClientBuys: "0",
+          DeskVegaIfClientBuys: "0",
           VolatilityShift: 1,
           PricedWith: [
             {

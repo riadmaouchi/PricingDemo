@@ -310,7 +310,15 @@ describe("quote blotter", () => {
 
   it("keeps the volatility the trader asked for until the request confirms it", () => {
     const { pushBlotter } = blotterClient();
-    const shiftedBy = (shift: number) => quoteStream({ DeskPricing: { VolatilityShift: shift, PricedWith: [] } });
+    const shiftedBy = (shift: number) =>
+      quoteStream({
+        DeskPricing: {
+          VolatilityShift: shift,
+          PricedWith: [],
+          DeskDollarDeltaIfClientBuys: "0",
+          DeskVegaIfClientBuys: "0",
+        },
+      });
     const volatility = () => within(detail()).getByRole("group", { name: i18next.t("blotter.volatilityShift") });
     pushBlotter([shiftedBy(0)]);
 
@@ -573,6 +581,8 @@ describe("quote blotter", () => {
     pushBlotter([
       quoteStream({
         DeskPricing: {
+          DeskDollarDeltaIfClientBuys: "0",
+          DeskVegaIfClientBuys: "0",
           VolatilityShift: 0,
           PricedWith: [
             {

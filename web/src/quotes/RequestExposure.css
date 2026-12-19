@@ -1,0 +1,28 @@
+.request-exposure-sides {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.request-exposure-sides li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.request-exposure-side {
+  min-width: 5rem;
+  color: var(--text-muted);
+}
+
+.request-exposure-greek[data-level="close"] {
+  color: var(--warning);
+}
+
+.request-exposure-greek[data-level="beyond"] {
+  color: var(--negative);
+  font-weight: 600;
+}

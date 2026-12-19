@@ -113,7 +113,7 @@ jobs:
         run: docker load --quiet --input "$RUNNER_TEMP/dagger-engine-image.tar"
       - name: Dagger engine reading Docker Hub through a mirror
         uses: ./.github/actions/dagger-engine-through-a-mirror
-      - name: The solution compiles in Release and the desk type-checks, before any group starts
+      - name: The solution compiles in Release and the desk type-checks, next to the groups
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
           version: "0.21.12"
@@ -121,12 +121,12 @@ jobs:
           args: build-gate
 
   check:
-    needs: [plan, build]
+    needs: plan
     permissions:
       contents: read
       pull-requests: write
       security-events: write
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.groups != '[]' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.groups != '[]' }}
     timeout-minutes: ${{ matrix.group == 'mutation' && 210 || matrix.group == 'concurrency' && github.event_name == 'schedule' && 90 || matrix.group == 'desk' && 75 || matrix.group == 'benchmarks' && 60 || 45 }}
     runs-on: ubuntu-latest
     strategy:

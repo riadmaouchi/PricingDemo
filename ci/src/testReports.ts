@@ -24,7 +24,8 @@ export interface FlakyTests {
 }
 
 export function rerunFilterOf(failedTests: readonly string[]): string[] {
-  return [...new Set(failedTests.map((test) => test.replace(/\(.*$/, "").trim()).filter((test) => test.length > 0))].sort();
+  const withoutArguments = (test: string) => (test.includes("(") ? test.slice(0, test.indexOf("(")) : test).trim();
+  return [...new Set(failedTests.map(withoutArguments).filter((test) => test.length > 0))].sort((left, right) => left.localeCompare(right));
 }
 
 export function flakyTestsOf(firstAttempt: TestRunOutcome, rerun: TestRunOutcome): string[] {

@@ -411,6 +411,18 @@ const cockpitMessageTree = {
       other: { fr: "Indisponible", en: "Unavailable" },
     },
   },
+  riskStrip: {
+    title: { fr: "Risque du desk", en: "Desk risk" },
+    quoting: { fr: "Cotation ouverte", en: "Quoting" },
+    halted: { fr: "Cotation arrêtée", en: "Quoting halted" },
+    delta: { fr: "Delta {{underlying}}", en: "{{underlying}} delta" },
+    netVega: { fr: "Vega net", en: "Net vega" },
+    usage: {
+      fr: "{{held}} $ sur {{limit}} $ ({{percent}})",
+      en: "{{held}} USD of {{limit}} USD ({{percent}})",
+    },
+    flat: { fr: "Aucune exposition", en: "No exposure" },
+  },
 } as const satisfies MessageTree;
 
 export type CockpitMessages = InOneLanguage<typeof cockpitMessageTree>;

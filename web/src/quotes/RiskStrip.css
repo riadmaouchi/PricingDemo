@@ -1,0 +1,60 @@
+.risk-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.35rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-1);
+  font-size: 0.8rem;
+}
+
+.risk-strip[data-halted="true"] {
+  background: var(--negative-soft);
+}
+
+.risk-strip-status {
+  font-weight: 600;
+}
+
+.risk-strip[data-halted="true"] .risk-strip-status {
+  color: var(--negative);
+}
+
+.risk-strip-flat {
+  color: var(--text-muted);
+}
+
+.risk-strip-limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.risk-strip-limit {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.risk-strip-meter {
+  width: 5rem;
+  height: 0.5rem;
+}
+
+.risk-strip-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.risk-strip-limit[data-level="close"] .risk-strip-value {
+  color: var(--warning);
+}
+
+.risk-strip-limit[data-level="beyond"] .risk-strip-value {
+  color: var(--negative);
+  font-weight: 600;
+}

@@ -17,6 +17,8 @@ const openDesk: DeskQuotingMessage = {
   Reason: null,
   Exposure: [],
   NetVegaPerVolatilityPoint: "0",
+  MaximumNetDollarDeltaPerUnderlying: "5000000",
+  MaximumNetVegaPerVolatilityPoint: "250000",
 };
 
 function blotterClient(desk: DeskQuotingMessage = openDesk) {
@@ -630,6 +632,8 @@ describe("desk exposure", () => {
         { UnderlyingSymbol: "ETH", DollarDelta: "12000", VegaPerVolatilityPoint: "40" },
       ],
       NetVegaPerVolatilityPoint: "-140.6",
+      MaximumNetDollarDeltaPerUnderlying: "5000000",
+      MaximumNetVegaPerVolatilityPoint: "250000",
     });
 
     const exposure = await screen.findByRole("region", { name: i18next.t("blotter.exposure") });
@@ -696,6 +700,8 @@ describe("desk halt", () => {
       Reason: null,
       Exposure: [],
       NetVegaPerVolatilityPoint: "0",
+      MaximumNetDollarDeltaPerUnderlying: "5000000",
+      MaximumNetVegaPerVolatilityPoint: "250000",
     });
 
     fireEvent.click(await screen.findByRole("button", { name: new RegExp(i18next.t("blotter.haltOpen")) }));

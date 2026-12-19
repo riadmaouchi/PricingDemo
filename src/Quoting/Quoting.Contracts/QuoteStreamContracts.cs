@@ -142,7 +142,9 @@ public sealed record DeskQuotingStatus(
     [property: Id(2)] string? HaltedBy,
     [property: Id(3)] string? Reason,
     [property: Id(4)] IReadOnlyList<DeskUnderlyingExposure>? Exposure = null,
-    [property: Id(5)] decimal NetVegaPerVolatilityPoint = 0m);
+    [property: Id(5)] decimal NetVegaPerVolatilityPoint = 0m,
+    [property: Id(6)] decimal MaximumNetDollarDeltaPerUnderlying = 0m,
+    [property: Id(7)] decimal MaximumNetVegaPerVolatilityPoint = 0m);
 
 [GenerateSerializer]
 [Immutable]

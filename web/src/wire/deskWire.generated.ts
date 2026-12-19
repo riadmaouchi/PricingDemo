@@ -22,6 +22,8 @@ export type DeskQuotingMessage = {
   Reason: string | null;
   Exposure: DeskExposureMessage[];
   NetVegaPerVolatilityPoint: string;
+  MaximumNetDollarDeltaPerUnderlying: string;
+  MaximumNetVegaPerVolatilityPoint: string;
 };
 
 export type DeskVolatilityMarksChangeMessage = {

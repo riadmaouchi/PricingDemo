@@ -19,6 +19,8 @@ const deskState: { status: DeskQuotingMessage } = {
     Reason: null,
     Exposure: [],
     NetVegaPerVolatilityPoint: "0",
+    MaximumNetDollarDeltaPerUnderlying: "5000000",
+    MaximumNetVegaPerVolatilityPoint: "250000",
   },
 };
 
@@ -400,6 +402,8 @@ describe("trader blotter", () => {
       Reason: null,
       Exposure: [],
       NetVegaPerVolatilityPoint: "0",
+      MaximumNetDollarDeltaPerUnderlying: "5000000",
+      MaximumNetVegaPerVolatilityPoint: "250000",
     };
   });
 
@@ -413,6 +417,8 @@ describe("trader blotter", () => {
         Reason: "venue outage",
         Exposure: [],
         NetVegaPerVolatilityPoint: "0",
+        MaximumNetDollarDeltaPerUnderlying: "5000000",
+        MaximumNetVegaPerVolatilityPoint: "250000",
       };
       return 2;
     });
@@ -424,6 +430,8 @@ describe("trader blotter", () => {
         Reason: null,
         Exposure: [],
         NetVegaPerVolatilityPoint: "0",
+        MaximumNetDollarDeltaPerUnderlying: "5000000",
+        MaximumNetVegaPerVolatilityPoint: "250000",
       };
     });
     render(withClient(client, <QuoteBlotter />));
@@ -510,6 +518,8 @@ describe("trader blotter", () => {
       Reason: "risk check",
       Exposure: [],
       NetVegaPerVolatilityPoint: "0",
+      MaximumNetDollarDeltaPerUnderlying: "5000000",
+      MaximumNetVegaPerVolatilityPoint: "250000",
     };
     const { client } = fakeClient();
 

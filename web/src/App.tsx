@@ -15,6 +15,7 @@ const ParametersAndMarksView = lazy(() =>
 const PricingSheetView = lazy(() =>
   import("./sheets/PricingSheetView").then((module) => ({ default: module.PricingSheetView })),
 );
+const RiskStrip = lazy(() => import("./quotes/RiskStrip").then((module) => ({ default: module.RiskStrip })));
 const QuoteBlotter = lazy(() => import("./quotes/QuoteBlotter").then((module) => ({ default: module.QuoteBlotter })));
 
 const cockpitViewOf: FullWidthViewOf = (view, board, underlyingSymbol) => {
@@ -42,6 +43,10 @@ function firstViewOf(user: SignedInTrader) {
   return canMakePrices(user) ? "quoteRequests" : "chain";
 }
 
+function riskStripOf(user: SignedInTrader) {
+  return canMakePrices(user) ? <RiskStrip /> : null;
+}
+
 function pricingParametersOf(underlyingSymbol: string, expiryDate: string) {
   return <PricingParametersPanel underlyingSymbol={underlyingSymbol} expiryDate={expiryDate} />;
 }
@@ -53,6 +58,7 @@ export function App() {
       firstViewOf={firstViewOf}
       fullWidthViewOf={cockpitViewOf}
       pricingParametersOf={pricingParametersOf}
+      riskStripOf={riskStripOf}
     />
   );
 }

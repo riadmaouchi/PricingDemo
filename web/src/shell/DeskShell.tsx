@@ -49,6 +49,7 @@ type DeskShellProps = {
   firstViewOf?: (user: SignedInTrader) => DeskView;
   fullWidthViewOf: FullWidthViewOf;
   pricingParametersOf?: (underlyingSymbol: string, expiryDate: string) => ReactNode;
+  riskStripOf: (user: SignedInTrader) => ReactNode;
 };
 
 export function DeskShell({
@@ -56,6 +57,7 @@ export function DeskShell({
   firstViewOf = () => "chain",
   fullWidthViewOf,
   pricingParametersOf,
+  riskStripOf,
 }: Readonly<DeskShellProps>) {
   const { t } = useTranslation();
   const trader = useSignedInTrader();
@@ -133,6 +135,7 @@ export function DeskShell({
               />
             }
           />
+          <Suspense fallback={null}>{riskStripOf(trader.data)}</Suspense>
           {shownView === "chain" ? (
             <>
               <FavouriteTabs

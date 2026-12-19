@@ -1,7 +1,7 @@
-using Microsoft.Extensions.Configuration;
 using Messaging;
 using Messaging.Outbox;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using PricingParameters.Adapters.MarketSources;

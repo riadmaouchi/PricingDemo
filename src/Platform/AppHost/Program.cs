@@ -3,6 +3,7 @@ using AppHost;
 var builder = DistributedApplication.CreateBuilder(args);
 
 var transportKind = builder.Configuration["Messaging:Transport"] ?? "Nats";
+var isMarketSimulated = bool.TryParse(builder.Configuration["Market:Simulated"], out var simulated) && simulated;
 var messagingTransport = MessagingTransportResources.AddConfiguredTransport(builder, transportKind);
 
 var postgres = builder.AddPostgres("postgres").WithDataVolume().WithPgWeb();
@@ -45,12 +46,14 @@ var instrumentsApi = builder.AddDotnetProject("instruments-api", "../../Instrume
     .WithReference(instrumentsDatabase).WaitFor(instrumentsDatabase)
     .WithReference(flagd).WaitFor(flagd)
     .WithEnvironment(AuthorityVariable, realmAuthority)
+    .WithEnvironment("Catalogs__Simulated__Enabled", isMarketSimulated.ToString())
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
 
 var pricingParametersApi = builder.AddDotnetProject("pricing-parameters-api", "../../PricingParameters/PricingParameters.Api/PricingParameters.Api.csproj")
     .WithReference(pricingParametersDatabase).WaitFor(pricingParametersDatabase)
     .WithEnvironment(AuthorityVariable, realmAuthority)
+    .WithEnvironment("MarketSources__Simulated__Enabled", isMarketSimulated.ToString())
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
 
@@ -66,10 +69,14 @@ var requestHistoryApi = builder.AddDotnetProject("request-history-api", "../../R
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
 
-builder.AddDotnetProject("market-data-feeder", "../../MarketData/MarketData.Feeder/MarketData.Feeder.csproj")
+var feeder = builder.AddDotnetProject("market-data-feeder", "../../MarketData/MarketData.Feeder/MarketData.Feeder.csproj")
     .WithReplicas(2)
     .WithReference(flagd).WaitFor(flagd)
     .WithMessagingTransport(messagingTransport);
+if (isMarketSimulated)
+{
+    feeder.WithEnvironment("MarketData__Sources__0", "Simulated");
+}
 
 var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricing.Silo/Pricing.Silo.csproj")
     .WithReplicas(2)

@@ -30,9 +30,9 @@ What works and stays: one Dagger module identical on a laptop and on a runner, g
 
 | # | Improvement | Proof | Effort |
 |---|---|---|---|
-| S1 | Require a branch up to date with `main` before merging (ruleset `strict_required_status_checks_policy`), with auto-merge updating the branch; the merge queue is not offered on a personal repository | Two pull requests that only break together cannot both merge | 0.5 d |
+| S1 (not done: tried and turned off, every merge sent every open pull request back to a full run and saturated the free runners (quality.md); a red main opens an issue at once instead) | Require a branch up to date with `main` before merging (ruleset `strict_required_status_checks_policy`), with auto-merge updating the branch; the merge queue is not offered on a personal repository | Two pull requests that only break together cannot both merge | 0.5 d |
 | S2 | A fast `build` gate in every pull request and on every push to `main`: compile the solution in Release and the desk with `tsc`, before any other group starts; a red build on `main` opens the watches issue at once | The run of 17 December would have failed in 3 min instead of in every group | 1 d |
-| S3 | Rebase or update open pull requests automatically when `main` moves (a small workflow calling `update-branch` on pull requests with auto-merge) | No pull request tested against an old `main` | 0.5 d |
+| S3 (not done, same reason as S1) | Rebase or update open pull requests automatically when `main` moves (a small workflow calling `update-branch` on pull requests with auto-merge) | No pull request tested against an old `main` | 0.5 d |
 
 ## 4. Trustworthy and fast checks
 

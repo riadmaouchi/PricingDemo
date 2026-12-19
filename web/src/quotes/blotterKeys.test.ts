@@ -1,4 +1,4 @@
-import { blotterKeyActionOf, neighbourOf } from "./blotterKeys";
+import { blotterKeyActionOf, neighbourOf, priceKeyEffectOf } from "./blotterKeys";
 import { quoteStream } from "./quoteStreams.testkit";
 
 const none = { ctrlKey: false, metaKey: false, altKey: false };
@@ -29,5 +29,30 @@ describe("blotter keys", () => {
     expect(neighbourOf(shown, "a", -1)).toBe("a");
     expect(neighbourOf(shown, "gone", 1)).toBe("a");
     expect(neighbourOf([], "a", 1)).toBeNull();
+  });
+
+  it("moves the price by a tick with the side arrows, and goes to the manual price or the rejection with P and R", () => {
+    expect(["ArrowLeft", "ArrowRight", "p", "r"].map((key) => blotterKeyActionOf(key, none, false))).toEqual([
+      "skewDown",
+      "skewUp",
+      "price",
+      "reject",
+    ]);
+    const streaming = quoteStream({ Status: "Streaming", Mode: "Automatic", HalfSpreadInTicks: 2, SkewInTicks: 0 });
+
+    expect(priceKeyEffectOf("skewUp", streaming)).toEqual({ kind: "adjust", halfSpreadInTicks: 2, skewInTicks: 1 });
+    expect(priceKeyEffectOf("skewDown", streaming)).toEqual({ kind: "adjust", halfSpreadInTicks: 2, skewInTicks: -1 });
+    expect(priceKeyEffectOf("price", streaming)).toEqual({ kind: "focus", field: "price" });
+    expect(priceKeyEffectOf("reject", quoteStream({ Status: "Pulled" }))).toEqual({ kind: "focus", field: "reject" });
+  });
+
+  it("leaves a settled request, a manual price and a skew at its bound alone", () => {
+    expect(priceKeyEffectOf("skewUp", quoteStream({ Status: "Expired", Mode: "Automatic" }))).toBeNull();
+    expect(priceKeyEffectOf("skewUp", quoteStream({ Status: "Streaming", Mode: "Manual" }))).toBeNull();
+    expect(
+      priceKeyEffectOf("skewUp", quoteStream({ Status: "Streaming", Mode: "Automatic", SkewInTicks: 50 })),
+    ).toBeNull();
+    expect(priceKeyEffectOf("price", null)).toBeNull();
+    expect(priceKeyEffectOf("next", quoteStream({ Status: "Streaming" }))).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
-import type { QuoteStreamMessage } from "./quoteStreams";
+import { adjustedPricing, type QuoteStreamMessage } from "./quoteStreams";
 
-export type BlotterKeyAction = "next" | "previous" | "pullOrResume";
+export type BlotterKeyAction = "next" | "previous" | "pullOrResume" | "skewDown" | "skewUp" | "price" | "reject";
 
 const actions: Record<string, BlotterKeyAction> = {
   j: "next",
@@ -8,7 +8,28 @@ const actions: Record<string, BlotterKeyAction> = {
   k: "previous",
   ArrowUp: "previous",
   x: "pullOrResume",
+  ArrowLeft: "skewDown",
+  ArrowRight: "skewUp",
+  p: "price",
+  r: "reject",
 };
+
+export type BlotterKeyEffect =
+  { kind: "adjust"; halfSpreadInTicks: number; skewInTicks: number } | { kind: "focus"; field: "price" | "reject" };
+
+export function priceKeyEffectOf(action: BlotterKeyAction, stream: QuoteStreamMessage | null): BlotterKeyEffect | null {
+  if (stream === null || (stream.Status !== "Streaming" && stream.Status !== "Pulled")) {
+    return null;
+  }
+  if (action === "price" || action === "reject") {
+    return { kind: "focus", field: action };
+  }
+  if ((action === "skewDown" || action === "skewUp") && stream.Mode === "Automatic") {
+    const pricing = adjustedPricing(stream, { skewInTicks: action === "skewUp" ? 1 : -1 });
+    return pricing.skewInTicks === stream.SkewInTicks ? null : { kind: "adjust", ...pricing };
+  }
+  return null;
+}
 
 export function blotterKeyActionOf(
   key: string,

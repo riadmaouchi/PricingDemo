@@ -50,7 +50,7 @@ public sealed class RefreshDelayUnderLoadTests(PricingClusterFixture fixture)
         var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
         var ticks = new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false);
         var options = Enumerable.Range(0, OptionCount)
-            .Select(index => new ListedOption(Guid.NewGuid(), index % 2 == 0 ? OptionRight.Call : OptionRight.Put, 40_000 + (index / 2 * 400), ticks))
+            .Select(index => new ListedOption(Guid.NewGuid(), index % 2 == 0 ? OptionRight.Call : OptionRight.Put, 40_000 + (Math.Floor(index / 2.0) * 400), ticks))
             .ToArray();
         ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(Underlying, expiry), options, OptionChain.DefaultExpiryCutoff));
         ListedChainsForTests.Shared.Define(Underlying, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
@@ -78,7 +78,7 @@ public sealed class RefreshDelayUnderLoadTests(PricingClusterFixture fixture)
         }
         catch (OperationCanceledException) when (!TestContext.Current.CancellationToken.IsCancellationRequested)
         {
-            listener.Dispose();
+            TestContext.Current.SendDiagnosticMessage($"revaluation storm over after {moves} spot moves");
         }
 
         var delays = refreshDelays.ToList();

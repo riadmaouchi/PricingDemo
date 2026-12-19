@@ -78,7 +78,7 @@ Dark by default, dense typography (tabular numbers, 13 px), colour reserved for 
 | K5 (done: positions from the client's own trades in Activity) | **Portfolio**: positions built from the client's own trades, marked at mid, P&L, expiry calendar | A client app shows what I hold (the endpoint is a new client-scoped read) | 4 d |
 | K6 (done: outcome filters and CSV export) | **Activity**: "My trades" becomes a timeline with filters and CSV export | Existing view, reshaped | 1 d |
 | K7 (started: axe over every section of the client site and its price ticket in the desk tests; an end-to-end check on a phone screen, no sideways scroll and no serious axe finding with contrast) | **Responsive and accessible**: works on a phone, AA contrast, keyboard and screen readers | Clients are not on trading screens | with each item |
-| K8 | **Bundle**: the client app built from its own entry with its own small component set, 120 KB target (npm workspaces of the architecture plan, E4) | Fast first screen | with E4 |
+| K8 (done: client startup 108.3 KB gzip, SignalR on demand and the signed-in site on its own chunk, libraries kept) | **Bundle**: the client app built from its own entry with its own small component set, 120 KB target (npm workspaces of the architecture plan, E4) | Fast first screen | with E4 |
 
 ## 3. Shared kit, nothing else shared
 

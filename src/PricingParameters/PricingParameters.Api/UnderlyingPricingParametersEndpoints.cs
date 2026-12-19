@@ -98,9 +98,32 @@ public static class UnderlyingPricingParametersEndpoints
                 request.DividendYield,
                 request.ExpectedVersion,
                 new PricingParametersHold(request.ForcesVolatility, request.ForcesCarry),
-                PricingParametersAuthor.TraderNamed(user.FindFirst("preferred_username")?.Value ?? user.FindFirst("azp")?.Value ?? user.FindFirst("sub")?.Value ?? ""),
+                TraderOf(user),
                 request.Reason),
             cancellationToken);
+        return ResponseOf(result, metrics);
+    }
+
+    public static async Task<Results<Ok<UnderlyingPricingParametersDescription>, Conflict, ValidationProblem>> HoldExpiryAsync(
+        string underlyingSymbol,
+        DateOnly expiryDate,
+        HoldExpiryPricingParametersRequest request,
+        HoldExpiryPricingParameters holdExpiry,
+        PricingParametersChangeMetrics metrics,
+        ClaimsPrincipal user,
+        CancellationToken cancellationToken)
+    {
+        var result = await holdExpiry.ExecuteAsync(
+            new HoldExpiryPricingParametersCommand(underlyingSymbol, expiryDate, request.Volatility, request.RiskFreeRate, request.DividendYield, request.ExpectedVersion, TraderOf(user), request.Reason),
+            cancellationToken);
+        return ResponseOf(result, metrics);
+    }
+
+    public static PricingParametersAuthor TraderOf(ClaimsPrincipal user) =>
+        PricingParametersAuthor.TraderNamed(user.FindFirst("preferred_username")?.Value ?? user.FindFirst("azp")?.Value ?? user.FindFirst("sub")?.Value ?? "");
+
+    public static Results<Ok<UnderlyingPricingParametersDescription>, Conflict, ValidationProblem> ResponseOf(PricingParametersChangeResult result, PricingParametersChangeMetrics metrics)
+    {
         if (result.Parameters is { Origin: PricingParametersOrigin.Trader } changed)
         {
             metrics.RecordTraderChange(changed.UnderlyingSymbol, changed.ChangedBy, changed.WasLargeChange, changed.ChangeReason);
@@ -112,40 +135,6 @@ public static class UnderlyingPricingParametersEndpoints
             { Rejection: PricingParametersRejection.VersionConflict } => TypedResults.Conflict(),
             { Rejection: { } rejection } => TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["parameters"] = [rejection.ToString()] }),
             _ => throw new InvalidOperationException("Pricing parameters change produced neither parameters nor rejection."),
-        };
-    }
-
-    private static async Task<Results<Ok<UnderlyingPricingParametersDescription>, Conflict, ValidationProblem>> HoldExpiryAsync(
-        string underlyingSymbol,
-        DateOnly expiryDate,
-        HoldExpiryPricingParametersRequest request,
-        HoldExpiryPricingParameters holdExpiry,
-        PricingParametersChangeMetrics metrics,
-        ClaimsPrincipal user,
-        CancellationToken cancellationToken)
-    {
-        var result = await holdExpiry.ExecuteAsync(
-            new HoldExpiryPricingParametersCommand(
-                underlyingSymbol,
-                expiryDate,
-                request.Volatility,
-                request.RiskFreeRate,
-                request.DividendYield,
-                request.ExpectedVersion,
-                PricingParametersAuthor.TraderNamed(user.FindFirst("preferred_username")?.Value ?? user.FindFirst("azp")?.Value ?? user.FindFirst("sub")?.Value ?? ""),
-                request.Reason),
-            cancellationToken);
-        if (result.Parameters is { Origin: PricingParametersOrigin.Trader } changed)
-        {
-            metrics.RecordTraderChange(changed.UnderlyingSymbol, changed.ChangedBy, changed.WasLargeChange, changed.ChangeReason);
-        }
-
-        return result switch
-        {
-            { Parameters: { } parameters } => TypedResults.Ok(parameters.ToDescription()),
-            { Rejection: PricingParametersRejection.VersionConflict } => TypedResults.Conflict(),
-            { Rejection: { } rejection } => TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["parameters"] = [rejection.ToString()] }),
-            _ => throw new InvalidOperationException("Expiry hold produced neither parameters nor rejection."),
         };
     }
 }

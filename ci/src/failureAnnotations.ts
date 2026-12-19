@@ -1,3 +1,6 @@
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
 export interface FailureAnnotation {
   file: string;
   line: number;
@@ -35,4 +38,17 @@ const escapedProperty = (value: string) => escapedData(value).replaceAll(":", "%
 
 export function workflowCommandOf(annotation: FailureAnnotation): string {
   return `::error file=${escapedProperty(annotation.file)},line=${annotation.line},title=${escapedProperty(annotation.title)}::${escapedData(annotation.message)}`;
+}
+
+export function trxFilesUnder(directory: string): string[] {
+  if (!existsSync(directory)) {
+    return [];
+  }
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      return trxFilesUnder(path);
+    }
+    return entry.name.endsWith(".trx") ? [path] : [];
+  });
 }

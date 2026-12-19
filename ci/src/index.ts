@@ -715,6 +715,7 @@ export class PricingPlatform {
       .withExec(["ln", "-sf", "/usr/local/lib/node_modules/npm/bin/npx-cli.js", "/usr/local/bin/npx"])
       .withFile("/usr/local/bin/kubectl", kubectl, { permissions: 0o755 })
       .withFile("/root/.kube/config", kubeconfig)
+      .withEnvVariable("KUBECONFIG", "/root/.kube/config")
       .withMountedCache("/root/.npm", dag.cacheVolume("npm-cache"))
       .withDirectory("/web", this.source.directory("web"), { exclude: ["node_modules", "dist"] })
       .withWorkdir("/web")
@@ -747,6 +748,7 @@ export class PricingPlatform {
       .container()
       .from(helmfileImage)
       .withFile("/root/.kube/config", cluster.config())
+      .withEnvVariable("KUBECONFIG", "/root/.kube/config")
       .withDirectory("/deploy", this.source.directory("deploy"))
       .withWorkdir("/deploy");
     for (const [index, image] of images.entries()) {

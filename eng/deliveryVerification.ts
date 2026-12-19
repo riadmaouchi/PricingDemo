@@ -42,3 +42,12 @@ export function deliveryProblemsOf(watch: ChainWatch | undefined): string[] {
   }
   return problems;
 }
+
+export function servesADevelopmentCertificate(deskUrl: string): boolean {
+  const { hostname } = new URL(deskUrl);
+  return hostname === "localhost" || hostname === "localtest.me" || hostname.endsWith(".localtest.me");
+}
+
+export function chainWatchEnvironmentOf(deskUrl: string): Record<string, string> {
+  return servesADevelopmentCertificate(deskUrl) ? { NODE_TLS_REJECT_UNAUTHORIZED: "0", NODE_NO_WARNINGS: "1" } : {};
+}

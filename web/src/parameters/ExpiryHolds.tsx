@@ -112,9 +112,7 @@ export function ExpiryHolds({
           {t("parametersView.expiryHolds.hold")}
         </Button>
         {typeof typed === "string" && typed !== "nothingHeld" && typed !== "noExpiry" && (
-          <span className="panel-hint" role="status">
-            {t(`parametersView.expiryHolds.refusals.${typed}`)}
-          </span>
+          <output className="panel-hint">{t(`parametersView.expiryHolds.refusals.${typed}`)}</output>
         )}
       </form>
     </section>

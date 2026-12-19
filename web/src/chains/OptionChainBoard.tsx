@@ -182,9 +182,7 @@ export function OptionChainBoard({
           <span className="ticker-value">
             {isFrozen
               ? t("board.frozen", { seconds: boardAgeInSeconds(board, now) })
-              : board.IsSpotStale
-                ? t("board.stale", { seconds: spotAge })
-                : t("board.fresh", { seconds: spotAge })}
+              : t(board.IsSpotStale ? "board.stale" : "board.fresh", { seconds: spotAge })}
           </span>
         </div>
         <div className="ticker-item">

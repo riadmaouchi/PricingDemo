@@ -31,7 +31,8 @@ export function RiskStrip() {
   const halt = (reason: string) =>
     client
       .haltQuoting(reason)
-      .then(() => refresh().then(() => true))
+      .then(refresh)
+      .then(() => true)
       .catch(() => false);
   const resume = () => {
     void client

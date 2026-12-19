@@ -76,7 +76,9 @@ describe("simple chain of the client", () => {
   it("shows prices without buttons when the client cannot request them or the market is unreliable", () => {
     view(boardOf({ IsSpotStale: true }));
 
-    expect(screen.getByText(i18next.t("client.chain.unreliable"))).toHaveAttribute("role", "status");
+    expect(screen.getAllByRole("status").map((status) => status.textContent)).toContain(
+      i18next.t("client.chain.unreliable"),
+    );
     expect(screen.queryAllByRole("button", { name: /60/ })).toHaveLength(0);
   });
 

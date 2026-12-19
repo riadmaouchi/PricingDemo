@@ -171,7 +171,7 @@ http://{{ .Release.Name }}-keycloak:8080/realms/{{ .Values.identity.realm }}
 {{- end }}
 
 {{- define "pricing-platform.progressivelyDelivered" -}}
-{{- if and .root.Values.progressiveDelivery.enabled (not (include "pricing-platform.isStatefulSet" .)) (not .service.staticSite) }}true{{- end }}
+{{- if and .root.Values.progressiveDelivery.enabled (not (include "pricing-platform.isStatefulSet" .)) (not .service.staticSite) (ne (toString .service.canary) "false") }}true{{- end }}
 {{- end }}
 
 {{- define "pricing-platform.scaledWorkload" -}}
@@ -198,4 +198,8 @@ scaleDown:
     - type: Pods
       value: 1
       periodSeconds: 120
+{{- end }}
+
+{{- define "pricing-platform.canaryAnalysed" -}}
+{{- if and .Values.progressiveDelivery.enabled .Values.progressiveDelivery.analysis.enabled .Values.observability.enabled }}true{{- end }}
 {{- end }}

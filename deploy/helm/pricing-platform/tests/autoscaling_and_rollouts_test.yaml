@@ -172,3 +172,58 @@ tests:
       - notEqual:
           path: metadata.name
           value: market-data-feeder
+  - it: aborts a canary whose service answers server errors or slows down, read from Prometheus
+    template: templates/progressive-delivery.yaml
+    set:
+      progressiveDelivery.enabled: true
+      observability.enabled: true
+    documentSelector:
+      path: kind
+      value: AnalysisTemplate
+    asserts:
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-canary-health
+      - equal:
+          path: spec.metrics[0].successCondition
+          value: isNaN(result[0]) || result[0] <= 0.01
+      - matchRegex:
+          path: spec.metrics[0].provider.prometheus.query
+          pattern: 'job="pricing-platform/\{\{args.service-name\}\}",http_response_status_code=~"5.."'
+      - equal:
+          path: spec.metrics[1].successCondition
+          value: isNaN(result[0]) || result[0] <= 0.5
+      - equal:
+          path: spec.metrics[1].provider.prometheus.address
+          value: http://kube-prometheus-stack-prometheus.monitoring:9090
+  - it: analyses each canary in the background from its first step, for its own service
+    template: templates/progressive-delivery.yaml
+    set:
+      progressiveDelivery.enabled: true
+      observability.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: gateway
+    asserts:
+      - equal:
+          path: spec.strategy.canary.analysis
+          value:
+            templates: [{ templateName: RELEASE-NAME-canary-health }]
+            startingStep: 1
+            args: [{ name: service-name, value: gateway }]
+  - it: keeps the silo and the feeders on rolling updates, and analyses nothing without Prometheus
+    template: templates/progressive-delivery.yaml
+    set:
+      progressiveDelivery.enabled: true
+    asserts:
+      - notExists:
+          path: spec.strategy.canary.analysis
+      - notEqual:
+          path: metadata.name
+          value: pricing-silo
+      - notEqual:
+          path: metadata.name
+          value: market-data-feeder
+      - isKind:
+          of: Rollout
+

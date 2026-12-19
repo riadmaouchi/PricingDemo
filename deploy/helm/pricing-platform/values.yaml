@@ -307,6 +307,16 @@ progressiveDelivery:
     - pause: { duration: 60s }
     - setWeight: 50
     - pause: { duration: 60s }
+  analysis:
+    enabled: true
+    prometheus:
+      scheme: http
+      host: kube-prometheus-stack-prometheus.monitoring
+      port: 9090
+    interval: 30s
+    failureLimit: 1
+    maximumServerErrorRatio: 0.01
+    maximumLatencyP95Seconds: 0.5
 
 profiling:
   enabled: false
@@ -399,6 +409,7 @@ services:
   marketDataFeeder:
     enabled: true
     name: market-data-feeder
+    canary: false
     repository: market-data-feeder
     nativeAot: true
     replicas: 2
@@ -424,6 +435,7 @@ services:
     enabled: true
     name: pricing-silo
     repository: pricing-silo
+    canary: false
     replicas: 3
     httpPort: 8080
     siloPort: 11111

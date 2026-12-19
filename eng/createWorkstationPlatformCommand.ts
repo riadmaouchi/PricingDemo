@@ -480,7 +480,7 @@ export async function deliverWorkstationPlatform(): Promise<void> {
   await recoverGatewayAddress();
 
   stage("Delivery verified: the trader signs in and an option chain streams on a fresh spot");
-  await verifyDelivery("https://pricing.localtest.me:8443");
+  verifyDelivery("https://pricing.localtest.me:8443");
 
   stage("Workstation cleaned now that the built images are delivered");
   await cleanWorkstation().catch((cleaningError: unknown) => console.error(`Cleaning failed (${cleaningError}); run mise run workstation:clean`));

@@ -5,7 +5,7 @@ import { DeskHttpSession } from "./deskHttpSession.ts";
 import { output, repositoryRoot } from "./externalCommands.ts";
 import { sessionCookieOf } from "./platformResilience.ts";
 
-export async function verifyDelivery(deskUrl: string, underlyingSymbol = "BTC", watchSeconds = 20): Promise<void> {
+export function verifyDelivery(deskUrl: string, underlyingSymbol = "BTC", watchSeconds = 20): void {
   const session = new DeskHttpSession();
   try {
     output(process.execPath, [join(repositoryRoot, "eng", "smokeTestLocalCommand.ts")], { env: { DESK_URL: deskUrl, COOKIE_JAR: session.cookieJar } });
@@ -27,5 +27,5 @@ export async function verifyDelivery(deskUrl: string, underlyingSymbol = "BTC", 
 }
 
 if (import.meta.main) {
-  await verifyDelivery(process.env.DESK_URL ?? "https://pricing.localtest.me:8443", process.env.VERIFY_UNDERLYING ?? "BTC");
+  verifyDelivery(process.env.DESK_URL ?? "https://pricing.localtest.me:8443", process.env.VERIFY_UNDERLYING ?? "BTC");
 }

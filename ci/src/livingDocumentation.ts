@@ -239,7 +239,13 @@ function kindsOf(contexts: readonly Context[]): [TestKind, number][] {
   return [...counts.entries()].sort(([, left], [, right]) => right - left);
 }
 
-const page = String.raw`
+const brokenNoteOf = (failed: number) => (failed > 0 ? ` · ${failed} broken` : "");
+
+const strongBrokenNoteOf = (failed: number) => (failed > 0 ? ` · <strong>${failed} broken</strong>` : "");
+
+const openWhen = (broken: boolean) => (broken ? " open" : "");
+
+const page = `
 :root { --text: #0f172a; --muted: #64748b; --surface: #f8fafc; --card: #ffffff; --border: #e2e8f0; --passed: #16a34a; --passed-soft: #dcfce7; --failed: #dc2626; --failed-soft: #fee2e2; --skipped: #94a3b8; --accent: #4f46e5; --accent-soft: #eef2ff; --shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 4px 16px rgb(15 23 42 / 6%); }
 @media (prefers-color-scheme: dark) { :root { --text: #e2e8f0; --muted: #94a3b8; --surface: #0b1120; --card: #111827; --border: #1f2937; --passed: #4ade80; --passed-soft: #052e16; --failed: #f87171; --failed-soft: #450a0a; --skipped: #64748b; --accent: #818cf8; --accent-soft: #1e1b4b; --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 16px rgb(0 0 0 / 30%); } }
 * { box-sizing: border-box; }
@@ -300,7 +306,7 @@ ul { list-style: none; margin: 0; padding: 0 16px 12px 40px; }
 footer { color: var(--muted); font-size: 0.85rem; text-align: center; padding: 24px 16px 48px; }
 `;
 
-const script = String.raw`
+const script = `
 const search = document.getElementById("search");
 const onlyBroken = document.getElementById("only-broken");
 function filter() {
@@ -334,7 +340,7 @@ export function renderedPage(contexts: readonly Context[], provenance: Provenanc
   const contextCards = contexts
     .map((context) => {
       const contextTally = tallyOf([context]);
-      return `<a class="card context-card" href="#${anchorOf(context.name)}"><div class="name">${contextIcons[context.name] ?? "📦"} ${escaped(displayNameOf(context.name))}</div><div class="count">${rulesCount(contextTally.rules)}${contextTally.failed > 0 ? ` · ${contextTally.failed} broken` : ""}${mutationOf(provenance, context.name)}</div><div class="bar"><i style="width:${percentOf(contextTally.passed, contextTally.rules - contextTally.skipped)}%"></i></div></a>`;
+      return `<a class="card context-card" href="#${anchorOf(context.name)}"><div class="name">${contextIcons[context.name] ?? "📦"} ${escaped(displayNameOf(context.name))}</div><div class="count">${rulesCount(contextTally.rules)}${brokenNoteOf(contextTally.failed)}${mutationOf(provenance, context.name)}</div><div class="bar"><i style="width:${percentOf(contextTally.passed, contextTally.rules - contextTally.skipped)}%"></i></div></a>`;
     })
     .join("");
   const sections = contexts
@@ -343,10 +349,10 @@ export function renderedPage(contexts: readonly Context[], provenance: Provenanc
       const topics = context.topics
         .map((topic) => {
           const broken = topic.rules.some((rule) => rule.outcome === "failed");
-          return `<details class="card"${broken ? " open" : ""} data-topic="${escaped(topic.name.toLowerCase())}" data-broken="${broken}"><summary>${escaped(topic.name)}<span class="count">${topic.rules.length}</span></summary><ul>${topic.rules.map(ruleLine).join("")}</ul></details>`;
+          return `<details class="card"${openWhen(broken)} data-topic="${escaped(topic.name.toLowerCase())}" data-broken="${broken}"><summary>${escaped(topic.name)}<span class="count">${topic.rules.length}</span></summary><ul>${topic.rules.map(ruleLine).join("")}</ul></details>`;
         })
         .join("");
-      return `<section id="${anchorOf(context.name)}"><header><h2>${contextIcons[context.name] ?? "📦"} ${escaped(displayNameOf(context.name))}</h2><span class="tally">${rulesCount(contextTally.rules)} · ${contextTally.passed} hold${contextTally.failed > 0 ? ` · <strong>${contextTally.failed} broken</strong>` : ""}${mutationOf(provenance, context.name)}</span></header>${topics}</section>`;
+      return `<section id="${anchorOf(context.name)}"><header><h2>${contextIcons[context.name] ?? "📦"} ${escaped(displayNameOf(context.name))}</h2><span class="tally">${rulesCount(contextTally.rules)} · ${contextTally.passed} hold${strongBrokenNoteOf(contextTally.failed)}${mutationOf(provenance, context.name)}</span></header>${topics}</section>`;
     })
     .join("");
   const kinds = kindsOf(contexts)

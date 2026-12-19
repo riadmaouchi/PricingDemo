@@ -65,7 +65,8 @@ for (const jobId of jobsRerunningTests) {
     failedTestsPerAttempt.push(flakes);
   }
 }
-const health = `${healthReport(unstable, failuresOnMain(attempts), (runId) => `https://github.com/${repository}/actions/runs/${runId}`)}\n\n${flakyTestsReport(failedTestsPerAttempt)}`;
+const runUrlOf = (runId: number) => `https://github.com/${repository}/actions/runs/${runId}`;
+const health = [healthReport(unstable, failuresOnMain(attempts), runUrlOf), flakyTestsReport(failedTestsPerAttempt)].join("\n\n");
 const budget = JSON.parse(readFileSync(new URL("../stage-budget.json", import.meta.url), "utf8"));
 const overBudget = groupsOverBudget(jobs, budget);
 const unbudgeted = unbudgetedGroups(jobs, budget, ["plan", ...allGroups]);

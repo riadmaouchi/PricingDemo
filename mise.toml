@@ -31,6 +31,10 @@ description = "Run the whole platform with Aspire (services in process, dependen
 run = "dotnet run --project src/Platform/AppHost"
 env = { DOTNET_ASPIRE_CONTAINER_RUNTIME = "podman" }
 
+[tasks."dev:simulated"]
+description = "Start the platform on Aspire with a simulated market: simulated venue catalog, option quotes, spot and calibration, no live venue"
+run = "dotnet run --project src/Platform/AppHost -- --Market:Simulated=true"
+
 [tasks."dev:tools"]
 description = "Run the platform with Aspire and the testing tools: RedisInsight on both Valkeys, the console of the broker (Redpanda Console or NUI for NATS), pgweb as always"
 run = "dotnet run --project src/Platform/AppHost -- --Tools:Testing=true"

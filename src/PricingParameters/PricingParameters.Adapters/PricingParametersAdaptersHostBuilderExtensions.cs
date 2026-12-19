@@ -1,6 +1,7 @@
 using Messaging;
 using Messaging.Outbox;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using PricingParameters.Adapters.MarketSources;
@@ -24,10 +25,24 @@ public static class PricingParametersAdaptersHostBuilderExtensions
         builder.Services.AddScoped<IPricingParametersChangeNotifier, OutboxPricingParametersChangeNotifier>();
         builder.Services.AddMessageContracts(PricingParametersMessagesJsonContext.Default);
         builder.Services.AddEntityFrameworkOutbox<PricingParametersDbContext>();
-        builder.Services.AddHttpClient<DeribitVolatilityIndexSource>(client => client.BaseAddress = DeribitVolatilityIndexSource.BaseAddress);
-        builder.Services.AddHttpClient<BinanceRealizedVolatilitySource>(client => client.BaseAddress = BinanceRealizedVolatilitySource.BaseAddress);
-        builder.Services.AddTransient<IImpliedVolatilityIndexSource, ImpliedOrRealizedVolatilitySource>();
-        builder.Services.AddHttpClient<IRiskFreeRateSource, FredTreasuryBillRateSource>(client => client.BaseAddress = FredTreasuryBillRateSource.BaseAddress);
+        builder.Services.AddCalibrationSources(builder.Configuration);
         return builder;
+    }
+
+    public static IServiceCollection AddCalibrationSources(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<SimulatedMarketSourceOptions>(configuration.GetSection(SimulatedMarketSourceOptions.SectionName));
+        if (bool.TryParse(configuration[$"{SimulatedMarketSourceOptions.SectionName}:Enabled"], out var isSimulated) && isSimulated)
+        {
+            services.AddTransient<IImpliedVolatilityIndexSource, SimulatedVolatilityIndexSource>();
+            services.AddTransient<IRiskFreeRateSource, SimulatedRiskFreeRateSource>();
+            return services;
+        }
+
+        services.AddHttpClient<DeribitVolatilityIndexSource>(client => client.BaseAddress = DeribitVolatilityIndexSource.BaseAddress);
+        services.AddHttpClient<BinanceRealizedVolatilitySource>(client => client.BaseAddress = BinanceRealizedVolatilitySource.BaseAddress);
+        services.AddTransient<IImpliedVolatilityIndexSource, ImpliedOrRealizedVolatilitySource>();
+        services.AddHttpClient<IRiskFreeRateSource, FredTreasuryBillRateSource>(client => client.BaseAddress = FredTreasuryBillRateSource.BaseAddress);
+        return services;
     }
 }

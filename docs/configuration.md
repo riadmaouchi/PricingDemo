@@ -77,6 +77,7 @@ Every pod dispatches the outbox every 250 ms, 100 events per round, with `FOR UP
 | `Catalogs:Symbols` | same list as `MarketData:Symbols` | Underlyings imported from the venue catalogs |
 | `market.simulated` (chart), `simulatedMarket` (environment) | `false`, `true` in `local` | Overlays the configuration files of Instruments, PricingParameters and the feeders so the whole platform runs on the simulated market; the `local` environment, which the release installs on k3s, uses it so its install test never depends on a live venue |
 | `Catalogs:Simulated:Enabled` | `false` | Replaces every venue catalog with a simulated venue (`simulated`, symbols `SIM-BTC-25DEC26-60000-C`): the next `WeeklyExpiries` Fridays (4) and the last Friday of the next `MonthlyExpiries` months (2), a call and a put every `StrikeStep` from `LowestStrikeShare` (0.5) to `HighestStrikeShare` (1.5) of the `ReferencePrice` of each underlying (BTC 60,000 by 1,000, ETH 3,000 by 50); the same day always lists the same chains, so end-to-end tests run without a live venue |
+| `MarketSources:Simulated:Enabled` | `false` | Calibration reads `Volatilities` (BTC 0.55, ETH 0.7) and `RiskFreeRate` (0.04) instead of Deribit DVOL, Binance and FRED |
 
 The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on demand from the desk (**Synchronize**). A second CronJob purges chains expired for more than 90 days.
 

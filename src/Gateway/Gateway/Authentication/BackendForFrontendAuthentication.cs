@@ -145,7 +145,8 @@ public static class BackendForFrontendAuthentication
         path.StartsWithSegments("/bff/favourite-chains")
         || path.StartsWithSegments("/bff/pricing-sheets")
         || path.StartsWithSegments("/bff/desk-layout")
-        || path.StartsWithSegments("/bff/chain-layout");
+        || path.StartsWithSegments("/bff/chain-layout")
+        || path.StartsWithSegments("/bff/workspaces");
 
     public static bool IsCalledByTheDesk(PathString path) =>
         path.StartsWithSegments("/api")

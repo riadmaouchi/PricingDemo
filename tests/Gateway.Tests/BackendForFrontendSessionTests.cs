@@ -80,9 +80,10 @@ public sealed class BackendForFrontendSessionTests
     [InlineData("/bff/pricing-sheets", true)]
     [InlineData("/bff/desk-layout", true)]
     [InlineData("/bff/chain-layout", true)]
+    [InlineData("/bff/workspaces", true)]
     [InlineData("/bff/chain-layouts", false)]
     [InlineData("/bff/user", false)]
     [InlineData("/", false)]
-    public void Desk_preferences_are_the_four_per_user_stores_of_the_gateway(string path, bool isPreference) =>
+    public void Desk_preferences_are_the_per_user_stores_of_the_gateway(string path, bool isPreference) =>
         BackendForFrontendAuthentication.IsDeskPreference(path).ShouldBe(isPreference);
 }

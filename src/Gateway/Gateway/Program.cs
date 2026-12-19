@@ -30,6 +30,7 @@ builder.Services.AddSingleton<IPricingSheetBook>(services => new ValkeyPricingSh
 builder.Services.AddSingleton<IDeskLayoutBook>(services => new ValkeyDeskLayoutBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<IFavouriteChainBook>(services => new ValkeyFavouriteChainBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<IChainLayoutBook>(services => new ValkeyChainLayoutBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
+builder.Services.AddSingleton<IWorkspaceBook>(services => new ValkeyWorkspaceBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<OptionChainFeeds>();
 builder.Services.AddSingleton<PricingSheetValuation>();
 builder.Services.AddSingleton<TraderStreamingMetrics>();
@@ -67,6 +68,7 @@ app.MapDefaultEndpoints();
 app.MapBackendForFrontendEndpoints();
 app.MapFavouriteChainEndpoints();
 app.MapChainLayoutEndpoints();
+app.MapWorkspaceEndpoints();
 app.MapWebVitalEndpoints();
 app.MapDeskEndpointsFor(DeskAudience.Of(app.Configuration));
 app.MapReverseProxy(proxy => proxy.Use(UserAccessTokenForwarding.EndSessionWithoutUserAccessTokenAsync)).RequireAuthorization();

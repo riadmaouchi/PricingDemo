@@ -104,4 +104,22 @@ public sealed class DeskStateOnValkeyTests
         (read.ShownColumnSets!.ShouldHaveSingleItem(), read.ColumnWidths!["call-Delta"], read.SignalThresholdInTicks).ShouldBe(("delta", 90, 2));
         (await book.ReadAsync("grace")).ShouldBeNull();
     }
+
+    [Fact]
+    public async Task Workspaces_are_kept_per_user_as_json_and_read_back()
+    {
+        var book = new ValkeyWorkspaceBook(valkey);
+        Holds("desk:workspaces:ada", """{"activeWorkspaceId":"morning","workspaces":[{"id":"morning","name":"Morning","widgets":[{"id":"chain","kind":"chain","x":0,"y":0,"width":12,"height":16}]}]}""");
+        Holds("desk:workspaces:grace", null);
+
+        await book.SaveAsync("ada", new UserWorkspaces("expiry", [new Workspace("expiry", "Expiry", [])]));
+
+        var (key, value, _) = SingleWrite();
+        (key, value).ShouldBe(("desk:workspaces:ada", """{"activeWorkspaceId":"expiry","workspaces":[{"id":"expiry","name":"Expiry","widgets":[]}]}"""));
+        var read = (await book.ReadAsync("ada"))!;
+        read.ActiveWorkspaceId.ShouldBe("morning");
+        read.Workspaces!.Single()!.Widgets!.Single().ShouldBe(new WorkspaceWidget("chain", "chain", 0, 0, 12, 16));
+        (await book.ReadAsync("grace")).ShouldBeNull();
+    }
 }
+

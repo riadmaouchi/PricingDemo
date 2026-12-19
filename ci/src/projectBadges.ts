@@ -33,6 +33,22 @@ export function mutationScoreOf(tallies: readonly MutationTally[]): number | nul
   return tested === 0 ? null : Math.round((detected / tested) * 1000) / 10;
 }
 
+export function mutationScoresByContext(tallies: readonly MutationTally[], contextOf: (project: string) => string): Record<string, number> {
+  const byContext = new Map<string, MutationTally[]>();
+  for (const tally of tallies) {
+    const context = contextOf(tally.project);
+    byContext.set(context, [...(byContext.get(context) ?? []), tally]);
+  }
+  const scores: Record<string, number> = {};
+  for (const [context, contextTallies] of byContext) {
+    const score = mutationScoreOf(contextTallies);
+    if (score !== null) {
+      scores[context] = score;
+    }
+  }
+  return scores;
+}
+
 export function colourOf(score: number): string {
   if (score >= 90) {
     return "brightgreen";

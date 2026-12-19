@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { colourOf, mutationBadge, mutationScoreOf, mutationTallyOf, rulesBadge } from "../src/projectBadges.ts";
+import { colourOf, mutationBadge, mutationScoreOf, mutationScoresByContext, mutationTallyOf, rulesBadge } from "../src/projectBadges.ts";
 
 const report = {
   files: {
@@ -28,4 +28,16 @@ describe("project badges", () => {
     assert.deepEqual(rulesBadge(1021, 2), { schemaVersion: 1, label: "rules proved", message: "1,019 / 1,021", color: "red" });
     assert.deepEqual(mutationBadge(81.25), { schemaVersion: 1, label: "mutation score", message: "81.3 %", color: "green" });
   });
+
+  it("scores the mutation of each context from the reports of its projects", () => {
+    const tallies = [
+      { project: "Pricing.Entities", detected: 90, undetected: 10 },
+      { project: "Pricing.UseCases", detected: 30, undetected: 10 },
+      { project: "Desk", detected: 0, undetected: 0 },
+      { project: "Quoting.Entities", detected: 7, undetected: 1 },
+    ];
+
+    assert.deepEqual(mutationScoresByContext(tallies, (project) => project.split(".")[0] ?? project), { Pricing: 85.7, Quoting: 87.5 });
+  });
 });
+

@@ -17,6 +17,7 @@ The desk is two applications ([decision 0030](decisions/0030-client-site-and-tra
 | **Markets** | everyone | Composite spot index per venue, option quotes per venue, data providers (listings, volatility, rates) with **Synchronize** and **Calibrate** |
 | **Referential** | everyone | Listed contracts, paged by cursor (200 per page), expired contracts marked |
 | **Inventory skew** | trader (request detail) | The desk position on the option of an open single-option request, read from the positions API, and the skew it suggests: one tick per 10 contracts held, at most 3, lower prices while the desk is long and higher while it is short; one click applies it to the automatic pricing (`InventorySkew`, `inventorySkewTicks.ts`) |
+| **Command palette** | trader (cockpit) | Cmd+K or Ctrl+K anywhere in the cockpit opens a palette that goes to any view the trader may open, by typing part of its name; loaded on first use (`CommandPalette`, `paletteShortcut.ts`) |
 
 ## Option chain
 

@@ -1,4 +1,4 @@
-import { type ReactNode, Suspense, useCallback, useState } from "react";
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -14,10 +14,13 @@ import { type ChainSelection, useOptionChainStream } from "../chains/useOptionCh
 import { QuoteTicketsProvider } from "../quotes/quoteTickets";
 import { canRequestPrices, type SignedInTrader, useSignedInTrader } from "../session/useSignedInTrader";
 import { isDarkDeskTheme, useDeskTheme } from "./deskTheme";
+import { isPaletteShortcut } from "./paletteShortcut";
 import { SignIn } from "./SignIn";
 import { StatusBar } from "./StatusBar";
 import { type DeskView, TopBar } from "./TopBar";
 import { useNow } from "./useNow";
+
+const CommandPalette = lazy(() => import("./CommandPalette").then((module) => ({ default: module.CommandPalette })));
 
 const defaultUnderlyingSymbol = "BTC";
 
@@ -62,6 +65,17 @@ export function DeskShell({
     expiryDate: "",
   });
   const [chosenView, setChosenView] = useState<DeskView | null>(rememberedView);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  useEffect(() => {
+    const openPalette = (event: KeyboardEvent) => {
+      if (isPaletteShortcut(event)) {
+        event.preventDefault();
+        setIsPaletteOpen(true);
+      }
+    };
+    document.addEventListener("keydown", openPalette);
+    return () => document.removeEventListener("keydown", openPalette);
+  }, []);
   const setView = useCallback((next: DeskView) => {
     rememberView(next);
     setChosenView(next);
@@ -94,6 +108,16 @@ export function DeskShell({
     <TooltipProvider>
       <QuoteTicketsProvider>
         <div className="terminal">
+          {isPaletteOpen && (
+            <Suspense fallback={null}>
+              <CommandPalette
+                isOpen={isPaletteOpen}
+                onOpenChange={setIsPaletteOpen}
+                availableViews={availableViews}
+                onViewChange={setView}
+              />
+            </Suspense>
+          )}
           <TopBar
             traderName={trader.data.displayName}
             status={shownStatus}

@@ -47,7 +47,7 @@ type TopBarProps = {
   instrumentPicker: ReactNode;
 };
 
-const views: {
+export const deskViewOptions: {
   view: DeskView;
   label:
     | "topBar.chainView"
@@ -100,7 +100,7 @@ export function TopBar({
         aria-label={t("topBar.views")}
         className="view-tabs"
       >
-        {views
+        {deskViewOptions
           .filter((option) => availableViews.includes(option.view))
           .map((option) => (
             <ToggleGroupItem key={option.view} value={option.view} className="view-tab">

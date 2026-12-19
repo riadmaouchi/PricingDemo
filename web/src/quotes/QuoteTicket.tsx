@@ -360,6 +360,10 @@ function payoffLegsOf(
   }));
 }
 
+function boardOfTheChain(board: TraderBoard | null | undefined, option: QuotedOptionRequest): TraderBoard | null {
+  return board?.UnderlyingSymbol === option.underlyingSymbol && board.ExpiryDate === option.expiryDate ? board : null;
+}
+
 function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicketProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -441,6 +445,8 @@ function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicket
   const formatExpiryDate = (expiryDate: string) => formatters.expiry.format(new Date(`${expiryDate}T00:00:00Z`));
   const shownLegs = shownLegsOf(stream, strategyKind, legs);
   const payoffLegs = payoffLegsOf(shownLegs, option);
+  const shownQuantity = stream ? amountOf(stream.Quantity) : amountOf(quantity ?? "1");
+  const chainBoard = boardOfTheChain(board, option);
   const strategyLabel = t(`quotes.strategy.${stream ? kindOfName(stream.StrategyName) : strategyKind}`);
   const title = shownLegs
     ? `${option.underlyingSymbol} ${expiryLabel} ${strategyLabel} ${describeLegs(shownLegs, formatStrike, formatExpiryDate)}`
@@ -505,15 +511,9 @@ function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicket
             <PayoffPreview
               legs={payoffLegs}
               premiumPerPackage={stream?.Ask ? amountOf(stream.Ask) : null}
-              quantity={stream ? amountOf(stream.Quantity) : amountOf(quantity ?? "1")}
+              quantity={shownQuantity}
             />
-            {board && board.UnderlyingSymbol === option.underlyingSymbol && board.ExpiryDate === option.expiryDate && (
-              <StrategySensitivities
-                legs={payoffLegs}
-                board={board}
-                quantity={stream ? amountOf(stream.Quantity) : amountOf(quantity ?? "1")}
-              />
-            )}
+            {chainBoard && <StrategySensitivities legs={payoffLegs} board={chainBoard} quantity={shownQuantity} />}
           </>
         ) : (
           <p className="quote-context">{t("quotes.payoff.calendar")}</p>

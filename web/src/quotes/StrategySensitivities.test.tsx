@@ -1,4 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import i18next from "i18next";
 import type { TraderBoard } from "../chains/traderBoard";
 import { StrategySensitivities } from "./StrategySensitivities";
 
@@ -58,5 +59,26 @@ describe("what moves the value of a strategy, in words", () => {
       />,
     );
     expect(screen.queryByRole("region")).not.toBeInTheDocument();
+  });
+
+  it("follows every change of quantity, chain, legs and language", async () => {
+    const board = boardWith();
+    const { rerender } = render(<StrategySensitivities legs={callSpread} board={board} quantity={1} />);
+    rerender(<StrategySensitivities legs={callSpread} board={board} quantity={1} />);
+    expect(screen.getAllByRole("definition")[0]).toHaveTextContent("gain d'environ 300,00");
+
+    rerender(<StrategySensitivities legs={callSpread} board={board} quantity={2} />);
+    expect(screen.getAllByRole("definition")[0]).toHaveTextContent("gain d'environ 600,00");
+
+    rerender(<StrategySensitivities legs={callSpread} board={boardWith({ Forward: 50_000 })} quantity={2} />);
+    expect(screen.getByText("Le sous-jacent monte de 1 % (500,00)")).toBeInTheDocument();
+
+    rerender(<StrategySensitivities legs={[callSpread[0]]} board={boardWith({ Forward: 50_000 })} quantity={2} />);
+    expect(screen.getAllByRole("definition")[0]).toHaveTextContent("gain d'environ 600,00");
+
+    await act(() => i18next.changeLanguage("en"));
+    expect(screen.getByRole("region", { name: "What moves its value" })).toBeInTheDocument();
+    expect(screen.getAllByRole("definition")[3]).toHaveTextContent("loses about 20.00");
+    await act(() => i18next.changeLanguage("fr"));
   });
 });

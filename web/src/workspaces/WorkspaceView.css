@@ -29,8 +29,8 @@
 }
 
 .workspace-tab[aria-selected="true"] {
-  background: var(--accent-soft, var(--muted));
-  border-color: var(--accent, var(--brand));
+  background: var(--brand-soft);
+  border-color: var(--brand);
   font-weight: 600;
 }
 
@@ -54,7 +54,7 @@
   height: 100%;
   border: 1px solid var(--border);
   border-radius: 6px;
-  background: var(--panel, var(--background));
+  background: var(--surface-1);
   overflow: hidden;
 }
 

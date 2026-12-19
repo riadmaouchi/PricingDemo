@@ -305,11 +305,30 @@ input {
 
 .view-tabs {
   display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-0);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.view-tab {
+  flex: none;
+}
+
+.top-bar > :not(.view-tabs, .top-bar-spacer) {
+  flex: none;
+}
+
+@media (max-width: 1750px) {
+  .trader-name,
+  .brand-name {
+    display: none;
+  }
 }
 
 .view-tab {
@@ -2923,7 +2942,7 @@ fieldset.request-stepper {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--surface, #f8fafc);
+  background: var(--surface-0);
 }
 
 .client-header {
@@ -2934,7 +2953,7 @@ fieldset.request-stepper {
   align-items: center;
   gap: 1rem;
   padding: 0.75rem 1.5rem;
-  background: var(--panel, #ffffff);
+  background: var(--surface-1);
   border-bottom: 1px solid var(--border);
 }
 
@@ -2967,8 +2986,8 @@ fieldset.request-stepper {
 }
 
 .client-nav-item[aria-current="page"] {
-  background: var(--accent-soft, #eef2ff);
-  color: var(--accent, #4f46e5);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
 }
 
 .client-header-spacer {
@@ -3179,7 +3198,7 @@ fieldset.request-stepper {
 }
 
 .request-lifecycle-step--current {
-  border-top-color: var(--accent, var(--positive));
+  border-top-color: var(--brand);
   color: var(--text);
   font-weight: 600;
 }

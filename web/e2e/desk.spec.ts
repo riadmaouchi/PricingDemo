@@ -31,6 +31,16 @@ test("a trader sees the nearest bitcoin chain valued live", async ({ page }) => 
   await expect(page.getByText(/^Séquence \d+$/)).not.toHaveText(firstSequence ?? "", { timeout: 20_000 });
 });
 
+for (const width of [1280, 1600]) {
+  test(`the top bar keeps the sign-out button on screen at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+
+    const signOut = page.getByRole("button", { name: "Déconnexion" });
+    await expect(signOut).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
+
 test("a trader finds ether with the autocomplete and its nearest expiry opens", async ({ page }) => {
   await page.getByRole("combobox", { name: "Changer de sous-jacent" }).click();
   await page.getByRole("combobox", { name: "Sous-jacent", exact: true }).fill("et");

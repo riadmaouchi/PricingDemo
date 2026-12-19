@@ -198,6 +198,94 @@
         ]
       }
     },
+    "/v1/underlying-pricing-parameters/{underlyingSymbol}/expiries/{expiryDate}": {
+      "put": {
+        "tags": [
+          "Underlying pricing parameters"
+        ],
+        "summary": "Force the volatility, the carry (rate and dividend) or both for one expiry of an underlying; sending none of them releases the expiry back to the underlying parameters.",
+        "operationId": "holdExpiryPricingParameters",
+        "parameters": [
+          {
+            "name": "underlyingSymbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expiryDate",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldExpiryPricingParametersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnderlyingPricingParametersDescription"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "pricing-parameters.write"
+            ]
+          }
+        ]
+      }
+    },
     "/v1/underlying-pricing-parameters/{underlyingSymbol}/revisions": {
       "get": {
         "tags": [
@@ -368,6 +456,100 @@
             ]
           },
           "missingMarketData": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ExpiryPricingHoldDescription": {
+        "required": [
+          "expiryDate",
+          "volatility",
+          "riskFreeRate",
+          "dividendYield"
+        ],
+        "type": "object",
+        "properties": {
+          "expiryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "volatility": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "riskFreeRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "dividendYield": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "HoldExpiryPricingParametersRequest": {
+        "required": [
+          "volatility",
+          "riskFreeRate",
+          "dividendYield",
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "volatility": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "riskFreeRate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "dividendYield": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "expectedVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "reason": {
             "type": [
               "null",
               "string"
@@ -615,6 +797,15 @@
           "changedBy": {
             "type": "string",
             "default": "unattributed"
+          },
+          "expiryHolds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ExpiryPricingHoldDescription"
+            }
           }
         }
       }

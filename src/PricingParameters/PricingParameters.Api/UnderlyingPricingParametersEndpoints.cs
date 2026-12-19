@@ -25,6 +25,10 @@ public static class UnderlyingPricingParametersEndpoints
             .WithName("setUnderlyingPricingParameters")
             .WithSummary("Define the parameters of an underlying, or revise them when the expected version matches.")
             .RequireScope(PricingParametersApiScopes.Write);
+        parameters.MapPut("/{underlyingSymbol}/expiries/{expiryDate}", HoldExpiryAsync)
+            .WithName("holdExpiryPricingParameters")
+            .WithSummary("Force the volatility, the carry (rate and dividend) or both for one expiry of an underlying; sending none of them releases the expiry back to the underlying parameters.")
+            .RequireScope(PricingParametersApiScopes.Write);
         parameters.MapGet("/{underlyingSymbol}/revisions", ListRevisionsAsync)
             .WithName("listUnderlyingPricingParametersRevisions")
             .WithSummary("List the latest revisions of the parameters of one underlying, newest first, with who changed them and what they force.")
@@ -94,9 +98,32 @@ public static class UnderlyingPricingParametersEndpoints
                 request.DividendYield,
                 request.ExpectedVersion,
                 new PricingParametersHold(request.ForcesVolatility, request.ForcesCarry),
-                PricingParametersAuthor.TraderNamed(user.FindFirst("preferred_username")?.Value ?? user.FindFirst("azp")?.Value ?? user.FindFirst("sub")?.Value ?? ""),
+                TraderOf(user),
                 request.Reason),
             cancellationToken);
+        return ResponseOf(result, metrics);
+    }
+
+    public static async Task<Results<Ok<UnderlyingPricingParametersDescription>, Conflict, ValidationProblem>> HoldExpiryAsync(
+        string underlyingSymbol,
+        DateOnly expiryDate,
+        HoldExpiryPricingParametersRequest request,
+        HoldExpiryPricingParameters holdExpiry,
+        PricingParametersChangeMetrics metrics,
+        ClaimsPrincipal user,
+        CancellationToken cancellationToken)
+    {
+        var result = await holdExpiry.ExecuteAsync(
+            new HoldExpiryPricingParametersCommand(underlyingSymbol, expiryDate, request.Volatility, request.RiskFreeRate, request.DividendYield, request.ExpectedVersion, TraderOf(user), request.Reason),
+            cancellationToken);
+        return ResponseOf(result, metrics);
+    }
+
+    public static PricingParametersAuthor TraderOf(ClaimsPrincipal user) =>
+        PricingParametersAuthor.TraderNamed(user.FindFirst("preferred_username")?.Value ?? user.FindFirst("azp")?.Value ?? user.FindFirst("sub")?.Value ?? "");
+
+    public static Results<Ok<UnderlyingPricingParametersDescription>, Conflict, ValidationProblem> ResponseOf(PricingParametersChangeResult result, PricingParametersChangeMetrics metrics)
+    {
         if (result.Parameters is { Origin: PricingParametersOrigin.Trader } changed)
         {
             metrics.RecordTraderChange(changed.UnderlyingSymbol, changed.ChangedBy, changed.WasLargeChange, changed.ChangeReason);

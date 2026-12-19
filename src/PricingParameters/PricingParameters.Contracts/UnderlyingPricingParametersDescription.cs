@@ -10,7 +10,10 @@ public sealed record UnderlyingPricingParametersDescription(
     bool ForcesVolatility = false,
     bool ForcesCarry = false,
     string Origin = "Trader",
-    string ChangedBy = "unattributed");
+    string ChangedBy = "unattributed",
+    IReadOnlyList<ExpiryPricingHoldDescription>? ExpiryHolds = null);
+
+public sealed record ExpiryPricingHoldDescription(DateOnly ExpiryDate, double? Volatility, double? RiskFreeRate, double? DividendYield);
 
 public sealed record PricingParametersRevisionDescription(
     long Version,

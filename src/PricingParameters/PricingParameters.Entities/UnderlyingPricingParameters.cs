@@ -44,6 +44,8 @@ public sealed class UnderlyingPricingParameters
 
     public PricingParametersHold Hold => new(ForcesVolatility, ForcesCarry);
 
+    public IReadOnlyList<ExpiryPricingHold> ExpiryHolds { get; private set; } = [];
+
     public PricingParametersRevision LatestRevision =>
         new(UnderlyingSymbol, Version, Volatility, RiskFreeRate, DividendYield, ForcesVolatility, ForcesCarry, Origin, ChangedBy, UpdatedAt, ChangeReason);
 
@@ -109,6 +111,68 @@ public sealed class UnderlyingPricingParameters
         UpdatedAt = revisedAt;
         Attribute(hold, changedBy, string.IsNullOrWhiteSpace(reason) ? null : reason.Trim());
         return PricingParametersChangeResult.Changed(this);
+    }
+
+    public PricingParametersChangeResult HoldExpiry(
+        ExpiryPricingHold hold,
+        long expectedVersion,
+        DateTimeOffset heldAt,
+        PricingParametersAuthor? author = null,
+        string? reason = null,
+        PricingParametersChangePolicy? policy = null)
+    {
+        if (expectedVersion != Version)
+        {
+            return PricingParametersChangeResult.Rejected(PricingParametersRejection.VersionConflict);
+        }
+
+        if (hold.HoldsNothing || (hold.RiskFreeRate is null) != (hold.DividendYield is null))
+        {
+            return PricingParametersChangeResult.Rejected(PricingParametersRejection.ExpiryHoldIncomplete);
+        }
+
+        var held = hold.Over(Volatility, RiskFreeRate, DividendYield);
+        if (FindRangeViolation(held.Volatility, held.RiskFreeRate, held.DividendYield) is { } violation)
+        {
+            return PricingParametersChangeResult.Rejected(violation);
+        }
+
+        var changedBy = author ?? PricingParametersAuthor.Unattributed;
+        var current = HoldOf(hold.ExpiryDate)?.Over(Volatility, RiskFreeRate, DividendYield) ?? (Volatility, RiskFreeRate, DividendYield);
+        var guards = changedBy.Origin == PricingParametersOrigin.Trader ? policy ?? PricingParametersChangePolicy.Default : null;
+        if (guards?.RefusalOf(current, held, reason) is { } refusal)
+        {
+            return PricingParametersChangeResult.Rejected(refusal);
+        }
+
+        WasLargeChange = guards?.IsLarge(current, held) ?? false;
+        ExpiryHolds = [.. ExpiryHolds.Where(existing => existing.ExpiryDate != hold.ExpiryDate && existing.ExpiryDate >= DateOnly.FromDateTime(heldAt.UtcDateTime)), hold];
+        Changed(heldAt, changedBy, reason);
+        return PricingParametersChangeResult.Changed(this);
+    }
+
+    public PricingParametersChangeResult ReleaseExpiry(DateOnly expiryDate, long expectedVersion, DateTimeOffset releasedAt, PricingParametersAuthor? author = null)
+    {
+        if (expectedVersion != Version)
+        {
+            return PricingParametersChangeResult.Rejected(PricingParametersRejection.VersionConflict);
+        }
+
+        WasLargeChange = false;
+        ExpiryHolds = [.. ExpiryHolds.Where(existing => existing.ExpiryDate != expiryDate)];
+        Changed(releasedAt, author ?? PricingParametersAuthor.Unattributed, null);
+        return PricingParametersChangeResult.Changed(this);
+    }
+
+    public ExpiryPricingHold? HoldOf(DateOnly expiryDate) => ExpiryHolds.FirstOrDefault(hold => hold.ExpiryDate == expiryDate);
+
+    private void Changed(DateTimeOffset changedAt, PricingParametersAuthor author, string? reason)
+    {
+        Version++;
+        UpdatedAt = changedAt;
+        ChangeReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        Origin = author.Origin;
+        ChangedBy = author.Name;
     }
 
     public (double Volatility, double RiskFreeRate, double DividendYield)? CalibratedKeepingWhatIsForced(double calibratedVolatility, double calibratedRiskFreeRate) =>

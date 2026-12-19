@@ -70,7 +70,7 @@ What works and stays: one Dagger module identical on a laptop and on a runner, g
 |---|---|---|---|
 | K1 | Dependency updates grouped and merged automatically when green (Renovate groups per ecosystem, lock files and checksums updated together) | One pull request a week instead of many | 1 d |
 | K2 (done: minutes per group in the daily watches) | Runner minutes and duration per group reported weekly in the watches issue against the stage budget | A group above its budget is seen the same week | 0.5 d |
-| K3 | A reproducibility check: build the service images twice and compare digests | Two builds of one commit give the same digests | 1.5 d |
+| K3 (done: `reproducibleServiceBuilds` in the weekly `stability` group compares two publications of every service; the daily chiseled base is left out) | A reproducibility check: build the service images twice and compare digests | Two builds of one commit give the same digests | 1.5 d |
 
 ## 8. Suggested order
 

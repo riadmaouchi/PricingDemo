@@ -20,6 +20,7 @@ import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchRe
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
 import { mutationScopeOf, mutationSessionsPerTarget } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
+import { reproducibilityVerdict } from "./reproducibility.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:a0a791b4c4c8256cd3dcb83006c110222cfdd806fbce556604ccf8da02b24bff";
@@ -844,6 +845,29 @@ export class PricingPlatform {
   }
 
   @func()
+  async reproducibleServiceBuilds(): Promise<string> {
+    const publishedApplication = (service: (typeof containerizedServices)[number], build: number) =>
+      (service.nativeAot ? this.dotnetWorkspace(nativeAotSdkImage) : this.dotnetWorkspace())
+        .withEnvVariable("PRICING_REPRODUCIBILITY_BUILD", `${build}`)
+        .withExec([
+          "dotnet", "publish", service.project, "-c", "Release", ...(service.nativeAot ? [] : ["-r", "linux-x64", "--self-contained", "false"]),
+          "-p:OpenApiGenerateDocuments=false", "-o", "/published",
+        ])
+        .directory("/published");
+    const builds = await Promise.all(
+      containerizedServices.map(async (service) => ({
+        name: service.image,
+        digests: await Promise.all([publishedApplication(service, 1).digest(), publishedApplication(service, 2).digest()]),
+      })),
+    );
+    const verdict = reproducibilityVerdict(builds);
+    if (!verdict.passed) {
+      throw new Error(verdict.report);
+    }
+    return verdict.report;
+  }
+
+  @func()
   webImage(): Container {
     const site = this.deskBuild().directory("/web/dist");
     return dag
@@ -1219,7 +1243,7 @@ export class PricingPlatform {
       quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, testedProjects) : this.everyTest(testedProjects)],
       benchmarks: () => [this.benchmarkAllocationBudget(benchmarkClasses)],
       "time-travel": () => [this.timeTravelTests()],
-      stability: () => [this.stabilityTests()],
+      stability: () => [this.stabilityTests(), this.reproducibleServiceBuilds()],
       mutation: () => [
         this.mutationTests(mutatedProjects, mutatedFiles)
           .then((reports) => reports.entries())

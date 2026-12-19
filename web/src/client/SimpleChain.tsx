@@ -98,7 +98,7 @@ export function SimpleChain({
       </table>
       {canRequestPrices && (
         <Suspense fallback={null}>
-          <QuoteTicket />
+          <QuoteTicket board={board} />
         </Suspense>
       )}
     </section>

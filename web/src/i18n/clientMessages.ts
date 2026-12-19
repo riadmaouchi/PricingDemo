@@ -16,6 +16,15 @@ const clientMessageTree = {
       putAsk: { fr: "Put · vente", en: "Put · ask" },
       requestPrice: { fr: "Demander un prix : {{right}} {{strike}}", en: "Request a price: {{right}} {{strike}}" },
     },
+    sensitivities: {
+      title: { fr: "Ce qui fait bouger sa valeur", en: "What moves its value" },
+      spotRises: { fr: "Le sous-jacent monte de 1 % ({{move}})", en: "The underlying rises 1 % ({{move}})" },
+      spotFalls: { fr: "Le sous-jacent baisse de 1 % ({{move}})", en: "The underlying falls 1 % ({{move}})" },
+      volatilityRises: { fr: "La volatilité monte d'un point", en: "Volatility rises one point" },
+      dayPasses: { fr: "Un jour passe, rien d'autre ne bouge", en: "A day passes, nothing else moves" },
+      gains: { fr: "gain d'environ {{amount}}", en: "gains about {{amount}}" },
+      loses: { fr: "perte d'environ {{amount}}", en: "loses about {{amount}}" },
+    },
     navigation: { fr: "Navigation", en: "Navigation" },
     sections: {
       markets: { fr: "Marchés", en: "Markets" },

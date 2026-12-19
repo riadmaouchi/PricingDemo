@@ -14,6 +14,8 @@ const clientMessageTree = {
       strike: { fr: "Strike", en: "Strike" },
       putBid: { fr: "Put · achat", en: "Put · bid" },
       putAsk: { fr: "Put · vente", en: "Put · ask" },
+      callVolatility: { fr: "Call · vol. implicite", en: "Call · implied vol." },
+      putVolatility: { fr: "Put · vol. implicite", en: "Put · implied vol." },
       requestPrice: { fr: "Demander un prix : {{right}} {{strike}}", en: "Request a price: {{right}} {{strike}}" },
     },
     sensitivities: {

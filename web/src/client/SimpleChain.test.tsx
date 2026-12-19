@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import i18next from "i18next";
-import { applyTraderBoardMessage, type TraderBoard, type TraderBoardMessage } from "../chains/traderBoard";
+import { applyTraderBoardMessage, type TraderBoard } from "../chains/traderBoard";
 import { traderBoardMessage } from "../chains/traderBoardMessages.testkit";
 import { formattersFor } from "../i18n/deskLanguage";
 import { QuoteTicketsProvider, useQuoteTickets } from "../quotes/quoteTickets";
@@ -11,7 +11,7 @@ vi.mock("../quotes/QuoteTicket", () => ({ QuoteTicket: () => null }));
 const now = Date.UTC(2026, 11, 3, 10, 0, 0);
 const strikes = [40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95].map((strike) => strike * 1_000);
 
-function boardOf(overrides: Partial<TraderBoardMessage> = {}): TraderBoard {
+function boardOf(overrides: Parameters<typeof traderBoardMessage>[0] = {}): TraderBoard {
   const application = applyTraderBoardMessage(
     null,
     traderBoardMessage({
@@ -78,6 +78,43 @@ describe("simple chain of the client", () => {
 
     expect(screen.getByText(i18next.t("client.chain.unreliable"))).toHaveAttribute("role", "status");
     expect(screen.queryAllByRole("button", { name: /60/ })).toHaveLength(0);
+  });
+
+  it("shows the mid implied volatility of each side next to its prices, a dash when the market implies none", () => {
+    const calls = strikes.map(() => true);
+    const ids = strikes.map((strike) => `c-${strike}`);
+    view(
+      boardOf({
+        Composition: { OptionIds: [...ids, "p-60000"], IsCall: [...calls, false], Strikes: [...strikes, 60_000] },
+        values: {
+          BidPrice: [...strikes.map(() => 100), 90],
+          AskPrice: [...strikes.map(() => 120), 110],
+          MidImpliedVolatility: [...strikes.map((strike) => (strike === 60_000 ? 0.523 : Number.NaN)), 0.547],
+        },
+      }),
+    );
+
+    const atTheMoney = within(screen.getByRole("table"))
+      .getAllByRole("row")
+      .find((row) => within(row).queryByRole("rowheader")?.textContent === formattersFor("fr").strike.format(60_000));
+    const cells = within(atTheMoney as HTMLElement)
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+    expect(cells[0]).toBe(formattersFor("fr").volatility.format(0.523));
+    expect(cells.at(-1)).toBe(formattersFor("fr").volatility.format(0.547));
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      i18next.t("client.chain.callVolatility"),
+      i18next.t("client.chain.callBid"),
+      i18next.t("client.chain.callAsk"),
+      i18next.t("client.chain.strike"),
+      i18next.t("client.chain.putBid"),
+      i18next.t("client.chain.putAsk"),
+      i18next.t("client.chain.putVolatility"),
+    ]);
+    const away = within(screen.getByRole("table"))
+      .getAllByRole("row")
+      .find((row) => within(row).queryByRole("rowheader")?.textContent === formattersFor("fr").strike.format(55_000));
+    expect(within(away as HTMLElement).getAllByRole("cell")[0]).toHaveTextContent("—");
   });
 
   it("waits for the chain", () => {

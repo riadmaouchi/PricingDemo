@@ -7,7 +7,7 @@ import { buildStrikeRows, isBoardFrozenAt, type StrikeRow } from "../chains/stri
 import type { TraderBoard } from "../chains/traderBoard";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { useQuoteTickets } from "../quotes/quoteTickets";
-import { shownPrice, strikesAroundTheMoney } from "./chainStrikes";
+import { shownPrice, shownVolatility, strikesAroundTheMoney } from "./chainStrikes";
 import "./SimpleChain.css";
 
 const QuoteTicket = lazy(() => import("../quotes/QuoteTicket").then((module) => ({ default: module.QuoteTicket })));
@@ -50,6 +50,10 @@ export function SimpleChain({
       </button>
     );
   };
+  const volatility = (row: StrikeRow, side: ChainSide) => {
+    const value = shownVolatility((side === "call" ? row.call : row.put)?.MidImpliedVolatility);
+    return value === null ? "—" : formatters.volatility.format(value);
+  };
   return (
     <section className="simple-chain" aria-label={t("client.chain.title", { underlying: board.UnderlyingSymbol })}>
       <header className="simple-chain-header">
@@ -74,11 +78,13 @@ export function SimpleChain({
         <caption className="sr-only">{t("client.chain.title", { underlying: board.UnderlyingSymbol })}</caption>
         <thead>
           <tr>
+            <th scope="col">{t("client.chain.callVolatility")}</th>
             <th scope="col">{t("client.chain.callBid")}</th>
             <th scope="col">{t("client.chain.callAsk")}</th>
             <th scope="col">{t("client.chain.strike")}</th>
             <th scope="col">{t("client.chain.putBid")}</th>
             <th scope="col">{t("client.chain.putAsk")}</th>
+            <th scope="col">{t("client.chain.putVolatility")}</th>
           </tr>
         </thead>
         <tbody>
@@ -87,11 +93,13 @@ export function SimpleChain({
               key={row.strike}
               className={row.moneyness === "at-the-money" ? "simple-chain-row--at-the-money" : undefined}
             >
+              <td className="simple-chain-volatility">{volatility(row, "call")}</td>
               <td>{price(row, "call", "BidPrice")}</td>
               <td>{price(row, "call", "AskPrice")}</td>
               <th scope="row">{formatters.strike.format(row.strike)}</th>
               <td>{price(row, "put", "BidPrice")}</td>
               <td>{price(row, "put", "AskPrice")}</td>
+              <td className="simple-chain-volatility">{volatility(row, "put")}</td>
             </tr>
           ))}
         </tbody>

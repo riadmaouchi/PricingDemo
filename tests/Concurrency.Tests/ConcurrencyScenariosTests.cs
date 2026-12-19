@@ -39,4 +39,12 @@ public sealed class ConcurrencyScenariosTests
     [Fact]
     public void Option_quote_book_republishes_the_latest_restamp_for_liveness_under_every_explored_interleaving() =>
         SystematicConcurrencyTesting.ExploreInterleavings(OptionQuoteBookConcurrencyScenarios.RestampsRecordedWhilePublishingForLivenessAreRepublishedWithTheirLatestStamp);
+
+    [Fact]
+    public void Each_key_receives_its_latest_value_one_at_a_time_and_a_slow_key_never_delays_another_under_every_explored_interleaving() =>
+        SystematicConcurrencyTesting.ExploreInterleavings(LatestValuePerKeyConcurrencyScenarios.EachKeyReceivesItsLatestValueOneAtATimeWhileASlowKeyNeverDelaysAnother);
+
+    [Fact]
+    public void A_failed_delivery_is_reported_and_the_next_value_of_the_key_still_arrives_under_every_explored_interleaving() =>
+        SystematicConcurrencyTesting.ExploreInterleavings(LatestValuePerKeyConcurrencyScenarios.AFailedDeliveryIsReportedAndTheNextValueOfTheKeyStillArrives);
 }

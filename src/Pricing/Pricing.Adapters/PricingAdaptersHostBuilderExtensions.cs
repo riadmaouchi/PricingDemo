@@ -37,6 +37,7 @@ public static class PricingAdaptersHostBuilderExtensions
         builder.Services.AddMessagePackContracts(MarketDataMessagePack.Formatters);
         builder.Services.AddMessageContracts(InstrumentsMessagesJsonContext.Default);
         builder.Services.AddMessageContracts(PricingParametersMessagesJsonContext.Default);
+        builder.Services.AddSingleton<MarketDataIngestion>();
         builder.Services.AddMessageHandler<VenueSpotTick, VenueSpotTickHandler>(
             new Subscription(MarketDataTopics.VenueSpotTicks, PricingConsumerGroup, ConsumptionMode.Competing));
         builder.Services.AddMessageHandler<UnderlyingPricingParametersChanged, UnderlyingPricingParametersChangedHandler>(

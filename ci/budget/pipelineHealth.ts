@@ -65,7 +65,7 @@ export function failedAttemptJobIds(attempts: JobAttempt[], unstable: UnstableJo
     .map((attempt) => attempt.jobId ?? 0);
 }
 
-const ansiEscape = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+const ansiEscape = new RegExp(String.raw`${String.fromCodePoint(27)}\[[0-9;]*m`, "g");
 const deskFailure = /FAIL\s+(?:\w+\s+)?(\S+\.test\.tsx?)\s+>\s+(.+?)\s*$/;
 const dotnetFailure = /\bfailed ([A-Za-z_][\w.]*\.[A-Za-z_]\w*(?:\([^)]*\))?) \(\d/;
 const nodeFailure = /✖ (.+?) \(\d+(?:\.\d+)?ms\)\s*$/;

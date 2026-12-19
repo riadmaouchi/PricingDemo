@@ -33,13 +33,16 @@ export function stableReleaseOf(dependency: PrereleasePackage, publishedVersions
   return stable.at(-1) ?? null;
 }
 
+const pinnedOf = (entry: { dependency: PrereleasePackage }) => `${entry.dependency.id} ${entry.dependency.version}`;
+
 export function prereleaseVerdict(released: readonly { dependency: PrereleasePackage; stable: string | null }[]): { passed: boolean; report: string } {
   const movable = released.filter((entry) => entry.stable !== null);
   if (movable.length === 0) {
-    return { passed: true, report: `no stable release yet for ${released.map((entry) => `${entry.dependency.id} ${entry.dependency.version}`).join(", ") || "any prerelease package"}` };
+    const waiting = released.map(pinnedOf).join(", ") || "any prerelease package";
+    return { passed: true, report: `no stable release yet for ${waiting}` };
   }
   return {
     passed: false,
-    report: `stable release available, move to it (decision 0029): ${movable.map((entry) => `${entry.dependency.id} ${entry.dependency.version} -> ${entry.stable}`).join(", ")}`,
+    report: `stable release available, move to it (decision 0029): ${movable.map((entry) => pinnedOf(entry) + " -> " + entry.stable).join(", ")}`,
   };
 }

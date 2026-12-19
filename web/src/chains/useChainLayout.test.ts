@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { twoTabs } from "../realtime/preferenceChannel.testkit";
 import {
   type ChainLayout,
   type ChainLayoutStore,
@@ -146,5 +147,19 @@ describe("default column widths", () => {
 
     expect(store.save).not.toHaveBeenCalled();
     expect(result.current.layout.isInspectorShown).toBe(false);
+  });
+
+  it("follows the columns arranged in another tab and ignores what is not a layout", () => {
+    const [first, second] = twoTabs();
+    const one = renderHook(() => useChainLayout(undefined, first));
+    const other = renderHook(() => useChainLayout(undefined, second));
+
+    act(() => one.result.current.toggleColumnSet("delta"));
+    expect(other.result.current.layout.shownColumnSets).toEqual(one.result.current.layout.shownColumnSets);
+
+    const before = other.result.current.layout;
+    act(() => first.announce("chain-layout", "not a layout"));
+    act(() => first.announce("chain-layout", null));
+    expect(other.result.current.layout).toBe(before);
   });
 });

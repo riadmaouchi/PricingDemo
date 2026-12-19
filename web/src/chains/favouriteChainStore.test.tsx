@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { twoTabs } from "../realtime/preferenceChannel.testkit";
 import {
   type FavouriteChainStore,
   favouriteChainsPath,
@@ -201,5 +202,20 @@ describe("favourite chains kept by the gateway", () => {
       vi.fn(async () => new Response(JSON.stringify({ favourites: [christmas] }), { status: 200 })),
     );
     expect(await gatewayFavouriteChainStore.read()).toEqual([]);
+  });
+
+  it("follow a change made in another tab, keeping only valid chains", async () => {
+    const [first, second] = twoTabs();
+    const one = renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding([]), first));
+    const other = renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding([]), second));
+    await waitFor(() => expect(other.result.current.favourites).toEqual([]));
+
+    act(() => one.result.current.toggle(christmas));
+    expect(other.result.current.favourites).toEqual([christmas]);
+
+    act(() => first.announce("favourite-chains", [march, { underlyingSymbol: "BTC" }]));
+    expect(other.result.current.favourites).toEqual([march]);
+    act(() => first.announce("favourite-chains", "everything"));
+    expect(other.result.current.favourites).toEqual([march]);
   });
 });

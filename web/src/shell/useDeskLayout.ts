@@ -1,7 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
-import { type DeskLayout, type DeskLayoutStore, defaultDeskLayout, gatewayDeskLayoutStore } from "./deskLayout";
+import {
+  deskPreferenceChannel,
+  type PreferenceChannel,
+  usePreferenceFromOtherTabs,
+} from "../realtime/preferenceChannel";
+import {
+  type DeskLayout,
+  type DeskLayoutStore,
+  defaultDeskLayout,
+  deskLayoutOf,
+  gatewayDeskLayoutStore,
+} from "./deskLayout";
 
-export function useDeskLayout(isEnabled: boolean, store: DeskLayoutStore = gatewayDeskLayoutStore) {
+export const deskLayoutPreference = "desk-layout";
+
+export function useDeskLayout(
+  isEnabled: boolean,
+  store: DeskLayoutStore = gatewayDeskLayoutStore,
+  channel: PreferenceChannel = deskPreferenceChannel,
+) {
   const [layout, setLayout] = useState<DeskLayout>(defaultDeskLayout);
   useEffect(() => {
     if (!isEnabled) {
@@ -24,8 +41,10 @@ export function useDeskLayout(isEnabled: boolean, store: DeskLayoutStore = gatew
     (next: DeskLayout) => {
       setLayout(next);
       store.save(next).catch(() => {});
+      channel.announce(deskLayoutPreference, next);
     },
-    [store],
+    [store, channel],
   );
+  usePreferenceFromOtherTabs(deskLayoutPreference, deskLayoutOf, setLayout, channel);
   return { layout, change };
 }

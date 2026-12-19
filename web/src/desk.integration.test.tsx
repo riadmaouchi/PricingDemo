@@ -211,6 +211,7 @@ beforeAll(async () => {
     import("./parameters/ParametersAndMarksView"),
     import("./client/OwnTrades"),
     import("./instruments/InstrumentsGrid"),
+    import("./shell/CommandPalette"),
   ]);
 });
 
@@ -443,6 +444,22 @@ describe("pricing desk", () => {
 
     fireEvent.click(within(navigation).getByRole("button", { name: "Marchés" }));
     expect(within(navigation).getByRole("button", { name: "Marchés" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("goes to a view from the command palette opened with Ctrl+K", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <App />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("radiogroup", { name: "Vue" });
+
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    const palette = await screen.findByRole("dialog", { name: "Palette de commandes" });
+    fireEvent.click(within(palette).getByRole("option", { name: "Positions" }));
+
+    expect(await screen.findByRole("radio", { name: "Positions", checked: true })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Palette de commandes" })).toBeNull();
   });
 
   it("opens the cockpit of a trader on the request inbox, then on the view the trader chose last", async () => {

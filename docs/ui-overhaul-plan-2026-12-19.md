@@ -42,7 +42,22 @@ Three of these are defects, not taste (unreadable selected section, invisible at
 | Revolut, Stripe, Kraken Pro, Coinbase Advanced | Client apps | A calm page with one primary action; empty states that say what to do next; the same app on a phone, with a bottom bar and sheets |
 | Reactive Trader (Adaptive) | RFQ demo, both sides | Price tiles with a countdown ring and a clear executed state; motion that explains what changed |
 
-## 3. Principles
+## 3. Scope: a full overhaul that keeps what is already right
+
+The request of 19 December 2026 is an overhaul to the best standard of the market, not a polish: every screen of both applications is redesigned on the foundation of section 5, and none keeps its present layout by default. What the applications already do as the best platforms do is kept and carried into every new screen; an item that would lose one of these is not done.
+
+| Kept | What it means for the overhaul |
+|---|---|
+| Two languages, French and English, one tree with both texts per key | Every new text ships in both; numbers, dates and typed amounts follow the language (`useDeskFormatters`, `amountToWire`); nothing is worded by the server |
+| Three themes (terminal, night, day) and the system choice | Every token, chart and state is designed in the three; contrast is tested per theme; the client app stays light by default |
+| Workspaces per user, named, saved by the gateway | They become the canvas of both applications: the designed screens are the default workspaces, and every new panel is a widget a user can place, link and save |
+| Preferences per user (columns, widths, favourites, layout), shared across tabs | New preferences use the same gateway stores and the same channel between tabs |
+| Keyboard in the cockpit, accessibility at AA in both | Every action keeps a key; axe stays clean in every theme and state |
+| One connection per hub shared by every tab, snapshot then deltas | New live panels subscribe through the same shared streams |
+| Budgets as gates: startup JavaScript, rendering of the streaming chain, mutation score | The overhaul ships inside them; a budget moves only with a measurement |
+| Roles: a client never sees desk information | New client screens read only client messages |
+
+## 4. Principles
 
 1. **One question per screen.** The cockpit home answers "which request needs me now"; the client home answers "what can I trade and what does it cost".
 2. **Numbers first.** Tabular figures, right aligned, one precision per measure; a number never truncates: the column adapts or the unit changes (k, M).
@@ -52,7 +67,7 @@ Three of these are defects, not taste (unreadable selected section, invisible at
 6. **Fast is a feature.** A view answers in under 100 ms from input to paint; the budgets of the bundle and of rendering stay gates.
 7. **Explained for the client, never for the trader.** The client app says what a number means; the cockpit never spends a line on it.
 
-## 4. Foundation shared by both applications
+## 5. Foundation shared by both applications
 
 | # | Work | Proof | Effort |
 |---|---|---|---|
@@ -63,7 +78,7 @@ Three of these are defects, not taste (unreadable selected section, invisible at
 | F5 | **Texts**: every server reason translated (refusals, rejections, decisions arrive as codes, the desk words them); a glossary of the client vocabulary | No English sentence in a French screen (test on the reason codes); wire types carry codes | 2 d |
 | F6 | **Empty, loading and error states** designed for every view: what is missing, why, what to do | One test per view and state | 2 d |
 
-## 5. Trader cockpit
+## 6. Trader cockpit
 
 Target layout: a slim left rail for the views (icons with labels on hover, the request count on its icon), a top line reduced to the underlying, the risk strip and the halt, and a work area of linked panels.
 
@@ -84,12 +99,12 @@ Target layout: a slim left rail for the views (icons with labels on hover, the r
 | T3 | **Workbench**: the three prices (desk fair, screen, mine) on one horizontal scale in ticks, my bid and ask as two handles moved by keys or drag; exposure after the trade as two bars against their limits; price, pull and pass with their keys on the buttons | Bloomberg RFQe, Reactive Trader | Component tests; e2e pricing a request with the keyboard only | 5 d |
 | T4 | **Chain that starts at the top**: tickers merged into the top line, favourites as tabs of the chain, toolbar in the grid header; strikes centred on the money with a money line; columns grouped (market, model, greeks) and collapsible; figures never truncated | Deribit, IB OptionTrader | First grid row above 200 px at 900 px height (e2e); rendering budget kept | 4 d |
 | T5 | **Volatility panel**: smile on a robust scale (wings clipped with a marker), term structure of the at-the-money volatility, 25Δ risk reversal and butterfly per expiry, market against desk marks; clicking an expiry opens its chain | Laevitas, Amberdata | Pure functions tested on recorded chains; the charts share the chain's selection | 5 d |
-| T6 | **Linked panels in workspaces**: a workspace uses the whole screen; widgets are moved by drag and resized by their edge (the keyboard path kept in a menu); a link group makes the chain, the smile and the positions follow the same underlying and expiry | Bloomberg Launchpad | e2e: drag, resize, link; widths from 1280 px | 4 d |
+| T6 | **Workspaces as the canvas**: the designed cockpit (inbox, workbench, market) is the default workspace a trader can rearrange or reset; a workspace uses the whole screen; widgets are moved by drag and resized by their edge (the keyboard path kept in a menu); a link group makes the chain, the smile and the positions follow the same underlying and expiry | Bloomberg Launchpad | e2e: drag, resize, link; widths from 1280 px | 4 d |
 | T7 | **Positions as risk**: a ladder of P&L and greeks by spot move and by volatility move, the expiry calendar, the explain (delta, gamma, vega, theta, marks) as a waterfall | thinkorswim Analyze | Pure functions tested; visual references | 4 d |
 | T8 | **Command palette as the main door**: every view, underlying, expiry, request and action; shortcuts shown on controls and in a `?` sheet, no help sentence in headers | Linear, Raycast | Every action reachable from the palette (test over the action registry) | 2 d |
 | T9 | **Alerts**: a new request, one about to expire and a limit at 80 % announce themselves (title count, optional sound, optional browser notification); a quiet mode | Deribit, Reactive Trader | Tests of the triggers; preference saved per trader | 2 d |
 
-## 6. Client app
+## 7. Client app
 
 Target: a page a first-time visitor understands in ten seconds, the same on a phone.
 
@@ -109,6 +124,7 @@ Target: a page a first-time visitor understands in ten seconds, the same on a ph
 
 | # | Work | Reference | Proof | Effort |
 |---|---|---|---|---|
+| L0 | **Client workspaces on the new kit**: the designed Trade and Portfolio pages are the default workspaces of a client, rearranged with the same drag, resize and reset as the cockpit; on a phone a workspace is its widgets stacked in order | Revolut, Kraken Pro | Default workspace equals the designed page (visual reference); e2e on a phone | 2 d |
 | L1 | **Header and navigation**: four sections (Markets, Trade, Portfolio, Activity), one account menu with language and theme; a bottom bar on a phone | Revolut, Kraken | Selected section at 4.5:1 in the three themes; one header row at 390 px (e2e) | 2 d |
 | L2 | **Underlying hero**: price, change of the day, a 24-hour sparkline, the at-the-money implied volatility; markets as cards that open the trade page | Coinbase Advanced, Robinhood | Tests; data from the composite spot and the board | 3 d |
 | L3 | **Chain that always has prices**: opens on the first expiry with two-way quotes; expiries as chips with days left; the money line; a row without a market says "no price right now" once, not five dashes; on a phone, one side at a time (calls or puts) with large touch targets | Deribit, Binance options | Never opens on an unquoted expiry (test); touch targets of 44 px (e2e) | 4 d |
@@ -118,7 +134,7 @@ Target: a page a first-time visitor understands in ten seconds, the same on a ph
 | L7 | **Activity as a timeline**: each request as a story (asked, priced, traded or why not) with the reason in plain words and "ask again" | Stripe, Revolut | Tests of each outcome | 2 d |
 | L8 | **First visit**: a three-step guide on the real screen (choose an expiry, tap a price, read the ticket), dismissible, never shown again; a glossary reachable from every term (delta, implied volatility) | Robinhood | Preference saved per client; tests | 2 d |
 
-## 7. How the result is judged
+## 8. How the result is judged
 
 | Measure | Today | Target |
 |---|---|---|
@@ -133,7 +149,7 @@ Target: a page a first-time visitor understands in ten seconds, the same on a ph
 
 Each item ships with its tests, its texts in both languages, its visual references in the three themes and the budgets of its app. The gallery of F2 is the reference a reviewer opens.
 
-## 8. Order
+## 9. Order
 
 | Wave | Content | Why first |
 |---|---|---|

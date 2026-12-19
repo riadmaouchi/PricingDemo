@@ -128,6 +128,16 @@ Measured for the first time on whole projects (audit 2026-12-03, I13). Each targ
 
 The grain projects are exercised through the two-silo `TestCluster`: Stryker runs the covering cluster tests per mutant (about 40 minutes per project on a runner).
 
+Measured again on 19 December 2026 by a full run of `main` (run 50512909280), and the floors raised to the new scores:
+
+| Project | Score | Survived | No coverage | Floor (`breakAt`) |
+|---|---:|---:|---:|---:|
+| Gateway | 68.78 % | 177 | 119 | 49 → 68 |
+| Quoting.Grains | 54.37 % | 162 | 26 | 49 → 54 |
+| Pricing.Grains | 37.27 % | 170 | 0 | 35 → 37 |
+
+Every other target is above 80 (Instruments.UseCases 84.93, Pricing.Entities 87.67, Positions.UseCases 87.50, Positions.Entities 89.86, Pricing.UseCases 93.43, MarketData.Entities 96.34, PricingParameters.UseCases 96.77, MarketData.UseCases 97.20, Quoting.Entities 97.58).
+
 ## Flaky tests looked for every week
 
 The weekly `stability` group (`stabilityTests` in `ci/src/index.ts`) runs every unit and grain test project three times on the same build and compares the TRX reports of the repetitions (`unstableTestsOf`, `stabilityReport` in `ci/src/testReports.ts`): a test that fails in some repetitions only is flaky, one that fails in all of them is broken, and either fails the group with its name, so the watches issue lists it before it fails a pull request. `dagger call stability-tests --repetitions=5` runs it by hand.

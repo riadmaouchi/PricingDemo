@@ -310,7 +310,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         using var listener = new System.Diagnostics.Metrics.MeterListener();
         listener.InstrumentPublished = (instrument, meterListener) =>
         {
-            if (instrument.Meter.Name == Quoting.Grains.QuotingMetrics.MeterName && instrument.Name == "quoting.refresh_delay")
+            if (instrument.Meter.Name == QuotingMetrics.MeterName && instrument.Name == "quoting.refresh_delay")
             {
                 meterListener.EnableMeasurementEvents(instrument);
             }

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { chainWatchOf, deliveryProblemsOf, nearestExpiryOf } from "./deliveryVerification.ts";
+import { chainWatchEnvironmentOf, chainWatchOf, deliveryProblemsOf, nearestExpiryOf } from "./deliveryVerification.ts";
 import { DeskHttpSession } from "./deskHttpSession.ts";
 import { output, repositoryRoot } from "./externalCommands.ts";
 import { sessionCookieOf } from "./platformResilience.ts";
@@ -15,7 +15,9 @@ export function verifyDelivery(deskUrl: string, underlyingSymbol = "BTC", watchS
       throw new Error(`no listed expiry of ${underlyingSymbol} to watch`);
     }
     const cookie = sessionCookieOf(readFileSync(session.cookieJar, "utf8"));
-    const watchOutput = output(process.execPath, [join(repositoryRoot, "eng", "watchOptionChainCommand.ts"), deskUrl, cookie, underlyingSymbol, expiry, `${watchSeconds}`]);
+    const watchOutput = output(process.execPath, [join(repositoryRoot, "eng", "watchOptionChainCommand.ts"), deskUrl, cookie, underlyingSymbol, expiry, `${watchSeconds}`], {
+      env: chainWatchEnvironmentOf(deskUrl),
+    });
     const problems = deliveryProblemsOf(chainWatchOf(watchOutput));
     if (problems.length > 0) {
       throw new Error(`delivery not verified on ${underlyingSymbol} ${expiry}: ${problems.join("; ")}`);

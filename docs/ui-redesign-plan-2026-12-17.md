@@ -37,7 +37,7 @@ A workstation of docked panels (resizable, saved per trader), opening on the **r
 | C3 (done: shortcuts fill the manual prices) | **Price against the market**: "join best", "improve by one tick", "at fair ± n ticks" buttons; a warning when my price is through the market or outside the desk fair collar; the screen market shown on the same axis as my price (a price ladder) | "Make better prices according to the market" needs the market next to my price, in ticks | 3 d |
 | C4 | **Auto-pricing rules per underlying and size**: default spread, skew by delta, size widening, minimum edge; a request arrives already priced and the trader only overrides | Answer faster; most requests need no manual touch | 4 d |
 | C5 | **Risk strip** always visible: desk greeks against limits, the exposure a request would add before it is priced, halt switch | Price with the book in mind | 2 d |
-| C6 | **Keyboard-first**: command palette (Cmd+K), J/K to move in the inbox, P price, X pull, R reject, arrows to move price by a tick | Speed under load | 2 d |
+| C6 (started: J / K and X in the blotter; command palette, price keys to come) | **Keyboard-first**: command palette (Cmd+K), J/K to move in the inbox, P price, X pull, R reject, arrows to move price by a tick | Speed under load | 2 d |
 | C7 | **Docking layout** saved per trader (gateway store, like pricing sheets); chains and pricing sheets become panels | One screen arranged the trader's way | 4 d |
 | C8 | Chains in the cockpit keep the dense grid: theoretical, desk fair, venue quotes, edge, signals, inspector | Market view for the trader | existing |
 
@@ -73,7 +73,7 @@ Dark by default, dense typography (tabular numbers, 13 px), colour reserved for 
 | K3 | **Order ticket with strategy builder**: preset strategies, legs editable, payoff chart, max gain/loss, breakeven, greeks summary in plain words | What a client needs to decide | 5 d |
 | K4 | **Request a price as a flow**: request → live price with countdown → trade → confirmation receipt; clear states (waiting for the desk, price pulled, expired, rejected with the reason) | The RFS mechanics become a normal "get a quote" experience | 3 d |
 | K5 | **Portfolio**: positions built from the client's own trades, marked at mid, P&L, expiry calendar | A client app shows what I hold (the endpoint is a new client-scoped read) | 4 d |
-| K6 | **Activity**: "My trades" becomes a timeline with filters and CSV export | Existing view, reshaped | 1 d |
+| K6 (done: outcome filters and CSV export) | **Activity**: "My trades" becomes a timeline with filters and CSV export | Existing view, reshaped | 1 d |
 | K7 | **Responsive and accessible**: works on a phone, AA contrast, keyboard and screen readers | Clients are not on trading screens | with each item |
 | K8 | **Bundle**: the client app built from its own entry with its own small component set, 120 KB target (npm workspaces of the architecture plan, E4) | Fast first screen | with E4 |
 

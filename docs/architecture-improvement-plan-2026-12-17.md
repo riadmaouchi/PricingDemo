@@ -40,7 +40,7 @@ Quoting grains run in the pricing silo (`Pricing.Silo` calls `AddQuotingGrainSer
 | # | Today | Improvement | Proof | Effort |
 |---|---|---|---|---|
 | D1 | Dollars, USDT and USDC are one currency in the composite spot (review C3) | A quote currency per venue pair and a stablecoin basis (from venues quoting both), applied before the median; a depeg beyond a bound sets the venue aside | Property tests; replay of a depeg day | 3 d |
-| D2 | A forced volatility or carry applies to every expiry of the underlying (review C4), against the per-expiry marks of decision 0022 | Holds per underlying and expiry, the underlying-wide hold kept as a shortcut | Use case and API tests; migration expand/contract | 3 d |
+| D2 (done: holds per expiry in the engine and in the desk parameters view) | A forced volatility or carry applies to every expiry of the underlying (review C4), against the per-expiry marks of decision 0022 | Holds per underlying and expiry, the underlying-wide hold kept as a shortcut | Use case and API tests; migration expand/contract | 3 d |
 | D3 | Every feed is public and unlicensed for redistribution ([feed licences](feed-licences-2026-12-17.md)); venue adapters are the only source | A licensed aggregator behind the same `MarketData` ports, chosen per venue by configuration; the client switch `ClientSite:ShowsVenueQuotes` follows the licence | Same contract tests as the venue adapters | 4 d after the owner signs |
 | D4 | `instruments.option-chain-listed` has no consumer | Either a consumer (pre-warm the chain grain on listing) or remove the topic | Decision in an ADR | 0.5 d |
 

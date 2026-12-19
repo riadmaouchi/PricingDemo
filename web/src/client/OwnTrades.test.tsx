@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { formattersFor } from "../i18n/deskLanguage";
 import { type OwnRequest, OwnTrades, ownRequestsPath } from "./OwnTrades";
@@ -101,6 +101,42 @@ describe("own trades of a client", () => {
     expect(line?.textContent).toContain("+10");
     expect(line?.textContent).toContain(i18next.t("trades.portfolio.live"));
     expect(portfolio.textContent).toContain(formatters.price.format(30_500));
+  });
+
+  it("filters the requests by outcome and exports what is shown as CSV", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify([traded, declined]), { status: 200 })),
+    );
+    const created = vi.fn((_blob: Blob) => "blob:my-trades");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() }));
+    const clicked = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    view();
+    const trades = await screen.findByRole("table", { name: i18next.t("trades.title") });
+    expect(within(trades).getAllByRole("row")).toHaveLength(3);
+
+    const filters = screen.getByRole("group", { name: i18next.t("trades.filter") });
+    fireEvent.click(within(filters).getByRole("button", { name: i18next.t("trades.filters.Rejected") }));
+    expect(within(trades).getAllByRole("row")).toHaveLength(2);
+    expect(within(filters).getByRole("button", { name: i18next.t("trades.filters.Rejected") })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("trades.exportCsv") }));
+
+    expect(clicked).toHaveBeenCalledOnce();
+    const [blob] = created.mock.calls[0] ?? [];
+    if (blob === undefined) {
+      throw new Error("nothing was exported");
+    }
+    const exported = await blob.text();
+    expect(exported.split("\r\n")).toHaveLength(3);
+    expect(exported).toContain("Rejected");
+    expect((clicked.mock.instances[0] as unknown as HTMLAnchorElement).download).toMatch(
+      /^my-trades-\d{4}-\d{2}-\d{2}\.csv$/,
+    );
+    clicked.mockRestore();
   });
 
   it("says when there is nothing yet and when the history is unavailable", async () => {

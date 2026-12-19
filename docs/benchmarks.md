@@ -573,3 +573,14 @@ The desk shell wrapped every view in the Radix `TooltipProvider` although no Rad
 | Client (`client.html`) | 162.6 KB | 140.0 KB |
 
 The option chain and quote request hubs imported their builders statically, and the shared connection imported the `HubConnectionState` enumeration as a value, so SignalR and its MessagePack protocol (about 22 KB gzip) loaded with every page, the sign-in page included. Hub paths now live in `realtime/hubPaths.ts`, the builders are imported when a hub first connects (`sharedHubConnection` accepts a builder that resolves later), and the disconnected state is compared as its wire string. The first connection fetches that chunk once, in parallel with the first data. Budgets lowered to 202 KB (cockpit) and 141 KB (client).
+
+## The signed-in client site loads beside the sign-in page (19 December 2026)
+
+`npm run build` then `npm run bundle:budget`, same machine, same lock file, on top of the lazy SignalR change.
+
+| Page | Before | Signed-in client on its own chunk |
+|---|---:|---:|
+| Client (`client.html`) | 140.0 KB | 108.3 KB |
+| Cockpit (`index.html`) | 200.4 KB | 201.2 KB |
+
+`ClientShell` now holds only the session check, the splash and the sign-in page; everything a signed-in client sees (navigation, chain, expiry strip, Radix toggle groups, hubs, tickets) moved to `ClientDesk`, whose import starts when the page loads, in parallel with the session request, instead of being preloaded before the first render. A signed-in client downloads the same bytes; the splash and the sign-in page no longer wait for them. What remains at start is React DOM (62.7 KB), i18next and react-i18next (17.9 KB), TanStack Query (15.0 KB), the class merger (10.2 KB) and the shared messages (4.0 KB), shares estimated from the source maps. The cockpit gains 0.8 KB from the new boundaries of shared chunks, within its 202 KB budget. Client budget lowered to 110 KB, under the 120 KB target of K8.

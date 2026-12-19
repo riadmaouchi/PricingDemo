@@ -2,6 +2,7 @@ using Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Pricing.Contracts;
 using Quoting.Contracts;
 
 namespace Quoting.Grains;
@@ -13,6 +14,8 @@ public static class QuotingGrainsServiceCollectionExtensions
         services.Configure<QuotingGrainOptions>(configuration.GetSection(QuotingGrainOptions.ConfigurationSectionName));
         services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         services.TryAddSingleton<IQuoteRequestJournalRetention, JournalsKeptForever>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddKeyedSingleton<TimeProvider>(MarketClock.Key, (provider, _) => provider.GetRequiredService<TimeProvider>());
         return services;
     }
 }

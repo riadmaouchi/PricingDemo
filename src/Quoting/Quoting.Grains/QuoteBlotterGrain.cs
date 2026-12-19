@@ -1,7 +1,9 @@
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Orleans.Concurrency;
+using Pricing.Contracts;
 using Quoting.Contracts;
 using Quoting.Entities;
 
@@ -10,7 +12,7 @@ namespace Quoting.Grains;
 [Reentrant]
 public sealed partial class QuoteBlotterGrain(
     [PersistentState("desk", QuotingStorage.Name)] IPersistentState<QuotingDeskRecord> record,
-    TimeProvider timeProvider,
+    [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
     IOptions<QuotingGrainOptions> options,
     ILogger<QuoteBlotterGrain> logger) : Grain, IQuoteBlotterGrain
 {

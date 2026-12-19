@@ -6,6 +6,8 @@ const testNameSuffixes = ["PropertiesTests.cs", "Properties.cs", "Tests.cs", "Te
 
 const fileNameOf = (path: string) => path.split("/").pop() ?? path;
 
+const hostComposition = "Program.cs";
+
 export function subjectNameOf(testFile: string): string | null {
   const name = fileNameOf(testFile);
   const suffix = testNameSuffixes.find((candidate) => name.endsWith(candidate) && name.length > candidate.length);
@@ -18,12 +20,13 @@ export function mutationScopeOf(target: MutationTarget, files: string): Mutation
   }
   const changed = files.split(",").map((file) => file.trim()).filter((file) => file.endsWith(".cs"));
   const projectFolder = `/${target.project.replace(/\.csproj$/, "")}/`;
-  const sources = changed.filter((file) => file.startsWith("src/") && file.includes(projectFolder)).map(fileNameOf);
+  const ofTheProject = changed.filter((file) => file.startsWith("src/") && file.includes(projectFolder));
+  const sources = ofTheProject.filter((file) => fileNameOf(file) !== hostComposition).map(fileNameOf);
   const tests = changed.filter((file) => file.startsWith(`${target.testProject}/`));
   const subjects = tests.flatMap((file) => subjectNameOf(file) ?? []);
   const names = [...new Set([...sources, ...subjects])].sort((left, right) => left.localeCompare(right));
   if (names.length > 0) {
     return { kind: "files", names };
   }
-  return tests.length > 0 ? { kind: "nothing" } : { kind: "wholeProject" };
+  return tests.length > 0 || ofTheProject.length > 0 ? { kind: "nothing" } : { kind: "wholeProject" };
 }

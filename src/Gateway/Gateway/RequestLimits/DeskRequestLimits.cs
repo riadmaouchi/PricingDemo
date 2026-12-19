@@ -81,11 +81,17 @@ public static class DeskRequestLimits
         };
 }
 
-public sealed class HubInvocationLimitFilter(PartitionedRateLimiter<string> invocationLimiter) : IHubFilter
+public sealed class HubInvocationLimitFilter(PartitionedRateLimiter<string> invocationLimiter, ISharedTokenBuckets? sharedBuckets = null, DeskRequestLimitsOptions? limits = null) : IHubFilter
 {
     public async ValueTask<object?> InvokeMethodAsync(HubInvocationContext invocationContext, Func<HubInvocationContext, ValueTask<object?>> next)
     {
         var trader = invocationContext.Context.User?.FindFirst("sub")?.Value ?? invocationContext.Context.ConnectionId;
+        if (sharedBuckets is not null && limits is not null
+            && await sharedBuckets.TryTakeAsync($"hub:trader:{trader}", limits.HubInvocationsPerSecond, limits.HubInvocationBurst) == false)
+        {
+            throw new HubException("Too many requests from this desk; slow down.");
+        }
+
         using var lease = await invocationLimiter.AcquireAsync($"trader:{trader}", 1, invocationContext.Context.ConnectionAborted);
         if (!lease.IsAcquired)
         {

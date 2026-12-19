@@ -10,7 +10,11 @@ public static class BackendForFrontendAuthentication
 {
     private const string AntiForgeryHeaderName = "X-CSRF";
     private const string AntiForgeryHeaderValue = "1";
-    private const string SessionCookieName = "__Host-pricing-session";
+    public const string CockpitSessionCookieName = "__Host-pricing-session";
+    public const string ClientSiteSessionCookieName = "__Host-pricing-client-session";
+
+    public static string SessionCookieNameOf(GatewayAudience audience) =>
+        audience == GatewayAudience.Client ? ClientSiteSessionCookieName : CockpitSessionCookieName;
 
     public static void AddBackendForFrontendAuthentication(this IHostApplicationBuilder builder)
     {
@@ -24,7 +28,7 @@ public static class BackendForFrontendAuthentication
             })
             .AddCookie(options =>
             {
-                options.Cookie.Name = SessionCookieName;
+                options.Cookie.Name = SessionCookieNameOf(DeskAudience.Of(builder.Configuration));
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
                 options.Cookie.SameSite = SameSiteMode.Strict;
@@ -53,7 +57,7 @@ public static class BackendForFrontendAuthentication
                 options.GetClaimsFromUserInfoEndpoint = true;
                 options.MapInboundClaims = false;
                 options.Scope.Clear();
-                foreach (var scope in settings.EffectiveScopes)
+                foreach (var scope in settings.ScopesFor(DeskAudience.Of(builder.Configuration)))
                 {
                     options.Scope.Add(scope);
                 }

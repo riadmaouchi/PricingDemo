@@ -48,7 +48,7 @@ export default defineConfig({
   define: { __DESK_VERSION__: JSON.stringify(deskVersion) },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
-    port: 5173,
+    port: Number(process.env.DESK_PORT ?? 5173),
     strictPort: true,
     ...httpsWithTheDevelopmentCertificate(),
     proxy: {

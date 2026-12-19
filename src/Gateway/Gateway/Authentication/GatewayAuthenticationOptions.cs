@@ -25,5 +25,16 @@ public sealed class GatewayAuthenticationOptions
         "request-history.read", "request-history.read-own",
     ];
 
+    public static readonly string[] ClientSiteScopes =
+    [
+        "openid", "profile",
+        "instruments.read",
+        "pricing-parameters.read",
+        "request-history.read-own",
+    ];
+
     public IReadOnlyList<string> EffectiveScopes => Scopes.Length > 0 ? Scopes : DefaultScopes;
+
+    public IReadOnlyList<string> ScopesFor(GatewayAudience audience) =>
+        Scopes.Length > 0 ? Scopes : audience == GatewayAudience.Client ? ClientSiteScopes : DefaultScopes;
 }

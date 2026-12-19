@@ -457,3 +457,14 @@ The second valuation is allocation-free and costs about 30 ns per option, at mos
 
 The client site still holds no cockpit code (`bundle:client-leaks`). Bringing the client page towards 120 KB stays item K8 of the UI plan, with the npm workspaces of E4.
 
+## Command palette and the startup bundle (19 December 2026)
+
+`npm run build`, `bundle:budget`. The palette (Cmd+K) is loaded on first use, but its first version used `CommandDialog` from the vendored `command.tsx`, which the underlying picker loads at start: Radix Dialog followed it into the startup JavaScript of both pages (cockpit 234.2 KB, over its 234 KB budget). The palette now composes `Dialog` and `Command` in its own lazy chunk and `CommandDialog` is gone from `command.tsx`.
+
+| Page | main | First palette | Palette with its own dialog |
+|---|---:|---:|---:|
+| `index.html` startup | 231.8 KB | 234.2 KB | 233.1 KB |
+| `client.html` startup | 207.4 KB | 209.3 KB | 208.4 KB |
+
+The remaining kilobyte is Radix internals shared by the popover (at start) and the dialog (lazy), now in a chunk of their own; both pages stay within their budgets.
+

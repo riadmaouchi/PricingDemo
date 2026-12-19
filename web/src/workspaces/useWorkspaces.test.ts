@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { twoTabs } from "../realtime/preferenceChannel.testkit";
 import { useWorkspaces, type WorkspaceStore } from "./useWorkspaces";
 import { renameWorkspace, type UserWorkspaces } from "./workspaces";
 
@@ -58,5 +59,19 @@ describe("useWorkspaces", () => {
 
     expect(result.current.workspaces).toBeNull();
     expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it("follows the workspaces changed in another tab and ignores what is not one", async () => {
+    const [first, second] = twoTabs();
+    const one = renderHook(() => useWorkspaces("Mine", null, storeHolding(saved), sequentialIds(), first));
+    const other = renderHook(() => useWorkspaces("Mine", null, storeHolding(saved), sequentialIds(), second));
+    await waitFor(() => expect(one.result.current.workspaces).toEqual(saved));
+    await waitFor(() => expect(other.result.current.workspaces).toEqual(saved));
+
+    act(() => one.result.current.change((current) => renameWorkspace(current, "a", "Renamed")));
+    expect(other.result.current.workspaces?.workspaces[0]?.name).toBe("Renamed");
+
+    act(() => first.announce("workspaces", { workspaces: [] }));
+    expect(other.result.current.workspaces?.workspaces[0]?.name).toBe("Renamed");
   });
 });

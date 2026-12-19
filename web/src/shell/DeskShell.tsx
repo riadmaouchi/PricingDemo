@@ -167,7 +167,7 @@ export function DeskShell({
             }
           />
           <Suspense fallback={null}>{riskStripOf(trader.data)}</Suspense>
-          {shownView === "workspaces" ? (
+          {(shownView === "chain" || shownView === "workspaces") && (
             <>
               <FavouriteTabs
                 favourites={favourites}
@@ -182,35 +182,23 @@ export function DeskShell({
                 onSelect={selectExpiry}
                 onNearestExpiry={openNearestExpiryUnlessChosen}
               />
-              <main className="terminal-main terminal-main--full">
-                <Suspense fallback={<div className="grid-skeleton" />}>
-                  <WorkspaceHost
-                    besideTheChain={layout.sidePanel === "none" ? null : layout.sidePanel}
-                    offeredKinds={cockpitWidgets}
-                    renderWidget={(kind) =>
-                      kind === "chain"
-                        ? chainBoard
-                        : fullWidthViewOf(kind as DeskView, board, selection.underlyingSymbol)
-                    }
-                  />
-                </Suspense>
-              </main>
             </>
-          ) : shownView === "chain" ? (
+          )}
+          {shownView === "workspaces" && (
+            <main className="terminal-main terminal-main--full">
+              <Suspense fallback={<div className="grid-skeleton" />}>
+                <WorkspaceHost
+                  besideTheChain={layout.sidePanel === "none" ? null : layout.sidePanel}
+                  offeredKinds={cockpitWidgets}
+                  renderWidget={(kind) =>
+                    kind === "chain" ? chainBoard : fullWidthViewOf(kind as DeskView, board, selection.underlyingSymbol)
+                  }
+                />
+              </Suspense>
+            </main>
+          )}
+          {shownView === "chain" && (
             <>
-              <FavouriteTabs
-                favourites={favourites}
-                current={selection}
-                spots={favouriteSpots}
-                onOpen={setSelection}
-                onRemove={toggleFavourite}
-              />
-              <ExpiryStrip
-                underlyingSymbol={selection.underlyingSymbol}
-                expiryDate={selection.expiryDate}
-                onSelect={selectExpiry}
-                onNearestExpiry={openNearestExpiryUnlessChosen}
-              />
               {arrangesPanels && (
                 <SidePanelPicker
                   sidePanel={layout.sidePanel}
@@ -236,7 +224,8 @@ export function DeskShell({
                 )}
               </main>
             </>
-          ) : (
+          )}
+          {shownView !== "chain" && shownView !== "workspaces" && (
             <main className="terminal-main terminal-main--full">
               <Suspense fallback={<div className="grid-skeleton" />}>
                 {fullWidthViewOf(shownView, board, selection.underlyingSymbol)}

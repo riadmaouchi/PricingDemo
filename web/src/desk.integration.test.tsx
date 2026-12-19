@@ -476,6 +476,20 @@ describe("pricing desk", () => {
     expect(violationsBySection).toEqual({ "Trader, ticket open": [], Activité: [], Marchés: [] });
   });
 
+  it("opens the workspaces of a trader with the chain they are following as a first widget", async () => {
+    renderDesk();
+    fireEvent.click(await screen.findByRole("radio", { name: "Espaces" }));
+
+    const workspace = await screen.findByRole(
+      "region",
+      { name: "Espaces de travail" },
+      { timeout: lazyPanelTimeoutInMilliseconds },
+    );
+    expect(within(workspace).getByRole("tab", { name: "Mon espace" })).toHaveAttribute("aria-selected", "true");
+    expect(within(workspace).getByRole("region", { name: "Chaîne d'options" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Échéances" })).toBeInTheDocument();
+  });
+
   it("goes to a view from the command palette opened with Ctrl+K", async () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

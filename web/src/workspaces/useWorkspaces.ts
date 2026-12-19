@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readFromGateway, replaceOnGateway } from "../gateway/gatewayRequests";
+import {
+  deskPreferenceChannel,
+  type PreferenceChannel,
+  usePreferenceFromOtherTabs,
+} from "../realtime/preferenceChannel";
 import { firstWorkspaces, type UserWorkspaces, userWorkspacesOf, type WidgetKind } from "./workspaces";
 
 export const workspacesPath = "/bff/workspaces";
@@ -14,6 +19,8 @@ export const gatewayWorkspaceStore: WorkspaceStore = {
   save: (workspaces) => replaceOnGateway(workspacesPath, workspaces),
 };
 
+export const workspacesPreference = "workspaces";
+
 export const newWorkspaceId = () => `w-${crypto.randomUUID().slice(0, 8)}`;
 
 export function useWorkspaces(
@@ -21,6 +28,7 @@ export function useWorkspaces(
   besideTheChain: WidgetKind | null,
   store: WorkspaceStore = gatewayWorkspaceStore,
   idOf: () => string = newWorkspaceId,
+  channel: PreferenceChannel = deskPreferenceChannel,
 ) {
   const [workspaces, setWorkspaces] = useState<UserWorkspaces | null>(null);
   const firstOf = useRef(() => firstWorkspaces(firstName, besideTheChain, idOf));
@@ -54,10 +62,12 @@ export function useWorkspaces(
         const changed = next(current);
         if (changed !== current) {
           store.save(changed).catch(() => {});
+          channel.announce(workspacesPreference, changed);
         }
         return changed;
       }),
-    [store],
+    [store, channel],
   );
+  usePreferenceFromOtherTabs(workspacesPreference, userWorkspacesOf, setWorkspaces, channel);
   return { workspaces, change };
 }

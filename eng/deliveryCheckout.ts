@@ -22,13 +22,35 @@ export function worktreeRemoveArguments(repositoryRoot: string, checkout: Delive
   return ["-C", repositoryRoot, "worktree", "remove", "--force", checkout.directory];
 }
 
-const gitReference = /^[A-Za-z0-9][A-Za-z0-9._/~^-]{0,199}$/;
+export const referenceListArguments = (repositoryRoot: string) => [
+  "-C",
+  repositoryRoot,
+  "for-each-ref",
+  "--format=%(refname:short) %(objectname) %(*objectname)",
+  "refs/heads",
+  "refs/remotes",
+  "refs/tags",
+];
 
-export function deliveredReferenceOf(argument: string | undefined): string {
-  const reference = argument ?? "HEAD";
-  if (!gitReference.test(reference) || reference.includes("..")) {
-    throw new Error(`Not a branch, tag or commit to deliver: ${JSON.stringify(reference)}`);
+export function referencesOf(forEachRefOutput: string, headCommit: string): Map<string, string> {
+  const references = new Map<string, string>([["HEAD", headCommit]]);
+  for (const line of forEachRefOutput.split("\n")) {
+    const [name, object, peeledCommit] = line.trim().split(" ");
+    if (name && object) {
+      references.set(name, peeledCommit || object);
+    }
   }
-  return reference;
+  return references;
 }
 
+export function deliveredCommitOf(argument: string | undefined, references: ReadonlyMap<string, string>, commits: readonly string[]): string {
+  const named = references.get(argument ?? "HEAD");
+  if (named !== undefined) {
+    return named;
+  }
+  const matching = argument !== undefined && /^[0-9a-f]{7,40}$/.test(argument) ? commits.filter((commit) => commit.startsWith(argument)) : [];
+  if (matching.length !== 1 || matching[0] === undefined) {
+    throw new Error(`Not a branch, tag or commit of this repository to deliver: ${JSON.stringify(argument)}`);
+  }
+  return matching[0];
+}

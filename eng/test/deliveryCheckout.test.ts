@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { deliveredReferenceOf, deliveryCheckoutOf, worktreeAddArguments, worktreeRemoveArguments } from "../deliveryCheckout.ts";
+import { deliveredCommitOf, deliveryCheckoutOf, referenceListArguments, referencesOf, worktreeAddArguments, worktreeRemoveArguments } from "../deliveryCheckout.ts";
 
 const commit = "0123456789abcdef0123456789abcdef01234567";
 
@@ -22,15 +22,25 @@ describe("delivery checkout", () => {
     assert.throws(() => deliveryCheckoutOf("/work", "/tmp", "../../etc"), /Not a commit to deliver/);
   });
 
-  it("delivers a branch, tag or commit by name, never an option nor a range", () => {
-    assert.equal(deliveredReferenceOf(undefined), "HEAD");
-    assert.equal(deliveredReferenceOf("feat/risk-strip"), "feat/risk-strip");
-    assert.equal(deliveredReferenceOf("v0.3.0"), "v0.3.0");
-    assert.equal(deliveredReferenceOf("HEAD~2"), "HEAD~2");
-    assert.throws(() => deliveredReferenceOf("--upload-pack=touch /tmp/x"), /Not a branch, tag or commit/);
-    assert.throws(() => deliveredReferenceOf("main..feature"), /Not a branch, tag or commit/);
-    assert.throws(() => deliveredReferenceOf("a b"), /Not a branch, tag or commit/);
-    assert.throws(() => deliveredReferenceOf(""), /Not a branch, tag or commit/);
+  it("delivers a branch, a remote branch, a tag or a commit that git itself lists, and nothing else", () => {
+    const head = "1111111111111111111111111111111111111111";
+    const tagged = "2222222222222222222222222222222222222222";
+    const references = referencesOf(
+      ["main 3333333333333333333333333333333333333333 ", "origin/feat/risk-strip 4444444444444444444444444444444444444444 ", `v0.3.0 5555555555555555555555555555555555555555 ${tagged}`, ""].join("\n"),
+      head,
+    );
+    const commits = [head, tagged, "abcdef0123456789abcdef0123456789abcdef01", "abcdef0999999999999999999999999999999999"];
+
+    assert.equal(deliveredCommitOf(undefined, references, commits), head);
+    assert.equal(deliveredCommitOf("main", references, commits), "3333333333333333333333333333333333333333");
+    assert.equal(deliveredCommitOf("origin/feat/risk-strip", references, commits), "4444444444444444444444444444444444444444");
+    assert.equal(deliveredCommitOf("v0.3.0", references, commits), tagged);
+    assert.equal(deliveredCommitOf("abcdef01", references, commits), "abcdef0123456789abcdef0123456789abcdef01");
+    assert.throws(() => deliveredCommitOf("abcdef0", references, commits), /Not a branch, tag or commit/);
+    assert.throws(() => deliveredCommitOf("--upload-pack=touch /tmp/x", references, commits), /Not a branch, tag or commit/);
+    assert.throws(() => deliveredCommitOf("HEAD~2", references, commits), /Not a branch, tag or commit/);
+    assert.throws(() => deliveredCommitOf("abc", references, commits), /Not a branch, tag or commit/);
+    assert.deepEqual(referenceListArguments("/work"), ["-C", "/work", "for-each-ref", "--format=%(refname:short) %(objectname) %(*objectname)", "refs/heads", "refs/remotes", "refs/tags"]);
   });
 });
 

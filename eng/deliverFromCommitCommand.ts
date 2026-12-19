@@ -1,11 +1,11 @@
 import { existsSync, mkdirSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { deliveredReferenceOf, deliveryCheckoutOf, worktreeAddArguments, worktreeRemoveArguments } from "./deliveryCheckout.ts";
-import { announce, output, quietly, repositoryRoot, run } from "./externalCommands.ts";
+import { deliveredCommitOf, deliveryCheckoutOf, referenceListArguments, referencesOf, worktreeAddArguments, worktreeRemoveArguments } from "./deliveryCheckout.ts";
+import { announce, linesOf, output, quietly, repositoryRoot, run } from "./externalCommands.ts";
 
-const reference = deliveredReferenceOf(process.argv[2]);
-const commit = output("git", ["-C", repositoryRoot, "rev-parse", "--verify", "--end-of-options", `${reference}^{commit}`]).trim();
+const references = referencesOf(output("git", referenceListArguments(repositoryRoot)), output("git", ["-C", repositoryRoot, "rev-parse", "HEAD"]));
+const commit = deliveredCommitOf(process.argv[2], references, linesOf(output("git", ["-C", repositoryRoot, "rev-list", "--all"])));
 const checkout = deliveryCheckoutOf(repositoryRoot, tmpdir(), commit);
 announce(`Delivering commit ${commit.slice(0, 12)} from its own checkout ${checkout.directory}: this working tree stays free`);
 mkdirSync(dirname(checkout.directory), { recursive: true });

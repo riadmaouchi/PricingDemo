@@ -517,7 +517,6 @@ Budgets lowered to 184 KB and 227 KB. A toast fired before the toaster has loade
 
 The expired expiries menu of the expiry strip was the last popover the client loaded at start, and with it Radix Popover, floating-ui and the `cn` class merger (10.4 KB alone): the menu now loads on demand (`ExpiredExpiries`), behind a disabled copy of its button (`ExpiredExpiriesTrigger`). Client 181.5 → 160.8 KB, cockpit unchanged (225.2 KB, it shows popovers elsewhere at start); client budget lowered to 163 KB. What remains at the client start is React DOM (62.8 KB), i18next (15.8 KB), SignalR (15.7 KB), TanStack Query (13.8 KB) and MessagePack (5.6 KB), shares estimated from the source maps.
 
-
 ## Quote request hub through the shared worker (19 December 2026)
 
 `npm run build` then `npm run bundle:budget`, same machine, same lock file.
@@ -528,3 +527,16 @@ The expired expiries menu of the expiry strip was the last popover the client lo
 | Client (`client.html`) | 161.7 KB | 161.9 KB |
 
 The worker builds every hub a tab may ask for, so the builder of the quote request hub moved next to the option chain one, in the startup chunk of the cockpit (+0.2 KB). The cockpit budget moves from 227 to 228 KB; the client page stays within its 163 KB.
+
+## Requests during a revaluation storm (19 December 2026)
+
+`PRICING_LOAD_SCENARIO=1 dotnet test tests/Pricing.Grains.Tests -- --filter-class "*RefreshDelayUnderLoadTests"` (skipped otherwise; `PRICING_LOAD_REPORT=<file>` keeps the line). Two silos of the grain test cluster on the Mac, the test settings (revaluation every 50 ms, request refresh every 50 ms): one chain of 200 options, 100 requests for stream open on it, the spot moved every 5 ms for 20 s; the delays are `quoting.refresh_delay` (decision 0034) and `pricing.chain.revaluation.duration`.
+
+| Run | Spot moves | Quotes | Refresh delay p50 / p95 / p99 | Revaluation p50 / p95 |
+|---|---:|---:|---|---|
+| 1 | 3,568 | 26,627 | 1.3 / 8.2 / 9.3 ms | 0.16 / 0.35 ms |
+| 2 | 3,488 | 26,383 | 1.9 / 10.0 / 11.9 ms | 0.20 / 0.35 ms |
+| 3 | 3,546 | 26,551 | 1.3 / 8.4 / 9.5 ms | 0.16 / 0.34 ms |
+
+Budget: refresh delay p95 under 25 ms, asserted by the scenario. Requests follow their chain within a fraction of the revaluation interval and the chain revalues in under half a millisecond: quoting shows no contention with pricing in one silo, so item I3 (a dedicated quoting silo) is not needed and decision 0034 stands. Measured in process, it says nothing of the network hop a split would add; rerun it before any change of placement.
+

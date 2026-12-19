@@ -20,8 +20,8 @@ Quoting grains run in the pricing silo (`Pricing.Silo` calls `AddQuotingGrainSer
 | # | Improvement | Proof | Effort |
 |---|---|---|---|
 | I1 (done: decision 0034) | Record the shared silo in an ADR, with the exit: a `Quoting.Silo` host in the same cluster and a placement rule that keeps quoting grains on its pods | ADR | 0.5 d |
-| I2 (started: `quoting.refresh_delay` recorded by every request; the load test and its budget to come on the workstation platform) | **Measure first**: load test with many open requests during a revaluation storm; metric `quoting.refresh_delay` (time between a chain update and the quote it produces) next to the revaluation time | Recorded in `benchmarks.md` with a budget | 1.5 d |
-| I3 | Only if I2 shows contention: dedicated quoting silo with silo roles and placement | Same load test, before and after | 4 d |
+| I2 (done: `RefreshDelayUnderLoadTests`, refresh delay p95 8 to 10 ms against a 25 ms budget during a revaluation storm, `benchmarks.md`) | **Measure first**: load test with many open requests during a revaluation storm; metric `quoting.refresh_delay` (time between a chain update and the quote it produces) next to the revaluation time | Recorded in `benchmarks.md` with a budget | 1.5 d |
+| I3 (not needed: I2 shows no contention, decision 0034 stands) | Only if I2 shows contention: dedicated quoting silo with silo roles and placement | Same load test, before and after | 4 d |
 | I4 (done: `LatestValuePerKey`, per underlying and venue) | Market data ingestion is one sequential loop per topic per silo (review D2): a slow grain call stalls every underlying | Partition the consumer by underlying (a bounded channel per key, latest value only) so one slow underlying never delays another | Coyote scenario; test with one stalled underlying | 3 d |
 | I5 (done: a request watches only its legs, the blotter sends each trader only what changed) | Each request costs a whole chain update per refresh and the blotter re-emits every view to every trader (review D5) | A per-option watch on the chain grain (one value, not the columnar chain) and blotter deltas per trader | Allocation benchmark; load test | 4 d |
 

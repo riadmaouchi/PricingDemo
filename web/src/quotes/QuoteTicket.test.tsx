@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { useEffect } from "react";
+import type { TraderBoard } from "../chains/traderBoard";
 import { formattersFor } from "../i18n/deskLanguage";
 import type { QuoteAcceptanceMessage } from "../wire/deskWire.generated";
 import { QuoteTicket } from "./QuoteTicket";
@@ -26,7 +27,7 @@ function OpenOnMount({ option }: { option: QuotedOptionRequest }) {
   return null;
 }
 
-function ticketFor(option: QuotedOptionRequest = christmasPut) {
+function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoard | null = null) {
   const watchers = new Map<string, (view: QuoteStreamMessage) => void>();
   const stopWatching = vi.fn();
   const client = {
@@ -79,7 +80,7 @@ function ticketFor(option: QuotedOptionRequest = christmasPut) {
       <QuoteRequestClientContext.Provider value={client}>
         <QuoteTicketsProvider>
           <OpenOnMount option={option} />
-          <QuoteTicket />
+          <QuoteTicket board={board} />
         </QuoteTicketsProvider>
       </QuoteRequestClientContext.Provider>
     </QueryClientProvider>,
@@ -234,6 +235,28 @@ describe("quote ticket", () => {
     expect(await screen.findByTestId("quote-validity")).toBeInTheDocument();
     expect(screen.queryByTestId("quote-screen")).toBeNull();
     expect(screen.queryByTestId("quote-size")).toBeNull();
+  });
+
+  it("says what moves the value of the option with the greeks of its own chain only", () => {
+    const christmasBoard = {
+      UnderlyingSymbol: "BTC",
+      ExpiryDate: "2026-12-25",
+      Composition: { OptionIds: ["put-60000"], IsCall: [false], Strikes: [60_000] },
+      MeasureNames: ["Delta", "Gamma", "Vega", "Theta"],
+      Measures: [[-0.25], [0], [100], [-365]],
+      Forward: 100_000,
+      SpotPrice: 100_000,
+    } as unknown as TraderBoard;
+
+    const sameChain = ticketFor(christmasPut, christmasBoard);
+    const sensitivities = screen.getByRole("region", { name: i18next.t("quotes.payoff.sensitivities.title") });
+    expect(within(sensitivities).getAllByRole("definition")[0]).toHaveTextContent(
+      i18next.t("quotes.payoff.sensitivities.loses", { amount: formatters.price.format(250) }),
+    );
+    sameChain.view.unmount();
+
+    ticketFor(christmasPut, { ...christmasBoard, ExpiryDate: "2027-03-26" } as TraderBoard);
+    expect(screen.queryByRole("region", { name: i18next.t("quotes.payoff.sensitivities.title") })).toBeNull();
   });
 
   it("draws the payoff of the option at expiry, its shape before the price and its risk at the price", async () => {

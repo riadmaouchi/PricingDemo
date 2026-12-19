@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import type { TraderBoard } from "../chains/traderBoard";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { useClientQuoteRequests } from "./clientQuoteRequests";
 import { useLaterExpiryOption } from "./laterExpiryOption";
@@ -29,6 +30,7 @@ import {
 } from "./quoteStreams";
 import { useQuoteTickets } from "./quoteTickets";
 import { lifecycleOf } from "./requestLifecycle";
+import { StrategySensitivities } from "./StrategySensitivities";
 import {
   availableStrategyKinds,
   type DescribedLeg,
@@ -44,6 +46,7 @@ import { reasonOf, useTicker } from "./useTicker";
 type QuoteTicketProps = {
   option: QuotedOptionRequest;
   requestId: string | null;
+  board?: TraderBoard | null;
 };
 
 const countdownRefreshInMilliseconds = 100;
@@ -357,7 +360,7 @@ function payoffLegsOf(
   }));
 }
 
-function QuoteTicketForOption({ option, requestId }: Readonly<QuoteTicketProps>) {
+function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicketProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useClientQuoteRequests();
@@ -498,11 +501,20 @@ function QuoteTicketForOption({ option, requestId }: Readonly<QuoteTicketProps>)
           </div>
         )}
         {payoffLegs ? (
-          <PayoffPreview
-            legs={payoffLegs}
-            premiumPerPackage={stream?.Ask ? amountOf(stream.Ask) : null}
-            quantity={stream ? amountOf(stream.Quantity) : amountOf(quantity ?? "1")}
-          />
+          <>
+            <PayoffPreview
+              legs={payoffLegs}
+              premiumPerPackage={stream?.Ask ? amountOf(stream.Ask) : null}
+              quantity={stream ? amountOf(stream.Quantity) : amountOf(quantity ?? "1")}
+            />
+            {board && board.UnderlyingSymbol === option.underlyingSymbol && board.ExpiryDate === option.expiryDate && (
+              <StrategySensitivities
+                legs={payoffLegs}
+                board={board}
+                quantity={stream ? amountOf(stream.Quantity) : amountOf(quantity ?? "1")}
+              />
+            )}
+          </>
         ) : (
           <p className="quote-context">{t("quotes.payoff.calendar")}</p>
         )}
@@ -526,10 +538,17 @@ function kindOfName(strategyName: string): StrategyKind {
   );
 }
 
-export function QuoteTicket() {
+export function QuoteTicket({ board = null }: Readonly<{ board?: TraderBoard | null }>) {
   const { ticket } = useQuoteTickets();
   if (ticket === null) {
     return null;
   }
-  return <QuoteTicketForOption key={ticket.option.optionId} option={ticket.option} requestId={ticket.requestId} />;
+  return (
+    <QuoteTicketForOption
+      key={ticket.option.optionId}
+      option={ticket.option}
+      requestId={ticket.requestId}
+      board={board}
+    />
+  );
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { findingsByFile, improvements, regressions, verdictOf } from "../src/codeInspection.ts";
+import { findingsByFile, improvements, inspectedFilesOf, regressions, verdictOf } from "../src/codeInspection.ts";
 
 const at = (ruleId: string, uri: string, level?: string) => ({ ruleId, level, locations: [{ physicalLocation: { artifactLocation: { uri } } }] });
 
@@ -44,5 +44,14 @@ describe("code inspection", () => {
 
     assert.equal(verdictOf(baseline, { "src/A.cs": { UnusedVariable: 1 } }, ["src/A.cs"]).passed, true);
     assert.equal(verdictOf(baseline, { "src/A.cs": { UnusedVariable: 1, RedundantCast: 1 } }, ["src/A.cs"]).passed, false);
+  });
+});
+
+describe("files inspected by a pull request", () => {
+  it("inspects only the changed C# files, and the whole solution for every other change", () => {
+    assert.deepEqual(inspectedFilesOf("src/B.cs, tests/A.cs,src/B.cs,web/x.ts"), ["src/B.cs", "tests/A.cs"]);
+    assert.equal(inspectedFilesOf("*"), undefined);
+    assert.equal(inspectedFilesOf(""), undefined);
+    assert.equal(inspectedFilesOf("docs/a.md"), undefined);
   });
 });

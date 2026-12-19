@@ -30,3 +30,7 @@ export function mutationScopeOf(target: MutationTarget, files: string): Mutation
   }
   return tests.length > 0 || ofTheProject.length > 0 ? { kind: "nothing" } : { kind: "wholeProject" };
 }
+
+export function mutationSessionsPerTarget(processes: number, targets: number): number {
+  return Math.max(2, Math.floor(processes / Math.max(1, targets)));
+}

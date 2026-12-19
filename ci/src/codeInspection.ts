@@ -67,3 +67,11 @@ export function verdictOf(baseline: FindingsByFile, found: FindingsByFile, inspe
   }
   return { passed: worse.length === 0, lines };
 }
+
+export function inspectedFilesOf(files: string): string[] | undefined {
+  if (files.trim() === "*") {
+    return undefined;
+  }
+  const inspected = [...new Set(files.split(",").map((file) => file.trim()).filter((file) => file.endsWith(".cs")))].sort((left, right) => left.localeCompare(right));
+  return inspected.length > 0 ? inspected : undefined;
+}

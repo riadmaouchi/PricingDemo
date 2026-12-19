@@ -1,11 +1,11 @@
 import { argument, type Container, type Directory, dag, type File, func, object, type Platform, ReturnType, type Secret, type Service, type Socket } from "@dagger.io/dagger";
-import { findingsByFile, verdictOf } from "./codeInspection.js";
+import { findingsByFile, inspectedFilesOf, verdictOf } from "./codeInspection.js";
 import { discoveredTests, inPool, testCountOf } from "./testPool.js";
 import { mergedSarif } from "./sarifReports.js";
 import { groupSummary, lastLines, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
-import { mutationScopeOf } from "./mutationScope.js";
+import { mutationScopeOf, mutationSessionsPerTarget } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
@@ -435,7 +435,7 @@ export class PricingPlatform {
           .withWorkdir(`/workspace/${target.testProject}`)
           .withExec(
             [
-              "dotnet", "stryker", "--project", target.project, "--test-runner", "mtp", "--break-at", String(target.breakAt ?? 80), "--concurrency", "2",
+              "dotnet", "stryker", "--project", target.project, "--test-runner", "mtp", "--break-at", String(target.breakAt ?? 80), "--concurrency", String(mutationSessionsPerTarget(parallelTestProcesses, targets.length)),
               "--reporter", "html", "--reporter", "json", "--reporter", "progress", "--output", `/mutation/${target.project}`, ...mutatedFilesOf(target.project),
             ],
             { expect: ReturnType.Any },
@@ -487,11 +487,12 @@ export class PricingPlatform {
   }
 
   @func()
-  codeInspectionReport(): File {
+  codeInspectionReport(files = "*"): File {
+    const inspected = inspectedFilesOf(files);
     return this.compiledWorkspace()
       .withExec([
         "dotnet", "jb", "inspectcode", "PricingDemo.slnx", "--no-build", "--properties:Configuration=Release", "--severity=WARNING", "--format=Sarif",
-        "--output=/workspace/inspection.sarif",
+        "--output=/workspace/inspection.sarif", ...(inspected ? [`--include=${inspected.join(";")}`] : []),
       ])
       .file("/workspace/inspection.sarif");
   }
@@ -499,12 +500,12 @@ export class PricingPlatform {
 
 
   @func()
-  async codeInspection(): Promise<string> {
-    const inspection = this.codeInspectionReport();
+  async codeInspection(files = "*"): Promise<string> {
+    const inspection = this.codeInspectionReport(files);
     keptReports.sarif.push({ name: "inspectcode", file: inspection });
     const report = JSON.parse(await inspection.contents());
     const baseline = JSON.parse(await this.source.file("eng/code-inspection-baseline.json").contents());
-    const verdict = verdictOf(baseline, findingsByFile(report));
+    const verdict = verdictOf(baseline, findingsByFile(report), inspectedFilesOf(files));
     if (!verdict.passed) {
       throw new Error(verdict.lines.join("\n"));
     }
@@ -708,7 +709,7 @@ export class PricingPlatform {
     const workspace = baseline
       ? this.webWorkspace().withDirectory("/web/reports", baseline, { include: ["stryker-incremental.json"] })
       : this.webWorkspace();
-    const onlyChangedFiles = mutatedFiles === "*" ? [] : ["--mutate", mutatedFiles];
+    const onlyChangedFiles = mutatedFiles === "*" ? [] : ["--mutate", mutatedFiles, "--ignoreStatic"];
     return workspace.withExec(["npm", "run", "test:mutation", "--", "--concurrency", `${parallelTestProcesses}`, ...onlyChangedFiles]).directory("/web/reports");
   }
 
@@ -1140,7 +1141,7 @@ export class PricingPlatform {
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks()],
       contracts: () => [
         this.codeFormat(),
-        ...(inspectsCode ? [this.codeInspection()] : []),
+        ...(inspectsCode ? [this.codeInspection(mutatedFiles)] : []),
         this.openApiLint(),
         this.protoLint(),
         ...(contractBaseline

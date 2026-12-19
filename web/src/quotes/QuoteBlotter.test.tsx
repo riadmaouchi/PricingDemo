@@ -434,6 +434,27 @@ describe("quote blotter", () => {
     expect(within(card).getByText("50,0 %")).toBeInTheDocument();
   });
 
+  it("moves between requests with J and K and pulls or resumes the selected one with X, never while typing", () => {
+    const { client, pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ RequestId: "request-1" }), quoteStream({ RequestId: "request-2", Status: "Pulled" })]);
+    const selectedId = () =>
+      screen.getAllByRole("row").find((row) => row.getAttribute("aria-selected") === "true")?.dataset.requestId;
+    const first = selectedId();
+
+    fireEvent.keyDown(document, { key: "j" });
+    const second = selectedId();
+    expect(second).not.toBe(first);
+    fireEvent.keyDown(document, { key: "x" });
+    fireEvent.keyDown(document, { key: "k" });
+    expect(selectedId()).toBe(first);
+    fireEvent.keyDown(document, { key: "x" });
+
+    expect(client.resume).toHaveBeenCalledTimes(1);
+    expect(client.pull).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(within(detail()).getByLabelText(i18next.t("blotter.manualBid")), { key: "j" });
+    expect(selectedId()).toBe(first);
+  });
+
   it("passes on a request in one click with a preset reason", async () => {
     const { client, pushBlotter } = blotterClient();
     pushBlotter([quoteStream()]);

@@ -19,6 +19,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { inputSourceOf } from "../chains/pricingParameters";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { useNow } from "../shell/useNow";
+import { blotterKeyActionOf, isTypingIn, neighbourOf } from "./blotterKeys";
 import { clientCardOf } from "./clientCard";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import { priceShortcuts, shortcutPricesOf } from "./priceShortcuts";
@@ -681,11 +682,35 @@ export function QuoteBlotter() {
     shownStreams.find(isOpen) ??
     shownStreams[0] ??
     null;
+  const keyboard = useRef({ shownStreams, selected });
+  keyboard.current = { shownStreams, selected };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const action = blotterKeyActionOf(event.key, event, isTypingIn(event.target));
+      const { shownStreams: shown, selected: current } = keyboard.current;
+      if (action === null) {
+        return;
+      }
+      event.preventDefault();
+      if (action === "pullOrResume") {
+        if (current?.Status === "Streaming") {
+          act(client.pull(current.RequestId));
+        } else if (current?.Status === "Pulled") {
+          act(client.resume(current.RequestId));
+        }
+        return;
+      }
+      setSelectedRequestId(neighbourOf(shown, current?.RequestId ?? null, action === "next" ? 1 : -1));
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
 
   return (
     <section className="quote-blotter" aria-label={t("blotter.title")}>
       <header className="quote-blotter-header">
         <h2 className="panel-title">{t("blotter.title")}</h2>
+        <p className="panel-hint">{t("blotter.shortcutsHint")}</p>
         <ToggleGroup
           type="single"
           value={filter}

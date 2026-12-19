@@ -120,6 +120,10 @@ const cockpitMessageTree = {
   },
   blotter: {
     pass: { fr: "Passer", en: "Pass" },
+    shortcutsHint: {
+      fr: "Clavier : J / K pour changer de demande, X pour retirer ou reprendre son prix",
+      en: "Keyboard: J / K to move between requests, X to pull or resume its price",
+    },
     clientCard: {
       title: { fr: "Client {{client}}", en: "Client {{client}}" },
       requests: { fr: "Demandes", en: "Requests" },

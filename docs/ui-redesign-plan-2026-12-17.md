@@ -69,7 +69,7 @@ Dark by default, dense typography (tabular numbers, 13 px), colour reserved for 
 | # | Feature | Why | Effort |
 |---|---|---|---|
 | K1 | **Own shell and navigation** (Markets, Trade, Portfolio, Activity), light theme by default, no trader vocabulary (no "desk", "RFS", "skew", "edge") | Today it is the cockpit with fewer tabs | 2 d |
-| K2 | **Simplified chain**: by expiry tabs, strikes around the money first, bid/ask/mid IV only, a "show all strikes" switch; tap a price to start a ticket | A client chooses an option; the cockpit grid is for traders | 3 d |
+| K2 (done: strikes around the money, every strike on demand, tap a price for a ticket; IV columns to come) | **Simplified chain**: by expiry tabs, strikes around the money first, bid/ask/mid IV only, a "show all strikes" switch; tap a price to start a ticket | A client chooses an option; the cockpit grid is for traders | 3 d |
 | K3 | **Order ticket with strategy builder**: preset strategies, legs editable, payoff chart, max gain/loss, breakeven, greeks summary in plain words | What a client needs to decide | 5 d |
 | K4 | **Request a price as a flow**: request → live price with countdown → trade → confirmation receipt; clear states (waiting for the desk, price pulled, expired, rejected with the reason) | The RFS mechanics become a normal "get a quote" experience | 3 d |
 | K5 | **Portfolio**: positions built from the client's own trades, marked at mid, P&L, expiry calendar | A client app shows what I hold (the endpoint is a new client-scoped read) | 4 d |

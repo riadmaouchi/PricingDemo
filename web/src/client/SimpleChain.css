@@ -1,0 +1,52 @@
+.simple-chain {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.simple-chain-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.simple-chain-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.simple-chain-table th,
+.simple-chain-table td {
+  padding: 0.35rem 0.5rem;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+
+.simple-chain-table th[scope="row"] {
+  text-align: center;
+  font-weight: 600;
+}
+
+.simple-chain-row--at-the-money th[scope="row"] {
+  color: var(--accent, var(--positive));
+}
+
+.simple-chain-price {
+  width: 100%;
+  min-height: 2.25rem;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+
+.simple-chain-price:hover,
+.simple-chain-price:focus-visible {
+  background: var(--positive-soft);
+}

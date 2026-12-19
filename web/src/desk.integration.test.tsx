@@ -433,13 +433,8 @@ describe("pricing desk", () => {
     expect(screen.getByRole("radio", { name: "EN" })).toBeInTheDocument();
     expect(screen.queryByRole("radiogroup", { name: "Vue" })).toBeNull();
     expect(screen.queryByTestId("pricing-parameters-trigger")).toBeNull();
-    expect(
-      await screen.findByRole(
-        "button",
-        { name: /Demander un prix sur le Put/ },
-        { timeout: lazyPanelTimeoutInMilliseconds },
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findAllByRole("button", { name: /Demander un prix : Put/ })).toHaveLength(2);
+    expect(screen.queryByTestId("chain-grid")).toBeNull();
 
     fireEvent.click(within(navigation).getByRole("button", { name: "Activité" }));
     expect(within(navigation).getByRole("button", { name: "Activité" })).toHaveAttribute("aria-current", "page");

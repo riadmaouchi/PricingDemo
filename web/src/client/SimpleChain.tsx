@@ -1,0 +1,106 @@
+import { lazy, Suspense, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import type { ChainSide } from "../chains/ChainGrid";
+import { quoteRequestOf } from "../chains/quoteRequests";
+import { buildStrikeRows, isBoardFrozenAt, type StrikeRow } from "../chains/strikeRows";
+import type { TraderBoard } from "../chains/traderBoard";
+import { useDeskFormatters } from "../i18n/deskLanguage";
+import { useQuoteTickets } from "../quotes/quoteTickets";
+import { shownPrice, strikesAroundTheMoney } from "./chainStrikes";
+import "./SimpleChain.css";
+
+const QuoteTicket = lazy(() => import("../quotes/QuoteTicket").then((module) => ({ default: module.QuoteTicket })));
+
+export function SimpleChain({
+  board,
+  now,
+  canRequestPrices,
+}: Readonly<{ board: TraderBoard | null; now: number; canRequestPrices: boolean }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const { open } = useQuoteTickets();
+  const [showsEveryStrike, setShowsEveryStrike] = useState(false);
+  const rows = useMemo(() => (board ? buildStrikeRows(board) : []), [board]);
+  if (!board) {
+    return <p className="panel-hint">{t("client.chain.waiting")}</p>;
+  }
+  const reference = Number.isFinite(board.Forward) ? board.Forward : board.SpotPrice;
+  const shown = showsEveryStrike ? rows : strikesAroundTheMoney(rows, reference);
+  const isReliable = !board.IsSpotStale && !board.IsExpired && !isBoardFrozenAt(board, now);
+  const price = (row: StrikeRow, side: ChainSide, measure: "BidPrice" | "AskPrice") => {
+    const value = shownPrice((side === "call" ? row.call : row.put)?.[measure]);
+    const text = value === null ? "—" : formatters.price.format(value);
+    if (!canRequestPrices || !isReliable) {
+      return text;
+    }
+    const request = quoteRequestOf(board, rows, row.strike, side);
+    return (
+      <button
+        type="button"
+        className="simple-chain-price"
+        disabled={request === null}
+        aria-label={t("client.chain.requestPrice", {
+          strike: formatters.strike.format(row.strike),
+          right: t(side === "call" ? "inspector.call" : "inspector.put"),
+        })}
+        onClick={() => request && open(request)}
+      >
+        {text}
+      </button>
+    );
+  };
+  return (
+    <section className="simple-chain" aria-label={t("client.chain.title", { underlying: board.UnderlyingSymbol })}>
+      <header className="simple-chain-header">
+        <h2 className="panel-title">
+          {t("client.chain.title", { underlying: board.UnderlyingSymbol })} · {formatters.price.format(board.SpotPrice)}
+        </h2>
+        {!isReliable && (
+          <span className="panel-hint" role="status">
+            {t("client.chain.unreliable")}
+          </span>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={showsEveryStrike}
+          onClick={() => setShowsEveryStrike((shows) => !shows)}
+        >
+          {t(showsEveryStrike ? "client.chain.aroundTheMoney" : "client.chain.everyStrike")}
+        </Button>
+      </header>
+      <table className="simple-chain-table">
+        <caption className="sr-only">{t("client.chain.title", { underlying: board.UnderlyingSymbol })}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("client.chain.callBid")}</th>
+            <th scope="col">{t("client.chain.callAsk")}</th>
+            <th scope="col">{t("client.chain.strike")}</th>
+            <th scope="col">{t("client.chain.putBid")}</th>
+            <th scope="col">{t("client.chain.putAsk")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map((row) => (
+            <tr
+              key={row.strike}
+              className={row.moneyness === "at-the-money" ? "simple-chain-row--at-the-money" : undefined}
+            >
+              <td>{price(row, "call", "BidPrice")}</td>
+              <td>{price(row, "call", "AskPrice")}</td>
+              <th scope="row">{formatters.strike.format(row.strike)}</th>
+              <td>{price(row, "put", "BidPrice")}</td>
+              <td>{price(row, "put", "AskPrice")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {canRequestPrices && (
+        <Suspense fallback={null}>
+          <QuoteTicket />
+        </Suspense>
+      )}
+    </section>
+  );
+}

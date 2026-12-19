@@ -457,3 +457,15 @@ The second valuation is allocation-free and costs about 30 ns per option, at mos
 
 The client site still holds no cockpit code (`bundle:client-leaks`). Bringing the client page towards 120 KB stays item K8 of the UI plan, with the npm workspaces of E4.
 
+## Client site without AG Grid (19 December 2026)
+
+`npm run build`, `bundle:budget` and `bundle:client-leaks`. The trade view of the client site shows a light chain (`SimpleChain`, a plain table) instead of the cockpit board and its AG Grid, which the client page no longer reaches at all.
+
+| Page | Before | After |
+|---|---:|---:|
+| `client.html` startup JavaScript | 207.4 KB gzip | 203.6 KB gzip |
+| Chunks reachable from `client.html` | 26 | 15 |
+| `index.html` (cockpit) startup JavaScript | 231.6 KB gzip | 230.2 KB gzip |
+
+The budgets stay at 234 and 210 KB; the client page towards 120 KB remains item K8 of the UI plan.
+

@@ -1,9 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { useDeskClock } from "../shell/deskClock";
+import { csvOf, exportFileNameOf, filteredBy, type OutcomeFilter, outcomeFilters } from "./activityExport";
 import { portfolioOf } from "./portfolio";
+import "./OwnTrades.css";
 
 export type OwnRequestLeg = {
   optionId: string;
@@ -95,6 +99,16 @@ export function OwnTrades() {
     queryFn: () => readFromGateway<OwnRequest[]>(ownRequestsPath),
     refetchInterval: 10_000,
   });
+  const [filter, setFilter] = useState<OutcomeFilter>("all");
+  const shown = filteredBy(requests.data ?? [], filter);
+  const today = new Date(useDeskClock().now()).toISOString().slice(0, 10);
+  const exportCsv = (exported: readonly OwnRequest[]) => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csvOf(exported)], { type: "text/csv;charset=utf-8" }));
+    link.download = exportFileNameOf(today);
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
   const legsOf = (request: OwnRequest) =>
     request.legs
       .map(
@@ -106,6 +120,27 @@ export function OwnTrades() {
     <section className="own-trades" aria-label={t("trades.title")}>
       {(requests.data ?? []).length > 0 && <OwnPortfolio requests={requests.data ?? []} />}
       <h2 className="panel-title">{t("trades.title")}</h2>
+      {(requests.data ?? []).length > 0 && (
+        <div className="own-trades-tools">
+          <fieldset className="own-trades-filter" aria-label={t("trades.filter")}>
+            {outcomeFilters.map((candidate) => (
+              <Button
+                key={candidate}
+                type="button"
+                size="sm"
+                variant={filter === candidate ? "secondary" : "ghost"}
+                aria-pressed={filter === candidate}
+                onClick={() => setFilter(candidate)}
+              >
+                {t(`trades.filters.${candidate}`)}
+              </Button>
+            ))}
+          </fieldset>
+          <Button type="button" size="sm" variant="outline" onClick={() => exportCsv(shown)}>
+            {t("trades.exportCsv")}
+          </Button>
+        </div>
+      )}
       {requests.isError && (
         <p className="quote-notice" role="alert">
           {t("trades.unavailable")}
@@ -127,7 +162,7 @@ export function OwnTrades() {
             </tr>
           </thead>
           <tbody>
-            {(requests.data ?? []).map((request) => (
+            {shown.map((request) => (
               <tr
                 key={request.requestId}
                 className={`own-trade own-trade--${outcomeOf(request.outcome).toLowerCase()}`}

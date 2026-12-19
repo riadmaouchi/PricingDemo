@@ -68,7 +68,8 @@ public sealed partial class QuoteStreamGrain(
 
         var settings = options.Value;
         stream = new QuoteStream(this.GetPrimaryKey(), request.ClientId, request.ToQuotedStrategy(), request.Quantity, timeProvider.GetUtcNow(), settings.StreamLifetime, settings.QuoteValidity, settings.MarketDataTolerance);
-        if (settings.EffectiveAutoPricingRules.PricingFor(stream.Option.UnderlyingSymbol, stream.Quantity) is var ruled && ruled != AutomaticPricing.Default)
+        autoPricingRules = QuoteStreamMapping.ToEntity(await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeAutoPricingRulesAsync());
+        if (autoPricingRules.PricingFor(stream.Option.UnderlyingSymbol, stream.Quantity) is var ruled && ruled != AutomaticPricing.Default)
         {
             stream.AdjustAutomaticPricing(ruled, timeProvider.GetUtcNow(), AutoPricingRulesAuthor);
         }
@@ -283,10 +284,12 @@ public sealed partial class QuoteStreamGrain(
     private partial void LogReminderKept(Exception exception, Guid requestId);
 
     private bool isDeltaRuleSettled;
+    private AutoPricingRules? autoPricingRules;
 
     private void ApplyTheRuleOfItsDelta(QuoteStream followedStream)
     {
         if (isDeltaRuleSettled
+            || autoPricingRules is null
             || followedStream.Strategy.Legs.Count != 1
             || !legInputs.TryGetValue(followedStream.Option.OptionId, out var inputs)
             || !double.IsFinite(inputs.Conditions.Delta)
@@ -296,7 +299,7 @@ public sealed partial class QuoteStreamGrain(
         }
 
         isDeltaRuleSettled = true;
-        var ruled = options.Value.EffectiveAutoPricingRules.PricingFor(followedStream.Option.UnderlyingSymbol, followedStream.Quantity, Math.Abs(inputs.Conditions.Delta));
+        var ruled = autoPricingRules.PricingFor(followedStream.Option.UnderlyingSymbol, followedStream.Quantity, Math.Abs(inputs.Conditions.Delta));
         if (ruled != followedStream.AutomaticPricing)
         {
             followedStream.AdjustAutomaticPricing(ruled, timeProvider.GetUtcNow(), AutoPricingRulesAuthor);

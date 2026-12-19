@@ -105,6 +105,31 @@ const cockpitMessageTree = {
     nothing: { fr: "Aucune commande", en: "No command" },
     views: { fr: "Vues", en: "Views" },
   },
+  autoPricingRules: {
+    title: { fr: "Règles de pricing automatique", en: "Auto-pricing rules" },
+    fromConfiguration: { fr: "Règles de la configuration", en: "Rules from the configuration" },
+    changed: { fr: "Modifiées par {{by}} à {{time}}", en: "Changed by {{by}} at {{time}}" },
+    empty: { fr: "Aucune règle : demi-fourchette d'un tick", en: "No rule: one tick half spread" },
+    underlying: { fr: "Sous-jacent (vide = tous)", en: "Underlying (empty = all)" },
+    minimumQuantity: { fr: "Quantité min.", en: "Min. quantity" },
+    halfSpread: { fr: "Demi-fourchette (ticks)", en: "Half spread (ticks)" },
+    skew: { fr: "Skew (ticks)", en: "Skew (ticks)" },
+    minimumEdge: { fr: "Edge min. (ticks)", en: "Min. edge (ticks)" },
+    minimumDelta: { fr: "|Delta| min.", en: "Min. |delta|" },
+    maximumDelta: { fr: "|Delta| max.", en: "Max. |delta|" },
+    add: { fr: "Ajouter une règle", en: "Add a rule" },
+    remove: { fr: "Retirer la règle {{index}}", en: "Remove rule {{index}}" },
+    save: { fr: "Enregistrer les règles", en: "Save the rules" },
+    saved: { fr: "Règles enregistrées", en: "Rules saved" },
+    unreadable: {
+      fr: "Une règle est illisible : ticks entiers, quantité et deltas positifs",
+      en: "A rule cannot be read: whole ticks, positive quantity and deltas",
+    },
+    refused: {
+      fr: "Règles refusées : demi-fourchette ≥ 1, skew ≤ 50, deltas entre 0 et 1, au plus 50 règles",
+      en: "Rules refused: half spread ≥ 1, skew ≤ 50, deltas between 0 and 1, at most 50 rules",
+    },
+  },
   parametersView: {
     title: { fr: "Paramètres et marks du desk", en: "Desk parameters and marks" },
     expiryHolds: {

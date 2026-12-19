@@ -27,6 +27,15 @@ public sealed class QuotingDeskRecord
     [Id(4)]
     public List<DeskChainGreeks> HeldGreeks { get; set; } = [];
 
+    [Id(5)]
+    public List<AutoPricingRuleLine>? AutoPricingRules { get; set; }
+
+    [Id(6)]
+    public string? AutoPricingRulesChangedBy { get; set; }
+
+    [Id(7)]
+    public DateTimeOffset? AutoPricingRulesChangedAt { get; set; }
+
     public DeskHalt? HaltOrNone() => HaltedAt is { } at ? new DeskHalt(at, HaltedBy ?? string.Empty, HaltReason ?? string.Empty) : null;
 }
 

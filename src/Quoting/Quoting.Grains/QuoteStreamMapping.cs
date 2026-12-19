@@ -37,6 +37,14 @@ public static class QuoteStreamMapping
 
     public static ChainGreeks ToEntity(DeskChainGreeks greeks) => new(greeks.UnderlyingSymbol, greeks.ExpiryDate, greeks.DollarDelta, greeks.VegaPerVolatilityPoint);
 
+    public static AutoPricingRule ToEntity(AutoPricingRuleLine line) =>
+        new(string.IsNullOrWhiteSpace(line.UnderlyingSymbol) ? null : line.UnderlyingSymbol.Trim(), line.MinimumQuantity, line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta);
+
+    public static AutoPricingRuleLine ToLine(AutoPricingRule rule) =>
+        new(rule.UnderlyingSymbol, rule.MinimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta);
+
+    public static AutoPricingRules ToEntity(AutoPricingRulesView view) => new([.. view.Rules.Select(ToEntity)]);
+
     public static DeskChainGreeks ToContract(ChainGreeks greeks) => new(greeks.UnderlyingSymbol, greeks.ExpiryDate, greeks.DollarDelta, greeks.VegaPerVolatilityPoint);
 
     public static OptionPricingInputs ToPricingInputs(this OptionTheoreticalValueLine line, OptionChainTheoreticalValuesUpdate? update = null) =>

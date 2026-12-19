@@ -9,6 +9,15 @@ public sealed record AutoPricingRule(
     double? MinimumAbsoluteDelta = null,
     double? MaximumAbsoluteDelta = null)
 {
+    public bool IsValid =>
+        Pricing.IsValid
+        && MinimumQuantity >= 0
+        && MinimumEdgeInTicks >= 0
+        && (UnderlyingSymbol is null || !string.IsNullOrWhiteSpace(UnderlyingSymbol))
+        && MinimumAbsoluteDelta is null or (>= 0 and <= 1)
+        && MaximumAbsoluteDelta is null or (>= 0 and <= 1)
+        && (MinimumAbsoluteDelta ?? 0) <= (MaximumAbsoluteDelta ?? 1);
+
     public bool IsForADeltaBand => MinimumAbsoluteDelta is not null || MaximumAbsoluteDelta is not null;
 
     public bool CoversDelta(double? absoluteDelta) =>
@@ -24,6 +33,10 @@ public sealed record AutoPricingRule(
 public sealed record AutoPricingRules(IReadOnlyList<AutoPricingRule> Rules)
 {
     public static readonly AutoPricingRules None = new([]);
+
+    public const int MaximumRules = 50;
+
+    public bool IsValid => Rules.Count <= MaximumRules && Rules.All(rule => rule.IsValid);
 
     public AutomaticPricing PricingFor(string underlyingSymbol, decimal quantity, double? absoluteDelta = null) =>
         Rules

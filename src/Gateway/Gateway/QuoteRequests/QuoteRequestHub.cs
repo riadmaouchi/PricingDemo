@@ -53,5 +53,14 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
     [Authorize(Policy = DeskRoles.TraderPolicy)]
     public async Task<DeskQuotingMessage> DescribeDesk() => DeskQuotingMessage.Of(await Desk.DescribeDeskAsync());
 
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<AutoPricingRulesMessage> DescribeAutoPricingRules() => AutoPricingRulesMessage.Of(await Desk.DescribeAutoPricingRulesAsync());
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public Task<string?> SetAutoPricingRules(AutoPricingRuleMessage[] rules) =>
+        AutoPricingRuleMessage.ToLines(rules) is { } lines
+            ? Desk.SetAutoPricingRulesAsync(lines, DecidedBy)
+            : Task.FromResult<string?>(IQuoteBlotterGrain.InvalidAutoPricingRules);
+
     private IQuoteBlotterGrain Desk => Grains.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
 }

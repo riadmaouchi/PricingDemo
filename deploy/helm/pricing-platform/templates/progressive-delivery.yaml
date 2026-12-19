@@ -41,6 +41,7 @@ spec:
 {{- end }}
 {{- if include "pricing-platform.canaryAnalysed" . }}
 {{- $analysis := .Values.progressiveDelivery.analysis }}
+{{- $prometheus := printf "%s://%s:%v" $analysis.prometheus.scheme $analysis.prometheus.host $analysis.prometheus.port }}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
@@ -59,7 +60,7 @@ spec:
       successCondition: {{ printf "isNaN(result[0]) || result[0] <= %v" $analysis.maximumServerErrorRatio | quote }}
       provider:
         prometheus:
-          address: {{ $analysis.prometheusAddress }}
+          address: {{ $prometheus }}
           query: {{ "sum(rate(http_server_request_duration_seconds_count{job=\"pricing-platform/{{args.service-name}}\",http_response_status_code=~\"5..\"}[1m])) / sum(rate(http_server_request_duration_seconds_count{job=\"pricing-platform/{{args.service-name}}\"}[1m]))" | quote }}
     - name: latency-p95
       interval: {{ $analysis.interval }}
@@ -67,6 +68,6 @@ spec:
       successCondition: {{ printf "isNaN(result[0]) || result[0] <= %v" $analysis.maximumLatencyP95Seconds | quote }}
       provider:
         prometheus:
-          address: {{ $analysis.prometheusAddress }}
+          address: {{ $prometheus }}
           query: {{ "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"pricing-platform/{{args.service-name}}\"}[1m])))" | quote }}
 {{- end }}

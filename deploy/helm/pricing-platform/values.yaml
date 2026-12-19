@@ -291,7 +291,10 @@ progressiveDelivery:
     - pause: { duration: 60s }
   analysis:
     enabled: true
-    prometheusAddress: http://kube-prometheus-stack-prometheus.monitoring:9090
+    prometheus:
+      scheme: http
+      host: kube-prometheus-stack-prometheus.monitoring
+      port: 9090
     interval: 30s
     failureLimit: 1
     maximumServerErrorRatio: 0.01

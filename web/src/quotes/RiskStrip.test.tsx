@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import i18next from "i18next";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
 import type { DeskQuotingMessage } from "./quoteStreams";
@@ -66,5 +66,58 @@ describe("RiskStrip", () => {
     );
 
     expect(screen.queryByRole("region")).toBeNull();
+  });
+
+  it("follows the desk as it changes, and keeps what it shows when a refresh fails", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const describeDesk = vi
+      .fn<() => Promise<DeskQuotingMessage>>()
+      .mockResolvedValueOnce(deskOf({}))
+      .mockResolvedValueOnce(
+        deskOf({ Exposure: [{ UnderlyingSymbol: "ETH", DollarDelta: "5000000", VegaPerVolatilityPoint: "1" }] }),
+      )
+      .mockRejectedValueOnce(new Error("gateway down"))
+      .mockResolvedValue(deskOf({ IsHalted: true }));
+    render(
+      <QuoteRequestClientContext.Provider value={{ describeDesk } as unknown as QuoteRequestClient}>
+        <RiskStrip />
+      </QuoteRequestClientContext.Provider>,
+    );
+    const strip = await screen.findByRole("region", { name: i18next.t("riskStrip.title") });
+    expect(strip).toHaveTextContent(i18next.t("riskStrip.flat"));
+
+    await act(async () => {
+      vi.advanceTimersByTime(3_000);
+    });
+    expect(within(strip).getAllByRole("listitem")[0]?.dataset.level).toBe("beyond");
+
+    await act(async () => {
+      vi.advanceTimersByTime(3_000);
+    });
+    expect(within(strip).getAllByRole("listitem")[0]).toHaveTextContent(/ETH/);
+
+    await act(async () => {
+      vi.advanceTimersByTime(3_000);
+    });
+    expect(strip).toHaveAttribute("data-halted", "true");
+    vi.useRealTimers();
+  });
+
+  it("speaks the trader's language once it changes", async () => {
+    renderStrip(
+      deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "-1000000", VegaPerVolatilityPoint: "-200" }] }),
+    );
+    const strip = await screen.findByRole("region", { name: i18next.t("riskStrip.title") });
+
+    await act(async () => {
+      await i18next.changeLanguage("en");
+    });
+    expect(strip).toHaveAccessibleName("Desk risk");
+    expect(strip).toHaveTextContent("Quoting");
+
+    await act(async () => {
+      await i18next.changeLanguage("fr");
+    });
+    expect(strip).toHaveTextContent("Cotation ouverte");
   });
 });

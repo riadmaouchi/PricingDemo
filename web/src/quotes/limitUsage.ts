@@ -14,9 +14,16 @@ export type LimitUsage = {
 
 const closeShare = 0.8;
 
+function levelOf(share: number): LimitLevel {
+  if (share >= 1) {
+    return "beyond";
+  }
+  return share >= closeShare ? "close" : "comfortable";
+}
+
 export function limitUsageOf(held: number, limit: number): Pick<LimitUsage, "share" | "level"> {
   const share = limit > 0 ? Math.abs(held) / limit : 0;
-  return { share, level: share >= 1 ? "beyond" : share >= closeShare ? "close" : "comfortable" };
+  return { share, level: levelOf(share) };
 }
 
 export function limitUsagesOf(desk: DeskQuotingMessage): LimitUsage[] {

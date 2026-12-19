@@ -6,6 +6,7 @@ import { describeExpiry } from "../chains/expiryCalendar";
 import type { TraderBoard } from "../chains/traderBoard";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { optionNameOf } from "../i18n/optionNames";
 import { useDeskClock } from "../shell/deskClock";
 import { signedValueClassOf } from "../shell/signedValueClass";
 import {
@@ -91,8 +92,7 @@ function PositionsTable({
                 return (
                   <TableRow key={position.optionId} data-state={positionStateOf(position.netQuantity, isExpired)}>
                     <TableCell className="whitespace-nowrap">
-                      {position.underlyingSymbol} {position.expiryDate} {formatters.strike.format(position.strike)}{" "}
-                      {position.right === "Call" ? "C" : "P"}
+                      {optionNameOf(position, formatters)}
                       {isExpired && position.netQuantity !== 0 && (
                         <span className="position-expired"> {t("positions.expired")}</span>
                       )}

@@ -95,7 +95,7 @@ describe("quote blotter", () => {
     const [client, option, quantity, status, timeLeft, bid, ask, theoretical, edge, pricing] = cellsOf("request-1");
     expect(client).toHaveTextContent("trader-1");
     expect(client).toHaveAttribute("title", "trader-1");
-    expect(option?.textContent).toBe(`BTC 2026-12-25 ${formatters.strike.format(60_000)} C`);
+    expect(option?.textContent).toBe(`BTC 25 déc. 26 ${formatters.strike.format(60_000)} C`);
     expect(quantity?.textContent).toBe(formatters.amount.format(12.5));
     expect(status).toHaveTextContent(i18next.t("quotes.status.Streaming"));
     expect(within(status as HTMLElement).getByText(i18next.t("quotes.status.Streaming"))).toHaveAttribute(
@@ -197,7 +197,7 @@ describe("quote blotter", () => {
     ]);
 
     const option = cellsOf("request-1")[1] as HTMLElement;
-    expect(option).toHaveTextContent("BTC 2026-12-25 Call spread");
+    expect(option).toHaveTextContent("BTC 25 déc. 26 Call spread");
     expect(option.querySelector(".blotter-legs")?.textContent).toContain(formatters.strike.format(65_000));
     expect(detail().querySelector(".request-detail-option .blotter-legs")).not.toBeNull();
   });

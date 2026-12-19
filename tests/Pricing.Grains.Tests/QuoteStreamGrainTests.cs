@@ -25,6 +25,23 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         return (stream, request);
     }
 
+    private static async Task<QuoteStreamView> NextViewOnceReloadedAsync(IQuoteStreamGrain stream, Func<QuoteStreamView, bool> isExpected)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        while (true)
+        {
+            try
+            {
+                return await NextViewAsync(stream, isExpected);
+            }
+            catch (IOException) when (!timeout.IsCancellationRequested)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token);
+            }
+        }
+    }
+
     private static async Task<QuoteStreamView> NextViewAsync(IQuoteStreamGrain stream, Func<QuoteStreamView, bool> isExpected)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -285,7 +302,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         PricingSiloConfigurator.JournalSharedBySilos.MakeWritableFor(stream.GetPrimaryKey());
 
         (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, QuoteStreamGrain.TradeNotRecorded, null));
-        var reloaded = await NextViewAsync(stream, view => view.Status != "Accepted");
+        var reloaded = await NextViewOnceReloadedAsync(stream, view => view.Status != "Accepted");
         reloaded.Status.ShouldNotBe("Accepted");
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
     }

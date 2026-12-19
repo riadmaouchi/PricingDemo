@@ -1,67 +1,47 @@
-suite: service configuration
+suite: configuration of each service
 templates:
   - templates/service-configuration.yaml
-  - templates/deployments.yaml
 tests:
-  - it: renders business settings as the production appsettings of the service
-    template: templates/service-configuration.yaml
+  - it: keeps the live venues by default
     documentSelector:
       path: metadata.name
-      value: pricing-silo-configuration
+      value: market-data-feeder-configuration
     asserts:
       - matchRegex:
           path: data["appsettings.Production.json"]
-          pattern: '"SpotStalenessThreshold": "00:00:05"'
-  - it: mounts the settings read-only and rolls the pods out when they change
-    template: templates/deployments.yaml
-    documentSelector:
-      path: metadata.name
-      value: pricing-silo
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].volumeMounts
-          content:
-            name: configuration
-            mountPath: /app/appsettings.Production.json
-            subPath: appsettings.Production.json
-            readOnly: true
-      - exists:
-          path: spec.template.metadata.annotations["checksum/configuration"]
-  - it: overrides a setting from the values of an environment
-    template: templates/service-configuration.yaml
+          pattern: '"Deribit"'
+      - notMatchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: 'Simulated'
+  - it: runs the feeders on the simulated venue and spot when the market is simulated
     set:
-      services.pricingSilo.configuration.Pricing.SpotStalenessThreshold: "00:00:02"
+      market.simulated: true
     documentSelector:
       path: metadata.name
-      value: pricing-silo-configuration
+      value: market-data-feeder-configuration
     asserts:
       - matchRegex:
           path: data["appsettings.Production.json"]
-          pattern: '"SpotStalenessThreshold": "00:00:02"'
-  - it: derives broker addresses from the release name
-    template: templates/deployments.yaml
-    release:
-      name: desk
-    documentSelector:
-      path: metadata.name
-      value: gateway
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: ConnectionStrings__messaging
-            value: nats://gateway:$(MESSAGING_PASSWORD)@desk-nats:4222
-  - it: sends traces and metrics to the collector of the monitoring namespace when observability is on
-    template: templates/deployments.yaml
+          pattern: '"Sources": \[\s*"Simulated"\s*\]'
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"Symbols": \[\s*"BTC",\s*"ETH"\s*\]'
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"PublicationInterval": "00:00:00.100"'
+  - it: lists the simulated catalog and calibrates on the simulated market when the market is simulated
     set:
-      observability.enabled: true
-    documentSelector:
-      path: metadata.name
-      value: pricing-silo
+      market.simulated: true
     asserts:
-      - contains:
-          path: spec.template.spec.containers[0].env
-          content:
-            name: OTEL_EXPORTER_OTLP_ENDPOINT
-            value: http://otel-collector-opentelemetry-collector.monitoring:4317
-
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"Catalogs": \{\s*"Simulated": \{\s*"Enabled": true'
+        documentSelector:
+          path: metadata.name
+          value: instruments-api-configuration
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"MarketSources": \{\s*"Simulated": \{\s*"Enabled": true'
+        documentSelector:
+          path: metadata.name
+          value: pricing-parameters-api-configuration

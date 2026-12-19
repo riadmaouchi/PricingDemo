@@ -253,6 +253,9 @@ observability:
     host: otel-collector-opentelemetry-collector.monitoring
     port: 4317
 
+market:
+  simulated: false
+
 testingTools:
   enabled: false
   pgweb:

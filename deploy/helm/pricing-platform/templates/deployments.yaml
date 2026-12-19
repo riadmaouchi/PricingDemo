@@ -2,6 +2,7 @@
 {{- if ne (toString $service.enabled) "false" }}
 {{- $selector := dict "name" $service.name "release" $.Release.Name }}
 {{- $sharesFeeds := not (empty (and $service.sharing $service.sharing.enabled)) }}
+{{- $configuration := include "pricing-platform.configurationOf" (dict "root" $ "key" $key "service" $service) | fromJson }}
 ---
 apiVersion: apps/v1
 kind: {{ ternary "StatefulSet" "Deployment" $sharesFeeds }}
@@ -39,16 +40,16 @@ spec:
       {{- include "pricing-platform.selector" $selector | nindent 6 }}
   template:
     metadata:
-      {{- if and (eq $.Values.messaging.transport "Dapr") (not $service.staticSite) (not $service.configuration) }}
+      {{- if and (eq $.Values.messaging.transport "Dapr") (not $service.staticSite) (empty $configuration) }}
       annotations:
         dapr.io/enabled: "true"
         dapr.io/app-id: {{ $service.name }}
         dapr.io/sidecar-seccomp-profile-type: RuntimeDefault
         dapr.io/enable-metrics: "true"
       {{- end }}
-      {{- if $service.configuration }}
+      {{- if not (empty $configuration) }}
       annotations:
-        checksum/configuration: {{ toJson $service.configuration | sha256sum }}
+        checksum/configuration: {{ toJson $configuration | sha256sum }}
         {{- if and (eq $.Values.messaging.transport "Dapr") (not $service.staticSite) }}
         dapr.io/enabled: "true"
         dapr.io/app-id: {{ $service.name }}
@@ -269,7 +270,7 @@ spec:
               mountPath: /opt/profiler
               readOnly: true
             {{- end }}
-            {{- if $service.configuration }}
+            {{- if not (empty $configuration) }}
             - name: configuration
               mountPath: /app/appsettings.Production.json
               subPath: appsettings.Production.json
@@ -305,7 +306,7 @@ spec:
           emptyDir:
             sizeLimit: 64Mi
         {{- end }}
-        {{- if $service.configuration }}
+        {{- if not (empty $configuration) }}
         - name: configuration
           configMap:
             name: {{ $service.name }}-configuration

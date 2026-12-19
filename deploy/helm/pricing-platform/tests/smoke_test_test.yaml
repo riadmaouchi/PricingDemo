@@ -16,3 +16,21 @@ tests:
       - matchRegex:
           path: spec.containers[0].args[0]
           pattern: "http://web:8080/ "
+  - it: runs after every Argo CD sync and fails the sync when a service never answers
+    set:
+      continuousDelivery.argoCd: true
+    asserts:
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/hook"]
+          value: PostSync
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/hook-delete-policy"]
+          value: BeforeHookCreation,HookSucceeded
+      - notExists:
+          path: metadata.annotations["helm.sh/hook"]
+  - it: waits for a service still rolling out instead of failing at the first answer
+    asserts:
+      - matchRegex:
+          path: spec.containers[0].args[0]
+          pattern: "--retry 24 --retry-delay 5 --retry-all-errors http://instruments-api:8080/health"
+

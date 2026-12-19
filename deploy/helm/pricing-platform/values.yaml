@@ -236,6 +236,7 @@ networkPolicies:
 
 smokeTests:
   enabled: true
+  attempts: 24
 
 dotnetRuntime:
   serverGarbageCollector: true

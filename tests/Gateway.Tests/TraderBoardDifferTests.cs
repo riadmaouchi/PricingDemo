@@ -13,7 +13,7 @@ public sealed class TraderBoardDifferTests
     private readonly FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 11, 25, 9, 0, 0, TimeSpan.Zero));
 
     private static OptionChainTheoreticalValuesUpdate UpdateWith(
-        long sequence, double callValue, double putValue, double strike = 60_000, double callBidVolatility = double.NaN, int callBidVenue = -1) =>
+        long sequence, double callValue, double putValue, double strike = 60_000, double callBidVolatility = double.NaN, int callBidVenue = -1, double tickSize = 5) =>
         new(
             "BTC",
             new DateOnly(2026, 12, 25),
@@ -26,9 +26,9 @@ public sealed class TraderBoardDifferTests
             false,
             OptionTheoreticalValueColumns.Of([
                 new OptionTheoreticalValueLine(CallId, OptionRightCode.Call, strike, callValue, 0.52, 0.0001, 70, -90, 30,
-                    double.NaN, double.NaN, callBidVolatility, double.NaN, double.NaN, double.NaN, 5, double.NaN, double.NaN, 0.5, callBidVenue, 3),
+                    double.NaN, double.NaN, callBidVolatility, double.NaN, double.NaN, double.NaN, tickSize, double.NaN, double.NaN, 0.5, callBidVenue, 3),
                 new OptionTheoreticalValueLine(PutId, OptionRightCode.Put, strike, putValue, -0.48, 0.0001, 70, -85, -28,
-                    double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, 5, double.NaN, double.NaN, 0.5),
+                    double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, tickSize, double.NaN, double.NaN, 0.5),
             ]),
             0.55,
             60_100);
@@ -190,5 +190,29 @@ public sealed class TraderBoardDifferTests
         TraderBoardMeasures.DisplayChanged(double.NaN, 0.5, TraderBoardMeasures.VolatilityDisplayTolerance).ShouldBeTrue();
         TraderBoardMeasures.DisplayChanged(0.5, double.NaN, TraderBoardMeasures.VolatilityDisplayTolerance).ShouldBeTrue();
         TraderBoardMeasures.DisplayChanged(double.NaN, double.NaN, TraderBoardMeasures.VolatilityDisplayTolerance).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_sub_cent_move_of_an_option_ticking_in_ten_thousandths_reaches_the_trader()
+    {
+        var differ = new TraderBoardDiffer(timeProvider, SnapshotRefreshInterval);
+        var first = UpdateWith(1, 0.0012, 0.0030, strike: 0.175, tickSize: 0.0001).ToBoard(null);
+        differ.DescribeForTrader(first);
+
+        var delta = differ.DescribeForTrader(UpdateWith(2, 0.0013, 0.00304, strike: 0.175, tickSize: 0.0001).ToBoard(first.Composition));
+
+        delta.ChangedOptionIndices.ShouldBe([0]);
+        delta.MeasureNamed("TheoreticalValue").ShouldBe([0.0013]);
+    }
+
+    [Theory]
+    [InlineData(5, 0.005)]
+    [InlineData(0.0001, 0.00005)]
+    [InlineData(double.NaN, 0.005)]
+    [InlineData(0, 0.005)]
+    public void A_price_is_sent_again_once_it_moves_half_a_tick_and_never_later_than_half_a_cent(double tickSize, double tolerance)
+    {
+        TraderBoardMeasures.All[TraderBoardMeasures.IndexOf("BidPrice")].ToleranceAt(tickSize).ShouldBe(tolerance);
+        TraderBoardMeasures.All[TraderBoardMeasures.IndexOf("Delta")].ToleranceAt(tickSize).ShouldBe(0.00005);
     }
 }

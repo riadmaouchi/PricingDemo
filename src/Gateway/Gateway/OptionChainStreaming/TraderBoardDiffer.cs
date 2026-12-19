@@ -61,9 +61,10 @@ public sealed class TraderBoardDiffer(TimeProvider timeProvider, TimeSpan snapsh
 
     private bool DisplayedValuesChanged(OptionChainBoard board, int index)
     {
+        var tickSize = board.Measures[TraderBoardMeasures.TickSizeMeasure][index];
         for (var measure = 0; measure < board.Measures.Length; measure++)
         {
-            if (TraderBoardMeasures.DisplayChanged(sentMeasures[measure][index], board.Measures[measure][index], TraderBoardMeasures.All[measure].DisplayTolerance))
+            if (TraderBoardMeasures.DisplayChanged(sentMeasures[measure][index], board.Measures[measure][index], TraderBoardMeasures.All[measure].ToleranceAt(tickSize)))
             {
                 return true;
             }

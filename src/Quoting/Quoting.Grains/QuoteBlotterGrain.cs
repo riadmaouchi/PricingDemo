@@ -113,7 +113,7 @@ public sealed partial class QuoteBlotterGrain(
         record.State.HaltedAt = desk.Halt?.At;
         record.State.HaltedBy = desk.Halt?.DecidedBy;
         record.State.HaltReason = desk.Halt?.Reason;
-        record.State.HeldGreeks = [.. exposure.Chains.Select(QuoteStreamMapping.ToContract)];
+        record.State.HeldGreeks = [.. exposure.HeldChains().Select(QuoteStreamMapping.ToContract)];
         await record.WriteStateAsync();
     }
 
@@ -241,7 +241,7 @@ public sealed partial class QuoteBlotterGrain(
     public Task<DeskQuotingStatus> DescribeDeskAsync()
     {
         exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
-        var held = exposure.ByUnderlying.Select(underlying => new DeskUnderlyingExposure(underlying.UnderlyingSymbol, underlying.DollarDelta, underlying.VegaPerVolatilityPoint)).ToArray();
+        var held = exposure.ByUnderlying().Select(underlying => new DeskUnderlyingExposure(underlying.UnderlyingSymbol, underlying.DollarDelta, underlying.VegaPerVolatilityPoint)).ToArray();
         var limits = options.Value.GreekLimits;
         return Task.FromResult(desk.Halt is { } halt
             ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint)
@@ -251,7 +251,7 @@ public sealed partial class QuoteBlotterGrain(
     public Task<AutoPricingRulesView> DescribeAutoPricingRulesAsync() =>
         Task.FromResult(record.State.AutoPricingRules is { } stored
             ? new AutoPricingRulesView([.. stored], false, record.State.AutoPricingRulesChangedBy, record.State.AutoPricingRulesChangedAt)
-            : new AutoPricingRulesView([.. options.Value.EffectiveAutoPricingRules.Rules.Select(QuoteStreamMapping.ToLine)], true, null, null));
+            : new AutoPricingRulesView([.. options.Value.EffectiveAutoPricingRules().Rules.Select(QuoteStreamMapping.ToLine)], true, null, null));
 
     public async Task<string?> SetAutoPricingRulesAsync(AutoPricingRuleLine[] rules, string decidedBy)
     {

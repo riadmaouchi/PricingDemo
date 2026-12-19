@@ -235,9 +235,9 @@ public sealed class RelayOptionChainQuotesTests
     {
         public long Version => 0;
 
-        public IReadOnlyList<string> OptionUnderlyings => [];
+        public IReadOnlyList<string> CurrentOptionUnderlyings() => [];
 
-        public IReadOnlyList<string> SpotUnderlyings => [];
+        public IReadOnlyList<string> CurrentSpotUnderlyings() => [];
 
         public bool RelaysChain(string underlyingSymbol, DateOnly expiryDate) => false;
 

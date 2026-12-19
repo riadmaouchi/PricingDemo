@@ -57,12 +57,12 @@ public sealed class DeskExposureTests
         exposure.Book([new ChainGreeks("BTC", Christmas, 100m, 10m), new ChainGreeks("ETH", Christmas, -50m, 5m)]);
         exposure.Book([new ChainGreeks("BTC", January, 20m, 1m)]);
 
-        exposure.ByUnderlying.ShouldBe([new UnderlyingExposure("BTC", 120m, 11m), new UnderlyingExposure("ETH", -50m, 5m)]);
+        exposure.ByUnderlying().ShouldBe([new UnderlyingExposure("BTC", 120m, 11m), new UnderlyingExposure("ETH", -50m, 5m)]);
         exposure.NetVegaPerVolatilityPoint.ShouldBe(16m);
 
         exposure.Release([new ChainGreeks("ETH", Christmas, -50m, 5m)]);
 
-        exposure.Chains.ShouldBe([new ChainGreeks("BTC", Christmas, 100m, 10m), new ChainGreeks("BTC", January, 20m, 1m)], ignoreOrder: true);
+        exposure.HeldChains().ShouldBe([new ChainGreeks("BTC", Christmas, 100m, 10m), new ChainGreeks("BTC", January, 20m, 1m)], ignoreOrder: true);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class DeskExposureTests
     {
         var exposure = new DeskExposure([new ChainGreeks("BTC", Christmas, 100m, 10m), new ChainGreeks("BTC", Christmas, 50m, 5m)]);
 
-        exposure.Chains.ShouldBe([new ChainGreeks("BTC", Christmas, 150m, 15m)]);
+        exposure.HeldChains().ShouldBe([new ChainGreeks("BTC", Christmas, 150m, 15m)]);
     }
 
     [Fact]
@@ -79,10 +79,10 @@ public sealed class DeskExposureTests
         var exposure = new DeskExposure([new ChainGreeks("BTC", Christmas, 100m, 10m), new ChainGreeks("BTC", January, 20m, 1m)]);
 
         exposure.ForgetExpiredChains(new DateTimeOffset(2026, 12, 25, 7, 59, 59, TimeSpan.Zero));
-        exposure.Chains.Count.ShouldBe(2);
+        exposure.HeldChains().Count.ShouldBe(2);
 
         exposure.ForgetExpiredChains(new DateTimeOffset(2026, 12, 25, 8, 0, 0, TimeSpan.Zero));
-        exposure.Chains.ShouldBe([new ChainGreeks("BTC", January, 20m, 1m)]);
+        exposure.HeldChains().ShouldBe([new ChainGreeks("BTC", January, 20m, 1m)]);
     }
 
     [Fact]

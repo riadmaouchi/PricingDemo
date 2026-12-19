@@ -6,9 +6,9 @@ public sealed class SharedUnderlyings(AssignedInstrumentFeeds assigned) : IRelay
 {
     public long Version => assigned.Snapshot.Version;
 
-    public IReadOnlyList<string> OptionUnderlyings => [.. assigned.Current.Select(feed => feed.UnderlyingSymbol).Distinct().Order(StringComparer.Ordinal)];
+    public IReadOnlyList<string> CurrentOptionUnderlyings() => [.. assigned.Current.Select(feed => feed.UnderlyingSymbol).Distinct().Order(StringComparer.Ordinal)];
 
-    public IReadOnlyList<string> SpotUnderlyings => [.. assigned.Current.Where(feed => feed.CarriesTheSpot).Select(feed => feed.UnderlyingSymbol).Order(StringComparer.Ordinal)];
+    public IReadOnlyList<string> CurrentSpotUnderlyings() => [.. assigned.Current.Where(feed => feed.CarriesTheSpot).Select(feed => feed.UnderlyingSymbol).Order(StringComparer.Ordinal)];
 
     public bool RelaysChain(string underlyingSymbol, DateOnly expiryDate)
     {

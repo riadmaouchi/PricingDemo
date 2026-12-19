@@ -6,9 +6,9 @@ public sealed class RelayingEveryUnderlying(params string[] underlyings) : IRela
 {
     public long Version => 0;
 
-    public IReadOnlyList<string> OptionUnderlyings => underlyings;
+    public IReadOnlyList<string> CurrentOptionUnderlyings() => underlyings;
 
-    public IReadOnlyList<string> SpotUnderlyings => underlyings;
+    public IReadOnlyList<string> CurrentSpotUnderlyings() => underlyings;
 
     public bool RelaysChain(string underlyingSymbol, DateOnly expiryDate) => true;
 

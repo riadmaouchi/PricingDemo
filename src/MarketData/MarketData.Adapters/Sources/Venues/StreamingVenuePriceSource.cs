@@ -22,7 +22,7 @@ public sealed partial class StreamingVenuePriceSource(
     private const int ReceiveBufferSize = 16 * 1024;
 
     public IAsyncEnumerable<UnderlyingPriceQuote> StreamQuotesAsync(CancellationToken cancellationToken) =>
-        RelayedUnderlyingsFollowing.FollowAsync(relayedUnderlyings, relayed => relayed.SpotUnderlyings, StreamQuotesOfAsync, timeProvider, cancellationToken);
+        RelayedUnderlyingsFollowing.FollowAsync(relayedUnderlyings, relayed => relayed.CurrentSpotUnderlyings(), StreamQuotesOfAsync, timeProvider, cancellationToken);
 
     private async IAsyncEnumerable<UnderlyingPriceQuote> StreamQuotesOfAsync(IReadOnlyList<string> followedUnderlyings, [EnumeratorCancellation] CancellationToken cancellationToken)
     {

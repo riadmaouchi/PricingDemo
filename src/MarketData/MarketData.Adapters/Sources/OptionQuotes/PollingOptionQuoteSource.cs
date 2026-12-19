@@ -24,7 +24,7 @@ public sealed partial class PollingOptionQuoteSource(
         using var timer = new PeriodicTimer(sourceOptions.Value.PollingInterval, timeProvider);
         do
         {
-            foreach (var update in await ReadQuotesAsync(relayedUnderlyings.OptionUnderlyings, cancellationToken))
+            foreach (var update in await ReadQuotesAsync(relayedUnderlyings.CurrentOptionUnderlyings(), cancellationToken))
             {
                 metrics.RecordVenueQuote(Venue, update.UnderlyingSymbol);
                 yield return update;

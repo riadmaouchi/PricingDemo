@@ -9,9 +9,9 @@ public sealed class ConfiguredUnderlyings(IOptions<MarketDataUnderlyingsOptions>
 
     public long Version => 0;
 
-    public IReadOnlyList<string> OptionUnderlyings => options.Value.EffectiveSymbols;
+    public IReadOnlyList<string> CurrentOptionUnderlyings() => options.Value.EffectiveSymbols;
 
-    public IReadOnlyList<string> SpotUnderlyings => options.Value.EffectiveSymbols;
+    public IReadOnlyList<string> CurrentSpotUnderlyings() => options.Value.EffectiveSymbols;
 
     public bool RelaysChain(string underlyingSymbol, DateOnly expiryDate) => true;
 

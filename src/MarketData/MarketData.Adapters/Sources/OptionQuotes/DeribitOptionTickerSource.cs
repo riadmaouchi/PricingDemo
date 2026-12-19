@@ -27,7 +27,7 @@ public sealed partial class DeribitOptionTickerSource(
     private const int HeartbeatIntervalInSeconds = 15;
 
     public IAsyncEnumerable<OptionQuoteUpdate> StreamQuotesAsync(CancellationToken cancellationToken) =>
-        RelayedUnderlyingsFollowing.FollowAsync(relayedUnderlyings, relayed => relayed.OptionUnderlyings, StreamQuotesOfAsync, timeProvider, cancellationToken);
+        RelayedUnderlyingsFollowing.FollowAsync(relayedUnderlyings, relayed => relayed.CurrentOptionUnderlyings(), StreamQuotesOfAsync, timeProvider, cancellationToken);
 
     private async IAsyncEnumerable<OptionQuoteUpdate> StreamQuotesOfAsync(IReadOnlyList<string> followedUnderlyings, [EnumeratorCancellation] CancellationToken cancellationToken)
     {

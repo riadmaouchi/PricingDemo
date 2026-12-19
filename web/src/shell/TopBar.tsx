@@ -11,10 +11,19 @@ import { LanguageSwitcher } from "./LanguageSwitcher";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
 export type DeskView =
-  "chain" | "trades" | "quoteRequests" | "positions" | "sheets" | "parameters" | "markets" | "instruments";
+  | "chain"
+  | "workspaces"
+  | "trades"
+  | "quoteRequests"
+  | "positions"
+  | "sheets"
+  | "parameters"
+  | "markets"
+  | "instruments";
 
 export const allDeskViews: readonly DeskView[] = [
   "chain",
+  "workspaces",
   "quoteRequests",
   "positions",
   "sheets",
@@ -23,7 +32,13 @@ export const allDeskViews: readonly DeskView[] = [
   "instruments",
 ];
 
-export const traderOnlyViews: readonly DeskView[] = ["quoteRequests", "positions", "sheets", "parameters"];
+export const traderOnlyViews: readonly DeskView[] = [
+  "workspaces",
+  "quoteRequests",
+  "positions",
+  "sheets",
+  "parameters",
+];
 
 function traderInitials(traderName: string): string {
   return (
@@ -57,9 +72,11 @@ export const deskViewOptions: {
     | "topBar.sheetsView"
     | "topBar.parametersView"
     | "topBar.marketsView"
-    | "topBar.referentialView";
+    | "topBar.referentialView"
+    | "topBar.workspacesView";
 }[] = [
   { view: "chain", label: "topBar.chainView" },
+  { view: "workspaces", label: "topBar.workspacesView" },
   { view: "trades", label: "topBar.tradesView" },
   { view: "quoteRequests", label: "topBar.quoteRequestsView" },
   { view: "positions", label: "topBar.positionsView" },

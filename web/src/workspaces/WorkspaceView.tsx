@@ -1,0 +1,220 @@
+import "react-grid-layout/css/styles.css";
+import "./WorkspaceView.css";
+import {
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ArrowUpIcon,
+  ChevronsDownIcon,
+  ChevronsUpIcon,
+  MinusIcon,
+  PlusIcon,
+  XIcon,
+} from "lucide-react";
+import { type ReactNode, Suspense, useState } from "react";
+import ReactGridLayout, { useContainerWidth } from "react-grid-layout";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { addWorkspaceMessages } from "./workspaceMessages";
+import {
+  activateWorkspace,
+  activeWorkspaceOf,
+  addWidget,
+  createWorkspace,
+  deleteWorkspace,
+  gridColumns,
+  mostWidgetsPerWorkspace,
+  mostWorkspaces,
+  nudgeWidget,
+  placeWidgets,
+  removeWidget,
+  renameWorkspace,
+  type UserWorkspaces,
+  type WidgetKind,
+  type WorkspaceWidget,
+} from "./workspaces";
+
+addWorkspaceMessages();
+
+const rowHeightInPixels = 24;
+
+type WorkspaceViewProps = {
+  workspaces: UserWorkspaces;
+  offeredKinds: readonly WidgetKind[];
+  onChange: (change: (current: UserWorkspaces) => UserWorkspaces) => void;
+  renderWidget: (kind: WidgetKind) => ReactNode;
+  newId: () => string;
+};
+
+export function WorkspaceView({
+  workspaces,
+  offeredKinds,
+  onChange,
+  renderWidget,
+  newId,
+}: Readonly<WorkspaceViewProps>) {
+  const { t } = useTranslation();
+  const { width, containerRef, mounted } = useContainerWidth();
+  const active = activeWorkspaceOf(workspaces);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const shownWidgets = active.widgets.filter((widget) => offeredKinds.includes(widget.kind));
+  return (
+    <section className="workspace" aria-label={t("workspaces.title")}>
+      <div className="workspace-bar">
+        <div role="tablist" aria-label={t("workspaces.list")} className="workspace-tabs">
+          {workspaces.workspaces.map((workspace) => (
+            <button
+              key={workspace.id}
+              type="button"
+              role="tab"
+              aria-selected={workspace.id === active.id}
+              className="workspace-tab"
+              onClick={() => onChange((current) => activateWorkspace(current, workspace.id))}
+            >
+              {workspace.name}
+            </button>
+          ))}
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={workspaces.workspaces.length >= mostWorkspaces}
+          onClick={() =>
+            onChange((current) =>
+              createWorkspace(current, t("workspaces.defaultName", { count: current.workspaces.length + 1 }), newId()),
+            )
+          }
+        >
+          <PlusIcon />
+          {t("workspaces.create")}
+        </Button>
+        {renaming === active.id ? (
+          <form
+            className="workspace-rename"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const name = new FormData(event.currentTarget).get("name");
+              onChange((current) => renameWorkspace(current, active.id, typeof name === "string" ? name : ""));
+              setRenaming(null);
+            }}
+          >
+            <input name="name" defaultValue={active.name} aria-label={t("workspaces.name")} maxLength={40} />
+            <Button type="submit" size="sm">
+              {t("workspaces.save")}
+            </Button>
+          </form>
+        ) : (
+          <Button variant="ghost" size="sm" onClick={() => setRenaming(active.id)}>
+            {t("workspaces.rename")}
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={workspaces.workspaces.length <= 1}
+          onClick={() => onChange((current) => deleteWorkspace(current, active.id))}
+        >
+          {t("workspaces.delete")}
+        </Button>
+        <label className="workspace-add">
+          {t("workspaces.addWidget")}
+          <select
+            value=""
+            disabled={active.widgets.length >= mostWidgetsPerWorkspace}
+            onChange={(event) => {
+              const kind = offeredKinds.find((offered) => offered === event.target.value);
+              if (kind) {
+                onChange((current) => addWidget(current, kind, newId()));
+              }
+            }}
+          >
+            <option value="">{t("workspaces.chooseWidget")}</option>
+            {offeredKinds.map((kind) => (
+              <option key={kind} value={kind}>
+                {t(`workspaces.widgets.${kind}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div ref={containerRef} className="workspace-grid">
+        {shownWidgets.length === 0 && <p className="panel-hint">{t("workspaces.empty")}</p>}
+        {mounted && (
+          <ReactGridLayout
+            width={width}
+            layout={shownWidgets.map((widget) => ({
+              i: widget.id,
+              x: widget.x,
+              y: widget.y,
+              w: widget.width,
+              h: widget.height,
+            }))}
+            gridConfig={{ cols: gridColumns, rowHeight: rowHeightInPixels }}
+            dragConfig={{ enabled: true, handle: ".workspace-widget-handle" }}
+            onLayoutChange={(layout) => onChange((current) => placeWidgets(current, layout))}
+          >
+            {shownWidgets.map((widget) => (
+              <div key={widget.id} className="workspace-widget">
+                <WidgetFrame widget={widget} onChange={onChange}>
+                  {renderWidget(widget.kind)}
+                </WidgetFrame>
+              </div>
+            ))}
+          </ReactGridLayout>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function WidgetFrame({
+  widget,
+  onChange,
+  children,
+}: Readonly<{ widget: WorkspaceWidget; onChange: WorkspaceViewProps["onChange"]; children: ReactNode }>) {
+  const { t } = useTranslation();
+  const title = t(`workspaces.widgets.${widget.kind}`);
+  const nudge = (change: Parameters<typeof nudgeWidget>[2]) =>
+    onChange((current) => nudgeWidget(current, widget.id, change));
+  const controls = [
+    { label: t("workspaces.moveLeft", { widget: title }), icon: <ArrowLeftIcon />, change: { x: -1 } },
+    { label: t("workspaces.moveRight", { widget: title }), icon: <ArrowRightIcon />, change: { x: 1 } },
+    { label: t("workspaces.moveUp", { widget: title }), icon: <ArrowUpIcon />, change: { y: -1 } },
+    { label: t("workspaces.moveDown", { widget: title }), icon: <ArrowDownIcon />, change: { y: 1 } },
+    { label: t("workspaces.narrower", { widget: title }), icon: <MinusIcon />, change: { width: -1 } },
+    { label: t("workspaces.wider", { widget: title }), icon: <PlusIcon />, change: { width: 1 } },
+    { label: t("workspaces.shorter", { widget: title }), icon: <ChevronsUpIcon />, change: { height: -1 } },
+    { label: t("workspaces.taller", { widget: title }), icon: <ChevronsDownIcon />, change: { height: 1 } },
+  ];
+  return (
+    <section className="workspace-widget-frame" aria-label={title}>
+      <header className="workspace-widget-header">
+        <span className="workspace-widget-handle">{title}</span>
+        {controls.map((control) => (
+          <button
+            key={control.label}
+            type="button"
+            className="workspace-widget-control"
+            aria-label={control.label}
+            title={control.label}
+            onClick={() => nudge(control.change)}
+          >
+            {control.icon}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="workspace-widget-control"
+          aria-label={t("workspaces.remove", { widget: title })}
+          title={t("workspaces.remove", { widget: title })}
+          onClick={() => onChange((current) => removeWidget(current, widget.id))}
+        >
+          <XIcon />
+        </button>
+      </header>
+      <div className="workspace-widget-body">
+        <Suspense fallback={<div className="grid-skeleton" />}>{children}</Suspense>
+      </div>
+    </section>
+  );
+}

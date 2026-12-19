@@ -79,6 +79,25 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_chain_followed_later_gets_the_newest_parameters_the_underlying_kept_never_an_older_or_replayed_version()
+    {
+        var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("KEPTPARAMS");
+        await underlying.ApplyPricingParametersAsync(new UnderlyingPricingParametersUpdate(0.9, 0.04, 0, Version: 3));
+        await underlying.ApplyPricingParametersAsync(new UnderlyingPricingParametersUpdate(0.3, 0.04, 0, Version: 2));
+        await underlying.ApplyPricingParametersAsync(new UnderlyingPricingParametersUpdate(0.3, 0.04, 0, Version: 3));
+        var chainKey = ListChain("KEPTPARAMS", DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(50)));
+        await using var watcher = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(chainKey)
+            .WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken)
+            .GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        var kept = NextUpdateMatchingAsync(watcher, update => update.PricingParametersVersion != InitialParameters.Version && update.SpotPrice == 60_000);
+
+        await underlying.QuoteVenueSpotAsync("deribit", 60_000, TestClock.Current.GetUtcNow());
+
+        var update = await kept;
+        (update.PricingParametersVersion, update.ModelVolatility).ShouldBe((3, 0.9));
+    }
+
+    [Fact]
     public async Task Watching_a_chain_that_is_not_listed_ends_immediately()
     {
         var unlistedChainKey = OptionChainGrainKey.For("UNLISTED", DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(10)));

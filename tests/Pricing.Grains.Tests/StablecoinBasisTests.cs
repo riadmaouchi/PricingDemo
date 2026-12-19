@@ -35,5 +35,13 @@ public sealed class StablecoinBasisTests(PricingClusterFixture fixture)
 
         (await WaitForSpotAsync(underlying, price => Math.Abs(price - 60_120) < 1e-6)).Price.ShouldBe(60_120, 1e-6);
         (await tether.DescribeCompositeSpotAsync()).ShouldNotBeNull().Price.ShouldBe(1.002, 1e-9);
+
+        var restoredAt = TestClock.Current.GetUtcNow();
+        await tether.QuoteVenueSpotAsync("kraken", 1, restoredAt);
+        await tether.QuoteVenueSpotAsync("coinbase", 1, restoredAt);
+        await underlying.QuoteVenueSpotAsync("binance", 60_000, restoredAt);
+        await underlying.QuoteVenueSpotAsync("bybit", 60_000, restoredAt);
+        await underlying.QuoteVenueSpotAsync("coinbase", 60_120, restoredAt);
+        (await WaitForSpotAsync(underlying, price => Math.Abs(price - 60_000) < 1e-6)).Price.ShouldBe(60_000, 1e-6);
     }
 }

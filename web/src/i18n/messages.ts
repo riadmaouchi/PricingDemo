@@ -313,6 +313,15 @@ const deskMessages = {
   },
   trades: {
     title: { fr: "Mes trades", en: "My trades" },
+    filter: { fr: "Résultat", en: "Outcome" },
+    filters: {
+      all: { fr: "Tout", en: "All" },
+      Accepted: { fr: "Traités", en: "Traded" },
+      Rejected: { fr: "Refusés", en: "Declined" },
+      Cancelled: { fr: "Annulés", en: "Cancelled" },
+      Expired: { fr: "Expirés", en: "Expired" },
+    },
+    exportCsv: { fr: "Exporter en CSV", en: "Export as CSV" },
     portfolio: {
       title: { fr: "Mon portefeuille", en: "My portfolio" },
       empty: { fr: "Aucune position ouverte.", en: "No open position." },

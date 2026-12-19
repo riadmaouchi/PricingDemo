@@ -31,6 +31,11 @@ description = "Run the whole platform with Aspire (services in process, dependen
 run = "dotnet run --project src/Platform/AppHost"
 env = { DOTNET_ASPIRE_CONTAINER_RUNTIME = "podman" }
 
+[tasks."dev:tools"]
+description = "Run the platform with Aspire and the testing tools: RedisInsight on both Valkeys, the console of the broker (Redpanda Console or NUI for NATS), pgweb as always"
+run = "dotnet run --project src/Platform/AppHost -- --Tools:Testing=true"
+env = { DOTNET_ASPIRE_CONTAINER_RUNTIME = "podman" }
+
 [tasks."platform:stop"]
 description = "Stop the Kubernetes platform without destroying it (frees the machine for Aspire)"
 run = "node eng/stopWorkstationPlatformCommand.ts"

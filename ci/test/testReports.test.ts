@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { flakyLogLines, flakyTestsOf, groupSummary, lastLines, outcomeOfTrx, rerunFilterOf, stabilityReport, unstableTestsOf } from "../src/testReports.ts";
+import {
+  deskFilesToRerun,
+  failedDeskTestsOf,
+  flakyLogLines,
+  flakyTestsOf,
+  groupSummary,
+  lastLines,
+  outcomeOfTrx,
+  rerunFilterOf,
+  stabilityReport,
+  unstableTestsOf,
+} from "../src/testReports.ts";
 
 const trx = `<?xml version="1.0" encoding="utf-8"?>
 <TestRun>
@@ -109,6 +120,38 @@ describe("stability of the suites", () => {
     const report = stabilityReport(3, [{ test: "Grains: Ns.Journal", failedRepetitions: 2 }], ["Grains: Ns.Broken"]);
     assert.match(report, /Flaky tests \(failed in some repetitions only; fix them\):\n- Grains: Ns.Journal: failed 2 of 3/);
     assert.match(report, /Failing in every repetition:\n- Grains: Ns.Broken/);
+  });
+});
+
+describe("flaky desk tests", () => {
+  const vitestJson = JSON.stringify({
+    testResults: [
+      {
+        name: "/web/src/quotes/RiskStrip.test.tsx",
+        assertionResults: [
+          { status: "passed", fullName: "RiskStrip shows the limits" },
+          { status: "failed", fullName: "RiskStrip follows the desk as it changes" },
+        ],
+      },
+      { name: "/web/src/chains/chainPrecision.test.ts", assertionResults: [{ status: "failed", fullName: "chain precision rounds the forward" }] },
+      { name: "/web/src/App.test.tsx", assertionResults: [{ status: "passed", fullName: "App opens" }] },
+    ],
+  });
+
+  it("reads the failed desk tests with their files, relative to the desk", () => {
+    assert.deepEqual(failedDeskTestsOf(vitestJson), [
+      { file: "src/quotes/RiskStrip.test.tsx", test: "RiskStrip follows the desk as it changes" },
+      { file: "src/chains/chainPrecision.test.ts", test: "chain precision rounds the forward" },
+    ]);
+    assert.deepEqual(failedDeskTestsOf("not json"), []);
+    assert.deepEqual(failedDeskTestsOf("{}"), []);
+  });
+
+  it("reruns each failed file once", () => {
+    assert.deepEqual(deskFilesToRerun([...failedDeskTestsOf(vitestJson), { file: "src/quotes/RiskStrip.test.tsx", test: "again" }, { file: "", test: "x" }]), [
+      "src/chains/chainPrecision.test.ts",
+      "src/quotes/RiskStrip.test.tsx",
+    ]);
   });
 });
 

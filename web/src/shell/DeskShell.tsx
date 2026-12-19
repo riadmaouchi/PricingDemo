@@ -10,18 +10,21 @@ import type { TraderBoard } from "../chains/traderBoard";
 import { useFavouriteSpots } from "../chains/useFavouriteSpots";
 import { type ChainSelection, useOptionChainStream } from "../chains/useOptionChainStream";
 import { QuoteTicketsProvider } from "../quotes/quoteTickets";
-import { canRequestPrices, type SignedInTrader, useSignedInTrader } from "../session/useSignedInTrader";
+import { canMakePrices, canRequestPrices, type SignedInTrader, useSignedInTrader } from "../session/useSignedInTrader";
 import { isDarkDeskTheme, useDeskTheme } from "./deskTheme";
 import { isPaletteShortcut } from "./paletteShortcut";
+import { SidePanelPicker } from "./SidePanelPicker";
 import { SignIn } from "./SignIn";
 import { StatusBar } from "./StatusBar";
 import { type DeskView, TopBar } from "./TopBar";
+import { useDeskLayout } from "./useDeskLayout";
 import { useNow } from "./useNow";
 
 const UnderlyingPicker = lazy(() =>
   import("../chains/UnderlyingPicker").then((module) => ({ default: module.UnderlyingPicker })),
 );
 const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
+const ChainWorkspace = lazy(() => import("./ChainWorkspace").then((module) => ({ default: module.ChainWorkspace })));
 const CommandPalette = lazy(() => import("./CommandPalette").then((module) => ({ default: module.CommandPalette })));
 
 const defaultUnderlyingSymbol = "BTC";
@@ -84,6 +87,8 @@ export function DeskShell({
     rememberView(next);
     setChosenView(next);
   }, []);
+  const arrangesPanels = trader.data !== undefined && trader.data !== null && canMakePrices(trader.data);
+  const { layout, change: changeLayout } = useDeskLayout(arrangesPanels);
   const streamedSelection = selection.expiryDate ? selection : null;
   const { board, status } = useOptionChainStream(streamedSelection);
   const now = useNow(1_000);
@@ -108,6 +113,22 @@ export function DeskShell({
   const view = chosenView ?? firstViewOf(trader.data);
   const shownView = availableViews.includes(view) ? view : "chain";
   const boardHostProps = pricingParametersOf ? { pricingParametersOf } : {};
+  const chainBoard = (
+    <OptionChainBoard
+      board={board}
+      status={status}
+      now={now}
+      theme={theme}
+      isFavourite={streamedSelection !== null && isFavourite(favourites, streamedSelection)}
+      canRequestPrices={canRequestPrices(trader.data)}
+      {...boardHostProps}
+      onToggleFavourite={() => {
+        if (streamedSelection) {
+          toggleFavourite(streamedSelection);
+        }
+      }}
+    />
+  );
   return (
     <TooltipProvider>
       <QuoteTicketsProvider>
@@ -155,21 +176,29 @@ export function DeskShell({
                 onSelect={selectExpiry}
                 onNearestExpiry={openNearestExpiryUnlessChosen}
               />
-              <main className="terminal-main">
-                <OptionChainBoard
-                  board={board}
-                  status={status}
-                  now={now}
-                  theme={theme}
-                  isFavourite={streamedSelection !== null && isFavourite(favourites, streamedSelection)}
-                  canRequestPrices={canRequestPrices(trader.data)}
-                  {...boardHostProps}
-                  onToggleFavourite={() => {
-                    if (streamedSelection) {
-                      toggleFavourite(streamedSelection);
-                    }
-                  }}
+              {arrangesPanels && (
+                <SidePanelPicker
+                  sidePanel={layout.sidePanel}
+                  onSidePanel={(sidePanel) => changeLayout({ ...layout, sidePanel })}
                 />
+              )}
+              <main className="terminal-main">
+                {arrangesPanels && layout.sidePanel !== "none" ? (
+                  <Suspense fallback={<div className="grid-skeleton" />}>
+                    <ChainWorkspace
+                      board={chainBoard}
+                      side={
+                        <Suspense fallback={<div className="grid-skeleton" />}>
+                          {fullWidthViewOf(layout.sidePanel, board, selection.underlyingSymbol)}
+                        </Suspense>
+                      }
+                      sidePanelPercent={layout.sidePanelPercent}
+                      onSidePanelPercent={(sidePanelPercent) => changeLayout({ ...layout, sidePanelPercent })}
+                    />
+                  </Suspense>
+                ) : (
+                  chainBoard
+                )}
               </main>
             </>
           ) : (

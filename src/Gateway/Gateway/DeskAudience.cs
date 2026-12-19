@@ -36,6 +36,7 @@ public static class DeskAudience
         endpoints.MapHub<QuoteRequestHub>(ClientQuoteRequestHub.Path, hub => hub.CloseOnAuthenticationExpiration = true);
         endpoints.MapDeskModelContext();
         endpoints.MapPricingSheetEndpoints();
+        endpoints.MapDeskLayoutEndpoints();
         return endpoints;
     }
 }

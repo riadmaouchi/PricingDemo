@@ -1,0 +1,28 @@
+.chain-workspace {
+  height: 100%;
+}
+
+.chain-workspace-board,
+.chain-workspace-side {
+  min-width: 0;
+  overflow: auto;
+}
+
+.chain-workspace-separator {
+  width: 4px;
+  background: var(--border);
+  cursor: col-resize;
+}
+
+.chain-workspace-separator:hover,
+.chain-workspace-separator:focus-visible {
+  background: var(--brand);
+}
+
+.side-panel-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+}

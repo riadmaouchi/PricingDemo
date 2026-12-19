@@ -16,9 +16,10 @@ public sealed class SimulatedOptionQuoteSourceTests
         var source = new SimulatedOptionQuoteSource(Options.Create(spots ?? new SimulatedPriceSourceOptions()), Options.Create(market), clock);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var updates = new List<OptionQuoteUpdate>();
+        var stopping = stop.Token;
         var reading = Task.Run(async () =>
         {
-            await foreach (var update in source.StreamQuotesAsync(stop.Token))
+            await foreach (var update in source.StreamQuotesAsync(stopping))
             {
                 updates.Add(update);
             }

@@ -18,20 +18,20 @@ export function StrategySensitivities({ legs, board, quantity }: Readonly<Strate
   const moves = strategyMovesOf(greeks, spot);
   const move = formatters.price.format(moves.spotMove);
   const outcomes = [
-    { condition: t("quotes.payoff.sensitivities.spotRises", { move }), value: moves.ifSpotRises },
-    { condition: t("quotes.payoff.sensitivities.spotFalls", { move }), value: moves.ifSpotFalls },
-    { condition: t("quotes.payoff.sensitivities.volatilityRises"), value: moves.perVolatilityPoint },
-    { condition: t("quotes.payoff.sensitivities.dayPasses"), value: moves.perDay },
+    { condition: t("client.sensitivities.spotRises", { move }), value: moves.ifSpotRises },
+    { condition: t("client.sensitivities.spotFalls", { move }), value: moves.ifSpotFalls },
+    { condition: t("client.sensitivities.volatilityRises"), value: moves.perVolatilityPoint },
+    { condition: t("client.sensitivities.dayPasses"), value: moves.perDay },
   ];
   return (
-    <section className="strategy-sensitivities" aria-label={t("quotes.payoff.sensitivities.title")}>
-      <h3>{t("quotes.payoff.sensitivities.title")}</h3>
+    <section className="strategy-sensitivities" aria-label={t("client.sensitivities.title")}>
+      <h3>{t("client.sensitivities.title")}</h3>
       <dl>
         {outcomes.map(({ condition, value }) => (
           <div key={condition}>
             <dt>{condition}</dt>
             <dd className={value < 0 ? "payoff-summary-loss" : "payoff-summary-gain"}>
-              {t(value < 0 ? "quotes.payoff.sensitivities.loses" : "quotes.payoff.sensitivities.gains", {
+              {t(value < 0 ? "client.sensitivities.loses" : "client.sensitivities.gains", {
                 amount: formatters.price.format(Math.abs(value)),
               })}
             </dd>

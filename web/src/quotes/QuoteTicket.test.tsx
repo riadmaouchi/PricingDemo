@@ -249,14 +249,14 @@ describe("quote ticket", () => {
     } as unknown as TraderBoard;
 
     const sameChain = ticketFor(christmasPut, christmasBoard);
-    const sensitivities = screen.getByRole("region", { name: i18next.t("quotes.payoff.sensitivities.title") });
+    const sensitivities = screen.getByRole("region", { name: i18next.t("client.sensitivities.title") });
     expect(within(sensitivities).getAllByRole("definition")[0]).toHaveTextContent(
-      i18next.t("quotes.payoff.sensitivities.loses", { amount: formatters.price.format(250) }),
+      i18next.t("client.sensitivities.loses", { amount: formatters.price.format(250) }),
     );
     sameChain.view.unmount();
 
     ticketFor(christmasPut, { ...christmasBoard, ExpiryDate: "2027-03-26" } as TraderBoard);
-    expect(screen.queryByRole("region", { name: i18next.t("quotes.payoff.sensitivities.title") })).toBeNull();
+    expect(screen.queryByRole("region", { name: i18next.t("client.sensitivities.title") })).toBeNull();
   });
 
   it("draws the payoff of the option at expiry, its shape before the price and its risk at the price", async () => {

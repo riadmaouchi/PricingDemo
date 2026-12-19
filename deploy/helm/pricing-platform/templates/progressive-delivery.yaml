@@ -25,8 +25,48 @@ spec:
     scaleDown: progressively
   strategy:
     canary:
+      {{- if include "pricing-platform.canaryAnalysed" $ }}
+      analysis:
+        templates:
+          - templateName: {{ $.Release.Name }}-canary-health
+        startingStep: 1
+        args:
+          - name: service-name
+            value: {{ $service.name }}
+      {{- end }}
       steps:
         {{- toYaml $.Values.progressiveDelivery.canary | nindent 8 }}
 {{- end }}
 {{- end }}
+{{- end }}
+{{- if include "pricing-platform.canaryAnalysed" . }}
+{{- $analysis := .Values.progressiveDelivery.analysis }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: {{ .Release.Name }}-canary-health
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  args:
+    - name: service-name
+  metrics:
+    - name: server-error-ratio
+      interval: {{ $analysis.interval }}
+      failureLimit: {{ $analysis.failureLimit }}
+      successCondition: {{ printf "isNaN(result[0]) || result[0] <= %v" $analysis.maximumServerErrorRatio | quote }}
+      provider:
+        prometheus:
+          address: {{ $analysis.prometheusAddress }}
+          query: {{ "sum(rate(http_server_request_duration_seconds_count{job=\"pricing-platform/{{args.service-name}}\",http_response_status_code=~\"5..\"}[1m])) / sum(rate(http_server_request_duration_seconds_count{job=\"pricing-platform/{{args.service-name}}\"}[1m]))" | quote }}
+    - name: latency-p95
+      interval: {{ $analysis.interval }}
+      failureLimit: {{ $analysis.failureLimit }}
+      successCondition: {{ printf "isNaN(result[0]) || result[0] <= %v" $analysis.maximumLatencyP95Seconds | quote }}
+      provider:
+        prometheus:
+          address: {{ $analysis.prometheusAddress }}
+          query: {{ "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"pricing-platform/{{args.service-name}}\"}[1m])))" | quote }}
 {{- end }}

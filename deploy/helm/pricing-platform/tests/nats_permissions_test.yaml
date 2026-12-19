@@ -1,0 +1,17 @@
+suite: nats permissions per messaging client
+templates:
+  - charts/nats/templates/config-map.yaml
+release:
+  name: pricing-platform
+tests:
+  - it: lets each client reach the JetStream API of its own streams only, never another's
+    asserts:
+      - matchRegex:
+          path: data["nats.conf"]
+          pattern: '"\$JS\.API\.CONSUMER\.MSG\.NEXT\.QUOTING_TRADES_EXECUTED\.>"'
+      - notMatchRegex:
+          path: data["nats.conf"]
+          pattern: '"\$JS\.API\.>"'
+      - notMatchRegex:
+          path: data["nats.conf"]
+          pattern: '"\$JS\.ACK\.>"'

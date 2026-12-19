@@ -33,7 +33,7 @@ Quoting grains run in the pricing silo (`Pricing.Silo` calls `AddQuotingGrainSer
 | E2 (done on the desk: the valuation time is aged against the desk clock, a minute without valuation reads frozen; venues republish unchanged chains every 30 s, so a quiet market is never frozen and no new wire message was needed) | A frozen board looks live: the gateway sends no heartbeat and freshness is read from the last message (review D4) | A heartbeat per chain stream carrying the engine time; the board shows "stale" after two missed beats | Desk test with a frozen clock; e2e cutting the upstream | 1.5 d |
 | E3 (done: shared buckets in Valkey, local limits as the fallback) | Rate limits are per gateway pod, a deliberate approximation | Token buckets in Valkey (one Lua script, `KEYS`/`ARGV`), local fallback when Valkey is away | Two-gateway integration test | 2 d |
 | E4 | One React application with two pages; the client site starts with 217 KB of JavaScript against a 120 KB target | npm workspaces: `desk-kit` (shell, wire, formatters), `apps/client`, `apps/cockpit`; the client drops the notifications and select libraries it barely uses | Bundle budget lowered step by step | 5 d |
-| E5 | The JetStream API is open to every messaging client | Per-client JetStream permissions (streams and consumers of its own topics) | Messaging contract: a client cannot read another's stream | 1.5 d |
+| E5 (done: proven on the workstation cluster) | The JetStream API is open to every messaging client | Per-client JetStream permissions (streams and consumers of its own topics) | Messaging contract: a client cannot read another's stream | 1.5 d |
 
 ## 4. Data and market inputs
 

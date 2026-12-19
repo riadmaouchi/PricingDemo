@@ -1,8 +1,13 @@
-import { ChartSplineIcon, Columns3Icon, PanelRightIcon, RotateCcwIcon } from "lucide-react";
+import { ChartSplineIcon, Columns3Icon, PanelRightIcon } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { type ChainLayout, type OptionalColumnSet, optionalColumnSets } from "./chainLayout";
+
+const ChainColumnsMenu = lazy(() =>
+  import("./ChainColumnsMenu").then((module) => ({ default: module.ChainColumnsMenu })),
+);
+
 import { signalThresholdsInTicks } from "./marketPosition";
 
 type ChainLayoutToolbarProps = {
@@ -27,39 +32,21 @@ export function ChainLayoutToolbar({
   const { t } = useTranslation();
   return (
     <div className="chain-toolbar" role="toolbar" aria-label={t("layout.toolbar")}>
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button variant="ghost" size="sm">
+      <Suspense
+        fallback={
+          <Button variant="ghost" size="sm" disabled>
             <Columns3Icon />
             {t("layout.columns")}
           </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-60 p-2" align="start">
-          <fieldset className="chain-columns">
-            <legend className="provider-section-title">{t("layout.columns")}</legend>
-            {offeredColumnSets.map((set) => (
-              <label key={set} className="chain-columns-choice">
-                <input
-                  type="checkbox"
-                  checked={layout.shownColumnSets.includes(set)}
-                  onChange={() => onToggleColumnSet(set)}
-                />
-                {t(`layout.sets.${set}`)}
-              </label>
-            ))}
-          </fieldset>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start"
-            disabled={Object.keys(layout.columnWidths).length === 0}
-            onClick={onResetColumnWidths}
-          >
-            <RotateCcwIcon />
-            {t("layout.resetWidths")}
-          </Button>
-        </PopoverContent>
-      </Popover>
+        }
+      >
+        <ChainColumnsMenu
+          layout={layout}
+          offeredColumnSets={offeredColumnSets}
+          onToggleColumnSet={onToggleColumnSet}
+          onResetColumnWidths={onResetColumnWidths}
+        />
+      </Suspense>
       <Button variant="ghost" size="sm" aria-pressed={layout.isSmileShown} onClick={onToggleSmile}>
         <ChartSplineIcon />
         {t("layout.smile")}

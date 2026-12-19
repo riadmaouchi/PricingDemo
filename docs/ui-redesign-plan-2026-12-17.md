@@ -76,7 +76,7 @@ Dark by default, dense typography (tabular numbers, 13 px), colour reserved for 
 | K4 (done: request, live price with countdown, trade and receipt) | **Request a price as a flow**: request → live price with countdown → trade → confirmation receipt; clear states (waiting for the desk, price pulled, expired, rejected with the reason) | The RFS mechanics become a normal "get a quote" experience | 3 d |
 | K5 (done: positions from the client's own trades in Activity) | **Portfolio**: positions built from the client's own trades, marked at mid, P&L, expiry calendar | A client app shows what I hold (the endpoint is a new client-scoped read) | 4 d |
 | K6 (done: outcome filters and CSV export) | **Activity**: "My trades" becomes a timeline with filters and CSV export | Existing view, reshaped | 1 d |
-| K7 | **Responsive and accessible**: works on a phone, AA contrast, keyboard and screen readers | Clients are not on trading screens | with each item |
+| K7 (started: axe over every section of the client site and its price ticket in the desk tests; an end-to-end check on a phone screen, no sideways scroll and no serious axe finding with contrast) | **Responsive and accessible**: works on a phone, AA contrast, keyboard and screen readers | Clients are not on trading screens | with each item |
 | K8 | **Bundle**: the client app built from its own entry with its own small component set, 120 KB target (npm workspaces of the architecture plan, E4) | Fast first screen | with E4 |
 
 ## 3. Shared kit, nothing else shared

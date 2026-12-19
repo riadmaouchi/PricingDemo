@@ -446,6 +446,36 @@ describe("pricing desk", () => {
     expect(within(navigation).getByRole("button", { name: "Marchés" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("leaves no accessibility violation axe can find without a layout in every section of the client site, the price ticket open", async () => {
+    signedInRoles.current = ["client"];
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ClientApp />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => latestStream());
+    await push(snapshot("BTC", "2026-12-04", 1, 60_000, 2_450));
+    const navigation = screen.getByRole("navigation", { name: "Navigation" });
+    const violationsOf = async () =>
+      (await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } })).violations.map(
+        (violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`,
+      );
+    const violationsBySection: Record<string, string[]> = {};
+
+    fireEvent.click((await screen.findAllByRole("button", { name: /Demander un prix : Put/ }))[0] as HTMLElement);
+    await screen.findByRole("region", { name: /^Ticket/ }, { timeout: lazyPanelTimeoutInMilliseconds });
+    violationsBySection["Trader, ticket open"] = await violationsOf();
+    for (const section of ["Activité", "Marchés"]) {
+      fireEvent.click(within(navigation).getByRole("button", { name: section }));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      violationsBySection[section] = await violationsOf();
+    }
+
+    expect(violationsBySection).toEqual({ "Trader, ticket open": [], Activité: [], Marchés: [] });
+  });
+
   it("goes to a view from the command palette opened with Ctrl+K", async () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

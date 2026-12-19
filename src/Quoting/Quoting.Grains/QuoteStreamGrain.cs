@@ -275,6 +275,12 @@ public sealed partial class QuoteStreamGrain(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Reminder of the unpublished legs of {RequestId} could not be removed; it will remove itself at its next tick")]
     private partial void LogReminderKept(Exception exception, Guid requestId);
 
+    private static Guid[] LegsOn(QuoteStream followedStream, string chainKey) =>
+        [.. followedStream.Strategy.Legs
+            .Select(leg => leg.Option)
+            .Where(option => OptionChainGrainKey.For(option.UnderlyingSymbol, option.ExpiryDate) == chainKey)
+            .Select(option => option.OptionId)];
+
     private QuoteStream OpenStream() =>
         stream ?? throw new QuoteStreamUnavailableException($"No stream was requested under {this.GetPrimaryKey()}.");
 
@@ -288,7 +294,7 @@ public sealed partial class QuoteStreamGrain(
         {
             try
             {
-                await foreach (var update in GrainFactory.GetGrain<IOptionChainGrain>(chainKey).WatchTheoreticalValuesAsync(cancellationToken))
+                await foreach (var update in GrainFactory.GetGrain<IOptionChainGrain>(chainKey).WatchOptionsAsync(LegsOn(followedStream, chainKey), cancellationToken))
                 {
                     if (await StopsFollowingAfterAsync(followedStream, update))
                     {

@@ -32,6 +32,18 @@ public sealed record OptionTheoreticalValueColumns(
 
     public int IndexOf(Guid optionId) => Array.IndexOf(OptionIds, optionId);
 
+    public OptionTheoreticalValueColumns Only(IReadOnlyCollection<Guid> optionIds)
+    {
+        var indices = optionIds.Select(IndexOf).Where(index => index >= 0).Distinct().ToArray();
+        T[] Pick<T>(T[] column) => [.. indices.Select(index => column[index])];
+        return new(
+            Pick(OptionIds), Pick(Rights), Pick(Strikes), Pick(TheoreticalValues), Pick(Deltas), Pick(Gammas), Pick(Vegas), Pick(Thetas), Pick(Rhos),
+            Pick(BidPrices), Pick(AskPrices), Pick(BidImpliedVolatilities), Pick(MidImpliedVolatilities), Pick(AskImpliedVolatilities), Pick(MarkImpliedVolatilities),
+            Pick(TickSizes), Pick(BidAmounts), Pick(AskAmounts), Pick(ModelVolatilities), Pick(BidVenues), Pick(AskVenues),
+            DeskFairValues is { } fairValues ? Pick(fairValues) : null,
+            DeskVolatilities is { } volatilities ? Pick(volatilities) : null);
+    }
+
     public OptionTheoreticalValueLine LineAt(int index) =>
         new(
             OptionIds[index],

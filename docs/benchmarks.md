@@ -480,3 +480,14 @@ The remaining kilobyte is Radix internals shared by the popover (at start) and t
 
 Measured again once merged after the command palette (which moved Radix internals into a shared chunk): `client.html` 204.8 KB with 17 chunks, `index.html` 232.0 KB. The budgets stay at 234 and 210 KB; the client page towards 120 KB remains item K8 of the UI plan.
 
+## A request watches only its legs (19 December 2026)
+
+`dotnet run -c Release --project benchmarks/Pricing.Benchmarks -- --filter "*RequestChainWatch*" --job short`, Orleans serializer. A request for stream received every update of its whole chain, then looked its legs up in it; it now watches only the options of its legs (`IOptionChainGrain.WatchOptionsAsync`, `OptionTheoreticalValueColumns.Only`).
+
+| Options in the chain | Bytes per update, whole chain | Bytes per update, legs only | Time | Allocated |
+|---:|---:|---:|---:|---:|
+| 200 | 39,430 | 403 | 19.2 µs → 0.94 µs | 43.2 KB → 4.8 KB |
+| 1,000 | 196,230 | 403 | 178.4 µs → 1.07 µs | 215.2 KB → 4.8 KB |
+
+At 1,000 options and 100 open requests on a chain, each revaluation used to send about 19.6 MB to the requests; it now sends about 40 KB. The budgets of the four benchmarks are recorded in `benchmarks/allocation-budget.json`.
+

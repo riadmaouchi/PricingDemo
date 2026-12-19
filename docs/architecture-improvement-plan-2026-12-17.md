@@ -23,7 +23,7 @@ Quoting grains run in the pricing silo (`Pricing.Silo` calls `AddQuotingGrainSer
 | I2 | **Measure first**: load test with many open requests during a revaluation storm; metric `quoting.refresh_delay` (time between a chain update and the quote it produces) next to the revaluation time | Recorded in `benchmarks.md` with a budget | 1.5 d |
 | I3 | Only if I2 shows contention: dedicated quoting silo with silo roles and placement | Same load test, before and after | 4 d |
 | I4 (done: `LatestValuePerKey`, per underlying and venue) | Market data ingestion is one sequential loop per topic per silo (review D2): a slow grain call stalls every underlying | Partition the consumer by underlying (a bounded channel per key, latest value only) so one slow underlying never delays another | Coyote scenario; test with one stalled underlying | 3 d |
-| I5 | Each request costs a whole chain update per refresh and the blotter re-emits every view to every trader (review D5) | A per-option watch on the chain grain (one value, not the columnar chain) and blotter deltas per trader | Allocation benchmark; load test | 4 d |
+| I5 (first half done: a request watches only its legs; blotter deltas per trader still to come) | Each request costs a whole chain update per refresh and the blotter re-emits every view to every trader (review D5) | A per-option watch on the chain grain (one value, not the columnar chain) and blotter deltas per trader | Allocation benchmark; load test | 4 d |
 
 ## 3. Front doors and the edge
 

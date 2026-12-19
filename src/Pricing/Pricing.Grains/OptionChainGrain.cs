@@ -39,6 +39,16 @@ public sealed class OptionChainGrain(
         this.RegisterGrainTimer(KeepFollowingTheUnderlyingAsync, options.Value.FollowRenewalInterval, options.Value.FollowRenewalInterval);
     }
 
+    public async IAsyncEnumerable<OptionChainTheoreticalValuesUpdate> WatchOptionsAsync(
+        Guid[] optionIds,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await foreach (var update in WatchTheoreticalValuesAsync(cancellationToken))
+        {
+            yield return update with { Values = update.Values.Only(optionIds) };
+        }
+    }
+
     public async IAsyncEnumerable<OptionChainTheoreticalValuesUpdate> WatchTheoreticalValuesAsync(
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {

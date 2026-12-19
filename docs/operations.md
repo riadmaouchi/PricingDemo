@@ -131,7 +131,7 @@ Staging and production run released versions only: `imageTag` in `deploy/environ
 
 | Environment | How its version moves |
 |---|---|
-| Staging | The release pull request of release-please moves `imageTag` with the version it releases: merging it delivers the release to staging through Argo CD |
+| Staging | Once a release is published and signed, its `release` job opens `chore(deploy): promote X.Y.Z to staging`, which moves `imageTag` in `staging.yaml` (`ci/cli/promoteStagingCommand.ts`) and starts its own checks: merging it delivers the release through Argo CD, reverting it rolls staging back. The release pull request no longer moves staging, so staging never names images that are not published yet |
 | Production | A pull request `chore(deploy): promote X.Y.Z to production` moves `imageTag` in `production.yaml` once the version has run on staging |
 | Rollback | The same pull request with the previous version; database migrations are expand/contract, so the previous version runs on the newer schema |
 | Workstation | Content tags of the images built locally, never a release (`.local/image-tags.yaml`) |

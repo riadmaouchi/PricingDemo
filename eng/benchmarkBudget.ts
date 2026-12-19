@@ -21,7 +21,7 @@ export function allocationsOf(reports: readonly BenchmarkReport[]): Map<string, 
 }
 
 
-export function overspent(budget: Readonly<Record<string, number>>, measured: ReadonlyMap<string, number>): string[] {
+export function overspent(budget: Readonly<Record<string, number>>, measured: ReadonlyMap<string, number>, everyBudgetMeasured = true): string[] {
   const findings: string[] = [];
   for (const name of [...measured.keys()].sort(ordinal)) {
     const allocated = measured.get(name) ?? 0;
@@ -35,7 +35,7 @@ export function overspent(budget: Readonly<Record<string, number>>, measured: Re
       findings.push(`${name}: allocates ${allocated.toFixed(0)} B/op, budget ${budgeted.toFixed(0)} B/op (ceiling ${ceiling.toFixed(0)})`);
     }
   }
-  for (const name of Object.keys(budget).filter((budgeted) => !measured.has(budgeted)).sort(ordinal)) {
+  for (const name of Object.keys(budget).filter((budgeted) => everyBudgetMeasured && !measured.has(budgeted)).sort(ordinal)) {
     findings.push(`${name}: budgeted but not measured; remove it from the budget or run it`);
   }
   return findings;

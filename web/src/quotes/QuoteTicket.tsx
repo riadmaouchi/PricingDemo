@@ -38,6 +38,7 @@ import {
   strategyNames,
 } from "./strategies";
 import { usePriceFlash } from "./usePriceFlash";
+import { useStreamNotices } from "./useStreamNotices";
 import { reasonOf, useTicker } from "./useTicker";
 
 type QuoteTicketProps = {
@@ -372,6 +373,7 @@ function QuoteTicketForOption({ option, requestId }: Readonly<QuoteTicketProps>)
   const { language } = useDeskLanguage();
   const now = useTicker(stream !== null && isOpen(stream), countdownRefreshInMilliseconds);
   const quantity = amountToWire(typedQuantity, language);
+  useStreamNotices(stream);
   const rightLabel = option.right === "Call" ? t("inspector.call") : t("inspector.put");
 
   useEffect(() => {

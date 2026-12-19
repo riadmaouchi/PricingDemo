@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Positions.Adapters.Persistence;
+using Positions.Adapters.Settlement;
 using Positions.UseCases;
 using Quoting.Contracts;
 
@@ -19,6 +20,8 @@ public static class PositionsAdaptersHostBuilderExtensions
             DatabaseConnectionName,
             configureDbContextOptions: options => options.UseNpgsql(PositionsDatabaseSchema.ConfigureNpgsql));
         builder.Services.AddScoped<IPositionBook, EntityFrameworkPositionBook>();
+        builder.Services.AddHttpClient<IDeliveryPrices, DeribitDeliveryPrices>(client => client.BaseAddress = DeribitDeliveryPrices.BaseAddress);
+        builder.Services.AddHostedService<ExpirySettlementService>();
         builder.Services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         builder.Services.AddMessageHandler<TradeExecuted, TradeExecutedHandler>(
             new Subscription(QuotingTopics.TradesExecuted, PositionsConsumerGroup, ConsumptionMode.Competing));

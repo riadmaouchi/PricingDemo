@@ -31,3 +31,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0032](0032-azure-target-aks-declared-like-the-workstation.md) | Azure target: AKS declared like the workstation, managed data, feeders on premises | Accepted |
 | [0033](0033-one-trader-agent-per-trader-in-our-own-host.md) | One trader agent per trader, run in our own host | Accepted |
 | [0034](0034-quoting-runs-in-the-pricing-silo.md) | Quoting runs in the pricing silo until a measurement says otherwise | Accepted |
+| [0035](0035-expired-positions-settle-at-the-deribit-delivery-price.md) | Expired positions settle at the Deribit delivery price | Accepted |

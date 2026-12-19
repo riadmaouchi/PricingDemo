@@ -89,6 +89,7 @@
     <Project Path="tests/Gateway.Tests/Gateway.Tests.csproj" />
     <Project Path="tests/Quoting.Entities.Tests/Quoting.Entities.Tests.csproj" />
     <Project Path="tests/Positions.Entities.Tests/Positions.Entities.Tests.csproj" />
+    <Project Path="tests/Positions.Adapters.Tests/Positions.Adapters.Tests.csproj" />
     <Project Path="tests/Positions.UseCases.Tests/Positions.UseCases.Tests.csproj" />
     <Project Path="tests/Positions.Api.IntegrationTests/Positions.Api.IntegrationTests.csproj" />
     <Project Path="tests/Pricing.Silo.Tests/Pricing.Silo.Tests.csproj" />

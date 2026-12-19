@@ -6,6 +6,7 @@ import { groupSummary, lastLines, outcomeOfTrx, type TestRunOutcome } from "./te
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
 import { mutationScopeOf } from "./mutationScope.js";
+import { benchmarkFilterOf } from "./benchmarkFilter.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:a0a791b4c4c8256cd3dcb83006c110222cfdd806fbce556604ccf8da02b24bff";
@@ -199,13 +200,14 @@ export class PricingPlatform {
     explorationIterations = 300,
     breakingChangeDeclared = false,
     testedProjects = "*",
+    benchmarkClasses = "",
   ): Promise<Directory> {
     let passed = true;
     let detail: string;
     try {
       detail = await this.checkGroup(
         group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, deskMutation, auditsDependencies,
-        qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects,
+        qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects, benchmarkClasses,
       );
     } catch (groupError) {
       passed = false;
@@ -455,22 +457,23 @@ export class PricingPlatform {
   }
 
   @func()
-  benchmarks(): Directory {
+  benchmarks(classes = ""): Directory {
+    const selected = classes.split(",").map((name) => name.trim()).filter((name) => name.length > 0);
     return this.dotnetWorkspace()
-      .withExec(["dotnet", "run", "-c", "Release", "--project", "benchmarks/Pricing.Benchmarks", "--", "--filter", "*", "--job", "short", "--exporters", "json", "--artifacts", "/benchmarks"])
+      .withExec(["dotnet", "run", "-c", "Release", "--project", "benchmarks/Pricing.Benchmarks", "--", "--filter", ...benchmarkFilterOf(selected), "--job", "short", "--exporters", "json", "--artifacts", "/benchmarks"])
       .directory("/benchmarks/results");
   }
 
   @func()
-  benchmarkAllocationBudget(): Promise<string> {
+  benchmarkAllocationBudget(classes = ""): Promise<string> {
     return dag
       .container()
       .from(nodeImage)
       .withDirectory("/workspace/eng", this.source.directory("eng"))
       .withFile("/workspace/benchmarks/allocation-budget.json", this.source.file("benchmarks/allocation-budget.json"))
-      .withDirectory("/workspace/BenchmarkDotNet.Artifacts/results", this.benchmarks())
+      .withDirectory("/workspace/BenchmarkDotNet.Artifacts/results", this.benchmarks(classes))
       .withWorkdir("/workspace")
-      .withExec(["node", "eng/benchmarkBudgetCommand.ts"])
+      .withExec(["node", "eng/benchmarkBudgetCommand.ts", ...(classes.trim() === "" ? [] : ["--selected-only"])])
       .stdout();
   }
 
@@ -1114,12 +1117,13 @@ export class PricingPlatform {
     explorationIterations = 300,
     breakingChangeDeclared = false,
     testedProjects = "*",
+    benchmarkClasses = "",
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
     const checksOf: Record<string, () => Promise<string>[]> = {
       concurrency: () => [this.concurrencyTests(explorationIterations)],
       quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, testedProjects) : this.everyTest(testedProjects)],
-      benchmarks: () => [this.benchmarkAllocationBudget()],
+      benchmarks: () => [this.benchmarkAllocationBudget(benchmarkClasses)],
       "time-travel": () => [this.timeTravelTests()],
       mutation: () => [
         this.mutationTests(mutatedProjects, mutatedFiles)

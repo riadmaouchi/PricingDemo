@@ -66,7 +66,9 @@ public sealed record DeskQuotingMessage(
     string? HaltedBy,
     string? Reason,
     DeskExposureMessage[] Exposure,
-    string NetVegaPerVolatilityPoint)
+    string NetVegaPerVolatilityPoint,
+    string MaximumNetDollarDeltaPerUnderlying,
+    string MaximumNetVegaPerVolatilityPoint)
 {
     public static DeskQuotingMessage Of(DeskQuotingStatus status) =>
         new(
@@ -75,7 +77,9 @@ public sealed record DeskQuotingMessage(
             status.HaltedBy,
             status.Reason,
             [.. (status.Exposure ?? []).Select(underlying => new DeskExposureMessage(underlying.UnderlyingSymbol, Invariant(underlying.DollarDelta), Invariant(underlying.VegaPerVolatilityPoint)))],
-            Invariant(status.NetVegaPerVolatilityPoint));
+            Invariant(status.NetVegaPerVolatilityPoint),
+            Invariant(status.MaximumNetDollarDeltaPerUnderlying),
+            Invariant(status.MaximumNetVegaPerVolatilityPoint));
 
     private static string Invariant(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
 }

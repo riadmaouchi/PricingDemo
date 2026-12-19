@@ -240,9 +240,10 @@ public sealed partial class QuoteBlotterGrain(
     {
         exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
         var held = exposure.ByUnderlying.Select(underlying => new DeskUnderlyingExposure(underlying.UnderlyingSymbol, underlying.DollarDelta, underlying.VegaPerVolatilityPoint)).ToArray();
+        var limits = options.Value.GreekLimits;
         return Task.FromResult(desk.Halt is { } halt
-            ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason, held, exposure.NetVegaPerVolatilityPoint)
-            : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint));
+            ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint)
+            : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint));
     }
 
     public async Task<string?> ReserveExposureAsync(IReadOnlyList<DeskChainGreeks> trade)

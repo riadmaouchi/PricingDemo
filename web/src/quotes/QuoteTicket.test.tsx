@@ -63,6 +63,8 @@ function ticketFor(option: QuotedOptionRequest = christmasPut) {
       Reason: null,
       Exposure: [],
       NetVegaPerVolatilityPoint: "0",
+      MaximumNetDollarDeltaPerUnderlying: "5000000",
+      MaximumNetVegaPerVolatilityPoint: "250000",
     })),
   } satisfies QuoteRequestClient;
   const view = render(

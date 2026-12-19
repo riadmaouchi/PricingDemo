@@ -14,6 +14,7 @@ const workspaceMessageTree = {
     delete: { fr: "Supprimer l'espace", en: "Delete the workspace" },
     addWidget: { fr: "Ajouter", en: "Add" },
     chooseWidget: { fr: "un widget…", en: "a widget…" },
+    smileWaiting: { fr: "Choisissez une échéance pour voir son smile.", en: "Choose an expiry to see its smile." },
     empty: {
       fr: "Cet espace est vide : ajoutez un widget, puis placez-le en le faisant glisser par son titre.",
       en: "This workspace is empty: add a widget, then place it by dragging its title.",

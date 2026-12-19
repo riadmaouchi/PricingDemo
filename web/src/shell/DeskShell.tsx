@@ -26,11 +26,12 @@ const UnderlyingPicker = lazy(() =>
 const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
 const ChainWorkspace = lazy(() => import("./ChainWorkspace").then((module) => ({ default: module.ChainWorkspace })));
 const CommandPalette = lazy(() => import("./CommandPalette").then((module) => ({ default: module.CommandPalette })));
+const SmileWidget = lazy(() => import("../workspaces/SmileWidget").then((module) => ({ default: module.SmileWidget })));
 const WorkspaceHost = lazy(() =>
   import("../workspaces/WorkspaceHost").then((module) => ({ default: module.WorkspaceHost })),
 );
 
-const cockpitWidgets: readonly WidgetKind[] = ["chain", "sheets", "quoteRequests", "positions", "markets"];
+const cockpitWidgets: readonly WidgetKind[] = ["chain", "smile", "sheets", "quoteRequests", "positions", "markets"];
 
 const defaultUnderlyingSymbol = "BTC";
 
@@ -188,9 +189,15 @@ export function DeskShell({
               <WorkspaceHost
                 besideTheChain={layout.sidePanel === "none" ? null : layout.sidePanel}
                 offeredKinds={cockpitWidgets}
-                renderWidget={(kind) =>
-                  kind === "chain" ? chainBoard : fullWidthViewOf(kind as DeskView, board, selection.underlyingSymbol)
-                }
+                renderWidget={(kind) => {
+                  if (kind === "chain") {
+                    return chainBoard;
+                  }
+                  if (kind === "smile") {
+                    return <SmileWidget board={board} theme={theme} />;
+                  }
+                  return fullWidthViewOf(kind as DeskView, board, selection.underlyingSymbol);
+                }}
               />
             </Suspense>
           </main>

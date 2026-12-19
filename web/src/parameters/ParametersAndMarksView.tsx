@@ -16,6 +16,7 @@ import {
 } from "../chains/pricingParameters";
 import { GatewayRequestError, readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { ExpiryHolds } from "./ExpiryHolds";
 import {
   allPricingParametersPath,
   allPricingParametersQueryKey,
@@ -242,6 +243,12 @@ export function ParametersAndMarksView() {
             </tbody>
           </table>
           {expanded && <UnderlyingMarks underlyingSymbol={expanded} reason={reason} />}
+          {expanded && rows.find((row) => row.underlyingSymbol === expanded) && (
+            <ExpiryHolds
+              parameters={rows.find((row) => row.underlyingSymbol === expanded) as UnderlyingPricingParameters}
+              reason={reason}
+            />
+          )}
         </>
       )}
     </section>

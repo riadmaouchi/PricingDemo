@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { benchmarkClassOf, benchmarksCoveringChanges } from "./benchmarkSelection.ts";
 import { planOfCommandLine } from "./ciPlan.ts";
 import { type DotnetProject, referencesOf } from "./testedProjects.ts";
 
@@ -13,14 +14,21 @@ const dotnetProjects: DotnetProject[] = ["src", "tests", "benchmarks"]
       return { directory, references: referencesOf(directory, readFileSync(new URL(`${root}/${path}`, repositoryRoot), "utf8")) };
     }),
 );
-console.log(
-  JSON.stringify(
-    planOfCommandLine(
-      process.argv.slice(2),
-      readFileSync(0, "utf8"),
-      (path) => JSON.parse(readFileSync(new URL(path, repositoryRoot), "utf8")),
-      (path) => existsSync(new URL(`web/${path}`, repositoryRoot)),
-      dotnetProjects,
-    ),
-  ),
+const changedFilesText = readFileSync(0, "utf8");
+const planned = planOfCommandLine(
+  process.argv.slice(2),
+  changedFilesText,
+  (path) => JSON.parse(readFileSync(new URL(path, repositoryRoot), "utf8")),
+  (path) => existsSync(new URL(`web/${path}`, repositoryRoot)),
+  dotnetProjects,
 );
+const benchmarkDirectory = new URL("benchmarks/Pricing.Benchmarks/", repositoryRoot);
+const benchmarkClasses = existsSync(benchmarkDirectory)
+  ? readdirSync(benchmarkDirectory)
+      .filter((name) => name.endsWith("Benchmarks.cs"))
+      .map((name) => benchmarkClassOf(name, readFileSync(new URL(name, benchmarkDirectory), "utf8")))
+  : [];
+const runsEverything = process.argv[2] === "everything";
+const covering = runsEverything ? [] : benchmarksCoveringChanges(changedFilesText.split("\n").map((line) => line.trim()), benchmarkClasses);
+const groups = covering.length > 0 && !planned.groups.includes("benchmarks") ? [...planned.groups, "benchmarks"] : planned.groups;
+console.log(JSON.stringify({ ...planned, groups, benchmarkClasses: covering.join(",") }));

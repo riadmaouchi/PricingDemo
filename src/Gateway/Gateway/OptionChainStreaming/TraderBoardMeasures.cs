@@ -2,7 +2,11 @@ using Pricing.Contracts;
 
 namespace Gateway.OptionChainStreaming;
 
-public sealed record TraderBoardMeasure(string Name, double DisplayTolerance, Func<OptionTheoreticalValueColumns, double[]> ColumnOf);
+public sealed record TraderBoardMeasure(string Name, double DisplayTolerance, Func<OptionTheoreticalValueColumns, double[]> ColumnOf, bool FollowsTheTick = false)
+{
+    public double ToleranceAt(double tickSize) =>
+        FollowsTheTick && double.IsFinite(tickSize) && tickSize > 0 ? Math.Min(DisplayTolerance, tickSize / 2) : DisplayTolerance;
+}
 
 public static class TraderBoardMeasures
 {
@@ -16,25 +20,25 @@ public static class TraderBoardMeasures
 
     public static readonly TraderBoardMeasure[] All =
     [
-        new("TheoreticalValue", PriceDisplayTolerance, values => values.TheoreticalValues),
+        new("TheoreticalValue", PriceDisplayTolerance, values => values.TheoreticalValues, FollowsTheTick: true),
         new("Delta", GreekDisplayTolerance, values => values.Deltas),
         new("Gamma", GreekDisplayTolerance, values => values.Gammas),
-        new("Vega", PriceDisplayTolerance, values => values.Vegas),
-        new("Theta", PriceDisplayTolerance, values => values.Thetas),
-        new("Rho", PriceDisplayTolerance, values => values.Rhos),
-        new("BidPrice", PriceDisplayTolerance, values => values.BidPrices),
-        new("AskPrice", PriceDisplayTolerance, values => values.AskPrices),
+        new("Vega", PriceDisplayTolerance, values => values.Vegas, FollowsTheTick: true),
+        new("Theta", PriceDisplayTolerance, values => values.Thetas, FollowsTheTick: true),
+        new("Rho", PriceDisplayTolerance, values => values.Rhos, FollowsTheTick: true),
+        new("BidPrice", PriceDisplayTolerance, values => values.BidPrices, FollowsTheTick: true),
+        new("AskPrice", PriceDisplayTolerance, values => values.AskPrices, FollowsTheTick: true),
         new("BidImpliedVolatility", VolatilityDisplayTolerance, values => values.BidImpliedVolatilities),
         new("MidImpliedVolatility", VolatilityDisplayTolerance, values => values.MidImpliedVolatilities),
         new("AskImpliedVolatility", VolatilityDisplayTolerance, values => values.AskImpliedVolatilities),
         new("MarkImpliedVolatility", VolatilityDisplayTolerance, values => values.MarkImpliedVolatilities),
-        new("TickSize", PriceDisplayTolerance, values => values.TickSizes),
+        new("TickSize", PriceDisplayTolerance, values => values.TickSizes, FollowsTheTick: true),
         new("BidAmount", AmountDisplayTolerance, values => values.BidAmounts),
         new("AskAmount", AmountDisplayTolerance, values => values.AskAmounts),
         new("ModelVolatility", VolatilityDisplayTolerance, values => values.ModelVolatilities),
         new("BidVenue", VenueDisplayTolerance, values => VenueMeasuresOf(values.BidVenues)),
         new("AskVenue", VenueDisplayTolerance, values => VenueMeasuresOf(values.AskVenues)),
-        new("DeskFairValue", PriceDisplayTolerance, values => values.DeskFairValues ?? values.TheoreticalValues),
+        new("DeskFairValue", PriceDisplayTolerance, values => values.DeskFairValues ?? values.TheoreticalValues, FollowsTheTick: true),
         new("DeskVolatility", VolatilityDisplayTolerance, values => values.DeskVolatilities ?? values.ModelVolatilities),
     ];
 
@@ -59,6 +63,8 @@ public static class TraderBoardMeasures
         IndexOf("BidVenue"),
         IndexOf("AskVenue"),
     ];
+
+    public static readonly int TickSizeMeasure = IndexOf("TickSize");
 
     public static bool DisplayChanged(double sent, double current, double tolerance) =>
         double.IsNaN(sent) ? !double.IsNaN(current) : double.IsNaN(current) || Math.Abs(current - sent) >= tolerance;

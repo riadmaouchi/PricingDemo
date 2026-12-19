@@ -1,0 +1,63 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { readFromGateway, replaceOnGateway } from "../gateway/gatewayRequests";
+import { firstWorkspaces, type UserWorkspaces, userWorkspacesOf, type WidgetKind } from "./workspaces";
+
+export const workspacesPath = "/bff/workspaces";
+
+export type WorkspaceStore = {
+  read: () => Promise<UserWorkspaces | null>;
+  save: (workspaces: UserWorkspaces) => Promise<void>;
+};
+
+export const gatewayWorkspaceStore: WorkspaceStore = {
+  read: async () => userWorkspacesOf(await readFromGateway<unknown>(workspacesPath)),
+  save: (workspaces) => replaceOnGateway(workspacesPath, workspaces),
+};
+
+export const newWorkspaceId = () => `w-${crypto.randomUUID().slice(0, 8)}`;
+
+export function useWorkspaces(
+  firstName: string,
+  besideTheChain: WidgetKind | null,
+  store: WorkspaceStore = gatewayWorkspaceStore,
+  idOf: () => string = newWorkspaceId,
+) {
+  const [workspaces, setWorkspaces] = useState<UserWorkspaces | null>(null);
+  const firstOf = useRef(() => firstWorkspaces(firstName, besideTheChain, idOf));
+  useEffect(() => {
+    let isCurrent = true;
+    store
+      .read()
+      .catch(() => null)
+      .then((saved) => {
+        if (!isCurrent) {
+          return;
+        }
+        if (saved !== null) {
+          setWorkspaces(saved);
+          return;
+        }
+        const first = firstOf.current();
+        setWorkspaces(first);
+        store.save(first).catch(() => {});
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [store]);
+  const change = useCallback(
+    (next: (current: UserWorkspaces) => UserWorkspaces) =>
+      setWorkspaces((current) => {
+        if (current === null) {
+          return current;
+        }
+        const changed = next(current);
+        if (changed !== current) {
+          store.save(changed).catch(() => {});
+        }
+        return changed;
+      }),
+    [store],
+  );
+  return { workspaces, change };
+}

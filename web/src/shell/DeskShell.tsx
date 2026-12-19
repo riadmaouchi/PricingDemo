@@ -11,6 +11,7 @@ import { useFavouriteSpots } from "../chains/useFavouriteSpots";
 import { type ChainSelection, useOptionChainStream } from "../chains/useOptionChainStream";
 import { QuoteTicketsProvider } from "../quotes/quoteTickets";
 import { canMakePrices, canRequestPrices, type SignedInTrader, useSignedInTrader } from "../session/useSignedInTrader";
+import type { WidgetKind } from "../workspaces/workspaces";
 import { isDarkDeskTheme, useDeskTheme } from "./deskTheme";
 import { isPaletteShortcut } from "./paletteShortcut";
 import { SidePanelPicker } from "./SidePanelPicker";
@@ -26,6 +27,11 @@ const UnderlyingPicker = lazy(() =>
 const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
 const ChainWorkspace = lazy(() => import("./ChainWorkspace").then((module) => ({ default: module.ChainWorkspace })));
 const CommandPalette = lazy(() => import("./CommandPalette").then((module) => ({ default: module.CommandPalette })));
+const WorkspaceHost = lazy(() =>
+  import("../workspaces/WorkspaceHost").then((module) => ({ default: module.WorkspaceHost })),
+);
+
+const cockpitWidgets: readonly WidgetKind[] = ["chain", "sheets", "quoteRequests", "positions", "markets"];
 
 const defaultUnderlyingSymbol = "BTC";
 
@@ -161,7 +167,36 @@ export function DeskShell({
             }
           />
           <Suspense fallback={null}>{riskStripOf(trader.data)}</Suspense>
-          {shownView === "chain" ? (
+          {shownView === "workspaces" ? (
+            <>
+              <FavouriteTabs
+                favourites={favourites}
+                current={selection}
+                spots={favouriteSpots}
+                onOpen={setSelection}
+                onRemove={toggleFavourite}
+              />
+              <ExpiryStrip
+                underlyingSymbol={selection.underlyingSymbol}
+                expiryDate={selection.expiryDate}
+                onSelect={selectExpiry}
+                onNearestExpiry={openNearestExpiryUnlessChosen}
+              />
+              <main className="terminal-main terminal-main--full">
+                <Suspense fallback={<div className="grid-skeleton" />}>
+                  <WorkspaceHost
+                    besideTheChain={layout.sidePanel === "none" ? null : layout.sidePanel}
+                    offeredKinds={cockpitWidgets}
+                    renderWidget={(kind) =>
+                      kind === "chain"
+                        ? chainBoard
+                        : fullWidthViewOf(kind as DeskView, board, selection.underlyingSymbol)
+                    }
+                  />
+                </Suspense>
+              </main>
+            </>
+          ) : shownView === "chain" ? (
             <>
               <FavouriteTabs
                 favourites={favourites}

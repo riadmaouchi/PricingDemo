@@ -1,0 +1,101 @@
+.workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.workspace-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.workspace-tabs {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.workspace-tab {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.8rem;
+}
+
+.workspace-tab[aria-selected="true"] {
+  background: var(--accent-soft, var(--muted));
+  border-color: var(--accent, var(--brand));
+  font-weight: 600;
+}
+
+.workspace-rename,
+.workspace-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.workspace-grid {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.workspace-widget-frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel, var(--background));
+  overflow: hidden;
+}
+
+.workspace-widget-header {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.2rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.75rem;
+}
+
+.workspace-widget-handle {
+  flex: 1;
+  cursor: grab;
+  font-weight: 600;
+}
+
+.workspace-widget-control {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+}
+
+.workspace-widget-control:hover,
+.workspace-widget-control:focus-visible {
+  background: var(--muted);
+}
+
+.workspace-widget-control svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.workspace-widget-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}

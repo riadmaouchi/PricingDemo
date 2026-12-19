@@ -22,6 +22,7 @@ import {
   type OptionalColumnSet,
   putSideColumns,
 } from "./chainLayout";
+import { forwardShownAgainst, priceDecimalsOf } from "./chainPrecision";
 import { isCrossedMarket } from "./crossedMarkets";
 import { bestEdgeOf, isOutOfTheMoney, isSignal, marketPositionOf, type TradeSignal } from "./marketPosition";
 import type { StrikeRow } from "./strikeRows";
@@ -117,7 +118,23 @@ export function chainColumns(
   }: ChainColumnOptions = {},
 ): (ColDef<StrikeRow> | ColGroupDef<StrikeRow>)[] {
   const widthOf = (side: ChainSide, column: ChainColumn) => columnWidths[`${side}-${column}`] ?? defaultWidthOf(column);
-  const formatPrice = formatWith(formatters.price);
+  const formatStrike = formatWith(formatters.strike);
+  const priceFormatters = new Map<number, Intl.NumberFormat>();
+  const priceFormatterOf = (decimals: number) => {
+    let formatter = priceFormatters.get(decimals);
+    if (formatter === undefined) {
+      formatter = new Intl.NumberFormat(formatters.price.resolvedOptions().locale, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+      priceFormatters.set(decimals, formatter);
+    }
+    return formatter;
+  };
+  const formatPriceOn = (side: ChainSide) => (params: ValueFormatterParams<StrikeRow, number>) =>
+    params.value == null || Number.isNaN(params.value)
+      ? ""
+      : priceFormatterOf(priceDecimalsOf(params.data?.[side]?.TickSize)).format(params.value);
   const formatGreek = formatWith(formatters.greek);
   const formatGamma = formatWith(formatters.gamma);
   const formatAmount = formatWith(formatters.amount);
@@ -132,7 +149,7 @@ export function chainColumns(
     if (measure === "Gamma") {
       return formatGamma;
     }
-    return measure === "Delta" ? formatGreek : formatPrice;
+    return measure === "Delta" ? formatGreek : null;
   };
   const measureColumn = (side: ChainSide, measure: Measure): ColDef<StrikeRow> => {
     const isTheoreticalValue = measure === "TheoreticalValue";
@@ -141,7 +158,7 @@ export function chainColumns(
       colId: `${side}-${measure}`,
       valueGetter: (params) => params.data?.[side]?.[measure],
       equals: sameDisplayedNumber,
-      valueFormatter: formatterOf(measure),
+      valueFormatter: formatterOf(measure) ?? formatPriceOn(side),
       enableCellChangeFlash: flashedMeasures.has(measure),
       type: "rightAligned",
       width: widthOf(side, measure),
@@ -265,7 +282,7 @@ export function chainColumns(
     {
       headerName: t("grid.strike"),
       field: "strike",
-      valueFormatter: formatPrice,
+      valueFormatter: formatStrike,
       cellClass: "cell-strike",
       headerClass: "header-strike",
       width: columnWidths.strike ?? strikeColumnWidth,
@@ -312,7 +329,10 @@ export default function ChainGrid({
 }: Readonly<ChainGridProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
-  const roundedForward = Number.isFinite(forward) ? Math.round(forward / 100) * 100 : Number.NaN;
+  const roundedForward = forwardShownAgainst(
+    forward,
+    rows.map((row) => row.strike),
+  );
   const chosenColumnWidths = useRef(columnWidths);
   chosenColumnWidths.current = columnWidths;
   const requestQuoteRef = useRef(onRequestQuote);

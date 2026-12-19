@@ -33,6 +33,7 @@ const bufImage = "bufbuild/buf:1.76.0";
 const helmImage = "alpine/helm:4.3.3";
 const kubeconformImage = "ghcr.io/yannh/kubeconform:v0.8.0";
 const trivyImage = "aquasec/trivy:0.77.0";
+const prometheusImage = "prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c";
 const dockerInDockerImage = "docker:29.10.2-dind";
 const gitleaksImage = "zricethezav/gitleaks:v8.30.1";
 const osvScannerImage = "ghcr.io/google/osv-scanner:v2.7.1";
@@ -667,6 +668,20 @@ export class PricingPlatform {
   }
 
   @func()
+  serviceObjectiveRules(): Promise<string> {
+    return dag
+      .container()
+      .from(prometheusImage)
+      .withDirectory("/deploy/helm/pricing-platform/files/alerts", this.source.directory("deploy/helm/pricing-platform/files/alerts"))
+      .withDirectory("/deploy/observability/tests", this.source.directory("deploy/observability/tests"))
+      .withWorkdir("/deploy/observability/tests")
+      .withEntrypoint([])
+      .withExec(["promtool", "check", "rules", "/deploy/helm/pricing-platform/files/alerts/service-objectives.yaml"])
+      .withExec(["promtool", "test", "rules", "service-objectives_test.yaml"])
+      .stdout();
+  }
+
+  @func()
   helmUnitTests(): Promise<string> {
     return dag
       .container()
@@ -1275,7 +1290,7 @@ export class PricingPlatform {
       ],
       watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
-      deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks()],
+      deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
         this.codeFormat(),
         ...(inspectsCode ? [this.codeInspection(mutatedFiles)] : []),

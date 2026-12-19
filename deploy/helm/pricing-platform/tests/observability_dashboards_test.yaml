@@ -40,8 +40,8 @@ tests:
     set:
       observability.enabled: true
     documentSelector:
-      path: kind
-      value: PrometheusRule
+      path: metadata.name
+      value: pricing-platform-alerts
     asserts:
       - equal:
           path: spec.groups[1].name
@@ -64,3 +64,28 @@ tests:
       - equal:
           path: spec.groups[1].rules[2].expr
           value: sum by (underlying) (increase(pricing_parameters_trader_changes_total{kind="large"}[10m])) > 0
+  - it: ships the service objectives of the money path with their burn-rate alerts
+    set:
+      observability.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-service-objectives
+    asserts:
+      - isKind:
+          of: PrometheusRule
+      - equal:
+          path: metadata.namespace
+          value: monitoring
+      - equal:
+          path: spec.groups[0].name
+          value: service-objectives.tick_to_desk
+      - equal:
+          path: spec.groups[1].name
+          value: service-objectives.request_to_quote
+      - equal:
+          path: spec.groups[2].name
+          value: service-objectives.hit_to_booking
+      - equal:
+          path: spec.groups[2].rules[4].alert
+          value: HitToBookingErrorBudgetBurningFast
+

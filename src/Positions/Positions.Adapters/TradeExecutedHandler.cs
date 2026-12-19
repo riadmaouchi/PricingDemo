@@ -5,10 +5,15 @@ using Quoting.Contracts;
 
 namespace Positions.Adapters;
 
-public sealed class TradeExecutedHandler(BookExecutedTrade booking) : IMessageHandler<TradeExecuted>
+public sealed class TradeExecutedHandler(BookExecutedTrade booking, PositionsMetrics metrics, TimeProvider timeProvider) : IMessageHandler<TradeExecuted>
 {
-    public async ValueTask HandleAsync(TradeExecuted message, CancellationToken cancellationToken) =>
-        await booking.BookAsync(ToBookedTrade(message), cancellationToken);
+    public async ValueTask HandleAsync(TradeExecuted message, CancellationToken cancellationToken)
+    {
+        if (await booking.BookAsync(ToBookedTrade(message), cancellationToken) == BookingOutcome.Booked)
+        {
+            metrics.RecordBookingDelay(timeProvider.GetUtcNow() - message.ExecutedAt);
+        }
+    }
 
     public static BookedTrade ToBookedTrade(TradeExecuted trade) =>
         new(

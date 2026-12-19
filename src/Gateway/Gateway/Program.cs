@@ -33,6 +33,7 @@ builder.Services.AddSingleton<PricingSheetValuation>();
 builder.Services.AddSingleton<TraderStreamingMetrics>();
 builder.Services.AddSingleton<DeskExperienceMetrics>();
 builder.AddDeskRequestLimits();
+builder.Services.AddSingleton<ISharedTokenBuckets>(services => new ValkeySharedTokenBuckets(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName), services.GetRequiredService<TimeProvider>()));
 builder.Services.AddSingleton<IRevokedDeskSessions>(services => new ValkeyRevokedDeskSessions(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSignalR(hubs => hubs.AddFilter<RevokedSessionHubFilter>()).AddMessagePackProtocol();
 builder.Services.AddReverseProxy()
@@ -56,6 +57,7 @@ if (!app.Environment.IsDevelopment())
 app.UseSecurityResponseHeaders();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseSharedDeskRequestLimits();
 app.UseRateLimiter();
 app.UseAntiForgeryHeaderOnApiCalls();
 app.UseSameOriginHubConnections();

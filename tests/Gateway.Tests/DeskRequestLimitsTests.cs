@@ -143,4 +143,67 @@ public sealed class DeskRequestLimitsTests
         await filter.InvokeMethodAsync(InvocationOf(null, "e"), ReachTheHub);
         await filter.InvokeMethodAsync(InvocationOf(null, "f"), ReachTheHub);
     }
+
+    private sealed class BucketsForTests(bool? answer) : ISharedTokenBuckets
+    {
+        public List<string> Asked { get; } = [];
+
+        public Task<bool?> TryTakeAsync(string partition, int perSecond, int burst)
+        {
+            Asked.Add(partition);
+            return Task.FromResult(answer);
+        }
+    }
+
+    private static async Task<(int Status, bool ReachedNext, string RetryAfter)> RequestThroughSharedLimitsAsync(BucketsForTests buckets, DefaultHttpContext context)
+    {
+        context.RequestServices = new ServiceCollection().AddSingleton(SmallLimits).AddSingleton<ISharedTokenBuckets>(buckets).BuildServiceProvider();
+        var app = new ApplicationBuilder(context.RequestServices);
+        var reachedNext = false;
+        app.UseSharedDeskRequestLimits();
+        app.Run(_ =>
+        {
+            reachedNext = true;
+            return Task.CompletedTask;
+        });
+
+        await app.Build()(context);
+        return (context.Response.StatusCode, reachedNext, context.Response.Headers.RetryAfter.ToString());
+    }
+
+    [Fact]
+    public async Task A_request_beyond_the_bucket_shared_by_every_gateway_pod_is_refused_with_a_time_to_come_back()
+    {
+        var empty = new BucketsForTests(false);
+
+        var refused = await RequestThroughSharedLimitsAsync(empty, RequestFrom("trader-1"));
+
+        refused.ShouldBe((StatusCodes.Status429TooManyRequests, false, "1"));
+        empty.Asked.ShouldBe(["trader:trader-1"]);
+    }
+
+    [Fact]
+    public async Task A_request_within_the_shared_bucket_or_without_its_store_goes_on_and_health_probes_are_never_counted()
+    {
+        (await RequestThroughSharedLimitsAsync(new BucketsForTests(true), RequestFrom("trader-1"))).ReachedNext.ShouldBeTrue();
+        (await RequestThroughSharedLimitsAsync(new BucketsForTests(null), RequestFrom("trader-1"))).ReachedNext.ShouldBeTrue();
+        var probes = new BucketsForTests(false);
+        (await RequestThroughSharedLimitsAsync(probes, RequestFrom(null, "/alive"))).ReachedNext.ShouldBeTrue();
+        probes.Asked.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_hub_invocation_beyond_the_shared_bucket_is_refused_before_the_local_one()
+    {
+        using var limiter = DeskRequestLimits.HubInvocationLimiter(SmallLimits);
+        var buckets = new BucketsForTests(false);
+        var filter = new HubInvocationLimitFilter(limiter, buckets, SmallLimits);
+        var caller = Substitute.For<HubCallerContext>();
+        caller.User.Returns(new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "trader-1")], "cookie")));
+        var invocation = new HubInvocationContext(caller, Substitute.For<IServiceProvider>(), Substitute.For<Hub>(), typeof(Hub).GetMethod(nameof(Hub.Dispose))!, []);
+
+        await Should.ThrowAsync<HubException>(() => filter.InvokeMethodAsync(invocation, _ => ValueTask.FromResult<object?>(null)).AsTask());
+
+        buckets.Asked.ShouldBe(["hub:trader:trader-1"]);
+    }
 }

@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Configuration;
 using Instruments.Adapters.Catalogs;
 using Instruments.Adapters.Notifications;
 using Instruments.Adapters.Persistence;
@@ -7,6 +6,7 @@ using Instruments.UseCases;
 using Messaging;
 using Messaging.Outbox;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { mutationScopeOf, subjectNameOf } from "../src/mutationScope.ts";
+import { mutationScopeOf, mutationSessionsPerTarget, subjectNameOf } from "../src/mutationScope.ts";
 
 const gateway = { testProject: "tests/Gateway.Tests", project: "Gateway.csproj" };
 
@@ -39,5 +39,14 @@ describe("mutation scope", () => {
       names: ["SharedTokenBuckets.cs"],
     });
     assert.deepEqual(mutationScopeOf(gateway, "src/Gateway/Gateway/Program.cs"), { kind: "nothing" });
+  });
+});
+
+describe("mutation sessions", () => {
+  it("gives the runner's processes to the projects mutated together, never fewer than two each", () => {
+    assert.equal(mutationSessionsPerTarget(4, 1), 4);
+    assert.equal(mutationSessionsPerTarget(4, 2), 2);
+    assert.equal(mutationSessionsPerTarget(4, 5), 2);
+    assert.equal(mutationSessionsPerTarget(4, 0), 4);
   });
 });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { ChainLayoutToolbar } from "./ChainLayoutToolbar";
 import { type ChainLayout, clientColumnSets, defaultChainLayout, optionalColumnSets } from "./chainLayout";
@@ -22,7 +22,10 @@ function toolbarFor(layout: ChainLayout, offeredColumnSets?: typeof clientColumn
   return handlers;
 }
 
-const openColumns = () => fireEvent.click(screen.getByRole("button", { name: i18next.t("layout.columns") }));
+const openColumns = async () => {
+  await waitFor(() => expect(screen.getByRole("button", { name: i18next.t("layout.columns") })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: i18next.t("layout.columns") }));
+};
 
 describe("chain layout toolbar", () => {
   it("is a toolbar named for the trader, with the signal disclaimer", () => {
@@ -32,10 +35,10 @@ describe("chain layout toolbar", () => {
     expect(screen.getByText(i18next.t("signal.disclaimer"))).toHaveClass("chain-toolbar-hint");
   });
 
-  it("lists every optional column set, ticks the shown ones and toggles the one the trader clicks", () => {
+  it("lists every optional column set, ticks the shown ones and toggles the one the trader clicks", async () => {
     const shown = optionalColumnSets[0];
     const handlers = toolbarFor({ ...defaultChainLayout, shownColumnSets: [shown] });
-    openColumns();
+    await openColumns();
 
     const fieldset = screen.getByRole("group", { name: i18next.t("layout.columns") });
     const choices = within(fieldset).getAllByRole("checkbox");
@@ -50,9 +53,9 @@ describe("chain layout toolbar", () => {
     expect(handlers.onToggleColumnSet).toHaveBeenCalledWith(optionalColumnSets[1]);
   });
 
-  it("offers only the column sets it is given", () => {
+  it("offers only the column sets it is given", async () => {
     toolbarFor(defaultChainLayout, clientColumnSets);
-    openColumns();
+    await openColumns();
 
     const choices = within(screen.getByRole("group", { name: i18next.t("layout.columns") })).getAllByRole("checkbox");
     expect(choices.map((choice) => choice.parentElement?.textContent)).toEqual(
@@ -60,9 +63,9 @@ describe("chain layout toolbar", () => {
     );
   });
 
-  it("resets the column widths only when the trader resized some", () => {
+  it("resets the column widths only when the trader resized some", async () => {
     const untouched = toolbarFor({ ...defaultChainLayout, columnWidths: {} });
-    openColumns();
+    await openColumns();
     const reset = () => screen.getByRole("button", { name: i18next.t("layout.resetWidths") });
 
     expect(reset()).toBeDisabled();
@@ -70,9 +73,9 @@ describe("chain layout toolbar", () => {
     expect(untouched.onResetColumnWidths).not.toHaveBeenCalled();
   });
 
-  it("resets the widths the trader chose", () => {
+  it("resets the widths the trader chose", async () => {
     const resized = toolbarFor({ ...defaultChainLayout, columnWidths: { Bid: 120 } });
-    openColumns();
+    await openColumns();
     const reset = screen.getByRole("button", { name: i18next.t("layout.resetWidths") });
 
     expect(reset).toBeEnabled();

@@ -1,10 +1,7 @@
-import { ChevronDownIcon, SlidersHorizontalIcon, StarIcon } from "lucide-react";
+import { StarIcon } from "lucide-react";
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { SpotIndexTable } from "../desk/MarketTables";
-import { useVenueHealth } from "../desk/venueHealth";
 import { useQuoteTickets } from "../quotes/quoteTickets";
 import { canMakePrices, useSignedInTrader } from "../session/useSignedInTrader";
 import type { ChainSide } from "./ChainGrid";
@@ -13,6 +10,8 @@ import { clientColumnSets, optionalColumnSets, useChainLayout } from "./chainLay
 import { countdownLabel } from "./ExpiryStrip";
 import { describeExpiry, expiryCountdownOf } from "./expiryCalendar";
 import { smileOf } from "./marketPosition";
+import { PricingParametersTrigger } from "./PricingParametersTrigger";
+import { SpotTickerButton } from "./SpotTickerButton";
 import {
   boardAgeInSeconds,
   buildStrikeRows,
@@ -33,9 +32,12 @@ const CrossVenueArbitrages = lazy(() =>
   import("./ChainOpportunities").then((module) => ({ default: module.CrossVenueArbitrages })),
 );
 const SmileChart = lazy(() => import("./SmileChart"));
+const PricingParametersMenu = lazy(() =>
+  import("./PricingParametersMenu").then((module) => ({ default: module.PricingParametersMenu })),
+);
+const SpotIndexMenu = lazy(() => import("./SpotIndexMenu").then((module) => ({ default: module.SpotIndexMenu })));
 
 import { useDeskFormatters } from "../i18n/deskLanguage";
-import { useDeskClock } from "../shell/deskClock";
 import { quoteRequestOf } from "./quoteRequests";
 
 export type SpotDirection = "up" | "down" | "flat";
@@ -155,24 +157,23 @@ export function OptionChainBoard({
             {expiryLabel} · {countdownLabel(t, expiryCountdownOf(board.ExpiryDate, now))}
           </span>
         </div>
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className={`ticker-item ticker-spot ticker-spot--${spotDirection}`}
-              title={t("markets.openSpotIndex")}
-            >
-              <span className="ticker-label">{t("board.spot")}</span>
-              <span className="ticker-value" data-testid="spot-price">
-                {spotArrows[spotDirection]}
-                {formatters.price.format(board.SpotPrice)}
-              </span>
-            </button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="spot-index-popover">
-            <SpotIndexPopover underlyingSymbol={board.UnderlyingSymbol} />
-          </PopoverContent>
-        </Popover>
+        <Suspense
+          fallback={
+            <SpotTickerButton
+              direction={spotDirection}
+              arrow={spotArrows[spotDirection]}
+              price={formatters.price.format(board.SpotPrice)}
+              disabled
+            />
+          }
+        >
+          <SpotIndexMenu
+            underlyingSymbol={board.UnderlyingSymbol}
+            direction={spotDirection}
+            arrow={spotArrows[spotDirection]}
+            price={formatters.price.format(board.SpotPrice)}
+          />
+        </Suspense>
         <div
           className={`ticker-item ${board.IsSpotStale || isFrozen ? "ticker-item--alert" : "ticker-item--ok"}`}
           {...(isFrozen ? { role: "alert" } : {})}
@@ -203,25 +204,11 @@ export function OptionChainBoard({
           </span>
         </div>
         {pricingParametersOf && (
-          <Popover>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                className="ticker-item ticker-item--action"
-                title={t("parameters.open")}
-                data-testid="pricing-parameters-trigger"
-              >
-                <span className="ticker-label">{t("board.parameters")}</span>{" "}
-                <span className="ticker-value ticker-value--action">
-                  <SlidersHorizontalIcon aria-hidden="true" />v{board.PricingParametersVersion}
-                  <ChevronDownIcon aria-hidden="true" />
-                </span>
-              </button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="pricing-parameters-popover">
+          <Suspense fallback={<PricingParametersTrigger version={board.PricingParametersVersion} disabled />}>
+            <PricingParametersMenu version={board.PricingParametersVersion}>
               {pricingParametersOf(board.UnderlyingSymbol, board.ExpiryDate)}
-            </PopoverContent>
-          </Popover>
+            </PricingParametersMenu>
+          </Suspense>
         )}
         {board.IsExpired && <span className="badge badge--alert">{t("board.expired")}</span>}
       </header>
@@ -304,20 +291,6 @@ export function OptionChainBoard({
           </aside>
         )}
       </div>
-    </section>
-  );
-}
-
-function SpotIndexPopover({ underlyingSymbol }: Readonly<{ underlyingSymbol: string }>) {
-  const { t } = useTranslation();
-  const clock = useDeskClock();
-  const venueHealth = useVenueHealth(underlyingSymbol);
-  return (
-    <section aria-label={t("markets.spotIndex")}>
-      <h3 className="panel-title">
-        {t("markets.spotIndex")} · {underlyingSymbol}
-      </h3>
-      <SpotIndexTable health={venueHealth.data ?? []} now={clock.now()} />
     </section>
   );
 }

@@ -540,3 +540,14 @@ The worker builds every hub a tab may ask for, so the builder of the quote reque
 
 Budget: refresh delay p95 under 25 ms, asserted by the scenario. Requests follow their chain within a fraction of the revaluation interval and the chain revalues in under half a millisecond: quoting shows no contention with pricing in one silo, so item I3 (a dedicated quoting silo) is not needed and decision 0034 stands. Measured in process, it says nothing of the network hop a split would add; rerun it before any change of placement.
 
+
+## Chain board menus load on demand (19 December 2026)
+
+`npm run build` then `npm run bundle:budget`, same machine, same lock file.
+
+| Page | `main` | With the three menus loaded on demand |
+|---|---:|---:|
+| Cockpit (`index.html`) | 227.7 KB | 223.0 KB |
+| Client (`client.html`) | 162.1 KB | 162.2 KB |
+
+The chain board imported Radix Popover statically for three menus (chain columns, spot index, pricing parameters), so the popover chunk and the venue health query loaded with the cockpit. Each menu is now its own lazy module behind a disabled copy of its button (`ChainColumnsMenu`, `SpotIndexMenu`, `PricingParametersMenu`). The cockpit budget goes from 228 to 224 KB. Radix Popper still loads at start for the theme switcher (Radix Select) and the tooltip provider.

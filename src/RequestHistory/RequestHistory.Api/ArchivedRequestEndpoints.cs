@@ -59,7 +59,7 @@ public static class ArchivedRequestEndpoints
                 await using var writer = new StreamWriter(body, leaveOpen: true);
                 await foreach (var line in export.LinesAsync(settledFrom, settledBefore, context.RequestAborted))
                 {
-                    await writer.WriteLineAsync(line);
+                    await writer.WriteLineAsync(line.AsMemory(), context.RequestAborted);
                 }
             },
             "text/csv",

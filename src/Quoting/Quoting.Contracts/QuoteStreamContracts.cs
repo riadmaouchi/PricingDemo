@@ -59,7 +59,9 @@ public sealed record QuoteStreamView(
     [property: Id(27)] string StrategyName,
     [property: Id(28)] StrategyLegRequest[] Legs,
     [property: Id(29)] double VolatilityShift = 0,
-    [property: Id(30)] LegPricingView[]? PricedWith = null);
+    [property: Id(30)] LegPricingView[]? PricedWith = null,
+    [property: Id(31)] decimal DeskDollarDeltaIfClientBuys = 0m,
+    [property: Id(32)] decimal DeskVegaIfClientBuys = 0m);
 
 [GenerateSerializer]
 [Immutable]

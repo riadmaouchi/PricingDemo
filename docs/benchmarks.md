@@ -502,3 +502,5 @@ At 1,000 options and 100 open requests on a chain, each revaluation used to send
 
 The same holds on the SignalR hop to the browser, where each change carried every row as MessagePack. The budgets of the four benchmarks are recorded in `benchmarks/allocation-budget.json`.
 
+Budget recorded again on 19 December 2026: each request view now carries the desk greeks if the client buys (`DeskDollarDeltaIfClientBuys`, `DeskVegaIfClientBuys`, two decimals), so one changed request takes 317 bytes instead of 281 and allocates 344 B instead of 312 B, and the whole blotter of 50 requests 17,560 B instead of 15,760 B (200 requests: 84,776 B instead of 77,576 B).
+

@@ -422,6 +422,17 @@ const cockpitMessageTree = {
       en: "{{held}} USD of {{limit}} USD ({{percent}})",
     },
     flat: { fr: "Aucune exposition", en: "No exposure" },
+    ifTraded: { fr: "Exposition si le client traite", en: "Exposure if the client trades" },
+    ifBuys: { fr: "S'il achète", en: "If it buys" },
+    ifSells: { fr: "S'il vend", en: "If it sells" },
+    deltaAfter: {
+      fr: "delta {{added}} $ → {{after}} $",
+      en: "delta {{added}} USD → {{after}} USD",
+    },
+    vegaAfter: {
+      fr: "vega {{added}} $/pt → {{after}} $/pt",
+      en: "vega {{added}} USD/pt → {{after}} USD/pt",
+    },
   },
 } as const satisfies MessageTree;
 

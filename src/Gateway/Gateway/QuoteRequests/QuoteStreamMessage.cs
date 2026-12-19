@@ -35,7 +35,7 @@ public sealed record QuoteStreamMessage(
     StrategyLegMessage[] Legs,
     DeskPricingMessage? DeskPricing = null);
 
-public sealed record DeskPricingMessage(double VolatilityShift, LegPricingMessage[] PricedWith);
+public sealed record DeskPricingMessage(double VolatilityShift, LegPricingMessage[] PricedWith, string DeskDollarDeltaIfClientBuys, string DeskVegaIfClientBuys);
 
 public sealed record LegPricingMessage(
     string OptionId,
@@ -140,7 +140,9 @@ public static class QuoteStreamMessages
                     leg.VolatilitySource ?? "Parameters",
                     leg.CarrySource ?? "Parameters",
                     Finite(leg.MarketTheoreticalValue),
-                    leg.DeskMarksVersion))]),
+                    leg.DeskMarksVersion))],
+                view.DeskDollarDeltaIfClientBuys.ToString(CultureInfo.InvariantCulture),
+                view.DeskVegaIfClientBuys.ToString(CultureInfo.InvariantCulture)),
         };
 
     private static double Finite(double value) => double.IsFinite(value) ? value : 0;

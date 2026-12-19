@@ -40,6 +40,7 @@ import {
   volatilityShiftOf,
   volatilityStep,
 } from "./quoteStreams";
+import { RequestExposure } from "./RequestExposure";
 import {
   arrivedRequestsOf,
   inboxOrder,
@@ -388,11 +389,13 @@ function RequestDetail({
   streams,
   act,
   onFailure,
+  desk,
 }: Readonly<{
   stream: QuoteStreamMessage;
   streams: readonly QuoteStreamMessage[];
   act: Act;
   onFailure: (reason: string) => void;
+  desk: DeskQuotingMessage | null;
 }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -512,6 +515,7 @@ function RequestDetail({
       )}
       <ClientCardOf stream={stream} streams={streams} />
       <PricedWith stream={stream} />
+      <RequestExposure stream={stream} desk={desk} />
       <DecisionHistory stream={stream} />
     </aside>
   );
@@ -843,6 +847,7 @@ export function QuoteBlotter() {
               streams={streams}
               act={act}
               onFailure={setFailure}
+              desk={desk}
             />
           )}
         </div>

@@ -109,7 +109,9 @@ public static class QuoteStreamMapping
             stream.Strategy.Name,
             [.. stream.Strategy.Legs.Select(leg => new StrategyLegRequest(leg.Option.OptionId, leg.Option.Strike, leg.Option.Right.ToString(), leg.Ratio, leg.Direction.ToString(), leg.Option.ExpiryDate))],
             stream.VolatilityShift,
-            (stream.CurrentQuote?.PricedWith ?? stream.Trade?.PricedWith) is { } trace ? [.. trace.Select(leg => leg.ToView())] : null);
+            (stream.CurrentQuote?.PricedWith ?? stream.Trade?.PricedWith) is { } trace ? [.. trace.Select(leg => leg.ToView())] : null,
+            stream.DeskGreeksOf(ClientSide.Buy).Sum(chain => chain.DollarDelta),
+            stream.DeskGreeksOf(ClientSide.Buy).Sum(chain => chain.VegaPerVolatilityPoint));
 
     public static TradeExecuted ToEvent(this Trade trade, LegFill fill) =>
         new(

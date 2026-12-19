@@ -205,7 +205,18 @@ describe("volatility shift of a request", () => {
     expect(shifted(19.5, 1)).toBe(maximumVolatilityShift);
     expect(shifted(-19.5, -1)).toBe(-maximumVolatilityShift);
     expect(volatilityShiftOf(quoteStream())).toBe(0);
-    expect(volatilityShiftOf(quoteStream({ DeskPricing: { VolatilityShift: -2.5, PricedWith: [] } }))).toBe(-2.5);
+    expect(
+      volatilityShiftOf(
+        quoteStream({
+          DeskPricing: {
+            VolatilityShift: -2.5,
+            PricedWith: [],
+            DeskDollarDeltaIfClientBuys: "0",
+            DeskVegaIfClientBuys: "0",
+          },
+        }),
+      ),
+    ).toBe(-2.5);
   });
 
   it("names each priced leg after its own strike and right and falls back on the request option", () => {
@@ -226,6 +237,8 @@ describe("volatility shift of a request", () => {
       Right: "Put",
       Legs: [{ OptionId: "option-2", Strike: "65000", Right: "Call", Ratio: 1, Direction: "Sell", ExpiryDate: null }],
       DeskPricing: {
+        DeskDollarDeltaIfClientBuys: "0",
+        DeskVegaIfClientBuys: "0",
         VolatilityShift: 0,
         PricedWith: [
           { ...leg, OptionId: "option-2" },

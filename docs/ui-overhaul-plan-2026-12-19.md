@@ -11,7 +11,7 @@ Read on the workstation platform (commit a6560d9, 1600 × 900 and a 390 px phone
 | Screen | What is wrong |
 |---|---|
 | Top bar | Eight views in one segmented control, underlying picker, stream state, two language buttons, theme select and account: it overflows at 1600 px (the account is cut off) and gives every view the same weight |
-| Request inbox | Clients are raw identifiers (`ef7d2480-1e00…`); refusal reasons arrive in English in a French screen ("Size too large"); settled requests fill the list while it is the home of open ones; the keyboard help is a sentence in the header; the desk exposure is unstyled text; the detail panel is clipped on the right |
+| Request inbox | Clients are raw identifiers (`ef7d2480-1e00…`); a trader's free-text reason is shown raw next to the status, with no preset reasons to pick from; settled requests fill the list while it is the home of open ones; the keyboard help is a sentence in the header; the desk exposure is unstyled text; the detail panel is clipped on the right |
 | Option chain | The grid starts 520 px down, under five stacked bands (risk strip, favourites, a stray "Panel beside the chain" label, tickers, toolbar) and the smile; the smile scale is crushed by one wing quote (300 %), its legend shows empty dashes; prices are truncated ("12 949,6…"); the inspector is clipped |
 | Workspaces | The grid uses 700 px of a 1600 px screen; each widget carries nine arrow buttons; widgets clip their content (the request help wraps one word per line); favourites and expiries land at the bottom of the page |
 | Status | "Offline" in the stream badge next to live data elsewhere; two status bands at the bottom |
@@ -75,7 +75,7 @@ The request of 19 December 2026 is an overhaul to the best standard of the marke
 | F2 | **Component kit reviewed**: button, segmented control, tabs, badge, table, tile, sheet, toast, empty state, skeleton, countdown ring; each with its states (hover, focus, pressed, disabled, loading) in a gallery page served in development | Gallery page with visual references per theme; axe clean | 4 d |
 | F3 | **Number and time formatting**: compact amounts, signed changes, relative times ("12 s ago"), option names in one form ("BTC 25 Dec 47,000 C") everywhere | One formatter per measure in `useDeskFormatters`, tested in both languages; no truncated figure in the visual references | 2 d |
 | F4 | **Motion and feedback**: price flash, arrival, countdown, executed state; optimistic updates on trader actions with rollback | Unit tests of the states; `prefers-reduced-motion` honoured (test) | 2 d |
-| F5 | **Texts**: every server reason translated (refusals, rejections, decisions arrive as codes, the desk words them); a glossary of the client vocabulary | No English sentence in a French screen (test on the reason codes); wire types carry codes | 2 d |
+| F5 | **Texts**: refusal codes are already worded by the desk in both languages; the reason a trader gives when passing becomes a choice among preset reasons (worded in the language of whoever reads it) with an optional free note; a glossary of the client vocabulary | Preset reasons travel as codes (wire types); tests in both languages | 2 d |
 | F6 | **Empty, loading and error states** designed for every view: what is missing, why, what to do | One test per view and state | 2 d |
 
 ## 6. Trader cockpit
@@ -153,7 +153,7 @@ Each item ships with its tests, its texts in both languages, its visual referenc
 
 | Wave | Content | Why first |
 |---|---|---|
-| 0 | The three defects: selected section of the client navigation, at-the-money strikes in the day theme, the cockpit bar overflow; the chain of the client opens on a quoted expiry (L3, first half); server reasons translated (F5) | Bugs a first visitor sees in ten seconds |
+| 0 | The three defects: selected section of the client navigation, at-the-money strikes in the day theme, the cockpit bar overflow; the chain of the client opens on a quoted expiry (L3, first half); preset pass reasons (F5) | Bugs a first visitor sees in ten seconds |
 | 1 | F1, F3, F2, F6 | Every later screen is built from them; changing tokens after the screens costs twice |
 | 2 | Client: L1, L2, L3, L4, L5 | The client app is the smaller surface and the one shown first; it proves the kit |
 | 3 | Cockpit: T1, T2, T3, T8 | The request path is the trader's day |

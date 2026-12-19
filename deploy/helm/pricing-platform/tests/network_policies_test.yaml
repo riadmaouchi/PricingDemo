@@ -28,3 +28,22 @@ tests:
           path: spec.podSelector.matchLabels
           value:
             app.kubernetes.io/name: gateway
+  - it: lets RedisInsight read both Valkeys only when the testing tools run
+    set:
+      testingTools.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-desk-state
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: redisinsight } } }
+  - it: keeps RedisInsight out of the Valkeys by default
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-orleans-membership
+    asserts:
+      - notContains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: redisinsight } } }
+

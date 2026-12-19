@@ -82,6 +82,11 @@ spec:
             matchLabels:
               app.kubernetes.io/name: {{ $client }}
         {{- end }}
+        {{- if .Values.testingTools.enabled }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redpanda-console
+        {{- end }}
       ports:
         - port: 9093
     - from:

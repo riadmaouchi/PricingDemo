@@ -42,7 +42,7 @@ What works and stays: one Dagger module identical on a laptop and on a runner, g
 | T2 (done: tests named from the logs of failed attempts) | Flaky tests are noticed by hand | A test failing then passing on rerun is recorded (TRX of both attempts) and listed in the watches issue; three flakes of one test open an issue naming it | Pipeline health report of the watches | 1.5 d |
 | T3 | Mutation floors of 35 to 49 on the gateway and the grains; the full mutation takes up to 3 h 30 | Raise the floors from the kept reports; shard the full mutation by project over parallel jobs; publish the score badge from every full run | Floors at 80; weekly mutation under 60 min wall clock | with the tests |
 | T4 | End-to-end tests need the workstation platform and a live market | A replayed market source and an ephemeral environment in CI (Aspire in Dagger, or kind) for a smoke subset of the end-to-end tests on every pull request touching the desk or the gateway | The subset runs twice with identical results | 5 d |
-| T5 | Performance budgets run weekly only | The allocation budget of the benchmarks a pull request touches runs in that pull request (planner by project) | A regression fails its own pull request | 1.5 d |
+| T5 (done: benchmarks using a changed project run in its pull request) | Performance budgets run weekly only | The allocation budget of the benchmarks a pull request touches runs in that pull request (planner by project) | A regression fails its own pull request | 1.5 d |
 | T6 (done: delays injected, raised waits refused by `clockReads.test.ts`) | Coverage and desk timing differ under instrumentation | Tests never wait on real time for lazy modules: the test setup preloads them; a lint rule refuses a `findBy` timeout above the default | No test with a raised timeout | 0.5 d |
 
 ## 5. Readable failures
@@ -50,7 +50,7 @@ What works and stays: one Dagger module identical on a laptop and on a runner, g
 | # | Improvement | Proof | Effort |
 |---|---|---|---|
 | R1 | Each group writes its failing check, its last lines and a link to its report in the job summary and as a pull request comment updated in place | A failure is understood without opening a log | 1 d |
-| R2 | Compiler errors and test failures as GitHub annotations on the changed lines (problem matchers from the TRX and the build output) | Visible in the "Files changed" tab | 1 d |
+| R2 (done for failed .NET tests: TRX stack traces annotated on their line) | Compiler errors and test failures as GitHub annotations on the changed lines (problem matchers from the TRX and the build output) | Visible in the "Files changed" tab | 1 d |
 | R3 | The living documentation covers the desk and shows mutation per context; one page per release kept under `/v0.3.0/` | A release links to the rules it proved | 1 d |
 
 ## 6. Delivery (the missing half of CI/CD)

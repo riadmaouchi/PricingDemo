@@ -47,4 +47,12 @@ describe("benchmark allocation budget", () => {
     assert.equal(spawnSync(process.execPath, [command], { cwd: workspace }).status, 0);
     assert.equal(spawnSync(process.execPath, [command], { cwd: mkdtempSync(join(tmpdir(), "empty-")) }).status, 1);
   });
+
+  it("leaves the budgets of benchmarks a pull request did not run alone when only the selected ones ran", () => {
+    const measured = new Map([["Selected.Benchmark", 100]]);
+    const budget = { "Selected.Benchmark": 100, "Other.Benchmark": 50 };
+
+    assert.deepEqual(overspent(budget, measured, false), []);
+    assert.deepEqual(overspent(budget, measured), ["Other.Benchmark: budgeted but not measured; remove it from the budget or run it"]);
+  });
 });

@@ -35,6 +35,7 @@ const calibrated: UnderlyingPricingParameters = {
   forcesCarry: false,
   origin: "Calibration",
   changedBy: "market calibration",
+  expiryHolds: [{ expiryDate: "2026-12-25", volatility: 0.62, riskFreeRate: null, dividendYield: null }],
 };
 
 const marksOf = (expiryDate: string, atTheMoneyShift: number): DeskVolatilityMarks => ({
@@ -226,5 +227,47 @@ describe("parameters and marks view", () => {
     );
     view();
     expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("parametersView.unavailable"));
+  });
+
+  it("lists the expiries an underlying forces, releases one, and forces another from typed percentages", async () => {
+    const calls = gateway();
+    view();
+    fireEvent.click(await screen.findByRole("button", { name: "BTC" }));
+    const holds = await screen.findByRole("region", {
+      name: i18next.t("parametersView.expiryHolds.title", { underlying: "BTC" }),
+    });
+
+    fireEvent.click(within(holds).getByRole("button", { name: i18next.t("parameters.marks.backToMarket") }));
+    await waitFor(() => expect(calls.some((call) => call.method === "PUT")).toBe(true));
+    expect(calls.find((call) => call.method === "PUT")).toEqual({
+      path: "/api/pricing-parameters/underlying-pricing-parameters/BTC/expiries/2026-12-25",
+      method: "PUT",
+      body: { volatility: null, riskFreeRate: null, dividendYield: null, expectedVersion: 9, reason: null },
+    });
+
+    const hold = within(holds).getByRole("button", { name: i18next.t("parametersView.expiryHolds.hold") });
+    expect(hold).toBeDisabled();
+    fireEvent.change(within(holds).getByLabelText(i18next.t("parametersView.expiryHolds.expiryDate")), {
+      target: { value: "2027-01-29" },
+    });
+    fireEvent.change(within(holds).getByLabelText(i18next.t("parametersView.expiryHolds.riskFreeRate")), {
+      target: { value: "5" },
+    });
+    expect(within(holds).getByRole("status")).toHaveTextContent(
+      i18next.t("parametersView.expiryHolds.refusals.halfCarry"),
+    );
+    fireEvent.change(within(holds).getByLabelText(i18next.t("parametersView.expiryHolds.dividendYield")), {
+      target: { value: "1" },
+    });
+    fireEvent.click(hold);
+
+    await waitFor(() => expect(calls.filter((call) => call.method === "PUT")).toHaveLength(2));
+    expect(calls.filter((call) => call.method === "PUT")[1]?.body).toEqual({
+      volatility: null,
+      riskFreeRate: 0.05,
+      dividendYield: 0.01,
+      expectedVersion: 9,
+      reason: null,
+    });
   });
 });

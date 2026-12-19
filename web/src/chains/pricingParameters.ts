@@ -16,6 +16,19 @@ export type UnderlyingPricingParameters = {
   forcesCarry: boolean;
   origin: "Trader" | "Calibration";
   changedBy: string;
+  expiryHolds?: ExpiryPricingHold[] | null;
+};
+
+export type ExpiryPricingHold = {
+  expiryDate: string;
+  volatility: number | null;
+  riskFreeRate: number | null;
+  dividendYield: number | null;
+};
+
+export type ExpiryHoldChange = Omit<ExpiryPricingHold, "expiryDate"> & {
+  expectedVersion: number;
+  reason: string | null;
 };
 
 export type PricingParametersRevision = {
@@ -127,6 +140,14 @@ export function usePricingParametersRevisions(underlyingSymbol: string, version:
 
 export function changePricingParameters(underlyingSymbol: string, change: PricingParametersChange): Promise<void> {
   return replaceOnGateway(parametersPath(underlyingSymbol), change);
+}
+
+export function holdExpiryParameters(
+  underlyingSymbol: string,
+  expiryDate: string,
+  change: ExpiryHoldChange,
+): Promise<void> {
+  return replaceOnGateway(`${parametersPath(underlyingSymbol)}/expiries/${expiryDate}`, change);
 }
 
 function percentText(fraction: number): string {

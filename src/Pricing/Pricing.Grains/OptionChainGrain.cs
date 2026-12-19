@@ -156,7 +156,7 @@ public sealed class OptionChainGrain(
 
     public Task ApplyPricingParametersAsync(UnderlyingPricingParametersUpdate pricingParameters)
     {
-        pricingSheet?.ApplyPricingParameters(pricingParameters.ToPricingParameters());
+        pricingSheet?.ApplyPricingParameters(pricingParameters.ToPricingParameters().ForExpiry(chainKey.ExpiryDate));
         MarkChanged();
         return Task.CompletedTask;
     }

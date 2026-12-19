@@ -1,11 +1,13 @@
 using MarketData.Contracts;
 using Messaging;
-using Pricing.Contracts;
 
 namespace Pricing.Adapters.MessageHandlers;
 
-public sealed class VenueSpotTickHandler(IGrainFactory grainFactory) : IMessageHandler<VenueSpotTick>
+public sealed class VenueSpotTickHandler(MarketDataIngestion ingestion) : IMessageHandler<VenueSpotTick>
 {
-    public async ValueTask HandleAsync(VenueSpotTick message, CancellationToken cancellationToken) =>
-        await grainFactory.GetGrain<IUnderlyingGrain>(message.UnderlyingSymbol).QuoteVenueSpotAsync(message.Venue, message.Price, message.QuotedAt);
+    public ValueTask HandleAsync(VenueSpotTick message, CancellationToken cancellationToken)
+    {
+        _ = ingestion.SpotTicks.Offer((message.UnderlyingSymbol, message.Venue), message);
+        return ValueTask.CompletedTask;
+    }
 }

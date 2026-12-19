@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ExpiryStrip } from "../chains/ExpiryStrip";
-import { OptionChainBoard } from "../chains/OptionChainBoard";
 import { UnderlyingPicker } from "../chains/UnderlyingPicker";
 import { type ChainSelection, useOptionChainStream } from "../chains/useOptionChainStream";
 import { MarketsView } from "../desk/MarketsView";
@@ -17,6 +16,7 @@ import { LanguageSwitcher } from "../shell/LanguageSwitcher";
 import { SignIn } from "../shell/SignIn";
 import { ThemeToggle } from "../shell/ThemeToggle";
 import { useNow } from "../shell/useNow";
+import { SimpleChain } from "./SimpleChain";
 
 const OwnTrades = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnTrades })));
 
@@ -35,7 +35,7 @@ export function ClientShell() {
     expiryDate: "",
   });
   const streamedSelection = section === "trade" && selection.expiryDate ? selection : null;
-  const { board, status } = useOptionChainStream(streamedSelection);
+  const { board } = useOptionChainStream(streamedSelection);
   const now = useNow(1_000);
   const selectExpiry = useCallback((expiryDate: string) => setSelection((current) => ({ ...current, expiryDate })), []);
   const openNearestExpiryUnlessChosen = useCallback(
@@ -99,15 +99,7 @@ export function ClientShell() {
                     onNearestExpiry={openNearestExpiryUnlessChosen}
                   />
                 </div>
-                <OptionChainBoard
-                  board={board}
-                  status={status}
-                  now={now}
-                  theme={theme}
-                  isFavourite={false}
-                  canRequestPrices={canRequestPrices(client.data)}
-                  onToggleFavourite={() => undefined}
-                />
+                <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices(client.data)} />
               </section>
             )}
             {section === "activity" && (

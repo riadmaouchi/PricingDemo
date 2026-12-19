@@ -27,7 +27,7 @@ description = "Show which workstation tools are installed and by whom"
 run = "eng/workstation-tooling.sh status"
 
 [tasks.dev]
-description = "Run the whole platform with Aspire (services in process, dependencies in Podman containers) and the desk on https://localhost:5173"
+description = "Run the whole platform with Aspire (services in process, dependencies in Podman containers), the cockpit on https://localhost:5173 and the client site on https://localhost:5174/client.html"
 run = "dotnet run --project src/Platform/AppHost"
 env = { DOTNET_ASPIRE_CONTAINER_RUNTIME = "podman" }
 

@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SpotIndexTable } from "../desk/MarketTables";
 import { useVenueHealth } from "../desk/venueHealth";
-import type { QuotedOptionRequest } from "../quotes/quoteStreams";
 import { useQuoteTickets } from "../quotes/quoteTickets";
 import { canMakePrices, useSignedInTrader } from "../session/useSignedInTrader";
 import type { ChainSide } from "./ChainGrid";
@@ -19,7 +18,6 @@ import {
   buildStrikeRows,
   isBoardFrozenAt,
   nearestStrikeToSpot,
-  type StrikeRow,
   spotAgeInSeconds,
 } from "./strikeRows";
 import type { TraderBoard } from "./traderBoard";
@@ -38,6 +36,7 @@ const SmileChart = lazy(() => import("./SmileChart"));
 
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { useDeskClock } from "../shell/deskClock";
+import { quoteRequestOf } from "./quoteRequests";
 
 export type SpotDirection = "up" | "down" | "flat";
 
@@ -84,31 +83,6 @@ function WaitingBoard({ status }: Readonly<{ status: StreamStatus }>) {
       </div>
     </section>
   );
-}
-
-function quoteRequestOf(
-  board: TraderBoard,
-  rows: readonly StrikeRow[],
-  strike: number,
-  side: ChainSide,
-): QuotedOptionRequest | null {
-  const row = rows.find((candidate) => candidate.strike === strike);
-  const optionId = side === "call" ? row?.callOptionId : row?.putOptionId;
-  if (!optionId) {
-    return null;
-  }
-  return {
-    optionId,
-    underlyingSymbol: board.UnderlyingSymbol,
-    expiryDate: board.ExpiryDate,
-    strike,
-    right: side === "call" ? "Call" : "Put",
-    chainStrikes: rows.map((candidate) => ({
-      strike: candidate.strike,
-      callOptionId: candidate.callOptionId ?? null,
-      putOptionId: candidate.putOptionId ?? null,
-    })),
-  };
 }
 
 export function OptionChainBoard({

@@ -12,7 +12,7 @@ namespace PricingParameters.Adapters.Persistence.Migrations;
 [DbContext(typeof(PricingParametersDbContext))]
 partial class PricingParametersDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261216202439_ParameterChangeReasons";
+    public override string LastMigrationId => "20261219085643_ExpiryHolds";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -150,6 +150,13 @@ partial class PricingParametersDbContextModelSnapshot : ModelSnapshot
                 b.Property<double>("DividendYield")
                     .HasColumnType("double precision")
                     .HasColumnName("dividend_yield");
+
+                b.Property<string>("ExpiryHolds")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("expiry_holds")
+                    .HasDefaultValueSql("'[]'::jsonb");
 
                 b.Property<bool>("ForcesCarry")
                     .ValueGeneratedOnAdd()

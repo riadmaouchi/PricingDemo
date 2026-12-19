@@ -27,4 +27,12 @@ message UnderlyingPricingParameters {
   google.protobuf.Timestamp updated_at = 6;
   bool forces_volatility = 7;
   bool forces_carry = 8;
+  repeated ExpiryPricingHold expiry_holds = 9;
+}
+
+message ExpiryPricingHold {
+  string expiry_date = 1;
+  optional double volatility = 2;
+  optional double risk_free_rate = 3;
+  optional double dividend_yield = 4;
 }

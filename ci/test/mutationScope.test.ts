@@ -32,4 +32,12 @@ describe("mutation scope", () => {
   it("mutates the whole project when no C# file of it changed, as for a project file", () => {
     assert.deepEqual(mutationScopeOf(gateway, "src/Pricing/Pricing.Entities/OptionChain.cs"), { kind: "wholeProject" });
   });
+
+  it("never mutates the composition of a host, which unit tests do not run", () => {
+    assert.deepEqual(mutationScopeOf(gateway, "src/Gateway/Gateway/Program.cs,src/Gateway/Gateway/RequestLimits/SharedTokenBuckets.cs"), {
+      kind: "files",
+      names: ["SharedTokenBuckets.cs"],
+    });
+    assert.deepEqual(mutationScopeOf(gateway, "src/Gateway/Gateway/Program.cs"), { kind: "nothing" });
+  });
 });

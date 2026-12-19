@@ -10,9 +10,8 @@ public sealed class OpenOptionChainPricingSheet(
     {
         var chainTask = chainCatalog.FindListedChainAsync(chainKey, cancellationToken);
         var parametersTask = pricingParametersCatalog.FindCurrentAsync(chainKey.UnderlyingSymbol, cancellationToken);
-        await Task.WhenAll(chainTask, parametersTask);
-        return await chainTask is { } chain
-            ? new OptionChainPricingSheet(chain, await parametersTask, spotStalenessThreshold)
-            : null;
+        var chain = await chainTask;
+        var parameters = await parametersTask;
+        return chain is null ? null : new OptionChainPricingSheet(chain, parameters?.ForExpiry(chainKey.ExpiryDate), spotStalenessThreshold);
     }
 }

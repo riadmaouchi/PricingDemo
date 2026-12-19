@@ -7,7 +7,10 @@ namespace Pricing.Grains;
 public static class PricingContractsMapping
 {
     public static UnderlyingPricingParameters ToPricingParameters(this UnderlyingPricingParametersUpdate update) =>
-        new(update.Volatility, update.RiskFreeRate, update.DividendYield, update.Version, update.ForcesVolatility, update.ForcesCarry);
+        new(update.Volatility, update.RiskFreeRate, update.DividendYield, update.Version, update.ForcesVolatility, update.ForcesCarry)
+        {
+            ExpiryHolds = [.. (update.ExpiryHolds ?? []).Select(hold => new ExpiryPricingHold(hold.ExpiryDate, hold.Volatility, hold.RiskFreeRate, hold.DividendYield))],
+        };
 
     public static PricingInputsReading ToReading(this ChainPricingInputs inputs) =>
         new(

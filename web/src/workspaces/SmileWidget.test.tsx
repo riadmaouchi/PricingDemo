@@ -50,6 +50,7 @@ describe("the smile widget of a workspace", () => {
 
     await waitFor(() => expect(screen.getByRole("figure", { name: "smile" })).toBeInTheDocument());
     expect(drawn.at(-1)).toMatchObject({ modelVolatility: 0.5, spotPrice: 60_100, theme: "night" });
-    expect((drawn.at(-1)?.points as { strike: number }[]).map((point) => point.strike)).toEqual([55_000, 65_000]);
+    const points = (drawn.at(-1)?.points ?? []) as { strike: number }[];
+    expect(points.map((point) => point.strike)).toEqual([55_000, 65_000]);
   });
 });

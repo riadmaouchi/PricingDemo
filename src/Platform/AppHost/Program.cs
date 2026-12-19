@@ -17,6 +17,8 @@ var orleans = builder.AddOrleans("pricing-cluster").WithClustering(orleansMember
 
 var keycloak = builder.AddKeycloak("keycloak", 8080).WithRealmImport("../../../deploy/keycloak").WithDataVolume();
 var realmAuthority = ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing");
+var clientSiteSecret = builder.AddParameter("client-site-secret", "pricing-client-site-development-secret", secret: true);
+
 var keycloakDeskRoles = builder.AddContainer("keycloak-desk-roles", "quay.io/keycloak/keycloak", "26.8.3")
     .WithBindMount("../../../deploy/keycloak/reconcile-desk-roles.sh", "/scripts/reconcile-desk-roles.sh", isReadOnly: true)
     .WithEntrypoint("/bin/bash")
@@ -28,6 +30,9 @@ var keycloakDeskRoles = builder.AddContainer("keycloak-desk-roles", "quay.io/key
     .WithEnvironment("GATEWAY_CLIENT_ID", "pricing-gateway")
     .WithEnvironment("DEVELOPMENT_ACCOUNTS", "true")
     .WithEnvironment("LOAD_TEST_TRADERS", "200")
+    .WithEnvironment("CLIENT_SITE_CLIENT_ID", ClientSiteClientId)
+    .WithEnvironment("CLIENT_SITE_ORIGIN", ClientSiteOrigin)
+    .WithEnvironment("CLIENT_SITE_CLIENT_SECRET", clientSiteSecret)
     .WaitFor(keycloak);
 
 var flagd = builder.AddFlagd("flagd").WithBindFileSync("../../../deploy/flagd");
@@ -73,8 +78,8 @@ var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricin
     .WaitFor(deskState)
     .WithReference(instrumentsApi)
     .WithReference(pricingParametersApi)
-    .WithEnvironment("InternalServices__InstrumentsGrpc", instrumentsApi.GetEndpoint("https"))
-    .WithEnvironment("InternalServices__PricingParametersGrpc", pricingParametersApi.GetEndpoint("https"))
+    .WithEnvironment("InternalServices__InstrumentsGrpc", instrumentsApi.GetEndpoint(SecureScheme))
+    .WithEnvironment("InternalServices__PricingParametersGrpc", pricingParametersApi.GetEndpoint(SecureScheme))
     .WithEnvironment("ServiceAuthentication__TokenEndpoint", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing/protocol/openid-connect/token"))
     .WithEnvironment("ServiceAuthentication__ClientId", "pricing-engine")
     .WithEnvironment("ServiceAuthentication__ClientSecret", pricingEngineClientSecret)
@@ -96,10 +101,40 @@ var gateway = builder.AddDotnetProject("gateway", "../../Gateway/Gateway/Gateway
     .WaitFor(keycloak)
     .WaitForCompletion(keycloakDeskRoles);
 
+var gatewayClient = builder.AddDotnetProject("gateway-client", "../../Gateway/Gateway/Gateway.csproj")
+    .WithEndpoint(SecureScheme, endpoint => endpoint.Port = ClientGatewayHttpsPort)
+    .WithEndpoint("http", endpoint => endpoint.Port = ClientGatewayHttpPort)
+    .WithReference(orleans.AsClient())
+    .WithReference(deskState)
+    .WaitFor(pricingSilo)
+    .WithReference(instrumentsApi)
+    .WithReference(pricingParametersApi)
+    .WithReference(requestHistoryApi)
+    .WithEnvironment(AuthorityVariable, realmAuthority)
+    .WithEnvironment("Gateway__Audience", "Client")
+    .WithEnvironment("Authentication__ClientId", ClientSiteClientId)
+    .WithEnvironment("Authentication__ClientSecret", clientSiteSecret)
+    .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")
+    .WaitFor(keycloak)
+    .WaitForCompletion(keycloakDeskRoles);
+
+builder.AddViteApp("web-client", "../../../web")
+    .WithEndpoint("http", endpoint =>
+    {
+        endpoint.UriScheme = SecureScheme;
+        endpoint.Port = ClientSitePort;
+        endpoint.TargetPort = ClientSitePort;
+        endpoint.IsProxied = false;
+    })
+    .WithEnvironment("DESK_PORT", ClientSitePort.ToString(System.Globalization.CultureInfo.InvariantCulture))
+    .WithEnvironment("GATEWAY_URL", gatewayClient.GetEndpoint("http"))
+    .WithReference(gatewayClient)
+    .WaitFor(gatewayClient);
+
 builder.AddViteApp("web", "../../../web")
     .WithEndpoint("http", endpoint =>
     {
-        endpoint.UriScheme = "https";
+        endpoint.UriScheme = SecureScheme;
         endpoint.Port = 5173;
         endpoint.TargetPort = 5173;
         endpoint.IsProxied = false;
@@ -113,6 +148,12 @@ await builder.Build().RunAsync();
 internal static partial class Program
 {
     private const string KeycloakPlainHttpPort = "8080";
+    private const string ClientSiteClientId = "pricing-client-site";
+    private const string SecureScheme = "https";
+    private const int ClientSitePort = 5174;
+    private const string ClientSiteOrigin = "https://localhost:5174";
+    private const int ClientGatewayHttpsPort = 7142;
+    private const int ClientGatewayHttpPort = 7143;
 }
 
 internal static partial class Program

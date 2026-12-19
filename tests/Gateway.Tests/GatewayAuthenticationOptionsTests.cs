@@ -27,4 +27,22 @@ public sealed class GatewayAuthenticationOptionsTests
 
         options.EffectiveScopes.ShouldBe(["openid", "instruments.read"]);
     }
+
+    [Fact]
+    public void The_client_site_asks_only_for_the_scopes_its_keycloak_client_is_granted()
+    {
+        var options = new GatewayAuthenticationOptions();
+
+        options.ScopesFor(GatewayAudience.Client).ShouldBe(["openid", "profile", "instruments.read", "pricing-parameters.read", "request-history.read-own"]);
+        options.ScopesFor(GatewayAudience.Client).ShouldNotContain("positions.read");
+        options.ScopesFor(GatewayAudience.Cockpit).ShouldBe(options.EffectiveScopes);
+        new GatewayAuthenticationOptions { Scopes = ["openid"] }.ScopesFor(GatewayAudience.Client).ShouldBe(["openid"]);
+    }
+
+    [Fact]
+    public void A_cockpit_session_never_signs_in_on_the_client_site_sharing_its_host()
+    {
+        BackendForFrontendAuthentication.SessionCookieNameOf(GatewayAudience.Client).ShouldBe("__Host-pricing-client-session");
+        BackendForFrontendAuthentication.SessionCookieNameOf(GatewayAudience.Cockpit).ShouldBe("__Host-pricing-session");
+    }
 }

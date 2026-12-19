@@ -30,18 +30,25 @@ export async function signInAs(page: Page, username: string, password: string) {
   });
   await page.goto("/");
   await page.getByRole("link", { name: "Se connecter" }).click();
+  await signInOnKeycloak(page, username, password);
+  await expect(page.getByRole("combobox", { name: "Changer de sous-jacent" })).toBeVisible({ timeout: 30_000 });
+}
+
+export async function signInOnKeycloak(page: Page, username: string, password: string) {
   await page.locator("#username").fill(username);
   await page.locator("#password").fill(password);
+  const keycloakOrigin = new URL(page.url()).origin;
   await page.locator("#kc-login").click();
-  if (
-    await page
+  const updatesPassword = await Promise.race([
+    page
       .locator("#password-new")
-      .isVisible({ timeout: 2_000 })
-      .catch(() => false)
-  ) {
+      .waitFor({ timeout: 30_000 })
+      .then(() => true),
+    page.waitForURL((url) => url.origin !== keycloakOrigin, { timeout: 30_000 }).then(() => false),
+  ]);
+  if (updatesPassword) {
     await page.locator("#password-new").fill(password);
     await page.locator("#password-confirm").fill(password);
     await page.locator("[type=submit]").click();
   }
-  await expect(page.getByRole("combobox", { name: "Changer de sous-jacent" })).toBeVisible({ timeout: 30_000 });
 }

@@ -4,11 +4,13 @@ using Pricing.Contracts;
 
 namespace Pricing.Adapters.MessageHandlers;
 
-public sealed class OptionChainQuotesTickHandler(IGrainFactory grainFactory) : IMessageHandler<OptionChainQuotesTick>
+public sealed class OptionChainQuotesTickHandler(MarketDataIngestion ingestion) : IMessageHandler<OptionChainQuotesTick>
 {
-    public async ValueTask HandleAsync(OptionChainQuotesTick message, CancellationToken cancellationToken) =>
-        await grainFactory.GetGrain<IUnderlyingGrain>(message.UnderlyingSymbol)
-            .QuoteOptionChainMarketAsync(message.ExpiryDate, ToMarketQuotes(message));
+    public ValueTask HandleAsync(OptionChainQuotesTick message, CancellationToken cancellationToken)
+    {
+        _ = ingestion.ChainQuotes.Offer((message.UnderlyingSymbol, message.ExpiryDate, message.Venue), message);
+        return ValueTask.CompletedTask;
+    }
 
     public static OptionChainMarketQuotes ToMarketQuotes(OptionChainQuotesTick message) =>
         new(message.Venue, message.QuotedAt, [.. message.Quotes.Select(line => new OptionMarketQuoteLine(

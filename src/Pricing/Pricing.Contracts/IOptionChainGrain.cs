@@ -8,6 +8,9 @@ public interface IOptionChainGrain : IGrainWithStringKey
     [Alias("WatchTheoreticalValues")]
     IAsyncEnumerable<OptionChainTheoreticalValuesUpdate> WatchTheoreticalValuesAsync(CancellationToken cancellationToken);
 
+    [Alias("WatchOptions")]
+    IAsyncEnumerable<OptionChainTheoreticalValuesUpdate> WatchOptionsAsync(Guid[] optionIds, CancellationToken cancellationToken);
+
     [OneWay]
     [Alias("QuoteSpot")]
     Task QuoteSpotAsync(double price, DateTimeOffset quotedAt);

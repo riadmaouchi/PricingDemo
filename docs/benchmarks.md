@@ -551,3 +551,14 @@ Budget: refresh delay p95 under 25 ms, asserted by the scenario. Requests follow
 | Client (`client.html`) | 162.1 KB | 162.2 KB |
 
 The chain board imported Radix Popover statically for three menus (chain columns, spot index, pricing parameters), so the popover chunk and the venue health query loaded with the cockpit. Each menu is now its own lazy module behind a disabled copy of its button (`ChainColumnsMenu`, `SpotIndexMenu`, `PricingParametersMenu`). The cockpit budget goes from 228 to 224 KB. Radix Popper still loads at start for the theme switcher (Radix Select) and the tooltip provider.
+
+## The unused tooltip provider leaves the cockpit (19 December 2026)
+
+`npm run build` then `npm run bundle:budget`, same machine, same lock file.
+
+| Page | `main` | Without the tooltip provider |
+|---|---:|---:|
+| Cockpit (`index.html`) | 223.5 KB | 222.6 KB |
+| Client (`client.html`) | 162.3 KB | 162.3 KB |
+
+The desk shell wrapped every view in the Radix `TooltipProvider` although no Radix tooltip is used anywhere (the grids use AG Grid tooltips), so the Radix tooltip module loaded with the cockpit. The provider and the vendored `components/ui/tooltip.tsx` are gone. Making the theme switcher lazy was tried too and dropped: the new chunk boundaries made the client page heavier (163.7 KB).

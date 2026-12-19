@@ -1,0 +1,39 @@
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import type { QuoteStreamMessage } from "./quoteStreams";
+import { titleWithUnseen } from "./requestInbox";
+import { streamNoticeOf } from "./streamNotices";
+
+export function useStreamNotices(stream: QuoteStreamMessage | null) {
+  const { t } = useTranslation();
+  const previous = useRef<QuoteStreamMessage | null>(null);
+  const unseen = useRef(0);
+  useEffect(() => {
+    const notice = streamNoticeOf(previous.current, stream);
+    previous.current = stream;
+    if (notice === null) {
+      return;
+    }
+    const text = t(`quotes.notices.${notice}`);
+    if (notice === "traded") {
+      toast.success(text);
+    } else {
+      toast.info(text);
+    }
+    if (document.visibilityState === "hidden") {
+      unseen.current += 1;
+      document.title = titleWithUnseen(document.title, unseen.current);
+    }
+  }, [stream, t]);
+  useEffect(() => {
+    const seen = () => {
+      if (document.visibilityState === "visible") {
+        unseen.current = 0;
+        document.title = titleWithUnseen(document.title, 0);
+      }
+    };
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, []);
+}

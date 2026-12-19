@@ -143,6 +143,10 @@ const cockpitMessageTree = {
   },
   blotter: {
     pass: { fr: "Passer", en: "Pass" },
+    shortcutsHint: {
+      fr: "Clavier : J / K pour changer de demande, X pour retirer ou reprendre son prix",
+      en: "Keyboard: J / K to move between requests, X to pull or resume its price",
+    },
     inventory: {
       fr: "Position du desk sur cette option : {{quantity}} · skew conseillé {{skew}} tick(s)",
       en: "Desk position on this option: {{quantity}} · suggested skew {{skew}} tick(s)",

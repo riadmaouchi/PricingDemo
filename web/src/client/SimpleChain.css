@@ -50,3 +50,7 @@
 .simple-chain-price:focus-visible {
   background: var(--positive-soft);
 }
+
+.simple-chain-volatility {
+  color: var(--muted-foreground);
+}

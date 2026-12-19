@@ -16,6 +16,10 @@ export function strikesAroundTheMoney(
   return nearest.sort((left, right) => left.strike - right.strike);
 }
 
+export function shownVolatility(value: number | undefined): number | null {
+  return value !== undefined && Number.isFinite(value) && value > 0 ? value : null;
+}
+
 export function shownPrice(value: number | undefined): number | null {
   return value !== undefined && Number.isFinite(value) && value > 0 ? value : null;
 }

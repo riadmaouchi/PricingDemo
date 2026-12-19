@@ -88,12 +88,18 @@ describe("flakes found by the rerun of failed tests", () => {
       "2026-12-19T13:04:00Z 33  : ┆ flaky test: Pricing.Grains.Tests: Pricing.Grains.Tests.QuoteStreamGrainTests.A_trade_the_journal_could_not_record",
       "2026-12-19T13:04:01Z flaky test: Gateway.Tests: Gateway.Tests.HubTests.Reconnects",
       "2026-12-19T13:04:01Z flaky test: Gateway.Tests: Gateway.Tests.HubTests.Reconnects",
+      "2026-12-19T13:05:00Z flaky test: desk: src/quotes/RiskStrip.test.tsx > RiskStrip follows the desk",
       "nothing to see",
     ].join("\n");
 
-    assert.deepEqual(rerunFlakesOf(log), ["Gateway.Tests.HubTests.Reconnects", "Pricing.Grains.Tests.QuoteStreamGrainTests.A_trade_the_journal_could_not_record"]);
+    assert.deepEqual(rerunFlakesOf(log), [
+      "Gateway.Tests.HubTests.Reconnects",
+      "Pricing.Grains.Tests.QuoteStreamGrainTests.A_trade_the_journal_could_not_record",
+      "src/quotes/RiskStrip.test.tsx > RiskStrip follows the desk",
+    ]);
     assert.equal(isGroupRerunningItsTests("check (quality)"), true);
-    assert.equal(isGroupRerunningItsTests("check (desk)"), false);
+    assert.equal(isGroupRerunningItsTests("check (desk)"), true);
+    assert.equal(isGroupRerunningItsTests("check (images)"), false);
   });
 });
 

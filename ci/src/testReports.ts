@@ -71,6 +71,29 @@ export function stabilityReport(repetitions: number, unstable: readonly Unstable
   return lines.join("\n");
 }
 
+export interface FailedDeskTest {
+  file: string;
+  test: string;
+}
+
+export function failedDeskTestsOf(vitestJson: string, root = "/web/"): FailedDeskTest[] {
+  let report: { testResults?: { name?: string; assertionResults?: { status?: string; fullName?: string }[] }[] };
+  try {
+    report = JSON.parse(vitestJson);
+  } catch {
+    return [];
+  }
+  return (report.testResults ?? []).flatMap((file) =>
+    (file.assertionResults ?? [])
+      .filter((assertion) => assertion.status === "failed")
+      .map((assertion) => ({ file: (file.name ?? "").replace(root, ""), test: assertion.fullName ?? "unnamed test" })),
+  );
+}
+
+export function deskFilesToRerun(failed: readonly FailedDeskTest[]): string[] {
+  return [...new Set(failed.map((test) => test.file).filter((file) => file.length > 0))].sort((left, right) => left.localeCompare(right));
+}
+
 export function lastLines(text: string, count: number): string {
   return text.trimEnd().split("\n").slice(-count).join("\n");
 }

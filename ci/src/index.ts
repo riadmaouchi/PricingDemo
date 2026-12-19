@@ -2,7 +2,20 @@ import { argument, type Container, type Directory, dag, type File, func, object,
 import { findingsByFile, inspectedFilesOf, verdictOf } from "./codeInspection.js";
 import { discoveredTests, inPool, testCountOf } from "./testPool.js";
 import { mergedSarif } from "./sarifReports.js";
-import { flakyLogLines, type FlakyTests, flakyTestsOf, groupSummary, lastLines, outcomeOfTrx, rerunFilterOf, stabilityReport, type TestRunOutcome, unstableTestsOf } from "./testReports.js";
+import {
+  deskFilesToRerun,
+  failedDeskTestsOf,
+  flakyLogLines,
+  type FlakyTests,
+  flakyTestsOf,
+  groupSummary,
+  lastLines,
+  outcomeOfTrx,
+  rerunFilterOf,
+  stabilityReport,
+  type TestRunOutcome,
+  unstableTestsOf,
+} from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
 import { mutationScopeOf, mutationSessionsPerTarget } from "./mutationScope.js";
@@ -48,6 +61,7 @@ const keptReports: {
   sarif: { name: string; file: File }[];
   flaky: FlakyTests[];
 } = { tests: [], others: [], sarif: [], flaky: [] };
+let deskTestedOnce: Promise<Container> | undefined;
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
 const testProjectsNeedingContainers = [".IntegrationTests", ".ContractTests"];
 
@@ -744,8 +758,32 @@ export class PricingPlatform {
     return this.webWorkspace().withEnvVariable("DESK_RELEASE", this.buildsARelease ? "true" : "false").withExec(["npm", "run", "build"]);
   }
 
-  private deskTested(): Container {
-    return this.webWorkspace().withExec(["npm", "test", "--", "--reporter=default", "--reporter=junit", "--outputFile.junit=/web/test-reports/desk.xml"]);
+  private deskTested(): Promise<Container> {
+    deskTestedOnce ??= this.deskTestedRerunningFailures();
+    return deskTestedOnce;
+  }
+
+  private async deskTestedRerunningFailures(): Promise<Container> {
+    const tested = this.webWorkspace().withExec(
+      ["npm", "test", "--", "--reporter=default", "--reporter=junit", "--outputFile.junit=/web/test-reports/desk.xml", "--reporter=json", "--outputFile.json=/web/test-reports/desk.json"],
+      { expect: ReturnType.Any },
+    );
+    if ((await tested.exitCode()) === 0) {
+      return tested;
+    }
+    const failed = failedDeskTestsOf(await tested.file("/web/test-reports/desk.json").contents().catch(() => ""));
+    const files = deskFilesToRerun(failed);
+    if (files.length > 0) {
+      const rerun = tested.withExec(["npx", "vitest", "run", ...files, "--reporter=default"], { expect: ReturnType.Any });
+      if ((await rerun.exitCode()) === 0) {
+        const flaky = { name: "desk", tests: failed.map((test) => `${test.file} > ${test.test}`) };
+        keptReports.flaky.push(flaky);
+        console.log(flakyLogLines([flaky]).join("\n"));
+        const flakyList = flaky.tests.map((test) => "- " + test).join("\n");
+        throw new Error(`desk has flaky tests (failed, then passed when their files were rerun):\n${flakyList}`);
+      }
+    }
+    throw new Error(`desk tests failed:\n${lastLines(await tested.stdout(), 60)}`);
   }
 
   @func()
@@ -753,7 +791,7 @@ export class PricingPlatform {
     const workspace = this.webWorkspace();
     const outcomes = await Promise.all([
       workspace.withExec(["npm", "run", "lint"]).withExec(["npm", "run", "knip"]).stdout(),
-      this.deskTested().stdout(),
+      this.deskTested().then((tested) => tested.stdout()),
       this.deskBuild().withExec(["npm", "run", "bundle:budget"]).withExec(["npm", "run", "bundle:client-leaks"]).stdout(),
     ]);
     return outcomes.join("\n");
@@ -822,7 +860,7 @@ export class PricingPlatform {
   @func()
   async deskChecks(baseline: Directory, mutates = true, mutatedFiles = "*"): Promise<Directory> {
     const checked = [this.webChecks(), this.webSecurityHeaders()];
-    const testReports = dag.directory().withDirectory("desk-tests", this.deskTested().directory("/web/test-reports"));
+    const testReports = dag.directory().withDirectory("desk-tests", (await this.deskTested()).directory("/web/test-reports"));
     if (!mutates) {
       await Promise.all(checked);
       return testReports;

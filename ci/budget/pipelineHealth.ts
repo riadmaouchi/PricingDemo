@@ -87,20 +87,31 @@ export function failedTestsOf(log: string): string[] {
   return [...names].sort((left, right) => left.localeCompare(right));
 }
 
-const rerunFlake = /flaky test: [^:]+: (\S+)\s*$/;
+const flakyTestMarker = "flaky test: ";
 
-export const groupsRerunningTheirTests = ["quality", "concurrency", "integration"];
+export const groupsRerunningTheirTests = ["quality", "concurrency", "integration", "desk"];
 
 export function isGroupRerunningItsTests(jobName: string): boolean {
   return groupsRerunningTheirTests.includes(groupOf(jobName));
 }
 
+function flakyTestOf(line: string): string | null {
+  const marker = line.indexOf(flakyTestMarker);
+  if (marker < 0) {
+    return null;
+  }
+  const afterMarker = line.slice(marker + flakyTestMarker.length);
+  const separator = afterMarker.indexOf(": ");
+  const test = separator < 0 ? "" : afterMarker.slice(separator + 2).trim();
+  return test.length > 0 ? test : null;
+}
+
 export function rerunFlakesOf(log: string): string[] {
   const names = new Set<string>();
   for (const line of log.replace(ansiEscape, "").split("\n")) {
-    const flake = rerunFlake.exec(line);
-    if (flake) {
-      names.add(flake[1] as string);
+    const flake = flakyTestOf(line);
+    if (flake !== null) {
+      names.add(flake);
     }
   }
   return [...names].sort((left, right) => left.localeCompare(right));

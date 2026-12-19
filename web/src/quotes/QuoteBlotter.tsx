@@ -21,6 +21,7 @@ import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { useNow } from "../shell/useNow";
 import { clientCardOf } from "./clientCard";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
+import { InventorySkew } from "./InventorySkew";
 import { priceShortcuts, shortcutPricesOf } from "./priceShortcuts";
 import {
   adjustedPricing,
@@ -442,6 +443,12 @@ function RequestDetail({
           ` · ${t("blotter.sizeTicks", { bid: stream.SizeTicksOnBid, ask: stream.SizeTicksOnAsk })}`}
       </p>
       <AgainstTheMarket stream={stream} />
+      {isOpen(stream) && !isStrategy(stream) && (
+        <InventorySkew
+          stream={stream}
+          onSkew={(skewInTicks) => adjust({ skewInTicks: skewInTicks - stream.SkewInTicks })}
+        />
+      )}
       {isOpen(stream) ? (
         <div className="request-detail-controls">
           <Stepper

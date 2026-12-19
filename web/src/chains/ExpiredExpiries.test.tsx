@@ -44,4 +44,44 @@ describe("expired expiries menu", () => {
     expect(screen.getByRole("button", { name: /27 nov\. 26/ })).toHaveClass("expiry-tab--active");
     expect(screen.getByRole("button", { name: /27 nov\. 26/ })).toBeEnabled();
   });
+
+  it("keeps what it showed when rendered again with the same props, and follows each prop on its own", () => {
+    const onSelect = vi.fn();
+    const props = {
+      expired: ["2026-11-27", "2026-11-28"],
+      expiryDate: "2026-12-25",
+      isShowingAnExpiredChain: false,
+      onSelect,
+    };
+    const { rerender } = render(<ExpiredExpiries {...props} />);
+    const trigger = () => screen.getByRole("button");
+
+    rerender(<ExpiredExpiries {...props} />);
+    expect(trigger()).toHaveTextContent("2 échéances");
+    rerender(<ExpiredExpiries {...props} expired={["2026-11-27"]} />);
+    expect(trigger()).toHaveTextContent("1 échéance");
+    rerender(<ExpiredExpiries {...props} expired={["2026-11-27"]} expiryDate="2026-11-27" />);
+    rerender(<ExpiredExpiries {...props} expired={["2026-11-27"]} expiryDate="2026-11-27" isShowingAnExpiredChain />);
+    expect(trigger()).toHaveClass("expiry-tab--active");
+    rerender(
+      <ExpiredExpiries
+        {...props}
+        expired={["2026-11-27"]}
+        expiryDate="2026-11-27"
+        isShowingAnExpiredChain
+        onSelect={vi.fn()}
+      />,
+    );
+    expect(trigger()).toHaveTextContent("27 nov. 26");
+
+    const triggerProps = { label: "Échues", isActive: false, count: 2 };
+    const { rerender: rerenderTrigger } = render(<ExpiredExpiriesTrigger {...triggerProps} />);
+    rerenderTrigger(<ExpiredExpiriesTrigger {...triggerProps} />);
+    rerenderTrigger(<ExpiredExpiriesTrigger {...triggerProps} count={3} />);
+    rerenderTrigger(<ExpiredExpiriesTrigger {...triggerProps} count={3} isActive />);
+    rerenderTrigger(<ExpiredExpiriesTrigger {...triggerProps} count={3} isActive label="Expired" />);
+    rerenderTrigger(<ExpiredExpiriesTrigger {...triggerProps} count={3} isActive label="Expired" disabled />);
+    rerenderTrigger(<ExpiredExpiriesTrigger {...triggerProps} count={3} isActive label="Expired" onClick={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /Expired/ })).toHaveClass("expiry-tab--active");
+  });
 });

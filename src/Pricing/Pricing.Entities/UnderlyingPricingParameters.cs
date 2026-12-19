@@ -8,7 +8,7 @@ public sealed record UnderlyingPricingParameters(double Volatility, double RiskF
 
     public UnderlyingPricingParameters ForExpiry(DateOnly expiryDate)
     {
-        if (ExpiryHolds.FirstOrDefault(hold => hold.ExpiryDate == expiryDate) is not { } hold)
+        if (ExpiryHolds.FirstOrDefault(candidate => candidate.ExpiryDate == expiryDate) is not { } hold)
         {
             return ExpiryHolds.Count == 0 ? this : this with { ExpiryHolds = [] };
         }

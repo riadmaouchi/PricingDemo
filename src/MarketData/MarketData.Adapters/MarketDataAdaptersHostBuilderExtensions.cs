@@ -50,6 +50,12 @@ public static class MarketDataAdaptersHostBuilderExtensions
         builder.Services.AddSingleton<RelayVenueSpotQuotes>();
 
         builder.Services.Configure<OptionQuoteSourceOptions>(builder.Configuration.GetSection("MarketData:OptionQuotes"));
+        builder.Services.Configure<SimulatedOptionQuoteOptions>(builder.Configuration.GetSection(SimulatedOptionQuoteOptions.SectionName));
+        if (configuredSources.Any(source => string.Equals(source, nameof(UnderlyingPriceSourceKind.Simulated), StringComparison.OrdinalIgnoreCase)))
+        {
+            builder.Services.AddSingleton<IOptionQuoteSource, SimulatedOptionQuoteSource>();
+        }
+
         if (configuredSources.Any(source => string.Equals(source, nameof(UnderlyingPriceSourceKind.Deribit), StringComparison.OrdinalIgnoreCase)))
         {
             var delivery = builder.Configuration.GetSection("MarketData:OptionQuotes").Get<OptionQuoteSourceOptions>()?.Delivery ?? OptionQuoteDelivery.RealTime;

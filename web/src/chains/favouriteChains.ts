@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { readFromGateway, replaceOnGateway } from "../gateway/gatewayRequests";
+import {
+  deskPreferenceChannel,
+  type PreferenceChannel,
+  usePreferenceFromOtherTabs,
+} from "../realtime/preferenceChannel";
 import type { ChainSelection } from "./useOptionChainStream";
 
 export const favouriteChainsStorageKey = "pricing-desk.favourite-chains";
@@ -57,7 +62,16 @@ export const gatewayFavouriteChainStore: FavouriteChainStore = {
   save: (favourites) => replaceOnGateway(favouriteChainsPath, favourites),
 };
 
-export function useFavouriteChains(lastExpiredDate: string, store: FavouriteChainStore = gatewayFavouriteChainStore) {
+export const favouriteChainsPreference = "favourite-chains";
+
+const favouritesFromAnotherTab = (value: unknown): ChainSelection[] | null =>
+  Array.isArray(value) ? value.filter(isChainSelection).slice(-maximumFavouriteChains) : null;
+
+export function useFavouriteChains(
+  lastExpiredDate: string,
+  store: FavouriteChainStore = gatewayFavouriteChainStore,
+  channel: PreferenceChannel = deskPreferenceChannel,
+) {
   const [favourites, setFavourites] = useState<ChainSelection[]>(() =>
     dropExpiredFavourites(readStoredFavourites(), lastExpiredDate),
   );
@@ -97,10 +111,12 @@ export function useFavouriteChains(lastExpiredDate: string, store: FavouriteChai
       setFavourites((current) => {
         const next = toggleFavourite(current, chain);
         store.save(next).catch(() => {});
+        channel.announce(favouriteChainsPreference, next);
         return next;
       }),
-    [store],
+    [store, channel],
   );
+  usePreferenceFromOtherTabs(favouriteChainsPreference, favouritesFromAnotherTab, setFavourites, channel);
 
   return { favourites, toggle };
 }

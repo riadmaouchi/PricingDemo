@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readFromGateway, replaceOnGateway } from "../gateway/gatewayRequests";
+import {
+  deskPreferenceChannel,
+  type PreferenceChannel,
+  usePreferenceFromOtherTabs,
+} from "../realtime/preferenceChannel";
 import { defaultSignalThresholdInTicks, signalThresholdsInTicks } from "./marketPosition";
 import type { OptionMeasure } from "./traderBoard";
 
@@ -167,7 +172,15 @@ function readStoredChainLayout(): ChainLayout {
   }
 }
 
-export function useChainLayout(store: ChainLayoutStore = gatewayChainLayoutStore) {
+export const chainLayoutPreference = "chain-layout";
+
+const chainLayoutFromAnotherTab = (value: unknown): ChainLayout | null =>
+  typeof value === "object" && value !== null ? readChainLayout(JSON.stringify(value)) : null;
+
+export function useChainLayout(
+  store: ChainLayoutStore = gatewayChainLayoutStore,
+  channel: PreferenceChannel = deskPreferenceChannel,
+) {
   const [layout, setLayout] = useState<ChainLayout>(readStoredChainLayout);
   const isReadFromTheGateway = useRef(false);
   useEffect(() => {
@@ -204,10 +217,12 @@ export function useChainLayout(store: ChainLayoutStore = gatewayChainLayoutStore
         if (isReadFromTheGateway.current) {
           store.save(next).catch(() => {});
         }
+        channel.announce(chainLayoutPreference, next);
         return next;
       }),
-    [store],
+    [store, channel],
   );
+  usePreferenceFromOtherTabs(chainLayoutPreference, chainLayoutFromAnotherTab, setLayout, channel);
   const toggleColumnSet = useCallback(
     (set: OptionalColumnSet) =>
       changeLayout((current) => ({

@@ -10,11 +10,11 @@ namespace Gateway.QuoteRequests;
 public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSiteOptions> clientSite) : ClientQuoteRequestHub(grainFactory, clientSite)
 {
     [Authorize(Policy = DeskRoles.TraderPolicy)]
-    public async IAsyncEnumerable<QuoteStreamMessage[]> WatchBlotter([EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<BlotterChangesMessage> WatchBlotter([EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        await foreach (var views in Desk.WatchAsync(cancellationToken))
+        await foreach (var changes in Desk.WatchChangesAsync(cancellationToken))
         {
-            yield return [.. views.Select(QuoteStreamMessages.ToDeskMessage)];
+            yield return BlotterChangesMessage.Of(changes);
         }
     }
 

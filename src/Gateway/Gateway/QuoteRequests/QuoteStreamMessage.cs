@@ -54,6 +54,12 @@ public sealed record StrategyLegMessage(Guid OptionId, string Strike, string Rig
 
 public sealed record DeskExposureMessage(string UnderlyingSymbol, string DollarDelta, string VegaPerVolatilityPoint);
 
+public sealed record BlotterChangesMessage(bool IsSnapshot, QuoteStreamMessage[] Changed, string[] Removed)
+{
+    public static BlotterChangesMessage Of(BlotterChanges changes) =>
+        new(changes.IsSnapshot, [.. changes.Changed.Select(QuoteStreamMessages.ToDeskMessage)], [.. changes.Removed.Select(requestId => requestId.ToString())]);
+}
+
 public sealed record DeskQuotingMessage(
     bool IsHalted,
     long? HaltedAtUnixMilliseconds,

@@ -12,6 +12,7 @@ import { LanguageSwitcher } from "../shell/LanguageSwitcher";
 import { SignIn } from "../shell/SignIn";
 import { ThemeToggle } from "../shell/ThemeToggle";
 import { useNow } from "../shell/useNow";
+import type { WidgetKind } from "../workspaces/workspaces";
 import { SimpleChain } from "./SimpleChain";
 
 const OwnTrades = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnTrades })));
@@ -21,7 +22,13 @@ const UnderlyingPicker = lazy(() =>
 );
 const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
 
-export const clientSections = ["markets", "trade", "activity"] as const;
+const WorkspaceHost = lazy(() =>
+  import("../workspaces/WorkspaceHost").then((module) => ({ default: module.WorkspaceHost })),
+);
+
+export const clientSections = ["markets", "trade", "workspaces", "activity"] as const;
+
+const clientWidgets: readonly WidgetKind[] = ["chain", "ownTrades", "markets"];
 export type ClientSection = (typeof clientSections)[number];
 
 const defaultUnderlyingSymbol = "BTC";
@@ -35,7 +42,8 @@ export function ClientShell() {
     underlyingSymbol: defaultUnderlyingSymbol,
     expiryDate: "",
   });
-  const streamedSelection = section === "trade" && selection.expiryDate ? selection : null;
+  const followsAChain = section === "trade" || section === "workspaces";
+  const streamedSelection = followsAChain && selection.expiryDate ? selection : null;
   const { board } = useOptionChainStream(streamedSelection);
   const now = useNow(1_000);
   const selectExpiry = useCallback((expiryDate: string) => setSelection((current) => ({ ...current, expiryDate })), []);
@@ -89,24 +97,43 @@ export function ClientShell() {
               <MarketsView underlyingSymbol={selection.underlyingSymbol} />
             </Suspense>
           )}
+          {followsAChain && (
+            <div className="client-trade-pickers">
+              <Suspense fallback={<span className="client-picker-placeholder">{selection.underlyingSymbol}</span>}>
+                <UnderlyingPicker
+                  underlyingSymbol={selection.underlyingSymbol}
+                  onPick={(underlyingSymbol) => setSelection({ underlyingSymbol, expiryDate: "" })}
+                />
+              </Suspense>
+              <ExpiryStrip
+                underlyingSymbol={selection.underlyingSymbol}
+                expiryDate={selection.expiryDate}
+                onSelect={selectExpiry}
+                onNearestExpiry={openNearestExpiryUnlessChosen}
+              />
+            </div>
+          )}
           {section === "trade" && (
             <section className="client-trade" aria-label={t("client.sections.trade")}>
-              <div className="client-trade-pickers">
-                <Suspense fallback={<span className="client-picker-placeholder">{selection.underlyingSymbol}</span>}>
-                  <UnderlyingPicker
-                    underlyingSymbol={selection.underlyingSymbol}
-                    onPick={(underlyingSymbol) => setSelection({ underlyingSymbol, expiryDate: "" })}
-                  />
-                </Suspense>
-                <ExpiryStrip
-                  underlyingSymbol={selection.underlyingSymbol}
-                  expiryDate={selection.expiryDate}
-                  onSelect={selectExpiry}
-                  onNearestExpiry={openNearestExpiryUnlessChosen}
-                />
-              </div>
               <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices(client.data)} />
             </section>
+          )}
+          {section === "workspaces" && (
+            <Suspense fallback={<div className="grid-skeleton" />}>
+              <WorkspaceHost
+                besideTheChain={null}
+                offeredKinds={clientWidgets}
+                renderWidget={(kind) => {
+                  if (kind === "ownTrades") {
+                    return <OwnTrades />;
+                  }
+                  if (kind === "markets") {
+                    return <MarketsView underlyingSymbol={selection.underlyingSymbol} />;
+                  }
+                  return <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices(client.data)} />;
+                }}
+              />
+            </Suspense>
           )}
           {section === "activity" && (
             <Suspense fallback={<div className="grid-skeleton" />}>

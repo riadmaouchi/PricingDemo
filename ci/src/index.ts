@@ -2,7 +2,7 @@ import { argument, type Container, type Directory, dag, type File, func, object,
 import { findingsByFile, inspectedFilesOf, verdictOf } from "./codeInspection.js";
 import { discoveredTests, inPool, testCountOf } from "./testPool.js";
 import { mergedSarif } from "./sarifReports.js";
-import { groupSummary, lastLines, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
+import { type FlakyTests, flakyLogLines, flakyTestsOf, groupSummary, lastLines, outcomeOfTrx, rerunFilterOf, type TestRunOutcome } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
 import { mutationScopeOf, mutationSessionsPerTarget } from "./mutationScope.js";
@@ -42,7 +42,12 @@ const qualityExclusions = [
 const qualityTestInclusions = ["web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
 const parallelTestProcesses = 4;
 const isTested = (project: string, testedProjects: string) => testedProjects === "*" || testedProjects.split(",").includes(project);
-const keptReports: { tests: { name: string; directory: Directory }[]; others: { name: string; directory: Directory }[]; sarif: { name: string; file: File }[] } = { tests: [], others: [], sarif: [] };
+const keptReports: {
+  tests: { name: string; directory: Directory }[];
+  others: { name: string; directory: Directory }[];
+  sarif: { name: string; file: File }[];
+  flaky: FlakyTests[];
+} = { tests: [], others: [], sarif: [], flaky: [] };
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
 const testProjectsNeedingContainers = [".IntegrationTests", ".ContractTests"];
 
@@ -175,10 +180,31 @@ export class PricingPlatform {
     );
     const exitCode = await tested.exitCode();
     keptReports.tests.push({ name, directory: tested.directory(resultsDirectory) });
-    if (exitCode !== 0) {
-      throw new Error(`${name} failed (exit code ${exitCode}):\n${lastLines(await tested.stdout(), 60)}`);
+    if (exitCode === 0) {
+      return tested;
     }
-    return tested;
+    const firstAttempt = outcomeOfTrx(name, await tested.file(`${resultsDirectory}/${name}.trx`).contents().catch(() => ""));
+    const rerunFilter = rerunFilterOf(firstAttempt.failedTests);
+    if (rerunFilter.length > 0) {
+      const rerunDirectory = `${resultsDirectory}-rerun`;
+      const rerun = compiled.withExec(
+        [
+          "dotnet", "test", project, "-c", "Release", "--no-build", "--", ...platformArguments,
+          ...rerunFilter.flatMap((test) => ["--filter-method", test]),
+          "--report-trx", "--report-trx-filename", `${name}.rerun.trx`, "--results-directory", rerunDirectory,
+        ],
+        { expect: ReturnType.Any },
+      );
+      keptReports.others.push({ name: `tests/${name}-rerun`, directory: rerun.directory(rerunDirectory) });
+      const rerunOutcome = outcomeOfTrx(name, await rerun.file(`${rerunDirectory}/${name}.rerun.trx`).contents().catch(() => ""));
+      const flaky = flakyTestsOf(firstAttempt, rerunOutcome);
+      if ((await rerun.exitCode()) === 0 && flaky.length > 0) {
+        keptReports.flaky.push({ name, tests: flaky });
+        console.log(flakyLogLines([{ name, tests: flaky }]).join("\n"));
+        return rerun;
+      }
+    }
+    throw new Error(`${name} failed (exit code ${exitCode}):\n${lastLines(await tested.stdout(), 60)}`);
   }
 
   @func()
@@ -227,7 +253,7 @@ export class PricingPlatform {
     if (findings) {
       reports = reports.withNewFile("sarif/findings.sarif", findings);
     }
-    return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary(group, passed, detail, outcomes));
+    return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary(group, passed, detail, outcomes, keptReports.flaky));
   }
 
   async testProjects(): Promise<string[]> {

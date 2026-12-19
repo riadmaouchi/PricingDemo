@@ -1,6 +1,6 @@
 import { appendFileSync, readFileSync } from "node:fs";
 import { allGroups } from "../plan/ciPlan.ts";
-import { failedAttemptJobIds, failedTestsOf, failuresOnMain, flakyTestsReport, healthReport, type JobAttempt, unstableJobs } from "./pipelineHealth.ts";
+import { failedAttemptJobIds, failedTestsOf, failuresOnMain, flakyTestsReport, healthReport, isGroupRerunningItsTests, type JobAttempt, rerunFlakesOf, unstableJobs } from "./pipelineHealth.ts";
 import { budgetReport, type FinishedJob, groupsOverBudget, runnerMinutesByGroup, runnerMinutesReport, unbudgetedGroups } from "./stageBudget.ts";
 
 const repository = process.env.GITHUB_REPOSITORY;
@@ -40,11 +40,15 @@ for (const run of weekRuns) {
   }
 }
 const everyJobOfTheWeek: FinishedJob[] = [];
+const greenJobsRerunningTests: number[] = [];
 for (const run of weekRuns) {
   const answer = await github(`actions/runs/${run.id}/jobs?per_page=100`);
-  for (const job of answer.jobs as { name: string; started_at: string | null; completed_at: string | null }[]) {
+  for (const job of answer.jobs as { id: number; name: string; conclusion: string | null; started_at: string | null; completed_at: string | null }[]) {
     if (job.started_at !== null && job.completed_at !== null) {
       everyJobOfTheWeek.push({ name: job.name, startedAt: job.started_at, completedAt: job.completed_at });
+    }
+    if (job.conclusion === "success" && isGroupRerunningItsTests(job.name)) {
+      greenJobsRerunningTests.push(job.id);
     }
   }
 }
@@ -53,6 +57,13 @@ const failedTestsPerAttempt: string[][] = [];
 for (const jobId of failedAttemptJobIds(attempts, unstable)) {
   const response = await fetch(`https://api.github.com/repos/${repository}/actions/jobs/${jobId}/logs`, { headers: { authorization: `Bearer ${token}` } });
   failedTestsPerAttempt.push(response.ok ? failedTestsOf(await response.text()) : []);
+}
+for (const jobId of greenJobsRerunningTests) {
+  const response = await fetch(`https://api.github.com/repos/${repository}/actions/jobs/${jobId}/logs`, { headers: { authorization: `Bearer ${token}` } });
+  const flakes = response.ok ? rerunFlakesOf(await response.text()) : [];
+  if (flakes.length > 0) {
+    failedTestsPerAttempt.push(flakes);
+  }
 }
 const health = `${healthReport(unstable, failuresOnMain(attempts), (runId) => `https://github.com/${repository}/actions/runs/${runId}`)}\n\n${flakyTestsReport(failedTestsPerAttempt)}`;
 const budget = JSON.parse(readFileSync(new URL("../stage-budget.json", import.meta.url), "utf8"));

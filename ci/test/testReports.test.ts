@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { groupSummary, lastLines, outcomeOfTrx } from "../src/testReports.ts";
+import { flakyLogLines, flakyTestsOf, groupSummary, lastLines, outcomeOfTrx, rerunFilterOf } from "../src/testReports.ts";
 
 const trx = `<?xml version="1.0" encoding="utf-8"?>
 <TestRun>
@@ -63,5 +63,29 @@ describe("test reports", () => {
 
   it("keeps the last lines of a long output", () => {
     assert.equal(lastLines("a\nb\nc\nd\n", 2), "c\nd");
+  });
+});
+
+describe("flaky tests", () => {
+  const failedFirst = { name: "Pricing.Grains.Tests", total: 40, passed: 38, failed: 2, failedTests: ["Ns.A.Journal_outage", "Ns.B.Delta_band(0.4)"] };
+
+  it("reruns each failed test once by its method, whatever the arguments of a theory", () => {
+    assert.deepEqual(rerunFilterOf(["Ns.B.Delta_band(0.4)", "Ns.A.Journal_outage", "Ns.B.Delta_band(0.6)", " "]), ["Ns.A.Journal_outage", "Ns.B.Delta_band"]);
+  });
+
+  it("names the tests that failed and then passed on their rerun, and none when the rerun failed or ran nothing", () => {
+    assert.deepEqual(flakyTestsOf(failedFirst, { name: "x", total: 3, passed: 3, failed: 0, failedTests: [] }), ["Ns.A.Journal_outage", "Ns.B.Delta_band"]);
+    assert.deepEqual(flakyTestsOf(failedFirst, { name: "x", total: 3, passed: 2, failed: 1, failedTests: ["Ns.A.Journal_outage"] }), []);
+    assert.deepEqual(flakyTestsOf(failedFirst, { name: "x", total: 0, passed: 0, failed: 0, failedTests: [] }), []);
+  });
+
+  it("writes one log line per flaky test and a warning section in the summary of a green group", () => {
+    const flaky = [{ name: "Pricing.Grains.Tests", tests: ["Ns.A.Journal_outage"] }];
+
+    assert.deepEqual(flakyLogLines(flaky), ["flaky test: Pricing.Grains.Tests: Ns.A.Journal_outage"]);
+    const summary = groupSummary("quality", true, "", [failedFirst], flaky);
+    assert.match(summary, /### ✅ quality/);
+    assert.match(summary, /Flaky tests \(failed, then passed when rerun alone; fix them\):\n- Pricing.Grains.Tests: Ns.A.Journal_outage/);
+    assert.doesNotMatch(groupSummary("quality", true, "", [failedFirst]), /Flaky/);
   });
 });

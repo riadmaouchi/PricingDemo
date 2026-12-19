@@ -58,4 +58,4 @@ TLS at the edge (Gateway API, cert-manager, HTTPS redirect, HSTS), mutual TLS be
 | NuGet | Audit of transitive packages fails the build, lock files with locked restore in CI, package source mapping, repository signature required (`nuget.config`) |
 | npm | `npm ci --ignore-scripts --engine-strict`, `npm audit signatures`, zero moderate vulnerability in production dependencies, exact versions |
 | Tools | Pinned with checksums in `mise.lock` and `dotnet-tools.json` |
-| CI | OSV-Scanner, gitleaks, Semgrep, Trivy for images and rendered manifests, CycloneDX SBOM (Syft), cosign keyless signature, SBOM attestation and SLSA v1 provenance attestation (builder, parameters, source digest, base image and its digest, CI run), Renovate |
+| CI | OSV-Scanner, gitleaks, Semgrep, Trivy for images and rendered manifests, CycloneDX SBOM (Syft), cosign keyless signature, SBOM attestation and SLSA v1 provenance attestation (builder, parameters, source digest, base image and its digest, CI run), Renovate (minor and patch updates grouped per ecosystem and merged once green, majors reviewed, `renovate.json`) |

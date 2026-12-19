@@ -1,4 +1,4 @@
-import { type HubConnection, HubConnectionState } from "@microsoft/signalr";
+import type { HubConnection, HubConnectionState } from "@microsoft/signalr";
 
 type Listener = () => void;
 type StopListening = () => void;
@@ -27,44 +27,48 @@ function listenersOf() {
   };
 }
 
-export function sharedHubConnection(build: () => HubConnection): SharedHubConnection {
-  let connection: HubConnection | null = null;
+const disconnected: `${HubConnectionState.Disconnected}` = "Disconnected";
+
+export function sharedHubConnection(build: () => HubConnection | Promise<HubConnection>): SharedHubConnection {
+  let connection: Promise<HubConnection> | null = null;
   let started: Promise<HubConnection> | null = null;
   const reconnecting = listenersOf();
   const reconnected = listenersOf();
   const closed = listenersOf();
 
-  const built = (): HubConnection => {
-    if (connection === null) {
-      connection = build();
-      connection.onreconnecting(reconnecting.notify);
-      connection.onreconnected(reconnected.notify);
-      connection.onclose(() => {
-        started = null;
-        closed.notify();
-      });
-      const leaving = connection;
-      globalThis.addEventListener?.("pagehide", () => {
-        void leaving.stop();
-      });
-    }
+  const listenedTo = (hub: HubConnection): HubConnection => {
+    hub.onreconnecting(reconnecting.notify);
+    hub.onreconnected(reconnected.notify);
+    hub.onclose(() => {
+      started = null;
+      closed.notify();
+    });
+    globalThis.addEventListener?.("pagehide", () => {
+      void hub.stop();
+    });
+    return hub;
+  };
+
+  const built = (): Promise<HubConnection> => {
+    connection ??= Promise.resolve(build()).then(listenedTo);
     return connection;
   };
 
+  const opened = (hub: HubConnection): Promise<HubConnection> => {
+    if (started === null || hub.state === disconnected) {
+      const opening = hub.start().then(() => hub);
+      started = opening;
+      opening.catch(() => {
+        if (started === opening) {
+          started = null;
+        }
+      });
+    }
+    return started;
+  };
+
   return {
-    connected: () => {
-      const hub = built();
-      if (started === null || hub.state === HubConnectionState.Disconnected) {
-        const opening = hub.start().then(() => hub);
-        started = opening;
-        opening.catch(() => {
-          if (started === opening) {
-            started = null;
-          }
-        });
-      }
-      return started;
-    },
+    connected: () => built().then(opened),
     onReconnecting: reconnecting.add,
     onReconnected: reconnected.add,
     onClosed: closed.add,

@@ -562,3 +562,14 @@ The chain board imported Radix Popover statically for three menus (chain columns
 | Client (`client.html`) | 162.3 KB | 162.3 KB |
 
 The desk shell wrapped every view in the Radix `TooltipProvider` although no Radix tooltip is used anywhere (the grids use AG Grid tooltips), so the Radix tooltip module loaded with the cockpit. The provider and the vendored `components/ui/tooltip.tsx` are gone. Making the theme switcher lazy was tried too and dropped: the new chunk boundaries made the client page heavier (163.7 KB).
+
+## SignalR loads with the first hub connection (19 December 2026)
+
+`npm run build` then `npm run bundle:budget`, same machine, same lock file, `main` at b2d4745.
+
+| Page | `main` | SignalR on demand |
+|---|---:|---:|
+| Cockpit (`index.html`) | 222.9 KB | 200.4 KB |
+| Client (`client.html`) | 162.6 KB | 140.0 KB |
+
+The option chain and quote request hubs imported their builders statically, and the shared connection imported the `HubConnectionState` enumeration as a value, so SignalR and its MessagePack protocol (about 22 KB gzip) loaded with every page, the sign-in page included. Hub paths now live in `realtime/hubPaths.ts`, the builders are imported when a hub first connects (`sharedHubConnection` accepts a builder that resolves later), and the disconnected state is compared as its wire string. The first connection fetches that chunk once, in parallel with the first data. Budgets lowered to 202 KB (cockpit) and 141 KB (client).

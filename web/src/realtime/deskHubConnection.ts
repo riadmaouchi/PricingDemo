@@ -54,7 +54,7 @@ type ListenerKind = "onReconnecting" | "onReconnected" | "onClosed";
 
 export function deskHubConnection(
   hub: string,
-  build: () => HubConnection,
+  build: () => HubConnection | Promise<HubConnection>,
   worker: SharedWorkerHub | null = sharedWorkerHub(),
 ): SharedHubConnection {
   if (worker === null) {

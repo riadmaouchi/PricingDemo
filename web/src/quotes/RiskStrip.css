@@ -6,7 +6,7 @@
   padding: 0.35rem 0.75rem;
   border-bottom: 1px solid var(--border);
   background: var(--surface-1);
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
 }
 
 .risk-strip[data-halted="true"] {

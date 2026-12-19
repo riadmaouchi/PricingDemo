@@ -56,6 +56,10 @@ run = "node eng/platformFootprintCommand.ts"
 description = "Render every environment and check schemas, namespaces, Pod Security, network policy selectors and Argo CD ordering"
 run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/verifyDeploymentCommand.ts"
 
+[tasks."platform:check-delivery"]
+description = "Sign the trader in, call the APIs and watch an option chain stream on a fresh spot on the running workstation platform"
+run = "node eng/verifyDeliveryCommand.ts"
+
 [tasks."platform:update"]
 description = "Deliver the current commit (or the one given) to the running platform from its own checkout: rebuilds only images whose content changed, pauses the nodes only if the machine lacks memory, restarts only the changed services"
 run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/deliverFromCommitCommand.ts"

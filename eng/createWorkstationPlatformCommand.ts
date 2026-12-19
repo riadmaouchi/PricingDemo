@@ -11,6 +11,7 @@ import { recoverGatewayAddress } from "./recoverGatewayAddressCommand.ts";
 import { continuousDeliveryManifests, type HelmfileRelease } from "./platformApplications.ts";
 import { renderDeployment } from "./renderDeploymentCommand.ts";
 import { manifestMediaTypes } from "./workstationCleaning.ts";
+import { verifyDelivery } from "./verifyDeliveryCommand.ts";
 import { syncWorkstationClock } from "./workstationClock.ts";
 import { availableMachineMegabytes, freeGigabytesUnder, machineExists, podmanMachine, useTheMachine, workstationHost } from "./workstationHostCommands.ts";
 import {
@@ -477,6 +478,9 @@ export async function deliverWorkstationPlatform(): Promise<void> {
   }
   await followPlatformDelivery(Number(process.env.PRICING_DELIVERY_TIMEOUT_MINUTES ?? "30"));
   await recoverGatewayAddress();
+
+  stage("Delivery verified: the trader signs in and an option chain streams on a fresh spot");
+  await verifyDelivery("https://pricing.localtest.me:8443");
 
   stage("Workstation cleaned now that the built images are delivered");
   await cleanWorkstation().catch((cleaningError: unknown) => console.error(`Cleaning failed (${cleaningError}); run mise run workstation:clean`));

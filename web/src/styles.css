@@ -6,6 +6,14 @@
 @custom-variant dark (&:is([data-theme="terminal"] *, [data-theme="night"] *));
 
 :root {
+  --type-2xs: 0.6875rem;
+  --type-xs: 0.75rem;
+  --type-sm: 0.8125rem;
+  --type-md: 0.875rem;
+  --type-lg: 1rem;
+  --type-xl: 1.25rem;
+  --type-2xl: 1.5rem;
+  --type-3xl: 1.75rem;
   --font-numeric: "JetBrains Mono", "SF Mono", ui-monospace, "Cascadia Mono", monospace;
   --font-code: ui-monospace, "SF Mono", "Cascadia Mono", monospace;
   --radius: 0.375rem;
@@ -201,7 +209,7 @@
 
 body {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--type-sm);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -272,7 +280,7 @@ input {
   align-items: center;
   gap: 0.6rem;
   font-weight: 650;
-  font-size: 0.95rem;
+  font-size: var(--type-lg);
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
@@ -290,7 +298,7 @@ input {
     color-mix(in srgb, var(--brand) 60%, var(--positive))
   );
   color: var(--brand-contrast);
-  font-size: 0.68rem;
+  font-size: var(--type-2xs);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--brand) 40%, transparent),
     0 4px 14px color-mix(in srgb, var(--brand) 30%, transparent);
@@ -300,7 +308,7 @@ input {
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  font-size: 1.5rem;
+  font-size: var(--type-2xl);
 }
 
 .view-tabs {
@@ -339,7 +347,7 @@ input {
   background: none;
   color: var(--text-muted);
   font-weight: 550;
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
   cursor: pointer;
   transition:
     background-color 0.15s,
@@ -364,7 +372,7 @@ input {
   padding: 0 0.7rem;
   border: 1px solid var(--border);
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--type-xs);
   font-weight: 600;
   background: var(--surface-2);
   color: var(--text-muted);
@@ -426,7 +434,7 @@ input {
   border-radius: 50%;
   background: linear-gradient(135deg, var(--brand-strong), var(--brand));
   color: var(--brand-contrast);
-  font-size: 0.68rem;
+  font-size: var(--type-2xs);
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -494,11 +502,11 @@ input {
 
 .expiry-tab-date {
   font-weight: 600;
-  font-size: 0.78rem;
+  font-size: var(--type-xs);
 }
 
 .expiry-tab-countdown {
-  font-size: 0.66rem;
+  font-size: var(--type-2xs);
   color: var(--text-subtle);
   letter-spacing: 0.02em;
 }
@@ -562,7 +570,7 @@ input {
 }
 
 .ticker-symbol {
-  font-size: 1.2rem;
+  font-size: var(--type-xl);
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.15;
@@ -570,7 +578,7 @@ input {
 
 .ticker-expiry {
   color: var(--text-muted);
-  font-size: 0.74rem;
+  font-size: var(--type-xs);
 }
 
 .ticker-item {
@@ -584,7 +592,7 @@ input {
 
 .ticker-label {
   color: var(--text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--type-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -592,13 +600,13 @@ input {
 
 .ticker-value {
   font-family: var(--font-numeric);
-  font-size: 0.95rem;
+  font-size: var(--type-lg);
   font-weight: 600;
   letter-spacing: -0.005em;
 }
 
 .ticker-spot .ticker-value {
-  font-size: 1.35rem;
+  font-size: var(--type-xl);
   font-weight: 650;
   letter-spacing: -0.015em;
 }
@@ -624,7 +632,7 @@ input {
   margin-left: 1rem;
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: var(--type-2xs);
   font-weight: 650;
   letter-spacing: 0.02em;
 }
@@ -678,7 +686,7 @@ input {
   margin: 0 0 0.5rem;
   padding: 0;
   border: 0;
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
 }
 
 .chain-columns-choice {
@@ -708,7 +716,7 @@ input {
 .smile-chart .u-legend {
   margin-top: 0.15rem;
   font-family: var(--font-sans);
-  font-size: 0.72rem;
+  font-size: var(--type-xs);
   color: var(--text-muted);
 }
 
@@ -750,7 +758,7 @@ input {
 
 .board-grid .ag-header-cell-text,
 .board-grid .ag-header-group-text {
-  font-size: 0.66rem;
+  font-size: var(--type-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -845,7 +853,7 @@ input {
 .panel-title {
   margin: 0 0 0.6rem;
   color: var(--text-subtle);
-  font-size: 0.68rem;
+  font-size: var(--type-2xs);
   font-weight: 650;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -854,7 +862,7 @@ input {
 .panel-hint {
   margin: 0.4rem 0 0;
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: var(--type-xs);
   line-height: 1.45;
 }
 
@@ -909,7 +917,7 @@ input {
   background: var(--surface-1);
   border-top: 1px solid var(--border);
   color: var(--text-subtle);
-  font-size: 0.7rem;
+  font-size: var(--type-2xs);
 }
 
 .status-bar-item {
@@ -955,7 +963,7 @@ input {
 .sign-in-card h1 {
   margin: 0.25rem 0 0;
   color: var(--text);
-  font-size: 1.45rem;
+  font-size: var(--type-2xl);
   font-weight: 650;
   letter-spacing: -0.02em;
 }
@@ -1016,7 +1024,7 @@ input {
   gap: 0.35rem;
   padding-right: 0.4rem;
   color: var(--text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--type-2xs);
   font-weight: 650;
   text-transform: uppercase;
   letter-spacing: 0.07em;
@@ -1028,7 +1036,7 @@ input {
 
 .favourite-tabs-hint {
   color: var(--text-subtle);
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
 }
 
 .favourite-tab {
@@ -1065,17 +1073,17 @@ input {
 
 .favourite-tab-symbol {
   font-weight: 650;
-  font-size: 0.76rem;
+  font-size: var(--type-xs);
 }
 
 .favourite-tab-expiry {
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: var(--type-2xs);
 }
 
 .favourite-tab-spot {
   font-family: var(--font-numeric);
-  font-size: 0.74rem;
+  font-size: var(--type-xs);
   font-weight: 600;
 }
 
@@ -1131,7 +1139,7 @@ input {
 
 .provider-section-title {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
   font-weight: 650;
   letter-spacing: -0.005em;
 }
@@ -1140,7 +1148,7 @@ input {
 .provider-last-run {
   margin: 0.15rem 0 0;
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: var(--type-2xs);
 }
 
 .provider-list,
@@ -1162,7 +1170,7 @@ input {
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
-  font-size: 0.76rem;
+  font-size: var(--type-xs);
 }
 
 .provider-name {
@@ -1183,7 +1191,7 @@ input {
   border-radius: 999px;
   background: var(--surface-3);
   color: var(--text-muted);
-  font-size: 0.64rem;
+  font-size: var(--type-2xs);
 }
 
 .provider-status {
@@ -1205,7 +1213,7 @@ input {
 }
 
 .calibration-outcomes {
-  font-size: 0.72rem;
+  font-size: var(--type-xs);
 }
 
 .calibration-ok {
@@ -1258,7 +1266,7 @@ input {
 .position-gauge-figures {
   display: flex;
   justify-content: space-between;
-  font-size: 0.72rem;
+  font-size: var(--type-xs);
 }
 
 .position-gauge-side {
@@ -1339,7 +1347,7 @@ input {
   margin-left: 0.75rem;
   padding-left: 0.85rem;
   border-left: 1px solid var(--border);
-  font-size: 0.78rem;
+  font-size: var(--type-xs);
   color: var(--text-muted);
 }
 
@@ -1370,13 +1378,13 @@ input {
 
 .chain-toolbar-hint {
   margin-left: auto;
-  font-size: 0.7rem;
+  font-size: var(--type-2xs);
   color: var(--text-subtle);
 }
 
 .position-signal {
   margin: 0.25rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
   font-weight: 600;
 }
 
@@ -1435,7 +1443,7 @@ input {
   gap: 0.6rem;
   width: 100%;
   padding: 0.4rem 0.55rem;
-  font-size: 0.74rem;
+  font-size: var(--type-xs);
   text-align: left;
   color: var(--text-muted);
   background: transparent;
@@ -1458,7 +1466,7 @@ input {
   padding: 0.05rem 0.45rem;
   border-radius: 999px;
   background: var(--surface-3);
-  font-size: 0.68rem;
+  font-size: var(--type-2xs);
   font-weight: 650;
 }
 
@@ -1491,7 +1499,7 @@ input {
 
 .crossed-market {
   margin: 0.25rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -1511,7 +1519,7 @@ input {
 }
 
 .quote-option {
-  font-size: 0.76rem;
+  font-size: var(--type-xs);
   color: var(--text-muted);
 }
 
@@ -1519,7 +1527,7 @@ input {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.76rem;
+  font-size: var(--type-xs);
   color: var(--text-muted);
 }
 
@@ -1566,7 +1574,7 @@ input {
 
 .quote-validity,
 .quote-traded {
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
@@ -1577,7 +1585,7 @@ input {
 }
 
 .quote-notice {
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
   color: var(--destructive);
   min-height: 1rem;
 }
@@ -1647,7 +1655,7 @@ input {
 }
 
 .quote-ticket-title {
-  font-size: 0.85rem;
+  font-size: var(--type-md);
   font-weight: 650;
   letter-spacing: -0.005em;
 }
@@ -1673,7 +1681,7 @@ input {
 
 .quote-context {
   min-height: 1rem;
-  font-size: 0.74rem;
+  font-size: var(--type-xs);
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1695,7 +1703,7 @@ input {
 }
 
 .quote-side-label {
-  font-size: 0.66rem;
+  font-size: var(--type-2xs);
   font-weight: 650;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -1703,7 +1711,7 @@ input {
 
 .quote-side-price {
   font-family: var(--font-numeric);
-  font-size: 1.2rem;
+  font-size: var(--type-xl);
   font-weight: 650;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -1751,7 +1759,7 @@ input {
   border-radius: 6px;
   background: transparent;
   color: var(--text-subtle);
-  font-size: 0.62rem;
+  font-size: var(--type-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   cursor: pointer;
@@ -1784,7 +1792,7 @@ fieldset.quote-presets {
   margin: 0.2rem 0;
   padding-left: 1.1rem;
   list-style: none;
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
 }
 
 .blotter-history ol::before {
@@ -1818,7 +1826,7 @@ fieldset.quote-presets {
 }
 
 .quote-rejected {
-  font-size: 0.8125rem;
+  font-size: var(--type-sm);
   font-weight: 600;
   color: var(--destructive);
 }
@@ -1841,7 +1849,7 @@ fieldset.quote-presets {
 
 .desk-table th {
   color: var(--text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--type-2xs);
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1899,7 +1907,7 @@ fieldset.quote-presets {
 
 .desk-halt-form label {
   color: var(--text-muted);
-  font-size: 0.74rem;
+  font-size: var(--type-xs);
   white-space: nowrap;
 }
 
@@ -1919,7 +1927,7 @@ fieldset.quote-presets {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.74rem;
+  font-size: var(--type-xs);
 }
 
 .desk-greek {
@@ -1934,7 +1942,7 @@ fieldset.quote-presets {
 
 .desk-greek dt {
   color: var(--text-subtle);
-  font-size: 0.66rem;
+  font-size: var(--type-2xs);
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1942,7 +1950,7 @@ fieldset.quote-presets {
 
 .desk-greek dd {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--type-lg);
   font-weight: 650;
   letter-spacing: -0.01em;
 }
@@ -1963,7 +1971,7 @@ fieldset.quote-presets {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  font-size: 0.74rem;
+  font-size: var(--type-xs);
   color: var(--text-muted);
 }
 
@@ -1984,7 +1992,7 @@ fieldset.quote-presets {
 .desk-what-if-grid {
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
-  font-size: 0.78rem;
+  font-size: var(--type-xs);
 }
 
 .desk-what-if-grid caption {
@@ -2014,7 +2022,7 @@ fieldset.quote-presets {
   border-radius: 999px;
   background: var(--warning-soft);
   color: var(--warning);
-  font-size: 0.62rem;
+  font-size: var(--type-2xs);
   font-weight: 650;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -2044,7 +2052,7 @@ fieldset.quote-presets {
   border: 0;
   border-radius: var(--radius);
   background: none;
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
   cursor: pointer;
 }
 
@@ -2055,7 +2063,7 @@ fieldset.quote-presets {
 
 .expired-expiry-label {
   color: var(--warning);
-  font-size: 0.7rem;
+  font-size: var(--type-2xs);
   font-weight: 600;
 }
 
@@ -2231,14 +2239,14 @@ button.ticker-item--action[data-state="open"] {
 }
 
 .inspector-title {
-  font-size: 0.82rem;
+  font-size: var(--type-sm);
   font-weight: 650;
 }
 
 .inspector-quote-requests > .inspector-quote-requests-label {
   width: auto;
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: var(--type-xs);
   white-space: nowrap;
 }
 
@@ -2267,7 +2275,7 @@ button.ticker-item--action[data-state="open"] {
   height: 26px;
   border-radius: calc(var(--radius) - 2px);
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
   font-weight: 600;
 }
 
@@ -2289,7 +2297,7 @@ button.ticker-item--action[data-state="open"] {
   border-radius: 999px;
   background: var(--warning-soft);
   color: var(--warning);
-  font-size: 0.7rem;
+  font-size: var(--type-2xs);
   font-weight: 700;
   text-align: center;
 }
@@ -2345,7 +2353,7 @@ button.ticker-item--action[data-state="open"] {
   background: var(--positive-soft);
   color: var(--positive);
   font-family: var(--font-numeric);
-  font-size: 0.72rem;
+  font-size: var(--type-xs);
   font-weight: 700;
 }
 
@@ -2369,14 +2377,14 @@ button.ticker-item--action[data-state="open"] {
 .arbitrage-leg-side {
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: var(--type-2xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .arbitrage-leg-price {
   font-family: var(--font-numeric);
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
   font-weight: 600;
 }
 
@@ -2397,7 +2405,7 @@ button.ticker-item--action[data-state="open"] {
   grid-area: size;
   color: var(--text-subtle);
   font-family: var(--font-numeric);
-  font-size: 0.68rem;
+  font-size: var(--type-2xs);
 }
 
 .arbitrage-size:empty {
@@ -2431,7 +2439,7 @@ button.ticker-item--action[data-state="open"] {
   gap: 0.35rem;
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: var(--type-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -2573,7 +2581,7 @@ button.ticker-item--action[data-state="open"] {
 
 .request-detail-price dt {
   color: var(--text-subtle);
-  font-size: 0.64rem;
+  font-size: var(--type-2xs);
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2582,7 +2590,7 @@ button.ticker-item--action[data-state="open"] {
 .request-detail-price dd {
   margin: 0;
   font-family: var(--font-numeric);
-  font-size: 0.95rem;
+  font-size: var(--type-lg);
   font-weight: 650;
 }
 
@@ -2597,7 +2605,7 @@ button.ticker-item--action[data-state="open"] {
 .request-detail-context {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.74rem;
+  font-size: var(--type-xs);
 }
 
 .request-detail-controls {
@@ -2615,7 +2623,7 @@ button.ticker-item--action[data-state="open"] {
 
 .request-stepper-label {
   color: var(--text-muted);
-  font-size: 0.76rem;
+  font-size: var(--type-xs);
 }
 
 .request-stepper-value {
@@ -2648,13 +2656,13 @@ button.ticker-item--action[data-state="open"] {
 .desk-positions-summary {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.76rem;
+  font-size: var(--type-xs);
 }
 
 .positions-group td {
   background: var(--surface-2);
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: var(--type-2xs);
   font-weight: 650;
   letter-spacing: 0.03em;
 }
@@ -2666,7 +2674,7 @@ button.ticker-item--action[data-state="open"] {
   border-radius: var(--radius);
   background: none;
   color: var(--text-muted);
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
   cursor: pointer;
 }
 
@@ -2695,7 +2703,7 @@ fieldset.request-stepper {
   height: auto;
   padding: 0.15rem 0.4rem;
   color: var(--brand-ink);
-  font-size: 0.72rem;
+  font-size: var(--type-xs);
 }
 
 .quote-blotter-body > [data-slot="table-container"] {
@@ -2745,7 +2753,7 @@ fieldset.request-stepper {
   flex-direction: column;
   gap: 0.2rem;
   min-width: min(28rem, 100%);
-  font-size: 0.74rem;
+  font-size: var(--type-xs);
   color: var(--text-muted);
 }
 
@@ -2753,7 +2761,7 @@ fieldset.request-stepper {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
 }
 
 .parameters-table caption {
@@ -2780,7 +2788,7 @@ fieldset.request-stepper {
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface-2);
-  font-size: 0.7rem;
+  font-size: var(--type-2xs);
 }
 
 .parameters-expand {
@@ -2800,7 +2808,7 @@ fieldset.request-stepper {
 .pricing-sheet-table {
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
 }
 
 .pricing-sheet-table th,
@@ -2860,7 +2868,7 @@ fieldset.request-stepper {
 .own-trades-table {
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
 }
 
 .own-trades-table th,
@@ -2914,7 +2922,7 @@ fieldset.request-stepper {
 
 .against-the-market-title {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2962,7 +2970,7 @@ fieldset.request-stepper {
   align-items: center;
   gap: 0.5rem;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: var(--type-lg);
 }
 
 .client-nav {
@@ -2996,7 +3004,7 @@ fieldset.request-stepper {
 
 .client-name {
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: var(--type-md);
 }
 
 .client-main {
@@ -3047,7 +3055,7 @@ fieldset.request-stepper {
 }
 
 .payoff-preview-caption {
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
   color: var(--text-muted);
 }
 
@@ -3080,7 +3088,7 @@ fieldset.request-stepper {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.4rem;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
 }
 
 .payoff-summary dt {
@@ -3143,7 +3151,7 @@ fieldset.request-stepper {
   grid-template-columns: auto 1fr;
   gap: 0.2rem 0.75rem;
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3161,7 +3169,7 @@ fieldset.request-stepper {
   grid-template-columns: auto 1fr;
   gap: 0.2rem 0.75rem;
   margin: 0.25rem 0;
-  font-size: 0.8rem;
+  font-size: var(--type-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3180,7 +3188,7 @@ fieldset.request-stepper {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.75rem;
+  font-size: var(--type-xs);
 }
 
 .request-lifecycle-step {

@@ -883,6 +883,25 @@ export class PricingPlatform {
 
   @func()
   async deskChecks(baseline: Directory, mutates = true, mutatedFiles = "*"): Promise<Directory> {
+    let reports = dag.directory();
+    let passed = true;
+    let detail = "";
+    try {
+      reports = await this.deskCheckedReports(baseline, mutates, mutatedFiles);
+    } catch (deskError) {
+      passed = false;
+      detail = deskError instanceof Error ? deskError.message : String(deskError);
+      const testReports = await this.deskTested()
+        .then((tested) => tested.directory("/web/test-reports").sync())
+        .catch(() => undefined);
+      if (testReports) {
+        reports = reports.withDirectory("desk-tests", testReports);
+      }
+    }
+    return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary("desk", passed, detail, []));
+  }
+
+  private async deskCheckedReports(baseline: Directory, mutates: boolean, mutatedFiles: string): Promise<Directory> {
     const checked = [this.webChecks(), this.webSecurityHeaders()];
     const testReports = dag.directory().withDirectory("desk-tests", (await this.deskTested()).directory("/web/test-reports"));
     if (!mutates) {

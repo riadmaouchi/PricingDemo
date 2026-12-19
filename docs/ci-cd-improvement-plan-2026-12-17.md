@@ -49,7 +49,7 @@ What works and stays: one Dagger module identical on a laptop and on a runner, g
 
 | # | Improvement | Proof | Effort |
 |---|---|---|---|
-| R1 | Each group writes its failing check, its last lines and a link to its report in the job summary and as a pull request comment updated in place | A failure is understood without opening a log | 1 d |
+| R1 (done: every group, the desk included, writes its verdict and summary in the job and comments the pull request, updated in place) | Each group writes its failing check, its last lines and a link to its report in the job summary and as a pull request comment updated in place | A failure is understood without opening a log | 1 d |
 | R2 (done for failed .NET tests: TRX stack traces annotated on their line) | Compiler errors and test failures as GitHub annotations on the changed lines (problem matchers from the TRX and the build output) | Visible in the "Files changed" tab | 1 d |
 | R3 | The living documentation covers the desk and shows mutation per context; one page per release kept under `/v0.3.0/` | A release links to the rules it proved | 1 d |
 

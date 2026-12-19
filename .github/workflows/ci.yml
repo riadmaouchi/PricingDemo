@@ -266,13 +266,31 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
       - name: Keep the desk mutation baseline
-        if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'
+        id: desk-baseline
+        if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true' && hashFiles('.desk-mutation-report/stryker-incremental.json') != ''
         run: cp .desk-mutation-report/stryker-incremental.json .desk-mutation-baseline/
-      - if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true'
+      - if: matrix.group == 'desk' && steps.desk-baseline.outcome == 'success'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .desk-mutation-baseline
           key: desk-mutation-${{ github.ref_name }}-${{ github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: always() && matrix.group == 'desk' && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
+        with:
+          node-version: 26.15.0
+      - name: Failure of the desk told in the pull request, and its recovery
+        if: always() && matrix.group == 'desk' && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node ci/cli/pullRequestReport.ts desk .desk-mutation-report
+      - name: Verdict of the desk
+        if: matrix.group == 'desk'
+        run: |
+          cat .desk-mutation-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          [[ "$(cat .desk-mutation-report/verdict)" == passed ]]
 
   checks:
     needs: [plan, build, check]

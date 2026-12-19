@@ -3,4 +3,7 @@
     <ProjectReference Include="..\..\src\Pricing\Pricing.Adapters\Pricing.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Platform\ServiceDefaults\ServiceDefaults.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
 </Project>

@@ -143,6 +143,11 @@ const cockpitMessageTree = {
   },
   blotter: {
     pass: { fr: "Passer", en: "Pass" },
+    inventory: {
+      fr: "Position du desk sur cette option : {{quantity}} · skew conseillé {{skew}} tick(s)",
+      en: "Desk position on this option: {{quantity}} · suggested skew {{skew}} tick(s)",
+    },
+    applyInventorySkew: { fr: "Appliquer {{skew}}", en: "Apply {{skew}}" },
     clientCard: {
       title: { fr: "Client {{client}}", en: "Client {{client}}" },
       requests: { fr: "Demandes", en: "Requests" },

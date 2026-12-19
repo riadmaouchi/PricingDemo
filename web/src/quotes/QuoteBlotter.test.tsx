@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { toast } from "sonner";
@@ -42,9 +43,11 @@ function blotterClient(desk: DeskQuotingMessage = openDesk) {
     describeDesk: vi.fn(async () => desk),
   } satisfies QuoteRequestClient;
   const view = render(
-    <QuoteRequestClientContext.Provider value={client}>
-      <QuoteBlotter />
-    </QuoteRequestClientContext.Provider>,
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QuoteRequestClientContext.Provider value={client}>
+        <QuoteBlotter />
+      </QuoteRequestClientContext.Provider>
+    </QueryClientProvider>,
   );
   return { client, stopWatching, view, pushBlotter: (views: QuoteStreamMessage[]) => act(() => blotter?.(views)) };
 }
@@ -432,6 +435,41 @@ describe("quote blotter", () => {
 
     expect(within(card).getByText(i18next.t("blotter.clientCard.sides", { bought: 1, sold: 0 }))).toBeInTheDocument();
     expect(within(card).getByText("50,0 %")).toBeInTheDocument();
+  });
+
+  it("tells the desk position on the option and applies the inventory skew it suggests", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify([
+              {
+                optionId: quoteStream().OptionId,
+                underlyingSymbol: "BTC",
+                expiryDate: "2026-12-25",
+                strike: 60000,
+                right: "Call",
+                netQuantity: 15,
+                averageOpenPrice: 3000,
+                realizedProfitAndLoss: 0,
+                tradeCount: 2,
+                lastTradedAt: null,
+              },
+            ]),
+            { status: 200 },
+          ),
+      ),
+    );
+    const { client, pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ SkewInTicks: 0 })]);
+
+    fireEvent.click(
+      await within(detail()).findByRole("button", { name: i18next.t("blotter.applyInventorySkew", { skew: -2 }) }),
+    );
+
+    expect(client.adjustAutomaticPricing).toHaveBeenCalledWith("request-1", quoteStream().HalfSpreadInTicks, -2);
+    vi.unstubAllGlobals();
   });
 
   it("passes on a request in one click with a preset reason", async () => {

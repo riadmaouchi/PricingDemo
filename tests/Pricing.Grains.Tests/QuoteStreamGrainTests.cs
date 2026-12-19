@@ -890,6 +890,27 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_package_is_admitted_on_the_contracts_of_every_leg_not_on_its_quantity_alone()
+    {
+        const string underlyingSymbol = "RFSLIMITLEGS";
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
+        var ticks = new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false);
+        var (bought, sold) = (new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, ticks), new ListedOption(Guid.NewGuid(), OptionRight.Call, 65_000, ticks));
+        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, expiry), [bought, sold], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, TestClock.Current.GetUtcNow());
+        StreamRequest RatioSpreadOf(decimal quantity) =>
+            new($"client-{Guid.NewGuid():N}", bought.OptionId, underlyingSymbol, expiry, 60_000m, "Call", quantity, "Ratio spread",
+                [new StrategyLegRequest(bought.OptionId, 60_000m, "Call", 1, "Buy"), new StrategyLegRequest(sold.OptionId, 65_000m, "Call", 2, "Sell")]);
+
+        var refused = await Should.ThrowAsync<QuoteRequestRefusedException>(() => fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid()).OpenAsync(RatioSpreadOf(334m)));
+        var admitted = await fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid()).OpenAsync(RatioSpreadOf(333m));
+
+        refused.Message.ShouldBe("QuantityTooLarge");
+        admitted.Quantity.ShouldBe(333m);
+    }
+
+    [Fact]
     public async Task Watching_a_stream_nobody_requested_fails_readably()
     {
         var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());

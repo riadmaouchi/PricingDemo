@@ -260,6 +260,16 @@ testingTools:
     resources:
       requests: { cpu: 10m, memory: 32Mi }
       limits: { memory: 64Mi }
+  redisInsight:
+    image: redis/redisinsight:3.10.2
+    resources:
+      requests: { cpu: 20m, memory: 128Mi }
+      limits: { memory: 256Mi }
+  redpandaConsole:
+    image: redpandadata/console:v3.15.0
+    resources:
+      requests: { cpu: 10m, memory: 64Mi }
+      limits: { memory: 128Mi }
 
 supplyChain:
   requireSignedImages: false

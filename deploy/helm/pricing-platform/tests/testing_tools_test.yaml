@@ -55,3 +55,58 @@ tests:
             podSelector:
               matchLabels:
                 app.kubernetes.io/name: pgweb-instruments
+  - it: opens RedisInsight on both Valkeys of the platform, read-only file system and no privilege
+    set:
+      testingTools.enabled: true
+    template: templates/testing-tools.yaml
+    documentSelector:
+      path: spec.template.spec.containers[0].name
+      value: redisinsight
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: redis/redisinsight:3.10.2
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: RI_REDIS_HOST, value: pricing-platform-orleans-membership }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: RI_REDIS_HOST1, value: pricing-platform-desk-state }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: RI_REDIS_ALIAS1, value: desk-state }
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 1000
+  - it: opens Redpanda Console on the broker when the platform runs Redpanda only
+    set:
+      testingTools.enabled: true
+      brokers.redpanda: true
+    template: templates/testing-tools.yaml
+    documentSelector:
+      path: spec.template.spec.containers[0].name
+      value: console
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: KAFKA_BROKERS, value: pricing-platform-redpanda:9093 }
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 100
+  - it: lets Redpanda Console reach the broker only when the testing tools run
+    template: templates/broker-and-database-network-policies.yaml
+    set:
+      testingTools.enabled: true
+      brokers.redpanda: true
+      brokers.nats: false
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-redpanda
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: redpanda-console } } }
+

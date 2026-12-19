@@ -72,4 +72,162 @@ spec:
       port: 8081
       targetPort: http
 {{- end }}
+{{- $valkeys := list }}
+{{- if .Values.orleansMembership.enabled }}
+{{- $valkeys = append $valkeys "orleans-membership" }}
+{{- end }}
+{{- if .Values.deskState.enabled }}
+{{- $valkeys = append $valkeys "desk-state" }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redisinsight
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: redisinsight
+    app.kubernetes.io/component: testing-tools
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: redisinsight
+  template:
+    metadata:
+      labels:
+        {{- include "pricing-platform.labels" . | nindent 8 }}
+        app.kubernetes.io/name: redisinsight
+        app.kubernetes.io/component: testing-tools
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redisinsight
+          image: {{ .Values.testingTools.redisInsight.image }}
+          env:
+            - name: RI_ACCEPT_TERMS_AND_CONDITIONS
+              value: "true"
+            {{- range $index, $valkey := $valkeys }}
+            {{- $suffix := ternary "" (toString $index) (eq $index 0) }}
+            - name: RI_REDIS_HOST{{ $suffix }}
+              value: {{ $.Release.Name }}-{{ $valkey }}
+            - name: RI_REDIS_PORT{{ $suffix }}
+              value: "6379"
+            - name: RI_REDIS_ALIAS{{ $suffix }}
+              value: {{ $valkey }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: 5540
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.testingTools.redisInsight.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: temporary
+              mountPath: /tmp
+      volumes:
+        - name: data
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: temporary
+          emptyDir:
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redisinsight
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: redisinsight
+  ports:
+    - name: http
+      port: 5540
+      targetPort: http
+{{- if .Values.brokers.redpanda }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redpanda-console
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+    app.kubernetes.io/name: redpanda-console
+    app.kubernetes.io/component: testing-tools
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: redpanda-console
+  template:
+    metadata:
+      labels:
+        {{- include "pricing-platform.labels" . | nindent 8 }}
+        app.kubernetes.io/name: redpanda-console
+        app.kubernetes.io/component: testing-tools
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: console
+          image: {{ .Values.testingTools.redpandaConsole.image }}
+          env:
+            - name: KAFKA_BROKERS
+              value: {{ .Values.messaging.redpandaBootstrapServers | default (printf "%s-redpanda:9093" .Release.Name) | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.testingTools.redpandaConsole.resources | nindent 12 }}
+          volumeMounts:
+            - name: temporary
+              mountPath: /tmp
+      volumes:
+        - name: temporary
+          emptyDir:
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redpanda-console
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: redpanda-console
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+{{- end }}
 {{- end }}

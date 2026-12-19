@@ -127,3 +127,8 @@ Measured for the first time on whole projects (audit 2026-12-03, I13). Each targ
 | Pricing.Grains | 35.86 % | 123 | 35 |
 
 The grain projects are exercised through the two-silo `TestCluster`: Stryker runs the covering cluster tests per mutant (about 40 minutes per project on a runner).
+
+## Flaky tests looked for every week
+
+The weekly `stability` group (`stabilityTests` in `ci/src/index.ts`) runs every unit and grain test project three times on the same build and compares the TRX reports of the repetitions (`unstableTestsOf`, `stabilityReport` in `ci/src/testReports.ts`): a test that fails in some repetitions only is flaky, one that fails in all of them is broken, and either fails the group with its name, so the watches issue lists it before it fails a pull request. `dagger call stability-tests --repetitions=5` runs it by hand.
+

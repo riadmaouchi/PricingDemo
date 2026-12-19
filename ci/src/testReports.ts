@@ -39,6 +39,38 @@ export function flakyLogLines(flaky: readonly FlakyTests[]): string[] {
   return flaky.flatMap((run) => run.tests.map((test) => `flaky test: ${run.name}: ${test}`));
 }
 
+export interface UnstableTest {
+  test: string;
+  failedRepetitions: number;
+}
+
+export function unstableTestsOf(failedTestsPerRepetition: readonly (readonly string[])[]): UnstableTest[] {
+  const failures = new Map<string, number>();
+  for (const failed of failedTestsPerRepetition) {
+    for (const test of new Set(failed)) {
+      failures.set(test, (failures.get(test) ?? 0) + 1);
+    }
+  }
+  return [...failures.entries()]
+    .filter(([, count]) => count < failedTestsPerRepetition.length)
+    .map(([test, failedRepetitions]) => ({ test, failedRepetitions }))
+    .sort((left, right) => right.failedRepetitions - left.failedRepetitions || left.test.localeCompare(right.test));
+}
+
+export function stabilityReport(repetitions: number, unstable: readonly UnstableTest[], alwaysFailing: readonly string[]): string {
+  const lines = [`${repetitions} repetitions of every unit and grain test project.`];
+  if (unstable.length === 0 && alwaysFailing.length === 0) {
+    lines.push("No test changed its outcome from one repetition to the next.");
+  }
+  if (unstable.length > 0) {
+    lines.push("Flaky tests (failed in some repetitions only; fix them):", ...unstable.map((entry) => `- ${entry.test}: failed ${entry.failedRepetitions} of ${repetitions}`));
+  }
+  if (alwaysFailing.length > 0) {
+    lines.push("Failing in every repetition:", ...alwaysFailing.map((test) => `- ${test}`));
+  }
+  return lines.join("\n");
+}
+
 export function lastLines(text: string, count: number): string {
   return text.trimEnd().split("\n").slice(-count).join("\n");
 }

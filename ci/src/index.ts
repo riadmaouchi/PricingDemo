@@ -2,7 +2,7 @@ import { argument, type Container, type Directory, dag, type File, func, object,
 import { findingsByFile, inspectedFilesOf, verdictOf } from "./codeInspection.js";
 import { discoveredTests, inPool, testCountOf } from "./testPool.js";
 import { mergedSarif } from "./sarifReports.js";
-import { type FlakyTests, flakyLogLines, flakyTestsOf, groupSummary, lastLines, outcomeOfTrx, rerunFilterOf, type TestRunOutcome } from "./testReports.js";
+import { flakyLogLines, type FlakyTests, flakyTestsOf, groupSummary, lastLines, outcomeOfTrx, rerunFilterOf, stabilityReport, type TestRunOutcome, unstableTestsOf } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
 import { mutationScopeOf, mutationSessionsPerTarget } from "./mutationScope.js";
@@ -285,6 +285,34 @@ export class PricingPlatform {
     const projects = onlyProject ? [onlyProject] : await this.unitTestProjects();
     const tested = await this.testedInPool(projects.map((project) => ({ project, compiled: travelling })));
     return `${tested.length} test projects passed ${daysAhead} days ahead`;
+  }
+
+  @func()
+  async stabilityTests(repetitions = 3): Promise<string> {
+    const compiled = this.compiledWorkspace();
+    const projects = await this.coveredTestProjects();
+    const failedTestsPerRepetition: string[][] = [];
+    for (let repetition = 1; repetition <= repetitions; repetition++) {
+      const outcomes = await inPool(projects, parallelTestProcesses, async (project) => {
+        const name = project.split("/").pop() ?? project;
+        const resultsDirectory = `/reports/stability/${repetition}/${name}`;
+        const tested = compiled.withExec(
+          ["dotnet", "test", project, "-c", "Release", "--no-build", "--", "--report-trx", "--report-trx-filename", `${name}.trx`, "--results-directory", resultsDirectory],
+          { expect: ReturnType.Any },
+        );
+        await tested.exitCode();
+        keptReports.others.push({ name: `stability/${repetition}/${name}`, directory: tested.directory(resultsDirectory) });
+        return outcomeOfTrx(name, await tested.file(`${resultsDirectory}/${name}.trx`).contents().catch(() => ""));
+      });
+      failedTestsPerRepetition.push(outcomes.flatMap((outcome) => outcome.failedTests.map((test) => `${outcome.name}: ${test}`)));
+    }
+    const unstable = unstableTestsOf(failedTestsPerRepetition);
+    const alwaysFailing = [...new Set(failedTestsPerRepetition.flat())].filter((test) => failedTestsPerRepetition.every((failed) => failed.includes(test))).sort((left, right) => left.localeCompare(right));
+    const report = stabilityReport(repetitions, unstable, alwaysFailing);
+    if (unstable.length > 0 || alwaysFailing.length > 0) {
+      throw new Error(report);
+    }
+    return report;
   }
 
   async unitTests(): Promise<string> {
@@ -1153,6 +1181,7 @@ export class PricingPlatform {
       quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, testedProjects) : this.everyTest(testedProjects)],
       benchmarks: () => [this.benchmarkAllocationBudget(benchmarkClasses)],
       "time-travel": () => [this.timeTravelTests()],
+      stability: () => [this.stabilityTests()],
       mutation: () => [
         this.mutationTests(mutatedProjects, mutatedFiles)
           .then((reports) => reports.entries())

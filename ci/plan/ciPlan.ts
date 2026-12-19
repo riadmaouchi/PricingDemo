@@ -1,6 +1,6 @@
 import { type DotnetProject, everyTestProject, testedProjects } from "./testedProjects.ts";
 
-export const weeklyGroups = ["benchmarks", "time-travel"];
+export const weeklyGroups = ["benchmarks", "time-travel", "stability"];
 export const allGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "contracts", "static", ...weeklyGroups];
 export const pipelineGroups = allGroups.filter((group) => !weeklyGroups.includes(group));
 export const everyProject = "*";

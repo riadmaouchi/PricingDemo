@@ -27,6 +27,11 @@ public sealed class PricingParametersDbContext(DbContextOptions<PricingParameter
             entity.Property(parameters => parameters.ForcesCarry).HasColumnName("forces_carry").HasDefaultValue(false);
             entity.Property(parameters => parameters.Origin).HasColumnName("origin").HasConversion<string>().HasMaxLength(16).HasDefaultValue(PricingParametersOrigin.Trader);
             entity.Property(parameters => parameters.ChangedBy).HasColumnName("changed_by").HasMaxLength(PricingParametersAuthor.MaximumNameLength).HasDefaultValue("unattributed");
+            entity.Property(parameters => parameters.ExpiryHolds)
+                .HasColumnName("expiry_holds")
+                .HasColumnType("jsonb")
+                .HasDefaultValueSql("'[]'::jsonb")
+                .HasConversion(ExpiryHoldsColumn.Converter, ExpiryHoldsColumn.Comparer);
             entity.Ignore(parameters => parameters.Hold);
             entity.Ignore(parameters => parameters.LatestRevision);
             entity.Ignore(parameters => parameters.ChangeReason);

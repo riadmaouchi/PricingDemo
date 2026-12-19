@@ -16,7 +16,8 @@ public static class UnderlyingPricingParametersDescriptionMapping
             parameters.ForcesVolatility,
             parameters.ForcesCarry,
             parameters.Origin.ToString(),
-            parameters.ChangedBy);
+            parameters.ChangedBy,
+            [.. parameters.ExpiryHolds.Select(hold => new ExpiryPricingHoldDescription(hold.ExpiryDate, hold.Volatility, hold.RiskFreeRate, hold.DividendYield))]);
 
     public static PricingParametersRevisionDescription ToDescription(this PricingParametersRevision revision) =>
         new(

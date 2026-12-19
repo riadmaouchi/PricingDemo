@@ -10,4 +10,5 @@ public enum PricingParametersRejection
     ReasonRequired,
     ChangeTooLarge,
     ReasonTooLong,
+    ExpiryHoldIncomplete,
 }

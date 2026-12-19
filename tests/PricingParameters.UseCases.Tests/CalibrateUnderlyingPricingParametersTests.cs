@@ -49,6 +49,7 @@ public sealed class CalibrateUnderlyingPricingParametersTests
         services.Select(service => (service.ServiceType, service.Lifetime)).ShouldBe(
             [
                 (typeof(SetUnderlyingPricingParameters), ServiceLifetime.Scoped),
+                (typeof(HoldExpiryPricingParameters), ServiceLifetime.Scoped),
                 (typeof(BrowseUnderlyingPricingParameters), ServiceLifetime.Scoped),
                 (typeof(CalibrateUnderlyingPricingParameters), ServiceLifetime.Scoped),
             ],

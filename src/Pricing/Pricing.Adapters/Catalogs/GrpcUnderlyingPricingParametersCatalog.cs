@@ -19,7 +19,14 @@ public sealed class GrpcUnderlyingPricingParametersCatalog(
                 deadline: timeProvider.GetUtcNow().UtcDateTime.Add(addresses.CallDeadline),
                 cancellationToken: cancellationToken);
             var parameters = response.Parameters;
-            return new Entities.UnderlyingPricingParameters(parameters.Volatility, parameters.RiskFreeRate, parameters.DividendYield, parameters.Version, parameters.ForcesVolatility, parameters.ForcesCarry);
+            return new Entities.UnderlyingPricingParameters(parameters.Volatility, parameters.RiskFreeRate, parameters.DividendYield, parameters.Version, parameters.ForcesVolatility, parameters.ForcesCarry)
+            {
+                ExpiryHolds = [.. parameters.ExpiryHolds.Select(hold => new Entities.ExpiryPricingHold(
+                    DateOnly.ParseExact(hold.ExpiryDate, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    hold.HasVolatility ? hold.Volatility : null,
+                    hold.HasRiskFreeRate ? hold.RiskFreeRate : null,
+                    hold.HasDividendYield ? hold.DividendYield : null))],
+            };
         }
         catch (RpcException exception) when (exception.StatusCode == StatusCode.NotFound)
         {

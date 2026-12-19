@@ -31,7 +31,7 @@
 }
 
 .simple-chain-row--at-the-money th[scope="row"] {
-  color: var(--accent, var(--positive));
+  color: var(--brand-ink);
 }
 
 .simple-chain-price {

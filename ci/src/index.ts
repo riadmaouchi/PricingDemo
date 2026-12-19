@@ -44,6 +44,9 @@ const cosignImage = "ghcr.io/sigstore/cosign/cosign:v3.1.6";
 const helmUnitTestImage = "helmunittest/helm-unittest:4.3.2-1.3.0";
 const helmfileImage = "ghcr.io/helmfile/helmfile:v1.9.0";
 const k6Image = "grafana/k6:2.4.0";
+const playwrightImage = "mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe";
+const deskNodeOnDebianImage = "node:26.15.0-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f";
+const simulatedPlatformHost = "pricing.localtest.me";
 
 const qualityExclusions = [
   "**/Persistence/Migrations/**",
@@ -79,7 +82,7 @@ const containerizedServices = [
 
 const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json", "request-history-api.json"];
 
-const checkGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "contracts", "static", "benchmarks", "watches"];
+const checkGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "platform", "contracts", "static", "benchmarks", "watches"];
 
 function filesOfEachImage(printed: string, kind: string): Directory {
   return Object.entries(JSON.parse(printed) as Record<string, unknown>).reduce(
@@ -694,7 +697,48 @@ export class PricingPlatform {
 
   @func()
   async helmInstallTest(): Promise<string> {
-    const cluster = dag.k3S("pricing-install-test");
+    return (await this.installedPlatform("pricing-install-test")).stdout();
+  }
+
+  @func()
+  async simulatedPlatformEndToEndTests(): Promise<string> {
+    const installed = await this.installedPlatform("pricing-simulated-platform");
+    const kubectl = installed.file("/usr/local/bin/kubectl");
+    const kubeconfig = installed.file("/root/.kube/config");
+    const deskNode = dag.container().from(deskNodeOnDebianImage);
+    return dag
+      .container()
+      .from(playwrightImage)
+      .withDirectory("/usr/local/lib/node_modules/npm", deskNode.directory("/usr/local/lib/node_modules/npm"))
+      .withFile("/usr/local/bin/node", deskNode.file("/usr/local/bin/node"))
+      .withExec(["ln", "-sf", "/usr/local/lib/node_modules/npm/bin/npm-cli.js", "/usr/local/bin/npm"])
+      .withExec(["ln", "-sf", "/usr/local/lib/node_modules/npm/bin/npx-cli.js", "/usr/local/bin/npx"])
+      .withFile("/usr/local/bin/kubectl", kubectl, { permissions: 0o755 })
+      .withFile("/root/.kube/config", kubeconfig)
+      .withMountedCache("/root/.npm", dag.cacheVolume("npm-cache"))
+      .withDirectory("/web", this.source.directory("web"), { exclude: ["node_modules", "dist"] })
+      .withWorkdir("/web")
+      .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict"])
+      .withEnvVariable("DESK_URL", `https://${simulatedPlatformHost}`)
+      .withEnvVariable("CLIENT_SITE_URL", `https://client.${simulatedPlatformHost}`)
+      .withEnvVariable("CI", "true")
+      .withExec([
+        "sh",
+        "-c",
+        [
+          "set -e",
+          "edge=$(kubectl -n envoy-gateway-system get service -l gateway.envoyproxy.io/owning-gateway-name -o jsonpath='{.items[0].metadata.name}')",
+          "kubectl -n envoy-gateway-system port-forward service/$edge 443:443 >/tmp/edge.log 2>&1 &",
+          "attempts=0",
+          "until node -e \"require('net').connect(443, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))\"; do attempts=$((attempts + 1)); if [ $attempts -ge 90 ]; then cat /tmp/edge.log; exit 1; fi; sleep 1; done",
+          "npx playwright test --project chromium --grep @smoke --repeat-each 2 --retries 0 --reporter list",
+        ].join("\n"),
+      ])
+      .stdout();
+  }
+
+  private async installedPlatform(clusterName: string): Promise<Container> {
+    const cluster = dag.k3S(clusterName);
     await cluster.server().start();
     const platformImages = this.platformImages();
     const images = platformImages.map(({ image }) => image);
@@ -711,7 +755,7 @@ export class PricingPlatform {
     return installer
       .withExec(["helmfile", "--environment", "local", "--state-values-set", "imageRegistry=pricing", "apply", "--skip-diff-on-install"])
       .withExec(["helm", "test", "pricing-platform", "--namespace", "pricing", "--timeout", "5m", "--logs"])
-      .stdout();
+      .sync();
   }
 
   @func()
@@ -1291,6 +1335,7 @@ export class PricingPlatform {
       ],
       watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
+      platform: () => [this.simulatedPlatformEndToEndTests()],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
         this.codeFormat(),

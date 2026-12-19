@@ -14,6 +14,8 @@ public static class QuotingGrainsServiceCollectionExtensions
         services.Configure<QuotingGrainOptions>(configuration.GetSection(QuotingGrainOptions.ConfigurationSectionName));
         services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         services.TryAddSingleton<IQuoteRequestJournalRetention, JournalsKeptForever>();
+        services.AddMetrics();
+        services.TryAddSingleton<QuotingMetrics>();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddKeyedSingleton<TimeProvider>(MarketClock.Key, (provider, _) => provider.GetRequiredService<TimeProvider>());
         return services;

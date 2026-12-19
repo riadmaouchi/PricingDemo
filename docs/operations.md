@@ -21,6 +21,7 @@ flowchart LR
 | Meter | Instruments |
 |---|---|
 | `Pricing.Engine` | Chain revaluations and their duration, spot age at revaluation, composite spot contributors |
+| `Quoting.Streams` | `quoting.refresh_delay`: time from the valuation of a chain to the executable quote a request produces from it, by underlying (decision 0034 watches it against the revaluation time) |
 | `MarketData.Feeder` | Quotes and failures per venue, publications, deferred publications |
 | `Gateway.Streaming` | Open trader streams, snapshot and delta messages, option values sent |
 | `Gateway.Desk` | `desk.web_vitals` histogram (LCP, INP, CLS, FCP, TTFB by rating) |

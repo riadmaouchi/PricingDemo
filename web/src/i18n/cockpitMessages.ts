@@ -98,6 +98,13 @@ const cockpitMessageTree = {
       },
     },
   },
+  palette: {
+    title: { fr: "Palette de commandes", en: "Command palette" },
+    hint: { fr: "Cmd+K ou Ctrl+K pour aller à une vue", en: "Cmd+K or Ctrl+K to go to a view" },
+    placeholder: { fr: "Aller à…", en: "Go to…" },
+    nothing: { fr: "Aucune commande", en: "No command" },
+    views: { fr: "Vues", en: "Views" },
+  },
   parametersView: {
     title: { fr: "Paramètres et marks du desk", en: "Desk parameters and marks" },
     expiryHolds: {

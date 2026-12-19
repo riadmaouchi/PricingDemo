@@ -7,3 +7,4 @@ gatewayServiceType: NodePort
 deliveredByArgoCd: true
 components:
   monitoring: false
+  clientSite: true

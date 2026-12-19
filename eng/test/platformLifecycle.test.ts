@@ -62,6 +62,8 @@ describe("workstation platform", () => {
     const summary = platformSummary(access);
 
     assert.match(summary, /Desk UI {10}https:\/\/pricing\.localtest\.me:8443/);
+    assert.match(summary, /Client site {6}https:\/\/client\.pricing\.localtest\.me:8443\/client\.html/);
+    assert.match(summary, /Client account {3}client \/ client/);
     assert.match(summary, /platform-admin \/ k/);
     assert.match(summary, /grafana\.pricing\.localtest\.me:8443 {10}\(admin \/ not generated yet\)/);
     assert.match(platformSummary({ ...access, monitoringOn: false }), /mise run platform:monitoring on/);

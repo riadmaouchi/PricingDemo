@@ -206,7 +206,7 @@ Kubernetes access: `.local/pricing.kubeconfig`, context `pricing-admin@pricing`,
 
 ---
 
-The client site (decision 0030) is served on `client.<publicHost>` by its own gateway in the environments whose `components.clientSite` is true (staging and production; the DNS record of that host and its place in the certificate come with it). Under Aspire and on the light workstation it is the page `/client.html` of the desk host.
+The client site (decision 0030) is served on `client.<publicHost>` by its own gateway in the environments whose `components.clientSite` is true (the workstation, `local`, staging and production; the DNS record of that host and its place in the certificate come with it): on the workstation `https://client.pricing.localtest.me:8443/client.html`, account `client` / `client`, one replica of the client gateway in the light profile. Under Aspire it is the page `/client.html` of the desk host.
 
 ## Mode 3 — An existing cluster
 

@@ -62,8 +62,10 @@ announce("Pricing platform is up");
 console.log(
   [
     `  Desk UI          https://${publicHost}`,
+    `  Client site      https://client.${publicHost}/client.html`,
     `  Identity         https://identity.${publicHost}/admin   (platform-admin / ${secretValue("pricing", "pricing-platform-oidc-clients", "keycloak-admin")})`,
     `  Grafana          https://grafana.${publicHost}          (admin / ${secretValue("monitoring", "grafana-admin", "admin-password") || secretValue("monitoring", "kube-prometheus-stack-grafana", "admin-password") || "not generated yet"})`,
     "  Trader account   trader / trader (password change required at first sign-in)",
+    "  Client account   client / client (password change required at first sign-in)",
   ].join("\n"),
 );

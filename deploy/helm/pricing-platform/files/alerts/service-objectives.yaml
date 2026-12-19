@@ -1,0 +1,67 @@
+groups:
+  - name: service-objectives.tick_to_desk
+    rules:
+      - record: service_objective:tick_to_desk:error_ratio_rate5m
+        expr: 1 - (sum(rate(pricing_spot_age_seconds_bucket{le="1"}[5m])) / sum(rate(pricing_spot_age_seconds_count[5m])))
+      - record: service_objective:tick_to_desk:error_ratio_rate30m
+        expr: 1 - (sum(rate(pricing_spot_age_seconds_bucket{le="1"}[30m])) / sum(rate(pricing_spot_age_seconds_count[30m])))
+      - record: service_objective:tick_to_desk:error_ratio_rate1h
+        expr: 1 - (sum(rate(pricing_spot_age_seconds_bucket{le="1"}[1h])) / sum(rate(pricing_spot_age_seconds_count[1h])))
+      - record: service_objective:tick_to_desk:error_ratio_rate6h
+        expr: 1 - (sum(rate(pricing_spot_age_seconds_bucket{le="1"}[6h])) / sum(rate(pricing_spot_age_seconds_count[6h])))
+      - alert: TickToDeskErrorBudgetBurningFast
+        expr: service_objective:tick_to_desk:error_ratio_rate1h > (14.4 * 0.01) and service_objective:tick_to_desk:error_ratio_rate5m > (14.4 * 0.01)
+        for: 2m
+        labels: { severity: critical, objective: tick_to_desk }
+        annotations:
+          summary: "Revaluations of the desk run on a spot older than 1 s: 2 % of the 30-day error budget of the 99 % objective spent within an hour"
+      - alert: TickToDeskErrorBudgetBurningSlowly
+        expr: service_objective:tick_to_desk:error_ratio_rate6h > (6 * 0.01) and service_objective:tick_to_desk:error_ratio_rate30m > (6 * 0.01)
+        for: 15m
+        labels: { severity: warning, objective: tick_to_desk }
+        annotations:
+          summary: "Revaluations of the desk run on a spot older than 1 s: 5 % of the 30-day error budget of the 99 % objective spent within six hours"
+  - name: service-objectives.request_to_quote
+    rules:
+      - record: service_objective:request_to_quote:error_ratio_rate5m
+        expr: 1 - (sum(rate(quoting_refresh_delay_seconds_bucket{le="0.025"}[5m])) / sum(rate(quoting_refresh_delay_seconds_count[5m])))
+      - record: service_objective:request_to_quote:error_ratio_rate30m
+        expr: 1 - (sum(rate(quoting_refresh_delay_seconds_bucket{le="0.025"}[30m])) / sum(rate(quoting_refresh_delay_seconds_count[30m])))
+      - record: service_objective:request_to_quote:error_ratio_rate1h
+        expr: 1 - (sum(rate(quoting_refresh_delay_seconds_bucket{le="0.025"}[1h])) / sum(rate(quoting_refresh_delay_seconds_count[1h])))
+      - record: service_objective:request_to_quote:error_ratio_rate6h
+        expr: 1 - (sum(rate(quoting_refresh_delay_seconds_bucket{le="0.025"}[6h])) / sum(rate(quoting_refresh_delay_seconds_count[6h])))
+      - alert: RequestToQuoteErrorBudgetBurningFast
+        expr: service_objective:request_to_quote:error_ratio_rate1h > (14.4 * 0.01) and service_objective:request_to_quote:error_ratio_rate5m > (14.4 * 0.01)
+        for: 2m
+        labels: { severity: critical, objective: request_to_quote }
+        annotations:
+          summary: "Requests for stream take more than 25 ms to follow a revaluation of their chain: 2 % of the 30-day error budget of the 99 % objective spent within an hour"
+      - alert: RequestToQuoteErrorBudgetBurningSlowly
+        expr: service_objective:request_to_quote:error_ratio_rate6h > (6 * 0.01) and service_objective:request_to_quote:error_ratio_rate30m > (6 * 0.01)
+        for: 15m
+        labels: { severity: warning, objective: request_to_quote }
+        annotations:
+          summary: "Requests for stream take more than 25 ms to follow a revaluation of their chain: 5 % of the 30-day error budget of the 99 % objective spent within six hours"
+  - name: service-objectives.hit_to_booking
+    rules:
+      - record: service_objective:hit_to_booking:error_ratio_rate5m
+        expr: 1 - (sum(rate(positions_booking_delay_seconds_bucket{le="5"}[5m])) / sum(rate(positions_booking_delay_seconds_count[5m])))
+      - record: service_objective:hit_to_booking:error_ratio_rate30m
+        expr: 1 - (sum(rate(positions_booking_delay_seconds_bucket{le="5"}[30m])) / sum(rate(positions_booking_delay_seconds_count[30m])))
+      - record: service_objective:hit_to_booking:error_ratio_rate1h
+        expr: 1 - (sum(rate(positions_booking_delay_seconds_bucket{le="5"}[1h])) / sum(rate(positions_booking_delay_seconds_count[1h])))
+      - record: service_objective:hit_to_booking:error_ratio_rate6h
+        expr: 1 - (sum(rate(positions_booking_delay_seconds_bucket{le="5"}[6h])) / sum(rate(positions_booking_delay_seconds_count[6h])))
+      - alert: HitToBookingErrorBudgetBurningFast
+        expr: service_objective:hit_to_booking:error_ratio_rate1h > (14.4 * 0.001) and service_objective:hit_to_booking:error_ratio_rate5m > (14.4 * 0.001)
+        for: 2m
+        labels: { severity: critical, objective: hit_to_booking }
+        annotations:
+          summary: "Executed trades take more than 5 s to reach the desk positions: 2 % of the 30-day error budget of the 99.9 % objective spent within an hour"
+      - alert: HitToBookingErrorBudgetBurningSlowly
+        expr: service_objective:hit_to_booking:error_ratio_rate6h > (6 * 0.001) and service_objective:hit_to_booking:error_ratio_rate30m > (6 * 0.001)
+        for: 15m
+        labels: { severity: warning, objective: hit_to_booking }
+        annotations:
+          summary: "Executed trades take more than 5 s to reach the desk positions: 5 % of the 30-day error budget of the 99.9 % objective spent within six hours"

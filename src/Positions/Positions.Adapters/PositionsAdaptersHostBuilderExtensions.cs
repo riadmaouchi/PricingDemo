@@ -1,6 +1,7 @@
 using Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Positions.Adapters.Persistence;
 using Positions.Adapters.Settlement;
@@ -20,6 +21,7 @@ public static class PositionsAdaptersHostBuilderExtensions
             DatabaseConnectionName,
             configureDbContextOptions: options => options.UseNpgsql(PositionsDatabaseSchema.ConfigureNpgsql));
         builder.Services.AddScoped<IPositionBook, EntityFrameworkPositionBook>();
+        builder.Services.TryAddSingleton<PositionsMetrics>();
         builder.Services.AddHttpClient<IDeliveryPrices, DeribitDeliveryPrices>(client => client.BaseAddress = DeribitDeliveryPrices.BaseAddress);
         builder.Services.AddHostedService<ExpirySettlementService>();
         builder.Services.AddMessageContracts(QuotingMessagesJsonContext.Default);

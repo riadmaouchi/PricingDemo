@@ -43,6 +43,18 @@ A new dashboard is one JSON file in `deploy/helm/pricing-platform/files/dashboar
 
 Stale spot, composite spot resting on one venue, silent venue, error rate above 2 %, pod above 90 % of its memory limit, pod restarts.
 
+### Service objectives of the money path
+
+Three objectives over 30 days, in `files/alerts/service-objectives.yaml` (the `<release>-service-objectives` rule):
+
+| Flow | Good event | Objective |
+|---|---|---|
+| Tick to desk | A revaluation runs on a spot at most 1 s old (`pricing.spot.age`) | 99 % |
+| Request to quote | A request for stream follows a revaluation of its chain within 25 ms (`quoting.refresh_delay`) | 99 % |
+| Hit to booking | An executed trade reaches the desk positions within 5 s (`positions.booking.delay`) | 99.9 % |
+
+Each has its error ratio recorded over 5 min, 30 min, 1 h and 6 h, and two burn-rate alerts: critical when 2 % of the monthly budget goes within an hour (1 h and 5 min both above 14.4 times the budget), warning when 5 % goes within six hours (6 h and 30 min above 6 times). The rules are unit-tested with `promtool` (`deploy/observability/tests`, `serviceObjectiveRules` in the `deployment` group). Latencies of the platform meters in seconds share buckets from 1 ms to 30 s (`PlatformMeters`), so the objectives read exact buckets. Alerts still have no receiver: that waits for an on-call channel on a running staging.
+
 ### Continuous profiling (on demand)
 
 `mise run platform:profiling on` installs Pyroscope in `monitoring` and attaches its .NET profiler to every JIT service (gateway, silo, the three APIs): an init container copies the profiler (`deploy/profiling`, debug symbols stripped) into an `emptyDir`, and the CLR loads it through `CORECLR_*` variables. CPU, allocations, lock contention, exceptions and GC are sent every 10 s, labelled by service. The Native AOT feeder has no CLR to attach to and the desk is nginx: neither is profiled. `off` removes Pyroscope and restarts the services without the profiler. Read the profiles in the Pyroscope UI (`kubectl -n monitoring port-forward svc/pyroscope 4040`) or in Grafana (datasource *Pyroscope*) when monitoring is on. See [decision 0018](decisions/0018-continuous-profiling-on-demand.md).

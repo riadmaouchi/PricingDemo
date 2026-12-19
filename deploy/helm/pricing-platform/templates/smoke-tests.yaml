@@ -8,8 +8,13 @@ metadata:
     {{- include "pricing-platform.labels" . | nindent 4 }}
     pricing-platform/smoke-test: "true"
   annotations:
+    {{- if .Values.continuousDelivery.argoCd }}
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+    {{- else }}
     helm.sh/hook: test
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    {{- end }}
 spec:
   restartPolicy: Never
   automountServiceAccountToken: false
@@ -27,9 +32,9 @@ spec:
           {{- range $key, $service := .Values.services }}
           {{- if include "pricing-platform.serviceEnabled" $service }}
           {{- if $service.staticSite }}
-          curl --fail --silent --show-error --max-time 5 http://{{ $service.name }}:{{ $service.httpPort }}/ > /dev/null
+          curl --fail --silent --show-error --max-time 5 --retry {{ $.Values.smokeTests.attempts }} --retry-delay 5 --retry-all-errors http://{{ $service.name }}:{{ $service.httpPort }}/ > /dev/null
           {{- else }}
-          curl --fail --silent --show-error --max-time 5 http://{{ $service.name }}:{{ $service.httpPort }}/health
+          curl --fail --silent --show-error --max-time 5 --retry {{ $.Values.smokeTests.attempts }} --retry-delay 5 --retry-all-errors http://{{ $service.name }}:{{ $service.httpPort }}/health
           {{- end }}
           echo " {{ $service.name }} healthy"
           {{- end }}

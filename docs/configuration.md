@@ -42,7 +42,8 @@ Every pod dispatches the outbox every 250 ms, 100 events per round, with `FOR UP
 | Key | Default | Effect |
 |---|---|---|
 | `MarketData:Symbols` | `BTC`, `ETH` | Underlyings followed (`SOL`, `XRP`, `DOGE`, `BNB`, `AVAX`, `TRX`, `HYPE` are supported) |
-| `MarketData:Sources` | `Deribit`, `Binance`, `Bybit`, `Okx`, `Coinbase`, `Kraken`, `Bitstamp` | Spot venues; `Simulated` produces geometric Brownian motion paths for load tests |
+| `MarketData:Sources` | `Deribit`, `Binance`, `Bybit`, `Okx`, `Coinbase`, `Kraken`, `Bitstamp` | Spot venues; `Simulated` produces geometric Brownian motion paths for load tests, and quotes every option of the simulated venue (`simulated`) |
+| `MarketData:SimulatedOptions` | every second, BTC and ETH, the grid of `Catalogs:Simulated` | Quotes of the simulated venue: each option valued with Black at the volatility of its simulated spot, bid and ask 2 % (at least one tick of 0.5) around the value, 10 contracts each side; the grid (`Underlyings`, `WeeklyExpiries`, `MonthlyExpiries`, `LowestStrikeShare`, `HighestStrikeShare`) must match the one of Instruments so the symbols meet |
 | `MarketData:Relay:PublicationInterval` | `00:00:00.100` | Spot publication cadence (only venues whose tick changed) |
 | `MarketData:Sharing:Enabled` | `false` | Feeder pairs share the instrument feeds through claims in Valkey (ADR 0012); off, every feeder relays the configured underlyings. On in `local` and `workstation` (`services.marketDataFeeder.sharing`, StatefulSet of 2 × `pairs`) |
 | `MarketData:Sharing:ReplicaOrdinal` | `0` | Replica number, from the `apps.kubernetes.io/pod-index` label; replicas `2n` and `2n + 1` form pair `n` |

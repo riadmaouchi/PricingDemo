@@ -16,6 +16,28 @@ public sealed class CompositeSpot(TimeSpan venueQuoteStalenessThreshold)
 
     public int LastContributorCount { get; private set; }
 
+    public int LastDepeggedVenueCount { get; private set; }
+
+    public StablecoinBasis? Basis { get; private set; }
+
+    public void ApplyBasis(StablecoinBasis basis)
+    {
+        if (Basis is not { } current || basis.QuotedAt > current.QuotedAt)
+        {
+            Basis = basis;
+        }
+    }
+
+    private double? DollarPriceOf(VenueSpotQuote quote, DateTimeOffset now)
+    {
+        if (!VenueQuoteCurrency.IsQuotedInStablecoin(quote.Venue) || Basis is not { } basis || !basis.IsFreshAt(now))
+        {
+            return quote.Price;
+        }
+
+        return basis.IsDepegged ? null : quote.Price * basis.DollarsPerToken;
+    }
+
     public bool Record(VenueSpotQuote quote) => Record(quote, quote.QuotedAt);
 
     public bool Record(VenueSpotQuote quote, DateTimeOffset receivedAt)
@@ -38,6 +60,7 @@ public sealed class CompositeSpot(TimeSpan venueQuoteStalenessThreshold)
     {
         Span<double> freshPrices = stackalloc double[Math.Max(latestByVenue.Count, 1)];
         var freshCount = 0;
+        var depegged = 0;
         var latestQuotedAt = DateTimeOffset.MinValue;
         foreach (var quote in latestByVenue.Values)
         {
@@ -46,13 +69,20 @@ public sealed class CompositeSpot(TimeSpan venueQuoteStalenessThreshold)
                 continue;
             }
 
-            freshPrices[freshCount++] = quote.Price;
+            if (DollarPriceOf(quote, now) is not { } dollarPrice)
+            {
+                depegged++;
+                continue;
+            }
+
+            freshPrices[freshCount++] = dollarPrice;
             latestQuotedAt = quote.QuotedAt > latestQuotedAt ? quote.QuotedAt : latestQuotedAt;
         }
 
         var agreeing = WithoutOutliers(freshPrices[..freshCount]);
         LastContributorCount = agreeing.Length;
-        return agreeing.Length == 0 || agreeing.Length < Math.Min(MinimumContributors, latestByVenue.Count)
+        LastDepeggedVenueCount = depegged;
+        return agreeing.Length == 0 || agreeing.Length < Math.Min(MinimumContributors, latestByVenue.Count - depegged)
             ? null
             : new SpotQuote(Median(agreeing), latestQuotedAt);
     }

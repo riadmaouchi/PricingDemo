@@ -30,6 +30,9 @@ public interface IUnderlyingGrain : IGrainWithStringKey
     [Alias("DescribeVenues")]
     Task<VenueHealthLine[]> DescribeVenuesAsync();
 
+    [Alias("DescribeCompositeSpot")]
+    Task<CompositeSpotReading?> DescribeCompositeSpotAsync();
+
     [Alias("DescribeForwardCurve")]
     Task<ForwardCurvePoint[]> DescribeForwardCurveAsync();
 

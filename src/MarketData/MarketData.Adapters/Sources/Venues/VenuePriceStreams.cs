@@ -103,6 +103,8 @@ public sealed class CoinbasePriceStream : IVenuePriceStream
 
     public Uri WebSocketAddressFor(IReadOnlyList<string> underlyingSymbols) => new("wss://ws-feed.exchange.coinbase.com");
 
+    public IReadOnlyList<string> StablecoinBasisSymbols => [StablecoinBasisFeed.Symbol];
+
     public IReadOnlyList<string> SubscriptionsFor(IReadOnlyList<string> underlyingSymbols) =>
         [VenueRequestJson.Text(writer =>
         {
@@ -130,6 +132,8 @@ public sealed class KrakenPriceStream : IVenuePriceStream
     public string? KeepAliveMessage => null;
 
     public Uri WebSocketAddressFor(IReadOnlyList<string> underlyingSymbols) => new("wss://ws.kraken.com/v2");
+
+    public IReadOnlyList<string> StablecoinBasisSymbols => [StablecoinBasisFeed.Symbol];
 
     public IReadOnlyList<string> SubscriptionsFor(IReadOnlyList<string> underlyingSymbols) =>
         [VenueRequestJson.Text(writer =>

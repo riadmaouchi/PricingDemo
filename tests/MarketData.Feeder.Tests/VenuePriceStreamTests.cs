@@ -125,4 +125,26 @@ public sealed class VenuePriceStreamTests
     public void A_json_rpc_request_carries_its_version_id_method_and_parameters_in_that_order() =>
         Encoding.UTF8.GetString(VenueRequestJson.JsonRpcRequest(7, "public/subscribe", writer => writer.StringArray("channels", ["deribit_price_index.btc_usd"])))
             .ShouldBe("""{"jsonrpc":"2.0","id":7,"method":"public/subscribe","params":{"channels":["deribit_price_index.btc_usd"]}}""");
+
+    [Fact]
+    public void Kraken_and_coinbase_also_follow_tether_in_dollars_whenever_they_follow_an_underlying()
+    {
+        IVenuePriceStream kraken = new KrakenPriceStream();
+        IVenuePriceStream coinbase = new CoinbasePriceStream();
+        IVenuePriceStream binance = new BinancePriceStream();
+
+        kraken.SymbolsFollowedWith(Followed).ShouldBe(["BTC", "ETH", "USDT"]);
+        coinbase.SymbolsFollowedWith(["USDT", "BTC"]).ShouldBe(["USDT", "BTC"]);
+        binance.SymbolsFollowedWith(Followed).ShouldBe(Followed);
+        kraken.SymbolsFollowedWith([]).ShouldBeEmpty();
+        kraken.SubscriptionsFor(kraken.SymbolsFollowedWith(Followed)).Single().ShouldContain("\"USDT/USD\"");
+    }
+
+    [Fact]
+    public void A_tether_ticker_reads_as_the_tether_symbol_in_dollars()
+    {
+        var tick = Read(new KrakenPriceStream(), """{"channel":"ticker","type":"update","data":[{"symbol":"USDT/USD","last":1.0004,"timestamp":"2026-12-19T10:00:00.000000Z"}]}""");
+
+        (tick?.UnderlyingSymbol, tick?.Price).ShouldBe(("USDT", 1.0004));
+    }
 }

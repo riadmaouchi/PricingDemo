@@ -15,6 +15,16 @@ public interface IVenuePriceStream
     string? KeepAliveMessage { get; }
 
     VenueTick? ReadTick(JsonElement message);
+
+    IReadOnlyList<string> StablecoinBasisSymbols => [];
+
+    IReadOnlyList<string> SymbolsFollowedWith(IReadOnlyList<string> underlyingSymbols) =>
+        underlyingSymbols.Count == 0 ? underlyingSymbols : [.. underlyingSymbols.Concat(StablecoinBasisSymbols).Distinct(StringComparer.Ordinal)];
+}
+
+public static class StablecoinBasisFeed
+{
+    public const string Symbol = "USDT";
 }
 
 public static class VenueStreamParsing

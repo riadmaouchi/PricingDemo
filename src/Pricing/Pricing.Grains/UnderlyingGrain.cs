@@ -23,7 +23,31 @@ public sealed partial class UnderlyingGrain(IOptions<PricingGrainOptions> option
         this.RegisterGrainTimer(PublishConflatedSpotToFollowedChainsAsync, conflationInterval, conflationInterval);
         var comparisonInterval = options.Value.VolatilitySurfaceComparisonInterval;
         this.RegisterGrainTimer(CompareTheSurfaceWithTheSmiles, comparisonInterval, comparisonInterval);
+        if (!string.Equals(this.GetPrimaryKeyString(), options.Value.StablecoinBasisUnderlying, StringComparison.OrdinalIgnoreCase))
+        {
+            var basisInterval = options.Value.StablecoinBasisRefreshInterval;
+            this.RegisterGrainTimer(ReadTheStablecoinBasisAsync, TimeSpan.Zero, basisInterval);
+        }
+
         return Task.CompletedTask;
+    }
+
+    public Task<CompositeSpotReading?> DescribeCompositeSpotAsync() =>
+        Task.FromResult(compositeSpot.IndexAt(timeProvider.GetUtcNow()) is { } spot ? new CompositeSpotReading(spot.Price, spot.QuotedAt) : null);
+
+    private async Task ReadTheStablecoinBasisAsync()
+    {
+        try
+        {
+            if (await GrainFactory.GetGrain<IUnderlyingGrain>(options.Value.StablecoinBasisUnderlying).DescribeCompositeSpotAsync() is { } basis)
+            {
+                compositeSpot.ApplyBasis(new StablecoinBasis(basis.Price, basis.QuotedAt));
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogStablecoinBasisUnavailable(exception, this.GetPrimaryKeyString());
+        }
     }
 
     public Task ReportChainSmileAsync(DateOnly expiryDate, ChainSmileReport smile)
@@ -259,4 +283,7 @@ public sealed partial class UnderlyingGrain(IOptions<PricingGrainOptions> option
 
     private IOptionChainGrain OptionChainGrainFor(DateOnly expiryDate) =>
         GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For(this.GetPrimaryKeyString(), expiryDate));
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Stablecoin basis unavailable for {Underlying}; its tether venues keep their last conversion")]
+    private partial void LogStablecoinBasisUnavailable(Exception exception, string underlying);
 }

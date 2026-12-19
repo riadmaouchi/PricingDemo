@@ -33,6 +33,8 @@ vi.mock("@microsoft/signalr", () => {
     onreconnected(callback: () => void) {
       hub.reconnected.push(callback);
     }
+    onreconnecting() {}
+    onclose() {}
     stream(method: string, ...args: unknown[]) {
       return {
         subscribe(observer: Observer) {
@@ -74,7 +76,11 @@ vi.mock("@microsoft/signalr", () => {
 
 vi.mock("@microsoft/signalr-protocol-msgpack", () => ({ MessagePackHubProtocol: class {} }));
 
-const { signalRQuoteRequestClient } = await import("./quoteRequestClient");
+const { signalRQuoteRequestClient: clientOver } = await import("./quoteRequestClient");
+const { signalRQuoteRequestHub } = await import("./quoteRequestHub");
+const { sharedHubConnection } = await import("../chains/sharedHubConnection");
+const { buildQuoteRequestHub } = await import("../realtime/hubBuilders");
+const signalRQuoteRequestClient = () => clientOver(signalRQuoteRequestHub(sharedHubConnection(buildQuoteRequestHub)));
 
 async function settled() {
   await new Promise((resolve) => setTimeout(resolve, 0));

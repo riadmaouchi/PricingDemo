@@ -1,10 +1,8 @@
-import { type HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from "@microsoft/signalr";
-import { MessagePackHubProtocol } from "@microsoft/signalr-protocol-msgpack";
-import { optionChainHubOptions } from "../chains/optionChainHub";
+import type { SharedHubConnection } from "../chains/sharedHubConnection";
+import { deskHubConnection } from "../realtime/deskHubConnection";
+import { buildQuoteRequestHub, quoteRequestHubPath } from "../realtime/hubBuilders";
 import type { HubArguments, HubResult } from "../wire/deskWire";
 import type * as Wire from "../wire/deskWire.generated";
-
-const quoteRequestHubPath = "/hubs/quote-requests";
 
 export type StopWatching = () => void;
 
@@ -24,38 +22,12 @@ export type QuoteRequestHub = {
   ): StopWatching;
 };
 
-const reconnectionDelaysInMilliseconds = [0, 500, 1_000, 2_000, 5_000, 10_000];
-
 const resubscriptionDelayInMilliseconds = 1_000;
 
-export function signalRQuoteRequestHub(): QuoteRequestHub {
-  let connection: HubConnection | null = null;
-  let started: Promise<HubConnection> | null = null;
-  const resubscriptionsAfterReconnect = new Set<() => void>();
+export const quoteRequestConnection: SharedHubConnection = deskHubConnection(quoteRequestHubPath, buildQuoteRequestHub);
 
-  const connected = (): Promise<HubConnection> => {
-    if (connection === null) {
-      connection = new HubConnectionBuilder()
-        .withUrl(quoteRequestHubPath, optionChainHubOptions)
-        .withHubProtocol(new MessagePackHubProtocol())
-        .withAutomaticReconnect(reconnectionDelaysInMilliseconds)
-        .configureLogging(LogLevel.Warning)
-        .build();
-      connection.onreconnected(() => {
-        for (const resubscribe of resubscriptionsAfterReconnect) {
-          resubscribe();
-        }
-      });
-    }
-    if (started === null || connection.state === HubConnectionState.Disconnected) {
-      const opening = connection;
-      started = opening.start().then(() => opening);
-      started.catch(() => {
-        started = null;
-      });
-    }
-    return started;
-  };
+export function signalRQuoteRequestHub(hub: SharedHubConnection = quoteRequestConnection): QuoteRequestHub {
+  const connected = () => hub.connected();
 
   const watch = <Method extends keyof Streams, Item extends HubResult<Streams, Method>>(
     method: Method,
@@ -92,12 +64,12 @@ export function signalRQuoteRequestHub(): QuoteRequestHub {
           }
         });
     };
-    resubscriptionsAfterReconnect.add(subscribe);
+    const stopResubscribing = hub.onReconnected(subscribe);
     subscribe();
     return () => {
       stopped = true;
       clearTimeout(retry);
-      resubscriptionsAfterReconnect.delete(subscribe);
+      stopResubscribing();
       dispose();
     };
   };

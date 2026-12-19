@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.6.0](https://github.com/riadmaouchi/PricingDemo/compare/v0.5.0...v0.6.0) (2026-12-19)
+
+
+### Features
+
+* **deploy:** give each messaging client the JetStream API of its own streams only ([#233](https://github.com/riadmaouchi/PricingDemo/issues/233)) ([30c7860](https://github.com/riadmaouchi/PricingDemo/commit/30c78603c0048f5789d1f8ba5bcacf40b5bc56fa))
+* **desk:** filter my trades by outcome and export them as CSV ([#227](https://github.com/riadmaouchi/PricingDemo/issues/227)) ([9a765aa](https://github.com/riadmaouchi/PricingDemo/commit/9a765aa22b5399230d7d44c372c2ec8f4ca886bc))
+* **desk:** force the parameters of one expiry from the parameters view ([#224](https://github.com/riadmaouchi/PricingDemo/issues/224)) ([df1e37d](https://github.com/riadmaouchi/PricingDemo/commit/df1e37d814aaf601a824afa74e7e56dadc180c63))
+* **desk:** give clients a light chain around the money instead of the trader grid ([#226](https://github.com/riadmaouchi/PricingDemo/issues/226)) ([12dafac](https://github.com/riadmaouchi/PricingDemo/commit/12dafac55dda665d9b97992d5a17c03e00d71074))
+* **desk:** go to any cockpit view from a command palette ([#230](https://github.com/riadmaouchi/PricingDemo/issues/230)) ([c0a5181](https://github.com/riadmaouchi/PricingDemo/commit/c0a51818a3bd7e47a71c2d0cb5b50f6f73cf50f9))
+* **desk:** move between requests and pull a price from the keyboard ([#225](https://github.com/riadmaouchi/PricingDemo/issues/225)) ([1bfcdea](https://github.com/riadmaouchi/PricingDemo/commit/1bfcdea87faad942aad52f0c9d137824c35c0151))
+* **desk:** show a card of the client next to each request ([#214](https://github.com/riadmaouchi/PricingDemo/issues/214)) ([177a5b1](https://github.com/riadmaouchi/PricingDemo/commit/177a5b10560de6132039b0d3f7bed09208db3079))
+* **desk:** suggest the skew that works the desk position off ([#228](https://github.com/riadmaouchi/PricingDemo/issues/228)) ([42eddc4](https://github.com/riadmaouchi/PricingDemo/commit/42eddc4a4b7af8b1c7d9acc2b15e4d47d08e64c9))
+* **desk:** tell the client when its price arrives and how its request ended ([#218](https://github.com/riadmaouchi/PricingDemo/issues/218)) ([d2706b1](https://github.com/riadmaouchi/PricingDemo/commit/d2706b14705f4a66743c0a6b8d1c2d9f11e42360))
+* **gateway:** run the client site with its own gateway under Aspire ([#231](https://github.com/riadmaouchi/PricingDemo/issues/231)) ([d7c0d41](https://github.com/riadmaouchi/PricingDemo/commit/d7c0d41acbdfc0b680190a522d371334f06f9db8))
+* **gateway:** share the request limits of a trader across gateway pods ([#232](https://github.com/riadmaouchi/PricingDemo/issues/232)) ([634844d](https://github.com/riadmaouchi/PricingDemo/commit/634844d1366fc77a80b22fc2d71359227813a225))
+* **parameters:** force the volatility or the carry of one expiry ([#221](https://github.com/riadmaouchi/PricingDemo/issues/221)) ([4232e9a](https://github.com/riadmaouchi/PricingDemo/commit/4232e9a2e68b48e07ae673e8919373e9ac67f478))
+* **positions:** settle expired positions at the delivery price ([#219](https://github.com/riadmaouchi/PricingDemo/issues/219)) ([87fda03](https://github.com/riadmaouchi/PricingDemo/commit/87fda034adcef0e7eaa8a3481f4c4245b5104863))
+* **pricing:** convert tether venues to dollars at the tether basis in the composite spot ([#236](https://github.com/riadmaouchi/PricingDemo/issues/236)) ([38e2f54](https://github.com/riadmaouchi/PricingDemo/commit/38e2f540790b134fa297219013555244e2fe710c))
+* **quoting:** open requests already priced by rules per underlying and size ([#235](https://github.com/riadmaouchi/PricingDemo/issues/235)) ([5f4a095](https://github.com/riadmaouchi/PricingDemo/commit/5f4a095c0b2cf9b291ace8316d639724643797e4))
+* **workstation:** deliver a commit from its own checkout ([#234](https://github.com/riadmaouchi/PricingDemo/issues/234)) ([9290b1e](https://github.com/riadmaouchi/PricingDemo/commit/9290b1e92a677a8c26b3fea08a8cc0e3692e06dd))
+
+
+### Fixes
+
+* **pricing:** deliver market data per underlying so a slow grain never delays another ([#229](https://github.com/riadmaouchi/PricingDemo/issues/229)) ([620f5bf](https://github.com/riadmaouchi/PricingDemo/commit/620f5bf1ee2a077f37d98234b6dffe526a30dc1e))
+
+
+### Performance
+
+* **quoting:** a request watches only the options of its legs ([#237](https://github.com/riadmaouchi/PricingDemo/issues/237)) ([75e4f5c](https://github.com/riadmaouchi/PricingDemo/commit/75e4f5c0a1ee81f1e03a1f90ba761f82c7139abc))
+
 ## [0.5.0](https://github.com/riadmaouchi/PricingDemo/compare/v0.4.0...v0.5.0) (2026-12-18)
 
 

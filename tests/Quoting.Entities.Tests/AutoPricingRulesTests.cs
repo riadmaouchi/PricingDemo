@@ -32,4 +32,24 @@ public sealed class AutoPricingRulesTests
         Rules.PricingFor("SOL", 10).ShouldBe(new AutomaticPricing(2, 0));
         new AutoPricingRule("SOL", 0, 2, 0).Covers("SOL", -1).ShouldBeFalse();
     }
+
+    [Theory]
+    [InlineData(2, 0, 3, 3)]
+    [InlineData(2, 2, 1, 3)]
+    [InlineData(2, -2, 1, 3)]
+    [InlineData(5, 1, 2, 5)]
+    [InlineData(2, 1, 0, 2)]
+    public void A_minimum_edge_widens_the_half_spread_so_neither_side_comes_closer_to_the_desk_fair(int halfSpread, int skew, int minimumEdge, int expectedHalfSpread)
+    {
+        var pricing = new AutoPricingRule(null, 0, halfSpread, skew, minimumEdge).Pricing;
+
+        pricing.ShouldBe(new AutomaticPricing(expectedHalfSpread, skew));
+        (pricing.HalfSpreadInTicks - Math.Abs(pricing.SkewInTicks)).ShouldBeGreaterThanOrEqualTo(minimumEdge);
+    }
+
+    [Fact]
+    public void A_minimum_edge_alone_makes_a_rule_with_no_half_spread_valid()
+    {
+        new AutoPricingRules([new AutoPricingRule("SOL", 0, 0, 0, MinimumEdgeInTicks: 2)]).PricingFor("SOL", 1).ShouldBe(new AutomaticPricing(2, 0));
+    }
 }

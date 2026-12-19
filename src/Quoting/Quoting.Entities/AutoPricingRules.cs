@@ -1,8 +1,8 @@
 namespace Quoting.Entities;
 
-public sealed record AutoPricingRule(string? UnderlyingSymbol, decimal MinimumQuantity, int HalfSpreadInTicks, int SkewInTicks)
+public sealed record AutoPricingRule(string? UnderlyingSymbol, decimal MinimumQuantity, int HalfSpreadInTicks, int SkewInTicks, int MinimumEdgeInTicks = 0)
 {
-    public AutomaticPricing Pricing => new(HalfSpreadInTicks, SkewInTicks);
+    public AutomaticPricing Pricing => new(Math.Max(HalfSpreadInTicks, MinimumEdgeInTicks + Math.Abs(SkewInTicks)), SkewInTicks);
 
     public bool Covers(string underlyingSymbol, decimal quantity) =>
         quantity >= MinimumQuantity && (UnderlyingSymbol is null || string.Equals(UnderlyingSymbol, underlyingSymbol, StringComparison.OrdinalIgnoreCase));

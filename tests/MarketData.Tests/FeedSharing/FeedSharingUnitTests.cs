@@ -62,8 +62,8 @@ public sealed class FeedSharingUnitTests
         assigned.Replace([new InstrumentFeed("SPY", Expiry), new InstrumentFeed("SPY", Expiry.AddDays(7)), new InstrumentFeed("QQQ"), new InstrumentFeed("AAPL")], ["SPY"]);
         var shared = new SharedUnderlyings(assigned);
 
-        shared.OptionUnderlyings.ShouldBe(["AAPL", "QQQ", "SPY"]);
-        shared.SpotUnderlyings.ShouldBe(["AAPL", "QQQ"]);
+        shared.CurrentOptionUnderlyings().ShouldBe(["AAPL", "QQQ", "SPY"]);
+        shared.CurrentSpotUnderlyings().ShouldBe(["AAPL", "QQQ"]);
     }
 
     [Fact]

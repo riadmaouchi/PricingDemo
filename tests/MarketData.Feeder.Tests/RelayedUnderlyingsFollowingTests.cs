@@ -57,7 +57,7 @@ public sealed class RelayedUnderlyingsFollowingTests
     public async Task A_new_list_of_underlyings_is_streamed_before_the_previous_one_stops_after_the_overlap()
     {
         using var leave = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var quotes = RelayedUnderlyingsFollowing.FollowAsync(relayed, source => source.OptionUnderlyings, StreamOf, clock, leave.Token).GetAsyncEnumerator(leave.Token);
+        var quotes = RelayedUnderlyingsFollowing.FollowAsync(relayed, source => source.CurrentOptionUnderlyings(), StreamOf, clock, leave.Token).GetAsyncEnumerator(leave.Token);
         (await quotes.MoveNextAsync()).ShouldBeTrue();
         quotes.Current.ShouldBe("AAPL");
 
@@ -87,7 +87,7 @@ public sealed class RelayedUnderlyingsFollowingTests
     public async Task The_same_list_published_again_reconnects_nothing()
     {
         using var leave = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var quotes = RelayedUnderlyingsFollowing.FollowAsync(relayed, source => source.OptionUnderlyings, StreamOf, clock, leave.Token).GetAsyncEnumerator(leave.Token);
+        var quotes = RelayedUnderlyingsFollowing.FollowAsync(relayed, source => source.CurrentOptionUnderlyings(), StreamOf, clock, leave.Token).GetAsyncEnumerator(leave.Token);
         (await quotes.MoveNextAsync()).ShouldBeTrue();
 
         relayed.Switch(["AAPL"]);
@@ -105,7 +105,7 @@ public sealed class RelayedUnderlyingsFollowingTests
     {
         var empty = new SwitchableUnderlyings([]);
         using var leave = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var quotes = RelayedUnderlyingsFollowing.FollowAsync(empty, source => source.OptionUnderlyings, SpinningWithoutYielding, clock, leave.Token).GetAsyncEnumerator(leave.Token);
+        var quotes = RelayedUnderlyingsFollowing.FollowAsync(empty, source => source.CurrentOptionUnderlyings(), SpinningWithoutYielding, clock, leave.Token).GetAsyncEnumerator(leave.Token);
 
         var firstQuote = quotes.MoveNextAsync().AsTask();
         empty.Switch(["AAPL"]);
@@ -156,18 +156,15 @@ public sealed class RelayedUnderlyingsFollowingTests
             }
         }
 
-        public IReadOnlyList<string> OptionUnderlyings
+        public IReadOnlyList<string> CurrentOptionUnderlyings()
         {
-            get
+            lock (gate)
             {
-                lock (gate)
-                {
-                    return current;
-                }
+                return current;
             }
         }
 
-        public IReadOnlyList<string> SpotUnderlyings => OptionUnderlyings;
+        public IReadOnlyList<string> CurrentSpotUnderlyings() => CurrentOptionUnderlyings();
 
         public bool RelaysChain(string underlyingSymbol, DateOnly expiryDate) => true;
 

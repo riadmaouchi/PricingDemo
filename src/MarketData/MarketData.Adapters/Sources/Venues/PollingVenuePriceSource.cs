@@ -28,7 +28,7 @@ public sealed partial class PollingVenuePriceSource(
                 continue;
             }
 
-            foreach (var underlyingSymbol in relayedUnderlyings.SpotUnderlyings)
+            foreach (var underlyingSymbol in relayedUnderlyings.CurrentSpotUnderlyings())
             {
                 if (await TryReadLastPriceAsync(httpClient, underlyingSymbol, cancellationToken) is { } price)
                 {

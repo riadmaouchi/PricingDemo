@@ -4,9 +4,9 @@ public interface IRelayedUnderlyings
 {
     long Version { get; }
 
-    IReadOnlyList<string> OptionUnderlyings { get; }
+    IReadOnlyList<string> CurrentOptionUnderlyings();
 
-    IReadOnlyList<string> SpotUnderlyings { get; }
+    IReadOnlyList<string> CurrentSpotUnderlyings();
 
     bool RelaysChain(string underlyingSymbol, DateOnly expiryDate);
 

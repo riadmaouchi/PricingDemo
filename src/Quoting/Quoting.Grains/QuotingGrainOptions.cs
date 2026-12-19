@@ -34,7 +34,7 @@ public sealed class QuotingGrainOptions
 
     public AutoPricingRuleSetting[] AutoPricingRules { get; set; } = [];
 
-    public AutoPricingRules EffectiveAutoPricingRules =>
+    public AutoPricingRules EffectiveAutoPricingRules() =>
         new([.. AutoPricingRules.Select(rule => new AutoPricingRule(string.IsNullOrWhiteSpace(rule.UnderlyingSymbol) ? null : rule.UnderlyingSymbol.Trim(), rule.MinimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta))]);
 
     public TimeSpan SettledStreamRetention { get; set; } = TimeSpan.FromMinutes(5);

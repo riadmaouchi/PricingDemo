@@ -22,10 +22,10 @@ public sealed class DeskExposure
         }
     }
 
-    public IReadOnlyList<ChainGreeks> Chains =>
+    public IReadOnlyList<ChainGreeks> HeldChains() =>
         [.. chains.Select(chain => new ChainGreeks(chain.Key.UnderlyingSymbol, chain.Key.ExpiryDate, chain.Value.DollarDelta, chain.Value.Vega))];
 
-    public IReadOnlyList<UnderlyingExposure> ByUnderlying =>
+    public IReadOnlyList<UnderlyingExposure> ByUnderlying() =>
         [
             .. chains
                 .GroupBy(chain => chain.Key.UnderlyingSymbol, StringComparer.Ordinal)

@@ -56,7 +56,7 @@ public sealed partial class DeribitOptionQuoteSource(
             }
         }
 
-        return ToUpdates(summaries, relayedUnderlyings.OptionUnderlyings.ToHashSet(StringComparer.Ordinal), timeProvider.GetUtcNow());
+        return ToUpdates(summaries, relayedUnderlyings.CurrentOptionUnderlyings().ToHashSet(StringComparer.Ordinal), timeProvider.GetUtcNow());
     }
 
     public static IReadOnlyList<OptionQuoteUpdate> ToUpdates(IEnumerable<DeribitOptionSummary> summaries, IReadOnlySet<string> followedUnderlyings, DateTimeOffset quotedAt) =>

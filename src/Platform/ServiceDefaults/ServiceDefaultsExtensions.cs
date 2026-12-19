@@ -71,6 +71,7 @@ public static class ServiceDefaultsExtensions
                 .AddRuntimeInstrumentation()
                 .AddMeter("Microsoft.Orleans")
                 .AddMeter("Pricing.Engine")
+                .AddMeter("Quoting.Streams")
                 .AddMeter("MarketData.Feeder")
                 .AddMeter("Gateway.Streaming")
                 .AddMeter("Gateway.Desk")

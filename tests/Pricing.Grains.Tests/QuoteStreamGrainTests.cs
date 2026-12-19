@@ -304,6 +304,37 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task Every_new_quote_of_a_request_records_how_long_after_the_valuation_of_its_chain_it_came()
+    {
+        var delays = new System.Collections.Concurrent.ConcurrentQueue<(double Seconds, string? Underlying)>();
+        using var listener = new System.Diagnostics.Metrics.MeterListener();
+        listener.InstrumentPublished = (instrument, meterListener) =>
+        {
+            if (instrument.Meter.Name == Quoting.Grains.QuotingMetrics.MeterName && instrument.Name == "quoting.refresh_delay")
+            {
+                meterListener.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<double>((_, seconds, tags, _) =>
+        {
+            foreach (var tag in tags)
+            {
+                if (tag.Key == "underlying")
+                {
+                    delays.Enqueue((seconds, tag.Value as string));
+                }
+            }
+        });
+        listener.Start();
+
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSREFRESHDELAY");
+        await NextViewAsync(stream, view => view.Ask is not null);
+
+        await WaitUntilAsync(() => Task.FromResult(delays.Any(delay => delay.Underlying == "RFSREFRESHDELAY")));
+        delays.Where(delay => delay.Underlying == "RFSREFRESHDELAY").ShouldAllBe(delay => delay.Seconds >= 0 && delay.Seconds < 30);
+    }
+
+    [Fact]
     public async Task A_rule_for_a_delta_band_prices_the_request_once_its_option_is_valued_and_never_over_the_trader()
     {
         var (ruled, _) = await OpenOnQuotedChainAsync("RFSDELTARULES");

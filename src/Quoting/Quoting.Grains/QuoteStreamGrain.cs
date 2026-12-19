@@ -22,6 +22,7 @@ public sealed partial class QuoteStreamGrain(
     IQuoteRequestJournalRetention journalRetention,
     IOptions<QuotingGrainOptions> options,
     IMessagePublisher publisher,
+    QuotingMetrics metrics,
     [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
     ILogger<QuoteStreamGrain> logger) : DurableGrain, IQuoteStreamGrain, IRemindable, IDisposable
 {
@@ -368,7 +369,13 @@ public sealed partial class QuoteStreamGrain(
         ApplyTheRuleOfItsDelta(followedStream);
 
         var quoted = followedStream.CurrentQuote;
-        if (followedStream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || followedStream.CurrentQuote != quoted)
+        var now = timeProvider.GetUtcNow();
+        if (followedStream.Reprice(legInputs, now) is not null)
+        {
+            metrics.RecordRefreshDelay(update.UnderlyingSymbol, now - update.ValuedAt);
+            await NotifyAsync();
+        }
+        else if (followedStream.CurrentQuote != quoted)
         {
             await NotifyAsync();
         }

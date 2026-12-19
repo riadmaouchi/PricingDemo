@@ -21,7 +21,7 @@ public sealed class MarketDataIngestionTests
             return Task.CompletedTask;
         });
         var grains = Substitute.For<IGrainFactory>();
-        grains.GetGrain<IUnderlyingGrain>("BTC", null).Returns(underlying);
+        grains.GetGrain<IUnderlyingGrain>("BTC").Returns(underlying);
         var handler = new VenueSpotTickHandler(new MarketDataIngestion(grains, NullLogger<MarketDataIngestion>.Instance));
 
         var handled = handler.HandleAsync(new VenueSpotTick("BTC", "binance", 60_000, QuotedAt), TestContext.Current.CancellationToken);
@@ -41,7 +41,7 @@ public sealed class MarketDataIngestionTests
             return Task.FromException(new InvalidOperationException("grain away"));
         });
         var grains = Substitute.For<IGrainFactory>();
-        grains.GetGrain<IUnderlyingGrain>("ETH", null).Returns(underlying);
+        grains.GetGrain<IUnderlyingGrain>("ETH").Returns(underlying);
         var ingestion = new MarketDataIngestion(grains, NullLogger<MarketDataIngestion>.Instance);
         var handler = new OptionChainQuotesTickHandler(ingestion);
 

@@ -109,13 +109,21 @@ export function OwnTrades() {
     link.click();
     URL.revokeObjectURL(link.href);
   };
-  const legsOf = (request: OwnRequest) =>
-    request.legs
-      .map(
-        (leg) =>
-          `${leg.direction === "Sell" ? "−" : "+"}${leg.ratio} ${leg.underlyingSymbol} ${formatters.expiry.format(new Date(`${leg.expiryDate}T00:00:00Z`))} ${formatters.strike.format(leg.strike)} ${t(`trades.rights.${leg.right === "Put" ? "Put" : "Call"}`)}`,
-      )
-      .join(" · ");
+  const legOf = (leg: OwnRequest["legs"][number]) => {
+    const direction = leg.direction === "Sell" ? "−" : "+";
+    const expiry = formatters.expiry.format(new Date(`${leg.expiryDate}T00:00:00Z`));
+    const right = t(leg.right === "Put" ? "trades.rights.Put" : "trades.rights.Call");
+    return [`${direction}${leg.ratio}`, leg.underlyingSymbol, expiry, formatters.strike.format(leg.strike), right].join(
+      " ",
+    );
+  };
+  const legsOf = (request: OwnRequest) => request.legs.map(legOf).join(" · ");
+  const sideOf = (request: OwnRequest) => {
+    if (!request.tradeSide) {
+      return "—";
+    }
+    return t(request.tradeSide === "Sell" ? "trades.sides.Sell" : "trades.sides.Buy");
+  };
   return (
     <section className="own-trades" aria-label={t("trades.title")}>
       {(requests.data ?? []).length > 0 && <OwnPortfolio requests={requests.data ?? []} />}
@@ -175,7 +183,7 @@ export function OwnTrades() {
                 <td title={request.rejectionReason ?? undefined}>
                   {t(`trades.outcomes.${outcomeOf(request.outcome)}`)}
                 </td>
-                <td>{request.tradeSide ? t(`trades.sides.${request.tradeSide === "Sell" ? "Sell" : "Buy"}`) : "—"}</td>
+                <td>{sideOf(request)}</td>
                 <td>{request.tradePrice === null ? "—" : formatters.price.format(request.tradePrice)}</td>
               </tr>
             ))}

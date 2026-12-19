@@ -184,6 +184,7 @@ export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>
   const amount = (value: number) => (Number.isFinite(value) ? formatters.price.format(value) : "—");
   const now = useDeskClock().now();
   const greeks = deskGreeksOf(positions.data ?? [], board);
+  const hasNoPosition = (positions.data ?? []).length === 0;
   const sections = positionSectionsOf(positions.data ?? [], now);
   const { reference, renew } = useReferenceValuation(board);
   const explain =
@@ -204,13 +205,15 @@ export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>
           </p>
         )}
       </header>
-      {positions.isError ? (
+      {positions.isError && (
         <p className="quote-notice" role="alert">
           {t("positions.unavailable")}
         </p>
-      ) : (positions.data ?? []).length === 0 ? (
+      )}
+      {!positions.isError && hasNoPosition && (
         <p className="panel-hint">{positions.isLoading ? t("positions.loading") : t("positions.empty")}</p>
-      ) : (
+      )}
+      {!positions.isError && !hasNoPosition && (
         <>
           {greeks.positionsOnTheChain > 0 && (
             <div className="desk-greeks" data-testid="desk-greeks">

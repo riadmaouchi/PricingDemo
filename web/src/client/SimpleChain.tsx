@@ -60,11 +60,7 @@ export function SimpleChain({
         <h2 className="panel-title">
           {t("client.chain.title", { underlying: board.UnderlyingSymbol })} · {formatters.price.format(board.SpotPrice)}
         </h2>
-        {!isReliable && (
-          <span className="panel-hint" role="status">
-            {t("client.chain.unreliable")}
-          </span>
-        )}
+        {!isReliable && <output className="panel-hint">{t("client.chain.unreliable")}</output>}
         <Button
           variant="outline"
           size="sm"

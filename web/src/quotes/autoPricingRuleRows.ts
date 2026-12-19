@@ -13,8 +13,12 @@ export type AutoPricingRuleRow = {
   maximumAbsoluteDelta: string;
 };
 
-const textOf = (value: number | null, language: DeskLanguage) =>
-  value === null ? "" : language === "fr" ? String(value).replace(".", ",") : String(value);
+function textOf(value: number | null, language: DeskLanguage): string {
+  if (value === null) {
+    return "";
+  }
+  return language === "fr" ? String(value).replace(".", ",") : String(value);
+}
 
 export function rowOf(rule: AutoPricingRuleMessage, key: number, language: DeskLanguage): AutoPricingRuleRow {
   return {

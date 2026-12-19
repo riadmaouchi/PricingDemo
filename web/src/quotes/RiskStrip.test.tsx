@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
 import type { DeskQuotingMessage } from "./quoteStreams";
@@ -19,7 +19,11 @@ function deskOf(overrides: Partial<DeskQuotingMessage>): DeskQuotingMessage {
 }
 
 function renderStrip(desk: DeskQuotingMessage) {
-  const client = { describeDesk: vi.fn(async () => desk) } as unknown as QuoteRequestClient;
+  const client = {
+    describeDesk: vi.fn(async () => desk),
+    haltQuoting: vi.fn(async () => 2),
+    resumeQuoting: vi.fn(async () => {}),
+  } as unknown as QuoteRequestClient;
   render(
     <QuoteRequestClientContext.Provider value={client}>
       <RiskStrip />
@@ -119,5 +123,34 @@ describe("RiskStrip", () => {
       await i18next.changeLanguage("fr");
     });
     expect(strip).toHaveTextContent("Cotation ouverte");
+  });
+
+  it("halts quoting from the strip with a reason, and resumes it once halted", async () => {
+    const client = renderStrip(deskOf({}));
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(i18next.t("blotter.haltOpen")) }));
+    fireEvent.change(screen.getByLabelText(i18next.t("blotter.haltReason")), { target: { value: "venue outage" } });
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("blotter.halt") }));
+
+    await waitFor(() => expect(client.haltQuoting).toHaveBeenCalledWith("venue outage"));
+    await waitFor(() => expect(client.describeDesk).toHaveBeenCalledTimes(2));
+  });
+
+  it("resumes quoting from the strip once the desk is halted", async () => {
+    const client = renderStrip(deskOf({ IsHalted: true }));
+
+    fireEvent.click(await screen.findByRole("button", { name: i18next.t("blotter.resumeQuoting") }));
+
+    await waitFor(() => expect(client.resumeQuoting).toHaveBeenCalled());
+  });
+
+  it("keeps the strip as it was when the halt is refused", async () => {
+    const client = renderStrip(deskOf({}));
+    vi.mocked(client.haltQuoting).mockRejectedValueOnce(new Error("refused"));
+    fireEvent.click(await screen.findByRole("button", { name: new RegExp(i18next.t("blotter.haltOpen")) }));
+    fireEvent.change(screen.getByLabelText(i18next.t("blotter.haltReason")), { target: { value: "venue outage" } });
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("blotter.halt") }));
+
+    await waitFor(() => expect(client.haltQuoting).toHaveBeenCalled());
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

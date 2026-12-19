@@ -58,3 +58,7 @@
   color: var(--negative);
   font-weight: 600;
 }
+
+.risk-strip-switch {
+  margin-left: auto;
+}

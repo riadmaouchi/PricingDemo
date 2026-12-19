@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
+import { HaltQuoting } from "./HaltQuoting";
 import { limitUsagesOf } from "./limitUsage";
 import type { DeskQuotingMessage } from "./quoteStreams";
 import "./RiskStrip.css";
@@ -26,6 +28,17 @@ export function RiskStrip() {
     const timer = window.setInterval(() => void refresh(), riskRefreshInMilliseconds);
     return () => window.clearInterval(timer);
   }, [refresh]);
+  const halt = (reason: string) =>
+    client
+      .haltQuoting(reason)
+      .then(() => refresh().then(() => true))
+      .catch(() => false);
+  const resume = () => {
+    void client
+      .resumeQuoting()
+      .then(refresh)
+      .catch(() => {});
+  };
   if (desk === null) {
     return null;
   }
@@ -70,6 +83,15 @@ export function RiskStrip() {
           </li>
         ))}
       </ul>
+      <span className="risk-strip-switch">
+        {desk.IsHalted ? (
+          <Button type="button" size="sm" onClick={resume}>
+            {t("blotter.resumeQuoting")}
+          </Button>
+        ) : (
+          <HaltQuoting onHalt={halt} />
+        )}
+      </span>
     </section>
   );
 }

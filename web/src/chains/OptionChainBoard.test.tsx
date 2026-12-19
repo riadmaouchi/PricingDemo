@@ -410,6 +410,7 @@ describe("option chain board", () => {
 
   it("opens the spot index of the underlying and the pricing parameters of the chain", async () => {
     boardView();
+    await waitFor(() => expect(screen.getByTitle(i18next.t("markets.openSpotIndex"))).toBeEnabled());
 
     fireEvent.click(screen.getByTitle(i18next.t("markets.openSpotIndex")));
 
@@ -417,6 +418,7 @@ describe("option chain board", () => {
       `${i18next.t("markets.spotIndex")} · BTC`,
     );
 
+    await waitFor(() => expect(screen.getByTestId("pricing-parameters-trigger")).toBeEnabled());
     fireEvent.click(screen.getByTestId("pricing-parameters-trigger"));
 
     expect(await screen.findByTestId("pricing-parameters")).toBeInTheDocument();

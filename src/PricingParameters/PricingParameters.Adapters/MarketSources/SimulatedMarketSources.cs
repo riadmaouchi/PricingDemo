@@ -25,7 +25,7 @@ public sealed class SimulatedMarketSourceOptions
 public sealed class SimulatedVolatilityIndexSource(IOptions<SimulatedMarketSourceOptions> options) : IImpliedVolatilityIndexSource
 {
     public Task<double?> FindCurrentImpliedVolatilityAsync(string underlyingSymbol, CancellationToken cancellationToken) =>
-        Task.FromResult(options.Value.EffectiveVolatilities.TryGetValue(underlyingSymbol, out var volatility) ? volatility : (double?)null);
+        Task.FromResult<double?>(options.Value.EffectiveVolatilities.TryGetValue(underlyingSymbol, out var volatility) ? volatility : null);
 }
 
 public sealed class SimulatedRiskFreeRateSource(IOptions<SimulatedMarketSourceOptions> options) : IRiskFreeRateSource

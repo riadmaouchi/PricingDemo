@@ -66,4 +66,27 @@ public sealed class ChainLayoutTests
         ChainLayouts.IsValid(null).ShouldBeFalse();
         ChainLayouts.KeyOf("ada").ShouldBe("desk:chain-layout:ada");
     }
+
+    [Fact]
+    public void Every_set_and_every_width_must_hold_and_the_bounds_themselves_are_allowed()
+    {
+        ChainLayouts.IsValid(Layout(sets: ["signals", ""])).ShouldBeFalse();
+        ChainLayouts.IsValid(Layout(sets: [new string('x', ChainLayouts.MostCharactersPerName)])).ShouldBeTrue();
+        ChainLayouts.IsValid(Layout(widths: new() { ["call-Delta"] = 90, ["put-Delta"] = ChainLayouts.WidestColumn + 1 })).ShouldBeFalse();
+        ChainLayouts.IsValid(Layout(widths: new() { ["call-Delta"] = 90, [""] = 90 })).ShouldBeFalse();
+        ChainLayouts.IsValid(Layout(widths: new() { ["call-Delta"] = ChainLayouts.NarrowestColumn, ["put-Delta"] = ChainLayouts.WidestColumn })).ShouldBeTrue();
+        ChainLayouts.IsValid(Layout(widths: new() { ["call-Delta"] = ChainLayouts.NarrowestColumn - 1 })).ShouldBeFalse();
+        ChainLayouts.IsValid(Layout(threshold: 0)).ShouldBeTrue();
+        ChainLayouts.IsValid(Layout(threshold: 100)).ShouldBeTrue();
+        ChainLayouts.IsValid(Layout(sets: [.. Enumerable.Range(0, ChainLayouts.MostColumnSets).Select(index => $"set{index}")])).ShouldBeTrue();
+        ChainLayouts.IsValid(Layout(widths: Enumerable.Range(0, ChainLayouts.MostColumnWidths).ToDictionary(index => $"c{index}", _ => 90))).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_refused_layout_is_told_its_bounds()
+    {
+        var refusal = (await ChainLayoutEndpoints.SaveAsync(SignedInAs("trader-1"), new ChainLayoutBookForTests(), Layout(threshold: 101))).ShouldBeOfType<BadRequest<string>>();
+
+        refusal.Value.ShouldBe($"At most {ChainLayouts.MostColumnSets} column sets and {ChainLayouts.MostColumnWidths} column widths between {ChainLayouts.NarrowestColumn} and {ChainLayouts.WidestColumn} pixels, names of at most {ChainLayouts.MostCharactersPerName} characters.");
+    }
 }

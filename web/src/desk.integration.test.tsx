@@ -514,6 +514,11 @@ describe("pricing desk", () => {
     expect(within(workspace).getByRole("tab", { name: "Mon espace" })).toHaveAttribute("aria-selected", "true");
     expect(within(workspace).getByRole("region", { name: "Chaîne d'options" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Échéances" })).toBeInTheDocument();
+
+    fireEvent.change(within(workspace).getByRole("combobox", { name: /Ajouter/ }), { target: { value: "smile" } });
+    expect(await within(workspace).findByRole("region", { name: "Smile" })).toBeInTheDocument();
+    fireEvent.change(within(workspace).getByRole("combobox", { name: /Ajouter/ }), { target: { value: "markets" } });
+    expect(await within(workspace).findByRole("region", { name: "Marchés" })).toBeInTheDocument();
   });
 
   it("goes to a view from the command palette opened with Ctrl+K", async () => {

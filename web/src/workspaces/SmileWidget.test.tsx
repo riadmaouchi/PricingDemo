@@ -53,4 +53,18 @@ describe("the smile widget of a workspace", () => {
     const points = (drawn.at(-1)?.points ?? []) as { strike: number }[];
     expect(points.map((point) => point.strike)).toEqual([55_000, 65_000]);
   });
+
+  it("follows every change of chain and theme, and keeps its smile while nothing changes", async () => {
+    const board = boardOf();
+    const { rerender } = render(<SmileWidget board={board} theme="night" />);
+    await waitFor(() => expect(screen.getByRole("figure", { name: "smile" })).toBeInTheDocument());
+    rerender(<SmileWidget board={board} theme="night" />);
+    rerender(<SmileWidget board={board} theme="day" />);
+    expect(drawn.at(-1)).toMatchObject({ theme: "day" });
+
+    rerender(<SmileWidget board={{ ...board, SpotPrice: 61_000, ModelVolatility: 0.45 }} theme="day" />);
+    expect(drawn.at(-1)).toMatchObject({ spotPrice: 61_000, modelVolatility: 0.45 });
+    rerender(<SmileWidget board={null} theme="day" />);
+    expect(screen.getByText("Choisissez une échéance pour voir son smile.")).toBeInTheDocument();
+  });
 });

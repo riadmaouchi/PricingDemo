@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { useDeskClock } from "../shell/deskClock";
+import { ExpiredExpiriesTrigger } from "./ExpiredExpiriesTrigger";
 import {
   describeExpiry,
   type ExpiryCountdown,
@@ -14,6 +14,8 @@ import {
   nearestTradingExpiry,
   tradingAndExpired,
 } from "./expiryCalendar";
+
+const ExpiredExpiries = lazy(() => import("./ExpiredExpiries").then((module) => ({ default: module.ExpiredExpiries })));
 
 export function countdownLabel(t: TFunction, countdown: ExpiryCountdown): string {
   if (countdown.kind === "expired") {
@@ -46,6 +48,9 @@ export function ExpiryStrip({
   const isShowingAnExpiredChain = expired.includes(expiryDate);
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
+  const expiredLabel = isShowingAnExpiredChain
+    ? describeExpiry(expiryDate, formatters.expiry)
+    : t("expiries.expiredTitle");
 
   useEffect(() => {
     if (nearestExpiry && !expiryDate) {
@@ -61,36 +66,23 @@ export function ExpiryStrip({
       )}
       {expiries.data?.length === 0 && <span className="expiry-strip-hint">{t("expiries.none")}</span>}
       {expired.length > 0 && (
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className={`expiry-tab expiry-tab--expired h-full${isShowingAnExpiredChain ? " expiry-tab--active" : ""}`}
-            >
-              <span className="expiry-tab-date">
-                {isShowingAnExpiredChain ? describeExpiry(expiryDate, formatters.expiry) : t("expiries.expiredTitle")}
-              </span>{" "}
-              <span className="expiry-tab-countdown">{t("expiries.expiredCount", { count: expired.length })}</span>
-            </button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-52 p-1">
-            <ul className="expired-expiries" aria-label={t("expiries.expiredTitle")}>
-              {expired.map((expiry) => (
-                <li key={expiry}>
-                  <button
-                    type="button"
-                    className="expired-expiry"
-                    aria-current={expiry === expiryDate}
-                    onClick={() => onSelect(expiry)}
-                  >
-                    <span>{describeExpiry(expiry, formatters.expiry)}</span>
-                    <span className="expired-expiry-label">{t("expiries.expired")}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </PopoverContent>
-        </Popover>
+        <Suspense
+          fallback={
+            <ExpiredExpiriesTrigger
+              label={expiredLabel}
+              isActive={isShowingAnExpiredChain}
+              count={expired.length}
+              disabled
+            />
+          }
+        >
+          <ExpiredExpiries
+            expired={expired}
+            expiryDate={expiryDate}
+            isShowingAnExpiredChain={isShowingAnExpiredChain}
+            onSelect={onSelect}
+          />
+        </Suspense>
       )}
       {trading.length > 0 && (
         <ToggleGroup

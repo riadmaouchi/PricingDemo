@@ -515,3 +515,5 @@ Budget recorded again on 19 December 2026: each request view now carries the des
 
 Budgets lowered to 184 KB and 227 KB. A toast fired before the toaster has loaded (the first moments after start) is not shown; none is fired before a user action today.
 
+The expired expiries menu of the expiry strip was the last popover the client loaded at start, and with it Radix Popover, floating-ui and the `cn` class merger (10.4 KB alone): the menu now loads on demand (`ExpiredExpiries`), behind a disabled copy of its button (`ExpiredExpiriesTrigger`). Client 181.5 → 160.8 KB, cockpit unchanged (225.2 KB, it shows popovers elsewhere at start); client budget lowered to 163 KB. What remains at the client start is React DOM (62.8 KB), i18next (15.8 KB), SignalR (15.7 KB), TanStack Query (13.8 KB) and MessagePack (5.6 KB), shares estimated from the source maps.
+

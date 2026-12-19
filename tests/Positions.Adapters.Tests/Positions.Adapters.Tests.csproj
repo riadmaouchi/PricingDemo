@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Positions\Positions.Adapters\Positions.Adapters.csproj" />
+  </ItemGroup>
+</Project>

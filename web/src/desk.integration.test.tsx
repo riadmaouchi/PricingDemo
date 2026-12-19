@@ -427,7 +427,7 @@ describe("pricing desk", () => {
       within(navigation)
         .getAllByRole("button")
         .map((section) => section.textContent),
-    ).toEqual(["Marchés", "Trader", "Activité"]);
+    ).toEqual(["Marchés", "Trader", "Espaces", "Activité"]);
     expect(within(navigation).getByRole("button", { name: "Trader" })).toHaveAttribute("aria-current", "page");
     expect(document.documentElement.dataset.theme).toBe("day");
     expect(screen.getByRole("radio", { name: "Jour" })).toHaveAttribute("aria-checked", "true");
@@ -444,6 +444,32 @@ describe("pricing desk", () => {
 
     fireEvent.click(within(navigation).getByRole("button", { name: "Marchés" }));
     expect(within(navigation).getByRole("button", { name: "Marchés" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("gives clients their own workspaces with the chain they follow as a first widget", async () => {
+    signedInRoles.current = ["client"];
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ClientApp />
+      </QueryClientProvider>,
+    );
+    const navigation = await screen.findByRole("navigation", { name: "Navigation" });
+
+    fireEvent.click(within(navigation).getByRole("button", { name: "Espaces" }));
+
+    const workspace = await screen.findByRole(
+      "region",
+      { name: "Espaces de travail" },
+      { timeout: lazyPanelTimeoutInMilliseconds },
+    );
+    expect(within(workspace).getByRole("tab", { name: "Mon espace" })).toHaveAttribute("aria-selected", "true");
+    expect(within(workspace).getByRole("region", { name: "Chaîne d'options" })).toBeInTheDocument();
+    expect(
+      within(workspace)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["un widget…", "Chaîne d'options", "Mes trades", "Marchés"]);
+    expect(screen.getByRole("navigation", { name: "Échéances" })).toBeInTheDocument();
   });
 
   it("leaves no accessibility violation axe can find without a layout in every section of the client site, the price ticket open", async () => {

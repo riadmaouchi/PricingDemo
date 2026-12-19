@@ -29,6 +29,7 @@ const clientMessageTree = {
     sections: {
       markets: { fr: "Marchés", en: "Markets" },
       trade: { fr: "Trader", en: "Trade" },
+      workspaces: { fr: "Espaces", en: "Workspaces" },
       activity: { fr: "Activité", en: "Activity" },
     },
   },

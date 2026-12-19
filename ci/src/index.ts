@@ -1148,6 +1148,7 @@ export class PricingPlatform {
               breakingChangeDeclared ? check.catch((breakingError: unknown) => acceptedBreakingChange(breakingError)) : check,
             )
           : []),
+        ...(contractBaseline ? [this.contractingMigrations(contractBaseline)] : []),
       ],
       static: () => [
         this.secretScan(),
@@ -1204,6 +1205,19 @@ export class PricingPlatform {
       .from(shellcheckImage)
       .withFile("/eng/workstation-tooling.sh", this.source.file("eng/workstation-tooling.sh"))
       .withExec(["shellcheck", "--severity=warning", "--shell=bash", "/eng/workstation-tooling.sh"])
+      .stdout();
+  }
+
+  @func()
+  contractingMigrations(baseline: Directory): Promise<string> {
+    return dag
+      .container()
+      .from(nodeImage)
+      .withDirectory("/workspace", this.source, { include: ["src/**/Persistence/Migrations/*.cs"] })
+      .withDirectory("/baseline", baseline, { include: ["src/**/Persistence/Migrations/*.cs"] })
+      .withFile("/checker/src/contractingMigrations.ts", this.source.file("ci/src/contractingMigrations.ts"))
+      .withFile("/checker/cli/contractingMigrations.ts", this.source.file("ci/cli/contractingMigrations.ts"))
+      .withExec(["node", "/checker/cli/contractingMigrations.ts"])
       .stdout();
   }
 

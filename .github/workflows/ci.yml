@@ -151,7 +151,7 @@ jobs:
           if [[ -n "$TARGET_BRANCH" && ! "$TARGET_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]; then echo "not a branch name: $TARGET_BRANCH" >&2; exit 1; fi
           base=$([[ -n "$TARGET_BRANCH" ]] && echo "origin/$TARGET_BRANCH" || echo "HEAD~1")
           mkdir -p .contract-baseline
-          git archive "$base" api buf.yaml $(git ls-tree -r --name-only "$base" | grep '\.proto$' | xargs -r dirname | sort -u) | tar -x -C .contract-baseline
+          git archive "$base" api buf.yaml $(git ls-tree -r --name-only "$base" | grep -E '\.proto$|/Persistence/Migrations/[^/]+\.cs$' | xargs -r dirname | sort -u) | tar -x -C .contract-baseline
       - name: Breaking change declared by the title of the change
         if: matrix.group == 'contracts'
         env:

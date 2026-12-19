@@ -102,7 +102,7 @@ Each line is a failure that already happened on this platform and the rule that 
 
 ## Databases
 
-- Database migrations run once in a Helm pre-upgrade Job with the owner role; runtime pods use a DML-only role; migrations are expand/contract.
+- Database migrations run once in a Helm pre-upgrade Job with the owner role; runtime pods use a DML-only role; migrations are expand/contract. Expand/contract was a convention only: the `contracts` group now refuses a new migration whose `Up` drops or renames a table or column that the model snapshot of the base branch still maps, since the pods of the running release keep reading it during the rollout (`contractingMigrations`, `ci/src/contractingMigrations.ts`). Stop mapping it in one release (keep the column, remove it from the snapshot), drop it in the next.
 - Each service owns its database and its own schema (`instruments`, `pricing_parameters`); nothing lives in `public`.
 - CloudNativePG creates managed roles after bootstrap: `postInitApplicationSQL` creates the runtime role before granting it anything. PgBouncer caches credentials read by `auth_query`; poolers start after the database is healthy.
 - On the first delivery of a new database, its PgBouncer pooler once kept client logins hanging during SASL authentication until it was restarted; when a new database times out, check the pooler logs for login attempts before anything else.

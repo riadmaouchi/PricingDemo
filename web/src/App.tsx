@@ -1,6 +1,5 @@
 import { lazy } from "react";
 import { PricingParametersPanel } from "./chains/PricingParametersPanel";
-import { MarketsView } from "./desk/MarketsView";
 import { InstrumentsBrowser } from "./instruments/InstrumentsBrowser";
 import { canMakePrices, type SignedInTrader } from "./session/useSignedInTrader";
 import { DeskShell, type FullWidthViewOf } from "./shell/DeskShell";
@@ -16,6 +15,7 @@ const PricingSheetView = lazy(() =>
   import("./sheets/PricingSheetView").then((module) => ({ default: module.PricingSheetView })),
 );
 const RiskStrip = lazy(() => import("./quotes/RiskStrip").then((module) => ({ default: module.RiskStrip })));
+const MarketsView = lazy(() => import("./desk/MarketsView").then((module) => ({ default: module.MarketsView })));
 const QuoteBlotter = lazy(() => import("./quotes/QuoteBlotter").then((module) => ({ default: module.QuoteBlotter })));
 
 const cockpitViewOf: FullWidthViewOf = (view, board, underlyingSymbol) => {

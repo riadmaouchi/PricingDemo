@@ -2,12 +2,8 @@ import { LogOutIcon } from "lucide-react";
 import { lazy, Suspense, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { ExpiryStrip } from "../chains/ExpiryStrip";
-import { UnderlyingPicker } from "../chains/UnderlyingPicker";
 import { type ChainSelection, useOptionChainStream } from "../chains/useOptionChainStream";
-import { MarketsView } from "../desk/MarketsView";
 import { QuoteTicketsProvider } from "../quotes/quoteTickets";
 import { signOut } from "../session/signOut";
 import { canRequestPrices, useSignedInTrader } from "../session/useSignedInTrader";
@@ -19,6 +15,11 @@ import { useNow } from "../shell/useNow";
 import { SimpleChain } from "./SimpleChain";
 
 const OwnTrades = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnTrades })));
+const MarketsView = lazy(() => import("../desk/MarketsView").then((module) => ({ default: module.MarketsView })));
+const UnderlyingPicker = lazy(() =>
+  import("../chains/UnderlyingPicker").then((module) => ({ default: module.UnderlyingPicker })),
+);
+const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
 
 export const clientSections = ["markets", "trade", "activity"] as const;
 export type ClientSection = (typeof clientSections)[number];
@@ -51,66 +52,72 @@ export function ClientShell() {
   }
 
   return (
-    <TooltipProvider>
-      <QuoteTicketsProvider>
-        <div className="client-app">
-          <header className="client-header">
-            <span className="client-brand">
-              <span className="brand-mark" aria-hidden="true">
-                ◆
-              </span>
-              {t("client.brand")}
+    <QuoteTicketsProvider>
+      <div className="client-app">
+        <header className="client-header">
+          <span className="client-brand">
+            <span className="brand-mark" aria-hidden="true">
+              ◆
             </span>
-            <nav aria-label={t("client.navigation")} className="client-nav">
-              {clientSections.map((candidate) => (
-                <button
-                  key={candidate}
-                  type="button"
-                  className="client-nav-item"
-                  aria-current={candidate === section ? "page" : undefined}
-                  onClick={() => setSection(candidate)}
-                >
-                  {t(`client.sections.${candidate}`)}
-                </button>
-              ))}
-            </nav>
-            <span className="client-header-spacer" />
-            <LanguageSwitcher />
-            <ThemeToggle preference={preference} onChange={setPreference} />
-            <span className="client-name">{client.data.displayName}</span>
-            <Button variant="ghost" size="sm" onClick={() => void signOut()}>
-              <LogOutIcon />
-              {t("topBar.signOut")}
-            </Button>
-          </header>
-          <main className="client-main">
-            {section === "markets" && <MarketsView underlyingSymbol={selection.underlyingSymbol} />}
-            {section === "trade" && (
-              <section className="client-trade" aria-label={t("client.sections.trade")}>
-                <div className="client-trade-pickers">
+            {t("client.brand")}
+          </span>
+          <nav aria-label={t("client.navigation")} className="client-nav">
+            {clientSections.map((candidate) => (
+              <button
+                key={candidate}
+                type="button"
+                className="client-nav-item"
+                aria-current={candidate === section ? "page" : undefined}
+                onClick={() => setSection(candidate)}
+              >
+                {t(`client.sections.${candidate}`)}
+              </button>
+            ))}
+          </nav>
+          <span className="client-header-spacer" />
+          <LanguageSwitcher />
+          <ThemeToggle preference={preference} onChange={setPreference} />
+          <span className="client-name">{client.data.displayName}</span>
+          <Button variant="ghost" size="sm" onClick={() => void signOut()}>
+            <LogOutIcon />
+            {t("topBar.signOut")}
+          </Button>
+        </header>
+        <main className="client-main">
+          {section === "markets" && (
+            <Suspense fallback={<div className="grid-skeleton" />}>
+              <MarketsView underlyingSymbol={selection.underlyingSymbol} />
+            </Suspense>
+          )}
+          {section === "trade" && (
+            <section className="client-trade" aria-label={t("client.sections.trade")}>
+              <div className="client-trade-pickers">
+                <Suspense fallback={<span className="client-picker-placeholder">{selection.underlyingSymbol}</span>}>
                   <UnderlyingPicker
                     underlyingSymbol={selection.underlyingSymbol}
                     onPick={(underlyingSymbol) => setSelection({ underlyingSymbol, expiryDate: "" })}
                   />
-                  <ExpiryStrip
-                    underlyingSymbol={selection.underlyingSymbol}
-                    expiryDate={selection.expiryDate}
-                    onSelect={selectExpiry}
-                    onNearestExpiry={openNearestExpiryUnlessChosen}
-                  />
-                </div>
-                <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices(client.data)} />
-              </section>
-            )}
-            {section === "activity" && (
-              <Suspense fallback={<div className="grid-skeleton" />}>
-                <OwnTrades />
-              </Suspense>
-            )}
-          </main>
+                </Suspense>
+                <ExpiryStrip
+                  underlyingSymbol={selection.underlyingSymbol}
+                  expiryDate={selection.expiryDate}
+                  onSelect={selectExpiry}
+                  onNearestExpiry={openNearestExpiryUnlessChosen}
+                />
+              </div>
+              <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices(client.data)} />
+            </section>
+          )}
+          {section === "activity" && (
+            <Suspense fallback={<div className="grid-skeleton" />}>
+              <OwnTrades />
+            </Suspense>
+          )}
+        </main>
+        <Suspense fallback={null}>
           <Toaster theme={isDarkDeskTheme(theme) ? "dark" : "light"} position="bottom-right" />
-        </div>
-      </QuoteTicketsProvider>
-    </TooltipProvider>
+        </Suspense>
+      </div>
+    </QuoteTicketsProvider>
   );
 }

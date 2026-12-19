@@ -52,4 +52,23 @@ public sealed class AutoPricingRulesTests
     {
         new AutoPricingRules([new AutoPricingRule("SOL", 0, 0, 0, MinimumEdgeInTicks: 2)]).PricingFor("SOL", 1).ShouldBe(new AutomaticPricing(2, 0));
     }
+
+    [Fact]
+    public void A_rule_for_a_delta_band_prices_only_options_whose_delta_falls_in_it_and_wins_over_the_rule_of_the_underlying()
+    {
+        var rules = new AutoPricingRules(
+        [
+            new AutoPricingRule("BTC", 0, 2, 0),
+            new AutoPricingRule("BTC", 0, 6, 1, MinimumAbsoluteDelta: 0.4, MaximumAbsoluteDelta: 0.6),
+            new AutoPricingRule("BTC", 0, 4, -1, MaximumAbsoluteDelta: 0.1),
+        ]);
+
+        rules.PricingFor("BTC", 1).ShouldBe(new AutomaticPricing(2, 0));
+        rules.PricingFor("BTC", 1, 0.5).ShouldBe(new AutomaticPricing(6, 1));
+        rules.PricingFor("BTC", 1, 0.4).ShouldBe(new AutomaticPricing(6, 1));
+        rules.PricingFor("BTC", 1, 0.6).ShouldBe(new AutomaticPricing(6, 1));
+        rules.PricingFor("BTC", 1, 0.05).ShouldBe(new AutomaticPricing(4, -1));
+        rules.PricingFor("BTC", 1, 0.3).ShouldBe(new AutomaticPricing(2, 0));
+        rules.PricingFor("BTC", 1, double.NaN).ShouldBe(new AutomaticPricing(2, 0));
+    }
 }

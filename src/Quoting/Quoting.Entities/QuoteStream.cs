@@ -169,6 +169,12 @@ public sealed class QuoteStream
 
     public IReadOnlyList<StreamDecision> Decisions => decisions;
 
+    public bool IsPricedOnlyBy(string author) =>
+        Mode == PricingMode.Automatic
+        && !decisions.Any(decision =>
+            decision.Kind is StreamDecisionKind.AutomaticPricingAdjusted or StreamDecisionKind.PricedManually or StreamDecisionKind.VolatilityShifted
+            && decision.DecidedBy != author);
+
     public bool IsOpen => Status is QuoteStreamStatus.Streaming or QuoteStreamStatus.Pulled;
 
     public ExecutableQuote? Reprice(OptionPricingInputs inputs, DateTimeOffset now) =>

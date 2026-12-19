@@ -49,6 +49,9 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             [
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSAUTORULES", MinimumQuantity = 0, HalfSpreadInTicks = 3, SkewInTicks = -1 },
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSAUTORULES", MinimumQuantity = 50, HalfSpreadInTicks = 5, SkewInTicks = 0 },
+                new AutoPricingRuleSetting { UnderlyingSymbol = "RFSDELTARULES", MinimumQuantity = 0, HalfSpreadInTicks = 2, SkewInTicks = 0 },
+                new AutoPricingRuleSetting { UnderlyingSymbol = "RFSDELTARULES", MinimumQuantity = 0, HalfSpreadInTicks = 7, SkewInTicks = 1, MinimumAbsoluteDelta = 0.4, MaximumAbsoluteDelta = 0.7 },
+                new AutoPricingRuleSetting { UnderlyingSymbol = "RFSDELTATRADER", MinimumQuantity = 0, HalfSpreadInTicks = 7, SkewInTicks = 1, MinimumAbsoluteDelta = 0.4, MaximumAbsoluteDelta = 0.7 },
             ];
         });
         siloBuilder.Services.AddSingleton<IMessagePublisher>(PublishedTradesForTests.Shared);

@@ -279,6 +279,24 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_rule_for_a_delta_band_prices_the_request_once_its_option_is_valued_and_never_over_the_trader()
+    {
+        var (ruled, _) = await OpenOnQuotedChainAsync("RFSDELTARULES");
+        var opened = await ruled.DescribeAsync();
+        opened.HalfSpreadInTicks.ShouldBeOneOf(2, 7);
+
+        var valued = await NextViewAsync(ruled, view => view.HalfSpreadInTicks == 7);
+
+        valued.SkewInTicks.ShouldBe(1);
+        valued.Decisions.Count(decision => decision.DecidedBy == QuoteStreamGrain.AutoPricingRulesAuthor).ShouldBe(2);
+
+        var (adjusted, _) = await OpenOnQuotedChainAsync("RFSDELTATRADER");
+        await adjusted.AdjustAutomaticPricingAsync(4, 0, "trader");
+        var trader = await NextViewAsync(adjusted, view => view.Bid is not null && view.HalfSpreadInTicks == 4);
+        trader.SkewInTicks.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task A_request_for_nothing_a_side_that_is_neither_buy_nor_sell_and_a_stream_never_requested_are_refused()
     {
         var (stream, request) = await OpenOnQuotedChainAsync("RFSREFUSALS");

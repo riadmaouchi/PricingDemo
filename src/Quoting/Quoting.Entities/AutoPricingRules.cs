@@ -1,7 +1,20 @@
 namespace Quoting.Entities;
 
-public sealed record AutoPricingRule(string? UnderlyingSymbol, decimal MinimumQuantity, int HalfSpreadInTicks, int SkewInTicks, int MinimumEdgeInTicks = 0)
+public sealed record AutoPricingRule(
+    string? UnderlyingSymbol,
+    decimal MinimumQuantity,
+    int HalfSpreadInTicks,
+    int SkewInTicks,
+    int MinimumEdgeInTicks = 0,
+    double? MinimumAbsoluteDelta = null,
+    double? MaximumAbsoluteDelta = null)
 {
+    public bool IsForADeltaBand => MinimumAbsoluteDelta is not null || MaximumAbsoluteDelta is not null;
+
+    public bool CoversDelta(double? absoluteDelta) =>
+        !IsForADeltaBand
+        || (absoluteDelta is { } delta && double.IsFinite(delta) && delta >= (MinimumAbsoluteDelta ?? 0) && delta <= (MaximumAbsoluteDelta ?? 1));
+
     public AutomaticPricing Pricing => new(Math.Max(HalfSpreadInTicks, MinimumEdgeInTicks + Math.Abs(SkewInTicks)), SkewInTicks);
 
     public bool Covers(string underlyingSymbol, decimal quantity) =>
@@ -12,10 +25,11 @@ public sealed record AutoPricingRules(IReadOnlyList<AutoPricingRule> Rules)
 {
     public static readonly AutoPricingRules None = new([]);
 
-    public AutomaticPricing PricingFor(string underlyingSymbol, decimal quantity) =>
+    public AutomaticPricing PricingFor(string underlyingSymbol, decimal quantity, double? absoluteDelta = null) =>
         Rules
-            .Where(rule => rule.Pricing.IsValid && rule.Covers(underlyingSymbol, quantity))
+            .Where(rule => rule.Pricing.IsValid && rule.Covers(underlyingSymbol, quantity) && rule.CoversDelta(absoluteDelta))
             .OrderByDescending(rule => rule.UnderlyingSymbol is not null)
+            .ThenByDescending(rule => rule.IsForADeltaBand)
             .ThenByDescending(rule => rule.MinimumQuantity)
             .Select(rule => rule.Pricing)
             .FirstOrDefault() ?? AutomaticPricing.Default;

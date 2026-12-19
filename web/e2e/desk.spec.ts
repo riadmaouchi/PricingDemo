@@ -267,7 +267,7 @@ test("a client opens a price ticket from the grid, buys at the ask and the desk 
   await expect(
     positions
       .getByRole("row")
-      .filter({ hasText: /BTC 2026-12-25/ })
+      .filter({ hasText: /BTC 25 déc\. 26/ })
       .first(),
   ).toBeVisible({ timeout: 15_000 });
 });
@@ -293,7 +293,7 @@ test("a client buys a call spread built from the inspected strike and the desk b
   await expect(traded).toContainText("Exécuté");
   await page.getByRole("radio", { name: "Positions" }).click();
   const positions = page.getByRole("region", { name: "Positions du desk" });
-  await expect(positions.getByRole("row").filter({ hasText: /BTC 2026-12-25/ })).not.toHaveCount(0, {
+  await expect(positions.getByRole("row").filter({ hasText: /BTC 25 déc\. 26/ })).not.toHaveCount(0, {
     timeout: 15_000,
   });
 });

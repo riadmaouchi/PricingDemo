@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { inputSourceOf } from "../chains/pricingParameters";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
+import { chainNameOf, optionNameOf } from "../i18n/optionNames";
 import { useNow } from "../shell/useNow";
 import { blotterKeyActionOf, isTypingIn, neighbourOf, priceKeyEffectOf } from "./blotterKeys";
 import { clientCardOf } from "./clientCard";
@@ -211,7 +212,7 @@ function OptionDescription({ stream }: { stream: QuoteStreamMessage }) {
   const formatters = useDeskFormatters();
   return isStrategy(stream) ? (
     <>
-      {stream.UnderlyingSymbol} {stream.ExpiryDate} {stream.StrategyName}{" "}
+      {chainNameOf(stream.UnderlyingSymbol, stream.ExpiryDate, formatters)} {stream.StrategyName}{" "}
       <span className="blotter-legs">
         {describeLegs(
           stream.Legs.map((leg) => ({
@@ -226,10 +227,15 @@ function OptionDescription({ stream }: { stream: QuoteStreamMessage }) {
       </span>
     </>
   ) : (
-    <>
-      {stream.UnderlyingSymbol} {stream.ExpiryDate} {formatters.strike.format(amountOf(stream.Strike))}{" "}
-      {stream.Right === "Call" ? "C" : "P"}
-    </>
+    optionNameOf(
+      {
+        underlyingSymbol: stream.UnderlyingSymbol,
+        expiryDate: stream.ExpiryDate,
+        strike: amountOf(stream.Strike),
+        right: stream.Right,
+      },
+      formatters,
+    )
   );
 }
 

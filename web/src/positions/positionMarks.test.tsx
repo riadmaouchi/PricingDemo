@@ -166,13 +166,13 @@ describe("desk positions", () => {
       </QueryClientProvider>,
     );
 
-    const open = await screen.findByRole("row", { name: /BTC 2026-12-25 62\s000 C/ });
+    const open = await screen.findByRole("row", { name: /BTC 25 déc\. 26 62\s000 C/ });
     expect(
       within(open)
         .getAllByRole("cell")
         .map((cell) => cell.textContent),
     ).toEqual([
-      expect.stringMatching(/BTC 2026-12-25 62\s000 C/),
+      expect.stringMatching(/BTC 25 déc\. 26 62\s000 C/),
       "-3",
       expect.stringMatching(/3\s100,00/),
       "—",

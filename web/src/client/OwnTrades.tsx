@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { chainNameOf } from "../i18n/optionNames";
 import { useDeskClock } from "../shell/deskClock";
 import { csvOf, exportFileNameOf, filteredBy, type OutcomeFilter, outcomeFilters } from "./activityExport";
 import { portfolioOf } from "./portfolio";
@@ -68,7 +69,7 @@ function OwnPortfolio({ requests }: Readonly<{ requests: readonly OwnRequest[] }
             {portfolio.lines.map((line) => (
               <tr key={line.optionId} className={line.isExpired ? "own-trade own-trade--expired" : "own-trade"}>
                 <td>
-                  {line.underlyingSymbol} {formatters.expiry.format(new Date(`${line.expiryDate}T00:00:00Z`))}{" "}
+                  {chainNameOf(line.underlyingSymbol, line.expiryDate, formatters)}{" "}
                   {formatters.strike.format(line.strike)} {t(`trades.rights.${line.right === "Put" ? "Put" : "Call"}`)}
                 </td>
                 <td className="font-mono">

@@ -14,3 +14,4 @@ lightweight: true
 meshMutualTls: false
 chaosExperiments: true
 deliveredByArgoCd: false
+simulatedMarket: true

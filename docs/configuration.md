@@ -74,6 +74,7 @@ Every pod dispatches the outbox every 250 ms, 100 events per round, with `FOR UP
 | Key | Default | Effect |
 |---|---|---|
 | `Catalogs:Symbols` | same list as `MarketData:Symbols` | Underlyings imported from the venue catalogs |
+| `market.simulated` (chart), `simulatedMarket` (environment) | `false`, `true` in `local` | Overlays the configuration files of Instruments, PricingParameters and the feeders so the whole platform runs on the simulated market; the `local` environment, which the release installs on k3s, uses it so its install test never depends on a live venue |
 
 The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on demand from the desk (**Synchronize**). A second CronJob purges chains expired for more than 90 days.
 

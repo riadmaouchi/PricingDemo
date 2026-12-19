@@ -384,6 +384,8 @@ releases:
           namespaceOverride: pricing
         messaging:
           transport: {{ .Values.messagingTransport }}
+        market:
+          simulated: {{ .Values | get "simulatedMarket" false }}
         autoscalingEngine: {{ ternary "Keda" "Hpa" ($components | get "keda" false) }}
         progressiveDelivery:
           enabled: {{ $components | get "argoRollouts" false }}

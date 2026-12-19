@@ -203,3 +203,20 @@ scaleDown:
 {{- define "pricing-platform.canaryAnalysed" -}}
 {{- if and .Values.progressiveDelivery.enabled .Values.progressiveDelivery.analysis.enabled .Values.observability.enabled }}true{{- end }}
 {{- end }}
+
+{{- define "pricing-platform.configurationOf" -}}
+{{- $configuration := deepCopy (.service.configuration | default dict) }}
+{{- if .root.Values.market.simulated }}
+{{- if eq .key "instrumentsApi" }}
+{{- $configuration = mergeOverwrite $configuration (dict "Catalogs" (dict "Simulated" (dict "Enabled" true))) }}
+{{- else if eq .key "pricingParametersApi" }}
+{{- $configuration = mergeOverwrite $configuration (dict "MarketSources" (dict "Simulated" (dict "Enabled" true))) }}
+{{- else if eq .key "marketDataFeeder" }}
+{{- $marketData := $configuration.MarketData | default dict }}
+{{- $_ := set $marketData "Sources" (list "Simulated") }}
+{{- $_ := set $marketData "Symbols" (list "BTC" "ETH") }}
+{{- $_ := set $configuration "MarketData" $marketData }}
+{{- end }}
+{{- end }}
+{{- toJson $configuration }}
+{{- end }}

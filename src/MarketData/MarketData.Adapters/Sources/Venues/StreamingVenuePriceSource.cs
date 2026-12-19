@@ -27,7 +27,7 @@ public sealed partial class StreamingVenuePriceSource(
     private async IAsyncEnumerable<UnderlyingPriceQuote> StreamQuotesOfAsync(IReadOnlyList<string> followedUnderlyings, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var options = streamingOptions.Value;
-        var underlyings = followedUnderlyings.ToArray();
+        var underlyings = stream.SymbolsFollowedWith(followedUnderlyings).ToArray();
         var followed = underlyings.ToHashSet(StringComparer.Ordinal);
         while (!cancellationToken.IsCancellationRequested)
         {

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { readFromGateway, replaceOnGateway } from "../gateway/gatewayRequests";
 import { defaultSignalThresholdInTicks, signalThresholdsInTicks } from "./marketPosition";
 import type { OptionMeasure } from "./traderBoard";
 
@@ -139,14 +140,56 @@ export function readChainLayout(stored: string | null): ChainLayout {
   }
 }
 
-export function useChainLayout() {
-  const [layout, setLayout] = useState<ChainLayout>(() => {
-    try {
-      return readChainLayout(window.localStorage.getItem(chainLayoutStorageKey));
-    } catch {
-      return defaultChainLayout;
-    }
-  });
+export type ChainLayoutStore = {
+  read: () => Promise<ChainLayout | null>;
+  save: (layout: ChainLayout) => Promise<void>;
+};
+
+export const chainLayoutPath = "/bff/chain-layout";
+
+export const gatewayChainLayoutStore: ChainLayoutStore = {
+  read: async () => {
+    const saved: unknown = await readFromGateway(chainLayoutPath);
+    const isSavedLayout =
+      typeof saved === "object" &&
+      saved !== null &&
+      Array.isArray((saved as { shownColumnSets?: unknown }).shownColumnSets);
+    return isSavedLayout ? readChainLayout(JSON.stringify(saved)) : null;
+  },
+  save: (layout) => replaceOnGateway(chainLayoutPath, layout),
+};
+
+function readStoredChainLayout(): ChainLayout {
+  try {
+    return readChainLayout(window.localStorage.getItem(chainLayoutStorageKey));
+  } catch {
+    return defaultChainLayout;
+  }
+}
+
+export function useChainLayout(store: ChainLayoutStore = gatewayChainLayoutStore) {
+  const [layout, setLayout] = useState<ChainLayout>(readStoredChainLayout);
+  const isReadFromTheGateway = useRef(false);
+  useEffect(() => {
+    let isCurrent = true;
+    store
+      .read()
+      .then((saved) => {
+        if (!isCurrent) {
+          return;
+        }
+        isReadFromTheGateway.current = true;
+        if (saved === null) {
+          store.save(readStoredChainLayout()).catch(() => {});
+          return;
+        }
+        setLayout(saved);
+      })
+      .catch(() => {});
+    return () => {
+      isCurrent = false;
+    };
+  }, [store]);
   useEffect(() => {
     try {
       window.localStorage.setItem(chainLayoutStorageKey, JSON.stringify(layout));
@@ -154,33 +197,47 @@ export function useChainLayout() {
       return;
     }
   }, [layout]);
+  const changeLayout = useCallback(
+    (change: (current: ChainLayout) => ChainLayout) =>
+      setLayout((current) => {
+        const next = change(current);
+        if (isReadFromTheGateway.current) {
+          store.save(next).catch(() => {});
+        }
+        return next;
+      }),
+    [store],
+  );
   const toggleColumnSet = useCallback(
     (set: OptionalColumnSet) =>
-      setLayout((current) => ({
+      changeLayout((current) => ({
         ...current,
         shownColumnSets: current.shownColumnSets.includes(set)
           ? current.shownColumnSets.filter((shown) => shown !== set)
           : [...current.shownColumnSets, set],
       })),
-    [],
+    [changeLayout],
   );
   const toggleSmile = useCallback(
-    () => setLayout((current) => ({ ...current, isSmileShown: !current.isSmileShown })),
-    [],
+    () => changeLayout((current) => ({ ...current, isSmileShown: !current.isSmileShown })),
+    [changeLayout],
   );
   const toggleInspector = useCallback(
-    () => setLayout((current) => ({ ...current, isInspectorShown: !current.isInspectorShown })),
-    [],
+    () => changeLayout((current) => ({ ...current, isInspectorShown: !current.isInspectorShown })),
+    [changeLayout],
   );
   const recordColumnWidths = useCallback(
     (widths: Record<string, number>) =>
-      setLayout((current) => ({ ...current, columnWidths: { ...current.columnWidths, ...widths } })),
-    [],
+      changeLayout((current) => ({ ...current, columnWidths: { ...current.columnWidths, ...widths } })),
+    [changeLayout],
   );
-  const resetColumnWidths = useCallback(() => setLayout((current) => ({ ...current, columnWidths: {} })), []);
+  const resetColumnWidths = useCallback(
+    () => changeLayout((current) => ({ ...current, columnWidths: {} })),
+    [changeLayout],
+  );
   const chooseSignalThreshold = useCallback(
-    (signalThresholdInTicks: number) => setLayout((current) => ({ ...current, signalThresholdInTicks })),
-    [],
+    (signalThresholdInTicks: number) => changeLayout((current) => ({ ...current, signalThresholdInTicks })),
+    [changeLayout],
   );
   return {
     layout,

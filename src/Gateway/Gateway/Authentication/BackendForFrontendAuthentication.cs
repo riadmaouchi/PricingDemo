@@ -105,7 +105,7 @@ public static class BackendForFrontendAuthentication
         {
             var isProtectedPath = context.Request.Path.StartsWithSegments("/api")
                                   || context.Request.Path.StartsWithSegments("/bff/logout")
-                                  || context.Request.Path.StartsWithSegments("/bff/favourite-chains")
+                                  || IsDeskPreference(context.Request.Path)
                                   || context.Request.Path.StartsWithSegments("/bff/web-vitals");
             if (isProtectedPath && context.Request.Headers[AntiForgeryHeaderName] != AntiForgeryHeaderValue)
             {
@@ -117,7 +117,7 @@ public static class BackendForFrontendAuthentication
         });
     }
 
-    private static Results<Ok<SignedInUser>, NoContent> DescribeSignedInUser(HttpContext context) =>
+    internal static Results<Ok<SignedInUser>, NoContent> DescribeSignedInUser(HttpContext context) =>
         context.User.Identity?.IsAuthenticated == true
             ? TypedResults.Ok(new SignedInUser(
                 context.User.FindFirst("sub")?.Value ?? string.Empty,
@@ -125,7 +125,7 @@ public static class BackendForFrontendAuthentication
                 [.. context.User.FindAll(DeskRoles.ClaimType).Select(claim => claim.Value).Order(StringComparer.Ordinal)]))
             : TypedResults.NoContent();
 
-    private static string SafeLocalReturnUrl(string? returnUrl) =>
+    internal static string SafeLocalReturnUrl(string? returnUrl) =>
         returnUrl is not null && Uri.IsWellFormedUriString(returnUrl, UriKind.Relative) && returnUrl.StartsWith('/') && !returnUrl.StartsWith("//", StringComparison.Ordinal)
             ? returnUrl
             : "/";
@@ -141,13 +141,19 @@ public static class BackendForFrontendAuthentication
         return Task.CompletedTask;
     }
 
+    public static bool IsDeskPreference(PathString path) =>
+        path.StartsWithSegments("/bff/favourite-chains")
+        || path.StartsWithSegments("/bff/pricing-sheets")
+        || path.StartsWithSegments("/bff/desk-layout")
+        || path.StartsWithSegments("/bff/chain-layout");
+
     public static bool IsCalledByTheDesk(PathString path) =>
         path.StartsWithSegments("/api")
         || path.StartsWithSegments("/hubs")
-        || path.StartsWithSegments("/bff/favourite-chains")
+        || IsDeskPreference(path)
         || path.StartsWithSegments("/bff/web-vitals");
 
-    private static Task RejectApiCallsInsteadOfRedirecting(RedirectContext<CookieAuthenticationOptions> context, int statusCode)
+    internal static Task RejectApiCallsInsteadOfRedirecting(RedirectContext<CookieAuthenticationOptions> context, int statusCode)
     {
         if (IsCalledByTheDesk(context.Request.Path))
         {

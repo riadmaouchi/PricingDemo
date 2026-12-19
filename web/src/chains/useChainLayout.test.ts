@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { chainLayoutStorageKey, defaultChainLayout, defaultWidthOf, useChainLayout } from "./chainLayout";
+import {
+  type ChainLayout,
+  type ChainLayoutStore,
+  chainLayoutStorageKey,
+  defaultChainLayout,
+  defaultWidthOf,
+  useChainLayout,
+} from "./chainLayout";
 
 function storedLayout() {
   return JSON.parse(window.localStorage.getItem(chainLayoutStorageKey) ?? "null");
@@ -98,5 +105,46 @@ describe("default column widths", () => {
         ] as const
       ).map(defaultWidthOf),
     ).toEqual([96, 88, 88, 58, 66, 66, 108, 74, 88, 88, 88, 68]);
+  });
+
+  it("takes the layout the user saved on the gateway and saves every change there", async () => {
+    const saved: ChainLayout = { ...defaultChainLayout, shownColumnSets: ["greeks"], isSmileShown: false };
+    const store = {
+      read: vi.fn(async () => saved),
+      save: vi.fn(async (_layout: ChainLayout) => {}),
+    } satisfies ChainLayoutStore;
+    const { result } = renderHook(() => useChainLayout(store));
+
+    await waitFor(() => expect(result.current.layout.shownColumnSets).toEqual(["greeks"]));
+    act(() => result.current.toggleSmile());
+
+    expect(store.save).toHaveBeenLastCalledWith({ ...saved, isSmileShown: true });
+    expect(storedLayout().isSmileShown).toBe(true);
+  });
+
+  it("sends the browser copy to the gateway when the user has nothing saved there yet", async () => {
+    window.localStorage.setItem(chainLayoutStorageKey, JSON.stringify({ shownColumnSets: ["delta"] }));
+    const store = {
+      read: vi.fn(async () => null),
+      save: vi.fn(async (_layout: ChainLayout) => {}),
+    } satisfies ChainLayoutStore;
+    renderHook(() => useChainLayout(store));
+
+    await waitFor(() => expect(store.save).toHaveBeenCalled());
+    expect(store.save.mock.calls[0]?.[0].shownColumnSets).toEqual(["delta"]);
+  });
+
+  it("keeps working from the browser copy when the gateway cannot answer, without saving there", async () => {
+    const store = {
+      read: vi.fn(async () => Promise.reject(new Error("down"))),
+      save: vi.fn(async () => {}),
+    } satisfies ChainLayoutStore;
+    const { result } = renderHook(() => useChainLayout(store));
+    await waitFor(() => expect(store.read).toHaveBeenCalled());
+
+    act(() => result.current.toggleInspector());
+
+    expect(store.save).not.toHaveBeenCalled();
+    expect(result.current.layout.isInspectorShown).toBe(false);
   });
 });

@@ -1,0 +1,88 @@
+using System.Security.Claims;
+using Gateway.Authentication;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+
+namespace Gateway.Tests;
+
+public sealed class BackendForFrontendSessionTests
+{
+    [Theory]
+    [InlineData("/chains/BTC?expiry=2026-12-25", "/chains/BTC?expiry=2026-12-25")]
+    [InlineData("/", "/")]
+    [InlineData(null, "/")]
+    [InlineData("", "/")]
+    [InlineData("chains/BTC", "/")]
+    [InlineData("//evil.example/path", "/")]
+    [InlineData("https://evil.example/", "/")]
+    [InlineData("/chains/<script>", "/")]
+    public void Sign_in_returns_only_to_a_path_of_the_desk_itself(string? returnUrl, string redirect) =>
+        BackendForFrontendAuthentication.SafeLocalReturnUrl(returnUrl).ShouldBe(redirect);
+
+    [Fact]
+    public void A_signed_in_user_is_described_by_subject_name_and_sorted_desk_roles()
+    {
+        var context = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim("sub", "trader-1"), new Claim("name", "Ada Trader"), new Claim("preferred_username", "ada"), new Claim(DeskRoles.ClaimType, "trader"), new Claim(DeskRoles.ClaimType, "client")],
+                "cookie")),
+        };
+
+        var user = BackendForFrontendAuthentication.DescribeSignedInUser(context).Result.ShouldBeOfType<Ok<SignedInUser>>().Value!;
+
+        user.Subject.ShouldBe("trader-1");
+        user.DisplayName.ShouldBe("Ada Trader");
+        user.DeskRoles.ShouldBe(["client", "trader"]);
+    }
+
+    [Fact]
+    public void A_user_without_a_name_is_described_by_their_username_and_nobody_signed_in_by_no_content()
+    {
+        var withUsername = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("preferred_username", "ada")], "cookie")) };
+        var described = BackendForFrontendAuthentication.DescribeSignedInUser(withUsername).Result.ShouldBeOfType<Ok<SignedInUser>>().Value!;
+        described.DisplayName.ShouldBe("ada");
+        described.Subject.ShouldBe(string.Empty);
+        described.DeskRoles.ShouldBeEmpty();
+
+        var anonymous = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) };
+        BackendForFrontendAuthentication.DescribeSignedInUser(anonymous).Result.ShouldBeOfType<NoContent>();
+
+        var withoutAnyName = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "s")], "cookie")) };
+        BackendForFrontendAuthentication.DescribeSignedInUser(withoutAnyName).Result.ShouldBeOfType<Ok<SignedInUser>>().Value!.DisplayName.ShouldBe(string.Empty);
+    }
+
+    [Theory]
+    [InlineData("/api/positions/", 403, null)]
+    [InlineData("/bff/chain-layout", 401, null)]
+    [InlineData("/chains/BTC", 200, "https://identity.example/auth")]
+    public async Task An_expired_session_answers_desk_calls_with_their_status_and_sends_pages_to_sign_in(string path, int status, string? location)
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Path = path;
+        var redirect = new RedirectContext<CookieAuthenticationOptions>(
+            context,
+            new AuthenticationScheme(CookieAuthenticationDefaults.AuthenticationScheme, null, typeof(CookieAuthenticationHandler)),
+            new CookieAuthenticationOptions(),
+            new AuthenticationProperties(),
+            "https://identity.example/auth");
+
+        await BackendForFrontendAuthentication.RejectApiCallsInsteadOfRedirecting(redirect, path.StartsWith("/api", StringComparison.Ordinal) ? 403 : 401);
+
+        context.Response.StatusCode.ShouldBe(location is null ? status : 302);
+        context.Response.Headers.Location.ToString().ShouldBe(location ?? string.Empty);
+    }
+
+    [Theory]
+    [InlineData("/bff/favourite-chains/BTC", true)]
+    [InlineData("/bff/pricing-sheets", true)]
+    [InlineData("/bff/desk-layout", true)]
+    [InlineData("/bff/chain-layout", true)]
+    [InlineData("/bff/chain-layouts", false)]
+    [InlineData("/bff/user", false)]
+    [InlineData("/", false)]
+    public void Desk_preferences_are_the_four_per_user_stores_of_the_gateway(string path, bool isPreference) =>
+        BackendForFrontendAuthentication.IsDeskPreference(path).ShouldBe(isPreference);
+}

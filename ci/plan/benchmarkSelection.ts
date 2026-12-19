@@ -3,7 +3,7 @@ export interface BenchmarkClass {
   namespaces: readonly string[];
 }
 
-const usedNamespace = /^\s*using\s+(?:static\s+)?([A-Za-z_][\w.]*)\s*;/gm;
+const usedNamespace = /^[ \t]*using[ \t]+(?:static[ \t]+)?([A-Za-z_][\w.]*)[ \t]*;/gm;
 
 export function benchmarkClassOf(fileName: string, source: string): BenchmarkClass {
   return { name: fileName.replace(/\.cs$/, ""), namespaces: [...source.matchAll(usedNamespace)].map((match) => match[1] ?? "") };

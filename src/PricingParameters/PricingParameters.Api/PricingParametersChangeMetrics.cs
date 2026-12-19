@@ -2,18 +2,12 @@ using System.Diagnostics.Metrics;
 
 namespace PricingParameters.Api;
 
-public sealed partial class PricingParametersChangeMetrics
+public sealed partial class PricingParametersChangeMetrics(IMeterFactory meterFactory, ILogger<PricingParametersChangeMetrics> logger)
 {
     public const string MeterName = "PricingParameters.Changes";
 
-    private readonly Counter<long> traderChanges;
-    private readonly ILogger<PricingParametersChangeMetrics> logger;
-
-    public PricingParametersChangeMetrics(IMeterFactory meterFactory, ILogger<PricingParametersChangeMetrics> logger)
-    {
-        this.logger = logger;
-        traderChanges = meterFactory.Create(MeterName).CreateCounter<long>("pricing_parameters.trader_changes", "{change}", "Pricing parameters changed by a trader, by kind: small or large");
-    }
+    private readonly Counter<long> traderChanges =
+        meterFactory.Create(MeterName).CreateCounter<long>("pricing_parameters.trader_changes", "{change}", "Pricing parameters changed by a trader, by kind: small or large");
 
     public void RecordTraderChange(string underlyingSymbol, string changedBy, bool isLarge, string? reason)
     {

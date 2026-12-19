@@ -38,16 +38,16 @@
   {
     "testProject": "tests/Pricing.Grains.Tests",
     "project": "Pricing.Grains.csproj",
-    "breakAt": 35
+    "breakAt": 37
   },
   {
     "testProject": "tests/Pricing.Grains.Tests",
     "project": "Quoting.Grains.csproj",
-    "breakAt": 49
+    "breakAt": 54
   },
   {
     "testProject": "tests/Gateway.Tests",
     "project": "Gateway.csproj",
-    "breakAt": 49
+    "breakAt": 68
   }
 ]

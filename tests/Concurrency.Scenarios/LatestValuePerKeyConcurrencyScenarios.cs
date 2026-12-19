@@ -80,17 +80,17 @@ public static class LatestValuePerKeyConcurrencyScenarios
 
     public static async Task AFailedDeliveryIsReportedAndTheNextValueOfTheKeyStillArrives()
     {
-        var failures = 0;
+        int[] failures = [0];
         var delivered = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         var perKey = new LatestValuePerKey<string, int>(
             (_, value) => value == 1 ? Task.FromException(new InvalidOperationException("grain away")) : CompleteWith(delivered, value),
-            (_, _) => Interlocked.Increment(ref failures));
+            (_, _) => Interlocked.Increment(ref failures[0]));
 
         await perKey.Offer("key", 1);
         await perKey.Offer("key", 2);
 
         Specification.Assert(await delivered.Task == 2, "The value after a failed delivery was not delivered.");
-        Specification.Assert(Volatile.Read(ref failures) == 1, "The failed delivery was not reported once.");
+        Specification.Assert(Volatile.Read(ref failures[0]) == 1, "The failed delivery was not reported once.");
     }
 
     private static Task CompleteWith(TaskCompletionSource<int> delivered, int value)

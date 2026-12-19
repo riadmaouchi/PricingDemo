@@ -15,14 +15,14 @@ public sealed class GrpcUnderlyingPricingParametersService(BrowseUnderlyingPrici
             ?? throw new RpcException(new Status(StatusCode.NotFound, $"No pricing parameters for {request.UnderlyingSymbol}."));
         var described = new UnderlyingPricingParameters
         {
-                UnderlyingSymbol = parameters.UnderlyingSymbol,
-                Volatility = parameters.Volatility,
-                RiskFreeRate = parameters.RiskFreeRate,
-                DividendYield = parameters.DividendYield,
-                Version = parameters.Version,
-                UpdatedAt = Timestamp.FromDateTimeOffset(parameters.UpdatedAt),
-                ForcesVolatility = parameters.ForcesVolatility,
-                ForcesCarry = parameters.ForcesCarry,
+            UnderlyingSymbol = parameters.UnderlyingSymbol,
+            Volatility = parameters.Volatility,
+            RiskFreeRate = parameters.RiskFreeRate,
+            DividendYield = parameters.DividendYield,
+            Version = parameters.Version,
+            UpdatedAt = Timestamp.FromDateTimeOffset(parameters.UpdatedAt),
+            ForcesVolatility = parameters.ForcesVolatility,
+            ForcesCarry = parameters.ForcesCarry,
         };
         described.ExpiryHolds.AddRange(parameters.ExpiryHolds.Select(ExpiryPricingHoldOf));
         return new GetUnderlyingPricingParametersResponse { Parameters = described };

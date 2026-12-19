@@ -6,8 +6,7 @@ import {
   LogLevel,
 } from "@microsoft/signalr";
 import { MessagePackHubProtocol } from "@microsoft/signalr-protocol-msgpack";
-
-export const optionChainHubPath = "/hubs/option-chains";
+import { optionChainHubPath, quoteRequestHubPath } from "./hubPaths";
 
 export const optionChainHubOptions: IHttpConnectionOptions = {
   skipNegotiation: true,
@@ -24,8 +23,6 @@ export function buildOptionChainHub(): HubConnection {
     .configureLogging(LogLevel.Warning)
     .build();
 }
-
-export const quoteRequestHubPath = "/hubs/quote-requests";
 
 export function buildQuoteRequestHub(): HubConnection {
   return new HubConnectionBuilder()

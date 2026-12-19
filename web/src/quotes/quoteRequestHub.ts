@@ -1,6 +1,6 @@
 import type { SharedHubConnection } from "../chains/sharedHubConnection";
 import { deskHubConnection } from "../realtime/deskHubConnection";
-import { buildQuoteRequestHub, quoteRequestHubPath } from "../realtime/hubBuilders";
+import { quoteRequestHubPath } from "../realtime/hubPaths";
 import type { HubArguments, HubResult } from "../wire/deskWire";
 import type * as Wire from "../wire/deskWire.generated";
 
@@ -24,7 +24,9 @@ export type QuoteRequestHub = {
 
 const resubscriptionDelayInMilliseconds = 1_000;
 
-export const quoteRequestConnection: SharedHubConnection = deskHubConnection(quoteRequestHubPath, buildQuoteRequestHub);
+export const quoteRequestConnection: SharedHubConnection = deskHubConnection(quoteRequestHubPath, () =>
+  import("../realtime/hubBuilders").then((builders) => builders.buildQuoteRequestHub()),
+);
 
 export function signalRQuoteRequestHub(hub: SharedHubConnection = quoteRequestConnection): QuoteRequestHub {
   const connected = () => hub.connected();

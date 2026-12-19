@@ -1,13 +1,13 @@
 import type { IStreamResult } from "@microsoft/signalr";
 import { deskHubConnection } from "../realtime/deskHubConnection";
-import { buildOptionChainHub, optionChainHubOptions, optionChainHubPath } from "../realtime/hubBuilders";
+import { optionChainHubPath } from "../realtime/hubPaths";
 import type { HubArguments, HubResult } from "../wire/deskWire";
 import type * as Wire from "../wire/deskWire.generated";
 import type { DeskHubConnection, SharedHubConnection } from "./sharedHubConnection";
 
-export { optionChainHubOptions };
-
-export const optionChainConnection: SharedHubConnection = deskHubConnection(optionChainHubPath, buildOptionChainHub);
+export const optionChainConnection: SharedHubConnection = deskHubConnection(optionChainHubPath, () =>
+  import("../realtime/hubBuilders").then((builders) => builders.buildOptionChainHub()),
+);
 
 type Invocations = Wire.OptionChainHubInvocations;
 type Streams = Wire.OptionChainHubStreams;

@@ -43,6 +43,11 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.MaximumOpenStreamsPerClient = 3;
             options.OverdueRequestCheckInterval = TimeSpan.FromMilliseconds(100);
             options.UnpublishedLegsRetry = TimeSpan.FromSeconds(1);
+            options.AutoPricingRules =
+            [
+                new AutoPricingRuleSetting { UnderlyingSymbol = "RFSAUTORULES", MinimumQuantity = 0, HalfSpreadInTicks = 3, SkewInTicks = -1 },
+                new AutoPricingRuleSetting { UnderlyingSymbol = "RFSAUTORULES", MinimumQuantity = 50, HalfSpreadInTicks = 5, SkewInTicks = 0 },
+            ];
         });
         siloBuilder.Services.AddSingleton<IMessagePublisher>(PublishedTradesForTests.Shared);
         siloBuilder.Services.AddSingleton<IQuoteRequestJournalRetention>(JournalRetentionForTests.Shared);

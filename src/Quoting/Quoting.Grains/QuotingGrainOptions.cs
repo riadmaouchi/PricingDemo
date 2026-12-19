@@ -32,6 +32,11 @@ public sealed class QuotingGrainOptions
 
     public DeskRiskLimits RiskLimits => new(MaximumQuantity, MaximumPremiumPerTrade, MaximumOpenStreamsPerClient, MaximumNotionalPerTrade, MaximumVegaPerVolatilityPointPerTrade);
 
+    public AutoPricingRuleSetting[] AutoPricingRules { get; set; } = [];
+
+    public AutoPricingRules EffectiveAutoPricingRules =>
+        new([.. AutoPricingRules.Select(rule => new AutoPricingRule(string.IsNullOrWhiteSpace(rule.UnderlyingSymbol) ? null : rule.UnderlyingSymbol.Trim(), rule.MinimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks))]);
+
     public TimeSpan SettledStreamRetention { get; set; } = TimeSpan.FromMinutes(5);
 
     public TimeSpan ArchivedRequestRetention { get; set; } = TimeSpan.FromDays(7);
@@ -41,4 +46,15 @@ public sealed class QuotingGrainOptions
     public TimeSpan OverdueRequestGrace { get; set; } = TimeSpan.FromSeconds(10);
 
     public TimeSpan UnpublishedLegsRetry { get; set; } = TimeSpan.FromMinutes(1);
+}
+
+public sealed class AutoPricingRuleSetting
+{
+    public string? UnderlyingSymbol { get; set; }
+
+    public decimal MinimumQuantity { get; set; }
+
+    public int HalfSpreadInTicks { get; set; } = 1;
+
+    public int SkewInTicks { get; set; }
 }

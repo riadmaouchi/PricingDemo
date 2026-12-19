@@ -101,6 +101,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Quoting:StreamLifetime` | `00:02:00` | A request for stream expires after this time |
 | `Quoting:QuoteValidity` | `00:00:02` | Validity of an executable quote |
 | `Quoting:RefreshInterval` | `00:00:00.250` | Repricing cadence of open requests |
+| `Quoting:AutoPricingRules` | none | Automatic pricing a request opens with: a list of `UnderlyingSymbol` (empty for every underlying), `MinimumQuantity`, `HalfSpreadInTicks`, `SkewInTicks`; the rule of the underlying wins over the rule for every underlying, then the largest `MinimumQuantity` the request reaches; the request records it as a decision of `auto-pricing rules`, the trader still overrides it |
 | `Quoting:MaximumQuantity` | `1000` | Largest quantity a client may request |
 | `Quoting:MaximumPremiumPerTrade` | `5000000` | Largest premium of one trade, in dollars |
 | `Quoting:MaximumOpenStreamsPerClient` | `10` | Open requests per client |

@@ -1,0 +1,89 @@
+import type { HubConnection } from "@microsoft/signalr";
+import { type SharedHubConnection, sharedHubConnection } from "../chains/sharedHubConnection";
+import { type WorkerPort, workerHubConnection } from "./workerHubConnection";
+
+export type SharedWorkerHub = { port: WorkerPort; ready: Promise<boolean> };
+
+export const workerReadyTimeoutInMilliseconds = 3_000;
+
+let sharedHub: SharedWorkerHub | null | undefined;
+
+export function workerReadiness(
+  port: WorkerPort,
+  timeoutInMilliseconds = workerReadyTimeoutInMilliseconds,
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timeout = setTimeout(() => resolve(false), timeoutInMilliseconds);
+    port.addEventListener("message", ({ data }) => {
+      if (data.kind === "ready") {
+        clearTimeout(timeout);
+        resolve(true);
+      }
+    });
+  });
+}
+
+export function sharedWorkerHub(
+  scope: { SharedWorker?: unknown; addEventListener?: typeof addEventListener } = globalThis,
+  isTest = import.meta.env.MODE === "test",
+): SharedWorkerHub | null {
+  if (sharedHub !== undefined) {
+    return sharedHub;
+  }
+  sharedHub = null;
+  if (isTest || scope.SharedWorker === undefined) {
+    return sharedHub;
+  }
+  try {
+    const worker = new SharedWorker(new URL("./hubWorker.ts", import.meta.url), {
+      type: "module",
+      name: "desk-hubs",
+    });
+    const port = worker.port as unknown as WorkerPort;
+    const ready = workerReadiness(port);
+    worker.port.start();
+    scope.addEventListener?.("pagehide", () => worker.port.postMessage({ kind: "leave" }));
+    sharedHub = { port, ready };
+  } catch {
+    sharedHub = null;
+  }
+  return sharedHub;
+}
+
+type ListenerKind = "onReconnecting" | "onReconnected" | "onClosed";
+
+export function deskHubConnection(
+  hub: string,
+  build: () => HubConnection,
+  worker: SharedWorkerHub | null = sharedWorkerHub(),
+): SharedHubConnection {
+  if (worker === null) {
+    return sharedHubConnection(build);
+  }
+  let chosen: Promise<SharedHubConnection> | null = null;
+  const choose = () => {
+    chosen ??= worker.ready.then((isReady) =>
+      isReady ? workerHubConnection(worker.port, hub) : sharedHubConnection(build),
+    );
+    return chosen;
+  };
+  const forward = (kind: ListenerKind) => (listener: () => void) => {
+    let stop = () => {};
+    let isStopped = false;
+    void choose().then((connection) => {
+      if (!isStopped) {
+        stop = connection[kind](listener);
+      }
+    });
+    return () => {
+      isStopped = true;
+      stop();
+    };
+  };
+  return {
+    connected: () => choose().then((connection) => connection.connected()),
+    onReconnecting: forward("onReconnecting"),
+    onReconnected: forward("onReconnected"),
+    onClosed: forward("onClosed"),
+  };
+}

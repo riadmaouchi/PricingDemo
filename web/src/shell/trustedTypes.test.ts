@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { defaultTrustedTypesPolicy, markupFreeHtmlOf, requireMarkupFreeHtml } from "./trustedTypes";
+import {
+  defaultTrustedTypesPolicy,
+  markupFreeHtmlOf,
+  requireMarkupFreeHtml,
+  sameOriginScriptUrlOf,
+} from "./trustedTypes";
 
 describe("the default Trusted Types policy", () => {
   it("lets through the style sheets that Radix writes as text", () => {
@@ -18,10 +23,27 @@ describe("the default Trusted Types policy", () => {
 
     expect(requireMarkupFreeHtml({ trustedTypes: { createPolicy } })).toBe(true);
 
-    expect(createPolicy).toHaveBeenCalledWith(defaultTrustedTypesPolicy, { createHTML: markupFreeHtmlOf });
+    expect(createPolicy).toHaveBeenCalledWith(defaultTrustedTypesPolicy, {
+      createHTML: markupFreeHtmlOf,
+      createScriptURL: expect.any(Function),
+    });
+    const rules = createPolicy.mock.calls[0]?.[1] as { createScriptURL: (url: string) => string | null } | undefined;
+    expect(rules?.createScriptURL("https://evil.example/worker.js")).toBeNull();
   });
 
   it("does nothing where the browser has no Trusted Types", () => {
     expect(requireMarkupFreeHtml({})).toBe(false);
+  });
+
+  it("lets the desk load its own workers and nothing from another origin", () => {
+    const origin = "https://pricing.localtest.me:8443";
+
+    expect(sameOriginScriptUrlOf("/assets/hubWorker-abc.js", origin)).toBe("/assets/hubWorker-abc.js");
+    expect(sameOriginScriptUrlOf(`${origin}/assets/hubWorker-abc.js`, origin)).toBe(
+      `${origin}/assets/hubWorker-abc.js`,
+    );
+    expect(sameOriginScriptUrlOf("https://cdn.example/worker.js", origin)).toBeNull();
+    expect(sameOriginScriptUrlOf("data:text/javascript,alert(1)", origin)).toBeNull();
+    expect(sameOriginScriptUrlOf("http://[::1", origin)).toBeNull();
   });
 });

@@ -3,8 +3,10 @@ import { type HubConnection, HubConnectionState } from "@microsoft/signalr";
 type Listener = () => void;
 type StopListening = () => void;
 
+export type DeskHubConnection = Pick<HubConnection, "invoke" | "stream">;
+
 export type SharedHubConnection = {
-  connected: () => Promise<HubConnection>;
+  connected: () => Promise<DeskHubConnection>;
   onReconnecting: (listener: Listener) => StopListening;
   onReconnected: (listener: Listener) => StopListening;
   onClosed: (listener: Listener) => StopListening;

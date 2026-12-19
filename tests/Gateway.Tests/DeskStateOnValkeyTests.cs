@@ -87,4 +87,21 @@ public sealed class DeskStateOnValkeyTests
         (await book.ReadAsync("ada")).ShouldBe(new DeskLayout("sheets", 35));
         (await book.ReadAsync("grace")).ShouldBeNull();
     }
+
+    [Fact]
+    public async Task The_chain_layout_is_kept_per_user_as_json_and_read_back()
+    {
+        var book = new ValkeyChainLayoutBook(valkey);
+        var layout = new ChainLayoutPreference(["delta"], true, false, new Dictionary<string, int> { ["call-Delta"] = 90 }, 2);
+        Holds("desk:chain-layout:grace", null);
+
+        await book.SaveAsync("ada", layout);
+        var (key, value, _) = SingleWrite();
+        Holds("desk:chain-layout:ada", value);
+
+        key.ShouldBe("desk:chain-layout:ada");
+        var read = (await book.ReadAsync("ada")).ShouldNotBeNull();
+        (read.ShownColumnSets!.ShouldHaveSingleItem(), read.ColumnWidths!["call-Delta"], read.SignalThresholdInTicks).ShouldBe(("delta", 90, 2));
+        (await book.ReadAsync("grace")).ShouldBeNull();
+    }
 }

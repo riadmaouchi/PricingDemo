@@ -105,7 +105,7 @@ public static class BackendForFrontendAuthentication
         {
             var isProtectedPath = context.Request.Path.StartsWithSegments("/api")
                                   || context.Request.Path.StartsWithSegments("/bff/logout")
-                                  || context.Request.Path.StartsWithSegments("/bff/favourite-chains")
+                                  || IsDeskPreference(context.Request.Path)
                                   || context.Request.Path.StartsWithSegments("/bff/web-vitals");
             if (isProtectedPath && context.Request.Headers[AntiForgeryHeaderName] != AntiForgeryHeaderValue)
             {
@@ -141,10 +141,14 @@ public static class BackendForFrontendAuthentication
         return Task.CompletedTask;
     }
 
+    public static readonly string[] DeskPreferencePaths = ["/bff/favourite-chains", "/bff/pricing-sheets", "/bff/desk-layout", "/bff/chain-layout"];
+
+    public static bool IsDeskPreference(PathString path) => DeskPreferencePaths.Any(preference => path.StartsWithSegments(preference));
+
     public static bool IsCalledByTheDesk(PathString path) =>
         path.StartsWithSegments("/api")
         || path.StartsWithSegments("/hubs")
-        || path.StartsWithSegments("/bff/favourite-chains")
+        || IsDeskPreference(path)
         || path.StartsWithSegments("/bff/web-vitals");
 
     private static Task RejectApiCallsInsteadOfRedirecting(RedirectContext<CookieAuthenticationOptions> context, int statusCode)

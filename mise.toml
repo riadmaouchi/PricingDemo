@@ -52,8 +52,8 @@ description = "Render every environment and check schemas, namespaces, Pod Secur
 run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/verifyDeploymentCommand.ts"
 
 [tasks."platform:update"]
-description = "Deliver what changed to the running platform: rebuilds only images whose content changed, pauses the nodes only if the machine lacks memory, restarts only the changed services"
-run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/createWorkstationPlatformCommand.ts"
+description = "Deliver the current commit (or the one given) to the running platform from its own checkout: rebuilds only images whose content changed, pauses the nodes only if the machine lacks memory, restarts only the changed services"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/deliverFromCommitCommand.ts"
 env = { PRICING_DELIVERY = "update" }
 
 [tasks."platform:create"]
@@ -106,7 +106,7 @@ run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent 
 
 [tasks."platform:sync"]
 description = "Republish deploy/ and the cluster definitions without rebuilding images, then follow the delivery"
-run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/createWorkstationPlatformCommand.ts"
+run = "npm ci --prefix eng --ignore-scripts --engine-strict --no-audit --silent && node eng/deliverFromCommitCommand.ts"
 env = { PRICING_SKIP_IMAGES = "true" }
 
 [tasks."platform:cluster-api"]

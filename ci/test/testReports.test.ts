@@ -79,13 +79,13 @@ describe("flaky tests", () => {
     assert.deepEqual(flakyTestsOf(failedFirst, { name: "x", total: 0, passed: 0, failed: 0, failedTests: [] }), []);
   });
 
-  it("writes one log line per flaky test and a warning section in the summary of a green group", () => {
+  it("writes one log line per flaky test and a warning section in the summary of the red group", () => {
     const flaky = [{ name: "Pricing.Grains.Tests", tests: ["Ns.A.Journal_outage"] }];
 
     assert.deepEqual(flakyLogLines(flaky), ["flaky test: Pricing.Grains.Tests: Ns.A.Journal_outage"]);
-    const summary = groupSummary("quality", true, "", [failedFirst], flaky);
-    assert.match(summary, /### ✅ quality/);
-    assert.match(summary, /Flaky tests \(failed, then passed when rerun alone; fix them\):\n- Pricing.Grains.Tests: Ns.A.Journal_outage/);
+    const summary = groupSummary("quality", false, "Pricing.Grains.Tests has flaky tests", [failedFirst], flaky);
+    assert.match(summary, /### ❌ quality/);
+    assert.match(summary, /Flaky tests \(failed, then passed when rerun alone; the group stays red until they are fixed\):\n- Pricing.Grains.Tests: Ns.A.Journal_outage/);
     assert.doesNotMatch(groupSummary("quality", true, "", [failedFirst]), /Flaky/);
   });
 });

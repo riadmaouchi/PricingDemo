@@ -40,15 +40,15 @@ for (const run of weekRuns) {
   }
 }
 const everyJobOfTheWeek: FinishedJob[] = [];
-const greenJobsRerunningTests: number[] = [];
+const jobsRerunningTests: number[] = [];
 for (const run of weekRuns) {
   const answer = await github(`actions/runs/${run.id}/jobs?per_page=100`);
   for (const job of answer.jobs as { id: number; name: string; conclusion: string | null; started_at: string | null; completed_at: string | null }[]) {
     if (job.started_at !== null && job.completed_at !== null) {
       everyJobOfTheWeek.push({ name: job.name, startedAt: job.started_at, completedAt: job.completed_at });
     }
-    if (job.conclusion === "success" && isGroupRerunningItsTests(job.name)) {
-      greenJobsRerunningTests.push(job.id);
+    if ((job.conclusion === "success" || job.conclusion === "failure") && isGroupRerunningItsTests(job.name)) {
+      jobsRerunningTests.push(job.id);
     }
   }
 }
@@ -58,7 +58,7 @@ for (const jobId of failedAttemptJobIds(attempts, unstable)) {
   const response = await fetch(`https://api.github.com/repos/${repository}/actions/jobs/${jobId}/logs`, { headers: { authorization: `Bearer ${token}` } });
   failedTestsPerAttempt.push(response.ok ? failedTestsOf(await response.text()) : []);
 }
-for (const jobId of greenJobsRerunningTests) {
+for (const jobId of jobsRerunningTests) {
   const response = await fetch(`https://api.github.com/repos/${repository}/actions/jobs/${jobId}/logs`, { headers: { authorization: `Bearer ${token}` } });
   const flakes = response.ok ? rerunFlakesOf(await response.text()) : [];
   if (flakes.length > 0) {

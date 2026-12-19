@@ -83,7 +83,7 @@ describe("pipeline health", () => {
 });
 
 describe("flakes found by the rerun of failed tests", () => {
-  it("reads the flaky tests a green job reran, once each, and only from the groups that rerun their tests", () => {
+  it("reads the flaky tests a job reran, once each, and only from the groups that rerun their tests", () => {
     const log = [
       "2026-12-19T13:04:00Z 33  : ┆ flaky test: Pricing.Grains.Tests: Pricing.Grains.Tests.QuoteStreamGrainTests.A_trade_the_journal_could_not_record",
       "2026-12-19T13:04:01Z flaky test: Gateway.Tests: Gateway.Tests.HubTests.Reconnects",

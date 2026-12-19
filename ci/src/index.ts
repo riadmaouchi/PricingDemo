@@ -201,7 +201,7 @@ export class PricingPlatform {
       if ((await rerun.exitCode()) === 0 && flaky.length > 0) {
         keptReports.flaky.push({ name, tests: flaky });
         console.log(flakyLogLines([{ name, tests: flaky }]).join("\n"));
-        return rerun;
+        throw new Error(`${name} has flaky tests (failed, then passed when rerun alone):\n${flaky.map((test) => `- ${test}`).join("\n")}`);
       }
     }
     throw new Error(`${name} failed (exit code ${exitCode}):\n${lastLines(await tested.stdout(), 60)}`);

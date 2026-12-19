@@ -59,7 +59,7 @@ When a group fails on a pull request, `ci/cli/failureAnnotations.ts` reads the T
 
 The daily `watches` workflow lists the CI jobs of the week that failed and then passed on a rerun of the same run, reads the log of each failed attempt and names the tests that failed there (desk Vitest, .NET Microsoft Testing Platform and Node test runner formats, `failedTestsOf` in `ci/budget/pipelineHealth.ts`), ranked by the attempts they failed, in the job summary and the watches issue. A test named there is fixed at its cause (on 17 December, a view loaded on demand that came too late under coverage) or quarantined, never retried silently.
 
-Within a run, a .NET test project that fails reruns only its failed tests once (`testedWithReport`, `rerunFilterOf` in `ci/src/testReports.ts`). Tests that pass on that rerun are flaky: they do not fail the group, they are listed under "Flaky tests" in its summary and logged as `flaky test: <run>: <test>`, and the watches add them to the week's count (`rerunFlakesOf`). A test that fails again fails the group as before. Every flaky test named is fixed at its cause.
+Within a run, a .NET test project that fails reruns only its failed tests once (`testedWithReport`, `rerunFilterOf` in `ci/src/testReports.ts`). Tests that pass on that rerun are flaky: the group still fails, they are listed under "Flaky tests" in its summary and logged as `flaky test: <run>: <test>`, and the watches add them to the week's count (`rerunFlakesOf`); a test that fails again is a regression. The group stays red until the flaky test is fixed at its cause.
 
 ## Living documentation
 

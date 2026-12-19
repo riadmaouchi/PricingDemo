@@ -58,7 +58,7 @@ export function groupSummary(group: string, passed: boolean, detail: string, out
   }
   const flakyTests = flaky.flatMap((run) => run.tests.map((test) => `- ${run.name}: ${test}`));
   if (flakyTests.length > 0) {
-    lines.push("", "⚠️ Flaky tests (failed, then passed when rerun alone; fix them):", ...flakyTests);
+    lines.push("", "⚠️ Flaky tests (failed, then passed when rerun alone; the group stays red until they are fixed):", ...flakyTests);
   }
   if (!passed) {
     lines.push("", "```", lastLines(detail, 40), "```");

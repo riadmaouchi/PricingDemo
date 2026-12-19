@@ -214,6 +214,10 @@ jobs:
         if: always() && matrix.group != 'desk' && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
         with:
           node-version: 26.15.0
+      - name: Failed tests annotated on their lines
+        if: failure() && matrix.group != 'desk' && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
+        continue-on-error: true
+        run: node ci/cli/failureAnnotations.ts ci-reports
       - name: Failure of the group told in the pull request, and its recovery
         if: always() && matrix.group != 'desk' && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
         continue-on-error: true

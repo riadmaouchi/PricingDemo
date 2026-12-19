@@ -196,4 +196,40 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
         anonymous.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         withoutScope.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task The_desk_exports_every_decision_of_a_period_as_csv_oldest_first()
+    {
+        var trader = TraderWithScopes("request-history.read");
+        var rejected = Settled("Rejected", settledAt: SettledAt.AddHours(-1));
+        var traded = Settled("Accepted", settledAt: SettledAt);
+        await PublishAsync(traded);
+        await PublishAsync(rejected);
+        await RequestsOnceArchivedAsync(trader, string.Empty, requests => requests.Length == 2);
+        var period = $"settledFrom={Uri.EscapeDataString(SettledAt.AddDays(-1).ToString("O"))}&settledBefore={Uri.EscapeDataString(SettledAt.AddDays(1).ToString("O"))}";
+
+        using var exported = await trader.GetAsync($"/v1/requests/decisions?{period}", TestContext.Current.CancellationToken);
+
+        exported.StatusCode.ShouldBe(HttpStatusCode.OK);
+        exported.Content.Headers.ContentType!.MediaType.ShouldBe("text/csv");
+        var lines = (await exported.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        lines[0].ShouldStartWith("request_id,client_id,");
+        lines.Length.ShouldBe(7);
+        lines[1].ShouldStartWith(rejected.RequestId.ToString());
+        lines[3].ShouldEndWith(",Settled,too large");
+        lines[6].ShouldStartWith(traded.RequestId.ToString());
+    }
+
+    [Fact]
+    public async Task The_export_covers_at_most_31_days_and_needs_the_desk_scope()
+    {
+        var period = $"settledFrom={Uri.EscapeDataString(SettledAt.AddDays(-32).ToString("O"))}&settledBefore={Uri.EscapeDataString(SettledAt.ToString("O"))}";
+
+        using var tooLong = await TraderWithScopes("request-history.read").GetAsync($"/v1/requests/decisions?{period}", TestContext.Current.CancellationToken);
+        using var ownScopeOnly = await TraderWithScopes("request-history.read-own").GetAsync($"/v1/requests/decisions?{period}", TestContext.Current.CancellationToken);
+
+        tooLong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        ownScopeOnly.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
 }
+

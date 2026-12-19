@@ -9,6 +9,8 @@ public interface IRequestArchive
     Task ArchiveAsync(ArchivedRequest request, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ArchivedRequest>> BrowseAsync(RequestHistoryQuery query, CancellationToken cancellationToken);
+
+    IAsyncEnumerable<ArchivedRequest> SettledBetweenAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
 }
 
 public sealed class RequestAlreadyArchivedException(Guid requestId) : Exception($"Request {requestId} is already archived.");

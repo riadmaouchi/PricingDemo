@@ -133,6 +133,7 @@ Every mode, with its prerequisites, URLs and verification steps, is described in
 | [Feed licences](docs/feed-licences-2026-12-17.md) | What the terms of each market data source allow: internal use, redistribution to clients, actions before commercial use |
 | [UI redesign plan](docs/ui-redesign-plan-2026-12-17.md) | A dealer cockpit that opens on its request inbox and prices against the market, and a classic client trading app, sharing only a kit |
 | [UI gap plan](docs/ui-gap-plan-2026-12-17.md) | What Paradigm, Deribit Block RFQ, Reactive Trader and the bank platforms do that the two apps do not yet, ordered |
+| [UI overhaul plan](docs/ui-overhaul-plan-2026-12-19.md) | What both applications look like today, what the best platforms do better, and the overhaul in six waves: foundation, client app, cockpit |
 | [CI/CD improvement plan](docs/ci-cd-improvement-plan-2026-12-17.md) | What the pipeline still lacks: a main that cannot break silently, trustworthy and fast checks, readable failures, delivery to staging and production, supply chain |
 | [Architecture improvement plan](docs/architecture-improvement-plan-2026-12-17.md) | What remains after the review of 9 December and the client site split: money path, isolation of quoting, front doors, market inputs, operability, in order |
 | [Operations](docs/operations.md) | Observability, dashboards, alerts, troubleshooting, footprint |

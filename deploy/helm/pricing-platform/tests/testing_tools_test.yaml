@@ -1,0 +1,57 @@
+suite: testing tools
+templates:
+  - templates/testing-tools.yaml
+  - templates/broker-and-database-network-policies.yaml
+release:
+  name: pricing-platform
+tests:
+  - it: deploys no testing tool unless asked
+    template: templates/testing-tools.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: gives each database a read-only pgweb connected with the owner secret of its cluster
+    template: templates/testing-tools.yaml
+    set:
+      testingTools.enabled: true
+    documentIndex: 4
+    asserts:
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: pgweb-positions
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --readonly
+      - equal:
+          path: spec.template.spec.containers[0].env[0].valueFrom.secretKeyRef
+          value:
+            name: pricing-platform-positions-db-app
+            key: uri
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+  - it: lets the pgweb of a database reach that database only
+    template: templates/broker-and-database-network-policies.yaml
+    set:
+      testingTools.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-positions-db
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: pgweb-positions
+      - notContains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: pgweb-instruments

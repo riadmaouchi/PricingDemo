@@ -327,9 +327,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
+      actions: write
       contents: write
       id-token: write
       packages: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Request a Sigstore identity token
@@ -380,3 +382,26 @@ jobs:
           (cd release-assets/sboms && tar -czf ../software-bills-of-materials.tar.gz .)
           (cd release-assets && sha256sum images.txt software-bills-of-materials.tar.gz > checksums.sha256)
           gh release upload "$GITHUB_REF_NAME" release-assets/images.txt release-assets/software-bills-of-materials.tar.gz release-assets/checksums.sha256 --clobber
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+      - name: Staging moved to the published release on a branch of main
+        id: promotion
+        run: |
+          git fetch --quiet origin main
+          git switch --quiet --detach origin/main
+          node ci/cli/promoteStagingCommand.ts "${GITHUB_REF_NAME#v}"
+      - name: Promotion to staging proposed as a pull request, with its checks that a pull request opened by the workflow token does not start
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.promotion.outputs.branch }}
+          TITLE: ${{ steps.promotion.outputs.title }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --quiet --create "$BRANCH"
+          git commit --quiet --all --message "$TITLE"
+          git push --quiet origin "$BRANCH"
+          url=$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "Staging runs ${GITHUB_REF_NAME}, published and signed by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Merging deploys it through Argo CD; reverting rolls staging back.")
+          gh workflow run ci.yml --ref "$BRANCH" -f base-ref=main -f pull-request="${url##*/}"
+          gh workflow run pull-request-title.yml --ref "$BRANCH" -f title="$TITLE"

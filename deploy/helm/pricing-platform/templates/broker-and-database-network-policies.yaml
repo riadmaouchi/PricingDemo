@@ -148,6 +148,11 @@ spec:
         - podSelector:
             matchLabels:
               cnpg.io/cluster: {{ $.Release.Name }}-{{ $cluster.database }}-db
+        {{- if and $.Values.testingTools.enabled (ne $cluster.database "keycloak") }}
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: pgweb-{{ $cluster.database }}
+        {{- end }}
       ports:
         - port: 5432
     - from:

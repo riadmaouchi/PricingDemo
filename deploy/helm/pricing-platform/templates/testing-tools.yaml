@@ -1,0 +1,75 @@
+{{- if .Values.testingTools.enabled }}
+{{- range $database := include "pricing-platform.databases" $ | fromJsonArray }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgweb-{{ $database }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+    app.kubernetes.io/name: pgweb-{{ $database }}
+    app.kubernetes.io/component: testing-tools
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pgweb-{{ $database }}
+  template:
+    metadata:
+      labels:
+        {{- include "pricing-platform.labels" $ | nindent 8 }}
+        app.kubernetes.io/name: pgweb-{{ $database }}
+        app.kubernetes.io/component: testing-tools
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pgweb
+          image: {{ $.Values.testingTools.pgweb.image }}
+          args: ["--bind=0.0.0.0", "--listen=8081", "--readonly", "--skip-open"]
+          env:
+            - name: PGWEB_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-{{ $database }}-db-app
+                  key: uri
+          ports:
+            - name: http
+              containerPort: 8081
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml $.Values.testingTools.pgweb.resources | nindent 12 }}
+          volumeMounts:
+            - name: temporary
+              mountPath: /tmp
+      volumes:
+        - name: temporary
+          emptyDir:
+            sizeLimit: 16Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgweb-{{ $database }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: pgweb-{{ $database }}
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+{{- end }}
+{{- end }}

@@ -106,6 +106,8 @@ The value reaches every service through the AppHost; application code never chan
 
 `mise run dev:tools` (`--Tools:Testing=true`, `TestingTools` in the AppHost) adds the testing tools, off by default so that a plain `mise run dev` stays light.
 
+On the workstation cluster, `testingTools.enabled: true` in the values of the environment deploys one read-only pgweb per database (`pgweb-instruments`, `pgweb-pricing-parameters`, `pgweb-positions`, `pgweb-request-history`), connected with the owner secret of its CloudNativePG cluster and admitted by the network policy of that database only; open one with `kubectl -n pricing port-forward svc/pgweb-positions 8081` and `http://localhost:8081`. Off by default, never in staging nor production.
+
 The local desk is served over HTTPS with the Aspire development certificate: Safari refuses `Secure` and `__Host-` cookies on `http://localhost`.
 
 ---

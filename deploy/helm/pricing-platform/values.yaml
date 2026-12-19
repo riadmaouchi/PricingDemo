@@ -253,6 +253,14 @@ observability:
     host: otel-collector-opentelemetry-collector.monitoring
     port: 4317
 
+testingTools:
+  enabled: false
+  pgweb:
+    image: sosedoff/pgweb:0.17.0
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 64Mi }
+
 supplyChain:
   requireSignedImages: false
   signingIdentityRegularExpression: "^https://github.com/riadmaouchi/PricingDemo/"

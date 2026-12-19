@@ -36,7 +36,8 @@ public sealed class DeskWireTypesTests
         generated.ShouldContain("  ValidUntilUnixMilliseconds: number | null;");
         generated.ShouldContain("  Accept: (requestId: string, quoteVersion: number, side: string, seenPrice: string | null) => QuoteAcceptanceMessage;");
         generated.ShouldContain("  Cancel: (requestId: string) => void;");
-        generated.ShouldContain("  WatchBlotter: () => QuoteStreamMessage[];");
+        generated.ShouldContain("  WatchBlotter: () => BlotterChangesMessage;");
+        generated.ShouldContain("  Changed: QuoteStreamMessage[];");
         generated.ShouldContain("  RequestStream: (\n    optionId: string,\n");
         generated.ShouldNotContain("cancellationToken");
     }

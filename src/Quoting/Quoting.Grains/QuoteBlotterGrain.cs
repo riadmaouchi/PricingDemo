@@ -132,6 +132,38 @@ public sealed partial class QuoteBlotterGrain(
         }
     }
 
+    public async IAsyncEnumerable<BlotterChanges> WatchChangesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        long delivered = -1;
+        Dictionary<Guid, QuoteStreamView>? seen = null;
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            var signal = changed.Task;
+            if (sequence != delivered)
+            {
+                delivered = sequence;
+                var changes = BlotterChangesSince(seen);
+                seen = views.ToDictionary(entry => entry.Key, entry => entry.Value.View);
+                if (changes.IsSnapshot || changes.Changed.Length > 0 || changes.Removed.Length > 0)
+                {
+                    yield return changes;
+                }
+
+                continue;
+            }
+
+            await signal.WaitAsync(cancellationToken);
+        }
+    }
+
+    private BlotterChanges BlotterChangesSince(Dictionary<Guid, QuoteStreamView>? seen) =>
+        seen is null
+            ? new BlotterChanges(true, [.. views.Values.Select(entry => entry.View)], [])
+            : new BlotterChanges(
+                false,
+                [.. views.Where(entry => !seen.TryGetValue(entry.Key, out var previous) || !ReferenceEquals(previous, entry.Value.View)).Select(entry => entry.Value.View)],
+                [.. seen.Keys.Where(requestId => !views.ContainsKey(requestId))]);
+
     public Task<string?> AdmitAsync(string clientId, decimal quantity)
     {
         var now = timeProvider.GetUtcNow();

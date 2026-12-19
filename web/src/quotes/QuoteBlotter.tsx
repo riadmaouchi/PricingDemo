@@ -10,7 +10,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { inputSourceOf } from "../chains/pricingParameters";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { useNow } from "../shell/useNow";
-import { blotterKeyActionOf, isTypingIn, neighbourOf } from "./blotterKeys";
+import { blotterKeyActionOf, isTypingIn, neighbourOf, priceKeyEffectOf } from "./blotterKeys";
 import { clientCardOf } from "./clientCard";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import { HaltQuoting } from "./HaltQuoting";
@@ -69,6 +69,7 @@ function ManualQuote({
       }}
     >
       <Input
+        data-blotter-key="price"
         aria-label={t("blotter.manualBid")}
         placeholder={t("blotter.bid")}
         inputMode="decimal"
@@ -148,6 +149,7 @@ function RejectRequest({
         }}
       >
         <Input
+          data-blotter-key="reject"
           aria-label={t("blotter.rejectionReason")}
           placeholder={t("blotter.rejectionPlaceholder")}
           value={typedReason}
@@ -655,6 +657,15 @@ export function QuoteBlotter() {
           act(client.pull(current.RequestId));
         } else if (current?.Status === "Pulled") {
           act(client.resume(current.RequestId));
+        }
+        return;
+      }
+      if (action !== "next" && action !== "previous") {
+        const effect = priceKeyEffectOf(action, current);
+        if (effect?.kind === "adjust" && current) {
+          act(client.adjustAutomaticPricing(current.RequestId, effect.halfSpreadInTicks, effect.skewInTicks));
+        } else if (effect?.kind === "focus") {
+          document.querySelector<HTMLElement>(`[data-blotter-key="${effect.field}"]`)?.focus();
         }
         return;
       }

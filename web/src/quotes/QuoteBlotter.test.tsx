@@ -468,6 +468,31 @@ describe("quote blotter", () => {
     expect(selectedId()).toBe(first);
   });
 
+  it("moves the selected price by a tick with the side arrows and reaches the manual price and the rejection by key", () => {
+    const { client, pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({
+        RequestId: "request-1",
+        Status: "Streaming",
+        Mode: "Automatic",
+        HalfSpreadInTicks: 2,
+        SkewInTicks: 0,
+      }),
+    ]);
+
+    fireEvent.keyDown(document, { key: "ArrowRight" });
+    fireEvent.keyDown(document, { key: "ArrowLeft" });
+    expect(client.adjustAutomaticPricing.mock.calls).toEqual([
+      ["request-1", 2, 1],
+      ["request-1", 2, -1],
+    ]);
+
+    fireEvent.keyDown(document, { key: "p" });
+    expect(document.activeElement).toBe(within(detail()).getByLabelText(i18next.t("blotter.manualBid")));
+    fireEvent.keyDown(document.body, { key: "r" });
+    expect(document.activeElement).toBe(within(detail()).getByLabelText(i18next.t("blotter.rejectionReason")));
+  });
+
   it("tells the desk position on the option and applies the inventory skew it suggests", async () => {
     vi.stubGlobal(
       "fetch",

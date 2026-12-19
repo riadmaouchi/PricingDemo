@@ -12,7 +12,7 @@ public sealed class SimulatedUnderlyingPriceSource(IOptions<SimulatedPriceSource
     public async IAsyncEnumerable<UnderlyingPriceQuote> StreamQuotesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var simulation = options.Value;
-        var shockGenerator = new StandardNormalShockGenerator(new Random(simulation.RandomSeed));
+        var shockGenerator = new StandardNormalShockGenerator(new SeededUniformSequence(unchecked((ulong)simulation.RandomSeed)));
         var prices = simulation.EffectiveUnderlyings.Select(underlying => underlying.InitialPrice).ToArray();
         using var timer = new PeriodicTimer(simulation.QuoteInterval, timeProvider);
         while (await timer.WaitForNextTickAsync(cancellationToken))

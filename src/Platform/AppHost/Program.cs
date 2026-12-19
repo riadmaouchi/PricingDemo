@@ -23,7 +23,7 @@ var keycloakDeskRoles = builder.AddContainer("keycloak-desk-roles", "quay.io/key
     .WithBindMount("../../../deploy/keycloak/reconcile-desk-roles.sh", "/scripts/reconcile-desk-roles.sh", isReadOnly: true)
     .WithEntrypoint("/bin/bash")
     .WithArgs("/scripts/reconcile-desk-roles.sh")
-    .WithEnvironment("KEYCLOAK_URL", ReferenceExpression.Create($"http://{keycloak.GetEndpoint("http").Property(EndpointProperty.Host)}:{KeycloakPlainHttpPort}"))
+    .WithEnvironment("KEYCLOAK_URL", ReferenceExpression.Create($"{Uri.UriSchemeHttp}://{keycloak.GetEndpoint("http").Property(EndpointProperty.Host)}:{KeycloakPlainHttpPort}"))
     .WithEnvironment(context => context.EnvironmentVariables["KEYCLOAK_ADMIN"] = keycloak.Resource.AdminUserNameParameter is { } adminUserName ? adminUserName : "admin")
     .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", keycloak.Resource.AdminPasswordParameter)
     .WithEnvironment("REALM", "pricing")

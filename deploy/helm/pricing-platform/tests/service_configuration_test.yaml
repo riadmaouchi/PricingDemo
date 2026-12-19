@@ -51,3 +51,17 @@ tests:
           content:
             name: ConnectionStrings__messaging
             value: nats://gateway:$(MESSAGING_PASSWORD)@desk-nats:4222
+  - it: sends traces and metrics to the collector of the monitoring namespace when observability is on
+    template: templates/deployments.yaml
+    set:
+      observability.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OTEL_EXPORTER_OTLP_ENDPOINT
+            value: http://otel-collector-opentelemetry-collector.monitoring:4317
+

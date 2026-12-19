@@ -247,7 +247,10 @@ observability:
   enabled: false
   namespace: monitoring
   grafanaService: kube-prometheus-stack-grafana
-  otlpEndpoint: http://otel-collector-opentelemetry-collector.monitoring:4317
+  otlpCollector:
+    scheme: http
+    host: otel-collector-opentelemetry-collector.monitoring
+    port: 4317
 
 supplyChain:
   requireSignedImages: false

@@ -1,4 +1,8 @@
 {
+  "Pricing.Benchmarks.BlotterChangesBenchmarks.SendTheRequestThatChanged(RequestCount: 200)": 312,
+  "Pricing.Benchmarks.BlotterChangesBenchmarks.SendTheRequestThatChanged(RequestCount: 50)": 312,
+  "Pricing.Benchmarks.BlotterChangesBenchmarks.SendTheWholeBlotter(RequestCount: 200)": 77576,
+  "Pricing.Benchmarks.BlotterChangesBenchmarks.SendTheWholeBlotter(RequestCount: 50)": 15760,
   "Pricing.Benchmarks.CompositeSpotBenchmarks.ComputeCompositeSpot": 0,
   "Pricing.Benchmarks.CompositeSpotBenchmarks.IgnoreTheSameTickFromTheOtherFeeder": 0,
   "Pricing.Benchmarks.CompositeSpotBenchmarks.RecordVenueQuote": 0,

@@ -102,4 +102,43 @@ public sealed class QuoteBlotterOverdueRequestsTests(PricingClusterFixture fixtu
 
         (await BlotterRowAsync(phantom.RequestId, row => row is null)).ShouldBeNull();
     }
+
+    [Fact]
+    public async Task A_trader_receives_the_whole_blotter_once_then_only_the_requests_that_changed()
+    {
+        var expiresAt = TestClock.Current.GetUtcNow().AddMinutes(5);
+        var first = StreamingView($"client-{Guid.NewGuid():N}", expiresAt);
+        var second = StreamingView($"client-{Guid.NewGuid():N}", expiresAt);
+        await Desk.RecordAsync(first);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        await using var changes = Desk.WatchChangesAsync(timeout.Token).GetAsyncEnumerator(timeout.Token);
+
+        (await changes.MoveNextAsync()).ShouldBeTrue();
+        changes.Current.IsSnapshot.ShouldBeTrue();
+        changes.Current.Changed.ShouldContain(view => view.RequestId == first.RequestId);
+
+        await Desk.RecordAsync(second);
+        var secondArrived = await NextChangeHoldingAsync(changes, second.RequestId);
+        secondArrived.IsSnapshot.ShouldBeFalse();
+        secondArrived.Changed.ShouldNotContain(view => view.RequestId == first.RequestId);
+
+        await Desk.RecordAsync(first with { Status = "Pulled" });
+        var firstPulled = await NextChangeHoldingAsync(changes, first.RequestId);
+        firstPulled.Changed.Single(view => view.RequestId == first.RequestId).Status.ShouldBe("Pulled");
+        firstPulled.Changed.ShouldNotContain(view => view.RequestId == second.RequestId);
+    }
+
+    private static async Task<BlotterChanges> NextChangeHoldingAsync(IAsyncEnumerator<BlotterChanges> changes, Guid requestId)
+    {
+        while (await changes.MoveNextAsync())
+        {
+            if (changes.Current.Changed.Any(view => view.RequestId == requestId))
+            {
+                return changes.Current;
+            }
+        }
+
+        throw new InvalidOperationException("The blotter stopped before the expected change.");
+    }
 }

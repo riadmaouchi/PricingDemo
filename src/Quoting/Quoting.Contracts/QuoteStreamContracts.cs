@@ -209,6 +209,9 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
     [Alias("Watch")]
     IAsyncEnumerable<IReadOnlyList<QuoteStreamView>> WatchAsync(CancellationToken cancellationToken);
 
+    [Alias("WatchChanges")]
+    IAsyncEnumerable<BlotterChanges> WatchChangesAsync(CancellationToken cancellationToken);
+
     [Alias("Admit")]
     Task<string?> AdmitAsync(string clientId, decimal quantity);
 
@@ -231,3 +234,11 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
     [Alias("IsQuotingHalted")]
     Task<bool> IsQuotingHaltedAsync();
 }
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.BlotterChanges")]
+public sealed record BlotterChanges(
+    [property: Id(0)] bool IsSnapshot,
+    [property: Id(1)] QuoteStreamView[] Changed,
+    [property: Id(2)] Guid[] Removed);

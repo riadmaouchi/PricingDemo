@@ -205,6 +205,8 @@ export function deskRefusalOf(reason: string): DeskRefusal | null {
 
 export type DeskQuotingMessage = Wire.DeskQuotingMessage;
 
+export type BlotterChangesMessage = Refined<Wire.BlotterChangesMessage, { Changed: QuoteStreamMessage[] }>;
+
 export function countdownFraction(millisecondsLeft: number, validForMilliseconds: number): number {
   if (validForMilliseconds <= 0) {
     return 0;

@@ -1,4 +1,5 @@
 import { useContext } from "react";
+import { blotterFollowing } from "./blotterChanges";
 import { QuoteRequestClientContext } from "./clientQuoteRequests";
 import { type QuoteRequestHub, type StopWatching, sharedQuoteRequestHub } from "./quoteRequestHub";
 import type { DeskQuotingMessage, QuoteStreamMessage } from "./quoteStreams";
@@ -18,7 +19,7 @@ export interface DeskQuoteRequests {
 
 export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
   return {
-    watchBlotter: (onViews) => hub.watch("WatchBlotter", [], onViews, () => {}),
+    watchBlotter: (onViews) => hub.watch("WatchBlotter", [], blotterFollowing(onViews), () => {}),
     adjustAutomaticPricing: (requestId, halfSpreadInTicks, skewInTicks) =>
       hub.call("AdjustAutomaticPricing", requestId, halfSpreadInTicks, skewInTicks),
     priceManually: (requestId, bid, ask) => hub.call("PriceManually", requestId, bid, ask),

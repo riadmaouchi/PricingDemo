@@ -1,3 +1,9 @@
+export type BlotterChangesMessage = {
+  IsSnapshot: boolean;
+  Changed: QuoteStreamMessage[];
+  Removed: string[];
+};
+
 export type DeskExposureMessage = {
   UnderlyingSymbol: string;
   DollarDelta: string;
@@ -242,6 +248,6 @@ export type QuoteRequestHubInvocations = {
 };
 
 export type QuoteRequestHubStreams = {
-  WatchBlotter: () => QuoteStreamMessage[];
+  WatchBlotter: () => BlotterChangesMessage;
   WatchStream: (requestId: string) => QuoteStreamMessage;
 };

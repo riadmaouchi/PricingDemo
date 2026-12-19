@@ -491,3 +491,14 @@ Measured again once merged after the command palette (which moved Radix internal
 
 At 1,000 options and 100 open requests on a chain, each revaluation used to send about 19.6 MB to the requests; it now sends about 40 KB. The budgets of the four benchmarks are recorded in `benchmarks/allocation-budget.json`.
 
+## The blotter sends each trader only what changed (19 December 2026)
+
+`dotnet run -c Release --project benchmarks/Pricing.Benchmarks -- --filter "*BlotterChanges*" --job short`, Orleans serializer. The desk grain sent its whole blotter to every trader at each change of any request; it now sends a snapshot once, then only the requests that changed and those it forgot (`IQuoteBlotterGrain.WatchChangesAsync`, `BlotterChangesMessage`, merged by the desk in `blotterChanges.ts`).
+
+| Requests on the blotter | Bytes per change, whole blotter | Bytes per change, one request | Time | Allocated |
+|---:|---:|---:|---:|---:|
+| 50 | 11,935 | 281 | 7.2 µs → 0.22 µs | 15.8 KB → 312 B |
+| 200 | 47,772 | 281 | 33.9 µs → 0.22 µs | 77.6 KB → 312 B |
+
+The same holds on the SignalR hop to the browser, where each change carried every row as MessagePack. The budgets of the four benchmarks are recorded in `benchmarks/allocation-budget.json`.
+

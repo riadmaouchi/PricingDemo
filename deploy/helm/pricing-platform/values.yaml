@@ -263,7 +263,7 @@ testingTools:
 
 supplyChain:
   requireSignedImages: false
-  signingIdentityRegularExpression: "^https://github.com/riadmaouchi/PricingDemo/"
+  signingIdentityRegularExpression: '^https://github\.com/riadmaouchi/PricingDemo/\.github/workflows/ci\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$'
   oidcIssuer: https://token.actions.githubusercontent.com
   provenanceBuilderId: https://github.com/pricing/pricing-platform/ci@v1
 

@@ -301,4 +301,17 @@ public sealed class QuoteStreamTests
         stream.Resume(Now).ShouldBeNull();
         stream.Status.ShouldBe(QuoteStreamStatus.Accepted);
     }
+
+    [Fact]
+    public void A_request_stays_priced_by_the_rules_until_someone_else_touches_its_price()
+    {
+        var stream = Stream();
+        stream.IsPricedOnlyBy("rules").ShouldBeTrue();
+
+        stream.AdjustAutomaticPricing(new AutomaticPricing(3, 0), Now, "rules");
+        stream.IsPricedOnlyBy("rules").ShouldBeTrue();
+
+        stream.AdjustAutomaticPricing(new AutomaticPricing(4, 1), Now, "alice");
+        stream.IsPricedOnlyBy("rules").ShouldBeFalse();
+    }
 }

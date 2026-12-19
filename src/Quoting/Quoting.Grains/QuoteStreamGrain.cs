@@ -282,6 +282,27 @@ public sealed partial class QuoteStreamGrain(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Reminder of the unpublished legs of {RequestId} could not be removed; it will remove itself at its next tick")]
     private partial void LogReminderKept(Exception exception, Guid requestId);
 
+    private bool isDeltaRuleSettled;
+
+    private void ApplyTheRuleOfItsDelta(QuoteStream followedStream)
+    {
+        if (isDeltaRuleSettled
+            || followedStream.Strategy.Legs.Count != 1
+            || !legInputs.TryGetValue(followedStream.Option.OptionId, out var inputs)
+            || !double.IsFinite(inputs.Conditions.Delta)
+            || !followedStream.IsPricedOnlyBy(AutoPricingRulesAuthor))
+        {
+            return;
+        }
+
+        isDeltaRuleSettled = true;
+        var ruled = options.Value.EffectiveAutoPricingRules.PricingFor(followedStream.Option.UnderlyingSymbol, followedStream.Quantity, Math.Abs(inputs.Conditions.Delta));
+        if (ruled != followedStream.AutomaticPricing)
+        {
+            followedStream.AdjustAutomaticPricing(ruled, timeProvider.GetUtcNow(), AutoPricingRulesAuthor);
+        }
+    }
+
     private static Guid[] LegsOn(QuoteStream followedStream, string chainKey) =>
         [.. followedStream.Strategy.Legs
             .Select(leg => leg.Option)
@@ -341,6 +362,7 @@ public sealed partial class QuoteStreamGrain(
         }
 
         await AddExactShiftAsync(OptionChainGrainKey.For(update.UnderlyingSymbol, update.ExpiryDate), [.. legsInThisUpdate.Select(line => line.OptionId)], followedStream.VolatilityShift);
+        ApplyTheRuleOfItsDelta(followedStream);
 
         var quoted = followedStream.CurrentQuote;
         if (followedStream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || followedStream.CurrentQuote != quoted)

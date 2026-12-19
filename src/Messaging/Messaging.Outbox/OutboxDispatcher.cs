@@ -41,16 +41,17 @@ public sealed partial class OutboxDispatcher<TDbContext>(
             cancellationToken);
     }
 
+    private static string PendingMessagesLockedFor(TDbContext dbContext) =>
+        PendingMessagesLocked.Replace("{table}", QualifiedOutboxTableName(dbContext), StringComparison.Ordinal);
+
+    private const string PendingMessagesLocked = "SELECT * FROM {table} WHERE dispatched_at IS NULL ORDER BY occurred_at LIMIT {0} FOR UPDATE SKIP LOCKED";
+
     private async Task<int> DispatchPendingBatchInTransactionAsync(TDbContext dbContext, CancellationToken cancellationToken)
     {
         dbContext.ChangeTracker.Clear();
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        var lockPendingMessagesQuery = string.Concat(
-            "SELECT * FROM ",
-            QualifiedOutboxTableName(dbContext),
-            " WHERE dispatched_at IS NULL ORDER BY occurred_at LIMIT {0} FOR UPDATE SKIP LOCKED");
         var pendingMessages = await dbContext.Set<OutboxMessage>()
-            .FromSqlRaw(lockPendingMessagesQuery, options.Value.BatchSize)
+            .FromSqlRaw(PendingMessagesLockedFor(dbContext), options.Value.BatchSize)
             .ToListAsync(cancellationToken);
 
         foreach (var pendingMessage in pendingMessages)

@@ -21,3 +21,14 @@ export function worktreeAddArguments(repositoryRoot: string, checkout: DeliveryC
 export function worktreeRemoveArguments(repositoryRoot: string, checkout: DeliveryCheckout): string[] {
   return ["-C", repositoryRoot, "worktree", "remove", "--force", checkout.directory];
 }
+
+const gitReference = /^[A-Za-z0-9][A-Za-z0-9._/~^-]{0,199}$/;
+
+export function deliveredReferenceOf(argument: string | undefined): string {
+  const reference = argument ?? "HEAD";
+  if (!gitReference.test(reference) || reference.includes("..")) {
+    throw new Error(`Not a branch, tag or commit to deliver: ${JSON.stringify(reference)}`);
+  }
+  return reference;
+}
+

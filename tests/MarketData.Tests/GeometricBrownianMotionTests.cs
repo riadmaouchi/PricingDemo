@@ -26,8 +26,8 @@ public sealed class GeometricBrownianMotionTests
     [Fact]
     public void Shock_generator_is_deterministic_for_a_seed_and_roughly_standard_normal()
     {
-        var first = new StandardNormalShockGenerator(new Random(7));
-        var second = new StandardNormalShockGenerator(new Random(7));
+        var first = new StandardNormalShockGenerator(new SeededUniformSequence(7));
+        var second = new StandardNormalShockGenerator(new SeededUniformSequence(7));
         var shocks = Enumerable.Range(0, 20_000).Select(_ => first.NextShock()).ToArray();
 
         Enumerable.Range(0, 20_000).Select(_ => second.NextShock()).ShouldBe(shocks);

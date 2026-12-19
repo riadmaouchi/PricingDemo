@@ -130,7 +130,7 @@ spec:
             {{- end }}
             {{- if $.Values.observability.enabled }}
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: {{ $.Values.observability.otlpEndpoint | quote }}
+              value: {{ printf "%s://%s:%v" $.Values.observability.otlpCollector.scheme $.Values.observability.otlpCollector.host $.Values.observability.otlpCollector.port | quote }}
             {{- end }}
             - name: Authentication__RequireHttpsMetadata
               value: {{ ternary "false" "true" $.Values.identity.deployKeycloak | quote }}

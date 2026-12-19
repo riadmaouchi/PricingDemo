@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { deliveryCheckoutOf, worktreeAddArguments, worktreeRemoveArguments } from "../deliveryCheckout.ts";
+import { deliveredReferenceOf, deliveryCheckoutOf, worktreeAddArguments, worktreeRemoveArguments } from "../deliveryCheckout.ts";
 
 const commit = "0123456789abcdef0123456789abcdef01234567";
 
@@ -21,4 +21,16 @@ describe("delivery checkout", () => {
     assert.throws(() => deliveryCheckoutOf("/work", "/tmp", "main"), /Not a commit to deliver/);
     assert.throws(() => deliveryCheckoutOf("/work", "/tmp", "../../etc"), /Not a commit to deliver/);
   });
+
+  it("delivers a branch, tag or commit by name, never an option nor a range", () => {
+    assert.equal(deliveredReferenceOf(undefined), "HEAD");
+    assert.equal(deliveredReferenceOf("feat/risk-strip"), "feat/risk-strip");
+    assert.equal(deliveredReferenceOf("v0.3.0"), "v0.3.0");
+    assert.equal(deliveredReferenceOf("HEAD~2"), "HEAD~2");
+    assert.throws(() => deliveredReferenceOf("--upload-pack=touch /tmp/x"), /Not a branch, tag or commit/);
+    assert.throws(() => deliveredReferenceOf("main..feature"), /Not a branch, tag or commit/);
+    assert.throws(() => deliveredReferenceOf("a b"), /Not a branch, tag or commit/);
+    assert.throws(() => deliveredReferenceOf(""), /Not a branch, tag or commit/);
+  });
 });
+

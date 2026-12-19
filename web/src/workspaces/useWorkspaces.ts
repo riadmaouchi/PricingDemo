@@ -34,21 +34,19 @@ export function useWorkspaces(
   const firstOf = useRef(() => firstWorkspaces(firstName, besideTheChain, idOf));
   useEffect(() => {
     let isCurrent = true;
-    store
-      .read()
-      .catch(() => null)
-      .then((saved) => {
-        if (!isCurrent) {
-          return;
-        }
-        if (saved !== null) {
-          setWorkspaces(saved);
-          return;
-        }
-        const first = firstOf.current();
-        setWorkspaces(first);
-        store.save(first).catch(() => {});
-      });
+    const settle = (saved: UserWorkspaces | null) => {
+      if (!isCurrent) {
+        return;
+      }
+      if (saved !== null) {
+        setWorkspaces(saved);
+        return;
+      }
+      const first = firstOf.current();
+      setWorkspaces(first);
+      store.save(first).catch(() => {});
+    };
+    store.read().then(settle, () => settle(null));
     return () => {
       isCurrent = false;
     };

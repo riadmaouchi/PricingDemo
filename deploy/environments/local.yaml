@@ -15,3 +15,5 @@ meshMutualTls: false
 chaosExperiments: true
 deliveredByArgoCd: false
 simulatedMarket: true
+components:
+  clientSite: true

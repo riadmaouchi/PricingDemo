@@ -16,12 +16,9 @@ public sealed partial class QuoteBlotterGrain(
     IOptions<QuotingGrainOptions> options,
     ILogger<QuoteBlotterGrain> logger) : Grain, IQuoteBlotterGrain
 {
-    private const string StreamingStatus = "Streaming";
-    private const string PulledStatus = "Pulled";
-
     public static readonly TimeSpan SettledStreamRetention = TimeSpan.FromMinutes(5);
 
-    private readonly Dictionary<Guid, (QuoteStreamView View, DateTimeOffset RecordedAt)> views = [];
+    private readonly FollowedRequests followed = new();
     private QuotingDesk desk = new();
     private DeskExposure exposure = new();
     private long sequence;
@@ -43,10 +40,9 @@ public sealed partial class QuoteBlotterGrain(
 
     public async Task RecordAsync(QuoteStreamView view)
     {
-        var isNew = !views.ContainsKey(view.RequestId);
-        views[view.RequestId] = (view, timeProvider.GetUtcNow());
+        var isNew = followed.Record(view, timeProvider.GetUtcNow());
         PullAgainWhileHalted(view);
-        var forgotten = ForgetSettledStreamsBefore(timeProvider.GetUtcNow() - SettledStreamRetention);
+        var forgotten = followed.ForgetSettledBefore(timeProvider.GetUtcNow() - SettledStreamRetention);
         Announce();
         if (isNew || forgotten)
         {
@@ -64,12 +60,12 @@ public sealed partial class QuoteBlotterGrain(
 
     private async Task ReloadFollowedRequestsAsync(CancellationToken cancellationToken)
     {
-        foreach (var requestId in record.State.FollowedRequests.Where(requestId => !views.ContainsKey(requestId)).ToArray())
+        foreach (var requestId in record.State.FollowedRequests.Where(requestId => !followed.Follows(requestId)).ToArray())
         {
             try
             {
                 var view = await GrainFactory.GetGrain<IQuoteStreamGrain>(requestId).DescribeAsync();
-                views[requestId] = (view, timeProvider.GetUtcNow());
+                followed.Record(view, timeProvider.GetUtcNow());
                 PullAgainWhileHalted(view);
             }
             catch (QuoteStreamUnavailableException)
@@ -83,19 +79,18 @@ public sealed partial class QuoteBlotterGrain(
 
     private async Task RefreshOverdueRequestsAsync(CancellationToken cancellationToken)
     {
-        var overdueBefore = timeProvider.GetUtcNow() - options.Value.OverdueRequestGrace;
-        var overdue = views.Values.Where(entry => IsOpen(entry.View) && entry.View.ExpiresAt < overdueBefore).Select(entry => entry.View.RequestId).ToArray();
+        var overdue = followed.OverdueAt(timeProvider.GetUtcNow(), options.Value.OverdueRequestGrace);
         foreach (var requestId in overdue)
         {
             try
             {
                 var view = await GrainFactory.GetGrain<IQuoteStreamGrain>(requestId).DescribeAsync();
-                views[requestId] = (view, timeProvider.GetUtcNow());
+                followed.Record(view, timeProvider.GetUtcNow());
                 LogOverdueRequestRefreshed(requestId, view.Status);
             }
             catch (QuoteStreamUnavailableException)
             {
-                views.Remove(requestId);
+                followed.Forget(requestId);
                 LogFollowedRequestMissing(requestId);
             }
         }
@@ -109,7 +104,7 @@ public sealed partial class QuoteBlotterGrain(
 
     private async Task PersistAsync()
     {
-        record.State.FollowedRequests = [.. views.Keys];
+        record.State.FollowedRequests = [.. followed.RequestIds];
         record.State.HaltedAt = desk.Halt?.At;
         record.State.HaltedBy = desk.Halt?.DecidedBy;
         record.State.HaltReason = desk.Halt?.Reason;
@@ -126,7 +121,7 @@ public sealed partial class QuoteBlotterGrain(
             if (sequence != delivered)
             {
                 delivered = sequence;
-                yield return views.Values.Select(entry => entry.View).OrderByDescending(view => view.ExpiresAt).ToArray();
+                yield return followed.Views.OrderByDescending(view => view.ExpiresAt).ToArray();
                 continue;
             }
 
@@ -144,8 +139,8 @@ public sealed partial class QuoteBlotterGrain(
             if (sequence != delivered)
             {
                 delivered = sequence;
-                var changes = BlotterChangesSince(seen);
-                seen = views.ToDictionary(entry => entry.Key, entry => entry.Value.View);
+                var changes = followed.ChangesSince(seen);
+                seen = followed.Snapshot();
                 if (changes.IsSnapshot || changes.Changed.Length > 0 || changes.Removed.Length > 0)
                 {
                     yield return changes;
@@ -158,18 +153,10 @@ public sealed partial class QuoteBlotterGrain(
         }
     }
 
-    private BlotterChanges BlotterChangesSince(Dictionary<Guid, QuoteStreamView>? seen) =>
-        seen is null
-            ? new BlotterChanges(true, [.. views.Values.Select(entry => entry.View)], [])
-            : new BlotterChanges(
-                false,
-                [.. views.Where(entry => !seen.TryGetValue(entry.Key, out var previous) || !ReferenceEquals(previous, entry.Value.View)).Select(entry => entry.Value.View)],
-                [.. seen.Keys.Where(requestId => !views.ContainsKey(requestId))]);
-
     public Task<string?> AdmitAsync(string clientId, decimal quantity)
     {
         var now = timeProvider.GetUtcNow();
-        var openStreamsOfTheClient = views.Values.Count(entry => entry.View.ClientId == clientId && IsOpen(entry.View) && entry.View.ExpiresAt > now);
+        var openStreamsOfTheClient = followed.OpenStreamsOf(clientId, now);
         return Task.FromResult(options.Value.RiskLimits.RefusalOfRequest(quantity, openStreamsOfTheClient, desk.IsHalted)?.ToString());
     }
 
@@ -181,7 +168,7 @@ public sealed partial class QuoteBlotterGrain(
             await PersistAsync();
         }
 
-        var streaming = views.Values.Where(entry => entry.View.Status == StreamingStatus).Select(entry => entry.View.RequestId).ToArray();
+        var streaming = followed.StreamingRequests();
         var pulls = await Task.WhenAll(streaming.Select(requestId => PullOrForgetAsync(requestId, desk.Halt?.DecidedBy ?? decidedBy)));
         if (pulls.Contains(PullOutcome.Forgotten))
         {
@@ -196,7 +183,7 @@ public sealed partial class QuoteBlotterGrain(
 
     private void PullAgainWhileHalted(QuoteStreamView view)
     {
-        if (desk.Halt is { } halt && view.Status == StreamingStatus)
+        if (desk.Halt is { } halt && view.Status == FollowedRequests.StreamingStatus)
         {
             _ = PullOrForgetAsync(view.RequestId, halt.DecidedBy);
         }
@@ -218,7 +205,7 @@ public sealed partial class QuoteBlotterGrain(
         }
         catch (QuoteStreamUnavailableException)
         {
-            views.Remove(requestId);
+            followed.Forget(requestId);
             LogFollowedRequestMissing(requestId);
             return PullOutcome.Forgotten;
         }
@@ -296,8 +283,6 @@ public sealed partial class QuoteBlotterGrain(
     [LoggerMessage(Level = LogLevel.Warning, Message = "A trade was refused: it would take the desk {Refusal}")]
     private partial void LogExposureRefused(string refusal);
 
-    private static bool IsOpen(QuoteStreamView view) => view.Status is StreamingStatus or PulledStatus;
-
     [LoggerMessage(Level = LogLevel.Warning, Message = "Request {RequestId} was still shown open after its expiry; refreshed from the request: {Status}")]
     private partial void LogOverdueRequestRefreshed(Guid requestId, string status);
 
@@ -306,21 +291,6 @@ public sealed partial class QuoteBlotterGrain(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Quoting resumed by {DecidedBy}")]
     private partial void LogResumed(string decidedBy);
-
-    private bool ForgetSettledStreamsBefore(DateTimeOffset threshold)
-    {
-        var forgotten = false;
-        foreach (var (requestId, entry) in views.ToArray())
-        {
-            if (entry.View.Status is not (StreamingStatus or PulledStatus) && entry.RecordedAt < threshold)
-            {
-                views.Remove(requestId);
-                forgotten = true;
-            }
-        }
-
-        return forgotten;
-    }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Request {RequestId} could not be pulled while the desk is halted; it is pulled again when it reports itself streaming")]
     private partial void LogPullFailed(Exception exception, Guid requestId);

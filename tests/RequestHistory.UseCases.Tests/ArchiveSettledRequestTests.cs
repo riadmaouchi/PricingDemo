@@ -31,6 +31,15 @@ public sealed class ArchiveSettledRequestTests
             return Task.CompletedTask;
         }
 
+        public async IAsyncEnumerable<ArchivedRequest> SettledBetweenAsync(DateTimeOffset from, DateTimeOffset before, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            foreach (var request in archived.Values.Where(request => request.SettledAt >= from && request.SettledAt < before).OrderBy(request => request.SettledAt))
+            {
+                await Task.Yield();
+                yield return request;
+            }
+        }
+
         public Task<IReadOnlyList<ArchivedRequest>> BrowseAsync(RequestHistoryQuery query, CancellationToken cancellationToken)
         {
             LastQuery = query;
@@ -128,4 +137,59 @@ public sealed class ArchiveSettledRequestTests
     public void Every_use_case_is_registered_once_per_request(Type useCase) =>
         new ServiceCollection().AddRequestHistoryUseCases()
             .ShouldContain(descriptor => descriptor.ServiceType == useCase && descriptor.Lifetime == ServiceLifetime.Scoped);
+
+    [Fact]
+    public async Task The_audit_lists_every_decision_then_the_settlement_of_each_request_settled_in_the_period_oldest_first()
+    {
+        var archive = new RequestArchiveForTests();
+        var archiving = new ArchiveSettledRequest(archive);
+        var cancelled = Request() with { SettledAt = Now.AddHours(-1) };
+        var traded = Request(RequestOutcome.Traded) with { Trade = new ArchivedTrade(Guid.Parse("0193f1a2-0000-7000-8000-000000000001"), "Buy", 3_050.5m) };
+        var tooLate = Request() with { SettledAt = Now.AddDays(1) };
+        foreach (var request in new[] { traded, cancelled, tooLate })
+        {
+            await archiving.ArchiveAsync(request, TestContext.Current.CancellationToken);
+        }
+
+        var lines = await new ExportDecisionAudit(archive).LinesAsync(Now.AddDays(-1), Now.AddHours(1), TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken);
+
+        lines[0].ShouldBe(DecisionAudit.Header);
+        lines.Count.ShouldBe(7);
+        lines[1].ShouldStartWith($"{cancelled.RequestId},client-1,Call,BTC,10,");
+        lines[3].ShouldEndWith($",Cancelled,{Now.AddHours(-1):O},,Settled,");
+        lines[6].ShouldEndWith($",Traded,{Now:O},,Settled,Buy at 3050.5 (trade 0193f1a2-0000-7000-8000-000000000001)");
+        lines.ShouldAllBe(line => !line.Contains(tooLate.RequestId.ToString(), StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("plain", "plain")]
+    [InlineData("too large, sorry", "\"too large, sorry\"")]
+    [InlineData("said \"no\"", "\"said \"\"no\"\"\"")]
+    [InlineData("=HYPERLINK(\"x\")", "\"'=HYPERLINK(\"\"x\"\")\"")]
+    [InlineData("+1", "'+1")]
+    [InlineData("-1", "'-1")]
+    [InlineData("@SUM(A1)", "'@SUM(A1)")]
+    [InlineData("\tTab", "'\tTab")]
+    [InlineData("line\nbreak", "\"line\nbreak\"")]
+    [InlineData("", "")]
+    public void A_cell_is_quoted_when_it_must_be_and_never_read_as_a_formula(string value, string cell) =>
+        DecisionAudit.CellOf(value).ShouldBe(cell);
+
+    [Fact]
+    public void An_audit_period_runs_forward_for_at_most_31_days()
+    {
+        DecisionAudit.IsPeriod(Now, Now.AddDays(31)).ShouldBeTrue();
+        DecisionAudit.IsPeriod(Now, Now.AddDays(31).AddTicks(1)).ShouldBeFalse();
+        DecisionAudit.IsPeriod(Now, Now).ShouldBeFalse();
+        DecisionAudit.IsPeriod(Now, Now.AddTicks(1)).ShouldBeTrue();
+        DecisionAudit.IsPeriod(Now, Now.AddDays(-1)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_rejected_request_settles_with_its_reason()
+    {
+        var rejected = Request(RequestOutcome.Rejected) with { RejectionReason = "too large" };
+
+        DecisionAudit.LinesOf(rejected).Last().ShouldEndWith($",Rejected,{Now:O},,Settled,too large");
+    }
 }

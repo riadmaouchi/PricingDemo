@@ -5,5 +5,5 @@ namespace RequestHistory.UseCases;
 public static class RequestHistoryUseCasesServiceCollectionExtensions
 {
     public static IServiceCollection AddRequestHistoryUseCases(this IServiceCollection services) =>
-        services.AddScoped<ArchiveSettledRequest>().AddScoped<BrowseRequestHistory>();
+        services.AddScoped<ArchiveSettledRequest>().AddScoped<BrowseRequestHistory>().AddScoped<ExportDecisionAudit>();
 }

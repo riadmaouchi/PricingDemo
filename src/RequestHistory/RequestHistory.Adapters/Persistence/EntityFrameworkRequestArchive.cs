@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -52,6 +53,19 @@ public sealed class EntityFrameworkRequestArchive(RequestHistoryDbContext contex
 
         var records = await requests.OrderByDescending(request => request.SettledAt).ThenBy(request => request.RequestId).Take(query.Limit).ToListAsync(cancellationToken);
         return [.. records.Select(ToRequest)];
+    }
+
+    public async IAsyncEnumerable<ArchivedRequest> SettledBetweenAsync(DateTimeOffset from, DateTimeOffset before, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var records = context.ArchivedRequests.AsNoTracking()
+            .Where(request => request.SettledAt >= from && request.SettledAt < before)
+            .OrderBy(request => request.SettledAt)
+            .ThenBy(request => request.RequestId)
+            .AsAsyncEnumerable();
+        await foreach (var record in records.WithCancellation(cancellationToken))
+        {
+            yield return ToRequest(record);
+        }
     }
 
     private static ArchivedRequestRecord ToRecord(ArchivedRequest request) => new()

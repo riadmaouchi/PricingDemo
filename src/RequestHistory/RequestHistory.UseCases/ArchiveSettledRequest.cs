@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using RequestHistory.Entities;
 
 namespace RequestHistory.UseCases;
@@ -33,4 +34,19 @@ public sealed class BrowseRequestHistory(IRequestArchive archive)
 {
     public Task<IReadOnlyList<ArchivedRequest>> BrowseAsync(RequestHistoryQuery query, CancellationToken cancellationToken) =>
         archive.BrowseAsync(query, cancellationToken);
+}
+
+public sealed class ExportDecisionAudit(IRequestArchive archive)
+{
+    public async IAsyncEnumerable<string> LinesAsync(DateTimeOffset from, DateTimeOffset before, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        yield return DecisionAudit.Header;
+        await foreach (var request in archive.SettledBetweenAsync(from, before, cancellationToken))
+        {
+            foreach (var line in DecisionAudit.LinesOf(request))
+            {
+                yield return line;
+            }
+        }
+    }
 }

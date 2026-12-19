@@ -25,6 +25,18 @@ export function buildOptionChainHub(): HubConnection {
     .build();
 }
 
+export const quoteRequestHubPath = "/hubs/quote-requests";
+
+export function buildQuoteRequestHub(): HubConnection {
+  return new HubConnectionBuilder()
+    .withUrl(quoteRequestHubPath, optionChainHubOptions)
+    .withHubProtocol(new MessagePackHubProtocol())
+    .withAutomaticReconnect(reconnectionDelaysInMilliseconds)
+    .configureLogging(LogLevel.Warning)
+    .build();
+}
+
 export const hubBuilders: Readonly<Record<string, () => HubConnection>> = {
   [optionChainHubPath]: buildOptionChainHub,
+  [quoteRequestHubPath]: buildQuoteRequestHub,
 };

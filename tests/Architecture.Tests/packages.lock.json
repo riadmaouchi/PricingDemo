@@ -1455,6 +1455,7 @@
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
           "Messaging": "[1.0.0, )",
+          "Microsoft.Extensions.Http": "[11.0.1, )",
           "Positions.UseCases": "[1.0.0, )",
           "Quoting.Contracts": "[1.0.0, )"
         }

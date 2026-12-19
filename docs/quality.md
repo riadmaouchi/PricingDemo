@@ -43,7 +43,7 @@ Rules for tests: never `Thread.Sleep` nor a fixed delay to wait for a condition 
 
 ## A main that cannot break silently
 
-Two pull requests, each green, once broke `main` together (a test and a signature met at merge). A `build` job now compiles the solution in Release and type-checks the desk (`buildGate` in Dagger) before any group starts, on every pull request and every push to `main` whose changes can break compilation (`buildsCode`): a broken `main` shows in minutes, not in every group of every open pull request.
+Two pull requests, each green, once broke `main` together (a test and a signature met at merge). A `build` job now compiles the solution in Release and type-checks the desk (`buildGate` in Dagger) on every pull request and every push to `main` whose changes can break compilation (`buildsCode`): a broken `main` shows in minutes as one named job. Until 19 December 2026 the groups waited for it, which put its 3 min 30 in front of every pull request; they now start with it, each compiling on its own engine as before, and `checks` still requires it. A broken build then also fails the groups that compile, a few runner minutes spent for the 3 min 30 saved on every other pull request.
 
 Requiring branches up to date with `main` before merging was tried and turned off the same day: every merge sent every other green pull request back to a full run, and with about ten open pull requests the 20 concurrent jobs of the free runners queued for hours. A dispatched run (`workflow_dispatch` with `base-ref` and `pull-request`) is still planned like a pull request; the release pull request uses it.
 

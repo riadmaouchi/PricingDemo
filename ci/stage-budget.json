@@ -9,5 +9,6 @@
   "concurrency": 7,
   "desk": 9,
   "time-travel": 10,
-  "benchmarks": 12
+  "benchmarks": 12,
+  "stability": 25
 }

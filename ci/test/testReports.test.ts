@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { flakyLogLines, flakyTestsOf, groupSummary, lastLines, outcomeOfTrx, rerunFilterOf } from "../src/testReports.ts";
+import { flakyLogLines, flakyTestsOf, groupSummary, lastLines, outcomeOfTrx, rerunFilterOf, stabilityReport, unstableTestsOf } from "../src/testReports.ts";
 
 const trx = `<?xml version="1.0" encoding="utf-8"?>
 <TestRun>
@@ -89,3 +89,26 @@ describe("flaky tests", () => {
     assert.doesNotMatch(groupSummary("quality", true, "", [failedFirst]), /Flaky/);
   });
 });
+
+describe("stability of the suites", () => {
+  it("names the tests whose outcome changed from one repetition to the next, the most unstable first", () => {
+    const unstable = unstableTestsOf([
+      ["Grains: Ns.Journal", "Grains: Ns.Broken"],
+      ["Grains: Ns.Broken", "Gateway: Ns.Hub", "Gateway: Ns.Hub"],
+      ["Grains: Ns.Journal", "Grains: Ns.Broken"],
+    ]);
+
+    assert.deepEqual(unstable, [
+      { test: "Grains: Ns.Journal", failedRepetitions: 2 },
+      { test: "Gateway: Ns.Hub", failedRepetitions: 1 },
+    ]);
+  });
+
+  it("reports the flaky tests and those failing every time, or says the suites held", () => {
+    assert.equal(stabilityReport(3, [], []), "3 repetitions of every unit and grain test project.\nNo test changed its outcome from one repetition to the next.");
+    const report = stabilityReport(3, [{ test: "Grains: Ns.Journal", failedRepetitions: 2 }], ["Grains: Ns.Broken"]);
+    assert.match(report, /Flaky tests \(failed in some repetitions only; fix them\):\n- Grains: Ns.Journal: failed 2 of 3/);
+    assert.match(report, /Failing in every repetition:\n- Grains: Ns.Broken/);
+  });
+});
+

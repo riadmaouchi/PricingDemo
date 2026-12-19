@@ -18,6 +18,7 @@ describe("CI plan", () => {
     assert.deepEqual(groupsOf(["ci/src/index.ts"]), pipelineGroups);
     assert.ok(!pipelineGroups.includes("benchmarks") && allGroups.includes("benchmarks"));
     assert.ok(!pipelineGroups.includes("time-travel") && allGroups.includes("time-travel"));
+    assert.ok(!pipelineGroups.includes("stability") && allGroups.includes("stability"));
   });
 
   it("mutates only a changed project and its test project", () => {

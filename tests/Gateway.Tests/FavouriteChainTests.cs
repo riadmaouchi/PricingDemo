@@ -83,6 +83,7 @@ public sealed class FavouriteChainTests
     [InlineData("/bff/pricing-sheets", true)]
     [InlineData("/bff/desk-layout", true)]
     [InlineData("/bff/chain-layout", true)]
+    [InlineData("/bff/workspaces", true)]
     [InlineData("/bff/web-vitals", true)]
     [InlineData("/bff/login", false)]
     [InlineData("/", false)]

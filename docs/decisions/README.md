@@ -33,3 +33,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0034](0034-quoting-runs-in-the-pricing-silo.md) | Quoting runs in the pricing silo until a measurement says otherwise | Accepted |
 | [0035](0035-expired-positions-settle-at-the-deribit-delivery-price.md) | Expired positions settle at the Deribit delivery price | Accepted |
 | [0036](0036-the-listed-chain-event-stays-without-a-consumer.md) | The listed chain event stays, without a consumer | Accepted |
+| [0037](0037-workspaces-of-free-widgets-per-user.md) | Named workspaces of freely placed widgets, per user | Accepted |

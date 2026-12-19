@@ -1,6 +1,5 @@
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ExpiryStrip } from "../chains/ExpiryStrip";
 import { lastExpiredDateAt } from "../chains/expiryCalendar";
@@ -8,7 +7,6 @@ import { FavouriteTabs } from "../chains/FavouriteTabs";
 import { isFavourite, useFavouriteChains } from "../chains/favouriteChains";
 import { OptionChainBoard } from "../chains/OptionChainBoard";
 import type { TraderBoard } from "../chains/traderBoard";
-import { UnderlyingPicker } from "../chains/UnderlyingPicker";
 import { useFavouriteSpots } from "../chains/useFavouriteSpots";
 import { type ChainSelection, useOptionChainStream } from "../chains/useOptionChainStream";
 import { QuoteTicketsProvider } from "../quotes/quoteTickets";
@@ -20,6 +18,10 @@ import { StatusBar } from "./StatusBar";
 import { type DeskView, TopBar } from "./TopBar";
 import { useNow } from "./useNow";
 
+const UnderlyingPicker = lazy(() =>
+  import("../chains/UnderlyingPicker").then((module) => ({ default: module.UnderlyingPicker })),
+);
+const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
 const CommandPalette = lazy(() => import("./CommandPalette").then((module) => ({ default: module.CommandPalette })));
 
 const defaultUnderlyingSymbol = "BTC";
@@ -129,10 +131,12 @@ export function DeskShell({
             themePreference={preference}
             onThemeChange={setPreference}
             instrumentPicker={
-              <UnderlyingPicker
-                underlyingSymbol={selection.underlyingSymbol}
-                onPick={(underlyingSymbol) => setSelection({ underlyingSymbol, expiryDate: "" })}
-              />
+              <Suspense fallback={<span className="client-picker-placeholder">{selection.underlyingSymbol}</span>}>
+                <UnderlyingPicker
+                  underlyingSymbol={selection.underlyingSymbol}
+                  onPick={(underlyingSymbol) => setSelection({ underlyingSymbol, expiryDate: "" })}
+                />
+              </Suspense>
             }
           />
           <Suspense fallback={null}>{riskStripOf(trader.data)}</Suspense>
@@ -182,7 +186,9 @@ export function DeskShell({
             underlyingSymbol={selection.underlyingSymbol}
             onOpenMarkets={() => setView("markets")}
           />
-          <Toaster theme={isDarkDeskTheme(theme) ? "dark" : "light"} position="bottom-right" />
+          <Suspense fallback={null}>
+            <Toaster theme={isDarkDeskTheme(theme) ? "dark" : "light"} position="bottom-right" />
+          </Suspense>
         </div>
       </QuoteTicketsProvider>
     </TooltipProvider>

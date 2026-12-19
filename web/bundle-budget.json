@@ -1,7 +1,7 @@
 {
   "startupJavaScriptGzipKilobytes": {
-    "index.html": 234,
-    "client.html": 210
+    "index.html": 227,
+    "client.html": 184
   },
   "largestLazyChunkGzipKilobytes": 360
 }

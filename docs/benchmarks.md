@@ -504,3 +504,14 @@ The same holds on the SignalR hop to the browser, where each change carried ever
 
 Budget recorded again on 19 December 2026: each request view now carries the desk greeks if the client buys (`DeskDollarDeltaIfClientBuys`, `DeskVegaIfClientBuys`, two decimals), so one changed request takes 317 bytes instead of 281 and allocates 344 B instead of 312 B, and the whole blotter of 50 requests 17,560 B instead of 15,760 B (200 requests: 84,776 B instead of 77,576 B).
 
+## Pickers, markets and notifications loaded on demand (19 December 2026)
+
+`npm run build`, `bundle:budget` (gzip, startup JavaScript). The client site started with sonner (toasts), `cmdk` and the Radix popover of the underlying picker, the markets view and the tooltip provider, none of which its first screen needs: the client shell drops the tooltip provider (no client screen shows a tooltip) and loads the markets view, the underlying picker and the toaster on demand; the cockpit loads its markets view, its top-bar picker and its toaster the same way, so the chunks the client split off do not add their gzip overhead to the cockpit's start. A chunk group gathering them was tried and dropped: it pulled their dependencies (i18next, react-query, Radix) into a 92.7 KB chunk both pages loaded at start.
+
+| Page | Before | After |
+|---|---:|---:|
+| Client (`client.html`) | 205.2 KB | 181.5 KB |
+| Cockpit (`index.html`) | 233.1 KB | 225.3 KB |
+
+Budgets lowered to 184 KB and 227 KB. A toast fired before the toaster has loaded (the first moments after start) is not shown; none is fired before a user action today.
+

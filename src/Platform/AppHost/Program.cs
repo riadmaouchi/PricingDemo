@@ -13,6 +13,7 @@ var requestHistoryDatabase = postgres.AddDatabase("request-history-db");
 
 var orleansMembership = builder.AddRedis("orleans-clustering");
 var deskState = builder.AddRedis("desk-state").WithDataVolume().WithPersistence(TimeSpan.FromMinutes(1));
+TestingTools.AddTestingTools(builder, [orleansMembership, deskState], messagingTransport);
 var orleans = builder.AddOrleans("pricing-cluster").WithClustering(orleansMembership).WithGrainStorage("quoting", deskState).WithGrainStorage("desk", deskState).WithReminders(deskState);
 
 var keycloak = builder.AddKeycloak("keycloak", 8080).WithRealmImport("../../../deploy/keycloak").WithDataVolume();

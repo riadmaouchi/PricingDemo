@@ -100,6 +100,11 @@ The value reaches every service through the AppHost; application code never chan
 | Pricing parameters API (Scalar) | `https://localhost:<port>/scalar/v1` | port in the dashboard |
 | Positions API (Scalar) | `https://localhost:<port>/scalar/v1` | port in the dashboard |
 | pgweb | link in the dashboard | — |
+| RedisInsight (Orleans membership and desk state) | link in the dashboard, with `mise run dev:tools` only | — |
+| Redpanda Console | link in the dashboard, with `mise run dev:tools` and `--Messaging:Transport=Redpanda` | — |
+| NUI (NATS) | link in the dashboard, with `mise run dev:tools` and the NATS transport; add the connection `nats://messaging:4222` once | — |
+
+`mise run dev:tools` (`--Tools:Testing=true`, `TestingTools` in the AppHost) adds the testing tools, off by default so that a plain `mise run dev` stays light.
 
 The local desk is served over HTTPS with the Aspire development certificate: Safari refuses `Secure` and `__Host-` cookies on `http://localhost`.
 

@@ -78,8 +78,8 @@ var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricin
     .WaitFor(deskState)
     .WithReference(instrumentsApi)
     .WithReference(pricingParametersApi)
-    .WithEnvironment("InternalServices__InstrumentsGrpc", instrumentsApi.GetEndpoint("https"))
-    .WithEnvironment("InternalServices__PricingParametersGrpc", pricingParametersApi.GetEndpoint("https"))
+    .WithEnvironment("InternalServices__InstrumentsGrpc", instrumentsApi.GetEndpoint(SecureScheme))
+    .WithEnvironment("InternalServices__PricingParametersGrpc", pricingParametersApi.GetEndpoint(SecureScheme))
     .WithEnvironment("ServiceAuthentication__TokenEndpoint", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing/protocol/openid-connect/token"))
     .WithEnvironment("ServiceAuthentication__ClientId", "pricing-engine")
     .WithEnvironment("ServiceAuthentication__ClientSecret", pricingEngineClientSecret)
@@ -102,7 +102,7 @@ var gateway = builder.AddDotnetProject("gateway", "../../Gateway/Gateway/Gateway
     .WaitForCompletion(keycloakDeskRoles);
 
 var gatewayClient = builder.AddDotnetProject("gateway-client", "../../Gateway/Gateway/Gateway.csproj")
-    .WithEndpoint("https", endpoint => endpoint.Port = ClientGatewayHttpsPort)
+    .WithEndpoint(SecureScheme, endpoint => endpoint.Port = ClientGatewayHttpsPort)
     .WithEndpoint("http", endpoint => endpoint.Port = ClientGatewayHttpPort)
     .WithReference(orleans.AsClient())
     .WithReference(deskState)
@@ -121,7 +121,7 @@ var gatewayClient = builder.AddDotnetProject("gateway-client", "../../Gateway/Ga
 builder.AddViteApp("web-client", "../../../web")
     .WithEndpoint("http", endpoint =>
     {
-        endpoint.UriScheme = "https";
+        endpoint.UriScheme = SecureScheme;
         endpoint.Port = ClientSitePort;
         endpoint.TargetPort = ClientSitePort;
         endpoint.IsProxied = false;
@@ -134,7 +134,7 @@ builder.AddViteApp("web-client", "../../../web")
 builder.AddViteApp("web", "../../../web")
     .WithEndpoint("http", endpoint =>
     {
-        endpoint.UriScheme = "https";
+        endpoint.UriScheme = SecureScheme;
         endpoint.Port = 5173;
         endpoint.TargetPort = 5173;
         endpoint.IsProxied = false;
@@ -149,6 +149,7 @@ internal static partial class Program
 {
     private const string KeycloakPlainHttpPort = "8080";
     private const string ClientSiteClientId = "pricing-client-site";
+    private const string SecureScheme = "https";
     private const int ClientSitePort = 5174;
     private const string ClientSiteOrigin = "https://localhost:5174";
     private const int ClientGatewayHttpsPort = 7142;

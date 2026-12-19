@@ -35,6 +35,13 @@ public sealed class GatewayAuthenticationOptions
 
     public IReadOnlyList<string> EffectiveScopes => Scopes.Length > 0 ? Scopes : DefaultScopes;
 
-    public IReadOnlyList<string> ScopesFor(GatewayAudience audience) =>
-        Scopes.Length > 0 ? Scopes : audience == GatewayAudience.Client ? ClientSiteScopes : DefaultScopes;
+    public IReadOnlyList<string> ScopesFor(GatewayAudience audience)
+    {
+        if (Scopes.Length > 0)
+        {
+            return Scopes;
+        }
+
+        return audience == GatewayAudience.Client ? ClientSiteScopes : DefaultScopes;
+    }
 }

@@ -26,6 +26,8 @@ public sealed partial class QuoteStreamGrain(
     ILogger<QuoteStreamGrain> logger) : DurableGrain, IQuoteStreamGrain, IRemindable, IDisposable
 {
     public const string UnpublishedLegsReminder = "unpublished-trade-legs";
+
+    public const string AutoPricingRulesAuthor = "auto-pricing rules";
     private static readonly TimeSpan FeedRetryDelay = TimeSpan.FromSeconds(1);
     private const string DeskHalted = "DeskHalted";
 
@@ -66,6 +68,11 @@ public sealed partial class QuoteStreamGrain(
 
         var settings = options.Value;
         stream = new QuoteStream(this.GetPrimaryKey(), request.ClientId, request.ToQuotedStrategy(), request.Quantity, timeProvider.GetUtcNow(), settings.StreamLifetime, settings.QuoteValidity, settings.MarketDataTolerance);
+        if (settings.EffectiveAutoPricingRules.PricingFor(stream.Option.UnderlyingSymbol, stream.Quantity) is var ruled && ruled != AutomaticPricing.Default)
+        {
+            stream.AdjustAutomaticPricing(ruled, timeProvider.GetUtcNow(), AutoPricingRulesAuthor);
+        }
+
         StartQuoting();
         LogOpened(stream.RequestId, stream.ClientId, stream.Option.UnderlyingSymbol, stream.Quantity);
         await NotifyAsync();

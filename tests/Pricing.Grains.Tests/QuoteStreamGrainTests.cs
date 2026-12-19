@@ -248,6 +248,20 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_request_arrives_priced_by_the_rules_of_its_underlying_and_size_and_says_so()
+    {
+        var (small, _) = await OpenOnQuotedChainAsync("RFSAUTORULES", quantity: 10m);
+        var (large, _) = await OpenOnQuotedChainAsync("RFSAUTORULES", quantity: 60m);
+
+        var smallView = await small.DescribeAsync();
+        var largeView = await large.DescribeAsync();
+
+        (smallView.HalfSpreadInTicks, smallView.SkewInTicks).ShouldBe((3, -1));
+        (largeView.HalfSpreadInTicks, largeView.SkewInTicks).ShouldBe((5, 0));
+        smallView.Decisions.ShouldContain(decision => decision.DecidedBy == QuoteStreamGrain.AutoPricingRulesAuthor);
+    }
+
+    [Fact]
     public async Task A_request_for_nothing_a_side_that_is_neither_buy_nor_sell_and_a_stream_never_requested_are_refused()
     {
         var (stream, request) = await OpenOnQuotedChainAsync("RFSREFUSALS");

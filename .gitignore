@@ -12,7 +12,7 @@ ci/node_modules/
 ci/sdk/
 deploy/helm/*/charts/*.tgz
 .DS_Store
-.local/
+.local
 **/StrykerOutput/
 web/test-results/
 web/playwright-report/

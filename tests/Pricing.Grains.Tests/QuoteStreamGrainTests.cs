@@ -279,6 +279,31 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task The_trader_replaces_the_configured_rules_and_the_next_request_is_priced_by_them()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var configured = await desk.DescribeAutoPricingRulesAsync();
+        configured.IsFromConfiguration.ShouldBeTrue();
+        configured.Rules.ShouldContain(rule => rule.UnderlyingSymbol == "RFSAUTORULES" && rule.HalfSpreadInTicks == 3);
+        try
+        {
+            (await desk.SetAutoPricingRulesAsync([new AutoPricingRuleLine("RFSSTOREDRULES", -1m, 2, 0)], "alice")).ShouldBe(IQuoteBlotterGrain.InvalidAutoPricingRules);
+            (await desk.SetAutoPricingRulesAsync([.. configured.Rules, new AutoPricingRuleLine(" RFSSTOREDRULES ", 0m, 6, 2)], "alice")).ShouldBeNull();
+
+            var stored = await desk.DescribeAutoPricingRulesAsync();
+            (stored.IsFromConfiguration, stored.ChangedBy, stored.Rules.Last().UnderlyingSymbol).ShouldBe((false, "alice", "RFSSTOREDRULES"));
+            stored.ChangedAt.ShouldNotBeNull();
+            var (stream, _) = await OpenOnQuotedChainAsync("RFSSTOREDRULES");
+            var view = await stream.DescribeAsync();
+            (view.HalfSpreadInTicks, view.SkewInTicks).ShouldBe((6, 2));
+        }
+        finally
+        {
+            await desk.SetAutoPricingRulesAsync(configured.Rules, "test");
+        }
+    }
+
+    [Fact]
     public async Task A_rule_for_a_delta_band_prices_the_request_once_its_option_is_valued_and_never_over_the_trader()
     {
         var (ruled, _) = await OpenOnQuotedChainAsync("RFSDELTARULES");

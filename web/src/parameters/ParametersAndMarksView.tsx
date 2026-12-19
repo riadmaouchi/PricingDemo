@@ -16,6 +16,7 @@ import {
 } from "../chains/pricingParameters";
 import { GatewayRequestError, readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { AutoPricingRulesEditor } from "../quotes/AutoPricingRulesEditor";
 import { ExpiryHolds } from "./ExpiryHolds";
 import {
   allPricingParametersPath,
@@ -251,6 +252,7 @@ export function ParametersAndMarksView() {
           )}
         </>
       )}
+      <AutoPricingRulesEditor />
     </section>
   );
 }

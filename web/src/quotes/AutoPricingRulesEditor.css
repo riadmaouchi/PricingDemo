@@ -1,0 +1,32 @@
+.auto-pricing-rules {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.auto-pricing-rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.auto-pricing-rules-table th {
+  padding: 0.25rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  text-align: left;
+}
+
+.auto-pricing-rules-table td {
+  padding: 0.15rem 0.25rem;
+}
+
+.auto-pricing-rules-table input {
+  min-width: 4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.auto-pricing-rules-actions {
+  display: flex;
+  gap: 0.5rem;
+}

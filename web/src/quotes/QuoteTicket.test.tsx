@@ -66,6 +66,13 @@ function ticketFor(option: QuotedOptionRequest = christmasPut) {
       MaximumNetDollarDeltaPerUnderlying: "5000000",
       MaximumNetVegaPerVolatilityPoint: "250000",
     })),
+    describeAutoPricingRules: vi.fn(async () => ({
+      Rules: [],
+      IsFromConfiguration: true,
+      ChangedBy: null,
+      ChangedAtUnixMilliseconds: null,
+    })),
+    setAutoPricingRules: vi.fn(async () => null),
   } satisfies QuoteRequestClient;
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

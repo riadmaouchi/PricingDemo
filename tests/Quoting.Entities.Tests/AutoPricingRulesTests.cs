@@ -71,4 +71,29 @@ public sealed class AutoPricingRulesTests
         rules.PricingFor("BTC", 1, 0.3).ShouldBe(new AutomaticPricing(2, 0));
         rules.PricingFor("BTC", 1, double.NaN).ShouldBe(new AutomaticPricing(2, 0));
     }
+
+    [Theory]
+    [InlineData(-1, 2, 0, 0, null, null)]
+    [InlineData(0, 0, 0, 0, null, null)]
+    [InlineData(0, 2, 0, -1, null, null)]
+    [InlineData(0, 2, 0, 0, -0.1, null)]
+    [InlineData(0, 2, 0, 0, null, 1.1)]
+    [InlineData(0, 2, 0, 0, 0.6, 0.4)]
+    [InlineData(0, 2, 60, 0, null, null)]
+    public void A_rule_a_trader_could_not_mean_is_invalid(int minimumQuantity, int halfSpread, int skew, int minimumEdge, double? minimumDelta, double? maximumDelta)
+    {
+        var rule = new AutoPricingRule("BTC", minimumQuantity, halfSpread, skew, minimumEdge, minimumDelta, maximumDelta);
+
+        rule.IsValid.ShouldBeFalse();
+        new AutoPricingRules([rule]).IsValid.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Rules_within_their_bounds_and_not_too_many_are_valid()
+    {
+        new AutoPricingRule(null, 0, 1, 0, 0, 0, 1).IsValid.ShouldBeTrue();
+        new AutoPricingRule("  ", 0, 1, 0).IsValid.ShouldBeFalse();
+        new AutoPricingRules([.. Enumerable.Repeat(new AutoPricingRule(null, 0, 1, 0), AutoPricingRules.MaximumRules)]).IsValid.ShouldBeTrue();
+        new AutoPricingRules([.. Enumerable.Repeat(new AutoPricingRule(null, 0, 1, 0), AutoPricingRules.MaximumRules + 1)]).IsValid.ShouldBeFalse();
+    }
 }

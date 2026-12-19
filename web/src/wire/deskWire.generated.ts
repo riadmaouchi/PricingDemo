@@ -1,3 +1,20 @@
+export type AutoPricingRuleMessage = {
+  UnderlyingSymbol: string | null;
+  MinimumQuantity: string;
+  HalfSpreadInTicks: number;
+  SkewInTicks: number;
+  MinimumEdgeInTicks: number;
+  MinimumAbsoluteDelta: number | null;
+  MaximumAbsoluteDelta: number | null;
+};
+
+export type AutoPricingRulesMessage = {
+  Rules: AutoPricingRuleMessage[];
+  IsFromConfiguration: boolean;
+  ChangedBy: string | null;
+  ChangedAtUnixMilliseconds: number | null;
+};
+
 export type BlotterChangesMessage = {
   IsSnapshot: boolean;
   Changed: QuoteStreamMessage[];
@@ -226,6 +243,7 @@ export type QuoteRequestHubInvocations = {
   Accept: (requestId: string, quoteVersion: number, side: string, seenPrice: string | null) => QuoteAcceptanceMessage;
   AdjustAutomaticPricing: (requestId: string, halfSpreadInTicks: number, skewInTicks: number) => void;
   Cancel: (requestId: string) => void;
+  DescribeAutoPricingRules: () => AutoPricingRulesMessage;
   DescribeDesk: () => DeskQuotingMessage;
   HaltQuoting: (reason: string) => number;
   PriceManually: (requestId: string, bid: string | null, ask: string | null) => void;
@@ -248,6 +266,7 @@ export type QuoteRequestHubInvocations = {
   ) => QuoteStreamMessage;
   Resume: (requestId: string) => void;
   ResumeQuoting: () => void;
+  SetAutoPricingRules: (rules: AutoPricingRuleMessage[]) => string | null;
   ShiftVolatility: (requestId: string, volatilityPoints: number) => void;
 };
 

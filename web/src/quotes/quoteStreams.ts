@@ -141,7 +141,7 @@ export function amountOf(wire: string | null): number {
 
 const groupedThousands = /^\d{1,3}(,\d{3})+(\.\d+)?$/;
 
-function decimalNotationOf(typed: string, language: DeskLanguage): string | null {
+export function decimalNotationOf(typed: string, language: DeskLanguage): string | null {
   const withoutSpaces = typed.replace(/\s/g, "");
   if (language === "en") {
     if (!withoutSpaces.includes(",")) {

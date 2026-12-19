@@ -1,4 +1,5 @@
 import { useContext } from "react";
+import type { AutoPricingRuleMessage, AutoPricingRulesMessage } from "../wire/deskWire.generated";
 import { blotterFollowing } from "./blotterChanges";
 import { QuoteRequestClientContext } from "./clientQuoteRequests";
 import { type QuoteRequestHub, type StopWatching, sharedQuoteRequestHub } from "./quoteRequestHub";
@@ -15,6 +16,8 @@ export interface DeskQuoteRequests {
   haltQuoting(reason: string): Promise<number>;
   resumeQuoting(): Promise<void>;
   describeDesk(): Promise<DeskQuotingMessage>;
+  describeAutoPricingRules(): Promise<AutoPricingRulesMessage>;
+  setAutoPricingRules(rules: AutoPricingRuleMessage[]): Promise<string | null>;
 }
 
 export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
@@ -30,6 +33,8 @@ export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
     haltQuoting: (reason) => hub.call("HaltQuoting", reason),
     resumeQuoting: () => hub.call("ResumeQuoting"),
     describeDesk: () => hub.call("DescribeDesk"),
+    describeAutoPricingRules: () => hub.call("DescribeAutoPricingRules"),
+    setAutoPricingRules: (rules) => hub.call("SetAutoPricingRules", rules),
   };
 }
 

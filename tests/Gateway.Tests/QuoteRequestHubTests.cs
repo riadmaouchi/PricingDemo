@@ -381,6 +381,35 @@ public sealed class QuoteRequestHubTests
         refusal.Message.ShouldBe("Refused: DeskHalted");
     }
 
+    [Fact]
+    public async Task A_trader_reads_and_sets_the_auto_pricing_rules_with_quantities_as_invariant_text()
+    {
+        var desk = Substitute.For<IQuoteBlotterGrain>();
+        grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
+        var changedAt = new DateTimeOffset(2026, 12, 19, 14, 0, 0, TimeSpan.Zero);
+        desk.DescribeAutoPricingRulesAsync().Returns(new AutoPricingRulesView([new AutoPricingRuleLine("BTC", 12.5m, 3, -1, 2, 0.4, 0.6)], false, "alice", changedAt));
+        desk.SetAutoPricingRulesAsync(Arg.Any<AutoPricingRuleLine[]>(), Arg.Any<string>()).Returns((string?)null);
+        var hub = HubSignedInAs("sub-1", "alice");
+
+        var described = await hub.DescribeAutoPricingRules();
+        var refusal = await hub.SetAutoPricingRules([new AutoPricingRuleMessage(null, "100.5", 4, 0, 1, null, 0.1)]);
+        var unreadable = await hub.SetAutoPricingRules([new AutoPricingRuleMessage(null, "many", 4, 0, 1, null, null)]);
+        var missing = await hub.SetAutoPricingRules([null!]);
+
+        described.ShouldBe(new AutoPricingRulesMessage([new AutoPricingRuleMessage("BTC", "12.5", 3, -1, 2, 0.4, 0.6)], false, "alice", changedAt.ToUnixTimeMilliseconds()), new AutoPricingRulesComparer());
+        refusal.ShouldBeNull();
+        await desk.Received(1).SetAutoPricingRulesAsync(Arg.Is<AutoPricingRuleLine[]>(lines => lines.Single() == new AutoPricingRuleLine(null, 100.5m, 4, 0, 1, null, 0.1)), "alice");
+        (unreadable, missing).ShouldBe((IQuoteBlotterGrain.InvalidAutoPricingRules, IQuoteBlotterGrain.InvalidAutoPricingRules));
+    }
+
+    private sealed class AutoPricingRulesComparer : IEqualityComparer<AutoPricingRulesMessage>
+    {
+        public bool Equals(AutoPricingRulesMessage? x, AutoPricingRulesMessage? y) =>
+            x is not null && y is not null && x.Rules.SequenceEqual(y.Rules) && (x.IsFromConfiguration, x.ChangedBy, x.ChangedAtUnixMilliseconds) == (y.IsFromConfiguration, y.ChangedBy, y.ChangedAtUnixMilliseconds);
+
+        public int GetHashCode(AutoPricingRulesMessage obj) => obj.Rules.Length;
+    }
+
     [Theory]
     [InlineData(nameof(QuoteRequestHub.RequestStream), DeskRoles.ClientPolicy)]
     [InlineData(nameof(QuoteRequestHub.WatchStream), DeskRoles.ClientPolicy)]
@@ -394,6 +423,8 @@ public sealed class QuoteRequestHubTests
     [InlineData(nameof(QuoteRequestHub.Reject), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.HaltQuoting), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.ResumeQuoting), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.DescribeAutoPricingRules), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.SetAutoPricingRules), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.DescribeDesk), DeskRoles.TraderPolicy)]
     public void Each_hub_method_requires_the_desk_role_of_its_user(string method, string policy) =>
         typeof(QuoteRequestHub).GetMethod(method)!.GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)

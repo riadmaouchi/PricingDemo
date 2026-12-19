@@ -53,6 +53,13 @@ function fakeClient() {
     haltQuoting: vi.fn(async () => 2),
     resumeQuoting: vi.fn(async () => {}),
     describeDesk: vi.fn(async () => deskState.status),
+    describeAutoPricingRules: vi.fn(async () => ({
+      Rules: [],
+      IsFromConfiguration: true,
+      ChangedBy: null,
+      ChangedAtUnixMilliseconds: null,
+    })),
+    setAutoPricingRules: vi.fn(async () => null),
   } satisfies QuoteRequestClient;
   return {
     client,

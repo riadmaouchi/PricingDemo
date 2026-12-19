@@ -246,6 +246,30 @@ public sealed partial class QuoteBlotterGrain(
             : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint));
     }
 
+    public Task<AutoPricingRulesView> DescribeAutoPricingRulesAsync() =>
+        Task.FromResult(record.State.AutoPricingRules is { } stored
+            ? new AutoPricingRulesView([.. stored], false, record.State.AutoPricingRulesChangedBy, record.State.AutoPricingRulesChangedAt)
+            : new AutoPricingRulesView([.. options.Value.EffectiveAutoPricingRules.Rules.Select(QuoteStreamMapping.ToLine)], true, null, null));
+
+    public async Task<string?> SetAutoPricingRulesAsync(AutoPricingRuleLine[] rules, string decidedBy)
+    {
+        var entities = new AutoPricingRules([.. rules.Select(QuoteStreamMapping.ToEntity)]);
+        if (!entities.IsValid)
+        {
+            return IQuoteBlotterGrain.InvalidAutoPricingRules;
+        }
+
+        record.State.AutoPricingRules = [.. entities.Rules.Select(QuoteStreamMapping.ToLine)];
+        record.State.AutoPricingRulesChangedBy = decidedBy;
+        record.State.AutoPricingRulesChangedAt = timeProvider.GetUtcNow();
+        await PersistAsync();
+        LogAutoPricingRulesChanged(decidedBy, entities.Rules.Count);
+        return null;
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{DecidedBy} set {RuleCount} auto-pricing rules")]
+    private partial void LogAutoPricingRulesChanged(string decidedBy, int ruleCount);
+
     public async Task<string?> ReserveExposureAsync(IReadOnlyList<DeskChainGreeks> trade)
     {
         var greeks = trade.Select(QuoteStreamMapping.ToEntity).ToArray();

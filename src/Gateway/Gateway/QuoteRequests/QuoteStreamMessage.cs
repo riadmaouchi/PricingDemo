@@ -60,6 +60,46 @@ public sealed record BlotterChangesMessage(bool IsSnapshot, QuoteStreamMessage[]
         new(changes.IsSnapshot, [.. changes.Changed.Select(QuoteStreamMessages.ToDeskMessage)], [.. changes.Removed.Select(requestId => requestId.ToString())]);
 }
 
+public sealed record AutoPricingRuleMessage(
+    string? UnderlyingSymbol,
+    string MinimumQuantity,
+    int HalfSpreadInTicks,
+    int SkewInTicks,
+    int MinimumEdgeInTicks,
+    double? MinimumAbsoluteDelta,
+    double? MaximumAbsoluteDelta)
+{
+    public static AutoPricingRuleMessage Of(AutoPricingRuleLine line) =>
+        new(line.UnderlyingSymbol, line.MinimumQuantity.ToString(CultureInfo.InvariantCulture), line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta);
+
+    public static AutoPricingRuleLine[]? ToLines(AutoPricingRuleMessage?[]? rules)
+    {
+        if (rules is null || rules.Any(rule => rule is null))
+        {
+            return null;
+        }
+
+        var lines = new List<AutoPricingRuleLine>();
+        foreach (var rule in rules)
+        {
+            if (!decimal.TryParse(rule!.MinimumQuantity, NumberStyles.Number, CultureInfo.InvariantCulture, out var minimumQuantity))
+            {
+                return null;
+            }
+
+            lines.Add(new AutoPricingRuleLine(rule.UnderlyingSymbol, minimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta));
+        }
+
+        return [.. lines];
+    }
+}
+
+public sealed record AutoPricingRulesMessage(AutoPricingRuleMessage[] Rules, bool IsFromConfiguration, string? ChangedBy, long? ChangedAtUnixMilliseconds)
+{
+    public static AutoPricingRulesMessage Of(AutoPricingRulesView view) =>
+        new([.. view.Rules.Select(AutoPricingRuleMessage.Of)], view.IsFromConfiguration, view.ChangedBy, view.ChangedAt?.ToUnixTimeMilliseconds());
+}
+
 public sealed record DeskQuotingMessage(
     bool IsHalted,
     long? HaltedAtUnixMilliseconds,

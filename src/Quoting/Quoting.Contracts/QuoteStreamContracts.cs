@@ -206,6 +206,7 @@ public interface IQuoteStreamGrain : IGrainWithGuidKey
 public interface IQuoteBlotterGrain : IGrainWithStringKey
 {
     const string Desk = "desk";
+    const string InvalidAutoPricingRules = "InvalidAutoPricingRules";
 
     [Alias("Record")]
     Task RecordAsync(QuoteStreamView view);
@@ -237,6 +238,13 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
     [Orleans.Concurrency.AlwaysInterleave]
     [Alias("IsQuotingHalted")]
     Task<bool> IsQuotingHaltedAsync();
+
+    [Orleans.Concurrency.AlwaysInterleave]
+    [Alias("DescribeAutoPricingRules")]
+    Task<AutoPricingRulesView> DescribeAutoPricingRulesAsync();
+
+    [Alias("SetAutoPricingRules")]
+    Task<string?> SetAutoPricingRulesAsync(AutoPricingRuleLine[] rules, string decidedBy);
 }
 
 [GenerateSerializer]
@@ -246,3 +254,24 @@ public sealed record BlotterChanges(
     [property: Id(0)] bool IsSnapshot,
     [property: Id(1)] QuoteStreamView[] Changed,
     [property: Id(2)] Guid[] Removed);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.AutoPricingRuleLine")]
+public sealed record AutoPricingRuleLine(
+    [property: Id(0)] string? UnderlyingSymbol,
+    [property: Id(1)] decimal MinimumQuantity,
+    [property: Id(2)] int HalfSpreadInTicks,
+    [property: Id(3)] int SkewInTicks,
+    [property: Id(4)] int MinimumEdgeInTicks = 0,
+    [property: Id(5)] double? MinimumAbsoluteDelta = null,
+    [property: Id(6)] double? MaximumAbsoluteDelta = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.AutoPricingRulesView")]
+public sealed record AutoPricingRulesView(
+    [property: Id(0)] AutoPricingRuleLine[] Rules,
+    [property: Id(1)] bool IsFromConfiguration,
+    [property: Id(2)] string? ChangedBy,
+    [property: Id(3)] DateTimeOffset? ChangedAt);

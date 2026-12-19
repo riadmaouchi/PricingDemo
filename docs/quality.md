@@ -47,6 +47,10 @@ Two pull requests, each green, once broke `main` together (a test and a signatur
 
 Requiring branches up to date with `main` before merging was tried and turned off the same day: every merge sent every other green pull request back to a full run, and with about ten open pull requests the 20 concurrent jobs of the free runners queued for hours. A dispatched run (`workflow_dispatch` with `base-ref` and `pull-request`) is still planned like a pull request; the release pull request uses it.
 
+## Runner minutes counted every day
+
+The daily `watches` report adds the runner minutes of every CI job of the last seven days per group, whatever its outcome, each job rounded up to the minute as GitHub counts it, with each group's share (`runnerMinutesByGroup` in `ci/budget/stageBudget.ts`). Next to the median duration against `ci/stage-budget.json`, it shows where the free runners go: on 17 December, a mutation group mutating a whole project for a changed test took 1 h 40 of them.
+
 ## Flaky tests named every day
 
 The daily `watches` workflow lists the CI jobs of the week that failed and then passed on a rerun of the same run, reads the log of each failed attempt and names the tests that failed there (desk Vitest, .NET Microsoft Testing Platform and Node test runner formats, `failedTestsOf` in `ci/budget/pipelineHealth.ts`), ranked by the attempts they failed, in the job summary and the watches issue. A test named there is fixed at its cause (on 17 December, a view loaded on demand that came too late under coverage) or quarantined, never retried silently.

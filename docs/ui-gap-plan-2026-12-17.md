@@ -26,7 +26,7 @@ References read: Paradigm (RFQ builder, unified markets), Deribit Block RFQ (mak
 | Inbox notified in real time, sorted by urgency | Deribit maker channel, Reactive Trader sell side | Inbox with seconds left and edge (#201) | Sound or visual alert on arrival, unseen count in the tab | High |
 | Quote by leg or by package | Paradigm leg prices, quoting by leg or by spread | Package price with automatic leg split | Edit one leg price and let the package follow, or the reverse | Medium |
 | Pass on a request in one action | Reactive Trader "pass" | Reject with a reason | A one-key pass with preset reasons | High |
-| Client quality next to the request (fill ratio, recent requests, profitability of the flow) | Deribit `taker_rating` | Client id only | Client card: requests, hit ratio, mark-out of past trades | High |
+| Client quality next to the request (fill ratio, recent requests, profitability of the flow) | Deribit `taker_rating` | Client id only | Client card: requests, hit ratio, mark-out of past trades (done without mark-out: hit ratio, sides and contracts from the blotter; mark-out waits for the market after each trade, row below) | High |
 | Pricing tiers per client and size ladders (wider spreads for larger size or weaker clients) | Dealer pricing literature (size ladders, tiers) | One spread and skew per request, size widening | Tiers per client and size, applied automatically, overridable | High |
 | Inventory skew: lean the price against the desk position | Dealer pricing literature | Manual skew in ticks | Automatic skew from the desk delta and vega of the underlying | Medium |
 | Cancel every quote at once | Deribit `cancel_all_block_rfq_quotes` | Desk halt | Already covered by the halt; add a keyboard shortcut | Low |

@@ -100,6 +100,29 @@ const cockpitMessageTree = {
   },
   parametersView: {
     title: { fr: "Paramètres et marks du desk", en: "Desk parameters and marks" },
+    expiryHolds: {
+      title: {
+        fr: "Paramètres forcés par échéance · {{underlying}}",
+        en: "Parameters forced per expiry · {{underlying}}",
+      },
+      none: {
+        fr: "Aucune échéance forcée : chacune suit le sous-jacent.",
+        en: "No expiry forced: each follows the underlying.",
+      },
+      expiryDate: { fr: "Échéance", en: "Expiry" },
+      volatility: { fr: "Volatilité %", en: "Volatility %" },
+      riskFreeRate: { fr: "Taux %", en: "Rate %" },
+      dividendYield: { fr: "Dividende %", en: "Dividend %" },
+      hold: { fr: "Forcer cette échéance", en: "Force this expiry" },
+      changed: { fr: "{{underlying}} {{expiry}} mis à jour", en: "{{underlying}} {{expiry}} updated" },
+      refusals: {
+        halfCarry: {
+          fr: "Le portage force le taux et le dividende ensemble",
+          en: "The carry forces the rate and the dividend together",
+        },
+        notANumber: { fr: "Un pourcentage attendu", en: "A percentage is expected" },
+      },
+    },
     reasonForActions: {
       fr: "Motif des retours au marché (obligatoire pour un grand écart)",
       en: "Reason for going back to the market (required for a large move)",

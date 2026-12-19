@@ -31,6 +31,21 @@ export interface Provenance {
   commit: string;
   generatedAt: string;
   repository: string;
+  release?: string;
+  releases?: readonly string[];
+  mutationScores?: Readonly<Record<string, number>>;
+}
+
+const releaseTag = /^v(\d+)\.(\d+)\.(\d+)$/;
+
+export function releasesNewestFirst(names: readonly string[]): string[] {
+  const versionOf = (name: string) => (releaseTag.exec(name) ?? []).slice(1).map(Number);
+  return names
+    .filter((name) => releaseTag.test(name))
+    .sort((left, right) => {
+      const [leftVersion, rightVersion] = [versionOf(left), versionOf(right)];
+      return (rightVersion[0] ?? 0) - (leftVersion[0] ?? 0) || (rightVersion[1] ?? 0) - (leftVersion[1] ?? 0) || (rightVersion[2] ?? 0) - (leftVersion[2] ?? 0);
+    });
 }
 
 const attributeOf = (element: string, attribute: string) => new RegExp(String.raw`\b${attribute}="([^"]*)"`).exec(element)?.[1];
@@ -234,6 +249,7 @@ body { margin: 0; background: var(--surface); color: var(--text); font: 15px/1.5
 .hero-inner, main { max-width: 1120px; margin: 0 auto; }
 .hero h1 { margin: 0 0 8px; font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -0.02em; }
 .hero p { margin: 0; max-width: 720px; color: rgb(255 255 255 / 85%); }
+.hero .releases { margin-top: 12px; }
 .chip { display: inline-flex; gap: 6px; align-items: center; margin-top: 16px; padding: 4px 12px; border-radius: 999px; background: rgb(255 255 255 / 14%); color: #fff; font-size: 0.85rem; text-decoration: none; }
 main { padding: 0 16px 64px; margin-top: -56px; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
@@ -307,13 +323,18 @@ search.addEventListener("input", filter);
 onlyBroken.addEventListener("change", filter);
 `;
 
+const mutationOf = (provenance: Provenance, context: string) => {
+  const score = provenance.mutationScores?.[context];
+  return score === undefined ? "" : ` · mutation ${score} %`;
+};
+
 export function renderedPage(contexts: readonly Context[], provenance: Provenance): string {
   const tally = tallyOf(contexts);
   const health = percentOf(tally.passed, tally.rules - tally.skipped);
   const contextCards = contexts
     .map((context) => {
       const contextTally = tallyOf([context]);
-      return `<a class="card context-card" href="#${anchorOf(context.name)}"><div class="name">${contextIcons[context.name] ?? "📦"} ${escaped(displayNameOf(context.name))}</div><div class="count">${rulesCount(contextTally.rules)}${contextTally.failed > 0 ? ` · ${contextTally.failed} broken` : ""}</div><div class="bar"><i style="width:${percentOf(contextTally.passed, contextTally.rules - contextTally.skipped)}%"></i></div></a>`;
+      return `<a class="card context-card" href="#${anchorOf(context.name)}"><div class="name">${contextIcons[context.name] ?? "📦"} ${escaped(displayNameOf(context.name))}</div><div class="count">${rulesCount(contextTally.rules)}${contextTally.failed > 0 ? ` · ${contextTally.failed} broken` : ""}${mutationOf(provenance, context.name)}</div><div class="bar"><i style="width:${percentOf(contextTally.passed, contextTally.rules - contextTally.skipped)}%"></i></div></a>`;
     })
     .join("");
   const sections = contexts
@@ -325,13 +346,16 @@ export function renderedPage(contexts: readonly Context[], provenance: Provenanc
           return `<details class="card"${broken ? " open" : ""} data-topic="${escaped(topic.name.toLowerCase())}" data-broken="${broken}"><summary>${escaped(topic.name)}<span class="count">${topic.rules.length}</span></summary><ul>${topic.rules.map(ruleLine).join("")}</ul></details>`;
         })
         .join("");
-      return `<section id="${anchorOf(context.name)}"><header><h2>${contextIcons[context.name] ?? "📦"} ${escaped(displayNameOf(context.name))}</h2><span class="tally">${rulesCount(contextTally.rules)} · ${contextTally.passed} hold${contextTally.failed > 0 ? ` · <strong>${contextTally.failed} broken</strong>` : ""}</span></header>${topics}</section>`;
+      return `<section id="${anchorOf(context.name)}"><header><h2>${contextIcons[context.name] ?? "📦"} ${escaped(displayNameOf(context.name))}</h2><span class="tally">${rulesCount(contextTally.rules)} · ${contextTally.passed} hold${contextTally.failed > 0 ? ` · <strong>${contextTally.failed} broken</strong>` : ""}${mutationOf(provenance, context.name)}</span></header>${topics}</section>`;
     })
     .join("");
   const kinds = kindsOf(contexts)
     .map(([kind, count]) => `<span class="badge kind-${kind}">${count} ${kindLabels[kind]}</span>`)
     .join("");
   const commitLink = `https://github.com/${provenance.repository}/commit/${provenance.commit}`;
+  const releaseChip = provenance.release ? `<a class="chip" href="https://github.com/${provenance.repository}/releases/tag/${escaped(provenance.release)}">release ${escaped(provenance.release)}</a> ` : "";
+  const releaseLinks = (provenance.releases ?? []).map((release) => `<a class="chip" href="${escaped(release)}/">${escaped(release)}</a>`).join(" ");
+  const releasesNav = releaseLinks ? `<p class="releases">Rules each release proved: ${releaseLinks}</p>` : "";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -344,7 +368,8 @@ export function renderedPage(contexts: readonly Context[], provenance: Provenanc
 <div class="hero"><div class="hero-inner">
 <h1>Pricing platform rules</h1>
 <p>Every rule below is a test of the platform, read from its name and proved by the CI. Rename a test and its rule follows.</p>
-<a class="chip" href="${commitLink}">commit ${escaped(provenance.commit.slice(0, 8))} · ${escaped(provenance.generatedAt)}</a>
+${releaseChip}<a class="chip" href="${commitLink}">commit ${escaped(provenance.commit.slice(0, 8))} · ${escaped(provenance.generatedAt)}</a>
+${releasesNav}
 </div></div>
 <main>
 <div class="kpis">

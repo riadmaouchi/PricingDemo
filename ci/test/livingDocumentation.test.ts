@@ -5,6 +5,7 @@ import {
   displayNameOf,
   kindOf,
   livingDocumentation,
+  releasesNewestFirst,
   renderedPage,
   resultsOfJUnit,
   resultsOfTrx,
@@ -111,5 +112,22 @@ describe("living documentation", () => {
     assert.match(page, /class="ring" style="--value:75" data-label="75%"/);
     assert.match(page, /<a class="card context-card" href="#positions"><div class="name">📒 Positions<\/div><div class="count">1 rule<\/div><div class="bar"><i style="width:100%"><\/i>/);
     assert.match(page, /<span class="badge kind-desk">4 desk<\/span><span class="badge kind-integration">1 integration<\/span>/);
+  });
+
+  it("shows the mutation score of each context and the release a page belongs to", () => {
+    const contexts = livingDocumentation([...resultsOfTrx("Quoting.Entities.Tests", trx), ...resultsOfJUnit("Desk", junit)]);
+    const page = renderedPage(contexts, { commit: "0123456789abcdef", generatedAt: "2026-12-19 18:00 UTC", repository: "owner/repo", release: "v0.6.0", mutationScores: { Quoting: 87.5 } });
+
+    assert.match(page, /mutation 87.5 %/);
+    assert.equal(page.match(/mutation \d/g)?.length, 2);
+    assert.match(page, /href="https:\/\/github.com\/owner\/repo\/releases\/tag\/v0.6.0">release v0.6.0</);
+    assert.doesNotMatch(page, /Rules each release proved/);
+  });
+
+  it("lists the pages of earlier releases, newest first, and nothing that is not a release", () => {
+    assert.deepEqual(releasesNewestFirst(["badges", "v0.2.0", "v0.10.1", "v0.9.3", "index.html", "v1.0.0-rc.1", "v0.10.0"]), ["v0.10.1", "v0.10.0", "v0.9.3", "v0.2.0"]);
+    const page = renderedPage([], { commit: "0123456789abcdef", generatedAt: "2026-12-19 18:00 UTC", repository: "owner/repo", releases: ["v0.6.0", "v0.5.0"] });
+
+    assert.match(page, /Rules each release proved: <a class="chip" href="v0.6.0\/">v0.6.0<\/a> <a class="chip" href="v0.5.0\/">v0.5.0<\/a>/);
   });
 });

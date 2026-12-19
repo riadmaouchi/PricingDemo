@@ -87,6 +87,25 @@ export function failedTestsOf(log: string): string[] {
   return [...names].sort((left, right) => left.localeCompare(right));
 }
 
+const rerunFlake = /flaky test: [^:]+: (\S+)\s*$/;
+
+export const groupsRerunningTheirTests = ["quality", "concurrency", "integration"];
+
+export function isGroupRerunningItsTests(jobName: string): boolean {
+  return groupsRerunningTheirTests.includes(groupOf(jobName));
+}
+
+export function rerunFlakesOf(log: string): string[] {
+  const names = new Set<string>();
+  for (const line of log.replace(ansiEscape, "").split("\n")) {
+    const flake = rerunFlake.exec(line);
+    if (flake) {
+      names.add(flake[1] as string);
+    }
+  }
+  return [...names].sort((left, right) => left.localeCompare(right));
+}
+
 export function flakyTestsReport(failedTestsPerAttempt: string[][]): string {
   const counts = new Map<string, number>();
   for (const name of failedTestsPerAttempt.flat()) {
@@ -98,5 +117,5 @@ export function flakyTestsReport(failedTestsPerAttempt: string[][]): string {
   const lines = [...counts.entries()]
     .sort(([leftName, left], [rightName, right]) => right - left || leftName.localeCompare(rightName))
     .map(([name, count]) => `- ${name}: failed in ${count} attempt(s) that passed on a rerun`);
-  return ["Tests that failed, then passed on a rerun (flaky, fix or quarantine them):", ...lines].join("\n");
+  return ["Tests that failed, then passed on a rerun, in a rerun of the job or in the rerun of its failed tests (flaky, fix them):", ...lines].join("\n");
 }

@@ -18,11 +18,32 @@ export function outcomeOfTrx(name: string, trx: string): TestRunOutcome {
   return { name, total: count("total"), passed: count("passed"), failed: count("failed"), failedTests };
 }
 
+export interface FlakyTests {
+  name: string;
+  tests: string[];
+}
+
+export function rerunFilterOf(failedTests: readonly string[]): string[] {
+  const withoutArguments = (test: string) => (test.includes("(") ? test.slice(0, test.indexOf("(")) : test).trim();
+  return [...new Set(failedTests.map(withoutArguments).filter((test) => test.length > 0))].sort((left, right) => left.localeCompare(right));
+}
+
+export function flakyTestsOf(firstAttempt: TestRunOutcome, rerun: TestRunOutcome): string[] {
+  if (rerun.total === 0 || rerun.failed > 0) {
+    return [];
+  }
+  return rerunFilterOf(firstAttempt.failedTests);
+}
+
+export function flakyLogLines(flaky: readonly FlakyTests[]): string[] {
+  return flaky.flatMap((run) => run.tests.map((test) => `flaky test: ${run.name}: ${test}`));
+}
+
 export function lastLines(text: string, count: number): string {
   return text.trimEnd().split("\n").slice(-count).join("\n");
 }
 
-export function groupSummary(group: string, passed: boolean, detail: string, outcomes: TestRunOutcome[]): string {
+export function groupSummary(group: string, passed: boolean, detail: string, outcomes: TestRunOutcome[], flaky: readonly FlakyTests[] = []): string {
   const lines = [`### ${passed ? "✅" : "❌"} ${group}`, ""];
   if (outcomes.length > 0) {
     const total = outcomes.reduce((sum, outcome) => sum + outcome.total, 0);
@@ -35,6 +56,10 @@ export function groupSummary(group: string, passed: boolean, detail: string, out
     if (failedTests.length > 0) {
       lines.push("", "Failed tests:", ...failedTests);
     }
+  }
+  const flakyTests = flaky.flatMap((run) => run.tests.map((test) => `- ${run.name}: ${test}`));
+  if (flakyTests.length > 0) {
+    lines.push("", "⚠️ Flaky tests (failed, then passed when rerun alone; the group stays red until they are fixed):", ...flakyTests);
   }
   if (!passed) {
     lines.push("", "```", lastLines(detail, 40), "```");

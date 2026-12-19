@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { failedAttemptJobIds, failedTestsOf, failuresOnMain, flakyTestsReport, healthReport, type JobAttempt, unstableJobs } from "../budget/pipelineHealth.ts";
+import { failedAttemptJobIds, failedTestsOf, failuresOnMain, flakyTestsReport, healthReport, isGroupRerunningItsTests, type JobAttempt, rerunFlakesOf, unstableJobs } from "../budget/pipelineHealth.ts";
 
 const attempt = (runId: number, attemptNumber: number, name: string, conclusion: string, onMain = false): JobAttempt => ({ runId, attempt: attemptNumber, name, conclusion, onMain });
 
@@ -77,7 +77,23 @@ describe("pipeline health", () => {
     assert.equal(flakyTestsReport([]), "No test failed and then passed on a rerun this week.");
     assert.equal(
       flakyTestsReport([["b", "a"], ["a"]]),
-      "Tests that failed, then passed on a rerun (flaky, fix or quarantine them):\n- a: failed in 2 attempt(s) that passed on a rerun\n- b: failed in 1 attempt(s) that passed on a rerun",
+      "Tests that failed, then passed on a rerun, in a rerun of the job or in the rerun of its failed tests (flaky, fix them):\n- a: failed in 2 attempt(s) that passed on a rerun\n- b: failed in 1 attempt(s) that passed on a rerun",
     );
   });
 });
+
+describe("flakes found by the rerun of failed tests", () => {
+  it("reads the flaky tests a job reran, once each, and only from the groups that rerun their tests", () => {
+    const log = [
+      "2026-12-19T13:04:00Z 33  : ┆ flaky test: Pricing.Grains.Tests: Pricing.Grains.Tests.QuoteStreamGrainTests.A_trade_the_journal_could_not_record",
+      "2026-12-19T13:04:01Z flaky test: Gateway.Tests: Gateway.Tests.HubTests.Reconnects",
+      "2026-12-19T13:04:01Z flaky test: Gateway.Tests: Gateway.Tests.HubTests.Reconnects",
+      "nothing to see",
+    ].join("\n");
+
+    assert.deepEqual(rerunFlakesOf(log), ["Gateway.Tests.HubTests.Reconnects", "Pricing.Grains.Tests.QuoteStreamGrainTests.A_trade_the_journal_could_not_record"]);
+    assert.equal(isGroupRerunningItsTests("check (quality)"), true);
+    assert.equal(isGroupRerunningItsTests("check (desk)"), false);
+  });
+});
+

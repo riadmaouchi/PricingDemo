@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Orleans.Concurrency;
 using Pricing.Contracts;
@@ -10,7 +11,7 @@ namespace Pricing.Grains;
 [Reentrant]
 public sealed class OptionChainGrain(
     OpenOptionChainPricingSheet openPricingSheet,
-    TimeProvider timeProvider,
+    [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
     PricingEngineMetrics metrics,
     IOptions<PricingGrainOptions> options) : Grain, IOptionChainGrain
 {

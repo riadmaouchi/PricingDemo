@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Pricing.Contracts;
@@ -31,7 +32,7 @@ public sealed class DeskVolatilityMarksRecord
 
 public sealed partial class DeskVolatilityMarksGrain(
     [PersistentState("volatility-marks", DeskStorage.Name)] IPersistentState<DeskVolatilityMarksRecord> record,
-    TimeProvider timeProvider,
+    [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
     IOptions<PricingGrainOptions> options,
     PricingEngineMetrics metrics,
     ILogger<DeskVolatilityMarksGrain> logger) : Grain, IDeskVolatilityMarksGrain

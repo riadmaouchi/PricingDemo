@@ -10,7 +10,7 @@ public sealed class DeskVolatilityMarksGrainTests(PricingClusterFixture fixture)
     public async Task A_trader_changes_the_marks_of_an_expiry_with_the_version_read_and_every_revision_is_kept()
     {
         var marks = fixture.Cluster.GrainFactory.GetGrain<IDeskVolatilityMarksGrain>("MARKSHISTORY");
-        var expiry = new DateOnly(2027, 3, 26);
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime).AddDays(97);
 
         var first = await marks.ChangeAsync(expiry, 2, -1, 0, "alice");
         var stale = await marks.ChangeAsync(expiry, 3, 0, 0, "bob");
@@ -56,7 +56,7 @@ public sealed class DeskVolatilityMarksGrainTests(PricingClusterFixture fixture)
     public async Task A_large_change_needs_a_reason_kept_with_its_revision_and_a_change_beyond_ten_points_is_refused()
     {
         var marks = fixture.Cluster.GrainFactory.GetGrain<IDeskVolatilityMarksGrain>("MARKSGUARDS");
-        var expiry = new DateOnly(2027, 6, 25);
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime).AddDays(188);
 
         var withoutReason = await marks.ChangeAsync(expiry, 4, 0, 0, "alice");
         var withReason = await marks.ChangeAsync(expiry, 4, 0, 0, "alice", "  vol event after the fed  ");
@@ -75,7 +75,7 @@ public sealed class DeskVolatilityMarksGrainTests(PricingClusterFixture fixture)
     public async Task Marks_go_back_to_the_market_at_the_end_of_their_lifetime_with_a_revision_saying_so()
     {
         var marks = fixture.Cluster.GrainFactory.GetGrain<IDeskVolatilityMarksGrain>("MARKSLIFETIME");
-        var expiry = new DateOnly(2027, 9, 24);
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime).AddDays(279);
         (await marks.ChangeAsync(expiry, 1.5, -1, 0, "alice")).IsAccepted.ShouldBeTrue();
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

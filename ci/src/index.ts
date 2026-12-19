@@ -297,7 +297,7 @@ export class PricingPlatform {
   @func()
   async timeTravelTests(daysAhead = 365, onlyProject = ""): Promise<string> {
     const travelling = this.compiledWorkspace().withEnvVariable("PRICING_TESTS_DAYS_AHEAD", `${daysAhead}`);
-    const projects = onlyProject ? [onlyProject] : await this.unitTestProjects();
+    const projects = onlyProject ? [onlyProject] : await this.coveredTestProjects();
     const tested = await this.testedInPool(projects.map((project) => ({ project, compiled: travelling })));
     return `${tested.length} test projects passed ${daysAhead} days ahead`;
   }

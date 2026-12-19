@@ -22,7 +22,7 @@ public sealed partial class QuoteStreamGrain(
     IQuoteRequestJournalRetention journalRetention,
     IOptions<QuotingGrainOptions> options,
     IMessagePublisher publisher,
-    TimeProvider timeProvider,
+    [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
     ILogger<QuoteStreamGrain> logger) : DurableGrain, IQuoteStreamGrain, IRemindable, IDisposable
 {
     public const string UnpublishedLegsReminder = "unpublished-trade-legs";

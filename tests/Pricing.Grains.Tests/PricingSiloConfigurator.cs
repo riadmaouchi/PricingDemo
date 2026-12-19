@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Orleans.Journaling;
 using Orleans.Providers;
 using Orleans.TestingHost;
+using Pricing.Contracts;
 using Pricing.UseCases;
 using Quoting.Grains;
 
@@ -17,6 +18,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
 
     public void Configure(ISiloBuilder siloBuilder)
     {
+        siloBuilder.Services.AddKeyedSingleton<TimeProvider>(MarketClock.Key, TestClock.Current);
         siloBuilder.Services.AddPricingGrainServices(new ConfigurationBuilder().Build());
         siloBuilder.Services.Configure<PricingGrainOptions>(options =>
         {

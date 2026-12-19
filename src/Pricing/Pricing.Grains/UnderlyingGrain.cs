@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Pricing.Contracts;
@@ -6,7 +7,7 @@ using Pricing.UseCases;
 
 namespace Pricing.Grains;
 
-public sealed partial class UnderlyingGrain(IOptions<PricingGrainOptions> options, TimeProvider timeProvider, PricingEngineMetrics metrics, ILogger<UnderlyingGrain> logger) : Grain, IUnderlyingGrain
+public sealed partial class UnderlyingGrain(IOptions<PricingGrainOptions> options, [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider, PricingEngineMetrics metrics, ILogger<UnderlyingGrain> logger) : Grain, IUnderlyingGrain
 {
     private readonly HashSet<DateOnly> followedExpiries = [];
     private readonly CompositeSpot compositeSpot = new(options.Value.VenueQuoteStalenessThreshold);

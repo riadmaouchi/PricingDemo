@@ -9,6 +9,7 @@ Commands run from the repository root unless stated otherwise. Tools come from `
 | `mise run dev` | Whole platform with Aspire: services as processes, dependencies in Podman containers, desk on https://localhost:5173 |
 | `mise run tooling:status` | Which workstation tools are installed and by whom |
 | `mise run platform:verify` | Render every environment twice and check schemas, namespaces, Pod Security, network policy selectors, Argo CD ordering and render reproducibility |
+| `mise run platform:check-delivery` | On the running workstation platform: sign the trader in, call the APIs and watch the nearest BTC expiry stream on a fresh spot; every delivery ends with it |
 | `mise run platform:create` | Podman machine, Cluster API management cluster, workload cluster, Argo CD and the whole platform; safe to rerun |
 | `mise run platform:update` | Deliver what changed: rebuild only images whose content changed, pause the nodes only if the machine lacks memory, restart only changed services |
 | `mise run platform:sync` | Republish `deploy/` and the cluster definitions without rebuilding images, then follow the delivery |

@@ -238,7 +238,7 @@ flowchart LR
 |---|---|---|---|
 | `market-data.venue-spot-ticks` | Latest value only | Feeder (every replica) | Silo (`VenueSpotTickHandler` → `UnderlyingGrain`) |
 | `market-data.option-chain-quotes` | Latest value only | Feeder (every replica) | Silo (`OptionChainQuotesTickHandler` → `UnderlyingGrain` → `OptionChainGrain`) |
-| `instruments.option-chain-listed` | Durable | Instruments (outbox) | — (audit, future consumers) |
+| `instruments.option-chain-listed` | Durable | Instruments (outbox) | — (audit, future consumers; decision 0036) |
 | `instruments.option-chain-revised` | Durable | Instruments (outbox) | Silo (`OptionChainRevisedHandler`: chains reload their composition) |
 | `pricing-parameters.underlying-parameters-changed` | Durable | PricingParameters (outbox) | Silo (`UnderlyingPricingParametersChangedHandler`) |
 | `quoting.trades-executed` | Durable, idempotent by trade id | Quoting (grain state written first, then published) | Positions (competing consumer, booked exactly once) |

@@ -617,3 +617,15 @@ The texts of the blotter, positions, pricing sheets, parameters and marks, risk 
 | Cockpit (`index.html`) | 196.0 KB | 193.6 KB |
 
 The `quotes` texts (a third of the shared texts) were part of the messages both pages load at startup, although only lazy components read them: the ticket, its payoff, its notices, the blotter, the grid and the inspector. They now live in `quoteMessages`, added when one of those modules loads (`addQuoteMessages`); the built startup chunks of both pages were checked to read no `quotes.` key before the move.
+
+## DOM environment of the desk tests: jsdom against happy-dom (20 December 2026)
+
+`npx vitest run --project browser` (513 tests that read the DOM), same machine, `jsdom` 31.3.0 against `happy-dom` 21.0.4, alternated three times.
+
+| Round | jsdom | happy-dom |
+|---|---:|---:|
+| 1 | 15.0 s | 18.3 s |
+| 2 | 15.6 s | 14.9 s |
+| 3 | 15.3 s | 10.2 s |
+
+Every test passes under both. jsdom is steady around 15 s; happy-dom swings from 10 to 18 s, so no gain can be claimed. The desk keeps `jsdom`; measure again on a quiet machine before revisiting.

@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { alertArrivals, type BrowserAlerts, notificationAlerts } from "./browserAlerts";
 import type { QuoteStreamMessage } from "./quoteStreams";
 import { titleWithUnseen } from "./requestInbox";
 import { streamNoticeOf } from "./streamNotices";
 
-export function useStreamNotices(stream: QuoteStreamMessage | null) {
+export function useStreamNotices(stream: QuoteStreamMessage | null, alerts: BrowserAlerts = notificationAlerts) {
   const { t } = useTranslation();
   const previous = useRef<QuoteStreamMessage | null>(null);
   const unseen = useRef(0);
@@ -25,7 +26,15 @@ export function useStreamNotices(stream: QuoteStreamMessage | null) {
       unseen.current += 1;
       document.title = titleWithUnseen(document.title, unseen.current);
     }
-  }, [stream, t]);
+    if (stream !== null) {
+      alertArrivals(
+        [{ requestId: `${stream.RequestId}-${notice}`, text }],
+        t("quotes.notificationTitle"),
+        document.visibilityState === "hidden",
+        alerts,
+      );
+    }
+  }, [stream, t, alerts]);
   useEffect(() => {
     const seen = () => {
       if (document.visibilityState === "visible") {

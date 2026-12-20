@@ -458,6 +458,8 @@ const deskMessages = {
         en: "No later expiry lists this option: the position cannot be rolled.",
       },
     },
+    notificationTitle: { fr: "Votre demande de prix", en: "Your request for a price" },
+    enableAlerts: { fr: "Me prévenir hors de l'onglet", en: "Alert me outside the tab" },
     closing: {
       sell: {
         fr: "Pour clôturer, vendez {{contracts}} contrats au prix demandé.",

@@ -1,5 +1,5 @@
 import { BriefcaseIcon } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -12,9 +12,11 @@ import { chainKeyOf, liveChainsOf, portfolioValuationOf } from "./portfolioMarks
 import "./LivePortfolio.css";
 
 function ChainFeed({
-  chain,
+  underlyingSymbol,
+  expiryDate,
   onBoard,
-}: Readonly<{ chain: ChainSelection; onBoard: (key: string, board: TraderBoard) => void }>) {
+}: Readonly<ChainSelection & { onBoard: (key: string, board: TraderBoard) => void }>) {
+  const chain = useMemo(() => ({ underlyingSymbol, expiryDate }), [underlyingSymbol, expiryDate]);
   const { board } = useOptionChainStream(chain);
   useEffect(() => {
     if (board) {
@@ -34,7 +36,8 @@ export function LivePortfolio({
   const formatters = useDeskFormatters();
   const [boards, setBoards] = useState<ReadonlyMap<string, TraderBoard>>(new Map());
   const keepBoard = useCallback(
-    (key: string, board: TraderBoard) => setBoards((current) => new Map(current).set(key, board)),
+    (key: string, board: TraderBoard) =>
+      setBoards((current) => (current.get(key) === board ? current : new Map(current).set(key, board))),
     [],
   );
   const valuation = portfolioValuationOf(portfolio, boards);
@@ -44,7 +47,12 @@ export function LivePortfolio({
     <section className="own-portfolio" aria-label={t("trades.portfolio.title")}>
       <h2 className="panel-title">{t("trades.portfolio.title")}</h2>
       {liveChainsOf(portfolio).map((chain) => (
-        <ChainFeed key={chainKeyOf(chain)} chain={chain} onBoard={keepBoard} />
+        <ChainFeed
+          key={chainKeyOf(chain)}
+          underlyingSymbol={chain.underlyingSymbol}
+          expiryDate={chain.expiryDate}
+          onBoard={keepBoard}
+        />
       ))}
       {portfolio.lines.length === 0 ? (
         <EmptyState

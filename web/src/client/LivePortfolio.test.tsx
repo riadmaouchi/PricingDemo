@@ -6,9 +6,14 @@ import { traderBoardMessage } from "../chains/traderBoardMessages.testkit";
 import { formattersFor } from "../i18n/deskLanguage";
 import type { Portfolio } from "./portfolio";
 
-const streamed = vi.hoisted(() => ({ board: null as unknown }));
+const streamed = vi.hoisted(() => ({ board: null as unknown, selections: new Set<unknown>() }));
 
-vi.mock("../chains/useOptionChainStream", () => ({ useOptionChainStream: () => ({ board: streamed.board }) }));
+vi.mock("../chains/useOptionChainStream", () => ({
+  useOptionChainStream: (selection: unknown) => {
+    streamed.selections.add(selection);
+    return { board: streamed.board };
+  },
+}));
 
 const { LivePortfolio } = await import("./LivePortfolio");
 
@@ -68,5 +73,20 @@ describe("live portfolio of a client", () => {
 
     expect(screen.getByText(i18next.t("client.portfolio.waiting"))).toBeInTheDocument();
     expect(screen.getByText(i18next.t("client.portfolio.value")).nextElementSibling).toHaveTextContent("—");
+  });
+
+  it("follows each chain with one selection however often the portfolio is rendered again", async () => {
+    streamed.board = boardOf();
+    streamed.selections.clear();
+
+    const { rerender } = render(<LivePortfolio portfolio={portfolio} />);
+    rerender(<LivePortfolio portfolio={{ ...portfolio, lines: portfolio.lines.map((line) => ({ ...line })) }} />);
+
+    await waitFor(() =>
+      expect(screen.getByText(i18next.t("client.portfolio.value")).nextElementSibling).toHaveTextContent(
+        shown(formatters.price.format(2_100)),
+      ),
+    );
+    expect(streamed.selections.size).toBe(1);
   });
 });

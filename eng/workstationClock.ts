@@ -4,6 +4,8 @@ const maximumSkewSeconds = Number(process.env.PRICING_MAXIMUM_CLOCK_SKEW_SECONDS
 
 export const isWithin = (skewSeconds: number, maximum: number) => Math.abs(skewSeconds) <= maximum;
 
+export const setClockCommandAt = (hostMilliseconds: number) => `sudo date -u -s @${Math.floor(hostMilliseconds / 1000)} >/dev/null`;
+
 function skewSeconds(): number {
   const machineSeconds = Number(inMachineOrNothing("date +%s").replace("\r", ""));
   return Math.floor(Date.now() / 1000) - machineSeconds;
@@ -20,6 +22,11 @@ export async function syncWorkstationClock(): Promise<void> {
   await pause(8);
   inMachine("sudo chronyc -a makestep");
   skew = skewSeconds();
+  if (!isWithin(skew, maximumSkewSeconds)) {
+    console.log(`Time servers did not answer (still ${skew} s away): setting the machine clock from ${workstationHost.hostName}`);
+    inMachine(setClockCommandAt(Date.now()));
+    skew = skewSeconds();
+  }
   if (!isWithin(skew, maximumSkewSeconds)) {
     throw new Error(`Machine clock still ${skew} s away from ${workstationHost.hostName}: OIDC sign-in and quote validities fail until it is fixed`);
   }

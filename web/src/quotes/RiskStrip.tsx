@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { compositeSpotOf } from "../desk/spotIndex";
 import { describeVenues, useVenueHealth } from "../desk/venueHealth";
+import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { alertArrivals, type BrowserAlerts, notificationAlerts } from "./browserAlerts";
 import { deltaHedgeOf } from "./deltaHedge";
@@ -12,6 +13,8 @@ import { HaltQuoting } from "./HaltQuoting";
 import { type LimitLevel, limitKeyOf, limitsRisenOf, limitUsagesOf } from "./limitUsage";
 import type { DeskQuotingMessage } from "./quoteStreams";
 import "./RiskStrip.css";
+
+addCockpitViewMessages();
 
 const riskRefreshInMilliseconds = 3_000;
 

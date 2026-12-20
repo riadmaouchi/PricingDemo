@@ -5,6 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { describeExpiry } from "../chains/expiryCalendar";
 import type { TraderBoard } from "../chains/traderBoard";
 import { readFromGateway } from "../gateway/gatewayRequests";
+import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { optionNameOf } from "../i18n/optionNames";
 import { useDeskClock } from "../shell/deskClock";
@@ -26,6 +27,8 @@ import {
   valuationPointOf,
 } from "./positionMarks";
 import { WhatIfPanel } from "./WhatIfPanel";
+
+addCockpitViewMessages();
 
 const refreshIntervalInMilliseconds = 3_000;
 

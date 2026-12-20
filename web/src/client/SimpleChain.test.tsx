@@ -119,6 +119,36 @@ describe("simple chain of the client", () => {
     expect(within(away as HTMLElement).getAllByRole("cell")[0]).toHaveTextContent("—");
   });
 
+  it("shows the delta and theta of each side on demand, a dash where the engine has none", () => {
+    view(
+      boardOf({
+        values: {
+          BidPrice: strikes.map(() => 100),
+          AskPrice: strikes.map(() => 120),
+          Delta: strikes.map((strike) => (strike === 60_000 ? 0.52 : Number.NaN)),
+          Theta: strikes.map(() => -12.5),
+        },
+      }),
+    );
+    expect(screen.queryByRole("columnheader", { name: i18next.t("client.chain.callDelta") })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("client.chain.greeks") }));
+
+    expect(screen.getByRole("button", { name: i18next.t("client.chain.greeks") })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const atTheMoney = within(screen.getByRole("table"))
+      .getAllByRole("row")
+      .find((row) => within(row).queryByRole("rowheader")?.textContent === formattersFor("fr").strike.format(60_000));
+    const cells = within(atTheMoney as HTMLElement)
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+    expect(cells[0]).toBe(formattersFor("fr").greek.format(-12.5 / 365));
+    expect(cells[1]).toBe(formattersFor("fr").greek.format(0.52));
+    expect(screen.getAllByRole("columnheader")).toHaveLength(11);
+  });
+
   it("waits for the chain", () => {
     view(null);
 

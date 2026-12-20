@@ -51,6 +51,7 @@
   background: var(--positive-soft);
 }
 
+.simple-chain-greek,
 .simple-chain-volatility {
   color: var(--muted-foreground);
 }

@@ -21,6 +21,7 @@ export function SimpleChain({
   const formatters = useDeskFormatters();
   const { open } = useQuoteTickets();
   const [showsEveryStrike, setShowsEveryStrike] = useState(false);
+  const [showsGreeks, setShowsGreeks] = useState(false);
   const rows = useMemo(() => (board ? buildStrikeRows(board) : []), [board]);
   if (!board) {
     return <p className="panel-hint">{t("client.chain.waiting")}</p>;
@@ -50,6 +51,10 @@ export function SimpleChain({
       </button>
     );
   };
+  const greek = (row: StrikeRow, side: ChainSide, measure: "Delta" | "Theta") => {
+    const value = (side === "call" ? row.call : row.put)?.[measure];
+    return value === undefined || !Number.isFinite(value) ? "—" : formatters.greek.format(value);
+  };
   const volatility = (row: StrikeRow, side: ChainSide) => {
     const value = shownVolatility((side === "call" ? row.call : row.put)?.MidImpliedVolatility);
     return value === null ? "—" : formatters.volatility.format(value);
@@ -64,6 +69,14 @@ export function SimpleChain({
         <Button
           variant="outline"
           size="sm"
+          aria-pressed={showsGreeks}
+          onClick={() => setShowsGreeks((shows) => !shows)}
+        >
+          {t("client.chain.greeks")}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
           aria-pressed={showsEveryStrike}
           onClick={() => setShowsEveryStrike((shows) => !shows)}
         >
@@ -74,6 +87,8 @@ export function SimpleChain({
         <caption className="sr-only">{t("client.chain.title", { underlying: board.UnderlyingSymbol })}</caption>
         <thead>
           <tr>
+            {showsGreeks && <th scope="col">{t("client.chain.callTheta")}</th>}
+            {showsGreeks && <th scope="col">{t("client.chain.callDelta")}</th>}
             <th scope="col">{t("client.chain.callVolatility")}</th>
             <th scope="col">{t("client.chain.callBid")}</th>
             <th scope="col">{t("client.chain.callAsk")}</th>
@@ -81,6 +96,8 @@ export function SimpleChain({
             <th scope="col">{t("client.chain.putBid")}</th>
             <th scope="col">{t("client.chain.putAsk")}</th>
             <th scope="col">{t("client.chain.putVolatility")}</th>
+            {showsGreeks && <th scope="col">{t("client.chain.putDelta")}</th>}
+            {showsGreeks && <th scope="col">{t("client.chain.putTheta")}</th>}
           </tr>
         </thead>
         <tbody>
@@ -89,6 +106,8 @@ export function SimpleChain({
               key={row.strike}
               className={row.moneyness === "at-the-money" ? "simple-chain-row--at-the-money" : undefined}
             >
+              {showsGreeks && <td className="simple-chain-greek">{greek(row, "call", "Theta")}</td>}
+              {showsGreeks && <td className="simple-chain-greek">{greek(row, "call", "Delta")}</td>}
               <td className="simple-chain-volatility">{volatility(row, "call")}</td>
               <td>{price(row, "call", "BidPrice")}</td>
               <td>{price(row, "call", "AskPrice")}</td>
@@ -96,6 +115,8 @@ export function SimpleChain({
               <td>{price(row, "put", "BidPrice")}</td>
               <td>{price(row, "put", "AskPrice")}</td>
               <td className="simple-chain-volatility">{volatility(row, "put")}</td>
+              {showsGreeks && <td className="simple-chain-greek">{greek(row, "put", "Delta")}</td>}
+              {showsGreeks && <td className="simple-chain-greek">{greek(row, "put", "Theta")}</td>}
             </tr>
           ))}
         </tbody>

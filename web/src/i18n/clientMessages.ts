@@ -132,6 +132,10 @@ const clientMessageTree = {
       days_other: { fr: "dans {{count}} jours", en: "in {{count}} days" },
     },
     navigation: { fr: "Navigation", en: "Navigation" },
+    workspaces: {
+      trade: { fr: "Trader", en: "Trade" },
+      portfolio: { fr: "Portefeuille", en: "Portfolio" },
+    },
     guide: {
       title: { fr: "Premiers pas", en: "First steps" },
       progress: { fr: "Étape {{step}} sur {{steps}}", en: "Step {{step}} of {{steps}}" },

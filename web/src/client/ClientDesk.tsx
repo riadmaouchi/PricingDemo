@@ -9,6 +9,8 @@ import { AccountMenu } from "../shell/AccountMenu";
 import { type DeskTheme, type DeskThemePreference, isDarkDeskTheme } from "../shell/deskTheme";
 import { useNow } from "../shell/useNow";
 import type { WidgetKind } from "../workspaces/workspaces";
+import { FirstVisitGuide } from "./FirstVisitGuide";
+import { Glossary } from "./Glossary";
 import { SimpleChain } from "./SimpleChain";
 
 addClientMessages();
@@ -84,6 +86,7 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
             ))}
           </nav>
           <span className="client-header-spacer" />
+          <Glossary />
           <AccountMenu
             displayName={client.displayName}
             label={t("client.account.open", { name: client.displayName })}
@@ -115,6 +118,7 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
           )}
           {section === "trade" && (
             <section className="client-trade" aria-label={t("client.sections.trade")}>
+              <FirstVisitGuide />
               <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices(client)} />
             </section>
           )}

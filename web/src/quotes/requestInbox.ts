@@ -98,4 +98,4 @@ export function titleWithUnseen(title: string, unseen: number): string {
   return unseen > 0 ? `(${unseen}) ${bare}` : bare;
 }
 
-export const passReasons = ["sizeTooLarge", "marketTooFast", "noAppetite"] as const;
+export { passReasonCodes as passReasons } from "./quoteStreams";

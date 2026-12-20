@@ -59,6 +59,26 @@ public sealed class DeskExposure
         return IsBeyondAndGrowing(NetVegaPerVolatilityPoint, vegaAfter, limits.MaximumNetVegaPerVolatilityPoint) ? RiskRefusal.NetVegaTooLarge : null;
     }
 
+    public decimal AcceptableShareOf(IReadOnlyList<ChainGreeks> trade, DeskGreekLimits limits)
+    {
+        var deltaShares = trade
+            .GroupBy(chain => chain.UnderlyingSymbol, StringComparer.Ordinal)
+            .Select(underlying => ShareWithin(DollarDeltaOf(underlying.Key), underlying.Sum(chain => chain.DollarDelta), limits.MaximumNetDollarDeltaPerUnderlying));
+        var vegaShare = ShareWithin(NetVegaPerVolatilityPoint, trade.Sum(chain => chain.VegaPerVolatilityPoint), limits.MaximumNetVegaPerVolatilityPoint);
+        return deltaShares.Append(vegaShare).Min();
+    }
+
+    private static decimal ShareWithin(decimal held, decimal traded, decimal limit)
+    {
+        if (traded == 0)
+        {
+            return 1m;
+        }
+
+        var reachable = Math.Max(limit, Math.Abs(held));
+        return Math.Clamp((reachable - Math.Sign(traded) * held) / Math.Abs(traded), 0m, 1m);
+    }
+
     public void Book(IReadOnlyList<ChainGreeks> trade)
     {
         foreach (var chain in trade)

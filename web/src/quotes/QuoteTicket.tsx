@@ -46,6 +46,7 @@ import {
 import { usePriceFlash } from "./usePriceFlash";
 import { useStreamNotices } from "./useStreamNotices";
 import { reasonOf, useTicker } from "./useTicker";
+import "./QuotePartialOffer.css";
 
 addQuoteMessages();
 
@@ -452,6 +453,9 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
   const { attach, recordOpenStream, startOver } = useQuoteTickets();
   const [stream, setStream] = useState<QuoteStreamMessage | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [offeredPart, setOfferedPart] = useState<{ requestId: string; side: ClientSide; quantity: string } | null>(
+    null,
+  );
   const [isSending, setIsSending] = useState(false);
   const [seen, setSeen] = useState<SeenPrice | null>(null);
   const { language } = useDeskLanguage();
@@ -493,20 +497,27 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
     }
   };
 
-  const hit = async (side: ClientSide) => {
+  const hit = async (side: ClientSide, part: string | null = null) => {
     if (!stream) {
       return;
     }
     setIsSending(true);
+    setOfferedPart(null);
     const price = clientPriceOf(stream, side);
     setSeen(price === null ? null : { requestId: stream.RequestId, side, price: amountOf(price) });
     try {
-      const outcome = await client.accept(stream.RequestId, stream.QuoteVersion, side, price);
+      const outcome =
+        part === null
+          ? await client.accept(stream.RequestId, stream.QuoteVersion, side, price)
+          : await client.acceptPart(stream.RequestId, stream.QuoteVersion, side, price, part);
       setNotice(
         outcome.IsAccepted
           ? null
           : t(`quotes.rejection.${outcome.Rejection ?? "NotStreaming"}` as "quotes.rejection.NotStreaming"),
       );
+      if (!outcome.IsAccepted && outcome.AcceptableQuantity) {
+        setOfferedPart({ requestId: stream.RequestId, side, quantity: outcome.AcceptableQuantity });
+      }
     } catch (error) {
       setNotice(failureOf(t, reasonOf(error)));
     } finally {
@@ -624,6 +635,26 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
         <p className="quote-notice" role={notice ? "alert" : undefined}>
           {notice ?? ""}
         </p>
+        {offeredPart !== null && stream?.RequestId === offeredPart.requestId && isOpen(stream) && (
+          <div className="quote-partial-offer">
+            <p>
+              {t("quotes.partial.offer", {
+                quantity: formatters.amount.format(amountOf(offeredPart.quantity)),
+                requested: formatters.amount.format(amountOf(stream.Quantity)),
+              })}
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              disabled={isSending || clientPriceOf(stream, offeredPart.side) === null}
+              onClick={() => void hit(offeredPart.side, offeredPart.quantity)}
+            >
+              {t(offeredPart.side === "Buy" ? "quotes.partial.buy" : "quotes.partial.sell", {
+                quantity: formatters.amount.format(amountOf(offeredPart.quantity)),
+              })}
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

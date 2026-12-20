@@ -22,6 +22,7 @@ describe("quote request hooks", () => {
     expect(renderHook(() => useDeskQuoteRequests()).result.current).toBe(desk.result.current);
     expect(Object.keys(client.result.current).sort()).toEqual([
       "accept",
+      "acceptPart",
       "cancel",
       "requestStrategy",
       "requestStream",

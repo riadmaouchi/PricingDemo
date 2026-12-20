@@ -326,6 +326,12 @@ public sealed partial class QuoteBlotterGrain(
         return null;
     }
 
+    public Task<decimal> AcceptableExposureShareAsync(IReadOnlyList<DeskChainGreeks> trade)
+    {
+        exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
+        return Task.FromResult(exposure.AcceptableShareOf([.. trade.Select(QuoteStreamMapping.ToEntity)], options.Value.GreekLimits));
+    }
+
     public async Task ReleaseExposureAsync(IReadOnlyList<DeskChainGreeks> trade)
     {
         exposure.Release(trade.Select(QuoteStreamMapping.ToEntity).ToArray());

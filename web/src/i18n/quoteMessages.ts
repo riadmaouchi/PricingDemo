@@ -132,6 +132,14 @@ const quoteMessageTree = {
     cancel: { fr: "Annuler la demande", en: "Cancel the request" },
     newRequest: { fr: "Nouvelle demande", en: "New request" },
     traded: { fr: "{{side}} de {{quantity}} à {{price}}", en: "{{side}} of {{quantity}} at {{price}}" },
+    partial: {
+      offer: {
+        fr: "Le desk peut traiter {{quantity}} des {{requested}} demandés, au prix affiché.",
+        en: "The desk can trade {{quantity}} of the {{requested}} requested, at the price shown.",
+      },
+      buy: { fr: "Acheter {{quantity}}", en: "Buy {{quantity}}" },
+      sell: { fr: "Vendre {{quantity}}", en: "Sell {{quantity}}" },
+    },
     rejectedBecause: { fr: "Refusé par le desk : {{reason}}", en: "Rejected by the desk: {{reason}}" },
     failed: { fr: "Demande refusée : {{reason}}", en: "Request refused: {{reason}}" },
     side: {
@@ -148,6 +156,10 @@ const quoteMessageTree = {
     },
     rejection: {
       NotStreaming: { fr: "Le prix n'est plus coté", en: "The price is no longer quoted" },
+      QuantityNotOffered: {
+        fr: "Cette quantité n'est pas proposée par la demande",
+        en: "This quantity is not offered by the request",
+      },
       NoPriceOnThatSide: { fr: "Pas de prix de ce côté", en: "No price on that side" },
       StaleQuote: { fr: "Le prix a changé, réessayez", en: "The price moved, try again" },
       QuoteExpired: { fr: "Le prix a expiré, réessayez", en: "The price expired, try again" },

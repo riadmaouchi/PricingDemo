@@ -146,7 +146,7 @@ public sealed record DeskQuotingMessage(
 
 public sealed record QuoteDecisionMessage(long AtUnixMilliseconds, string DecidedBy, string Kind, string Detail);
 
-public sealed record QuoteAcceptanceMessage(bool IsAccepted, string? Rejection, string? TradeId, string? Price);
+public sealed record QuoteAcceptanceMessage(bool IsAccepted, string? Rejection, string? TradeId, string? Price, string? AcceptableQuantity = null);
 
 public static class QuoteStreamMessages
 {
@@ -250,5 +250,5 @@ public static class QuoteStreamMessages
             : null;
 
     public static QuoteAcceptanceMessage ToMessage(this AcceptanceOutcome outcome) =>
-        new(outcome.IsAccepted, outcome.Rejection, outcome.TradeId?.ToString(), outcome.Price.ToWire());
+        new(outcome.IsAccepted, outcome.Rejection, outcome.TradeId?.ToString(), outcome.Price.ToWire(), outcome.AcceptableQuantity.ToWire());
 }

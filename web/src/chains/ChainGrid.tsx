@@ -13,6 +13,7 @@ import type { TFunction } from "i18next";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { type DeskFormatters, useDeskFormatters } from "../i18n/deskLanguage";
+import { addQuoteMessages } from "../i18n/quoteMessages";
 import { registerDeskGridModules } from "../shell/gridModules";
 import { deskGridTheme } from "../shell/gridTheme";
 import {
@@ -27,6 +28,8 @@ import { isCrossedMarket } from "./crossedMarkets";
 import { bestEdgeOf, isOutOfTheMoney, isSignal, marketPositionOf, type TradeSignal } from "./marketPosition";
 import type { StrikeRow } from "./strikeRows";
 import type { OptionMeasure } from "./traderBoard";
+
+addQuoteMessages();
 
 registerDeskGridModules();
 

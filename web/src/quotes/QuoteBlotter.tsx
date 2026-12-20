@@ -18,7 +18,7 @@ import { blotterKeyActionOf, isTypingIn, neighbourOf, priceKeyEffectOf } from ".
 import { alertArrivals, type BrowserAlerts, notificationAlerts, useBrowserAlertPermission } from "./browserAlerts";
 import { ClientMarkOut } from "./ClientMarkOut";
 import { ClientTierField } from "./ClientTierField";
-import { clientCardOf } from "./clientCard";
+import { clientCardOf, clientTiersOf } from "./clientCard";
 import { readClientMarkOuts } from "./clientMarkOuts";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import { HaltQuoting } from "./HaltQuoting";
@@ -66,6 +66,7 @@ import {
   traderAlertStorageKey,
 } from "./traderAlerts";
 import { reasonOf } from "./useTicker";
+import "./ClientStanding.css";
 
 addQuoteMessages();
 
@@ -610,6 +611,53 @@ function DeskExposure({ desk }: Readonly<{ desk: DeskQuotingMessage }>) {
 
 type BlotterFilter = "all" | "open";
 
+const clientTiersRefreshInMilliseconds = 30_000;
+
+function useClientTiers(): ReadonlyMap<string, string> {
+  const client = useDeskQuoteRequests();
+  const [tiers, setTiers] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    let isCurrent = true;
+    const read = () =>
+      client
+        .describeAutoPricingRules()
+        .then((rules) => {
+          if (isCurrent) {
+            setTiers(clientTiersOf(rules.ClientTiers));
+          }
+        })
+        .catch(() => {});
+    void read();
+    const timer = window.setInterval(() => void read(), clientTiersRefreshInMilliseconds);
+    return () => {
+      isCurrent = false;
+      window.clearInterval(timer);
+    };
+  }, [client]);
+  return tiers;
+}
+
+function ClientStanding({
+  clientId,
+  streams,
+  tiers,
+}: Readonly<{ clientId: string; streams: readonly QuoteStreamMessage[]; tiers: ReadonlyMap<string, string> }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const tier = tiers.get(clientId);
+  const hitRatio = clientCardOf(clientId, streams).hitRatio;
+  return (
+    <span className="blotter-client-standing">
+      {tier && <span className="blotter-client-tier">{tier}</span>}
+      {hitRatio !== null && (
+        <span className="blotter-client-hits" title={t("blotter.clientCard.hitRatio")}>
+          {t("blotter.hitRatioShort", { ratio: formatters.volatility.format(hitRatio) })}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function storedTraderAlerts(): string | null {
   try {
     return window.localStorage.getItem(traderAlertStorageKey);
@@ -640,6 +688,7 @@ export function QuoteBlotter({
   const [failure, setFailure] = useState<string | null>(null);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
   const [filter, setFilter] = useState<BlotterFilter>("all");
+  const clientTiers = useClientTiers();
   const [alertPreferences, setAlertPreferences] = useState<TraderAlertPreferences>(() =>
     readTraderAlerts(storedTraderAlerts()),
   );
@@ -928,6 +977,7 @@ export function QuoteBlotter({
                   >
                     <TableCell className="blotter-client" title={stream.ClientId}>
                       {clientLabelOf(stream)}
+                      <ClientStanding clientId={stream.ClientId} streams={streams} tiers={clientTiers} />
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
                       <button

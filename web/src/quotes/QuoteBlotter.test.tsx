@@ -39,6 +39,7 @@ function blotterClient(
   alerts: BrowserAlerts = browserWithoutAlerts,
   readMarkOuts: typeof readClientMarkOuts = noMarkOut,
   chime: () => void = () => {},
+  clientTiers: { ClientId: string; Tier: string }[] = [],
 ) {
   let blotter: ((views: QuoteStreamMessage[]) => void) | null = null;
   const stopWatching = vi.fn();
@@ -67,7 +68,7 @@ function blotterClient(
       IsFromConfiguration: true,
       ChangedBy: null,
       ChangedAtUnixMilliseconds: null,
-      ClientTiers: [],
+      ClientTiers: clientTiers,
     })),
     setAutoPricingRules: vi.fn(async () => null),
     setClientTier: vi.fn(async () => null),
@@ -660,6 +661,29 @@ describe("quote blotter", () => {
 
     expect(sound).toHaveAttribute("aria-pressed", "true");
     expect(chime).toHaveBeenCalledOnce();
+  });
+
+  it("names the tier of each client and how often it traded the prices it was given beside its request", async () => {
+    const { pushBlotter } = blotterClient(openDesk, browserWithoutAlerts, noMarkOut, () => {}, [
+      { ClientId: "client-1", Tier: "gold" },
+    ]);
+
+    pushBlotter([
+      quoteStream({ RequestId: "open", ClientId: "client-1" }),
+      quoteStream({ RequestId: "traded", ClientId: "client-1", Status: "Accepted" }),
+      quoteStream({ RequestId: "lost", ClientId: "client-1", Status: "Expired" }),
+      quoteStream({ RequestId: "other", ClientId: "client-2" }),
+    ]);
+
+    const row = (requestId: string) => document.querySelector(`[data-request-id="${requestId}"]`) as HTMLElement;
+    expect(await within(row("open")).findByText("gold")).toHaveClass("blotter-client-tier");
+    expect(
+      within(row("open")).getByTitle(i18next.t("blotter.clientCard.hitRatio")).textContent?.replace(/\s/g, " "),
+    ).toBe(
+      i18next.t("blotter.hitRatioShort", { ratio: formattersFor("fr").volatility.format(0.5) }).replace(/\s/g, " "),
+    );
+    expect(row("other").querySelector(".blotter-client-tier")).toBeNull();
+    expect(row("other").querySelector(".blotter-client-hits")).toBeNull();
   });
 
   it("keeps the sound and the quiet mode of the trader, and says nothing aloud while quiet", () => {

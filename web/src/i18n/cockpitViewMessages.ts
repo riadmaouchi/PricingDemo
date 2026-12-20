@@ -117,6 +117,7 @@ const cockpitViewMessageTree = {
     enableBrowserAlerts: { fr: "Alerter hors de l'onglet", en: "Alert outside the tab" },
     browserAlertsOn: { fr: "Alertes du navigateur actives", en: "Browser alerts on" },
     arrivalSound: { fr: "Son à l'arrivée", en: "Sound on arrival" },
+    hitRatioShort: { fr: "{{ratio}} traités", en: "{{ratio}} traded" },
     quietMode: { fr: "Mode silencieux", en: "Quiet mode" },
     expiringSoon: {
       fr: "Expire dans {{seconds}} s : {{client}} · {{option}}",

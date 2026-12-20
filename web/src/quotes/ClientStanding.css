@@ -1,0 +1,19 @@
+.blotter-client-standing {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: 0.1rem;
+  font-size: var(--type-2xs);
+}
+
+.blotter-client-tier {
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+
+.blotter-client-hits {
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}

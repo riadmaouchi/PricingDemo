@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { type CSSProperties, useEffect, useId, useState } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -56,6 +56,8 @@ type QuoteTicketProps = {
 const countdownRefreshInMilliseconds = 100;
 const clientSides: ClientSide[] = ["Sell", "Buy"];
 
+export const holdToTradeInMilliseconds = 500;
+
 function ClientSideButton({
   stream,
   side,
@@ -73,18 +75,56 @@ function ClientSideButton({
   const flash = usePriceFlash(amountOf(sidePrice));
   const flashClass = flash ? ` quote-side--flash-${flash}` : "";
   const priceLabelKey = side === "Buy" ? "quotes.buy" : "quotes.sell";
+  const holdTimer = useRef<number | null>(null);
+  const [isHolding, setIsHolding] = useState(false);
+  const release = () => {
+    if (holdTimer.current !== null) {
+      window.clearTimeout(holdTimer.current);
+      holdTimer.current = null;
+    }
+    setIsHolding(false);
+  };
+  useEffect(
+    () => () => {
+      if (holdTimer.current !== null) {
+        window.clearTimeout(holdTimer.current);
+      }
+    },
+    [],
+  );
   return (
     <Button
       type="button"
       className={`quote-side quote-side--${side.toLowerCase()}${flashClass}`}
       data-flash={flash ?? undefined}
+      data-holding={isHolding || undefined}
+      style={{ "--hold-duration": `${holdToTradeInMilliseconds}ms` } as CSSProperties}
       aria-label={
         sidePrice === null
           ? t("quotes.noPrice")
           : t(priceLabelKey, { price: formatters.price.format(amountOf(sidePrice)) })
       }
       disabled={isDisabled}
-      onClick={() => onHit(side)}
+      onPointerDown={(event) => {
+        if (isDisabled || event.button !== 0) {
+          return;
+        }
+        release();
+        setIsHolding(true);
+        holdTimer.current = window.setTimeout(() => {
+          holdTimer.current = null;
+          setIsHolding(false);
+          onHit(side);
+        }, holdToTradeInMilliseconds);
+      }}
+      onPointerUp={release}
+      onPointerLeave={release}
+      onPointerCancel={release}
+      onClick={(event) => {
+        if (event.detail === 0) {
+          onHit(side);
+        }
+      }}
     >
       <span className="quote-side-label">{t(side === "Buy" ? "quotes.buyLabel" : "quotes.sellLabel")}</span>
       <span className="quote-side-price">
@@ -236,6 +276,7 @@ function LiveQuote({
           />
         ))}
       </div>
+      <p className="quote-hold-hint">{t("quotes.holdToTrade")}</p>
       {isMadeAgainstAScreen(stream) && (
         <>
           <p className="quote-context" data-testid="quote-screen">

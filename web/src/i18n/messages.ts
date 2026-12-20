@@ -494,6 +494,10 @@ const deskMessages = {
     },
     ready: { fr: "Prêt", en: "Ready" },
     buyLabel: { fr: "Acheter", en: "Buy" },
+    holdToTrade: {
+      fr: "Maintenez le bouton pour traiter ; au clavier, Entrée suffit.",
+      en: "Hold the button to trade; on the keyboard, Enter is enough.",
+    },
     sellLabel: { fr: "Vendre", en: "Sell" },
     sizeCovered: { fr: "Taille couverte par l'écran", en: "Size covered by the screen" },
     ticket: { fr: "Ticket de prix {{option}}", en: "Price ticket {{option}}" },

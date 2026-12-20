@@ -3,6 +3,7 @@ import {
   blotterRowOf,
   buyAtTheAsk,
   chooseTheChristmasExpiry,
+  holdToTrade,
   inspectTheStrikeNearestTheSpot,
   requestDetailOf,
 } from "./desk";
@@ -364,7 +365,7 @@ test("the trader widens, skews and then prices by hand, and the client ticket sh
   const buy = ticket.getByRole("button", { name: /^Acheter / });
   await expect.poll(async () => amountIn(await buy.getAttribute("aria-label"))).toBe(manualAsk);
   await expect(ticket.getByRole("button", { name: "Pas de prix" })).toBeDisabled();
-  await buy.click();
+  await holdToTrade(buy);
 
   await expect
     .poll(async () => amountIn((await ticket.getByRole("status").textContent())?.split(" à ")[1] ?? null))

@@ -10,6 +10,7 @@ import { signInAsTrader } from "./signIn";
 
 test.beforeEach(async ({ page }) => {
   await signInAsTrader(page);
+  await page.getByRole("radio", { name: "Chaîne d'options" }).click();
 });
 
 test("a trader sees the nearest bitcoin chain valued live", { tag: "@smoke" }, async ({ page }) => {

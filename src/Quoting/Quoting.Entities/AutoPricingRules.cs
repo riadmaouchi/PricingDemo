@@ -7,10 +7,14 @@ public sealed record AutoPricingRule(
     int SkewInTicks,
     int MinimumEdgeInTicks = 0,
     double? MinimumAbsoluteDelta = null,
-    double? MaximumAbsoluteDelta = null)
+    double? MaximumAbsoluteDelta = null,
+    string? ClientTier = null)
 {
+    public const int MaximumTierLength = 32;
+
     public bool IsValid =>
         Pricing.IsValid
+        && ClientTiers.IsTierName(ClientTier)
         && MinimumQuantity >= 0
         && MinimumEdgeInTicks >= 0
         && (UnderlyingSymbol is null || !string.IsNullOrWhiteSpace(UnderlyingSymbol))
@@ -28,6 +32,9 @@ public sealed record AutoPricingRule(
 
     public bool Covers(string underlyingSymbol, decimal quantity) =>
         quantity >= MinimumQuantity && (UnderlyingSymbol is null || string.Equals(UnderlyingSymbol, underlyingSymbol, StringComparison.OrdinalIgnoreCase));
+
+    public bool CoversTier(string? clientTier) =>
+        ClientTier is null || string.Equals(ClientTier, clientTier, StringComparison.OrdinalIgnoreCase);
 }
 
 public sealed record AutoPricingRules(IReadOnlyList<AutoPricingRule> Rules)
@@ -38,10 +45,11 @@ public sealed record AutoPricingRules(IReadOnlyList<AutoPricingRule> Rules)
 
     public bool IsValid => Rules.Count <= MaximumRules && Rules.All(rule => rule.IsValid);
 
-    public AutomaticPricing PricingFor(string underlyingSymbol, decimal quantity, double? absoluteDelta = null) =>
+    public AutomaticPricing PricingFor(string underlyingSymbol, decimal quantity, double? absoluteDelta = null, string? clientTier = null) =>
         Rules
-            .Where(rule => rule.Pricing.IsValid && rule.Covers(underlyingSymbol, quantity) && rule.CoversDelta(absoluteDelta))
-            .OrderByDescending(rule => rule.UnderlyingSymbol is not null)
+            .Where(rule => rule.Pricing.IsValid && rule.Covers(underlyingSymbol, quantity) && rule.CoversDelta(absoluteDelta) && rule.CoversTier(clientTier))
+            .OrderByDescending(rule => rule.ClientTier is not null)
+            .ThenByDescending(rule => rule.UnderlyingSymbol is not null)
             .ThenByDescending(rule => rule.IsForADeltaBand)
             .ThenByDescending(rule => rule.MinimumQuantity)
             .Select(rule => rule.Pricing)

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyRow, rowOf, ruleMessageOf, ruleMessagesOf } from "./autoPricingRuleRows";
 
 const rule = {
+  ClientTier: "Gold",
   UnderlyingSymbol: "BTC",
   MinimumQuantity: "12.5",
   HalfSpreadInTicks: 3,
@@ -22,6 +23,7 @@ describe("auto-pricing rule rows", () => {
 
   it("reads an empty underlying as every underlying, an empty quantity as zero, in upper case", () => {
     expect(ruleMessageOf({ ...emptyRow(2), underlyingSymbol: " eth ", minimumQuantity: "" }, "en")).toEqual({
+      ClientTier: null,
       UnderlyingSymbol: "ETH",
       MinimumQuantity: "0",
       HalfSpreadInTicks: 1,
@@ -31,6 +33,8 @@ describe("auto-pricing rule rows", () => {
       MaximumAbsoluteDelta: null,
     });
     expect(ruleMessageOf(emptyRow(3), "fr")?.UnderlyingSymbol).toBeNull();
+    expect(ruleMessageOf({ ...emptyRow(4), clientTier: "  Gold " }, "fr")?.ClientTier).toBe("Gold");
+    expect(rowOf({ ...rule, ClientTier: null }, 5, "fr").clientTier).toBe("");
   });
 
   it("refuses what it cannot read rather than guessing", () => {

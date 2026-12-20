@@ -1657,6 +1657,29 @@ input {
   color: var(--text-muted);
 }
 
+.client-tier-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  font-size: var(--type-sm);
+}
+
+.client-tier-field input {
+  inline-size: 9rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-0);
+  color: var(--text);
+}
+
+.client-tier-status {
+  flex-basis: 100%;
+  color: var(--text-muted);
+}
+
 .quote-ticket .quote-ticket-header {
   display: flex;
   flex-direction: column;

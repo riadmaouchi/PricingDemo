@@ -13,6 +13,7 @@ import { chainNameOf, optionNameOf } from "../i18n/optionNames";
 import { useNow } from "../shell/useNow";
 import { blotterKeyActionOf, isTypingIn, neighbourOf, priceKeyEffectOf } from "./blotterKeys";
 import { alertArrivals, type BrowserAlerts, notificationAlerts, useBrowserAlertPermission } from "./browserAlerts";
+import { ClientTierField } from "./ClientTierField";
 import { clientCardOf } from "./clientCard";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import { HaltQuoting } from "./HaltQuoting";
@@ -387,6 +388,7 @@ function ClientCardOf({
         <dd>{formatters.amount.format(card.tradedContracts)}</dd>
       </dl>
       <p className="panel-hint">{t("blotter.clientCard.scope")}</p>
+      <ClientTierField clientId={stream.ClientId} />
     </section>
   );
 }

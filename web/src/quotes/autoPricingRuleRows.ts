@@ -4,6 +4,7 @@ import { decimalNotationOf } from "./quoteStreams";
 
 export type AutoPricingRuleRow = {
   key: number;
+  clientTier: string;
   underlyingSymbol: string;
   minimumQuantity: string;
   halfSpreadInTicks: string;
@@ -23,6 +24,7 @@ function textOf(value: number | null, language: DeskLanguage): string {
 export function rowOf(rule: AutoPricingRuleMessage, key: number, language: DeskLanguage): AutoPricingRuleRow {
   return {
     key,
+    clientTier: rule.ClientTier ?? "",
     underlyingSymbol: rule.UnderlyingSymbol ?? "",
     minimumQuantity: textOf(Number(rule.MinimumQuantity), language),
     halfSpreadInTicks: String(rule.HalfSpreadInTicks),
@@ -36,6 +38,7 @@ export function rowOf(rule: AutoPricingRuleMessage, key: number, language: DeskL
 export function emptyRow(key: number): AutoPricingRuleRow {
   return {
     key,
+    clientTier: "",
     underlyingSymbol: "",
     minimumQuantity: "0",
     halfSpreadInTicks: "1",
@@ -82,7 +85,9 @@ export function ruleMessageOf(row: AutoPricingRuleRow, language: DeskLanguage): 
     return null;
   }
   const symbol = row.underlyingSymbol.trim().toUpperCase();
+  const tier = row.clientTier.trim();
   return {
+    ClientTier: tier === "" ? null : tier,
     UnderlyingSymbol: symbol === "" ? null : symbol,
     MinimumQuantity: minimumQuantity,
     HalfSpreadInTicks: halfSpread,

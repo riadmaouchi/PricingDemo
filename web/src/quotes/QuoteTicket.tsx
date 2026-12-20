@@ -11,6 +11,7 @@ import { useClientQuoteRequests } from "./clientQuoteRequests";
 import { useLaterExpiryOption } from "./laterExpiryOption";
 import { PayoffPreview } from "./PayoffPreview";
 import type { PayoffLeg } from "./payoff";
+import { priceImprovementOf, type SeenPrice } from "./priceImprovement";
 import {
   amountOf,
   amountToWire,
@@ -289,12 +290,14 @@ function RequestLifecycle({ stream }: Readonly<{ stream: QuoteStreamMessage }>) 
 
 function StreamOutcome({
   stream,
+  seen,
   now,
   isSending,
   onHit,
   onCancel,
 }: Readonly<{
   stream: QuoteStreamMessage;
+  seen: SeenPrice | null;
   now: number;
   isSending: boolean;
   onHit: (side: ClientSide) => void;
@@ -311,6 +314,7 @@ function StreamOutcome({
   }
   if (stream.Status === "Accepted" && stream.TradeSide && stream.TradePrice) {
     const tradedAt = tradedAtOf(stream);
+    const improvement = priceImprovementOf(seen, stream.RequestId, stream.TradeSide, amountOf(stream.TradePrice));
     return (
       <output className="quote-traded quote-receipt block">
         <strong className="quote-receipt-title">✓ {t("quotes.receipt.title")}</strong>
@@ -328,6 +332,18 @@ function StreamOutcome({
             <>
               <dt>{t("quotes.receipt.executedAt")}</dt>
               <dd>{formatters.time.format(tradedAt)}</dd>
+            </>
+          )}
+          {improvement !== null && (
+            <>
+              <dt>{t("quotes.receipt.againstSeen")}</dt>
+              <dd data-improvement={Math.sign(improvement)}>
+                {improvement === 0
+                  ? t("quotes.receipt.atSeenPrice")
+                  : t(improvement > 0 ? "quotes.receipt.improvedBy" : "quotes.receipt.worseBy", {
+                      amount: formatters.price.format(Math.abs(improvement)),
+                    })}
+              </dd>
             </>
           )}
           <dt>{t("quotes.receipt.reference")}</dt>
@@ -377,6 +393,7 @@ function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicket
   const [stream, setStream] = useState<QuoteStreamMessage | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
+  const [seen, setSeen] = useState<SeenPrice | null>(null);
   const { language } = useDeskLanguage();
   const now = useTicker(stream !== null && isOpen(stream), countdownRefreshInMilliseconds);
   const quantity = amountToWire(typedQuantity, language);
@@ -420,8 +437,10 @@ function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicket
       return;
     }
     setIsSending(true);
+    const price = clientPriceOf(stream, side);
+    setSeen(price === null ? null : { requestId: stream.RequestId, side, price: amountOf(price) });
     try {
-      const outcome = await client.accept(stream.RequestId, stream.QuoteVersion, side, clientPriceOf(stream, side));
+      const outcome = await client.accept(stream.RequestId, stream.QuoteVersion, side, price);
       setNotice(
         outcome.IsAccepted
           ? null
@@ -486,6 +505,7 @@ function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicket
             <RequestLifecycle stream={stream} />
             <StreamOutcome
               stream={stream}
+              seen={seen}
               now={now}
               isSending={isSending}
               onHit={(side) => void hit(side)}

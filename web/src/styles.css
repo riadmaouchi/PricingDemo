@@ -3206,6 +3206,14 @@ fieldset.request-stepper {
   text-align: right;
 }
 
+.quote-receipt-details dd[data-improvement="1"] {
+  color: var(--positive);
+}
+
+.quote-receipt-details dd[data-improvement="-1"] {
+  color: var(--negative);
+}
+
 .client-card-figures {
   display: grid;
   grid-template-columns: auto 1fr;

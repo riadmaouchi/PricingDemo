@@ -4,6 +4,7 @@ import i18next from "i18next";
 import { toast } from "sonner";
 import { formattersFor } from "../i18n/deskLanguage";
 import type { BrowserAlertPermission, BrowserAlerts } from "./browserAlerts";
+import type { readClientMarkOuts } from "./clientMarkOuts";
 import { QuoteBlotter } from "./QuoteBlotter";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
 import type { DeskQuotingMessage, QuoteStreamMessage } from "./quoteStreams";
@@ -28,7 +29,13 @@ const browserWithoutAlerts: BrowserAlerts = {
   show: () => {},
 };
 
-function blotterClient(desk: DeskQuotingMessage = openDesk, alerts: BrowserAlerts = browserWithoutAlerts) {
+const noMarkOut = async () => [];
+
+function blotterClient(
+  desk: DeskQuotingMessage = openDesk,
+  alerts: BrowserAlerts = browserWithoutAlerts,
+  readMarkOuts: typeof readClientMarkOuts = noMarkOut,
+) {
   let blotter: ((views: QuoteStreamMessage[]) => void) | null = null;
   const stopWatching = vi.fn();
   const client = {
@@ -63,7 +70,7 @@ function blotterClient(desk: DeskQuotingMessage = openDesk, alerts: BrowserAlert
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <QuoteRequestClientContext.Provider value={client}>
-        <QuoteBlotter alerts={alerts} />
+        <QuoteBlotter alerts={alerts} readMarkOuts={readMarkOuts} />
       </QuoteRequestClientContext.Provider>
     </QueryClientProvider>,
   );
@@ -478,11 +485,17 @@ describe("quote blotter", () => {
     };
 
     selectRequest("request-1");
-    expect(within(cardOf("Acme Capital")).getByRole("heading")).toHaveAttribute("title", "ef7d2480-1e00-4cc0");
+    expect(within(cardOf("Acme Capital")).getByRole("heading", { level: 4 })).toHaveAttribute(
+      "title",
+      "ef7d2480-1e00-4cc0",
+    );
 
     selectRequest("request-2");
 
-    expect(within(cardOf("0b9c11aa")).getByRole("heading")).toHaveAttribute("title", "0b9c11aa-77f2-4e1d");
+    expect(within(cardOf("0b9c11aa")).getByRole("heading", { level: 4 })).toHaveAttribute(
+      "title",
+      "0b9c11aa-77f2-4e1d",
+    );
   });
 
   it("moves between requests with J and K and pulls or resumes the selected one with X, never while typing", () => {
@@ -973,5 +986,34 @@ describe("desk halt", () => {
 
     expect(await screen.findByRole("button", { name: new RegExp(i18next.t("blotter.haltOpen")) })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("mark-out of the client on its card", () => {
+  it("shows what the desk made or lost after the trades of the client over seven days, per horizon", async () => {
+    const { pushBlotter } = blotterClient(openDesk, browserWithoutAlerts, async () => [
+      { clientId: "client-1", horizonInMilliseconds: 1_000, trades: 2, deskMarkOut: 120.4 },
+      { clientId: "client-1", horizonInMilliseconds: 60_000, trades: 1, deskMarkOut: -85 },
+      { clientId: "client-2", horizonInMilliseconds: 1_000, trades: 9, deskMarkOut: 900 },
+    ]);
+    pushBlotter([quoteStream({ ClientId: "client-1" })]);
+
+    const markOut = await within(detail()).findByRole("region", {
+      name: i18next.t("blotter.markOut.title", { days: 7 }),
+    });
+
+    const horizons = await within(markOut).findAllByRole("definition");
+    expect(horizons.map((horizon) => shown(horizon.textContent ?? ""))).toEqual([
+      shown(`+${formatters.amount.format(120)}${i18next.t("blotter.markOut.trades", { count: 2 })}`),
+      shown(`${formatters.amount.format(-85)}${i18next.t("blotter.markOut.trades", { count: 1 })}`),
+    ]);
+    expect(horizons[1]?.parentElement).toHaveAttribute("data-sign", "-1");
+  });
+
+  it("says no trade of the client was marked out yet", async () => {
+    const { pushBlotter } = blotterClient(openDesk, browserWithoutAlerts, async () => []);
+    pushBlotter([quoteStream({ ClientId: "client-1" })]);
+
+    expect(await within(detail()).findByText(i18next.t("blotter.markOut.none"))).toBeInTheDocument();
   });
 });

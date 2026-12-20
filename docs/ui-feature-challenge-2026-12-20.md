@@ -31,7 +31,7 @@ References: Bloomberg RFQe and Tradeweb (dealer side), 360T, Deribit and Paradig
 | T2 | Fair value against the market: desk fair, screen, edge in ticks per side | RFQe, Paradigm | Workbench with fair, screen, edge | Have |
 | T3 | Price in one hand movement: tick nudges, join or improve the screen, manual price, pass | RFQe | Keys J/K/X/←/→/P/R, shortcuts | Partial: pass has no preset reasons |
 | T4 | Client tiers: spread and skew per client tier and size bucket, applied when the request arrives | Bank desks, 360T | One automatic pricing per underlying, size and delta | Missing |
-| T5 | Inventory skew: lean the price against the desk delta and vega of the underlying | Bank desks | An inventory skew in ticks shown | Partial: not applied automatically |
+| T5 | Inventory skew: lean the price against the desk delta and vega of the underlying | Bank desks | An inventory skew in ticks shown; rules lean automatically against the desk delta when given a maximum (decision 0039) | Have (vega lean to come) |
 | T6 | Volatility surface control: ATM and skew marks per expiry, market against marks, reason above a threshold | Bank desks | Desk marks with policy | Have |
 | T7 | Risk before the trade: desk delta and vega after the trade against limits | RFQe, bank desks | Exposure after the trade, limits, halt | Have |
 | T8 | Hedge: proposed delta hedge on the spot or futures venue after a trade, sent or recorded | Bank desks, Paradigm | None | Missing |

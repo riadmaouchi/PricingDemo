@@ -392,6 +392,20 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_rule_with_a_maximum_inventory_skew_leans_the_price_of_a_call_down_while_the_desk_is_long_delta()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var limit = (await desk.DescribeDeskAsync()).MaximumNetDollarDeltaPerUnderlying;
+        (await desk.ReserveExposureAsync([new DeskChainGreeks("RFSINVENTORY", new DateOnly(2026, 12, 25), limit, 0m)])).ShouldBeNull();
+        var (leaning, _) = await OpenOnQuotedChainAsync("RFSINVENTORY");
+
+        var leaned = await NextViewAsync(leaning, view => view.SkewInTicks == -4);
+
+        leaned.HalfSpreadInTicks.ShouldBe(4);
+        leaned.Decisions.ShouldContain(decision => decision.DecidedBy == QuoteStreamGrain.AutoPricingRulesAuthor);
+    }
+
+    [Fact]
     public async Task A_request_for_nothing_a_side_that_is_neither_buy_nor_sell_and_a_stream_never_requested_are_refused()
     {
         var (stream, request) = await OpenOnQuotedChainAsync("RFSREFUSALS");

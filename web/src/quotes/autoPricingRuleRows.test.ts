@@ -10,6 +10,7 @@ const rule = {
   MinimumEdgeInTicks: 2,
   MinimumAbsoluteDelta: 0.4,
   MaximumAbsoluteDelta: null,
+  MaximumInventorySkewInTicks: 4,
 };
 
 describe("auto-pricing rule rows", () => {
@@ -31,6 +32,7 @@ describe("auto-pricing rule rows", () => {
       MinimumEdgeInTicks: 0,
       MinimumAbsoluteDelta: null,
       MaximumAbsoluteDelta: null,
+      MaximumInventorySkewInTicks: 0,
     });
     expect(ruleMessageOf(emptyRow(3), "fr")?.UnderlyingSymbol).toBeNull();
     expect(ruleMessageOf({ ...emptyRow(4), clientTier: "  Gold " }, "fr")?.ClientTier).toBe("Gold");
@@ -44,6 +46,11 @@ describe("auto-pricing rule rows", () => {
     expect(ruleMessageOf({ ...emptyRow(1), minimumQuantity: "-3" }, "en")).toBeNull();
     expect(ruleMessageOf({ ...emptyRow(1), minimumAbsoluteDelta: "half" }, "en")).toBeNull();
     expect(ruleMessageOf({ ...emptyRow(1), maximumAbsoluteDelta: "abc" }, "en")).toBeNull();
+    expect(ruleMessageOf({ ...emptyRow(1), maximumInventorySkewInTicks: "-1" }, "en")).toBeNull();
+    expect(ruleMessageOf({ ...emptyRow(1), maximumInventorySkewInTicks: "21" }, "en")).toBeNull();
+    expect(
+      ruleMessageOf({ ...emptyRow(1), maximumInventorySkewInTicks: "20" }, "en")?.MaximumInventorySkewInTicks,
+    ).toBe(20);
     expect(ruleMessagesOf([emptyRow(1), { ...emptyRow(2), skewInTicks: "?" }], "en")).toBeNull();
     expect(ruleMessagesOf([emptyRow(1)], "en")).toHaveLength(1);
   });

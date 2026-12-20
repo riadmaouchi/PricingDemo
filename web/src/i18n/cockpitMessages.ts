@@ -116,6 +116,7 @@ const cockpitMessageTree = {
     halfSpread: { fr: "Demi-fourchette (ticks)", en: "Half spread (ticks)" },
     skew: { fr: "Skew (ticks)", en: "Skew (ticks)" },
     minimumEdge: { fr: "Edge min. (ticks)", en: "Min. edge (ticks)" },
+    maximumInventorySkew: { fr: "Skew d'inventaire max. (ticks)", en: "Max. inventory skew (ticks)" },
     minimumDelta: { fr: "|Delta| min.", en: "Min. |delta|" },
     maximumDelta: { fr: "|Delta| max.", en: "Max. |delta|" },
     add: { fr: "Ajouter une règle", en: "Add a rule" },

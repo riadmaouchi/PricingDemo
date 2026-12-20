@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18next from "i18next";
 import { describe, expect, it, vi } from "vitest";
-import { ClientAccountMenu, initialsOf } from "./ClientAccountMenu";
+import { AccountMenu, initialsOf } from "./AccountMenu";
 
 const accountButton = (name: string) =>
   screen.getByRole("button", { name: i18next.t("client.account.open", { name }) });
@@ -17,13 +17,25 @@ describe("account of a client", () => {
 
   it("names the client on its button and follows a new name", () => {
     const { rerender } = render(
-      <ClientAccountMenu displayName="Option Client" preference="system" setPreference={vi.fn()} />,
+      <AccountMenu
+        displayName="Option Client"
+        label={i18next.t("client.account.open", { name: "Option Client" })}
+        preference="system"
+        setPreference={vi.fn()}
+      />,
     );
 
     expect(accountButton("Option Client")).toHaveTextContent("OCOption Client");
-    expect(document.querySelector(".client-account-avatar")).toHaveAttribute("aria-hidden", "true");
+    expect(document.querySelector(".account-avatar")).toHaveAttribute("aria-hidden", "true");
 
-    rerender(<ClientAccountMenu displayName="Ada Byron" preference="system" setPreference={vi.fn()} />);
+    rerender(
+      <AccountMenu
+        displayName="Ada Byron"
+        label={i18next.t("client.account.open", { name: "Ada Byron" })}
+        preference="system"
+        setPreference={vi.fn()}
+      />,
+    );
 
     expect(accountButton("Ada Byron")).toHaveTextContent("ABAda Byron");
   });
@@ -31,17 +43,29 @@ describe("account of a client", () => {
   it("opens on the language, the theme and the sign-out of the client, in the language chosen", async () => {
     const setPreference = vi.fn();
     const { rerender } = render(
-      <ClientAccountMenu displayName="Option Client" preference="system" setPreference={setPreference} />,
+      <AccountMenu
+        displayName="Option Client"
+        label={i18next.t("client.account.open", { name: "Option Client" })}
+        preference="system"
+        setPreference={setPreference}
+      />,
     );
 
     fireEvent.click(accountButton("Option Client"));
 
-    expect(await screen.findByText("Option Client", { selector: ".client-account-heading" })).toBeInTheDocument();
+    expect(await screen.findByText("Option Client", { selector: ".account-heading" })).toBeInTheDocument();
     expect(screen.getByText(i18next.t("topBar.language"))).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: i18next.t("themes.night") }));
     expect(setPreference).toHaveBeenCalledWith("night");
 
-    rerender(<ClientAccountMenu displayName="Option Client" preference="night" setPreference={setPreference} />);
+    rerender(
+      <AccountMenu
+        displayName="Option Client"
+        label={i18next.t("client.account.open", { name: "Option Client" })}
+        preference="night"
+        setPreference={setPreference}
+      />,
+    );
     expect(screen.getByRole("radio", { name: i18next.t("themes.night") })).toHaveAttribute("data-state", "on");
 
     await act(async () => {
@@ -56,7 +80,14 @@ describe("account of a client", () => {
       async (_path: string, _init?: RequestInit) => ({ type: "opaqueredirect", url: "" }) as Response,
     );
     vi.stubGlobal("fetch", fetch);
-    render(<ClientAccountMenu displayName="Option Client" preference="system" setPreference={vi.fn()} />);
+    render(
+      <AccountMenu
+        displayName="Option Client"
+        label={i18next.t("client.account.open", { name: "Option Client" })}
+        preference="system"
+        setPreference={vi.fn()}
+      />,
+    );
 
     fireEvent.click(accountButton("Option Client"));
     fireEvent.click(await screen.findByRole("button", { name: i18next.t("topBar.signOut") }));

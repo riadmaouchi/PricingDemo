@@ -1,0 +1,66 @@
+import {
+  ActivityIcon,
+  BriefcaseIcon,
+  FileSpreadsheetIcon,
+  InboxIcon,
+  LayoutDashboardIcon,
+  LibraryIcon,
+  ListOrderedIcon,
+  type LucideIcon,
+  SlidersHorizontalIcon,
+  TableIcon,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { allDeskViews, type DeskView, deskViewOptions } from "./TopBar";
+import "./DeskRail.css";
+
+const viewIcons: Record<DeskView, LucideIcon> = {
+  chain: TableIcon,
+  workspaces: LayoutDashboardIcon,
+  trades: ListOrderedIcon,
+  quoteRequests: InboxIcon,
+  positions: BriefcaseIcon,
+  sheets: FileSpreadsheetIcon,
+  parameters: SlidersHorizontalIcon,
+  markets: ActivityIcon,
+  instruments: LibraryIcon,
+};
+
+type DeskRailProps = {
+  view: DeskView;
+  availableViews?: readonly DeskView[];
+  onViewChange: (view: DeskView) => void;
+};
+
+export function DeskRail({ view, availableViews = allDeskViews, onViewChange }: Readonly<DeskRailProps>) {
+  const { t } = useTranslation();
+  return (
+    <nav className="desk-rail" aria-label={t("topBar.navigation")}>
+      <ToggleGroup
+        type="single"
+        orientation="vertical"
+        value={view}
+        onValueChange={(value) => {
+          if (value) {
+            onViewChange(value as DeskView);
+          }
+        }}
+        aria-label={t("topBar.views")}
+        className="desk-rail-views"
+      >
+        {deskViewOptions
+          .filter((option) => availableViews.includes(option.view))
+          .map((option) => {
+            const Icon = viewIcons[option.view];
+            return (
+              <ToggleGroupItem key={option.view} value={option.view} className="desk-rail-view">
+                <Icon aria-hidden="true" />
+                <span className="desk-rail-label">{t(option.label)}</span>
+              </ToggleGroupItem>
+            );
+          })}
+      </ToggleGroup>
+    </nav>
+  );
+}

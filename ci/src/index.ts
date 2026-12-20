@@ -737,7 +737,9 @@ export class PricingPlatform {
           "kubectl -n envoy-gateway-system port-forward service/$edge 443:443 >/tmp/edge.log 2>&1 &",
           "attempts=0",
           "until node -e \"require('net').connect(443, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))\"; do attempts=$((attempts + 1)); if [ $attempts -ge 90 ]; then cat /tmp/edge.log; exit 1; fi; sleep 1; done",
-          smokeTestsWithPlatformReport("npx playwright test --project chromium --grep @smoke --repeat-each 2 --retries 0 --reporter list"),
+          smokeTestsWithPlatformReport(
+            "npx playwright test --project chromium --grep @calibration --retries 0 --reporter list && npx playwright test --project chromium --grep @smoke --repeat-each 2 --retries 0 --reporter list",
+          ),
         ].join("\n"),
       ])
       .stdout();
@@ -776,6 +778,8 @@ export class PricingPlatform {
           "chaosExperiments=false",
           "--state-values-set",
           "traderAbsenceTimeout=00:00:00",
+          "--state-values-set",
+          "simulatedMarket=true",
           "apply",
           "--skip-diff-on-install",
         ]),

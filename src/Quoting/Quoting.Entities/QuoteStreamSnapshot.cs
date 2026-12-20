@@ -18,4 +18,5 @@ public sealed record QuoteStreamSnapshot(
     IReadOnlyList<LegFill> LegFills,
     string? RejectionReason,
     IReadOnlyList<StreamDecision> Decisions,
-    double VolatilityShift = 0);
+    double VolatilityShift = 0,
+    string? ClientName = null);

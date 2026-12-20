@@ -58,6 +58,18 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task The_desk_sees_the_name_the_client_signed_in_with_on_its_request()
+    {
+        var (_, request) = await OpenOnQuotedChainAsync("RFSNAME");
+        var named = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+
+        var view = await named.OpenAsync(request with { ClientName = "Acme Capital" });
+
+        view.ClientName.ShouldBe("Acme Capital");
+        (await named.DescribeAsync()).ClientName.ShouldBe("Acme Capital");
+    }
+
+    [Fact]
     public async Task The_client_receives_an_executable_two_way_price_on_the_tick_grid_around_the_theoretical_value()
     {
         var (stream, _) = await OpenOnQuotedChainAsync("RFSQUOTE");

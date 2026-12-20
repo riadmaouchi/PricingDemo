@@ -176,6 +176,7 @@ export type QuoteStreamMessage = {
   StrategyName: string;
   Legs: StrategyLegMessage[];
   DeskPricing: DeskPricingMessage | null;
+  ClientName: string | null;
 };
 
 export type StrategyLegMessage = {

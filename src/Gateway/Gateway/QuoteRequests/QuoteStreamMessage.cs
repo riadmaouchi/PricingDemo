@@ -33,7 +33,8 @@ public sealed record QuoteStreamMessage(
     QuoteDecisionMessage[] Decisions,
     string StrategyName,
     StrategyLegMessage[] Legs,
-    DeskPricingMessage? DeskPricing = null);
+    DeskPricingMessage? DeskPricing = null,
+    string? ClientName = null);
 
 public sealed record DeskPricingMessage(double VolatilityShift, LegPricingMessage[] PricedWith, string DeskDollarDeltaIfClientBuys, string DeskVegaIfClientBuys);
 
@@ -217,7 +218,8 @@ public static class QuoteStreamMessages
             view.RejectionReason,
             [.. view.Decisions.Select(decision => new QuoteDecisionMessage(decision.At.ToUnixTimeMilliseconds(), decision.DecidedBy, decision.Kind, decision.Detail))],
             view.StrategyName,
-            [.. view.Legs.Select(leg => new StrategyLegMessage(leg.OptionId, leg.Strike.ToWire(), leg.Right, leg.Ratio, leg.Direction, leg.ExpiryDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))]);
+            [.. view.Legs.Select(leg => new StrategyLegMessage(leg.OptionId, leg.Strike.ToWire(), leg.Right, leg.Ratio, leg.Direction, leg.ExpiryDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))],
+            ClientName: view.ClientName);
 
     public static QuoteAcceptanceMessage ToMessage(this AcceptanceOutcome outcome) =>
         new(outcome.IsAccepted, outcome.Rejection, outcome.TradeId?.ToString(), outcome.Price.ToWire());

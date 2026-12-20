@@ -119,7 +119,8 @@ public static class QuoteStreamMapping
             stream.VolatilityShift,
             (stream.CurrentQuote?.PricedWith ?? stream.Trade?.PricedWith) is { } trace ? [.. trace.Select(leg => leg.ToView())] : null,
             stream.DeskGreeksOf(ClientSide.Buy).Sum(chain => chain.DollarDelta),
-            stream.DeskGreeksOf(ClientSide.Buy).Sum(chain => chain.VegaPerVolatilityPoint));
+            stream.DeskGreeksOf(ClientSide.Buy).Sum(chain => chain.VegaPerVolatilityPoint),
+            stream.ClientName);
 
     public static TradeExecuted ToEvent(this Trade trade, LegFill fill) =>
         new(

@@ -27,10 +27,15 @@ public sealed class QuoteRequestHubTests
             3_590m, 3_615m, 1, TestClock.Current.GetUtcNow().AddSeconds(2), 3_601.3, 5m, TestClock.Current.GetUtcNow().AddMinutes(2), null, null, 2, 1, 3_600m, null,
             null, [new QuoteStreamDecision(DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000), clientId, "Requested", "BTC 2026-12-25 60000 Call x 10")], "Option", []);
 
-    private QuoteRequestHub HubSignedInAs(string? subject, string? username = null)
+    private QuoteRequestHub HubSignedInAs(string? subject, string? username = null, string? name = null)
     {
         var context = Substitute.For<HubCallerContext>();
-        Claim[] claims = [.. subject is null ? [] : new[] { new Claim("sub", subject) }, .. username is null ? [] : new[] { new Claim("preferred_username", username) }];
+        Claim[] claims =
+        [
+            .. subject is null ? [] : new[] { new Claim("sub", subject) },
+            .. username is null ? [] : new[] { new Claim("preferred_username", username) },
+            .. name is null ? [] : new[] { new Claim("name", name) },
+        ];
         context.User.Returns(new ClaimsPrincipal(new ClaimsIdentity(claims, "cookie")));
         return new QuoteRequestHub(grainFactory, Microsoft.Extensions.Options.Options.Create(new ClientSiteOptions { ShowsVenueQuotes = true })) { Context = context };
     }
@@ -134,6 +139,22 @@ public sealed class QuoteRequestHubTests
         await stream.Received(1).OpenAsync(Arg.Is<StreamRequest>(request =>
             request.ClientId == "client-1" && request.StrategyName == "Call spread" && request.Quantity == 2m && request.OptionId == bought
             && request.Legs!.SequenceEqual(new StrategyLegRequest[] { new(bought, 60_000m, "Call", 1, "Buy"), new(sold, 65_000m, "Call", 1, "Sell") })));
+    }
+
+    [Theory]
+    [InlineData("Acme Capital", "acme", "Acme Capital")]
+    [InlineData(null, "acme", "acme")]
+    [InlineData("", "acme", "acme")]
+    [InlineData(null, null, null)]
+    public async Task A_request_carries_the_name_the_client_signed_in_with(string? name, string? username, string? expected)
+    {
+        var option = Guid.NewGuid();
+        stream.OpenAsync(Arg.Any<StreamRequest>()).Returns(ViewRequestedBy("client-1"));
+
+        await HubSignedInAs("client-1", username, name).RequestStream(option, "BTC", "2026-12-25", "60000", "Call", "1");
+        await HubSignedInAs("client-1", username, name).RequestStrategy("Call spread", "BTC", "2026-12-25", [new(option, "60000", "Call", 1, "Buy"), new(Guid.NewGuid(), "65000", "Call", 1, "Sell")], "1");
+
+        await stream.Received(2).OpenAsync(Arg.Is<StreamRequest>(request => request.ClientName == expected));
     }
 
     [Fact]

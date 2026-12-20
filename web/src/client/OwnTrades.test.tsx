@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { formattersFor } from "../i18n/deskLanguage";
+import { relativeTimeOf } from "../i18n/relativeTime";
+import { deskTestInstant } from "../testSetup";
 import { type OwnRequest, OwnTrades, ownRequestsPath } from "./OwnTrades";
 
 const formatters = formattersFor("fr");
@@ -96,6 +98,10 @@ describe("own trades of a client", () => {
     expect(tradedRow?.textContent).toContain(i18next.t("trades.sides.Buy"));
     expect(tradedRow?.textContent).toContain(formatters.price.format(3_050));
     expect(tradedRow?.textContent).toContain(`+1 BTC`);
+    const settled = Date.parse("2026-12-17T09:01:00Z");
+    const settledCell = tradedRow?.querySelector("td");
+    expect(settledCell?.textContent).toBe(relativeTimeOf(settled, deskTestInstant, formatters.relativeTime));
+    expect(settledCell?.getAttribute("title")).toContain(formatters.time.format(new Date(settled)));
     expect(declinedRow).toHaveClass("own-trade--rejected");
     expect(within(declinedRow as HTMLElement).getByText(i18next.t("trades.outcomes.Rejected"))).toHaveAttribute(
       "title",

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type SidePanel, sidePanels } from "./deskLayout";
 import { deskViewOptions } from "./TopBar";
+import "./SidePanelPicker.css";
 
 function labelOf(panel: SidePanel) {
   return panel === "none"
@@ -16,7 +17,7 @@ export function SidePanelPicker({
   const { t } = useTranslation();
   return (
     <section className="side-panel-picker" aria-label={t("panels.sidePanel")}>
-      <span>{t("panels.sidePanel")}</span>
+      <span className="side-panel-picker-label">{t("panels.sidePanel")}</span>
       <ToggleGroup
         type="single"
         size="sm"

@@ -1,0 +1,30 @@
+export const notReadyReportIntervalInSeconds = 120;
+
+const notReady = (readyColumn: number, statusColumn: number, printed: string) =>
+  `awk '{ split($${readyColumn}, ready, "/"); if (ready[1] != ready[2] && $${statusColumn} != "Completed") print ${printed} }'`;
+
+export function podsNotReadyReport(): string {
+  return [
+    "report_pods_not_ready() {",
+    `  echo "=== pods not ready"`,
+    `  kubectl get pods --all-namespaces --no-headers | ${notReady(3, 4, "")}`,
+    `  for pod in $(kubectl --namespace pricing get pods --no-headers | ${notReady(2, 3, "$1")}); do`,
+    `    echo "=== pricing/$pod"`,
+    `    kubectl --namespace pricing logs "$pod" --all-containers --tail=40 2>&1`,
+    `    kubectl --namespace pricing get events --field-selector "involvedObject.name=$pod" --no-headers 2>&1 | tail -5`,
+    "  done",
+    "}",
+  ].join("\n");
+}
+
+export function installedWithPodReports(install: readonly string[]): string {
+  return [
+    podsNotReadyReport(),
+    `(while true; do sleep ${notReadyReportIntervalInSeconds}; report_pods_not_ready; done) &`,
+    "reporter=$!",
+    `if ${install.join(" ")}; then kill "$reporter"; exit 0; fi`,
+    `kill "$reporter"`,
+    "report_pods_not_ready",
+    "exit 1",
+  ].join("\n");
+}

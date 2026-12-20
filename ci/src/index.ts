@@ -21,6 +21,7 @@ import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prer
 import { mutationScopeOf, mutationSessionsPerTarget } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
 import { reproducibilityVerdict } from "./reproducibility.js";
+import { installedWithPodReports } from "./platformInstall.js";
 import { k3sRegistries, platformImageReference, platformImageRegistry } from "./platformRegistry.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
@@ -759,19 +760,23 @@ export class PricingPlatform {
       .withDirectory("/deploy", this.source.directory("deploy"))
       .withWorkdir("/deploy")
       .withExec([
-        "helmfile",
-        "--environment",
-        "local",
-        "--state-values-set",
-        `imageRegistry=${platformImageRegistry}`,
-        "--state-values-set",
-        "imagePullPolicy=IfNotPresent",
-        "--state-values-set",
-        "logsAndTraces=false",
-        "--state-values-set",
-        "chaosExperiments=false",
-        "apply",
-        "--skip-diff-on-install",
+        "sh",
+        "-c",
+        installedWithPodReports([
+          "helmfile",
+          "--environment",
+          "local",
+          "--state-values-set",
+          `imageRegistry=${platformImageRegistry}`,
+          "--state-values-set",
+          "imagePullPolicy=IfNotPresent",
+          "--state-values-set",
+          "logsAndTraces=false",
+          "--state-values-set",
+          "chaosExperiments=false",
+          "apply",
+          "--skip-diff-on-install",
+        ]),
       ])
       .withExec(["helm", "test", "pricing-platform", "--namespace", "pricing", "--timeout", "5m", "--logs"])
       .sync();

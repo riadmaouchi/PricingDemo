@@ -28,6 +28,9 @@ const clientMessageTree = {
       loses: { fr: "perte d'environ {{amount}}", en: "loses about {{amount}}" },
     },
     navigation: { fr: "Navigation", en: "Navigation" },
+    account: {
+      open: { fr: "Compte de {{name}}", en: "Account of {{name}}" },
+    },
     sections: {
       markets: { fr: "Marchés", en: "Markets" },
       trade: { fr: "Trader", en: "Trade" },

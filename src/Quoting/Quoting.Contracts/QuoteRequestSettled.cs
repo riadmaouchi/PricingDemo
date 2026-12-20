@@ -11,6 +11,8 @@ public sealed record SettledRequestLeg(
 
 public sealed record SettledRequestDecision(DateTimeOffset DecidedAt, string DecidedBy, string Kind, string Detail);
 
+public sealed record SettledMarkOut(long HorizonInMilliseconds, decimal PackageMid, decimal DeskMarkOutPerPackage, DateTimeOffset ReadAt);
+
 public sealed record QuoteRequestSettled(
     Guid RequestId,
     string ClientId,
@@ -24,4 +26,5 @@ public sealed record QuoteRequestSettled(
     string? TradeSide,
     decimal? TradePrice,
     string? RejectionReason,
-    IReadOnlyList<SettledRequestDecision> Decisions);
+    IReadOnlyList<SettledRequestDecision> Decisions,
+    IReadOnlyList<SettledMarkOut>? MarkOuts = null);

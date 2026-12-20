@@ -83,6 +83,7 @@ const clientMessageTree = {
         en: "Value of the positions at the market mid, less the net premium paid over all your trades.",
       },
       close: { fr: "Clôturer", en: "Close" },
+      roll: { fr: "Rouler", en: "Roll" },
       actions: { fr: "Actions", en: "Actions" },
       expiredHint: {
         fr: "Résultat indisponible tant qu'une position échue n'est pas réglée.",

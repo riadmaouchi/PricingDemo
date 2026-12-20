@@ -195,6 +195,10 @@ releases:
     chart: prometheus-community/kube-prometheus-stack
     version: 96.2.1
     installed: {{ $components | get "monitoring" true }}
+    {{- if $components | get "externalSecrets" true }}
+    needs:
+      - external-secrets/external-secrets
+    {{- end }}
     values:
       - observability/kube-prometheus-stack.yaml
       {{- if not (.Values | get "logsAndTraces" true) }}

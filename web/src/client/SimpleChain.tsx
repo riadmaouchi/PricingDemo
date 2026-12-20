@@ -19,32 +19,10 @@ import {
   strikesAroundTheMoney,
   withinDeltaBand,
 } from "./chainStrikes";
-import { marketContextOf } from "./marketContext";
 import "./SimpleChain.css";
+import { UnderlyingHero } from "./UnderlyingHero";
 
 const QuoteTicket = lazy(() => import("../quotes/QuoteTicket").then((module) => ({ default: module.QuoteTicket })));
-
-function MarketContextStrip({ board, now }: Readonly<{ board: TraderBoard; now: number }>) {
-  const { t } = useTranslation();
-  const formatters = useDeskFormatters();
-  const context = marketContextOf(board, now);
-  const figures = [
-    ["spot", context.spot === null ? "—" : formatters.price.format(context.spot)],
-    ["forward", context.forward === null ? "—" : formatters.price.format(context.forward)],
-    ["volatility", context.volatility === null ? "—" : formatters.volatility.format(context.volatility)],
-    ["daysToExpiry", context.daysToExpiry === null ? "—" : t("client.market.days", { count: context.daysToExpiry })],
-  ] as const;
-  return (
-    <dl className="market-context" aria-label={t("client.market.title", { underlying: context.underlyingSymbol })}>
-      {figures.map(([name, value]) => (
-        <div key={name}>
-          <dt>{t(`client.market.${name}`)}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 export function SimpleChain({
   board,
@@ -127,7 +105,7 @@ export function SimpleChain({
         </h2>
         {!isReliable && <output className="panel-hint">{t("client.chain.unreliable")}</output>}
         {isIndicative && <output className="panel-hint">{t("client.chain.indicativeHint")}</output>}
-        <MarketContextStrip board={board} now={now} />
+        <UnderlyingHero board={board} rows={rows} now={now} />
         <label className="simple-chain-delta-band">
           {t("client.chain.deltaBand")}
           <select value={deltaBand} onChange={(event) => setDeltaBand(event.target.value as DeltaBand)}>

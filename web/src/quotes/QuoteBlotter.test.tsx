@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import i18next from "i18next";
 import { toast } from "sonner";
 import { formattersFor } from "../i18n/deskLanguage";
+import type { BrowserAlertPermission, BrowserAlerts } from "./browserAlerts";
 import { QuoteBlotter } from "./QuoteBlotter";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
 import type { DeskQuotingMessage, QuoteStreamMessage } from "./quoteStreams";
@@ -21,7 +22,13 @@ const openDesk: DeskQuotingMessage = {
   MaximumNetVegaPerVolatilityPoint: "250000",
 };
 
-function blotterClient(desk: DeskQuotingMessage = openDesk) {
+const browserWithoutAlerts: BrowserAlerts = {
+  permission: () => "unsupported",
+  requestPermission: async () => "unsupported",
+  show: () => {},
+};
+
+function blotterClient(desk: DeskQuotingMessage = openDesk, alerts: BrowserAlerts = browserWithoutAlerts) {
   let blotter: ((views: QuoteStreamMessage[]) => void) | null = null;
   const stopWatching = vi.fn();
   const client = {
@@ -54,7 +61,7 @@ function blotterClient(desk: DeskQuotingMessage = openDesk) {
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <QuoteRequestClientContext.Provider value={client}>
-        <QuoteBlotter />
+        <QuoteBlotter alerts={alerts} />
       </QuoteRequestClientContext.Provider>
     </QueryClientProvider>,
   );
@@ -591,6 +598,30 @@ describe("quote blotter", () => {
     expect(document.title).toBe("Pricing Desk");
     hidden.mockRestore();
     announce.mockRestore();
+  });
+
+  it("alerts the browser of a request arriving while the cockpit is hidden, once the trader allowed it", () => {
+    let permission: BrowserAlertPermission = "default";
+    const alerts = {
+      permission: () => permission,
+      requestPermission: vi.fn(async () => {
+        permission = "granted";
+        return permission;
+      }),
+      show: vi.fn(),
+    };
+    const { pushBlotter } = blotterClient(openDesk, alerts);
+    pushBlotter([quoteStream({ RequestId: "first" })]);
+
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("blotter.enableBrowserAlerts") }));
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    pushBlotter([quoteStream({ RequestId: "first" }), quoteStream({ RequestId: "second", ClientId: "client-9" })]);
+    hidden.mockRestore();
+
+    expect(alerts.requestPermission).toHaveBeenCalledOnce();
+    expect(alerts.show).toHaveBeenCalledOnce();
+    expect(alerts.show.mock.calls[0]?.[1]).toContain("client-9");
+    expect(alerts.show.mock.calls[0]?.[2]).toBe("second");
   });
 
   it("rejects only with a reason, and reports a rejection the request refuses", async () => {

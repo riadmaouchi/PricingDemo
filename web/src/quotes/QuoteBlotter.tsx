@@ -12,6 +12,7 @@ import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { chainNameOf, optionNameOf } from "../i18n/optionNames";
 import { useNow } from "../shell/useNow";
 import { blotterKeyActionOf, isTypingIn, neighbourOf, priceKeyEffectOf } from "./blotterKeys";
+import { alertArrivals, type BrowserAlerts, notificationAlerts, useBrowserAlertPermission } from "./browserAlerts";
 import { clientCardOf } from "./clientCard";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import { HaltQuoting } from "./HaltQuoting";
@@ -558,7 +559,7 @@ type BlotterFilter = "all" | "open";
 
 const deskStatusRefreshInMilliseconds = 3_000;
 
-export function QuoteBlotter() {
+export function QuoteBlotter({ alerts = notificationAlerts }: Readonly<{ alerts?: BrowserAlerts }> = {}) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useDeskQuoteRequests();
@@ -566,6 +567,7 @@ export function QuoteBlotter() {
   const [failure, setFailure] = useState<string | null>(null);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
   const [filter, setFilter] = useState<BlotterFilter>("all");
+  const browserAlerts = useBrowserAlertPermission(alerts);
 
   const now = useNow(1_000);
   useEffect(() => client.watchBlotter(setStreams), [client]);
@@ -583,18 +585,21 @@ export function QuoteBlotter() {
     for (const stream of streams) {
       known.add(stream.RequestId);
     }
-    for (const stream of arrived) {
-      toast.info(
-        t("blotter.arrived", {
-          client: clientLabelOf(stream),
-          option: `${stream.UnderlyingSymbol} ${stream.ExpiryDate} ${stream.Strike} ${stream.Right}`,
-        }),
-      );
+    const arrivals = arrived.map((stream) => ({
+      requestId: stream.RequestId,
+      text: t("blotter.arrived", {
+        client: clientLabelOf(stream),
+        option: `${stream.UnderlyingSymbol} ${stream.ExpiryDate} ${stream.Strike} ${stream.Right}`,
+      }),
+    }));
+    for (const arrival of arrivals) {
+      toast.info(arrival.text);
     }
+    alertArrivals(arrivals, t("blotter.title"), document.visibilityState === "hidden", alerts);
     if (arrived.length > 0 && document.visibilityState === "hidden") {
       setUnseen((count) => count + arrived.length);
     }
-  }, [streams, t]);
+  }, [streams, t, alerts]);
   useEffect(() => {
     document.title = titleWithUnseen(document.title, unseen);
   }, [unseen]);
@@ -693,6 +698,14 @@ export function QuoteBlotter() {
       <header className="quote-blotter-header">
         <h2 className="panel-title">{t("blotter.title")}</h2>
         <p className="panel-hint">{t("blotter.shortcutsHint")}</p>
+        {browserAlerts.permission === "default" && (
+          <Button type="button" variant="outline" size="sm" onClick={browserAlerts.enable}>
+            {t("blotter.enableBrowserAlerts")}
+          </Button>
+        )}
+        {browserAlerts.permission === "granted" && (
+          <output className="panel-hint">{t("blotter.browserAlertsOn")}</output>
+        )}
         <ToggleGroup
           type="single"
           value={filter}

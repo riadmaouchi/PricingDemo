@@ -9,9 +9,11 @@ import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { relativeTimeOf } from "../i18n/relativeTime";
 import { rejectionReasonShown } from "../quotes/quoteStreams";
+import { useQuoteTickets } from "../quotes/quoteTickets";
 import { useDeskClock } from "../shell/deskClock";
 import { useNow } from "../shell/useNow";
 import { csvOf, exportFileNameOf, filteredBy, type OutcomeFilter, outcomeFilters } from "./activityExport";
+import { askAgainOf, storyEndOf } from "./activityStory";
 import { LivePortfolio } from "./LivePortfolio";
 import { portfolioOf } from "./portfolio";
 import "./OwnTrades.css";
@@ -66,6 +68,7 @@ function OwnPortfolio({
 export function OwnTrades({ onTrade, onShowChain }: Readonly<ChainNavigation> = {}) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
+  const { open } = useQuoteTickets();
   const requests = useQuery({
     queryKey: ["own-requests"],
     queryFn: () => readFromGateway<OwnRequest[]>(ownRequestsPath),
@@ -141,45 +144,63 @@ export function OwnTrades({ onTrade, onShowChain }: Readonly<ChainNavigation> = 
           />
         ))}
       {(requests.data ?? []).length > 0 && (
-        <table className="own-trades-table">
-          <caption className="sr-only">{t("trades.title")}</caption>
-          <thead>
-            <tr>
-              {(["settledAt", "instrument", "quantity", "outcome", "side", "price"] as const).map((column) => (
-                <th key={column} scope="col">
-                  {t(`trades.columns.${column}`)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((request) => (
-              <tr
+        <ol className="activity-timeline" aria-label={t("client.activity.timeline")}>
+          {shown.map((request) => {
+            const end = storyEndOf(request);
+            const again = askAgainOf(request, now);
+            const timeOf = (at: string) => (
+              <time
+                dateTime={at}
+                title={`${formatters.expiry.format(new Date(at))} ${formatters.time.format(new Date(at))}`}
+              >
+                {relativeTimeOf(Date.parse(at), now, formatters.relativeTime)}
+              </time>
+            );
+            return (
+              <li
                 key={request.requestId}
                 className={`own-trade own-trade--${outcomeOf(request.outcome).toLowerCase()}`}
               >
-                <td
-                  title={`${formatters.expiry.format(new Date(request.settledAt))} ${formatters.time.format(new Date(request.settledAt))}`}
-                >
-                  {relativeTimeOf(Date.parse(request.settledAt), now, formatters.relativeTime)}
-                </td>
-                <td>
-                  <span className="own-trade-strategy">{request.strategyName}</span> {legsOf(request)}
-                </td>
-                <td>{formatters.amount.format(request.quantity)}</td>
-                <td
-                  title={
-                    request.rejectionReason === null ? undefined : rejectionReasonShown(request.rejectionReason, t)
-                  }
-                >
-                  {t(`trades.outcomes.${outcomeOf(request.outcome)}`)}
-                </td>
-                <td>{sideOf(request)}</td>
-                <td>{request.tradePrice === null ? "—" : formatters.price.format(request.tradePrice)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                <p className="activity-subject">
+                  <span className="own-trade-strategy">{request.strategyName}</span> {legsOf(request)} ×{" "}
+                  {formatters.amount.format(request.quantity)}
+                </p>
+                <ol className="activity-steps">
+                  <li className="activity-step">
+                    {timeOf(request.requestedAt)} {t("client.activity.story.asked")}
+                  </li>
+                  <li className={`activity-step activity-step--${end}`}>
+                    {timeOf(request.settledAt)}{" "}
+                    {end === "traded"
+                      ? t("client.activity.story.traded", {
+                          side: sideOf(request),
+                          price: request.tradePrice === null ? "—" : formatters.price.format(request.tradePrice),
+                        })
+                      : end === "declined"
+                        ? t("client.activity.story.declined", {
+                            reason:
+                              rejectionReasonShown(request.rejectionReason, t) || t("client.activity.story.noReason"),
+                          })
+                        : t(`client.activity.story.${end}`)}
+                  </li>
+                </ol>
+                {again !== null && onShowChain && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      open(again);
+                      onShowChain({ underlyingSymbol: again.underlyingSymbol, expiryDate: again.expiryDate });
+                    }}
+                  >
+                    {t("client.activity.askAgain")}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       )}
     </section>
   );

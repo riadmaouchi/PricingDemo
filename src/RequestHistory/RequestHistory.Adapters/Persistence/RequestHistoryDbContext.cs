@@ -27,6 +27,7 @@ public sealed class RequestHistoryDbContext(DbContextOptions<RequestHistoryDbCon
             entity.Property(request => request.RejectionReason).HasColumnName("rejection_reason").HasMaxLength(200);
             entity.Property(request => request.Legs).HasColumnName("legs").HasColumnType("jsonb");
             entity.Property(request => request.Decisions).HasColumnName("decisions").HasColumnType("jsonb");
+            entity.Property(request => request.MarkOuts).HasColumnName("mark_outs").HasColumnType("jsonb").HasDefaultValueSql("'[]'::jsonb");
             entity.HasIndex(request => new { request.ClientId, request.SettledAt });
             entity.HasIndex(request => new { request.UnderlyingSymbol, request.SettledAt });
             entity.HasIndex(request => request.SettledAt);

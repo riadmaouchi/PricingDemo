@@ -12,14 +12,14 @@ namespace RequestHistory.Adapters.Persistence.Migrations;
 [DbContext(typeof(RequestHistoryDbContext))]
 partial class RequestHistoryDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261208201640_InitialSchema";
+    public override string LastMigrationId => "20261220101711_KeepMarkOuts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
             .HasDefaultSchema("request_history")
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -46,6 +46,13 @@ partial class RequestHistoryDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("jsonb")
                     .HasColumnName("legs");
+
+                b.Property<string>("MarkOuts")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("mark_outs")
+                    .HasDefaultValueSql("'[]'::jsonb");
 
                 b.Property<string>("Outcome")
                     .IsRequired()

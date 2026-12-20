@@ -50,3 +50,17 @@ public sealed class ExportDecisionAudit(IRequestArchive archive)
         }
     }
 }
+
+public sealed class SummarizeClientMarkOuts(IRequestArchive archive)
+{
+    public async Task<IReadOnlyList<ClientMarkOut>> SummarizeAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
+    {
+        var settled = new List<ArchivedRequest>();
+        await foreach (var request in archive.SettledBetweenAsync(from, before, cancellationToken))
+        {
+            settled.Add(request);
+        }
+
+        return ClientMarkOuts.Of(settled);
+    }
+}

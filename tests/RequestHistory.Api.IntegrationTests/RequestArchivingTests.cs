@@ -22,7 +22,11 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
 
     private sealed record LegRead(Guid OptionId);
 
-    private sealed record RequestRead(Guid RequestId, string ClientId, string Outcome, Guid? TradeId, decimal? TradePrice, LegRead[] Legs, DecisionRead[] Decisions);
+    private sealed record MarkOutRead(long HorizonInMilliseconds, decimal PackageMid, decimal DeskMarkOutPerPackage);
+
+    private sealed record ClientMarkOutRead(string ClientId, long HorizonInMilliseconds, int Trades, decimal DeskMarkOut);
+
+    private sealed record RequestRead(Guid RequestId, string ClientId, string Outcome, Guid? TradeId, decimal? TradePrice, LegRead[] Legs, DecisionRead[] Decisions, MarkOutRead[]? MarkOuts = null);
 
     private HttpClient TraderWithScopes(params string[] scopes)
     {
@@ -51,7 +55,8 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
             [
                 new SettledRequestDecision(at.AddMinutes(-1), clientId, "Requested", "10"),
                 new SettledRequestDecision(at, traded ? clientId : "desk-trader", outcome == "Accepted" ? "Traded" : outcome, string.Empty),
-            ]);
+            ],
+            traded ? [new SettledMarkOut(1_000, 3_040m, 10m, at.AddSeconds(1)), new SettledMarkOut(60_000, 3_070m, -20m, at.AddSeconds(60))] : []);
     }
 
     private async Task PublishAsync(QuoteRequestSettled settled, string? messageId = null) =>
@@ -89,6 +94,28 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
         archived.TradePrice.ShouldBe(3_050m);
         archived.Legs.ShouldHaveSingleItem().OptionId.ShouldBe(traded.Legs[0].OptionId);
         archived.Decisions.Select(decision => decision.Kind).ShouldBe(["Requested", "Traded"], ignoreOrder: false);
+    }
+
+    [Fact]
+    public async Task A_traded_request_keeps_its_mark_out_and_the_desk_reads_it_summed_per_client_and_horizon()
+    {
+        var trader = TraderWithScopes("request-history.read");
+        await PublishAsync(Settled("Accepted", clientId: "client-7"));
+        await PublishAsync(Settled("Accepted", clientId: "client-7"));
+        await PublishAsync(Settled("Cancelled", clientId: "client-7"));
+
+        var archived = await RequestsOnceArchivedAsync(trader, "?clientId=client-7", requests => requests.Length == 3);
+        var period = $"settledFrom={Uri.EscapeDataString(SettledAt.AddDays(-1).ToString("O"))}&settledBefore={Uri.EscapeDataString(SettledAt.AddDays(1).ToString("O"))}";
+        var summary = await trader.GetFromJsonAsync<ClientMarkOutRead[]>($"/v1/requests/mark-outs?{period}", TestContext.Current.CancellationToken);
+        var tooLong = await trader.GetAsync(new Uri($"/v1/requests/mark-outs?settledFrom={Uri.EscapeDataString(SettledAt.AddDays(-40).ToString("O"))}&settledBefore={Uri.EscapeDataString(SettledAt.ToString("O"))}", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        archived.Where(request => request.Outcome == "Traded").ShouldAllBe(request => request.MarkOuts!.Select(point => point.HorizonInMilliseconds).SequenceEqual(new[] { 1_000L, 60_000L }));
+        archived.Single(request => request.Outcome == "Cancelled").MarkOuts.ShouldBeEmpty();
+        summary!.Where(line => line.ClientId == "client-7").ShouldBe([
+            new ClientMarkOutRead("client-7", 1_000, 2, 2 * 10m * 10m),
+            new ClientMarkOutRead("client-7", 60_000, 2, 2 * -20m * 10m),
+        ]);
+        tooLong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Fact]

@@ -22,5 +22,6 @@ public sealed class QuoteRequestSettledHandler(ArchiveSettledRequest archiving) 
             ArchivedRequest.OutcomeOf(settled.Outcome),
             settled.TradeId is { } tradeId ? new ArchivedTrade(tradeId, settled.TradeSide ?? string.Empty, settled.TradePrice ?? 0m) : null,
             settled.RejectionReason,
-            [.. settled.Decisions.Select(decision => new ArchivedDecision(decision.DecidedAt, decision.DecidedBy, decision.Kind, decision.Detail))]);
+            [.. settled.Decisions.Select(decision => new ArchivedDecision(decision.DecidedAt, decision.DecidedBy, decision.Kind, decision.Detail))],
+            [.. (settled.MarkOuts ?? []).Select(point => new ArchivedMarkOut(point.HorizonInMilliseconds, point.PackageMid, point.DeskMarkOutPerPackage, point.ReadAt))]);
 }

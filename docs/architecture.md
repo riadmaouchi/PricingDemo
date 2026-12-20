@@ -184,7 +184,7 @@ flowchart LR
 | Pricing | `Pricing.Silo` | `UnderlyingGrain` arbitrates the A/B feeds and computes the composite spot; `OptionChainGrain` revalues a whole chain, fits the smile and streams theoretical values |
 | Quoting | `Pricing.Silo` (hosted) | `QuoteStreamGrain` streams executable two-way prices for a request, applies last look and publishes trades; `QuoteBlotterGrain` serves the trader blotter, the risk limits and the desk halt |
 | Positions | `Positions.Api` | Books every executed trade exactly once into desk positions; REST reads |
-| Request history | `RequestHistory.Api` | Archives every settled request for stream; traders browse every request, a client reads only its own |
+| Request history | `RequestHistory.Api` | Archives every settled request for stream with the mark-out of its trade; traders browse every request and the mark-out summed per client and horizon (`/requests/mark-outs`, 31 days at most), a client reads only its own requests |
 | Gateway | `Gateway` (`gateway`, `gateway-client`) | OIDC session in a `__Host-` cookie, YARP to the APIs with the user token, SignalR hubs for chains and requests for stream, per-trader rate limits, favourites, pricing sheets, MCP; the audience setting decides what is mapped |
 | Cockpit and client site | `web` (one image) | Two Vite pages on one shell: the trader cockpit and the client site, served by nginx according to the host |
 
@@ -242,7 +242,7 @@ flowchart LR
 | `instruments.option-chain-revised` | Durable | Instruments (outbox) | Silo (`OptionChainRevisedHandler`: chains reload their composition) |
 | `pricing-parameters.underlying-parameters-changed` | Durable | PricingParameters (outbox) | Silo (`UnderlyingPricingParametersChangedHandler`) |
 | `quoting.trades-executed` | Durable, idempotent by trade id | Quoting (grain state written first, then published) | Positions (competing consumer, booked exactly once) |
-| `quoting.requests-settled` | Durable | Quoting (when a request ends: traded, rejected, cancelled, expired) | RequestHistory (archive, read by traders and by the client that asked) |
+| `quoting.requests-settled` | Durable | Quoting (when a request ends: traded, with its mark-out points once taken, rejected, cancelled, expired) | RequestHistory (archive, read by traders and by the client that asked) |
 | `messaging.dead-letters` | Durable | Every consumer, after 20 failed deliveries or an unreadable message | Operators (origin topic, consumer group, reason and attempts in headers) |
 
 ### Transports

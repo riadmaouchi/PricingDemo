@@ -6,6 +6,13 @@ public sealed record ArchivedLegResponse(Guid OptionId, string UnderlyingSymbol,
 
 public sealed record ArchivedDecisionResponse(DateTimeOffset DecidedAt, string DecidedBy, string Kind, string Detail);
 
+public sealed record ArchivedMarkOutResponse(long HorizonInMilliseconds, decimal PackageMid, decimal DeskMarkOutPerPackage, DateTimeOffset ReadAt);
+
+public sealed record ClientMarkOutResponse(string ClientId, long HorizonInMilliseconds, int Trades, decimal DeskMarkOut)
+{
+    public static ClientMarkOutResponse Of(ClientMarkOut markOut) => new(markOut.ClientId, markOut.HorizonInMilliseconds, markOut.Trades, markOut.DeskMarkOut);
+}
+
 public sealed record ArchivedRequestResponse(
     Guid RequestId,
     string ClientId,
@@ -20,7 +27,8 @@ public sealed record ArchivedRequestResponse(
     string? TradeSide,
     decimal? TradePrice,
     string? RejectionReason,
-    IReadOnlyList<ArchivedDecisionResponse> Decisions)
+    IReadOnlyList<ArchivedDecisionResponse> Decisions,
+    IReadOnlyList<ArchivedMarkOutResponse> MarkOuts)
 {
     public static ArchivedRequestResponse Of(ArchivedRequest request) =>
         new(
@@ -37,7 +45,8 @@ public sealed record ArchivedRequestResponse(
             request.Trade?.ClientSide,
             request.Trade?.Price,
             request.RejectionReason,
-            [.. request.Decisions.Select(decision => new ArchivedDecisionResponse(decision.DecidedAt, decision.DecidedBy, decision.Kind, decision.Detail))]);
+            [.. request.Decisions.Select(decision => new ArchivedDecisionResponse(decision.DecidedAt, decision.DecidedBy, decision.Kind, decision.Detail))],
+            [.. (request.MarkOuts ?? []).Select(point => new ArchivedMarkOutResponse(point.HorizonInMilliseconds, point.PackageMid, point.DeskMarkOutPerPackage, point.ReadAt))]);
 }
 
 public sealed record OwnRequestResponse(

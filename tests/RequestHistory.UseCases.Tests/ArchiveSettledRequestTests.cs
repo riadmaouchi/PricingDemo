@@ -192,4 +192,26 @@ public sealed class ArchiveSettledRequestTests
 
         DecisionAudit.LinesOf(rejected).Last().ShouldEndWith($",Rejected,{Now:O},,Settled,too large");
     }
+
+    [Fact]
+    public async Task The_desk_mark_out_sums_per_client_and_horizon_over_the_traded_requests_of_a_period_by_their_quantity()
+    {
+        var archive = new RequestArchiveForTests();
+        var archiving = new ArchiveSettledRequest(archive);
+        var trade = new ArchivedTrade(Guid.NewGuid(), "Buy", 3_615m);
+        ArchivedMarkOut[] points = [new(1_000, 3_600m, 15m, Now.AddSeconds(1)), new(10_000, 3_620m, -5m, Now.AddSeconds(10))];
+        await archiving.ArchiveAsync(Request(RequestOutcome.Traded) with { Trade = trade, MarkOuts = points }, TestContext.Current.CancellationToken);
+        await archiving.ArchiveAsync(Request(RequestOutcome.Traded) with { Trade = trade, Quantity = 2m, MarkOuts = [points[0]] }, TestContext.Current.CancellationToken);
+        await archiving.ArchiveAsync(Request(RequestOutcome.Traded) with { ClientId = "client-2", Trade = trade, MarkOuts = [points[1]] }, TestContext.Current.CancellationToken);
+        await archiving.ArchiveAsync(Request() with { MarkOuts = points }, TestContext.Current.CancellationToken);
+        await archiving.ArchiveAsync(Request(RequestOutcome.Traded) with { Trade = trade, SettledAt = Now.AddDays(-40), MarkOuts = points }, TestContext.Current.CancellationToken);
+
+        var summary = await new SummarizeClientMarkOuts(archive).SummarizeAsync(Now.AddDays(-1), Now.AddSeconds(1), TestContext.Current.CancellationToken);
+
+        summary.ShouldBe([
+            new ClientMarkOut("client-1", 1_000, 2, (15m * 10m) + (15m * 2m)),
+            new ClientMarkOut("client-1", 10_000, 1, -5m * 10m),
+            new ClientMarkOut("client-2", 10_000, 1, -5m * 10m),
+        ]);
+    }
 }

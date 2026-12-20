@@ -36,7 +36,7 @@ References: Bloomberg RFQe and Tradeweb (dealer side), 360T, Deribit and Paradig
 | T7 | Risk before the trade: desk delta and vega after the trade against limits | RFQe, bank desks | Exposure after the trade, limits, halt | Have |
 | T8 | Hedge: proposed delta hedge on the spot or futures venue after a trade, sent or recorded | Bank desks, Paradigm | None | Missing |
 | T9 | Book risk ladder: P&L and greeks by spot and volatility move, expiry buckets | Bank desks, thinkorswim | P&L explain, what-if on the chain, ladder over every expiry of the underlying | Have (volatility buckets to come) |
-| T10 | Mark-out: P&L of each trade 1 s, 10 s, 1 min after, per client | Dealer analytics | Sampled by the request at 1 s, 10 s and 60 s and archived with it (decision 0038) | Partial: not yet stored nor shown |
+| T10 | Mark-out: P&L of each trade 1 s, 10 s, 1 min after, per client | Dealer analytics | Sampled by the request at 1 s, 10 s and 60 s and archived with it (decision 0038) | Partial: stored and summed per client by the request history, not yet shown |
 | T11 | Quote a package by leg or by package, and see each leg against its market | Paradigm | Package price split automatically | Partial |
 | T12 | Automatic responder per rule, supervised, with a kill switch | Maker SDKs, RFQe auto-quoting | Rules price on arrival, halt | Have |
 | T13 | Audit: every decision with author, reason and prices, exported | Regulated dealers | Decision history, CSV export | Have |

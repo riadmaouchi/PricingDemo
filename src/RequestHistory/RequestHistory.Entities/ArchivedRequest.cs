@@ -14,6 +14,8 @@ public sealed record ArchivedDecision(DateTimeOffset DecidedAt, string DecidedBy
 
 public sealed record ArchivedTrade(Guid TradeId, string ClientSide, decimal Price);
 
+public sealed record ArchivedMarkOut(long HorizonInMilliseconds, decimal PackageMid, decimal DeskMarkOutPerPackage, DateTimeOffset ReadAt);
+
 public sealed record ArchivedRequest(
     Guid RequestId,
     string ClientId,
@@ -25,7 +27,8 @@ public sealed record ArchivedRequest(
     RequestOutcome Outcome,
     ArchivedTrade? Trade,
     string? RejectionReason,
-    IReadOnlyList<ArchivedDecision> Decisions)
+    IReadOnlyList<ArchivedDecision> Decisions,
+    IReadOnlyList<ArchivedMarkOut>? MarkOuts = null)
 {
     public string UnderlyingSymbol => Legs.Count > 0 ? Legs[0].UnderlyingSymbol : string.Empty;
 

@@ -247,13 +247,13 @@ public sealed partial class QuoteBlotterGrain(
     {
         var current = new ClientTiers(record.State.ClientTiers ?? new Dictionary<string, string>());
         var normalized = string.IsNullOrWhiteSpace(tier) ? null : tier.Trim();
-        var changed = current.With(clientId, normalized);
-        if (string.IsNullOrWhiteSpace(clientId) || !ClientTiers.IsTierName(normalized) || !changed.IsValid)
+        var tiersAfter = current.With(clientId, normalized);
+        if (string.IsNullOrWhiteSpace(clientId) || !ClientTiers.IsTierName(normalized) || !tiersAfter.IsValid)
         {
             return IQuoteBlotterGrain.InvalidClientTier;
         }
 
-        record.State.ClientTiers = new Dictionary<string, string>(changed.TierByClient);
+        record.State.ClientTiers = new Dictionary<string, string>(tiersAfter.TierByClient);
         await PersistAsync();
         LogClientTierChanged(decidedBy, clientId, normalized ?? "none");
         return null;

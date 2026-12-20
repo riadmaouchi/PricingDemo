@@ -139,6 +139,34 @@ tests:
           content:
             name: CLIENT_SITE_ORIGIN
             value: https://client.pricing.test
+  - it: runs the Keycloak reconciliation once without a client site, under the name of those inputs
+    template: templates/keycloak-desk-roles.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-keycloak-desk-roles-877c1850e8
+  - it: runs the Keycloak reconciliation again, under a new name, when the client site is enabled
+    template: templates/keycloak-desk-roles.yaml
+    set:
+      services.gatewayClient.enabled: true
+    asserts:
+      - notEqual:
+          path: metadata.name
+          value: RELEASE-NAME-keycloak-desk-roles-877c1850e8
+      - matchRegex:
+          path: metadata.name
+          pattern: ^RELEASE-NAME-keycloak-desk-roles-[0-9a-f]{10}$
+  - it: runs the Keycloak reconciliation again when the origin of the client site changes
+    template: templates/keycloak-desk-roles.yaml
+    set:
+      services.gatewayClient.enabled: true
+      publicHttpsPort: 8443
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CLIENT_SITE_ORIGIN
+            value: https://client.pricing.test:8443
   - it: lets the client gateway reach the pricing engine and its own request history, and keeps the desk positions out of its reach
     template: templates/network-policies.yaml
     set:

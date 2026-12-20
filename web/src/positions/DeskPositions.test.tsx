@@ -108,15 +108,27 @@ describe("desk positions panel", () => {
     expect(fetch.mock.calls[0]?.[0]).toBe("/api/positions/");
     expect(screen.getByRole("region", { name: i18next.t("positions.title") })).toHaveClass("desk-positions");
     expect(screen.getByRole("heading", { level: 2, name: i18next.t("positions.title") })).toHaveClass("panel-title");
-    expect(screen.getByText(i18next.t("positions.loading"))).toHaveClass("panel-hint");
+    expect(screen.getByRole("status", { name: i18next.t("positions.loading") })).toHaveClass("loading-state");
     expect(screen.queryByText(i18next.t("positions.empty"))).toBeNull();
     expect(document.querySelector(".desk-positions-summary")).toBeNull();
+  });
+
+  it("says the positions cannot be read, why and when it tries again, without a table", async () => {
+    deskWith("unavailable");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveClass("empty-state--error");
+    expect(alert).toHaveTextContent(i18next.t("positions.unavailable"));
+    expect(alert).toHaveTextContent(i18next.t("positions.unavailableHint", { seconds: 3 }));
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("status", { name: i18next.t("positions.loading") })).toBeNull();
   });
 
   it("shows no summary, greeks nor table when the desk holds nothing", async () => {
     deskWith([]);
 
-    expect(await screen.findByText(i18next.t("positions.empty"))).toHaveClass("panel-hint");
+    expect(await screen.findByText(i18next.t("positions.emptyTitle"))).toHaveClass("empty-state-title");
+    expect(screen.getByText(i18next.t("positions.empty"))).toHaveClass("empty-state-hint");
     expect(document.querySelector(".desk-positions-summary")).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByTestId("desk-greeks")).toBeNull();

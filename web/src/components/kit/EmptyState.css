@@ -36,3 +36,12 @@
 .empty-state-action {
   margin-top: 0.5rem;
 }
+
+.empty-state--error {
+  border-color: var(--warning);
+}
+
+.empty-state--error .empty-state-icon {
+  background: var(--warning-soft);
+  color: var(--warning);
+}

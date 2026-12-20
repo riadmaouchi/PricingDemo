@@ -14,3 +14,100 @@
   padding: 0;
   border: 0;
 }
+
+.activity-timeline {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-timeline > .own-trade {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: 10px;
+  background: var(--surface-1);
+  justify-items: start;
+}
+
+.activity-subject {
+  margin: 0;
+  font-weight: 550;
+}
+
+.activity-steps {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0 0 0 0.9rem;
+  border-left: 1px dashed var(--border);
+  list-style: none;
+  font-size: var(--type-sm);
+  color: var(--text-muted);
+}
+
+.activity-step time {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-step--traded {
+  color: var(--positive);
+}
+
+.activity-step--declined,
+.activity-step--expired {
+  color: var(--warning);
+}
+
+.activity-timeline {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-timeline > .own-trade {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-1);
+  justify-items: start;
+}
+
+.activity-subject {
+  margin: 0;
+  font-weight: 550;
+}
+
+.activity-steps {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0 0 0 0.9rem;
+  border-left: 1px dashed var(--border);
+  list-style: none;
+  font-size: var(--type-sm);
+  color: var(--text-muted);
+}
+
+.activity-step time {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-step--traded {
+  color: var(--positive);
+}
+
+.activity-step--declined,
+.activity-step--expired {
+  color: var(--warning);
+}

@@ -146,6 +146,15 @@ const cockpitViewMessageTree = {
     browserAlertsOn: { fr: "Alertes du navigateur actives", en: "Browser alerts on" },
     arrivalSound: { fr: "Son à l'arrivée", en: "Sound on arrival" },
     hitRatioShort: { fr: "{{ratio}} traités", en: "{{ratio}} traded" },
+    priceScale: {
+      title: { fr: "Prix en ticks du juste prix du desk", en: "Prices in ticks of the desk fair value" },
+      screenBid: { fr: "Bid écran", en: "Screen bid" },
+      myBid: { fr: "Mon bid", en: "My bid" },
+      fair: { fr: "Juste", en: "Fair" },
+      myAsk: { fr: "Mon ask", en: "My ask" },
+      screenAsk: { fr: "Ask écran", en: "Screen ask" },
+      ticks: { fr: "{{ticks}} t", en: "{{ticks}} t" },
+    },
     quietMode: { fr: "Mode silencieux", en: "Quiet mode" },
     expiringSoon: {
       fr: "Expire dans {{seconds}} s : {{client}} · {{option}}",

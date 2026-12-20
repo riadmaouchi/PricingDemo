@@ -242,6 +242,7 @@ input {
 
 .terminal {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 52px 38px 44px 1fr 28px;
   height: 100vh;
   background: var(--surface-0);

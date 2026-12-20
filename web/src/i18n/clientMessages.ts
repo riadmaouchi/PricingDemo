@@ -5,6 +5,8 @@ const clientMessageTree = {
   client: {
     brand: { fr: "Options", en: "Options" },
     chain: {
+      hideTicket: { fr: "Réduire le ticket", en: "Collapse the ticket" },
+      showTicket: { fr: "Ouvrir le ticket", en: "Open the ticket" },
       title: { fr: "Options {{underlying}}", en: "{{underlying}} options" },
       waiting: { fr: "Chargement de la chaîne…", en: "Loading the chain…" },
       unreliable: { fr: "Marché indisponible : prix en pause", en: "Market unavailable: prices paused" },
@@ -144,6 +146,10 @@ const clientMessageTree = {
       days_other: { fr: "dans {{count}} jours", en: "in {{count}} days" },
     },
     navigation: { fr: "Navigation", en: "Navigation" },
+    workspaces: {
+      trade: { fr: "Trader", en: "Trade" },
+      portfolio: { fr: "Portefeuille", en: "Portfolio" },
+    },
     guide: {
       title: { fr: "Premiers pas", en: "First steps" },
       progress: { fr: "Étape {{step}} sur {{steps}}", en: "Step {{step}} of {{steps}}" },

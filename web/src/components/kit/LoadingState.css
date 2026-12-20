@@ -1,0 +1,31 @@
+.loading-state {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 0;
+}
+
+.loading-state-line {
+  height: 0.9rem;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.loading-state-line:nth-child(2) {
+  width: 80%;
+}
+
+.loading-state-line:nth-child(3) {
+  width: 60%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading-state-line {
+    animation: loading-state-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes loading-state-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}

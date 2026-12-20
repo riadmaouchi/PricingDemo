@@ -8,7 +8,7 @@ import { canRequestPrices, type SignedInTrader } from "../session/useSignedInTra
 import { AccountMenu } from "../shell/AccountMenu";
 import { type DeskTheme, type DeskThemePreference, isDarkDeskTheme } from "../shell/deskTheme";
 import { useNow } from "../shell/useNow";
-import type { WidgetKind } from "../workspaces/workspaces";
+import { clientFirstWorkspaces, type WidgetKind } from "../workspaces/workspaces";
 import { FirstVisitGuide } from "./FirstVisitGuide";
 import { Glossary } from "./Glossary";
 import { SimpleChain } from "./SimpleChain";
@@ -126,6 +126,12 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
             <Suspense fallback={<div className="grid-skeleton" />}>
               <WorkspaceHost
                 besideTheChain={null}
+                firstWorkspacesOf={(idOf) =>
+                  clientFirstWorkspaces(
+                    { trade: t("client.workspaces.trade"), portfolio: t("client.workspaces.portfolio") },
+                    idOf,
+                  )
+                }
                 offeredKinds={clientWidgets}
                 renderWidget={(kind) => {
                   if (kind === "ownTrades") {

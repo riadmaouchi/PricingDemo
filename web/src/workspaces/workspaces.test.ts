@@ -3,6 +3,7 @@ import {
   activateWorkspace,
   activeWorkspaceOf,
   addWidget,
+  clientFirstWorkspaces,
   createWorkspace,
   deleteWorkspace,
   firstWorkspaces,
@@ -161,5 +162,40 @@ describe("workspaces of a user", () => {
       height: 1,
     });
     expect(activeWorkspaceOf(nudgeWidget(morning, "chain", {})).widgets[0]).toEqual(morning.workspaces[0]?.widgets[0]);
+  });
+});
+
+describe("first workspaces of a client", () => {
+  it("open on a trade page, the chain beside the activity, then a portfolio page, the activity beside the markets", () => {
+    let next = 0;
+    const all = clientFirstWorkspaces({ trade: "Trade", portfolio: "Portfolio" }, () => `id-${++next}`);
+
+    expect(
+      all.workspaces.map((workspace) => [
+        workspace.name,
+        workspace.widgets.map((widget) => [widget.kind, widget.x, widget.width]),
+      ]),
+    ).toEqual([
+      [
+        "Trade",
+        [
+          ["chain", 0, 8],
+          ["ownTrades", 8, 4],
+        ],
+      ],
+      [
+        "Portfolio",
+        [
+          ["ownTrades", 0, 8],
+          ["markets", 8, 4],
+        ],
+      ],
+    ]);
+    expect(all.activeWorkspaceId).toBe(all.workspaces[0]?.id);
+    expect(
+      new Set(all.workspaces.flatMap((workspace) => [workspace.id, ...workspace.widgets.map((widget) => widget.id)]))
+        .size,
+    ).toBe(6);
+    expect(userWorkspacesOf(JSON.parse(JSON.stringify(all)))).toEqual(all);
   });
 });

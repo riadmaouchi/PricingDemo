@@ -93,6 +93,26 @@ export function firstWorkspaces(name: string, besideTheChain: WidgetKind | null,
   return { activeWorkspaceId: workspace.id, workspaces: [workspace] };
 }
 
+export function clientFirstWorkspaces(names: { trade: string; portfolio: string }, idOf: () => string): UserWorkspaces {
+  const trade: Workspace = {
+    id: idOf(),
+    name: names.trade,
+    widgets: [
+      { id: idOf(), kind: "chain", x: 0, y: 0, width: 8, height: 16 },
+      { id: idOf(), kind: "ownTrades", x: 8, y: 0, width: 4, height: 16 },
+    ],
+  };
+  const portfolio: Workspace = {
+    id: idOf(),
+    name: names.portfolio,
+    widgets: [
+      { id: idOf(), kind: "ownTrades", x: 0, y: 0, width: 8, height: 16 },
+      { id: idOf(), kind: "markets", x: 8, y: 0, width: 4, height: 16 },
+    ],
+  };
+  return { activeWorkspaceId: trade.id, workspaces: [trade, portfolio] };
+}
+
 export function activeWorkspaceOf(all: UserWorkspaces): Workspace {
   return all.workspaces.find((workspace) => workspace.id === all.activeWorkspaceId) ?? (all.workspaces[0] as Workspace);
 }

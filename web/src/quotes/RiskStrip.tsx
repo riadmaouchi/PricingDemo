@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { compositeSpotOf } from "../desk/spotIndex";
 import { describeVenues, useVenueHealth } from "../desk/venueHealth";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { alertArrivals, type BrowserAlerts, notificationAlerts } from "./browserAlerts";
 import { deltaHedgeOf } from "./deltaHedge";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import { HaltQuoting } from "./HaltQuoting";
-import { limitUsagesOf } from "./limitUsage";
+import { type LimitLevel, limitKeyOf, limitsRisenOf, limitUsagesOf } from "./limitUsage";
 import type { DeskQuotingMessage } from "./quoteStreams";
 import "./RiskStrip.css";
 
@@ -36,7 +38,8 @@ function HedgeProposal({ underlyingSymbol, dollarDelta, readVenueHealth }: Reado
 
 export function RiskStrip({
   readVenueHealth = describeVenues,
-}: Readonly<{ readVenueHealth?: typeof describeVenues }> = {}) {
+  alerts = notificationAlerts,
+}: Readonly<{ readVenueHealth?: typeof describeVenues; alerts?: BrowserAlerts }> = {}) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useDeskQuoteRequests();
@@ -49,6 +52,28 @@ export function RiskStrip({
         .catch(() => {}),
     [client],
   );
+  const knownLevels = useRef<Map<string, LimitLevel> | null>(null);
+  useEffect(() => {
+    if (desk === null) {
+      return;
+    }
+    const usages = limitUsagesOf(desk);
+    const risen = knownLevels.current === null ? [] : limitsRisenOf(knownLevels.current, usages);
+    knownLevels.current = new Map(usages.map((usage) => [limitKeyOf(usage), usage.level]));
+    const warnings = risen.map((usage) => ({
+      requestId: `limit-${limitKeyOf(usage)}`,
+      text: t(usage.level === "beyond" ? "riskStrip.limitBeyond" : "riskStrip.limitClose", {
+        limit:
+          usage.underlyingSymbol === null
+            ? t("riskStrip.netVega")
+            : t("riskStrip.delta", { underlying: usage.underlyingSymbol }),
+      }),
+    }));
+    for (const warning of warnings) {
+      toast.warning(warning.text);
+    }
+    alertArrivals(warnings, t("riskStrip.title"), document.visibilityState === "hidden", alerts);
+  }, [desk, t, alerts]);
   useEffect(() => {
     void refresh();
     const timer = window.setInterval(() => void refresh(), riskRefreshInMilliseconds);

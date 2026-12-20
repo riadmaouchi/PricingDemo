@@ -479,6 +479,8 @@ const cockpitMessageTree = {
       en: "{{held}} USD of {{limit}} USD ({{percent}})",
     },
     flat: { fr: "Aucune exposition", en: "No exposure" },
+    limitClose: { fr: "{{limit}} à plus de 80 % de sa limite", en: "{{limit}} above 80 % of its limit" },
+    limitBeyond: { fr: "{{limit}} au-delà de sa limite", en: "{{limit}} beyond its limit" },
     hedgeSell: {
       fr: "Couverture proposée : vendre {{units}} {{underlying}} ({{dollars}} $)",
       en: "Proposed hedge: sell {{units}} {{underlying}} ({{dollars}} USD)",

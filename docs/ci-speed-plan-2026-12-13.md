@@ -68,7 +68,7 @@ Risk: a baseline older than the branch point marks more mutants as changed; the 
 |---|---|
 | 2.1 | Measure each scenario alone (duration per scenario, explored paths) |
 | 2.2 | Run the scenarios in parallel processes, balanced on the measured durations, within the 4 vCPU; keep 300 iterations on pull requests, so the guarantee of a pull request is unchanged |
-| 2.3 | Nightly or weekly deep run: 3,000 iterations and the probabilistic strategy, result written to the watches issue |
+| 2.3 (done: the weekly run explores 3,000 iterations with the probabilistic strategy, `CONCURRENCY_EXPLORATION_STRATEGY`) | Nightly or weekly deep run: 3,000 iterations and the probabilistic strategy, result written to the watches issue |
 | 2.4 | `ExploredTypesTests` and the test count check still read the count of every process |
 
 Risk: two Coyote engines in one process share static state; separate processes avoid the question.

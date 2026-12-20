@@ -323,7 +323,7 @@ const deskMessages = {
     filter: { fr: "Résultat", en: "Outcome" },
     filters: {
       all: { fr: "Tout", en: "All" },
-      Accepted: { fr: "Traités", en: "Traded" },
+      Traded: { fr: "Traités", en: "Traded" },
       Rejected: { fr: "Refusés", en: "Declined" },
       Cancelled: { fr: "Annulés", en: "Cancelled" },
       Expired: { fr: "Expirés", en: "Expired" },
@@ -351,7 +351,7 @@ const deskMessages = {
       price: { fr: "Prix", en: "Price" },
     },
     outcomes: {
-      Accepted: { fr: "Traité", en: "Traded" },
+      Traded: { fr: "Traité", en: "Traded" },
       Rejected: { fr: "Refusé par le desk", en: "Declined by the desk" },
       Cancelled: { fr: "Annulé", en: "Cancelled" },
       Expired: { fr: "Expiré", en: "Expired" },

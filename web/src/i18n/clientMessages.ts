@@ -5,6 +5,8 @@ const clientMessageTree = {
   client: {
     brand: { fr: "Options", en: "Options" },
     chain: {
+      hideTicket: { fr: "Réduire le ticket", en: "Collapse the ticket" },
+      showTicket: { fr: "Ouvrir le ticket", en: "Open the ticket" },
       title: { fr: "Options {{underlying}}", en: "{{underlying}} options" },
       waiting: { fr: "Chargement de la chaîne…", en: "Loading the chain…" },
       unreliable: { fr: "Marché indisponible : prix en pause", en: "Market unavailable: prices paused" },

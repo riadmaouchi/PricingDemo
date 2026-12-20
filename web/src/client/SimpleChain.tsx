@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useMemo, useState } from "react";
+import { Fragment, lazy, type ReactNode, Suspense, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import type { ChainSide } from "../chains/ChainGrid";
@@ -23,6 +23,28 @@ import "./SimpleChain.css";
 import { UnderlyingHero } from "./UnderlyingHero";
 
 const QuoteTicket = lazy(() => import("../quotes/QuoteTicket").then((module) => ({ default: module.QuoteTicket })));
+
+function TicketSheet({ children }: Readonly<{ children: ReactNode }>) {
+  const { t } = useTranslation();
+  const { ticket } = useQuoteTickets();
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  if (!ticket) {
+    return children;
+  }
+  return (
+    <div className="simple-chain-ticket" data-collapsed={isCollapsed}>
+      <button
+        type="button"
+        className="simple-chain-ticket-handle"
+        aria-expanded={!isCollapsed}
+        onClick={() => setIsCollapsed((collapsed) => !collapsed)}
+      >
+        {t(isCollapsed ? "client.chain.showTicket" : "client.chain.hideTicket")}
+      </button>
+      <div className="simple-chain-ticket-body">{children}</div>
+    </div>
+  );
+}
 
 export function SimpleChain({
   board,
@@ -211,9 +233,11 @@ export function SimpleChain({
         </tbody>
       </table>
       {canRequestPrices && (
-        <Suspense fallback={null}>
-          <QuoteTicket board={board} />
-        </Suspense>
+        <TicketSheet>
+          <Suspense fallback={null}>
+            <QuoteTicket board={board} />
+          </Suspense>
+        </TicketSheet>
       )}
     </section>
   );

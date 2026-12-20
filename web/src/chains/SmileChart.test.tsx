@@ -195,8 +195,8 @@ describe("smile chart", () => {
     ]);
     expect(tickLabels(1, [0.25, 0.5])).toEqual([formatters.volatility.format(0.25), formatters.volatility.format(0.5)]);
     expect(axis(1).size).toBe(60);
-    expect(axis(0).grid).toEqual({ stroke: "#888", width: 1 });
-    expect(axis(1).grid).toEqual({ stroke: "#888", width: 1 });
+    expect(axis(0).grid).toEqual({ stroke: "currentColor", width: 1 });
+    expect(axis(1).grid).toEqual({ stroke: "currentColor", width: 1 });
   });
 
   it("names every line and shows its value under the cursor, or a dash where there is none", () => {

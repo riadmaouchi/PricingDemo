@@ -249,6 +249,11 @@ const clientMessageTree = {
         },
       },
     },
+    markets: {
+      title: { fr: "Marchés", en: "Markets" },
+      open: { fr: "Trader {{underlying}}", en: "Trade {{underlying}}" },
+      noChange: { fr: "24 h à venir", en: "24 h to come" },
+    },
     account: {
       open: { fr: "Compte de {{name}}", en: "Account of {{name}}" },
     },

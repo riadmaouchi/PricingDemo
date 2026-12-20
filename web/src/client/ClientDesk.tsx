@@ -11,6 +11,7 @@ import { useNow } from "../shell/useNow";
 import { clientFirstWorkspaces, type WidgetKind } from "../workspaces/workspaces";
 import { FirstVisitGuide } from "./FirstVisitGuide";
 import { Glossary } from "./Glossary";
+import { MarketCards } from "./MarketCards";
 import { SimpleChain } from "./SimpleChain";
 
 addClientMessages();
@@ -97,9 +98,12 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
         </header>
         <main className="client-main">
           {section === "markets" && (
-            <Suspense fallback={<div className="grid-skeleton" />}>
-              <MarketsView underlyingSymbol={selection.underlyingSymbol} />
-            </Suspense>
+            <>
+              <MarketCards onOpen={(underlyingSymbol) => showChain({ underlyingSymbol, expiryDate: "" })} />
+              <Suspense fallback={<div className="grid-skeleton" />}>
+                <MarketsView underlyingSymbol={selection.underlyingSymbol} />
+              </Suspense>
+            </>
           )}
           {followsAChain && (
             <div className="client-trade-pickers">

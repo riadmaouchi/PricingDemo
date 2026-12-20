@@ -17,6 +17,11 @@ const clientMessageTree = {
       putAsk: { fr: "Put · vente", en: "Put · ask" },
       callVolatility: { fr: "Call · vol. implicite", en: "Call · implied vol." },
       putVolatility: { fr: "Put · vol. implicite", en: "Put · implied vol." },
+      greeks: { fr: "Grecques", en: "Greeks" },
+      callDelta: { fr: "Call · delta", en: "Call · delta" },
+      callTheta: { fr: "Call · theta / jour", en: "Call · theta / day" },
+      putDelta: { fr: "Put · delta", en: "Put · delta" },
+      putTheta: { fr: "Put · theta / jour", en: "Put · theta / day" },
       requestPrice: { fr: "Demander un prix : {{right}} {{strike}}", en: "Request a price: {{right}} {{strike}}" },
     },
     sensitivities: {

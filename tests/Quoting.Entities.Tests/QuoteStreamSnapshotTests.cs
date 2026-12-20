@@ -11,6 +11,16 @@ public sealed class QuoteStreamSnapshotTests
         new(Guid.NewGuid(), "client-1", option, 2m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
 
     [Fact]
+    public void A_restored_stream_keeps_the_name_of_its_client_and_a_snapshot_written_before_names_reads_back_without_one()
+    {
+        var named = new QuoteStream(Guid.NewGuid(), "client-1", Call60, 2m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2)) { ClientName = "Acme Capital" };
+
+        QuoteStream.Restore(named.Snapshot(), TimeSpan.FromSeconds(2)).ClientName.ShouldBe("Acme Capital");
+        QuoteStream.Restore(named.Snapshot() with { ClientName = null }, TimeSpan.FromSeconds(2)).ClientName.ShouldBeNull();
+        StreamOn(Call60).ClientName.ShouldBeNull();
+    }
+
+    [Fact]
     public void A_restored_stream_keeps_its_request_pricing_decisions_and_versions_but_no_executable_price()
     {
         var stream = StreamOn(Call60);

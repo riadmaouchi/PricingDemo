@@ -68,7 +68,10 @@ public sealed partial class QuoteStreamGrain(
         }
 
         var settings = options.Value;
-        stream = new QuoteStream(this.GetPrimaryKey(), request.ClientId, request.ToQuotedStrategy(), request.Quantity, timeProvider.GetUtcNow(), settings.StreamLifetime, settings.QuoteValidity, settings.MarketDataTolerance);
+        stream = new QuoteStream(this.GetPrimaryKey(), request.ClientId, request.ToQuotedStrategy(), request.Quantity, timeProvider.GetUtcNow(), settings.StreamLifetime, settings.QuoteValidity, settings.MarketDataTolerance)
+        {
+            ClientName = string.IsNullOrWhiteSpace(request.ClientName) ? null : request.ClientName,
+        };
         autoPricingRules = QuoteStreamMapping.ToEntity(await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeAutoPricingRulesAsync());
         if (autoPricingRules.PricingFor(stream.Option.UnderlyingSymbol, stream.Quantity) is var ruled && ruled != AutomaticPricing.Default)
         {

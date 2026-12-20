@@ -1,6 +1,7 @@
 import { quoteStream } from "./quoteStreams.testkit";
 import {
   arrivedRequestsOf,
+  clientLabelOf,
   expiringWithinMilliseconds,
   inboxOrder,
   inboxSectionsOf,
@@ -48,6 +49,14 @@ describe("request inbox", () => {
     expect(startsTheSettledSection([traded], 0)).toBe(true);
     expect(startsTheSettledSection([open], 0)).toBe(false);
     expect(startsTheSettledSection([], 0)).toBe(false);
+  });
+
+  it("names a client by the name it signed in with, or by the start of its identifier", () => {
+    expect(clientLabelOf(quoteStream({ ClientId: "ef7d2480-1e00-4cc0", ClientName: "Acme Capital" }))).toBe(
+      "Acme Capital",
+    );
+    expect(clientLabelOf(quoteStream({ ClientId: "ef7d2480-1e00-4cc0", ClientName: "  " }))).toBe("ef7d2480");
+    expect(clientLabelOf(quoteStream({ ClientId: "ef7d2480-1e00-4cc0", ClientName: null }))).toBe("ef7d2480");
   });
 
   it("puts open requests first, the one expiring soonest on top, then settled ones, latest first", () => {

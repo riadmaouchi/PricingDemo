@@ -91,6 +91,7 @@ public sealed class QuoteStream
     {
         RequestId = snapshot.RequestId;
         ClientId = snapshot.ClientId;
+        ClientName = snapshot.ClientName;
         Strategy = snapshot.Legs.Count == 1 ? QuotedStrategy.OfOneOption(snapshot.Legs[0].Option) : QuotedStrategy.Of(snapshot.StrategyName, snapshot.Legs);
         Quantity = snapshot.Quantity;
         RequestedAt = snapshot.RequestedAt;
@@ -135,11 +136,14 @@ public sealed class QuoteStream
             LegFills,
             RejectionReason,
             [.. decisions],
-            VolatilityShift);
+            VolatilityShift,
+            ClientName);
 
     public Guid RequestId { get; }
 
     public string ClientId { get; }
+
+    public string? ClientName { get; init; }
 
     public QuotedStrategy Strategy { get; }
 

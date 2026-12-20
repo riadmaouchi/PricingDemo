@@ -18,6 +18,9 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
     protected string DecidedBy =>
         Context.User?.FindFirst("preferred_username")?.Value is { Length: > 0 } username ? username : ClientId;
 
+    protected string? ClientName =>
+        Context.User?.FindFirst("name")?.Value is { Length: > 0 } name ? name : Context.User?.FindFirst("preferred_username")?.Value;
+
     protected string ClientId =>
         Context.User?.FindFirst("sub")?.Value is { Length: > 0 } subject
             ? subject
@@ -42,7 +45,7 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
             throw new HubException("Right must be Call or Put.");
         }
 
-        var request = new StreamRequest(ClientId, optionId, underlyingSymbol, parsedExpiryDate, AmountOf(strike), right, AmountOf(quantity));
+        var request = new StreamRequest(ClientId, optionId, underlyingSymbol, parsedExpiryDate, AmountOf(strike), right, AmountOf(quantity), ClientName: ClientName);
         return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToClientMessage(clientSite.Value.ShowsVenueQuotes);
     }
 
@@ -84,7 +87,8 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
             first.Right,
             AmountOf(quantity),
             strategyName,
-            [.. legs.Select(leg => new StrategyLegRequest(leg.OptionId, AmountOf(leg.Strike), leg.Right, leg.Ratio, leg.Direction, leg.ExpiryDate is { } legExpiry ? ExpiryDateOf(legExpiry) : null))]);
+            [.. legs.Select(leg => new StrategyLegRequest(leg.OptionId, AmountOf(leg.Strike), leg.Right, leg.Ratio, leg.Direction, leg.ExpiryDate is { } legExpiry ? ExpiryDateOf(legExpiry) : null))],
+            ClientName);
         return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToClientMessage(clientSite.Value.ShowsVenueQuotes);
     }
 

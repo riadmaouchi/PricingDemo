@@ -29,6 +29,11 @@ export function startsTheSettledSection(ordered: readonly QuoteStreamMessage[], 
   return stream !== undefined && !isOpen(stream) && (previous === undefined || isOpen(previous));
 }
 
+export function clientLabelOf(stream: Pick<QuoteStreamMessage, "ClientId" | "ClientName">): string {
+  const name = stream.ClientName?.trim();
+  return name ? name : stream.ClientId.slice(0, 8);
+}
+
 export function urgencyOf(stream: QuoteStreamMessage, now: number): RequestUrgency {
   if (!isOpen(stream)) {
     return "settled";

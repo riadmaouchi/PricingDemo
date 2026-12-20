@@ -12,7 +12,8 @@ public sealed record StreamRequest(
     [property: Id(5)] string Right,
     [property: Id(6)] decimal Quantity,
     [property: Id(7)] string? StrategyName = null,
-    [property: Id(8)] StrategyLegRequest[]? Legs = null);
+    [property: Id(8)] StrategyLegRequest[]? Legs = null,
+    [property: Id(9)] string? ClientName = null);
 
 [GenerateSerializer]
 [Immutable]
@@ -61,7 +62,8 @@ public sealed record QuoteStreamView(
     [property: Id(29)] double VolatilityShift = 0,
     [property: Id(30)] LegPricingView[]? PricedWith = null,
     [property: Id(31)] decimal DeskDollarDeltaIfClientBuys = 0m,
-    [property: Id(32)] decimal DeskVegaIfClientBuys = 0m);
+    [property: Id(32)] decimal DeskVegaIfClientBuys = 0m,
+    [property: Id(33)] string? ClientName = null);
 
 [GenerateSerializer]
 [Immutable]

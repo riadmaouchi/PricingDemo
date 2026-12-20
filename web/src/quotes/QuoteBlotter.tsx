@@ -36,6 +36,7 @@ import {
 import { RequestExposure } from "./RequestExposure";
 import {
   arrivedRequestsOf,
+  clientLabelOf,
   inboxOrder,
   inboxSectionsOf,
   lifetimeLeftOf,
@@ -368,8 +369,10 @@ function ClientCardOf({
   const formatters = useDeskFormatters();
   const card = clientCardOf(stream.ClientId, streams);
   return (
-    <section className="client-card" aria-label={t("blotter.clientCard.title", { client: card.clientId })}>
-      <h4 className="panel-title">{t("blotter.clientCard.title", { client: card.clientId })}</h4>
+    <section className="client-card" aria-label={t("blotter.clientCard.title", { client: clientLabelOf(stream) })}>
+      <h4 className="panel-title" title={card.clientId}>
+        {t("blotter.clientCard.title", { client: clientLabelOf(stream) })}
+      </h4>
       <dl className="client-card-figures">
         <dt>{t("blotter.clientCard.requests")}</dt>
         <dd>{card.requests}</dd>
@@ -583,7 +586,7 @@ export function QuoteBlotter() {
     for (const stream of arrived) {
       toast.info(
         t("blotter.arrived", {
-          client: stream.ClientId,
+          client: clientLabelOf(stream),
           option: `${stream.UnderlyingSymbol} ${stream.ExpiryDate} ${stream.Strike} ${stream.Right}`,
         }),
       );
@@ -774,7 +777,7 @@ export function QuoteBlotter() {
                     className={`blotter-row blotter-row--${urgencyOf(stream, now)}`}
                   >
                     <TableCell className="blotter-client" title={stream.ClientId}>
-                      {stream.ClientId}
+                      {clientLabelOf(stream)}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
                       <button

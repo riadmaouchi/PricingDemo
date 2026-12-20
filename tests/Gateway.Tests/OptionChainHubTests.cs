@@ -158,4 +158,37 @@ public sealed class OptionChainHubTests
             await Task.Delay(Timeout.InfiniteTimeSpan, TestClock.Current, cancellationToken);
         }
     }
+
+    [Fact]
+    public async Task The_cockpit_reads_what_a_chain_was_valued_with_for_the_expiry_asked()
+    {
+        var expiry = new DateOnly(2026, 12, 25);
+        pricingInputs.DescribeAsync("BTC", expiry).Returns(new PricingInputsReading(7, 0.5, 0.04, 0, false, false, 60_000, 0.1, 60_200, "Smile", 12, 0.52, "PutCallParity", 3, 0.041, 0, 0.996));
+
+        var inputs = (await CockpitHub(SignedInWith(DeskRoles.Trader)).DescribePricingInputs("BTC", "2026-12-25")).ShouldNotBeNull();
+
+        (inputs.ParametersVersion, inputs.Forward, inputs.VolatilitySource, inputs.SmileStrikes).ShouldBe((7, 60_200, "Smile", 12));
+        await Should.ThrowAsync<HubException>(() => CockpitHub(SignedInWith(DeskRoles.Trader)).DescribePricingInputs("BTC", "25/12/2026"));
+        await pricingInputs.DidNotReceive().DescribeAsync(Arg.Any<string>(), Arg.Is<DateOnly>(date => date != expiry));
+    }
+
+    [Theory]
+    [InlineData("alice", "user-1", "alice")]
+    [InlineData(null, "user-1", "user-1")]
+    [InlineData("", "user-1", "user-1")]
+    [InlineData(null, null, "desk")]
+    public async Task A_marks_change_is_made_in_the_name_of_the_trader_else_of_its_identifier_else_of_the_desk(string? username, string? identifier, string changedBy)
+    {
+        var expiry = new DateOnly(2026, 12, 25);
+        var view = new DeskVolatilityMarksView(expiry, 0, 0, 1, []);
+        deskMarks.ChangeAsync(Arg.Any<string>(), Arg.Any<DateOnly>(), Arg.Any<double>(), Arg.Any<double>(), Arg.Any<long>(), Arg.Any<string>(), Arg.Any<string?>()).Returns(new DeskVolatilityMarksChange(true, null, view));
+        var context = Substitute.For<HubCallerContext>();
+        Claim[] claims = username is null ? [] : [new Claim("preferred_username", username)];
+        context.User.Returns(new ClaimsPrincipal(new ClaimsIdentity(claims, "cookie")));
+        context.UserIdentifier.Returns(identifier);
+
+        await CockpitHub(context).ChangeDeskVolatilityMarks("BTC", "2026-12-25", 1, 0, 1, null);
+
+        await deskMarks.Received(1).ChangeAsync("BTC", expiry, 1, 0, 1, changedBy, null);
+    }
 }

@@ -143,6 +143,55 @@ describe("quote ticket", () => {
     );
   });
 
+  it("opened to roll a position, starts at its size and says when no later expiry lists the option", async () => {
+    ticketFor({ ...christmasPut, rolls: { side: "Buy", contracts: 4 } });
+
+    expect(quantityInput()).toHaveValue("4");
+    expect(await within(ticket()).findByText(i18next.t("quotes.rolling.noLaterExpiry"))).toHaveClass(
+      "quote-closing-hint",
+    );
+  });
+
+  it("opened to roll a position listed later, starts on the calendar to the next expiry and says which side rolls it", async () => {
+    const laterExpiry = "2099-01-30";
+    const gateway: Record<string, unknown> = {
+      "/api/instruments/underlyings/BTC/expiries": ["2026-12-25", laterExpiry],
+      [`/api/instruments/option-chains/BTC/${laterExpiry}`]: [
+        { optionId: "put-60000-later", right: 1, strike: 60_000, expiryDate: laterExpiry },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) =>
+        path in gateway
+          ? new Response(JSON.stringify(gateway[path]), { status: 200 })
+          : new Response(null, { status: 404 }),
+      ),
+    );
+
+    ticketFor({
+      ...christmasPut,
+      chainStrikes: [{ strike: 60_000, callOptionId: "call-60000", putOptionId: "put-60000" }],
+      rolls: { side: "Sell", contracts: 2 },
+    });
+
+    expect(
+      await within(ticket()).findByText(
+        i18next
+          .t("quotes.rolling.sell", {
+            contracts: "2",
+            expiry: formatters.expiry.format(new Date(`${laterExpiry}T08:00:00Z`)),
+          })
+          .replace(/\s/g, " "),
+        { normalizer: (text) => text.replace(/\s/g, " ") },
+      ),
+    ).toHaveClass("quote-closing-hint");
+    expect(within(ticket()).getByRole("button", { name: i18next.t("quotes.strategy.Calendar") })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
   it("offers every quantity preset and picks the one the client clicks", () => {
     ticketFor();
     const presets = within(ticket()).getByRole("group", { name: i18next.t("quotes.presets") });

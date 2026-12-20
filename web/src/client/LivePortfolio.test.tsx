@@ -16,7 +16,7 @@ vi.mock("../chains/useOptionChainStream", () => ({
   },
 }));
 
-const { LivePortfolio, closingRequestOf } = await import("./LivePortfolio");
+const { LivePortfolio, closingRequestOf, rollingRequestOf } = await import("./LivePortfolio");
 
 function boardOf(): TraderBoard {
   const application = applyTraderBoardMessage(
@@ -147,5 +147,15 @@ describe("live portfolio of a client", () => {
     expect(closingRequestOf({ ...line, netContracts: 0 }, boardOf())).toBeNull();
     expect(closingRequestOf(line, undefined)).toBeNull();
     expect(closingRequestOf({ ...line, strike: 99_000 }, boardOf())).toBeNull();
+  });
+
+  it("rolls a long position by buying the calendar and a short one by selling it, for its whole size", () => {
+    const line = portfolio.lines[0] as Portfolio["lines"][number];
+
+    const long = rollingRequestOf({ ...line, netContracts: 2 }, boardOf());
+    expect(long?.rolls).toEqual({ side: "Buy", contracts: 2 });
+    expect(long?.closes).toBeUndefined();
+    expect(rollingRequestOf({ ...line, netContracts: -3 }, boardOf())?.rolls).toEqual({ side: "Sell", contracts: 3 });
+    expect(rollingRequestOf({ ...line, isExpired: true }, boardOf())).toBeNull();
   });
 });

@@ -444,6 +444,20 @@ const deskMessages = {
     },
   },
   quotes: {
+    rolling: {
+      buy: {
+        fr: "Pour rouler, achetez {{contracts}} calendriers : la position est vendue sur cette échéance et rachetée au {{expiry}}.",
+        en: "To roll, buy {{contracts}} calendars: the position is sold on this expiry and bought back on {{expiry}}.",
+      },
+      sell: {
+        fr: "Pour rouler, vendez {{contracts}} calendriers : la position est rachetée sur cette échéance et revendue au {{expiry}}.",
+        en: "To roll, sell {{contracts}} calendars: the position is bought back on this expiry and sold again on {{expiry}}.",
+      },
+      noLaterExpiry: {
+        fr: "Aucune échéance plus lointaine ne cote cette option : la position ne peut pas être roulée.",
+        en: "No later expiry lists this option: the position cannot be rolled.",
+      },
+    },
     closing: {
       sell: {
         fr: "Pour clôturer, vendez {{contracts}} contrats au prix demandé.",

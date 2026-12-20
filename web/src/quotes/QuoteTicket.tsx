@@ -398,8 +398,8 @@ function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicket
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useClientQuoteRequests();
-  const [typedQuantity, setTypedQuantity] = useState(option.closes ? String(option.closes.contracts) : "1");
-  const [strategyKind, setStrategyKind] = useState<StrategyKind>("Option");
+  const [typedQuantity, setTypedQuantity] = useState(String(option.closes?.contracts ?? option.rolls?.contracts ?? 1));
+  const [strategyKind, setStrategyKind] = useState<StrategyKind>(option.rolls ? "Calendar" : "Option");
   const laterExpiryOption = useLaterExpiryOption(option);
   const strategyKindsOffered = availableStrategyKinds(option, laterExpiryOption);
   const legs = strategyLegsOf(strategyKind, option, laterExpiryOption);
@@ -506,6 +506,16 @@ function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicket
             {t(option.closes.side === "Sell" ? "quotes.closing.sell" : "quotes.closing.buy", {
               contracts: formatters.amount.format(option.closes.contracts),
             })}
+          </p>
+        )}
+        {option.rolls && stream === null && (
+          <p className="quote-closing-hint">
+            {laterExpiryOption === null
+              ? t("quotes.rolling.noLaterExpiry")
+              : t(option.rolls.side === "Buy" ? "quotes.rolling.buy" : "quotes.rolling.sell", {
+                  contracts: formatters.amount.format(option.rolls.contracts),
+                  expiry: formatters.expiry.format(new Date(`${laterExpiryOption.expiryDate}T08:00:00Z`)),
+                })}
           </p>
         )}
         {stream === null ? (

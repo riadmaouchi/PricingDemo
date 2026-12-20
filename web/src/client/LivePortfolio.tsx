@@ -31,6 +31,15 @@ function ChainFeed({
   return null;
 }
 
+export function rollingRequestOf(line: PortfolioLine, board: TraderBoard | undefined): QuotedOptionRequest | null {
+  const closing = closingRequestOf(line, board);
+  if (closing === null) {
+    return null;
+  }
+  const { closes, ...option } = closing;
+  return { ...option, rolls: { side: line.netContracts > 0 ? "Buy" : "Sell", contracts: Math.abs(line.netContracts) } };
+}
+
 export function closingRequestOf(line: PortfolioLine, board: TraderBoard | undefined): QuotedOptionRequest | null {
   if (!board || line.isExpired || line.netContracts === 0) {
     return null;
@@ -177,6 +186,21 @@ export function LivePortfolio({ portfolio, onTrade, onShowChain }: Readonly<Live
                         }}
                       >
                         {t("client.portfolio.close")}
+                      </Button>
+                    )}
+                    {onShowChain && rollingRequestOf(line, boards.get(chainKeyOf(line))) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const request = rollingRequestOf(line, boards.get(chainKeyOf(line)));
+                          if (request) {
+                            open(request);
+                            onShowChain({ underlyingSymbol: line.underlyingSymbol, expiryDate: line.expiryDate });
+                          }
+                        }}
+                      >
+                        {t("client.portfolio.roll")}
                       </Button>
                     )}
                   </td>

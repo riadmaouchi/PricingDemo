@@ -386,6 +386,8 @@ releases:
           transport: {{ .Values.messagingTransport }}
         market:
           simulated: {{ .Values | get "simulatedMarket" false }}
+        quoting:
+          traderAbsenceTimeout: {{ .Values | get "traderAbsenceTimeout" "00:02:00" | quote }}
         autoscalingEngine: {{ ternary "Keda" "Hpa" ($components | get "keda" false) }}
         progressiveDelivery:
           enabled: {{ $components | get "argoRollouts" false }}

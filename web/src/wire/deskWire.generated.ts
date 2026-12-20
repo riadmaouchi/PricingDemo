@@ -51,6 +51,7 @@ export type DeskQuotingMessage = {
   NetVegaPerVolatilityPoint: string;
   MaximumNetDollarDeltaPerUnderlying: string;
   MaximumNetVegaPerVolatilityPoint: string;
+  AbsenceHaltAtUnixMilliseconds: number | null;
 };
 
 export type DeskVolatilityMarksChangeMessage = {
@@ -261,6 +262,7 @@ export type QuoteRequestHubInvocations = {
   PriceManually: (requestId: string, bid: string | null, ask: string | null) => void;
   Pull: (requestId: string) => void;
   Reject: (requestId: string, reason: string) => void;
+  ReportPresence: () => void;
   RequestStrategy: (
     strategyName: string,
     underlyingSymbol: string,

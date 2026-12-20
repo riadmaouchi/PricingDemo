@@ -45,3 +45,24 @@ tests:
         documentSelector:
           path: metadata.name
           value: pricing-parameters-api-configuration
+  - it: halts the desk after two minutes without a trader, warning thirty seconds before
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo-configuration
+    asserts:
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"TraderAbsenceTimeout": "00:02:00"'
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"TraderAbsenceWarning": "00:00:30"'
+  - it: turns the presence watch off where no trader works, with a timeout of zero
+    set:
+      quoting.traderAbsenceTimeout: "00:00:00"
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo-configuration
+    asserts:
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"TraderAbsenceTimeout": "00:00:00"'

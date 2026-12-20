@@ -37,6 +37,7 @@ public sealed class DeskAudienceTests
         TraderOnlyMethodsOf(typeof(ClientQuoteRequestHub)).ShouldBeEmpty();
         TraderOnlyMethodsOf(typeof(ClientOptionChainHub)).ShouldBeEmpty();
         TraderOnlyMethodsOf(typeof(QuoteRequestHub)).ShouldContain("HaltQuoting");
+        TraderOnlyMethodsOf(typeof(QuoteRequestHub)).ShouldContain("ReportPresence");
         PublicMethodsOf(typeof(OptionChainHub)).ShouldContain("DescribePricingInputs");
     }
 

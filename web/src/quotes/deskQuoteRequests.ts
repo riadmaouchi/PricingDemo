@@ -16,6 +16,7 @@ export interface DeskQuoteRequests {
   haltQuoting(reason: string): Promise<number>;
   resumeQuoting(): Promise<void>;
   describeDesk(): Promise<DeskQuotingMessage>;
+  reportPresence(): Promise<void>;
   describeAutoPricingRules(): Promise<AutoPricingRulesMessage>;
   setAutoPricingRules(rules: AutoPricingRuleMessage[]): Promise<string | null>;
   setClientTier(clientId: string, tier: string | null): Promise<string | null>;
@@ -34,6 +35,7 @@ export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
     haltQuoting: (reason) => hub.call("HaltQuoting", reason),
     resumeQuoting: () => hub.call("ResumeQuoting"),
     describeDesk: () => hub.call("DescribeDesk"),
+    reportPresence: () => hub.call("ReportPresence"),
     describeAutoPricingRules: () => hub.call("DescribeAutoPricingRules"),
     setAutoPricingRules: (rules) => hub.call("SetAutoPricingRules", rules),
     setClientTier: (clientId, tier) => hub.call("SetClientTier", clientId, tier),

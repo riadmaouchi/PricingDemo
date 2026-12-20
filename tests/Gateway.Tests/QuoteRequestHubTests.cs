@@ -393,6 +393,22 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public async Task A_trader_reports_presence_in_their_own_name_and_reads_when_an_absent_desk_would_halt()
+    {
+        var desk = Substitute.For<IQuoteBlotterGrain>();
+        grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
+        var haltAt = new DateTimeOffset(2026, 12, 20, 14, 2, 0, TimeSpan.Zero);
+        desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(false, null, null, null, [], 0m, 5_000_000m, 250_000m, haltAt));
+        var hub = HubSignedInAs("sub-1", "alice");
+
+        await hub.ReportPresence();
+        var status = await hub.DescribeDesk();
+
+        await desk.Received(1).ReportPresenceAsync("alice");
+        status.AbsenceHaltAtUnixMilliseconds.ShouldBe(haltAt.ToUnixTimeMilliseconds());
+    }
+
+    [Fact]
     public async Task A_request_refused_by_the_desk_limits_reaches_the_client_as_a_readable_refusal()
     {
         stream.OpenAsync(Arg.Any<StreamRequest>()).Returns<QuoteStreamView>(_ => throw new QuoteRequestRefusedException("DeskHalted"));

@@ -66,7 +66,9 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
       NetVegaPerVolatilityPoint: "0",
       MaximumNetDollarDeltaPerUnderlying: "5000000",
       MaximumNetVegaPerVolatilityPoint: "250000",
+      AbsenceHaltAtUnixMilliseconds: null,
     })),
+    reportPresence: vi.fn(async () => {}),
     describeAutoPricingRules: vi.fn(async () => ({
       Rules: [],
       IsFromConfiguration: true,

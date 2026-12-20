@@ -10,6 +10,7 @@ import { optionNameOf } from "../i18n/optionNames";
 import { useDeskClock } from "../shell/deskClock";
 import { signedValueClassOf } from "../shell/signedValueClass";
 import { BookRiskLadder } from "./BookRiskLadder";
+import "./ProfitAndLossParts.css";
 import {
   type DeskPosition,
   deskGreeksOf,

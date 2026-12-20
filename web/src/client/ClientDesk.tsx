@@ -49,6 +49,11 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
   const streamedSelection = followsAChain && selection.expiryDate ? selection : null;
   const { board } = useOptionChainStream(streamedSelection);
   const now = useNow(1_000);
+  const showTrade = () => setSection("trade");
+  const showChain = (chain: ChainSelection) => {
+    setSelection(chain);
+    showTrade();
+  };
   const selectExpiry = useCallback((expiryDate: string) => setSelection((current) => ({ ...current, expiryDate })), []);
   const openNearestExpiryUnlessChosen = useCallback(
     (expiryDate: string) => setSelection((current) => (current.expiryDate ? current : { ...current, expiryDate })),
@@ -115,7 +120,7 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
                 offeredKinds={clientWidgets}
                 renderWidget={(kind) => {
                   if (kind === "ownTrades") {
-                    return <OwnTrades onTrade={() => setSection("trade")} />;
+                    return <OwnTrades onTrade={showTrade} onShowChain={showChain} />;
                   }
                   if (kind === "markets") {
                     return <MarketsView underlyingSymbol={selection.underlyingSymbol} />;
@@ -127,7 +132,7 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
           )}
           {section === "activity" && (
             <Suspense fallback={<div className="grid-skeleton" />}>
-              <OwnTrades onTrade={() => setSection("trade")} />
+              <OwnTrades onTrade={showTrade} onShowChain={showChain} />
             </Suspense>
           )}
         </main>

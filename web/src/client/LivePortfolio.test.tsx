@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { applyTraderBoardMessage, type TraderBoard } from "../chains/traderBoard";
 import { traderBoardMessage } from "../chains/traderBoardMessages.testkit";
 import { formattersFor } from "../i18n/deskLanguage";
+import { QuoteTicketsProvider, useQuoteTickets } from "../quotes/quoteTickets";
 import type { Portfolio } from "./portfolio";
 
 const streamed = vi.hoisted(() => ({ board: null as unknown, selections: new Set<unknown>() }));
@@ -15,7 +16,7 @@ vi.mock("../chains/useOptionChainStream", () => ({
   },
 }));
 
-const { LivePortfolio } = await import("./LivePortfolio");
+const { LivePortfolio, closingRequestOf } = await import("./LivePortfolio");
 
 function boardOf(): TraderBoard {
   const application = applyTraderBoardMessage(
@@ -48,6 +49,11 @@ const portfolio: Portfolio = {
 };
 
 const formatters = formattersFor("fr");
+
+function OpenedTicket() {
+  const { ticket } = useQuoteTickets();
+  return <output data-testid="opened">{ticket ? JSON.stringify(ticket.option.closes) : ""}</output>;
+}
 const shown = (text: string) => text.replace(/\s/g, " ");
 
 describe("live portfolio of a client", () => {
@@ -110,5 +116,31 @@ describe("live portfolio of a client", () => {
       ),
     );
     expect(streamed.selections.size).toBe(1);
+  });
+
+  it("closes a position in one action: the ticket opens on its option at its size, on the side that closes it", async () => {
+    streamed.board = boardOf();
+    const onShowChain = vi.fn();
+
+    render(
+      <QuoteTicketsProvider>
+        <LivePortfolio portfolio={portfolio} onShowChain={onShowChain} />
+        <OpenedTicket />
+      </QuoteTicketsProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: i18next.t("client.portfolio.close") }));
+
+    expect(screen.getByTestId("opened")).toHaveTextContent(JSON.stringify({ side: "Sell", contracts: 2 }));
+    expect(onShowChain).toHaveBeenCalledWith({ underlyingSymbol: "BTC", expiryDate: "2026-12-25" });
+  });
+
+  it("offers no close for an expired position, a flat one or one whose chain has not arrived", () => {
+    const line = portfolio.lines[0] as Portfolio["lines"][number];
+
+    expect(closingRequestOf({ ...line, netContracts: -2 }, boardOf())?.closes).toEqual({ side: "Buy", contracts: 2 });
+    expect(closingRequestOf({ ...line, isExpired: true }, boardOf())).toBeNull();
+    expect(closingRequestOf({ ...line, netContracts: 0 }, boardOf())).toBeNull();
+    expect(closingRequestOf(line, undefined)).toBeNull();
+    expect(closingRequestOf({ ...line, strike: 99_000 }, boardOf())).toBeNull();
   });
 });

@@ -134,6 +134,15 @@ describe("quote ticket", () => {
     expect(requestButton()).toBeEnabled();
   });
 
+  it("opened to close a position, starts at the size of the position and says which side closes it", () => {
+    ticketFor({ ...christmasPut, closes: { side: "Sell", contracts: 3 } });
+
+    expect(quantityInput()).toHaveValue("3");
+    expect(within(ticket()).getByText(i18next.t("quotes.closing.sell", { contracts: "3" }))).toHaveClass(
+      "quote-closing-hint",
+    );
+  });
+
   it("offers every quantity preset and picks the one the client clicks", () => {
     ticketFor();
     const presets = within(ticket()).getByRole("group", { name: i18next.t("quotes.presets") });

@@ -384,7 +384,7 @@ function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicket
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useClientQuoteRequests();
-  const [typedQuantity, setTypedQuantity] = useState("1");
+  const [typedQuantity, setTypedQuantity] = useState(option.closes ? String(option.closes.contracts) : "1");
   const [strategyKind, setStrategyKind] = useState<StrategyKind>("Option");
   const laterExpiryOption = useLaterExpiryOption(option);
   const strategyKindsOffered = availableStrategyKinds(option, laterExpiryOption);
@@ -487,6 +487,13 @@ function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicket
         </Badge>
       </CardHeader>
       <CardContent className="quote-ticket-content">
+        {option.closes && stream === null && (
+          <p className="quote-closing-hint">
+            {t(option.closes.side === "Sell" ? "quotes.closing.sell" : "quotes.closing.buy", {
+              contracts: formatters.amount.format(option.closes.contracts),
+            })}
+          </p>
+        )}
         {stream === null ? (
           <QuoteRequestForm
             strategyKindsOffered={strategyKindsOffered}

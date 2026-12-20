@@ -32,3 +32,20 @@ export function installedWithPodReports(install: readonly string[]): string {
     "exit 1",
   ].join("\n");
 }
+
+export const workloadsReportedAfterFailedSmokeTests = [
+  "deployment/gateway",
+  "deployment/pricing-silo",
+  "statefulset/market-data-feeder",
+  "deployment/instruments-api",
+  "deployment/pricing-parameters-api",
+];
+
+export function smokeTestsWithPlatformReport(smokeTests: string): string {
+  return [
+    `if ${smokeTests}; then exit 0; fi`,
+    `for context in test-results/*/error-context.md; do echo "=== $context"; head -60 "$context"; done`,
+    `for workload in ${workloadsReportedAfterFailedSmokeTests.join(" ")}; do echo "=== pricing/$workload"; kubectl --namespace pricing logs "$workload" --all-containers --tail=60 2>&1; done`,
+    "exit 1",
+  ].join("\n");
+}

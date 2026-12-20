@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { installedWithPodReports, notReadyReportIntervalInSeconds, podsNotReadyReport } from "../src/platformInstall.ts";
+import { installedWithPodReports, notReadyReportIntervalInSeconds, podsNotReadyReport, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests } from "../src/platformInstall.ts";
 
 describe("platform install", () => {
   it("reports the pods not ready with the logs and events of the pricing ones", () => {
@@ -20,5 +20,16 @@ describe("platform install", () => {
     assert.ok(script.includes(`(while true; do sleep ${notReadyReportIntervalInSeconds}; report_pods_not_ready; done) &`));
     assert.ok(script.includes('if helmfile apply; then kill "$reporter"; exit 0; fi'));
     assert.ok(script.trimEnd().endsWith('kill "$reporter"\nreport_pods_not_ready\nexit 1'));
+  });
+
+  it("reports the page each failed smoke test saw and the logs of the workloads that serve a chain", () => {
+    const script = smokeTestsWithPlatformReport("npx playwright test");
+
+    assert.ok(script.startsWith("if npx playwright test; then exit 0; fi"));
+    assert.match(script, /test-results\/\*\/error-context\.md/);
+    for (const workload of workloadsReportedAfterFailedSmokeTests) {
+      assert.ok(script.includes(workload));
+    }
+    assert.ok(script.endsWith("exit 1"));
   });
 });

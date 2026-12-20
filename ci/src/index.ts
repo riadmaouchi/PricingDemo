@@ -21,7 +21,7 @@ import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prer
 import { mutationScopeOf, mutationSessionsPerTarget } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
 import { reproducibilityVerdict } from "./reproducibility.js";
-import { installedWithPodReports } from "./platformInstall.js";
+import { installedWithPodReports, smokeTestsWithPlatformReport } from "./platformInstall.js";
 import { k3sRegistries, platformImageReference, platformImageRegistry } from "./platformRegistry.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
@@ -737,7 +737,7 @@ export class PricingPlatform {
           "kubectl -n envoy-gateway-system port-forward service/$edge 443:443 >/tmp/edge.log 2>&1 &",
           "attempts=0",
           "until node -e \"require('net').connect(443, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))\"; do attempts=$((attempts + 1)); if [ $attempts -ge 90 ]; then cat /tmp/edge.log; exit 1; fi; sleep 1; done",
-          "npx playwright test --project chromium --grep @smoke --repeat-each 2 --retries 0 --reporter list",
+          smokeTestsWithPlatformReport("npx playwright test --project chromium --grep @smoke --repeat-each 2 --retries 0 --reporter list"),
         ].join("\n"),
       ])
       .stdout();

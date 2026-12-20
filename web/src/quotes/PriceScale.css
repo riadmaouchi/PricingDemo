@@ -1,0 +1,54 @@
+.price-scale {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+
+.price-scale-axis {
+  position: relative;
+  height: 1.25rem;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.price-scale-mark {
+  position: absolute;
+  bottom: -0.3rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-left: -0.3rem;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.price-scale-mark--fair {
+  width: 2px;
+  height: 1.25rem;
+  margin-left: -1px;
+  border-radius: 0;
+  background: var(--brand);
+}
+
+.price-scale-mark--myBid,
+.price-scale-mark--myAsk {
+  background: var(--brand-strong);
+}
+
+.price-scale-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-xs);
+  color: var(--text-muted);
+}
+
+.price-scale-price {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.price-scale-item--fair .price-scale-price {
+  color: var(--brand-ink);
+}

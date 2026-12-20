@@ -1547,8 +1547,39 @@ input {
 }
 
 .quote-side {
+  --hold-duration: 500ms;
+  position: relative;
+  overflow: hidden;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.quote-side::after {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  content: "";
+}
+
+.quote-side[data-holding]::after {
+  transform: scaleX(1);
+  transition: transform var(--hold-duration) linear;
+}
+
+.quote-hold-hint {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--type-2xs);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quote-side[data-holding]::after {
+    transition: none;
+  }
 }
 
 .quote-side--sell {

@@ -8,6 +8,27 @@ export function timeLeftInSeconds(stream: QuoteStreamMessage, now: number): numb
   return Math.max(0, Math.ceil((stream.ExpiresAtUnixMilliseconds - now) / 1_000));
 }
 
+export function lifetimeLeftOf(stream: QuoteStreamMessage, now: number): number {
+  const requestedAt = stream.Decisions.find((decision) => decision.Kind === "Requested")?.AtUnixMilliseconds;
+  const lifetime = requestedAt === undefined ? 0 : stream.ExpiresAtUnixMilliseconds - requestedAt;
+  if (!isOpen(stream) || lifetime <= 0) {
+    return 0;
+  }
+  return Math.min(1, Math.max(0, (stream.ExpiresAtUnixMilliseconds - now) / lifetime));
+}
+
+export type InboxSections = { open: QuoteStreamMessage[]; settled: QuoteStreamMessage[] };
+
+export function inboxSectionsOf(ordered: readonly QuoteStreamMessage[]): InboxSections {
+  return { open: ordered.filter(isOpen), settled: ordered.filter((stream) => !isOpen(stream)) };
+}
+
+export function startsTheSettledSection(ordered: readonly QuoteStreamMessage[], index: number): boolean {
+  const stream = ordered[index];
+  const previous = index > 0 ? ordered[index - 1] : undefined;
+  return stream !== undefined && !isOpen(stream) && (previous === undefined || isOpen(previous));
+}
+
 export function urgencyOf(stream: QuoteStreamMessage, now: number): RequestUrgency {
   if (!isOpen(stream)) {
     return "settled";

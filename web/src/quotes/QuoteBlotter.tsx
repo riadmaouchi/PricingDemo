@@ -1,5 +1,5 @@
 import { BanIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -37,8 +37,11 @@ import { RequestExposure } from "./RequestExposure";
 import {
   arrivedRequestsOf,
   inboxOrder,
+  inboxSectionsOf,
+  lifetimeLeftOf,
   passReasons,
   priceAgainstTheMarketOf,
+  startsTheSettledSection,
   timeLeftInSeconds,
   titleWithUnseen,
   urgencyOf,
@@ -643,6 +646,7 @@ export function QuoteBlotter() {
 
   const priceOf = (wire: string | null) => (wire === null ? "—" : formatters.price.format(amountOf(wire)));
   const shownStreams = inboxOrder(filter === "open" ? streams.filter(isOpen) : streams);
+  const sections = inboxSectionsOf(shownStreams);
   const selected =
     shownStreams.find((stream) => stream.RequestId === selectedRequestId) ??
     shownStreams.find(isOpen) ??
@@ -749,58 +753,80 @@ export function QuoteBlotter() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shownStreams.map((stream) => (
-                <TableRow
-                  key={stream.RequestId}
-                  data-state={isOpen(stream) ? "open" : "settled"}
-                  data-request-id={stream.RequestId}
-                  aria-selected={selected?.RequestId === stream.RequestId}
-                  className={`blotter-row blotter-row--${urgencyOf(stream, now)}`}
-                >
-                  <TableCell className="blotter-client" title={stream.ClientId}>
-                    {stream.ClientId}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <button
-                      type="button"
-                      className="blotter-open"
-                      onClick={() => setSelectedRequestId(stream.RequestId)}
-                    >
-                      <OptionDescription stream={stream} />
-                    </button>
-                  </TableCell>
-                  <TableCell className="text-right">{formatters.amount.format(amountOf(stream.Quantity))}</TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <Badge variant={isOpen(stream) ? "default" : "secondary"}>
-                      {t(`quotes.status.${stream.Status}`)}
-                    </Badge>
-                    {stream.Status === "Rejected" && stream.RejectionReason && (
-                      <span className="blotter-trade"> {stream.RejectionReason}</span>
-                    )}
-                    {stream.TradeSide && stream.TradePrice && (
-                      <span className="blotter-trade">
-                        {" "}
-                        {t(`quotes.side.${stream.TradeSide}`)} {priceOf(stream.TradePrice)}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right blotter-time-left">
-                    {isOpen(stream) ? t("blotter.secondsLeft", { count: timeLeftInSeconds(stream, now) }) : "—"}
-                  </TableCell>
-                  <TableCell className="text-right">{priceOf(stream.Bid)}</TableCell>
-                  <TableCell className="text-right">{priceOf(stream.Ask)}</TableCell>
-                  <TableCell className="text-right">
-                    {stream.TheoreticalValue > 0 ? formatters.price.format(stream.TheoreticalValue) : "—"}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <EdgeInTicks stream={stream} />
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {stream.Mode === "Manual"
-                      ? t("blotter.manual")
-                      : t("blotter.automatic", { halfSpread: stream.HalfSpreadInTicks, skew: stream.SkewInTicks })}
-                  </TableCell>
-                </TableRow>
+              {shownStreams.map((stream, index) => (
+                <Fragment key={stream.RequestId}>
+                  {index === 0 && isOpen(stream) && (
+                    <TableRow className="blotter-group">
+                      <TableCell colSpan={10}>{t("blotter.openSection", { count: sections.open.length })}</TableCell>
+                    </TableRow>
+                  )}
+                  {startsTheSettledSection(shownStreams, index) && (
+                    <TableRow className="blotter-group">
+                      <TableCell colSpan={10}>
+                        {t("blotter.settledSection", { count: sections.settled.length })}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  <TableRow
+                    data-state={isOpen(stream) ? "open" : "settled"}
+                    data-request-id={stream.RequestId}
+                    aria-selected={selected?.RequestId === stream.RequestId}
+                    className={`blotter-row blotter-row--${urgencyOf(stream, now)}`}
+                  >
+                    <TableCell className="blotter-client" title={stream.ClientId}>
+                      {stream.ClientId}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <button
+                        type="button"
+                        className="blotter-open"
+                        onClick={() => setSelectedRequestId(stream.RequestId)}
+                      >
+                        <OptionDescription stream={stream} />
+                      </button>
+                    </TableCell>
+                    <TableCell className="text-right">{formatters.amount.format(amountOf(stream.Quantity))}</TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <Badge variant={isOpen(stream) ? "default" : "secondary"}>
+                        {t(`quotes.status.${stream.Status}`)}
+                      </Badge>
+                      {stream.Status === "Rejected" && stream.RejectionReason && (
+                        <span className="blotter-trade"> {stream.RejectionReason}</span>
+                      )}
+                      {stream.TradeSide && stream.TradePrice && (
+                        <span className="blotter-trade">
+                          {" "}
+                          {t(`quotes.side.${stream.TradeSide}`)} {priceOf(stream.TradePrice)}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right blotter-time-left">
+                      {isOpen(stream) ? (
+                        <>
+                          {t("blotter.secondsLeft", { count: timeLeftInSeconds(stream, now) })}
+                          <span className="blotter-countdown" aria-hidden="true">
+                            <span style={{ inlineSize: `${Math.round(lifetimeLeftOf(stream, now) * 100)}%` }} />
+                          </span>
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">{priceOf(stream.Bid)}</TableCell>
+                    <TableCell className="text-right">{priceOf(stream.Ask)}</TableCell>
+                    <TableCell className="text-right">
+                      {stream.TheoreticalValue > 0 ? formatters.price.format(stream.TheoreticalValue) : "—"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <EdgeInTicks stream={stream} />
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {stream.Mode === "Manual"
+                        ? t("blotter.manual")
+                        : t("blotter.automatic", { halfSpread: stream.HalfSpreadInTicks, skew: stream.SkewInTicks })}
+                    </TableCell>
+                  </TableRow>
+                </Fragment>
               ))}
             </TableBody>
           </Table>

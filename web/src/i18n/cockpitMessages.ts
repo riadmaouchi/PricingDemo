@@ -202,6 +202,8 @@ const cockpitMessageTree = {
     arrived: { fr: "Nouvelle demande : {{client}} · {{option}}", en: "New request: {{client}} · {{option}}" },
     timeLeft: { fr: "Reste", en: "Left" },
     secondsLeft: { fr: "{{count}} s", en: "{{count}} s" },
+    openSection: { fr: "À traiter · {{count}}", en: "To answer · {{count}}" },
+    settledSection: { fr: "Réglées · {{count}}", en: "Settled · {{count}}" },
     edge: { fr: "Edge bid / ask", en: "Edge bid / ask" },
     ticks: { fr: "{{value}} t", en: "{{value}} t" },
     againstTheMarket: { fr: "Face au marché", en: "Against the market" },

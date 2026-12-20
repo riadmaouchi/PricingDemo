@@ -3,7 +3,10 @@ import {
   arrivedRequestsOf,
   expiringWithinMilliseconds,
   inboxOrder,
+  inboxSectionsOf,
+  lifetimeLeftOf,
   priceAgainstTheMarketOf,
+  startsTheSettledSection,
   timeLeftInSeconds,
   titleWithUnseen,
   urgencyOf,
@@ -12,6 +15,41 @@ import {
 const now = 1_800_000_000_000;
 
 describe("request inbox", () => {
+  it("tells how much of its life an open request has left, nothing once settled or without its request time", () => {
+    const requested = {
+      AtUnixMilliseconds: now - 30_000,
+      DecidedBy: "client-1",
+      Kind: "Requested" as const,
+      Detail: "",
+    };
+    const open = quoteStream({ ExpiresAtUnixMilliseconds: now + 90_000, Decisions: [requested] });
+
+    expect(lifetimeLeftOf(open, now)).toBe(0.75);
+    expect(lifetimeLeftOf(open, now - 30_000)).toBe(1);
+    expect(lifetimeLeftOf(open, now - 60_000)).toBe(1);
+    expect(lifetimeLeftOf(open, now + 120_000)).toBe(0);
+    expect(lifetimeLeftOf({ ...open, Status: "Accepted" }, now)).toBe(0);
+    expect(lifetimeLeftOf({ ...open, Decisions: [] }, now)).toBe(0);
+    expect(lifetimeLeftOf({ ...open, Decisions: [{ ...requested, AtUnixMilliseconds: now + 90_000 }] }, now)).toBe(0);
+  });
+
+  it("splits the inbox into requests to answer and settled ones, and marks where the settled ones start", () => {
+    const open = quoteStream({ RequestId: "open" });
+    const pulled = quoteStream({ RequestId: "pulled", Status: "Pulled" });
+    const traded = quoteStream({ RequestId: "traded", Status: "Accepted" });
+    const expired = quoteStream({ RequestId: "expired", Status: "Expired" });
+    const ordered = [open, pulled, traded, expired];
+
+    const sections = inboxSectionsOf(ordered);
+
+    expect(sections.open.map((stream) => stream.RequestId)).toEqual(["open", "pulled"]);
+    expect(sections.settled.map((stream) => stream.RequestId)).toEqual(["traded", "expired"]);
+    expect(ordered.map((_, index) => startsTheSettledSection(ordered, index))).toEqual([false, false, true, false]);
+    expect(startsTheSettledSection([traded], 0)).toBe(true);
+    expect(startsTheSettledSection([open], 0)).toBe(false);
+    expect(startsTheSettledSection([], 0)).toBe(false);
+  });
+
   it("puts open requests first, the one expiring soonest on top, then settled ones, latest first", () => {
     const later = quoteStream({ RequestId: "later", ExpiresAtUnixMilliseconds: now + 90_000 });
     const sooner = quoteStream({ RequestId: "sooner", ExpiresAtUnixMilliseconds: now + 10_000 });

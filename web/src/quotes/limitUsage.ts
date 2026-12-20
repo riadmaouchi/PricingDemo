@@ -45,3 +45,11 @@ export function limitUsagesOf(desk: DeskQuotingMessage): LimitUsage[] {
     { label: "netVega", underlyingSymbol: null, held: vega, limit: vegaLimit, ...limitUsageOf(vega, vegaLimit) },
   ];
 }
+
+const levelRank: Record<LimitLevel, number> = { comfortable: 0, close: 1, beyond: 2 };
+
+export const limitKeyOf = (usage: LimitUsage) => usage.underlyingSymbol ?? usage.label;
+
+export function limitsRisenOf(previous: ReadonlyMap<string, LimitLevel>, usages: readonly LimitUsage[]): LimitUsage[] {
+  return usages.filter((usage) => levelRank[usage.level] > levelRank[previous.get(limitKeyOf(usage)) ?? "comfortable"]);
+}

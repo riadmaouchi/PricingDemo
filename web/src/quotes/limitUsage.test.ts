@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { limitUsageOf, limitUsagesOf } from "./limitUsage";
+import { limitKeyOf, limitsRisenOf, limitUsageOf, limitUsagesOf } from "./limitUsage";
 import type { DeskQuotingMessage } from "./quoteStreams";
 
 const desk: DeskQuotingMessage = {
@@ -34,5 +34,33 @@ describe("risk strip", () => {
     ]);
     expect(usages[0]).toMatchObject({ held: -4_500_000, limit: 5_000_000, share: 0.9 });
     expect(usages[2]).toMatchObject({ label: "netVega", held: -260_000, limit: 250_000 });
+  });
+});
+
+describe("limits that rise", () => {
+  const usage = (underlyingSymbol: string | null, level: "comfortable" | "close" | "beyond") => ({
+    label: underlyingSymbol === null ? "netVega" : "delta",
+    underlyingSymbol,
+    held: 0,
+    limit: 1,
+    share: 0,
+    level,
+  });
+
+  it("names a limit whose level rose since the last reading, never one that stayed or fell", () => {
+    const previous = new Map([
+      ["BTC", "comfortable" as const],
+      ["ETH", "close" as const],
+      ["netVega", "beyond" as const],
+    ]);
+
+    const risen = limitsRisenOf(previous, [
+      usage("BTC", "close"),
+      usage("ETH", "close"),
+      usage(null, "close"),
+      usage("SOL", "beyond"),
+    ]);
+
+    expect(risen.map(limitKeyOf)).toEqual(["BTC", "SOL"]);
   });
 });

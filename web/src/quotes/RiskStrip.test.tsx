@@ -181,4 +181,44 @@ describe("RiskStrip", () => {
     );
     expect(screen.queryAllByText(/ETH/, { selector: ".risk-strip-hedge" })).toHaveLength(0);
   });
+
+  it("warns, and alerts the browser while the cockpit is hidden, when a limit rises past 80 % then beyond", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const shown: string[] = [];
+    const alerts = {
+      permission: () => "granted" as const,
+      requestPermission: async () => "granted" as const,
+      show: (_title: string, body: string) => {
+        shown.push(body);
+      },
+    };
+    const describeDesk = vi
+      .fn<() => Promise<DeskQuotingMessage>>()
+      .mockResolvedValueOnce(
+        deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "1000000", VegaPerVolatilityPoint: "0" }] }),
+      )
+      .mockResolvedValue(
+        deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "4500000", VegaPerVolatilityPoint: "0" }] }),
+      );
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <QuoteRequestClientContext.Provider value={{ describeDesk } as unknown as QuoteRequestClient}>
+          <RiskStrip readVenueHealth={async () => []} alerts={alerts} />
+        </QuoteRequestClientContext.Provider>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("region", { name: i18next.t("riskStrip.title") });
+    expect(shown).toEqual([]);
+
+    await act(async () => {
+      vi.advanceTimersByTime(3_000);
+    });
+
+    expect(shown).toEqual([
+      i18next.t("riskStrip.limitClose", { limit: i18next.t("riskStrip.delta", { underlying: "BTC" }) }),
+    ]);
+    hidden.mockRestore();
+    vi.useRealTimers();
+  });
 });

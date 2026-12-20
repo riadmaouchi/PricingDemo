@@ -121,6 +121,7 @@ const cockpitViewMessageTree = {
     arrived: { fr: "Nouvelle demande : {{client}} · {{option}}", en: "New request: {{client}} · {{option}}" },
     enableBrowserAlerts: { fr: "Alerter hors de l'onglet", en: "Alert outside the tab" },
     browserAlertsOn: { fr: "Alertes du navigateur actives", en: "Browser alerts on" },
+    arrivalSound: { fr: "Son à l'arrivée", en: "Sound on arrival" },
     timeLeft: { fr: "Reste", en: "Left" },
     secondsLeft: { fr: "{{count}} s", en: "{{count}} s" },
     openSection: { fr: "À traiter · {{count}}", en: "To answer · {{count}}" },

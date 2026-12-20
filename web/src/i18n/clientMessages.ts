@@ -27,6 +27,17 @@ const clientMessageTree = {
       gains: { fr: "gain d'environ {{amount}}", en: "gains about {{amount}}" },
       loses: { fr: "perte d'environ {{amount}}", en: "loses about {{amount}}" },
     },
+    activity: {
+      portfolioHint: {
+        fr: "Vos positions apparaissent ici dès qu'un prix demandé est traité, avec leur échéance.",
+        en: "Your positions show here as soon as a price you asked for is traded, with their expiry.",
+      },
+      tradesHint: {
+        fr: "Demandez un prix depuis une chaîne d'options : chaque demande apparaît ici avec son résultat.",
+        en: "Ask for a price from an option chain: each request shows here with its outcome.",
+      },
+      tradeAnOption: { fr: "Trader une option", en: "Trade an option" },
+    },
     navigation: { fr: "Navigation", en: "Navigation" },
     sections: {
       markets: { fr: "Marchés", en: "Markets" },

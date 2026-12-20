@@ -78,6 +78,15 @@ const clientMessageTree = {
         en: "Profit unavailable while an expired position is not settled.",
       },
     },
+    market: {
+      title: { fr: "Marché de {{underlying}}", en: "{{underlying}} market" },
+      spot: { fr: "Sous-jacent", en: "Underlying" },
+      forward: { fr: "Forward à l'échéance", en: "Forward at expiry" },
+      volatility: { fr: "Volatilité implicite", en: "Implied volatility" },
+      daysToExpiry: { fr: "Échéance", en: "Expiry" },
+      days_one: { fr: "dans {{count}} jour", en: "in {{count}} day" },
+      days_other: { fr: "dans {{count}} jours", en: "in {{count}} days" },
+    },
     navigation: { fr: "Navigation", en: "Navigation" },
     account: {
       open: { fr: "Compte de {{name}}", en: "Account of {{name}}" },

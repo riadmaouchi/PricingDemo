@@ -149,6 +149,16 @@ describe("simple chain of the client", () => {
     expect(screen.getAllByRole("columnheader")).toHaveLength(11);
   });
 
+  it("puts the market of the underlying above the chain: spot, forward, volatility and days to the expiry", () => {
+    view(boardOf({ ModelVolatility: 0.53 }));
+
+    const market = screen.getByLabelText(i18next.t("client.market.title", { underlying: "BTC" }));
+    const shown = market.textContent?.replace(/\s/g, " ") ?? "";
+    expect(shown).toContain(formattersFor("fr").price.format(60_100).replace(/\s/g, " "));
+    expect(shown).toContain(formattersFor("fr").price.format(60_200).replace(/\s/g, " "));
+    expect(shown).toContain(formattersFor("fr").volatility.format(0.53).replace(/\s/g, " "));
+  });
+
   it("waits for the chain", () => {
     view(null);
 

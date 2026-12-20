@@ -589,13 +589,11 @@ describe("quote blotter", () => {
     const reasons = screen.getByRole("group", { name: i18next.t("blotter.pass") });
     fireEvent.click(
       within(reasons).getByRole("button", {
-        name: `${i18next.t("blotter.pass")} · ${i18next.t("blotter.passReasons.sizeTooLarge")}`,
+        name: `${i18next.t("blotter.pass")} · ${i18next.t("quotes.passReasons.sizeTooLarge")}`,
       }),
     );
 
-    await waitFor(() =>
-      expect(client.reject).toHaveBeenCalledWith("request-1", i18next.t("blotter.passReasons.sizeTooLarge")),
-    );
+    await waitFor(() => expect(client.reject).toHaveBeenCalledWith("request-1", "reason:sizeTooLarge"));
     expect(within(reasons).getAllByRole("button")).toHaveLength(3);
   });
 

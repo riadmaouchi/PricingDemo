@@ -1,0 +1,32 @@
+.first-visit {
+  display: grid;
+  gap: 0.35rem;
+  flex-basis: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--brand);
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+.first-visit-progress {
+  margin: 0;
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+
+.first-visit-title {
+  margin: 0;
+  font-size: var(--type-md);
+}
+
+.first-visit-text {
+  margin: 0;
+  font-size: var(--type-sm);
+}
+
+.first-visit-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}

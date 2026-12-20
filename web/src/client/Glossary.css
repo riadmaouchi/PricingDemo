@@ -1,0 +1,59 @@
+.glossary-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--type-sm);
+  cursor: pointer;
+}
+
+.glossary-trigger:hover,
+.glossary-trigger[data-state="open"] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.glossary-trigger:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.glossary {
+  width: 22rem;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.glossary-title {
+  margin: 0 0 0.5rem;
+  font-size: var(--type-md);
+}
+
+.glossary-terms {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.glossary-term dt {
+  font-weight: 600;
+  font-size: var(--type-sm);
+}
+
+.glossary-term dd {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+
+@media (max-width: 720px) {
+  .glossary-trigger span {
+    display: none;
+  }
+}

@@ -106,6 +106,20 @@ public sealed class DeskStateOnValkeyTests
     }
 
     [Fact]
+    public async Task The_guides_a_user_has_seen_are_kept_as_a_set_and_read_back_in_order()
+    {
+        var book = new ValkeySeenGuideBook(valkey);
+        database.SetMembersAsync((RedisKey)"desk:seen-guides:ada", Arg.Any<CommandFlags>()).Returns([(RedisValue)"z-guide", (RedisValue)"client-first-visit"]);
+        database.SetMembersAsync((RedisKey)"desk:seen-guides:grace", Arg.Any<CommandFlags>()).Returns([]);
+
+        await book.MarkSeenAsync("ada", "client-first-visit");
+
+        await database.Received(1).SetAddAsync((RedisKey)"desk:seen-guides:ada", (RedisValue)"client-first-visit", Arg.Any<CommandFlags>());
+        (await book.ReadAsync("ada")).ShouldBe(["client-first-visit", "z-guide"]);
+        (await book.ReadAsync("grace")).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Workspaces_are_kept_per_user_as_json_and_read_back()
     {
         var book = new ValkeyWorkspaceBook(valkey);

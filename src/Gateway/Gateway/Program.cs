@@ -30,6 +30,7 @@ builder.Services.AddSingleton<IPricingSheetBook>(services => new ValkeyPricingSh
 builder.Services.AddSingleton<IDeskLayoutBook>(services => new ValkeyDeskLayoutBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<IFavouriteChainBook>(services => new ValkeyFavouriteChainBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<IChainLayoutBook>(services => new ValkeyChainLayoutBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
+builder.Services.AddSingleton<ISeenGuideBook>(services => new ValkeySeenGuideBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<IWorkspaceBook>(services => new ValkeyWorkspaceBook(services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName)));
 builder.Services.AddSingleton<OptionChainFeeds>();
 builder.Services.AddSingleton<PricingSheetValuation>();
@@ -68,6 +69,7 @@ app.MapDefaultEndpoints();
 app.MapBackendForFrontendEndpoints();
 app.MapFavouriteChainEndpoints();
 app.MapChainLayoutEndpoints();
+app.MapSeenGuideEndpoints();
 app.MapWorkspaceEndpoints();
 app.MapWebVitalEndpoints();
 app.MapDeskEndpointsFor(DeskAudience.Of(app.Configuration));

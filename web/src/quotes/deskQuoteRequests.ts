@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import type { AutoPricingRuleMessage, AutoPricingRulesMessage } from "../wire/deskWire.generated";
+import type { AutoPricingRuleMessage, AutoPricingRulesMessage, HedgeOutcomeMessage } from "../wire/deskWire.generated";
 import { blotterFollowing } from "./blotterChanges";
 import { QuoteRequestClientContext } from "./clientQuoteRequests";
 import { type QuoteRequestHub, type StopWatching, sharedQuoteRequestHub } from "./quoteRequestHub";
@@ -20,6 +20,7 @@ export interface DeskQuoteRequests {
   describeAutoPricingRules(): Promise<AutoPricingRulesMessage>;
   setAutoPricingRules(rules: AutoPricingRuleMessage[]): Promise<string | null>;
   setClientTier(clientId: string, tier: string | null): Promise<string | null>;
+  hedge(underlyingSymbol: string, side: "Buy" | "Sell", units: string): Promise<HedgeOutcomeMessage>;
 }
 
 export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
@@ -39,6 +40,7 @@ export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
     describeAutoPricingRules: () => hub.call("DescribeAutoPricingRules"),
     setAutoPricingRules: (rules) => hub.call("SetAutoPricingRules", rules),
     setClientTier: (clientId, tier) => hub.call("SetClientTier", clientId, tier),
+    hedge: (underlyingSymbol, side, units) => hub.call("Hedge", underlyingSymbol, side, units),
   };
 }
 

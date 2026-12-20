@@ -11,6 +11,7 @@ describe("platform install", () => {
     assert.match(report, /kubectl --namespace pricing logs "\$pod" --all-containers --tail=40/);
     assert.match(report, /--field-selector "involvedObject.name=\$pod"/);
     assert.match(report, /ready\[1\] != ready\[2\] && \$3 != "Completed"/);
+    assert.match(report, /grep -E -- '-pooler-\|-migrate-database'/);
   });
 
   it("reports the pods not ready while the install runs and once more when it fails, before the rollback hides them", () => {

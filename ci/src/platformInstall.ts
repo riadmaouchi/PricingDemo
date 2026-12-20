@@ -13,6 +13,10 @@ export function podsNotReadyReport(): string {
     `    kubectl --namespace pricing logs "$pod" --all-containers --tail=40 2>&1`,
     `    kubectl --namespace pricing get events --field-selector "involvedObject.name=$pod" --no-headers 2>&1 | tail -5`,
     "  done",
+    `  for pod in $(kubectl --namespace pricing get pods --no-headers -o custom-columns=NAME:.metadata.name | grep -E -- '-pooler-|-migrate-database'); do`,
+    `    echo "=== pricing/$pod (database path)"`,
+    `    kubectl --namespace pricing logs "$pod" --all-containers --tail=20 2>&1`,
+    "  done",
     "}",
   ].join("\n");
 }

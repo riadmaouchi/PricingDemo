@@ -54,3 +54,23 @@ export function withinDeltaBand(rows: readonly StrikeRow[], band: DeltaBand): St
     return delta === null || (delta >= lowest && delta <= highest);
   });
 }
+
+export type ShownSides = "both" | "call" | "put";
+
+const narrowScreen = "(max-width: 640px)";
+
+export function sidesShownAtFirst(): ShownSides {
+  return typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(narrowScreen).matches
+    ? "call"
+    : "both";
+}
+
+export function moneyLineIndexOf(rows: readonly StrikeRow[], forward: number): number {
+  if (!Number.isFinite(forward)) {
+    return -1;
+  }
+  const firstAbove = rows.findIndex((row) => row.strike >= forward);
+  return firstAbove <= 0 ? -1 : firstAbove;
+}

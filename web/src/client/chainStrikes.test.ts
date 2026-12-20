@@ -1,5 +1,12 @@
 import type { StrikeRow } from "../chains/strikeRows";
-import { quotesTheScreen, shownPrice, shownVolatility, strikesAroundTheMoney, withinDeltaBand } from "./chainStrikes";
+import {
+  moneyLineIndexOf,
+  quotesTheScreen,
+  shownPrice,
+  shownVolatility,
+  strikesAroundTheMoney,
+  withinDeltaBand,
+} from "./chainStrikes";
 
 const row = (strike: number): StrikeRow => ({ strike, call: null, put: null, moneyness: "at-the-money" });
 const rows = [50, 55, 60, 65, 70, 75, 80].map((strike) => row(strike * 1_000));
@@ -59,5 +66,14 @@ describe("simple chain", () => {
 
     expect(withinDeltaBand(rows, "core")).toEqual([rows[1], rows[2], rows[4]]);
     expect(withinDeltaBand(rows, "all")).toEqual(rows);
+  });
+
+  it("puts the money line before the first strike at or above the forward, never at either end", () => {
+    const rows = [50_000, 55_000, 60_000, 65_000].map((strike) => ({ strike }) as never);
+
+    expect(moneyLineIndexOf(rows, 57_000)).toBe(2);
+    expect(moneyLineIndexOf(rows, 40_000)).toBe(-1);
+    expect(moneyLineIndexOf(rows, 70_000)).toBe(-1);
+    expect(moneyLineIndexOf(rows, Number.NaN)).toBe(-1);
   });
 });

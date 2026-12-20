@@ -1,10 +1,13 @@
+import { formattersFor } from "../i18n/deskLanguage";
 import {
   callSideColumns,
   clientColumnSets,
   defaultChainLayout,
   optionalColumnSets,
+  priceColumnWidth,
   putSideColumns,
   readChainLayout,
+  defaultWidthOf as widthOf,
 } from "./chainLayout";
 
 describe("chain layout", () => {
@@ -86,5 +89,17 @@ describe("chain layout", () => {
     );
 
     expect([layout.isSmileShown, layout.isInspectorShown, layout.signalThresholdInTicks]).toEqual([false, false, 5]);
+  });
+});
+
+describe("width of the price columns", () => {
+  it("leaves room for the longest price an option of the desk shows, in both languages, without truncating it", () => {
+    for (const language of ["fr", "en"] as const) {
+      const longest = formattersFor(language).price.format(123_456.78);
+      expect(longest.length * 8.4 + 16).toBeLessThanOrEqual(priceColumnWidth);
+    }
+    for (const column of ["BidPrice", "AskPrice", "TheoreticalValue", "DeskFairValue"] as const) {
+      expect(widthOf(column)).toBe(priceColumnWidth);
+    }
   });
 });

@@ -86,14 +86,19 @@ export function putSideColumns(shownColumnSets: readonly OptionalColumnSet[]): C
   return [...callSideColumns(shownColumnSets)].reverse();
 }
 
+const numericCharacterWidth = 8.4;
+const cellPadding = 16;
+const longestPriceText = "123 456,78";
+
+export const priceColumnWidth = Math.ceil(longestPriceText.length * numericCharacterWidth + cellPadding);
+
 export function defaultWidthOf(column: ChainColumn): number {
   switch (column) {
     case "TheoreticalValue":
     case "DeskFairValue":
-      return 96;
     case "BidPrice":
     case "AskPrice":
-      return 88;
+      return priceColumnWidth;
     case "VersusMidInTicks":
       return 58;
     case "BidAmount":

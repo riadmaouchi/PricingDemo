@@ -435,7 +435,7 @@ describe("pricing desk", () => {
       within(navigation)
         .getAllByRole("button")
         .map((section) => section.textContent),
-    ).toEqual(["Marchés", "Trader", "Espaces", "Activité"]);
+    ).toEqual(["Marchés", "Trader", "Portefeuille", "Espaces", "Activité"]);
     expect(within(navigation).getByRole("button", { name: "Trader" })).toHaveAttribute("aria-current", "page");
     expect(document.documentElement.dataset.theme).toBe("day");
     fireEvent.click(screen.getByRole("button", { name: /^Compte de / }));
@@ -457,7 +457,7 @@ describe("pricing desk", () => {
     expect(within(navigation).getByRole("button", { name: "Marchés" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("closes a position of a client from its activity on the chain of that position", async () => {
+  it("closes a position of a client from its portfolio on the chain of that position", async () => {
     signedInRoles.current = ["client"];
     ownRequests.current = [
       {
@@ -492,7 +492,7 @@ describe("pricing desk", () => {
     );
     const navigation = await screen.findByRole("navigation", { name: "Navigation" });
 
-    fireEvent.click(within(navigation).getByRole("button", { name: "Activité" }));
+    fireEvent.click(within(navigation).getByRole("button", { name: "Portefeuille" }));
     await waitFor(() => expect(streamOf("BTC", "2026-12-25").length).toBeGreaterThan(0));
     for (const stream of streamOf("BTC", "2026-12-25")) {
       await pushTo(stream, snapshot("BTC", "2026-12-25", 1, 60_000, 2_450));

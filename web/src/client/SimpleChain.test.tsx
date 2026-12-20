@@ -1,12 +1,19 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import i18next from "i18next";
+import { buildStrikeRows } from "../chains/strikeRows";
 import { applyTraderBoardMessage, type TraderBoard } from "../chains/traderBoard";
 import { traderBoardMessage } from "../chains/traderBoardMessages.testkit";
 import { formattersFor } from "../i18n/deskLanguage";
 import { QuoteTicketsProvider, useQuoteTickets } from "../quotes/quoteTickets";
 import { SimpleChain } from "./SimpleChain";
+import { atTheMoneyVolatilityOf } from "./spotHistory";
 
 vi.mock("../quotes/QuoteTicket", () => ({ QuoteTicket: () => null }));
+vi.mock("./spotHistory", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./spotHistory")>()),
+  describeSpotHistory: async () => ({ SampledAtUnixMilliseconds: [], Prices: [], PriceADayBefore: null }),
+}));
 
 const now = Date.UTC(2026, 11, 3, 10, 0, 0);
 const strikes = [40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95].map((strike) => strike * 1_000);
@@ -41,10 +48,12 @@ function TicketProbe() {
 
 function view(board: TraderBoard | null, canRequestPrices = true) {
   render(
-    <QuoteTicketsProvider>
-      <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices} />
-      <TicketProbe />
-    </QuoteTicketsProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <QuoteTicketsProvider>
+        <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices} />
+        <TicketProbe />
+      </QuoteTicketsProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -151,14 +160,28 @@ describe("simple chain of the client", () => {
     expect(screen.getAllByRole("columnheader")).toHaveLength(13);
   });
 
-  it("puts the market of the underlying above the chain: spot, forward, volatility and days to the expiry", () => {
-    view(boardOf({ ModelVolatility: 0.53 }));
+  it("puts the market of the underlying above the chain: spot, at-the-money volatility, forward and days to the expiry", () => {
+    const board = boardOf({
+      ModelVolatility: 0.53,
+      values: {
+        BidPrice: strikes.map(() => 100),
+        AskPrice: strikes.map(() => 120),
+        MidImpliedVolatility: strikes.map((strike) => 0.4 + strike / 1_000_000),
+      },
+    });
+    view(board);
 
     const market = screen.getByLabelText(i18next.t("client.market.title", { underlying: "BTC" }));
     const shown = market.textContent?.replace(/\s/g, " ") ?? "";
     expect(shown).toContain(formattersFor("fr").price.format(60_100).replace(/\s/g, " "));
     expect(shown).toContain(formattersFor("fr").price.format(60_200).replace(/\s/g, " "));
-    expect(shown).toContain(formattersFor("fr").volatility.format(0.53).replace(/\s/g, " "));
+    const atTheMoney = atTheMoneyVolatilityOf(buildStrikeRows(board), 60_200);
+    expect(atTheMoney).not.toBeNull();
+    expect(shown).toContain(
+      formattersFor("fr")
+        .volatility.format(atTheMoney ?? 0)
+        .replace(/\s/g, " "),
+    );
   });
 
   it("shows a dash for each figure of the market the chain does not carry, and follows the chain as it moves", () => {
@@ -167,25 +190,30 @@ describe("simple chain of the client", () => {
         screen.getByLabelText(i18next.t("client.market.title", { underlying: "BTC" })).querySelectorAll("dd"),
         (figure) => figure.textContent?.replace(/\s/g, " "),
       );
+    const queries = new QueryClient();
     const chainAt = (board: TraderBoard, at: number) => (
-      <QuoteTicketsProvider>
-        <SimpleChain board={board} now={at} canRequestPrices />
-      </QuoteTicketsProvider>
+      <QueryClientProvider client={queries}>
+        <QuoteTicketsProvider>
+          <SimpleChain board={board} now={at} canRequestPrices />
+        </QuoteTicketsProvider>
+      </QueryClientProvider>
     );
     const { rerender } = render(
       chainAt(boardOf({ SpotPrice: 0, Forward: Number.NaN, ModelVolatility: 0, ExpiryDate: "soon" }), now),
     );
 
-    expect(marketOf()).toEqual(["—", "—", "—", "—"]);
+    expect(marketOf()).toEqual(["—", "—", "—"]);
+    expect(screen.getByTestId("hero-spot")).toHaveTextContent("—");
 
     rerender(chainAt(boardOf({ ModelVolatility: 0.5, ExpiryDate: "2026-12-25" }), now + 86_400_000));
 
-    expect(marketOf()).toEqual([
-      formattersFor("fr").price.format(60_100).replace(/\s/g, " "),
+    expect(marketOf().slice(1)).toEqual([
       formattersFor("fr").price.format(60_200).replace(/\s/g, " "),
-      formattersFor("fr").volatility.format(0.5).replace(/\s/g, " "),
       i18next.t("client.market.days", { count: 21 }).replace(/\s/g, " "),
     ]);
+    expect(screen.getByTestId("hero-spot").textContent?.replace(/\s/g, " ")).toBe(
+      formattersFor("fr").price.format(60_100).replace(/\s/g, " "),
+    );
   });
 
   it("shows the indicative prices and volatility of the desk when the client is not licensed for the screen, each one asking for a price", async () => {

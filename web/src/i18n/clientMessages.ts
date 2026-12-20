@@ -102,7 +102,12 @@ const clientMessageTree = {
       title: { fr: "Marché de {{underlying}}", en: "{{underlying}} market" },
       spot: { fr: "Sous-jacent", en: "Underlying" },
       forward: { fr: "Forward à l'échéance", en: "Forward at expiry" },
-      volatility: { fr: "Volatilité implicite", en: "Implied volatility" },
+      atTheMoneyVolatility: { fr: "Volatilité implicite à la monnaie", en: "At-the-money implied volatility" },
+      change: { fr: "{{amount}} ({{ratio}}) sur 24 h", en: "{{amount}} ({{ratio}}) over 24 h" },
+      sparkline: {
+        fr: "Sous-jacent sur 24 heures, de {{lowest}} à {{highest}}",
+        en: "Underlying over 24 hours, from {{lowest}} to {{highest}}",
+      },
       daysToExpiry: { fr: "Échéance", en: "Expiry" },
       days_one: { fr: "dans {{count}} jour", en: "in {{count}} day" },
       days_other: { fr: "dans {{count}} jours", en: "in {{count}} days" },

@@ -56,26 +56,6 @@
   color: var(--muted-foreground);
 }
 
-.market-context {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-  flex-basis: 100%;
-  margin: 0;
-}
-
-.market-context dt {
-  color: var(--text-muted);
-  font-size: var(--type-xs);
-}
-
-.market-context dd {
-  margin: 0;
-  font-family: var(--font-numeric);
-  font-size: var(--type-lg);
-  font-variant-numeric: tabular-nums;
-}
-
 .simple-chain-delta-band {
   display: inline-flex;
   align-items: center;

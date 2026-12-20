@@ -1,0 +1,90 @@
+.underlying-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  flex-basis: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-1);
+}
+
+.underlying-hero-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.underlying-hero-symbol {
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.underlying-hero-spot {
+  font-family: var(--font-numeric);
+  font-size: var(--type-2xl);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.underlying-hero-change {
+  font-family: var(--font-numeric);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.underlying-hero-change--up {
+  color: var(--positive);
+}
+
+.underlying-hero-change--down {
+  color: var(--negative);
+}
+
+.underlying-hero-change--flat {
+  color: var(--text-muted);
+}
+
+.underlying-hero-sparkline {
+  width: 160px;
+  height: 40px;
+  overflow: visible;
+}
+
+.underlying-hero-sparkline path {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.underlying-hero-sparkline--up path {
+  stroke: var(--positive);
+}
+
+.underlying-hero-sparkline--down path {
+  stroke: var(--negative);
+}
+
+.underlying-hero-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+
+.underlying-hero-figures dt {
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.underlying-hero-figures dd {
+  margin: 0;
+  font-family: var(--font-numeric);
+  font-size: var(--type-lg);
+  font-variant-numeric: tabular-nums;
+}

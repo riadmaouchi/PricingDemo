@@ -122,4 +122,15 @@ describe("a tab talking to the shared worker", () => {
 
     expect(sharedWorkerHub({}, false)).toBeNull();
   });
+
+  it("never starts the shared worker of a page that connects on its own, as the client site does", async () => {
+    vi.resetModules();
+    const fresh = await import("./deskHubConnection");
+    const SharedWorker = vi.fn();
+
+    fresh.connectWithoutSharedWorker();
+
+    expect(fresh.sharedWorkerHub({ SharedWorker }, false)).toBeNull();
+    expect(SharedWorker).not.toHaveBeenCalled();
+  });
 });

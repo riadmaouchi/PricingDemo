@@ -1,4 +1,4 @@
-.client-account-trigger {
+.account-trigger {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -12,17 +12,17 @@
   cursor: pointer;
 }
 
-.client-account-trigger:hover,
-.client-account-trigger[data-state="open"] {
+.account-trigger:hover,
+.account-trigger[data-state="open"] {
   background: var(--surface-2);
 }
 
-.client-account-trigger:focus-visible {
+.account-trigger:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
-.client-account-avatar {
+.account-avatar {
   display: grid;
   place-items: center;
   width: 32px;
@@ -34,24 +34,24 @@
   font-weight: 700;
 }
 
-.client-account-name {
+.account-name {
   font-size: var(--type-md);
   font-weight: 600;
 }
 
-.client-account-menu {
+.account-menu {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   width: 18rem;
 }
 
-.client-account-heading {
+.account-heading {
   margin: 0;
   font-weight: 600;
 }
 
-.client-account-row {
+.account-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -60,17 +60,17 @@
   font-size: var(--type-sm);
 }
 
-.client-account-row--stacked {
+.account-row--stacked {
   flex-direction: column;
   align-items: flex-start;
 }
 
-.client-account-sign-out {
+.account-sign-out {
   align-self: flex-start;
 }
 
 @media (max-width: 720px) {
-  .client-account-name {
+  .account-name {
     display: none;
   }
 }

@@ -47,7 +47,7 @@ The cockpit shows a trader a risk strip above every view (`RiskStrip`, refreshed
 
 ## Language, themes and formats
 
-FR and EN in the top bar; every string goes through `web/src/i18n/messages.ts` (each key carries its French and English text, so a missing translation breaks `tsc`) and every number and date through `useDeskFormatters`. Themes: **Terminal** (Binance-like palette), **Night**, **Day** and **System**, remembered per browser. Every text colour of every theme reaches the WCAG AA contrast of 4.5:1 on every surface and row tint it is drawn on.
+FR and EN in the account menu of the top bar (the cockpit reaches its views from a left rail with an icon per view, labels hidden below 1,440 px; language, theme and sign-out sit in the account menu shared with the client site; the stream state is told once, in the status bar); every string goes through `web/src/i18n/messages.ts` (each key carries its French and English text, so a missing translation breaks `tsc`) and every number and date through `useDeskFormatters`. Themes: **Terminal** (Binance-like palette), **Night**, **Day** and **System**, remembered per browser. Every text colour of every theme reaches the WCAG AA contrast of 4.5:1 on every surface and row tint it is drawn on.
 
 ## Wire contract
 

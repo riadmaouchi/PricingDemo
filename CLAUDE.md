@@ -155,7 +155,7 @@ dagger call publish-signed-images --registry=... --username=... --password=env:R
 helm template pricing deploy/helm/pricing-platform --set messaging.transport=Redpanda --set brokers.nats=false --set brokers.redpanda=true
 docker run --rm -v "$PWD/deploy/helm/pricing-platform:/apps" helmunittest/helm-unittest -f 'tests/*_test.yaml' .
 eng/workstation-tooling.sh install|status|uninstall   # on Windows inside WSL 2, after: winget configure --file deploy/workstation/windows.winget.yaml
-mise run dev
+mise run dev   # the component kit at /kit of the desk in development
 mise run dev:simulated
 mise run dev:tools
 mise run platform:stop

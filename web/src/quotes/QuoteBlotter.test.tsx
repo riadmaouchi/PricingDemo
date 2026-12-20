@@ -36,6 +36,7 @@ function blotterClient(
   desk: DeskQuotingMessage = openDesk,
   alerts: BrowserAlerts = browserWithoutAlerts,
   readMarkOuts: typeof readClientMarkOuts = noMarkOut,
+  chime: () => void = () => {},
 ) {
   let blotter: ((views: QuoteStreamMessage[]) => void) | null = null;
   const stopWatching = vi.fn();
@@ -72,7 +73,7 @@ function blotterClient(
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <QuoteRequestClientContext.Provider value={client}>
-        <QuoteBlotter alerts={alerts} readMarkOuts={readMarkOuts} />
+        <QuoteBlotter alerts={alerts} readMarkOuts={readMarkOuts} chime={chime} />
       </QuoteRequestClientContext.Provider>
     </QueryClientProvider>,
   );
@@ -637,6 +638,25 @@ describe("quote blotter", () => {
     expect(alerts.show).toHaveBeenCalledOnce();
     expect(alerts.show.mock.calls[0]?.[1]).toContain("client-9");
     expect(alerts.show.mock.calls[0]?.[2]).toBe("second");
+  });
+
+  it("chimes when a request arrives once the trader switched the sound on, and never before", () => {
+    const chime = vi.fn();
+    const { pushBlotter } = blotterClient(openDesk, browserWithoutAlerts, noMarkOut, chime);
+    pushBlotter([quoteStream({ RequestId: "first" })]);
+    pushBlotter([quoteStream({ RequestId: "first" }), quoteStream({ RequestId: "second" })]);
+    expect(chime).not.toHaveBeenCalled();
+
+    const sound = screen.getByRole("button", { name: i18next.t("blotter.arrivalSound") });
+    fireEvent.click(sound);
+    pushBlotter([
+      quoteStream({ RequestId: "first" }),
+      quoteStream({ RequestId: "second" }),
+      quoteStream({ RequestId: "third" }),
+    ]);
+
+    expect(sound).toHaveAttribute("aria-pressed", "true");
+    expect(chime).toHaveBeenCalledOnce();
   });
 
   it("rejects only with a reason, and reports a rejection the request refuses", async () => {

@@ -18,7 +18,7 @@ References: Deribit and OKX options (chain, Block RFQ taker), Paradigm taker, Bi
 | C8 | What-if on my book: spot and volatility moves, expiry | thinkorswim, IBKR Risk Navigator | Spot, volatility and days-ahead what-if on the live portfolio | Have |
 | C9 | Execution quality: price against mid and against the dealer theoretical at the trade | Single-dealer platforms (TCA) | Trade against the screen mid on the receipt (licensed clients) and the desk edge against it on the blotter | Partial: no report over time |
 | C10 | Delta hedge leg (future or perpetual) added to a package | Paradigm "Add future" | None | Missing |
-| C11 | Notifications: price received, filled, about to expire, position near expiry | Deribit, Reactive Trader | Toasts in the page | Partial |
+| C11 | Notifications: price received, filled, about to expire, position near expiry | Deribit, Reactive Trader | Toast and tab title count for the price, the trade, the expiry, a cancellation or a refusal; browser notification while the tab is hidden once allowed | Partial: no warning before a position expires |
 | C12 | Phone-first: chain one side at a time, ticket as a bottom sheet | Binance, Robinhood | Bottom bar; chain as a squeezed table | Partial |
 
 ## 2. Trader: price every request as in the best dealer cockpits

@@ -58,6 +58,7 @@ public sealed class PartialFillTests
     [InlineData("10", "0.25", "2")]
     [InlineData("10", "0.29", "2")]
     [InlineData("2.5", "0.5", "1.2")]
+    [InlineData("2.55", "0.5", "1.27")]
     [InlineData("10", "1", null)]
     [InlineData("10", "0.05", null)]
     [InlineData("10", "0", null)]
@@ -105,14 +106,8 @@ public sealed class PartialFillTests
     {
         var stream = Priced(10m);
 
-        stream.ExposureAt(100m, 4m).ShouldBe(stream.ExposureAt(100m) with
-        {
-            Contracts = 4m,
-            NetPremium = 400m,
-            GrossPremium = stream.ExposureAt(100m).GrossPremium * 0.4m,
-            UnderlyingNotional = stream.ExposureAt(100m).UnderlyingNotional * 0.4m,
-            VegaPerVolatilityPoint = stream.ExposureAt(100m).VegaPerVolatilityPoint * 0.4m,
-        });
+        var whole = stream.ExposureAt(100m);
+        stream.ExposureAt(100m, 4m).ShouldBe(new TradeExposure(4m, 400m, whole.GrossPremium * 0.4m, whole.UnderlyingNotional * 0.4m, whole.VegaPerVolatilityPoint * 0.4m));
         stream.DeskGreeksOf(ClientSide.Buy, 5m).ShouldHaveSingleItem().DollarDelta.ShouldBe(stream.DeskGreeksOf(ClientSide.Buy).Single().DollarDelta / 2);
     }
 }

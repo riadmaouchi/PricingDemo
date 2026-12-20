@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { type InOneLanguage, inOneLanguage, type MessageTree } from "./messages";
 
 const clientMessageTree = {
@@ -57,3 +58,8 @@ export const clientMessages: { fr: ClientMessages; en: ClientMessages } = {
   fr: inOneLanguage(clientMessageTree, "fr"),
   en: inOneLanguage(clientMessageTree, "en"),
 };
+
+export function addClientMessages() {
+  i18next.addResourceBundle("fr", "translation", clientMessages.fr, true, false);
+  i18next.addResourceBundle("en", "translation", clientMessages.en, true, false);
+}

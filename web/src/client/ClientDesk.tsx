@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ExpiryStrip } from "../chains/ExpiryStrip";
 import { type ChainSelection, useOptionChainStream } from "../chains/useOptionChainStream";
+import { addClientMessages } from "../i18n/clientMessages";
 import { QuoteTicketsProvider } from "../quotes/quoteTickets";
 import { canRequestPrices, type SignedInTrader } from "../session/useSignedInTrader";
 import { type DeskTheme, type DeskThemePreference, isDarkDeskTheme } from "../shell/deskTheme";
@@ -9,6 +10,8 @@ import { useNow } from "../shell/useNow";
 import type { WidgetKind } from "../workspaces/workspaces";
 import { ClientAccountMenu } from "./ClientAccountMenu";
 import { SimpleChain } from "./SimpleChain";
+
+addClientMessages();
 
 const OwnTrades = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnTrades })));
 const MarketsView = lazy(() => import("../desk/MarketsView").then((module) => ({ default: module.MarketsView })));

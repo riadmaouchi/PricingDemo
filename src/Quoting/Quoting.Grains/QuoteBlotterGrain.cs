@@ -23,6 +23,7 @@ public sealed partial class QuoteBlotterGrain(
     private DeskExposure exposure = new();
     private long sequence;
     private TaskCompletionSource changed = NewSignal();
+    private TraderPresence presence = new(DateTimeOffset.MinValue);
 
     public override Task OnActivateAsync(CancellationToken cancellationToken)
     {
@@ -35,6 +36,13 @@ public sealed partial class QuoteBlotterGrain(
 
         var overdueCheck = options.Value.OverdueRequestCheckInterval;
         this.RegisterGrainTimer(RefreshOverdueRequestsAsync, overdueCheck, overdueCheck);
+        presence = new TraderPresence(timeProvider.GetUtcNow());
+        if (options.Value.AbsenceWatch.IsOn)
+        {
+            var presenceCheck = options.Value.TraderPresenceCheckInterval;
+            this.RegisterGrainTimer(HaltWhenNoTraderIsPresentAsync, presenceCheck, presenceCheck);
+        }
+
         return Task.CompletedTask;
     }
 
@@ -181,6 +189,26 @@ public sealed partial class QuoteBlotterGrain(
 
     public Task<bool> IsQuotingHaltedAsync() => Task.FromResult(desk.IsHalted);
 
+    public Task ReportPresenceAsync(string trader)
+    {
+        presence.Report(trader, timeProvider.GetUtcNow());
+        return Task.CompletedTask;
+    }
+
+    private async Task HaltWhenNoTraderIsPresentAsync(CancellationToken cancellationToken)
+    {
+        if (desk.IsHalted || !options.Value.AbsenceWatch.IsDue(presence.LastPresence, timeProvider.GetUtcNow()))
+        {
+            return;
+        }
+
+        LogNoTraderPresent(presence.LastPresence);
+        await HaltQuotingAsync(AbsenceWatch.HaltReason, AbsenceWatch.HaltedBy);
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "No trader reported presence since {LastPresence}; the desk halts")]
+    private partial void LogNoTraderPresent(DateTimeOffset lastPresence);
+
     private void PullAgainWhileHalted(QuoteStreamView view)
     {
         if (desk.Halt is { } halt && view.Status == FollowedRequests.StreamingStatus)
@@ -230,9 +258,11 @@ public sealed partial class QuoteBlotterGrain(
         exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
         var held = exposure.ByUnderlying().Select(underlying => new DeskUnderlyingExposure(underlying.UnderlyingSymbol, underlying.DollarDelta, underlying.VegaPerVolatilityPoint)).ToArray();
         var limits = options.Value.GreekLimits;
+        var watch = options.Value.AbsenceWatch;
+        var absenceHaltAt = watch.Warns(presence.LastPresence, timeProvider.GetUtcNow()) ? watch.HaltAt(presence.LastPresence) : null;
         return Task.FromResult(desk.Halt is { } halt
             ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint)
-            : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint));
+            : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, absenceHaltAt));
     }
 
     public Task<AutoPricingRulesView> DescribeAutoPricingRulesAsync()

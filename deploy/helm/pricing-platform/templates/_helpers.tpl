@@ -218,5 +218,8 @@ scaleDown:
 {{- $_ := set $configuration "MarketData" $marketData }}
 {{- end }}
 {{- end }}
+{{- if eq .key "pricingSilo" }}
+{{- $configuration = mergeOverwrite $configuration (dict "Quoting" (dict "TraderAbsenceTimeout" .root.Values.quoting.traderAbsenceTimeout "TraderAbsenceWarning" .root.Values.quoting.traderAbsenceWarning)) }}
+{{- end }}
 {{- toJson $configuration }}
 {{- end }}

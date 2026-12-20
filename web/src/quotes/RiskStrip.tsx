@@ -6,6 +6,8 @@ import { compositeSpotOf } from "../desk/spotIndex";
 import { describeVenues, useVenueHealth } from "../desk/venueHealth";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { useTraderPresence } from "../shell/traderPresence";
+import { useNow } from "../shell/useNow";
 import { alertArrivals, type BrowserAlerts, notificationAlerts } from "./browserAlerts";
 import { deltaHedgeOf } from "./deltaHedge";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
@@ -17,6 +19,8 @@ import "./RiskStrip.css";
 addCockpitViewMessages();
 
 const riskRefreshInMilliseconds = 3_000;
+
+const noTraderPresentReason = "reason:noTraderPresent";
 
 type HedgeProposalProps = { underlyingSymbol: string; dollarDelta: number; readVenueHealth: typeof describeVenues };
 
@@ -88,6 +92,15 @@ export function RiskStrip({
       .then(refresh)
       .then(() => true)
       .catch(() => false);
+  const reportPresence = useCallback(() => client.reportPresence(), [client]);
+  useTraderPresence(reportPresence);
+  const now = useNow(1_000);
+  const imHere = () => {
+    void client
+      .reportPresence()
+      .then(refresh)
+      .catch(() => {});
+  };
   const resume = () => {
     void client
       .resumeQuoting()
@@ -104,7 +117,23 @@ export function RiskStrip({
   });
   return (
     <section className="risk-strip" aria-label={t("riskStrip.title")} data-halted={desk.IsHalted}>
-      <output className="risk-strip-status">{desk.IsHalted ? t("riskStrip.halted") : t("riskStrip.quoting")}</output>
+      <output className="risk-strip-status">
+        {desk.IsHalted
+          ? desk.Reason === noTraderPresentReason
+            ? t("riskStrip.haltedNoTrader")
+            : t("riskStrip.halted")
+          : t("riskStrip.quoting")}
+      </output>
+      {!desk.IsHalted && desk.AbsenceHaltAtUnixMilliseconds !== null && (
+        <output className="risk-strip-absence" role="alert">
+          {t("riskStrip.absenceCountdown", {
+            seconds: Math.max(0, Math.ceil((desk.AbsenceHaltAtUnixMilliseconds - now) / 1000)),
+          })}{" "}
+          <Button type="button" size="sm" onClick={imHere}>
+            {t("riskStrip.imHere")}
+          </Button>
+        </output>
+      )}
       {desk.Exposure.length === 0 && <span className="risk-strip-flat">{t("riskStrip.flat")}</span>}
       <ul className="risk-strip-limits">
         {limitUsagesOf(desk).map((usage) => (

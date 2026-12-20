@@ -109,6 +109,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Pricing trace | What an executable quote was priced with, leg by leg: theoretical value, model volatility, vega, forward, spot, parameters version and sources, and the screen bid and ask it was priced against; kept on the trade, whose price is then told against the screen mid (`LegPricingTrace`, `ScreenMidAtTrade`) |
 | Size adjustment | One tick per doubling of the requested quantity beyond the size shown on the screen, per side (`SizeAdjustment`); a covered size is never quoted wider than the screen (`ScreenMarket`) |
 | Pull | The trader withdraws the price; the client cannot trade until it is resumed |
+| Trader presence | A trader is present while the cockpit tab is visible and was used within the last minute; the cockpit reports it every 15 s, and when no trader reported for `Quoting:TraderAbsenceTimeout` (2 minutes, 0 turns it off) the desk halts itself, after a 30 s countdown with "I am here", and is resumed by hand (`TraderPresence`, `AbsenceWatch`, decision 0040) |
 | Desk roles | Keycloak roles `client` (request, watch, hit, cancel a stream) and `trader` (blotter, pricing, pull, reject) carried by the `desk_roles` claim, required per hub method (`DeskRoles`) |
 | Rejection | The trader declines an open request with a reason (`QuoteStream.Reject`) |
 | Decision history | Every effective change of a request with its time and author (`StreamDecision`), the request itself always kept |

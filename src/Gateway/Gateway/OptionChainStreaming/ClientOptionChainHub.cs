@@ -50,6 +50,9 @@ public class ClientOptionChainHub(
             ? [.. (await venues.DescribeAsync(underlyingSymbol)).Select(VenueHealthMessage.Of)]
             : [];
 
+    public async Task<SpotHistoryMessage> DescribeSpotHistory(string underlyingSymbol) =>
+        SpotHistoryMessage.Of(await venues.DescribeSpotHistoryAsync(underlyingSymbol));
+
     protected static DateOnly ExpiryOf(string expiryDate) =>
         DateOnly.TryParseExact(expiryDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedExpiryDate)
             ? parsedExpiryDate

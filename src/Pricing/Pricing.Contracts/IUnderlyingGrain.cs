@@ -33,6 +33,9 @@ public interface IUnderlyingGrain : IGrainWithStringKey
     [Alias("DescribeCompositeSpot")]
     Task<CompositeSpotReading?> DescribeCompositeSpotAsync();
 
+    [Alias("DescribeSpotHistory")]
+    Task<SpotHistoryReading> DescribeSpotHistoryAsync();
+
     [Alias("DescribeForwardCurve")]
     Task<ForwardCurvePoint[]> DescribeForwardCurveAsync();
 

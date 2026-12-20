@@ -1,13 +1,13 @@
 import { useTranslation } from "react-i18next";
 import type { TraderBoard } from "../chains/traderBoard";
-import type { StreamStatus } from "../chains/useOptionChainStream";
+import type { ShownStreamStatus } from "../chains/useOptionChainStream";
 import { providersOf } from "../desk/providerCatalog";
 import { venueOptionQuotesLinesOf, venueSpotLinesOf } from "../desk/spotIndex";
 import { describeVenues, useVenueHealth } from "../desk/venueHealth";
 import { deskVersion } from "./deskVersion";
 
 type StatusBarProps = {
-  status: StreamStatus;
+  status: ShownStreamStatus;
   board: TraderBoard | null;
   now: number;
   underlyingSymbol?: string;

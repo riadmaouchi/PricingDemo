@@ -7,7 +7,7 @@ import { isFavourite, useFavouriteChains } from "../chains/favouriteChains";
 import { OptionChainBoard } from "../chains/OptionChainBoard";
 import type { TraderBoard } from "../chains/traderBoard";
 import { useFavouriteSpots } from "../chains/useFavouriteSpots";
-import { type ChainSelection, useOptionChainStream } from "../chains/useOptionChainStream";
+import { type ChainSelection, type ShownStreamStatus, useOptionChainStream } from "../chains/useOptionChainStream";
 import { QuoteTicketsProvider } from "../quotes/quoteTickets";
 import { canMakePrices, canRequestPrices, type SignedInTrader, useSignedInTrader } from "../session/useSignedInTrader";
 import type { WidgetKind } from "../workspaces/workspaces";
@@ -114,7 +114,7 @@ export function DeskShell({
     return <SignIn />;
   }
 
-  const shownStatus = streamedSelection ? status : "disconnected";
+  const shownStatus: ShownStreamStatus = streamedSelection ? status : "noChain";
   const availableViews = availableViewsOf(trader.data);
   const view = chosenView ?? firstViewOf(trader.data);
   const shownView = availableViews.includes(view) ? view : "chain";

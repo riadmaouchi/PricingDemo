@@ -19,6 +19,7 @@ import {
   rejectionReasonOf,
   shiftedVolatility,
   signedAmountToWire,
+  tradeAgainstScreenMidOf,
   tradedAtOf,
   volatilityShiftOf,
   volatilityStep,
@@ -270,5 +271,14 @@ describe("volatility shift of a request", () => {
     });
     expect(tradedAtOf(traded)).toBe(5);
     expect(tradedAtOf(quoteStream())).toBeNull();
+  });
+});
+
+describe("trade against the screen mid", () => {
+  it("measures the trade price against the screen mid, and nothing without both or with an unreadable mid", () => {
+    expect(tradeAgainstScreenMidOf(quoteStream({ TradePrice: "3612", ScreenMidAtTrade: "3605" }))).toBe(7);
+    expect(tradeAgainstScreenMidOf(quoteStream({ TradePrice: null, ScreenMidAtTrade: "3605" }))).toBeNull();
+    expect(tradeAgainstScreenMidOf(quoteStream({ TradePrice: "3612", ScreenMidAtTrade: null }))).toBeNull();
+    expect(tradeAgainstScreenMidOf(quoteStream({ TradePrice: "3612", ScreenMidAtTrade: "unknown" }))).toBeNull();
   });
 });

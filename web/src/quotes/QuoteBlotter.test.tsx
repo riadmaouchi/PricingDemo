@@ -758,6 +758,86 @@ describe("quote blotter", () => {
     );
     expect(edge).toHaveAttribute("data-sign", "1");
   });
+
+  it("tells a trade bought above the screen mid as an edge for the desk, one at the mid as none, and nothing without a mid", () => {
+    const { pushBlotter } = blotterClient();
+    const edgeShown = () => document.querySelector(".request-trade-against-mid");
+    const deskPricing = {
+      DeskDollarDeltaIfClientBuys: "0",
+      DeskVegaIfClientBuys: "0",
+      VolatilityShift: 0,
+      PricedWith: [
+        {
+          OptionId: "option-1",
+          TheoreticalValue: 3_601.3,
+          ModelVolatility: 0.52,
+          Vega: 1_000,
+          Forward: 60_400,
+          SpotPrice: 60_000,
+          ParametersVersion: 9,
+          VolatilitySource: "Smile",
+          CarrySource: "PutCallParity",
+          MarketTheoreticalValue: 3_601.3,
+          DeskMarksVersion: 0,
+          ScreenBid: "3590",
+          ScreenAsk: "3620",
+        },
+      ],
+    };
+
+    pushBlotter([
+      quoteStream({
+        DeskPricing: deskPricing,
+        Status: "Accepted",
+        TradeSide: "Buy",
+        TradePrice: "3612",
+        ScreenMidAtTrade: "3605",
+      }),
+    ]);
+    expect(edgeShown()).toHaveAttribute("data-sign", "1");
+    expect(edgeShown()).toHaveTextContent(
+      shown(
+        i18next.t("blotter.tradeAgainstScreenMid", {
+          mid: formatters.price.format(3_605),
+          edge: `+${formatters.price.format(7)}`,
+        }),
+      ),
+      { normalizeWhitespace: true },
+    );
+
+    pushBlotter([
+      quoteStream({
+        DeskPricing: deskPricing,
+        Status: "Accepted",
+        TradeSide: "Buy",
+        TradePrice: "3600",
+        ScreenMidAtTrade: "3605",
+      }),
+    ]);
+    expect(edgeShown()).toHaveAttribute("data-sign", "-1");
+
+    pushBlotter([
+      quoteStream({
+        DeskPricing: deskPricing,
+        Status: "Accepted",
+        TradeSide: "Sell",
+        TradePrice: "3605",
+        ScreenMidAtTrade: "3605",
+      }),
+    ]);
+    expect(edgeShown()).toHaveAttribute("data-sign", "0");
+
+    pushBlotter([
+      quoteStream({
+        DeskPricing: deskPricing,
+        Status: "Accepted",
+        TradeSide: "Sell",
+        TradePrice: "3605",
+        ScreenMidAtTrade: null,
+      }),
+    ]);
+    expect(edgeShown()).toBeNull();
+  });
 });
 
 describe("desk exposure", () => {

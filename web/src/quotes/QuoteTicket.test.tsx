@@ -375,6 +375,22 @@ describe("quote ticket", () => {
     );
   });
 
+  it("tells on the receipt a trade at the screen mid and one below it", async () => {
+    const { push } = await streaming();
+
+    push(quoteStream({ Status: "Accepted", TradeSide: "Sell", TradePrice: "3605", ScreenMidAtTrade: "3605" }));
+    const label = await screen.findByText(i18next.t("quotes.receipt.againstScreenMid"));
+    expect(label.nextElementSibling).toHaveTextContent(i18next.t("quotes.receipt.atScreenMid"));
+
+    push(quoteStream({ Status: "Accepted", TradeSide: "Sell", TradePrice: "3600", ScreenMidAtTrade: "3605" }));
+    await waitFor(() =>
+      expect(screen.getByText(i18next.t("quotes.receipt.againstScreenMid")).nextElementSibling).toHaveTextContent(
+        i18next.t("quotes.receipt.belowScreenMid", { amount: formatters.price.format(5) }).replace(/\s/g, " "),
+        { normalizeWhitespace: true },
+      ),
+    );
+  });
+
   it("explains a cancellation that fails", async () => {
     const { client } = await streaming();
     client.cancel.mockRejectedValueOnce(new Error("HubException: gone"));

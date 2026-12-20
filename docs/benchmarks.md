@@ -584,3 +584,14 @@ The option chain and quote request hubs imported their builders statically, and 
 | Cockpit (`index.html`) | 200.4 KB | 201.2 KB |
 
 `ClientShell` now holds only the session check, the splash and the sign-in page; everything a signed-in client sees (navigation, chain, expiry strip, Radix toggle groups, hubs, tickets) moved to `ClientDesk`, whose import starts when the page loads, in parallel with the session request, instead of being preloaded before the first render. A signed-in client downloads the same bytes; the splash and the sign-in page no longer wait for them. What remains at start is React DOM (62.7 KB), i18next and react-i18next (17.9 KB), TanStack Query (15.0 KB), the class merger (10.2 KB) and the shared messages (4.0 KB), shares estimated from the source maps. The cockpit gains 0.8 KB from the new boundaries of shared chunks, within its 202 KB budget. Client budget lowered to 110 KB, under the 120 KB target of K8.
+
+## The texts of the signed-in client site load with it (20 December 2026)
+
+`npm run build` then `npm run bundle:budget`, same machine, same lock file, `main` of 20 December.
+
+| Page | Before | Client texts with the signed-in site |
+|---|---:|---:|
+| Client (`client.html`) | 109.5 KB | 108.6 KB |
+| Cockpit (`index.html`) | 200.5 KB | 200.5 KB |
+
+Every client text (`clientMessages`) was given to `startDesk` and loaded with the sign-in page, so each client feature added to the startup of the page that only signs in. The texts are now added when the signed-in client site (`ClientDesk`) loads (`addClientMessages`), like the workspace texts; the sign-in page needs none of them. The gain grows with every client feature, which now adds to the lazy chunk only.

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { linesOf, output, outputOrNothing, succeeds } from "../externalCommands.ts";
 import { applicationsNotDelivered, type Pod, podsNotReady, waitingReason } from "../platformDelivery.ts";
-import { isWithin } from "../workstationClock.ts";
+import { isWithin, setClockCommandAt } from "../workstationClock.ts";
 import { connectArguments, nodeAddressesOf, nodeAddressesText, withMissingNodes } from "../workstationNodes.ts";
 import { platformSummary } from "../workstationPlatformSummary.ts";
 
@@ -54,6 +54,10 @@ describe("workstation platform", () => {
     assert.ok(isWithin(-2, 2));
     assert.ok(isWithin(2, 2));
     assert.ok(!isWithin(3, 2));
+  });
+
+  it("sets the machine clock to the second of the host when no time server answers", () => {
+    assert.equal(setClockCommandAt(1_797_754_674_987), "sudo date -u -s @1797754674 >/dev/null");
   });
 
   it("prints the addresses and accounts of the platform, Grafana only when monitoring is on", () => {

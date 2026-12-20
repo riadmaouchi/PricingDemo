@@ -56,6 +56,13 @@ import {
   urgencyOf,
 } from "./requestInbox";
 import { describeLegs } from "./strategies";
+import {
+  expiringRequestsOf,
+  readTraderAlerts,
+  soundsFor,
+  type TraderAlertPreferences,
+  traderAlertStorageKey,
+} from "./traderAlerts";
 import { reasonOf } from "./useTicker";
 
 addQuoteMessages();
@@ -601,6 +608,22 @@ function DeskExposure({ desk }: Readonly<{ desk: DeskQuotingMessage }>) {
 
 type BlotterFilter = "all" | "open";
 
+function storedTraderAlerts(): string | null {
+  try {
+    return window.localStorage.getItem(traderAlertStorageKey);
+  } catch {
+    return null;
+  }
+}
+
+function storeTraderAlerts(preferences: TraderAlertPreferences) {
+  try {
+    window.localStorage.setItem(traderAlertStorageKey, JSON.stringify(preferences));
+  } catch {
+    return;
+  }
+}
+
 const deskStatusRefreshInMilliseconds = 3_000;
 
 export function QuoteBlotter({
@@ -615,9 +638,19 @@ export function QuoteBlotter({
   const [failure, setFailure] = useState<string | null>(null);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
   const [filter, setFilter] = useState<BlotterFilter>("all");
-  const [chimes, setChimes] = useState(false);
+  const [alertPreferences, setAlertPreferences] = useState<TraderAlertPreferences>(() =>
+    readTraderAlerts(storedTraderAlerts()),
+  );
+  const changeAlerts = (change: Partial<TraderAlertPreferences>) =>
+    setAlertPreferences((current) => {
+      const next = { ...current, ...change };
+      storeTraderAlerts(next);
+      return next;
+    });
   const isChiming = useRef(false);
-  isChiming.current = chimes;
+  isChiming.current = soundsFor(alertPreferences);
+  const isQuiet = useRef(false);
+  isQuiet.current = alertPreferences.quiet;
   const browserAlerts = useBrowserAlertPermission(alerts);
 
   const now = useNow(1_000);
@@ -646,7 +679,9 @@ export function QuoteBlotter({
     for (const arrival of arrivals) {
       toast.info(arrival.text);
     }
-    alertArrivals(arrivals, t("blotter.title"), document.visibilityState === "hidden", alerts);
+    if (!isQuiet.current) {
+      alertArrivals(arrivals, t("blotter.title"), document.visibilityState === "hidden", alerts);
+    }
     if (arrivals.length > 0 && isChiming.current) {
       chime();
     }
@@ -657,6 +692,33 @@ export function QuoteBlotter({
   useEffect(() => {
     document.title = titleWithUnseen(document.title, unseen);
   }, [unseen]);
+  const announcedExpiries = useRef(new Set<string>());
+  useEffect(() => {
+    const expiring = expiringRequestsOf(streams, now, announcedExpiries.current);
+    if (expiring.length === 0) {
+      return;
+    }
+    const notices = expiring.map((stream) => {
+      announcedExpiries.current.add(stream.RequestId);
+      return {
+        requestId: stream.RequestId,
+        text: t("blotter.expiringSoon", {
+          client: clientLabelOf(stream),
+          option: `${stream.UnderlyingSymbol} ${stream.ExpiryDate} ${stream.Strike} ${stream.Right}`,
+          seconds: timeLeftInSeconds(stream, now),
+        }),
+      };
+    });
+    for (const notice of notices) {
+      toast.warning(notice.text);
+    }
+    if (!isQuiet.current) {
+      alertArrivals(notices, t("blotter.title"), document.visibilityState === "hidden", alerts);
+    }
+    if (isChiming.current) {
+      chime();
+    }
+  }, [streams, now, t, alerts, chime]);
   useEffect(() => {
     const seen = () => {
       if (document.visibilityState === "visible") {
@@ -764,10 +826,20 @@ export function QuoteBlotter({
           type="button"
           variant="outline"
           size="sm"
-          aria-pressed={chimes}
-          onClick={() => setChimes((sounds) => !sounds)}
+          aria-pressed={alertPreferences.sound}
+          disabled={alertPreferences.quiet}
+          onClick={() => changeAlerts({ sound: !alertPreferences.sound })}
         >
           {t("blotter.arrivalSound")}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-pressed={alertPreferences.quiet}
+          onClick={() => changeAlerts({ quiet: !alertPreferences.quiet })}
+        >
+          {t("blotter.quietMode")}
         </Button>
         <ToggleGroup
           type="single"

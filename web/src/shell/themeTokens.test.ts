@@ -23,6 +23,21 @@ const styleSheets = styleSheetsUnder(sourceRoot).map((path) => ({
   content: readFileSync(path, "utf8"),
 }));
 
+function componentFilesUnder(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) {
+      return entry.name === "ui" ? [] : componentFilesUnder(path);
+    }
+    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$|testkit/.test(entry.name) ? [path] : [];
+  });
+}
+
+const componentSources = componentFilesUnder(sourceRoot).map((path) => ({
+  path: relative(sourceRoot, path),
+  content: readFileSync(path, "utf8"),
+}));
+
 const definedTokens = new Set(
   styleSheets.flatMap(({ content }) => [...content.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((match) => match[1])),
 );
@@ -48,4 +63,35 @@ describe("desk style sheets", () => {
 
     expect(textInAccent).toEqual([]);
   });
+
+  it("write colours as literals only where a theme defines its tokens, never in a rule nor in a component", () => {
+    const colourLiteral = /#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\(/;
+    const literalsOutsideThemes = styleSheets.flatMap(({ path, content }) =>
+      [...content.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .map(([, selector = "", body = ""]) => ({ selector: selectorOf(selector), body }))
+        .filter(({ selector, body }) => colourLiteral.test(body) && !isThemeBlock(selector, body))
+        .map(({ selector }) => `${path}: ${selector}`),
+    );
+    const literalsInComponents = componentSources
+      .filter(({ content }) => /["'`](#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\()/.test(content))
+      .map(({ path }) => path);
+
+    expect(literalsOutsideThemes).toEqual([]);
+    expect(literalsInComponents).toEqual([]);
+  });
 });
+
+function selectorOf(prelude: string): string {
+  return (prelude.split(";").at(-1) ?? "").replace(/\/\*[\s\S]*?\*\//g, "").trim();
+}
+
+function isThemeBlock(selector: string, body: string): boolean {
+  const declarations = body
+    .split(";")
+    .map((declaration) => declaration.trim())
+    .filter(Boolean);
+  return (
+    /^:root(\[data-theme="[a-z]+"\])?$/.test(selector) &&
+    declarations.every((declaration) => declaration.startsWith("--") || declaration.startsWith("color-scheme"))
+  );
+}

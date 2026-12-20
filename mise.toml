@@ -93,6 +93,10 @@ run = [
 ]
 usage = 'flag "--record" help="write the findings as the new baseline"'
 
+[tasks."workstation:hooks"]
+description = "Install the pre-push hook: refuses a push to main, then lints and type-checks the desk and checks the layout of the C# files the push changes"
+run = "node eng/installGitHooksCommand.ts"
+
 [tasks."code:clean"]
 description = "Fix what can be fixed automatically (dotnet format, Biome, unused desk exports), then inspect"
 run = "node eng/cleanCodeCommand.ts"

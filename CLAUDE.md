@@ -115,12 +115,14 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Rejection | The trader declines an open request with a reason (`QuoteStream.Reject`) |
 | Decision history | Every effective change of a request with its time and author (`StreamDecision`), the request itself always kept |
 | Desk exposure | Net dollar delta per underlying and net vega per volatility point the desk holds from the trades it booked, per chain, greeks taken at the trade, expired chains forgotten; a trade taking it beyond its limit is refused, one reducing it never (`DeskExposure`, decision 0027) |
+| Desk hedge | A trader sends the proposed delta hedge of an underlying from the risk strip; the simulated venue fills it at the composite spot and the desk books it into its exposure without expiry, with its author (`DeskHedge`, `IHedgeVenue`, `SimulatedHedgeVenue`, decision 0042) |
 | Desk position | Net quantity of one option the desk holds after its clients' trades (client buys, desk sells), with weighted average open price and realized profit and loss (`OptionPosition`); on the desk it is marked at the market mid and at the desk fair, and its profit and loss since a reference is explained by delta, gamma, vega, theta and the desk marks (`positionMarksOf`, `profitAndLossExplainOf`) |
 | Booking | Recording an executed trade into the desk positions exactly once (`BookExecutedTrade`) |
 | Expiry settlement | Closing an expired position at its intrinsic value against the Deribit delivery price of 08:00 UTC, booked as one trade with an id derived from the option and its expiry, so every replica may run it (`ExpirySettlement`, `SettleExpiredPositions`, decision 0035) |
 | Mark-out | How the market moved against the desk after a trade: the request reads the screen mid of its legs (the theoretical value when one-sided) 1 s, 10 s and 60 s after the trade, journals each point, and archives them with the settled request (`QuoteRequestSettled.MarkOuts`), kept by the request history and summed per client and horizon by quantity (`ClientMarkOuts`, `/requests/mark-outs`); per package, positive when the market moved the desk's way (`MarkOut`, `MarkOutSchedule`, decision 0038) |
 | Last look | Acceptance checks validity and the quote version; a replaced version is still served at the current price when that price is no worse for the client than the price seen (`AcceptanceRejection`) |
 | Volatility smile | SVI curve fitted per expiry on out-of-the-money mid implied volatilities, plus a kernel-smoothed residual correction (`VolatilitySmile`, `SmileCalibration`) |
+| 25-delta quotes | Risk reversal (call minus put) and butterfly (their mean minus at the money) of an expiry, read on the surface where the forward delta of the call and the put is a quarter (`DeltaQuotedVolatilities`) |
 | Volatility surface | eSSVI total variance across every expiry of an underlying, free of static arbitrage by construction, computed in shadow next to the smiles that value (`VolatilitySurface`, `SurfaceCalibration`, `VolatilitySurfaceComparison`, decision 0016) |
 | Unlisted option | An expiry or strike no venue lists, valued for the desk on the volatility surface between the listed expiries at the interpolated futures carry, refused while the surface leaves the spreads; never a client price (`UnlistedOptionValuation`, decision 0031) |
 | Market carry | Forward and discount factor implied by the put-call parity of near-the-money strikes; replaces the calibrated rate when 3 strikes are paired and the implied rate stays within 25 points of it, otherwise only the forward is read (`MarketCarry`) |
@@ -172,6 +174,7 @@ mise run ci:integration [Project.IntegrationTests]
 mise run ci:group static|contracts|dotnet|mutation|desk|integration|images|benchmarks|watches
 mise run code:inspect [--record]
 mise run code:clean
+mise run workstation:hooks
 mise run platform:resize
 mise run platform:cluster-api [--apply]
 mise run platform:clock

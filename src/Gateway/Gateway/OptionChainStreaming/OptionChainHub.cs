@@ -23,6 +23,10 @@ public sealed class OptionChainHub(
     protected override bool SeesDeskPricing => Context.User?.HasClaim(DeskRoles.ClaimType, DeskRoles.Trader) is true;
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<VolatilityTermStructureMessage?> DescribeVolatilityTermStructure(string underlyingSymbol) =>
+        VolatilityTermStructureMessage.Of(await Venues.DescribeVolatilitySurfaceAsync(underlyingSymbol));
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
     public async Task<DeskVolatilityMarksMessage> DescribeDeskVolatilityMarks(string underlyingSymbol, string expiryDate) =>
         DeskVolatilityMarksMessage.Of(await deskMarks.DescribeAsync(underlyingSymbol, ExpiryOf(expiryDate)));
 

@@ -14,6 +14,7 @@ const desk: DeskQuotingMessage = {
   MaximumNetDollarDeltaPerUnderlying: "5000000",
   MaximumNetVegaPerVolatilityPoint: "250000",
   AbsenceHaltAtUnixMilliseconds: null,
+  Hedges: null,
 };
 
 const priced = quoteStream({

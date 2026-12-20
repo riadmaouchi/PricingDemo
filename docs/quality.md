@@ -110,6 +110,8 @@ flowchart LR
 
 On GitHub, `checks` runs as one job per group (`checkGroup`: `quality`, `concurrency`, `mutation`, `desk`, `images`, `deployment`, `contracts`, `static`, `benchmarks`), planned from the changed paths by `ci/plan/ciPlan.ts` ([decision 0023](decisions/0023-ci-matrix-within-free-minutes.md)): mutation follows the diff (changed C# files for Stryker.NET, the incremental baseline kept in the Actions cache for the desk, written by every merge of a desk change on `main` so each pull request mutates only its own changes), InspectCode runs when C# or its rules change, benchmarks run weekly. Integration tests run against a Docker engine started as a Dagger service.
 
+The `platform` group pulls the images that the night published under their content tag instead of rebuilding them, and builds only those it does not find ([decision 0044](decisions/0044-platform-images-reused-by-their-content.md)).
+
 Test projects are discovered from their name: `*.Tests` are unit tests, `*.IntegrationTests` and `*.ContractTests` need containers; a new test project needs no CI change. The complete list of functions is in [commands.md](commands.md#dagger).
 
 ### On the workstation

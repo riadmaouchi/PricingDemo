@@ -24,6 +24,7 @@ import { reproducibilityVerdict } from "./reproducibility.js";
 import { explorationStrategyOf } from "./concurrencyExploration.js";
 import { installedWithPodReports, referenceDataReconciledOnce, smokeTestsWithPlatformReport } from "./platformInstall.js";
 import { k3sRegistries, platformImageReference, platformImageRegistry } from "./platformRegistry.js";
+import { ciImageReferencesOf, registryOfReference, reuseSummaryOf } from "./ciImages.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:a0a791b4c4c8256cd3dcb83006c110222cfdd806fbce556604ccf8da02b24bff";
@@ -95,6 +96,17 @@ function filesOfEachImage(printed: string, kind: string): Directory {
     (directory, [image, document]) => directory.withNewFile(`${image}.${kind}.json`, `${JSON.stringify(document, null, 2)}\n`),
     dag.directory(),
   );
+}
+
+async function previouslyBuiltImage(reference: string | undefined, username: string, token: Secret | undefined): Promise<Container | null> {
+  if (reference === undefined || token === undefined) {
+    return null;
+  }
+  try {
+    return await dag.container().withRegistryAuth(registryOfReference(reference), username, token).from(reference).sync();
+  } catch {
+    return null;
+  }
 }
 
 function registryHostOf(registry: string): string {
@@ -253,6 +265,9 @@ export class PricingPlatform {
     breakingChangeDeclared = false,
     testedProjects = "*",
     benchmarkClasses = "",
+    ciImages = "",
+    ciImagesUsername = "",
+    ciImagesToken?: Secret,
   ): Promise<Directory> {
     let passed = true;
     let detail: string;
@@ -260,6 +275,7 @@ export class PricingPlatform {
       detail = await this.checkGroup(
         group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, deskMutation, auditsDependencies,
         qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects, benchmarkClasses,
+        ciImages, ciImagesUsername, ciImagesToken,
       );
     } catch (groupError) {
       passed = false;
@@ -705,16 +721,16 @@ export class PricingPlatform {
 
   @func()
   async helmInstallTest(): Promise<string> {
-    return (await this.installedPlatform("pricing-install-test")).stdout();
+    return (await this.installedPlatform("pricing-install-test")).installed.stdout();
   }
 
   @func()
-  async simulatedPlatformEndToEndTests(): Promise<string> {
-    const installed = await this.installedPlatform("pricing-simulated-platform");
+  async simulatedPlatformEndToEndTests(ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {
+    const { installed, images } = await this.installedPlatform("pricing-simulated-platform", ciImages, ciImagesUsername, ciImagesToken);
     const kubectl = installed.file("/usr/local/bin/kubectl");
     const kubeconfig = installed.file("/root/.kube/config");
     const deskNode = dag.container().from(deskNodeOnDebianImage);
-    return dag
+    const tested = await dag
       .container()
       .from(playwrightImage)
       .withDirectory("/usr/local/lib/node_modules/npm", deskNode.directory("/usr/local/lib/node_modules/npm"))
@@ -746,18 +762,24 @@ export class PricingPlatform {
         ].join("\n"),
       ])
       .stdout();
+    return `${images}\n${tested}`;
   }
 
-  private async installedPlatform(clusterName: string): Promise<Container> {
+  private async installedPlatform(
+    clusterName: string,
+    ciImages = "",
+    ciImagesUsername = "",
+    ciImagesToken?: Secret,
+  ): Promise<{ installed: Container; images: string }> {
     const registry = await dag.container().from(registryImage).withExposedPort(5000).asService({ useEntrypoint: true }).start();
-    await this.pushedPlatformImages(registry);
+    const images = await this.pushedPlatformImages(registry, ciImages, ciImagesUsername, ciImagesToken);
     const registries = dag.directory().withNewFile("registries.yaml", k3sRegistries()).file("registries.yaml");
     const k3s = dag.k3S(clusterName);
     const cluster = k3s.withContainer(
       k3s.container().withServiceBinding("registry", registry).withMountedFile("/etc/rancher/k3s/registries.yaml", registries),
     );
     await cluster.server().start();
-    return dag
+    const installed = await dag
       .container()
       .from(helmfileImage)
       .withFile("/root/.kube/config", cluster.config())
@@ -790,20 +812,44 @@ export class PricingPlatform {
       .withExec(["sh", "-c", referenceDataReconciledOnce()])
       .withExec(["helm", "test", "pricing-platform", "--namespace", "pricing", "--timeout", "5m", "--logs"])
       .sync();
+    return { installed, images };
   }
 
-  private async pushedPlatformImages(registry: Service): Promise<void> {
+  private async pushedPlatformImages(registry: Service, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {
+    const references = ciImageReferencesOf(ciImages);
+    const reused: string[] = [];
+    const built: string[] = [];
     await Promise.all(
-      this.platformImages().map(({ image, name }) =>
-        dag
+      this.platformImages().map(async ({ image, name }) => {
+        const previous = await previouslyBuiltImage(references.get(name), ciImagesUsername, ciImagesToken);
+        (previous ? reused : built).push(name);
+        await dag
           .container()
           .from(craneImage)
           .withServiceBinding("registry", registry)
-          .withFile(`/images/${name}.tar`, image.asTarball(), { permissions: 0o644 })
+          .withFile(`/images/${name}.tar`, (previous ?? image).asTarball(), { permissions: 0o644 })
           .withExec(["crane", "push", `/images/${name}.tar`, platformImageReference(name, simulatedPlatformImageTag), "--insecure"])
-          .sync(),
-      ),
+          .sync();
+      }),
     );
+    return reuseSummaryOf(reused, built);
+  }
+
+  @func()
+  async publishCiImages(ciImages: string, username: string, token: Secret): Promise<string> {
+    const references = ciImageReferencesOf(ciImages);
+    const published = await Promise.all(
+      this.platformImages()
+        .filter(({ name }) => references.has(name))
+        .map(async ({ image, name }) => {
+          const reference = references.get(name) ?? "";
+          if (await previouslyBuiltImage(reference, username, token)) {
+            return `${name}: already published`;
+          }
+          return `${name}: ${await image.withRegistryAuth(registryOfReference(reference), username, token).publish(reference)}`;
+        }),
+    );
+    return published.join("\n");
   }
 
   @func()
@@ -1363,6 +1409,9 @@ export class PricingPlatform {
     breakingChangeDeclared = false,
     testedProjects = "*",
     benchmarkClasses = "",
+    ciImages = "",
+    ciImagesUsername = "",
+    ciImagesToken?: Secret,
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
     const checksOf: Record<string, () => Promise<string>[]> = {
@@ -1383,7 +1432,7 @@ export class PricingPlatform {
       ],
       watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
-      platform: () => [this.simulatedPlatformEndToEndTests()],
+      platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken)],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
         this.codeFormat(),

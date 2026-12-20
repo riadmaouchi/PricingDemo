@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { describe, expect, it, vi } from "vitest";
 import { applyTraderBoardMessage, type TraderBoard } from "../chains/traderBoard";
@@ -64,6 +64,28 @@ describe("live portfolio of a client", () => {
     const row = within(screen.getByRole("table")).getAllByRole("row")[1] as HTMLElement;
     expect(row).toHaveTextContent(shown(formatters.price.format(1_050)));
     expect(row).toHaveTextContent(shown(formatters.greek.format(1)));
+  });
+
+  it("tells the client what its portfolio would make or lose for a spot and volatility move it types", async () => {
+    streamed.board = boardOf();
+    render(<LivePortfolio portfolio={portfolio} />);
+    const whatIf = screen.getByRole("region", { name: i18next.t("client.portfolio.whatIf.title") });
+    const spot = within(whatIf).getByLabelText(i18next.t("client.portfolio.whatIf.spotMovePercent"));
+    const volatility = within(whatIf).getByLabelText(i18next.t("client.portfolio.whatIf.volatilityMovePoints"));
+
+    fireEvent.change(spot, { target: { value: "10" } });
+    fireEvent.change(volatility, { target: { value: "2" } });
+
+    const expected = 2 * 0.5 * 6_000 + 2 * 0.4 * 2;
+    await waitFor(() =>
+      expect(within(whatIf).getByRole("status")).toHaveTextContent(
+        shown(i18next.t("client.portfolio.whatIf.outcome", { amount: `+${formatters.price.format(expected)}` })),
+      ),
+    );
+
+    fireEvent.change(spot, { target: { value: "80" } });
+    expect(within(whatIf).getByRole("status")).toHaveTextContent(i18next.t("client.portfolio.whatIf.outOfBounds"));
+    expect(spot).toHaveAttribute("aria-invalid", "true");
   });
 
   it("says a position waits for its market until its chain arrives", () => {

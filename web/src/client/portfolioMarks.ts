@@ -8,6 +8,8 @@ export type MarkedLine = PortfolioLine & {
   markSource: MarkSource | null;
   value: number | null;
   delta: number | null;
+  gamma: number | null;
+  spot: number | null;
   vegaPerVolatilityPoint: number | null;
 };
 
@@ -15,9 +17,11 @@ export type PortfolioValuation = {
   lines: MarkedLine[];
   value: number | null;
   profitAndLoss: number | null;
-  delta: number | null;
+  dollarDelta: number | null;
   vegaPerVolatilityPoint: number | null;
 };
+
+export type PortfolioMove = { spotMovePercent: number; volatilityMovePoints: number };
 
 export const chainKeyOf = (line: Pick<PortfolioLine, "underlyingSymbol" | "expiryDate">) =>
   `${line.underlyingSymbol}|${line.expiryDate}`;
@@ -27,7 +31,16 @@ const finitePositive = (value: number | undefined) =>
 const finite = (value: number | undefined) => (value !== undefined && Number.isFinite(value) ? value : null);
 
 function markOf(line: PortfolioLine, board: TraderBoard | undefined): MarkedLine {
-  const unmarked = { ...line, mark: null, markSource: null, value: null, delta: null, vegaPerVolatilityPoint: null };
+  const unmarked = {
+    ...line,
+    mark: null,
+    markSource: null,
+    value: null,
+    delta: null,
+    gamma: null,
+    spot: null,
+    vegaPerVolatilityPoint: null,
+  };
   const index = board && !line.isExpired ? board.Composition.OptionIds.indexOf(line.optionId) : -1;
   if (!board || index < 0) {
     return unmarked;
@@ -40,6 +53,7 @@ function markOf(line: PortfolioLine, board: TraderBoard | undefined): MarkedLine
     return unmarked;
   }
   const delta = finite(measureOf(board, "Delta")[index]);
+  const gamma = finite(measureOf(board, "Gamma")[index]);
   const vega = finite(measureOf(board, "Vega")[index]);
   return {
     ...line,
@@ -47,6 +61,8 @@ function markOf(line: PortfolioLine, board: TraderBoard | undefined): MarkedLine
     markSource: bid !== null && ask !== null ? "market" : "theoretical",
     value: line.netContracts * mark,
     delta: delta === null ? null : line.netContracts * delta,
+    gamma: gamma === null ? null : line.netContracts * gamma,
+    spot: finitePositive(board.SpotPrice),
     vegaPerVolatilityPoint: vega === null ? null : (line.netContracts * vega) / 100,
   };
 }
@@ -66,9 +82,29 @@ export function portfolioValuationOf(
     lines,
     value,
     profitAndLoss: value === null || hasExpiredHoldings ? null : value - portfolio.netPremiumPaid,
-    delta: sumOrNull(live.map((line) => line.delta)),
+    dollarDelta: sumOrNull(
+      live.map((line) => (line.delta === null || line.spot === null ? null : line.delta * line.spot)),
+    ),
     vegaPerVolatilityPoint: sumOrNull(live.map((line) => line.vegaPerVolatilityPoint)),
   };
+}
+
+export function portfolioMoveOf(valuation: PortfolioValuation, move: PortfolioMove): number | null {
+  return sumOrNull(
+    valuation.lines
+      .filter((line) => !line.isExpired)
+      .map((line) => {
+        if (line.delta === null || line.spot === null || line.vegaPerVolatilityPoint === null) {
+          return null;
+        }
+        const spotMove = (line.spot * move.spotMovePercent) / 100;
+        return (
+          line.delta * spotMove +
+          0.5 * (line.gamma ?? 0) * spotMove * spotMove +
+          line.vegaPerVolatilityPoint * move.volatilityMovePoints
+        );
+      }),
+  );
 }
 
 export function liveChainsOf(portfolio: Portfolio): { underlyingSymbol: string; expiryDate: string }[] {

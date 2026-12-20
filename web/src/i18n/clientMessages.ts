@@ -116,6 +116,101 @@ const clientMessageTree = {
       days_other: { fr: "dans {{count}} jours", en: "in {{count}} days" },
     },
     navigation: { fr: "Navigation", en: "Navigation" },
+    guide: {
+      title: { fr: "Premiers pas", en: "First steps" },
+      progress: { fr: "Étape {{step}} sur {{steps}}", en: "Step {{step}} of {{steps}}" },
+      next: { fr: "Suivant", en: "Next" },
+      done: { fr: "J'ai compris", en: "Got it" },
+      skip: { fr: "Passer le guide", en: "Skip the guide" },
+      steps: {
+        expiry: {
+          title: { fr: "Choisissez une échéance", en: "Choose an expiry" },
+          text: {
+            fr: "Les échéances sont au-dessus de la chaîne, avec les jours qui restent : la plus proche s'ouvre d'elle-même.",
+            en: "Expiries sit above the chain with the days left: the nearest one opens by itself.",
+          },
+        },
+        price: {
+          title: { fr: "Touchez un prix", en: "Tap a price" },
+          text: {
+            fr: "Chaque ligne est un strike, les calls à gauche et les puts à droite ; toucher un prix demande un prix exécutable au desk.",
+            en: "Each row is a strike, calls on the left and puts on the right; tapping a price asks the desk for an executable price.",
+          },
+        },
+        ticket: {
+          title: { fr: "Lisez le ticket", en: "Read the ticket" },
+          text: {
+            fr: "Le ticket dit ce que vous payez, ce que vous pouvez perdre au plus et où vous gagnez ; rien n'est traité sans votre geste.",
+            en: "The ticket says what you pay, the most you can lose and where you profit; nothing trades without your action.",
+          },
+        },
+      },
+    },
+    glossary: {
+      title: { fr: "Glossaire", en: "Glossary" },
+      terms: {
+        call: {
+          name: { fr: "Call", en: "Call" },
+          meaning: {
+            fr: "Le droit d'acheter le sous-jacent au strike à l'échéance : il gagne quand le prix monte.",
+            en: "The right to buy the underlying at the strike on expiry: it gains when the price rises.",
+          },
+        },
+        put: {
+          name: { fr: "Put", en: "Put" },
+          meaning: {
+            fr: "Le droit de vendre le sous-jacent au strike à l'échéance : il gagne quand le prix baisse.",
+            en: "The right to sell the underlying at the strike on expiry: it gains when the price falls.",
+          },
+        },
+        strike: {
+          name: { fr: "Strike", en: "Strike" },
+          meaning: { fr: "Le prix auquel l'option s'exerce.", en: "The price at which the option is exercised." },
+        },
+        expiry: {
+          name: { fr: "Échéance", en: "Expiry" },
+          meaning: {
+            fr: "Le jour où l'option prend fin, à 8 h UTC, réglée sur le prix de livraison de Deribit.",
+            en: "The day the option ends, at 08:00 UTC, settled on the Deribit delivery price.",
+          },
+        },
+        premium: {
+          name: { fr: "Prime", en: "Premium" },
+          meaning: {
+            fr: "Le prix de l'option : payé par l'acheteur, c'est le plus qu'il puisse perdre.",
+            en: "The price of the option: paid by the buyer, it is the most the buyer can lose.",
+          },
+        },
+        forward: {
+          name: { fr: "Forward", en: "Forward" },
+          meaning: {
+            fr: "Le prix du sous-jacent attendu à l'échéance, lu sur le marché ; il sépare les options dans et hors de la monnaie.",
+            en: "The underlying price expected on expiry, read from the market; it separates options in and out of the money.",
+          },
+        },
+        impliedVolatility: {
+          name: { fr: "Volatilité implicite", en: "Implied volatility" },
+          meaning: {
+            fr: "L'agitation du sous-jacent que le prix de l'option suppose, en pourcentage par an : plus elle est haute, plus l'option coûte.",
+            en: "How much the underlying moves according to the option price, in percent a year: the higher, the dearer the option.",
+          },
+        },
+        delta: {
+          name: { fr: "Delta", en: "Delta" },
+          meaning: {
+            fr: "Ce que l'option gagne ou perd quand le sous-jacent bouge d'un dollar ; aussi, à peu près, la chance de finir dans la monnaie.",
+            en: "What the option gains or loses when the underlying moves by one dollar; also, roughly, the chance of ending in the money.",
+          },
+        },
+        breakeven: {
+          name: { fr: "Point mort", en: "Breakeven" },
+          meaning: {
+            fr: "Le prix du sous-jacent à l'échéance où la position ne gagne ni ne perd, prime comprise.",
+            en: "The underlying price on expiry where the position neither gains nor loses, premium included.",
+          },
+        },
+      },
+    },
     account: {
       open: { fr: "Compte de {{name}}", en: "Account of {{name}}" },
     },

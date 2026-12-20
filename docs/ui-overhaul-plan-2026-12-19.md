@@ -132,7 +132,7 @@ Target: a page a first-time visitor understands in ten seconds, the same on a ph
 | L5 | **Price as a tile**: the live two-way price with a countdown ring, the price change flashed, a held button to trade (no accidental tap), a receipt with the price against the screen at that instant | Reactive Trader, single-dealer platforms | e2e from request to receipt on the simulated market | 3 d |
 | L6 | **Portfolio page of its own**: value, P&L of the day and since the trade, positions as cards with their payoff at expiry and days left, an expiry timeline; "close" asks for a price on the opposite package | tastytrade, IB | Pure functions tested; e2e closing a position | 4 d |
 | L7 | **Activity as a timeline**: each request as a story (asked, priced, traded or why not) with the reason in plain words and "ask again" | Stripe, Revolut | Tests of each outcome | 2 d |
-| L8 | **First visit**: a three-step guide on the real screen (choose an expiry, tap a price, read the ticket), dismissible, never shown again; a glossary reachable from every term (delta, implied volatility) | Robinhood | Preference saved per client; tests | 2 d |
+| L8 (done) | **First visit**: a three-step guide on the real screen (choose an expiry, tap a price, read the ticket), dismissible, never shown again; a glossary reachable from every term (delta, implied volatility) | Robinhood | Preference saved per client; tests | 2 d |
 
 ## 8. How the result is judged
 

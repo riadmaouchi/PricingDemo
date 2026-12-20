@@ -498,8 +498,12 @@ public sealed partial class QuoteStreamGrain(
             using var reading = new CancellationTokenSource(MarkOutReadTimeout, timeProvider);
             try
             {
-                await foreach (var update in GrainFactory.GetGrain<IOptionChainGrain>(chainKey).WatchOptionsAsync(LegsOn(traded, chainKey), reading.Token))
+                await using var updates = GrainFactory.GetGrain<IOptionChainGrain>(chainKey)
+                    .WatchOptionsAsync(LegsOn(traded, chainKey), reading.Token)
+                    .GetAsyncEnumerator(reading.Token);
+                if (await updates.MoveNextAsync())
                 {
+                    var update = updates.Current;
                     foreach (var leg in traded.Strategy.Legs)
                     {
                         if (FindLine(update, leg.Option.OptionId) is { } line && MarkOut.MidOf(line.ToPricingInputs(update)) is { } mid)
@@ -507,8 +511,6 @@ public sealed partial class QuoteStreamGrain(
                             legMids[leg.Option.OptionId] = mid;
                         }
                     }
-
-                    break;
                 }
             }
             catch (Exception exception) when (exception is not OperationCanceledException || reading.IsCancellationRequested)

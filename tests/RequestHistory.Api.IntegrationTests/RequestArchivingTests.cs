@@ -109,11 +109,13 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
         var summary = await trader.GetFromJsonAsync<ClientMarkOutRead[]>($"/v1/requests/mark-outs?{period}", TestContext.Current.CancellationToken);
         var tooLong = await trader.GetAsync(new Uri($"/v1/requests/mark-outs?settledFrom={Uri.EscapeDataString(SettledAt.AddDays(-40).ToString("O"))}&settledBefore={Uri.EscapeDataString(SettledAt.ToString("O"))}", UriKind.Relative), TestContext.Current.CancellationToken);
 
-        archived.Where(request => request.Outcome == "Traded").ShouldAllBe(request => request.MarkOuts!.Select(point => point.HorizonInMilliseconds).SequenceEqual(new[] { 1_000L, 60_000L }));
+        archived.Where(request => request.Outcome == "Traded").ShouldAllBe(request => request.MarkOuts!
+            .Select(point => new { point.HorizonInMilliseconds, point.PackageMid, point.DeskMarkOutPerPackage })
+            .SequenceEqual(new[] { new { HorizonInMilliseconds = 1_000L, PackageMid = 3_040m, DeskMarkOutPerPackage = 10m }, new { HorizonInMilliseconds = 60_000L, PackageMid = 3_070m, DeskMarkOutPerPackage = -20m } }));
         archived.Single(request => request.Outcome == "Cancelled").MarkOuts.ShouldBeEmpty();
-        summary!.Where(line => line.ClientId == "client-7").ShouldBe([
-            new ClientMarkOutRead("client-7", 1_000, 2, 2 * 10m * 10m),
-            new ClientMarkOutRead("client-7", 60_000, 2, 2 * -20m * 10m),
+        summary!.Where(line => line.ClientId == "client-7").Select(line => (line.ClientId, line.HorizonInMilliseconds, line.Trades, line.DeskMarkOut)).ShouldBe([
+            ("client-7", 1_000L, 2, 2 * 10m * 10m),
+            ("client-7", 60_000L, 2, 2 * -20m * 10m),
         ]);
         tooLong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }

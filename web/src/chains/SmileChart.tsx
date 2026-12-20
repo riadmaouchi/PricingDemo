@@ -4,6 +4,7 @@ import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import type { SmilePoint } from "./marketPosition";
+import { smileRangeOf } from "./smileScale";
 
 function modelPointOf(model: number, modelVolatility: number): number | null {
   if (Number.isFinite(model)) {
@@ -23,6 +24,8 @@ export default function SmileChart({ points, modelVolatility, spotPrice, theme }
   const formatters = useDeskFormatters();
   const container = useRef<HTMLDivElement>(null);
   const chart = useRef<uPlot | null>(null);
+  const range = useRef(smileRangeOf(points, modelVolatility));
+  range.current = smileRangeOf(points, modelVolatility);
   const data: uPlot.AlignedData = [
     points.map((point) => point.strike),
     points.map((point) => (Number.isFinite(point.bid) ? point.bid : null)),
@@ -48,7 +51,12 @@ export default function SmileChart({ points, modelVolatility, spotPrice, theme }
         markers: { width: 0, fill: (plot, seriesIndex) => String(plot.series[seriesIndex]?.stroke ?? "transparent") },
       },
       cursor: { drag: { x: false, y: false } },
-      scales: { x: { time: false } },
+      scales: {
+        x: { time: false },
+        y: {
+          range: (_, dataMin, dataMax) => (range.current ? [range.current.min, range.current.max] : [dataMin, dataMax]),
+        },
+      },
       axes: [
         {
           stroke: muted,

@@ -31,6 +31,26 @@ const cockpitViewMessageTree = {
   },
   parametersView: {
     title: { fr: "Paramètres et marks du desk", en: "Desk parameters and marks" },
+    termStructure: {
+      title: { fr: "Structure par terme · {{underlying}}", en: "Term structure · {{underlying}}" },
+      loading: { fr: "Lecture de la surface…", en: "Reading the surface…" },
+      empty: {
+        fr: "Pas encore de surface : il faut les smiles d'au moins deux échéances.",
+        en: "No surface yet: it needs the smiles of at least two expiries.",
+      },
+      curve: {
+        fr: "Volatilité à la monnaie selon l'échéance",
+        en: "At-the-money volatility by expiry",
+      },
+      days_one: { fr: "{{count}} jour", en: "{{count}} day" },
+      days_other: { fr: "{{count}} jours", en: "{{count}} days" },
+      columns: {
+        expiry: { fr: "Échéance", en: "Expiry" },
+        atTheMoney: { fr: "ATM", en: "ATM" },
+        riskReversal: { fr: "RR 25Δ (pts)", en: "RR 25Δ (pts)" },
+        butterfly: { fr: "BF 25Δ (pts)", en: "BF 25Δ (pts)" },
+      },
+    },
     expiryHolds: {
       title: {
         fr: "Paramètres forcés par échéance · {{underlying}}",

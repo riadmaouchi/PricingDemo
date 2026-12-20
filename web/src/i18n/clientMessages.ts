@@ -14,6 +14,14 @@ const clientMessageTree = {
       callMarkPrice: { fr: "Call · mark", en: "Call · mark" },
       putMarkPrice: { fr: "Put · mark", en: "Put · mark" },
       deltaBand: { fr: "Delta", en: "Delta" },
+      sides: { fr: "Côtés affichés", en: "Sides shown" },
+      sideChoices: {
+        both: { fr: "Calls et puts", en: "Calls and puts" },
+        call: { fr: "Calls", en: "Calls" },
+        put: { fr: "Puts", en: "Puts" },
+      },
+      moneyLine: { fr: "Forward {{forward}}", en: "Forward {{forward}}" },
+      noPriceNow: { fr: "Pas de prix pour l'instant", en: "No price right now" },
       deltaBands: {
         all: { fr: "Tous les strikes", en: "Every strike" },
         liquid: { fr: "Δ 0,10 à 0,90", en: "Δ 0.10 to 0.90" },

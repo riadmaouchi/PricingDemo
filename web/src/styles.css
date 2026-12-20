@@ -240,11 +240,18 @@ input {
   white-space: nowrap;
 }
 
+.desk-frame {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  height: 100vh;
+}
+
 .terminal {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 52px 38px 44px 1fr 28px;
   height: 100vh;
+  min-width: 0;
   background: var(--surface-0);
 }
 
@@ -312,78 +319,10 @@ input {
   font-size: var(--type-2xl);
 }
 
-.view-tabs {
-  display: flex;
-  flex: 0 1 auto;
-  min-width: 0;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-0);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.view-tab {
-  flex: none;
-}
-
-.top-bar > :not(.view-tabs, .top-bar-spacer) {
-  flex: none;
-}
-
 @media (max-width: 1750px) {
-  .trader-name,
-  .brand-name,
-  .top-bar-label,
-  .theme-switcher [data-slot="select-value"] {
+  .brand-name {
     display: none;
   }
-
-  .theme-switcher {
-    width: auto;
-  }
-}
-
-.view-tab {
-  height: 28px;
-  padding: 0 0.85rem;
-  border: 0;
-  border-radius: 7px;
-  background: none;
-  color: var(--text-muted);
-  font-weight: 550;
-  font-size: var(--type-sm);
-  cursor: pointer;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-}
-
-.view-tab:hover {
-  color: var(--text);
-}
-
-.view-tab[data-state="on"] {
-  background: var(--surface-3);
-  color: var(--text);
-  box-shadow: var(--shadow-raised);
-}
-
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  height: 26px;
-  padding: 0 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: var(--type-xs);
-  font-weight: 600;
-  background: var(--surface-2);
-  color: var(--text-muted);
-  white-space: nowrap;
 }
 
 .status-dot {
@@ -393,59 +332,18 @@ input {
   background: currentColor;
 }
 
-.status-pill--streaming,
 .status-bar-item--streaming {
   color: var(--positive);
 }
 
-.status-pill--streaming {
-  border-color: color-mix(in srgb, var(--positive) 30%, transparent);
-  background: var(--positive-soft);
-}
-
-.status-pill--streaming .status-dot {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--positive) 25%, transparent);
-}
-
-.status-pill--connecting,
-.status-pill--reconnecting,
 .status-bar-item--connecting,
 .status-bar-item--reconnecting {
   color: var(--warning);
 }
 
-.status-pill--connecting,
-.status-pill--reconnecting {
-  border-color: color-mix(in srgb, var(--warning) 30%, transparent);
-  background: var(--warning-soft);
-}
-
-.status-pill--disconnected,
 .status-bar-item--disconnected,
-.status-pill--noChain,
 .status-bar-item--noChain {
   color: var(--text-muted);
-}
-
-.trader {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  white-space: nowrap;
-  font-weight: 500;
-}
-
-.trader-avatar {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--brand-strong), var(--brand));
-  color: var(--brand-contrast);
-  font-size: var(--type-2xs);
-  font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
 .expiry-strip {

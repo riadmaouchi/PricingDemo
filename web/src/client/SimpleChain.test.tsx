@@ -286,6 +286,41 @@ describe("simple chain of the client", () => {
     expect(strikesShown).not.toContain(formattersFor("fr").strike.format(85_000));
   });
 
+  it("shows one side at a time on demand, marks the forward between its strikes and says once when a strike has no price", () => {
+    view(
+      boardOf({
+        values: {
+          BidPrice: strikes.map((strike) => (strike === 55_000 ? Number.NaN : 100)),
+          AskPrice: strikes.map((strike) => (strike === 55_000 ? Number.NaN : 120)),
+        },
+      }),
+    );
+    const table = () => screen.getByRole("table");
+
+    const spaced = (text: string) => text.replace(/\s/g, " ");
+    expect(
+      within(table()).getByText(
+        spaced(i18next.t("client.chain.moneyLine", { forward: formattersFor("fr").price.format(60_200) })),
+        { normalizer: spaced },
+      ),
+    ).toBeInTheDocument();
+    const unpriced = within(table())
+      .getAllByRole("row")
+      .find((row) => within(row).queryByRole("rowheader")?.textContent === formattersFor("fr").strike.format(55_000));
+    expect(
+      within(unpriced as HTMLElement)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual([i18next.t("client.chain.noPriceNow")]);
+
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("client.chain.sideChoices.call") }));
+
+    expect(within(table()).queryByRole("columnheader", { name: i18next.t("client.chain.putBidPrice") })).toBeNull();
+    expect(
+      within(table()).getByRole("columnheader", { name: i18next.t("client.chain.callBidPrice") }),
+    ).toBeInTheDocument();
+  });
+
   it("waits for the chain", () => {
     view(null);
 

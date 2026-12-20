@@ -1,14 +1,7 @@
-import { LogOutIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { ShownStreamStatus } from "../chains/useOptionChainStream";
-import { signOut } from "../session/signOut";
+import { AccountMenu } from "./AccountMenu";
 import type { DeskThemePreference } from "./deskTheme";
-import { LanguageSwitcher } from "./LanguageSwitcher";
-import { ThemeSwitcher } from "./ThemeSwitcher";
 
 export type DeskView =
   | "chain"
@@ -40,23 +33,8 @@ export const traderOnlyViews: readonly DeskView[] = [
   "parameters",
 ];
 
-function traderInitials(traderName: string): string {
-  return (
-    traderName
-      .split(/\s+/)
-      .map((part) => part[0] ?? "")
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() || "T"
-  );
-}
-
 type TopBarProps = {
   traderName: string;
-  status: ShownStreamStatus;
-  view: DeskView;
-  availableViews?: readonly DeskView[];
-  onViewChange: (view: DeskView) => void;
   themePreference: DeskThemePreference;
   onThemeChange: (preference: DeskThemePreference) => void;
   instrumentPicker: ReactNode;
@@ -86,16 +64,7 @@ export const deskViewOptions: {
   { view: "instruments", label: "topBar.referentialView" },
 ];
 
-export function TopBar({
-  traderName,
-  status,
-  view,
-  availableViews = allDeskViews,
-  onViewChange,
-  themePreference,
-  onThemeChange,
-  instrumentPicker,
-}: Readonly<TopBarProps>) {
+export function TopBar({ traderName, themePreference, onThemeChange, instrumentPicker }: Readonly<TopBarProps>) {
   const { t } = useTranslation();
   return (
     <header className="top-bar">
@@ -106,42 +75,13 @@ export function TopBar({
         <span className="brand-name">{t("brand")}</span>
       </div>
       <div className="top-bar-instrument">{instrumentPicker}</div>
-      <ToggleGroup
-        type="single"
-        value={view}
-        onValueChange={(value) => {
-          if (value) {
-            onViewChange(value as DeskView);
-          }
-        }}
-        aria-label={t("topBar.views")}
-        className="view-tabs"
-      >
-        {deskViewOptions
-          .filter((option) => availableViews.includes(option.view))
-          .map((option) => (
-            <ToggleGroupItem key={option.view} value={option.view} className="view-tab">
-              {t(option.label)}
-            </ToggleGroupItem>
-          ))}
-      </ToggleGroup>
       <span className="top-bar-spacer" />
-      <Badge variant="secondary" className={`status-pill status-pill--${status}`}>
-        <span className="status-dot" aria-hidden="true" />
-        {t(`stream.${status}`)}
-      </Badge>
-      <LanguageSwitcher />
-      <ThemeSwitcher preference={themePreference} onChange={onThemeChange} />
-      <div className="trader">
-        <span className="trader-avatar" aria-hidden="true">
-          {traderInitials(traderName)}
-        </span>
-        <span className="trader-name">{traderName}</span>
-        <Button variant="ghost" size="sm" aria-label={t("topBar.signOut")} onClick={() => void signOut()}>
-          <LogOutIcon />
-          <span className="top-bar-label">{t("topBar.signOut")}</span>
-        </Button>
-      </div>
+      <AccountMenu
+        displayName={traderName}
+        label={t("topBar.account", { name: traderName })}
+        preference={themePreference}
+        setPreference={onThemeChange}
+      />
     </header>
   );
 }

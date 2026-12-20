@@ -202,6 +202,8 @@ function renderDesk() {
 
 beforeAll(async () => {
   await Promise.all([
+    import("./realtime/hubBuilders"),
+    import("./shell/ChainWorkspace"),
     import("./chains/OptionInspector"),
     import("./quotes/QuoteTicket"),
     import("./chains/ChainOpportunities"),

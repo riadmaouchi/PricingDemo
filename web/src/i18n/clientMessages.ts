@@ -83,6 +83,15 @@ const clientMessageTree = {
       tradeAnOption: { fr: "Trader une option", en: "Trade an option" },
     },
     portfolio: {
+      nearExpiryTitle: { fr: "Échéances proches", en: "Expiries close" },
+      nearExpiry_one: {
+        fr: "Votre position {{chain}} expire dans {{hours}} h, à 8 h UTC : clôturez-la ou elle sera réglée au prix de livraison.",
+        en: "Your {{chain}} position expires in {{hours}} h, at 08:00 UTC: close it or it is settled at the delivery price.",
+      },
+      nearExpiry_other: {
+        fr: "Vos {{count}} positions {{chain}} expirent dans {{hours}} h, à 8 h UTC : clôturez-les ou elles seront réglées au prix de livraison.",
+        en: "Your {{count}} {{chain}} positions expire in {{hours}} h, at 08:00 UTC: close them or they are settled at the delivery price.",
+      },
       value: { fr: "Valeur au marché", en: "Market value" },
       profitAndLoss: { fr: "Résultat", en: "Profit and loss" },
       delta: { fr: "Delta", en: "Delta" },

@@ -22,7 +22,10 @@ public sealed class VolatilitySurfaceReadingsTests
         (reading.ComparedAt, reading.Expiries, reading.CalendarArbitragesBetweenSmiles, reading.ExecutableCalendarArbitrages).ShouldBe((DateTimeOffset.UnixEpoch, 2, 5, 1));
         reading.Models.ShouldHaveSingleItem().ShouldBe(new VolatilityModelReading("eSSVI", 0.004, 0.02, 0.19, 0));
         reading.Slices.Select(slice => slice.AtTheMoneyVolatility).ShouldBe([0.5, 0.48], 1e-12);
-        reading.Slices[1].ShouldBe(new SurfaceSliceReading(0.5, reading.Slices[1].AtTheMoneyVolatility, -0.35, 0.3));
+        var expected = DeltaQuotedVolatilities.Of(Surface, 0.5).ShouldNotBeNull();
+        reading.Slices[1].ShouldBe(new SurfaceSliceReading(0.5, reading.Slices[1].AtTheMoneyVolatility, -0.35, 0.3, expected.RiskReversal, expected.Butterfly));
+        reading.Slices[0].RiskReversal25Delta.ShouldNotBeNull().ShouldBeLessThan(0);
+        reading.Slices[0].Butterfly25Delta.ShouldNotBeNull().ShouldBeGreaterThan(0);
     }
 
     [Fact]

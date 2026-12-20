@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
+import { toast } from "sonner";
 import type { VenueHealthMessage } from "../wire/deskWire.generated";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
 import type { DeskQuotingMessage } from "./quoteStreams";
@@ -17,6 +18,7 @@ function deskOf(overrides: Partial<DeskQuotingMessage>): DeskQuotingMessage {
     MaximumNetDollarDeltaPerUnderlying: "5000000",
     MaximumNetVegaPerVolatilityPoint: "250000",
     AbsenceHaltAtUnixMilliseconds: null,
+    Hedges: null,
     ...overrides,
   };
 }
@@ -30,6 +32,20 @@ function renderStrip(desk: DeskQuotingMessage, spots: VenueHealthMessage[] = [])
     reportPresence: vi.fn(async () => {}),
     haltQuoting: vi.fn(async () => 2),
     resumeQuoting: vi.fn(async () => {}),
+    hedge: vi.fn(async (underlyingSymbol: string, side: string, units: string) => ({
+      IsExecuted: true,
+      Refusal: null,
+      Hedge: {
+        HedgeId: "hedge-1",
+        UnderlyingSymbol: underlyingSymbol,
+        Side: side,
+        Units: units,
+        Price: "46920",
+        Venue: "simulated",
+        ExecutedAtUnixMilliseconds: 0,
+        DecidedBy: "alice",
+      },
+    })),
   } as unknown as QuoteRequestClient;
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -187,6 +203,40 @@ describe("RiskStrip", () => {
     expect(screen.queryAllByText(/ETH/, { selector: ".risk-strip-hedge" })).toHaveLength(0);
   });
 
+  it("sends the proposed hedge in one click, tells where it was done and reads the desk again", async () => {
+    const announce = vi.spyOn(toast, "success");
+    const client = renderStrip(
+      deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "46920", VegaPerVolatilityPoint: "0" }] }),
+      [venueAt(46_920)],
+    );
+    const hedge = await screen.findByText(/BTC/, { selector: ".risk-strip-hedge" });
+    const reads = vi.mocked(client.describeDesk).mock.calls.length;
+
+    fireEvent.click(within(hedge).getByRole("button", { name: i18next.t("riskStrip.sendHedge") }));
+
+    await waitFor(() => expect(client.hedge).toHaveBeenCalledWith("BTC", "Sell", "1"));
+    await waitFor(() => expect(announce).toHaveBeenCalledOnce());
+    expect(announce.mock.calls[0]?.[0]).toContain("simulated");
+    await waitFor(() => expect(vi.mocked(client.describeDesk).mock.calls.length).toBeGreaterThan(reads));
+    announce.mockRestore();
+  });
+
+  it("says when the hedge could not be done", async () => {
+    const refused = vi.spyOn(toast, "error");
+    const client = renderStrip(
+      deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "-46920", VegaPerVolatilityPoint: "0" }] }),
+      [venueAt(46_920)],
+    );
+    vi.mocked(client.hedge).mockResolvedValueOnce({ IsExecuted: false, Refusal: "NoVenuePrice", Hedge: null });
+    const hedge = await screen.findByText(/BTC/, { selector: ".risk-strip-hedge" });
+
+    fireEvent.click(within(hedge).getByRole("button", { name: i18next.t("riskStrip.sendHedge") }));
+
+    await waitFor(() => expect(refused).toHaveBeenCalledWith(i18next.t("riskStrip.hedgeRefused")));
+    expect(client.hedge).toHaveBeenCalledWith("BTC", "Buy", "1");
+    refused.mockRestore();
+  });
+
   it("warns, and alerts the browser while the cockpit is hidden, when a limit rises past 80 % then beyond", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     const shown: string[] = [];
@@ -230,7 +280,7 @@ describe("RiskStrip", () => {
   });
 
   it("reports the trader present on arrival, counts down an absence and lets the trader say it is there", async () => {
-    const client = renderStrip(deskOf({ AbsenceHaltAtUnixMilliseconds: Date.now() + 25_000 }));
+    const client = renderStrip(deskOf({ AbsenceHaltAtUnixMilliseconds: Date.now() + 25_000, Hedges: null }));
 
     const countdown = await screen.findByRole("alert");
     expect(countdown).toHaveTextContent(i18next.t("riskStrip.absenceCountdown", { seconds: 25 }));

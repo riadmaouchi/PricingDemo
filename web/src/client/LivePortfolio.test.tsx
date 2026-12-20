@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
+import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 import { applyTraderBoardMessage, type TraderBoard } from "../chains/traderBoard";
 import { traderBoardMessage } from "../chains/traderBoardMessages.testkit";
 import { formattersFor } from "../i18n/deskLanguage";
+import { chainNameOf } from "../i18n/optionNames";
 import { QuoteTicketsProvider, useQuoteTickets } from "../quotes/quoteTickets";
-import type { Portfolio } from "./portfolio";
+import type { Portfolio, PortfolioLine } from "./portfolio";
 
 const streamed = vi.hoisted(() => ({ board: null as unknown, selections: new Set<unknown>() }));
 
@@ -157,5 +159,38 @@ describe("live portfolio of a client", () => {
     expect(long?.closes).toBeUndefined();
     expect(rollingRequestOf({ ...line, netContracts: -3 }, boardOf())?.rolls).toEqual({ side: "Sell", contracts: 3 });
     expect(rollingRequestOf({ ...line, isExpired: true }, boardOf())).toBeNull();
+  });
+
+  it("warns of the chains held that expire within a day, once in a notice and in the portfolio", () => {
+    const warn = vi.spyOn(toast, "warning");
+    const expiringTomorrow: Portfolio = {
+      ...portfolio,
+      lines: [
+        ...portfolio.lines,
+        { ...portfolio.lines[0], optionId: "c-60", expiryDate: "2026-12-04" } as PortfolioLine,
+      ],
+    };
+    const { rerender } = render(<LivePortfolio portfolio={expiringTomorrow} />);
+    rerender(<LivePortfolio portfolio={expiringTomorrow} />);
+
+    const warning = i18next.t("client.portfolio.nearExpiry", {
+      count: 1,
+      chain: chainNameOf("BTC", "2026-12-04", formatters),
+      hours: 22,
+    });
+    const warnings = screen.getByRole("list", { name: i18next.t("client.portfolio.nearExpiryTitle") });
+    expect(
+      within(warnings)
+        .getAllByRole("listitem")
+        .map((item) => shown(item.textContent ?? "")),
+    ).toEqual([shown(warning)]);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
+
+  it("warns of nothing while every position expires later", () => {
+    render(<LivePortfolio portfolio={portfolio} />);
+
+    expect(screen.queryByRole("list", { name: i18next.t("client.portfolio.nearExpiryTitle") })).toBeNull();
   });
 });

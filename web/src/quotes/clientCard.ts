@@ -29,3 +29,7 @@ export function clientCardOf(clientId: string, streams: readonly QuoteStreamMess
     sold: traded.filter((stream) => stream.TradeSide === "Sell").length,
   };
 }
+
+export function clientTiersOf(lines: readonly { ClientId: string; Tier: string }[]): ReadonlyMap<string, string> {
+  return new Map(lines.map((line) => [line.ClientId, line.Tier]));
+}

@@ -21,6 +21,7 @@ import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prer
 import { mutationScopeOf, mutationSessionsPerTarget } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
 import { reproducibilityVerdict } from "./reproducibility.js";
+import { explorationStrategyOf } from "./concurrencyExploration.js";
 import { installedWithPodReports, referenceDataReconciledOnce, smokeTestsWithPlatformReport } from "./platformInstall.js";
 import { k3sRegistries, platformImageReference, platformImageRegistry } from "./platformRegistry.js";
 
@@ -428,7 +429,9 @@ export class PricingPlatform {
 
   @func()
   async concurrencyTests(explorationIterations = 300): Promise<string> {
-    const compiled = this.compiledWorkspace().withEnvVariable("CONCURRENCY_EXPLORATION_ITERATIONS", `${explorationIterations}`);
+    const compiled = this.compiledWorkspace()
+      .withEnvVariable("CONCURRENCY_EXPLORATION_ITERATIONS", `${explorationIterations}`)
+      .withEnvVariable("CONCURRENCY_EXPLORATION_STRATEGY", explorationStrategyOf(explorationIterations));
     const project = "tests/Concurrency.Tests";
     const scenarioClass = "Concurrency.Tests.ConcurrencyScenariosTests";
     const scenarios = discoveredTests(await compiled.withExec(["dotnet", "test", project, "-c", "Release", "--no-build", "--list-tests"]).stdout(), scenarioClass);
@@ -444,7 +447,7 @@ export class PricingPlatform {
       }
       return summary;
     });
-    return `${scenarios.length} Coyote scenarios explored with ${explorationIterations} iterations each, ${parallelTestProcesses} at a time\n${explored.join("\n")}`;
+    return `${scenarios.length} Coyote scenarios explored with ${explorationIterations} iterations each (${explorationStrategyOf(explorationIterations)} strategy), ${parallelTestProcesses} at a time\n${explored.join("\n")}`;
   }
 
   @func()

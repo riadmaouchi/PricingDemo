@@ -39,6 +39,9 @@ const clientMessageTree = {
       tradeAnOption: { fr: "Trader une option", en: "Trade an option" },
     },
     navigation: { fr: "Navigation", en: "Navigation" },
+    account: {
+      open: { fr: "Compte de {{name}}", en: "Account of {{name}}" },
+    },
     sections: {
       markets: { fr: "Marchés", en: "Markets" },
       trade: { fr: "Trader", en: "Trade" },

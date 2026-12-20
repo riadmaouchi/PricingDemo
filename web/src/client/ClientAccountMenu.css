@@ -1,0 +1,76 @@
+.client-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.client-account-trigger:hover,
+.client-account-trigger[data-state="open"] {
+  background: var(--surface-2);
+}
+
+.client-account-trigger:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.client-account-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--brand-contrast);
+  font-size: var(--type-xs);
+  font-weight: 700;
+}
+
+.client-account-name {
+  font-size: var(--type-md);
+  font-weight: 600;
+}
+
+.client-account-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 18rem;
+}
+
+.client-account-heading {
+  margin: 0;
+  font-weight: 600;
+}
+
+.client-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+
+.client-account-row--stacked {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.client-account-sign-out {
+  align-self: flex-start;
+}
+
+@media (max-width: 720px) {
+  .client-account-name {
+    display: none;
+  }
+}

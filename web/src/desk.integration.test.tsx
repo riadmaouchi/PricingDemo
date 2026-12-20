@@ -432,8 +432,11 @@ describe("pricing desk", () => {
     ).toEqual(["Marchés", "Trader", "Espaces", "Activité"]);
     expect(within(navigation).getByRole("button", { name: "Trader" })).toHaveAttribute("aria-current", "page");
     expect(document.documentElement.dataset.theme).toBe("day");
-    expect(screen.getByRole("radio", { name: "Jour" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("button", { name: /^Compte de / }));
+    expect(await screen.findByRole("radio", { name: "Jour" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("radio", { name: "EN" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Déconnexion" })).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(screen.queryByRole("radiogroup", { name: "Vue" })).toBeNull();
     expect(screen.queryByTestId("pricing-parameters-trigger")).toBeNull();
     expect(await screen.findAllByRole("button", { name: /Demander un prix : Put/ })).toHaveLength(2);

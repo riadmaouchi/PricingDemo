@@ -1,17 +1,13 @@
-import { LogOutIcon } from "lucide-react";
 import { lazy, Suspense, useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
 import { ExpiryStrip } from "../chains/ExpiryStrip";
 import { type ChainSelection, useOptionChainStream } from "../chains/useOptionChainStream";
 import { QuoteTicketsProvider } from "../quotes/quoteTickets";
-import { signOut } from "../session/signOut";
 import { canRequestPrices, type SignedInTrader } from "../session/useSignedInTrader";
 import { type DeskTheme, type DeskThemePreference, isDarkDeskTheme } from "../shell/deskTheme";
-import { LanguageSwitcher } from "../shell/LanguageSwitcher";
-import { ThemeToggle } from "../shell/ThemeToggle";
 import { useNow } from "../shell/useNow";
 import type { WidgetKind } from "../workspaces/workspaces";
+import { ClientAccountMenu } from "./ClientAccountMenu";
 import { SimpleChain } from "./SimpleChain";
 
 const OwnTrades = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnTrades })));
@@ -80,13 +76,7 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
             ))}
           </nav>
           <span className="client-header-spacer" />
-          <LanguageSwitcher />
-          <ThemeToggle preference={preference} onChange={setPreference} />
-          <span className="client-name">{client.displayName}</span>
-          <Button variant="ghost" size="sm" onClick={() => void signOut()}>
-            <LogOutIcon />
-            {t("topBar.signOut")}
-          </Button>
+          <ClientAccountMenu displayName={client.displayName} preference={preference} setPreference={setPreference} />
         </header>
         <main className="client-main">
           {section === "markets" && (

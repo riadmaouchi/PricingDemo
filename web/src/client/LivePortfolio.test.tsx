@@ -89,6 +89,11 @@ describe("live portfolio of a client", () => {
       ),
     );
 
+    const days = within(whatIf).getByLabelText(i18next.t("client.portfolio.whatIf.daysAhead"));
+    fireEvent.change(days, { target: { value: "-1" } });
+    expect(days).toHaveAttribute("aria-invalid", "true");
+    fireEvent.change(days, { target: { value: "0" } });
+
     fireEvent.change(spot, { target: { value: "80" } });
     expect(within(whatIf).getByRole("status")).toHaveTextContent(i18next.t("client.portfolio.whatIf.outOfBounds"));
     expect(spot).toHaveAttribute("aria-invalid", "true");

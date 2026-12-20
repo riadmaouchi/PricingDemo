@@ -5,12 +5,17 @@ import { useDeskFormatters } from "../i18n/deskLanguage";
 import { type PortfolioMove, type PortfolioValuation, portfolioMoveOf } from "./portfolioMarks";
 import "./PortfolioWhatIf.css";
 
-const moveBounds: Record<keyof PortfolioMove, number> = { spotMovePercent: 50, volatilityMovePoints: 30 };
-const moveFields = ["spotMovePercent", "volatilityMovePoints"] as const;
+const moveBounds: Record<keyof PortfolioMove, readonly [number, number]> = {
+  spotMovePercent: [-50, 50],
+  volatilityMovePoints: [-30, 30],
+  daysAhead: [0, 365],
+};
+const moveFields = ["spotMovePercent", "volatilityMovePoints", "daysAhead"] as const;
 
 const isWithinBounds = (field: keyof PortfolioMove, text: string) => {
   const value = Number(text);
-  return text.trim() !== "" && Number.isFinite(value) && Math.abs(value) <= moveBounds[field];
+  const [lowest, highest] = moveBounds[field];
+  return text.trim() !== "" && Number.isFinite(value) && value >= lowest && value <= highest;
 };
 
 export function PortfolioWhatIf({ valuation }: Readonly<{ valuation: PortfolioValuation }>) {
@@ -20,12 +25,14 @@ export function PortfolioWhatIf({ valuation }: Readonly<{ valuation: PortfolioVa
   const [draft, setDraft] = useState<Record<keyof PortfolioMove, string>>({
     spotMovePercent: "-10",
     volatilityMovePoints: "0",
+    daysAhead: "0",
   });
   const isValid = moveFields.every((field) => isWithinBounds(field, draft[field]));
   const outcome = isValid
     ? portfolioMoveOf(valuation, {
         spotMovePercent: Number(draft.spotMovePercent),
         volatilityMovePoints: Number(draft.volatilityMovePoints),
+        daysAhead: Number(draft.daysAhead),
       })
     : null;
   return (
@@ -39,7 +46,7 @@ export function PortfolioWhatIf({ valuation }: Readonly<{ valuation: PortfolioVa
               id={`${inputId}-${field}`}
               type="number"
               inputMode="decimal"
-              step={field === "spotMovePercent" ? 1 : 0.5}
+              step={field === "volatilityMovePoints" ? 0.5 : 1}
               value={draft[field]}
               aria-invalid={!isWithinBounds(field, draft[field])}
               onChange={(event) => setDraft((current) => ({ ...current, [field]: event.target.value }))}

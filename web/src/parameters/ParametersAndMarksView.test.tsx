@@ -217,7 +217,8 @@ describe("parameters and marks view", () => {
       vi.fn(async () => new Response("[]", { status: 200 })),
     );
     view();
-    expect(await screen.findByText(i18next.t("parametersView.empty"))).toHaveClass("panel-hint");
+    expect(await screen.findByText(i18next.t("parametersView.emptyTitle"))).toHaveClass("empty-state-title");
+    expect(screen.getByText(i18next.t("parametersView.empty"))).toHaveClass("empty-state-hint");
   });
 
   it("alerts when the parameters are unavailable", async () => {
@@ -226,7 +227,10 @@ describe("parameters and marks view", () => {
       vi.fn(async () => new Response(null, { status: 503 })),
     );
     view();
-    expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("parametersView.unavailable"));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveClass("empty-state--error");
+    expect(alert).toHaveTextContent(i18next.t("parametersView.unavailable"));
+    expect(alert).toHaveTextContent(i18next.t("parametersView.unavailableHint"));
   });
 
   it("lists the expiries an underlying forces, releases one, and forces another from typed percentages", async () => {

@@ -346,6 +346,23 @@ describe("quote ticket", () => {
     await waitFor(() => expect(client.accept).toHaveBeenCalledWith("request-1", 1, "Sell", "3590"));
   });
 
+  it("tells on the receipt what the client saved against the price it clicked", async () => {
+    const { client, push } = await streaming();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }) }),
+    );
+    await waitFor(() => expect(client.accept).toHaveBeenCalledWith("request-1", 1, "Buy", "3615"));
+    push(quoteStream({ Status: "Accepted", TradeSide: "Buy", TradePrice: "3612" }));
+
+    const saved = await screen.findByText(i18next.t("quotes.receipt.againstSeen"));
+    expect(saved.nextElementSibling).toHaveTextContent(
+      i18next.t("quotes.receipt.improvedBy", { amount: formatters.price.format(3) }).replace(/\s/g, " "),
+      { normalizeWhitespace: true },
+    );
+    expect(saved.nextElementSibling).toHaveAttribute("data-improvement", "1");
+  });
+
   it("explains a cancellation that fails", async () => {
     const { client } = await streaming();
     client.cancel.mockRejectedValueOnce(new Error("HubException: gone"));

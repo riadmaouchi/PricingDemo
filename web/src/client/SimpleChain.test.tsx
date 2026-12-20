@@ -159,6 +159,33 @@ describe("simple chain of the client", () => {
     expect(shown).toContain(formattersFor("fr").volatility.format(0.53).replace(/\s/g, " "));
   });
 
+  it("shows a dash for each figure of the market the chain does not carry, and follows the chain as it moves", () => {
+    const marketOf = () =>
+      Array.from(
+        screen.getByLabelText(i18next.t("client.market.title", { underlying: "BTC" })).querySelectorAll("dd"),
+        (figure) => figure.textContent?.replace(/\s/g, " "),
+      );
+    const chainAt = (board: TraderBoard, at: number) => (
+      <QuoteTicketsProvider>
+        <SimpleChain board={board} now={at} canRequestPrices />
+      </QuoteTicketsProvider>
+    );
+    const { rerender } = render(
+      chainAt(boardOf({ SpotPrice: 0, Forward: Number.NaN, ModelVolatility: 0, ExpiryDate: "soon" }), now),
+    );
+
+    expect(marketOf()).toEqual(["—", "—", "—", "—"]);
+
+    rerender(chainAt(boardOf({ ModelVolatility: 0.5, ExpiryDate: "2026-12-25" }), now + 86_400_000));
+
+    expect(marketOf()).toEqual([
+      formattersFor("fr").price.format(60_100).replace(/\s/g, " "),
+      formattersFor("fr").price.format(60_200).replace(/\s/g, " "),
+      formattersFor("fr").volatility.format(0.5).replace(/\s/g, " "),
+      i18next.t("client.market.days", { count: 21 }).replace(/\s/g, " "),
+    ]);
+  });
+
   it("waits for the chain", () => {
     view(null);
 

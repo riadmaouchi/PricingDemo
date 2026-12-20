@@ -12,3 +12,7 @@ export function deltaHedgeOf(dollarDelta: number, spot: number | null): DeltaHed
     dollars: Math.abs(dollarDelta),
   };
 }
+
+export function hedgeUnitsOf(units: number): string {
+  return (Math.round(units * 1e6) / 1e6).toString();
+}

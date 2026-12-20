@@ -78,6 +78,7 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
       MaximumNetDollarDeltaPerUnderlying: "5000000",
       MaximumNetVegaPerVolatilityPoint: "250000",
       AbsenceHaltAtUnixMilliseconds: null,
+      Hedges: null,
     })),
     reportPresence: vi.fn(async () => {}),
     describeAutoPricingRules: vi.fn(async () => ({
@@ -89,6 +90,7 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
     })),
     setAutoPricingRules: vi.fn(async () => null),
     setClientTier: vi.fn(async () => null),
+    hedge: vi.fn(async () => ({ IsExecuted: false, Refusal: "NoVenuePrice", Hedge: null })),
   } satisfies QuoteRequestClient;
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

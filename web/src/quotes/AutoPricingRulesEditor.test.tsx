@@ -36,6 +36,7 @@ function renderEditor(setResult: string | null = null) {
       }),
     setAutoPricingRules: vi.fn(async () => setResult),
     setClientTier: vi.fn(async () => null),
+    hedge: vi.fn(async () => ({ IsExecuted: false, Refusal: "NoVenuePrice", Hedge: null })),
   } as unknown as QuoteRequestClient;
   render(
     <QuoteRequestClientContext.Provider value={client}>

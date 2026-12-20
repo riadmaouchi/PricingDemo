@@ -127,7 +127,8 @@ public sealed record DeskQuotingMessage(
     string NetVegaPerVolatilityPoint,
     string MaximumNetDollarDeltaPerUnderlying,
     string MaximumNetVegaPerVolatilityPoint,
-    long? AbsenceHaltAtUnixMilliseconds = null)
+    long? AbsenceHaltAtUnixMilliseconds = null,
+    DeskHedgeMessage[]? Hedges = null)
 {
     public static DeskQuotingMessage Of(DeskQuotingStatus status) =>
         new(
@@ -139,9 +140,30 @@ public sealed record DeskQuotingMessage(
             Invariant(status.NetVegaPerVolatilityPoint),
             Invariant(status.MaximumNetDollarDeltaPerUnderlying),
             Invariant(status.MaximumNetVegaPerVolatilityPoint),
-            status.AbsenceHaltAt?.ToUnixTimeMilliseconds());
+            status.AbsenceHaltAt?.ToUnixTimeMilliseconds(),
+            [.. (status.Hedges ?? []).Select(DeskHedgeMessage.Of)]);
 
     private static string Invariant(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
+}
+
+public sealed record DeskHedgeMessage(string HedgeId, string UnderlyingSymbol, string Side, string Units, string Price, string Venue, long ExecutedAtUnixMilliseconds, string DecidedBy)
+{
+    public static DeskHedgeMessage Of(DeskHedgeLine hedge) =>
+        new(
+            hedge.HedgeId.ToString(),
+            hedge.UnderlyingSymbol,
+            hedge.Side,
+            hedge.Units.ToString(CultureInfo.InvariantCulture),
+            hedge.Price.ToString(CultureInfo.InvariantCulture),
+            hedge.Venue,
+            hedge.ExecutedAt.ToUnixTimeMilliseconds(),
+            hedge.DecidedBy);
+}
+
+public sealed record HedgeOutcomeMessage(bool IsExecuted, string? Refusal, DeskHedgeMessage? Hedge)
+{
+    public static HedgeOutcomeMessage Of(HedgeOutcome outcome) =>
+        new(outcome.IsExecuted, outcome.Refusal, outcome.Hedge is { } hedge ? DeskHedgeMessage.Of(hedge) : null);
 }
 
 public sealed record QuoteDecisionMessage(long AtUnixMilliseconds, string DecidedBy, string Kind, string Detail);

@@ -506,6 +506,48 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_trader_hedges_the_desk_delta_on_the_simulated_venue_at_the_composite_spot()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("HEDGECOIN");
+        var now = TestClock.Current.GetUtcNow();
+        await underlying.QuoteVenueSpotAsync("kraken", 50_000, now);
+        await underlying.QuoteVenueSpotAsync("coinbase", 50_000, now);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        while (await underlying.DescribeCompositeSpotAsync() is null)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
+        }
+
+        var outcome = await desk.HedgeAsync("hedgecoin", "Sell", 2m, "alice");
+        var hedge = outcome.Hedge.ShouldNotBeNull();
+        try
+        {
+            outcome.IsExecuted.ShouldBeTrue();
+            (hedge.UnderlyingSymbol, hedge.Side, hedge.Units, hedge.Price, hedge.Venue, hedge.DecidedBy).ShouldBe(("HEDGECOIN", "Sell", 2m, 50_000m, "simulated", "alice"));
+            var status = await desk.DescribeDeskAsync();
+            status.Exposure!.ShouldContain(new DeskUnderlyingExposure("HEDGECOIN", -100_000m, 0m));
+            status.Hedges.ShouldNotBeNull().ShouldContain(hedge);
+        }
+        finally
+        {
+            await desk.ReleaseExposureAsync([new DeskChainGreeks("HEDGECOIN", DateOnly.MaxValue, -100_000m, 0m)]);
+        }
+    }
+
+    [Fact]
+    public async Task A_hedge_is_refused_for_no_units_or_without_a_venue_price_and_an_unknown_side_is_an_error()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+
+        (await desk.HedgeAsync("BTC", "Buy", 0m, "alice")).ShouldBe(new HedgeOutcome(false, "NothingToHedge", null));
+        (await desk.HedgeAsync(" ", "Buy", 1m, "alice")).Refusal.ShouldBe("NothingToHedge");
+        (await desk.HedgeAsync("NOSPOTCOIN", "Buy", 1m, "alice")).ShouldBe(new HedgeOutcome(false, "NoVenuePrice", null));
+        await Should.ThrowAsync<ArgumentException>(() => desk.HedgeAsync("BTC", "Hold", 1m, "alice"));
+    }
+
+    [Fact]
     public async Task The_desk_keeps_its_exposure_across_a_reactivation_and_forgets_nothing_released()
     {
         var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);

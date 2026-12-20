@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deltaHedgeOf, smallestHedgeInDollars } from "./deltaHedge";
+import { deltaHedgeOf, hedgeUnitsOf, smallestHedgeInDollars } from "./deltaHedge";
 
 describe("delta hedge the desk is proposed", () => {
   it("sells the underlying against a long delta and buys it against a short one, in units at the spot", () => {
@@ -14,5 +14,13 @@ describe("delta hedge the desk is proposed", () => {
     expect(deltaHedgeOf(33_783, null)).toBeNull();
     expect(deltaHedgeOf(33_783, 0)).toBeNull();
     expect(deltaHedgeOf(Number.NaN, 46_920)).toBeNull();
+  });
+});
+
+describe("units of a hedge on the wire", () => {
+  it("keeps six decimals at most and no trailing zero", () => {
+    expect(hedgeUnitsOf(1)).toBe("1");
+    expect(hedgeUnitsOf(0.7200004)).toBe("0.72");
+    expect(hedgeUnitsOf(1.23456789)).toBe("1.234568");
   });
 });

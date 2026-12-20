@@ -152,7 +152,29 @@ public sealed record DeskQuotingStatus(
     [property: Id(5)] decimal NetVegaPerVolatilityPoint = 0m,
     [property: Id(6)] decimal MaximumNetDollarDeltaPerUnderlying = 0m,
     [property: Id(7)] decimal MaximumNetVegaPerVolatilityPoint = 0m,
-    [property: Id(8)] DateTimeOffset? AbsenceHaltAt = null);
+    [property: Id(8)] DateTimeOffset? AbsenceHaltAt = null,
+    [property: Id(9)] IReadOnlyList<DeskHedgeLine>? Hedges = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.DeskHedgeLine")]
+public sealed record DeskHedgeLine(
+    [property: Id(0)] Guid HedgeId,
+    [property: Id(1)] string UnderlyingSymbol,
+    [property: Id(2)] string Side,
+    [property: Id(3)] decimal Units,
+    [property: Id(4)] decimal Price,
+    [property: Id(5)] string Venue,
+    [property: Id(6)] DateTimeOffset ExecutedAt,
+    [property: Id(7)] string DecidedBy);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.HedgeOutcome")]
+public sealed record HedgeOutcome(
+    [property: Id(0)] bool IsExecuted,
+    [property: Id(1)] string? Refusal,
+    [property: Id(2)] DeskHedgeLine? Hedge);
 
 [GenerateSerializer]
 [Immutable]
@@ -251,6 +273,9 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
 
     [Alias("AcceptableExposureShare")]
     Task<decimal> AcceptableExposureShareAsync(IReadOnlyList<DeskChainGreeks> trade);
+
+    [Alias("Hedge")]
+    Task<HedgeOutcome> HedgeAsync(string underlyingSymbol, string side, decimal units, string decidedBy);
 
     [Orleans.Concurrency.AlwaysInterleave]
     [Alias("IsQuotingHalted")]

@@ -14,6 +14,7 @@ public sealed partial class QuoteBlotterGrain(
     [PersistentState("desk", QuotingStorage.Name)] IPersistentState<QuotingDeskRecord> record,
     [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
     IOptions<QuotingGrainOptions> options,
+    IHedgeVenue hedgeVenue,
     ILogger<QuoteBlotterGrain> logger) : Grain, IQuoteBlotterGrain
 {
     public static readonly TimeSpan SettledStreamRetention = TimeSpan.FromMinutes(5);
@@ -261,9 +262,39 @@ public sealed partial class QuoteBlotterGrain(
         var watch = options.Value.AbsenceWatch;
         var absenceHaltAt = watch.Warns(presence.LastPresence, timeProvider.GetUtcNow()) ? watch.HaltAt(presence.LastPresence) : null;
         return Task.FromResult(desk.Halt is { } halt
-            ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint)
-            : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, absenceHaltAt));
+            ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, null, record.State.Hedges)
+            : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, absenceHaltAt, record.State.Hedges));
     }
+
+    public async Task<HedgeOutcome> HedgeAsync(string underlyingSymbol, string side, decimal units, string decidedBy)
+    {
+        if (!Enum.TryParse<HedgeSide>(side, ignoreCase: false, out var hedgeSide) || !Enum.IsDefined(hedgeSide))
+        {
+            throw new ArgumentException($"Side {side} is neither Buy nor Sell.", nameof(side));
+        }
+
+        if (DeskHedge.RefusalOf(units) is not null || string.IsNullOrWhiteSpace(underlyingSymbol))
+        {
+            return new HedgeOutcome(false, nameof(HedgeRefusal.NothingToHedge), null);
+        }
+
+        var underlying = underlyingSymbol.Trim().ToUpperInvariant();
+        if (await hedgeVenue.ExecuteAsync(underlying, hedgeSide, units) is not { } fill)
+        {
+            return new HedgeOutcome(false, nameof(HedgeRefusal.NoVenuePrice), null);
+        }
+
+        var hedge = new DeskHedge(Guid.CreateVersion7(), underlying, hedgeSide, units, fill.Price, fill.Venue, fill.ExecutedAt, decidedBy);
+        exposure.Book([hedge.Greeks]);
+        var line = new DeskHedgeLine(hedge.HedgeId, hedge.UnderlyingSymbol, hedge.Side.ToString(), hedge.Units, hedge.Price, hedge.Venue, hedge.ExecutedAt, hedge.DecidedBy);
+        record.State.Hedges = [line, .. (record.State.Hedges ?? []).Take(DeskHedge.KeptHedges - 1)];
+        await PersistAsync();
+        LogHedged(underlying, hedge.Side.ToString(), units, fill.Price, fill.Venue, decidedBy);
+        return new HedgeOutcome(true, null, line);
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Desk hedge on {Underlying}: {Side} {Units} at {Price} on {Venue}, decided by {DecidedBy}")]
+    private partial void LogHedged(string underlying, string side, decimal units, decimal price, string venue, string decidedBy);
 
     public Task<AutoPricingRulesView> DescribeAutoPricingRulesAsync()
     {

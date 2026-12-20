@@ -389,6 +389,26 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public async Task A_trader_hedges_in_their_own_name_and_reads_the_hedges_of_the_desk()
+    {
+        var desk = Substitute.For<IQuoteBlotterGrain>();
+        grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
+        var executedAt = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
+        var line = new DeskHedgeLine(Guid.Parse("01900000-0000-7000-8000-000000000001"), "BTC", "Sell", 1.5m, 60_000.25m, "simulated", executedAt, "alice");
+        desk.HedgeAsync("BTC", "Sell", 1.5m, "alice").Returns(new HedgeOutcome(true, null, line));
+        desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(false, null, null, null, [], 0m, 5_000_000m, 250_000m, null, [line]));
+        var hub = HubSignedInAs("sub-1", "alice");
+
+        var outcome = await hub.Hedge("BTC", "Sell", "1.5");
+        var status = await hub.DescribeDesk();
+
+        var expected = new DeskHedgeMessage("01900000-0000-7000-8000-000000000001", "BTC", "Sell", "1.5", "60000.25", "simulated", executedAt.ToUnixTimeMilliseconds(), "alice");
+        outcome.ShouldBe(new HedgeOutcomeMessage(true, null, expected));
+        status.Hedges.ShouldBe([expected]);
+        await Should.ThrowAsync<HubException>(() => hub.Hedge("BTC", "Sell", "a lot"));
+    }
+
+    [Fact]
     public async Task A_trader_halts_and_resumes_quoting_in_their_own_name_and_reads_the_desk_status()
     {
         var desk = Substitute.For<IQuoteBlotterGrain>();
@@ -486,6 +506,7 @@ public sealed class QuoteRequestHubTests
     [InlineData(nameof(QuoteRequestHub.AdjustAutomaticPricing), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.PriceManually), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.SetClientTier), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.Hedge), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.Pull), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.Resume), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.Reject), DeskRoles.TraderPolicy)]

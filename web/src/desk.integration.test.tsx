@@ -278,7 +278,7 @@ describe("pricing desk", () => {
       { timeout: lazyPanelTimeoutInMilliseconds },
     );
     expect(within(inspector).getByRole("row", { name: /^Théorique\s+\d/ })).toHaveTextContent(/2\s450,00/);
-    expect(await screen.findByText("Temps réel", { selector: "[data-slot=badge]" })).toBeInTheDocument();
+    expect(await screen.findByText("Temps réel", { selector: ".status-bar-item--streaming" })).toBeInTheDocument();
 
     await push(delta(1, 2, 60_250, 2_530));
 

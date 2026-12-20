@@ -91,3 +91,31 @@
   background: var(--surface-2);
   color: var(--text);
 }
+
+.simple-chain-sides {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.simple-chain-money-line td {
+  padding: 0.15rem 0.5rem;
+  border-bottom: 2px solid var(--brand);
+  color: var(--brand-ink);
+  font-size: var(--type-2xs);
+  text-align: center;
+}
+
+.simple-chain-row--unpriced td {
+  color: var(--text-muted);
+  font-style: italic;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .simple-chain-price {
+    min-height: 2.75rem;
+  }
+}

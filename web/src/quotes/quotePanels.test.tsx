@@ -21,6 +21,7 @@ const deskState: { status: DeskQuotingMessage } = {
     NetVegaPerVolatilityPoint: "0",
     MaximumNetDollarDeltaPerUnderlying: "5000000",
     MaximumNetVegaPerVolatilityPoint: "250000",
+    AbsenceHaltAtUnixMilliseconds: null,
   },
 };
 
@@ -53,6 +54,7 @@ function fakeClient() {
     haltQuoting: vi.fn(async () => 2),
     resumeQuoting: vi.fn(async () => {}),
     describeDesk: vi.fn(async () => deskState.status),
+    reportPresence: vi.fn(async () => {}),
     describeAutoPricingRules: vi.fn(async () => ({
       Rules: [],
       IsFromConfiguration: true,
@@ -413,6 +415,7 @@ describe("trader blotter", () => {
       NetVegaPerVolatilityPoint: "0",
       MaximumNetDollarDeltaPerUnderlying: "5000000",
       MaximumNetVegaPerVolatilityPoint: "250000",
+      AbsenceHaltAtUnixMilliseconds: null,
     };
   });
 
@@ -428,6 +431,7 @@ describe("trader blotter", () => {
         NetVegaPerVolatilityPoint: "0",
         MaximumNetDollarDeltaPerUnderlying: "5000000",
         MaximumNetVegaPerVolatilityPoint: "250000",
+        AbsenceHaltAtUnixMilliseconds: null,
       };
       return 2;
     });
@@ -441,6 +445,7 @@ describe("trader blotter", () => {
         NetVegaPerVolatilityPoint: "0",
         MaximumNetDollarDeltaPerUnderlying: "5000000",
         MaximumNetVegaPerVolatilityPoint: "250000",
+        AbsenceHaltAtUnixMilliseconds: null,
       };
     });
     render(withClient(client, <QuoteBlotter />));
@@ -533,6 +538,7 @@ describe("trader blotter", () => {
       NetVegaPerVolatilityPoint: "0",
       MaximumNetDollarDeltaPerUnderlying: "5000000",
       MaximumNetVegaPerVolatilityPoint: "250000",
+      AbsenceHaltAtUnixMilliseconds: null,
     };
     const { client } = fakeClient();
 

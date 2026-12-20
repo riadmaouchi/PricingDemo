@@ -2,11 +2,11 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { deskThemeStorageKey, isDarkDeskTheme, resolveDeskTheme, useDeskTheme } from "./deskTheme";
-import { ThemeSwitcher } from "./ThemeSwitcher";
+import { ThemeToggle } from "./ThemeToggle";
 
 function DeskWithSwitcher() {
   const { preference, setPreference } = useDeskTheme();
-  return <ThemeSwitcher preference={preference} onChange={setPreference} />;
+  return <ThemeToggle preference={preference} onChange={setPreference} />;
 }
 
 describe("desk theme", () => {
@@ -71,10 +71,9 @@ describe("desk theme", () => {
   it("lets the trader pick a theme from the switcher", async () => {
     render(<DeskWithSwitcher />);
 
-    fireEvent.click(screen.getByRole("combobox", { name: "Thème" }));
-    fireEvent.click(await screen.findByRole("option", { name: "Nuit" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Nuit" }));
 
     expect(document.documentElement.dataset.theme).toBe("night");
-    expect(screen.getByRole("combobox", { name: "Thème" })).toHaveTextContent("Nuit");
+    expect(await screen.findByRole("radio", { name: "Nuit" })).toHaveAttribute("aria-checked", "true");
   });
 });

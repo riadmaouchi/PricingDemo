@@ -19,6 +19,7 @@ type LoadBudget = {
 type Board = { [key: string]: PackedValue };
 
 const budget = JSON.parse(open("./load-budget.json")) as LoadBudget;
+const presenceReportSeconds = 15;
 const deskUrl = __ENV.DESK_URL ?? "https://pricing.localtest.me:8443";
 const traders = Number(__ENV.TRADERS ?? "50");
 const rampSeconds = Number(__ENV.RAMP_SECONDS ?? "60");
@@ -223,8 +224,15 @@ export default function tradeOneSession() {
   }
 
   const isClient = exec.vu.idInTest % clientEvery === 0;
-  const quotes = isClient ? new DeskHub(`${deskUrl}/hubs/quote-requests`, session.jar, deskUrl, fail) : null;
-  if (quotes) {
+  const reportsPresence = exec.vu.idInTest === 1;
+  const quotes =
+    isClient || reportsPresence ? new DeskHub(`${deskUrl}/hubs/quote-requests`, session.jar, deskUrl, fail) : null;
+  if (quotes && reportsPresence) {
+    for (let report = 0; report * presenceReportSeconds < sessionSeconds; report++) {
+      setTimeout(() => quotes.invoke("ReportPresence", [], () => {}), report * presenceReportSeconds * 1000);
+    }
+  }
+  if (quotes && isClient) {
     const requestCount = Math.floor(sessionSeconds / requestEverySeconds) - 1;
     for (let request = 1; request <= requestCount; request++) {
       setTimeout(

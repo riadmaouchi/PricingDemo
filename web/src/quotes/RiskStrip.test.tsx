@@ -16,6 +16,7 @@ function deskOf(overrides: Partial<DeskQuotingMessage>): DeskQuotingMessage {
     NetVegaPerVolatilityPoint: "0",
     MaximumNetDollarDeltaPerUnderlying: "5000000",
     MaximumNetVegaPerVolatilityPoint: "250000",
+    AbsenceHaltAtUnixMilliseconds: null,
     ...overrides,
   };
 }
@@ -26,6 +27,7 @@ const venueAt = (spotPrice: number) =>
 function renderStrip(desk: DeskQuotingMessage, spots: VenueHealthMessage[] = []) {
   const client = {
     describeDesk: vi.fn(async () => desk),
+    reportPresence: vi.fn(async () => {}),
     haltQuoting: vi.fn(async () => 2),
     resumeQuoting: vi.fn(async () => {}),
   } as unknown as QuoteRequestClient;
@@ -69,6 +71,7 @@ describe("RiskStrip", () => {
   it("shows nothing until the desk answers", () => {
     const client = {
       describeDesk: vi.fn(() => new Promise<DeskQuotingMessage>(() => {})),
+      reportPresence: vi.fn(async () => {}),
     } as unknown as QuoteRequestClient;
     render(
       <QuoteRequestClientContext.Provider value={client}>
@@ -91,7 +94,9 @@ describe("RiskStrip", () => {
       .mockResolvedValue(deskOf({ IsHalted: true }));
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <QuoteRequestClientContext.Provider value={{ describeDesk } as unknown as QuoteRequestClient}>
+        <QuoteRequestClientContext.Provider
+          value={{ describeDesk, reportPresence: async () => {} } as unknown as QuoteRequestClient}
+        >
           <RiskStrip readVenueHealth={async () => []} />
         </QuoteRequestClientContext.Provider>
       </QueryClientProvider>,
@@ -203,7 +208,9 @@ describe("RiskStrip", () => {
     const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <QuoteRequestClientContext.Provider value={{ describeDesk } as unknown as QuoteRequestClient}>
+        <QuoteRequestClientContext.Provider
+          value={{ describeDesk, reportPresence: async () => {} } as unknown as QuoteRequestClient}
+        >
           <RiskStrip readVenueHealth={async () => []} alerts={alerts} />
         </QuoteRequestClientContext.Provider>
       </QueryClientProvider>,
@@ -220,5 +227,21 @@ describe("RiskStrip", () => {
     ]);
     hidden.mockRestore();
     vi.useRealTimers();
+  });
+
+  it("reports the trader present on arrival, counts down an absence and lets the trader say it is there", async () => {
+    const client = renderStrip(deskOf({ AbsenceHaltAtUnixMilliseconds: Date.now() + 25_000 }));
+
+    const countdown = await screen.findByRole("alert");
+    expect(countdown).toHaveTextContent(i18next.t("riskStrip.absenceCountdown", { seconds: 25 }));
+    fireEvent.click(within(countdown).getByRole("button", { name: i18next.t("riskStrip.imHere") }));
+
+    await waitFor(() => expect(client.reportPresence).toHaveBeenCalledTimes(2));
+  });
+
+  it("says the desk stopped because no trader was there", async () => {
+    renderStrip(deskOf({ IsHalted: true, Reason: "reason:noTraderPresent", HaltedBy: "presence watch" }));
+
+    expect(await screen.findByText(i18next.t("riskStrip.haltedNoTrader"))).toBeInTheDocument();
   });
 });

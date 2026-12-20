@@ -31,6 +31,8 @@ const deskMessages = {
     sheetsView: { fr: "Feuilles", en: "Sheets" },
     workspacesView: { fr: "Espaces", en: "Workspaces" },
     views: { fr: "Vue", en: "View" },
+    navigation: { fr: "Vues du desk", en: "Desk views" },
+    account: { fr: "Compte de {{name}}", en: "Account of {{name}}" },
     signOut: { fr: "Déconnexion", en: "Sign out" },
     theme: { fr: "Thème", en: "Theme" },
     language: { fr: "Langue", en: "Language" },

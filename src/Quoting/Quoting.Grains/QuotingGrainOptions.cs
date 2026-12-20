@@ -18,6 +18,14 @@ public sealed class QuotingGrainOptions
 
     public TimeSpan InventoryRefreshInterval { get; set; } = TimeSpan.FromSeconds(5);
 
+    public TimeSpan TraderAbsenceTimeout { get; set; } = TimeSpan.FromMinutes(2);
+
+    public TimeSpan TraderAbsenceWarning { get; set; } = TimeSpan.FromSeconds(30);
+
+    public TimeSpan TraderPresenceCheckInterval { get; set; } = TimeSpan.FromSeconds(5);
+
+    public AbsenceWatch AbsenceWatch => new(TraderAbsenceTimeout, TraderAbsenceWarning);
+
     public decimal MaximumQuantity { get; set; } = 1_000m;
 
     public decimal MaximumPremiumPerTrade { get; set; } = 5_000_000m;

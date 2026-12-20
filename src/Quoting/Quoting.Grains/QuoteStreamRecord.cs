@@ -36,6 +36,9 @@ public sealed class QuotingDeskRecord
     [Id(7)]
     public DateTimeOffset? AutoPricingRulesChangedAt { get; set; }
 
+    [Id(8)]
+    public Dictionary<string, string>? ClientTiers { get; set; }
+
     public DeskHalt? HaltOrNone() => HaltedAt is { } at ? new DeskHalt(at, HaltedBy ?? string.Empty, HaltReason ?? string.Empty) : null;
 }
 

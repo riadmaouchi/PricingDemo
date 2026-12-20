@@ -6,6 +6,7 @@ using Orleans.Providers;
 using Orleans.TestingHost;
 using Pricing.Contracts;
 using Pricing.UseCases;
+using Quoting.Entities;
 using Quoting.Grains;
 
 namespace Pricing.Grains.Tests;
@@ -47,10 +48,12 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.MaximumOpenStreamsPerClient = 3;
             options.OverdueRequestCheckInterval = TimeSpan.FromMilliseconds(100);
             options.UnpublishedLegsRetry = TimeSpan.FromSeconds(1);
+            options.MarkOut = new MarkOutSchedule([TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(300)], TimeSpan.FromSeconds(5));
             options.AutoPricingRules =
             [
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSAUTORULES", MinimumQuantity = 0, HalfSpreadInTicks = 3, SkewInTicks = -1 },
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSAUTORULES", MinimumQuantity = 50, HalfSpreadInTicks = 5, SkewInTicks = 0 },
+                new AutoPricingRuleSetting { UnderlyingSymbol = "RFSTIER", MinimumQuantity = 0, HalfSpreadInTicks = 7, SkewInTicks = 1, ClientTier = "Gold" },
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSDELTARULES", MinimumQuantity = 0, HalfSpreadInTicks = 2, SkewInTicks = 0 },
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSDELTARULES", MinimumQuantity = 0, HalfSpreadInTicks = 7, SkewInTicks = 1, MinimumAbsoluteDelta = 0.4, MaximumAbsoluteDelta = 0.7 },
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSDELTATRADER", MinimumQuantity = 0, HalfSpreadInTicks = 7, SkewInTicks = 1, MinimumAbsoluteDelta = 0.4, MaximumAbsoluteDelta = 0.7 },

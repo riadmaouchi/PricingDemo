@@ -58,8 +58,10 @@ function fakeClient() {
       IsFromConfiguration: true,
       ChangedBy: null,
       ChangedAtUnixMilliseconds: null,
+      ClientTiers: [],
     })),
     setAutoPricingRules: vi.fn(async () => null),
+    setClientTier: vi.fn(async () => null),
   } satisfies QuoteRequestClient;
   return {
     client,
@@ -721,7 +723,10 @@ describe("trader blotter", () => {
     expect(row).toHaveTextContent(/Vente 3\s590,00/);
     const detail = screen.getByRole("complementary", { name: "Détail de la demande" });
     expect(detail).toHaveTextContent("Demande réglée : plus aucune action possible.");
-    expect(within(detail).queryAllByRole("button")).toEqual([]);
+    const actionsOnTheRequest = within(detail)
+      .queryAllByRole("button")
+      .filter((button) => button.closest(".client-card") === null);
+    expect(actionsOnTheRequest).toEqual([]);
   });
 });
 

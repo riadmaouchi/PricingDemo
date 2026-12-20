@@ -38,10 +38,13 @@ public static class QuoteStreamMapping
     public static ChainGreeks ToEntity(DeskChainGreeks greeks) => new(greeks.UnderlyingSymbol, greeks.ExpiryDate, greeks.DollarDelta, greeks.VegaPerVolatilityPoint);
 
     public static AutoPricingRule ToEntity(AutoPricingRuleLine line) =>
-        new(string.IsNullOrWhiteSpace(line.UnderlyingSymbol) ? null : line.UnderlyingSymbol.Trim(), line.MinimumQuantity, line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta);
+        new(string.IsNullOrWhiteSpace(line.UnderlyingSymbol) ? null : line.UnderlyingSymbol.Trim(), line.MinimumQuantity, line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta, string.IsNullOrWhiteSpace(line.ClientTier) ? null : line.ClientTier.Trim());
 
     public static AutoPricingRuleLine ToLine(AutoPricingRule rule) =>
-        new(rule.UnderlyingSymbol, rule.MinimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta);
+        new(rule.UnderlyingSymbol, rule.MinimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta, rule.ClientTier);
+
+    public static string? TierOf(this AutoPricingRulesView view, string clientId) =>
+        view.ClientTiers?.FirstOrDefault(line => line.ClientId == clientId)?.Tier;
 
     public static AutoPricingRules ToEntity(AutoPricingRulesView view) => new([.. view.Rules.Select(ToEntity)]);
 
@@ -138,7 +141,7 @@ public static class QuoteStreamMapping
             trade.QuoteVersion,
             trade.ExecutedAt);
 
-    public static QuoteRequestSettled ToSettledEvent(this QuoteStreamSnapshot request, DateTimeOffset settledAt) =>
+    public static QuoteRequestSettled ToSettledEvent(this QuoteStreamSnapshot request, DateTimeOffset settledAt, IReadOnlyList<MarkOutPoint>? markOuts = null) =>
         new(
             request.RequestId,
             request.ClientId,
@@ -161,7 +164,8 @@ public static class QuoteStreamMapping
             request.Trade?.Side.ToString(),
             request.Trade?.Price,
             request.RejectionReason,
-            [.. request.Decisions.Select(decision => new SettledRequestDecision(decision.At, decision.DecidedBy, decision.Kind.ToString(), decision.Detail))]);
+            [.. request.Decisions.Select(decision => new SettledRequestDecision(decision.At, decision.DecidedBy, decision.Kind.ToString(), decision.Detail))],
+            [.. (markOuts ?? []).Select(point => new SettledMarkOut(point.HorizonInMilliseconds, point.PackageMid, point.DeskMarkOutPerPackage, point.ReadAt))]);
 
     public static ListedTerms ToListedTerms(this OptionTheoreticalValueLine line) =>
         new(line.Right == OptionRightCode.Put ? QuotedRight.Put : QuotedRight.Call, line.Strike);

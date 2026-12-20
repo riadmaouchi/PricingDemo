@@ -316,6 +316,33 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_client_the_trader_placed_in_a_tier_is_priced_by_the_rule_of_its_tier()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var goldClient = $"client-{Guid.NewGuid():N}";
+        try
+        {
+            (await desk.SetClientTierAsync(goldClient, " ", "alice")).ShouldBeNull();
+            (await desk.SetClientTierAsync(goldClient, "Gold ", "alice")).ShouldBeNull();
+            (await desk.SetClientTierAsync("", "Gold", "alice")).ShouldBe(IQuoteBlotterGrain.InvalidClientTier);
+            (await desk.DescribeAutoPricingRulesAsync()).ClientTiers.ShouldNotBeNull().ShouldContain(new ClientTierLine(goldClient, "Gold"));
+
+            var (other, request) = await OpenOnQuotedChainAsync("RFSTIER");
+            var gold = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+            await gold.OpenAsync(request with { ClientId = goldClient });
+
+            var otherView = await other.DescribeAsync();
+            (otherView.HalfSpreadInTicks, otherView.SkewInTicks).ShouldNotBe((7, 1));
+            var goldView = await gold.DescribeAsync();
+            (goldView.HalfSpreadInTicks, goldView.SkewInTicks).ShouldBe((7, 1));
+        }
+        finally
+        {
+            await desk.SetClientTierAsync(goldClient, null, "test");
+        }
+    }
+
+    [Fact]
     public async Task Every_new_quote_of_a_request_records_how_long_after_the_valuation_of_its_chain_it_came()
     {
         var delays = new System.Collections.Concurrent.ConcurrentQueue<(double Seconds, string? Underlying)>();
@@ -943,6 +970,23 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
 
             await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
         }
+    }
+
+    [Fact]
+    public async Task A_traded_request_marks_its_trade_out_at_each_horizon_before_it_archives_its_history()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSMARKOUT");
+        var quoted = await NextViewAsync(stream, view => view is { Ask: not null });
+        var requestId = stream.GetPrimaryKey();
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+        outcome.IsAccepted.ShouldBeTrue();
+        var archived = (await EventuallyAsync(() => PublishedTradesForTests.Shared.SettledOf(requestId), published => published.Count > 0)).ShouldHaveSingleItem();
+        var markOuts = archived.Request.MarkOuts.ShouldNotBeNull();
+        markOuts.Select(point => point.HorizonInMilliseconds).ShouldBe([100L, 200L, 300L]);
+        markOuts.ShouldAllBe(point => point.DeskMarkOutPerPackage == quoted.Ask!.Value - point.PackageMid);
+        markOuts.ShouldAllBe(point => point.ReadAt >= archived.Request.Decisions.Last(decision => decision.Kind == "Traded").DecidedAt);
     }
 
     [Fact]

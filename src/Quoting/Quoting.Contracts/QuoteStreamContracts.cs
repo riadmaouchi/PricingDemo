@@ -209,6 +209,7 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
 {
     const string Desk = "desk";
     const string InvalidAutoPricingRules = "InvalidAutoPricingRules";
+    const string InvalidClientTier = "InvalidClientTier";
 
     [Alias("Record")]
     Task RecordAsync(QuoteStreamView view);
@@ -247,6 +248,9 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
 
     [Alias("SetAutoPricingRules")]
     Task<string?> SetAutoPricingRulesAsync(AutoPricingRuleLine[] rules, string decidedBy);
+
+    [Alias("SetClientTier")]
+    Task<string?> SetClientTierAsync(string clientId, string? tier, string decidedBy);
 }
 
 [GenerateSerializer]
@@ -267,7 +271,15 @@ public sealed record AutoPricingRuleLine(
     [property: Id(3)] int SkewInTicks,
     [property: Id(4)] int MinimumEdgeInTicks = 0,
     [property: Id(5)] double? MinimumAbsoluteDelta = null,
-    [property: Id(6)] double? MaximumAbsoluteDelta = null);
+    [property: Id(6)] double? MaximumAbsoluteDelta = null,
+    [property: Id(7)] string? ClientTier = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.ClientTierLine")]
+public sealed record ClientTierLine(
+    [property: Id(0)] string ClientId,
+    [property: Id(1)] string Tier);
 
 [GenerateSerializer]
 [Immutable]
@@ -276,4 +288,5 @@ public sealed record AutoPricingRulesView(
     [property: Id(0)] AutoPricingRuleLine[] Rules,
     [property: Id(1)] bool IsFromConfiguration,
     [property: Id(2)] string? ChangedBy,
-    [property: Id(3)] DateTimeOffset? ChangedAt);
+    [property: Id(3)] DateTimeOffset? ChangedAt,
+    [property: Id(4)] ClientTierLine[]? ClientTiers = null);

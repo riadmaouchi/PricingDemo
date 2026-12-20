@@ -40,3 +40,19 @@
 .book-ladder-total {
   font-weight: 600;
 }
+
+.book-ladder-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.book-ladder-volatility {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

@@ -18,14 +18,14 @@ export type BookLadder = {
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
-export function bookLadderOf(chains: readonly ChainRisk[]): BookLadder {
+export function bookLadderOf(chains: readonly ChainRisk[], volatilityMovePoints = 0): BookLadder {
   const held = chains
     .filter((chain) => chain.greeks.positionsOnTheChain > 0 && chain.spot > 0)
     .toSorted((left, right) => left.expiryDate.localeCompare(right.expiryDate));
   const rows = gridSpotMovesInPercent.map((spotMovePercent) => {
     const byExpiry = held.map(
       (chain) =>
-        scenarioProfitAndLossOf(chain.greeks, chain.spot, { spotMovePercent, volatilityMovePoints: 0, daysAhead: 0 })
+        scenarioProfitAndLossOf(chain.greeks, chain.spot, { spotMovePercent, volatilityMovePoints, daysAhead: 0 })
           .total,
     );
     return { spotMovePercent, byExpiry, total: sum(byExpiry) };

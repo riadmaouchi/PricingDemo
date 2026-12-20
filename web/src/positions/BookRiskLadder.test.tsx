@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import i18next from "i18next";
 import { describe, expect, it, vi } from "vitest";
 import { applyTraderBoardMessage, type TraderBoard } from "../chains/traderBoard";
@@ -80,6 +80,20 @@ describe("BookRiskLadder", () => {
     const shown = (value: number) => formatters.amount.format(value).replace(/\s/g, " ");
     expect(cells).toEqual([shown(5_000), shown(-5_000), shown(0)]);
     expect(within(ladder).getAllByRole("columnheader")).toHaveLength(4);
+  });
+
+  it("ladders the book under the volatility shock the trader picks", () => {
+    streamed.boards = { "2026-12-25": boardOf("2026-12-25", 0.5) };
+    render(<BookRiskLadder underlyingSymbol="BTC" now={now} positions={[position("2026-12-25", 2)]} />);
+    const shock = screen.getByRole("group", { name: i18next.t("positions.ladder.volatilityMove") });
+
+    fireEvent.click(
+      within(shock).getByRole("button", { name: i18next.t("positions.ladder.volatilityPoints", { points: "+5" }) }),
+    );
+
+    expect(
+      within(shock).getByRole("button", { name: i18next.t("positions.ladder.volatilityPoints", { points: "+5" }) }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 
   it("waits for the chains before showing a ladder", () => {

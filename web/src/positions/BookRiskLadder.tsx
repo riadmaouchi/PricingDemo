@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
 import type { TraderBoard } from "../chains/traderBoard";
 import { type ChainSelection, useOptionChainStream } from "../chains/useOptionChainStream";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { type DeskPosition, deskGreeksOf, groupedByChain, isExpiredPosition } from "./positionMarks";
 import { bookLadderOf } from "./riskLadder";
+import { gridVolatilityMovesInPoints } from "./whatIfScenario";
 import "./BookRiskLadder.css";
 
 function ChainFeed({
@@ -28,6 +30,7 @@ export function BookRiskLadder({ underlyingSymbol, positions, now }: Readonly<Bo
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const [boards, setBoards] = useState<Record<string, TraderBoard>>({});
+  const [volatilityMove, setVolatilityMove] = useState(0);
   const onBoard = useCallback(
     (expiryDate: string, board: TraderBoard) =>
       setBoards((known) => (known[expiryDate] === board ? known : { ...known, [expiryDate]: board })),
@@ -48,6 +51,7 @@ export function BookRiskLadder({ underlyingSymbol, positions, now }: Readonly<Bo
         ? [{ expiryDate: group.expiryDate, spot: board.SpotPrice, greeks: deskGreeksOf(group.positions, board) }]
         : [];
     }),
+    volatilityMove,
   );
   const amount = (value: number) => (Number.isFinite(value) ? formatters.amount.format(Math.round(value)) : "—");
   const signOf = (value: number) => (value > 0 ? "positive" : value < 0 ? "negative" : "flat");
@@ -65,7 +69,23 @@ export function BookRiskLadder({ underlyingSymbol, positions, now }: Readonly<Bo
           onBoard={onBoard}
         />
       ))}
-      <h3 className="panel-title">{t("positions.ladder.title", { underlying: underlyingSymbol })}</h3>
+      <header className="book-ladder-header">
+        <h3 className="panel-title">{t("positions.ladder.title", { underlying: underlyingSymbol })}</h3>
+        <fieldset className="book-ladder-volatility" aria-label={t("positions.ladder.volatilityMove")}>
+          {gridVolatilityMovesInPoints.map((points) => (
+            <Button
+              key={points}
+              type="button"
+              size="sm"
+              variant={volatilityMove === points ? "secondary" : "outline"}
+              aria-pressed={volatilityMove === points}
+              onClick={() => setVolatilityMove(points)}
+            >
+              {t("positions.ladder.volatilityPoints", { points: points > 0 ? `+${points}` : String(points) })}
+            </Button>
+          ))}
+        </fieldset>
+      </header>
       {ladder.expiries.length === 0 ? (
         <p className="panel-hint">{t("positions.ladder.waiting")}</p>
       ) : (

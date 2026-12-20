@@ -11,6 +11,7 @@ import { optionNameOf } from "../i18n/optionNames";
 import { useDeskClock } from "../shell/deskClock";
 import { signedValueClassOf } from "../shell/signedValueClass";
 import { BookRiskLadder } from "./BookRiskLadder";
+import { bookExpiriesOf, waterfallOf } from "./bookRisk";
 import "./ProfitAndLossParts.css";
 import {
   type DeskPosition,
@@ -138,7 +139,7 @@ function ProfitAndLossExplainPanel({
 }: Readonly<{ explain: ProfitAndLossExplain; since: number; onNewReference: () => void }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
-  const parts = ["delta", "gamma", "vega", "theta", "marks", "unexplained", "total"] as const;
+  const steps = waterfallOf(explain);
   return (
     <section className="desk-explain" aria-label={t("positions.explain.title")}>
       <header className="desk-explain-header">
@@ -150,13 +151,60 @@ function ProfitAndLossExplainPanel({
         </button>
       </header>
       <dl className="desk-explain-parts">
-        {parts.map((part) => (
-          <div key={part} className={`desk-explain-part desk-explain-part--${part}`}>
-            <dt>{t(`positions.explain.${part}`)}</dt>
-            <dd>{formatters.price.format(explain[part])}</dd>
+        {steps.map((step) => (
+          <div
+            key={step.part}
+            className={`desk-explain-part desk-explain-part--${step.part} desk-explain-part--${
+              step.to >= step.from ? "gain" : "loss"
+            }`}
+          >
+            <dt>{t(`positions.explain.${step.part}`)}</dt>
+            <span className="desk-explain-track" aria-hidden="true">
+              <span
+                className="desk-explain-bar"
+                style={{ left: `${step.leftPercent}%`, width: `${step.widthPercent}%` }}
+              />
+            </span>
+            <dd>{formatters.price.format(explain[step.part])}</dd>
           </div>
         ))}
       </dl>
+    </section>
+  );
+}
+
+function BookExpiryCalendar({ positions, now }: Readonly<{ positions: readonly DeskPosition[]; now: number }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const expiries = bookExpiriesOf(positions, now);
+  return (
+    <section className="book-expiries" aria-label={t("positions.expiries.title")}>
+      <h3 className="provider-section-title">{t("positions.expiries.title")}</h3>
+      <ol className="book-expiries-list">
+        {expiries.map((expiry) => {
+          const isSoon =
+            expiry.countdown.kind === "today" || (expiry.countdown.kind === "days" && expiry.countdown.days <= 1);
+          return (
+            <li key={expiry.expiryDate} className={`book-expiry${isSoon ? " book-expiry--soon" : ""}`}>
+              <span className="book-expiry-date">
+                {formatters.expiry.format(new Date(`${expiry.expiryDate}T00:00:00Z`))}
+              </span>
+              <span className="book-expiry-countdown">
+                {expiry.countdown.kind === "days"
+                  ? t("positions.expiries.inDays", { count: expiry.countdown.days })
+                  : t("positions.expiries.today")}
+              </span>
+              <span>{expiry.underlyings.join(" ")}</span>
+              <span>
+                {t("positions.expiries.holding", {
+                  count: expiry.openPositions,
+                  contracts: formatters.amount.format(expiry.contracts),
+                })}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }
@@ -244,6 +292,7 @@ export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>
           {board && sections.open.length > 0 && (
             <BookRiskLadder underlyingSymbol={board.UnderlyingSymbol} positions={positions.data ?? []} now={now} />
           )}
+          {sections.open.length > 0 && <BookExpiryCalendar positions={positions.data ?? []} now={now} />}
           {explain && reference && explain.positionsExplained > 0 && (
             <ProfitAndLossExplainPanel explain={explain} since={reference.valuedAt} onNewReference={renew} />
           )}

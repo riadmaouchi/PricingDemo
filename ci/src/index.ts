@@ -755,7 +755,7 @@ export class PricingPlatform {
       installer = installer.withFile(`/images/${imageNames[index]}.tar`, image.asTarball());
     }
     return installer
-      .withExec(["helmfile", "--environment", "local", "--state-values-set", "imageRegistry=pricing", "apply", "--skip-diff-on-install"])
+      .withExec(["helmfile", "--environment", "local", "--state-values-set", "imageRegistry=pricing", "--state-values-set", "logsAndTraces=false", "apply", "--skip-diff-on-install"])
       .withExec(["helm", "test", "pricing-platform", "--namespace", "pricing", "--timeout", "5m", "--logs"])
       .sync();
   }

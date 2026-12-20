@@ -28,7 +28,7 @@ const traded: OwnRequest = {
   quantity: 2,
   requestedAt: "2026-12-17T09:00:00Z",
   settledAt: "2026-12-17T09:01:00Z",
-  outcome: "Accepted",
+  outcome: "Traded",
   tradeId: "t1",
   tradeSide: "Buy",
   tradePrice: 1250.5,
@@ -55,7 +55,7 @@ describe("client activity export", () => {
   it("writes one CSV line per request, quoting what a spreadsheet would split", () => {
     expect(csvOf([traded, declined]).split("\r\n")).toEqual([
       "settled_at,strategy,legs,quantity,outcome,side,price,trade_id,reason",
-      "2026-12-17T09:01:00Z,Call spread,+1 BTC 2026-12-25 60000 Call / -1 BTC 2026-12-25 65000 Call,2,Accepted,Buy,1250.5,t1,",
+      "2026-12-17T09:01:00Z,Call spread,+1 BTC 2026-12-25 60000 Call / -1 BTC 2026-12-25 65000 Call,2,Traded,Buy,1250.5,t1,",
       '2026-12-17T09:01:00Z,Call spread,+1 BTC 2026-12-25 60000 Call / -1 BTC 2026-12-25 65000 Call,2,Rejected,,,,"size too large, ""sorry"""',
       "",
     ]);

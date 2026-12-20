@@ -24,7 +24,7 @@ const traded: OwnRequest = {
   quantity: 10,
   requestedAt: "2026-12-17T09:00:00Z",
   settledAt: "2026-12-17T09:01:00Z",
-  outcome: "Accepted",
+  outcome: "Traded",
   tradeId: "t1",
   tradeSide: "Buy",
   tradePrice: 3_050,
@@ -91,8 +91,8 @@ describe("own trades of a client", () => {
     );
     expect(fetch.mock.calls[0]?.[0]).toBe(ownRequestsPath);
     const [, tradedRow, declinedRow] = rows;
-    expect(tradedRow).toHaveClass("own-trade--accepted");
-    expect(tradedRow?.textContent).toContain(i18next.t("trades.outcomes.Accepted"));
+    expect(tradedRow).toHaveClass("own-trade--traded");
+    expect(tradedRow?.textContent).toContain(i18next.t("trades.outcomes.Traded"));
     expect(tradedRow?.textContent).toContain(i18next.t("trades.sides.Buy"));
     expect(tradedRow?.textContent).toContain(formatters.price.format(3_050));
     expect(tradedRow?.textContent).toContain(`+1 BTC`);

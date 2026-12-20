@@ -1,6 +1,6 @@
 import type { OwnRequest } from "./OwnTrades";
 
-export const outcomeFilters = ["all", "Accepted", "Rejected", "Cancelled", "Expired"] as const;
+export const outcomeFilters = ["all", "Traded", "Rejected", "Cancelled", "Expired"] as const;
 export type OutcomeFilter = (typeof outcomeFilters)[number];
 
 export function filteredBy(requests: readonly OwnRequest[], filter: OutcomeFilter): OwnRequest[] {

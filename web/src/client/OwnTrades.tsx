@@ -39,7 +39,7 @@ export type OwnRequest = {
 
 export const ownRequestsPath = "/api/request-history/mine";
 
-const knownOutcomes = ["Accepted", "Rejected", "Cancelled", "Expired"] as const;
+const knownOutcomes = ["Traded", "Rejected", "Cancelled", "Expired"] as const;
 
 function outcomeOf(outcome: string): (typeof knownOutcomes)[number] | "other" {
   return knownOutcomes.find((known) => known === outcome) ?? "other";

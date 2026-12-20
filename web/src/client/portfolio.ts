@@ -8,7 +8,7 @@ const signOfLeg = (request: OwnRequest, leg: OwnRequestLeg) =>
   (request.tradeSide === "Sell" ? -1 : 1) * (leg.direction === "Sell" ? -1 : 1);
 
 export function portfolioOf(requests: readonly OwnRequest[], todayIso: string): Portfolio {
-  const traded = requests.filter((request) => request.outcome === "Accepted" && request.tradeSide !== null);
+  const traded = requests.filter((request) => request.outcome === "Traded" && request.tradeSide !== null);
   const byOption = new Map<string, PortfolioLine>();
   for (const request of traded) {
     for (const leg of request.legs) {

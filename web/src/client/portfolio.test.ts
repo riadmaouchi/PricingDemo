@@ -26,7 +26,7 @@ const request = (overrides: Partial<OwnRequest>): OwnRequest => ({
   quantity: 1,
   requestedAt: "2026-12-17T10:00:00Z",
   settledAt: "2026-12-17T10:00:05Z",
-  outcome: "Accepted",
+  outcome: "Traded",
   tradeId: "t",
   tradeSide: "Buy",
   tradePrice: 100,

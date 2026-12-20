@@ -8,7 +8,10 @@ describe("platform registry", () => {
     assert.equal(platformImageReference("instruments-api", "local"), "registry:5000/pricing/instruments-api:local");
   });
 
-  it("lets k3s pull from the registry over plain HTTP", () => {
-    assert.equal(k3sRegistries(), 'mirrors:\n  "registry:5000":\n    endpoint:\n      - "http://registry:5000"\n');
+  it("lets k3s pull from the registry over plain HTTP, and from Docker Hub through the mirror the runners use", () => {
+    assert.equal(
+      k3sRegistries(),
+      'mirrors:\n  "registry:5000":\n    endpoint:\n      - "http://registry:5000"\n  "docker.io":\n    endpoint:\n      - "https://mirror.gcr.io"\n',
+    );
   });
 });

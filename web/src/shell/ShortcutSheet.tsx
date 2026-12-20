@@ -16,6 +16,16 @@ export function ShortcutSheet({
     ...deskViewOptions
       .filter((option) => availableViews.includes(option.view))
       .map((option) => [t(option.label), viewShortcutOf(option.view)]),
+    ...(availableViews.includes("quoteRequests")
+      ? [
+          [t("palette.shortcuts.nextRequest"), "J ↓"],
+          [t("palette.shortcuts.previousRequest"), "K ↑"],
+          [t("palette.shortcuts.pullOrResume"), "X"],
+          [t("palette.shortcuts.price"), "P"],
+          [t("palette.shortcuts.reject"), "R"],
+          [t("palette.shortcuts.skew"), "← →"],
+        ]
+      : []),
   ];
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>

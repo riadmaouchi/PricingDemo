@@ -68,6 +68,7 @@ import {
 } from "./traderAlerts";
 import { reasonOf } from "./useTicker";
 import "./ClientStanding.css";
+import "./KeyHint.css";
 
 addQuoteMessages();
 
@@ -98,6 +99,7 @@ function ManualQuote({
     >
       <Input
         data-blotter-key="price"
+        aria-keyshortcuts="P"
         aria-label={t("blotter.manualBid")}
         placeholder={t("blotter.bid")}
         inputMode="decimal"
@@ -178,6 +180,7 @@ function RejectRequest({
       >
         <Input
           data-blotter-key="reject"
+          aria-keyshortcuts="R"
           aria-label={t("blotter.rejectionReason")}
           placeholder={t("blotter.rejectionPlaceholder")}
           value={typedReason}
@@ -556,12 +559,17 @@ function RequestDetail({
           />
           <div className="request-detail-row">
             {stream.Status === "Streaming" ? (
-              <Button size="sm" variant="destructive" onClick={() => act(client.pull(stream.RequestId))}>
-                <PauseIcon /> {t("blotter.pull")}
+              <Button
+                size="sm"
+                variant="destructive"
+                aria-keyshortcuts="X"
+                onClick={() => act(client.pull(stream.RequestId))}
+              >
+                <PauseIcon /> {t("blotter.pull")} <kbd className="key-hint">X</kbd>
               </Button>
             ) : (
-              <Button size="sm" onClick={() => act(client.resume(stream.RequestId))}>
-                <PlayIcon /> {t("blotter.resume")}
+              <Button size="sm" aria-keyshortcuts="X" onClick={() => act(client.resume(stream.RequestId))}>
+                <PlayIcon /> {t("blotter.resume")} <kbd className="key-hint">X</kbd>
               </Button>
             )}
             {stream.Mode === "Manual" && (

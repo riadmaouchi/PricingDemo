@@ -4,6 +4,7 @@ import i18next from "i18next";
 import { useEffect } from "react";
 import type { TraderBoard } from "../chains/traderBoard";
 import { formattersFor } from "../i18n/deskLanguage";
+import { deskTestInstant } from "../testSetup";
 import type { QuoteAcceptanceMessage } from "../wire/deskWire.generated";
 import { holdToTradeInMilliseconds, QuoteTicket } from "./QuoteTicket";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
@@ -194,7 +195,7 @@ describe("quote ticket", () => {
 
   it("trades with the pointer only once the button is held, cancels on an early release, and at once from the keyboard", async () => {
     const { client } = await streaming();
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: deskTestInstant });
     const buy = screen.getByRole("button", {
       name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }),
     });
@@ -210,7 +211,7 @@ describe("quote ticket", () => {
     expect(buy).toHaveAttribute("data-holding", "true");
     act(() => vi.advanceTimersByTime(holdToTradeInMilliseconds));
     expect(client.accept).toHaveBeenCalledTimes(1);
-    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ["Date"], now: deskTestInstant });
     await waitFor(() => expect(buy).toBeEnabled());
 
     fireEvent.click(buy, { detail: 0 });

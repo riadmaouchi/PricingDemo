@@ -52,10 +52,10 @@ const declined: OwnRequest = {
   rejectionReason: "too large",
 };
 
-function view() {
+function view(onTrade?: () => void) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <OwnTrades />
+      <OwnTrades onTrade={onTrade} />
     </QueryClientProvider>,
   );
 }
@@ -64,6 +64,22 @@ const region = () => screen.getByRole("region", { name: i18next.t("trades.title"
 
 describe("own trades of a client", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("offers to trade an option when no position is open yet", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_path: string) => new Response(JSON.stringify([declined]), { status: 200 })),
+    );
+    const onTrade = vi.fn();
+    view(onTrade);
+
+    const portfolio = await screen.findByRole("region", { name: i18next.t("trades.portfolio.title") });
+    expect(within(portfolio).getByText(i18next.t("trades.portfolio.empty"))).toHaveClass("empty-state-title");
+    expect(within(portfolio).getByText(i18next.t("client.activity.portfolioHint"))).toBeInTheDocument();
+    fireEvent.click(within(portfolio).getByRole("button", { name: i18next.t("client.activity.tradeAnOption") }));
+
+    expect(onTrade).toHaveBeenCalledOnce();
+  });
 
   it("lists the client's settled requests with their outcome, side and price, and the desk's reason on a refusal", async () => {
     const fetch = vi.fn(async (_path: string) => new Response(JSON.stringify([traded, declined]), { status: 200 }));
@@ -145,7 +161,8 @@ describe("own trades of a client", () => {
       vi.fn(async () => new Response("[]", { status: 200 })),
     );
     view();
-    expect(await within(region()).findByText(i18next.t("trades.empty"))).toHaveClass("panel-hint");
+    expect(await within(region()).findByText(i18next.t("trades.empty"))).toHaveClass("empty-state-title");
+    expect(within(region()).getByText(i18next.t("client.activity.tradesHint"))).toBeInTheDocument();
   });
 
   it("alerts when the history cannot be read", async () => {

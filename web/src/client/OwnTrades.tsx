@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { BriefcaseIcon, HistoryIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { EmptyState } from "@/components/kit/EmptyState";
 import { Button } from "@/components/ui/button";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
@@ -43,7 +45,10 @@ function outcomeOf(outcome: string): (typeof knownOutcomes)[number] | "other" {
   return knownOutcomes.find((known) => known === outcome) ?? "other";
 }
 
-function OwnPortfolio({ requests }: Readonly<{ requests: readonly OwnRequest[] }>) {
+function OwnPortfolio({
+  requests,
+  onTrade,
+}: Readonly<{ requests: readonly OwnRequest[]; onTrade?: (() => void) | undefined }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const today = new Date(useDeskClock().now()).toISOString().slice(0, 10);
@@ -52,7 +57,18 @@ function OwnPortfolio({ requests }: Readonly<{ requests: readonly OwnRequest[] }
     <section className="own-portfolio" aria-label={t("trades.portfolio.title")}>
       <h2 className="panel-title">{t("trades.portfolio.title")}</h2>
       {portfolio.lines.length === 0 ? (
-        <p className="panel-hint">{t("trades.portfolio.empty")}</p>
+        <EmptyState
+          icon={<BriefcaseIcon size={18} />}
+          title={t("trades.portfolio.empty")}
+          hint={t("client.activity.portfolioHint")}
+          action={
+            onTrade && (
+              <Button size="sm" onClick={onTrade}>
+                {t("client.activity.tradeAnOption")}
+              </Button>
+            )
+          }
+        />
       ) : (
         <table className="own-trades-table">
           <caption className="sr-only">{t("trades.portfolio.title")}</caption>
@@ -92,7 +108,7 @@ function OwnPortfolio({ requests }: Readonly<{ requests: readonly OwnRequest[] }
   );
 }
 
-export function OwnTrades() {
+export function OwnTrades({ onTrade }: Readonly<{ onTrade?: (() => void) | undefined }> = {}) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const requests = useQuery({
@@ -127,7 +143,7 @@ export function OwnTrades() {
   };
   return (
     <section className="own-trades" aria-label={t("trades.title")}>
-      {(requests.data ?? []).length > 0 && <OwnPortfolio requests={requests.data ?? []} />}
+      {(requests.data ?? []).length > 0 && <OwnPortfolio requests={requests.data ?? []} onTrade={onTrade} />}
       <h2 className="panel-title">{t("trades.title")}</h2>
       {(requests.data ?? []).length > 0 && (
         <div className="own-trades-tools">
@@ -155,9 +171,17 @@ export function OwnTrades() {
           {t("trades.unavailable")}
         </p>
       )}
-      {!requests.isError && (requests.data ?? []).length === 0 && (
-        <p className="panel-hint">{requests.isLoading ? t("trades.loading") : t("trades.empty")}</p>
-      )}
+      {!requests.isError &&
+        (requests.data ?? []).length === 0 &&
+        (requests.isLoading ? (
+          <div className="grid-skeleton" role="status" aria-label={t("trades.loading")} />
+        ) : (
+          <EmptyState
+            icon={<HistoryIcon size={18} />}
+            title={t("trades.empty")}
+            hint={t("client.activity.tradesHint")}
+          />
+        ))}
       {(requests.data ?? []).length > 0 && (
         <table className="own-trades-table">
           <caption className="sr-only">{t("trades.title")}</caption>

@@ -81,6 +81,7 @@ public sealed class BackendForFrontendSessionTests
     [InlineData("/bff/desk-layout", true)]
     [InlineData("/bff/chain-layout", true)]
     [InlineData("/bff/workspaces", true)]
+    [InlineData("/bff/seen-guides", true)]
     [InlineData("/bff/chain-layouts", false)]
     [InlineData("/bff/user", false)]
     [InlineData("/", false)]

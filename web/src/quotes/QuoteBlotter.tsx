@@ -33,9 +33,11 @@ import {
   isStrategy,
   latestDecisionsFirst,
   manualPriceToWire,
+  passReasonOf,
   pricedLegsOf,
   type QuoteStreamMessage,
   rejectionReasonOf,
+  rejectionReasonShown,
   shiftedVolatility,
   tradeAgainstScreenMidOf,
   volatilityShiftOf,
@@ -157,9 +159,9 @@ function RejectRequest({
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => void pass(t(`blotter.passReasons.${preset}`))}
+            onClick={() => void pass(passReasonOf(preset))}
           >
-            {t("blotter.pass")} · {t(`blotter.passReasons.${preset}`)}
+            {t("blotter.pass")} · {t(`quotes.passReasons.${preset}`)}
           </Button>
         ))}
       </fieldset>
@@ -942,7 +944,7 @@ export function QuoteBlotter({
                         {t(`quotes.status.${stream.Status}`)}
                       </Badge>
                       {stream.Status === "Rejected" && stream.RejectionReason && (
-                        <span className="blotter-trade"> {stream.RejectionReason}</span>
+                        <span className="blotter-trade"> {rejectionReasonShown(stream.RejectionReason, t)}</span>
                       )}
                       {stream.TradeSide && stream.TradePrice && (
                         <span className="blotter-trade">

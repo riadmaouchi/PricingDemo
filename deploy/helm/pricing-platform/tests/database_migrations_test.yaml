@@ -2,16 +2,27 @@ suite: database migrations
 templates:
   - templates/database-migrations.yaml
 tests:
-  - it: migrates each database once before install and upgrade
+  - it: migrates each database on the first install as a job Helm waits for, once its database exists
+    asserts:
+      - hasDocuments:
+          count: 4
+      - notExists:
+          path: metadata.annotations
+      - equal:
+          path: spec.template.spec.containers[0].args
+          value: ["--migrate-database"]
+  - it: migrates each database before every upgrade
+    release:
+      upgrade: true
     asserts:
       - hasDocuments:
           count: 4
       - equal:
           path: metadata.annotations["helm.sh/hook"]
-          value: pre-install,pre-upgrade
+          value: pre-upgrade
       - equal:
-          path: spec.template.spec.containers[0].args
-          value: ["--migrate-database"]
+          path: metadata.annotations["helm.sh/hook-delete-policy"]
+          value: before-hook-creation,hook-succeeded
   - it: migrates with the owner role while services use the runtime role
     documentSelector:
       path: metadata.name

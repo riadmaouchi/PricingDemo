@@ -13,6 +13,7 @@ import {
   type WhatIfScenario,
   whatIfScenarioStorageKey,
 } from "./whatIfScenario";
+import "./ProfitAndLossParts.css";
 
 const scenarioFields = ["spotMovePercent", "volatilityMovePoints", "daysAhead"] as const;
 

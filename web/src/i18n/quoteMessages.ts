@@ -41,6 +41,38 @@ const quoteMessageTree = {
       maxLoss: { fr: "Perte max", en: "Max loss" },
       breakevens: { fr: "Points morts", en: "Breakevens" },
       unlimited: { fr: "Illimité", en: "Unlimited" },
+      sentence: {
+        pays: { fr: "Vous payez {{amount}}", en: "You pay {{amount}}" },
+        receives: { fr: "Vous recevez {{amount}}", en: "You receive {{amount}}" },
+        mostLoss: { fr: "vous perdez au plus {{amount}}", en: "the most you can lose is {{amount}}" },
+        unlimitedLoss: { fr: "la perte n'a pas de limite", en: "the loss has no limit" },
+        profit: {
+          above: {
+            fr: "vous gagnez si le sous-jacent finit au-dessus de {{level}}",
+            en: "you profit if the underlying ends above {{level}}",
+          },
+          below: {
+            fr: "vous gagnez si le sous-jacent finit en dessous de {{level}}",
+            en: "you profit if the underlying ends below {{level}}",
+          },
+          between: {
+            fr: "vous gagnez si le sous-jacent finit entre {{low}} et {{high}}",
+            en: "you profit if the underlying ends between {{low}} and {{high}}",
+          },
+          outside: {
+            fr: "vous gagnez si le sous-jacent finit sous {{low}} ou au-dessus de {{high}}",
+            en: "you profit if the underlying ends below {{low}} or above {{high}}",
+          },
+          always: {
+            fr: "vous gagnez quel que soit le prix à l'échéance",
+            en: "you profit whatever the price at expiry",
+          },
+          never: {
+            fr: "aucun prix à l'échéance ne vous fait gagner",
+            en: "no price at expiry makes you a profit",
+          },
+        },
+      },
       calendar: {
         fr: "Le gain d'un calendrier dépend de la volatilité à l'échéance la plus lointaine : pas de courbe à l'échéance.",
         en: "A calendar's payoff depends on volatility at the later expiry: no payoff at expiry is drawn.",

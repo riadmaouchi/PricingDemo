@@ -30,4 +30,15 @@ describe("book risk ladder of an underlying", () => {
 
     expect(ladder.expiries).toEqual(["2027-03-26"]);
   });
+
+  it("shifts every rung by the vega of each expiry under a volatility shock", () => {
+    const calm = bookLadderOf([chain("2026-12-25", 1, 0)]);
+    const shocked = bookLadderOf([chain("2026-12-25", 1, 0)], 5);
+
+    expect(
+      shocked.rows.map(
+        (row) => row.total - (calm.rows.find((same) => same.spotMovePercent === row.spotMovePercent)?.total ?? 0),
+      ),
+    ).toEqual(shocked.rows.map(() => 100 * 5));
+  });
 });

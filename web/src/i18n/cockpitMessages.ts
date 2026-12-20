@@ -345,6 +345,8 @@ const cockpitMessageTree = {
       waiting: { fr: "En attente des chaînes du book…", en: "Waiting for the chains of the book…" },
       spotMove: { fr: "Spot", en: "Spot" },
       book: { fr: "Book", en: "Book" },
+      volatilityMove: { fr: "Choc de volatilité", en: "Volatility shock" },
+      volatilityPoints: { fr: "Vol {{points}} pts", en: "Vol {{points}} pts" },
     },
     openSection: { fr: "Positions ouvertes", en: "Open positions" },
     expiredSection: { fr: "Positions échues", en: "Expired positions" },

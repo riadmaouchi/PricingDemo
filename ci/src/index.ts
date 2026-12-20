@@ -774,10 +774,13 @@ export class PricingPlatform {
           "logsAndTraces=false",
           "--state-values-set",
           "chaosExperiments=false",
+          "--state-values-set",
+          "traderAbsenceTimeout=00:00:00",
           "apply",
           "--skip-diff-on-install",
         ]),
       ])
+      .withExec(["sh", "-c", referenceDataReconciledOnce()])
       .withExec(["helm", "test", "pricing-platform", "--namespace", "pricing", "--timeout", "5m", "--logs"])
       .sync();
   }

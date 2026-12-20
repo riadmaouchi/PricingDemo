@@ -49,3 +49,13 @@ export function smokeTestsWithPlatformReport(smokeTests: string): string {
     "exit 1",
   ].join("\n");
 }
+
+export const referenceDataJob = "reference-data-reconciled-once";
+
+export function referenceDataReconciledOnce(): string {
+  return [
+    `kubectl --namespace pricing create job --from=cronjob/instruments-api-reconcile-option-chains ${referenceDataJob}`,
+    `kubectl --namespace pricing wait --for=condition=complete job/${referenceDataJob} --timeout=10m`,
+  ].join(" && ");
+}
+

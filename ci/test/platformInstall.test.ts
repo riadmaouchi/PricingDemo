@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { installedWithPodReports, notReadyReportIntervalInSeconds, podsNotReadyReport, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests } from "../src/platformInstall.ts";
+import { installedWithPodReports, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests } from "../src/platformInstall.ts";
 
 describe("platform install", () => {
   it("reports the pods not ready with the logs and events of the pricing ones", () => {
@@ -32,4 +32,13 @@ describe("platform install", () => {
     }
     assert.ok(script.endsWith("exit 1"));
   });
+
+  it("reconciles the reference data once and waits for it before the tests read any chain", () => {
+    const script = referenceDataReconciledOnce();
+
+    assert.match(script, /create job --from=cronjob\/instruments-api-reconcile-option-chains reference-data-reconciled-once/);
+    assert.match(script, /wait --for=condition=complete job\/reference-data-reconciled-once --timeout=10m/);
+    assert.ok(script.indexOf("create job") < script.indexOf("wait"));
+  });
 });
+

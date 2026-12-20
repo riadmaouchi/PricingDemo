@@ -141,7 +141,7 @@ public static class QuoteStreamMapping
             trade.QuoteVersion,
             trade.ExecutedAt);
 
-    public static QuoteRequestSettled ToSettledEvent(this QuoteStreamSnapshot request, DateTimeOffset settledAt) =>
+    public static QuoteRequestSettled ToSettledEvent(this QuoteStreamSnapshot request, DateTimeOffset settledAt, IReadOnlyList<MarkOutPoint>? markOuts = null) =>
         new(
             request.RequestId,
             request.ClientId,
@@ -164,7 +164,8 @@ public static class QuoteStreamMapping
             request.Trade?.Side.ToString(),
             request.Trade?.Price,
             request.RejectionReason,
-            [.. request.Decisions.Select(decision => new SettledRequestDecision(decision.At, decision.DecidedBy, decision.Kind.ToString(), decision.Detail))]);
+            [.. request.Decisions.Select(decision => new SettledRequestDecision(decision.At, decision.DecidedBy, decision.Kind.ToString(), decision.Detail))],
+            [.. (markOuts ?? []).Select(point => new SettledMarkOut(point.HorizonInMilliseconds, point.PackageMid, point.DeskMarkOutPerPackage, point.ReadAt))]);
 
     public static ListedTerms ToListedTerms(this OptionTheoreticalValueLine line) =>
         new(line.Right == OptionRightCode.Put ? QuotedRight.Put : QuotedRight.Call, line.Strike);

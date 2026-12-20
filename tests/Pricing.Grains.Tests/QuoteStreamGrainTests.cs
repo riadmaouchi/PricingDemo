@@ -973,6 +973,23 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_traded_request_marks_its_trade_out_at_each_horizon_before_it_archives_its_history()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSMARKOUT");
+        var quoted = await NextViewAsync(stream, view => view is { Ask: not null });
+        var requestId = stream.GetPrimaryKey();
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+        outcome.IsAccepted.ShouldBeTrue();
+        var archived = (await EventuallyAsync(() => PublishedTradesForTests.Shared.SettledOf(requestId), published => published.Count > 0)).ShouldHaveSingleItem();
+        var markOuts = archived.Request.MarkOuts.ShouldNotBeNull();
+        markOuts.Select(point => point.HorizonInMilliseconds).ShouldBe([100L, 200L, 300L]);
+        markOuts.ShouldAllBe(point => point.DeskMarkOutPerPackage == quoted.Ask!.Value - point.PackageMid);
+        markOuts.ShouldAllBe(point => point.ReadAt >= archived.Request.Decisions.Last(decision => decision.Kind == "Traded").DecidedAt);
+    }
+
+    [Fact]
     public async Task A_settled_request_archives_its_history_once_then_keeps_its_journal_only_for_the_retention()
     {
         var (stream, request) = await OpenOnQuotedChainAsync("RFSARCHIVE");

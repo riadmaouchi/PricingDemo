@@ -14,6 +14,8 @@ public sealed class QuotingGrainOptions
 
     public TimeSpan RefreshInterval { get; set; } = TimeSpan.FromMilliseconds(250);
 
+    public MarkOutSchedule MarkOut { get; set; } = MarkOutSchedule.Default;
+
     public decimal MaximumQuantity { get; set; } = 1_000m;
 
     public decimal MaximumPremiumPerTrade { get; set; } = 5_000_000m;

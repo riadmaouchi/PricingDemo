@@ -19,6 +19,7 @@ public sealed partial class QuoteStreamGrain(
     [FromKeyedServices(QuoteStreamJournal.UnpublishedLegs)] IDurableValue<Guid[]?> journaledUnpublishedLegs,
     [FromKeyedServices(QuoteStreamJournal.SettledAt)] IDurableValue<DateTimeOffset?> journaledSettledAt,
     [FromKeyedServices(QuoteStreamJournal.HistoryArchived)] IDurableValue<bool> journaledHistoryArchived,
+    [FromKeyedServices(QuoteStreamJournal.MarkOuts)] IDurableList<MarkOutPoint> journaledMarkOuts,
     IQuoteRequestJournalRetention journalRetention,
     IOptions<QuotingGrainOptions> options,
     IMessagePublisher publisher,
@@ -48,7 +49,9 @@ public sealed partial class QuoteStreamGrain(
     private CancellationTokenSource? pricingFeed;
     private DateTimeOffset? settledAt;
     private bool historyArchived;
-    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived)? persistedShape;
+    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived, int MarkOuts)? persistedShape;
+    private readonly List<MarkOutPoint> markOuts = [];
+    private static readonly TimeSpan MarkOutReadTimeout = TimeSpan.FromSeconds(2);
 
     public async Task<QuoteStreamView> OpenAsync(StreamRequest request)
     {
@@ -97,6 +100,7 @@ public sealed partial class QuoteStreamGrain(
         stream.RecordRestoration(timeProvider.GetUtcNow());
         settledAt = journaledSettledAt.Value;
         historyArchived = journaledHistoryArchived.Value;
+        markOuts.AddRange(journaledMarkOuts);
         var unpublished = (journaledUnpublishedLegs.Value ?? []).ToHashSet();
         unpublishedFills = new Queue<LegFill>(stream.LegFills.Where(fill => unpublished.Contains(fill.LegTradeId)));
         unpublishedTrade = unpublishedFills.Count > 0 ? stream.Trade : null;
@@ -450,6 +454,7 @@ public sealed partial class QuoteStreamGrain(
             await PersistIfChangedAsync();
         }
 
+        await SampleTheMarkOutWhenDueAsync();
         await ArchiveHistoryAsync();
         if (historyArchived && timeProvider.GetUtcNow() - settledAt >= options.Value.SettledStreamRetention)
         {
@@ -459,7 +464,10 @@ public sealed partial class QuoteStreamGrain(
 
     private async Task ArchiveHistoryAsync()
     {
-        if (historyArchived || stream is not { } settled || settledAt is not { } at)
+        if (historyArchived
+            || stream is not { } settled
+            || settledAt is not { } at
+            || !options.Value.MarkOut.IsComplete(settled.Trade, markOuts, timeProvider.GetUtcNow()))
         {
             return;
         }
@@ -467,7 +475,7 @@ public sealed partial class QuoteStreamGrain(
         try
         {
             var request = settled.Snapshot();
-            await publisher.PublishIdempotentlyAsync(QuotingTopics.RequestsSettled, request.RequestId.ToString(), request.RequestId.ToString(), request.ToSettledEvent(at), CancellationToken.None);
+            await publisher.PublishIdempotentlyAsync(QuotingTopics.RequestsSettled, request.RequestId.ToString(), request.RequestId.ToString(), request.ToSettledEvent(at, markOuts), CancellationToken.None);
             historyArchived = true;
             await PersistIfChangedAsync();
         }
@@ -476,6 +484,56 @@ public sealed partial class QuoteStreamGrain(
             LogHistoryArchivingDeferred(exception, settled.RequestId);
         }
     }
+
+    private async Task SampleTheMarkOutWhenDueAsync()
+    {
+        if (stream is not { Trade: { } trade } traded
+            || historyArchived
+            || options.Value.MarkOut.NextHorizonDue(trade, markOuts, timeProvider.GetUtcNow()) is not { } horizon)
+        {
+            return;
+        }
+
+        var legMids = new Dictionary<Guid, decimal>();
+        foreach (var chain in traded.Strategy.ChainsOfItsLegs())
+        {
+            var chainKey = OptionChainGrainKey.For(chain.UnderlyingSymbol, chain.ExpiryDate);
+            using var reading = new CancellationTokenSource(MarkOutReadTimeout, timeProvider);
+            try
+            {
+                await using var updates = GrainFactory.GetGrain<IOptionChainGrain>(chainKey)
+                    .WatchOptionsAsync(LegsOn(traded, chainKey), reading.Token)
+                    .GetAsyncEnumerator(reading.Token);
+                if (await updates.MoveNextAsync())
+                {
+                    var update = updates.Current;
+                    foreach (var leg in traded.Strategy.Legs)
+                    {
+                        if (FindLine(update, leg.Option.OptionId) is { } line && MarkOut.MidOf(line.ToPricingInputs(update)) is { } mid)
+                        {
+                            legMids[leg.Option.OptionId] = mid;
+                        }
+                    }
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException || reading.IsCancellationRequested)
+            {
+                LogMarkOutUnread(exception, traded.RequestId, (long)horizon.TotalMilliseconds);
+                return;
+            }
+        }
+
+        if (MarkOut.PackageMidOf(traded.Strategy, legMids) is not { } packageMid)
+        {
+            return;
+        }
+
+        markOuts.Add(MarkOut.PointOf(trade, horizon, packageMid, timeProvider.GetUtcNow()));
+        await PersistIfChangedAsync();
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Market of {RequestId} not read for its {HorizonInMilliseconds} ms mark-out; next refresh tries again")]
+    private partial void LogMarkOutUnread(Exception exception, Guid requestId, long horizonInMilliseconds);
 
     private async Task KeepTheArchivedJournalForItsRetentionAsync()
     {
@@ -570,8 +628,8 @@ public sealed partial class QuoteStreamGrain(
         this.RegisterGrainTimer(RefreshAsync, new GrainTimerCreationOptions(settings.RefreshInterval, settings.RefreshInterval) { KeepAlive = true });
     }
 
-    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived) ShapeOf(QuoteStream current) =>
-        (current.Decisions.Count, current.Status, current.Snapshot().LastPublishedVersion, unpublishedFills.Count, settledAt.HasValue, historyArchived);
+    private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived, int MarkOuts) ShapeOf(QuoteStream current) =>
+        (current.Decisions.Count, current.Status, current.Snapshot().LastPublishedVersion, unpublishedFills.Count, settledAt.HasValue, historyArchived, markOuts.Count);
 
     private async Task PersistIfChangedAsync()
     {
@@ -586,6 +644,11 @@ public sealed partial class QuoteStreamGrain(
         journaledUnpublishedLegs.Value = [.. unpublishedFills.Select(fill => fill.LegTradeId)];
         journaledSettledAt.Value = settledAt;
         journaledHistoryArchived.Value = historyArchived;
+        for (var index = journaledMarkOuts.Count; index < markOuts.Count; index++)
+        {
+            journaledMarkOuts.Add(markOuts[index]);
+        }
+
         try
         {
             await WriteStateAsync(CancellationToken.None);

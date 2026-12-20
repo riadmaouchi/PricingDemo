@@ -103,7 +103,7 @@ public sealed class OptionChainHubTests
         venues.DescribeVolatilitySurfaceAsync("BTC").Returns(new VolatilitySurfaceReading(comparedAt, 3, 0, 0, [],
         [
             new SurfaceSliceReading(0.5, 0.48, -0.3, 0.2, -0.04, 0.01),
-            new SurfaceSliceReading(0.1, 0.55, -0.3, 0.2, null, null),
+            new SurfaceSliceReading(0.1, 0.55, -0.3, 0.2),
             new SurfaceSliceReading(0.3, double.NaN, -0.3, 0.2, -0.02, 0.005),
         ]));
         venues.DescribeVolatilitySurfaceAsync("ETH").Returns((VolatilitySurfaceReading?)null);

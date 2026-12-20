@@ -58,4 +58,11 @@ public sealed class DeltaQuotedVolatilitiesTests
     [Fact]
     public void A_surface_without_variance_has_no_quote() =>
         DeltaQuotedVolatilities.Of(new SmileForTests(_ => 0), 0.25).ShouldBeNull();
+
+    [Fact]
+    public void A_smile_whose_upper_wing_never_falls_to_a_quarter_delta_has_no_quote()
+    {
+        DeltaQuotedVolatilities.Of(new SmileForTests(logMoneyness => logMoneyness == 0 ? 0.5 : 50), 0.25).ShouldBeNull();
+        DeltaQuotedVolatilities.Of(new SmileForTests(logMoneyness => logMoneyness <= 0 ? 0.5 : 50), 0.25).ShouldBeNull();
+    }
 }

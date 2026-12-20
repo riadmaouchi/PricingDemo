@@ -86,7 +86,7 @@ Risk: two Coyote engines in one process share static state; separate processes a
 | # | Action |
 |---|---|
 | 4.1 | Two Vitest projects: `node` for the DOM-free files, `jsdom` for the others; `testSetup.ts` split accordingly (the frozen clock stays in both) |
-| 4.2 | Measure `jsdom` against `happy-dom` on the DOM project before choosing; keep `jsdom` if any test changes behaviour |
+| 4.2 (done 20 December 2026: measured, `jsdom` kept, see benchmarks.md) | Measure `jsdom` against `happy-dom` on the DOM project before choosing; keep `jsdom` if any test changes behaviour |
 | 4.3 | Stryker JS `concurrency` follows the runner (4 in CI, 3 on the Mac) |
 
 ### Step 5 — Fixed cost of .NET jobs (expected: 1 to 2 min per job, estimate; runner minutes mostly)

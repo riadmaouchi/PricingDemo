@@ -99,3 +99,51 @@
     min-height: 2.75rem;
   }
 }
+
+.simple-chain-ticket-handle {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .simple-chain-ticket {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    max-height: 85vh;
+    border-top: 1px solid var(--border);
+    border-radius: 16px 16px 0 0;
+    background: var(--surface-1);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .simple-chain-ticket-handle {
+    display: block;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: var(--type-sm);
+  }
+
+  .simple-chain-ticket-handle::before {
+    content: "";
+    display: block;
+    width: 2.5rem;
+    height: 4px;
+    margin: 0 auto 0.35rem;
+    border-radius: 2px;
+    background: var(--border-strong);
+  }
+
+  .simple-chain-ticket-body {
+    overflow-y: auto;
+    padding: 0 0.75rem 0.75rem;
+  }
+
+  .simple-chain-ticket[data-collapsed="true"] .simple-chain-ticket-body {
+    display: none;
+  }
+}

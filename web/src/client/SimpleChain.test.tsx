@@ -82,6 +82,22 @@ describe("simple chain of the client", () => {
     expect(screen.getByTestId("ticket")).toHaveTextContent("Call 60000");
   });
 
+  it("holds the ticket in a sheet the client may collapse and open again, only once a ticket is open", () => {
+    view(boardOf());
+    expect(document.querySelector(".simple-chain-ticket")).toBeNull();
+
+    fireEvent.click(screen.getAllByRole("button", { name: /^Acheter|^Buy|^Demander|^Ask/ })[0] as HTMLElement);
+
+    const handle = screen.getByRole("button", { name: i18next.t("client.chain.hideTicket") });
+    expect(handle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(handle);
+    expect(screen.getByRole("button", { name: i18next.t("client.chain.showTicket") })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(document.querySelector(".simple-chain-ticket")).toHaveAttribute("data-collapsed", "true");
+  });
+
   it("shows prices without buttons when the client cannot request them or the market is unreliable", () => {
     view(boardOf({ IsSpotStale: true }));
 

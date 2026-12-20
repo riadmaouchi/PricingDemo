@@ -67,8 +67,12 @@ public readonly record struct LegPricingTrace(
     string? VolatilitySource,
     string? CarrySource,
     double MarketTheoreticalValue = double.NaN,
-    long DeskMarksVersion = 0)
+    long DeskMarksVersion = 0,
+    decimal? ScreenBid = null,
+    decimal? ScreenAsk = null)
 {
+    public decimal? ScreenMid => ScreenBid is { } bid && ScreenAsk is { } ask ? (bid + ask) / 2 : null;
+
     public static LegPricingTrace Of(Guid optionId, OptionPricingInputs inputs) =>
         new(
             optionId,
@@ -81,7 +85,9 @@ public readonly record struct LegPricingTrace(
             inputs.Conditions.VolatilitySource,
             inputs.Conditions.CarrySource,
             inputs.Conditions.MarketTheoreticalValue,
-            inputs.Conditions.DeskMarksVersion);
+            inputs.Conditions.DeskMarksVersion,
+            inputs.Screen.Bid,
+            inputs.Screen.Ask);
 }
 
 public readonly record struct AutomaticQuote(decimal? Bid, decimal? Ask, int SizeTicksOnBid, int SizeTicksOnAsk)

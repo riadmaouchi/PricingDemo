@@ -5,6 +5,7 @@ export function quoteStream(overrides: Partial<QuoteStreamMessage> = {}): QuoteS
     RequestId: "request-1",
     ClientId: "trader-1",
     ClientName: null,
+    ScreenMidAtTrade: null,
     OptionId: "option-1",
     UnderlyingSymbol: "BTC",
     ExpiryDate: "2026-12-25",

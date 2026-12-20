@@ -47,6 +47,19 @@ public sealed class VolatilityShiftTests
     }
 
     [Fact]
+    public void The_pricing_trace_of_a_leg_keeps_the_screen_market_it_was_priced_against_and_its_mid()
+    {
+        var inputs = Valued(3_601.3, vega: 1_000) with { Screen = new ScreenMarket(3_590m, 2m, 3_620m, 1m) };
+
+        var quote = Stream().Reprice(inputs, Now.AddSeconds(1)).ShouldNotBeNull();
+
+        var leg = quote.PricedWith.ShouldNotBeNull().ShouldHaveSingleItem();
+        (leg.ScreenBid, leg.ScreenAsk, leg.ScreenMid).ShouldBe((3_590m, 3_620m, 3_605m));
+        (LegPricingTrace.Of(Guid.NewGuid(), Valued(3_601.3, vega: 1_000)).ScreenMid).ShouldBeNull();
+        (LegPricingTrace.Of(Guid.NewGuid(), inputs with { Screen = new ScreenMarket(3_590m, 2m, null, 0m) }).ScreenMid).ShouldBeNull();
+    }
+
+    [Fact]
     public void A_shift_given_the_engine_values_is_quoted_at_once_at_those_values()
     {
         var stream = Stream();

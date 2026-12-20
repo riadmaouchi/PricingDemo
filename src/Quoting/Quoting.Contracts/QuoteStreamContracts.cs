@@ -79,7 +79,9 @@ public sealed record LegPricingView(
     [property: Id(7)] string? VolatilitySource,
     [property: Id(8)] string? CarrySource,
     [property: Id(9)] double MarketTheoreticalValue = double.NaN,
-    [property: Id(10)] long DeskMarksVersion = 0);
+    [property: Id(10)] long DeskMarksVersion = 0,
+    [property: Id(11)] decimal? ScreenBid = null,
+    [property: Id(12)] decimal? ScreenAsk = null);
 
 [GenerateSerializer]
 [Immutable]

@@ -1,0 +1,90 @@
+using Pricing.Contracts;
+using Quoting.Contracts;
+using Quoting.Entities;
+using Quoting.Grains;
+
+namespace Pricing.Grains.Tests;
+
+public sealed class QuoteStreamMappingTests
+{
+    private static readonly DateOnly Expiry = new(2026, 12, 25);
+
+    private static OptionTheoreticalValueLine Line(OptionRightCode right = OptionRightCode.Call) =>
+        new(Guid.NewGuid(), right, 60_000, 3_000, 0.5, 0.0001, 70, -90, 30,
+            2_990, 3_010, double.NaN, double.NaN, double.NaN, double.NaN, 5, 1.5, 2.5, 0.5);
+
+    private static OptionChainTheoreticalValuesUpdate Update() =>
+        new("BTC", Expiry, 7, new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero), 60_100, new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero),
+            4, IsSpotStale: true, IsExpired: true, OptionTheoreticalValueColumns.Of([]), 0.5, 60_400, "Smile", "PutCallParity", DeskMarksVersion: 3);
+
+    private static StreamRequest Request(string right) =>
+        new("client-1", Guid.NewGuid(), " btc ", Expiry, 60_000m, right, 1m);
+
+    [Fact]
+    public void A_request_reads_its_right_whatever_its_case_and_takes_a_call_for_anything_else()
+    {
+        Request("put").ToQuotedOption().Right.ShouldBe(QuotedRight.Put);
+        Request("Call").ToQuotedOption().Right.ShouldBe(QuotedRight.Call);
+        Request("Put").ToQuotedOption().UnderlyingSymbol.ShouldBe("BTC");
+    }
+
+    [Fact]
+    public void A_package_names_itself_and_reads_the_right_and_side_of_each_leg()
+    {
+        var request = Request("Call") with
+        {
+            Legs =
+            [
+                new StrategyLegRequest(Guid.NewGuid(), 60_000m, "PUT", 1, "buy"),
+                new StrategyLegRequest(Guid.NewGuid(), 62_000m, "Call", 2, "Sell", new DateOnly(2027, 1, 29)),
+            ],
+        };
+
+        var strategy = request.ToQuotedStrategy();
+
+        strategy.Name.ShouldBe("Strategy");
+        strategy.Legs.Select(leg => (leg.Option.Right, leg.Direction, leg.Option.ExpiryDate))
+            .ShouldBe([(QuotedRight.Put, ClientSide.Buy, Expiry), (QuotedRight.Call, ClientSide.Sell, new DateOnly(2027, 1, 29))]);
+        Should.Throw<ArgumentException>(() => (request with { Legs = [request.Legs![0], request.Legs[1] with { Direction = "Hold" }] }).ToQuotedStrategy());
+    }
+
+    [Fact]
+    public void A_rule_for_every_underlying_has_no_symbol_and_a_rule_for_one_keeps_it_trimmed()
+    {
+        QuoteStreamMapping.ToEntity(new AutoPricingRuleLine("  ", 1m, 2, 0)).UnderlyingSymbol.ShouldBeNull();
+        QuoteStreamMapping.ToEntity(new AutoPricingRuleLine(" BTC ", 1m, 2, 0)).UnderlyingSymbol.ShouldBe("BTC");
+    }
+
+    [Fact]
+    public void A_line_read_alone_is_fresh_and_unversioned_and_a_line_of_an_update_keeps_its_freshness()
+    {
+        var alone = Line().ToPricingInputs();
+        var ofTheUpdate = Line().ToPricingInputs(Update());
+
+        (alone.Conditions.DeskMarksVersion, alone.Conditions.ValuedAt, alone.Conditions.IsSpotStale, alone.Conditions.IsExpired)
+            .ShouldBe((0L, default(DateTimeOffset), false, false));
+        (ofTheUpdate.Conditions.DeskMarksVersion, ofTheUpdate.Conditions.ValuedAt, ofTheUpdate.Conditions.IsSpotStale, ofTheUpdate.Conditions.IsExpired)
+            .ShouldBe((3L, new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero), true, true));
+    }
+
+    [Fact]
+    public void A_screen_side_is_a_positive_price_and_an_amount_never_goes_below_zero()
+    {
+        Line().ToPricingInputs().Screen.ShouldBe(new ScreenMarket(2_990m, 1.5m, 3_010m, 2.5m));
+        (Line() with { BidPrice = 0, AskPrice = double.NaN, BidAmount = -1, AskAmount = double.NaN }).ToPricingInputs().Screen
+            .ShouldBe(new ScreenMarket(null, 0m, null, 0m));
+        (Line() with { BidPrice = -5, TickSize = -1 }).ToPricingInputs().Screen.Bid.ShouldBeNull();
+        (Line() with { TickSize = -1 }).ToPricingInputs().TickSize.ShouldBe(0m);
+        (Line() with { TickSize = 0 }).ToPricingInputs().TickSize.ShouldBe(0m);
+    }
+
+    [Fact]
+    public void A_listed_line_tells_its_right_and_a_side_is_read_only_when_it_is_buy_or_sell()
+    {
+        Line(OptionRightCode.Put).ToListedTerms().Right.ShouldBe(QuotedRight.Put);
+        Line().ToListedTerms().Right.ShouldBe(QuotedRight.Call);
+        QuoteStreamMapping.TryParseSide("sell", out var side).ShouldBeTrue();
+        side.ShouldBe(ClientSide.Sell);
+        QuoteStreamMapping.TryParseSide("7", out _).ShouldBeFalse();
+    }
+}

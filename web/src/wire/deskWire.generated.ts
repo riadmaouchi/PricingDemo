@@ -87,6 +87,8 @@ export type LegPricingMessage = {
   CarrySource: string;
   MarketTheoreticalValue: number;
   DeskMarksVersion: number;
+  ScreenBid: string | null;
+  ScreenAsk: string | null;
 };
 
 export type OptionChainComposition = {
@@ -184,6 +186,7 @@ export type QuoteStreamMessage = {
   Legs: StrategyLegMessage[];
   DeskPricing: DeskPricingMessage | null;
   ClientName: string | null;
+  ScreenMidAtTrade: string | null;
 };
 
 export type StrategyLegMessage = {

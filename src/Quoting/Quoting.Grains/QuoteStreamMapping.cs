@@ -82,7 +82,9 @@ public static class QuoteStreamMapping
             trace.VolatilitySource,
             trace.CarrySource,
             trace.MarketTheoreticalValue,
-            trace.DeskMarksVersion);
+            trace.DeskMarksVersion,
+            trace.ScreenBid,
+            trace.ScreenAsk);
 
     private static decimal? PriceOrNone(double price) => double.IsFinite(price) && price > 0 ? decimal.Round((decimal)price, 8) : null;
 

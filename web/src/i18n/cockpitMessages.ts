@@ -208,6 +208,11 @@ const cockpitMessageTree = {
       marketTooFast: { fr: "Marché trop agité", en: "Market moving too fast" },
       noAppetite: { fr: "Pas d'appétit sur ce strike", en: "No appetite at this strike" },
     },
+    pricedScreen: { fr: "Écran bid / ask", en: "Screen bid / ask" },
+    tradeAgainstScreenMid: {
+      fr: "Traité face à un milieu d'écran de {{mid}} : marge du desk {{edge}} par contrat",
+      en: "Traded against a screen mid of {{mid}}: desk edge {{edge}} per contract",
+    },
     arrived: { fr: "Nouvelle demande : {{client}} · {{option}}", en: "New request: {{client}} · {{option}}" },
     enableBrowserAlerts: { fr: "Alerter hors de l'onglet", en: "Alert outside the tab" },
     browserAlertsOn: { fr: "Alertes du navigateur actives", en: "Browser alerts on" },

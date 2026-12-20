@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CloudOffIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/kit/EmptyState";
+import { LoadingState } from "@/components/kit/LoadingState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -214,12 +217,22 @@ export function ParametersAndMarksView() {
         </label>
       </header>
       {parameters.isError && (
-        <p className="quote-notice" role="alert">
-          {t("parametersView.unavailable")}
-        </p>
+        <EmptyState
+          tone="error"
+          icon={<CloudOffIcon size={18} />}
+          title={t("parametersView.unavailable")}
+          hint={t("parametersView.unavailableHint")}
+        />
       )}
-      {!parameters.isError && rows.length === 0 && (
-        <p className="panel-hint">{parameters.isLoading ? t("parametersView.loading") : t("parametersView.empty")}</p>
+      {!parameters.isError && rows.length === 0 && parameters.isLoading && (
+        <LoadingState label={t("parametersView.loading")} />
+      )}
+      {!parameters.isError && rows.length === 0 && !parameters.isLoading && (
+        <EmptyState
+          icon={<SlidersHorizontalIcon size={18} />}
+          title={t("parametersView.emptyTitle")}
+          hint={t("parametersView.empty")}
+        />
       )}
       {rows.length > 0 && (
         <>

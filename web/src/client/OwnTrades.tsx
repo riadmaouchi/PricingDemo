@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import type { ChainSelection } from "../chains/useOptionChainStream";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { relativeTimeOf } from "../i18n/relativeTime";
 import { rejectionReasonShown } from "../quotes/quoteStreams";
 import { useDeskClock } from "../shell/deskClock";
+import { useNow } from "../shell/useNow";
 import { csvOf, exportFileNameOf, filteredBy, type OutcomeFilter, outcomeFilters } from "./activityExport";
 import { LivePortfolio } from "./LivePortfolio";
 import { portfolioOf } from "./portfolio";
@@ -71,7 +73,8 @@ export function OwnTrades({ onTrade, onShowChain }: Readonly<ChainNavigation> = 
   });
   const [filter, setFilter] = useState<OutcomeFilter>("all");
   const shown = filteredBy(requests.data ?? [], filter);
-  const today = new Date(useDeskClock().now()).toISOString().slice(0, 10);
+  const now = useNow(10_000);
+  const today = new Date(now).toISOString().slice(0, 10);
   const exportCsv = (exported: readonly OwnRequest[]) => {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([csvOf(exported)], { type: "text/csv;charset=utf-8" }));
@@ -155,7 +158,11 @@ export function OwnTrades({ onTrade, onShowChain }: Readonly<ChainNavigation> = 
                 key={request.requestId}
                 className={`own-trade own-trade--${outcomeOf(request.outcome).toLowerCase()}`}
               >
-                <td>{formatters.time.format(new Date(request.settledAt))}</td>
+                <td
+                  title={`${formatters.expiry.format(new Date(request.settledAt))} ${formatters.time.format(new Date(request.settledAt))}`}
+                >
+                  {relativeTimeOf(Date.parse(request.settledAt), now, formatters.relativeTime)}
+                </td>
                 <td>
                   <span className="own-trade-strategy">{request.strategyName}</span> {legsOf(request)}
                 </td>

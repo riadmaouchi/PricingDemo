@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { BriefcaseIcon, CloudOffIcon } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { EmptyState } from "@/components/kit/EmptyState";
+import { LoadingState } from "@/components/kit/LoadingState";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { describeExpiry } from "../chains/expiryCalendar";
 import type { TraderBoard } from "../chains/traderBoard";
@@ -259,12 +262,16 @@ export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>
         )}
       </header>
       {positions.isError && (
-        <p className="quote-notice" role="alert">
-          {t("positions.unavailable")}
-        </p>
+        <EmptyState
+          tone="error"
+          icon={<CloudOffIcon size={18} />}
+          title={t("positions.unavailable")}
+          hint={t("positions.unavailableHint", { seconds: refreshIntervalInMilliseconds / 1_000 })}
+        />
       )}
-      {!positions.isError && hasNoPosition && (
-        <p className="panel-hint">{positions.isLoading ? t("positions.loading") : t("positions.empty")}</p>
+      {!positions.isError && hasNoPosition && positions.isLoading && <LoadingState label={t("positions.loading")} />}
+      {!positions.isError && hasNoPosition && !positions.isLoading && (
+        <EmptyState icon={<BriefcaseIcon size={18} />} title={t("positions.emptyTitle")} hint={t("positions.empty")} />
       )}
       {!positions.isError && !hasNoPosition && (
         <>

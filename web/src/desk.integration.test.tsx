@@ -502,7 +502,7 @@ describe("pricing desk", () => {
     expect(within(navigation).getByRole("button", { name: "Trader" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("gives clients their own workspaces with the chain they follow as a first widget", async () => {
+  it("gives clients a trade workspace with the chain beside their activity, and a portfolio workspace", async () => {
     signedInRoles.current = ["client"];
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -518,8 +518,10 @@ describe("pricing desk", () => {
       { name: "Espaces de travail" },
       { timeout: lazyPanelTimeoutInMilliseconds },
     );
-    expect(within(workspace).getByRole("tab", { name: "Mon espace" })).toHaveAttribute("aria-selected", "true");
+    expect(within(workspace).getByRole("tab", { name: "Trader" })).toHaveAttribute("aria-selected", "true");
+    expect(within(workspace).getByRole("tab", { name: "Portefeuille" })).toHaveAttribute("aria-selected", "false");
     expect(within(workspace).getByRole("region", { name: "Chaîne d'options" })).toBeInTheDocument();
+    expect(within(workspace).getAllByRole("region", { name: "Mes trades" }).length).toBeGreaterThan(0);
     expect(
       within(workspace)
         .getAllByRole("option")

@@ -89,8 +89,16 @@ const cockpitViewMessageTree = {
     actions: { fr: "Actions", en: "Actions" },
     marksOf: { fr: "Marks du desk sur {{underlying}}", en: "Desk marks on {{underlying}}" },
     loading: { fr: "Chargement des paramètres…", en: "Loading the parameters…" },
-    empty: { fr: "Aucun paramètre : lancez une calibration.", en: "No parameters: run a calibration." },
+    empty: {
+      fr: "Lancez une calibration depuis la vue Marchés : les paramètres de chaque sous-jacent apparaîtront ici.",
+      en: "Run a calibration from the Markets view: the parameters of each underlying will show here.",
+    },
     unavailable: { fr: "Paramètres indisponibles.", en: "Parameters unavailable." },
+    unavailableHint: {
+      fr: "Le service des paramètres de pricing ne répond pas ; rechargez la vue dans un instant.",
+      en: "The pricing parameters service does not answer; reload the view in a moment.",
+    },
+    emptyTitle: { fr: "Aucun paramètre", en: "No parameters" },
   },
   blotter: {
     markOut: {
@@ -281,10 +289,15 @@ const cockpitViewMessageTree = {
     title: { fr: "Positions du desk", en: "Desk positions" },
     loading: { fr: "Chargement des positions…", en: "Loading positions…" },
     empty: {
-      fr: "Aucune position : aucune demande de prix n'a encore été exécutée.",
-      en: "No position: no request for stream has been executed yet.",
+      fr: "Les positions naissent des demandes de prix exécutées par les clients ; aucune ne l'a encore été.",
+      en: "Positions come from requests for a price the clients executed; none has been yet.",
     },
     unavailable: { fr: "Positions indisponibles pour le moment.", en: "Positions are unavailable for now." },
+    unavailableHint: {
+      fr: "Le service des positions ne répond pas ; la vue réessaie toutes les {{seconds}} s.",
+      en: "The positions service does not answer; the view tries again every {{seconds}} s.",
+    },
+    emptyTitle: { fr: "Aucune position", en: "No position" },
     option: { fr: "Option", en: "Option" },
     netQuantity: { fr: "Quantité nette", en: "Net quantity" },
     averageOpenPrice: { fr: "Prix moyen", en: "Average price" },

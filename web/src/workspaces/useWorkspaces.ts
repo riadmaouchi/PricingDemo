@@ -29,9 +29,12 @@ export function useWorkspaces(
   store: WorkspaceStore = gatewayWorkspaceStore,
   idOf: () => string = newWorkspaceId,
   channel: PreferenceChannel = deskPreferenceChannel,
+  firstWorkspacesOf?: (idOf: () => string) => UserWorkspaces,
 ) {
   const [workspaces, setWorkspaces] = useState<UserWorkspaces | null>(null);
-  const firstOf = useRef(() => firstWorkspaces(firstName, besideTheChain, idOf));
+  const firstOf = useRef(() =>
+    firstWorkspacesOf ? firstWorkspacesOf(idOf) : firstWorkspaces(firstName, besideTheChain, idOf),
+  );
   useEffect(() => {
     let isCurrent = true;
     const settle = (saved: UserWorkspaces | null) => {

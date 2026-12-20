@@ -94,6 +94,9 @@ export type DeskFormatters = {
   greek: Intl.NumberFormat;
   gamma: Intl.NumberFormat;
   amount: Intl.NumberFormat;
+  compactAmount: Intl.NumberFormat;
+  percent: Intl.NumberFormat;
+  relativeTime: Intl.RelativeTimeFormat;
   strike: Intl.NumberFormat;
   expiry: Intl.DateTimeFormat;
   time: Intl.DateTimeFormat;
@@ -123,6 +126,9 @@ export function formattersFor(language: DeskLanguage): DeskFormatters {
     }),
     greek: new Intl.NumberFormat(locale, { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
     amount: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
+    compactAmount: new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }),
+    percent: new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 }),
+    relativeTime: new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" }),
     ticks: new Intl.NumberFormat(locale, { maximumFractionDigits: 1, signDisplay: "exceptZero" }),
     gamma: new Intl.NumberFormat(locale, {
       minimumFractionDigits: 4,

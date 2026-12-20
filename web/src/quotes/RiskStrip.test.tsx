@@ -1,5 +1,7 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
+import type { VenueHealthMessage } from "../wire/deskWire.generated";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
 import type { DeskQuotingMessage } from "./quoteStreams";
 import { RiskStrip } from "./RiskStrip";
@@ -18,16 +20,21 @@ function deskOf(overrides: Partial<DeskQuotingMessage>): DeskQuotingMessage {
   };
 }
 
-function renderStrip(desk: DeskQuotingMessage) {
+const venueAt = (spotPrice: number) =>
+  ({ Venue: "deribit", SpotPrice: spotPrice, IsSpotFresh: true }) as unknown as VenueHealthMessage;
+
+function renderStrip(desk: DeskQuotingMessage, spots: VenueHealthMessage[] = []) {
   const client = {
     describeDesk: vi.fn(async () => desk),
     haltQuoting: vi.fn(async () => 2),
     resumeQuoting: vi.fn(async () => {}),
   } as unknown as QuoteRequestClient;
   render(
-    <QuoteRequestClientContext.Provider value={client}>
-      <RiskStrip />
-    </QuoteRequestClientContext.Provider>,
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QuoteRequestClientContext.Provider value={client}>
+        <RiskStrip readVenueHealth={async () => spots} />
+      </QuoteRequestClientContext.Provider>
+    </QueryClientProvider>,
   );
   return client;
 }
@@ -83,9 +90,11 @@ describe("RiskStrip", () => {
       .mockRejectedValueOnce(new Error("gateway down"))
       .mockResolvedValue(deskOf({ IsHalted: true }));
     render(
-      <QuoteRequestClientContext.Provider value={{ describeDesk } as unknown as QuoteRequestClient}>
-        <RiskStrip />
-      </QuoteRequestClientContext.Provider>,
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <QuoteRequestClientContext.Provider value={{ describeDesk } as unknown as QuoteRequestClient}>
+          <RiskStrip readVenueHealth={async () => []} />
+        </QuoteRequestClientContext.Provider>
+      </QueryClientProvider>,
     );
     const strip = await screen.findByRole("region", { name: i18next.t("riskStrip.title") });
     expect(strip).toHaveTextContent(i18next.t("riskStrip.flat"));
@@ -152,5 +161,24 @@ describe("RiskStrip", () => {
 
     await waitFor(() => expect(client.haltQuoting).toHaveBeenCalled());
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("proposes the hedge of each underlying delta in units at the composite spot, and none below a hundred dollars", async () => {
+    renderStrip(
+      deskOf({
+        Exposure: [
+          { UnderlyingSymbol: "BTC", DollarDelta: "33783", VegaPerVolatilityPoint: "-10" },
+          { UnderlyingSymbol: "ETH", DollarDelta: "-50", VegaPerVolatilityPoint: "0" },
+        ],
+      }),
+      [venueAt(46_920)],
+    );
+
+    const hedge = await screen.findByText(/BTC/, { selector: ".risk-strip-hedge" });
+    expect(hedge).toHaveAttribute("data-side", "Sell");
+    expect(hedge.textContent).toContain(
+      i18next.t("riskStrip.hedgeSell", { underlying: "BTC", units: "", dollars: "" }).split(" ")[0],
+    );
+    expect(screen.queryAllByText(/ETH/, { selector: ".risk-strip-hedge" })).toHaveLength(0);
   });
 });

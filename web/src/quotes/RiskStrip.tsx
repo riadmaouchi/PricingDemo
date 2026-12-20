@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { compositeSpotOf } from "../desk/spotIndex";
+import { describeVenues, useVenueHealth } from "../desk/venueHealth";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { deltaHedgeOf } from "./deltaHedge";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import { HaltQuoting } from "./HaltQuoting";
 import { limitUsagesOf } from "./limitUsage";
@@ -10,7 +13,30 @@ import "./RiskStrip.css";
 
 const riskRefreshInMilliseconds = 3_000;
 
-export function RiskStrip() {
+type HedgeProposalProps = { underlyingSymbol: string; dollarDelta: number; readVenueHealth: typeof describeVenues };
+
+function HedgeProposal({ underlyingSymbol, dollarDelta, readVenueHealth }: Readonly<HedgeProposalProps>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const health = useVenueHealth(underlyingSymbol, readVenueHealth);
+  const hedge = deltaHedgeOf(dollarDelta, compositeSpotOf(health.data ?? [])?.price ?? null);
+  if (hedge === null) {
+    return null;
+  }
+  return (
+    <output className="risk-strip-hedge" data-side={hedge.side}>
+      {t(hedge.side === "Sell" ? "riskStrip.hedgeSell" : "riskStrip.hedgeBuy", {
+        underlying: underlyingSymbol,
+        units: formatters.greek.format(hedge.units),
+        dollars: formatters.amount.format(Math.round(hedge.dollars)),
+      })}
+    </output>
+  );
+}
+
+export function RiskStrip({
+  readVenueHealth = describeVenues,
+}: Readonly<{ readVenueHealth?: typeof describeVenues }> = {}) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useDeskQuoteRequests();
@@ -84,6 +110,14 @@ export function RiskStrip() {
           </li>
         ))}
       </ul>
+      {desk.Exposure.map((exposure) => (
+        <HedgeProposal
+          key={exposure.UnderlyingSymbol}
+          underlyingSymbol={exposure.UnderlyingSymbol}
+          dollarDelta={Number(exposure.DollarDelta)}
+          readVenueHealth={readVenueHealth}
+        />
+      ))}
       <span className="risk-strip-switch">
         {desk.IsHalted ? (
           <Button type="button" size="sm" onClick={resume}>

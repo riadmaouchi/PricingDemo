@@ -62,3 +62,13 @@
 .risk-strip-switch {
   margin-left: auto;
 }
+
+.risk-strip-hedge {
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius);
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-family: var(--font-numeric);
+  font-size: var(--type-xs);
+  white-space: nowrap;
+}

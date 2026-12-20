@@ -27,6 +27,48 @@ public sealed class AutoPricingRulesTests
     }
 
     [Fact]
+    public void A_client_of_a_tier_is_priced_by_the_rule_of_its_tier_first_and_other_clients_never_by_it()
+    {
+        var rules = new AutoPricingRules(
+        [
+            new AutoPricingRule("BTC", 0, 3, 0),
+            new AutoPricingRule(null, 0, 1, 0, ClientTier: "Gold"),
+            new AutoPricingRule("BTC", 50, 2, 1, ClientTier: "gold"),
+        ]);
+
+        rules.PricingFor("BTC", 10, clientTier: "Gold").ShouldBe(new AutomaticPricing(1, 0));
+        rules.PricingFor("BTC", 60, clientTier: "Gold").ShouldBe(new AutomaticPricing(2, 1));
+        rules.PricingFor("BTC", 60, clientTier: "Silver").ShouldBe(new AutomaticPricing(3, 0));
+        rules.PricingFor("BTC", 60).ShouldBe(new AutomaticPricing(3, 0));
+    }
+
+    [Theory]
+    [InlineData("Gold", true)]
+    [InlineData(null, true)]
+    [InlineData("", false)]
+    [InlineData(" Gold", false)]
+    [InlineData("A tier name that is far longer than thirty-two characters", false)]
+    public void A_tier_is_named_by_a_short_trimmed_text(string? tier, bool isValid)
+    {
+        ClientTiers.IsTierName(tier).ShouldBe(isValid);
+        new AutoPricingRule(null, 0, 2, 0, ClientTier: tier).IsValid.ShouldBe(isValid);
+    }
+
+    [Fact]
+    public void A_client_is_placed_in_a_tier_and_taken_out_of_it()
+    {
+        var tiers = ClientTiers.None.With("client-1", "Gold").With("client-2", "Silver");
+
+        (tiers.TierOf("client-1"), tiers.TierOf("client-2"), tiers.TierOf("client-3")).ShouldBe(("Gold", "Silver", null));
+        tiers.With("client-1", null).TierOf("client-1").ShouldBeNull();
+        tiers.IsValid.ShouldBeTrue();
+        new ClientTiers(new Dictionary<string, string> { [""] = "Gold" }).IsValid.ShouldBeFalse();
+        new ClientTiers(new Dictionary<string, string> { ["client-1"] = " Gold" }).IsValid.ShouldBeFalse();
+        new ClientTiers(Enumerable.Range(0, ClientTiers.MaximumClients + 1).ToDictionary(index => $"client-{index}", _ => "Gold")).IsValid.ShouldBeFalse();
+        ClientTiers.None.TierByClient.ShouldBeEmpty();
+    }
+
+    [Fact]
     public void An_invalid_rule_is_never_applied()
     {
         Rules.PricingFor("SOL", 10).ShouldBe(new AutomaticPricing(2, 0));

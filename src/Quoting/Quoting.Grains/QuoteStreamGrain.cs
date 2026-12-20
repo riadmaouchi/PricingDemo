@@ -72,8 +72,10 @@ public sealed partial class QuoteStreamGrain(
         {
             ClientName = string.IsNullOrWhiteSpace(request.ClientName) ? null : request.ClientName,
         };
-        autoPricingRules = QuoteStreamMapping.ToEntity(await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeAutoPricingRulesAsync());
-        if (autoPricingRules.PricingFor(stream.Option.UnderlyingSymbol, stream.Quantity) is var ruled && ruled != AutomaticPricing.Default)
+        var rulesOfTheDesk = await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeAutoPricingRulesAsync();
+        autoPricingRules = QuoteStreamMapping.ToEntity(rulesOfTheDesk);
+        clientTier = rulesOfTheDesk.TierOf(request.ClientId);
+        if (autoPricingRules.PricingFor(stream.Option.UnderlyingSymbol, stream.Quantity, clientTier: clientTier) is var ruled && ruled != AutomaticPricing.Default)
         {
             stream.AdjustAutomaticPricing(ruled, timeProvider.GetUtcNow(), AutoPricingRulesAuthor);
         }
@@ -289,6 +291,7 @@ public sealed partial class QuoteStreamGrain(
 
     private bool isDeltaRuleSettled;
     private AutoPricingRules? autoPricingRules;
+    private string? clientTier;
 
     private void ApplyTheRuleOfItsDelta(QuoteStream followedStream)
     {
@@ -303,7 +306,7 @@ public sealed partial class QuoteStreamGrain(
         }
 
         isDeltaRuleSettled = true;
-        var ruled = autoPricingRules.PricingFor(followedStream.Option.UnderlyingSymbol, followedStream.Quantity, Math.Abs(inputs.Conditions.Delta));
+        var ruled = autoPricingRules.PricingFor(followedStream.Option.UnderlyingSymbol, followedStream.Quantity, Math.Abs(inputs.Conditions.Delta), clientTier);
         if (ruled != followedStream.AutomaticPricing)
         {
             followedStream.AdjustAutomaticPricing(ruled, timeProvider.GetUtcNow(), AutoPricingRulesAuthor);

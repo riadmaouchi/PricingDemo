@@ -6,6 +6,7 @@ export type AutoPricingRuleMessage = {
   MinimumEdgeInTicks: number;
   MinimumAbsoluteDelta: number | null;
   MaximumAbsoluteDelta: number | null;
+  ClientTier: string | null;
 };
 
 export type AutoPricingRulesMessage = {
@@ -13,12 +14,18 @@ export type AutoPricingRulesMessage = {
   IsFromConfiguration: boolean;
   ChangedBy: string | null;
   ChangedAtUnixMilliseconds: number | null;
+  ClientTiers: ClientTierMessage[];
 };
 
 export type BlotterChangesMessage = {
   IsSnapshot: boolean;
   Changed: QuoteStreamMessage[];
   Removed: string[];
+};
+
+export type ClientTierMessage = {
+  ClientId: string;
+  Tier: string;
 };
 
 export type DeskExposureMessage = {
@@ -268,6 +275,7 @@ export type QuoteRequestHubInvocations = {
   Resume: (requestId: string) => void;
   ResumeQuoting: () => void;
   SetAutoPricingRules: (rules: AutoPricingRuleMessage[]) => string | null;
+  SetClientTier: (clientId: string, tier: string | null) => string | null;
   ShiftVolatility: (requestId: string, volatilityPoints: number) => void;
 };
 

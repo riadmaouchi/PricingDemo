@@ -10,6 +10,7 @@ import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import "./AutoPricingRulesEditor.css";
 
 const columns = [
+  ["clientTier", "autoPricingRules.clientTier"],
   ["underlyingSymbol", "autoPricingRules.underlying"],
   ["minimumQuantity", "autoPricingRules.minimumQuantity"],
   ["halfSpreadInTicks", "autoPricingRules.halfSpread"],

@@ -110,6 +110,7 @@ const cockpitMessageTree = {
     fromConfiguration: { fr: "Règles de la configuration", en: "Rules from the configuration" },
     changed: { fr: "Modifiées par {{by}} à {{time}}", en: "Changed by {{by}} at {{time}}" },
     empty: { fr: "Aucune règle : demi-fourchette d'un tick", en: "No rule: one tick half spread" },
+    clientTier: { fr: "Niveau client (vide = tous)", en: "Client tier (empty = all)" },
     underlying: { fr: "Sous-jacent (vide = tous)", en: "Underlying (empty = all)" },
     minimumQuantity: { fr: "Quantité min.", en: "Min. quantity" },
     halfSpread: { fr: "Demi-fourchette (ticks)", en: "Half spread (ticks)" },
@@ -193,6 +194,14 @@ const cockpitMessageTree = {
       contracts: { fr: "Contrats traités", en: "Contracts traded" },
       sides: { fr: "{{bought}} achats · {{sold}} ventes", en: "{{bought}} buys · {{sold}} sells" },
       scope: { fr: "Sur les demandes que montre le blotter", en: "Over the requests the blotter shows" },
+      tier: { fr: "Niveau de prix", en: "Pricing tier" },
+      noTier: { fr: "Aucun niveau", en: "No tier" },
+      saveTier: { fr: "Enregistrer", en: "Save" },
+      tierSaved: {
+        fr: "Niveau enregistré : ses prochaines demandes suivront les règles de ce niveau.",
+        en: "Tier saved: its next requests follow the rules of that tier.",
+      },
+      tierRefused: { fr: "Niveau refusé (32 caractères au plus).", en: "Tier refused (32 characters at most)." },
     },
     passReasons: {
       sizeTooLarge: { fr: "Taille trop importante", en: "Size too large" },

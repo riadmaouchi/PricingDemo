@@ -55,8 +55,10 @@ function blotterClient(desk: DeskQuotingMessage = openDesk, alerts: BrowserAlert
       IsFromConfiguration: true,
       ChangedBy: null,
       ChangedAtUnixMilliseconds: null,
+      ClientTiers: [],
     })),
     setAutoPricingRules: vi.fn(async () => null),
+    setClientTier: vi.fn(async () => null),
   } satisfies QuoteRequestClient;
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

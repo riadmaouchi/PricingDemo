@@ -6,6 +6,7 @@ import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteReque
 const configured = {
   Rules: [
     {
+      ClientTier: null,
       UnderlyingSymbol: "BTC",
       MinimumQuantity: "10",
       HalfSpreadInTicks: 3,
@@ -18,6 +19,7 @@ const configured = {
   IsFromConfiguration: true,
   ChangedBy: null,
   ChangedAtUnixMilliseconds: null,
+  ClientTiers: [],
 };
 
 function renderEditor(setResult: string | null = null) {
@@ -32,6 +34,7 @@ function renderEditor(setResult: string | null = null) {
         ChangedAtUnixMilliseconds: 0,
       }),
     setAutoPricingRules: vi.fn(async () => setResult),
+    setClientTier: vi.fn(async () => null),
   } as unknown as QuoteRequestClient;
   render(
     <QuoteRequestClientContext.Provider value={client}>
@@ -59,6 +62,7 @@ describe("AutoPricingRulesEditor", () => {
     expect(vi.mocked(client.setAutoPricingRules).mock.calls[0]?.[0]).toEqual([
       { ...configured.Rules[0], HalfSpreadInTicks: 4 },
       {
+        ClientTier: null,
         UnderlyingSymbol: "ETH",
         MinimumQuantity: "0",
         HalfSpreadInTicks: 1,

@@ -62,5 +62,8 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
             ? Desk.SetAutoPricingRulesAsync(lines, DecidedBy)
             : Task.FromResult<string?>(IQuoteBlotterGrain.InvalidAutoPricingRules);
 
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public Task<string?> SetClientTier(string clientId, string? tier) => Desk.SetClientTierAsync(clientId, tier, DecidedBy);
+
     private IQuoteBlotterGrain Desk => Grains.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
 }

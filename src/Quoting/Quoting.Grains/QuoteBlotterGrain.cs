@@ -235,10 +235,32 @@ public sealed partial class QuoteBlotterGrain(
             : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint));
     }
 
-    public Task<AutoPricingRulesView> DescribeAutoPricingRulesAsync() =>
-        Task.FromResult(record.State.AutoPricingRules is { } stored
-            ? new AutoPricingRulesView([.. stored], false, record.State.AutoPricingRulesChangedBy, record.State.AutoPricingRulesChangedAt)
-            : new AutoPricingRulesView([.. options.Value.EffectiveAutoPricingRules().Rules.Select(QuoteStreamMapping.ToLine)], true, null, null));
+    public Task<AutoPricingRulesView> DescribeAutoPricingRulesAsync()
+    {
+        ClientTierLine[] tiers = [.. (record.State.ClientTiers ?? []).OrderBy(entry => entry.Key, StringComparer.Ordinal).Select(entry => new ClientTierLine(entry.Key, entry.Value))];
+        return Task.FromResult(record.State.AutoPricingRules is { } stored
+            ? new AutoPricingRulesView([.. stored], false, record.State.AutoPricingRulesChangedBy, record.State.AutoPricingRulesChangedAt, tiers)
+            : new AutoPricingRulesView([.. options.Value.EffectiveAutoPricingRules().Rules.Select(QuoteStreamMapping.ToLine)], true, null, null, tiers));
+    }
+
+    public async Task<string?> SetClientTierAsync(string clientId, string? tier, string decidedBy)
+    {
+        var current = new ClientTiers(record.State.ClientTiers ?? new Dictionary<string, string>());
+        var normalized = string.IsNullOrWhiteSpace(tier) ? null : tier.Trim();
+        var changed = current.With(clientId, normalized);
+        if (string.IsNullOrWhiteSpace(clientId) || !ClientTiers.IsTierName(normalized) || !changed.IsValid)
+        {
+            return IQuoteBlotterGrain.InvalidClientTier;
+        }
+
+        record.State.ClientTiers = new Dictionary<string, string>(changed.TierByClient);
+        await PersistAsync();
+        LogClientTierChanged(decidedBy, clientId, normalized ?? "none");
+        return null;
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{DecidedBy} placed client {ClientId} in tier {Tier}")]
+    private partial void LogClientTierChanged(string decidedBy, string clientId, string tier);
 
     public async Task<string?> SetAutoPricingRulesAsync(AutoPricingRuleLine[] rules, string decidedBy)
     {

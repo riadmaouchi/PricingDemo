@@ -316,6 +316,33 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_client_the_trader_placed_in_a_tier_is_priced_by_the_rule_of_its_tier()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var goldClient = $"client-{Guid.NewGuid():N}";
+        try
+        {
+            (await desk.SetClientTierAsync(goldClient, " ", "alice")).ShouldBeNull();
+            (await desk.SetClientTierAsync(goldClient, "Gold ", "alice")).ShouldBeNull();
+            (await desk.SetClientTierAsync("", "Gold", "alice")).ShouldBe(IQuoteBlotterGrain.InvalidClientTier);
+            (await desk.DescribeAutoPricingRulesAsync()).ClientTiers.ShouldNotBeNull().ShouldContain(new ClientTierLine(goldClient, "Gold"));
+
+            var (other, request) = await OpenOnQuotedChainAsync("RFSTIER");
+            var gold = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+            await gold.OpenAsync(request with { ClientId = goldClient });
+
+            var otherView = await other.DescribeAsync();
+            (otherView.HalfSpreadInTicks, otherView.SkewInTicks).ShouldNotBe((7, 1));
+            var goldView = await gold.DescribeAsync();
+            (goldView.HalfSpreadInTicks, goldView.SkewInTicks).ShouldBe((7, 1));
+        }
+        finally
+        {
+            await desk.SetClientTierAsync(goldClient, null, "test");
+        }
+    }
+
+    [Fact]
     public async Task Every_new_quote_of_a_request_records_how_long_after_the_valuation_of_its_chain_it_came()
     {
         var delays = new System.Collections.Concurrent.ConcurrentQueue<(double Seconds, string? Underlying)>();

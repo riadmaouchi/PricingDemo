@@ -68,10 +68,11 @@ public sealed record AutoPricingRuleMessage(
     int SkewInTicks,
     int MinimumEdgeInTicks,
     double? MinimumAbsoluteDelta,
-    double? MaximumAbsoluteDelta)
+    double? MaximumAbsoluteDelta,
+    string? ClientTier = null)
 {
     public static AutoPricingRuleMessage Of(AutoPricingRuleLine line) =>
-        new(line.UnderlyingSymbol, line.MinimumQuantity.ToString(CultureInfo.InvariantCulture), line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta);
+        new(line.UnderlyingSymbol, line.MinimumQuantity.ToString(CultureInfo.InvariantCulture), line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta, line.ClientTier);
 
     public static AutoPricingRuleLine[]? ToLines(AutoPricingRuleMessage?[]? rules)
     {
@@ -88,17 +89,29 @@ public sealed record AutoPricingRuleMessage(
                 return null;
             }
 
-            lines.Add(new AutoPricingRuleLine(rule.UnderlyingSymbol, minimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta));
+            lines.Add(new AutoPricingRuleLine(rule.UnderlyingSymbol, minimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta, rule.ClientTier));
         }
 
         return [.. lines];
     }
 }
 
-public sealed record AutoPricingRulesMessage(AutoPricingRuleMessage[] Rules, bool IsFromConfiguration, string? ChangedBy, long? ChangedAtUnixMilliseconds)
+public sealed record ClientTierMessage(string ClientId, string Tier);
+
+public sealed record AutoPricingRulesMessage(
+    AutoPricingRuleMessage[] Rules,
+    bool IsFromConfiguration,
+    string? ChangedBy,
+    long? ChangedAtUnixMilliseconds,
+    ClientTierMessage[] ClientTiers)
 {
     public static AutoPricingRulesMessage Of(AutoPricingRulesView view) =>
-        new([.. view.Rules.Select(AutoPricingRuleMessage.Of)], view.IsFromConfiguration, view.ChangedBy, view.ChangedAt?.ToUnixTimeMilliseconds());
+        new(
+            [.. view.Rules.Select(AutoPricingRuleMessage.Of)],
+            view.IsFromConfiguration,
+            view.ChangedBy,
+            view.ChangedAt?.ToUnixTimeMilliseconds(),
+            [.. (view.ClientTiers ?? []).Select(line => new ClientTierMessage(line.ClientId, line.Tier))]);
 }
 
 public sealed record DeskQuotingMessage(

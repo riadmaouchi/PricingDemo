@@ -408,7 +408,7 @@ public sealed class QuoteRequestHubTests
         var desk = Substitute.For<IQuoteBlotterGrain>();
         grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
         var changedAt = new DateTimeOffset(2026, 12, 19, 14, 0, 0, TimeSpan.Zero);
-        desk.DescribeAutoPricingRulesAsync().Returns(new AutoPricingRulesView([new AutoPricingRuleLine("BTC", 12.5m, 3, -1, 2, 0.4, 0.6)], false, "alice", changedAt));
+        desk.DescribeAutoPricingRulesAsync().Returns(new AutoPricingRulesView([new AutoPricingRuleLine("BTC", 12.5m, 3, -1, 2, 0.4, 0.6, "Gold")], false, "alice", changedAt, [new ClientTierLine("client-1", "Gold")]));
         desk.SetAutoPricingRulesAsync(Arg.Any<AutoPricingRuleLine[]>(), Arg.Any<string>()).Returns((string?)null);
         var hub = HubSignedInAs("sub-1", "alice");
 
@@ -417,16 +417,29 @@ public sealed class QuoteRequestHubTests
         var unreadable = await hub.SetAutoPricingRules([new AutoPricingRuleMessage(null, "many", 4, 0, 1, null, null)]);
         var missing = await hub.SetAutoPricingRules([null!]);
 
-        described.ShouldBe(new AutoPricingRulesMessage([new AutoPricingRuleMessage("BTC", "12.5", 3, -1, 2, 0.4, 0.6)], false, "alice", changedAt.ToUnixTimeMilliseconds()), new AutoPricingRulesComparer());
+        described.ShouldBe(new AutoPricingRulesMessage([new AutoPricingRuleMessage("BTC", "12.5", 3, -1, 2, 0.4, 0.6, "Gold")], false, "alice", changedAt.ToUnixTimeMilliseconds(), [new ClientTierMessage("client-1", "Gold")]), new AutoPricingRulesComparer());
         refusal.ShouldBeNull();
         await desk.Received(1).SetAutoPricingRulesAsync(Arg.Is<AutoPricingRuleLine[]>(lines => lines.Single() == new AutoPricingRuleLine(null, 100.5m, 4, 0, 1, null, 0.1)), "alice");
         (unreadable, missing).ShouldBe((IQuoteBlotterGrain.InvalidAutoPricingRules, IQuoteBlotterGrain.InvalidAutoPricingRules));
     }
 
+    [Fact]
+    public async Task A_trader_places_a_client_in_a_tier_in_its_own_name()
+    {
+        var desk = Substitute.For<IQuoteBlotterGrain>();
+        grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
+        desk.SetClientTierAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string>()).Returns((string?)null);
+
+        (await HubSignedInAs("sub-1", "alice").SetClientTier("client-1", "Gold")).ShouldBeNull();
+
+        await desk.Received(1).SetClientTierAsync("client-1", "Gold", "alice");
+    }
+
     private sealed class AutoPricingRulesComparer : IEqualityComparer<AutoPricingRulesMessage>
     {
         public bool Equals(AutoPricingRulesMessage? x, AutoPricingRulesMessage? y) =>
-            x is not null && y is not null && x.Rules.SequenceEqual(y.Rules) && (x.IsFromConfiguration, x.ChangedBy, x.ChangedAtUnixMilliseconds) == (y.IsFromConfiguration, y.ChangedBy, y.ChangedAtUnixMilliseconds);
+            x is not null && y is not null && x.Rules.SequenceEqual(y.Rules) && x.ClientTiers.SequenceEqual(y.ClientTiers)
+            && (x.IsFromConfiguration, x.ChangedBy, x.ChangedAtUnixMilliseconds) == (y.IsFromConfiguration, y.ChangedBy, y.ChangedAtUnixMilliseconds);
 
         public int GetHashCode(AutoPricingRulesMessage obj) => obj.Rules.Length;
     }
@@ -439,6 +452,7 @@ public sealed class QuoteRequestHubTests
     [InlineData(nameof(QuoteRequestHub.WatchBlotter), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.AdjustAutomaticPricing), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.PriceManually), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.SetClientTier), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.Pull), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.Resume), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.Reject), DeskRoles.TraderPolicy)]

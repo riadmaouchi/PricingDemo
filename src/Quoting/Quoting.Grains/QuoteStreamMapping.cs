@@ -38,10 +38,13 @@ public static class QuoteStreamMapping
     public static ChainGreeks ToEntity(DeskChainGreeks greeks) => new(greeks.UnderlyingSymbol, greeks.ExpiryDate, greeks.DollarDelta, greeks.VegaPerVolatilityPoint);
 
     public static AutoPricingRule ToEntity(AutoPricingRuleLine line) =>
-        new(string.IsNullOrWhiteSpace(line.UnderlyingSymbol) ? null : line.UnderlyingSymbol.Trim(), line.MinimumQuantity, line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta);
+        new(string.IsNullOrWhiteSpace(line.UnderlyingSymbol) ? null : line.UnderlyingSymbol.Trim(), line.MinimumQuantity, line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta, string.IsNullOrWhiteSpace(line.ClientTier) ? null : line.ClientTier.Trim());
 
     public static AutoPricingRuleLine ToLine(AutoPricingRule rule) =>
-        new(rule.UnderlyingSymbol, rule.MinimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta);
+        new(rule.UnderlyingSymbol, rule.MinimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta, rule.ClientTier);
+
+    public static string? TierOf(this AutoPricingRulesView view, string clientId) =>
+        view.ClientTiers?.FirstOrDefault(line => line.ClientId == clientId)?.Tier;
 
     public static AutoPricingRules ToEntity(AutoPricingRulesView view) => new([.. view.Rules.Select(ToEntity)]);
 

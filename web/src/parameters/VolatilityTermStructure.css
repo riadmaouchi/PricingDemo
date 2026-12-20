@@ -1,0 +1,35 @@
+.term-structure {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.term-structure-curve {
+  width: 100%;
+  max-width: 320px;
+  height: 80px;
+  overflow: visible;
+}
+
+.term-structure-curve path {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.term-structure-table {
+  border-collapse: collapse;
+  font-size: var(--type-sm);
+}
+
+.term-structure-table th,
+.term-structure-table td {
+  padding: 0.25rem 0.75rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.term-structure-table th[scope="row"] {
+  text-align: left;
+  font-weight: 500;
+}

@@ -257,6 +257,18 @@ export type VenueHealthMessage = {
   AreOptionsFresh: boolean;
 };
 
+export type VolatilityTermPointMessage = {
+  YearsToExpiry: number;
+  AtTheMoneyVolatility: number;
+  RiskReversal25Delta: number | null;
+  Butterfly25Delta: number | null;
+};
+
+export type VolatilityTermStructureMessage = {
+  ComparedAtUnixMilliseconds: number;
+  Points: VolatilityTermPointMessage[];
+};
+
 export type OptionChainHubInvocations = {
   ChangeDeskVolatilityMarks: (
     underlyingSymbol: string,
@@ -270,6 +282,7 @@ export type OptionChainHubInvocations = {
   DescribePricingInputs: (underlyingSymbol: string, expiryDate: string) => PricingInputsMessage | null;
   DescribeSpotHistory: (underlyingSymbol: string) => SpotHistoryMessage;
   DescribeVenues: (underlyingSymbol: string) => VenueHealthMessage[];
+  DescribeVolatilityTermStructure: (underlyingSymbol: string) => VolatilityTermStructureMessage | null;
   ValueSheetRows: (rows: PricingSheetRowMessage[]) => PricingSheetValueMessage[];
 };
 

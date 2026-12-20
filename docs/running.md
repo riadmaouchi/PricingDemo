@@ -215,7 +215,7 @@ node eng/deployLocalCommand.ts       # build the images, helmfile apply on the c
 node eng/destroyLocalCommand.ts
 ```
 
-No Cluster API nor Argo CD: Helmfile applies the releases directly and database migrations stay Helm `pre-install`/`pre-upgrade` hooks.
+No Cluster API nor Argo CD: Helmfile applies the releases directly and database migrations run as a Job Helm waits for on the first install, once the database exists, and as a Helm `pre-upgrade` hook afterwards.
 
 ---
 

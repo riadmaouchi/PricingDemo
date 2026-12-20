@@ -9,6 +9,7 @@ import { QuoteBlotter } from "./QuoteBlotter";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
 import type { DeskQuotingMessage, QuoteStreamMessage } from "./quoteStreams";
 import { quoteStream } from "./quoteStreams.testkit";
+import { readTraderAlerts, traderAlertStorageKey } from "./traderAlerts";
 
 const formatters = formattersFor("fr");
 const shown = (text: string) => text.replace(/\s+/g, " ");
@@ -681,6 +682,50 @@ describe("quote blotter", () => {
     );
     expect(row("other").querySelector(".blotter-client-tier")).toBeNull();
     expect(row("other").querySelector(".blotter-client-hits")).toBeNull();
+  });
+
+  it("keeps the sound and the quiet mode of the trader, and says nothing aloud while quiet", () => {
+    window.localStorage.removeItem(traderAlertStorageKey);
+    const chime = vi.fn();
+    const alerts = { permission: () => "granted" as const, requestPermission: vi.fn(), show: vi.fn() };
+    const { pushBlotter } = blotterClient(openDesk, alerts, noMarkOut, chime);
+    pushBlotter([quoteStream({ RequestId: "first" })]);
+
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("blotter.arrivalSound") }));
+    const quiet = screen.getByRole("button", { name: i18next.t("blotter.quietMode") });
+    fireEvent.click(quiet);
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    pushBlotter([quoteStream({ RequestId: "first" }), quoteStream({ RequestId: "second" })]);
+    hidden.mockRestore();
+
+    expect(quiet).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: i18next.t("blotter.arrivalSound") })).toBeDisabled();
+    expect(chime).not.toHaveBeenCalled();
+    expect(alerts.show).not.toHaveBeenCalled();
+    expect(readTraderAlerts(window.localStorage.getItem(traderAlertStorageKey))).toEqual({ sound: true, quiet: true });
+    window.localStorage.removeItem(traderAlertStorageKey);
+  });
+
+  it("warns once of a request about to expire, with the sound when it is on", () => {
+    window.localStorage.setItem(traderAlertStorageKey, JSON.stringify({ sound: true, quiet: false }));
+    const chime = vi.fn();
+    const warn = vi.spyOn(toast, "warning");
+    const { pushBlotter } = blotterClient(openDesk, browserWithoutAlerts, noMarkOut, chime);
+    const expiring = quoteStream({
+      RequestId: "expiring",
+      ClientId: "client-7",
+      ExpiresAtUnixMilliseconds: Date.now() + 10_000,
+    });
+
+    pushBlotter([expiring]);
+    pushBlotter([expiring]);
+
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0]?.[0]).toContain("client-7");
+    expect(warn.mock.calls[0]?.[0]).toContain("10");
+    expect(chime).toHaveBeenCalledOnce();
+    warn.mockRestore();
+    window.localStorage.removeItem(traderAlertStorageKey);
   });
 
   it("rejects only with a reason, and reports a rejection the request refuses", async () => {

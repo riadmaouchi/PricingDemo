@@ -172,6 +172,7 @@ mise run ci:integration [Project.IntegrationTests]
 mise run ci:group static|contracts|dotnet|mutation|desk|integration|images|benchmarks|watches
 mise run code:inspect [--record]
 mise run code:clean
+mise run workstation:hooks
 mise run platform:resize
 mise run platform:cluster-api [--apply]
 mise run platform:clock

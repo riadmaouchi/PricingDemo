@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { Fragment, lazy, Suspense, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import type { ChainSide } from "../chains/ChainGrid";
@@ -10,9 +10,12 @@ import { useQuoteTickets } from "../quotes/quoteTickets";
 import {
   type DeltaBand,
   deltaBands,
+  moneyLineIndexOf,
   quotesTheScreen,
+  type ShownSides,
   shownPrice,
   shownVolatility,
+  sidesShownAtFirst,
   strikesAroundTheMoney,
   withinDeltaBand,
 } from "./chainStrikes";
@@ -54,6 +57,7 @@ export function SimpleChain({
   const [showsEveryStrike, setShowsEveryStrike] = useState(false);
   const [showsGreeks, setShowsGreeks] = useState(false);
   const [deltaBand, setDeltaBand] = useState<DeltaBand>("all");
+  const [sides, setSides] = useState<ShownSides>(sidesShownAtFirst);
   const rows = useMemo(() => (board ? buildStrikeRows(board) : []), [board]);
   if (!board) {
     return <p className="panel-hint">{t("client.chain.waiting")}</p>;
@@ -97,6 +101,20 @@ export function SimpleChain({
     const value = (side === "call" ? row.call : row.put)?.[measure];
     return value === undefined || !Number.isFinite(value) ? "—" : formatters.greek.format(value);
   };
+  const showsCalls = sides !== "put";
+  const showsPuts = sides !== "call";
+  const columnCount =
+    1 +
+    (showsCalls ? priceMeasures.length + 1 + (showsGreeks ? 2 : 0) : 0) +
+    (showsPuts ? priceMeasures.length + 1 + (showsGreeks ? 2 : 0) : 0);
+  const isPriced = (row: StrikeRow) =>
+    priceMeasures.some(
+      (measure) =>
+        measure !== "MarkPrice" &&
+        ((showsCalls && shownPrice(row.call?.[measure]) !== null) ||
+          (showsPuts && shownPrice(row.put?.[measure]) !== null)),
+    );
+  const moneyLineIndex = moneyLineIndexOf(shown, reference);
   const volatility = (row: StrikeRow, side: ChainSide) => {
     const value = shownVolatility((side === "call" ? row.call : row.put)?.[volatilityMeasure]);
     return value === null ? "—" : formatters.volatility.format(value);
@@ -120,6 +138,20 @@ export function SimpleChain({
             ))}
           </select>
         </label>
+        <fieldset className="simple-chain-sides" aria-label={t("client.chain.sides")}>
+          {(["both", "call", "put"] as const).map((choice) => (
+            <Button
+              key={choice}
+              type="button"
+              variant={sides === choice ? "secondary" : "outline"}
+              size="sm"
+              aria-pressed={sides === choice}
+              onClick={() => setSides(choice)}
+            >
+              {t(`client.chain.sideChoices.${choice}`)}
+            </Button>
+          ))}
+        </fieldset>
         <Button
           variant="outline"
           size="sm"
@@ -141,45 +173,62 @@ export function SimpleChain({
         <caption className="sr-only">{t("client.chain.title", { underlying: board.UnderlyingSymbol })}</caption>
         <thead>
           <tr>
-            {showsGreeks && <th scope="col">{t("client.chain.callTheta")}</th>}
-            {showsGreeks && <th scope="col">{t("client.chain.callDelta")}</th>}
-            <th scope="col">{t(isIndicative ? "client.chain.callModelVolatility" : "client.chain.callVolatility")}</th>
-            {priceMeasures.map((measure) => (
-              <th key={measure} scope="col">
-                {t(`client.chain.call${measure}`)}
+            {showsCalls && showsGreeks && <th scope="col">{t("client.chain.callTheta")}</th>}
+            {showsCalls && showsGreeks && <th scope="col">{t("client.chain.callDelta")}</th>}
+            {showsCalls && (
+              <th scope="col">
+                {t(isIndicative ? "client.chain.callModelVolatility" : "client.chain.callVolatility")}
               </th>
-            ))}
+            )}
+            {showsCalls &&
+              priceMeasures.map((measure) => (
+                <th key={measure} scope="col">
+                  {t(`client.chain.call${measure}`)}
+                </th>
+              ))}
             <th scope="col">{t("client.chain.strike")}</th>
-            {priceMeasures.map((measure) => (
-              <th key={measure} scope="col">
-                {t(`client.chain.put${measure}`)}
-              </th>
-            ))}
-            <th scope="col">{t(isIndicative ? "client.chain.putModelVolatility" : "client.chain.putVolatility")}</th>
-            {showsGreeks && <th scope="col">{t("client.chain.putDelta")}</th>}
-            {showsGreeks && <th scope="col">{t("client.chain.putTheta")}</th>}
+            {showsPuts &&
+              priceMeasures.map((measure) => (
+                <th key={measure} scope="col">
+                  {t(`client.chain.put${measure}`)}
+                </th>
+              ))}
+            {showsPuts && (
+              <th scope="col">{t(isIndicative ? "client.chain.putModelVolatility" : "client.chain.putVolatility")}</th>
+            )}
+            {showsPuts && showsGreeks && <th scope="col">{t("client.chain.putDelta")}</th>}
+            {showsPuts && showsGreeks && <th scope="col">{t("client.chain.putTheta")}</th>}
           </tr>
         </thead>
         <tbody>
-          {shown.map((row) => (
-            <tr
-              key={row.strike}
-              className={row.moneyness === "at-the-money" ? "simple-chain-row--at-the-money" : undefined}
-            >
-              {showsGreeks && <td className="simple-chain-greek">{greek(row, "call", "Theta")}</td>}
-              {showsGreeks && <td className="simple-chain-greek">{greek(row, "call", "Delta")}</td>}
-              <td className="simple-chain-volatility">{volatility(row, "call")}</td>
-              {priceMeasures.map((measure) => (
-                <td key={measure}>{price(row, "call", measure)}</td>
-              ))}
-              <th scope="row">{formatters.strike.format(row.strike)}</th>
-              {priceMeasures.map((measure) => (
-                <td key={measure}>{price(row, "put", measure)}</td>
-              ))}
-              <td className="simple-chain-volatility">{volatility(row, "put")}</td>
-              {showsGreeks && <td className="simple-chain-greek">{greek(row, "put", "Delta")}</td>}
-              {showsGreeks && <td className="simple-chain-greek">{greek(row, "put", "Theta")}</td>}
-            </tr>
+          {shown.map((row, index) => (
+            <Fragment key={row.strike}>
+              {index === moneyLineIndex && (
+                <tr className="simple-chain-money-line">
+                  <td colSpan={columnCount}>
+                    {t("client.chain.moneyLine", { forward: formatters.price.format(reference) })}
+                  </td>
+                </tr>
+              )}
+              {isPriced(row) ? (
+                <tr className={row.moneyness === "at-the-money" ? "simple-chain-row--at-the-money" : undefined}>
+                  {showsCalls && showsGreeks && <td className="simple-chain-greek">{greek(row, "call", "Theta")}</td>}
+                  {showsCalls && showsGreeks && <td className="simple-chain-greek">{greek(row, "call", "Delta")}</td>}
+                  {showsCalls && <td className="simple-chain-volatility">{volatility(row, "call")}</td>}
+                  {showsCalls && priceMeasures.map((measure) => <td key={measure}>{price(row, "call", measure)}</td>)}
+                  <th scope="row">{formatters.strike.format(row.strike)}</th>
+                  {showsPuts && priceMeasures.map((measure) => <td key={measure}>{price(row, "put", measure)}</td>)}
+                  {showsPuts && <td className="simple-chain-volatility">{volatility(row, "put")}</td>}
+                  {showsPuts && showsGreeks && <td className="simple-chain-greek">{greek(row, "put", "Delta")}</td>}
+                  {showsPuts && showsGreeks && <td className="simple-chain-greek">{greek(row, "put", "Theta")}</td>}
+                </tr>
+              ) : (
+                <tr className="simple-chain-row--unpriced">
+                  <th scope="row">{formatters.strike.format(row.strike)}</th>
+                  <td colSpan={columnCount - 1}>{t("client.chain.noPriceNow")}</td>
+                </tr>
+              )}
+            </Fragment>
           ))}
         </tbody>
       </table>

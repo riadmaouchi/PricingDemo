@@ -6,9 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type DeskFormatters, useDeskFormatters } from "../i18n/deskLanguage";
+import { addQuoteMessages } from "../i18n/quoteMessages";
 import { type CrossedMarket, crossedMarketOf } from "./crossedMarkets";
 import { bestEdgeOf, isSignal, type MarketPosition, marketPositionOf, type TradeSignal } from "./marketPosition";
 import { marketMidOf, type OptionSideValues, type StrikeRow } from "./strikeRows";
+
+addQuoteMessages();
 
 export function formatMeasure(value: number | undefined, formatter: Intl.NumberFormat): string {
   return value === undefined || Number.isNaN(value) ? "—" : formatter.format(value);

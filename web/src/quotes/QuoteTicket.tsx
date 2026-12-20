@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { TraderBoard } from "../chains/traderBoard";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
+import { addQuoteMessages } from "../i18n/quoteMessages";
 import { type BrowserAlerts, notificationAlerts, useBrowserAlertPermission } from "./browserAlerts";
 import { useClientQuoteRequests } from "./clientQuoteRequests";
 import { useLaterExpiryOption } from "./laterExpiryOption";
@@ -46,6 +47,8 @@ import {
 import { usePriceFlash } from "./usePriceFlash";
 import { useStreamNotices } from "./useStreamNotices";
 import { reasonOf, useTicker } from "./useTicker";
+
+addQuoteMessages();
 
 type QuoteTicketProps = {
   option: QuotedOptionRequest;

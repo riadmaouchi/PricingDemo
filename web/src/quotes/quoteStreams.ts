@@ -1,7 +1,10 @@
 import type { DeskLanguage } from "../i18n/deskLanguage";
+import { addQuoteMessages } from "../i18n/quoteMessages";
 import type { Refined } from "../wire/deskWire";
 import type * as Wire from "../wire/deskWire.generated";
 import type { ListedStrike } from "./strategies";
+
+addQuoteMessages();
 
 type QuoteStreamStatus = "Streaming" | "Pulled" | "Accepted" | "Cancelled" | "Expired" | "Rejected";
 

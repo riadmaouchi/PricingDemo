@@ -606,3 +606,14 @@ Every client text (`clientMessages`) was given to `startDesk` and loaded with th
 | Client (`client.html`) | 108.9 KB | 108.9 KB |
 
 The texts of the blotter, positions, pricing sheets, parameters and marks, risk strip and automatic pricing rules (21 of the 27 KB of cockpit texts) were loaded with the cockpit although those views are lazy chunks; each feature added there pushed the startup towards its 202 KB budget (201.4 KB on the branch of #361). They now live in `cockpitViewMessages`, added when one of those views loads (`addCockpitViewMessages`), as the workspace and client texts already are.
+
+## The texts of requests for a price load with the components that use them (20 December 2026)
+
+`npm run build` then `npm run bundle:budget`, same machine, same lock file, `main` of 20 December.
+
+| Page | Before | Quote texts on demand |
+|---|---:|---:|
+| Client (`client.html`) | 109.0 KB | 106.6 KB |
+| Cockpit (`index.html`) | 196.0 KB | 193.6 KB |
+
+The `quotes` texts (a third of the shared texts) were part of the messages both pages load at startup, although only lazy components read them: the ticket, its payoff, its notices, the blotter, the grid and the inspector. They now live in `quoteMessages`, added when one of those modules loads (`addQuoteMessages`); the built startup chunks of both pages were checked to read no `quotes.` key before the move.

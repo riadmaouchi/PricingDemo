@@ -8,12 +8,12 @@ References: Deribit and OKX options (chain, Block RFQ taker), Paradigm taker, Bi
 
 | # | Capability | Best platforms | We have | Verdict |
 |---|---|---|---|---|
-| C1 | Chain with bid, ask, mark, implied volatility and greeks, centred on the money, filtered by delta or moneyness | Deribit, OKX, IBKR | Bid, ask, mid volatility, ten strikes around the forward | Partial: no mark, no greeks, no delta filter |
-| C2 | Market context: price of the underlying, change of the day, ATM volatility and its term structure | Deribit, Binance, Coinbase | Spot in the title only | Missing |
+| C1 | Chain with bid, ask, mark, implied volatility and greeks, centred on the money, filtered by delta or moneyness | Deribit, OKX, IBKR | Bid, ask and implied volatility per side, the indicative price and desk volatility when the screen is not licensed, delta and theta on demand (#344, #356) | Partial: no mark column, no delta filter |
+| C2 | Market context: price of the underlying, change of the day, ATM volatility and its term structure | Deribit, Binance, Coinbase | Price of the underlying, forward, implied volatility of the model and days to expiry above the chain (#341) | Partial: no change of the day, no term structure |
 | C3 | Strategy builder with presets, payoff, max gain and loss, breakevens, greeks in words | OptionStrat, tastytrade, Paradigm | Presets, editable legs, payoff, breakevens, sensitivities | Have |
-| C4 | Live executable price with countdown, protected trade action, receipt with the price against the screen | Reactive Trader, single-dealer platforms | Ticket with countdown, receipt with the executed price against the price clicked | Partial: no hold-to-trade, no price against the screen on the receipt |
+| C4 | Live executable price with countdown, protected trade action, receipt with the price against the screen | Reactive Trader, single-dealer platforms | Ticket with countdown; receipt with the executed price against the price clicked (#349) and against the screen mid (#350) | Partial: no hold-to-trade |
 | C5 | Partial size: a client asks for a size the dealer fills in part or prices in tranches | Paradigm, Deribit Block RFQ | All or nothing | Missing |
-| C6 | Portfolio marked live: positions, value at the market mid, P&L today and since the trade, greeks of the book | Deribit, IBKR, tastytrade | Net contracts and premium paid, marked live at the market mid (the theoretical value when the market is one-sided): market value, profit since the trades, delta and vega per point of the book (`LivePortfolio`, `portfolioMarks.ts`) | Have (P&L of the day still to come) |
+| C6 | Portfolio marked live: positions, value at the market mid, P&L today and since the trade, greeks of the book | Deribit, IBKR, tastytrade | Live value at the mid, profit against the premium paid, dollar delta and vega per point (#338, #348) | Have (P&L of the day still to come) |
 | C7 | Close or roll a position in one action (asks the opposite package, or the same strike at a later expiry) | tastytrade, IBKR | None | Missing |
 | C8 | What-if on my book: spot and volatility moves, expiry | thinkorswim, IBKR Risk Navigator | Spot, volatility and days-ahead what-if on the live portfolio | Have |
 | C9 | Execution quality: price against mid and against the dealer theoretical at the trade | Single-dealer platforms (TCA) | Trade against the screen mid on the receipt (licensed clients) and the desk edge against it on the blotter | Partial: no report over time |
@@ -27,14 +27,14 @@ References: Bloomberg RFQe and Tradeweb (dealer side), 360T, Deribit and Paradig
 
 | # | Capability | Best cockpits | We have | Verdict |
 |---|---|---|---|---|
-| T1 | Request queue sorted by deadline, countdown, client named, arrival alert | RFQe, Tradeweb | Sections, countdown bar, names (#334), toasts | Partial: no sound or browser alert, no unseen count in the rail |
+| T1 | Request queue sorted by deadline, countdown, client named, arrival alert | RFQe, Tradeweb | Inbox by section with deadlines and counts, client named, title count, browser alert on arrival (#346) and on limits (#365) | Partial: no sound |
 | T2 | Fair value against the market: desk fair, screen, edge in ticks per side | RFQe, Paradigm | Workbench with fair, screen, edge | Have |
-| T3 | Price in one hand movement: tick nudges, join or improve the screen, manual price, pass | RFQe | Keys J/K/X/←/→/P/R, shortcuts | Partial: pass has no preset reasons |
-| T4 | Client tiers: spread and skew per client tier and size bucket, applied when the request arrives | Bank desks, 360T | One automatic pricing per underlying, size and delta | Missing |
+| T3 | Price in one hand movement: tick nudges, join or improve the screen, manual price, pass | RFQe | Tick nudges, manual price, pass with preset reasons | Partial: pass reasons worded in the trader's language only |
+| T4 | Client tiers: spread and skew per client tier and size bucket, applied when the request arrives | Bank desks, 360T | Rules per client tier, the trader places each client in a tier (#340) | Have |
 | T5 | Inventory skew: lean the price against the desk delta and vega of the underlying | Bank desks | An inventory skew in ticks shown; rules lean automatically against the desk delta when given a maximum (decision 0039) | Have (vega lean to come) |
 | T6 | Volatility surface control: ATM and skew marks per expiry, market against marks, reason above a threshold | Bank desks | Desk marks with policy | Have |
 | T7 | Risk before the trade: desk delta and vega after the trade against limits | RFQe, bank desks | Exposure after the trade, limits, halt | Have |
-| T8 | Hedge: proposed delta hedge on the spot or futures venue after a trade, sent or recorded | Bank desks, Paradigm | None | Missing |
+| T8 | Hedge: proposed delta hedge on the spot or futures venue after a trade, sent or recorded | Bank desks, Paradigm | Proposed delta hedge per underlying in the risk strip (#343) | Partial: not sent nor recorded (no execution venue) |
 | T9 | Book risk ladder: P&L and greeks by spot and volatility move, expiry buckets | Bank desks, thinkorswim | P&L explain, what-if on the chain, ladder over every expiry of the underlying | Have |
 | T10 | Mark-out: P&L of each trade 1 s, 10 s, 1 min after, per client | Dealer analytics | Sampled by the request at 1 s, 10 s and 60 s and archived with it (decision 0038) | Have: per client over seven days on the client card of the cockpit |
 | T11 | Quote a package by leg or by package, and see each leg against its market | Paradigm | Package price split automatically | Partial |

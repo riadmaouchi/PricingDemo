@@ -11,6 +11,7 @@ import { type ChainSelection, type ShownStreamStatus, useOptionChainStream } fro
 import { QuoteTicketsProvider } from "../quotes/quoteTickets";
 import { canMakePrices, canRequestPrices, type SignedInTrader, useSignedInTrader } from "../session/useSignedInTrader";
 import type { WidgetKind } from "../workspaces/workspaces";
+import { DeskRail } from "./DeskRail";
 import { isDarkDeskTheme, useDeskTheme } from "./deskTheme";
 import { isPaletteShortcut } from "./paletteShortcut";
 import { SidePanelPicker } from "./SidePanelPicker";
@@ -137,116 +138,115 @@ export function DeskShell({
   );
   return (
     <QuoteTicketsProvider>
-      <div className="terminal">
-        {isPaletteOpen && (
-          <Suspense fallback={null}>
-            <CommandPalette
-              isOpen={isPaletteOpen}
-              onOpenChange={setIsPaletteOpen}
-              availableViews={availableViews}
-              onViewChange={setView}
-            />
-          </Suspense>
-        )}
-        <TopBar
-          traderName={trader.data.displayName}
-          status={shownStatus}
-          view={shownView}
-          availableViews={availableViews}
-          onViewChange={setView}
-          themePreference={preference}
-          onThemeChange={setPreference}
-          instrumentPicker={
-            <Suspense fallback={<span className="client-picker-placeholder">{selection.underlyingSymbol}</span>}>
-              <UnderlyingPicker
+      <div className="desk-frame">
+        <DeskRail view={shownView} availableViews={availableViews} onViewChange={setView} />
+        <div className="terminal">
+          {isPaletteOpen && (
+            <Suspense fallback={null}>
+              <CommandPalette
+                isOpen={isPaletteOpen}
+                onOpenChange={setIsPaletteOpen}
+                availableViews={availableViews}
+                onViewChange={setView}
+              />
+            </Suspense>
+          )}
+          <TopBar
+            traderName={trader.data.displayName}
+            themePreference={preference}
+            onThemeChange={setPreference}
+            instrumentPicker={
+              <Suspense fallback={<span className="client-picker-placeholder">{selection.underlyingSymbol}</span>}>
+                <UnderlyingPicker
+                  underlyingSymbol={selection.underlyingSymbol}
+                  onPick={(underlyingSymbol) => setSelection({ underlyingSymbol, expiryDate: "" })}
+                />
+              </Suspense>
+            }
+          />
+          <Suspense fallback={null}>{riskStripOf(trader.data)}</Suspense>
+          {(shownView === "chain" || shownView === "workspaces") && (
+            <>
+              <FavouriteTabs
+                favourites={favourites}
+                current={selection}
+                spots={favouriteSpots}
+                onOpen={setSelection}
+                onRemove={toggleFavourite}
+              />
+              <ExpiryStrip
                 underlyingSymbol={selection.underlyingSymbol}
-                onPick={(underlyingSymbol) => setSelection({ underlyingSymbol, expiryDate: "" })}
+                expiryDate={selection.expiryDate}
+                onSelect={selectExpiry}
+                onNearestExpiry={openNearestExpiryUnlessChosen}
               />
-            </Suspense>
-          }
-        />
-        <Suspense fallback={null}>{riskStripOf(trader.data)}</Suspense>
-        {(shownView === "chain" || shownView === "workspaces") && (
-          <>
-            <FavouriteTabs
-              favourites={favourites}
-              current={selection}
-              spots={favouriteSpots}
-              onOpen={setSelection}
-              onRemove={toggleFavourite}
-            />
-            <ExpiryStrip
-              underlyingSymbol={selection.underlyingSymbol}
-              expiryDate={selection.expiryDate}
-              onSelect={selectExpiry}
-              onNearestExpiry={openNearestExpiryUnlessChosen}
-            />
-          </>
-        )}
-        {shownView === "workspaces" && (
-          <main className="terminal-main terminal-main--full">
-            <Suspense fallback={<div className="grid-skeleton" />}>
-              <WorkspaceHost
-                besideTheChain={layout.sidePanel === "none" ? null : layout.sidePanel}
-                offeredKinds={cockpitWidgets}
-                renderWidget={(kind) => {
-                  if (kind === "chain") {
-                    return chainBoard;
-                  }
-                  if (kind === "smile") {
-                    return <SmileWidget board={board} theme={theme} />;
-                  }
-                  return fullWidthViewOf(kind as DeskView, board, selection.underlyingSymbol);
-                }}
-              />
-            </Suspense>
-          </main>
-        )}
-        {shownView === "chain" && (
-          <>
-            {arrangesPanels && (
-              <SidePanelPicker
-                sidePanel={layout.sidePanel}
-                onSidePanel={(sidePanel) => changeLayout({ ...layout, sidePanel })}
-              />
-            )}
-            <main className="terminal-main">
-              {arrangesPanels && layout.sidePanel !== "none" ? (
-                <Suspense fallback={<div className="grid-skeleton" />}>
-                  <ChainWorkspace
-                    board={chainBoard}
-                    side={
-                      <Suspense fallback={<div className="grid-skeleton" />}>
-                        {fullWidthViewOf(layout.sidePanel, board, selection.underlyingSymbol)}
-                      </Suspense>
+            </>
+          )}
+          {shownView === "workspaces" && (
+            <main className="terminal-main terminal-main--full">
+              <Suspense fallback={<div className="grid-skeleton" />}>
+                <WorkspaceHost
+                  besideTheChain={layout.sidePanel === "none" ? null : layout.sidePanel}
+                  offeredKinds={cockpitWidgets}
+                  renderWidget={(kind) => {
+                    if (kind === "chain") {
+                      return chainBoard;
                     }
-                    sidePanelPercent={layout.sidePanelPercent}
-                    onSidePanelPercent={(sidePanelPercent) => changeLayout({ ...layout, sidePanelPercent })}
-                  />
-                </Suspense>
-              ) : (
-                chainBoard
-              )}
+                    if (kind === "smile") {
+                      return <SmileWidget board={board} theme={theme} />;
+                    }
+                    return fullWidthViewOf(kind as DeskView, board, selection.underlyingSymbol);
+                  }}
+                />
+              </Suspense>
             </main>
-          </>
-        )}
-        {shownView !== "chain" && shownView !== "workspaces" && (
-          <main className="terminal-main terminal-main--full">
-            <Suspense fallback={<div className="grid-skeleton" />}>
-              {fullWidthViewOf(shownView, board, selection.underlyingSymbol)}
-            </Suspense>
-          </main>
-        )}
-        <StatusBar
-          status={shownStatus}
-          board={shownView === "chain" ? board : null}
-          now={now}
-          underlyingSymbol={selection.underlyingSymbol}
-          onOpenMarkets={() => setView("markets")}
-        />
-        <Suspense fallback={null}>
-          <Toaster theme={isDarkDeskTheme(theme) ? "dark" : "light"} position="bottom-right" />
-        </Suspense>
+          )}
+          {shownView === "chain" && (
+            <>
+              {arrangesPanels && (
+                <SidePanelPicker
+                  sidePanel={layout.sidePanel}
+                  onSidePanel={(sidePanel) => changeLayout({ ...layout, sidePanel })}
+                />
+              )}
+              <main className="terminal-main">
+                {arrangesPanels && layout.sidePanel !== "none" ? (
+                  <Suspense fallback={<div className="grid-skeleton" />}>
+                    <ChainWorkspace
+                      board={chainBoard}
+                      side={
+                        <Suspense fallback={<div className="grid-skeleton" />}>
+                          {fullWidthViewOf(layout.sidePanel, board, selection.underlyingSymbol)}
+                        </Suspense>
+                      }
+                      sidePanelPercent={layout.sidePanelPercent}
+                      onSidePanelPercent={(sidePanelPercent) => changeLayout({ ...layout, sidePanelPercent })}
+                    />
+                  </Suspense>
+                ) : (
+                  chainBoard
+                )}
+              </main>
+            </>
+          )}
+          {shownView !== "chain" && shownView !== "workspaces" && (
+            <main className="terminal-main terminal-main--full">
+              <Suspense fallback={<div className="grid-skeleton" />}>
+                {fullWidthViewOf(shownView, board, selection.underlyingSymbol)}
+              </Suspense>
+            </main>
+          )}
+          <StatusBar
+            status={shownStatus}
+            board={shownView === "chain" ? board : null}
+            now={now}
+            underlyingSymbol={selection.underlyingSymbol}
+            onOpenMarkets={() => setView("markets")}
+          />
+          <Suspense fallback={null}>
+            <Toaster theme={isDarkDeskTheme(theme) ? "dark" : "light"} position="bottom-right" />
+          </Suspense>
+        </div>
       </div>
     </QuoteTicketsProvider>
   );

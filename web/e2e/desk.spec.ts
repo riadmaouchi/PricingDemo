@@ -33,11 +33,11 @@ test("a trader sees the nearest bitcoin chain valued live", async ({ page }) => 
 });
 
 for (const width of [1280, 1600]) {
-  test(`the top bar keeps the sign-out button on screen at ${width} px`, async ({ page }) => {
+  test(`the top bar keeps the account menu on screen at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
 
-    const signOut = page.getByRole("button", { name: "Déconnexion" });
-    await expect(signOut).toBeInViewport({ ratio: 1 });
+    const account = page.getByRole("button", { name: /^Compte de / });
+    await expect(account).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
@@ -58,8 +58,8 @@ test("a trader finds ether with the autocomplete and its nearest expiry opens", 
 test("the chosen theme is applied to the whole desk and kept after a reload", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "terminal");
 
-  await page.getByRole("combobox", { name: "Thème" }).click();
-  await page.getByRole("option", { name: "Jour" }).click();
+  await page.getByRole("button", { name: /^Compte de / }).click();
+  await page.getByRole("radiogroup", { name: "Thème" }).getByRole("radio", { name: "Jour" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "day");
   const lightBackground = await page.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor);
 
@@ -144,7 +144,9 @@ test("the desk keeps at most one connection to the option chain hub while the tr
 });
 
 test("the trader reads the desk in English and keeps it after a reload", async ({ page }) => {
+  await page.getByRole("button", { name: /^Compte de / }).click();
   await page.getByRole("radiogroup", { name: "Langue" }).getByRole("radio", { name: "EN" }).click();
+  await page.keyboard.press("Escape");
 
   await expect(page.getByRole("combobox", { name: "Change underlying" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -152,6 +154,7 @@ test("the trader reads the desk in English and keeps it after a reload", async (
 
   await page.reload();
   await expect(page.getByRole("radio", { name: "Option chain" })).toBeVisible();
+  await page.getByRole("button", { name: /^Account of / }).click();
   await page.getByRole("radiogroup", { name: "Language" }).getByRole("radio", { name: "FR" }).click();
   await expect(page.getByRole("radio", { name: "Chaîne d'options" })).toBeVisible();
 });

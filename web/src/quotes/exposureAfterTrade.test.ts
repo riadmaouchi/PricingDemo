@@ -12,6 +12,7 @@ const desk: DeskQuotingMessage = {
   NetVegaPerVolatilityPoint: "-1000",
   MaximumNetDollarDeltaPerUnderlying: "5000000",
   MaximumNetVegaPerVolatilityPoint: "250000",
+  AbsenceHaltAtUnixMilliseconds: null,
 };
 
 const pricedWith = (delta: string, vega: string) =>

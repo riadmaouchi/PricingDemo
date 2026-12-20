@@ -14,6 +14,7 @@ const desk: DeskQuotingMessage = {
   NetVegaPerVolatilityPoint: "-260000",
   MaximumNetDollarDeltaPerUnderlying: "5000000",
   MaximumNetVegaPerVolatilityPoint: "250000",
+  AbsenceHaltAtUnixMilliseconds: null,
 };
 
 describe("risk strip", () => {

@@ -51,6 +51,9 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
     public Task ResumeQuoting() => Translated(() => Desk.ResumeQuotingAsync(DecidedBy));
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public Task ReportPresence() => Translated(() => Desk.ReportPresenceAsync(DecidedBy));
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
     public async Task<DeskQuotingMessage> DescribeDesk() => DeskQuotingMessage.Of(await Desk.DescribeDeskAsync());
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]

@@ -372,6 +372,15 @@ const cockpitViewMessageTree = {
     title: { fr: "Risque du desk", en: "Desk risk" },
     quoting: { fr: "Cotation ouverte", en: "Quoting" },
     halted: { fr: "Cotation arrêtée", en: "Quoting halted" },
+    haltedNoTrader: {
+      fr: "Cotation arrêtée : aucun trader devant le desk",
+      en: "Quoting halted: no trader at the desk",
+    },
+    absenceCountdown: {
+      fr: "Aucun trader actif : la cotation s'arrête dans {{seconds}} s",
+      en: "No active trader: quoting stops in {{seconds}} s",
+    },
+    imHere: { fr: "Je suis là", en: "I am here" },
     delta: { fr: "Delta {{underlying}}", en: "{{underlying}} delta" },
     netVega: { fr: "Vega net", en: "Net vega" },
     usage: {

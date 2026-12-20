@@ -72,3 +72,15 @@
   font-size: var(--type-xs);
   white-space: nowrap;
 }
+
+.risk-strip-absence {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}

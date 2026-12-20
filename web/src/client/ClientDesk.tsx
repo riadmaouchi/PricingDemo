@@ -5,10 +5,10 @@ import { type ChainSelection, useOptionChainStream } from "../chains/useOptionCh
 import { addClientMessages } from "../i18n/clientMessages";
 import { QuoteTicketsProvider } from "../quotes/quoteTickets";
 import { canRequestPrices, type SignedInTrader } from "../session/useSignedInTrader";
+import { AccountMenu } from "../shell/AccountMenu";
 import { type DeskTheme, type DeskThemePreference, isDarkDeskTheme } from "../shell/deskTheme";
 import { useNow } from "../shell/useNow";
 import type { WidgetKind } from "../workspaces/workspaces";
-import { ClientAccountMenu } from "./ClientAccountMenu";
 import { SimpleChain } from "./SimpleChain";
 
 addClientMessages();
@@ -84,7 +84,12 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
             ))}
           </nav>
           <span className="client-header-spacer" />
-          <ClientAccountMenu displayName={client.displayName} preference={preference} setPreference={setPreference} />
+          <AccountMenu
+            displayName={client.displayName}
+            label={t("client.account.open", { name: client.displayName })}
+            preference={preference}
+            setPreference={setPreference}
+          />
         </header>
         <main className="client-main">
           {section === "markets" && (

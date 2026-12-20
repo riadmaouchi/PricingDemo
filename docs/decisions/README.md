@@ -36,3 +36,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0037](0037-workspaces-of-free-widgets-per-user.md) | Named workspaces of freely placed widgets, per user | Accepted |
 | [0038](0038-mark-out-sampled-by-the-request-and-kept-in-the-history.md) | Mark-out sampled by the request, kept in the request history | Accepted |
 | [0039](0039-inventory-skew-applied-by-the-rules-off-by-default.md) | Inventory skew applied by the automatic pricing rules, off by default | Accepted |
+| [0040](0040-the-desk-halts-when-no-trader-is-present.md) | The desk halts when no trader is present | Accepted |

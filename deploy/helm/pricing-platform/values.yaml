@@ -493,3 +493,6 @@ services:
       requests: { cpu: 20m, memory: 32Mi }
       limits: { memory: 64Mi }
     autoscaling: { enabled: false }
+quoting:
+  traderAbsenceTimeout: "00:02:00"
+  traderAbsenceWarning: "00:00:30"

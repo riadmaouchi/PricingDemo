@@ -1,0 +1,63 @@
+# Feature challenge: what the client trades with and what the trader prices with (20 December 2026)
+
+The [overhaul plan](ui-overhaul-plan-2026-12-19.md) redesigns how both applications look. This document challenges what they do: each capability a professional taker or maker finds on the best platforms, what we have today, and what is missing. A row is "have" only when it works end to end on the workstation platform; a row the screens only hint at is "partial".
+
+## 1. Client: trade options as on the best taker platforms
+
+References: Deribit and OKX options (chain, Block RFQ taker), Paradigm taker, Binance options, tastytrade and IBKR (retail options), single-dealer platforms (Citi Velocity, UBS Neo).
+
+| # | Capability | Best platforms | We have | Verdict |
+|---|---|---|---|---|
+| C1 | Chain with bid, ask, mark, implied volatility and greeks, centred on the money, filtered by delta or moneyness | Deribit, OKX, IBKR | Bid, ask, mid volatility, ten strikes around the forward | Partial: no mark, no greeks, no delta filter |
+| C2 | Market context: price of the underlying, change of the day, ATM volatility and its term structure | Deribit, Binance, Coinbase | Spot in the title only | Missing |
+| C3 | Strategy builder with presets, payoff, max gain and loss, breakevens, greeks in words | OptionStrat, tastytrade, Paradigm | Presets, editable legs, payoff, breakevens, sensitivities | Have |
+| C4 | Live executable price with countdown, protected trade action, receipt with the price against the screen | Reactive Trader, single-dealer platforms | Ticket with countdown and receipt | Partial: no hold-to-trade, no price against the screen on the receipt |
+| C5 | Partial size: a client asks for a size the dealer fills in part or prices in tranches | Paradigm, Deribit Block RFQ | All or nothing | Missing |
+| C6 | Portfolio marked live: positions, value at the market mid, P&L today and since the trade, greeks of the book | Deribit, IBKR, tastytrade | Net contracts and premium paid | Partial: no live marks, no P&L, no greeks |
+| C7 | Close or roll a position in one action (asks the opposite package, or the same strike at a later expiry) | tastytrade, IBKR | None | Missing |
+| C8 | What-if on my book: spot and volatility moves, expiry | thinkorswim, IBKR Risk Navigator | None for clients (the trader has one) | Missing |
+| C9 | Execution quality: price against mid and against the dealer theoretical at the trade | Single-dealer platforms (TCA) | None | Missing |
+| C10 | Delta hedge leg (future or perpetual) added to a package | Paradigm "Add future" | None | Missing |
+| C11 | Notifications: price received, filled, about to expire, position near expiry | Deribit, Reactive Trader | Toasts in the page | Partial |
+| C12 | Phone-first: chain one side at a time, ticket as a bottom sheet | Binance, Robinhood | Bottom bar; chain as a squeezed table | Partial |
+
+## 2. Trader: price every request as in the best dealer cockpits
+
+References: Bloomberg RFQe and Tradeweb (dealer side), 360T, Deribit and Paradigm maker, bank option desks (pricing with tiers, skew, inventory and hedging).
+
+| # | Capability | Best cockpits | We have | Verdict |
+|---|---|---|---|---|
+| T1 | Request queue sorted by deadline, countdown, client named, arrival alert | RFQe, Tradeweb | Sections, countdown bar, names (#334), toasts | Partial: no sound or browser alert, no unseen count in the rail |
+| T2 | Fair value against the market: desk fair, screen, edge in ticks per side | RFQe, Paradigm | Workbench with fair, screen, edge | Have |
+| T3 | Price in one hand movement: tick nudges, join or improve the screen, manual price, pass | RFQe | Keys J/K/X/←/→/P/R, shortcuts | Partial: pass has no preset reasons |
+| T4 | Client tiers: spread and skew per client tier and size bucket, applied when the request arrives | Bank desks, 360T | One automatic pricing per underlying, size and delta | Missing |
+| T5 | Inventory skew: lean the price against the desk delta and vega of the underlying | Bank desks | An inventory skew in ticks shown | Partial: not applied automatically |
+| T6 | Volatility surface control: ATM and skew marks per expiry, market against marks, reason above a threshold | Bank desks | Desk marks with policy | Have |
+| T7 | Risk before the trade: desk delta and vega after the trade against limits | RFQe, bank desks | Exposure after the trade, limits, halt | Have |
+| T8 | Hedge: proposed delta hedge on the spot or futures venue after a trade, sent or recorded | Bank desks, Paradigm | None | Missing |
+| T9 | Book risk ladder: P&L and greeks by spot and volatility move, expiry buckets | Bank desks, thinkorswim | P&L explain, what-if on the chain | Partial: no ladder over the book |
+| T10 | Mark-out: P&L of each trade 1 s, 10 s, 1 min after, per client | Dealer analytics | None | Missing |
+| T11 | Quote a package by leg or by package, and see each leg against its market | Paradigm | Package price split automatically | Partial |
+| T12 | Automatic responder per rule, supervised, with a kill switch | Maker SDKs, RFQe auto-quoting | Rules price on arrival, halt | Have |
+| T13 | Audit: every decision with author, reason and prices, exported | Regulated dealers | Decision history, CSV export | Have |
+
+## 3. What to build, in order
+
+Ordered by what a professional user misses first; each ships with its tests, both languages, the three themes and its budgets.
+
+| Order | Item | Why first | Effort |
+|---|---|---|---|
+| 1 | C6 portfolio marked live, with P&L and greeks | A client who traded cannot see what the trade is worth | 3 d |
+| 2 | C7 close or roll in one action | The obvious next action on a position | 2 d |
+| 3 | T4 client tiers and size buckets | The core of dealer pricing; today every client gets the same spread | 4 d |
+| 4 | T3 pass with preset reasons | One key to decline, a reason the client understands | 1 d |
+| 5 | C2 market context on the trade page | A client decides with the market in view | 2 d |
+| 6 | T8 proposed delta hedge after a trade | A dealer never leaves a trade unhedged | 3 d |
+| 7 | C1 mark, greeks and a delta filter in the client chain | What every venue shows | 2 d |
+| 8 | T10 mark-out per trade and client | Tells which flow loses money | 3 d |
+| 9 | C4 hold-to-trade and the price against the screen on the receipt | Trust in the execution | 1 d |
+| 10 | T9 book risk ladder | The trader's end-of-day view | 3 d |
+| 11 | C9 execution quality, C8 what-if, C10 hedge leg, C5 partial size | Depth | 8 d |
+| 12 | T1 alerts, T5 automatic inventory skew, T11 quote by leg, C11, C12 | Polish of the main paths | 6 d |
+
+Items 1 and 2 touch the client app only; 3, 4 and 6 touch the quoting context and the cockpit; each is its own pull request.

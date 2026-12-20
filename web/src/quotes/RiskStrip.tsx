@@ -110,11 +110,8 @@ export function RiskStrip({
   if (desk === null) {
     return null;
   }
-  const dollars = (amount: number) => formatters.amount.format(Math.round(amount));
-  const percent = new Intl.NumberFormat(formatters.amount.resolvedOptions().locale, {
-    style: "percent",
-    maximumFractionDigits: 0,
-  });
+  const dollars = (amount: number) => formatters.compactAmount.format(Math.round(amount));
+  const percent = formatters.percent;
   return (
     <section className="risk-strip" aria-label={t("riskStrip.title")} data-halted={desk.IsHalted}>
       <output className="risk-strip-status">

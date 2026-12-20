@@ -205,6 +205,16 @@ describe("quote ticket", () => {
     );
   });
 
+  it("tells the client why the desk passed in the client's own language", async () => {
+    await streaming({ Status: "Rejected", RejectionReason: "reason:sizeTooLarge" });
+
+    expect(
+      await screen.findByText(
+        i18next.t("quotes.rejectedBecause", { reason: i18next.t("quotes.passReasons.sizeTooLarge") }),
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("trades with the pointer only once the button is held, cancels on an early release, and at once from the keyboard", async () => {
     const { client } = await streaming();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: deskTestInstant });

@@ -362,6 +362,11 @@ describe("desk positions panel", () => {
     expect(parts[i18next.t("positions.explain.delta")]).toBe(formatters.price.format(2 * 0.5 * 100));
     expect(parts[i18next.t("positions.explain.marks")]).toBe(formatters.price.format(2 * (120 - 100)));
     expect(parts[i18next.t("positions.explain.total")]).toBe(formatters.price.format(2 * 70));
+    const deltaBar = explain.querySelector<HTMLElement>(".desk-explain-part--delta .desk-explain-bar");
+    expect(explain.querySelector(".desk-explain-part--delta")).toHaveClass("desk-explain-part--gain");
+    expect(deltaBar?.style.left).toBe("0%");
+    expect(Number.parseFloat(deltaBar?.style.width ?? "0")).toBeGreaterThan(0);
+    expect(explain.querySelector(".desk-explain-part--total")).toHaveClass("desk-explain-part--gain");
     expect(explain.querySelector("h3")?.textContent).toContain(
       i18next.t("positions.explain.since", { time: formatters.time.format(Date.UTC(2026, 11, 3, 9)) }),
     );
@@ -372,6 +377,27 @@ describe("desk positions panel", () => {
     expect(renewed.querySelector(".desk-explain-part--total dd")?.textContent).toBe(formatters.price.format(0));
     expect(renewed.querySelector("h3")?.textContent).toContain(
       i18next.t("positions.explain.since", { time: formatters.time.format(Date.UTC(2026, 11, 3, 10)) }),
+    );
+  });
+
+  it("lays out the expiries the book still holds, the next one marked when it expires within a day", async () => {
+    deskWith([
+      position({ optionId: "christmas", expiryDate: "2026-12-25", netQuantity: -3 }),
+      position({ optionId: "tomorrow", expiryDate: "2026-12-04", netQuantity: 2, underlyingSymbol: "ETH" }),
+      position({ optionId: "flat", expiryDate: "2026-12-11", netQuantity: 0 }),
+    ]);
+
+    const calendar = await screen.findByRole("region", { name: i18next.t("positions.expiries.title") });
+    const expiries = within(calendar).getAllByRole("listitem");
+    expect(expiries.map((expiry) => expiry.querySelector(".book-expiry-date")?.textContent)).toEqual([
+      formatters.expiry.format(new Date("2026-12-04T00:00:00Z")),
+      formatters.expiry.format(new Date("2026-12-25T00:00:00Z")),
+    ]);
+    expect(expiries[0]).toHaveClass("book-expiry--soon");
+    expect(expiries[0]).toHaveTextContent("ETH");
+    expect(expiries[1]).not.toHaveClass("book-expiry--soon");
+    expect(expiries[1]).toHaveTextContent(
+      i18next.t("positions.expiries.holding", { count: 1, contracts: formatters.amount.format(3) }),
     );
   });
 });

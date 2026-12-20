@@ -140,6 +140,11 @@ const quoteMessageTree = {
       buy: { fr: "Acheter {{quantity}}", en: "Buy {{quantity}}" },
       sell: { fr: "Vendre {{quantity}}", en: "Sell {{quantity}}" },
     },
+    passReasons: {
+      sizeTooLarge: { fr: "Taille trop importante", en: "Size too large" },
+      marketTooFast: { fr: "Marché trop agité", en: "Market moving too fast" },
+      noAppetite: { fr: "Pas d'appétit sur ce strike", en: "No appetite at this strike" },
+    },
     rejectedBecause: { fr: "Refusé par le desk : {{reason}}", en: "Rejected by the desk: {{reason}}" },
     failed: { fr: "Demande refusée : {{reason}}", en: "Request refused: {{reason}}" },
     side: {

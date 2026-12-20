@@ -773,10 +773,6 @@ input {
   line-height: 1.45;
 }
 
-.panel-hint--alert {
-  color: var(--negative);
-}
-
 .action {
   display: flex;
   flex-direction: column;

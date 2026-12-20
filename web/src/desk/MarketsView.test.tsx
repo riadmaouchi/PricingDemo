@@ -72,10 +72,10 @@ describe("markets view", () => {
     );
 
     const spotIndex = screen.getByRole("region", { name: i18next.t("markets.spotIndex") });
-    expect(await within(spotIndex).findByText(i18next.t("markets.unavailable"))).toHaveClass(
-      "panel-hint",
-      "panel-hint--alert",
-    );
+    const alert = await within(spotIndex).findByRole("alert");
+    expect(alert).toHaveClass("empty-state--error");
+    expect(alert).toHaveTextContent(i18next.t("markets.unavailable"));
+    expect(alert).toHaveTextContent(i18next.t("markets.unavailableHint"));
     expect(within(spotIndex).queryByRole("table")).not.toBeInTheDocument();
     expect(
       within(screen.getByRole("region", { name: i18next.t("markets.optionQuotes") })).getByRole("table"),

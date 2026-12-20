@@ -1,5 +1,5 @@
 import type { OwnRequest } from "./OwnTrades";
-import { portfolioOf } from "./portfolio";
+import { chainsNearExpiryOf, type PortfolioLine, portfolioOf } from "./portfolio";
 
 const leg = (
   optionId: string,
@@ -64,5 +64,51 @@ describe("client portfolio", () => {
     const portfolio = portfolioOf([request({}), request({ tradeSide: "Sell" })], "2026-12-18");
 
     expect([portfolio.lines, portfolio.netPremiumPaid]).toEqual([[], 0]);
+  });
+});
+
+describe("positions near their expiry", () => {
+  const line = (overrides: Partial<PortfolioLine>): PortfolioLine => ({
+    optionId: "o",
+    underlyingSymbol: "BTC",
+    expiryDate: "2026-12-04",
+    strike: 60_000,
+    right: "Call",
+    netContracts: 1,
+    isExpired: false,
+    ...overrides,
+  });
+  const now = Date.UTC(2026, 11, 3, 10, 0, 0);
+
+  it("lists each chain held that expires within a day, soonest first, with the hours left and its positions", () => {
+    const near = chainsNearExpiryOf(
+      {
+        lines: [
+          line({ optionId: "a" }),
+          line({ optionId: "b", right: "Put" }),
+          line({ optionId: "c", underlyingSymbol: "ETH" }),
+          line({ optionId: "d", expiryDate: "2026-12-05" }),
+          line({ optionId: "e", expiryDate: "2026-12-03" }),
+          line({ optionId: "f", expiryDate: "2026-12-02", isExpired: true }),
+        ],
+        netPremiumPaid: 0,
+        trades: 1,
+      },
+      now,
+    );
+
+    expect(near).toEqual([
+      { underlyingSymbol: "BTC", expiryDate: "2026-12-04", hoursLeft: 22, positions: 2 },
+      { underlyingSymbol: "ETH", expiryDate: "2026-12-04", hoursLeft: 22, positions: 1 },
+    ]);
+  });
+
+  it("counts at least one hour left in the last minutes, and nothing a day and a minute before", () => {
+    const cutoff = Date.UTC(2026, 11, 4, 8, 0, 0);
+    const held = { lines: [line({})], netPremiumPaid: 0, trades: 1 };
+
+    expect(chainsNearExpiryOf(held, cutoff - 60_000)[0]?.hoursLeft).toBe(1);
+    expect(chainsNearExpiryOf(held, cutoff - 24 * 3_600_000)[0]?.hoursLeft).toBe(24);
+    expect(chainsNearExpiryOf(held, cutoff - 24 * 3_600_000 - 60_000)).toEqual([]);
   });
 });

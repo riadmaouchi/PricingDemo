@@ -1,6 +1,7 @@
 import { BriefcaseIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { Button } from "@/components/ui/button";
 import { quoteRequestOf } from "../chains/quoteRequests";
@@ -11,8 +12,9 @@ import { useDeskFormatters } from "../i18n/deskLanguage";
 import { chainNameOf } from "../i18n/optionNames";
 import type { QuotedOptionRequest } from "../quotes/quoteStreams";
 import { useQuoteTickets } from "../quotes/quoteTickets";
+import { useNow } from "../shell/useNow";
 import { PortfolioWhatIf } from "./PortfolioWhatIf";
-import type { Portfolio, PortfolioLine } from "./portfolio";
+import { chainsNearExpiryOf, type Portfolio, type PortfolioLine } from "./portfolio";
 import { chainKeyOf, liveChainsOf, portfolioValuationOf } from "./portfolioMarks";
 import "./LivePortfolio.css";
 
@@ -72,6 +74,24 @@ export function LivePortfolio({ portfolio, onTrade, onShowChain }: Readonly<Live
     [],
   );
   const valuation = portfolioValuationOf(portfolio, boards);
+  const now = useNow(60_000);
+  const nearExpiry = chainsNearExpiryOf(portfolio, now);
+  const warnedChains = useRef(new Set<string>());
+  const expiryWarningOf = (chain: (typeof nearExpiry)[number]) =>
+    t("client.portfolio.nearExpiry", {
+      count: chain.positions,
+      chain: chainNameOf(chain.underlyingSymbol, chain.expiryDate, formatters),
+      hours: chain.hoursLeft,
+    });
+  useEffect(() => {
+    for (const chain of nearExpiry) {
+      const key = chainKeyOf(chain);
+      if (!warnedChains.current.has(key)) {
+        warnedChains.current.add(key);
+        toast.warning(expiryWarningOf(chain));
+      }
+    }
+  });
   const amount = (value: number | null) => (value === null ? "—" : formatters.price.format(value));
   const greek = (value: number | null) => (value === null ? "—" : formatters.greek.format(value));
   return (
@@ -126,6 +146,13 @@ export function LivePortfolio({ portfolio, onTrade, onShowChain }: Readonly<Live
               <dd>{amount(valuation.vegaPerVolatilityPoint)}</dd>
             </div>
           </dl>
+          {nearExpiry.length > 0 && (
+            <ul className="portfolio-expiry-warnings" aria-label={t("client.portfolio.nearExpiryTitle")}>
+              {nearExpiry.map((chain) => (
+                <li key={chainKeyOf(chain)}>{expiryWarningOf(chain)}</li>
+              ))}
+            </ul>
+          )}
           <PortfolioWhatIf valuation={valuation} />
           {valuation.profitAndLoss === null && valuation.lines.some((line) => line.isExpired) && (
             <p className="panel-hint">{t("client.portfolio.expiredHint")}</p>

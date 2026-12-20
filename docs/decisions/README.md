@@ -34,3 +34,5 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0035](0035-expired-positions-settle-at-the-deribit-delivery-price.md) | Expired positions settle at the Deribit delivery price | Accepted |
 | [0036](0036-the-listed-chain-event-stays-without-a-consumer.md) | The listed chain event stays, without a consumer | Accepted |
 | [0037](0037-workspaces-of-free-widgets-per-user.md) | Named workspaces of freely placed widgets, per user | Accepted |
+| [0038](0038-mark-out-sampled-by-the-request-and-kept-in-the-history.md) | Mark-out sampled by the request, kept in the request history | Accepted |
+| [0039](0039-inventory-skew-applied-by-the-rules-off-by-default.md) | Inventory skew applied by the automatic pricing rules, off by default | Accepted |

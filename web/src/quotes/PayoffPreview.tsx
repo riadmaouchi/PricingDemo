@@ -1,7 +1,10 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { addQuoteMessages } from "../i18n/quoteMessages";
 import { type PayoffLeg, payoffAtExpiry, payoffSummaryOf, spotRangeOf } from "./payoff";
+
+addQuoteMessages();
 
 const width = 280;
 const height = 110;

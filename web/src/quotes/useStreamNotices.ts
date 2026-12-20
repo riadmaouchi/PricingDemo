@@ -1,10 +1,13 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { addQuoteMessages } from "../i18n/quoteMessages";
 import { alertArrivals, type BrowserAlerts, notificationAlerts } from "./browserAlerts";
 import type { QuoteStreamMessage } from "./quoteStreams";
 import { titleWithUnseen } from "./requestInbox";
 import { streamNoticeOf } from "./streamNotices";
+
+addQuoteMessages();
 
 export function useStreamNotices(stream: QuoteStreamMessage | null, alerts: BrowserAlerts = notificationAlerts) {
   const { t } = useTranslation();

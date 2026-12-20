@@ -1,5 +1,5 @@
 import type { StrikeRow } from "../chains/strikeRows";
-import { shownPrice, shownVolatility, strikesAroundTheMoney } from "./chainStrikes";
+import { quotesTheScreen, shownPrice, shownVolatility, strikesAroundTheMoney } from "./chainStrikes";
 
 const row = (strike: number): StrikeRow => ({ strike, call: null, put: null, moneyness: "at-the-money" });
 const rows = [50, 55, 60, 65, 70, 75, 80].map((strike) => row(strike * 1_000));
@@ -30,5 +30,14 @@ describe("simple chain", () => {
       shownVolatility(Number.NaN),
       shownVolatility(undefined),
     ]).toEqual([0.52, null, null, null]);
+  });
+
+  it("tells whether any strike carries a screen price", () => {
+    const row = (bid: number, ask: number) =>
+      ({ strike: 1, call: { BidPrice: bid, AskPrice: ask }, put: null, moneyness: "at-the-money" }) as never;
+
+    expect(quotesTheScreen([row(Number.NaN, Number.NaN), row(0, Number.NaN)])).toBe(false);
+    expect(quotesTheScreen([row(Number.NaN, Number.NaN), row(Number.NaN, 12)])).toBe(true);
+    expect(quotesTheScreen([])).toBe(false);
   });
 });

@@ -23,3 +23,9 @@ export function shownVolatility(value: number | undefined): number | null {
 export function shownPrice(value: number | undefined): number | null {
   return value !== undefined && Number.isFinite(value) && value > 0 ? value : null;
 }
+
+export function quotesTheScreen(rows: readonly StrikeRow[]): boolean {
+  return rows.some((row) =>
+    [row.call, row.put].some((side) => shownPrice(side?.BidPrice) !== null || shownPrice(side?.AskPrice) !== null),
+  );
+}

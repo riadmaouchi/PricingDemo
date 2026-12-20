@@ -106,11 +106,11 @@ describe("simple chain of the client", () => {
     expect(cells.at(-1)).toBe(formattersFor("fr").volatility.format(0.547));
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
       i18next.t("client.chain.callVolatility"),
-      i18next.t("client.chain.callBid"),
-      i18next.t("client.chain.callAsk"),
+      i18next.t("client.chain.callBidPrice"),
+      i18next.t("client.chain.callAskPrice"),
       i18next.t("client.chain.strike"),
-      i18next.t("client.chain.putBid"),
-      i18next.t("client.chain.putAsk"),
+      i18next.t("client.chain.putBidPrice"),
+      i18next.t("client.chain.putAskPrice"),
       i18next.t("client.chain.putVolatility"),
     ]);
     const away = within(screen.getByRole("table"))
@@ -184,6 +184,46 @@ describe("simple chain of the client", () => {
       formattersFor("fr").volatility.format(0.5).replace(/\s/g, " "),
       i18next.t("client.market.days", { count: 21 }).replace(/\s/g, " "),
     ]);
+  });
+
+  it("shows the indicative prices and volatility of the desk when the client is not licensed for the screen, each one asking for a price", async () => {
+    view(
+      boardOf({
+        values: {
+          BidPrice: strikes.map(() => Number.NaN),
+          AskPrice: strikes.map(() => Number.NaN),
+          TheoreticalValue: strikes.map((strike) => strike / 100),
+          ModelVolatility: strikes.map(() => 0.48),
+        },
+      }),
+    );
+
+    expect(screen.getByText(i18next.t("client.chain.indicativeHint"))).toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      i18next.t("client.chain.callModelVolatility"),
+      i18next.t("client.chain.callTheoreticalValue"),
+      i18next.t("client.chain.strike"),
+      i18next.t("client.chain.putTheoreticalValue"),
+      i18next.t("client.chain.putModelVolatility"),
+    ]);
+    const atTheMoney = within(screen.getByRole("table"))
+      .getAllByRole("row")
+      .find((row) => within(row).queryByRole("rowheader")?.textContent === formattersFor("fr").strike.format(60_000));
+    const cells = within(atTheMoney as HTMLElement).getAllByRole("cell");
+    expect(cells[0]).toHaveTextContent(formattersFor("fr").volatility.format(0.48).replace(/\s/g, " "), {
+      normalizeWhitespace: true,
+    });
+    expect(within(cells[1] as HTMLElement).getByRole("button")).toHaveTextContent(
+      formattersFor("fr").price.format(600).replace(/\s/g, " "),
+      { normalizeWhitespace: true },
+    );
+  });
+
+  it("shows the screen, not the indicative prices, once the client is licensed for it", () => {
+    view(boardOf());
+
+    expect(screen.queryByText(i18next.t("client.chain.indicativeHint"))).toBeNull();
+    expect(screen.getByRole("columnheader", { name: i18next.t("client.chain.callBidPrice") })).toBeInTheDocument();
   });
 
   it("waits for the chain", () => {

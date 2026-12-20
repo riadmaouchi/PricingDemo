@@ -7,7 +7,7 @@ import { buildStrikeRows, isBoardFrozenAt, type StrikeRow } from "../chains/stri
 import type { TraderBoard } from "../chains/traderBoard";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { useQuoteTickets } from "../quotes/quoteTickets";
-import { shownPrice, shownVolatility, strikesAroundTheMoney } from "./chainStrikes";
+import { quotesTheScreen, shownPrice, shownVolatility, strikesAroundTheMoney } from "./chainStrikes";
 import { marketContextOf } from "./marketContext";
 import "./SimpleChain.css";
 
@@ -52,7 +52,10 @@ export function SimpleChain({
   const reference = Number.isFinite(board.Forward) ? board.Forward : board.SpotPrice;
   const shown = showsEveryStrike ? rows : strikesAroundTheMoney(rows, reference);
   const isReliable = !board.IsSpotStale && !board.IsExpired && !isBoardFrozenAt(board, now);
-  const price = (row: StrikeRow, side: ChainSide, measure: "BidPrice" | "AskPrice") => {
+  const isIndicative = !quotesTheScreen(rows);
+  const priceMeasures = isIndicative ? (["TheoreticalValue"] as const) : (["BidPrice", "AskPrice"] as const);
+  const volatilityMeasure = isIndicative ? "ModelVolatility" : "MidImpliedVolatility";
+  const price = (row: StrikeRow, side: ChainSide, measure: "BidPrice" | "AskPrice" | "TheoreticalValue") => {
     const value = shownPrice((side === "call" ? row.call : row.put)?.[measure]);
     const text = value === null ? "—" : formatters.price.format(value);
     if (!canRequestPrices || !isReliable) {
@@ -79,7 +82,7 @@ export function SimpleChain({
     return value === undefined || !Number.isFinite(value) ? "—" : formatters.greek.format(value);
   };
   const volatility = (row: StrikeRow, side: ChainSide) => {
-    const value = shownVolatility((side === "call" ? row.call : row.put)?.MidImpliedVolatility);
+    const value = shownVolatility((side === "call" ? row.call : row.put)?.[volatilityMeasure]);
     return value === null ? "—" : formatters.volatility.format(value);
   };
   return (
@@ -89,6 +92,7 @@ export function SimpleChain({
           {t("client.chain.title", { underlying: board.UnderlyingSymbol })} · {formatters.price.format(board.SpotPrice)}
         </h2>
         {!isReliable && <output className="panel-hint">{t("client.chain.unreliable")}</output>}
+        {isIndicative && <output className="panel-hint">{t("client.chain.indicativeHint")}</output>}
         <MarketContextStrip board={board} now={now} />
         <Button
           variant="outline"
@@ -113,13 +117,19 @@ export function SimpleChain({
           <tr>
             {showsGreeks && <th scope="col">{t("client.chain.callTheta")}</th>}
             {showsGreeks && <th scope="col">{t("client.chain.callDelta")}</th>}
-            <th scope="col">{t("client.chain.callVolatility")}</th>
-            <th scope="col">{t("client.chain.callBid")}</th>
-            <th scope="col">{t("client.chain.callAsk")}</th>
+            <th scope="col">{t(isIndicative ? "client.chain.callModelVolatility" : "client.chain.callVolatility")}</th>
+            {priceMeasures.map((measure) => (
+              <th key={measure} scope="col">
+                {t(`client.chain.call${measure}`)}
+              </th>
+            ))}
             <th scope="col">{t("client.chain.strike")}</th>
-            <th scope="col">{t("client.chain.putBid")}</th>
-            <th scope="col">{t("client.chain.putAsk")}</th>
-            <th scope="col">{t("client.chain.putVolatility")}</th>
+            {priceMeasures.map((measure) => (
+              <th key={measure} scope="col">
+                {t(`client.chain.put${measure}`)}
+              </th>
+            ))}
+            <th scope="col">{t(isIndicative ? "client.chain.putModelVolatility" : "client.chain.putVolatility")}</th>
             {showsGreeks && <th scope="col">{t("client.chain.putDelta")}</th>}
             {showsGreeks && <th scope="col">{t("client.chain.putTheta")}</th>}
           </tr>
@@ -133,11 +143,13 @@ export function SimpleChain({
               {showsGreeks && <td className="simple-chain-greek">{greek(row, "call", "Theta")}</td>}
               {showsGreeks && <td className="simple-chain-greek">{greek(row, "call", "Delta")}</td>}
               <td className="simple-chain-volatility">{volatility(row, "call")}</td>
-              <td>{price(row, "call", "BidPrice")}</td>
-              <td>{price(row, "call", "AskPrice")}</td>
+              {priceMeasures.map((measure) => (
+                <td key={measure}>{price(row, "call", measure)}</td>
+              ))}
               <th scope="row">{formatters.strike.format(row.strike)}</th>
-              <td>{price(row, "put", "BidPrice")}</td>
-              <td>{price(row, "put", "AskPrice")}</td>
+              {priceMeasures.map((measure) => (
+                <td key={measure}>{price(row, "put", measure)}</td>
+              ))}
               <td className="simple-chain-volatility">{volatility(row, "put")}</td>
               {showsGreeks && <td className="simple-chain-greek">{greek(row, "put", "Delta")}</td>}
               {showsGreeks && <td className="simple-chain-greek">{greek(row, "put", "Theta")}</td>}

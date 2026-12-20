@@ -31,6 +31,26 @@ const cockpitViewMessageTree = {
   },
   parametersView: {
     title: { fr: "Paramètres et marks du desk", en: "Desk parameters and marks" },
+    termStructure: {
+      title: { fr: "Structure par terme · {{underlying}}", en: "Term structure · {{underlying}}" },
+      loading: { fr: "Lecture de la surface…", en: "Reading the surface…" },
+      empty: {
+        fr: "Pas encore de surface : il faut les smiles d'au moins deux échéances.",
+        en: "No surface yet: it needs the smiles of at least two expiries.",
+      },
+      curve: {
+        fr: "Volatilité à la monnaie selon l'échéance",
+        en: "At-the-money volatility by expiry",
+      },
+      days_one: { fr: "{{count}} jour", en: "{{count}} day" },
+      days_other: { fr: "{{count}} jours", en: "{{count}} days" },
+      columns: {
+        expiry: { fr: "Échéance", en: "Expiry" },
+        atTheMoney: { fr: "ATM", en: "ATM" },
+        riskReversal: { fr: "RR 25Δ (pts)", en: "RR 25Δ (pts)" },
+        butterfly: { fr: "BF 25Δ (pts)", en: "BF 25Δ (pts)" },
+      },
+    },
     expiryHolds: {
       title: {
         fr: "Paramètres forcés par échéance · {{underlying}}",
@@ -117,6 +137,7 @@ const cockpitViewMessageTree = {
     enableBrowserAlerts: { fr: "Alerter hors de l'onglet", en: "Alert outside the tab" },
     browserAlertsOn: { fr: "Alertes du navigateur actives", en: "Browser alerts on" },
     arrivalSound: { fr: "Son à l'arrivée", en: "Sound on arrival" },
+    hitRatioShort: { fr: "{{ratio}} traités", en: "{{ratio}} traded" },
     quietMode: { fr: "Mode silencieux", en: "Quiet mode" },
     expiringSoon: {
       fr: "Expire dans {{seconds}} s : {{client}} · {{option}}",

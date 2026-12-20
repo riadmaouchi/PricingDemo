@@ -17,7 +17,9 @@ public sealed record SurfaceSliceReading(
     [property: Id(0)] double YearsToExpiry,
     [property: Id(1)] double AtTheMoneyVolatility,
     [property: Id(2)] double Correlation,
-    [property: Id(3)] double Curvature);
+    [property: Id(3)] double Curvature,
+    [property: Id(4)] double? RiskReversal25Delta = null,
+    [property: Id(5)] double? Butterfly25Delta = null);
 
 [GenerateSerializer]
 [Immutable]

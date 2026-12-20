@@ -20,6 +20,8 @@ public class ClientOptionChainHub(
 
     protected virtual bool SeesDeskPricing => false;
 
+    protected IUnderlyingVenues Venues => venues;
+
     public async IAsyncEnumerable<TraderBoardMessage> StreamTheoreticalValues(
         string underlyingSymbol,
         string expiryDate,

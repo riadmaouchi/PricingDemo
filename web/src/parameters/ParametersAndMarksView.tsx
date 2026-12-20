@@ -27,6 +27,7 @@ import {
   bySymbol,
   isOnTheMarket,
 } from "./marketReturn";
+import { VolatilityTermStructure } from "./VolatilityTermStructure";
 
 addCockpitViewMessages();
 
@@ -247,6 +248,7 @@ export function ParametersAndMarksView() {
             </tbody>
           </table>
           {expanded && <UnderlyingMarks underlyingSymbol={expanded} reason={reason} />}
+          {expanded && <VolatilityTermStructure underlyingSymbol={expanded} />}
           {expanded && rows.find((row) => row.underlyingSymbol === expanded) && (
             <ExpiryHolds
               parameters={rows.find((row) => row.underlyingSymbol === expanded) as UnderlyingPricingParameters}

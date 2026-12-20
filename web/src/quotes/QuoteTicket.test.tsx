@@ -68,6 +68,7 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
       MaximumNetDollarDeltaPerUnderlying: "5000000",
       MaximumNetVegaPerVolatilityPoint: "250000",
       AbsenceHaltAtUnixMilliseconds: null,
+      Hedges: null,
     })),
     reportPresence: vi.fn(async () => {}),
     describeAutoPricingRules: vi.fn(async () => ({
@@ -79,6 +80,7 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
     })),
     setAutoPricingRules: vi.fn(async () => null),
     setClientTier: vi.fn(async () => null),
+    hedge: vi.fn(async () => ({ IsExecuted: false, Refusal: "NoVenuePrice", Hedge: null })),
   } satisfies QuoteRequestClient;
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -193,6 +195,16 @@ describe("quote ticket", () => {
       "aria-pressed",
       "true",
     );
+  });
+
+  it("tells the client why the desk passed in the client's own language", async () => {
+    await streaming({ Status: "Rejected", RejectionReason: "reason:sizeTooLarge" });
+
+    expect(
+      await screen.findByText(
+        i18next.t("quotes.rejectedBecause", { reason: i18next.t("quotes.passReasons.sizeTooLarge") }),
+      ),
+    ).toBeInTheDocument();
   });
 
   it("trades with the pointer only once the button is held, cancels on an early release, and at once from the keyboard", async () => {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyTraderBoardMessage, type TraderBoard } from "../chains/traderBoard";
 import { type MeasureValues, traderBoardMessage } from "../chains/traderBoardMessages.testkit";
 import type { Portfolio, PortfolioLine } from "./portfolio";
-import { chainKeyOf, liveChainsOf, portfolioValuationOf } from "./portfolioMarks";
+import { chainKeyOf, liveChainsOf, portfolioMoveOf, portfolioValuationOf } from "./portfolioMarks";
 
 function boardOf(values: MeasureValues): TraderBoard {
   const application = applyTraderBoardMessage(
@@ -54,7 +54,7 @@ describe("valuation of a client portfolio", () => {
     ]);
     expect(valuation.value).toBe(1_675);
     expect(valuation.profitAndLoss).toBe(175);
-    expect(valuation.delta).toBeCloseTo(1.55, 10);
+    expect(valuation.dollarDelta).toBeCloseTo(1.55 * board.SpotPrice, 6);
     expect(valuation.vegaPerVolatilityPoint).toBeCloseTo(0.4, 10);
   });
 
@@ -98,5 +98,27 @@ describe("valuation of a client portfolio", () => {
       { underlyingSymbol: "BTC", expiryDate: "2026-12-25" },
       { underlyingSymbol: "BTC", expiryDate: "2027-01-29" },
     ]);
+  });
+
+  it("moves the portfolio with the spot of each underlying and the volatility, second order in spot", () => {
+    const board = boardOf({
+      BidPrice: [1_000, 400],
+      AskPrice: [1_100, 450],
+      Delta: [0.55, -0.45],
+      Gamma: [0.0001, 0.0001],
+      Vega: [40, 40],
+    });
+    const portfolio = portfolioOf([line({}), line({ optionId: "p-50", right: "Put", netContracts: -1 })], 0);
+    const valuation = portfolioValuationOf(portfolio, new Map([[chainKeyOf(line({})), board]]));
+    const spotMove = board.SpotPrice * 0.05;
+
+    expect(portfolioMoveOf(valuation, { spotMovePercent: 5, volatilityMovePoints: -2 })).toBeCloseTo(
+      1.55 * spotMove + 0.5 * 0.0001 * spotMove * spotMove - 2 * 0.4,
+      6,
+    );
+    expect(portfolioMoveOf(valuation, { spotMovePercent: 0, volatilityMovePoints: 0 })).toBe(0);
+    expect(
+      portfolioMoveOf(portfolioValuationOf(portfolio, new Map()), { spotMovePercent: 5, volatilityMovePoints: 0 }),
+    ).toBeNull();
   });
 });

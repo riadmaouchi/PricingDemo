@@ -7,6 +7,7 @@ import type { TraderBoard } from "../chains/traderBoard";
 import { type ChainSelection, useOptionChainStream } from "../chains/useOptionChainStream";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { chainNameOf } from "../i18n/optionNames";
+import { PortfolioWhatIf } from "./PortfolioWhatIf";
 import type { Portfolio } from "./portfolio";
 import { chainKeyOf, liveChainsOf, portfolioValuationOf } from "./portfolioMarks";
 import "./LivePortfolio.css";
@@ -87,14 +88,15 @@ export function LivePortfolio({
               </dd>
             </div>
             <div>
-              <dt>{t("client.portfolio.delta")}</dt>
-              <dd>{greek(valuation.delta)}</dd>
+              <dt>{t("client.portfolio.dollarDelta")}</dt>
+              <dd>{amount(valuation.dollarDelta)}</dd>
             </div>
             <div>
               <dt>{t("client.portfolio.vega")}</dt>
               <dd>{amount(valuation.vegaPerVolatilityPoint)}</dd>
             </div>
           </dl>
+          <PortfolioWhatIf valuation={valuation} />
           {valuation.profitAndLoss === null && valuation.lines.some((line) => line.isExpired) && (
             <p className="panel-hint">{t("client.portfolio.expiredHint")}</p>
           )}

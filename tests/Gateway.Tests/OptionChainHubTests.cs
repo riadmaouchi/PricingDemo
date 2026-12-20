@@ -97,6 +97,26 @@ public sealed class OptionChainHubTests
     }
 
     [Fact]
+    public async Task The_cockpit_reads_the_term_structure_of_the_at_the_money_volatility_with_the_25_delta_risk_reversal_and_butterfly()
+    {
+        var comparedAt = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        venues.DescribeVolatilitySurfaceAsync("BTC").Returns(new VolatilitySurfaceReading(comparedAt, 3, 0, 0, [],
+        [
+            new SurfaceSliceReading(0.5, 0.48, -0.3, 0.2, -0.04, 0.01),
+            new SurfaceSliceReading(0.1, 0.55, -0.3, 0.2),
+            new SurfaceSliceReading(0.3, double.NaN, -0.3, 0.2, -0.02, 0.005),
+        ]));
+        venues.DescribeVolatilitySurfaceAsync("ETH").Returns((VolatilitySurfaceReading?)null);
+        var hub = CockpitHub(SignedInWith(DeskRoles.Trader));
+
+        var structure = (await hub.DescribeVolatilityTermStructure("BTC")).ShouldNotBeNull();
+
+        structure.ComparedAtUnixMilliseconds.ShouldBe(comparedAt.ToUnixTimeMilliseconds());
+        structure.Points.ShouldBe([new VolatilityTermPointMessage(0.1, 0.55, null, null), new VolatilityTermPointMessage(0.5, 0.48, -0.04, 0.01)]);
+        (await hub.DescribeVolatilityTermStructure("ETH")).ShouldBeNull();
+    }
+
+    [Fact]
     public async Task The_spot_of_the_last_day_is_described_on_both_sites_in_unix_milliseconds()
     {
         var sampledAt = new DateTimeOffset(2026, 12, 20, 9, 15, 0, TimeSpan.Zero);

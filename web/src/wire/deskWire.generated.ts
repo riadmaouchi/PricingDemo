@@ -35,6 +35,17 @@ export type DeskExposureMessage = {
   VegaPerVolatilityPoint: string;
 };
 
+export type DeskHedgeMessage = {
+  HedgeId: string;
+  UnderlyingSymbol: string;
+  Side: string;
+  Units: string;
+  Price: string;
+  Venue: string;
+  ExecutedAtUnixMilliseconds: number;
+  DecidedBy: string;
+};
+
 export type DeskPricingMessage = {
   VolatilityShift: number;
   PricedWith: LegPricingMessage[];
@@ -52,6 +63,7 @@ export type DeskQuotingMessage = {
   MaximumNetDollarDeltaPerUnderlying: string;
   MaximumNetVegaPerVolatilityPoint: string;
   AbsenceHaltAtUnixMilliseconds: number | null;
+  Hedges: DeskHedgeMessage[] | null;
 };
 
 export type DeskVolatilityMarksChangeMessage = {
@@ -75,6 +87,12 @@ export type DeskVolatilityMarksRevisionMessage = {
   ChangedBy: string;
   ChangedAtUnixMilliseconds: number;
   Reason: string | null;
+};
+
+export type HedgeOutcomeMessage = {
+  IsExecuted: boolean;
+  Refusal: string | null;
+  Hedge: DeskHedgeMessage | null;
 };
 
 export type LegPricingMessage = {
@@ -240,6 +258,18 @@ export type VenueHealthMessage = {
   AreOptionsFresh: boolean;
 };
 
+export type VolatilityTermPointMessage = {
+  YearsToExpiry: number;
+  AtTheMoneyVolatility: number;
+  RiskReversal25Delta: number | null;
+  Butterfly25Delta: number | null;
+};
+
+export type VolatilityTermStructureMessage = {
+  ComparedAtUnixMilliseconds: number;
+  Points: VolatilityTermPointMessage[];
+};
+
 export type OptionChainHubInvocations = {
   ChangeDeskVolatilityMarks: (
     underlyingSymbol: string,
@@ -253,6 +283,7 @@ export type OptionChainHubInvocations = {
   DescribePricingInputs: (underlyingSymbol: string, expiryDate: string) => PricingInputsMessage | null;
   DescribeSpotHistory: (underlyingSymbol: string) => SpotHistoryMessage;
   DescribeVenues: (underlyingSymbol: string) => VenueHealthMessage[];
+  DescribeVolatilityTermStructure: (underlyingSymbol: string) => VolatilityTermStructureMessage | null;
   ValueSheetRows: (rows: PricingSheetRowMessage[]) => PricingSheetValueMessage[];
 };
 
@@ -267,6 +298,7 @@ export type QuoteRequestHubInvocations = {
   DescribeAutoPricingRules: () => AutoPricingRulesMessage;
   DescribeDesk: () => DeskQuotingMessage;
   HaltQuoting: (reason: string) => number;
+  Hedge: (underlyingSymbol: string, side: string, units: string) => HedgeOutcomeMessage;
   PriceManually: (requestId: string, bid: string | null, ask: string | null) => void;
   Pull: (requestId: string) => void;
   Reject: (requestId: string, reason: string) => void;

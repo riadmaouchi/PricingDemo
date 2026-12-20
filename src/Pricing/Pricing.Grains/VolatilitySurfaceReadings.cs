@@ -15,11 +15,19 @@ public static class VolatilitySurfaceReadings
             comparison.CalendarArbitragesBetweenSmiles,
             comparison.ExecutableCalendarArbitrages,
             [.. comparison.Candidates.Select(candidate => new VolatilityModelReading(candidate.Model, candidate.VolatilityError, candidate.OutsideTheSpread, candidate.ShareWithinTheSpread, candidate.StaticArbitrages))],
-            [.. comparison.Surface.Slices.Select(slice => new SurfaceSliceReading(
-                slice.YearsToExpiry,
-                Math.Sqrt(slice.AtTheMoneyTotalVariance / slice.YearsToExpiry),
-                slice.Correlation,
-                slice.Curvature))]);
+            [.. comparison.Surface.Slices.Select(slice => SliceOf(comparison.Surface, slice))]);
+
+    private static SurfaceSliceReading SliceOf(VolatilitySurface surface, SurfaceSlice slice)
+    {
+        var quoted = DeltaQuotedVolatilities.Of(surface, slice.YearsToExpiry);
+        return new SurfaceSliceReading(
+            slice.YearsToExpiry,
+            Math.Sqrt(slice.AtTheMoneyTotalVariance / slice.YearsToExpiry),
+            slice.Correlation,
+            slice.Curvature,
+            quoted is { RiskReversal: var riskReversal } && double.IsFinite(riskReversal) ? riskReversal : null,
+            quoted is { Butterfly: var butterfly } && double.IsFinite(butterfly) ? butterfly : null);
+    }
 
     public static SurfaceVolatilityPoint[] PointsOf(VolatilitySurface surface, double yearsToExpiry, IReadOnlyList<double> strikesOverForward)
     {

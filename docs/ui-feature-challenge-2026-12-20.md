@@ -18,7 +18,7 @@ References: Deribit and OKX options (chain, Block RFQ taker), Paradigm taker, Bi
 | C8 | What-if on my book: spot and volatility moves, expiry | thinkorswim, IBKR Risk Navigator | Spot, volatility and days-ahead what-if on the live portfolio | Have |
 | C9 | Execution quality: price against mid and against the dealer theoretical at the trade | Single-dealer platforms (TCA) | Trade against the screen mid on the receipt (licensed clients) and the desk edge against it on the blotter | Partial: no report over time |
 | C10 | Delta hedge leg (future or perpetual) added to a package | Paradigm "Add future" | None | Missing |
-| C11 | Notifications: price received, filled, about to expire, position near expiry | Deribit, Reactive Trader | Toast and tab title count for the price, the trade, the expiry, a cancellation or a refusal; browser notification while the tab is hidden once allowed | Partial: no warning before a position expires |
+| C11 | Notifications: price received, filled, about to expire, position near expiry | Deribit, Reactive Trader | Toast and tab title count for the price, the trade, the expiry, a cancellation or a refusal; browser notification while the tab is hidden once allowed | Done: a position expiring within a day is announced and listed above the portfolio |
 | C12 | Phone-first: chain one side at a time, ticket as a bottom sheet | Binance, Robinhood | Bottom bar; chain as a squeezed table | Partial |
 
 ## 2. Trader: price every request as in the best dealer cockpits
@@ -34,7 +34,7 @@ References: Bloomberg RFQe and Tradeweb (dealer side), 360T, Deribit and Paradig
 | T5 | Inventory skew: lean the price against the desk delta and vega of the underlying | Bank desks | An inventory skew in ticks shown; rules lean automatically against the desk delta when given a maximum (decision 0039) | Have (vega lean to come) |
 | T6 | Volatility surface control: ATM and skew marks per expiry, market against marks, reason above a threshold | Bank desks | Desk marks with policy | Have |
 | T7 | Risk before the trade: desk delta and vega after the trade against limits | RFQe, bank desks | Exposure after the trade, limits, halt | Have |
-| T8 | Hedge: proposed delta hedge on the spot or futures venue after a trade, sent or recorded | Bank desks, Paradigm | Proposed delta hedge per underlying in the risk strip (#343) | Partial: not sent nor recorded (no execution venue) |
+| T8 | Hedge: proposed delta hedge on the spot or futures venue after a trade, sent or recorded | Bank desks, Paradigm | Proposed delta hedge per underlying in the risk strip (#343) | Done: sent in one click to a simulated venue and booked in the desk exposure (decision 0042) |
 | T9 | Book risk ladder: P&L and greeks by spot and volatility move, expiry buckets | Bank desks, thinkorswim | P&L explain, what-if on the chain, ladder over every expiry of the underlying | Have |
 | T10 | Mark-out: P&L of each trade 1 s, 10 s, 1 min after, per client | Dealer analytics | Sampled by the request at 1 s, 10 s and 60 s and archived with it (decision 0038) | Have: per client over seven days on the client card of the cockpit |
 | T11 | Quote a package by leg or by package, and see each leg against its market | Paradigm | Package price split automatically | Partial |

@@ -16,7 +16,7 @@ function modelPointOf(model: number, modelVolatility: number): number | null {
 type SmileChartProps = { points: SmilePoint[]; modelVolatility: number; spotPrice: number; theme: string };
 
 function cssColor(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "currentColor";
 }
 
 export default function SmileChart({ points, modelVolatility, spotPrice, theme }: Readonly<SmileChartProps>) {

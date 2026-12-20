@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Gateway.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 using Quoting.Contracts;
 
@@ -64,6 +65,17 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
         AutoPricingRuleMessage.ToLines(rules) is { } lines
             ? Desk.SetAutoPricingRulesAsync(lines, DecidedBy)
             : Task.FromResult<string?>(IQuoteBlotterGrain.InvalidAutoPricingRules);
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<HedgeOutcomeMessage> Hedge(string underlyingSymbol, string side, string units)
+    {
+        if (!QuoteStreamMessages.TryParseAmount(units, out var hedgedUnits))
+        {
+            throw new HubException("The units must be a decimal number.");
+        }
+
+        return HedgeOutcomeMessage.Of(await Translated(() => Desk.HedgeAsync(underlyingSymbol, side, hedgedUnits, DecidedBy)));
+    }
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
     public Task<string?> SetClientTier(string clientId, string? tier) => Desk.SetClientTierAsync(clientId, tier, DecidedBy);

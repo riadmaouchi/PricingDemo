@@ -31,6 +31,26 @@ const cockpitViewMessageTree = {
   },
   parametersView: {
     title: { fr: "Paramètres et marks du desk", en: "Desk parameters and marks" },
+    termStructure: {
+      title: { fr: "Structure par terme · {{underlying}}", en: "Term structure · {{underlying}}" },
+      loading: { fr: "Lecture de la surface…", en: "Reading the surface…" },
+      empty: {
+        fr: "Pas encore de surface : il faut les smiles d'au moins deux échéances.",
+        en: "No surface yet: it needs the smiles of at least two expiries.",
+      },
+      curve: {
+        fr: "Volatilité à la monnaie selon l'échéance",
+        en: "At-the-money volatility by expiry",
+      },
+      days_one: { fr: "{{count}} jour", en: "{{count}} day" },
+      days_other: { fr: "{{count}} jours", en: "{{count}} days" },
+      columns: {
+        expiry: { fr: "Échéance", en: "Expiry" },
+        atTheMoney: { fr: "ATM", en: "ATM" },
+        riskReversal: { fr: "RR 25Δ (pts)", en: "RR 25Δ (pts)" },
+        butterfly: { fr: "BF 25Δ (pts)", en: "BF 25Δ (pts)" },
+      },
+    },
     expiryHolds: {
       title: {
         fr: "Paramètres forcés par échéance · {{underlying}}",
@@ -117,6 +137,12 @@ const cockpitViewMessageTree = {
     enableBrowserAlerts: { fr: "Alerter hors de l'onglet", en: "Alert outside the tab" },
     browserAlertsOn: { fr: "Alertes du navigateur actives", en: "Browser alerts on" },
     arrivalSound: { fr: "Son à l'arrivée", en: "Sound on arrival" },
+    hitRatioShort: { fr: "{{ratio}} traités", en: "{{ratio}} traded" },
+    quietMode: { fr: "Mode silencieux", en: "Quiet mode" },
+    expiringSoon: {
+      fr: "Expire dans {{seconds}} s : {{client}} · {{option}}",
+      en: "Expires in {{seconds}} s: {{client}} · {{option}}",
+    },
     timeLeft: { fr: "Reste", en: "Left" },
     secondsLeft: { fr: "{{count}} s", en: "{{count}} s" },
     openSection: { fr: "À traiter · {{count}}", en: "To answer · {{count}}" },
@@ -404,6 +430,19 @@ const cockpitViewMessageTree = {
     hedgeBuy: {
       fr: "Couverture proposée : acheter {{units}} {{underlying}} ({{dollars}} $)",
       en: "Proposed hedge: buy {{units}} {{underlying}} ({{dollars}} USD)",
+    },
+    sendHedge: { fr: "Couvrir", en: "Hedge" },
+    hedgedSell: {
+      fr: "Couverture : {{units}} {{underlying}} vendus à {{price}} ({{venue}})",
+      en: "Hedge: {{units}} {{underlying}} sold at {{price}} ({{venue}})",
+    },
+    hedgedBuy: {
+      fr: "Couverture : {{units}} {{underlying}} achetés à {{price}} ({{venue}})",
+      en: "Hedge: {{units}} {{underlying}} bought at {{price}} ({{venue}})",
+    },
+    hedgeRefused: {
+      fr: "La couverture n'a pas été exécutée : pas de prix sur la plateforme",
+      en: "The hedge was not executed: no price on the venue",
     },
     ifTraded: { fr: "Exposition si le client traite", en: "Exposure if the client trades" },
     ifBuys: { fr: "S'il achète", en: "If it buys" },

@@ -9,6 +9,7 @@ import { QuoteBlotter } from "./QuoteBlotter";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
 import type { DeskQuotingMessage, QuoteStreamMessage } from "./quoteStreams";
 import { quoteStream } from "./quoteStreams.testkit";
+import { readTraderAlerts, traderAlertStorageKey } from "./traderAlerts";
 
 const formatters = formattersFor("fr");
 const shown = (text: string) => text.replace(/\s+/g, " ");
@@ -22,6 +23,7 @@ const openDesk: DeskQuotingMessage = {
   MaximumNetDollarDeltaPerUnderlying: "5000000",
   MaximumNetVegaPerVolatilityPoint: "250000",
   AbsenceHaltAtUnixMilliseconds: null,
+  Hedges: null,
 };
 
 const browserWithoutAlerts: BrowserAlerts = {
@@ -37,6 +39,7 @@ function blotterClient(
   alerts: BrowserAlerts = browserWithoutAlerts,
   readMarkOuts: typeof readClientMarkOuts = noMarkOut,
   chime: () => void = () => {},
+  clientTiers: { ClientId: string; Tier: string }[] = [],
 ) {
   let blotter: ((views: QuoteStreamMessage[]) => void) | null = null;
   const stopWatching = vi.fn();
@@ -65,10 +68,11 @@ function blotterClient(
       IsFromConfiguration: true,
       ChangedBy: null,
       ChangedAtUnixMilliseconds: null,
-      ClientTiers: [],
+      ClientTiers: clientTiers,
     })),
     setAutoPricingRules: vi.fn(async () => null),
     setClientTier: vi.fn(async () => null),
+    hedge: vi.fn(async () => ({ IsExecuted: false, Refusal: "NoVenuePrice", Hedge: null })),
   } satisfies QuoteRequestClient;
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -659,6 +663,73 @@ describe("quote blotter", () => {
     expect(chime).toHaveBeenCalledOnce();
   });
 
+  it("names the tier of each client and how often it traded the prices it was given beside its request", async () => {
+    const { pushBlotter } = blotterClient(openDesk, browserWithoutAlerts, noMarkOut, () => {}, [
+      { ClientId: "client-1", Tier: "gold" },
+    ]);
+
+    pushBlotter([
+      quoteStream({ RequestId: "open", ClientId: "client-1" }),
+      quoteStream({ RequestId: "traded", ClientId: "client-1", Status: "Accepted" }),
+      quoteStream({ RequestId: "lost", ClientId: "client-1", Status: "Expired" }),
+      quoteStream({ RequestId: "other", ClientId: "client-2" }),
+    ]);
+
+    const row = (requestId: string) => document.querySelector(`[data-request-id="${requestId}"]`) as HTMLElement;
+    expect(await within(row("open")).findByText("gold")).toHaveClass("blotter-client-tier");
+    expect(
+      within(row("open")).getByTitle(i18next.t("blotter.clientCard.hitRatio")).textContent?.replace(/\s/g, " "),
+    ).toBe(
+      i18next.t("blotter.hitRatioShort", { ratio: formattersFor("fr").volatility.format(0.5) }).replace(/\s/g, " "),
+    );
+    expect(row("other").querySelector(".blotter-client-tier")).toBeNull();
+    expect(row("other").querySelector(".blotter-client-hits")).toBeNull();
+  });
+
+  it("keeps the sound and the quiet mode of the trader, and says nothing aloud while quiet", () => {
+    window.localStorage.removeItem(traderAlertStorageKey);
+    const chime = vi.fn();
+    const alerts = { permission: () => "granted" as const, requestPermission: vi.fn(), show: vi.fn() };
+    const { pushBlotter } = blotterClient(openDesk, alerts, noMarkOut, chime);
+    pushBlotter([quoteStream({ RequestId: "first" })]);
+
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("blotter.arrivalSound") }));
+    const quiet = screen.getByRole("button", { name: i18next.t("blotter.quietMode") });
+    fireEvent.click(quiet);
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    pushBlotter([quoteStream({ RequestId: "first" }), quoteStream({ RequestId: "second" })]);
+    hidden.mockRestore();
+
+    expect(quiet).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: i18next.t("blotter.arrivalSound") })).toBeDisabled();
+    expect(chime).not.toHaveBeenCalled();
+    expect(alerts.show).not.toHaveBeenCalled();
+    expect(readTraderAlerts(window.localStorage.getItem(traderAlertStorageKey))).toEqual({ sound: true, quiet: true });
+    window.localStorage.removeItem(traderAlertStorageKey);
+  });
+
+  it("warns once of a request about to expire, with the sound when it is on", () => {
+    window.localStorage.setItem(traderAlertStorageKey, JSON.stringify({ sound: true, quiet: false }));
+    const chime = vi.fn();
+    const warn = vi.spyOn(toast, "warning");
+    const { pushBlotter } = blotterClient(openDesk, browserWithoutAlerts, noMarkOut, chime);
+    const expiring = quoteStream({
+      RequestId: "expiring",
+      ClientId: "client-7",
+      ExpiresAtUnixMilliseconds: Date.now() + 10_000,
+    });
+
+    pushBlotter([expiring]);
+    pushBlotter([expiring]);
+
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0]?.[0]).toContain("client-7");
+    expect(warn.mock.calls[0]?.[0]).toContain("10");
+    expect(chime).toHaveBeenCalledOnce();
+    warn.mockRestore();
+    window.localStorage.removeItem(traderAlertStorageKey);
+  });
+
   it("rejects only with a reason, and reports a rejection the request refuses", async () => {
     const { client, pushBlotter } = blotterClient();
     client.reject.mockRejectedValue(new Error("HubException: This request is already settled."));
@@ -897,6 +968,7 @@ describe("desk exposure", () => {
       MaximumNetDollarDeltaPerUnderlying: "5000000",
       MaximumNetVegaPerVolatilityPoint: "250000",
       AbsenceHaltAtUnixMilliseconds: null,
+      Hedges: null,
     });
 
     const exposure = await screen.findByRole("region", { name: i18next.t("blotter.exposure") });
@@ -966,6 +1038,7 @@ describe("desk halt", () => {
       MaximumNetDollarDeltaPerUnderlying: "5000000",
       MaximumNetVegaPerVolatilityPoint: "250000",
       AbsenceHaltAtUnixMilliseconds: null,
+      Hedges: null,
     });
 
     fireEvent.click(await screen.findByRole("button", { name: new RegExp(i18next.t("blotter.haltOpen")) }));

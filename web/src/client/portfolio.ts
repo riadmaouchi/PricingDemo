@@ -43,3 +43,29 @@ export function portfolioOf(requests: readonly OwnRequest[], todayIso: string): 
   );
   return { lines, netPremiumPaid, trades: traded.length };
 }
+
+export type ChainNearExpiry = { underlyingSymbol: string; expiryDate: string; hoursLeft: number; positions: number };
+
+const nearExpiryWithinMilliseconds = 24 * 3_600_000;
+
+export function chainsNearExpiryOf(portfolio: Portfolio, nowUnixMilliseconds: number): ChainNearExpiry[] {
+  const chains = new Map<string, ChainNearExpiry>();
+  for (const line of portfolio.lines) {
+    const left = Date.parse(`${line.expiryDate}T08:00:00Z`) - nowUnixMilliseconds;
+    if (line.isExpired || !(left > 0 && left <= nearExpiryWithinMilliseconds)) {
+      continue;
+    }
+    const key = `${line.underlyingSymbol}|${line.expiryDate}`;
+    const chain = chains.get(key) ?? {
+      underlyingSymbol: line.underlyingSymbol,
+      expiryDate: line.expiryDate,
+      hoursLeft: Math.max(1, Math.ceil(left / 3_600_000)),
+      positions: 0,
+    };
+    chains.set(key, { ...chain, positions: chain.positions + 1 });
+  }
+  return [...chains.values()].sort(
+    (left, right) =>
+      left.expiryDate.localeCompare(right.expiryDate) || left.underlyingSymbol.localeCompare(right.underlyingSymbol),
+  );
+}

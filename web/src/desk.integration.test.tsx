@@ -89,6 +89,8 @@ const listedExpiries: Record<string, string[]> = {
   ETH: ["2026-12-11"],
 };
 
+const ownRequests = { current: [] as unknown[] };
+
 function gatewayResponse(path: string): Response {
   if (path === "/bff/user") {
     return new Response(
@@ -100,6 +102,9 @@ function gatewayResponse(path: string): Response {
   }
   if (path.startsWith("/api/positions/")) {
     return new Response("[]", { status: 200 });
+  }
+  if (path === "/api/request-history/mine") {
+    return new Response(JSON.stringify(ownRequests.current), { status: 200 });
   }
   const expiries = /^\/api\/instruments\/underlyings\/([A-Z]+)\/expiries$/.exec(path);
   if (expiries?.[1]) {
@@ -220,6 +225,7 @@ beforeAll(async () => {
 describe("pricing desk", () => {
   beforeEach(() => {
     pricingEngine.streams.length = 0;
+    ownRequests.current = [];
     signedInRoles.current = ["client", "trader"];
     window.localStorage.clear();
     vi.stubGlobal(
@@ -449,6 +455,51 @@ describe("pricing desk", () => {
 
     fireEvent.click(within(navigation).getByRole("button", { name: "Marchés" }));
     expect(within(navigation).getByRole("button", { name: "Marchés" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("closes a position of a client from its activity on the chain of that position", async () => {
+    signedInRoles.current = ["client"];
+    ownRequests.current = [
+      {
+        requestId: "request-1",
+        strategyName: "Call",
+        underlyingSymbol: "BTC",
+        legs: [
+          {
+            optionId: "call-60000",
+            underlyingSymbol: "BTC",
+            expiryDate: "2026-12-25",
+            strike: 60_000,
+            right: "Call",
+            ratio: 1,
+            direction: "Buy",
+          },
+        ],
+        quantity: 2,
+        requestedAt: "2026-12-03T09:00:00Z",
+        settledAt: "2026-12-03T09:01:00Z",
+        outcome: "Accepted",
+        tradeId: "trade-1",
+        tradeSide: "Buy",
+        tradePrice: 2_400,
+        rejectionReason: null,
+      },
+    ];
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ClientApp />
+      </QueryClientProvider>,
+    );
+    const navigation = await screen.findByRole("navigation", { name: "Navigation" });
+
+    fireEvent.click(within(navigation).getByRole("button", { name: "Activité" }));
+    await waitFor(() => expect(streamOf("BTC", "2026-12-25").length).toBeGreaterThan(0));
+    for (const stream of streamOf("BTC", "2026-12-25")) {
+      await pushTo(stream, snapshot("BTC", "2026-12-25", 1, 60_000, 2_450));
+    }
+    fireEvent.click(await screen.findByRole("button", { name: "Clôturer" }));
+
+    expect(within(navigation).getByRole("button", { name: "Trader" })).toHaveAttribute("aria-current", "page");
   });
 
   it("gives clients their own workspaces with the chain they follow as a first widget", async () => {

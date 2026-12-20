@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { BriefcaseIcon, HistoryIcon } from "lucide-react";
+import { HistoryIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { Button } from "@/components/ui/button";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
-import { chainNameOf } from "../i18n/optionNames";
 import { useDeskClock } from "../shell/deskClock";
 import { csvOf, exportFileNameOf, filteredBy, type OutcomeFilter, outcomeFilters } from "./activityExport";
+import { LivePortfolio } from "./LivePortfolio";
 import { portfolioOf } from "./portfolio";
 import "./OwnTrades.css";
 
@@ -49,63 +49,8 @@ function OwnPortfolio({
   requests,
   onTrade,
 }: Readonly<{ requests: readonly OwnRequest[]; onTrade?: (() => void) | undefined }>) {
-  const { t } = useTranslation();
-  const formatters = useDeskFormatters();
   const today = new Date(useDeskClock().now()).toISOString().slice(0, 10);
-  const portfolio = portfolioOf(requests, today);
-  return (
-    <section className="own-portfolio" aria-label={t("trades.portfolio.title")}>
-      <h2 className="panel-title">{t("trades.portfolio.title")}</h2>
-      {portfolio.lines.length === 0 ? (
-        <EmptyState
-          icon={<BriefcaseIcon size={18} />}
-          title={t("trades.portfolio.empty")}
-          hint={t("client.activity.portfolioHint")}
-          action={
-            onTrade && (
-              <Button size="sm" onClick={onTrade}>
-                {t("client.activity.tradeAnOption")}
-              </Button>
-            )
-          }
-        />
-      ) : (
-        <table className="own-trades-table">
-          <caption className="sr-only">{t("trades.portfolio.title")}</caption>
-          <thead>
-            <tr>
-              {(["option", "contracts", "state"] as const).map((column) => (
-                <th key={column} scope="col">
-                  {t(`trades.portfolio.${column}`)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {portfolio.lines.map((line) => (
-              <tr key={line.optionId} className={line.isExpired ? "own-trade own-trade--expired" : "own-trade"}>
-                <td>
-                  {chainNameOf(line.underlyingSymbol, line.expiryDate, formatters)}{" "}
-                  {formatters.strike.format(line.strike)} {t(`trades.rights.${line.right === "Put" ? "Put" : "Call"}`)}
-                </td>
-                <td className="font-mono">
-                  {line.netContracts > 0 ? "+" : "−"}
-                  {formatters.amount.format(Math.abs(line.netContracts))}
-                </td>
-                <td>{t(line.isExpired ? "trades.portfolio.expired" : "trades.portfolio.live")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {portfolio.trades > 0 && (
-        <p className="panel-hint">
-          {t("trades.portfolio.premium", { trades: portfolio.trades })}{" "}
-          {formatters.price.format(portfolio.netPremiumPaid)}
-        </p>
-      )}
-    </section>
-  );
+  return <LivePortfolio portfolio={portfolioOf(requests, today)} onTrade={onTrade} />;
 }
 
 export function OwnTrades({ onTrade }: Readonly<{ onTrade?: (() => void) | undefined }> = {}) {

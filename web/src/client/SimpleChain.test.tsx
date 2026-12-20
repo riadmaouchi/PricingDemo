@@ -107,9 +107,11 @@ describe("simple chain of the client", () => {
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
       i18next.t("client.chain.callVolatility"),
       i18next.t("client.chain.callBidPrice"),
+      i18next.t("client.chain.callMarkPrice"),
       i18next.t("client.chain.callAskPrice"),
       i18next.t("client.chain.strike"),
       i18next.t("client.chain.putBidPrice"),
+      i18next.t("client.chain.putMarkPrice"),
       i18next.t("client.chain.putAskPrice"),
       i18next.t("client.chain.putVolatility"),
     ]);
@@ -146,7 +148,7 @@ describe("simple chain of the client", () => {
       .map((cell) => cell.textContent);
     expect(cells[0]).toBe(formattersFor("fr").greek.format(-12.5 / 365));
     expect(cells[1]).toBe(formattersFor("fr").greek.format(0.52));
-    expect(screen.getAllByRole("columnheader")).toHaveLength(11);
+    expect(screen.getAllByRole("columnheader")).toHaveLength(13);
   });
 
   it("puts the market of the underlying above the chain: spot, forward, volatility and days to the expiry", () => {
@@ -224,6 +226,36 @@ describe("simple chain of the client", () => {
 
     expect(screen.queryByText(i18next.t("client.chain.indicativeHint"))).toBeNull();
     expect(screen.getByRole("columnheader", { name: i18next.t("client.chain.callBidPrice") })).toBeInTheDocument();
+  });
+
+  it("shows the mark of each side between its bid and its ask, and keeps only the strikes of the delta band chosen", () => {
+    view(
+      boardOf({
+        values: {
+          BidPrice: strikes.map(() => 100),
+          AskPrice: strikes.map(() => 120),
+          Delta: strikes.map((strike) => Math.max(0, Math.min(1, (90_000 - strike) / 50_000))),
+        },
+      }),
+    );
+    const atTheMoney = () =>
+      within(screen.getByRole("table"))
+        .getAllByRole("row")
+        .find((row) => within(row).queryByRole("rowheader")?.textContent === formattersFor("fr").strike.format(60_000));
+    expect(within(atTheMoney() as HTMLElement).getAllByRole("cell")[2]).toHaveTextContent(
+      formattersFor("fr").price.format(110).replace(/\s/g, " "),
+      { normalizeWhitespace: true },
+    );
+    const shownBefore = within(screen.getByRole("table")).getAllByRole("rowheader").length;
+
+    fireEvent.change(screen.getByLabelText(i18next.t("client.chain.deltaBand")), { target: { value: "core" } });
+
+    const strikesShown = within(screen.getByRole("table"))
+      .getAllByRole("rowheader")
+      .map((header) => header.textContent);
+    expect(strikesShown.length).toBeLessThan(shownBefore);
+    expect(strikesShown).toContain(formattersFor("fr").strike.format(60_000));
+    expect(strikesShown).not.toContain(formattersFor("fr").strike.format(85_000));
   });
 
   it("waits for the chain", () => {

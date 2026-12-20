@@ -3,11 +3,19 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import type { ChainSide } from "../chains/ChainGrid";
 import { quoteRequestOf } from "../chains/quoteRequests";
-import { buildStrikeRows, isBoardFrozenAt, type StrikeRow } from "../chains/strikeRows";
+import { buildStrikeRows, isBoardFrozenAt, marketMidOf, type StrikeRow } from "../chains/strikeRows";
 import type { TraderBoard } from "../chains/traderBoard";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { useQuoteTickets } from "../quotes/quoteTickets";
-import { quotesTheScreen, shownPrice, shownVolatility, strikesAroundTheMoney } from "./chainStrikes";
+import {
+  type DeltaBand,
+  deltaBands,
+  quotesTheScreen,
+  shownPrice,
+  shownVolatility,
+  strikesAroundTheMoney,
+  withinDeltaBand,
+} from "./chainStrikes";
 import { marketContextOf } from "./marketContext";
 import "./SimpleChain.css";
 
@@ -45,20 +53,28 @@ export function SimpleChain({
   const { open } = useQuoteTickets();
   const [showsEveryStrike, setShowsEveryStrike] = useState(false);
   const [showsGreeks, setShowsGreeks] = useState(false);
+  const [deltaBand, setDeltaBand] = useState<DeltaBand>("all");
   const rows = useMemo(() => (board ? buildStrikeRows(board) : []), [board]);
   if (!board) {
     return <p className="panel-hint">{t("client.chain.waiting")}</p>;
   }
   const reference = Number.isFinite(board.Forward) ? board.Forward : board.SpotPrice;
-  const shown = showsEveryStrike ? rows : strikesAroundTheMoney(rows, reference);
+  const shown = withinDeltaBand(showsEveryStrike ? rows : strikesAroundTheMoney(rows, reference), deltaBand);
   const isReliable = !board.IsSpotStale && !board.IsExpired && !isBoardFrozenAt(board, now);
   const isIndicative = !quotesTheScreen(rows);
-  const priceMeasures = isIndicative ? (["TheoreticalValue"] as const) : (["BidPrice", "AskPrice"] as const);
+  const priceMeasures = isIndicative
+    ? (["TheoreticalValue"] as const)
+    : (["BidPrice", "MarkPrice", "AskPrice"] as const);
   const volatilityMeasure = isIndicative ? "ModelVolatility" : "MidImpliedVolatility";
-  const price = (row: StrikeRow, side: ChainSide, measure: "BidPrice" | "AskPrice" | "TheoreticalValue") => {
-    const value = shownPrice((side === "call" ? row.call : row.put)?.[measure]);
+  const price = (
+    row: StrikeRow,
+    side: ChainSide,
+    measure: "BidPrice" | "MarkPrice" | "AskPrice" | "TheoreticalValue",
+  ) => {
+    const values = side === "call" ? row.call : row.put;
+    const value = shownPrice(measure === "MarkPrice" ? (values ? marketMidOf(values) : undefined) : values?.[measure]);
     const text = value === null ? "—" : formatters.price.format(value);
-    if (!canRequestPrices || !isReliable) {
+    if (!canRequestPrices || !isReliable || measure === "MarkPrice") {
       return text;
     }
     const request = quoteRequestOf(board, rows, row.strike, side);
@@ -94,6 +110,16 @@ export function SimpleChain({
         {!isReliable && <output className="panel-hint">{t("client.chain.unreliable")}</output>}
         {isIndicative && <output className="panel-hint">{t("client.chain.indicativeHint")}</output>}
         <MarketContextStrip board={board} now={now} />
+        <label className="simple-chain-delta-band">
+          {t("client.chain.deltaBand")}
+          <select value={deltaBand} onChange={(event) => setDeltaBand(event.target.value as DeltaBand)}>
+            {(Object.keys(deltaBands) as DeltaBand[]).map((band) => (
+              <option key={band} value={band}>
+                {t(`client.chain.deltaBands.${band}`)}
+              </option>
+            ))}
+          </select>
+        </label>
         <Button
           variant="outline"
           size="sm"

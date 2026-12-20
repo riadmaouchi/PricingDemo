@@ -38,6 +38,24 @@ const clientMessageTree = {
       },
       tradeAnOption: { fr: "Trader une option", en: "Trade an option" },
     },
+    portfolio: {
+      value: { fr: "Valeur au marché", en: "Market value" },
+      profitAndLoss: { fr: "Résultat", en: "Profit and loss" },
+      delta: { fr: "Delta", en: "Delta" },
+      vega: { fr: "Vega par point", en: "Vega per point" },
+      mark: { fr: "Mark", en: "Mark" },
+      markValue: { fr: "Valeur", en: "Value" },
+      theoretical: { fr: "théorique", en: "theoretical" },
+      waiting: { fr: "en attente du marché", en: "waiting for the market" },
+      profitHint: {
+        fr: "Valeur des positions au milieu du marché, moins la prime nette payée sur tous vos trades.",
+        en: "Value of the positions at the market mid, less the net premium paid over all your trades.",
+      },
+      expiredHint: {
+        fr: "Résultat indisponible tant qu'une position échue n'est pas réglée.",
+        en: "Profit unavailable while an expired position is not settled.",
+      },
+    },
     navigation: { fr: "Navigation", en: "Navigation" },
     account: {
       open: { fr: "Compte de {{name}}", en: "Account of {{name}}" },

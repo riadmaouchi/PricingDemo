@@ -478,7 +478,7 @@ describe("pricing desk", () => {
         quantity: 2,
         requestedAt: "2026-12-03T09:00:00Z",
         settledAt: "2026-12-03T09:01:00Z",
-        outcome: "Accepted",
+        outcome: "Traded",
         tradeId: "trade-1",
         tradeSide: "Buy",
         tradePrice: 2_400,

@@ -66,6 +66,7 @@ spec:
       owner: {{ $owner }}
       postInitApplicationSQL:
         - CREATE ROLE {{ $runtimeRole }} LOGIN
+        - GRANT CONNECT ON DATABASE {{ $owner }} TO {{ $runtimeRole }}
         - REVOKE ALL ON SCHEMA public FROM PUBLIC
         - CREATE SCHEMA IF NOT EXISTS {{ $owner }} AUTHORIZATION {{ $owner }}
         - GRANT USAGE ON SCHEMA {{ $owner }} TO {{ $runtimeRole }}

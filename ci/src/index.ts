@@ -21,6 +21,8 @@ import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prer
 import { mutationScopeOf, mutationSessionsPerTarget } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
 import { reproducibilityVerdict } from "./reproducibility.js";
+import { installedWithPodReports, referenceDataReconciledOnce, smokeTestsWithPlatformReport } from "./platformInstall.js";
+import { k3sRegistries, platformImageReference, platformImageRegistry } from "./platformRegistry.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:a0a791b4c4c8256cd3dcb83006c110222cfdd806fbce556604ccf8da02b24bff";
@@ -44,6 +46,12 @@ const cosignImage = "ghcr.io/sigstore/cosign/cosign:v3.1.6";
 const helmUnitTestImage = "helmunittest/helm-unittest:4.3.2-1.3.0";
 const helmfileImage = "ghcr.io/helmfile/helmfile:v1.9.0";
 const k6Image = "grafana/k6:2.4.0";
+const registryImage = "registry:3.0.0@sha256:6c5666b861f3505b116bb9aa9b25175e71210414bd010d92035ff64018f9457e";
+const craneImage = "gcr.io/go-containerregistry/crane:v0.22.1@sha256:1f968817b95790bed063f71175aa6b8ff879fa17064020415f3e18bb6e6a36e1";
+const simulatedPlatformImageTag = "local";
+const playwrightImage = "mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe";
+const deskNodeOnDebianImage = "node:26.15.0-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f";
+const simulatedPlatformHost = "pricing.localtest.me";
 
 const qualityExclusions = [
   "**/Persistence/Migrations/**",
@@ -79,7 +87,7 @@ const containerizedServices = [
 
 const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json", "request-history-api.json"];
 
-const checkGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "contracts", "static", "benchmarks", "watches"];
+const checkGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "platform", "contracts", "static", "benchmarks", "watches"];
 
 function filesOfEachImage(printed: string, kind: string): Directory {
   return Object.entries(JSON.parse(printed) as Record<string, unknown>).reduce(
@@ -694,24 +702,105 @@ export class PricingPlatform {
 
   @func()
   async helmInstallTest(): Promise<string> {
-    const cluster = dag.k3S("pricing-install-test");
+    return (await this.installedPlatform("pricing-install-test")).stdout();
+  }
+
+  @func()
+  async simulatedPlatformEndToEndTests(): Promise<string> {
+    const installed = await this.installedPlatform("pricing-simulated-platform");
+    const kubectl = installed.file("/usr/local/bin/kubectl");
+    const kubeconfig = installed.file("/root/.kube/config");
+    const deskNode = dag.container().from(deskNodeOnDebianImage);
+    return dag
+      .container()
+      .from(playwrightImage)
+      .withDirectory("/usr/local/lib/node_modules/npm", deskNode.directory("/usr/local/lib/node_modules/npm"))
+      .withFile("/usr/local/bin/node", deskNode.file("/usr/local/bin/node"))
+      .withExec(["ln", "-sf", "/usr/local/lib/node_modules/npm/bin/npm-cli.js", "/usr/local/bin/npm"])
+      .withExec(["ln", "-sf", "/usr/local/lib/node_modules/npm/bin/npx-cli.js", "/usr/local/bin/npx"])
+      .withFile("/usr/local/bin/kubectl", kubectl, { permissions: 0o755 })
+      .withFile("/root/.kube/config", kubeconfig)
+      .withEnvVariable("KUBECONFIG", "/root/.kube/config")
+      .withMountedCache("/root/.npm", dag.cacheVolume("npm-cache"))
+      .withDirectory("/web", this.source.directory("web"), { exclude: ["node_modules", "dist"] })
+      .withWorkdir("/web")
+      .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict"])
+      .withEnvVariable("DESK_URL", `https://${simulatedPlatformHost}`)
+      .withEnvVariable("CLIENT_SITE_URL", `https://client.${simulatedPlatformHost}`)
+      .withEnvVariable("CI", "true")
+      .withExec([
+        "sh",
+        "-c",
+        [
+          "set -e",
+          "edge=$(kubectl -n envoy-gateway-system get service -l gateway.envoyproxy.io/owning-gateway-name -o jsonpath='{.items[0].metadata.name}')",
+          "kubectl -n envoy-gateway-system port-forward service/$edge 443:443 >/tmp/edge.log 2>&1 &",
+          "attempts=0",
+          "until node -e \"require('net').connect(443, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))\"; do attempts=$((attempts + 1)); if [ $attempts -ge 90 ]; then cat /tmp/edge.log; exit 1; fi; sleep 1; done",
+          smokeTestsWithPlatformReport(
+            "npx playwright test --project chromium --grep @calibration --retries 0 --reporter list && npx playwright test --project chromium --grep @smoke --repeat-each 2 --retries 0 --reporter list",
+          ),
+        ].join("\n"),
+      ])
+      .stdout();
+  }
+
+  private async installedPlatform(clusterName: string): Promise<Container> {
+    const registry = await dag.container().from(registryImage).withExposedPort(5000).asService({ useEntrypoint: true }).start();
+    await this.pushedPlatformImages(registry);
+    const registries = dag.directory().withNewFile("registries.yaml", k3sRegistries()).file("registries.yaml");
+    const k3s = dag.k3S(clusterName);
+    const cluster = k3s.withContainer(
+      k3s.container().withServiceBinding("registry", registry).withMountedFile("/etc/rancher/k3s/registries.yaml", registries),
+    );
     await cluster.server().start();
-    const platformImages = this.platformImages();
-    const images = platformImages.map(({ image }) => image);
-    const imageNames = platformImages.map(({ name }) => name);
-    let installer = dag
+    return dag
       .container()
       .from(helmfileImage)
       .withFile("/root/.kube/config", cluster.config())
+      .withEnvVariable("KUBECONFIG", "/root/.kube/config")
       .withDirectory("/deploy", this.source.directory("deploy"))
-      .withWorkdir("/deploy");
-    for (const [index, image] of images.entries()) {
-      installer = installer.withFile(`/images/${imageNames[index]}.tar`, image.asTarball());
-    }
-    return installer
-      .withExec(["helmfile", "--environment", "local", "--state-values-set", "imageRegistry=pricing", "apply", "--skip-diff-on-install"])
+      .withWorkdir("/deploy")
+      .withExec([
+        "sh",
+        "-c",
+        installedWithPodReports([
+          "helmfile",
+          "--environment",
+          "local",
+          "--state-values-set",
+          `imageRegistry=${platformImageRegistry}`,
+          "--state-values-set",
+          "imagePullPolicy=IfNotPresent",
+          "--state-values-set",
+          "logsAndTraces=false",
+          "--state-values-set",
+          "chaosExperiments=false",
+          "--state-values-set",
+          "traderAbsenceTimeout=00:00:00",
+          "--state-values-set",
+          "simulatedMarket=true",
+          "apply",
+          "--skip-diff-on-install",
+        ]),
+      ])
+      .withExec(["sh", "-c", referenceDataReconciledOnce()])
       .withExec(["helm", "test", "pricing-platform", "--namespace", "pricing", "--timeout", "5m", "--logs"])
-      .stdout();
+      .sync();
+  }
+
+  private async pushedPlatformImages(registry: Service): Promise<void> {
+    await Promise.all(
+      this.platformImages().map(({ image, name }) =>
+        dag
+          .container()
+          .from(craneImage)
+          .withServiceBinding("registry", registry)
+          .withFile(`/images/${name}.tar`, image.asTarball(), { permissions: 0o644 })
+          .withExec(["crane", "push", `/images/${name}.tar`, platformImageReference(name, simulatedPlatformImageTag), "--insecure"])
+          .sync(),
+      ),
+    );
   }
 
   @func()
@@ -1291,6 +1380,7 @@ export class PricingPlatform {
       ],
       watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
+      platform: () => [this.simulatedPlatformEndToEndTests()],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
         this.codeFormat(),

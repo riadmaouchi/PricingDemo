@@ -191,6 +191,12 @@ export type QuoteStreamMessage = {
   ScreenMidAtTrade: string | null;
 };
 
+export type SpotHistoryMessage = {
+  SampledAtUnixMilliseconds: number[];
+  Prices: number[];
+  PriceADayBefore: number | null;
+};
+
 export type StrategyLegMessage = {
   OptionId: string;
   Strike: string;
@@ -244,6 +250,7 @@ export type OptionChainHubInvocations = {
   ) => DeskVolatilityMarksChangeMessage;
   DescribeDeskVolatilityMarks: (underlyingSymbol: string, expiryDate: string) => DeskVolatilityMarksMessage;
   DescribePricingInputs: (underlyingSymbol: string, expiryDate: string) => PricingInputsMessage | null;
+  DescribeSpotHistory: (underlyingSymbol: string) => SpotHistoryMessage;
   DescribeVenues: (underlyingSymbol: string) => VenueHealthMessage[];
   ValueSheetRows: (rows: PricingSheetRowMessage[]) => PricingSheetValueMessage[];
 };

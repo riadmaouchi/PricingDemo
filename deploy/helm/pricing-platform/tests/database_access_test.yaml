@@ -45,6 +45,9 @@ tests:
       - equal:
           path: spec.bootstrap.initdb.postInitApplicationSQL[0]
           value: CREATE ROLE instruments_runtime LOGIN
+      - equal:
+          path: spec.bootstrap.initdb.postInitApplicationSQL[1]
+          value: GRANT CONNECT ON DATABASE instruments TO instruments_runtime
   - it: lets a workstation tolerate pauses before restarting a database
     template: templates/postgres.yaml
     set:

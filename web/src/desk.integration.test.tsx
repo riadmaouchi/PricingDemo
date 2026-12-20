@@ -587,10 +587,28 @@ describe("pricing desk", () => {
 
     fireEvent.keyDown(document, { key: "k", ctrlKey: true });
     const palette = await screen.findByRole("dialog", { name: "Palette de commandes" });
-    fireEvent.click(within(palette).getByRole("option", { name: "Positions" }));
+    fireEvent.click(within(palette).getByRole("option", { name: /^Positions/ }));
 
     expect(await screen.findByRole("radio", { name: "Positions", checked: true })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Palette de commandes" })).toBeNull();
+  });
+
+  it("goes to a view with G then its letter and lists the shortcuts with ?", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <App />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("radiogroup", { name: "Vue" });
+
+    fireEvent.keyDown(document, { key: "g" });
+    fireEvent.keyDown(document, { key: "m" });
+    expect(await screen.findByRole("radio", { name: "Marchés", checked: true })).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "?" });
+    const sheet = await screen.findByRole("dialog", { name: "Raccourcis clavier" });
+    expect(within(sheet).getByText("G M")).toBeInTheDocument();
+    expect(within(sheet).getByText("?")).toBeInTheDocument();
   });
 
   it("opens the cockpit of a trader on the request inbox, then on the view the trader chose last", async () => {

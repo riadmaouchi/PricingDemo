@@ -1,4 +1,4 @@
-import { lazy, type ReactNode, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ExpiryStrip } from "../chains/ExpiryStrip";
 import { lastExpiredDateAt } from "../chains/expiryCalendar";
@@ -9,11 +9,13 @@ import type { TraderBoard } from "../chains/traderBoard";
 import { useFavouriteSpots } from "../chains/useFavouriteSpots";
 import { type ChainSelection, type ShownStreamStatus, useOptionChainStream } from "../chains/useOptionChainStream";
 import { QuoteTicketsProvider } from "../quotes/quoteTickets";
+import { signOut } from "../session/signOut";
 import { canMakePrices, canRequestPrices, type SignedInTrader, useSignedInTrader } from "../session/useSignedInTrader";
 import type { WidgetKind } from "../workspaces/workspaces";
 import { DeskRail } from "./DeskRail";
+import { useDeskClock } from "./deskClock";
+import { noShortcutPending, readShortcut } from "./deskShortcuts";
 import { isDarkDeskTheme, useDeskTheme } from "./deskTheme";
-import { isPaletteShortcut } from "./paletteShortcut";
 import { SidePanelPicker } from "./SidePanelPicker";
 import { SignIn } from "./SignIn";
 import { StatusBar } from "./StatusBar";
@@ -27,6 +29,7 @@ const UnderlyingPicker = lazy(() =>
 const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
 const ChainWorkspace = lazy(() => import("./ChainWorkspace").then((module) => ({ default: module.ChainWorkspace })));
 const CommandPalette = lazy(() => import("./CommandPalette").then((module) => ({ default: module.CommandPalette })));
+const ShortcutSheet = lazy(() => import("./ShortcutSheet").then((module) => ({ default: module.ShortcutSheet })));
 const SmileWidget = lazy(() => import("../workspaces/SmileWidget").then((module) => ({ default: module.SmileWidget })));
 const WorkspaceHost = lazy(() =>
   import("../workspaces/WorkspaceHost").then((module) => ({ default: module.WorkspaceHost })),
@@ -80,20 +83,33 @@ export function DeskShell({
   });
   const [chosenView, setChosenView] = useState<DeskView | null>(rememberedView);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
-  useEffect(() => {
-    const openPalette = (event: KeyboardEvent) => {
-      if (isPaletteShortcut(event)) {
-        event.preventDefault();
-        setIsPaletteOpen(true);
-      }
-    };
-    document.addEventListener("keydown", openPalette);
-    return () => document.removeEventListener("keydown", openPalette);
-  }, []);
+  const [areShortcutsShown, setAreShortcutsShown] = useState(false);
   const setView = useCallback((next: DeskView) => {
     rememberView(next);
     setChosenView(next);
   }, []);
+  const clock = useDeskClock();
+  const shortcutViews = useRef<readonly DeskView[]>([]);
+  useEffect(() => {
+    let state = noShortcutPending;
+    const followShortcuts = (event: KeyboardEvent) => {
+      const read = readShortcut(state, event, clock.now(), shortcutViews.current);
+      state = read.state;
+      if (read.command === null) {
+        return;
+      }
+      event.preventDefault();
+      if (read.command.kind === "palette") {
+        setIsPaletteOpen(true);
+      } else if (read.command.kind === "shortcuts") {
+        setAreShortcutsShown(true);
+      } else {
+        setView(read.command.view);
+      }
+    };
+    document.addEventListener("keydown", followShortcuts);
+    return () => document.removeEventListener("keydown", followShortcuts);
+  }, [clock, setView]);
   const arrangesPanels = trader.data !== undefined && trader.data !== null && canMakePrices(trader.data);
   const { layout, change: changeLayout } = useDeskLayout(arrangesPanels);
   const streamedSelection = selection.expiryDate ? selection : null;
@@ -117,6 +133,7 @@ export function DeskShell({
 
   const shownStatus: ShownStreamStatus = streamedSelection ? status : "noChain";
   const availableViews = availableViewsOf(trader.data);
+  shortcutViews.current = availableViews;
   const view = chosenView ?? firstViewOf(trader.data);
   const shownView = availableViews.includes(view) ? view : "chain";
   const boardHostProps = pricingParametersOf ? { pricingParametersOf } : {};
@@ -148,6 +165,19 @@ export function DeskShell({
                 onOpenChange={setIsPaletteOpen}
                 availableViews={availableViews}
                 onViewChange={setView}
+                favourites={favourites}
+                onChainChange={setSelection}
+                onShowShortcuts={() => setAreShortcutsShown(true)}
+                onSignOut={() => void signOut()}
+              />
+            </Suspense>
+          )}
+          {areShortcutsShown && (
+            <Suspense fallback={null}>
+              <ShortcutSheet
+                isOpen={areShortcutsShown}
+                onOpenChange={setAreShortcutsShown}
+                availableViews={availableViews}
               />
             </Suspense>
           )}

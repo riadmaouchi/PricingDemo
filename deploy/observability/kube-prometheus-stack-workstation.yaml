@@ -51,8 +51,12 @@ grafana:
           disableDeletion: true
           options:
             path: /var/lib/grafana/dashboards/pricing-platform
-  dashboardsConfigMaps:
-    pricing-platform: pricing-platform-dashboards
+  extraConfigmapMounts:
+    - name: dashboards-pricing-platform
+      configMap: pricing-platform-dashboards
+      mountPath: /var/lib/grafana/dashboards/pricing-platform
+      readOnly: true
+      optional: true
 kube-state-metrics:
   resources:
     requests: { cpu: 5m, memory: 24Mi }

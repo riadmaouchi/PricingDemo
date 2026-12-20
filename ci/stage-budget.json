@@ -3,6 +3,7 @@
   "static": 4,
   "contracts": 7,
   "deployment": 5,
+  "platform": 30,
   "images": 9,
   "mutation": 15,
   "quality": 9,

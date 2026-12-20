@@ -43,23 +43,26 @@ describe("CI plan", () => {
   });
 
   it("runs for the desk, the deployment and the documentation only what they can break", () => {
-    assert.deepEqual(planOf(["web/src/App.tsx"]), { ...nothing, groups: ["quality", "desk", "static"], mutatesDesk: true, mutatedDeskFiles: "src/App.tsx", builds: true });
-    assert.deepEqual(groupsOf(["web/nginx.conf"]), ["quality", "desk", "images", "static"]);
-    assert.deepEqual(groupsOf(["deploy/helm/pricing-platform/values.yaml"]), ["quality", "deployment", "static"]);
+    assert.deepEqual(planOf(["web/src/App.tsx"]), { ...nothing, groups: ["quality", "desk", "platform", "static"], mutatesDesk: true, mutatedDeskFiles: "src/App.tsx", builds: true });
+    assert.deepEqual(groupsOf(["web/nginx.conf"]), ["quality", "desk", "images", "platform", "static"]);
+    assert.deepEqual(groupsOf(["deploy/helm/pricing-platform/values.yaml"]), ["quality", "deployment", "platform", "static"]);
+    assert.ok(groupsOf(["src/Gateway/Gateway/Program.cs"]).includes("platform"));
+    assert.deepEqual(groupsOf(["src/Pricing/Pricing.Entities/OptionChain.cs"]).includes("platform"), false);
+    assert.deepEqual(groupsOf(["deploy/keycloak/Dockerfile"]).includes("platform"), false);
     assert.deepEqual(groupsOf(["docs/pitfalls.md", "README.md"]), ["static"]);
     assert.deepEqual(groupsOf(["api/positions-api.json"]), ["quality", "contracts", "static"]);
     assert.deepEqual(planOf([]), nothing);
   });
 
   it("reads the changed files and the scope from the command line, and plans a merge on main without .NET mutation", () => {
-    assert.deepEqual(planOfCommandLine(["changes", "proposed"], "web/src/App.tsx\n\n", readJson).groups, ["quality", "desk", "static"]);
+    assert.deepEqual(planOfCommandLine(["changes", "proposed"], "web/src/App.tsx\n\n", readJson).groups, ["quality", "desk", "platform", "static"]);
     assert.ok(!planOfCommandLine(["changes", "merged"], "src/Pricing/Pricing.Entities/OptionChain.cs\n", readJson).groups.includes("mutation"));
     assert.deepEqual(planOfCommandLine(["everything", "merged"], "", readJson).groups, allGroups);
   });
 
   it("prints the plan as JSON from the command", () => {
     const output = execFileSync(process.execPath, [new URL("../plan/ciPlanCommand.ts", import.meta.url).pathname, "changes", "proposed"], { input: "web/src/App.tsx\n" });
-    assert.deepEqual(JSON.parse(output.toString()).groups, ["quality", "desk", "static"]);
+    assert.deepEqual(JSON.parse(output.toString()).groups, ["quality", "desk", "platform", "static"]);
   });
 
   it("inspects code only when C# or its rules change", () => {

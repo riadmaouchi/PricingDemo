@@ -7,8 +7,25 @@ using Pricing.UseCases;
 
 namespace Pricing.Grains;
 
-public sealed partial class UnderlyingGrain(IOptions<PricingGrainOptions> options, [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider, PricingEngineMetrics metrics, ILogger<UnderlyingGrain> logger) : Grain, IUnderlyingGrain
+[GenerateSerializer]
+[Alias("Pricing.SpotHistoryRecord")]
+public sealed class SpotHistoryRecord
 {
+    [Id(0)]
+    public List<DateTimeOffset> SampledAt { get; set; } = [];
+
+    [Id(1)]
+    public List<double> Prices { get; set; } = [];
+}
+
+public sealed partial class UnderlyingGrain(
+    [PersistentState("spot-history", DeskStorage.Name)] IPersistentState<SpotHistoryRecord> spotHistoryRecord,
+    IOptions<PricingGrainOptions> options,
+    [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
+    PricingEngineMetrics metrics,
+    ILogger<UnderlyingGrain> logger) : Grain, IUnderlyingGrain
+{
+    private SpotHistory spotHistory = new([]);
     private readonly HashSet<DateOnly> followedExpiries = [];
     private readonly CompositeSpot compositeSpot = new(options.Value.VenueQuoteStalenessThreshold);
     private SpotQuote? latestSpot;
@@ -20,6 +37,8 @@ public sealed partial class UnderlyingGrain(IOptions<PricingGrainOptions> option
 
     public override Task OnActivateAsync(CancellationToken cancellationToken)
     {
+        spotHistory = new SpotHistory(spotHistoryRecord.State.SampledAt.Zip(spotHistoryRecord.State.Prices, (sampledAt, price) => new SpotSample(sampledAt, price)));
+        this.RegisterGrainTimer(SampleTheSpotAsync, TimeSpan.Zero, options.Value.SpotHistorySamplingInterval);
         var conflationInterval = options.Value.SpotConflationInterval;
         this.RegisterGrainTimer(PublishConflatedSpotToFollowedChainsAsync, conflationInterval, conflationInterval);
         var comparisonInterval = options.Value.VolatilitySurfaceComparisonInterval;
@@ -35,6 +54,37 @@ public sealed partial class UnderlyingGrain(IOptions<PricingGrainOptions> option
 
     public Task<CompositeSpotReading?> DescribeCompositeSpotAsync() =>
         Task.FromResult(compositeSpot.IndexAt(timeProvider.GetUtcNow()) is { } spot ? new CompositeSpotReading(spot.Price, spot.QuotedAt) : null);
+
+    public Task<SpotHistoryReading> DescribeSpotHistoryAsync()
+    {
+        var now = timeProvider.GetUtcNow();
+        var samples = spotHistory.SamplesAt(now);
+        return Task.FromResult(new SpotHistoryReading([.. samples.Select(sample => sample.SampledAt)], [.. samples.Select(sample => sample.Price)], spotHistory.PriceADayBefore(now)));
+    }
+
+    private async Task SampleTheSpotAsync(CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        if (compositeSpot.IndexAt(now) is not { } spot || !spotHistory.Record(spot.Price, now))
+        {
+            return;
+        }
+
+        var samples = spotHistory.SamplesAt(now);
+        spotHistoryRecord.State.SampledAt = [.. samples.Select(sample => sample.SampledAt)];
+        spotHistoryRecord.State.Prices = [.. samples.Select(sample => sample.Price)];
+        try
+        {
+            await spotHistoryRecord.WriteStateAsync(cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogSpotHistoryNotKept(exception, this.GetPrimaryKeyString());
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The spot history of {Underlying} could not be kept; it stays in memory until the next sample")]
+    private partial void LogSpotHistoryNotKept(Exception exception, string underlying);
 
     private async Task ReadTheStablecoinBasisAsync()
     {

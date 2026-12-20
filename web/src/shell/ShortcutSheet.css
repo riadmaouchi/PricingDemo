@@ -1,0 +1,26 @@
+.shortcut-sheet {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.shortcut-sheet-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: var(--type-sm);
+}
+
+.shortcut-sheet-line dd {
+  margin: 0;
+}
+
+.shortcut-sheet-line kbd {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-family: var(--font-numeric);
+  font-size: var(--type-xs);
+}

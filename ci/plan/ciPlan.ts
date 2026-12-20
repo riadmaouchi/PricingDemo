@@ -1,7 +1,7 @@
 import { type DotnetProject, everyTestProject, testedProjects } from "./testedProjects.ts";
 
 export const weeklyGroups = ["benchmarks", "time-travel", "stability"];
-export const allGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "contracts", "static", ...weeklyGroups];
+export const allGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "platform", "contracts", "static", ...weeklyGroups];
 export const pipelineGroups = allGroups.filter((group) => !weeklyGroups.includes(group));
 export const everyProject = "*";
 export const pipelineCanaryProject = "Positions.Entities";
@@ -17,6 +17,7 @@ const dependencyFiles = new Set(["packages.lock.json", "package-lock.json", "pac
 const sharedDotnetInputs = new Set(["Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "nuget.config", "global.json", "PricingDemo.slnx", "dotnet-tools.json"]);
 const dotnetSources = ["src/", "tests/", "benchmarks/", "api/"];
 const pipelineSources = [".github/", "ci/"];
+const simulatedPlatformInputs = ["web/", "src/Gateway/", "deploy/helm/", "deploy/environments/", "deploy/helmfile.yaml.gotmpl"];
 const compiledSources = ["src/", "tests/", "benchmarks/", "web/"];
 
 export const buildsCode = (changedFiles: string[]) =>
@@ -143,6 +144,9 @@ export function plan(
 
   const impacts = changedFiles.flatMap((path) => impactOf(path, projects));
   const groups = new Set(impacts.flatMap((impact) => impact.groups));
+  if (changedFiles.some((path) => startsWithAny(path, simulatedPlatformInputs))) {
+    groups.add("platform");
+  }
   if (changedFiles.some((path) => startsWithAny(path, analysedCode) || sharedDotnetInputs.has(path))) {
     groups.add("quality");
   }

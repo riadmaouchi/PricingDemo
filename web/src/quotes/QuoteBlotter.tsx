@@ -12,6 +12,7 @@ import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { chainNameOf, optionNameOf } from "../i18n/optionNames";
 import { useNow } from "../shell/useNow";
+import { browserChime, type Chime } from "./arrivalChime";
 import { blotterKeyActionOf, isTypingIn, neighbourOf, priceKeyEffectOf } from "./blotterKeys";
 import { alertArrivals, type BrowserAlerts, notificationAlerts, useBrowserAlertPermission } from "./browserAlerts";
 import { ClientMarkOut } from "./ClientMarkOut";
@@ -602,7 +603,8 @@ const deskStatusRefreshInMilliseconds = 3_000;
 export function QuoteBlotter({
   alerts = notificationAlerts,
   readMarkOuts = readClientMarkOuts,
-}: Readonly<{ alerts?: BrowserAlerts; readMarkOuts?: typeof readClientMarkOuts }> = {}) {
+  chime = browserChime,
+}: Readonly<{ alerts?: BrowserAlerts; readMarkOuts?: typeof readClientMarkOuts; chime?: Chime }> = {}) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useDeskQuoteRequests();
@@ -610,6 +612,9 @@ export function QuoteBlotter({
   const [failure, setFailure] = useState<string | null>(null);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
   const [filter, setFilter] = useState<BlotterFilter>("all");
+  const [chimes, setChimes] = useState(false);
+  const isChiming = useRef(false);
+  isChiming.current = chimes;
   const browserAlerts = useBrowserAlertPermission(alerts);
 
   const now = useNow(1_000);
@@ -639,10 +644,13 @@ export function QuoteBlotter({
       toast.info(arrival.text);
     }
     alertArrivals(arrivals, t("blotter.title"), document.visibilityState === "hidden", alerts);
+    if (arrivals.length > 0 && isChiming.current) {
+      chime();
+    }
     if (arrived.length > 0 && document.visibilityState === "hidden") {
       setUnseen((count) => count + arrived.length);
     }
-  }, [streams, t, alerts]);
+  }, [streams, t, alerts, chime]);
   useEffect(() => {
     document.title = titleWithUnseen(document.title, unseen);
   }, [unseen]);
@@ -749,6 +757,15 @@ export function QuoteBlotter({
         {browserAlerts.permission === "granted" && (
           <output className="panel-hint">{t("blotter.browserAlertsOn")}</output>
         )}
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-pressed={chimes}
+          onClick={() => setChimes((sounds) => !sounds)}
+        >
+          {t("blotter.arrivalSound")}
+        </Button>
         <ToggleGroup
           type="single"
           value={filter}

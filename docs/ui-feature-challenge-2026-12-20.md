@@ -27,7 +27,7 @@ References: Bloomberg RFQe and Tradeweb (dealer side), 360T, Deribit and Paradig
 
 | # | Capability | Best cockpits | We have | Verdict |
 |---|---|---|---|---|
-| T1 | Request queue sorted by deadline, countdown, client named, arrival alert | RFQe, Tradeweb | Inbox by section with deadlines and counts, client named, title count, browser alert on arrival (#346) and on limits (#365) | Partial: no sound |
+| T1 | Request queue sorted by deadline, countdown, client named, arrival alert | RFQe, Tradeweb | Inbox by section with deadlines and counts, client named, title count, browser alert on arrival (#346) and on limits (#365), sound on arrival | Have |
 | T2 | Fair value against the market: desk fair, screen, edge in ticks per side | RFQe, Paradigm | Workbench with fair, screen, edge | Have |
 | T3 | Price in one hand movement: tick nudges, join or improve the screen, manual price, pass | RFQe | Tick nudges, manual price, pass with preset reasons | Partial: pass reasons worded in the trader's language only |
 | T4 | Client tiers: spread and skew per client tier and size bucket, applied when the request arrives | Bank desks, 360T | Rules per client tier, the trader places each client in a tier (#340) | Have |

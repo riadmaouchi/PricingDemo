@@ -25,6 +25,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         {
             options.StablecoinBasisUnderlying = "TESTUSDT";
             options.StablecoinBasisRefreshInterval = TimeSpan.FromMilliseconds(100);
+            options.SpotHistorySamplingInterval = TimeSpan.FromMilliseconds(100);
             options.SpotConflationInterval = TimeSpan.FromMilliseconds(20);
             options.MarksLifetime = MarksLifetime;
             options.RevaluationInterval = TimeSpan.FromMilliseconds(50);

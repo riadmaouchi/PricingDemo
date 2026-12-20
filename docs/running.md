@@ -215,7 +215,7 @@ node eng/deployLocalCommand.ts       # build the images, helmfile apply on the c
 node eng/destroyLocalCommand.ts
 ```
 
-No Cluster API nor Argo CD: Helmfile applies the releases directly and database migrations stay Helm `pre-install`/`pre-upgrade` hooks.
+No Cluster API nor Argo CD: Helmfile applies the releases directly and database migrations run as a Job Helm waits for on the first install, once the database exists, and as a Helm `pre-upgrade` hook afterwards.
 
 ---
 
@@ -255,6 +255,7 @@ mise run desk:load 50 120
 |---|---|
 | `smokeTestLocalCommand.ts` | Signs in like a browser (OIDC redirect, Keycloak form, `form_post`, BFF session), checks that a call without the anti-forgery header is refused and that a call with the trader token succeeds; answers the forced password change (`TRADER_NEW_PASSWORD`) |
 | `watchOptionChainCommand.ts` | Counts snapshots and deltas of a live chain, prints the sequence, the spot and its freshness; pass every `__Host-pricing-session` cookie chunk |
+| `platform` group (CI) | Installs the whole platform on k3s inside Dagger with the `local` environment (simulated market), runs `helm test`, then the end-to-end tests tagged `@smoke` twice in Chromium against it (`simulatedPlatformEndToEndTests`); planned when the desk, the gateway or the chart change |
 | `desk:e2e` | Playwright in Chromium and WebKit: sign-in, live chain, autocomplete, themes, favourites, referential, English, requests for stream, strategies, calendars, blotter, positions, markets, roles, accessibility (axe, three themes), content security policy, rendering budget, one WebSocket per hub |
 | `desk:load N S` | k6 (`web/load/deskTraders.ts`): N distinct traders join over 60 s and stay S seconds. Each signs in through Keycloak like a browser, opens its own SignalR MessagePack connections, streams three BTC chains in sessions of 90 s, and one in four requests a price every 10 s, hitting one request in two and cancelling the other. Thresholds of `web/load/load-budget.json` fail the run: sign-in, first snapshot, update gaps, sequence breaks, first quote, acceptance, accepted rate, any failure. CPU and memory of the gateway and the silo are sampled under load; the summary is kept in `.local/load/summary.json` |
 

@@ -14,6 +14,7 @@ const testsReadingTheBrowser = [
   "src/**/use*.test.ts",
   "src/shell/webVitals.test.ts",
   "src/chains/sharedHubConnection.test.ts",
+  "src/shell/deskShortcuts.test.ts",
 ];
 const proxiedToGateway = { target: gatewayUrl, changeOrigin: false, secure: false, xfwd: true };
 

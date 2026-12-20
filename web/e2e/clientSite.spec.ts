@@ -17,7 +17,9 @@ test("a cockpit session never applies on the client site, which serves no cockpi
   await expect(page.getByRole("radio", { name: "Demandes de prix" })).toBeVisible();
 });
 
-test("a client signs in on the client site with its own client and gets the client app", async ({ page }) => {
+test("a client signs in on the client site with its own client and gets the client app", { tag: "@smoke" }, async ({
+  page,
+}) => {
   const { username, password } = developmentAccount("client");
   await page.goto(`${clientSite}/client.html`);
   await page.getByRole("link", { name: "Se connecter" }).click();

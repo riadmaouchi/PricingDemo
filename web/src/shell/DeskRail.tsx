@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { viewShortcutOf } from "./deskShortcuts";
 import { allDeskViews, type DeskView, deskViewOptions } from "./TopBar";
 import "./DeskRail.css";
 
@@ -54,7 +55,12 @@ export function DeskRail({ view, availableViews = allDeskViews, onViewChange }: 
           .map((option) => {
             const Icon = viewIcons[option.view];
             return (
-              <ToggleGroupItem key={option.view} value={option.view} className="desk-rail-view">
+              <ToggleGroupItem
+                key={option.view}
+                value={option.view}
+                className="desk-rail-view"
+                title={`${t(option.label)} (${viewShortcutOf(option.view)})`}
+              >
                 <Icon aria-hidden="true" />
                 <span className="desk-rail-label">{t(option.label)}</span>
               </ToggleGroupItem>

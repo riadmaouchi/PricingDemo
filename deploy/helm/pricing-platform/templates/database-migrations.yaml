@@ -14,14 +14,15 @@ metadata:
   namespace: {{ $.Release.Namespace }}
   labels:
     {{- include "pricing-platform.labels" $ | nindent 4 }}
+  {{- if $.Values.continuousDelivery.argoCd }}
   annotations:
-    {{- if $.Values.continuousDelivery.argoCd }}
     argocd.argoproj.io/sync-wave: "1"
-    {{- else }}
-    helm.sh/hook: pre-install,pre-upgrade
+  {{- else if not $.Release.IsInstall }}
+  annotations:
+    helm.sh/hook: pre-upgrade
     helm.sh/hook-weight: "0"
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
-    {{- end }}
+  {{- end }}
 spec:
   backoffLimit: 3
   activeDeadlineSeconds: 600

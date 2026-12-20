@@ -20,12 +20,14 @@ tests:
       - matchRegex:
           path: metadata.name
           pattern: -migrate-database-[0-9a-f]{10}$
-  - it: keeps Helm hooks for platforms installed by Helm directly
+  - it: keeps Helm hooks for platforms upgraded by Helm directly
     template: templates/database-migrations.yaml
+    release:
+      upgrade: true
     asserts:
       - equal:
           path: metadata.annotations["helm.sh/hook"]
-          value: pre-install,pre-upgrade
+          value: pre-upgrade
       - notExists:
           path: metadata.annotations["argocd.argoproj.io/sync-wave"]
   - it: rolls out services only after their database migrations

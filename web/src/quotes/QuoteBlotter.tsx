@@ -11,6 +11,7 @@ import { inputSourceOf } from "../chains/pricingParameters";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { chainNameOf, optionNameOf } from "../i18n/optionNames";
+import { addQuoteMessages } from "../i18n/quoteMessages";
 import { useNow } from "../shell/useNow";
 import { browserChime, type Chime } from "./arrivalChime";
 import { blotterKeyActionOf, isTypingIn, neighbourOf, priceKeyEffectOf } from "./blotterKeys";
@@ -56,6 +57,8 @@ import {
 } from "./requestInbox";
 import { describeLegs } from "./strategies";
 import { reasonOf } from "./useTicker";
+
+addQuoteMessages();
 
 addCockpitViewMessages();
 

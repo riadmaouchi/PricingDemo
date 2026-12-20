@@ -54,7 +54,9 @@ export function bookExpiriesOf(positions: readonly DeskPosition[], nowUnixMillis
       contracts: 0,
     };
     if (!expiry.underlyings.includes(position.underlyingSymbol)) {
-      expiry.underlyings = [...expiry.underlyings, position.underlyingSymbol].sort();
+      expiry.underlyings = [...expiry.underlyings, position.underlyingSymbol].sort((left, right) =>
+        left.localeCompare(right),
+      );
     }
     expiry.openPositions += 1;
     expiry.contracts += Math.abs(position.netQuantity);

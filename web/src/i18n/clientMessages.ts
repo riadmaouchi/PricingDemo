@@ -85,6 +85,10 @@ const clientMessageTree = {
       tradeAnOption: { fr: "Trader une option", en: "Trade an option" },
     },
     portfolio: {
+      unavailableHint: {
+        fr: "Vos trades ne peuvent pas être lus pour le moment ; la page réessaie toutes les 10 s.",
+        en: "Your trades cannot be read for now; the page tries again every 10 s.",
+      },
       nearExpiryTitle: { fr: "Échéances proches", en: "Expiries close" },
       nearExpiry_one: {
         fr: "Votre position {{chain}} expire dans {{hours}} h, à 8 h UTC : clôturez-la ou elle sera réglée au prix de livraison.",
@@ -251,6 +255,7 @@ const clientMessageTree = {
     sections: {
       markets: { fr: "Marchés", en: "Markets" },
       trade: { fr: "Trader", en: "Trade" },
+      portfolio: { fr: "Portefeuille", en: "Portfolio" },
       workspaces: { fr: "Espaces", en: "Workspaces" },
       activity: { fr: "Activité", en: "Activity" },
     },

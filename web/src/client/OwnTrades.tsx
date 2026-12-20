@@ -3,6 +3,7 @@ import { HistoryIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/kit/EmptyState";
+import { LoadingState } from "@/components/kit/LoadingState";
 import { Button } from "@/components/ui/button";
 import type { ChainSelection } from "../chains/useOptionChainStream";
 import { readFromGateway } from "../gateway/gatewayRequests";
@@ -56,6 +57,33 @@ type ChainNavigation = {
   onShowChain?: ((chain: ChainSelection) => void) | undefined;
 };
 
+export function useOwnRequests() {
+  return useQuery({
+    queryKey: ["own-requests"],
+    queryFn: () => readFromGateway<OwnRequest[]>(ownRequestsPath),
+    refetchInterval: 10_000,
+  });
+}
+
+export function OwnPortfolioPage({ onTrade, onShowChain }: Readonly<ChainNavigation>) {
+  const { t } = useTranslation();
+  const requests = useOwnRequests();
+  return (
+    <section className="own-trades" aria-label={t("client.sections.portfolio")}>
+      {requests.isError && (
+        <EmptyState
+          tone="error"
+          icon={<HistoryIcon size={18} />}
+          title={t("trades.unavailable")}
+          hint={t("client.portfolio.unavailableHint")}
+        />
+      )}
+      {!requests.isError && requests.isLoading && <LoadingState label={t("trades.loading")} />}
+      {requests.isSuccess && <OwnPortfolio requests={requests.data} onTrade={onTrade} onShowChain={onShowChain} />}
+    </section>
+  );
+}
+
 function OwnPortfolio({
   requests,
   onTrade,
@@ -65,15 +93,15 @@ function OwnPortfolio({
   return <LivePortfolio portfolio={portfolioOf(requests, today)} onTrade={onTrade} onShowChain={onShowChain} />;
 }
 
-export function OwnTrades({ onTrade, onShowChain }: Readonly<ChainNavigation> = {}) {
+export function OwnTrades({
+  onTrade,
+  onShowChain,
+  withPortfolio = true,
+}: Readonly<ChainNavigation & { withPortfolio?: boolean }> = {}) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const { open } = useQuoteTickets();
-  const requests = useQuery({
-    queryKey: ["own-requests"],
-    queryFn: () => readFromGateway<OwnRequest[]>(ownRequestsPath),
-    refetchInterval: 10_000,
-  });
+  const requests = useOwnRequests();
   const [filter, setFilter] = useState<OutcomeFilter>("all");
   const shown = filteredBy(requests.data ?? [], filter);
   const now = useNow(10_000);
@@ -102,7 +130,7 @@ export function OwnTrades({ onTrade, onShowChain }: Readonly<ChainNavigation> = 
   };
   return (
     <section className="own-trades" aria-label={t("trades.title")}>
-      {(requests.data ?? []).length > 0 && (
+      {withPortfolio && (requests.data ?? []).length > 0 && (
         <OwnPortfolio requests={requests.data ?? []} onTrade={onTrade} onShowChain={onShowChain} />
       )}
       <h2 className="panel-title">{t("trades.title")}</h2>

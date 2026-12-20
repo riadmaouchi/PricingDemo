@@ -291,6 +291,20 @@ const cockpitViewMessageTree = {
     unrealizedAtMarket: { fr: "P&L latent au marché", en: "Unrealized at market" },
     market: { fr: "Marché (mid)", en: "Market (mid)" },
     deskFair: { fr: "Fair du desk", en: "Desk fair" },
+    expiries: {
+      title: { fr: "Échéances du book", en: "Expiries of the book" },
+      today: { fr: "aujourd'hui", en: "today" },
+      inDays_one: { fr: "dans {{count}} jour", en: "in {{count}} day" },
+      inDays_other: { fr: "dans {{count}} jours", en: "in {{count}} days" },
+      holding_one: {
+        fr: "{{count}} position, {{contracts}} contrats",
+        en: "{{count}} position, {{contracts}} contracts",
+      },
+      holding_other: {
+        fr: "{{count}} positions, {{contracts}} contrats",
+        en: "{{count}} positions, {{contracts}} contracts",
+      },
+    },
     explain: {
       title: { fr: "Explication du P&L", en: "P&L explain" },
       since: { fr: "depuis {{time}}", en: "since {{time}}" },

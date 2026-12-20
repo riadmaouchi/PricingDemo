@@ -316,6 +316,12 @@ const cockpitMessageTree = {
     },
   },
   positions: {
+    ladder: {
+      title: { fr: "Échelle de risque du book {{underlying}}", en: "{{underlying}} book risk ladder" },
+      waiting: { fr: "En attente des chaînes du book…", en: "Waiting for the chains of the book…" },
+      spotMove: { fr: "Spot", en: "Spot" },
+      book: { fr: "Book", en: "Book" },
+    },
     openSection: { fr: "Positions ouvertes", en: "Open positions" },
     expiredSection: { fr: "Positions échues", en: "Expired positions" },
     flatSection_one: { fr: "Voir {{count}} position soldée", en: "Show {{count}} flat position" },

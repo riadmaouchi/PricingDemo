@@ -1,0 +1,42 @@
+.book-ladder {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.book-ladder-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-numeric);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.book-ladder-table th,
+.book-ladder-table td {
+  padding: 0.2rem 0.5rem;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+
+.book-ladder-table thead th,
+.book-ladder-table tbody th,
+.book-ladder-table tfoot th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.book-ladder-table tbody tr[data-spot-move="0"] {
+  background: var(--brand-soft);
+}
+
+.book-ladder-table td[data-sign="positive"] {
+  color: var(--positive);
+}
+
+.book-ladder-table td[data-sign="negative"] {
+  color: var(--negative);
+}
+
+.book-ladder-total {
+  font-weight: 600;
+}

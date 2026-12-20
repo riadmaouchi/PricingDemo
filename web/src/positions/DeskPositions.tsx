@@ -9,6 +9,7 @@ import { useDeskFormatters } from "../i18n/deskLanguage";
 import { optionNameOf } from "../i18n/optionNames";
 import { useDeskClock } from "../shell/deskClock";
 import { signedValueClassOf } from "../shell/signedValueClass";
+import { BookRiskLadder } from "./BookRiskLadder";
 import {
   type DeskPosition,
   deskGreeksOf,
@@ -236,6 +237,9 @@ export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>
             </div>
           )}
           {board && greeks.positionsOnTheChain > 0 && <WhatIfPanel greeks={greeks} spot={board.SpotPrice} />}
+          {board && sections.open.length > 0 && (
+            <BookRiskLadder underlyingSymbol={board.UnderlyingSymbol} positions={positions.data ?? []} now={now} />
+          )}
           {explain && reference && explain.positionsExplained > 0 && (
             <ProfitAndLossExplainPanel explain={explain} since={reference.valuedAt} onNewReference={renew} />
           )}

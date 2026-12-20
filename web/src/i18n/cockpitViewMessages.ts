@@ -396,6 +396,19 @@ const cockpitViewMessageTree = {
       fr: "Couverture proposée : acheter {{units}} {{underlying}} ({{dollars}} $)",
       en: "Proposed hedge: buy {{units}} {{underlying}} ({{dollars}} USD)",
     },
+    sendHedge: { fr: "Couvrir", en: "Hedge" },
+    hedgedSell: {
+      fr: "Couverture : {{units}} {{underlying}} vendus à {{price}} ({{venue}})",
+      en: "Hedge: {{units}} {{underlying}} sold at {{price}} ({{venue}})",
+    },
+    hedgedBuy: {
+      fr: "Couverture : {{units}} {{underlying}} achetés à {{price}} ({{venue}})",
+      en: "Hedge: {{units}} {{underlying}} bought at {{price}} ({{venue}})",
+    },
+    hedgeRefused: {
+      fr: "La couverture n'a pas été exécutée : pas de prix sur la plateforme",
+      en: "The hedge was not executed: no price on the venue",
+    },
     ifTraded: { fr: "Exposition si le client traite", en: "Exposure if the client trades" },
     ifBuys: { fr: "S'il achète", en: "If it buys" },
     ifSells: { fr: "S'il vend", en: "If it sells" },

@@ -22,6 +22,7 @@ const openDesk: DeskQuotingMessage = {
   MaximumNetDollarDeltaPerUnderlying: "5000000",
   MaximumNetVegaPerVolatilityPoint: "250000",
   AbsenceHaltAtUnixMilliseconds: null,
+  Hedges: null,
 };
 
 const browserWithoutAlerts: BrowserAlerts = {
@@ -69,6 +70,7 @@ function blotterClient(
     })),
     setAutoPricingRules: vi.fn(async () => null),
     setClientTier: vi.fn(async () => null),
+    hedge: vi.fn(async () => ({ IsExecuted: false, Refusal: "NoVenuePrice", Hedge: null })),
   } satisfies QuoteRequestClient;
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -899,6 +901,7 @@ describe("desk exposure", () => {
       MaximumNetDollarDeltaPerUnderlying: "5000000",
       MaximumNetVegaPerVolatilityPoint: "250000",
       AbsenceHaltAtUnixMilliseconds: null,
+      Hedges: null,
     });
 
     const exposure = await screen.findByRole("region", { name: i18next.t("blotter.exposure") });
@@ -968,6 +971,7 @@ describe("desk halt", () => {
       MaximumNetDollarDeltaPerUnderlying: "5000000",
       MaximumNetVegaPerVolatilityPoint: "250000",
       AbsenceHaltAtUnixMilliseconds: null,
+      Hedges: null,
     });
 
     fireEvent.click(await screen.findByRole("button", { name: new RegExp(i18next.t("blotter.haltOpen")) }));

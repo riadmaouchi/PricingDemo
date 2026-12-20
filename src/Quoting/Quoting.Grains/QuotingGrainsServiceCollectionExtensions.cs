@@ -16,6 +16,7 @@ public static class QuotingGrainsServiceCollectionExtensions
         services.TryAddSingleton<IQuoteRequestJournalRetention, JournalsKeptForever>();
         services.AddMetrics();
         services.TryAddSingleton<QuotingMetrics>();
+        services.TryAddSingleton<IHedgeVenue>(provider => new SimulatedHedgeVenue(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredKeyedService<TimeProvider>(MarketClock.Key)));
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddKeyedSingleton<TimeProvider>(MarketClock.Key, (provider, _) => provider.GetRequiredService<TimeProvider>());
         return services;

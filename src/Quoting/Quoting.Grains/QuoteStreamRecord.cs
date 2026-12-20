@@ -39,6 +39,9 @@ public sealed class QuotingDeskRecord
     [Id(8)]
     public Dictionary<string, string>? ClientTiers { get; set; }
 
+    [Id(9)]
+    public List<DeskHedgeLine>? Hedges { get; set; }
+
     public DeskHalt? HaltOrNone() => HaltedAt is { } at ? new DeskHalt(at, HaltedBy ?? string.Empty, HaltReason ?? string.Empty) : null;
 }
 

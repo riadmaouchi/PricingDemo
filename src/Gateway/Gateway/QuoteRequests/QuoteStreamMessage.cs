@@ -34,7 +34,8 @@ public sealed record QuoteStreamMessage(
     string StrategyName,
     StrategyLegMessage[] Legs,
     DeskPricingMessage? DeskPricing = null,
-    string? ClientName = null);
+    string? ClientName = null,
+    string? ScreenMidAtTrade = null);
 
 public sealed record DeskPricingMessage(double VolatilityShift, LegPricingMessage[] PricedWith, string DeskDollarDeltaIfClientBuys, string DeskVegaIfClientBuys);
 
@@ -49,7 +50,9 @@ public sealed record LegPricingMessage(
     string VolatilitySource,
     string CarrySource,
     double MarketTheoreticalValue = 0,
-    long DeskMarksVersion = 0);
+    long DeskMarksVersion = 0,
+    string? ScreenBid = null,
+    string? ScreenAsk = null);
 
 public sealed record StrategyLegMessage(Guid OptionId, string Strike, string Right, int Ratio, string Direction, string? ExpiryDate = null);
 
@@ -150,6 +153,7 @@ public static class QuoteStreamMessages
         {
             ScreenBid = showsVenueQuotes ? message.ScreenBid : null,
             ScreenAsk = showsVenueQuotes ? message.ScreenAsk : null,
+            ScreenMidAtTrade = showsVenueQuotes ? message.ScreenMidAtTrade : null,
             SizeTicksOnBid = showsVenueQuotes ? message.SizeTicksOnBid : 0,
             SizeTicksOnAsk = showsVenueQuotes ? message.SizeTicksOnAsk : 0,
             Mode = "Automatic",
@@ -181,7 +185,9 @@ public static class QuoteStreamMessages
                     leg.VolatilitySource ?? "Parameters",
                     leg.CarrySource ?? "Parameters",
                     Finite(leg.MarketTheoreticalValue),
-                    leg.DeskMarksVersion))],
+                    leg.DeskMarksVersion,
+                    leg.ScreenBid.ToWire(),
+                    leg.ScreenAsk.ToWire()))],
                 view.DeskDollarDeltaIfClientBuys.ToString(CultureInfo.InvariantCulture),
                 view.DeskVegaIfClientBuys.ToString(CultureInfo.InvariantCulture)),
         };
@@ -219,7 +225,13 @@ public static class QuoteStreamMessages
             [.. view.Decisions.Select(decision => new QuoteDecisionMessage(decision.At.ToUnixTimeMilliseconds(), decision.DecidedBy, decision.Kind, decision.Detail))],
             view.StrategyName,
             [.. view.Legs.Select(leg => new StrategyLegMessage(leg.OptionId, leg.Strike.ToWire(), leg.Right, leg.Ratio, leg.Direction, leg.ExpiryDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))],
-            ClientName: view.ClientName);
+            ClientName: view.ClientName,
+            ScreenMidAtTrade: ScreenMidAtTradeOf(view).ToWire());
+
+    private static decimal? ScreenMidAtTradeOf(QuoteStreamView view) =>
+        view.TradePrice is not null && view.PricedWith is [{ ScreenBid: { } bid, ScreenAsk: { } ask }] && view.Legs.Length <= 1
+            ? (bid + ask) / 2
+            : null;
 
     public static QuoteAcceptanceMessage ToMessage(this AcceptanceOutcome outcome) =>
         new(outcome.IsAccepted, outcome.Rejection, outcome.TradeId?.ToString(), outcome.Price.ToWire());

@@ -482,6 +482,8 @@ describe("trader blotter", () => {
               CarrySource: "PutCallParity",
               MarketTheoreticalValue: 3601.3,
               DeskMarksVersion: 0,
+              ScreenBid: null,
+              ScreenAsk: null,
             },
           ],
         },

@@ -27,6 +27,7 @@ import {
   type QuotedOptionRequest,
   type QuoteStreamMessage,
   quantityPresets,
+  tradeAgainstScreenMidOf,
   tradedAtOf,
 } from "./quoteStreams";
 import { useQuoteTickets } from "./quoteTickets";
@@ -315,6 +316,7 @@ function StreamOutcome({
   if (stream.Status === "Accepted" && stream.TradeSide && stream.TradePrice) {
     const tradedAt = tradedAtOf(stream);
     const improvement = priceImprovementOf(seen, stream.RequestId, stream.TradeSide, amountOf(stream.TradePrice));
+    const againstMid = tradeAgainstScreenMidOf(stream);
     return (
       <output className="quote-traded quote-receipt block">
         <strong className="quote-receipt-title">✓ {t("quotes.receipt.title")}</strong>
@@ -326,6 +328,18 @@ function StreamOutcome({
           })}
         </span>
         <dl className="quote-receipt-details">
+          {againstMid !== null && (
+            <>
+              <dt>{t("quotes.receipt.againstScreenMid")}</dt>
+              <dd>
+                {againstMid === 0
+                  ? t("quotes.receipt.atScreenMid")
+                  : t(againstMid > 0 ? "quotes.receipt.aboveScreenMid" : "quotes.receipt.belowScreenMid", {
+                      amount: formatters.price.format(Math.abs(againstMid)),
+                    })}
+              </dd>
+            </>
+          )}
           <dt>{t("quotes.receipt.premium")}</dt>
           <dd>{formatters.price.format(amountOf(stream.TradePrice) * amountOf(stream.Quantity))}</dd>
           {tradedAt !== null && (

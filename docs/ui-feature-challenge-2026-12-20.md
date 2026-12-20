@@ -16,7 +16,7 @@ References: Deribit and OKX options (chain, Block RFQ taker), Paradigm taker, Bi
 | C6 | Portfolio marked live: positions, value at the market mid, P&L today and since the trade, greeks of the book | Deribit, IBKR, tastytrade | Net contracts and premium paid, marked live at the market mid (the theoretical value when the market is one-sided): market value, profit since the trades, delta and vega per point of the book (`LivePortfolio`, `portfolioMarks.ts`) | Have (P&L of the day still to come) |
 | C7 | Close or roll a position in one action (asks the opposite package, or the same strike at a later expiry) | tastytrade, IBKR | None | Missing |
 | C8 | What-if on my book: spot and volatility moves, expiry | thinkorswim, IBKR Risk Navigator | Spot and volatility what-if on the live portfolio | Partial: no time move |
-| C9 | Execution quality: price against mid and against the dealer theoretical at the trade | Single-dealer platforms (TCA) | None | Missing |
+| C9 | Execution quality: price against mid and against the dealer theoretical at the trade | Single-dealer platforms (TCA) | Trade against the screen mid on the receipt (licensed clients) and the desk edge against it on the blotter | Partial: no report over time |
 | C10 | Delta hedge leg (future or perpetual) added to a package | Paradigm "Add future" | None | Missing |
 | C11 | Notifications: price received, filled, about to expire, position near expiry | Deribit, Reactive Trader | Toasts in the page | Partial |
 | C12 | Phone-first: chain one side at a time, ticket as a bottom sheet | Binance, Robinhood | Bottom bar; chain as a squeezed table | Partial |

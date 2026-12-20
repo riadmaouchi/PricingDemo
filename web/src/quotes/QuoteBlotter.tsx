@@ -31,6 +31,7 @@ import {
   type QuoteStreamMessage,
   rejectionReasonOf,
   shiftedVolatility,
+  tradeAgainstScreenMidOf,
   volatilityShiftOf,
   volatilityStep,
 } from "./quoteStreams";
@@ -271,6 +272,24 @@ function Stepper({
   );
 }
 
+function TradeAgainstScreenMid({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const difference = tradeAgainstScreenMidOf(stream);
+  if (difference === null || stream.ScreenMidAtTrade === null) {
+    return null;
+  }
+  const deskEdge = stream.TradeSide === "Sell" ? -difference : difference;
+  return (
+    <p className="request-trade-against-mid" data-sign={Math.sign(deskEdge)}>
+      {t("blotter.tradeAgainstScreenMid", {
+        mid: formatters.price.format(amountOf(stream.ScreenMidAtTrade)),
+        edge: `${deskEdge > 0 ? "+" : ""}${formatters.price.format(deskEdge)}`,
+      })}
+    </p>
+  );
+}
+
 function PricedWith({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -286,6 +305,7 @@ function PricedWith({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
           <tr>
             <th scope="col">{t("blotter.pricedOption")}</th>
             <th scope="col">{t("blotter.theoretical")}</th>
+            <th scope="col">{t("blotter.pricedScreen")}</th>
             <th scope="col">{t("blotter.pricedVolatility")}</th>
             <th scope="col">{t("board.forward")}</th>
           </tr>
@@ -295,6 +315,10 @@ function PricedWith({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
             <tr key={leg.optionId} data-testid="priced-leg">
               <th scope="row">{leg.label}</th>
               <td>{formatters.price.format(leg.theoreticalValue)}</td>
+              <td>
+                {leg.screenBid === null ? "—" : formatters.price.format(leg.screenBid)} /{" "}
+                {leg.screenAsk === null ? "—" : formatters.price.format(leg.screenAsk)}
+              </td>
               <td>
                 {formatters.volatility.format(leg.modelVolatility)}{" "}
                 <span className="pricing-parameters-source">
@@ -314,6 +338,7 @@ function PricedWith({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
       <p className="pricing-parameters-author">
         {t("blotter.pricedParameters", { version: legs[0]?.parametersVersion ?? 0 })}
       </p>
+      <TradeAgainstScreenMid stream={stream} />
     </section>
   );
 }

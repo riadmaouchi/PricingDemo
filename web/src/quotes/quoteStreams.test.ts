@@ -231,6 +231,8 @@ describe("volatility shift of a request", () => {
       CarrySource: "Parameters",
       MarketTheoreticalValue: 100,
       DeskMarksVersion: 0,
+      ScreenBid: null,
+      ScreenAsk: null,
     };
     const stream = quoteStream({
       Strike: "61000",

@@ -61,6 +61,23 @@ public sealed class QuoteStreamMessageTests
     }
 
     [Fact]
+    public void A_traded_option_tells_the_screen_mid_it_was_priced_against_to_the_desk_and_to_a_licensed_client_only()
+    {
+        var leg = new LegPricingView(Guid.NewGuid(), 3_601.3, 0.52, 1_000, 60_400, 60_000, 7, "Smile", null, ScreenBid: 3_590m, ScreenAsk: 3_620m);
+        var traded = View() with { Status = "Accepted", TradeSide = "Buy", TradePrice = 3_612m, PricedWith = [leg] };
+
+        traded.ToDeskMessage().ScreenMidAtTrade.ShouldBe("3605");
+        traded.ToDeskMessage().DeskPricing.ShouldNotBeNull().PricedWith[0].ShouldSatisfyAllConditions(
+            pricedLeg => pricedLeg.ScreenBid.ShouldBe("3590"),
+            pricedLeg => pricedLeg.ScreenAsk.ShouldBe("3620"));
+        traded.ToClientMessage(showsVenueQuotes: true).ScreenMidAtTrade.ShouldBe("3605");
+        traded.ToClientMessage(showsVenueQuotes: false).ScreenMidAtTrade.ShouldBeNull();
+        (traded with { TradePrice = null }).ToDeskMessage().ScreenMidAtTrade.ShouldBeNull();
+        (traded with { PricedWith = [leg with { ScreenAsk = null }] }).ToDeskMessage().ScreenMidAtTrade.ShouldBeNull();
+        (traded with { PricedWith = [leg, leg] }).ToDeskMessage().ScreenMidAtTrade.ShouldBeNull();
+    }
+
+    [Fact]
     public void Automatic_pricing_rules_are_read_only_when_every_rule_is_present_and_its_quantity_is_a_number()
     {
         var lines = AutoPricingRuleMessage.ToLines([RuleFor("BTC", "2.5"), RuleFor(null, "10")]).ShouldNotBeNull();

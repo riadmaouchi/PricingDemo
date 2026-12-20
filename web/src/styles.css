@@ -2122,6 +2122,20 @@ button.ticker-item--action[data-state="open"] {
   padding: 0.85rem;
 }
 
+.request-trade-against-mid {
+  margin: 0.25rem 0 0;
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.request-trade-against-mid[data-sign="1"] {
+  color: var(--positive);
+}
+
+.request-trade-against-mid[data-sign="-1"] {
+  color: var(--negative);
+}
+
 .request-priced-with-table {
   width: 100%;
   border-collapse: collapse;

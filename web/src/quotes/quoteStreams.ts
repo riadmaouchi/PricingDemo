@@ -58,6 +58,8 @@ export type PricedLeg = {
   volatilitySource: string;
   carrySource: string;
   parametersVersion: number;
+  screenBid: number | null;
+  screenAsk: number | null;
 };
 
 export function pricedLegsOf(stream: QuoteStreamMessage): PricedLeg[] {
@@ -74,8 +76,18 @@ export function pricedLegsOf(stream: QuoteStreamMessage): PricedLeg[] {
       volatilitySource: leg.VolatilitySource,
       carrySource: leg.CarrySource,
       parametersVersion: leg.ParametersVersion,
+      screenBid: leg.ScreenBid ? amountOf(leg.ScreenBid) : null,
+      screenAsk: leg.ScreenAsk ? amountOf(leg.ScreenAsk) : null,
     };
   });
+}
+
+export function tradeAgainstScreenMidOf(stream: QuoteStreamMessage): number | null {
+  if (!stream.TradePrice || !stream.ScreenMidAtTrade) {
+    return null;
+  }
+  const difference = amountOf(stream.TradePrice) - amountOf(stream.ScreenMidAtTrade);
+  return Number.isFinite(difference) ? difference : null;
 }
 
 export function isStrategy(stream: QuoteStreamMessage): boolean {

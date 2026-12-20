@@ -293,14 +293,15 @@ public sealed partial class QuoteStreamGrain(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Reminder of the unpublished legs of {RequestId} could not be removed; it will remove itself at its next tick")]
     private partial void LogReminderKept(Exception exception, Guid requestId);
 
-    private bool isDeltaRuleSettled;
+    private double? deltaOfTheRule;
     private AutoPricingRules? autoPricingRules;
     private string? clientTier;
+    private DeskQuotingStatus? deskStatus;
+    private DateTimeOffset deskStatusReadAt;
 
     private void ApplyTheRuleOfItsDelta(QuoteStream followedStream)
     {
-        if (isDeltaRuleSettled
-            || autoPricingRules is null
+        if (autoPricingRules is null
             || followedStream.Strategy.Legs.Count != 1
             || !legInputs.TryGetValue(followedStream.Option.OptionId, out var inputs)
             || !double.IsFinite(inputs.Conditions.Delta)
@@ -309,13 +310,49 @@ public sealed partial class QuoteStreamGrain(
             return;
         }
 
-        isDeltaRuleSettled = true;
-        var ruled = autoPricingRules.PricingFor(followedStream.Option.UnderlyingSymbol, followedStream.Quantity, Math.Abs(inputs.Conditions.Delta), clientTier);
+        deltaOfTheRule ??= inputs.Conditions.Delta;
+        var inventory = deskStatus is { } desk
+            ? new DeskInventory(
+                desk.Exposure?.FirstOrDefault(exposure => string.Equals(exposure.UnderlyingSymbol, followedStream.Option.UnderlyingSymbol, StringComparison.OrdinalIgnoreCase))?.DollarDelta ?? 0m,
+                desk.MaximumNetDollarDeltaPerUnderlying,
+                inputs.Conditions.Delta)
+            : (DeskInventory?)null;
+        var ruled = autoPricingRules.PricingFor(followedStream.Option.UnderlyingSymbol, followedStream.Quantity, Math.Abs(deltaOfTheRule.Value), clientTier, inventory);
         if (ruled != followedStream.AutomaticPricing)
         {
             followedStream.AdjustAutomaticPricing(ruled, timeProvider.GetUtcNow(), AutoPricingRulesAuthor);
         }
     }
+
+    private async Task<bool> LeanAgainstTheInventoryWhenDueAsync()
+    {
+        var now = timeProvider.GetUtcNow();
+        if (stream is not { IsOpen: true } open
+            || autoPricingRules is null
+            || !open.IsPricedOnlyBy(AutoPricingRulesAuthor)
+            || now - deskStatusReadAt < options.Value.InventoryRefreshInterval)
+        {
+            return false;
+        }
+
+        deskStatusReadAt = now;
+        try
+        {
+            deskStatus = await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeDeskAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogInventoryUnread(exception, open.RequestId);
+            return false;
+        }
+
+        var pricing = open.AutomaticPricing;
+        ApplyTheRuleOfItsDelta(open);
+        return pricing != open.AutomaticPricing;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Desk inventory could not be read for {RequestId}; its price keeps its last lean")]
+    private partial void LogInventoryUnread(Exception exception, Guid requestId);
 
     private static Guid[] LegsOn(QuoteStream followedStream, string chainKey) =>
         [.. followedStream.Strategy.Legs
@@ -422,7 +459,8 @@ public sealed partial class QuoteStreamGrain(
 
         var wasOpen = stream.IsOpen;
         var quoted = stream.CurrentQuote;
-        var republished = stream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || stream.CurrentQuote != quoted;
+        var leaned = await LeanAgainstTheInventoryWhenDueAsync();
+        var republished = stream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || stream.CurrentQuote != quoted || leaned;
         if (unpublishedTrade is not null)
         {
             await PublishTradeAsync();

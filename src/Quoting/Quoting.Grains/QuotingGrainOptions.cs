@@ -16,6 +16,8 @@ public sealed class QuotingGrainOptions
 
     public MarkOutSchedule MarkOut { get; set; } = MarkOutSchedule.Default;
 
+    public TimeSpan InventoryRefreshInterval { get; set; } = TimeSpan.FromSeconds(5);
+
     public decimal MaximumQuantity { get; set; } = 1_000m;
 
     public decimal MaximumPremiumPerTrade { get; set; } = 5_000_000m;
@@ -37,7 +39,7 @@ public sealed class QuotingGrainOptions
     public AutoPricingRuleSetting[] AutoPricingRules { get; set; } = [];
 
     public AutoPricingRules EffectiveAutoPricingRules() =>
-        new([.. AutoPricingRules.Select(rule => new AutoPricingRule(string.IsNullOrWhiteSpace(rule.UnderlyingSymbol) ? null : rule.UnderlyingSymbol.Trim(), rule.MinimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta, string.IsNullOrWhiteSpace(rule.ClientTier) ? null : rule.ClientTier.Trim()))]);
+        new([.. AutoPricingRules.Select(rule => new AutoPricingRule(string.IsNullOrWhiteSpace(rule.UnderlyingSymbol) ? null : rule.UnderlyingSymbol.Trim(), rule.MinimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta, string.IsNullOrWhiteSpace(rule.ClientTier) ? null : rule.ClientTier.Trim(), rule.MaximumInventorySkewInTicks))]);
 
     public TimeSpan SettledStreamRetention { get; set; } = TimeSpan.FromMinutes(5);
 
@@ -67,4 +69,6 @@ public sealed class AutoPricingRuleSetting
     public double? MaximumAbsoluteDelta { get; set; }
 
     public string? ClientTier { get; set; }
+
+    public int MaximumInventorySkewInTicks { get; set; }
 }

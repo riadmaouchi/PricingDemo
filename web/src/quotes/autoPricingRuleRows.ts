@@ -12,7 +12,10 @@ export type AutoPricingRuleRow = {
   minimumEdgeInTicks: string;
   minimumAbsoluteDelta: string;
   maximumAbsoluteDelta: string;
+  maximumInventorySkewInTicks: string;
 };
+
+export const maximumInventorySkewInTicks = 20;
 
 function textOf(value: number | null, language: DeskLanguage): string {
   if (value === null) {
@@ -32,6 +35,7 @@ export function rowOf(rule: AutoPricingRuleMessage, key: number, language: DeskL
     minimumEdgeInTicks: String(rule.MinimumEdgeInTicks),
     minimumAbsoluteDelta: textOf(rule.MinimumAbsoluteDelta, language),
     maximumAbsoluteDelta: textOf(rule.MaximumAbsoluteDelta, language),
+    maximumInventorySkewInTicks: String(rule.MaximumInventorySkewInTicks),
   };
 }
 
@@ -46,6 +50,7 @@ export function emptyRow(key: number): AutoPricingRuleRow {
     minimumEdgeInTicks: "0",
     minimumAbsoluteDelta: "",
     maximumAbsoluteDelta: "",
+    maximumInventorySkewInTicks: "0",
   };
 }
 
@@ -74,13 +79,17 @@ export function ruleMessageOf(row: AutoPricingRuleRow, language: DeskLanguage): 
   const minimumEdge = wholeTicksOf(row.minimumEdgeInTicks);
   const minimumDelta = optionalDeltaOf(row.minimumAbsoluteDelta, language);
   const maximumDelta = optionalDeltaOf(row.maximumAbsoluteDelta, language);
+  const maximumInventorySkew = wholeTicksOf(row.maximumInventorySkewInTicks);
   if (
     minimumQuantity === null ||
     halfSpread === null ||
     skew === null ||
     minimumEdge === null ||
     minimumDelta === undefined ||
-    maximumDelta === undefined
+    maximumDelta === undefined ||
+    maximumInventorySkew === null ||
+    maximumInventorySkew < 0 ||
+    maximumInventorySkew > maximumInventorySkewInTicks
   ) {
     return null;
   }
@@ -95,6 +104,7 @@ export function ruleMessageOf(row: AutoPricingRuleRow, language: DeskLanguage): 
     MinimumEdgeInTicks: minimumEdge,
     MinimumAbsoluteDelta: minimumDelta,
     MaximumAbsoluteDelta: maximumDelta,
+    MaximumInventorySkewInTicks: maximumInventorySkew,
   };
 }
 

@@ -8,7 +8,8 @@ public sealed record AutoPricingRule(
     int MinimumEdgeInTicks = 0,
     double? MinimumAbsoluteDelta = null,
     double? MaximumAbsoluteDelta = null,
-    string? ClientTier = null)
+    string? ClientTier = null,
+    int MaximumInventorySkewInTicks = 0)
 {
     public const int MaximumTierLength = 32;
 
@@ -17,6 +18,7 @@ public sealed record AutoPricingRule(
         && ClientTiers.IsTierName(ClientTier)
         && MinimumQuantity >= 0
         && MinimumEdgeInTicks >= 0
+        && MaximumInventorySkewInTicks is >= 0 and <= InventoryLean.MaximumTicks
         && (UnderlyingSymbol is null || !string.IsNullOrWhiteSpace(UnderlyingSymbol))
         && MinimumAbsoluteDelta is null or (>= 0 and <= 1)
         && MaximumAbsoluteDelta is null or (>= 0 and <= 1)
@@ -28,7 +30,13 @@ public sealed record AutoPricingRule(
         !IsForADeltaBand
         || (absoluteDelta is { } delta && double.IsFinite(delta) && delta >= (MinimumAbsoluteDelta ?? 0) && delta <= (MaximumAbsoluteDelta ?? 1));
 
-    public AutomaticPricing Pricing => new(Math.Max(HalfSpreadInTicks, MinimumEdgeInTicks + Math.Abs(SkewInTicks)), SkewInTicks);
+    public AutomaticPricing Pricing => PricingSkewedBy(SkewInTicks);
+
+    public AutomaticPricing PricingLeaningAgainst(DeskInventory? inventory) =>
+        PricingSkewedBy(SkewInTicks + InventoryLean.TicksFor(MaximumInventorySkewInTicks, inventory));
+
+    private AutomaticPricing PricingSkewedBy(int skewInTicks) =>
+        new(Math.Max(HalfSpreadInTicks, MinimumEdgeInTicks + Math.Abs(skewInTicks)), skewInTicks);
 
     public bool Covers(string underlyingSymbol, decimal quantity) =>
         quantity >= MinimumQuantity && (UnderlyingSymbol is null || string.Equals(UnderlyingSymbol, underlyingSymbol, StringComparison.OrdinalIgnoreCase));
@@ -45,13 +53,13 @@ public sealed record AutoPricingRules(IReadOnlyList<AutoPricingRule> Rules)
 
     public bool IsValid => Rules.Count <= MaximumRules && Rules.All(rule => rule.IsValid);
 
-    public AutomaticPricing PricingFor(string underlyingSymbol, decimal quantity, double? absoluteDelta = null, string? clientTier = null) =>
+    public AutomaticPricing PricingFor(string underlyingSymbol, decimal quantity, double? absoluteDelta = null, string? clientTier = null, DeskInventory? inventory = null) =>
         Rules
             .Where(rule => rule.Pricing.IsValid && rule.Covers(underlyingSymbol, quantity) && rule.CoversDelta(absoluteDelta) && rule.CoversTier(clientTier))
             .OrderByDescending(rule => rule.ClientTier is not null)
             .ThenByDescending(rule => rule.UnderlyingSymbol is not null)
             .ThenByDescending(rule => rule.IsForADeltaBand)
             .ThenByDescending(rule => rule.MinimumQuantity)
-            .Select(rule => rule.Pricing)
+            .Select(rule => rule.PricingLeaningAgainst(inventory))
             .FirstOrDefault() ?? AutomaticPricing.Default;
 }

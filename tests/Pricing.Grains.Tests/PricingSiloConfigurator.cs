@@ -49,6 +49,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.OverdueRequestCheckInterval = TimeSpan.FromMilliseconds(100);
             options.UnpublishedLegsRetry = TimeSpan.FromSeconds(1);
             options.MarkOut = new MarkOutSchedule([TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(300)], TimeSpan.FromSeconds(5));
+            options.InventoryRefreshInterval = TimeSpan.FromMilliseconds(100);
             options.AutoPricingRules =
             [
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSAUTORULES", MinimumQuantity = 0, HalfSpreadInTicks = 3, SkewInTicks = -1 },
@@ -56,6 +57,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSTIER", MinimumQuantity = 0, HalfSpreadInTicks = 7, SkewInTicks = 1, ClientTier = "Gold" },
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSDELTARULES", MinimumQuantity = 0, HalfSpreadInTicks = 2, SkewInTicks = 0 },
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSDELTARULES", MinimumQuantity = 0, HalfSpreadInTicks = 7, SkewInTicks = 1, MinimumAbsoluteDelta = 0.4, MaximumAbsoluteDelta = 0.7 },
+                new AutoPricingRuleSetting { UnderlyingSymbol = "RFSINVENTORY", MinimumQuantity = 0, HalfSpreadInTicks = 2, SkewInTicks = 0, MaximumInventorySkewInTicks = 4 },
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSDELTATRADER", MinimumQuantity = 0, HalfSpreadInTicks = 7, SkewInTicks = 1, MinimumAbsoluteDelta = 0.4, MaximumAbsoluteDelta = 0.7 },
             ];
         });

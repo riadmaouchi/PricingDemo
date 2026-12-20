@@ -100,10 +100,28 @@ const cockpitMessageTree = {
   },
   palette: {
     title: { fr: "Palette de commandes", en: "Command palette" },
-    hint: { fr: "Cmd+K ou Ctrl+K pour aller à une vue", en: "Cmd+K or Ctrl+K to go to a view" },
+    hint: {
+      fr: "Cmd+K ou Ctrl+K pour aller à une vue, une chaîne ou une action",
+      en: "Cmd+K or Ctrl+K to go to a view, a chain or an action",
+    },
     placeholder: { fr: "Aller à…", en: "Go to…" },
     nothing: { fr: "Aucune commande", en: "No command" },
     views: { fr: "Vues", en: "Views" },
+    favourites: { fr: "Chaînes favorites", en: "Favourite chains" },
+    underlyings: { fr: "Sous-jacents", en: "Underlyings" },
+    actions: { fr: "Actions", en: "Actions" },
+    showShortcuts: { fr: "Raccourcis clavier", en: "Keyboard shortcuts" },
+    signOut: { fr: "Se déconnecter", en: "Sign out" },
+    shortcuts: {
+      title: { fr: "Raccourcis clavier", en: "Keyboard shortcuts" },
+      hint: {
+        fr: "G puis une lettre ouvre une vue ; les touches sont ignorées pendant une saisie.",
+        en: "G then a letter opens a view; keys are ignored while typing.",
+      },
+      palette: { fr: "Palette de commandes", en: "Command palette" },
+      sheet: { fr: "Cette fiche", en: "This sheet" },
+      paletteKeys: { fr: "Cmd K ou Ctrl K", en: "Cmd K or Ctrl K" },
+    },
   },
 } as const satisfies MessageTree;
 

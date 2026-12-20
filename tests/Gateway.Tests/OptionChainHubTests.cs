@@ -97,6 +97,22 @@ public sealed class OptionChainHubTests
     }
 
     [Fact]
+    public async Task The_spot_of_the_last_day_is_described_on_both_sites_in_unix_milliseconds()
+    {
+        var sampledAt = new DateTimeOffset(2026, 12, 20, 9, 15, 0, TimeSpan.Zero);
+        venues.DescribeSpotHistoryAsync("BTC").Returns(new SpotHistoryReading([sampledAt], [60_000], 58_000));
+
+        foreach (var hub in new[] { ClientHub(SignedInWith("client")), CockpitHub(SignedInWith(DeskRoles.Trader)) })
+        {
+            var history = await hub.DescribeSpotHistory("BTC");
+
+            history.SampledAtUnixMilliseconds.ShouldBe([sampledAt.ToUnixTimeMilliseconds()]);
+            history.Prices.ShouldBe([60_000]);
+            history.PriceADayBefore.ShouldBe(58_000);
+        }
+    }
+
+    [Fact]
     public async Task The_cockpit_reads_and_changes_the_marks_in_the_name_of_the_trader_and_reads_the_pricing_inputs()
     {
         var expiry = new DateOnly(2026, 12, 25);

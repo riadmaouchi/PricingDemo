@@ -10,6 +10,8 @@ public sealed class PricingGrainOptions
 
     public TimeSpan StablecoinBasisRefreshInterval { get; set; } = TimeSpan.FromSeconds(5);
 
+    public TimeSpan SpotHistorySamplingInterval { get; set; } = TimeSpan.FromMinutes(1);
+
     public string StablecoinBasisUnderlying { get; set; } = StablecoinBasis.Token;
 
     public TimeSpan RevaluationInterval { get; set; } = TimeSpan.FromMilliseconds(250);

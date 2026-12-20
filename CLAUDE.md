@@ -86,6 +86,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Revalue | Recompute the theoretical values of a chain |
 | Spot quote | Price of the underlying at an instant (`SpotQuote`) |
 | Stale spot | Spot older than the staleness threshold; values are flagged, never hidden |
+| Spot history | The composite spot of an underlying sampled every 15 minutes over the last 24 hours by `UnderlyingGrain`, kept in `desk-state` so a reactivation keeps it; the change over 24 hours is measured against the sample of the same quarter of an hour the day before (`SpotHistory`) |
 | Composite spot | Median of the fresh venue quotes of an underlying that agree within 2 % of each other, at least two once two venues are known, computed by `UnderlyingGrain` (`CompositeSpot`); venues quoting in tether are converted to dollars at the tether basis first, and set aside when tether is more than 0.5 % off the dollar (`StablecoinBasis`) |
 | A/B feeds | Several active feeders publish the same venue ticks; the engine keeps the newest tick per venue (or per option venue symbol) by venue timestamp and drops duplicates (`CompositeSpot`, `VenueChainQuotes`) |
 | Venue | Exchange providing quotes or listings (Deribit, Binance, OKX, Bybit, Coinbase, Kraken, Bitstamp) |

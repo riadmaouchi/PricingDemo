@@ -13,6 +13,7 @@ import {
   placeWidgets,
   removeWidget,
   renameWorkspace,
+  resetWorkspace,
   type UserWorkspaces,
   userWorkspacesOf,
 } from "./workspaces";
@@ -197,5 +198,38 @@ describe("first workspaces of a client", () => {
         .size,
     ).toBe(6);
     expect(userWorkspacesOf(JSON.parse(JSON.stringify(all)))).toEqual(all);
+  });
+});
+
+describe("reset of a workspace", () => {
+  const widget = (id: string, kind: "chain" | "smile" | "positions") => ({ id, kind, x: 0, y: 0, width: 4, height: 4 });
+  const mine = {
+    activeWorkspaceId: "a",
+    workspaces: [
+      { id: "a", name: "Trade", widgets: [widget("x", "smile")] },
+      { id: "b", name: "Mine", widgets: [widget("y", "positions")] },
+      { id: "c", name: "Third", widgets: [] },
+    ],
+  };
+  const defaults = {
+    activeWorkspaceId: "d1",
+    workspaces: [
+      { id: "d1", name: "Portfolio", widgets: [widget("p", "positions")] },
+      { id: "d2", name: "Trade", widgets: [widget("t", "chain")] },
+    ],
+  };
+
+  it("takes the starting widgets of the workspace of the same name, else of the same place, else of the first", () => {
+    expect(resetWorkspace(mine, "a", defaults).workspaces[0]?.widgets).toEqual([widget("t", "chain")]);
+    expect(resetWorkspace(mine, "b", defaults).workspaces[1]?.widgets).toEqual([widget("t", "chain")]);
+    expect(resetWorkspace(mine, "c", defaults).workspaces[2]?.widgets).toEqual([widget("p", "positions")]);
+  });
+
+  it("keeps the name, the id and the other workspaces, and changes nothing for an unknown workspace or no defaults", () => {
+    const reset = resetWorkspace(mine, "a", defaults);
+    expect([reset.workspaces[0]?.id, reset.workspaces[0]?.name]).toEqual(["a", "Trade"]);
+    expect(reset.workspaces.slice(1)).toEqual(mine.workspaces.slice(1));
+    expect(resetWorkspace(mine, "unknown", defaults)).toBe(mine);
+    expect(resetWorkspace(mine, "a", { activeWorkspaceId: "", workspaces: [] })).toBe(mine);
   });
 });

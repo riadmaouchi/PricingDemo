@@ -29,6 +29,7 @@ import {
   placeWidgets,
   removeWidget,
   renameWorkspace,
+  resetWorkspace,
   type UserWorkspaces,
   type WidgetKind,
   type WorkspaceWidget,
@@ -44,6 +45,7 @@ type WorkspaceViewProps = {
   onChange: (change: (current: UserWorkspaces) => UserWorkspaces) => void;
   renderWidget: (kind: WidgetKind) => ReactNode;
   newId: () => string;
+  defaultsOf?: (() => UserWorkspaces) | undefined;
 };
 
 export function WorkspaceView({
@@ -52,6 +54,7 @@ export function WorkspaceView({
   onChange,
   renderWidget,
   newId,
+  defaultsOf,
 }: Readonly<WorkspaceViewProps>) {
   const { t } = useTranslation();
   const { width, containerRef, mounted } = useContainerWidth();
@@ -106,6 +109,15 @@ export function WorkspaceView({
         ) : (
           <Button variant="ghost" size="sm" onClick={() => setRenaming(active.id)}>
             {t("workspaces.rename")}
+          </Button>
+        )}
+        {defaultsOf && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onChange((current) => resetWorkspace(current, active.id, defaultsOf()))}
+          >
+            {t("workspaces.reset")}
           </Button>
         )}
         <Button

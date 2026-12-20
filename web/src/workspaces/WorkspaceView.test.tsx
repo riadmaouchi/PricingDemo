@@ -25,7 +25,12 @@ const morning: UserWorkspaces = {
 function Harness({
   initial,
   onState,
-}: Readonly<{ initial: UserWorkspaces; onState?: (state: UserWorkspaces) => void }>) {
+  defaultsOf,
+}: Readonly<{
+  initial: UserWorkspaces;
+  onState?: (state: UserWorkspaces) => void;
+  defaultsOf?: () => UserWorkspaces;
+}>) {
   const [state, setState] = useState(initial);
   let next = 0;
   return (
@@ -41,6 +46,7 @@ function Harness({
       }
       renderWidget={(kind) => <p>content of {kind}</p>}
       newId={() => `new-${++next}`}
+      defaultsOf={defaultsOf}
     />
   );
 }
@@ -155,5 +161,30 @@ describe("the workspaces of a trader", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Retirer Positions" }));
     expect(screen.queryByRole("region", { name: "Positions" })).toBeNull();
+  });
+
+  it("puts the active workspace back to its starting layout, the other workspaces untouched", () => {
+    const states: UserWorkspaces[] = [];
+    const starting: UserWorkspaces = {
+      activeWorkspaceId: "d1",
+      workspaces: [
+        { id: "d1", name: "Morning", widgets: [{ id: "d-chain", kind: "chain", x: 0, y: 0, width: 12, height: 16 }] },
+      ],
+    };
+    render(<Harness initial={morning} onState={(state) => states.push(state)} defaultsOf={() => starting} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Disposition de départ" }));
+
+    const reset = states.at(-1);
+    expect(reset?.workspaces[0]?.widgets).toEqual(starting.workspaces[0]?.widgets);
+    expect(reset?.workspaces[0]?.id).toBe(morning.workspaces[0]?.id);
+    expect(reset?.workspaces[1]).toEqual(morning.workspaces[1]);
+    expect(screen.queryByRole("region", { name: "Positions" })).toBeNull();
+  });
+
+  it("offers no reset when the host knows no starting layout", () => {
+    render(<Harness initial={morning} />);
+
+    expect(screen.queryByRole("button", { name: "Disposition de départ" })).toBeNull();
   });
 });

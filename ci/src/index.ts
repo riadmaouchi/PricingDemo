@@ -21,6 +21,7 @@ import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prer
 import { mutationScopeOf, mutationSessionsPerTarget } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
 import { reproducibilityVerdict } from "./reproducibility.js";
+import { k3sRegistries, platformImageReference, platformImageRegistry } from "./platformRegistry.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:a0a791b4c4c8256cd3dcb83006c110222cfdd806fbce556604ccf8da02b24bff";
@@ -44,6 +45,9 @@ const cosignImage = "ghcr.io/sigstore/cosign/cosign:v3.1.6";
 const helmUnitTestImage = "helmunittest/helm-unittest:4.3.2-1.3.0";
 const helmfileImage = "ghcr.io/helmfile/helmfile:v1.9.0";
 const k6Image = "grafana/k6:2.4.0";
+const registryImage = "registry:3.0.0@sha256:6c5666b861f3505b116bb9aa9b25175e71210414bd010d92035ff64018f9457e";
+const craneImage = "gcr.io/go-containerregistry/crane:v0.22.1@sha256:1f968817b95790bed063f71175aa6b8ff879fa17064020415f3e18bb6e6a36e1";
+const simulatedPlatformImageTag = "local";
 const playwrightImage = "mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe";
 const deskNodeOnDebianImage = "node:26.15.0-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f";
 const simulatedPlatformHost = "pricing.localtest.me";
@@ -739,25 +743,52 @@ export class PricingPlatform {
   }
 
   private async installedPlatform(clusterName: string): Promise<Container> {
-    const cluster = dag.k3S(clusterName);
+    const registry = await dag.container().from(registryImage).withExposedPort(5000).asService({ useEntrypoint: true }).start();
+    await this.pushedPlatformImages(registry);
+    const registries = dag.directory().withNewFile("registries.yaml", k3sRegistries()).file("registries.yaml");
+    const k3s = dag.k3S(clusterName);
+    const cluster = k3s.withContainer(
+      k3s.container().withServiceBinding("registry", registry).withMountedFile("/etc/rancher/k3s/registries.yaml", registries),
+    );
     await cluster.server().start();
-    const platformImages = this.platformImages();
-    const images = platformImages.map(({ image }) => image);
-    const imageNames = platformImages.map(({ name }) => name);
-    let installer = dag
+    return dag
       .container()
       .from(helmfileImage)
       .withFile("/root/.kube/config", cluster.config())
       .withEnvVariable("KUBECONFIG", "/root/.kube/config")
       .withDirectory("/deploy", this.source.directory("deploy"))
-      .withWorkdir("/deploy");
-    for (const [index, image] of images.entries()) {
-      installer = installer.withFile(`/images/${imageNames[index]}.tar`, image.asTarball());
-    }
-    return installer
-      .withExec(["helmfile", "--environment", "local", "--state-values-set", "imageRegistry=pricing", "--state-values-set", "logsAndTraces=false", "apply", "--skip-diff-on-install"])
+      .withWorkdir("/deploy")
+      .withExec([
+        "helmfile",
+        "--environment",
+        "local",
+        "--state-values-set",
+        `imageRegistry=${platformImageRegistry}`,
+        "--state-values-set",
+        "imagePullPolicy=IfNotPresent",
+        "--state-values-set",
+        "logsAndTraces=false",
+        "--state-values-set",
+        "chaosExperiments=false",
+        "apply",
+        "--skip-diff-on-install",
+      ])
       .withExec(["helm", "test", "pricing-platform", "--namespace", "pricing", "--timeout", "5m", "--logs"])
       .sync();
+  }
+
+  private async pushedPlatformImages(registry: Service): Promise<void> {
+    await Promise.all(
+      this.platformImages().map(({ image, name }) =>
+        dag
+          .container()
+          .from(craneImage)
+          .withServiceBinding("registry", registry)
+          .withFile(`/images/${name}.tar`, image.asTarball())
+          .withExec(["crane", "push", `/images/${name}.tar`, platformImageReference(name, simulatedPlatformImageTag), "--insecure"])
+          .sync(),
+      ),
+    );
   }
 
   @func()

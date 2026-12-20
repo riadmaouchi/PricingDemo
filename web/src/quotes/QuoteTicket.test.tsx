@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import type { TraderBoard } from "../chains/traderBoard";
 import { formattersFor } from "../i18n/deskLanguage";
 import type { QuoteAcceptanceMessage } from "../wire/deskWire.generated";
-import { QuoteTicket } from "./QuoteTicket";
+import { holdToTradeInMilliseconds, QuoteTicket } from "./QuoteTicket";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
 import type { QuotedOptionRequest, QuoteStreamMessage } from "./quoteStreams";
 import { quoteStream } from "./quoteStreams.testkit";
@@ -190,6 +190,31 @@ describe("quote ticket", () => {
       "aria-pressed",
       "true",
     );
+  });
+
+  it("trades with the pointer only once the button is held, cancels on an early release, and at once from the keyboard", async () => {
+    const { client } = await streaming();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const buy = screen.getByRole("button", {
+      name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }),
+    });
+
+    fireEvent.pointerDown(buy, { button: 0 });
+    act(() => vi.advanceTimersByTime(holdToTradeInMilliseconds - 1));
+    fireEvent.pointerUp(buy, { button: 0 });
+    fireEvent.click(buy, { detail: 1 });
+    act(() => vi.advanceTimersByTime(holdToTradeInMilliseconds));
+    expect(client.accept).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(buy, { button: 0 });
+    expect(buy).toHaveAttribute("data-holding", "true");
+    act(() => vi.advanceTimersByTime(holdToTradeInMilliseconds));
+    expect(client.accept).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+    await waitFor(() => expect(buy).toBeEnabled());
+
+    fireEvent.click(buy, { detail: 0 });
+    await waitFor(() => expect(client.accept).toHaveBeenCalledTimes(2));
   });
 
   it("offers every quantity preset and picks the one the client clicks", () => {

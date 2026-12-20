@@ -18,11 +18,15 @@ export async function inspectTheStrikeNearestTheSpot(page: Page) {
   await strikes.nth(shown.indexOf(nearest)).click();
 }
 
+export async function holdToTrade(button: Locator) {
+  await button.click({ delay: 700 });
+}
+
 export async function buyAtTheAsk(ticket: Locator) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     const buy = ticket.getByRole("button", { name: /^Acheter / });
     await expect(buy).toBeEnabled();
-    await buy.click();
+    await holdToTrade(buy);
     const outcome = ticket.getByRole("status").or(ticket.getByRole("alert"));
     await expect(outcome).toBeVisible({ timeout: 10_000 });
     if ((await ticket.getByRole("status").count()) > 0) {

@@ -29,3 +29,28 @@ export function quotesTheScreen(rows: readonly StrikeRow[]): boolean {
     [row.call, row.put].some((side) => shownPrice(side?.BidPrice) !== null || shownPrice(side?.AskPrice) !== null),
   );
 }
+
+export const deltaBands = { all: null, liquid: [0.1, 0.9], core: [0.25, 0.75] } as const;
+
+export type DeltaBand = keyof typeof deltaBands;
+
+function callDeltaOf(row: StrikeRow): number | null {
+  const call = row.call?.Delta;
+  if (call !== undefined && Number.isFinite(call)) {
+    return Math.abs(call);
+  }
+  const put = row.put?.Delta;
+  return put !== undefined && Number.isFinite(put) ? 1 - Math.abs(put) : null;
+}
+
+export function withinDeltaBand(rows: readonly StrikeRow[], band: DeltaBand): StrikeRow[] {
+  const bounds = deltaBands[band];
+  if (bounds === null) {
+    return [...rows];
+  }
+  const [lowest, highest] = bounds;
+  return rows.filter((row) => {
+    const delta = callDeltaOf(row);
+    return delta === null || (delta >= lowest && delta <= highest);
+  });
+}

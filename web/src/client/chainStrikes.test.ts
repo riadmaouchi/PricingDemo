@@ -1,5 +1,5 @@
 import type { StrikeRow } from "../chains/strikeRows";
-import { quotesTheScreen, shownPrice, shownVolatility, strikesAroundTheMoney } from "./chainStrikes";
+import { quotesTheScreen, shownPrice, shownVolatility, strikesAroundTheMoney, withinDeltaBand } from "./chainStrikes";
 
 const row = (strike: number): StrikeRow => ({ strike, call: null, put: null, moneyness: "at-the-money" });
 const rows = [50, 55, 60, 65, 70, 75, 80].map((strike) => row(strike * 1_000));
@@ -39,5 +39,25 @@ describe("simple chain", () => {
     expect(quotesTheScreen([row(Number.NaN, Number.NaN), row(0, Number.NaN)])).toBe(false);
     expect(quotesTheScreen([row(Number.NaN, Number.NaN), row(Number.NaN, 12)])).toBe(true);
     expect(quotesTheScreen([])).toBe(false);
+  });
+
+  it("keeps the strikes whose call delta lies in the band, reading the put when the call is unknown, and never hides an unvalued strike", () => {
+    const row = (call: number | undefined, put: number | undefined) =>
+      ({
+        strike: 1,
+        call: call === undefined ? null : { Delta: call },
+        put: put === undefined ? null : { Delta: put },
+        moneyness: "at-the-money",
+      }) as never;
+    const rows = [
+      row(0.95, undefined),
+      row(0.5, undefined),
+      row(undefined, -0.3),
+      row(undefined, -0.95),
+      row(undefined, undefined),
+    ];
+
+    expect(withinDeltaBand(rows, "core")).toEqual([rows[1], rows[2], rows[4]]);
+    expect(withinDeltaBand(rows, "all")).toEqual(rows);
   });
 });

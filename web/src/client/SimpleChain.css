@@ -75,3 +75,19 @@
   font-size: var(--type-lg);
   font-variant-numeric: tabular-nums;
 }
+
+.simple-chain-delta-band {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.simple-chain-delta-band select {
+  padding: 0.2rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+}

@@ -13,8 +13,10 @@ import { chainNameOf, optionNameOf } from "../i18n/optionNames";
 import { useNow } from "../shell/useNow";
 import { blotterKeyActionOf, isTypingIn, neighbourOf, priceKeyEffectOf } from "./blotterKeys";
 import { alertArrivals, type BrowserAlerts, notificationAlerts, useBrowserAlertPermission } from "./browserAlerts";
+import { ClientMarkOut } from "./ClientMarkOut";
 import { ClientTierField } from "./ClientTierField";
 import { clientCardOf } from "./clientCard";
+import { readClientMarkOuts } from "./clientMarkOuts";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import { HaltQuoting } from "./HaltQuoting";
 import { InventorySkew } from "./InventorySkew";
@@ -391,7 +393,12 @@ function AgainstTheMarket({ stream }: Readonly<{ stream: QuoteStreamMessage }>) 
 function ClientCardOf({
   stream,
   streams,
-}: Readonly<{ stream: QuoteStreamMessage; streams: readonly QuoteStreamMessage[] }>) {
+  readMarkOuts,
+}: Readonly<{
+  stream: QuoteStreamMessage;
+  streams: readonly QuoteStreamMessage[];
+  readMarkOuts: typeof readClientMarkOuts;
+}>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const card = clientCardOf(stream.ClientId, streams);
@@ -414,6 +421,7 @@ function ClientCardOf({
       </dl>
       <p className="panel-hint">{t("blotter.clientCard.scope")}</p>
       <ClientTierField clientId={stream.ClientId} />
+      <ClientMarkOut clientId={card.clientId} read={readMarkOuts} />
     </section>
   );
 }
@@ -424,12 +432,14 @@ function RequestDetail({
   act,
   onFailure,
   desk,
+  readMarkOuts,
 }: Readonly<{
   stream: QuoteStreamMessage;
   streams: readonly QuoteStreamMessage[];
   act: Act;
   onFailure: (reason: string) => void;
   desk: DeskQuotingMessage | null;
+  readMarkOuts: typeof readClientMarkOuts;
 }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -547,7 +557,7 @@ function RequestDetail({
       ) : (
         <p className="panel-hint">{t("blotter.settled")}</p>
       )}
-      <ClientCardOf stream={stream} streams={streams} />
+      <ClientCardOf stream={stream} streams={streams} readMarkOuts={readMarkOuts} />
       <PricedWith stream={stream} />
       <RequestExposure stream={stream} desk={desk} />
       <DecisionHistory stream={stream} />
@@ -586,7 +596,10 @@ type BlotterFilter = "all" | "open";
 
 const deskStatusRefreshInMilliseconds = 3_000;
 
-export function QuoteBlotter({ alerts = notificationAlerts }: Readonly<{ alerts?: BrowserAlerts }> = {}) {
+export function QuoteBlotter({
+  alerts = notificationAlerts,
+  readMarkOuts = readClientMarkOuts,
+}: Readonly<{ alerts?: BrowserAlerts; readMarkOuts?: typeof readClientMarkOuts }> = {}) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useDeskQuoteRequests();
@@ -881,6 +894,7 @@ export function QuoteBlotter({ alerts = notificationAlerts }: Readonly<{ alerts?
               act={act}
               onFailure={setFailure}
               desk={desk}
+              readMarkOuts={readMarkOuts}
             />
           )}
         </div>

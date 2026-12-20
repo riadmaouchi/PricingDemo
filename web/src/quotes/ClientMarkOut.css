@@ -1,0 +1,44 @@
+.client-mark-out {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+.client-mark-out-title {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+  font-weight: 500;
+}
+
+.client-mark-out-horizons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+
+.client-mark-out-horizons dt {
+  color: var(--text-muted);
+  font-size: var(--type-2xs);
+}
+
+.client-mark-out-horizons dd {
+  margin: 0;
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+.client-mark-out-horizons [data-sign="1"] dd {
+  color: var(--positive);
+}
+
+.client-mark-out-horizons [data-sign="-1"] dd {
+  color: var(--negative);
+}
+
+.client-mark-out-trades {
+  margin-left: 0.35rem;
+  color: var(--text-muted);
+  font-size: var(--type-2xs);
+}

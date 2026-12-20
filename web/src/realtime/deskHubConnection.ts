@@ -8,6 +8,10 @@ export const workerReadyTimeoutInMilliseconds = 3_000;
 
 let sharedHub: SharedWorkerHub | null | undefined;
 
+export function connectWithoutSharedWorker(): void {
+  sharedHub ??= null;
+}
+
 export function workerReadiness(
   port: WorkerPort,
   timeoutInMilliseconds = workerReadyTimeoutInMilliseconds,

@@ -28,7 +28,7 @@ const benchmarkClasses = existsSync(benchmarkDirectory)
       .filter((name) => name.endsWith("Benchmarks.cs"))
       .map((name) => benchmarkClassOf(name, readFileSync(new URL(name, benchmarkDirectory), "utf8")))
   : [];
-const runsEverything = process.argv[2] === "everything";
+const runsEverything = ["everything", "nightly", "release"].includes(process.argv[2] ?? "");
 const covering = runsEverything ? [] : benchmarksCoveringChanges(changedFilesText.split("\n").map((line) => line.trim()), benchmarkClasses);
 const groups = covering.length > 0 && !planned.groups.includes("benchmarks") ? [...planned.groups, "benchmarks"] : planned.groups;
 console.log(JSON.stringify({ ...planned, groups, benchmarkClasses: covering.join(",") }));

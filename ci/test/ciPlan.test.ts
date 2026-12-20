@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { everyTestProject } from "../plan/testedProjects.ts";
-import { afterMerge, allGroups, buildsCode, deskFilesToMutate, everyProject, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, planOfCommandLine, projectsUnderTest } from "../plan/ciPlan.ts";
+import { afterMerge, allGroups, buildsCode, deskFilesToMutate, everyProject, nightlyGroups, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, planOfCommandLine, projectsUnderTest, releaseGroups } from "../plan/ciPlan.ts";
 
 const repositoryRoot = new URL("../../", import.meta.url);
 const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, repositoryRoot), "utf8"));
@@ -105,12 +105,14 @@ describe("CI plan", () => {
     assert.ok(planned.groups.includes("mutation") && !afterMerge(planned, changed).groups.includes("mutation"));
   });
 
-  it("mutates the desk after a merge, so main keeps the baseline every pull request starts from", () => {
-    for (const changed of [["web/src/App.tsx"], [".github/workflows/ci.yml"]]) {
+  it("runs after a merge only the tests and the images, since its pull request proved the rest and the night runs it again", () => {
+    for (const changed of [["web/src/App.tsx"], [".github/workflows/ci.yml"], ["src/Gateway/Gateway/Program.cs"], ["deploy/helm/pricing-platform/values.yaml"]]) {
       const merged = afterMerge(planOf(changed), changed);
-      assert.ok(merged.groups.includes("desk") && merged.mutatesDesk, changed[0]);
+      assert.ok(merged.groups.every((group) => group === "quality" || group === "images"), `${changed[0]}: ${merged.groups.join(",")}`);
+      assert.equal(merged.mutatesDesk, false, changed[0]);
+      assert.equal(merged.mutatedProjects, "", changed[0]);
     }
-    assert.equal(afterMerge(planOf(["src/Gateway/Gateway/Program.cs"]), ["src/Gateway/Gateway/Program.cs"]).mutatesDesk, false);
+    assert.deepEqual(afterMerge(planOf(["src/Gateway/Gateway/Program.cs"]), ["src/Gateway/Gateway/Program.cs"]).groups, ["quality", "images"]);
   });
 
   it("mutates on a pull request only the desk sources it changes, or the subject of a changed test", () => {
@@ -126,10 +128,20 @@ describe("CI plan", () => {
     assert.equal(planOf([".github/workflows/ci.yml", "web/src/quotes/strategies.ts"]).mutatedDeskFiles, "src/quotes/strategies.ts");
   });
 
-  it("mutates the whole desk on main and on a schedule, incrementally from the baseline", () => {
-    assert.equal(afterMerge(planOf(["web/src/App.tsx"]), ["web/src/App.tsx"]).mutatedDeskFiles, everyProject);
-    assert.equal(afterMerge(planOf(["web/src/i18n/messages.ts"]), ["web/src/i18n/messages.ts"]).mutatesDesk, true);
+  it("mutates the whole desk every night and every week, the night keeping the baseline every pull request starts from", () => {
+    const night = planOfCommandLine(["nightly", "proposed"], "", readJson);
+    assert.deepEqual(night.groups, nightlyGroups);
+    assert.ok(night.mutatesDesk && night.mutatedDeskFiles === everyProject);
+    assert.ok(!night.groups.includes("mutation") && !night.groups.includes("benchmarks") && night.groups.includes("platform"));
+    assert.equal(night.testedProjects, everyTestProject);
     assert.equal(plan([], true, projects).mutatedDeskFiles, everyProject);
+  });
+
+  it("checks the release pull request only for what release-please changes in it, its title and the rendered charts", () => {
+    const release = planOfCommandLine(["release", "proposed"], "CHANGELOG.md\n.release-please-manifest.json\ndeploy/helm/pricing-platform/Chart.yaml", readJson);
+    assert.deepEqual(release.groups, releaseGroups);
+    assert.deepEqual(releaseGroups, ["deployment", "static"]);
+    assert.ok(!release.builds && !release.mutatesDesk && release.testedProjects === "");
   });
 
   it("builds images on a pull request only when their recipe changes, and on main after every merge of code", () => {

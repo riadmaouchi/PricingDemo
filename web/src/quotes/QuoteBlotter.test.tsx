@@ -46,7 +46,20 @@ function blotterClient(
   const client = {
     requestStream: vi.fn(async () => quoteStream()),
     watchStream: vi.fn(() => () => {}),
-    accept: vi.fn(async () => ({ IsAccepted: true, Rejection: null, TradeId: "trade-1", Price: "3615" })),
+    accept: vi.fn(async () => ({
+      IsAccepted: true,
+      Rejection: null,
+      TradeId: "trade-1",
+      Price: "3615",
+      AcceptableQuantity: null,
+    })),
+    acceptPart: vi.fn(async () => ({
+      IsAccepted: true,
+      Rejection: null,
+      TradeId: "trade-1",
+      Price: "3615",
+      AcceptableQuantity: null,
+    })),
     cancel: vi.fn(async () => {}),
     watchBlotter: vi.fn((onViews: (views: QuoteStreamMessage[]) => void) => {
       blotter = onViews;

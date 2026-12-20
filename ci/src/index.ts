@@ -784,7 +784,7 @@ export class PricingPlatform {
           .container()
           .from(craneImage)
           .withServiceBinding("registry", registry)
-          .withFile(`/images/${name}.tar`, image.asTarball())
+          .withFile(`/images/${name}.tar`, image.asTarball(), { permissions: 0o644 })
           .withExec(["crane", "push", `/images/${name}.tar`, platformImageReference(name, simulatedPlatformImageTag), "--insecure"])
           .sync(),
       ),

@@ -251,6 +251,85 @@
           }
         ]
       }
+    },
+    "/v1/requests/mark-outs": {
+      "get": {
+        "tags": [
+          "Request history"
+        ],
+        "summary": "Sum, per client and horizon, the desk mark-out of the trades settled in a period of at most 31 days: positive when the market moved the desk's way.",
+        "operationId": "summarizeClientMarkOuts",
+        "parameters": [
+          {
+            "name": "settledFrom",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "settledBefore",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClientMarkOutResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "request-history.read"
+            ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -326,6 +405,45 @@
           }
         }
       },
+      "ArchivedMarkOutResponse": {
+        "required": [
+          "horizonInMilliseconds",
+          "packageMid",
+          "deskMarkOutPerPackage",
+          "readAt"
+        ],
+        "type": "object",
+        "properties": {
+          "horizonInMilliseconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "packageMid": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "deskMarkOutPerPackage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ArchivedRequestResponse": {
         "required": [
           "requestId",
@@ -341,7 +459,8 @@
           "tradeSide",
           "tradePrice",
           "rejectionReason",
-          "decisions"
+          "decisions",
+          "markOuts"
         ],
         "type": "object",
         "properties": {
@@ -416,6 +535,50 @@
             "items": {
               "$ref": "#/components/schemas/ArchivedDecisionResponse"
             }
+          },
+          "markOuts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArchivedMarkOutResponse"
+            }
+          }
+        }
+      },
+      "ClientMarkOutResponse": {
+        "required": [
+          "clientId",
+          "horizonInMilliseconds",
+          "trades",
+          "deskMarkOut"
+        ],
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "horizonInMilliseconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "trades": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "deskMarkOut": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },

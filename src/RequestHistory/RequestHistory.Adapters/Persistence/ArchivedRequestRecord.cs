@@ -29,4 +29,6 @@ public sealed class ArchivedRequestRecord
     public string Legs { get; set; } = "[]";
 
     public string Decisions { get; set; } = "[]";
+
+    public string MarkOuts { get; set; } = "[]";
 }

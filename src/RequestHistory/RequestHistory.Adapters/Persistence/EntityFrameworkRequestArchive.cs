@@ -84,6 +84,7 @@ public sealed class EntityFrameworkRequestArchive(RequestHistoryDbContext contex
         RejectionReason = request.RejectionReason,
         Legs = JsonSerializer.Serialize(request.Legs, Columns),
         Decisions = JsonSerializer.Serialize(request.Decisions, Columns),
+        MarkOuts = JsonSerializer.Serialize(request.MarkOuts ?? [], Columns),
     };
 
     private static ArchivedRequest ToRequest(ArchivedRequestRecord record) =>
@@ -98,5 +99,6 @@ public sealed class EntityFrameworkRequestArchive(RequestHistoryDbContext contex
             Enum.Parse<RequestOutcome>(record.Outcome),
             record.TradeId is { } tradeId ? new ArchivedTrade(tradeId, record.TradeSide ?? string.Empty, record.TradePrice ?? 0m) : null,
             record.RejectionReason,
-            JsonSerializer.Deserialize<ArchivedDecision[]>(record.Decisions, Columns) ?? []);
+            JsonSerializer.Deserialize<ArchivedDecision[]>(record.Decisions, Columns) ?? [],
+            JsonSerializer.Deserialize<ArchivedMarkOut[]>(record.MarkOuts, Columns) ?? []);
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { Button } from "@/components/ui/button";
+import type { ChainSelection } from "../chains/useOptionChainStream";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { useDeskClock } from "../shell/deskClock";
@@ -45,15 +46,21 @@ function outcomeOf(outcome: string): (typeof knownOutcomes)[number] | "other" {
   return knownOutcomes.find((known) => known === outcome) ?? "other";
 }
 
+type ChainNavigation = {
+  onTrade?: (() => void) | undefined;
+  onShowChain?: ((chain: ChainSelection) => void) | undefined;
+};
+
 function OwnPortfolio({
   requests,
   onTrade,
-}: Readonly<{ requests: readonly OwnRequest[]; onTrade?: (() => void) | undefined }>) {
+  onShowChain,
+}: Readonly<{ requests: readonly OwnRequest[] } & ChainNavigation>) {
   const today = new Date(useDeskClock().now()).toISOString().slice(0, 10);
-  return <LivePortfolio portfolio={portfolioOf(requests, today)} onTrade={onTrade} />;
+  return <LivePortfolio portfolio={portfolioOf(requests, today)} onTrade={onTrade} onShowChain={onShowChain} />;
 }
 
-export function OwnTrades({ onTrade }: Readonly<{ onTrade?: (() => void) | undefined }> = {}) {
+export function OwnTrades({ onTrade, onShowChain }: Readonly<ChainNavigation> = {}) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const requests = useQuery({
@@ -88,7 +95,9 @@ export function OwnTrades({ onTrade }: Readonly<{ onTrade?: (() => void) | undef
   };
   return (
     <section className="own-trades" aria-label={t("trades.title")}>
-      {(requests.data ?? []).length > 0 && <OwnPortfolio requests={requests.data ?? []} onTrade={onTrade} />}
+      {(requests.data ?? []).length > 0 && (
+        <OwnPortfolio requests={requests.data ?? []} onTrade={onTrade} onShowChain={onShowChain} />
+      )}
       <h2 className="panel-title">{t("trades.title")}</h2>
       {(requests.data ?? []).length > 0 && (
         <div className="own-trades-tools">

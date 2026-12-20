@@ -444,6 +444,16 @@ const deskMessages = {
     },
   },
   quotes: {
+    closing: {
+      sell: {
+        fr: "Pour clôturer, vendez {{contracts}} contrats au prix demandé.",
+        en: "To close, sell {{contracts}} contracts at the price you ask for.",
+      },
+      buy: {
+        fr: "Pour clôturer, rachetez {{contracts}} contrats au prix demandé.",
+        en: "To close, buy back {{contracts}} contracts at the price you ask for.",
+      },
+    },
     payoff: {
       title: { fr: "Gain à l'échéance", en: "Payoff at expiry" },
       chart: {

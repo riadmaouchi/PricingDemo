@@ -91,6 +91,7 @@ export type QuotedOptionRequest = {
   strike: number;
   right: "Call" | "Put";
   chainStrikes?: ListedStrike[];
+  closes?: { side: "Buy" | "Sell"; contracts: number };
 };
 
 const maximumSkewInTicks = 50;

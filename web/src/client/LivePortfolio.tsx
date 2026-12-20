@@ -3,12 +3,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { Button } from "@/components/ui/button";
+import { quoteRequestOf } from "../chains/quoteRequests";
+import { buildStrikeRows } from "../chains/strikeRows";
 import type { TraderBoard } from "../chains/traderBoard";
 import { type ChainSelection, useOptionChainStream } from "../chains/useOptionChainStream";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { chainNameOf } from "../i18n/optionNames";
+import type { QuotedOptionRequest } from "../quotes/quoteStreams";
+import { useQuoteTickets } from "../quotes/quoteTickets";
 import { PortfolioWhatIf } from "./PortfolioWhatIf";
-import type { Portfolio } from "./portfolio";
+import type { Portfolio, PortfolioLine } from "./portfolio";
 import { chainKeyOf, liveChainsOf, portfolioValuationOf } from "./portfolioMarks";
 import "./LivePortfolio.css";
 
@@ -27,13 +31,30 @@ function ChainFeed({
   return null;
 }
 
+export function closingRequestOf(line: PortfolioLine, board: TraderBoard | undefined): QuotedOptionRequest | null {
+  if (!board || line.isExpired || line.netContracts === 0) {
+    return null;
+  }
+  const request = quoteRequestOf(board, buildStrikeRows(board), line.strike, line.right === "Put" ? "put" : "call");
+  return (
+    request && {
+      ...request,
+      closes: { side: line.netContracts > 0 ? "Sell" : "Buy", contracts: Math.abs(line.netContracts) },
+    }
+  );
+}
+
 const signOf = (amount: number) => (amount > 0 ? "positive" : amount < 0 ? "negative" : "flat");
 
-export function LivePortfolio({
-  portfolio,
-  onTrade,
-}: Readonly<{ portfolio: Portfolio; onTrade?: (() => void) | undefined }>) {
+type LivePortfolioProps = {
+  portfolio: Portfolio;
+  onTrade?: (() => void) | undefined;
+  onShowChain?: ((chain: ChainSelection) => void) | undefined;
+};
+
+export function LivePortfolio({ portfolio, onTrade, onShowChain }: Readonly<LivePortfolioProps>) {
   const { t } = useTranslation();
+  const { open } = useQuoteTickets();
   const formatters = useDeskFormatters();
   const [boards, setBoards] = useState<ReadonlyMap<string, TraderBoard>>(new Map());
   const keepBoard = useCallback(
@@ -110,6 +131,9 @@ export function LivePortfolio({
                 <th scope="col">{t("client.portfolio.markValue")}</th>
                 <th scope="col">{t("client.portfolio.delta")}</th>
                 <th scope="col">{t("trades.portfolio.state")}</th>
+                <th scope="col">
+                  <span className="sr-only">{t("client.portfolio.actions")}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -139,6 +163,23 @@ export function LivePortfolio({
                   <td className="font-mono">{amount(line.value)}</td>
                   <td className="font-mono">{greek(line.delta)}</td>
                   <td>{t(line.isExpired ? "trades.portfolio.expired" : "trades.portfolio.live")}</td>
+                  <td>
+                    {onShowChain && closingRequestOf(line, boards.get(chainKeyOf(line))) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const request = closingRequestOf(line, boards.get(chainKeyOf(line)));
+                          if (request) {
+                            open(request);
+                            onShowChain({ underlyingSymbol: line.underlyingSymbol, expiryDate: line.expiryDate });
+                          }
+                        }}
+                      >
+                        {t("client.portfolio.close")}
+                      </Button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

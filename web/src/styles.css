@@ -1657,6 +1657,12 @@ input {
   color: var(--text-muted);
 }
 
+.quote-closing-hint {
+  margin: 0 0 0.5rem;
+  color: var(--brand-ink);
+  font-size: var(--type-sm);
+}
+
 .quote-ticket .quote-ticket-header {
   display: flex;
   flex-direction: column;

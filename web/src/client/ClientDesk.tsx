@@ -115,7 +115,15 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
                 offeredKinds={clientWidgets}
                 renderWidget={(kind) => {
                   if (kind === "ownTrades") {
-                    return <OwnTrades onTrade={() => setSection("trade")} />;
+                    return (
+                      <OwnTrades
+                        onTrade={() => setSection("trade")}
+                        onShowChain={(chain) => {
+                          setSelection(chain);
+                          setSection("trade");
+                        }}
+                      />
+                    );
                   }
                   if (kind === "markets") {
                     return <MarketsView underlyingSymbol={selection.underlyingSymbol} />;
@@ -127,7 +135,13 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
           )}
           {section === "activity" && (
             <Suspense fallback={<div className="grid-skeleton" />}>
-              <OwnTrades onTrade={() => setSection("trade")} />
+              <OwnTrades
+                onTrade={() => setSection("trade")}
+                onShowChain={(chain) => {
+                  setSelection(chain);
+                  setSection("trade");
+                }}
+              />
             </Suspense>
           )}
         </main>

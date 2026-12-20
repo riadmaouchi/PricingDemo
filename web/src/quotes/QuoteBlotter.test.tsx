@@ -454,6 +454,28 @@ describe("quote blotter", () => {
     expect(within(card).getByText("50,0 %")).toBeInTheDocument();
   });
 
+  it("names the client of the card by the name it signed in with, and follows the request selected", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({ RequestId: "request-1", ClientId: "ef7d2480-1e00-4cc0", ClientName: "Acme Capital" }),
+      quoteStream({ RequestId: "request-2", ClientId: "0b9c11aa-77f2-4e1d", ClientName: null, Status: "Pulled" }),
+    ]);
+    const cardOf = (client: string) =>
+      within(detail()).getByRole("region", { name: i18next.t("blotter.clientCard.title", { client }) });
+
+    const selectRequest = (requestId: string) => {
+      const row = screen.getAllByRole("row").find((candidate) => candidate.dataset.requestId === requestId);
+      fireEvent.click(within(row as HTMLElement).getAllByRole("button")[0] as HTMLElement);
+    };
+
+    selectRequest("request-1");
+    expect(within(cardOf("Acme Capital")).getByRole("heading")).toHaveAttribute("title", "ef7d2480-1e00-4cc0");
+
+    selectRequest("request-2");
+
+    expect(within(cardOf("0b9c11aa")).getByRole("heading")).toHaveAttribute("title", "0b9c11aa-77f2-4e1d");
+  });
+
   it("moves between requests with J and K and pulls or resumes the selected one with X, never while typing", () => {
     const { client, pushBlotter } = blotterClient();
     pushBlotter([quoteStream({ RequestId: "request-1" }), quoteStream({ RequestId: "request-2", Status: "Pulled" })]);

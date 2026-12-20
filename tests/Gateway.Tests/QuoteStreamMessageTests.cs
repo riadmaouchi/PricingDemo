@@ -31,6 +31,22 @@ public sealed class QuoteStreamMessageTests
     }
 
     [Fact]
+    public void The_desk_reads_the_name_the_client_signed_in_with_and_each_leg_with_its_own_expiry()
+    {
+        var calendarLeg = new StrategyLegRequest(Guid.NewGuid(), 62_000m, "Put", 2, "Sell", new DateOnly(2027, 1, 29));
+        var view = View() with { ClientName = "Acme Capital", Legs = [calendarLeg, calendarLeg with { ExpiryDate = null }] };
+
+        var message = view.ToDeskMessage();
+
+        message.ClientName.ShouldBe("Acme Capital");
+        message.Legs.ShouldBe([
+            new StrategyLegMessage(calendarLeg.OptionId, "62000", "Put", 2, "Sell", "2027-01-29"),
+            new StrategyLegMessage(calendarLeg.OptionId, "62000", "Put", 2, "Sell"),
+        ]);
+        View().ToDeskMessage().ClientName.ShouldBeNull();
+    }
+
+    [Fact]
     public void The_desk_reads_the_carry_a_leg_was_priced_with_and_the_calibrated_one_when_none_is_known()
     {
         var legs = new LegPricingView[]

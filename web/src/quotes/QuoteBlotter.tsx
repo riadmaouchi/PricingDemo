@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { inputSourceOf } from "../chains/pricingParameters";
+import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { chainNameOf, optionNameOf } from "../i18n/optionNames";
 import { useNow } from "../shell/useNow";
@@ -54,6 +55,8 @@ import {
 } from "./requestInbox";
 import { describeLegs } from "./strategies";
 import { reasonOf } from "./useTicker";
+
+addCockpitViewMessages();
 
 function ManualQuote({
   stream,

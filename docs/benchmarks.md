@@ -595,3 +595,14 @@ The option chain and quote request hubs imported their builders statically, and 
 | Cockpit (`index.html`) | 200.5 KB | 200.5 KB |
 
 Every client text (`clientMessages`) was given to `startDesk` and loaded with the sign-in page, so each client feature added to the startup of the page that only signs in. The texts are now added when the signed-in client site (`ClientDesk`) loads (`addClientMessages`), like the workspace texts; the sign-in page needs none of them. The gain grows with every client feature, which now adds to the lazy chunk only.
+
+## The texts of the cockpit views opened on demand load with them (20 December 2026)
+
+`npm run build` then `npm run bundle:budget`, same machine, same lock file, `main` of 20 December.
+
+| Page | Before | View texts with their views |
+|---|---:|---:|
+| Cockpit (`index.html`) | 201.2 KB | 195.9 KB |
+| Client (`client.html`) | 108.9 KB | 108.9 KB |
+
+The texts of the blotter, positions, pricing sheets, parameters and marks, risk strip and automatic pricing rules (21 of the 27 KB of cockpit texts) were loaded with the cockpit although those views are lazy chunks; each feature added there pushed the startup towards its 202 KB budget (201.4 KB on the branch of #361). They now live in `cockpitViewMessages`, added when one of those views loads (`addCockpitViewMessages`), as the workspace and client texts already are.

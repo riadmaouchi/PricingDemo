@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invokeOnOptionChainHub, optionChainConnection } from "../chains/optionChainHub";
+import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import type * as Wire from "../wire/deskWire.generated";
 import {
@@ -18,6 +19,8 @@ import {
   sheetTotalsOf,
   wireRowOf,
 } from "./pricingSheet";
+
+addCockpitViewMessages();
 
 const refreshIntervalInMilliseconds = 1_000;
 

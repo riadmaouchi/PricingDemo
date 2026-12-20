@@ -15,6 +15,7 @@ import {
   useDeskMarks,
 } from "../chains/pricingParameters";
 import { GatewayRequestError, readFromGateway } from "../gateway/gatewayRequests";
+import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { AutoPricingRulesEditor } from "../quotes/AutoPricingRulesEditor";
 import { ExpiryHolds } from "./ExpiryHolds";
@@ -26,6 +27,8 @@ import {
   bySymbol,
   isOnTheMarket,
 } from "./marketReturn";
+
+addCockpitViewMessages();
 
 function marksRejectionMessageOf(rejection: string | null) {
   if (rejection === "VersionConflict") {

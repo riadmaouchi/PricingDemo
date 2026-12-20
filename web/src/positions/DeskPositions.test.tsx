@@ -4,8 +4,11 @@ import i18next from "i18next";
 import { applyTraderBoardMessage, type TraderBoard } from "../chains/traderBoard";
 import { traderBoardMessage } from "../chains/traderBoardMessages.testkit";
 import { formattersFor } from "../i18n/deskLanguage";
-import { DeskPositions } from "./DeskPositions";
 import type { DeskPosition } from "./positionMarks";
+
+vi.mock("../chains/useOptionChainStream", () => ({ useOptionChainStream: () => ({ board: null }) }));
+
+const { DeskPositions } = await import("./DeskPositions");
 
 const formatters = formattersFor("fr");
 

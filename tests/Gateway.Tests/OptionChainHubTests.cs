@@ -100,7 +100,7 @@ public sealed class OptionChainHubTests
     public async Task The_spot_of_the_last_day_is_described_on_both_sites_in_unix_milliseconds()
     {
         var sampledAt = new DateTimeOffset(2026, 12, 20, 9, 15, 0, TimeSpan.Zero);
-        venues.DescribeSpotHistoryAsync("BTC").Returns(new SpotHistoryReading([sampledAt], [60_000], 58_000));
+        venues.DescribeSpotHistoryAsync("BTC").Returns(new SpotHistoryReading([sampledAt], [60_000], 58_000, 60_250));
 
         foreach (var hub in new[] { ClientHub(SignedInWith("client")), CockpitHub(SignedInWith(DeskRoles.Trader)) })
         {
@@ -109,6 +109,7 @@ public sealed class OptionChainHubTests
             history.SampledAtUnixMilliseconds.ShouldBe([sampledAt.ToUnixTimeMilliseconds()]);
             history.Prices.ShouldBe([60_000]);
             history.PriceADayBefore.ShouldBe(58_000);
+            history.Spot.ShouldBe(60_250);
         }
     }
 

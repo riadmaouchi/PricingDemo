@@ -195,6 +195,7 @@ export type SpotHistoryMessage = {
   SampledAtUnixMilliseconds: number[];
   Prices: number[];
   PriceADayBefore: number | null;
+  Spot: number | null;
 };
 
 export type StrategyLegMessage = {

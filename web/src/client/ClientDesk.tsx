@@ -9,6 +9,7 @@ import { AccountMenu } from "../shell/AccountMenu";
 import { type DeskTheme, type DeskThemePreference, isDarkDeskTheme } from "../shell/deskTheme";
 import { useNow } from "../shell/useNow";
 import type { WidgetKind } from "../workspaces/workspaces";
+import { MarketCards } from "./MarketCards";
 import { SimpleChain } from "./SimpleChain";
 
 addClientMessages();
@@ -93,9 +94,12 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
         </header>
         <main className="client-main">
           {section === "markets" && (
-            <Suspense fallback={<div className="grid-skeleton" />}>
-              <MarketsView underlyingSymbol={selection.underlyingSymbol} />
-            </Suspense>
+            <>
+              <MarketCards onOpen={(underlyingSymbol) => showChain({ underlyingSymbol, expiryDate: "" })} />
+              <Suspense fallback={<div className="grid-skeleton" />}>
+                <MarketsView underlyingSymbol={selection.underlyingSymbol} />
+              </Suspense>
+            </>
           )}
           {followsAChain && (
             <div className="client-trade-pickers">

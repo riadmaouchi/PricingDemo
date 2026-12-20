@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { TraderBoard } from "../chains/traderBoard";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
+import { type BrowserAlerts, notificationAlerts, useBrowserAlertPermission } from "./browserAlerts";
 import { useClientQuoteRequests } from "./clientQuoteRequests";
 import { useLaterExpiryOption } from "./laterExpiryOption";
 import { PayoffPreview } from "./PayoffPreview";
@@ -50,6 +51,7 @@ type QuoteTicketProps = {
   option: QuotedOptionRequest;
   requestId: string | null;
   board?: TraderBoard | null;
+  alerts: BrowserAlerts;
 };
 
 const countdownRefreshInMilliseconds = 100;
@@ -436,7 +438,7 @@ function boardOfTheChain(board: TraderBoard | null | undefined, option: QuotedOp
   return board?.UnderlyingSymbol === option.underlyingSymbol && board.ExpiryDate === option.expiryDate ? board : null;
 }
 
-function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicketProps>) {
+function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<QuoteTicketProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useClientQuoteRequests();
@@ -453,7 +455,8 @@ function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicket
   const { language } = useDeskLanguage();
   const now = useTicker(stream !== null && isOpen(stream), countdownRefreshInMilliseconds);
   const quantity = amountToWire(typedQuantity, language);
-  useStreamNotices(stream);
+  useStreamNotices(stream, alerts);
+  const browserAlerts = useBrowserAlertPermission(alerts);
   const rightLabel = option.right === "Call" ? t("inspector.call") : t("inspector.put");
 
   useEffect(() => {
@@ -543,6 +546,11 @@ function QuoteTicketForOption({ option, requestId, board }: Readonly<QuoteTicket
         </Badge>
       </CardHeader>
       <CardContent className="quote-ticket-content">
+        {stream !== null && isOpen(stream) && browserAlerts.permission === "default" && (
+          <Button type="button" variant="link" size="sm" className="quote-enable-alerts" onClick={browserAlerts.enable}>
+            {t("quotes.enableAlerts")}
+          </Button>
+        )}
         {option.closes && stream === null && (
           <p className="quote-closing-hint">
             {t(option.closes.side === "Sell" ? "quotes.closing.sell" : "quotes.closing.buy", {
@@ -631,7 +639,10 @@ function kindOfName(strategyName: string): StrategyKind {
   );
 }
 
-export function QuoteTicket({ board = null }: Readonly<{ board?: TraderBoard | null }>) {
+export function QuoteTicket({
+  board = null,
+  alerts = notificationAlerts,
+}: Readonly<{ board?: TraderBoard | null; alerts?: BrowserAlerts }>) {
   const { ticket } = useQuoteTickets();
   if (ticket === null) {
     return null;
@@ -642,6 +653,7 @@ export function QuoteTicket({ board = null }: Readonly<{ board?: TraderBoard | n
       option={ticket.option}
       requestId={ticket.requestId}
       board={board}
+      alerts={alerts}
     />
   );
 }

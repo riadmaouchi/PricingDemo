@@ -108,6 +108,7 @@ const cockpitMessageTree = {
     nothing: { fr: "Aucune commande", en: "No command" },
     views: { fr: "Vues", en: "Views" },
     favourites: { fr: "Chaînes favorites", en: "Favourite chains" },
+    expiries: { fr: "Échéances de {{underlying}}", en: "Expiries of {{underlying}}" },
     underlyings: { fr: "Sous-jacents", en: "Underlyings" },
     actions: { fr: "Actions", en: "Actions" },
     showShortcuts: { fr: "Raccourcis clavier", en: "Keyboard shortcuts" },

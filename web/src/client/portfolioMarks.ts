@@ -9,6 +9,7 @@ export type MarkedLine = PortfolioLine & {
   value: number | null;
   delta: number | null;
   gamma: number | null;
+  thetaPerDay: number | null;
   spot: number | null;
   vegaPerVolatilityPoint: number | null;
 };
@@ -21,7 +22,9 @@ export type PortfolioValuation = {
   vegaPerVolatilityPoint: number | null;
 };
 
-export type PortfolioMove = { spotMovePercent: number; volatilityMovePoints: number };
+export type PortfolioMove = { spotMovePercent: number; volatilityMovePoints: number; daysAhead: number };
+
+const daysInAYear = 365;
 
 export const chainKeyOf = (line: Pick<PortfolioLine, "underlyingSymbol" | "expiryDate">) =>
   `${line.underlyingSymbol}|${line.expiryDate}`;
@@ -38,6 +41,7 @@ function markOf(line: PortfolioLine, board: TraderBoard | undefined): MarkedLine
     value: null,
     delta: null,
     gamma: null,
+    thetaPerDay: null,
     spot: null,
     vegaPerVolatilityPoint: null,
   };
@@ -54,6 +58,7 @@ function markOf(line: PortfolioLine, board: TraderBoard | undefined): MarkedLine
   }
   const delta = finite(measureOf(board, "Delta")[index]);
   const gamma = finite(measureOf(board, "Gamma")[index]);
+  const theta = finite(measureOf(board, "Theta")[index]);
   const vega = finite(measureOf(board, "Vega")[index]);
   return {
     ...line,
@@ -62,6 +67,7 @@ function markOf(line: PortfolioLine, board: TraderBoard | undefined): MarkedLine
     value: line.netContracts * mark,
     delta: delta === null ? null : line.netContracts * delta,
     gamma: gamma === null ? null : line.netContracts * gamma,
+    thetaPerDay: theta === null ? null : (line.netContracts * theta) / daysInAYear,
     spot: finitePositive(board.SpotPrice),
     vegaPerVolatilityPoint: vega === null ? null : (line.netContracts * vega) / 100,
   };
@@ -101,7 +107,8 @@ export function portfolioMoveOf(valuation: PortfolioValuation, move: PortfolioMo
         return (
           line.delta * spotMove +
           0.5 * (line.gamma ?? 0) * spotMove * spotMove +
-          line.vegaPerVolatilityPoint * move.volatilityMovePoints
+          line.vegaPerVolatilityPoint * move.volatilityMovePoints +
+          (line.thetaPerDay ?? 0) * move.daysAhead
         );
       }),
   );

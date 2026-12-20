@@ -112,13 +112,34 @@ describe("valuation of a client portfolio", () => {
     const valuation = portfolioValuationOf(portfolio, new Map([[chainKeyOf(line({})), board]]));
     const spotMove = board.SpotPrice * 0.05;
 
-    expect(portfolioMoveOf(valuation, { spotMovePercent: 5, volatilityMovePoints: -2 })).toBeCloseTo(
+    expect(portfolioMoveOf(valuation, { spotMovePercent: 5, volatilityMovePoints: -2, daysAhead: 0 })).toBeCloseTo(
       1.55 * spotMove + 0.5 * 0.0001 * spotMove * spotMove - 2 * 0.4,
       6,
     );
-    expect(portfolioMoveOf(valuation, { spotMovePercent: 0, volatilityMovePoints: 0 })).toBe(0);
+    expect(portfolioMoveOf(valuation, { spotMovePercent: 0, volatilityMovePoints: 0, daysAhead: 0 })).toBe(0);
     expect(
-      portfolioMoveOf(portfolioValuationOf(portfolio, new Map()), { spotMovePercent: 5, volatilityMovePoints: 0 }),
+      portfolioMoveOf(portfolioValuationOf(portfolio, new Map()), {
+        spotMovePercent: 5,
+        volatilityMovePoints: 0,
+        daysAhead: 0,
+      }),
     ).toBeNull();
+  });
+
+  it("lets the time pass by the theta of each position, per day", () => {
+    const board = boardOf({
+      BidPrice: [1_000, 400],
+      AskPrice: [1_100, 450],
+      Delta: [0.55, -0.45],
+      Vega: [40, 40],
+      Theta: [-730, -365],
+    });
+    const portfolio = portfolioOf([line({}), line({ optionId: "p-50", right: "Put", netContracts: -1 })], 0);
+    const valuation = portfolioValuationOf(portfolio, new Map([[chainKeyOf(line({})), board]]));
+
+    expect(portfolioMoveOf(valuation, { spotMovePercent: 0, volatilityMovePoints: 0, daysAhead: 3 })).toBeCloseTo(
+      3 * ((2 * -730) / 365 + (-1 * -365) / 365),
+      9,
+    );
   });
 });

@@ -49,6 +49,14 @@ describe("status bar", () => {
     expect(screen.getByText(`Desk ${deskVersion}`)).toBeTruthy();
   });
 
+  it("says no chain is followed, never offline, on a view that follows none", () => {
+    const { container } = render(<StatusBar status="noChain" board={null} now={0} />);
+
+    expect(screen.getByText(i18next.t("stream.noChain"))).toBeTruthy();
+    expect(screen.queryByText(i18next.t("stream.disconnected"))).toBeNull();
+    expect(container.querySelector(".status-bar-item--noChain")).not.toBeNull();
+  });
+
   it("shows the state of the stream with its colour, the model, and nothing about a board not received yet", () => {
     const { container } = render(<StatusBar status="reconnecting" board={null} now={now} />);
 

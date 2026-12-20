@@ -46,6 +46,7 @@ const deskMessages = {
     streaming: { fr: "Temps réel", en: "Live" },
     reconnecting: { fr: "Reconnexion", en: "Reconnecting" },
     disconnected: { fr: "Hors ligne", en: "Offline" },
+    noChain: { fr: "Aucune chaîne suivie", en: "No chain followed" },
   },
   picker: {
     change: { fr: "Changer de sous-jacent", en: "Change underlying" },

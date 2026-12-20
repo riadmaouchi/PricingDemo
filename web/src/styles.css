@@ -335,8 +335,14 @@ input {
 
 @media (max-width: 1750px) {
   .trader-name,
-  .brand-name {
+  .brand-name,
+  .top-bar-label,
+  .theme-switcher [data-slot="select-value"] {
     display: none;
+  }
+
+  .theme-switcher {
+    width: auto;
   }
 }
 
@@ -415,7 +421,9 @@ input {
 }
 
 .status-pill--disconnected,
-.status-bar-item--disconnected {
+.status-bar-item--disconnected,
+.status-pill--noChain,
+.status-bar-item--noChain {
   color: var(--text-muted);
 }
 

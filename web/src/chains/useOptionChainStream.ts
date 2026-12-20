@@ -9,6 +9,8 @@ export type ChainSelection = { underlyingSymbol: string; expiryDate: string };
 
 export type StreamStatus = "connecting" | "streaming" | "reconnecting" | "disconnected";
 
+export type ShownStreamStatus = StreamStatus | "noChain";
+
 export function useOptionChainStream(
   selection: ChainSelection | null,
   hub: SharedHubConnection = optionChainConnection,

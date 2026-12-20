@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { StreamStatus } from "../chains/useOptionChainStream";
+import type { ShownStreamStatus } from "../chains/useOptionChainStream";
 import { signOut } from "../session/signOut";
 import type { DeskThemePreference } from "./deskTheme";
 import { LanguageSwitcher } from "./LanguageSwitcher";
@@ -53,7 +53,7 @@ function traderInitials(traderName: string): string {
 
 type TopBarProps = {
   traderName: string;
-  status: StreamStatus;
+  status: ShownStreamStatus;
   view: DeskView;
   availableViews?: readonly DeskView[];
   onViewChange: (view: DeskView) => void;
@@ -137,9 +137,9 @@ export function TopBar({
           {traderInitials(traderName)}
         </span>
         <span className="trader-name">{traderName}</span>
-        <Button variant="ghost" size="sm" onClick={() => void signOut()}>
+        <Button variant="ghost" size="sm" aria-label={t("topBar.signOut")} onClick={() => void signOut()}>
           <LogOutIcon />
-          {t("topBar.signOut")}
+          <span className="top-bar-label">{t("topBar.signOut")}</span>
         </Button>
       </div>
     </header>

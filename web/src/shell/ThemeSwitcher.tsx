@@ -9,7 +9,7 @@ export function ThemeSwitcher({ preference, onChange }: Readonly<ThemeSwitcherPr
   const { t } = useTranslation();
   return (
     <Select value={preference} onValueChange={(value) => onChange(value as DeskThemePreference)}>
-      <SelectTrigger size="sm" aria-label={t("topBar.theme")} className="w-32">
+      <SelectTrigger size="sm" aria-label={t("topBar.theme")} className="theme-switcher w-32">
         <PaletteIcon className="text-primary" />
         <SelectValue />
       </SelectTrigger>

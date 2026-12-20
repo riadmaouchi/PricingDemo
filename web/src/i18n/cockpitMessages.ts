@@ -449,6 +449,14 @@ const cockpitMessageTree = {
       en: "{{held}} USD of {{limit}} USD ({{percent}})",
     },
     flat: { fr: "Aucune exposition", en: "No exposure" },
+    hedgeSell: {
+      fr: "Couverture proposée : vendre {{units}} {{underlying}} ({{dollars}} $)",
+      en: "Proposed hedge: sell {{units}} {{underlying}} ({{dollars}} USD)",
+    },
+    hedgeBuy: {
+      fr: "Couverture proposée : acheter {{units}} {{underlying}} ({{dollars}} $)",
+      en: "Proposed hedge: buy {{units}} {{underlying}} ({{dollars}} USD)",
+    },
     ifTraded: { fr: "Exposition si le client traite", en: "Exposure if the client trades" },
     ifBuys: { fr: "S'il achète", en: "If it buys" },
     ifSells: { fr: "S'il vend", en: "If it sells" },

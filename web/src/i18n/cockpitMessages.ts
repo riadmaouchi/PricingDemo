@@ -204,6 +204,13 @@ const cockpitMessageTree = {
       },
       tierRefused: { fr: "Niveau refusé (32 caractères au plus).", en: "Tier refused (32 characters at most)." },
     },
+    markOut: {
+      title: { fr: "Mark-out du desk · {{days}} jours", en: "Desk mark-out · {{days}} days" },
+      after: { fr: "À {{seconds}} s", en: "At {{seconds}} s" },
+      trades_one: { fr: "{{count}} trade", en: "{{count}} trade" },
+      trades_other: { fr: "{{count}} trades", en: "{{count}} trades" },
+      none: { fr: "Aucun trade mesuré", en: "No trade marked out" },
+    },
     passReasons: {
       sizeTooLarge: { fr: "Taille trop importante", en: "Size too large" },
       marketTooFast: { fr: "Marché trop agité", en: "Market moving too fast" },

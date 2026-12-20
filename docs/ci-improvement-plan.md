@@ -100,7 +100,7 @@ Done on 7 December except 1.3 (hook: the provenance check of lefthook fails in m
 |---|---|
 | 1.1 | `concurrency` per branch with `cancel-in-progress`: a new push cancels the run it replaces (runs were cancelled by hand four times on 3 December) |
 | 1.2 | Split gates from watches: `dependencyAudit` and `scanImages` leave the gates, run daily, and maintain one issue; they stay gates for changes to lock files, `Directory.Packages.props`, Dockerfiles and base image tags |
-| 1.3 | Work through pull requests; a pre-push hook (pinned in `mise.toml`) runs `quick` locally and refuses a direct push to `main` |
+| 1.3 (done: `mise run workstation:hooks` installs it; `eng/prePush.ts`) | Work through pull requests; a pre-push hook (pinned in `mise.toml`) runs `quick` locally and refuses a direct push to `main` |
 | 1.4 | Decide how `main` is protected (see decisions) |
 | 1.5 | Job summary per check: name, duration, verdict, first failing lines, so a failure is read without downloading 500 KB of log |
 

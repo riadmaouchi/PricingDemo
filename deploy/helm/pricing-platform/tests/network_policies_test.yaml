@@ -4,6 +4,46 @@ templates:
 release:
   name: pricing-platform
 tests:
+  - it: lets the smoke test and monitoring reach the health endpoint of every service, the market data feeder included although no service calls it
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-health-probes
+    asserts:
+      - contains:
+          path: spec.podSelector.matchExpressions[0].values
+          content: market-data-feeder
+      - contains:
+          path: spec.podSelector.matchExpressions[0].values
+          content: gateway
+      - notContains:
+          path: spec.podSelector.matchExpressions[0].values
+          content: gateway-client
+      - equal:
+          path: spec.ingress[0].ports
+          value:
+            - port: http
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                pricing-platform/smoke-test: "true"
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: monitoring
+  - it: probes the client gateway once the client site is enabled
+    set:
+      services.gatewayClient.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-health-probes
+    asserts:
+      - contains:
+          path: spec.podSelector.matchExpressions[0].values
+          content: gateway-client
   - it: lets the instruments service reach the PgBouncer pods that CloudNativePG labels
     documentSelector:
       path: metadata.name

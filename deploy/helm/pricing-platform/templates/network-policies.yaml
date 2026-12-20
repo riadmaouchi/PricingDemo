@@ -12,6 +12,42 @@ spec:
       app.kubernetes.io/part-of: pricing-platform
   policyTypes: ["Ingress"]
 ---
+{{- $probedServices := list }}
+{{- range $key, $service := .Values.services }}
+{{- if and (include "pricing-platform.serviceEnabled" $service) $service.httpPort }}
+{{- $probedServices = append $probedServices $service.name }}
+{{- end }}
+{{- end }}
+{{- if $probedServices }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-allow-health-probes
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          {{- range $name := $probedServices | sortAlpha }}
+          - {{ $name }}
+          {{- end }}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+        - podSelector:
+            matchLabels:
+              pricing-platform/smoke-test: "true"
+      ports:
+        - port: http
+---
+{{- end }}
 {{- $feeder := .Values.services.marketDataFeeder }}
 {{- $sharingFeeders := ternary (list $feeder.name) (list) (not (empty (and (include "pricing-platform.serviceEnabled" $feeder) $feeder.sharing.enabled))) }}
 {{- $gateways := list .Values.services.gateway.name .Values.services.gatewayClient.name }}

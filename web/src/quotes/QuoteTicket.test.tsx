@@ -192,6 +192,16 @@ describe("quote ticket", () => {
     );
   });
 
+  it("tells the client why the desk passed in the client's own language", async () => {
+    await streaming({ Status: "Rejected", RejectionReason: "reason:sizeTooLarge" });
+
+    expect(
+      await screen.findByText(
+        i18next.t("quotes.rejectedBecause", { reason: i18next.t("quotes.passReasons.sizeTooLarge") }),
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("offers every quantity preset and picks the one the client clicks", () => {
     ticketFor();
     const presets = within(ticket()).getByRole("group", { name: i18next.t("quotes.presets") });

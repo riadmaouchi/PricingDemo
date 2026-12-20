@@ -567,6 +567,11 @@ const deskMessages = {
     cancel: { fr: "Annuler la demande", en: "Cancel the request" },
     newRequest: { fr: "Nouvelle demande", en: "New request" },
     traded: { fr: "{{side}} de {{quantity}} à {{price}}", en: "{{side}} of {{quantity}} at {{price}}" },
+    passReasons: {
+      sizeTooLarge: { fr: "Taille trop importante", en: "Size too large" },
+      marketTooFast: { fr: "Marché trop agité", en: "Market moving too fast" },
+      noAppetite: { fr: "Pas d'appétit sur ce strike", en: "No appetite at this strike" },
+    },
     rejectedBecause: { fr: "Refusé par le desk : {{reason}}", en: "Rejected by the desk: {{reason}}" },
     failed: { fr: "Demande refusée : {{reason}}", en: "Request refused: {{reason}}" },
     side: {

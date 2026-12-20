@@ -27,6 +27,7 @@ import {
   type QuotedOptionRequest,
   type QuoteStreamMessage,
   quantityPresets,
+  rejectionReasonShown,
   tradeAgainstScreenMidOf,
   tradedAtOf,
 } from "./quoteStreams";
@@ -309,7 +310,7 @@ function StreamOutcome({
   if (stream.Status === "Rejected") {
     return (
       <output className="quote-rejected block">
-        {t("quotes.rejectedBecause", { reason: stream.RejectionReason ?? "" })}
+        {t("quotes.rejectedBecause", { reason: rejectionReasonShown(stream.RejectionReason, t) })}
       </output>
     );
   }

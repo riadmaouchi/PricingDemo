@@ -111,6 +111,26 @@ const maximumSkewInTicks = 50;
 
 export const maximumRejectionReasonLength = 200;
 
+export const passReasonCodes = ["sizeTooLarge", "marketTooFast", "noAppetite"] as const;
+
+export type PassReasonCode = (typeof passReasonCodes)[number];
+
+const passReasonPrefix = "reason:";
+
+export function passReasonOf(code: PassReasonCode): string {
+  return `${passReasonPrefix}${code}`;
+}
+
+export function rejectionReasonShown(reason: string | null, translate: (key: string) => string): string {
+  if (reason === null) {
+    return "";
+  }
+  const code = reason.startsWith(passReasonPrefix) ? reason.slice(passReasonPrefix.length) : null;
+  return code !== null && (passReasonCodes as readonly string[]).includes(code)
+    ? translate(`quotes.passReasons.${code}`)
+    : reason;
+}
+
 export function rejectionReasonOf(typed: string): string | null {
   const reason = typed.trim();
   return reason.length > 0 && reason.length <= maximumRejectionReasonLength ? reason : null;

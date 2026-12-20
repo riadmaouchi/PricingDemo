@@ -108,11 +108,6 @@ const cockpitViewMessageTree = {
       },
       tierRefused: { fr: "Niveau refusé (32 caractères au plus).", en: "Tier refused (32 characters at most)." },
     },
-    passReasons: {
-      sizeTooLarge: { fr: "Taille trop importante", en: "Size too large" },
-      marketTooFast: { fr: "Marché trop agité", en: "Market moving too fast" },
-      noAppetite: { fr: "Pas d'appétit sur ce strike", en: "No appetite at this strike" },
-    },
     pricedScreen: { fr: "Écran bid / ask", en: "Screen bid / ask" },
     tradeAgainstScreenMid: {
       fr: "Traité face à un milieu d'écran de {{mid}} : marge du desk {{edge}} par contrat",

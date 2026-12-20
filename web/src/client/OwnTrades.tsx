@@ -8,6 +8,7 @@ import type { ChainSelection } from "../chains/useOptionChainStream";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { relativeTimeOf } from "../i18n/relativeTime";
+import { rejectionReasonShown } from "../quotes/quoteStreams";
 import { useDeskClock } from "../shell/deskClock";
 import { useNow } from "../shell/useNow";
 import { csvOf, exportFileNameOf, filteredBy, type OutcomeFilter, outcomeFilters } from "./activityExport";
@@ -166,7 +167,11 @@ export function OwnTrades({ onTrade, onShowChain }: Readonly<ChainNavigation> = 
                   <span className="own-trade-strategy">{request.strategyName}</span> {legsOf(request)}
                 </td>
                 <td>{formatters.amount.format(request.quantity)}</td>
-                <td title={request.rejectionReason ?? undefined}>
+                <td
+                  title={
+                    request.rejectionReason === null ? undefined : rejectionReasonShown(request.rejectionReason, t)
+                  }
+                >
                   {t(`trades.outcomes.${outcomeOf(request.outcome)}`)}
                 </td>
                 <td>{sideOf(request)}</td>

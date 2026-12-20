@@ -15,8 +15,10 @@ import {
   maximumRejectionReasonLength,
   maximumVolatilityShift,
   millisecondsLeftToHit,
+  passReasonOf,
   pricedLegsOf,
   rejectionReasonOf,
+  rejectionReasonShown,
   shiftedVolatility,
   signedAmountToWire,
   tradeAgainstScreenMidOf,
@@ -280,5 +282,15 @@ describe("trade against the screen mid", () => {
     expect(tradeAgainstScreenMidOf(quoteStream({ TradePrice: null, ScreenMidAtTrade: "3605" }))).toBeNull();
     expect(tradeAgainstScreenMidOf(quoteStream({ TradePrice: "3612", ScreenMidAtTrade: null }))).toBeNull();
     expect(tradeAgainstScreenMidOf(quoteStream({ TradePrice: "3612", ScreenMidAtTrade: "unknown" }))).toBeNull();
+  });
+
+  it("sends a pass reason as a code each reader words in its own language, and shows any other reason as typed", () => {
+    const words = (key: string) => `[${key}]`;
+
+    expect(passReasonOf("marketTooFast")).toBe("reason:marketTooFast");
+    expect(rejectionReasonShown("reason:marketTooFast", words)).toBe("[quotes.passReasons.marketTooFast]");
+    expect(rejectionReasonShown("reason:unknown", words)).toBe("reason:unknown");
+    expect(rejectionReasonShown("Size above our limit today", words)).toBe("Size above our limit today");
+    expect(rejectionReasonShown(null, words)).toBe("");
   });
 });

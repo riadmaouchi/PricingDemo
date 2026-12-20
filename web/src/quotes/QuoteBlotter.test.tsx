@@ -385,6 +385,14 @@ describe("quote blotter", () => {
     client.pull.mockRejectedValueOnce(new Error("HubException: The desk is halted."));
     pushBlotter([quoteStream()]);
 
+    expect(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.pull")) })).toHaveAttribute(
+      "aria-keyshortcuts",
+      "X",
+    );
+    expect(within(detail()).getByLabelText(i18next.t("blotter.rejectionReason"))).toHaveAttribute(
+      "aria-keyshortcuts",
+      "R",
+    );
     fireEvent.click(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.pull")) }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The desk is halted.");
     expect(screen.getByRole("alert")).toHaveClass("quote-notice");

@@ -5,7 +5,7 @@ import { formattersFor } from "../i18n/deskLanguage";
 import { relativeTimeOf } from "../i18n/relativeTime";
 import { QuoteTicketsProvider, useQuoteTickets } from "../quotes/quoteTickets";
 import { deskTestInstant } from "../testSetup";
-import { type OwnRequest, OwnTrades, ownRequestsPath } from "./OwnTrades";
+import { OwnPortfolioPage, type OwnRequest, OwnTrades, ownRequestsPath } from "./OwnTrades";
 
 const formatters = formattersFor("fr");
 
@@ -221,5 +221,45 @@ describe("own trades of a client", () => {
     );
     view();
     await waitFor(() => expect(within(region()).getByRole("alert")).toHaveTextContent(i18next.t("trades.unavailable")));
+  });
+
+  it("shows the portfolio as a page of its own, and the activity without it when asked", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify([traded, declined]), { status: 200 })),
+    );
+    const { unmount } = render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <OwnPortfolioPage />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole("region", { name: i18next.t("trades.portfolio.title") })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: i18next.t("client.activity.timeline") })).toBeNull();
+    unmount();
+
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <OwnTrades withPortfolio={false} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("list", { name: i18next.t("client.activity.timeline") })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: i18next.t("trades.portfolio.title") })).toBeNull();
+  });
+
+  it("says the portfolio cannot be read and when it tries again", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 503 })),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <OwnPortfolioPage />
+      </QueryClientProvider>,
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveClass("empty-state--error");
+    expect(alert).toHaveTextContent(i18next.t("client.portfolio.unavailableHint"));
   });
 });

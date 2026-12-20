@@ -121,6 +121,12 @@ const cockpitMessageTree = {
       palette: { fr: "Palette de commandes", en: "Command palette" },
       sheet: { fr: "Cette fiche", en: "This sheet" },
       paletteKeys: { fr: "Cmd K ou Ctrl K", en: "Cmd K or Ctrl K" },
+      nextRequest: { fr: "Demande suivante", en: "Next request" },
+      previousRequest: { fr: "Demande précédente", en: "Previous request" },
+      pullOrResume: { fr: "Retirer ou reprendre le prix", en: "Pull or resume the price" },
+      price: { fr: "Saisir un prix", en: "Type a price" },
+      reject: { fr: "Refuser avec un motif", en: "Reject with a reason" },
+      skew: { fr: "Décaler le prix d'un tick", en: "Skew the price by a tick" },
     },
   },
 } as const satisfies MessageTree;

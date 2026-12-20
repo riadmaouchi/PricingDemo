@@ -25,4 +25,21 @@ describe("sheet of the keyboard shortcuts", () => {
 
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("lists the keys of the request inbox to a trader who has it", () => {
+    render(<ShortcutSheet isOpen onOpenChange={vi.fn()} availableViews={["chain", "quoteRequests"]} />);
+
+    const keys = Array.from(document.querySelectorAll(".shortcut-sheet-line"), (line) => [
+      line.querySelector("dt")?.textContent,
+      line.querySelector("kbd")?.textContent,
+    ]);
+    expect(keys.slice(-6)).toEqual([
+      [i18next.t("palette.shortcuts.nextRequest"), "J ↓"],
+      [i18next.t("palette.shortcuts.previousRequest"), "K ↑"],
+      [i18next.t("palette.shortcuts.pullOrResume"), "X"],
+      [i18next.t("palette.shortcuts.price"), "P"],
+      [i18next.t("palette.shortcuts.reject"), "R"],
+      [i18next.t("palette.shortcuts.skew"), "← →"],
+    ]);
+  });
 });

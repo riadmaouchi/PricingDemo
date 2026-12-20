@@ -1,0 +1,82 @@
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { readFromGateway } from "../gateway/gatewayRequests";
+import { useDeskFormatters } from "../i18n/deskLanguage";
+import { changeOverADayOf, describeSpotHistory, sparklineOf, useSpotHistory } from "./spotHistory";
+import "./MarketCards.css";
+
+export const marketCardsPath = "/api/instruments/underlyings?limit=12";
+
+const sparklineWidth = 120;
+const sparklineHeight = 32;
+
+type MarketCardProps = {
+  underlyingSymbol: string;
+  onOpen: (underlyingSymbol: string) => void;
+  readSpotHistory: typeof describeSpotHistory;
+};
+
+function MarketCard({ underlyingSymbol, onOpen, readSpotHistory }: Readonly<MarketCardProps>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const history = useSpotHistory(underlyingSymbol, readSpotHistory).data;
+  const spot = history?.Spot ?? history?.Prices.at(-1) ?? null;
+  const change = spot === null ? null : changeOverADayOf(spot, history?.PriceADayBefore);
+  const direction = change === null || change.amount === 0 ? "flat" : change.amount > 0 ? "up" : "down";
+  const sparkline = sparklineOf(
+    [...(history?.Prices ?? []), ...(spot === null ? [] : [spot])],
+    sparklineWidth,
+    sparklineHeight,
+  );
+  return (
+    <li>
+      <button type="button" className="market-card" onClick={() => onOpen(underlyingSymbol)}>
+        <span className="market-card-symbol">{underlyingSymbol}</span>
+        <span className="market-card-spot">{spot === null ? "—" : formatters.price.format(spot)}</span>
+        <span className={`market-card-change market-card-change--${direction}`}>
+          {change === null ? t("client.markets.noChange") : formatters.percentChange.format(change.ratio)}
+        </span>
+        {sparkline !== "" && (
+          <svg
+            className={`market-card-sparkline market-card-sparkline--${direction}`}
+            viewBox={`0 0 ${sparklineWidth} ${sparklineHeight}`}
+            aria-hidden="true"
+          >
+            <path d={sparkline} />
+          </svg>
+        )}
+        <span className="sr-only">{t("client.markets.open", { underlying: underlyingSymbol })}</span>
+      </button>
+    </li>
+  );
+}
+
+type MarketCardsProps = {
+  onOpen: (underlyingSymbol: string) => void;
+  readUnderlyings?: () => Promise<string[]>;
+  readSpotHistory?: typeof describeSpotHistory;
+};
+
+export function MarketCards({
+  onOpen,
+  readUnderlyings = () => readFromGateway<string[]>(marketCardsPath),
+  readSpotHistory = describeSpotHistory,
+}: Readonly<MarketCardsProps>) {
+  const { t } = useTranslation();
+  const underlyings = useQuery({ queryKey: ["market-cards"], queryFn: readUnderlyings, staleTime: 60_000 });
+  return (
+    <section className="market-cards" aria-label={t("client.markets.title")}>
+      <h2 className="panel-title">{t("client.markets.title")}</h2>
+      <ul className="market-cards-list">
+        {(underlyings.data ?? []).map((underlyingSymbol) => (
+          <MarketCard
+            key={underlyingSymbol}
+            underlyingSymbol={underlyingSymbol}
+            onOpen={onOpen}
+            readSpotHistory={readSpotHistory}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}

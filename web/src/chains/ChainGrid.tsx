@@ -384,6 +384,25 @@ export default function ChainGrid({
       gridApi.current.redrawRows();
     }
   }, [selectedStrike]);
+  const centredStrikes = useRef<string | null>(null);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const centreOnTheMoneyOncePerChain = useCallback(() => {
+    const api = gridApi.current;
+    const shown = rowsRef.current;
+    const strikes = shown.map((row) => row.strike).join(",");
+    const atTheMoneyIndex = shown.findIndex((row) => row.moneyness === "at-the-money");
+    if (!api || api.isDestroyed() || atTheMoneyIndex < 0 || centredStrikes.current === strikes) {
+      return;
+    }
+    centredStrikes.current = strikes;
+    api.ensureIndexVisible(atTheMoneyIndex, "middle");
+  }, []);
+  useEffect(() => {
+    if (rows.length > 0) {
+      centreOnTheMoneyOncePerChain();
+    }
+  }, [rows, centreOnTheMoneyOncePerChain]);
   const fitToTheBoardUnlessTheTraderChoseWidths = useCallback((event: GridSizeChangedEvent<StrikeRow>) => {
     gridApi.current = event.api;
     if (Object.keys(chosenColumnWidths.current).length === 0) {
@@ -419,6 +438,7 @@ export default function ChainGrid({
         if (Object.keys(chosenColumnWidths.current).length === 0) {
           event.api.sizeColumnsToFit();
         }
+        centreOnTheMoneyOncePerChain();
       }}
       onGridSizeChanged={fitToTheBoardUnlessTheTraderChoseWidths}
       onColumnResized={keepTheWidthsTheTraderChose}

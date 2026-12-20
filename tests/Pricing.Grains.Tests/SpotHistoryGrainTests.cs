@@ -35,6 +35,7 @@ public sealed class SpotHistoryGrainTests(PricingClusterFixture fixture)
         history.Prices.ShouldBe([60_000]);
         history.SampledAt.ShouldHaveSingleItem().ShouldBeLessThanOrEqualTo(TestClock.Current.GetUtcNow());
         history.PriceADayBefore.ShouldBeNull();
+        history.Spot.ShouldBe(60_000);
 
         await underlying.Cast<IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
 

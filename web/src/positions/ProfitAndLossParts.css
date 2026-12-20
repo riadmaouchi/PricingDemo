@@ -30,19 +30,85 @@
 
 .desk-explain-parts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-  gap: 0.5rem;
+  gap: 0.25rem;
   margin: 0;
 }
 
 .desk-explain-part {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr) 7rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 8px;
+}
+
+.desk-explain-track {
+  position: relative;
+  height: 0.75rem;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+.desk-explain-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 1px;
+  border-radius: 3px;
+}
+
+.desk-explain-part--gain .desk-explain-bar {
+  background: var(--positive);
+}
+
+.desk-explain-part--loss .desk-explain-bar {
+  background: var(--negative);
+}
+
+.desk-explain-part--total .desk-explain-bar {
+  opacity: 0.85;
+}
+
+.desk-explain-part dd {
+  text-align: right;
+}
+
+.book-expiries-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book-expiry {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.5rem 0.65rem;
+  gap: 0.15rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-2);
+  font-size: var(--type-xs);
+}
+
+.book-expiry-date {
+  font-weight: 650;
+  font-size: var(--type-sm);
+}
+
+.book-expiry-countdown {
+  color: var(--text-muted);
+}
+
+.book-expiry--soon {
+  border-color: var(--warning);
+}
+
+.book-expiry--soon .book-expiry-countdown {
+  color: var(--warning);
 }
 
 .desk-explain-part dt {

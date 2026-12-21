@@ -125,7 +125,9 @@ public static class QuoteStreamMapping
             (stream.CurrentQuote?.PricedWith ?? stream.Trade?.PricedWith) is { } trace ? [.. trace.Select(leg => leg.ToView())] : null,
             stream.DeskGreeksOf(ClientSide.Buy).Sum(chain => chain.DollarDelta),
             stream.DeskGreeksOf(ClientSide.Buy).Sum(chain => chain.VegaPerVolatilityPoint),
-            stream.ClientName);
+            stream.ClientName,
+            stream.HedgesDelta,
+            stream.Trade?.DeltaHedge is { } hedge ? new DeltaHedgeView(hedge.Side.ToString(), hedge.Units, hedge.Price) : null);
 
     public static TradeExecuted ToEvent(this Trade trade, LegFill fill) =>
         new(

@@ -71,7 +71,7 @@ public sealed partial class QuoteStreamGrain(
         }
 
         var settings = options.Value;
-        stream = new QuoteStream(this.GetPrimaryKey(), request.ClientId, request.ToQuotedStrategy(), request.Quantity, timeProvider.GetUtcNow(), settings.StreamLifetime, settings.QuoteValidity, settings.MarketDataTolerance)
+        stream = new QuoteStream(this.GetPrimaryKey(), request.ClientId, request.ToQuotedStrategy(), request.Quantity, timeProvider.GetUtcNow(), settings.StreamLifetime, settings.QuoteValidity, settings.MarketDataTolerance, request.HedgesDelta)
         {
             ClientName = string.IsNullOrWhiteSpace(request.ClientName) ? null : request.ClientName,
         };

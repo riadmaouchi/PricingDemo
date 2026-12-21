@@ -23,3 +23,22 @@ public sealed record DeskHedge(Guid HedgeId, string UnderlyingSymbol, HedgeSide 
 
     public static HedgeRefusal? RefusalOf(decimal units) => units > 0 ? null : HedgeRefusal.NothingToHedge;
 }
+
+public sealed record PackageDeltaHedge(string UnderlyingSymbol, HedgeSide Side, decimal Units, decimal Price)
+{
+    public decimal ClientDollarDelta => (Side == HedgeSide.Buy ? 1 : -1) * Units * Price;
+
+    public ChainGreeks DeskGreeks => new(UnderlyingSymbol, DeskHedge.HeldWithoutExpiry, -ClientDollarDelta, 0m);
+
+    public static PackageDeltaHedge? Cancelling(string underlyingSymbol, decimal clientOptionDollarDelta, double spotPrice)
+    {
+        if (clientOptionDollarDelta == 0m || !double.IsFinite(spotPrice) || spotPrice <= 0)
+        {
+            return null;
+        }
+
+        var price = decimal.Round((decimal)spotPrice, 8);
+        var units = decimal.Round(Math.Abs(clientOptionDollarDelta) / price, 8);
+        return units == 0m ? null : new PackageDeltaHedge(underlyingSymbol, clientOptionDollarDelta > 0 ? HedgeSide.Sell : HedgeSide.Buy, units, price);
+    }
+}

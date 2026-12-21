@@ -164,6 +164,25 @@ const quoteMessageTree = {
     cancel: { fr: "Annuler la demande", en: "Cancel the request" },
     newRequest: { fr: "Nouvelle demande", en: "New request" },
     traded: { fr: "{{side}} de {{quantity}} à {{price}}", en: "{{side}} of {{quantity}} at {{price}}" },
+    deltaHedge: {
+      choice: { fr: "Couvrir le delta avec le sous-jacent", en: "Hedge the delta with the underlying" },
+      hint: {
+        fr: "Le desk vous vend ou vous achète le sous-jacent qui annule le delta du package, au spot de l'instant du trade.",
+        en: "The desk sells or buys you the underlying that cancels the delta of the package, at the spot of the trade.",
+      },
+      pending: {
+        fr: "Delta couvert : la jambe sur le sous-jacent est fixée au moment du trade.",
+        en: "Delta hedged: the leg on the underlying is set when you trade.",
+      },
+      traded: {
+        fr: "Couverture : {{side}} {{units}} {{underlying}} à {{price}}.",
+        en: "Hedge: {{side}} {{units}} {{underlying}} at {{price}}.",
+      },
+      sides: {
+        Buy: { fr: "achat de", en: "bought" },
+        Sell: { fr: "vente de", en: "sold" },
+      },
+    },
     partial: {
       offer: {
         fr: "Le desk peut traiter {{quantity}} des {{requested}} demandés, au prix affiché.",

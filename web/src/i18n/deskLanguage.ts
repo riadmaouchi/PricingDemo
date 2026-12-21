@@ -98,6 +98,7 @@ export type DeskFormatters = {
   percent: Intl.NumberFormat;
   relativeTime: Intl.RelativeTimeFormat;
   strike: Intl.NumberFormat;
+  units: Intl.NumberFormat;
   expiry: Intl.DateTimeFormat;
   time: Intl.DateTimeFormat;
 };
@@ -137,6 +138,7 @@ export function formattersFor(language: DeskLanguage): DeskFormatters {
       roundingPriority: "lessPrecision",
     }),
     strike: new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }),
+    units: new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }),
     expiry: new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" }),
     time: new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }),
   };

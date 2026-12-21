@@ -61,6 +61,19 @@ public sealed class QuoteStreamMessageTests
     }
 
     [Fact]
+    public void A_delta_hedged_request_tells_the_client_and_the_desk_and_its_trade_shows_the_hedge_leg()
+    {
+        var hedged = View() with { HedgesDelta = true };
+        var traded = hedged with { Status = "Accepted", TradeSide = "Buy", TradePrice = 3_612m, DeltaHedge = new DeltaHedgeView("Sell", 0.5m, 60_000m) };
+
+        hedged.ToClientMessage(showsVenueQuotes: false).HedgesDelta.ShouldBeTrue();
+        hedged.ToDeskMessage().DeltaHedge.ShouldBeNull();
+        traded.ToClientMessage(showsVenueQuotes: false).DeltaHedge.ShouldBe(new DeltaHedgeMessage("Sell", "0.5", "60000"));
+        traded.ToDeskMessage().DeltaHedge.ShouldBe(new DeltaHedgeMessage("Sell", "0.5", "60000"));
+        View().ToDeskMessage().HedgesDelta.ShouldBeFalse();
+    }
+
+    [Fact]
     public void A_traded_option_tells_the_screen_mid_it_was_priced_against_to_the_desk_and_to_a_licensed_client_only()
     {
         var leg = new LegPricingView(Guid.NewGuid(), 3_601.3, 0.52, 1_000, 60_400, 60_000, 7, "Smile", null, ScreenBid: 3_590m, ScreenAsk: 3_620m);

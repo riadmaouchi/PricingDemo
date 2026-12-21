@@ -123,7 +123,7 @@ public sealed class QuoteRequestHubTests
         var optionId = Guid.NewGuid();
         stream.OpenAsync(Arg.Any<StreamRequest>()).Returns(ViewRequestedBy("client-1"));
 
-        await HubSignedInAs("client-1").RequestStream(optionId, "btc", "2026-12-25", "60000", "Call", "10.5");
+        await HubSignedInAs("client-1").RequestStream(optionId, "btc", "2026-12-25", "60000", "Call", "10.5", false);
 
         await stream.Received(1).OpenAsync(new StreamRequest("client-1", optionId, "btc", new DateOnly(2026, 12, 25), 60_000m, "Call", 10.5m));
     }
@@ -134,11 +134,22 @@ public sealed class QuoteRequestHubTests
         var (bought, sold) = (Guid.NewGuid(), Guid.NewGuid());
         stream.OpenAsync(Arg.Any<StreamRequest>()).Returns(ViewRequestedBy("client-1"));
 
-        await HubSignedInAs("client-1").RequestStrategy("Call spread", "btc", "2026-12-25", [new(bought, "60000", "Call", 1, "Buy"), new(sold, "65000", "Call", 1, "Sell")], "2");
+        await HubSignedInAs("client-1").RequestStrategy("Call spread", "btc", "2026-12-25", [new(bought, "60000", "Call", 1, "Buy"), new(sold, "65000", "Call", 1, "Sell")], "2", false);
 
         await stream.Received(1).OpenAsync(Arg.Is<StreamRequest>(request =>
             request.ClientId == "client-1" && request.StrategyName == "Call spread" && request.Quantity == 2m && request.OptionId == bought
             && request.Legs!.SequenceEqual(new StrategyLegRequest[] { new(bought, 60_000m, "Call", 1, "Buy"), new(sold, 65_000m, "Call", 1, "Sell") })));
+    }
+
+    [Fact]
+    public async Task A_client_asks_for_the_delta_of_an_option_or_a_package_to_be_hedged()
+    {
+        stream.OpenAsync(Arg.Any<StreamRequest>()).Returns(ViewRequestedBy("client-1"));
+
+        await HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "1", true);
+        await HubSignedInAs("client-1").RequestStrategy("Call spread", "BTC", "2026-12-25", [new(Guid.NewGuid(), "60000", "Call", 1, "Buy"), new(Guid.NewGuid(), "65000", "Call", 1, "Sell")], "1", true);
+
+        await stream.Received(2).OpenAsync(Arg.Is<StreamRequest>(request => request.HedgesDelta));
     }
 
     [Theory]
@@ -151,8 +162,8 @@ public sealed class QuoteRequestHubTests
         var option = Guid.NewGuid();
         stream.OpenAsync(Arg.Any<StreamRequest>()).Returns(ViewRequestedBy("client-1"));
 
-        await HubSignedInAs("client-1", username, name).RequestStream(option, "BTC", "2026-12-25", "60000", "Call", "1");
-        await HubSignedInAs("client-1", username, name).RequestStrategy("Call spread", "BTC", "2026-12-25", [new(option, "60000", "Call", 1, "Buy"), new(Guid.NewGuid(), "65000", "Call", 1, "Sell")], "1");
+        await HubSignedInAs("client-1", username, name).RequestStream(option, "BTC", "2026-12-25", "60000", "Call", "1", false);
+        await HubSignedInAs("client-1", username, name).RequestStrategy("Call spread", "BTC", "2026-12-25", [new(option, "60000", "Call", 1, "Buy"), new(Guid.NewGuid(), "65000", "Call", 1, "Sell")], "1", false);
 
         await stream.Received(2).OpenAsync(Arg.Is<StreamRequest>(request => request.ClientName == expected));
     }
@@ -163,7 +174,7 @@ public sealed class QuoteRequestHubTests
         var (near, far) = (Guid.NewGuid(), Guid.NewGuid());
         stream.OpenAsync(Arg.Any<StreamRequest>()).Returns(ViewRequestedBy("client-1"));
 
-        await HubSignedInAs("client-1").RequestStrategy("Calendar", "BTC", "2026-12-25", [new(near, "60000", "Call", 1, "Sell", "2026-12-25"), new(far, "60000", "Call", 1, "Buy", "2027-01-29")], "1");
+        await HubSignedInAs("client-1").RequestStrategy("Calendar", "BTC", "2026-12-25", [new(near, "60000", "Call", 1, "Sell", "2026-12-25"), new(far, "60000", "Call", 1, "Buy", "2027-01-29")], "1", false);
 
         await stream.Received(1).OpenAsync(Arg.Is<StreamRequest>(request =>
             request.Legs!.Select(leg => leg.ExpiryDate).SequenceEqual(new DateOnly?[] { new DateOnly(2026, 12, 25), new DateOnly(2027, 1, 29) })));
@@ -172,7 +183,7 @@ public sealed class QuoteRequestHubTests
     [Fact]
     public async Task A_leg_expiry_that_is_not_a_date_is_refused()
     {
-        await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Calendar", "BTC", "2026-12-25", [new(Guid.NewGuid(), "60000", "Call", 1, "Sell"), new(Guid.NewGuid(), "60000", "Call", 1, "Buy", "29/01/2027")], "1"));
+        await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Calendar", "BTC", "2026-12-25", [new(Guid.NewGuid(), "60000", "Call", 1, "Sell"), new(Guid.NewGuid(), "60000", "Call", 1, "Buy", "29/01/2027")], "1", false));
 
         await stream.DidNotReceive().OpenAsync(Arg.Any<StreamRequest>());
     }
@@ -187,7 +198,7 @@ public sealed class QuoteRequestHubTests
     {
         StrategyLegMessage[] legs = [.. Enumerable.Range(0, legCount).Select(index => new StrategyLegMessage(Guid.NewGuid(), (60_000 + (index * 5_000)).ToString(System.Globalization.CultureInfo.InvariantCulture), right, 1, direction))];
 
-        await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Spread", "BTC", expiryDate, legs, "1"));
+        await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Spread", "BTC", expiryDate, legs, "1", false));
 
         await stream.DidNotReceive().OpenAsync(Arg.Any<StreamRequest>());
     }
@@ -200,7 +211,7 @@ public sealed class QuoteRequestHubTests
     {
         StrategyLegMessage[] legs = [.. Enumerable.Range(0, legCount).Select(index => new StrategyLegMessage(Guid.NewGuid(), (60_000 + (index * 5_000)).ToString(System.Globalization.CultureInfo.InvariantCulture), right, 1, direction))];
 
-        (await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Spread", "BTC", expiryDate, legs, "1"))).Message.ShouldBe(refusal);
+        (await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Spread", "BTC", expiryDate, legs, "1", false))).Message.ShouldBe(refusal);
     }
 
     [Fact]
@@ -215,10 +226,10 @@ public sealed class QuoteRequestHubTests
             new(Guid.NewGuid(), "65000", "Call", 1, "Buy"),
         ];
 
-        await HubSignedInAs("client-1").RequestStrategy("Iron condor", "BTC", "2026-12-25", condor, "1");
-        (await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Iron condor", "BTC", "2026-12-25", [.. condor[..3], condor[3] with { Direction = "Hold" }], "1")))
+        await HubSignedInAs("client-1").RequestStrategy("Iron condor", "BTC", "2026-12-25", condor, "1", false);
+        (await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Iron condor", "BTC", "2026-12-25", [.. condor[..3], condor[3] with { Direction = "Hold" }], "1", false)))
             .Message.ShouldBe("Each leg is a Call or a Put, bought or sold.");
-        (await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Calendar", "BTC", "2026-12-25", [condor[0], condor[1] with { ExpiryDate = "29/01/2027" }], "1")))
+        (await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStrategy("Calendar", "BTC", "2026-12-25", [condor[0], condor[1] with { ExpiryDate = "29/01/2027" }], "1", false)))
             .Message.ShouldBe("Leg expiry dates must be formatted as yyyy-MM-dd.");
 
         await stream.Received(1).OpenAsync(Arg.Is<StreamRequest>(request => request.Legs!.Length == 4));
@@ -229,14 +240,14 @@ public sealed class QuoteRequestHubTests
     [InlineData("2026-12-25", "Straddle", "10", "Right must be Call or Put.")]
     [InlineData("2026-12-25", "Call", "ten", "ten is not an amount written with a decimal point.")]
     public async Task A_malformed_request_is_refused_with_what_is_expected(string expiryDate, string right, string quantity, string refusal) =>
-        (await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", expiryDate, "60000", right, quantity))).Message.ShouldBe(refusal);
+        (await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", expiryDate, "60000", right, quantity, false))).Message.ShouldBe(refusal);
 
     [Fact]
     public async Task Both_rights_reach_the_desk()
     {
         stream.OpenAsync(Arg.Any<StreamRequest>()).Returns(ViewRequestedBy("client-1"));
-        await HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "10");
-        await HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Put", "10");
+        await HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "10", false);
+        await HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Put", "10", false);
 
         await stream.Received(2).OpenAsync(Arg.Any<StreamRequest>());
     }
@@ -265,7 +276,7 @@ public sealed class QuoteRequestHubTests
 
     [Fact]
     public async Task A_user_without_subject_is_told_so() =>
-        (await Should.ThrowAsync<HubException>(() => HubSignedInAs(null).RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "10"))).Message.ShouldBe("The signed-in user has no subject.");
+        (await Should.ThrowAsync<HubException>(() => HubSignedInAs(null).RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "10", false))).Message.ShouldBe("The signed-in user has no subject.");
 
     [Theory]
     [InlineData("25/12/2026", "Call", "10")]
@@ -274,7 +285,7 @@ public sealed class QuoteRequestHubTests
     [InlineData("2026-12-25", "Call", "ten")]
     public async Task A_malformed_request_is_refused_before_reaching_the_desk(string expiryDate, string right, string quantity)
     {
-        await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", expiryDate, "60000", right, quantity));
+        await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", expiryDate, "60000", right, quantity, false));
 
         await stream.DidNotReceive().OpenAsync(Arg.Any<StreamRequest>());
     }
@@ -284,7 +295,7 @@ public sealed class QuoteRequestHubTests
     {
         stream.OpenAsync(Arg.Any<StreamRequest>()).ThrowsAsync(new ArgumentOutOfRangeException(paramName: null, message: "A stream is requested for a quantity between 0 and 1000."));
 
-        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "5000"));
+        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "5000", false));
 
         refusal.Message.ShouldContain("between 0 and 1000");
     }
@@ -345,7 +356,7 @@ public sealed class QuoteRequestHubTests
 
     [Fact]
     public async Task A_user_without_subject_cannot_request_a_stream() =>
-        await Should.ThrowAsync<HubException>(() => HubSignedInAs(null).RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "10"));
+        await Should.ThrowAsync<HubException>(() => HubSignedInAs(null).RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "10", false));
 
     [Fact]
     public async Task The_trader_reprices_pulls_and_resumes_any_stream()
@@ -450,7 +461,7 @@ public sealed class QuoteRequestHubTests
     {
         stream.OpenAsync(Arg.Any<StreamRequest>()).Returns<QuoteStreamView>(_ => throw new QuoteRequestRefusedException("DeskHalted"));
 
-        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "1"));
+        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1").RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "1", false));
 
         refusal.Message.ShouldBe("Refused: DeskHalted");
     }

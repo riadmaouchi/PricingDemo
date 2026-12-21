@@ -35,7 +35,11 @@ public sealed record QuoteStreamMessage(
     StrategyLegMessage[] Legs,
     DeskPricingMessage? DeskPricing = null,
     string? ClientName = null,
-    string? ScreenMidAtTrade = null);
+    string? ScreenMidAtTrade = null,
+    bool HedgesDelta = false,
+    DeltaHedgeMessage? DeltaHedge = null);
+
+public sealed record DeltaHedgeMessage(string Side, string Units, string Price);
 
 public sealed record DeskPricingMessage(double VolatilityShift, LegPricingMessage[] PricedWith, string DeskDollarDeltaIfClientBuys, string DeskVegaIfClientBuys);
 
@@ -264,7 +268,9 @@ public static class QuoteStreamMessages
             view.StrategyName,
             [.. view.Legs.Select(leg => new StrategyLegMessage(leg.OptionId, leg.Strike.ToWire(), leg.Right, leg.Ratio, leg.Direction, leg.ExpiryDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)))],
             ClientName: view.ClientName,
-            ScreenMidAtTrade: ScreenMidAtTradeOf(view).ToWire());
+            ScreenMidAtTrade: ScreenMidAtTradeOf(view).ToWire(),
+            HedgesDelta: view.HedgesDelta,
+            DeltaHedge: view.DeltaHedge is { } hedge ? new DeltaHedgeMessage(hedge.Side, hedge.Units.ToWire()!, hedge.Price.ToWire()!) : null);
 
     private static decimal? ScreenMidAtTradeOf(QuoteStreamView view) =>
         view.TradePrice is not null && view.PricedWith is [{ ScreenBid: { } bid, ScreenAsk: { } ask }] && view.Legs.Length <= 1

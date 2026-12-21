@@ -187,7 +187,7 @@ describe("quote request client", () => {
     await client.describeDesk();
 
     expect(hub.invocations).toEqual([
-      { method: "RequestStream", args: ["call-1", "BTC", "2026-12-25", "60000", "Call", "10"] },
+      { method: "RequestStream", args: ["call-1", "BTC", "2026-12-25", "60000", "Call", "10", false] },
       {
         method: "RequestStrategy",
         args: [
@@ -206,6 +206,7 @@ describe("quote request client", () => {
             },
           ],
           "5",
+          false,
         ],
       },
       { method: "Accept", args: ["request-1", 7, "Buy", "1250.5"] },

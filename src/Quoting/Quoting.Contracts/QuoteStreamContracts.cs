@@ -13,7 +13,8 @@ public sealed record StreamRequest(
     [property: Id(6)] decimal Quantity,
     [property: Id(7)] string? StrategyName = null,
     [property: Id(8)] StrategyLegRequest[]? Legs = null,
-    [property: Id(9)] string? ClientName = null);
+    [property: Id(9)] string? ClientName = null,
+    [property: Id(10)] bool HedgesDelta = false);
 
 [GenerateSerializer]
 [Immutable]
@@ -63,7 +64,17 @@ public sealed record QuoteStreamView(
     [property: Id(30)] LegPricingView[]? PricedWith = null,
     [property: Id(31)] decimal DeskDollarDeltaIfClientBuys = 0m,
     [property: Id(32)] decimal DeskVegaIfClientBuys = 0m,
-    [property: Id(33)] string? ClientName = null);
+    [property: Id(33)] string? ClientName = null,
+    [property: Id(34)] bool HedgesDelta = false,
+    [property: Id(35)] DeltaHedgeView? DeltaHedge = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.DeltaHedgeView")]
+public sealed record DeltaHedgeView(
+    [property: Id(0)] string Side,
+    [property: Id(1)] decimal Units,
+    [property: Id(2)] decimal Price);
 
 [GenerateSerializer]
 [Immutable]

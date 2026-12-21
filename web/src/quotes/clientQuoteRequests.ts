@@ -5,12 +5,13 @@ import type { ClientSide, QuoteAcceptanceMessage, QuotedOptionRequest, QuoteStre
 import type { StrategyLegRequest } from "./strategies";
 
 export interface ClientQuoteRequests {
-  requestStream(option: QuotedOptionRequest, quantity: string): Promise<QuoteStreamMessage>;
+  requestStream(option: QuotedOptionRequest, quantity: string, hedgesDelta?: boolean): Promise<QuoteStreamMessage>;
   requestStrategy(
     strategyName: string,
     option: QuotedOptionRequest,
     legs: StrategyLegRequest[],
     quantity: string,
+    hedgesDelta?: boolean,
   ): Promise<QuoteStreamMessage>;
   watchStream(requestId: string, onView: (view: QuoteStreamMessage) => void, onEnd: () => void): StopWatching;
   accept(
@@ -33,7 +34,7 @@ export type QuoteRequestClient = ClientQuoteRequests & DeskQuoteRequests;
 
 export function clientQuoteRequestsOver(hub: QuoteRequestHub): ClientQuoteRequests {
   return {
-    requestStream: (option, quantity) =>
+    requestStream: (option, quantity, hedgesDelta = false) =>
       hub.call(
         "RequestStream",
         option.optionId,
@@ -42,8 +43,9 @@ export function clientQuoteRequestsOver(hub: QuoteRequestHub): ClientQuoteReques
         String(option.strike),
         option.right,
         quantity,
+        hedgesDelta,
       ),
-    requestStrategy: (strategyName, option, legs, quantity) =>
+    requestStrategy: (strategyName, option, legs, quantity, hedgesDelta = false) =>
       hub.call(
         "RequestStrategy",
         strategyName,
@@ -58,6 +60,7 @@ export function clientQuoteRequestsOver(hub: QuoteRequestHub): ClientQuoteReques
           ExpiryDate: leg.expiryDate ?? null,
         })),
         quantity,
+        hedgesDelta,
       ),
     watchStream: (requestId, onView, onEnd) => hub.watch("WatchStream", [requestId], onView, onEnd),
     accept: (requestId, quoteVersion, side, seenPrice) => hub.call("Accept", requestId, quoteVersion, side, seenPrice),

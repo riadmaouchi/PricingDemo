@@ -23,6 +23,7 @@ import { readClientMarkOuts } from "./clientMarkOuts";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import { HaltQuoting } from "./HaltQuoting";
 import { InventorySkew } from "./InventorySkew";
+import { DeltaHedgeLine } from "./PackageHedge";
 import { PriceScale } from "./PriceScale";
 import { priceShortcuts, shortcutPricesOf } from "./priceShortcuts";
 import {
@@ -504,6 +505,7 @@ function RequestDetail({
         </div>
       </dl>
       <PriceScale stream={stream} />
+      <DeltaHedgeLine stream={stream} />
       <p className="request-detail-context">
         {t("blotter.screen")} {priceOf(stream.ScreenBid)} / {priceOf(stream.ScreenAsk)} ·{" "}
         {stream.Mode === "Manual"

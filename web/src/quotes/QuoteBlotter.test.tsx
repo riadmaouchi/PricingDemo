@@ -220,6 +220,27 @@ describe("quote blotter", () => {
     expect(cellsOf("request-1")[3]?.querySelector(".blotter-trade")).toBeNull();
   });
 
+  it("tells the trader a request is delta hedged, then the hedge leg its trade carries", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ HedgesDelta: true })]);
+
+    expect(within(detail()).getByText(i18next.t("quotes.deltaHedge.pending"))).toBeInTheDocument();
+
+    pushBlotter([
+      quoteStream({
+        HedgesDelta: true,
+        Status: "Accepted",
+        TradeSide: "Sell",
+        TradePrice: "3590",
+        DeltaHedge: { Side: "Sell", Units: "1.25", Price: "60000" },
+      }),
+    ]);
+
+    expect(detail().querySelector(".delta-hedge-line")).toHaveTextContent(
+      `${i18next.t("quotes.deltaHedge.sides.Sell")} 1,25 BTC`,
+    );
+  });
+
   it("describes a strategy by its legs, in the table and in the detail", () => {
     const { pushBlotter } = blotterClient();
     pushBlotter([

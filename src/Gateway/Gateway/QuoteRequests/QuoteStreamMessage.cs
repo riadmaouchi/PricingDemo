@@ -270,7 +270,7 @@ public static class QuoteStreamMessages
             ClientName: view.ClientName,
             ScreenMidAtTrade: ScreenMidAtTradeOf(view).ToWire(),
             HedgesDelta: view.HedgesDelta,
-            DeltaHedge: view.DeltaHedge is { } hedge ? new DeltaHedgeMessage(hedge.Side, hedge.Units.ToWire()!, hedge.Price.ToWire()!) : null);
+            DeltaHedge: view.DeltaHedge is { } hedge ? new DeltaHedgeMessage(hedge.Side, hedge.Units.ToWire(), hedge.Price.ToWire()) : null);
 
     private static decimal? ScreenMidAtTradeOf(QuoteStreamView view) =>
         view.TradePrice is not null && view.PricedWith is [{ ScreenBid: { } bid, ScreenAsk: { } ask }] && view.Legs.Length <= 1

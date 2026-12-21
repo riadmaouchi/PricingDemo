@@ -1100,14 +1100,15 @@ export class PricingPlatform {
   }
 
   private async deskCheckedReports(baseline: Directory, mutates: boolean, mutatedFiles: string): Promise<Directory> {
-    const checked = [this.webChecks(), this.webSecurityHeaders()];
+    const checked = Promise.all([this.webChecks(), this.webSecurityHeaders()]);
+    checked.catch(() => undefined);
     const testReports = dag.directory().withDirectory("desk-tests", (await this.deskTested()).directory("/web/test-reports"));
     if (!mutates) {
-      await Promise.all(checked);
+      await checked;
       return testReports;
     }
     const reports = this.webMutationTests(baseline, mutatedFiles);
-    await Promise.all([...checked, reports.sync()]);
+    await Promise.all([checked, reports.sync()]);
     return reports.withDirectory("desk-tests", testReports.directory("desk-tests"));
   }
 

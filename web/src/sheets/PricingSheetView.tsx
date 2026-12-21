@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { CloudOffIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { EmptyState } from "@/components/kit/EmptyState";
 import { invokeOnOptionChainHub, optionChainConnection } from "../chains/optionChainHub";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useDeskFormatters } from "../i18n/deskLanguage";
@@ -97,6 +99,7 @@ export function PricingSheetView({
   const values = useSheetValues(rows, valueRows);
   const totals = sheetTotalsOf(rows, values);
   const [isRead, setIsRead] = useState(false);
+  const [unreachable, setUnreachable] = useState<"read" | "save" | null>(null);
   useEffect(() => {
     let isCurrent = true;
     store
@@ -106,7 +109,11 @@ export function PricingSheetView({
           setRows(withTrailingBlankRow(saved, newRowId));
         }
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (isCurrent) {
+          setUnreachable("read");
+        }
+      })
       .finally(() => {
         if (isCurrent) {
           setIsRead(true);
@@ -122,7 +129,10 @@ export function PricingSheetView({
       return;
     }
     const pending = setTimeout(() => {
-      store.save(rows.filter((row) => !isBlank(row))).catch(() => undefined);
+      store
+        .save(rows.filter((row) => !isBlank(row)))
+        .then(() => setUnreachable(null))
+        .catch(() => setUnreachable("save"));
     }, saveDelayInMilliseconds);
     return () => clearTimeout(pending);
   }, [rows, isRead, store, saveDelayInMilliseconds]);
@@ -165,6 +175,14 @@ export function PricingSheetView({
         <h2 className="panel-title">{t("sheets.title")}</h2>
         <p className="panel-hint">{t("sheets.hint")}</p>
       </header>
+      {unreachable !== null && (
+        <EmptyState
+          tone="error"
+          icon={<CloudOffIcon size={18} />}
+          title={t(unreachable === "read" ? "sheets.unread" : "sheets.unsaved")}
+          hint={t("sheets.keptHere")}
+        />
+      )}
       <table className="pricing-sheet-table">
         <caption className="sr-only">{t("sheets.title")}</caption>
         <thead>

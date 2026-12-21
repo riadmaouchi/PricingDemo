@@ -374,6 +374,12 @@ const cockpitViewMessageTree = {
   },
   sheets: {
     title: { fr: "Feuille de pricing", en: "Pricing sheet" },
+    unread: { fr: "Vos feuilles enregistrées ne peuvent pas être lues.", en: "Your saved sheets cannot be read." },
+    unsaved: { fr: "La feuille n'a pas pu être enregistrée.", en: "The sheet could not be saved." },
+    keptHere: {
+      fr: "Elle reste dans ce navigateur ; le prochain changement réessaie de l'enregistrer.",
+      en: "It stays in this browser; the next change tries to save it again.",
+    },
     hint: {
       fr: "Tapez dans la dernière ligne pour pricer une option, listée ou non ; les valeurs suivent le marché chaque seconde.",
       en: "Type in the last row to price an option, listed or not; values follow the market every second.",

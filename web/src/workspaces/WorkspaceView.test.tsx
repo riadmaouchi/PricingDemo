@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import i18next from "i18next";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceView } from "./WorkspaceView";
@@ -230,6 +231,61 @@ describe("the workspaces of a trader", () => {
         expect.stringContaining("content of positions"),
         expect.stringContaining("content of markets"),
       ]);
+    });
+  });
+
+  describe("full screen", () => {
+    let fullScreenElement: Element | null = null;
+
+    afterEach(() => {
+      fullScreenElement = null;
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(document, "fullscreenEnabled");
+      Reflect.deleteProperty(document, "fullscreenElement");
+      Reflect.deleteProperty(document, "exitFullscreen");
+      Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
+    });
+
+    function browserWithFullScreen() {
+      Object.defineProperty(document, "fullscreenEnabled", { configurable: true, value: true });
+      Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => fullScreenElement });
+      const enter = vi.fn(async function (this: HTMLElement) {
+        fullScreenElement = this;
+        document.dispatchEvent(new Event("fullscreenchange"));
+      });
+      const leave = vi.fn(async () => {
+        fullScreenElement = null;
+        document.dispatchEvent(new Event("fullscreenchange"));
+      });
+      Object.defineProperty(HTMLElement.prototype, "requestFullscreen", { configurable: true, value: enter });
+      Object.defineProperty(document, "exitFullscreen", { configurable: true, value: leave });
+      return { enter, leave };
+    }
+
+    it("puts the workspace alone on the whole screen and back", async () => {
+      const { enter, leave } = browserWithFullScreen();
+      render(<Harness initial={morning} />);
+
+      fireEvent.click(screen.getByRole("button", { name: i18next.t("workspaces.fullScreen") }));
+
+      expect(enter).toHaveBeenCalledOnce();
+      expect(enter.mock.contexts[0]).toBe(screen.getByRole("region", { name: i18next.t("workspaces.title") }));
+      const leaving = await screen.findByRole("button", { name: i18next.t("workspaces.leaveFullScreen") });
+      expect(leaving).toHaveAttribute("aria-pressed", "true");
+
+      fireEvent.click(leaving);
+
+      expect(leave).toHaveBeenCalledOnce();
+      expect(await screen.findByRole("button", { name: i18next.t("workspaces.fullScreen") })).toHaveAttribute(
+        "aria-pressed",
+        "false",
+      );
+    });
+
+    it("offers no full screen where the browser has none", () => {
+      render(<Harness initial={morning} />);
+
+      expect(screen.queryByRole("button", { name: i18next.t("workspaces.fullScreen") })).toBeNull();
     });
   });
 });

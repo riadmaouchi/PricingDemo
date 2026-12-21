@@ -23,6 +23,7 @@ import { readClientMarkOuts } from "./clientMarkOuts";
 import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import { HaltQuoting } from "./HaltQuoting";
 import { InventorySkew } from "./InventorySkew";
+import { forgetInboxFocus, useInboxFocus } from "./inboxFocus";
 import { DeltaHedgeLine } from "./PackageHedge";
 import { PriceScale } from "./PriceScale";
 import { priceShortcuts, shortcutPricesOf } from "./priceShortcuts";
@@ -718,6 +719,14 @@ export function QuoteBlotter({
 
   const now = useNow(1_000);
   useEffect(() => client.watchBlotter(setStreams), [client]);
+  const inboxFocus = useInboxFocus();
+  useEffect(() => {
+    if (inboxFocus !== null) {
+      setFilter("all");
+      setSelectedRequestId(inboxFocus.requestId);
+      forgetInboxFocus();
+    }
+  }, [inboxFocus]);
   const knownRequests = useRef<Set<string> | null>(null);
   const [unseen, setUnseen] = useState(0);
   useEffect(() => {

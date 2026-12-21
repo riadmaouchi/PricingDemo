@@ -3,7 +3,14 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import i18next from "i18next";
 import type { ReactNode } from "react";
 import { formattersFor } from "../i18n/deskLanguage";
+import { useInboxFocus } from "../quotes/inboxFocus";
+import type { QuoteStreamMessage } from "../quotes/quoteStreams";
+import { quoteStream } from "../quotes/quoteStreams.testkit";
 import { CommandPalette } from "./CommandPalette";
+
+function FocusedRequest() {
+  return <output data-testid="focused-request">{useInboxFocus()?.requestId ?? ""}</output>;
+}
 
 const withQueries = (palette: ReactNode) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -141,5 +148,58 @@ describe("command palette", () => {
 
     expect(onChainChange).toHaveBeenCalledWith({ underlyingSymbol: "ETH", expiryDate: "2026-12-25" });
     expect(onViewChange).toHaveBeenCalledWith("chain");
+  });
+
+  it("lists the open requests to a trader and opens the one picked in the inbox", () => {
+    const onViewChange = vi.fn();
+    const stopWatching = vi.fn();
+    const watchRequests = vi.fn((onViews: (views: QuoteStreamMessage[]) => void) => {
+      onViews([
+        quoteStream({ RequestId: "open-1", ClientName: "Acme", Quantity: "5" }),
+        quoteStream({ RequestId: "traded-1", ClientName: "Bolt", Status: "Accepted" }),
+      ]);
+      return stopWatching;
+    });
+    const { unmount } = render(
+      withQueries(
+        <>
+          <FocusedRequest />
+          <CommandPalette
+            isOpen
+            onOpenChange={vi.fn()}
+            availableViews={["chain", "quoteRequests"]}
+            onViewChange={onViewChange}
+            watchRequests={watchRequests}
+          />
+        </>,
+      ),
+    );
+    const palette = screen.getByRole("dialog", { name: i18next.t("palette.title") });
+
+    expect(within(palette).getByText(i18next.t("palette.requests"))).toBeInTheDocument();
+    expect(within(palette).queryByText(/Bolt/)).toBeNull();
+    fireEvent.click(within(palette).getByRole("option", { name: /^Acme BTC/ }));
+
+    expect(screen.getByTestId("focused-request")).toHaveTextContent("open-1");
+    expect(onViewChange).toHaveBeenCalledWith("quoteRequests");
+    unmount();
+    expect(stopWatching).toHaveBeenCalled();
+  });
+
+  it("watches no request for a user without the inbox", () => {
+    const watchRequests = vi.fn(() => () => {});
+    render(
+      withQueries(
+        <CommandPalette
+          isOpen
+          onOpenChange={vi.fn()}
+          availableViews={["chain"]}
+          onViewChange={vi.fn()}
+          watchRequests={watchRequests}
+        />,
+      ),
+    );
+
+    expect(watchRequests).not.toHaveBeenCalled();
   });
 });

@@ -90,6 +90,9 @@ const clientMessageTree = {
         en: "Your trades cannot be read for now; the page tries again every 10 s.",
       },
       nearExpiryTitle: { fr: "Échéances proches", en: "Expiries close" },
+      timeline: { fr: "Échéances de vos positions", en: "Expiries of your positions" },
+      timelinePositions_one: { fr: "{{count}} position", en: "{{count}} position" },
+      timelinePositions_other: { fr: "{{count}} positions", en: "{{count}} positions" },
       nearExpiry_one: {
         fr: "Votre position {{chain}} expire dans {{hours}} h, à 8 h UTC : clôturez-la ou elle sera réglée au prix de livraison.",
         en: "Your {{chain}} position expires in {{hours}} h, at 08:00 UTC: close it or it is settled at the delivery price.",

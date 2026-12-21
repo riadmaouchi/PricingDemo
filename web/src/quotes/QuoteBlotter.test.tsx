@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { formattersFor } from "../i18n/deskLanguage";
 import type { BrowserAlertPermission, BrowserAlerts } from "./browserAlerts";
 import type { readClientMarkOuts } from "./clientMarkOuts";
+import { focusRequest } from "./inboxFocus";
 import { QuoteBlotter } from "./QuoteBlotter";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "./quoteRequestClient";
 import type { DeskQuotingMessage, QuoteStreamMessage } from "./quoteStreams";
@@ -275,6 +276,23 @@ describe("quote blotter", () => {
     expect(within(detail()).getByText(i18next.t("blotter.settled"))).toHaveClass("panel-hint");
     expect(within(detail()).queryByRole("button", { name: i18next.t("blotter.widen") })).toBeNull();
     expect(within(detail()).getByText(i18next.t("quotes.status.Expired"))).toHaveAttribute("data-variant", "secondary");
+  });
+
+  it("selects the request picked elsewhere, the command palette, even behind the filter", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({ RequestId: "first", ClientId: "client-1" }),
+      quoteStream({ RequestId: "picked", ClientId: "client-2" }),
+    ]);
+    expect(rowOf("first")).toHaveAttribute("aria-selected", "true");
+
+    act(() => focusRequest("picked"));
+
+    expect(rowOf("picked")).toHaveAttribute("aria-selected", "true");
+    expect(rowOf("first")).toHaveAttribute("aria-selected", "false");
+
+    fireEvent.click(within(rowOf("first")).getByRole("button"));
+    expect(rowOf("first")).toHaveAttribute("aria-selected", "true");
   });
 
   it("selects the first settled request when none is open", () => {

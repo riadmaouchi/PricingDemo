@@ -1,0 +1,19 @@
+.delta-hedge-choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.5rem;
+  align-items: center;
+  font-size: var(--type-sm);
+}
+
+.delta-hedge-hint {
+  grid-column: 2;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.delta-hedge-line {
+  margin: 0;
+  font-size: var(--type-sm);
+  color: var(--text-muted);
+}

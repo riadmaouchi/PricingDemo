@@ -57,8 +57,9 @@ public sealed class QuoteStream
         DateTimeOffset requestedAt,
         TimeSpan streamLifetime,
         TimeSpan quoteValidity,
-        TimeSpan? marketDataTolerance = null)
-        : this(requestId, clientId, QuotedStrategy.OfOneOption(option), quantity, requestedAt, streamLifetime, quoteValidity, marketDataTolerance)
+        TimeSpan? marketDataTolerance = null,
+        bool hedgesDelta = false)
+        : this(requestId, clientId, QuotedStrategy.OfOneOption(option), quantity, requestedAt, streamLifetime, quoteValidity, marketDataTolerance, hedgesDelta)
     {
     }
 
@@ -70,7 +71,8 @@ public sealed class QuoteStream
         DateTimeOffset requestedAt,
         TimeSpan streamLifetime,
         TimeSpan quoteValidity,
-        TimeSpan? marketDataTolerance = null)
+        TimeSpan? marketDataTolerance = null,
+        bool hedgesDelta = false)
     {
         if (quantity <= 0)
         {
@@ -83,9 +85,10 @@ public sealed class QuoteStream
         Quantity = quantity;
         RequestedAt = requestedAt;
         ExpiresAt = requestedAt + streamLifetime;
+        HedgesDelta = hedgesDelta;
         this.quoteValidity = quoteValidity;
         this.marketDataTolerance = marketDataTolerance ?? DefaultMarketDataTolerance;
-        Record(requestedAt, clientId, StreamDecisionKind.Requested, $"{DescriptionOf(strategy)} x {quantity.ToString(CultureInfo.InvariantCulture)}");
+        Record(requestedAt, clientId, StreamDecisionKind.Requested, $"{DescriptionOf(strategy)} x {quantity.ToString(CultureInfo.InvariantCulture)}{(hedgesDelta ? " delta hedged" : "")}");
     }
 
     private QuoteStream(QuoteStreamSnapshot snapshot, TimeSpan quoteValidity, TimeSpan marketDataTolerance)
@@ -108,6 +111,7 @@ public sealed class QuoteStream
         RejectionReason = snapshot.RejectionReason;
         decisions.AddRange(snapshot.Decisions);
         VolatilityShift = snapshot.VolatilityShift;
+        HedgesDelta = snapshot.HedgesDelta;
         this.quoteValidity = quoteValidity;
         this.marketDataTolerance = marketDataTolerance;
     }
@@ -138,7 +142,8 @@ public sealed class QuoteStream
             RejectionReason,
             [.. decisions],
             VolatilityShift,
-            ClientName);
+            ClientName,
+            HedgesDelta);
 
     public Guid RequestId { get; }
 
@@ -169,6 +174,8 @@ public sealed class QuoteStream
     public ExecutableQuote? CurrentQuote { get; private set; }
 
     public Trade? Trade { get; private set; }
+
+    public bool HedgesDelta { get; }
 
     public string? RejectionReason { get; private set; }
 
@@ -385,7 +392,7 @@ public sealed class QuoteStream
         var quote = CurrentQuote!.Value;
         var price = quote.PriceFor(side)!.Value;
         Status = QuoteStreamStatus.Accepted;
-        Trade = new Trade(tradeId, RequestId, ClientId, Option, side, traded, price, quote.Version, now, quote.VolatilityShift, quote.PricedWith);
+        Trade = new Trade(tradeId, RequestId, ClientId, Option, side, traded, price, quote.Version, now, quote.VolatilityShift, quote.PricedWith, DeltaHedgeOf(side, traded));
         LegFills = Strategy.Allocate(tradeId, side, traded, price, lastLegInputs);
         CurrentQuote = null;
         Record(now, ClientId, StreamDecisionKind.Traded, Invariant($"{side} {traded} at {price} (v{quote.Version})"));
@@ -520,6 +527,22 @@ public sealed class QuoteStream
     public IReadOnlyList<ChainGreeks> DeskGreeksOf(ClientSide side) => DeskGreeksOf(side, Quantity);
 
     public IReadOnlyList<ChainGreeks> DeskGreeksOf(ClientSide side, decimal quantity)
+    {
+        var options = DeskOptionGreeksOf(side, quantity);
+        return DeltaHedgeOf(options) is { } hedge ? [.. options, hedge.DeskGreeks] : options;
+    }
+
+    public PackageDeltaHedge? DeltaHedgeOf(ClientSide side, decimal quantity) => DeltaHedgeOf(DeskOptionGreeksOf(side, quantity));
+
+    private PackageDeltaHedge? DeltaHedgeOf(IReadOnlyList<ChainGreeks> deskOptionGreeks) =>
+        HedgesDelta
+            ? PackageDeltaHedge.Cancelling(Strategy.FirstOption.UnderlyingSymbol, -deskOptionGreeks.Sum(chain => chain.DollarDelta), SpotOfTheUnderlying())
+            : null;
+
+    private double SpotOfTheUnderlying() =>
+        (lastLegInputs.TryGetValue(Strategy.FirstOption.OptionId, out var inputs) ? inputs : lastInputs).Conditions.SpotPrice;
+
+    private IReadOnlyList<ChainGreeks> DeskOptionGreeksOf(ClientSide side, decimal quantity)
     {
         var deskSign = side == ClientSide.Buy ? -1 : 1;
         return

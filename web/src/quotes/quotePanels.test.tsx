@@ -198,6 +198,7 @@ describe("request for stream ticket", () => {
           { optionId: "call-65000", strike: 65_000, right: "Call", ratio: 1, direction: "Sell" },
         ],
         "1",
+        false,
       ),
     );
     expect(client.requestStream).not.toHaveBeenCalled();
@@ -252,6 +253,7 @@ describe("request for stream ticket", () => {
           },
         ],
         "1",
+        false,
       ),
     );
   });
@@ -272,7 +274,7 @@ describe("request for stream ticket", () => {
     fireEvent.click(within(ticket).getByRole("button", { name: "10" }));
     fireEvent.click(within(ticket).getByRole("button", { name: "Demander un prix" }));
 
-    await waitFor(() => expect(client.requestStream).toHaveBeenCalledWith(christmasPut, "10"));
+    await waitFor(() => expect(client.requestStream).toHaveBeenCalledWith(christmasPut, "10", false));
     expect(await screen.findByText("En attente du prix…")).toBeInTheDocument();
     await waitFor(() => expect(client.watchStream).toHaveBeenCalled());
     push(

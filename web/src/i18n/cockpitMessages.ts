@@ -109,6 +109,7 @@ const cockpitMessageTree = {
     views: { fr: "Vues", en: "Views" },
     favourites: { fr: "Chaînes favorites", en: "Favourite chains" },
     expiries: { fr: "Échéances de {{underlying}}", en: "Expiries of {{underlying}}" },
+    requests: { fr: "Demandes ouvertes", en: "Open requests" },
     underlyings: { fr: "Sous-jacents", en: "Underlyings" },
     actions: { fr: "Actions", en: "Actions" },
     showShortcuts: { fr: "Raccourcis clavier", en: "Keyboard shortcuts" },

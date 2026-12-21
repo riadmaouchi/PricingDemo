@@ -130,7 +130,7 @@ export function LivePortfolio({
   const valuation = portfolioValuationOf(portfolio, boards);
   const heldUnderlyings = [
     ...new Set(portfolio.lines.filter((line) => !line.isExpired).map((line) => line.underlyingSymbol)),
-  ].sort();
+  ].sort((left, right) => left.localeCompare(right));
   const spotMoves = useSpotMovesOverADay(heldUnderlyings, readSpotHistory);
   const dayProfitAndLoss = dayProfitAndLossOf(valuation, (symbol) => spotMoves.get(symbol) ?? null);
   const now = useNow(60_000);
@@ -151,6 +151,13 @@ export function LivePortfolio({
       }
     }
   });
+  const signedPrice = (value: number | null) => {
+    if (value === null) {
+      return "—";
+    }
+    const sign = value > 0 ? "+" : "";
+    return `${sign}${formatters.price.format(value)}`;
+  };
   const amount = (value: number | null) => (value === null ? "—" : formatters.price.format(value));
   const greek = (value: number | null) => (value === null ? "—" : formatters.greek.format(value));
   return (
@@ -191,17 +198,13 @@ export function LivePortfolio({
                   valuation.profitAndLoss === null ? undefined : `portfolio-figure--${signOf(valuation.profitAndLoss)}`
                 }
               >
-                {valuation.profitAndLoss === null
-                  ? "—"
-                  : `${valuation.profitAndLoss > 0 ? "+" : ""}${formatters.price.format(valuation.profitAndLoss)}`}
+                {signedPrice(valuation.profitAndLoss)}
               </dd>
             </div>
             <div title={t("client.portfolio.dayHint")}>
               <dt>{t("client.portfolio.day")}</dt>
               <dd className={dayProfitAndLoss === null ? undefined : `portfolio-figure--${signOf(dayProfitAndLoss)}`}>
-                {dayProfitAndLoss === null
-                  ? "—"
-                  : `${dayProfitAndLoss > 0 ? "+" : ""}${formatters.price.format(dayProfitAndLoss)}`}
+                {signedPrice(dayProfitAndLoss)}
               </dd>
             </div>
             <div>

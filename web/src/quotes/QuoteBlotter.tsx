@@ -1,5 +1,5 @@
 import { BanIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon } from "lucide-react";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -68,6 +68,7 @@ import {
   type TraderAlertPreferences,
   traderAlertStorageKey,
 } from "./traderAlerts";
+import { usePendingTarget } from "./usePendingTarget";
 import { reasonOf } from "./useTicker";
 import "./ClientStanding.css";
 import "./KeyHint.css";
@@ -316,6 +317,11 @@ function TradeAgainstScreenMid({ stream }: Readonly<{ stream: QuoteStreamMessage
   );
 }
 
+const isSamePricing = (
+  left: { halfSpreadInTicks: number; skewInTicks: number },
+  right: { halfSpreadInTicks: number; skewInTicks: number },
+) => left.halfSpreadInTicks === right.halfSpreadInTicks && left.skewInTicks === right.skewInTicks;
+
 function PricedWith({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -468,28 +474,34 @@ function RequestDetail({
   const formatters = useDeskFormatters();
   const client = useDeskQuoteRequests();
   const priceOf = (wire: string | null) => (wire === null ? "—" : formatters.price.format(amountOf(wire)));
-  const [volatilityTarget, setVolatilityTarget] = useState<number | null>(null);
-  const confirmedShift = volatilityShiftOf(stream);
-  useEffect(() => {
-    setVolatilityTarget((target) => (target === confirmedShift ? null : target));
-  }, [confirmedShift]);
-  const shownShift = volatilityTarget ?? confirmedShift;
+  const volatility = usePendingTarget(volatilityShiftOf(stream));
+  const shownShift = volatility.shown;
   const shiftVolatility = (change: number) => {
     const target = shiftedVolatility(shownShift, change);
-    setVolatilityTarget(target);
-    act(client.shiftVolatility(stream.RequestId, target));
+    act(volatility.aimAt(target, client.shiftVolatility(stream.RequestId, target)));
+  };
+  const confirmedPricing = useMemo(
+    () => ({ halfSpreadInTicks: stream.HalfSpreadInTicks, skewInTicks: stream.SkewInTicks }),
+    [stream.HalfSpreadInTicks, stream.SkewInTicks],
+  );
+  const pricing = usePendingTarget(confirmedPricing, isSamePricing);
+  const priced = {
+    ...stream,
+    HalfSpreadInTicks: pricing.shown.halfSpreadInTicks,
+    SkewInTicks: pricing.shown.skewInTicks,
   };
   const adjust = (change: { halfSpreadInTicks?: number; skewInTicks?: number }) => {
-    const pricing = adjustedPricing(stream, change);
-    act(client.adjustAutomaticPricing(stream.RequestId, pricing.halfSpreadInTicks, pricing.skewInTicks));
+    const next = adjustedPricing(priced, change);
+    act(pricing.aimAt(next, client.adjustAutomaticPricing(stream.RequestId, next.halfSpreadInTicks, next.skewInTicks)));
   };
+  const status = usePendingTarget(stream.Status);
   return (
     <aside className="request-detail" aria-label={t("blotter.detail")}>
       <header className="request-detail-header">
         <div className="request-detail-option">
           <OptionDescription stream={stream} />
         </div>
-        <Badge variant={isOpen(stream) ? "default" : "secondary"}>{t(`quotes.status.${stream.Status}`)}</Badge>
+        <Badge variant={isOpen(stream) ? "default" : "secondary"}>{t(`quotes.status.${status.shown}`)}</Badge>
       </header>
       <dl className="request-detail-prices">
         <div className="request-detail-price request-detail-price--bid">
@@ -511,7 +523,7 @@ function RequestDetail({
         {t("blotter.screen")} {priceOf(stream.ScreenBid)} / {priceOf(stream.ScreenAsk)} ·{" "}
         {stream.Mode === "Manual"
           ? t("blotter.manual")
-          : t("blotter.automatic", { halfSpread: stream.HalfSpreadInTicks, skew: stream.SkewInTicks })}
+          : t("blotter.automatic", { halfSpread: priced.HalfSpreadInTicks, skew: priced.SkewInTicks })}
         {isSizeAdjusted(stream) &&
           ` · ${t("blotter.sizeTicks", { bid: stream.SizeTicksOnBid, ask: stream.SizeTicksOnAsk })}`}
       </p>
@@ -519,14 +531,14 @@ function RequestDetail({
       {isOpen(stream) && !isStrategy(stream) && (
         <InventorySkew
           stream={stream}
-          onSkew={(skewInTicks) => adjust({ skewInTicks: skewInTicks - stream.SkewInTicks })}
+          onSkew={(skewInTicks) => adjust({ skewInTicks: skewInTicks - priced.SkewInTicks })}
         />
       )}
       {isOpen(stream) ? (
         <div className="request-detail-controls">
           <Stepper
             label={t("blotter.spread")}
-            value={t("blotter.halfSpreadTicks", { count: stream.HalfSpreadInTicks })}
+            value={t("blotter.halfSpreadTicks", { count: priced.HalfSpreadInTicks })}
             decrease={{
               label: t("blotter.tighten"),
               icon: <MinusIcon />,
@@ -540,7 +552,7 @@ function RequestDetail({
           />
           <Stepper
             label={t("blotter.skew")}
-            value={t("blotter.skewTicks", { count: stream.SkewInTicks })}
+            value={t("blotter.skewTicks", { count: priced.SkewInTicks })}
             decrease={{ label: t("blotter.skewDown"), icon: "▼", onClick: () => adjust({ skewInTicks: -1 }) }}
             increase={{ label: t("blotter.skewUp"), icon: "▲", onClick: () => adjust({ skewInTicks: 1 }) }}
           />
@@ -561,17 +573,21 @@ function RequestDetail({
             }}
           />
           <div className="request-detail-row">
-            {stream.Status === "Streaming" ? (
+            {status.shown === "Streaming" ? (
               <Button
                 size="sm"
                 variant="destructive"
                 aria-keyshortcuts="X"
-                onClick={() => act(client.pull(stream.RequestId))}
+                onClick={() => act(status.aimAt("Pulled", client.pull(stream.RequestId)))}
               >
                 <PauseIcon /> {t("blotter.pull")} <kbd className="key-hint">X</kbd>
               </Button>
             ) : (
-              <Button size="sm" aria-keyshortcuts="X" onClick={() => act(client.resume(stream.RequestId))}>
+              <Button
+                size="sm"
+                aria-keyshortcuts="X"
+                onClick={() => act(status.aimAt("Streaming", client.resume(stream.RequestId)))}
+              >
                 <PlayIcon /> {t("blotter.resume")} <kbd className="key-hint">X</kbd>
               </Button>
             )}

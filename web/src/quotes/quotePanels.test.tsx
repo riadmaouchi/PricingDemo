@@ -619,7 +619,7 @@ describe("trader blotter", () => {
 
     await waitFor(() => expect(client.priceManually).toHaveBeenCalledWith("request-1", "3580.5", null));
     expect(client.adjustAutomaticPricing).toHaveBeenCalledWith("request-1", 3, 0);
-    expect(client.adjustAutomaticPricing).toHaveBeenCalledWith("request-1", 2, -1);
+    expect(client.adjustAutomaticPricing).toHaveBeenCalledWith("request-1", 3, -1);
     expect(client.pull).toHaveBeenCalledWith("request-1");
   });
 

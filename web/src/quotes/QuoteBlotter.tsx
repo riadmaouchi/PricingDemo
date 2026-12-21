@@ -317,6 +317,8 @@ function TradeAgainstScreenMid({ stream }: Readonly<{ stream: QuoteStreamMessage
   );
 }
 
+type KeyCommand = { action: "pullOrResume" | "skewDown" | "skewUp"; sequence: number };
+
 const isSamePricing = (
   left: { halfSpreadInTicks: number; skewInTicks: number },
   right: { halfSpreadInTicks: number; skewInTicks: number },
@@ -462,6 +464,7 @@ function RequestDetail({
   onFailure,
   desk,
   readMarkOuts,
+  keyCommand = null,
 }: Readonly<{
   stream: QuoteStreamMessage;
   streams: readonly QuoteStreamMessage[];
@@ -469,6 +472,7 @@ function RequestDetail({
   onFailure: (reason: string) => void;
   desk: DeskQuotingMessage | null;
   readMarkOuts: typeof readClientMarkOuts;
+  keyCommand?: KeyCommand | null;
 }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -495,6 +499,34 @@ function RequestDetail({
     act(pricing.aimAt(next, client.adjustAutomaticPricing(stream.RequestId, next.halfSpreadInTicks, next.skewInTicks)));
   };
   const status = usePendingTarget(stream.Status);
+  const pullOrResume = () => {
+    if (status.shown === "Streaming") {
+      act(status.aimAt("Pulled", client.pull(stream.RequestId)));
+    } else if (status.shown === "Pulled") {
+      act(status.aimAt("Streaming", client.resume(stream.RequestId)));
+    }
+  };
+  const applyKey = useRef<(command: KeyCommand) => void>(() => {});
+  applyKey.current = (command) => {
+    if (command.action === "pullOrResume") {
+      pullOrResume();
+      return;
+    }
+    const effect = priceKeyEffectOf(command.action, { ...priced, Status: status.shown });
+    if (effect?.kind === "adjust") {
+      adjust({
+        halfSpreadInTicks: effect.halfSpreadInTicks - priced.HalfSpreadInTicks,
+        skewInTicks: effect.skewInTicks - priced.SkewInTicks,
+      });
+    }
+  };
+  const appliedKeys = useRef(keyCommand?.sequence ?? 0);
+  useEffect(() => {
+    if (keyCommand !== null && keyCommand.sequence > appliedKeys.current) {
+      appliedKeys.current = keyCommand.sequence;
+      applyKey.current(keyCommand);
+    }
+  }, [keyCommand]);
   return (
     <aside className="request-detail" aria-label={t("blotter.detail")}>
       <header className="request-detail-header">
@@ -574,20 +606,11 @@ function RequestDetail({
           />
           <div className="request-detail-row">
             {status.shown === "Streaming" ? (
-              <Button
-                size="sm"
-                variant="destructive"
-                aria-keyshortcuts="X"
-                onClick={() => act(status.aimAt("Pulled", client.pull(stream.RequestId)))}
-              >
+              <Button size="sm" variant="destructive" aria-keyshortcuts="X" onClick={pullOrResume}>
                 <PauseIcon /> {t("blotter.pull")} <kbd className="key-hint">X</kbd>
               </Button>
             ) : (
-              <Button
-                size="sm"
-                aria-keyshortcuts="X"
-                onClick={() => act(status.aimAt("Streaming", client.resume(stream.RequestId)))}
-              >
+              <Button size="sm" aria-keyshortcuts="X" onClick={pullOrResume}>
                 <PlayIcon /> {t("blotter.resume")} <kbd className="key-hint">X</kbd>
               </Button>
             )}
@@ -864,6 +887,7 @@ export function QuoteBlotter({
     shownStreams.find(isOpen) ??
     shownStreams[0] ??
     null;
+  const [keyCommand, setKeyCommand] = useState<KeyCommand | null>(null);
   const keyboard = useRef({ shownStreams, selected });
   keyboard.current = { shownStreams, selected };
   useEffect(() => {
@@ -874,19 +898,13 @@ export function QuoteBlotter({
         return;
       }
       event.preventDefault();
-      if (action === "pullOrResume") {
-        if (current?.Status === "Streaming") {
-          act(client.pull(current.RequestId));
-        } else if (current?.Status === "Pulled") {
-          act(client.resume(current.RequestId));
-        }
+      if (action === "pullOrResume" || action === "skewDown" || action === "skewUp") {
+        setKeyCommand((previous) => ({ action, sequence: (previous?.sequence ?? 0) + 1 }));
         return;
       }
       if (action !== "next" && action !== "previous") {
         const effect = priceKeyEffectOf(action, current);
-        if (effect?.kind === "adjust" && current) {
-          act(client.adjustAutomaticPricing(current.RequestId, effect.halfSpreadInTicks, effect.skewInTicks));
-        } else if (effect?.kind === "focus") {
+        if (effect?.kind === "focus") {
           document.querySelector<HTMLElement>(`[data-blotter-key="${effect.field}"]`)?.focus();
         }
         return;
@@ -1079,6 +1097,7 @@ export function QuoteBlotter({
               onFailure={setFailure}
               desk={desk}
               readMarkOuts={readMarkOuts}
+              keyCommand={keyCommand}
             />
           )}
         </div>

@@ -33,7 +33,8 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
         string expiryDate,
         string strike,
         string right,
-        string quantity)
+        string quantity,
+        bool hedgesDelta)
     {
         if (!DateOnly.TryParseExact(expiryDate, ExpiryDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedExpiryDate))
         {
@@ -45,7 +46,7 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
             throw new HubException("Right must be Call or Put.");
         }
 
-        var request = new StreamRequest(ClientId, optionId, underlyingSymbol, parsedExpiryDate, AmountOf(strike), right, AmountOf(quantity), ClientName: ClientName);
+        var request = new StreamRequest(ClientId, optionId, underlyingSymbol, parsedExpiryDate, AmountOf(strike), right, AmountOf(quantity), ClientName: ClientName, HedgesDelta: hedgesDelta);
         return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToClientMessage(clientSite.Value.ShowsVenueQuotes);
     }
 
@@ -55,7 +56,8 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
         string underlyingSymbol,
         string expiryDate,
         StrategyLegMessage[] legs,
-        string quantity)
+        string quantity,
+        bool hedgesDelta)
     {
         if (!DateOnly.TryParseExact(expiryDate, ExpiryDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedExpiryDate))
         {
@@ -88,7 +90,8 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
             AmountOf(quantity),
             strategyName,
             [.. legs.Select(leg => new StrategyLegRequest(leg.OptionId, AmountOf(leg.Strike), leg.Right, leg.Ratio, leg.Direction, leg.ExpiryDate is { } legExpiry ? ExpiryDateOf(legExpiry) : null))],
-            ClientName);
+            ClientName,
+            hedgesDelta);
         return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToClientMessage(clientSite.Value.ShowsVenueQuotes);
     }
 

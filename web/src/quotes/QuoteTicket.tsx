@@ -11,6 +11,7 @@ import { addQuoteMessages } from "../i18n/quoteMessages";
 import { type BrowserAlerts, notificationAlerts, useBrowserAlertPermission } from "./browserAlerts";
 import { useClientQuoteRequests } from "./clientQuoteRequests";
 import { useLaterExpiryOption } from "./laterExpiryOption";
+import { DeltaHedgeChoice, DeltaHedgeLine } from "./PackageHedge";
 import { PayoffPreview } from "./PayoffPreview";
 import { PresetPicture } from "./PresetPicture";
 import type { PayoffLeg } from "./payoff";
@@ -163,6 +164,8 @@ function QuoteRequestForm({
   onStrategyKind,
   typedQuantity,
   onTypedQuantity,
+  hedgesDelta,
+  onHedgesDelta,
   isSending,
   onRequest,
   right,
@@ -173,6 +176,8 @@ function QuoteRequestForm({
   onStrategyKind: (kind: StrategyKind) => void;
   typedQuantity: string;
   onTypedQuantity: (typed: string) => void;
+  hedgesDelta: boolean;
+  onHedgesDelta: (hedgesDelta: boolean) => void;
   isSending: boolean;
   onRequest: () => void;
 }>) {
@@ -230,6 +235,7 @@ function QuoteRequestForm({
           </Button>
         ))}
       </fieldset>
+      <DeltaHedgeChoice hedgesDelta={hedgesDelta} onHedgesDelta={onHedgesDelta} />
       {quantity === null && <p className="quote-notice">{t("quotes.invalidQuantity")}</p>}
       <Button type="submit" size="sm" disabled={isSending || quantity === null}>
         {t("quotes.request")}
@@ -462,6 +468,7 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
     null,
   );
   const [isSending, setIsSending] = useState(false);
+  const [hedgesDelta, setHedgesDelta] = useState(false);
   const [seen, setSeen] = useState<SeenPrice | null>(null);
   const { language } = useDeskLanguage();
   const now = useTicker(stream !== null && isOpen(stream), countdownRefreshInMilliseconds);
@@ -491,8 +498,8 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
     try {
       const opened =
         strategyKind === "Option" || legs === null
-          ? await client.requestStream(option, quantity)
-          : await client.requestStrategy(strategyNames[strategyKind], option, legs, quantity);
+          ? await client.requestStream(option, quantity, hedgesDelta)
+          : await client.requestStrategy(strategyNames[strategyKind], option, legs, quantity, hedgesDelta);
       setStream(opened);
       attach(opened.RequestId);
     } catch (error) {
@@ -594,6 +601,8 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
             onStrategyKind={setStrategyKind}
             typedQuantity={typedQuantity}
             onTypedQuantity={setTypedQuantity}
+            hedgesDelta={hedgesDelta}
+            onHedgesDelta={setHedgesDelta}
             isSending={isSending}
             onRequest={() => void request()}
           />
@@ -603,6 +612,7 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
               {t("quotes.quantity")} {formatters.amount.format(amountOf(stream.Quantity))}
             </span>
             <RequestLifecycle stream={stream} />
+            <DeltaHedgeLine stream={stream} />
             <StreamOutcome
               stream={stream}
               seen={seen}

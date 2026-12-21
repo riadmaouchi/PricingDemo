@@ -41,7 +41,8 @@ public sealed record Trade(
     long QuoteVersion,
     DateTimeOffset ExecutedAt,
     double VolatilityShift = 0,
-    IReadOnlyList<LegPricingTrace>? PricedWith = null)
+    IReadOnlyList<LegPricingTrace>? PricedWith = null,
+    PackageDeltaHedge? DeltaHedge = null)
 {
     public decimal? ScreenMidOf(IReadOnlyList<StrategyLeg> legs)
     {

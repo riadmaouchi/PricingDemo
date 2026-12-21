@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Pricing.Contracts;
 using Quoting.Contracts;
 using Quoting.Entities;
@@ -102,5 +103,39 @@ public sealed class QuoteStreamMappingTests
 
         stream.Snapshot().ToSettledEvent(now).ScreenMidAtTrade.ShouldBe(3_000m);
         unsettled.ScreenMidAtTrade.ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_delta_hedged_request_says_so_and_its_trade_shows_the_hedge_leg_the_journal_reads_back()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        var option = new QuotedOption(Guid.NewGuid(), "BTC", Expiry, 60_000m, QuotedRight.Call);
+        var inputs = new OptionPricingInputs(3_000, 5m, ScreenMarket.None, new PricingConditions(0.5, 6_000, 60_400, 60_000, 1, "Smile", "PutCallParity", MarketTheoreticalValue: 3_000, Delta: 0.5));
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", option, 2m, now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2), hedgesDelta: true);
+        stream.Reprice(new Dictionary<Guid, OptionPricingInputs> { [option.OptionId] = inputs }, now);
+
+        var quoting = stream.ToView(inputs);
+        stream.Accept(stream.CurrentQuote!.Value.Version, ClientSide.Buy, Guid.NewGuid(), now);
+        var traded = stream.ToView(inputs);
+
+        quoting.HedgesDelta.ShouldBeTrue();
+        quoting.DeltaHedge.ShouldBeNull();
+        quoting.DeskDollarDeltaIfClientBuys.ShouldBe(0m);
+        traded.DeltaHedge.ShouldBe(new DeltaHedgeView("Sell", 1m, 60_000m));
+        var journaled = JsonSerializer.Deserialize<QuoteStreamSnapshot>(JsonSerializer.Serialize(stream.Snapshot(), QuoteStreamJournal.Wire), QuoteStreamJournal.Wire)!;
+        journaled.HedgesDelta.ShouldBeTrue();
+        journaled.Trade!.DeltaHedge.ShouldBe(new PackageDeltaHedge("BTC", HedgeSide.Sell, 1m, 60_000m));
+    }
+
+    [Fact]
+    public void A_request_journaled_before_hedges_existed_reads_back_unhedged()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        var option = new QuotedOption(Guid.NewGuid(), "BTC", Expiry, 60_000m, QuotedRight.Call);
+        var json = JsonSerializer.Serialize(new QuoteStream(Guid.NewGuid(), "client-1", option, 2m, now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2)).Snapshot(), QuoteStreamJournal.Wire)
+            .Replace(",\"hedgesDelta\":false", "", StringComparison.Ordinal);
+
+        json.ShouldNotContain("hedgesDelta");
+        JsonSerializer.Deserialize<QuoteStreamSnapshot>(json, QuoteStreamJournal.Wire)!.HedgesDelta.ShouldBeFalse();
     }
 }

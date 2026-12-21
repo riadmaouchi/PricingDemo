@@ -657,4 +657,38 @@ describe("quote ticket", () => {
       "step",
     );
   });
+
+  it("asks for the delta to be hedged when the client ticks it, and shows the hedge leg of the trade", async () => {
+    const { client, push } = ticketFor();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: i18next.t("quotes.deltaHedge.choice") }));
+    fireEvent.click(requestButton());
+
+    await waitFor(() => expect(client.requestStream).toHaveBeenCalledWith(christmasPut, "1", true));
+    await waitFor(() => expect(client.watchStream).toHaveBeenCalled());
+    push(quoteStream({ HedgesDelta: true }));
+    expect(await within(ticket()).findByText(i18next.t("quotes.deltaHedge.pending"))).toBeInTheDocument();
+    push(
+      quoteStream({
+        HedgesDelta: true,
+        Status: "Accepted",
+        TradeSide: "Buy",
+        TradePrice: "3615",
+        DeltaHedge: { Side: "Buy", Units: "0.4", Price: "60000" },
+      }),
+    );
+    const hedgeLine = await within(ticket()).findByText(
+      new RegExp(`${i18next.t("quotes.deltaHedge.sides.Buy")} 0,4 BTC`),
+    );
+    expect(hedgeLine).toHaveClass("delta-hedge-line");
+    expect(within(ticket()).queryByText(i18next.t("quotes.deltaHedge.pending"))).toBeNull();
+  });
+
+  it("asks for no hedge unless the client ticks it", async () => {
+    const { client } = ticketFor();
+
+    fireEvent.click(requestButton());
+
+    await waitFor(() => expect(client.requestStream).toHaveBeenCalledWith(christmasPut, "1", false));
+  });
 });

@@ -35,6 +35,12 @@ export type ClientTierMessage = {
   Tier: string;
 };
 
+export type DeltaHedgeMessage = {
+  Side: string;
+  Units: string;
+  Price: string;
+};
+
 export type DeskExposureMessage = {
   UnderlyingSymbol: string;
   DollarDelta: string;
@@ -214,6 +220,8 @@ export type QuoteStreamMessage = {
   DeskPricing: DeskPricingMessage | null;
   ClientName: string | null;
   ScreenMidAtTrade: string | null;
+  HedgesDelta: boolean;
+  DeltaHedge: DeltaHedgeMessage | null;
 };
 
 export type SpotHistoryMessage = {
@@ -324,6 +332,7 @@ export type QuoteRequestHubInvocations = {
     expiryDate: string,
     legs: StrategyLegMessage[],
     quantity: string,
+    hedgesDelta: boolean,
   ) => QuoteStreamMessage;
   RequestStream: (
     optionId: string,
@@ -332,6 +341,7 @@ export type QuoteRequestHubInvocations = {
     strike: string,
     right: string,
     quantity: string,
+    hedgesDelta: boolean,
   ) => QuoteStreamMessage;
   Resume: (requestId: string) => void;
   ResumeQuoting: () => void;

@@ -117,6 +117,23 @@ public sealed class OptionChainHubTests
     }
 
     [Fact]
+    public async Task A_client_reads_the_at_the_money_volatility_by_expiry_without_the_desk_wings()
+    {
+        venues.DescribeVolatilitySurfaceAsync("BTC").Returns(new VolatilitySurfaceReading(DateTimeOffset.UnixEpoch, 3, 0, 0, [],
+        [
+            new SurfaceSliceReading(0.5, 0.48, -0.3, 0.2, -0.04, 0.01),
+            new SurfaceSliceReading(0.1, 0.55, -0.3, 0.2),
+            new SurfaceSliceReading(0.3, double.NaN, -0.3, 0.2),
+            new SurfaceSliceReading(double.NaN, 0.6, -0.3, 0.2),
+        ]));
+        venues.DescribeVolatilitySurfaceAsync("ETH").Returns((VolatilitySurfaceReading?)null);
+        var hub = ClientHub(SignedInWith("client"));
+
+        (await hub.DescribeAtTheMoneyTermStructure("BTC")).ShouldBe([new AtTheMoneyTermPointMessage(0.1, 0.55), new AtTheMoneyTermPointMessage(0.5, 0.48)]);
+        (await hub.DescribeAtTheMoneyTermStructure("ETH")).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task The_spot_of_the_last_day_is_described_on_both_sites_in_unix_milliseconds()
     {
         var sampledAt = new DateTimeOffset(2026, 12, 20, 9, 15, 0, TimeSpan.Zero);

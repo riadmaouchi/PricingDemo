@@ -157,9 +157,11 @@ describe("own trades of a client", () => {
     view();
 
     const portfolio = await screen.findByRole("region", { name: i18next.t("trades.portfolio.title") });
-    const [, line] = within(portfolio).getAllByRole("row");
+    const [line] = within(
+      within(portfolio).getByRole("list", { name: i18next.t("client.portfolio.positions") }),
+    ).getAllByRole("listitem");
     expect(line?.textContent).toContain("+10");
-    expect(line?.textContent).toContain(i18next.t("trades.portfolio.live"));
+    expect(line?.textContent).toContain(formatters.relativeTime.format(22, "day"));
     expect(portfolio.textContent).toContain(formatters.price.format(30_500));
   });
 

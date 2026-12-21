@@ -90,6 +90,7 @@ const clientMessageTree = {
         en: "Your trades cannot be read for now; the page tries again every 10 s.",
       },
       nearExpiryTitle: { fr: "Échéances proches", en: "Expiries close" },
+      positions: { fr: "Vos positions", en: "Your positions" },
       timeline: { fr: "Échéances de vos positions", en: "Expiries of your positions" },
       day: { fr: "Résultat du jour (estimé)", en: "Day (estimate)" },
       dayHint: {

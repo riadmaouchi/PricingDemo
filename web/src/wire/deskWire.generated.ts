@@ -8,6 +8,7 @@ export type AutoPricingRuleMessage = {
   MaximumAbsoluteDelta: number | null;
   ClientTier: string | null;
   MaximumInventorySkewInTicks: number;
+  MaximumVegaSkewInTicks: number;
 };
 
 export type AutoPricingRulesMessage = {

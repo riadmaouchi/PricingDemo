@@ -15,6 +15,7 @@ const configured = {
       MinimumAbsoluteDelta: null,
       MaximumAbsoluteDelta: null,
       MaximumInventorySkewInTicks: 0,
+      MaximumVegaSkewInTicks: 0,
     },
   ],
   IsFromConfiguration: true,
@@ -73,6 +74,7 @@ describe("AutoPricingRulesEditor", () => {
         MinimumAbsoluteDelta: 0.4,
         MaximumAbsoluteDelta: null,
         MaximumInventorySkewInTicks: 0,
+        MaximumVegaSkewInTicks: 0,
       },
     ]);
     await waitFor(async () => expect(await editor()).toHaveTextContent(/alice/));

@@ -13,6 +13,8 @@ import { chainNameOf } from "../i18n/optionNames";
 import type { QuotedOptionRequest } from "../quotes/quoteStreams";
 import { useQuoteTickets } from "../quotes/quoteTickets";
 import { useNow } from "../shell/useNow";
+import { ExpiryTimeline } from "./ExpiryTimeline";
+import { expiryTimelineOf } from "./expiryStops";
 import { PortfolioWhatIf } from "./PortfolioWhatIf";
 import { chainsNearExpiryOf, type Portfolio, type PortfolioLine } from "./portfolio";
 import { chainKeyOf, liveChainsOf, portfolioValuationOf } from "./portfolioMarks";
@@ -153,6 +155,7 @@ export function LivePortfolio({ portfolio, onTrade, onShowChain }: Readonly<Live
               ))}
             </ul>
           )}
+          <ExpiryTimeline stops={expiryTimelineOf(valuation.lines, now)} />
           <PortfolioWhatIf valuation={valuation} />
           {valuation.profitAndLoss === null && valuation.lines.some((line) => line.isExpired) && (
             <p className="panel-hint">{t("client.portfolio.expiredHint")}</p>

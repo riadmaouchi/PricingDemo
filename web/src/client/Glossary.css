@@ -1,9 +1,9 @@
 .glossary-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
   min-height: 44px;
-  padding: 0 0.6rem;
+  padding: 0 0.5rem;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -37,7 +37,7 @@
 
 .glossary-terms {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.5rem;
   margin: 0;
 }
 

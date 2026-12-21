@@ -1,12 +1,12 @@
 .blotter-client-standing {
   display: flex;
-  gap: 0.3rem;
-  margin-top: 0.1rem;
+  gap: 0.25rem;
+  margin-top: 0.125rem;
   font-size: var(--type-2xs);
 }
 
 .blotter-client-tier {
-  padding: 0 0.35rem;
+  padding: 0 0.25rem;
   border-radius: 999px;
   background: var(--brand-soft);
   color: var(--brand-ink);

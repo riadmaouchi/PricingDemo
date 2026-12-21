@@ -334,7 +334,10 @@ public sealed partial class QuoteStreamGrain(
             ? new DeskInventory(
                 desk.Exposure?.FirstOrDefault(exposure => string.Equals(exposure.UnderlyingSymbol, followedStream.Option.UnderlyingSymbol, StringComparison.OrdinalIgnoreCase))?.DollarDelta ?? 0m,
                 desk.MaximumNetDollarDeltaPerUnderlying,
-                inputs.Conditions.Delta)
+                inputs.Conditions.Delta,
+                desk.NetVegaPerVolatilityPoint,
+                desk.MaximumNetVegaPerVolatilityPoint,
+                inputs.Conditions.Vega)
             : (DeskInventory?)null;
         var ruled = autoPricingRules.PricingFor(followedStream.Option.UnderlyingSymbol, followedStream.Quantity, Math.Abs(deltaOfTheRule.Value), clientTier, inventory);
         if (ruled != followedStream.AutomaticPricing)

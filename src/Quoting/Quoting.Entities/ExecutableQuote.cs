@@ -8,9 +8,11 @@ public enum PricingMode
 
 public sealed record AutomaticPricing(int HalfSpreadInTicks, int SkewInTicks)
 {
+    public const int MaximumSkewInTicks = 50;
+
     public static readonly AutomaticPricing Default = new(HalfSpreadInTicks: 1, SkewInTicks: 0);
 
-    public bool IsValid => HalfSpreadInTicks >= 1 && Math.Abs(SkewInTicks) <= 50;
+    public bool IsValid => HalfSpreadInTicks >= 1 && Math.Abs(SkewInTicks) <= MaximumSkewInTicks;
 }
 
 public readonly record struct ExecutableQuote(

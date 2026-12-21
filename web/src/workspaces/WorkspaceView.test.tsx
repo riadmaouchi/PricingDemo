@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceView } from "./WorkspaceView";
 import { mostWidgetsPerWorkspace, mostWorkspaces, type UserWorkspaces, type WidgetKind } from "./workspaces";
 
@@ -155,5 +155,50 @@ describe("the workspaces of a trader", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Retirer Positions" }));
     expect(screen.queryByRole("region", { name: "Positions" })).toBeNull();
+  });
+
+  describe("on a phone", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("stacks the widgets of the workspace in reading order, top to bottom then left to right", () => {
+      vi.spyOn(window, "matchMedia").mockImplementation(
+        (query: string) =>
+          ({
+            matches: query === "(max-width: 640px)",
+            media: query,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+          }) as unknown as MediaQueryList,
+      );
+      const scattered: UserWorkspaces = {
+        activeWorkspaceId: "morning",
+        workspaces: [
+          {
+            id: "morning",
+            name: "Morning",
+            widgets: [
+              { id: "markets", kind: "markets", x: 0, y: 16, width: 12, height: 8 },
+              { id: "positions", kind: "positions", x: 8, y: 0, width: 4, height: 16 },
+              { id: "chain", kind: "chain", x: 0, y: 0, width: 8, height: 16 },
+            ],
+          },
+        ],
+      };
+
+      render(<Harness initial={scattered} />);
+
+      const stack = screen.getByRole("list", { name: "Morning" });
+      expect(
+        within(stack)
+          .getAllByRole("listitem")
+          .map((item) => item.textContent),
+      ).toEqual([
+        expect.stringContaining("content of chain"),
+        expect.stringContaining("content of positions"),
+        expect.stringContaining("content of markets"),
+      ]);
+    });
   });
 });

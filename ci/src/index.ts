@@ -49,6 +49,9 @@ const helmUnitTestImage = "helmunittest/helm-unittest:4.3.2-1.3.0";
 const helmfileImage = "ghcr.io/helmfile/helmfile:v1.9.0";
 const k6Image = "grafana/k6:2.4.0";
 const registryImage = "registry:3.0.0@sha256:6c5666b861f3505b116bb9aa9b25175e71210414bd010d92035ff64018f9457e";
+const k3sImage = "rancher/k3s:v1.34.1-k3s1@sha256:5e0707cfd1239b358ef73f3254bc3eadc027dd30cd5ec6ca41e29e47652a1b8c";
+const k3sServerCommand =
+  "k3s server --bind-address $(ip route | grep src | awk '{print $NF}') --disable traefik --disable metrics-server --egress-selector-mode=disabled --cluster-init";
 const craneImage = "gcr.io/go-containerregistry/crane:v0.22.1@sha256:1f968817b95790bed063f71175aa6b8ff879fa17064020415f3e18bb6e6a36e1";
 const simulatedPlatformImageTag = "local";
 const playwrightImage = "mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe";
@@ -774,11 +777,10 @@ export class PricingPlatform {
     const registry = await dag.container().from(registryImage).withExposedPort(5000).asService({ useEntrypoint: true }).start();
     const images = await this.pushedPlatformImages(registry, ciImages, ciImagesUsername, ciImagesToken);
     const registries = dag.directory().withNewFile("registries.yaml", k3sRegistries()).file("registries.yaml");
-    const k3s = dag.k3S(clusterName);
-    const cluster = k3s.withContainer(
-      k3s.container().withServiceBinding("registry", registry).withMountedFile("/etc/rancher/k3s/registries.yaml", registries),
-    );
-    await cluster.server().start();
+    const k3s = dag.k3S(clusterName, { image: k3sImage });
+    const serverContainer = k3s.container().withServiceBinding("registry", registry).withMountedFile("/etc/rancher/k3s/registries.yaml", registries);
+    const cluster = k3s.withContainer(serverContainer);
+    await serverContainer.asService({ args: ["sh", "-c", k3sServerCommand], insecureRootCapabilities: true, useEntrypoint: true }).start();
     const installed = await dag
       .container()
       .from(helmfileImage)

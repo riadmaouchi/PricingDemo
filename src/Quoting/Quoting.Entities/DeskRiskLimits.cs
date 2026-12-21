@@ -57,6 +57,17 @@ public sealed record DeskRiskLimits(
 
         return trade.VegaPerVolatilityPoint > MaximumVegaPerVolatilityPointPerTrade ? RiskRefusal.VegaTooLarge : null;
     }
+
+    public decimal AcceptableShareOf(TradeExposure trade) =>
+        new[]
+        {
+            ShareWithin(trade.Contracts, MaximumQuantity),
+            ShareWithin(Math.Max(trade.NetPremium, trade.GrossPremium), MaximumPremiumPerTrade),
+            ShareWithin(trade.UnderlyingNotional, MaximumNotionalPerTrade),
+            ShareWithin(trade.VegaPerVolatilityPoint, MaximumVegaPerVolatilityPointPerTrade),
+        }.Min();
+
+    private static decimal ShareWithin(decimal amount, decimal limit) => amount <= limit ? 1m : Math.Max(0m, limit / amount);
 }
 
 public sealed record DeskHalt(DateTimeOffset At, string DecidedBy, string Reason);

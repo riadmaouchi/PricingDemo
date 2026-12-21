@@ -37,4 +37,7 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0038](0038-mark-out-sampled-by-the-request-and-kept-in-the-history.md) | Mark-out sampled by the request, kept in the request history | Accepted |
 | [0039](0039-inventory-skew-applied-by-the-rules-off-by-default.md) | Inventory skew applied by the automatic pricing rules, off by default | Accepted |
 | [0040](0040-the-desk-halts-when-no-trader-is-present.md) | The desk halts when no trader is present | Accepted |
+| [0041](0041-a-refused-hit-offers-the-part-the-desk-accepts.md) | A refused hit offers the part the desk accepts | Accepted |
 | [0042](0042-desk-hedges-go-to-a-simulated-venue.md) | Desk hedges go to a simulated venue | Accepted |
+| [0043](0043-main-runs-the-tests-the-night-runs-the-rest.md) | Main runs the tests after a merge, the night runs the rest | Accepted |
+| [0044](0044-platform-images-reused-by-their-content.md) | The platform check reuses images by their content | Accepted |

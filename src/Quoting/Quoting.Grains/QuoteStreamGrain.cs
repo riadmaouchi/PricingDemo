@@ -151,7 +151,13 @@ public sealed partial class QuoteStreamGrain(
         return Task.FromResult(latestView!);
     }
 
-    public async Task<AcceptanceOutcome> AcceptAsync(long quoteVersion, string side, decimal? seenPrice)
+    public Task<AcceptanceOutcome> AcceptAsync(long quoteVersion, string side, decimal? seenPrice) =>
+        AcceptQuantityAsync(quoteVersion, side, seenPrice, null);
+
+    public Task<AcceptanceOutcome> AcceptPartAsync(long quoteVersion, string side, decimal? seenPrice, decimal quantity) =>
+        AcceptQuantityAsync(quoteVersion, side, seenPrice, quantity);
+
+    private async Task<AcceptanceOutcome> AcceptQuantityAsync(long quoteVersion, string side, decimal? seenPrice, decimal? quantity)
     {
         var current = OpenStream();
         if (!QuoteStreamMapping.TryParseSide(side, out var clientSide))
@@ -159,24 +165,37 @@ public sealed partial class QuoteStreamGrain(
             throw new ArgumentException($"Side {side} is neither Buy nor Sell.", nameof(side));
         }
 
-        if (current.CurrentQuote?.PriceFor(clientSide) is { } price && options.Value.RiskLimits.RefusalOfTrade(current.ExposureAt(price)) is { } refusal)
+        if (!current.IsOpen)
         {
-            return new AcceptanceOutcome(false, refusal.ToString(), null, null);
+            return new AcceptanceOutcome(false, nameof(AcceptanceRejection.NotStreaming), null, null);
+        }
+
+        var traded = quantity ?? current.Quantity;
+        if (!current.Offers(traded))
+        {
+            return new AcceptanceOutcome(false, nameof(AcceptanceRejection.QuantityNotOffered), null, null);
         }
 
         var blotter = GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var wholeRequest = current.DeskGreeksOf(clientSide).Select(QuoteStreamMapping.ToContract).ToArray();
+        if (current.CurrentQuote?.PriceFor(clientSide) is { } price && options.Value.RiskLimits.RefusalOfTrade(current.ExposureAt(price, traded)) is { } refusal)
+        {
+            var share = Math.Min(options.Value.RiskLimits.AcceptableShareOf(current.ExposureAt(price)), await blotter.AcceptableExposureShareAsync(wholeRequest));
+            return new AcceptanceOutcome(false, refusal.ToString(), null, null, current.PartOf(share));
+        }
+
         if (await blotter.IsQuotingHaltedAsync())
         {
             return new AcceptanceOutcome(false, DeskHalted, null, null);
         }
 
-        var deskGreeks = current.DeskGreeksOf(clientSide).Select(QuoteStreamMapping.ToContract).ToArray();
+        var deskGreeks = current.DeskGreeksOf(clientSide, traded).Select(QuoteStreamMapping.ToContract).ToArray();
         if (await blotter.ReserveExposureAsync(deskGreeks) is { } exposureRefusal)
         {
-            return new AcceptanceOutcome(false, exposureRefusal, null, null);
+            return new AcceptanceOutcome(false, exposureRefusal, null, null, current.PartOf(await blotter.AcceptableExposureShareAsync(wholeRequest)));
         }
 
-        var acceptance = current.Accept(quoteVersion, clientSide, seenPrice, Guid.CreateVersion7(), timeProvider.GetUtcNow());
+        var acceptance = current.Accept(quoteVersion, clientSide, seenPrice, Guid.CreateVersion7(), timeProvider.GetUtcNow(), traded);
         if (acceptance.Trade is not { } trade)
         {
             await blotter.ReleaseExposureAsync(deskGreeks);

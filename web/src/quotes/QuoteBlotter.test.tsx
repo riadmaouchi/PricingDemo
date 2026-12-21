@@ -619,6 +619,24 @@ describe("quote blotter", () => {
     expect(selectedId()).toBe(first);
   });
 
+  it("pulls by key at once and adds quick key presses on the skew, as clicks do", () => {
+    const { client, pushBlotter } = blotterClient();
+    client.pull.mockReturnValue(new Promise(() => {}));
+    client.adjustAutomaticPricing.mockReturnValue(new Promise(() => {}));
+    pushBlotter([quoteStream({ Status: "Streaming", Mode: "Automatic", HalfSpreadInTicks: 2, SkewInTicks: 0 })]);
+
+    fireEvent.keyDown(document, { key: "ArrowRight" });
+    fireEvent.keyDown(document, { key: "ArrowRight" });
+    fireEvent.keyDown(document, { key: "x" });
+
+    expect(client.adjustAutomaticPricing.mock.calls).toEqual([
+      ["request-1", 2, 1],
+      ["request-1", 2, 2],
+    ]);
+    expect(client.pull).toHaveBeenCalledWith("request-1");
+    expect(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.resume")) })).toBeInTheDocument();
+  });
+
   it("moves the selected price by a tick with the side arrows and reaches the manual price and the rejection by key", () => {
     const { client, pushBlotter } = blotterClient();
     pushBlotter([
@@ -635,7 +653,7 @@ describe("quote blotter", () => {
     fireEvent.keyDown(document, { key: "ArrowLeft" });
     expect(client.adjustAutomaticPricing.mock.calls).toEqual([
       ["request-1", 2, 1],
-      ["request-1", 2, -1],
+      ["request-1", 2, 0],
     ]);
 
     fireEvent.keyDown(document, { key: "p" });

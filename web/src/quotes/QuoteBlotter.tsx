@@ -220,7 +220,8 @@ function DecisionHistory({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
             <time dateTime={new Date(decision.AtUnixMilliseconds).toISOString()}>
               {formatters.time.format(decision.AtUnixMilliseconds)}
             </time>{" "}
-            <strong>{t(`blotter.decisions.${decision.Kind}`)}</strong> {decision.Detail}{" "}
+            <strong>{t(`blotter.decisions.${decision.Kind}`)}</strong>{" "}
+            {decision.Kind === "Rejected" ? rejectionReasonShown(decision.Detail, t) : decision.Detail}{" "}
             <span className="blotter-history-author">{t("blotter.decidedBy", { who: decision.DecidedBy })}</span>
           </li>
         ))}

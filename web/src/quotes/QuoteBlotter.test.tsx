@@ -896,6 +896,25 @@ describe("quote blotter", () => {
     expect(within(history).queryByRole("button")).toBeNull();
   });
 
+  it("reads a preset pass in the history in words, and a reason the trader typed as it was typed", () => {
+    const { pushBlotter } = blotterClient();
+    const at = Date.UTC(2026, 11, 3, 9, 30, 0);
+    pushBlotter([
+      quoteStream({
+        Status: "Rejected",
+        Decisions: [
+          { AtUnixMilliseconds: at, DecidedBy: "ada", Kind: "Rejected", Detail: "reason:sizeTooLarge" },
+          { AtUnixMilliseconds: at + 1, DecidedBy: "ada", Kind: "Pulled", Detail: "reason:as typed" },
+        ],
+      }),
+    ]);
+
+    const history = detail().querySelector(".blotter-history") as HTMLElement;
+    expect(history).toHaveTextContent(i18next.t("quotes.passReasons.sizeTooLarge"));
+    expect(history).not.toHaveTextContent("reason:sizeTooLarge");
+    expect(history).toHaveTextContent("reason:as typed");
+  });
+
   it("names the leg a request was priced with and the parameters it read", () => {
     const { pushBlotter } = blotterClient();
     pushBlotter([

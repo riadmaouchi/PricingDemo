@@ -86,6 +86,35 @@ describe("live portfolio of a client", () => {
     await waitFor(() => expect(stops[0]).toHaveTextContent(shown(formatters.price.format(2_100))));
   });
 
+  it("estimates the result of the day from the move of each underlying over 24 hours", async () => {
+    streamed.board = boardOf();
+    const readSpotHistory = vi.fn(async () => ({
+      SampledAtUnixMilliseconds: [],
+      Prices: [],
+      PriceADayBefore: 59_000,
+      Spot: 60_000,
+    }));
+
+    render(<LivePortfolio portfolio={portfolio} readSpotHistory={readSpotHistory} />);
+
+    const day = screen.getByText(i18next.t("client.portfolio.day")).nextElementSibling as HTMLElement;
+    await waitFor(() => expect(day).toHaveClass("portfolio-figure--positive"));
+    expect(day.textContent).toMatch(/^\+/);
+    expect(readSpotHistory).toHaveBeenCalledWith("BTC");
+  });
+
+  it("shows no result of the day while the move of the underlying is unknown", async () => {
+    streamed.board = boardOf();
+    const readSpotHistory = vi.fn(async () => {
+      throw new Error("hub down");
+    });
+
+    render(<LivePortfolio portfolio={portfolio} readSpotHistory={readSpotHistory} />);
+
+    await waitFor(() => expect(readSpotHistory).toHaveBeenCalled());
+    expect(screen.getByText(i18next.t("client.portfolio.day")).nextElementSibling).toHaveTextContent("—");
+  });
+
   it("tells the client what its portfolio would make or lose for a spot and volatility move it types", async () => {
     streamed.board = boardOf();
     render(<LivePortfolio portfolio={portfolio} />);

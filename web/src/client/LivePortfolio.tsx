@@ -16,6 +16,7 @@ import { useNow } from "../shell/useNow";
 import { ExpiryTimeline } from "./ExpiryTimeline";
 import { expiryTimelineOf } from "./expiryStops";
 import { PortfolioWhatIf } from "./PortfolioWhatIf";
+import { PositionCard } from "./PositionCard";
 import { chainsNearExpiryOf, type Portfolio, type PortfolioLine } from "./portfolio";
 import { chainKeyOf, dayProfitAndLossOf, liveChainsOf, portfolioValuationOf } from "./portfolioMarks";
 import { changeOverADayOf, describeSpotHistory, type SpotHistoryMessage } from "./spotHistory";
@@ -159,7 +160,6 @@ export function LivePortfolio({
     return `${sign}${formatters.price.format(value)}`;
   };
   const amount = (value: number | null) => (value === null ? "—" : formatters.price.format(value));
-  const greek = (value: number | null) => (value === null ? "—" : formatters.greek.format(value));
   return (
     <section className="own-portfolio" aria-label={t("trades.portfolio.title")}>
       <h2 className="panel-title">{t("trades.portfolio.title")}</h2>
@@ -228,84 +228,38 @@ export function LivePortfolio({
           {valuation.profitAndLoss === null && valuation.lines.some((line) => line.isExpired) && (
             <p className="panel-hint">{t("client.portfolio.expiredHint")}</p>
           )}
-          <table className="own-trades-table">
-            <caption className="sr-only">{t("trades.portfolio.title")}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t("trades.portfolio.option")}</th>
-                <th scope="col">{t("trades.portfolio.contracts")}</th>
-                <th scope="col">{t("client.portfolio.mark")}</th>
-                <th scope="col">{t("client.portfolio.markValue")}</th>
-                <th scope="col">{t("client.portfolio.delta")}</th>
-                <th scope="col">{t("trades.portfolio.state")}</th>
-                <th scope="col">
-                  <span className="sr-only">{t("client.portfolio.actions")}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {valuation.lines.map((line) => (
-                <tr key={line.optionId} className={line.isExpired ? "own-trade own-trade--expired" : "own-trade"}>
-                  <td>
-                    {chainNameOf(line.underlyingSymbol, line.expiryDate, formatters)}{" "}
-                    {formatters.strike.format(line.strike)}{" "}
-                    {t(`trades.rights.${line.right === "Put" ? "Put" : "Call"}`)}
-                  </td>
-                  <td className="font-mono">
-                    {line.netContracts > 0 ? "+" : "−"}
-                    {formatters.amount.format(Math.abs(line.netContracts))}
-                  </td>
-                  <td className="font-mono">
-                    {line.mark === null ? (
-                      <span className="portfolio-waiting">{line.isExpired ? "—" : t("client.portfolio.waiting")}</span>
-                    ) : (
-                      <>
-                        {formatters.price.format(line.mark)}
-                        {line.markSource === "theoretical" && (
-                          <span className="portfolio-mark-source"> {t("client.portfolio.theoretical")}</span>
-                        )}
-                      </>
-                    )}
-                  </td>
-                  <td className="font-mono">{amount(line.value)}</td>
-                  <td className="font-mono">{greek(line.delta)}</td>
-                  <td>{t(line.isExpired ? "trades.portfolio.expired" : "trades.portfolio.live")}</td>
-                  <td>
-                    {onShowChain && closingRequestOf(line, boards.get(chainKeyOf(line))) && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          const request = closingRequestOf(line, boards.get(chainKeyOf(line)));
-                          if (request) {
-                            open(request);
-                            onShowChain({ underlyingSymbol: line.underlyingSymbol, expiryDate: line.expiryDate });
-                          }
-                        }}
-                      >
-                        {t("client.portfolio.close")}
-                      </Button>
-                    )}
-                    {onShowChain && rollingRequestOf(line, boards.get(chainKeyOf(line))) && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          const request = rollingRequestOf(line, boards.get(chainKeyOf(line)));
-                          if (request) {
-                            open(request);
-                            onShowChain({ underlyingSymbol: line.underlyingSymbol, expiryDate: line.expiryDate });
-                          }
-                        }}
-                      >
-                        {t("client.portfolio.roll")}
-                      </Button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="position-cards" aria-label={t("client.portfolio.positions")}>
+            {valuation.lines.map((line) => {
+              const board = boards.get(chainKeyOf(line));
+              const showLine = () =>
+                onShowChain?.({ underlyingSymbol: line.underlyingSymbol, expiryDate: line.expiryDate });
+              const closing = onShowChain ? closingRequestOf(line, board) : null;
+              const rolling = onShowChain ? rollingRequestOf(line, board) : null;
+              return (
+                <PositionCard
+                  key={line.optionId}
+                  line={line}
+                  now={now}
+                  onClose={
+                    closing
+                      ? () => {
+                          open(closing);
+                          showLine();
+                        }
+                      : undefined
+                  }
+                  onRoll={
+                    rolling
+                      ? () => {
+                          open(rolling);
+                          showLine();
+                        }
+                      : undefined
+                  }
+                />
+              );
+            })}
+          </ul>
         </>
       )}
       {portfolio.trades > 0 && (

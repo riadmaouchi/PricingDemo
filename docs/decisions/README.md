@@ -42,3 +42,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0043](0043-main-runs-the-tests-the-night-runs-the-rest.md) | Main runs the tests after a merge, the night runs the rest | Accepted |
 | [0044](0044-platform-images-reused-by-their-content.md) | The platform check reuses images by their content | Accepted |
 | [0045](0045-a-package-hedges-its-delta-on-the-trade.md) | A package hedges its delta on the trade, never on a venue | Accepted |
+| [0046](0046-execution-quality-against-the-screen-for-licensed-sites.md) | Execution quality against the screen, shown to licensed sites only | Accepted |

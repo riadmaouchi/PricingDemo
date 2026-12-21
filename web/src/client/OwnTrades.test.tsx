@@ -264,4 +264,44 @@ describe("own trades of a client", () => {
     expect(alert).toHaveClass("empty-state--error");
     expect(alert).toHaveTextContent(i18next.t("client.portfolio.unavailableHint"));
   });
+
+  it("reports the trades of the last days against the screen mid where the site shows the screen", async () => {
+    const measured = {
+      ...traded,
+      settledAt: "2026-12-01T09:01:00Z",
+      tradeSide: "Buy",
+      tradePrice: 3_010,
+      screenMidAtTrade: 3_000,
+      quantity: 2,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify([measured]), { status: 200 })),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <OwnTrades withPortfolio={false} />
+      </QueryClientProvider>,
+    );
+
+    const report = await screen.findByRole("region", { name: i18next.t("client.activity.execution.title") });
+    expect(report).toHaveTextContent(i18next.t("client.activity.execution.window", { count: 7 }));
+    const paid = report.querySelector(".execution-quality-paid")?.textContent?.replace(/\s/g, " ");
+    expect(paid).toContain(formattersFor("fr").price.format(20).replace(/\s/g, " "));
+  });
+
+  it("reports nothing where no trade carries a screen mid", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify([traded, declined]), { status: 200 })),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <OwnTrades withPortfolio={false} />
+      </QueryClientProvider>,
+    );
+
+    await screen.findByRole("list", { name: i18next.t("client.activity.timeline") });
+    expect(screen.queryByRole("region", { name: i18next.t("client.activity.execution.title") })).toBeNull();
+  });
 });

@@ -12,7 +12,7 @@ namespace RequestHistory.Adapters.Persistence.Migrations;
 [DbContext(typeof(RequestHistoryDbContext))]
 partial class RequestHistoryDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261220101711_KeepMarkOuts";
+    public override string LastMigrationId => "20261221205558_KeepScreenMidAtTrade";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -73,6 +73,11 @@ partial class RequestHistoryDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("RequestedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("requested_at");
+
+                b.Property<decimal?>("ScreenMidAtTrade")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("screen_mid_at_trade");
 
                 b.Property<DateTimeOffset>("SettledAt")
                     .HasColumnType("timestamp with time zone")

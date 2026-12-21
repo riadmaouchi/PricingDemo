@@ -385,7 +385,7 @@ describe("quote blotter", () => {
 
     expect(client.adjustAutomaticPricing.mock.calls).toEqual([
       ["request-1", 2, 1],
-      ["request-1", 3, 2],
+      ["request-1", 2, 2],
     ]);
     expect(client.shiftVolatility).toHaveBeenCalledWith("request-1", -0.5);
   });
@@ -441,14 +441,47 @@ describe("quote blotter", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
-  it("resumes a pulled request", () => {
+  it("resumes a pulled request and shows it streaming before the server confirms it", () => {
     const { client, pushBlotter } = blotterClient();
+    client.resume.mockReturnValue(new Promise(() => {}));
     pushBlotter([quoteStream({ Status: "Pulled" })]);
 
     fireEvent.click(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.resume")) }));
 
     expect(client.resume).toHaveBeenCalledWith("request-1");
-    expect(within(detail()).queryByRole("button", { name: new RegExp(i18next.t("blotter.pull")) })).toBeNull();
+    expect(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.pull")) })).toBeInTheDocument();
+    expect(within(detail()).getByText(i18next.t("quotes.status.Streaming"))).toBeInTheDocument();
+  });
+
+  it("puts a refused pull back as it was and says why", async () => {
+    const { client, pushBlotter } = blotterClient();
+    client.pull.mockRejectedValueOnce(new Error("HubException: This stream does not exist."));
+    pushBlotter([quoteStream({ Status: "Streaming" })]);
+
+    fireEvent.click(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.pull")) }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.pull")) })).toBeInTheDocument();
+  });
+
+  it("adds quick clicks on the skew up instead of sending the same value twice, and goes back to the server's on a refusal", async () => {
+    const { client, pushBlotter } = blotterClient();
+    client.adjustAutomaticPricing.mockReturnValueOnce(new Promise(() => {}));
+    client.adjustAutomaticPricing.mockRejectedValueOnce(new Error("HubException: refused"));
+    pushBlotter([quoteStream({ HalfSpreadInTicks: 3, SkewInTicks: 0 })]);
+    const skew = () =>
+      within(detail())
+        .getByRole("group", { name: i18next.t("blotter.skew") })
+        .querySelector(".request-stepper-value");
+
+    fireEvent.click(within(detail()).getByRole("button", { name: i18next.t("blotter.skewUp") }));
+    fireEvent.click(within(detail()).getByRole("button", { name: i18next.t("blotter.skewUp") }));
+
+    expect(client.adjustAutomaticPricing.mock.calls).toEqual([
+      ["request-1", 3, 1],
+      ["request-1", 3, 2],
+    ]);
+    await waitFor(() => expect(skew()).toHaveTextContent(shown(i18next.t("blotter.skewTicks", { count: 0 }))));
   });
 
   it("fills the manual prices from a shortcut, which the trader still applies", async () => {

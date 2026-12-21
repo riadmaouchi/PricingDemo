@@ -169,7 +169,8 @@ public static class QuoteStreamMapping
             request.Trade?.Price,
             request.RejectionReason,
             [.. request.Decisions.Select(decision => new SettledRequestDecision(decision.At, decision.DecidedBy, decision.Kind.ToString(), decision.Detail))],
-            [.. (markOuts ?? []).Select(point => new SettledMarkOut(point.HorizonInMilliseconds, point.PackageMid, point.DeskMarkOutPerPackage, point.ReadAt))]);
+            [.. (markOuts ?? []).Select(point => new SettledMarkOut(point.HorizonInMilliseconds, point.PackageMid, point.DeskMarkOutPerPackage, point.ReadAt))],
+            request.Trade?.ScreenMidOf(request.Legs));
 
     public static ListedTerms ToListedTerms(this OptionTheoreticalValueLine line) =>
         new(line.Right == OptionRightCode.Put ? QuotedRight.Put : QuotedRight.Call, line.Strike);

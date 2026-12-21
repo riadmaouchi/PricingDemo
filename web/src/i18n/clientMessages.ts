@@ -60,6 +60,20 @@ const clientMessageTree = {
       loses: { fr: "perte d'environ {{amount}}", en: "loses about {{amount}}" },
     },
     activity: {
+      execution: {
+        title: { fr: "Qualité de vos exécutions", en: "Quality of your executions" },
+        hint: {
+          fr: "Chaque trade comparé au milieu de l'écran des plateformes au moment où son prix a été fait.",
+          en: "Each trade against the mid of the venues' screen when its price was made.",
+        },
+        window_one: { fr: "{{count}} dernier jour", en: "Last {{count}} day" },
+        window_other: { fr: "{{count}} derniers jours", en: "Last {{count}} days" },
+        trades_one: { fr: "{{count}} trade", en: "{{count}} trade" },
+        trades_other: { fr: "{{count}} trades", en: "{{count}} trades" },
+        saved: { fr: "{{amount}} gagnés face au milieu", en: "{{amount}} saved against the mid" },
+        paid: { fr: "{{amount}} payés au-delà du milieu", en: "{{amount}} paid beyond the mid" },
+        atOrBetter: { fr: "{{share}} au milieu ou mieux", en: "{{share}} at the mid or better" },
+      },
       timeline: { fr: "Vos demandes de prix", en: "Your requests for a price" },
       askAgain: { fr: "Redemander un prix", en: "Ask for a price again" },
       story: {

@@ -111,7 +111,7 @@
         "tags": [
           "Request history"
         ],
-        "summary": "Browse the settled requests for stream of the signed-in client, newest first: outcome and trade, without the decisions of the desk.",
+        "summary": "Browse the settled requests for stream of the signed-in client, newest first: outcome and trade, without the decisions of the desk; the screen mid at the trade only where the gateway says the venues' screen may be shown.",
         "operationId": "browseOwnSettledRequests",
         "parameters": [
           {
@@ -708,6 +708,15 @@
               "null",
               "string"
             ]
+          },
+          "screenMidAtTrade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       }

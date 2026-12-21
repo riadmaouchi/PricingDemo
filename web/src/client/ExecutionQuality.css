@@ -1,0 +1,35 @@
+.execution-quality-windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.execution-quality-window {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 11rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.execution-quality-window dt {
+  font-weight: 600;
+}
+
+.execution-quality-window dd {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+  font-family: var(--font-numeric);
+  font-size: var(--type-xs);
+}
+
+.execution-quality-saved {
+  color: var(--positive);
+}
+
+.execution-quality-paid {
+  color: var(--negative);
+}

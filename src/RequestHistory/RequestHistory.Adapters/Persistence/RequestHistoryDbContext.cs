@@ -24,6 +24,7 @@ public sealed class RequestHistoryDbContext(DbContextOptions<RequestHistoryDbCon
             entity.Property(request => request.TradeId).HasColumnName("trade_id");
             entity.Property(request => request.TradeSide).HasColumnName("trade_side").HasMaxLength(4);
             entity.Property(request => request.TradePrice).HasColumnName("trade_price").HasPrecision(28, 10);
+            entity.Property(request => request.ScreenMidAtTrade).HasColumnName("screen_mid_at_trade").HasPrecision(28, 10);
             entity.Property(request => request.RejectionReason).HasColumnName("rejection_reason").HasMaxLength(200);
             entity.Property(request => request.Legs).HasColumnName("legs").HasColumnType("jsonb");
             entity.Property(request => request.Decisions).HasColumnName("decisions").HasColumnType("jsonb");

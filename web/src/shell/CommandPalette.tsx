@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Command,
@@ -15,6 +16,10 @@ import { favouriteKey } from "../chains/favouriteChains";
 import type { ChainSelection } from "../chains/useOptionChainStream";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { useDeskQuoteRequests } from "../quotes/deskQuoteRequests";
+import { focusRequest } from "../quotes/inboxFocus";
+import type { StopWatching } from "../quotes/quoteRequestHub";
+import { isOpen as isOpenRequest, type QuoteStreamMessage } from "../quotes/quoteStreams";
 import { useDeskClock } from "./deskClock";
 import { viewShortcutOf } from "./deskShortcuts";
 import { type DeskView, deskViewOptions } from "./TopBar";
@@ -33,6 +38,7 @@ type CommandPaletteProps = {
   readUnderlyings?: () => Promise<string[]>;
   underlyingSymbol?: string;
   readExpiries?: (underlyingSymbol: string) => Promise<string[]>;
+  watchRequests?: ((onViews: (views: QuoteStreamMessage[]) => void) => StopWatching) | undefined;
 };
 
 export function CommandPalette({
@@ -47,9 +53,26 @@ export function CommandPalette({
   readUnderlyings = () => readFromGateway<string[]>(paletteUnderlyingsPath),
   underlyingSymbol,
   readExpiries = (underlying) => readFromGateway<string[]>(`/api/instruments/underlyings/${underlying}/expiries`),
+  watchRequests,
 }: Readonly<CommandPaletteProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
+  const desk = useDeskQuoteRequests();
+  const watchesRequests = isOpen && availableViews.includes("quoteRequests");
+  const watch = useRef(watchRequests ?? desk.watchBlotter);
+  watch.current = watchRequests ?? desk.watchBlotter;
+  const [requests, setRequests] = useState<QuoteStreamMessage[]>([]);
+  useEffect(() => (watchesRequests ? watch.current(setRequests) : undefined), [watchesRequests]);
+  const openRequests = watchesRequests ? requests.filter(isOpenRequest) : [];
+  const requestNameOf = (request: QuoteStreamMessage) =>
+    [
+      request.ClientName ?? request.ClientId,
+      request.UnderlyingSymbol,
+      request.StrategyName === "Option"
+        ? `${formatters.strike.format(Number(request.Strike))} ${request.Right}`
+        : request.StrategyName,
+      `× ${formatters.amount.format(Number(request.Quantity))}`,
+    ].join(" ");
   const underlyings = useQuery({
     queryKey: ["palette-underlyings"],
     queryFn: readUnderlyings,
@@ -107,6 +130,22 @@ export function CommandPalette({
                     })}
                   >
                     {chainNameOf(chain)}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {openRequests.length > 0 && (
+              <CommandGroup heading={t("palette.requests")}>
+                {openRequests.map((request) => (
+                  <CommandItem
+                    key={request.RequestId}
+                    value={`${requestNameOf(request)} ${request.RequestId}`}
+                    onSelect={run(() => {
+                      focusRequest(request.RequestId);
+                      onViewChange("quoteRequests");
+                    })}
+                  >
+                    {requestNameOf(request)}
                   </CommandItem>
                 ))}
               </CommandGroup>

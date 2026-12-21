@@ -144,6 +144,9 @@ const clientMessageTree = {
       forward: { fr: "Forward à l'échéance", en: "Forward at expiry" },
       atTheMoneyVolatility: { fr: "Volatilité implicite à la monnaie", en: "At-the-money implied volatility" },
       change: { fr: "{{amount}} ({{ratio}}) sur 24 h", en: "{{amount}} ({{ratio}}) over 24 h" },
+      terms: { fr: "Volatilité à la monnaie par échéance", en: "At-the-money volatility by expiry" },
+      termDays_one: { fr: "{{count}} j", en: "{{count}} d" },
+      termDays_other: { fr: "{{count}} j", en: "{{count}} d" },
       sparkline: {
         fr: "Sous-jacent sur 24 heures, de {{lowest}} à {{highest}}",
         en: "Underlying over 24 hours, from {{lowest}} to {{highest}}",

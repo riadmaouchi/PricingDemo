@@ -55,6 +55,9 @@ public class ClientOptionChainHub(
     public async Task<SpotHistoryMessage> DescribeSpotHistory(string underlyingSymbol) =>
         SpotHistoryMessage.Of(await venues.DescribeSpotHistoryAsync(underlyingSymbol));
 
+    public async Task<AtTheMoneyTermPointMessage[]> DescribeAtTheMoneyTermStructure(string underlyingSymbol) =>
+        AtTheMoneyTermPointMessage.Of(await venues.DescribeVolatilitySurfaceAsync(underlyingSymbol));
+
     protected static DateOnly ExpiryOf(string expiryDate) =>
         DateOnly.TryParseExact(expiryDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedExpiryDate)
             ? parsedExpiryDate

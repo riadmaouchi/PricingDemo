@@ -1,0 +1,23 @@
+.at-the-money-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-xs);
+}
+
+.at-the-money-terms li {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.at-the-money-terms-days {
+  color: var(--text-muted);
+}
+
+.at-the-money-terms-volatility {
+  font-family: var(--font-numeric);
+  font-weight: 600;
+}

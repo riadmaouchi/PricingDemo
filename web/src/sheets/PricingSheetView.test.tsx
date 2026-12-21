@@ -162,6 +162,24 @@ describe("pricing sheet view", () => {
 
     await waitFor(() => expect(store.read).toHaveBeenCalled());
     expect(bodyRows()).toHaveLength(1);
+    const alert = await within(region()).findByRole("alert");
+    expect(alert).toHaveTextContent(i18next.t("sheets.unread"));
+    expect(alert).toHaveTextContent(i18next.t("sheets.keptHere"));
+  });
+
+  it("says a sheet could not be saved, and stops saying it once a save goes through", async () => {
+    const save = vi.fn(async () => {});
+    save.mockRejectedValueOnce(new Error("offline"));
+    sheet(
+      vi.fn(async () => []),
+      { read: vi.fn(async () => null), save },
+    );
+
+    type("underlying", 1, "BTC");
+    expect(await within(region()).findByRole("alert")).toHaveTextContent(i18next.t("sheets.unsaved"));
+
+    type("strike", 1, "60000");
+    await waitFor(() => expect(within(region()).queryByRole("alert")).toBeNull());
   });
 
   it("asks the engine nothing while no row is complete", async () => {

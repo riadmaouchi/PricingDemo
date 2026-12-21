@@ -1,8 +1,11 @@
 import type { ColDef, IDatasource, IGetRowsParams } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import type { TFunction } from "i18next";
-import { useMemo } from "react";
+import { CloudOffIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { EmptyState } from "@/components/kit/EmptyState";
+import { Button } from "@/components/ui/button";
 import { isStillTrading } from "../chains/expiryCalendar";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { type DeskFormatters, useDeskFormatters } from "../i18n/deskLanguage";
@@ -69,7 +72,7 @@ export function referentialColumns(
   ];
 }
 
-function contractPageDatasource(underlyingSymbol: string | null): IDatasource {
+function contractPageDatasource(underlyingSymbol: string | null, onUnanswered: () => void): IDatasource {
   const cursors = new ContractPageCursors();
   return {
     getRows: async (params: IGetRowsParams) => {
@@ -90,6 +93,7 @@ function contractPageDatasource(underlyingSymbol: string | null): IDatasource {
         params.successCallback(page.contracts, cursors.remember(params.startRow, page));
       } catch {
         params.failCallback();
+        onUnanswered();
       }
     },
   };
@@ -98,24 +102,51 @@ function contractPageDatasource(underlyingSymbol: string | null): IDatasource {
 type InstrumentsGridProps = { underlyingSymbol: string | null };
 
 export default function InstrumentsGrid({ underlyingSymbol }: Readonly<InstrumentsGridProps>) {
-  const datasource = useMemo(() => contractPageDatasource(underlyingSymbol), [underlyingSymbol]);
+  const [attempt, setAttempt] = useState(0);
+  const [isUnanswered, setIsUnanswered] = useState(false);
+  const datasource = useMemo(
+    () => contractPageDatasource(underlyingSymbol, () => setIsUnanswered(true)),
+    [underlyingSymbol],
+  );
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const clock = useDeskClock();
   const columns = useMemo(() => referentialColumns(t, formatters, clock), [t, formatters, clock]);
   return (
-    <AgGridReact<OptionContractRow>
-      theme={deskGridTheme}
-      columnDefs={columns}
-      rowModelType="infinite"
-      datasource={datasource}
-      cacheBlockSize={blockSize}
-      maxBlocksInCache={25}
-      maxConcurrentDatasourceRequests={2}
-      infiniteInitialRowCount={blockSize}
-      blockLoadDebounceMillis={80}
-      getRowId={(params) => params.data.optionId}
-      suppressCellFocus
-    />
+    <>
+      {isUnanswered && (
+        <EmptyState
+          tone="error"
+          icon={<CloudOffIcon size={18} />}
+          title={t("referential.unanswered")}
+          hint={t("referential.unansweredHint")}
+          action={
+            <Button
+              size="sm"
+              onClick={() => {
+                setIsUnanswered(false);
+                setAttempt((current) => current + 1);
+              }}
+            >
+              {t("referential.retry")}
+            </Button>
+          }
+        />
+      )}
+      <AgGridReact<OptionContractRow>
+        key={attempt}
+        theme={deskGridTheme}
+        columnDefs={columns}
+        rowModelType="infinite"
+        datasource={datasource}
+        cacheBlockSize={blockSize}
+        maxBlocksInCache={25}
+        maxConcurrentDatasourceRequests={2}
+        infiniteInitialRowCount={blockSize}
+        blockLoadDebounceMillis={80}
+        getRowId={(params) => params.data.optionId}
+        suppressCellFocus
+      />
+    </>
   );
 }

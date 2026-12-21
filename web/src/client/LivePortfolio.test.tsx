@@ -74,6 +74,18 @@ describe("live portfolio of a client", () => {
     expect(row).toHaveTextContent(shown(formatters.greek.format(1)));
   });
 
+  it("lays the expiries of the positions on a timeline, with the days left and the value of each", async () => {
+    streamed.board = boardOf();
+
+    render(<LivePortfolio portfolio={portfolio} />);
+
+    const timeline = screen.getByRole("list", { name: i18next.t("client.portfolio.timeline") });
+    const stops = within(timeline).getAllByRole("listitem");
+    expect(stops).toHaveLength(1);
+    expect(stops[0]).toHaveTextContent(i18next.t("client.portfolio.timelinePositions", { count: 1 }));
+    await waitFor(() => expect(stops[0]).toHaveTextContent(shown(formatters.price.format(2_100))));
+  });
+
   it("tells the client what its portfolio would make or lose for a spot and volatility move it types", async () => {
     streamed.board = boardOf();
     render(<LivePortfolio portfolio={portfolio} />);

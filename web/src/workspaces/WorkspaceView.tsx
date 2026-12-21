@@ -7,14 +7,17 @@ import {
   ArrowUpIcon,
   ChevronsDownIcon,
   ChevronsUpIcon,
+  MaximizeIcon,
+  MinimizeIcon,
   MinusIcon,
   PlusIcon,
   XIcon,
 } from "lucide-react";
-import { type ReactNode, Suspense, useState } from "react";
+import { type ReactNode, Suspense, useRef, useState } from "react";
 import ReactGridLayout, { useContainerWidth } from "react-grid-layout";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { useFullScreen } from "./useFullScreen";
 import { useNarrowScreen } from "./useNarrowScreen";
 import { addWorkspaceMessages } from "./workspaceMessages";
 import {
@@ -64,8 +67,10 @@ export function WorkspaceView({
   const [renaming, setRenaming] = useState<string | null>(null);
   const shownWidgets = active.widgets.filter((widget) => offeredKinds.includes(widget.kind));
   const isNarrow = useNarrowScreen();
+  const workspaceElement = useRef<HTMLElement>(null);
+  const fullScreen = useFullScreen(workspaceElement);
   return (
-    <section className="workspace" aria-label={t("workspaces.title")}>
+    <section ref={workspaceElement} className="workspace" aria-label={t("workspaces.title")}>
       <div className="workspace-bar">
         <div role="tablist" aria-label={t("workspaces.list")} className="workspace-tabs">
           {workspaces.workspaces.map((workspace) => (
@@ -121,6 +126,12 @@ export function WorkspaceView({
             onClick={() => onChange((current) => resetWorkspace(current, active.id, defaultsOf()))}
           >
             {t("workspaces.reset")}
+          </Button>
+        )}
+        {fullScreen.canFullScreen && (
+          <Button variant="ghost" size="sm" aria-pressed={fullScreen.isFullScreen} onClick={fullScreen.toggle}>
+            {fullScreen.isFullScreen ? <MinimizeIcon /> : <MaximizeIcon />}
+            {t(fullScreen.isFullScreen ? "workspaces.leaveFullScreen" : "workspaces.fullScreen")}
           </Button>
         )}
         <Button

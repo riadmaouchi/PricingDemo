@@ -112,3 +112,8 @@
 .workspace-stack-item {
   min-height: 20rem;
 }
+
+.workspace:fullscreen {
+  overflow: auto;
+  background: var(--background);
+}

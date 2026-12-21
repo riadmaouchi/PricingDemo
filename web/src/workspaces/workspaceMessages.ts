@@ -13,6 +13,8 @@ const workspaceMessageTree = {
     save: { fr: "Enregistrer", en: "Save" },
     delete: { fr: "Supprimer l'espace", en: "Delete the workspace" },
     reset: { fr: "Disposition de départ", en: "Starting layout" },
+    fullScreen: { fr: "Plein écran", en: "Full screen" },
+    leaveFullScreen: { fr: "Quitter le plein écran", en: "Leave full screen" },
     addWidget: { fr: "Ajouter", en: "Add" },
     chooseWidget: { fr: "un widget…", en: "a widget…" },
     smileWaiting: { fr: "Choisissez une échéance pour voir son smile.", en: "Choose an expiry to see its smile." },

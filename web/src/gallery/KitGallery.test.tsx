@@ -1,5 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import axe from "axe-core";
 import { badgeVariants, buttonSizes, buttonVariants, KitGallery } from "./KitGallery";
+
+const themeNames = ["Terminal", "Nuit", "Jour"];
 
 describe("gallery of the kit", () => {
   it("shows every button variant and size, every badge, the segmented control, inputs and the states of a view", () => {
@@ -24,5 +27,20 @@ describe("gallery of the kit", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Jour" }));
 
     expect(document.documentElement.dataset.theme).toBe("day");
+  });
+
+  it("leaves no accessibility violation axe can find without a layout, in each theme", async () => {
+    render(<KitGallery />);
+    const violationsByTheme: Record<string, string[]> = {};
+
+    for (const theme of themeNames) {
+      fireEvent.click(screen.getByRole("radio", { name: theme }));
+      const outcome = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
+      violationsByTheme[theme] = outcome.violations.map(
+        (violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`,
+      );
+    }
+
+    expect(violationsByTheme).toEqual(Object.fromEntries(themeNames.map((theme) => [theme, []])));
   });
 });

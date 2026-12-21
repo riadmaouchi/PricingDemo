@@ -139,6 +139,11 @@ run = "node eng/openWorkstationPlatformCommand.ts"
 description = "k6: distinct traders sign in, stream chains and request prices on the deployed desk (default 50 held 120 s); fails above web/load/load-budget.json"
 run = "node eng/keptAwakeCommand.ts node eng/loadTestDeskCommand.ts {{arg(name='traders', default='50')}} {{arg(name='seconds', default='120')}}"
 
+[tasks."desk:stories"]
+description = "Open the component kit of the desk in Storybook on port 6006: every component in each of its states, theme chosen from the toolbar, accessibility panel"
+dir = "web"
+run = "npm run storybook"
+
 [tasks."desk:e2e"]
 description = "Drive the deployed desk in Chromium and WebKit: sign-in, live chain, autocomplete, themes, favourites (installs the browsers the pinned Playwright expects first)"
 dir = "web"

@@ -1,0 +1,11 @@
+.preset-picture {
+  flex: none;
+  overflow: visible;
+}
+
+.preset-picture path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}

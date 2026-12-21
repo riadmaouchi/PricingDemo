@@ -203,6 +203,20 @@ describe("request for stream ticket", () => {
     expect(client.requestStream).not.toHaveBeenCalled();
   });
 
+  it("draws each preset as the shape of its payoff, keeping its name as what the button says", async () => {
+    const { client } = fakeClient();
+    renderTicket(client);
+    fireEvent.click(screen.getByRole("button", { name: "pick call on its chain" }));
+
+    const picker = screen.getByRole("group", { name: "Stratégie" });
+    const spread = await within(picker).findByRole("button", { name: "Call spread" });
+    const calendar = await within(picker).findByRole("button", { name: "Calendar" });
+
+    expect(spread.querySelector("svg.preset-picture path")?.getAttribute("d")).toMatch(/^M0\.0,/);
+    expect(spread.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(calendar.querySelector("svg")).toBeNull();
+  });
+
   it("sells the clicked call and buys the same call at the next listed expiry for a calendar", async () => {
     const { client } = fakeClient();
     renderTicket(client);

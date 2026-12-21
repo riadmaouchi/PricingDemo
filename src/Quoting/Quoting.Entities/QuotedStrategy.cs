@@ -9,6 +9,8 @@ public sealed record StrategyLeg(QuotedOption Option, int Ratio, ClientSide Dire
 
 public sealed record LegFill(Guid LegTradeId, QuotedOption Option, ClientSide Side, decimal Quantity, decimal Price);
 
+public sealed record LegQuote(Guid OptionId, decimal Bid, decimal Ask);
+
 public sealed class QuotedStrategy
 {
     public const int MaximumLegs = 4;
@@ -113,6 +115,21 @@ public sealed class QuotedStrategy
                 legPrices[index])),
         ];
     }
+
+    public (decimal Bid, decimal Ask) PackageQuoteOf(IReadOnlyDictionary<Guid, LegQuote> legQuotes) =>
+        (
+            Legs.Sum(leg => leg.Ratio * (leg.Direction == ClientSide.Buy ? legQuotes[leg.Option.OptionId].Bid : -legQuotes[leg.Option.OptionId].Ask)),
+            Legs.Sum(leg => leg.Ratio * (leg.Direction == ClientSide.Buy ? legQuotes[leg.Option.OptionId].Ask : -legQuotes[leg.Option.OptionId].Bid)));
+
+    public IReadOnlyList<LegFill> FillAtLegQuotes(Guid tradeId, ClientSide packageSide, decimal packageQuantity, IReadOnlyDictionary<Guid, LegQuote> legQuotes) =>
+    [
+        .. Legs.Select((leg, index) =>
+        {
+            var clientSide = packageSide == ClientSide.Buy ? leg.Direction : Opposite(leg.Direction);
+            var quote = legQuotes[leg.Option.OptionId];
+            return new LegFill(LegTradeIdOf(tradeId, index), leg.Option, clientSide, packageQuantity * leg.Ratio, clientSide == ClientSide.Buy ? quote.Ask : quote.Bid);
+        }),
+    ];
 
     public bool CanBeFilledAt(decimal packagePrice) =>
         IsSingleOption

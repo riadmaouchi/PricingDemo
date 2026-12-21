@@ -138,4 +138,20 @@ public sealed class QuoteStreamMappingTests
         json.ShouldNotContain("hedgesDelta");
         JsonSerializer.Deserialize<QuoteStreamSnapshot>(json, QuoteStreamJournal.Wire)!.HedgesDelta.ShouldBeFalse();
     }
+
+    [Fact]
+    public void A_package_priced_by_leg_shows_its_leg_prices_to_the_desk()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        var low = new QuotedOption(Guid.NewGuid(), "BTC", Expiry, 60_000m, QuotedRight.Call);
+        var high = new QuotedOption(Guid.NewGuid(), "BTC", Expiry, 65_000m, QuotedRight.Call);
+        var conditions = new PricingConditions(0.5, 6_000, 60_400, 60_000, 1, "Smile", "PutCallParity", MarketTheoreticalValue: 3_000, Delta: 0.5);
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", QuotedStrategy.Of("Call spread", [new StrategyLeg(low, 1, ClientSide.Buy), new StrategyLeg(high, 1, ClientSide.Sell)]), 1m, now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
+        stream.Reprice(new Dictionary<Guid, OptionPricingInputs> { [low.OptionId] = new(3_000, 5m, ScreenMarket.None, conditions), [high.OptionId] = new(1_200, 5m, ScreenMarket.None, conditions) }, now);
+
+        stream.PriceByLeg([new LegQuote(low.OptionId, 2_980m, 3_020m), new LegQuote(high.OptionId, 1_190m, 1_215m)], now);
+
+        stream.ToView(new OptionPricingInputs(1_800, 5m, ScreenMarket.None, conditions)).ManualLegQuotes
+            .ShouldBe([new LegQuoteLine(low.OptionId, 2_980m, 3_020m), new LegQuoteLine(high.OptionId, 1_190m, 1_215m)]);
+    }
 }

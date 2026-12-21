@@ -359,6 +359,21 @@ public sealed class QuoteRequestHubTests
         await Should.ThrowAsync<HubException>(() => HubSignedInAs(null).RequestStream(Guid.NewGuid(), "BTC", "2026-12-25", "60000", "Call", "10", false));
 
     [Fact]
+    public async Task The_trader_prices_a_package_leg_by_leg_and_gives_every_leg_or_none()
+    {
+        var hub = HubSignedInAs("subject-of-ada", "ada");
+        var (bought, sold) = (Guid.NewGuid(), Guid.NewGuid());
+
+        await hub.PriceByLeg(RequestId, [new LegQuoteMessage(bought, "2980", "3020.5"), new LegQuoteMessage(sold, "1190", "1215")]);
+
+        await stream.Received(1).PriceByLegAsync(
+            Arg.Is<LegQuoteLine[]>(lines => lines.SequenceEqual(new LegQuoteLine[] { new(bought, 2_980m, 3_020.5m), new(sold, 1_190m, 1_215m) })),
+            "ada");
+        await Should.ThrowAsync<HubException>(() => hub.PriceByLeg(RequestId, [new LegQuoteMessage(bought, "2980", "3020")]));
+        await Should.ThrowAsync<HubException>(() => hub.PriceByLeg(RequestId, [.. Enumerable.Repeat(new LegQuoteMessage(bought, "1", "2"), 5)]));
+    }
+
+    [Fact]
     public async Task The_trader_reprices_pulls_and_resumes_any_stream()
     {
         var hub = HubSignedInAs("subject-of-ada", "ada");
@@ -516,6 +531,7 @@ public sealed class QuoteRequestHubTests
     [InlineData(nameof(QuoteRequestHub.WatchBlotter), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.AdjustAutomaticPricing), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.PriceManually), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.PriceByLeg), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.SetClientTier), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.Hedge), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.Pull), DeskRoles.TraderPolicy)]

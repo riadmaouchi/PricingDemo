@@ -69,6 +69,7 @@ function blotterClient(
     adjustAutomaticPricing: vi.fn(async () => {}),
     shiftVolatility: vi.fn(async () => {}),
     priceManually: vi.fn(async () => {}),
+    priceByLeg: vi.fn(async () => {}),
     pull: vi.fn(async () => {}),
     resume: vi.fn(async () => {}),
     reject: vi.fn(async () => {}),

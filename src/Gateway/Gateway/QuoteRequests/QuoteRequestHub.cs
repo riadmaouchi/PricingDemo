@@ -37,6 +37,19 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
     }
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public Task PriceByLeg(Guid requestId, LegQuoteMessage[] legs)
+    {
+        if (legs is not { Length: >= 2 and <= 4 })
+        {
+            throw new HubException("A package priced by leg has between 2 and 4 legs.");
+        }
+
+        var lines = legs.Select(leg => new LegQuoteLine(leg.OptionId, AmountOf(leg.Bid), AmountOf(leg.Ask))).ToArray();
+        var decidedBy = DecidedBy;
+        return Translated(() => StreamOf(requestId).PriceByLegAsync(lines, decidedBy));
+    }
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
     public Task Pull(Guid requestId) => Translated(() => StreamOf(requestId).PullAsync(DecidedBy));
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]

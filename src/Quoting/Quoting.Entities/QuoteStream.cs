@@ -38,6 +38,7 @@ public sealed class QuoteStream
     private readonly TimeSpan quoteValidity;
     private decimal? manualBid;
     private decimal? manualAsk;
+    private Dictionary<Guid, LegQuote>? manualLegQuotes;
     private long lastPublishedVersion;
     private OptionPricingInputs lastInputs = new(double.NaN, 0, ScreenMarket.None);
     private Dictionary<Guid, OptionPricingInputs> lastLegInputs = [];
@@ -105,6 +106,7 @@ public sealed class QuoteStream
         AutomaticPricing = snapshot.AutomaticPricing;
         manualBid = snapshot.ManualBid;
         manualAsk = snapshot.ManualAsk;
+        manualLegQuotes = snapshot.ManualLegQuotes is { Count: > 0 } legQuotes ? legQuotes.ToDictionary(quote => quote.OptionId) : null;
         lastPublishedVersion = snapshot.LastPublishedVersion;
         Trade = snapshot.Trade;
         LegFills = snapshot.LegFills;
@@ -143,7 +145,8 @@ public sealed class QuoteStream
             [.. decisions],
             VolatilityShift,
             ClientName,
-            HedgesDelta);
+            HedgesDelta,
+            ManualLegQuotes);
 
     public Guid RequestId { get; }
 
@@ -255,11 +258,46 @@ public sealed class QuoteStream
 
         AutomaticPricing = pricing;
         Mode = PricingMode.Automatic;
+        manualLegQuotes = null;
         Record(now, decidedBy, StreamDecisionKind.AutomaticPricingAdjusted, Invariant($"half spread {pricing.HalfSpreadInTicks} t, skew {pricing.SkewInTicks} t"));
         return RepublishIfStreaming(now);
     }
 
-    public ExecutableQuote? PriceManually(decimal? bid, decimal? ask, DateTimeOffset now, string decidedBy = Desk)
+    public IReadOnlyList<LegQuote>? ManualLegQuotes =>
+        manualLegQuotes is null ? null : [.. Strategy.Legs.Select(leg => manualLegQuotes[leg.Option.OptionId])];
+
+    public ExecutableQuote? PriceByLeg(IReadOnlyList<LegQuote> legQuotes, DateTimeOffset now, string decidedBy = Desk)
+    {
+        if (Strategy.IsSingleOption)
+        {
+            throw new ArgumentException("A single option is priced with its own bid and ask, not by leg.");
+        }
+
+        var byOption = legQuotes.GroupBy(quote => quote.OptionId).ToDictionary(group => group.Key, group => group.Last());
+        if (byOption.Count != Strategy.Legs.Count || Strategy.Legs.Any(leg => !byOption.ContainsKey(leg.Option.OptionId)))
+        {
+            throw new ArgumentException("A package priced by leg gives a bid and an ask to each of its legs, and to its legs only.");
+        }
+
+        if (byOption.Values.Any(quote => quote.Bid <= 0 || quote.Ask <= 0 || quote.Bid >= quote.Ask))
+        {
+            throw new ArgumentException("Each leg has positive prices and its bid below its ask.");
+        }
+
+        var (bid, ask) = Strategy.PackageQuoteOf(byOption);
+        var quoted = PriceManually(bid, ask, now, decidedBy, $" by leg {string.Join(", ", Strategy.Legs.Select(leg => Invariant($"{byOption[leg.Option.OptionId].Bid}/{byOption[leg.Option.OptionId].Ask}")))}");
+        if (Mode == PricingMode.Manual && manualBid == bid && manualAsk == ask)
+        {
+            manualLegQuotes = byOption;
+        }
+
+        return quoted;
+    }
+
+    public ExecutableQuote? PriceManually(decimal? bid, decimal? ask, DateTimeOffset now, string decidedBy = Desk) =>
+        PriceManually(bid, ask, now, decidedBy, string.Empty);
+
+    private ExecutableQuote? PriceManually(decimal? bid, decimal? ask, DateTimeOffset now, string decidedBy, string byLeg)
     {
         var crossed = bid is { } b && ask is { } a && b >= a;
         if (Strategy.IsSingleOption && (bid is <= 0 || ask is <= 0 || crossed))
@@ -294,8 +332,9 @@ public sealed class QuoteStream
 
         manualBid = bid;
         manualAsk = ask;
+        manualLegQuotes = null;
         Mode = PricingMode.Manual;
-        Record(now, decidedBy, StreamDecisionKind.PricedManually, Invariant($"bid {bid?.ToString(CultureInfo.InvariantCulture) ?? "-"} / ask {ask?.ToString(CultureInfo.InvariantCulture) ?? "-"}"));
+        Record(now, decidedBy, StreamDecisionKind.PricedManually, Invariant($"bid {bid?.ToString(CultureInfo.InvariantCulture) ?? "-"} / ask {ask?.ToString(CultureInfo.InvariantCulture) ?? "-"}{byLeg}"));
         return RepublishIfStreaming(now);
     }
 
@@ -393,7 +432,9 @@ public sealed class QuoteStream
         var price = quote.PriceFor(side)!.Value;
         Status = QuoteStreamStatus.Accepted;
         Trade = new Trade(tradeId, RequestId, ClientId, Option, side, traded, price, quote.Version, now, quote.VolatilityShift, quote.PricedWith, DeltaHedgeOf(side, traded));
-        LegFills = Strategy.Allocate(tradeId, side, traded, price, lastLegInputs);
+        LegFills = Mode == PricingMode.Manual && manualLegQuotes is { } legQuotes && price == (side == ClientSide.Buy ? manualAsk : manualBid)
+            ? Strategy.FillAtLegQuotes(tradeId, side, traded, legQuotes)
+            : Strategy.Allocate(tradeId, side, traded, price, lastLegInputs);
         CurrentQuote = null;
         Record(now, ClientId, StreamDecisionKind.Traded, Invariant($"{side} {traded} at {price} (v{quote.Version})"));
         return new Acceptance(Trade, null);

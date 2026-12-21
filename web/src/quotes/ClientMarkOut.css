@@ -38,7 +38,7 @@
 }
 
 .client-mark-out-trades {
-  margin-left: 0.35rem;
+  margin-left: 0.25rem;
   color: var(--text-muted);
   font-size: var(--type-2xs);
 }

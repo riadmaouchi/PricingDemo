@@ -13,7 +13,7 @@
 
 .book-ladder-table th,
 .book-ladder-table td {
-  padding: 0.2rem 0.5rem;
+  padding: 0.25rem 0.5rem;
   text-align: right;
   border-bottom: 1px solid var(--border);
 }

@@ -20,7 +20,7 @@
 
 .simple-chain-table th,
 .simple-chain-table td {
-  padding: 0.35rem 0.5rem;
+  padding: 0.25rem 0.5rem;
   text-align: right;
   border-bottom: 1px solid var(--border);
 }
@@ -59,13 +59,13 @@
 .simple-chain-delta-band {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
   color: var(--text-muted);
   font-size: var(--type-xs);
 }
 
 .simple-chain-delta-band select {
-  padding: 0.2rem 0.4rem;
+  padding: 0.25rem 0.5rem;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-2);
@@ -81,7 +81,7 @@
 }
 
 .simple-chain-money-line td {
-  padding: 0.15rem 0.5rem;
+  padding: 0.125rem 0.5rem;
   border-bottom: 2px solid var(--brand);
   color: var(--brand-ink);
   font-size: var(--type-2xs);
@@ -133,7 +133,7 @@
     display: block;
     width: 2.5rem;
     height: 4px;
-    margin: 0 auto 0.35rem;
+    margin: 0 auto 0.25rem;
     border-radius: 2px;
     background: var(--border-strong);
   }

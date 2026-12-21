@@ -1,6 +1,6 @@
 .price-scale {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.5rem;
   margin: 0.5rem 0;
 }
 
@@ -12,10 +12,10 @@
 
 .price-scale-mark {
   position: absolute;
-  bottom: -0.3rem;
+  bottom: -0.25rem;
   width: 0.6rem;
   height: 0.6rem;
-  margin-left: -0.3rem;
+  margin-left: -0.25rem;
   border-radius: 50%;
   background: var(--text-muted);
 }
@@ -36,7 +36,7 @@
 .price-scale-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.9rem;
+  gap: 0.25rem 1rem;
   margin: 0;
   padding: 0;
   list-style: none;

@@ -92,6 +92,17 @@ public sealed class QuoteStreamMessageTests
     }
 
     [Fact]
+    public void A_rule_keeps_its_delta_and_vega_leans_both_ways()
+    {
+        var rule = RuleFor("BTC", "1") with { MaximumInventorySkewInTicks = 6, MaximumVegaSkewInTicks = 4 };
+
+        var line = AutoPricingRuleMessage.ToLines([rule]).ShouldNotBeNull().Single();
+
+        (line.MaximumInventorySkewInTicks, line.MaximumVegaSkewInTicks).ShouldBe((6, 4));
+        AutoPricingRuleMessage.Of(line).MaximumVegaSkewInTicks.ShouldBe(4);
+    }
+
+    [Fact]
     public void A_desk_without_any_exposure_yet_sends_an_empty_exposure_and_its_limits_as_invariant_text()
     {
         var message = DeskQuotingMessage.Of(new DeskQuotingStatus(false, null, null, null, null, 1.5m, 5_000_000m, 250_000.5m));

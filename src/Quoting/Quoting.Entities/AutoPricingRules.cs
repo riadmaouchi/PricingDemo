@@ -9,7 +9,8 @@ public sealed record AutoPricingRule(
     double? MinimumAbsoluteDelta = null,
     double? MaximumAbsoluteDelta = null,
     string? ClientTier = null,
-    int MaximumInventorySkewInTicks = 0)
+    int MaximumInventorySkewInTicks = 0,
+    int MaximumVegaSkewInTicks = 0)
 {
     public const int MaximumTierLength = 32;
 
@@ -19,6 +20,7 @@ public sealed record AutoPricingRule(
         && MinimumQuantity >= 0
         && MinimumEdgeInTicks >= 0
         && MaximumInventorySkewInTicks is >= 0 and <= InventoryLean.MaximumTicks
+        && MaximumVegaSkewInTicks is >= 0 and <= InventoryLean.MaximumTicks
         && (UnderlyingSymbol is null || !string.IsNullOrWhiteSpace(UnderlyingSymbol))
         && MinimumAbsoluteDelta is null or (>= 0 and <= 1)
         && MaximumAbsoluteDelta is null or (>= 0 and <= 1)
@@ -33,7 +35,10 @@ public sealed record AutoPricingRule(
     public AutomaticPricing Pricing => PricingSkewedBy(SkewInTicks);
 
     public AutomaticPricing PricingLeaningAgainst(DeskInventory? inventory) =>
-        PricingSkewedBy(SkewInTicks + InventoryLean.TicksFor(MaximumInventorySkewInTicks, inventory));
+        PricingSkewedBy(Math.Clamp(
+            SkewInTicks + InventoryLean.TicksFor(MaximumInventorySkewInTicks, inventory) + InventoryLean.VegaTicksFor(MaximumVegaSkewInTicks, inventory),
+            -AutomaticPricing.MaximumSkewInTicks,
+            AutomaticPricing.MaximumSkewInTicks));
 
     private AutomaticPricing PricingSkewedBy(int skewInTicks) =>
         new(Math.Max(HalfSpreadInTicks, MinimumEdgeInTicks + Math.Abs(skewInTicks)), skewInTicks);

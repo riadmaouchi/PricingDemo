@@ -13,6 +13,7 @@ export type AutoPricingRuleRow = {
   minimumAbsoluteDelta: string;
   maximumAbsoluteDelta: string;
   maximumInventorySkewInTicks: string;
+  maximumVegaSkewInTicks: string;
 };
 
 export const maximumInventorySkewInTicks = 20;
@@ -36,6 +37,7 @@ export function rowOf(rule: AutoPricingRuleMessage, key: number, language: DeskL
     minimumAbsoluteDelta: textOf(rule.MinimumAbsoluteDelta, language),
     maximumAbsoluteDelta: textOf(rule.MaximumAbsoluteDelta, language),
     maximumInventorySkewInTicks: String(rule.MaximumInventorySkewInTicks),
+    maximumVegaSkewInTicks: String(rule.MaximumVegaSkewInTicks),
   };
 }
 
@@ -51,6 +53,7 @@ export function emptyRow(key: number): AutoPricingRuleRow {
     minimumAbsoluteDelta: "",
     maximumAbsoluteDelta: "",
     maximumInventorySkewInTicks: "0",
+    maximumVegaSkewInTicks: "0",
   };
 }
 
@@ -80,6 +83,7 @@ export function ruleMessageOf(row: AutoPricingRuleRow, language: DeskLanguage): 
   const minimumDelta = optionalDeltaOf(row.minimumAbsoluteDelta, language);
   const maximumDelta = optionalDeltaOf(row.maximumAbsoluteDelta, language);
   const maximumInventorySkew = wholeTicksOf(row.maximumInventorySkewInTicks);
+  const maximumVegaSkew = wholeTicksOf(row.maximumVegaSkewInTicks);
   if (
     minimumQuantity === null ||
     halfSpread === null ||
@@ -89,7 +93,10 @@ export function ruleMessageOf(row: AutoPricingRuleRow, language: DeskLanguage): 
     maximumDelta === undefined ||
     maximumInventorySkew === null ||
     maximumInventorySkew < 0 ||
-    maximumInventorySkew > maximumInventorySkewInTicks
+    maximumInventorySkew > maximumInventorySkewInTicks ||
+    maximumVegaSkew === null ||
+    maximumVegaSkew < 0 ||
+    maximumVegaSkew > maximumInventorySkewInTicks
   ) {
     return null;
   }
@@ -105,6 +112,7 @@ export function ruleMessageOf(row: AutoPricingRuleRow, language: DeskLanguage): 
     MinimumAbsoluteDelta: minimumDelta,
     MaximumAbsoluteDelta: maximumDelta,
     MaximumInventorySkewInTicks: maximumInventorySkew,
+    MaximumVegaSkewInTicks: maximumVegaSkew,
   };
 }
 

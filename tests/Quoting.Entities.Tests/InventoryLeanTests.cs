@@ -52,4 +52,52 @@ public sealed class InventoryLeanTests
     {
         new AutoPricingRule(null, 0m, 1, 0, MaximumInventorySkewInTicks: maximum).IsValid.ShouldBe(isValid);
     }
+
+    private const decimal VegaLimit = 250_000m;
+
+    [Theory]
+    [InlineData(125_000, 900, -2)]
+    [InlineData(-125_000, 900, 2)]
+    [InlineData(400_000, 900, -4)]
+    [InlineData(-400_000, -900, -4)]
+    [InlineData(0, 900, 0)]
+    public void A_desk_long_vega_lowers_the_price_of_what_it_sells_in_proportion_to_its_vega_limit(double netVega, double optionVega, int expectedTicks)
+    {
+        InventoryLean.VegaTicksFor(4, new DeskInventory(0m, Limit, 0.5, (decimal)netVega, VegaLimit, optionVega)).ShouldBe(expectedTicks);
+    }
+
+    [Fact]
+    public void No_vega_maximum_no_vega_limit_or_no_known_vega_leans_nothing()
+    {
+        var inventory = new DeskInventory(0m, Limit, 0.5, 125_000m, VegaLimit, 900);
+
+        InventoryLean.VegaTicksFor(0, inventory).ShouldBe(0);
+        InventoryLean.VegaTicksFor(4, null).ShouldBe(0);
+        InventoryLean.VegaTicksFor(4, inventory with { NetVegaLimit = 0m }).ShouldBe(0);
+        InventoryLean.VegaTicksFor(4, inventory with { OptionVega = double.NaN }).ShouldBe(0);
+        InventoryLean.VegaTicksFor(4, inventory with { OptionVega = 0 }).ShouldBe(0);
+        InventoryLean.VegaTicksFor(4, new DeskInventory(0m, Limit, 0.5)).ShouldBe(0);
+    }
+
+    [Fact]
+    public void A_rule_leans_against_the_delta_and_the_vega_together_never_beyond_the_largest_skew()
+    {
+        var rule = new AutoPricingRule("BTC", 0m, HalfSpreadInTicks: 2, SkewInTicks: 0, MaximumInventorySkewInTicks: 6, MaximumVegaSkewInTicks: 4);
+        var longDeltaAndVega = new DeskInventory(Limit, Limit, 0.5, VegaLimit, VegaLimit, 900);
+
+        rule.PricingLeaningAgainst(longDeltaAndVega).ShouldBe(new AutomaticPricing(HalfSpreadInTicks: 10, SkewInTicks: -10));
+        rule.PricingLeaningAgainst(longDeltaAndVega with { NetVega = -VegaLimit }).ShouldBe(new AutomaticPricing(HalfSpreadInTicks: 2, SkewInTicks: -2));
+        (rule with { SkewInTicks = -45 }).PricingLeaningAgainst(longDeltaAndVega).SkewInTicks.ShouldBe(-AutomaticPricing.MaximumSkewInTicks);
+        (rule with { SkewInTicks = 45 }).PricingLeaningAgainst(longDeltaAndVega with { DollarDelta = -Limit, NetVega = -VegaLimit }).SkewInTicks.ShouldBe(AutomaticPricing.MaximumSkewInTicks);
+    }
+
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(InventoryLean.MaximumTicks, true)]
+    [InlineData(InventoryLean.MaximumTicks + 1, false)]
+    public void A_rule_leans_against_the_vega_by_at_most_twenty_ticks(int maximum, bool isValid)
+    {
+        new AutoPricingRule(null, 0m, 1, 0, MaximumVegaSkewInTicks: maximum).IsValid.ShouldBe(isValid);
+    }
 }

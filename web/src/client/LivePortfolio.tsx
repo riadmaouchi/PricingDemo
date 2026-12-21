@@ -17,7 +17,8 @@ import { ExpiryTimeline } from "./ExpiryTimeline";
 import { expiryTimelineOf } from "./expiryStops";
 import { PortfolioWhatIf } from "./PortfolioWhatIf";
 import { chainsNearExpiryOf, type Portfolio, type PortfolioLine } from "./portfolio";
-import { chainKeyOf, liveChainsOf, portfolioValuationOf } from "./portfolioMarks";
+import { chainKeyOf, dayProfitAndLossOf, liveChainsOf, portfolioValuationOf } from "./portfolioMarks";
+import { changeOverADayOf, describeSpotHistory, type SpotHistoryMessage } from "./spotHistory";
 import "./LivePortfolio.css";
 
 function ChainFeed({
@@ -63,9 +64,60 @@ type LivePortfolioProps = {
   portfolio: Portfolio;
   onTrade?: (() => void) | undefined;
   onShowChain?: ((chain: ChainSelection) => void) | undefined;
+  readSpotHistory?: (underlyingSymbol: string) => Promise<SpotHistoryMessage>;
 };
 
-export function LivePortfolio({ portfolio, onTrade, onShowChain }: Readonly<LivePortfolioProps>) {
+const spotMovesRefreshInMilliseconds = 60_000;
+
+function useSpotMovesOverADay(
+  underlyingSymbols: readonly string[],
+  readSpotHistory: (underlyingSymbol: string) => Promise<SpotHistoryMessage>,
+): ReadonlyMap<string, number> {
+  const [moves, setMoves] = useState<ReadonlyMap<string, number>>(new Map());
+  const read = useRef(readSpotHistory);
+  read.current = readSpotHistory;
+  const key = underlyingSymbols.join(",");
+  useEffect(() => {
+    let isCurrent = true;
+    const refresh = () => {
+      const symbols = key === "" ? [] : key.split(",");
+      void Promise.all(
+        symbols.map((symbol) =>
+          read
+            .current(symbol)
+            .then(
+              (history) =>
+                [
+                  symbol,
+                  history.Spot === null ? null : changeOverADayOf(history.Spot, history.PriceADayBefore),
+                ] as const,
+            )
+            .catch(() => [symbol, null] as const),
+        ),
+      ).then((changes) => {
+        if (isCurrent) {
+          setMoves(
+            new Map(changes.flatMap(([symbol, change]) => (change === null ? [] : [[symbol, change.amount] as const]))),
+          );
+        }
+      });
+    };
+    refresh();
+    const timer = setInterval(refresh, spotMovesRefreshInMilliseconds);
+    return () => {
+      isCurrent = false;
+      clearInterval(timer);
+    };
+  }, [key]);
+  return moves;
+}
+
+export function LivePortfolio({
+  portfolio,
+  onTrade,
+  onShowChain,
+  readSpotHistory = describeSpotHistory,
+}: Readonly<LivePortfolioProps>) {
   const { t } = useTranslation();
   const { open } = useQuoteTickets();
   const formatters = useDeskFormatters();
@@ -76,6 +128,11 @@ export function LivePortfolio({ portfolio, onTrade, onShowChain }: Readonly<Live
     [],
   );
   const valuation = portfolioValuationOf(portfolio, boards);
+  const heldUnderlyings = [
+    ...new Set(portfolio.lines.filter((line) => !line.isExpired).map((line) => line.underlyingSymbol)),
+  ].sort((left, right) => left.localeCompare(right));
+  const spotMoves = useSpotMovesOverADay(heldUnderlyings, readSpotHistory);
+  const dayProfitAndLoss = dayProfitAndLossOf(valuation, (symbol) => spotMoves.get(symbol) ?? null);
   const now = useNow(60_000);
   const nearExpiry = chainsNearExpiryOf(portfolio, now);
   const warnedChains = useRef(new Set<string>());
@@ -94,6 +151,13 @@ export function LivePortfolio({ portfolio, onTrade, onShowChain }: Readonly<Live
       }
     }
   });
+  const signedPrice = (value: number | null) => {
+    if (value === null) {
+      return "—";
+    }
+    const sign = value > 0 ? "+" : "";
+    return `${sign}${formatters.price.format(value)}`;
+  };
   const amount = (value: number | null) => (value === null ? "—" : formatters.price.format(value));
   const greek = (value: number | null) => (value === null ? "—" : formatters.greek.format(value));
   return (
@@ -134,9 +198,13 @@ export function LivePortfolio({ portfolio, onTrade, onShowChain }: Readonly<Live
                   valuation.profitAndLoss === null ? undefined : `portfolio-figure--${signOf(valuation.profitAndLoss)}`
                 }
               >
-                {valuation.profitAndLoss === null
-                  ? "—"
-                  : `${valuation.profitAndLoss > 0 ? "+" : ""}${formatters.price.format(valuation.profitAndLoss)}`}
+                {signedPrice(valuation.profitAndLoss)}
+              </dd>
+            </div>
+            <div title={t("client.portfolio.dayHint")}>
+              <dt>{t("client.portfolio.day")}</dt>
+              <dd className={dayProfitAndLoss === null ? undefined : `portfolio-figure--${signOf(dayProfitAndLoss)}`}>
+                {signedPrice(dayProfitAndLoss)}
               </dd>
             </div>
             <div>

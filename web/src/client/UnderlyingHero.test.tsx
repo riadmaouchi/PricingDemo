@@ -5,6 +5,7 @@ import { buildStrikeRows } from "../chains/strikeRows";
 import { applyTraderBoardMessage, type TraderBoard } from "../chains/traderBoard";
 import { traderBoardMessage } from "../chains/traderBoardMessages.testkit";
 import { formattersFor } from "../i18n/deskLanguage";
+import type { AtTheMoneyTermPoint } from "./atTheMoneyTerms";
 import type { SpotHistoryMessage } from "./spotHistory";
 import { UnderlyingHero } from "./UnderlyingHero";
 
@@ -19,11 +20,17 @@ function boardOf(spotPrice: number): TraderBoard {
   return application.board;
 }
 
-function hero(board: TraderBoard, history: SpotHistoryMessage) {
+function hero(board: TraderBoard, history: SpotHistoryMessage, terms: AtTheMoneyTermPoint[] = []) {
   const readSpotHistory = vi.fn(async () => history);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <UnderlyingHero board={board} rows={buildStrikeRows(board)} now={now} readSpotHistory={readSpotHistory} />
+      <UnderlyingHero
+        board={board}
+        rows={buildStrikeRows(board)}
+        now={now}
+        readSpotHistory={readSpotHistory}
+        readTerms={async () => terms}
+      />
     </QueryClientProvider>,
   );
   return readSpotHistory;
@@ -88,5 +95,27 @@ describe("underlying hero of the client", () => {
     expect(document.querySelector(".underlying-hero-change")).toBeNull();
     expect(screen.queryByRole("img")).toBeNull();
     expect(spaced(screen.getByTestId("hero-spot").textContent)).toBe(spaced(formattersFor("fr").price.format(60_000)));
+  });
+
+  it("shows the at-the-money volatility of the nearest expiries in days", async () => {
+    const history = { SampledAtUnixMilliseconds: [], Prices: [], PriceADayBefore: null, Spot: null };
+    hero(boardOf(60_000), history, [
+      { YearsToExpiry: 30 / 365, AtTheMoneyVolatility: 0.52 },
+      { YearsToExpiry: 7 / 365, AtTheMoneyVolatility: 0.55 },
+    ]);
+
+    const terms = await screen.findByRole("list", { name: i18next.t("client.market.terms") });
+    expect(Array.from(terms.querySelectorAll("li"), (term) => term.textContent)).toEqual([
+      `${i18next.t("client.market.termDays", { count: 7 })}${formattersFor("fr").volatility.format(0.55)}`,
+      `${i18next.t("client.market.termDays", { count: 30 })}${formattersFor("fr").volatility.format(0.52)}`,
+    ]);
+  });
+
+  it("shows no term structure for a single expiry", async () => {
+    const history = { SampledAtUnixMilliseconds: [], Prices: [], PriceADayBefore: null, Spot: null };
+    hero(boardOf(60_000), history, [{ YearsToExpiry: 7 / 365, AtTheMoneyVolatility: 0.55 }]);
+
+    await screen.findByRole("region");
+    expect(screen.queryByRole("list", { name: i18next.t("client.market.terms") })).toBeNull();
   });
 });

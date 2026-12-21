@@ -105,6 +105,11 @@ const clientMessageTree = {
       },
       nearExpiryTitle: { fr: "Échéances proches", en: "Expiries close" },
       timeline: { fr: "Échéances de vos positions", en: "Expiries of your positions" },
+      day: { fr: "Résultat du jour (estimé)", en: "Day (estimate)" },
+      dayHint: {
+        fr: "Estimé sur le mouvement du sous-jacent en 24 heures, au second ordre, et une journée de décroissance ; le mouvement de volatilité n'est pas compté.",
+        en: "Estimated from the move of the underlying over 24 hours, second order, and a day of decay; the volatility move is not counted.",
+      },
       timelinePositions_one: { fr: "{{count}} position", en: "{{count}} position" },
       timelinePositions_other: { fr: "{{count}} positions", en: "{{count}} positions" },
       nearExpiry_one: {
@@ -158,6 +163,9 @@ const clientMessageTree = {
       forward: { fr: "Forward à l'échéance", en: "Forward at expiry" },
       atTheMoneyVolatility: { fr: "Volatilité implicite à la monnaie", en: "At-the-money implied volatility" },
       change: { fr: "{{amount}} ({{ratio}}) sur 24 h", en: "{{amount}} ({{ratio}}) over 24 h" },
+      terms: { fr: "Volatilité à la monnaie par échéance", en: "At-the-money volatility by expiry" },
+      termDays_one: { fr: "{{count}} j", en: "{{count}} d" },
+      termDays_other: { fr: "{{count}} j", en: "{{count}} d" },
       sparkline: {
         fr: "Sous-jacent sur 24 heures, de {{lowest}} à {{highest}}",
         en: "Underlying over 24 hours, from {{lowest}} to {{highest}}",

@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import type { StrikeRow } from "../chains/strikeRows";
 import type { TraderBoard } from "../chains/traderBoard";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { AtTheMoneyTermStrip } from "./AtTheMoneyTermStrip";
+import { describeAtTheMoneyTerms } from "./atTheMoneyTerms";
 import { marketContextOf } from "./marketContext";
 import {
   atTheMoneyVolatilityOf,
@@ -20,6 +22,7 @@ type UnderlyingHeroProps = {
   rows: readonly StrikeRow[];
   now: number;
   readSpotHistory?: typeof describeSpotHistory;
+  readTerms?: typeof describeAtTheMoneyTerms;
 };
 
 export function UnderlyingHero({
@@ -27,6 +30,7 @@ export function UnderlyingHero({
   rows,
   now,
   readSpotHistory = describeSpotHistory,
+  readTerms = describeAtTheMoneyTerms,
 }: Readonly<UnderlyingHeroProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -82,6 +86,7 @@ export function UnderlyingHero({
           </div>
         ))}
       </dl>
+      <AtTheMoneyTermStrip underlyingSymbol={context.underlyingSymbol} readTerms={readTerms} />
     </section>
   );
 }

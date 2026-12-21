@@ -1,3 +1,8 @@
+export type AtTheMoneyTermPointMessage = {
+  YearsToExpiry: number;
+  AtTheMoneyVolatility: number;
+};
+
 export type AutoPricingRuleMessage = {
   UnderlyingSymbol: string | null;
   MinimumQuantity: string;
@@ -281,6 +286,7 @@ export type OptionChainHubInvocations = {
     expectedVersion: number,
     reason: string | null,
   ) => DeskVolatilityMarksChangeMessage;
+  DescribeAtTheMoneyTermStructure: (underlyingSymbol: string) => AtTheMoneyTermPointMessage[];
   DescribeDeskVolatilityMarks: (underlyingSymbol: string, expiryDate: string) => DeskVolatilityMarksMessage;
   DescribePricingInputs: (underlyingSymbol: string, expiryDate: string) => PricingInputsMessage | null;
   DescribeSpotHistory: (underlyingSymbol: string) => SpotHistoryMessage;

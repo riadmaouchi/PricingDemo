@@ -15,6 +15,8 @@ import { useDeskClock } from "../shell/deskClock";
 import { useNow } from "../shell/useNow";
 import { csvOf, exportFileNameOf, filteredBy, type OutcomeFilter, outcomeFilters } from "./activityExport";
 import { askAgainOf, storyEndOf } from "./activityStory";
+import { ExecutionQuality } from "./ExecutionQuality";
+import { executionQualityOf } from "./executionReport";
 import { LivePortfolio } from "./LivePortfolio";
 import { portfolioOf } from "./portfolio";
 import "./OwnTrades.css";
@@ -42,6 +44,7 @@ export type OwnRequest = {
   tradeSide: string | null;
   tradePrice: number | null;
   rejectionReason: string | null;
+  screenMidAtTrade?: number | null | undefined;
 };
 
 export const ownRequestsPath = "/api/request-history/mine";
@@ -133,6 +136,7 @@ export function OwnTrades({
       {withPortfolio && (requests.data ?? []).length > 0 && (
         <OwnPortfolio requests={requests.data ?? []} onTrade={onTrade} onShowChain={onShowChain} />
       )}
+      <ExecutionQuality windows={executionQualityOf(requests.data ?? [], now)} />
       <h2 className="panel-title">{t("trades.title")}</h2>
       {(requests.data ?? []).length > 0 && (
         <div className="own-trades-tools">

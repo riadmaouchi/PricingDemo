@@ -12,7 +12,7 @@ public sealed record ArchivedLeg(Guid OptionId, string UnderlyingSymbol, DateOnl
 
 public sealed record ArchivedDecision(DateTimeOffset DecidedAt, string DecidedBy, string Kind, string Detail);
 
-public sealed record ArchivedTrade(Guid TradeId, string ClientSide, decimal Price);
+public sealed record ArchivedTrade(Guid TradeId, string ClientSide, decimal Price, decimal? ScreenMidAtTrade = null);
 
 public sealed record ArchivedMarkOut(long HorizonInMilliseconds, decimal PackageMid, decimal DeskMarkOutPerPackage, DateTimeOffset ReadAt);
 

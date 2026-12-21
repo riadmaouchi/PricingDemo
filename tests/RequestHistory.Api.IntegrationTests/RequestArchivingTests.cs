@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using HttpApiConventions;
 using Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Quoting.Contracts;
@@ -204,6 +205,35 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
         own[0].GetProperty("rejectionReason").GetString().ShouldBe("too large");
         own.EnumerateArray().SelectMany(request => request.EnumerateObject().Select(property => property.Name)).ShouldNotContain("decisions");
         own.EnumerateArray().SelectMany(request => request.EnumerateObject().Select(property => property.Name)).ShouldNotContain("clientId");
+    }
+
+    [Fact]
+    public async Task A_client_reads_the_screen_mid_of_its_trade_only_where_the_gateway_says_the_screen_may_be_shown()
+    {
+        var bob = $"client-{Guid.NewGuid():N}";
+        await PublishAsync(Settled("Accepted", bob) with { ScreenMidAtTrade = 3_040m });
+
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestAccessTokens.IssueForSubject(bob, "request-history.read-own"));
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(ArchivingTimeout);
+        JsonElement hidden;
+        while (true)
+        {
+            hidden = await client.GetFromJsonAsync<JsonElement>("/v1/requests/mine", timeout.Token);
+            if (hidden.GetArrayLength() == 1)
+            {
+                break;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(200), timeout.Token);
+        }
+
+        client.DefaultRequestHeaders.Add(VenueQuotesLicence.HeaderName, VenueQuotesLicence.Shown);
+        var shown = await client.GetFromJsonAsync<JsonElement>("/v1/requests/mine", timeout.Token);
+
+        hidden[0].GetProperty("screenMidAtTrade").ValueKind.ShouldBe(JsonValueKind.Null);
+        shown[0].GetProperty("screenMidAtTrade").GetDecimal().ShouldBe(3_040m);
     }
 
     [Fact]

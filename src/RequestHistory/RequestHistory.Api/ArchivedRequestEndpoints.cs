@@ -19,7 +19,7 @@ public static class ArchivedRequestEndpoints
         endpoints.MapGroup("/requests").WithTags("Request history")
             .MapGet("/mine", BrowseOwnAsync)
             .WithName("browseOwnSettledRequests")
-            .WithSummary("Browse the settled requests for stream of the signed-in client, newest first: outcome and trade, without the decisions of the desk.")
+            .WithSummary("Browse the settled requests for stream of the signed-in client, newest first: outcome and trade, without the decisions of the desk; the screen mid at the trade only where the gateway says the venues' screen may be shown.")
             .RequireScope(RequestHistoryApiScopes.ReadOwn);
         endpoints.MapGroup("/requests").WithTags("Request history")
             .MapGet("/decisions", ExportDecisions)
@@ -91,6 +91,7 @@ public static class ArchivedRequestEndpoints
 
     private static async Task<Results<Ok<IReadOnlyList<OwnRequestResponse>>, ForbidHttpResult>> BrowseOwnAsync(
         ClaimsPrincipal user,
+        HttpRequest request,
         BrowseRequestHistory browse,
         CancellationToken cancellationToken,
         string? underlyingSymbol = null,
@@ -102,6 +103,7 @@ public static class ArchivedRequestEndpoints
         }
 
         var requests = await browse.BrowseAsync(RequestHistoryQuery.Of(clientId, underlyingSymbol, null, null, limit), cancellationToken);
-        return TypedResults.Ok((IReadOnlyList<OwnRequestResponse>)[.. requests.Select(OwnRequestResponse.Of)]);
+        var showsVenueQuotes = VenueQuotesLicence.IsShownTo(request);
+        return TypedResults.Ok((IReadOnlyList<OwnRequestResponse>)[.. requests.Select(archived => OwnRequestResponse.Of(archived, showsVenueQuotes))]);
     }
 }

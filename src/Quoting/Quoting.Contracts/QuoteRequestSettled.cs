@@ -27,4 +27,5 @@ public sealed record QuoteRequestSettled(
     decimal? TradePrice,
     string? RejectionReason,
     IReadOnlyList<SettledRequestDecision> Decisions,
-    IReadOnlyList<SettledMarkOut>? MarkOuts = null);
+    IReadOnlyList<SettledMarkOut>? MarkOuts = null,
+    decimal? ScreenMidAtTrade = null);

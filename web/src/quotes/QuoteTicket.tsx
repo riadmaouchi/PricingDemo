@@ -12,6 +12,7 @@ import { type BrowserAlerts, notificationAlerts, useBrowserAlertPermission } fro
 import { useClientQuoteRequests } from "./clientQuoteRequests";
 import { useLaterExpiryOption } from "./laterExpiryOption";
 import { PayoffPreview } from "./PayoffPreview";
+import { PresetPicture } from "./PresetPicture";
 import type { PayoffLeg } from "./payoff";
 import { priceImprovementOf, type SeenPrice } from "./priceImprovement";
 import {
@@ -164,7 +165,9 @@ function QuoteRequestForm({
   onTypedQuantity,
   isSending,
   onRequest,
+  right,
 }: Readonly<{
+  right: PayoffLeg["right"];
   strategyKindsOffered: readonly StrategyKind[];
   strategyKind: StrategyKind;
   onStrategyKind: (kind: StrategyKind) => void;
@@ -196,6 +199,7 @@ function QuoteRequestForm({
               variant={strategyKind === kind ? "secondary" : "outline"}
               onClick={() => onStrategyKind(kind)}
             >
+              <PresetPicture kind={kind} right={right} />
               {t(`quotes.strategy.${kind}`)}
             </Button>
           ))}
@@ -584,6 +588,7 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
         )}
         {stream === null ? (
           <QuoteRequestForm
+            right={option.right}
             strategyKindsOffered={strategyKindsOffered}
             strategyKind={strategyKind}
             onStrategyKind={setStrategyKind}

@@ -25,6 +25,7 @@ import { explorationStrategyOf } from "./concurrencyExploration.js";
 import { installedWithPodReports, referenceDataReconciledOnce, smokeTestsWithPlatformReport } from "./platformInstall.js";
 import { k3sRegistries, platformImageReference, platformImageRegistry } from "./platformRegistry.js";
 import { ciImageReferencesOf, registryOfReference, reuseSummaryOf } from "./ciImages.js";
+import { storyReferencesVerdict } from "./storyReferences.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:a0a791b4c4c8256cd3dcb83006c110222cfdd806fbce556604ccf8da02b24bff";
@@ -77,6 +78,8 @@ const keptReports: {
   flaky: FlakyTests[];
 } = { tests: [], others: [], sarif: [], flaky: [] };
 let deskTestedOnce: Promise<Container> | undefined;
+let writtenStoryReferences: Directory | undefined;
+let storyReferenceDifferences: Directory | undefined;
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
 const testProjectsNeedingContainers = [".IntegrationTests", ".ContractTests"];
 
@@ -949,14 +952,42 @@ export class PricingPlatform {
       workspace.withExec(["npm", "run", "lint"]).withExec(["npm", "run", "knip"]).stdout(),
       this.deskTested().then((tested) => tested.stdout()),
       this.deskBuild().withExec(["npm", "run", "bundle:budget"]).withExec(["npm", "run", "bundle:client-leaks"]).stdout(),
-      this.deskComponentStories().stdout(),
+      this.deskStoryReferences(),
     ]);
     return outcomes.join("\n");
   }
 
   @func()
-  deskComponentStories(): Container {
-    return this.webWorkspace().withExec(["npm", "run", "build-storybook"]);
+  async deskStoryReferences(): Promise<string> {
+    const deskNode = dag.container().from(deskNodeOnDebianImage);
+    const photographed = dag
+      .container()
+      .from(playwrightImage)
+      .withDirectory("/usr/local/lib/node_modules/npm", deskNode.directory("/usr/local/lib/node_modules/npm"))
+      .withFile("/usr/local/bin/node", deskNode.file("/usr/local/bin/node"))
+      .withExec(["ln", "-sf", "/usr/local/lib/node_modules/npm/bin/npm-cli.js", "/usr/local/bin/npm"])
+      .withExec(["ln", "-sf", "/usr/local/lib/node_modules/npm/bin/npx-cli.js", "/usr/local/bin/npx"])
+      .withMountedCache("/root/.npm", dag.cacheVolume("npm-cache"))
+      .withDirectory("/web", this.source.directory("web"), { exclude: ["node_modules", "dist", "storybook-static", "test-results"] })
+      .withWorkdir("/web")
+      .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict"])
+      .withExec(["npm", "run", "build-storybook"])
+      .withExec(["sh", "-c", "mkdir -p stories-visual/references && ls stories-visual/references > /tmp/references-before.txt"])
+      .withExec(["npx", "playwright", "test", "-c", "playwright.stories.config.ts", "--update-snapshots=missing"], { expect: ReturnType.Any });
+    const exitCode = await photographed.exitCode();
+    const output = (await photographed.stdout()).slice(-4000);
+    const before = (await photographed.file("/tmp/references-before.txt").contents()).split("\n").filter((name) => name.length > 0);
+    const verdict = storyReferencesVerdict(before, await photographed.directory("/web/stories-visual/references").entries(), exitCode, output);
+    if (verdict.written.length > 0) {
+      writtenStoryReferences = photographed.directory("/web/stories-visual/references");
+    }
+    if (exitCode !== 0) {
+      storyReferenceDifferences = photographed.directory("/web/test-results");
+    }
+    if (!verdict.passed) {
+      throw new Error(verdict.message);
+    }
+    return verdict.message;
   }
 
   @func()
@@ -1058,6 +1089,12 @@ export class PricingPlatform {
       if (testReports) {
         reports = reports.withDirectory("desk-tests", testReports);
       }
+    }
+    if (writtenStoryReferences) {
+      reports = reports.withDirectory("story-references", writtenStoryReferences);
+    }
+    if (storyReferenceDifferences) {
+      reports = reports.withDirectory("story-differences", storyReferenceDifferences);
     }
     return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary("desk", passed, detail, []));
   }

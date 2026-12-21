@@ -110,4 +110,36 @@ describe("command palette", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(readUnderlyings).not.toHaveBeenCalled();
   });
+
+  it("opens an expiry of the underlying on screen that still trades, on the chain view", async () => {
+    const onViewChange = vi.fn();
+    const onChainChange = vi.fn();
+    render(
+      withQueries(
+        <CommandPalette
+          isOpen
+          onOpenChange={vi.fn()}
+          availableViews={["chain"]}
+          onViewChange={onViewChange}
+          onChainChange={onChainChange}
+          readUnderlyings={async () => []}
+          underlyingSymbol="ETH"
+          readExpiries={async () => ["2026-11-27", "2026-12-25"]}
+        />,
+      ),
+    );
+    const palette = screen.getByRole("dialog", { name: i18next.t("palette.title") });
+    const christmas = `ETH ${formattersFor("fr").expiry.format(new Date("2026-12-25T00:00:00Z"))}`;
+
+    expect(await within(palette).findByText(i18next.t("palette.expiries", { underlying: "ETH" }))).toBeInTheDocument();
+    expect(
+      within(palette).queryByRole("option", {
+        name: `ETH ${formattersFor("fr").expiry.format(new Date("2026-11-27T00:00:00Z"))}`,
+      }),
+    ).toBeNull();
+    fireEvent.click(within(palette).getByRole("option", { name: christmas }));
+
+    expect(onChainChange).toHaveBeenCalledWith({ underlyingSymbol: "ETH", expiryDate: "2026-12-25" });
+    expect(onViewChange).toHaveBeenCalledWith("chain");
+  });
 });

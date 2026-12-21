@@ -41,6 +41,7 @@ jobs:
       tested-projects: ${{ steps.plan.outputs.tested-projects }}
       benchmark-classes: ${{ steps.plan.outputs.benchmark-classes }}
       builds: ${{ steps.plan.outputs.builds }}
+      ci-images: ${{ steps.ci-images.outputs.references }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -96,6 +97,9 @@ jobs:
           echo "tested-projects=$(jq -r .testedProjects <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "benchmark-classes=$(jq -r '.benchmarkClasses // ""' <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "builds=$(jq -r .builds <<<"$result")" >> "$GITHUB_OUTPUT"
+      - name: Platform images named by their content, reused when the night published them
+        id: ci-images
+        run: echo "references=$(node ci/plan/ciImagesCommand.ts "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/pricing-ci")" >> "$GITHUB_OUTPUT"
 
   build:
     needs: plan
@@ -129,6 +133,7 @@ jobs:
     permissions:
       actions: write
       contents: read
+      packages: read
       pull-requests: write
       security-events: write
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.groups != '[]' }}
@@ -183,6 +188,7 @@ jobs:
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         env:
           SONAR_TOKEN: ${{ matrix.group == 'quality' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && secrets.SONAR_TOKEN || '' }}
+          CI_IMAGES_TOKEN: ${{ matrix.group == 'platform' && github.token || '' }}
         with:
           version: "0.21.12"
           verb: call
@@ -201,6 +207,7 @@ jobs:
             ${{ matrix.group == 'quality' && github.event_name == 'pull_request' && format('--pull-request={0} --pull-request-branch={1} --pull-request-base={2}', github.event.pull_request.number, github.head_ref, github.base_ref) || '' }}
             ${{ matrix.group == 'quality' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && '--branch=main' || '' }}
             ${{ matrix.group == 'contracts' && '--contract-baseline=.contract-baseline --breaking-change-declared=${BREAKING_CHANGE_DECLARED}' || '' }}
+            ${{ matrix.group == 'platform' && !github.event.pull_request.head.repo.fork && format('--ci-images={0} --ci-images-username=github-actions --ci-images-token=env:CI_IMAGES_TOKEN', needs.plan.outputs.ci-images) || '' }}
             ${{ matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && '--exploration-iterations=3000' || '' }}
             ${{ matrix.group == 'benchmarks' && needs.plan.outputs.benchmark-classes != '' && format('--benchmark-classes={0}', needs.plan.outputs.benchmark-classes) || '' }}
             export --path=ci-reports
@@ -306,6 +313,41 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           FAILED_GROUP: check (${{ matrix.group }})
         run: node ci/cli/stopAfterFailureCommand.ts "$FAILED_GROUP"
+
+  ci-images:
+    needs: plan
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.base-ref == '' && github.ref == 'refs/heads/main') }}
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Room for the Dagger engine, freed in the background
+        run: sudo systemd-run --quiet --unit=free-runner-disk rm -rf /usr/local/lib/android /usr/share/dotnet
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Dagger engine image from the Actions cache, filled by the plan job
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/dagger-engine-image.tar
+          key: dagger-engine-v0.21.12
+          fail-on-cache-miss: true
+      - name: Dagger engine image loaded
+        run: docker load --quiet --input "$RUNNER_TEMP/dagger-engine-image.tar"
+      - name: Dagger engine reading Docker Hub through a mirror
+        uses: ./.github/actions/dagger-engine-through-a-mirror
+      - name: Platform images of main published under their content, for the platform checks of pull requests
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        env:
+          CI_IMAGES_TOKEN: ${{ github.token }}
+        with:
+          version: "0.21.12"
+          verb: call
+          args: >-
+            publish-ci-images
+            --ci-images=${{ needs.plan.outputs.ci-images }}
+            --username=github-actions
+            --token=env:CI_IMAGES_TOKEN
 
   checks:
     needs: [plan, build, check]

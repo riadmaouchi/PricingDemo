@@ -10,10 +10,12 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { tradingAndExpired } from "../chains/expiryCalendar";
 import { favouriteKey } from "../chains/favouriteChains";
 import type { ChainSelection } from "../chains/useOptionChainStream";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
+import { useDeskClock } from "./deskClock";
 import { viewShortcutOf } from "./deskShortcuts";
 import { type DeskView, deskViewOptions } from "./TopBar";
 
@@ -29,6 +31,8 @@ type CommandPaletteProps = {
   onShowShortcuts?: () => void;
   onSignOut?: () => void;
   readUnderlyings?: () => Promise<string[]>;
+  underlyingSymbol?: string;
+  readExpiries?: (underlyingSymbol: string) => Promise<string[]>;
 };
 
 export function CommandPalette({
@@ -41,6 +45,8 @@ export function CommandPalette({
   onShowShortcuts,
   onSignOut,
   readUnderlyings = () => readFromGateway<string[]>(paletteUnderlyingsPath),
+  underlyingSymbol,
+  readExpiries = (underlying) => readFromGateway<string[]>(`/api/instruments/underlyings/${underlying}/expiries`),
 }: Readonly<CommandPaletteProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -50,6 +56,14 @@ export function CommandPalette({
     enabled: isOpen && onChainChange !== undefined,
     staleTime: 60_000,
   });
+  const expiries = useQuery({
+    queryKey: ["expiries", underlyingSymbol],
+    queryFn: () => readExpiries(underlyingSymbol ?? ""),
+    enabled: isOpen && onChainChange !== undefined && Boolean(underlyingSymbol),
+    staleTime: 60_000,
+  });
+  const now = useDeskClock().now();
+  const tradingExpiries = tradingAndExpired(expiries.data ?? [], now).trading;
   const run = (action: () => void) => () => {
     action();
     onOpenChange(false);
@@ -93,6 +107,22 @@ export function CommandPalette({
                     })}
                   >
                     {chainNameOf(chain)}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {onChainChange && underlyingSymbol && tradingExpiries.length > 0 && (
+              <CommandGroup heading={t("palette.expiries", { underlying: underlyingSymbol })}>
+                {tradingExpiries.map((expiryDate) => (
+                  <CommandItem
+                    key={expiryDate}
+                    value={`${chainNameOf({ underlyingSymbol, expiryDate })} ${expiryDate}`}
+                    onSelect={run(() => {
+                      onChainChange({ underlyingSymbol, expiryDate });
+                      onViewChange("chain");
+                    })}
+                  >
+                    {chainNameOf({ underlyingSymbol, expiryDate })}
                   </CommandItem>
                 ))}
               </CommandGroup>

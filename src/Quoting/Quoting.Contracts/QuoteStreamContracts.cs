@@ -99,7 +99,8 @@ public sealed record AcceptanceOutcome(
     [property: Id(0)] bool IsAccepted,
     [property: Id(1)] string? Rejection,
     [property: Id(2)] Guid? TradeId,
-    [property: Id(3)] decimal? Price);
+    [property: Id(3)] decimal? Price,
+    [property: Id(4)] decimal? AcceptableQuantity = null);
 
 [GenerateSerializer]
 [Alias("Quoting.QuoteStreamUnavailableException")]
@@ -207,6 +208,9 @@ public interface IQuoteStreamGrain : IGrainWithGuidKey
     [Alias("Accept")]
     Task<AcceptanceOutcome> AcceptAsync(long quoteVersion, string side, decimal? seenPrice);
 
+    [Alias("AcceptPart")]
+    Task<AcceptanceOutcome> AcceptPartAsync(long quoteVersion, string side, decimal? seenPrice, decimal quantity);
+
     [Alias("Cancel")]
     Task CancelAsync();
 
@@ -266,6 +270,9 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
 
     [Alias("ReleaseExposure")]
     Task ReleaseExposureAsync(IReadOnlyList<DeskChainGreeks> trade);
+
+    [Alias("AcceptableExposureShare")]
+    Task<decimal> AcceptableExposureShareAsync(IReadOnlyList<DeskChainGreeks> trade);
 
     [Alias("Hedge")]
     Task<HedgeOutcome> HedgeAsync(string underlyingSymbol, string side, decimal units, string decidedBy);

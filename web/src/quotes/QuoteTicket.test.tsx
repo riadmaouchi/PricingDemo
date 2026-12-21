@@ -45,6 +45,16 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
         Rejection: null,
         TradeId: "trade-1",
         Price: "3615",
+        AcceptableQuantity: null,
+      }),
+    ),
+    acceptPart: vi.fn(
+      async (): Promise<QuoteAcceptanceMessage> => ({
+        IsAccepted: true,
+        Rejection: null,
+        TradeId: "trade-1",
+        Price: "3615",
+        AcceptableQuantity: null,
       }),
     ),
     cancel: vi.fn(async () => {}),
@@ -410,13 +420,60 @@ describe("quote ticket", () => {
 
   it("tells why a hit was refused, a missing reason as a stream no longer open", async () => {
     const { client } = await streaming();
-    client.accept.mockResolvedValueOnce({ IsAccepted: false, Rejection: null, TradeId: null, Price: null });
+    client.accept.mockResolvedValueOnce({
+      IsAccepted: false,
+      Rejection: null,
+      TradeId: null,
+      Price: null,
+      AcceptableQuantity: null,
+    });
 
     fireEvent.click(
       screen.getByRole("button", { name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }) }),
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("quotes.rejection.NotStreaming"));
+  });
+
+  it("offers the part of the request the desk can trade, hit in one click at the price shown", async () => {
+    const { client } = await streaming();
+    client.accept.mockResolvedValueOnce({
+      IsAccepted: false,
+      Rejection: "PremiumTooLarge",
+      TradeId: null,
+      Price: null,
+      AcceptableQuantity: "2",
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }) }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("quotes.rejection.PremiumTooLarge"));
+    expect(screen.getByText(/^Le desk peut traiter 2 des/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("quotes.partial.buy", { quantity: "2" }) }));
+
+    await waitFor(() => expect(client.acceptPart).toHaveBeenCalledWith("request-1", 1, "Buy", "3615", "2"));
+    expect(screen.queryByRole("button", { name: i18next.t("quotes.partial.buy", { quantity: "2" }) })).toBeNull();
+  });
+
+  it("offers nothing when the desk can trade no part of the request", async () => {
+    const { client } = await streaming();
+    client.accept.mockResolvedValueOnce({
+      IsAccepted: false,
+      Rejection: "NetDeltaTooLarge",
+      TradeId: null,
+      Price: null,
+      AcceptableQuantity: null,
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }) }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("quotes.rejection.NetDeltaTooLarge"));
+    expect(document.querySelector(".quote-partial-offer")).toBeNull();
+    expect(client.acceptPart).not.toHaveBeenCalled();
   });
 
   it("explains a hit that fails, and clears the notice once a hit goes through", async () => {

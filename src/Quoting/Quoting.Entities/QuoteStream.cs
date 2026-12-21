@@ -19,6 +19,7 @@ public enum AcceptanceRejection
     StaleQuote,
     QuoteExpired,
     MarketDataStale,
+    QuantityNotOffered,
 }
 
 public readonly record struct Acceptance(Trade? Trade, AcceptanceRejection? Rejection)
@@ -355,9 +356,22 @@ public sealed class QuoteStream
     public Acceptance Accept(long quoteVersion, ClientSide side, Guid tradeId, DateTimeOffset now) =>
         Accept(quoteVersion, side, seenPrice: null, tradeId, now);
 
-    public Acceptance Accept(long quoteVersion, ClientSide side, decimal? seenPrice, Guid tradeId, DateTimeOffset now)
+    public decimal QuantityStep => 1m / Pow10(Quantity.Scale);
+
+    private static decimal Pow10(int exponent) => exponent == 0 ? 1m : 10m * Pow10(exponent - 1);
+
+    public decimal? PartOf(decimal share)
     {
-        var rejection = RefusalOf(quoteVersion, side, seenPrice, now);
+        var part = Math.Floor(Quantity * Math.Clamp(share, 0m, 1m) / QuantityStep) * QuantityStep;
+        return part > 0 && part < Quantity ? part : null;
+    }
+
+    public bool Offers(decimal quantity) => quantity > 0 && quantity <= Quantity && quantity % QuantityStep == 0;
+
+    public Acceptance Accept(long quoteVersion, ClientSide side, decimal? seenPrice, Guid tradeId, DateTimeOffset now, decimal? quantity = null)
+    {
+        var traded = quantity ?? Quantity;
+        var rejection = Offers(traded) ? RefusalOf(quoteVersion, side, seenPrice, now) : AcceptanceRejection.QuantityNotOffered;
         if (rejection is { } refused)
         {
             if (refused != AcceptanceRejection.NotStreaming)
@@ -371,10 +385,10 @@ public sealed class QuoteStream
         var quote = CurrentQuote!.Value;
         var price = quote.PriceFor(side)!.Value;
         Status = QuoteStreamStatus.Accepted;
-        Trade = new Trade(tradeId, RequestId, ClientId, Option, side, Quantity, price, quote.Version, now, quote.VolatilityShift, quote.PricedWith);
-        LegFills = Strategy.Allocate(tradeId, side, Quantity, price, lastLegInputs);
+        Trade = new Trade(tradeId, RequestId, ClientId, Option, side, traded, price, quote.Version, now, quote.VolatilityShift, quote.PricedWith);
+        LegFills = Strategy.Allocate(tradeId, side, traded, price, lastLegInputs);
         CurrentQuote = null;
-        Record(now, ClientId, StreamDecisionKind.Traded, Invariant($"{side} {Quantity} at {price} (v{quote.Version})"));
+        Record(now, ClientId, StreamDecisionKind.Traded, Invariant($"{side} {traded} at {price} (v{quote.Version})"));
         return new Acceptance(Trade, null);
     }
 
@@ -488,20 +502,24 @@ public sealed class QuoteStream
         return new AutomaticQuote(executableBid, Math.Max(ask, tickSize), sizeTicksOnBid, sizeTicksOnAsk);
     }
 
-    public TradeExposure ExposureAt(decimal packagePrice)
+    public TradeExposure ExposureAt(decimal packagePrice) => ExposureAt(packagePrice, Quantity);
+
+    public TradeExposure ExposureAt(decimal packagePrice, decimal quantity)
     {
         var legs = Strategy.Legs
             .Select(leg => (leg.Ratio, Inputs: lastLegInputs.TryGetValue(leg.Option.OptionId, out var inputs) ? inputs : lastInputs))
             .ToArray();
         return new TradeExposure(
-            Quantity * legs.Sum(leg => leg.Ratio),
-            Math.Abs(packagePrice) * Quantity,
-            Quantity * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.TheoreticalValue))),
-            Quantity * legs.Sum(leg => leg.Ratio * AmountOf(leg.Inputs.Conditions.SpotPrice)),
-            Quantity * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.Conditions.Vega) / 100)));
+            quantity * legs.Sum(leg => leg.Ratio),
+            Math.Abs(packagePrice) * quantity,
+            quantity * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.TheoreticalValue))),
+            quantity * legs.Sum(leg => leg.Ratio * AmountOf(leg.Inputs.Conditions.SpotPrice)),
+            quantity * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.Conditions.Vega) / 100)));
     }
 
-    public IReadOnlyList<ChainGreeks> DeskGreeksOf(ClientSide side)
+    public IReadOnlyList<ChainGreeks> DeskGreeksOf(ClientSide side) => DeskGreeksOf(side, Quantity);
+
+    public IReadOnlyList<ChainGreeks> DeskGreeksOf(ClientSide side, decimal quantity)
     {
         var deskSign = side == ClientSide.Buy ? -1 : 1;
         return
@@ -512,8 +530,8 @@ public sealed class QuoteStream
                 .Select(chain => new ChainGreeks(
                     chain.Key.UnderlyingSymbol,
                     chain.Key.ExpiryDate,
-                    chain.Sum(entry => deskSign * entry.leg.Sign * entry.leg.Ratio * Quantity * AmountOf(entry.Inputs.Conditions.Delta * entry.Inputs.Conditions.SpotPrice)),
-                    chain.Sum(entry => deskSign * entry.leg.Sign * entry.leg.Ratio * Quantity * AmountOf(entry.Inputs.Conditions.Vega / 100)))),
+                    chain.Sum(entry => deskSign * entry.leg.Sign * entry.leg.Ratio * quantity * AmountOf(entry.Inputs.Conditions.Delta * entry.Inputs.Conditions.SpotPrice)),
+                    chain.Sum(entry => deskSign * entry.leg.Sign * entry.leg.Ratio * quantity * AmountOf(entry.Inputs.Conditions.Vega / 100)))),
         ];
     }
 

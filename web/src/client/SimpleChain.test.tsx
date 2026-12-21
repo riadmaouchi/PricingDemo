@@ -12,7 +12,7 @@ import { atTheMoneyVolatilityOf } from "./spotHistory";
 vi.mock("../quotes/QuoteTicket", () => ({ QuoteTicket: () => null }));
 vi.mock("./spotHistory", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./spotHistory")>()),
-  describeSpotHistory: async () => ({ SampledAtUnixMilliseconds: [], Prices: [], PriceADayBefore: null }),
+  describeSpotHistory: async () => ({ SampledAtUnixMilliseconds: [], Prices: [], PriceADayBefore: null, Spot: null }),
 }));
 
 const now = Date.UTC(2026, 11, 3, 10, 0, 0);

@@ -1,4 +1,6 @@
+import { CloudOffIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { EmptyState } from "@/components/kit/EmptyState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDeskClock } from "../shell/deskClock";
 import { MarketDataProviders } from "./MarketDataProviders";
@@ -22,11 +24,15 @@ export function MarketsView({ underlyingSymbol, readVenueHealth = describeVenues
             <CardDescription>{t("markets.spotIndexHint")}</CardDescription>
           </CardHeader>
           <CardContent>
-            {venueHealth.isError ? (
-              <p className="panel-hint panel-hint--alert">{t("markets.unavailable")}</p>
-            ) : (
-              <SpotIndexTable health={venueHealth.data ?? []} now={now} />
+            {venueHealth.isError && (
+              <EmptyState
+                tone="error"
+                icon={<CloudOffIcon size={18} />}
+                title={t("markets.unavailable")}
+                hint={t("markets.unavailableHint")}
+              />
             )}
+            {!venueHealth.isError && <SpotIndexTable health={venueHealth.data ?? []} now={now} />}
           </CardContent>
         </Card>
         <Card size="sm" role="region" aria-label={t("markets.optionQuotes")}>

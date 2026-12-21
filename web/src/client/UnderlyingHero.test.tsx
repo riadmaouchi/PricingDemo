@@ -35,6 +35,7 @@ describe("underlying hero of the client", () => {
       SampledAtUnixMilliseconds: [now - 3_600_000, now - 1_800_000],
       Prices: [58_000, 59_000],
       PriceADayBefore: 57_000,
+      Spot: null,
     });
 
     const formatters = formattersFor("fr");
@@ -62,7 +63,12 @@ describe("underlying hero of the client", () => {
   });
 
   it("tells a fall in the colour of a loss", async () => {
-    hero(boardOf(55_000), { SampledAtUnixMilliseconds: [now - 60_000], Prices: [56_000], PriceADayBefore: 56_000 });
+    hero(boardOf(55_000), {
+      SampledAtUnixMilliseconds: [now - 60_000],
+      Prices: [56_000],
+      PriceADayBefore: 56_000,
+      Spot: null,
+    });
 
     await waitFor(() =>
       expect(document.querySelector(".underlying-hero-change")).toHaveClass("underlying-hero-change--down"),
@@ -71,7 +77,12 @@ describe("underlying hero of the client", () => {
   });
 
   it("shows no change and no drawing before a day of prices is kept", async () => {
-    const readSpotHistory = hero(boardOf(60_000), { SampledAtUnixMilliseconds: [], Prices: [], PriceADayBefore: null });
+    const readSpotHistory = hero(boardOf(60_000), {
+      SampledAtUnixMilliseconds: [],
+      Prices: [],
+      PriceADayBefore: null,
+      Spot: null,
+    });
 
     await waitFor(() => expect(readSpotHistory).toHaveBeenCalled());
     expect(document.querySelector(".underlying-hero-change")).toBeNull();

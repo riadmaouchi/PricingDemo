@@ -207,3 +207,7 @@ export function nudgeWidget(
     ),
   }));
 }
+
+export function widgetsInReadingOrder<Placed extends { x: number; y: number }>(widgets: readonly Placed[]): Placed[] {
+  return [...widgets].sort((first, second) => first.y - second.y || first.x - second.x);
+}

@@ -15,6 +15,7 @@ import {
   renameWorkspace,
   type UserWorkspaces,
   userWorkspacesOf,
+  widgetsInReadingOrder,
 } from "./workspaces";
 
 function sequentialIds() {
@@ -197,5 +198,17 @@ describe("first workspaces of a client", () => {
         .size,
     ).toBe(6);
     expect(userWorkspacesOf(JSON.parse(JSON.stringify(all)))).toEqual(all);
+  });
+
+  it("reads widgets row by row, left to right within a row, without changing the layout", () => {
+    const layout = [
+      { id: "c", x: 4, y: 8 },
+      { id: "b", x: 6, y: 0 },
+      { id: "a", x: 0, y: 0 },
+      { id: "d", x: 0, y: 8 },
+    ];
+
+    expect(widgetsInReadingOrder(layout).map((widget) => widget.id)).toEqual(["a", "b", "d", "c"]);
+    expect(layout.map((widget) => widget.id)).toEqual(["c", "b", "a", "d"]);
   });
 });

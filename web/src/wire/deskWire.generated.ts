@@ -165,6 +165,7 @@ export type QuoteAcceptanceMessage = {
   Rejection: string | null;
   TradeId: string | null;
   Price: string | null;
+  AcceptableQuantity: string | null;
 };
 
 export type QuoteDecisionMessage = {
@@ -213,6 +214,7 @@ export type SpotHistoryMessage = {
   SampledAtUnixMilliseconds: number[];
   Prices: number[];
   PriceADayBefore: number | null;
+  Spot: number | null;
 };
 
 export type StrategyLegMessage = {
@@ -292,6 +294,13 @@ export type OptionChainHubStreams = {
 
 export type QuoteRequestHubInvocations = {
   Accept: (requestId: string, quoteVersion: number, side: string, seenPrice: string | null) => QuoteAcceptanceMessage;
+  AcceptPart: (
+    requestId: string,
+    quoteVersion: number,
+    side: string,
+    seenPrice: string | null,
+    quantity: string,
+  ) => QuoteAcceptanceMessage;
   AdjustAutomaticPricing: (requestId: string, halfSpreadInTicks: number, skewInTicks: number) => void;
   Cancel: (requestId: string) => void;
   DescribeAutoPricingRules: () => AutoPricingRulesMessage;

@@ -111,6 +111,19 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
     }
 
     [Authorize(Policy = DeskRoles.ClientPolicy)]
+    public async Task<QuoteAcceptanceMessage> AcceptPart(Guid requestId, long quoteVersion, string side, string? seenPrice, string quantity)
+    {
+        var seen = OptionalAmountOf(seenPrice);
+        if (!QuoteStreamMessages.TryParseAmount(quantity, out var part))
+        {
+            throw new HubException("The quantity must be a decimal number.");
+        }
+
+        await RequestedByCallerAsync(requestId);
+        return (await Translated(() => StreamOf(requestId).AcceptPartAsync(quoteVersion, side, seen, part))).ToMessage();
+    }
+
+    [Authorize(Policy = DeskRoles.ClientPolicy)]
     public async Task Cancel(Guid requestId)
     {
         await RequestedByCallerAsync(requestId);

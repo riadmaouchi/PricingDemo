@@ -7,6 +7,7 @@ on:
     tags: ["v*"]
   schedule:
     - cron: "0 3 * * 1"
+    - cron: "0 2 * * 0,2-6"
   workflow_dispatch:
     inputs:
       base-ref:
@@ -74,11 +75,14 @@ jobs:
           BASE_REF: ${{ github.base_ref || inputs.base-ref }}
           BEFORE: ${{ github.event.before }}
           REF: ${{ github.ref }}
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
           if [[ -n "$BASE_REF" && ! "$BASE_REF" =~ ^[A-Za-z0-9._/-]+$ ]]; then echo "not a branch name: $BASE_REF" >&2; exit 1; fi
           scope=changes
           if [[ "$EVENT" == "schedule" || "$EVENT" == "workflow_dispatch" || "$REF" == refs/tags/* || -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]]; then scope=everything; fi
           if [[ "$EVENT" == "pull_request" || ( "$EVENT" == "workflow_dispatch" && -n "$BASE_REF" ) ]]; then scope=changes; changed=$(git diff --name-only "origin/$BASE_REF...HEAD"); else changed=$( [[ "$scope" == changes ]] && git diff --name-only "$BEFORE" HEAD || true ); fi
+          if [[ "$EVENT" == "schedule" && "$SCHEDULE" == "0 2 * * 0,2-6" ]]; then scope=nightly; changed=""; fi
+          if [[ "$REF" == refs/heads/release-please--* ]]; then scope=release; changed=""; fi
           merged=$([[ "$EVENT" == "push" && "$REF" == refs/heads/main ]] && echo merged || echo proposed)
           result=$(printf '%s\n' "$changed" | node ci/plan/ciPlanCommand.ts "$scope" "$merged")
           echo "$result"
@@ -128,7 +132,7 @@ jobs:
       pull-requests: write
       security-events: write
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.groups != '[]' }}
-    timeout-minutes: ${{ matrix.group == 'mutation' && 210 || matrix.group == 'concurrency' && github.event_name == 'schedule' && 90 || matrix.group == 'desk' && 75 || matrix.group == 'platform' && 60 || matrix.group == 'benchmarks' && 60 || 45 }}
+    timeout-minutes: ${{ matrix.group == 'mutation' && 210 || matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && 90 || matrix.group == 'desk' && 75 || matrix.group == 'platform' && 60 || matrix.group == 'benchmarks' && 60 || 45 }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -197,7 +201,7 @@ jobs:
             ${{ matrix.group == 'quality' && github.event_name == 'pull_request' && format('--pull-request={0} --pull-request-branch={1} --pull-request-base={2}', github.event.pull_request.number, github.head_ref, github.base_ref) || '' }}
             ${{ matrix.group == 'quality' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && '--branch=main' || '' }}
             ${{ matrix.group == 'contracts' && '--contract-baseline=.contract-baseline --breaking-change-declared=${BREAKING_CHANGE_DECLARED}' || '' }}
-            ${{ matrix.group == 'concurrency' && github.event_name == 'schedule' && '--exploration-iterations=3000' || '' }}
+            ${{ matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && '--exploration-iterations=3000' || '' }}
             ${{ matrix.group == 'benchmarks' && needs.plan.outputs.benchmark-classes != '' && format('--benchmark-classes={0}', needs.plan.outputs.benchmark-classes) || '' }}
             export --path=ci-reports
       - name: Reports of the group
@@ -236,7 +240,7 @@ jobs:
           cat ci-reports/summary.md >> "$GITHUB_STEP_SUMMARY"
           [[ "$(cat ci-reports/verdict)" == passed ]]
       - name: Desk mutation baseline of this branch, or of main
-        if: matrix.group == 'desk' && github.event_name != 'schedule'
+        if: matrix.group == 'desk' && github.event.schedule != '0 3 * * 1'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .desk-mutation-baseline
@@ -321,13 +325,13 @@ jobs:
           echo "plan: $PLAN, build: $BUILD, checks: $CHECK"
           [[ "$PLAN" == success && ( "$BUILD" == success || "$BUILD" == skipped ) && ( "$CHECK" == success || "$CHECK" == skipped ) ]]
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' }}
         with:
           node-version: 26.15.0
       - name: A red main opens an issue at once, a green one closes it
-        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node ci/cli/redMainCommand.ts ${{ steps.verdict.outcome == 'success' && 'passed' || 'failed' }} "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" "${{ github.sha }}"

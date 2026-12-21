@@ -3,6 +3,9 @@ import { type DotnetProject, everyTestProject, testedProjects } from "./testedPr
 export const weeklyGroups = ["benchmarks", "time-travel", "stability"];
 export const allGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "platform", "contracts", "static", ...weeklyGroups];
 export const pipelineGroups = allGroups.filter((group) => !weeklyGroups.includes(group));
+export const groupsAfterMerge = ["quality", "images"];
+export const nightlyGroups = pipelineGroups.filter((group) => group !== "mutation");
+export const releaseGroups = ["deployment", "static"];
 export const everyProject = "*";
 export const pipelineCanaryProject = "Positions.Entities";
 export const pipelineDeskCanaryFile = "src/desk/spotIndex.ts";
@@ -169,17 +172,46 @@ export function plan(
 
 export function afterMerge(planned: CiPlan, changedFiles: string[]): CiPlan {
   const buildsImages = changedFiles.some((path) => startsWithAny(path, ["src/", "web/"]));
-  const groups = new Set(planned.groups.filter((group) => group !== "mutation"));
+  const groups = new Set(planned.groups.filter((group) => groupsAfterMerge.includes(group)));
   if (buildsImages) {
     groups.add("images");
   }
-  const mutatesDesk = groups.has("desk");
   return {
     ...planned,
     groups: inOrder(groups),
-    mutatesDesk,
-    mutatedDeskFiles: mutatesDesk ? everyProject : "",
+    mutatedProjects: "",
+    mutatedFiles: "",
+    mutatesDesk: false,
+    mutatedDeskFiles: "",
     testedProjects: groups.has("quality") ? everyTestProject : planned.testedProjects,
+  };
+}
+
+export function nightly(): CiPlan {
+  return {
+    groups: nightlyGroups,
+    mutatedProjects: "",
+    mutatedFiles: "",
+    inspectsCode: true,
+    auditsDependencies: true,
+    mutatesDesk: true,
+    mutatedDeskFiles: everyProject,
+    testedProjects: everyTestProject,
+    builds: true,
+  };
+}
+
+export function releasePullRequest(): CiPlan {
+  return {
+    groups: releaseGroups,
+    mutatedProjects: "",
+    mutatedFiles: "",
+    inspectsCode: false,
+    auditsDependencies: false,
+    mutatesDesk: false,
+    mutatedDeskFiles: "",
+    testedProjects: "",
+    builds: false,
   };
 }
 
@@ -207,6 +239,12 @@ export function planOfCommandLine(
   dotnetProjects: readonly DotnetProject[] = [],
 ): CiPlan {
   const [scope, merge] = arguments_;
+  if (scope === "nightly") {
+    return nightly();
+  }
+  if (scope === "release") {
+    return releasePullRequest();
+  }
   const runsEverything = scope === "everything";
   const changed = changedFilesText.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
   const planned = plan(changed, runsEverything, projectsUnderTest(readJson("ci/mutation-targets.json") as MutationTarget[], readJson("tests/Concurrency.Tests/rewrite.coyote.json") as CoyoteRewriting), deskFileExists, dotnetProjects);

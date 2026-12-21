@@ -1,0 +1,19 @@
+.payoff-sentence {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.25rem 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-sm);
+}
+
+.payoff-sentence li::first-letter {
+  text-transform: uppercase;
+}
+
+.payoff-breakeven {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}

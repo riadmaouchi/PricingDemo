@@ -39,6 +39,12 @@ public sealed record PackageDeltaHedge(string UnderlyingSymbol, HedgeSide Side, 
 
         var price = decimal.Round((decimal)spotPrice, 8);
         var units = decimal.Round(Math.Abs(clientOptionDollarDelta) / price, 8);
-        return units == 0m ? null : new PackageDeltaHedge(underlyingSymbol, clientOptionDollarDelta > 0 ? HedgeSide.Sell : HedgeSide.Buy, units, price);
+        if (units == 0m)
+        {
+            return null;
+        }
+
+        var side = clientOptionDollarDelta > 0 ? HedgeSide.Sell : HedgeSide.Buy;
+        return new PackageDeltaHedge(underlyingSymbol, side, units, price);
     }
 }

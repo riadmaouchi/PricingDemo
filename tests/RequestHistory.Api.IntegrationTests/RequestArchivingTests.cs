@@ -1,7 +1,7 @@
-using HttpApiConventions;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using HttpApiConventions;
 using Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Quoting.Contracts;

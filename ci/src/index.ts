@@ -949,8 +949,14 @@ export class PricingPlatform {
       workspace.withExec(["npm", "run", "lint"]).withExec(["npm", "run", "knip"]).stdout(),
       this.deskTested().then((tested) => tested.stdout()),
       this.deskBuild().withExec(["npm", "run", "bundle:budget"]).withExec(["npm", "run", "bundle:client-leaks"]).stdout(),
+      this.deskComponentStories().stdout(),
     ]);
     return outcomes.join("\n");
+  }
+
+  @func()
+  deskComponentStories(): Container {
+    return this.webWorkspace().withExec(["npm", "run", "build-storybook"]);
   }
 
   @func()

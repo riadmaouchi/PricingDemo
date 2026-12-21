@@ -114,6 +114,23 @@ export function portfolioMoveOf(valuation: PortfolioValuation, move: PortfolioMo
   );
 }
 
+export function dayProfitAndLossOf(
+  valuation: PortfolioValuation,
+  spotMoveOverADayOf: (underlyingSymbol: string) => number | null,
+): number | null {
+  return sumOrNull(
+    valuation.lines
+      .filter((line) => !line.isExpired)
+      .map((line) => {
+        const spotMove = spotMoveOverADayOf(line.underlyingSymbol);
+        if (spotMove === null || line.delta === null) {
+          return null;
+        }
+        return line.delta * spotMove - 0.5 * (line.gamma ?? 0) * spotMove * spotMove + (line.thetaPerDay ?? 0);
+      }),
+  );
+}
+
 export function liveChainsOf(portfolio: Portfolio): { underlyingSymbol: string; expiryDate: string }[] {
   const chains = new Map<string, { underlyingSymbol: string; expiryDate: string }>();
   for (const line of portfolio.lines) {

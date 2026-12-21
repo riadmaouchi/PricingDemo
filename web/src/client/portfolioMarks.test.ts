@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { applyTraderBoardMessage, type TraderBoard } from "../chains/traderBoard";
 import { type MeasureValues, traderBoardMessage } from "../chains/traderBoardMessages.testkit";
 import type { Portfolio, PortfolioLine } from "./portfolio";
-import { chainKeyOf, liveChainsOf, portfolioMoveOf, portfolioValuationOf } from "./portfolioMarks";
+import {
+  chainKeyOf,
+  dayProfitAndLossOf,
+  liveChainsOf,
+  type MarkedLine,
+  portfolioMoveOf,
+  portfolioValuationOf,
+} from "./portfolioMarks";
 
 function boardOf(values: MeasureValues): TraderBoard {
   const application = applyTraderBoardMessage(
@@ -141,5 +148,54 @@ describe("valuation of a client portfolio", () => {
       3 * ((2 * -730) / 365 + (-1 * -365) / 365),
       9,
     );
+  });
+
+  describe("profit and loss of the day", () => {
+    const marked = (overrides: Partial<MarkedLine>): MarkedLine => ({
+      ...line({}),
+      mark: 1_000,
+      markSource: "market",
+      value: 2_000,
+      delta: 1.1,
+      gamma: 0.0002,
+      thetaPerDay: -30,
+      spot: 60_000,
+      vegaPerVolatilityPoint: 80,
+      ...overrides,
+    });
+    const valuationOf = (lines: MarkedLine[]) => ({
+      lines,
+      value: null,
+      profitAndLoss: null,
+      dollarDelta: null,
+      vegaPerVolatilityPoint: null,
+    });
+
+    it("estimates the day from the spot move of each underlying over a day, second order, and a day of decay", () => {
+      const moves = new Map([
+        ["BTC", 1_000],
+        ["ETH", -50],
+      ]);
+      const valuation = valuationOf([
+        marked({}),
+        marked({ optionId: "e-3", underlyingSymbol: "ETH", delta: -0.4, gamma: 0.001, thetaPerDay: -2 }),
+        marked({ optionId: "gone", isExpired: true, delta: 99 }),
+      ]);
+
+      expect(dayProfitAndLossOf(valuation, (symbol) => moves.get(symbol) ?? null)).toBeCloseTo(
+        1.1 * 1_000 - 0.5 * 0.0002 * 1_000 * 1_000 - 30 + (-0.4 * -50 - 0.5 * 0.001 * 50 * 50 - 2),
+        9,
+      );
+    });
+
+    it("counts no gamma or decay it does not know, and has no estimate without a spot move or a delta", () => {
+      expect(dayProfitAndLossOf(valuationOf([marked({ gamma: null, thetaPerDay: null })]), () => 1_000)).toBeCloseTo(
+        1_100,
+        9,
+      );
+      expect(dayProfitAndLossOf(valuationOf([marked({})]), () => null)).toBeNull();
+      expect(dayProfitAndLossOf(valuationOf([marked({ delta: null })]), () => 1_000)).toBeNull();
+      expect(dayProfitAndLossOf(valuationOf([]), () => 1_000)).toBe(0);
+    });
   });
 });

@@ -69,7 +69,9 @@ describe("live portfolio of a client", () => {
     const profit = screen.getByText(i18next.t("client.portfolio.profitAndLoss")).nextElementSibling;
     expect(profit).toHaveTextContent(shown(`+${formatters.price.format(200)}`));
     expect(profit).toHaveClass("portfolio-figure--positive");
-    const row = within(screen.getByRole("table")).getAllByRole("row")[1] as HTMLElement;
+    const row = within(screen.getByRole("list", { name: i18next.t("client.portfolio.positions") })).getAllByRole(
+      "listitem",
+    )[0] as HTMLElement;
     expect(row).toHaveTextContent(shown(formatters.price.format(1_050)));
     expect(row).toHaveTextContent(shown(formatters.greek.format(1)));
   });

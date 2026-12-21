@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { presetLegsOf, presetPictureOf } from "./presetPictures";
+import { positionPictureOf, presetLegsOf, presetPictureOf } from "./presetPictures";
 
 function heightsOf(path: string): number[] {
   return path.split(" ").map((point) => Number(point.slice(1).split(",")[1]));
@@ -44,5 +44,13 @@ describe("pictures of the presets", () => {
       { strike: 100, right: "Put", ratio: 1, direction: "Buy" },
       { strike: 90, right: "Put", ratio: 1, direction: "Sell" },
     ]);
+  });
+
+  it("draws a position long or short, a short call falling to the right", () => {
+    const shortCall = heightsOf(positionPictureOf("Call", "Sell", 60, 20));
+    const longCall = heightsOf(positionPictureOf("Call", "Buy", 60, 20));
+
+    expect(shortCall.at(0)).toBeLessThan(shortCall.at(-1) ?? 0);
+    expect(longCall).toEqual(heightsOf(presetPictureOf("Option", "Call", 60, 20)));
   });
 });

@@ -33,9 +33,19 @@ export function presetLegsOf(kind: StrategyKind, right: PayoffLeg["right"]): Pay
 
 export function presetPictureOf(kind: StrategyKind, right: PayoffLeg["right"], width: number, height: number): string {
   const legs = presetLegsOf(kind, right);
-  if (legs === null) {
-    return "";
-  }
+  return legs === null ? "" : pictureOfLegs(legs, width, height);
+}
+
+export function positionPictureOf(
+  right: PayoffLeg["right"],
+  direction: PayoffLeg["direction"],
+  width: number,
+  height: number,
+): string {
+  return pictureOfLegs([leg(at, right, 1, direction)], width, height);
+}
+
+function pictureOfLegs(legs: readonly PayoffLeg[], width: number, height: number): string {
   const spots = Array.from(
     { length: samples },
     (_, index) => lowestSpot + ((highestSpot - lowestSpot) * index) / (samples - 1),

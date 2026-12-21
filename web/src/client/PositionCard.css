@@ -1,0 +1,66 @@
+.position-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.position-card article {
+  display: grid;
+  gap: 0.5rem;
+  height: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.position-card--expired article {
+  opacity: 0.7;
+}
+
+.position-card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: var(--type-sm);
+}
+
+.position-card-name {
+  font-weight: 600;
+}
+
+.position-card-state {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.position-card-payoff path {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.position-card-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  font-size: var(--type-xs);
+}
+
+.position-card-figures dt {
+  color: var(--text-muted);
+}
+
+.position-card-figures dd {
+  margin: 0;
+  font-family: var(--font-numeric);
+}
+
+.position-card-actions {
+  display: flex;
+  gap: 0.5rem;
+}

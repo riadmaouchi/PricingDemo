@@ -167,6 +167,7 @@ export function DeskShell({
                 onViewChange={setView}
                 favourites={favourites}
                 onChainChange={setSelection}
+                underlyingSymbol={selection.underlyingSymbol}
                 onShowShortcuts={() => setAreShortcutsShown(true)}
                 onSignOut={() => void signOut()}
               />

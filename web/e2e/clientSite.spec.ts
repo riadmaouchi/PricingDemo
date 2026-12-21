@@ -43,7 +43,7 @@ test("a client trades from a phone: every section fits the screen and axe finds 
   await expect(navigation.getByRole("button", { name: "Trader" })).toBeVisible({ timeout: 30_000 });
 
   const findings: Record<string, string[]> = {};
-  for (const section of ["Trader", "Activité", "Marchés"]) {
+  for (const section of ["Trader", "Portefeuille", "Activité", "Marchés"]) {
     await navigation.getByRole("button", { name: section }).click();
     await page.waitForLoadState("networkidle");
     const overflow = await page.evaluate(
@@ -58,5 +58,5 @@ test("a client trades from a phone: every section fits the screen and axe finds 
     ];
   }
 
-  expect(findings).toEqual({ Trader: [], Activité: [], Marchés: [] });
+  expect(findings).toEqual({ Trader: [], Portefeuille: [], Activité: [], Marchés: [] });
 });

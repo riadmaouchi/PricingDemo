@@ -26,6 +26,7 @@ type GridProps = {
 type GridApiDouble = {
   sizeColumnsToFit: ReturnType<typeof vi.fn>;
   redrawRows: ReturnType<typeof vi.fn>;
+  ensureIndexVisible: ReturnType<typeof vi.fn>;
   isDestroyed: () => boolean;
   getColumns: () => { getColId: () => string; getActualWidth: () => number }[] | null;
 };
@@ -70,6 +71,7 @@ function apiDouble(columns: [string, number][] = []): GridApiDouble {
   return {
     sizeColumnsToFit: vi.fn(),
     redrawRows: vi.fn(),
+    ensureIndexVisible: vi.fn(),
     isDestroyed: () => false,
     getColumns: () => columns.map(([id, width]) => ({ getColId: () => id, getActualWidth: () => width })),
   };
@@ -240,5 +242,35 @@ describe("chain grid", () => {
     render(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} />);
 
     expect(() => leaf("call-RequestQuote")).toThrow();
+  });
+
+  it("opens a chain centred on the money once, then leaves the scroll to the trader until the strikes change", () => {
+    const { rerender } = render(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} />);
+    const api = apiDouble();
+    grid().onGridReady({ api });
+
+    expect(api.ensureIndexVisible).toHaveBeenCalledExactlyOnceWith(1, "middle");
+
+    rerender(
+      <ChainGrid rows={[{ ...inTheMoneyCall }, { ...atTheMoney }]} selectedStrike={null} onSelectStrike={vi.fn()} />,
+    );
+    expect(api.ensureIndexVisible).toHaveBeenCalledTimes(1);
+
+    const nextExpiry: StrikeRow[] = [
+      { ...inTheMoneyCall, strike: 50_000, moneyness: "in-the-money-call" },
+      { ...inTheMoneyCall, strike: 52_000, moneyness: "in-the-money-call" },
+      { ...atTheMoney, strike: 54_000 },
+    ];
+    rerender(<ChainGrid rows={nextExpiry} selectedStrike={null} onSelectStrike={vi.fn()} />);
+    expect(api.ensureIndexVisible).toHaveBeenLastCalledWith(2, "middle");
+    expect(api.ensureIndexVisible).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not scroll a chain without a strike at the money", () => {
+    render(<ChainGrid rows={[inTheMoneyCall]} selectedStrike={null} onSelectStrike={vi.fn()} />);
+    const api = apiDouble();
+    grid().onGridReady({ api });
+
+    expect(api.ensureIndexVisible).not.toHaveBeenCalled();
   });
 });

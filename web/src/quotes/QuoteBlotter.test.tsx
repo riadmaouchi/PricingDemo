@@ -46,7 +46,20 @@ function blotterClient(
   const client = {
     requestStream: vi.fn(async () => quoteStream()),
     watchStream: vi.fn(() => () => {}),
-    accept: vi.fn(async () => ({ IsAccepted: true, Rejection: null, TradeId: "trade-1", Price: "3615" })),
+    accept: vi.fn(async () => ({
+      IsAccepted: true,
+      Rejection: null,
+      TradeId: "trade-1",
+      Price: "3615",
+      AcceptableQuantity: null,
+    })),
+    acceptPart: vi.fn(async () => ({
+      IsAccepted: true,
+      Rejection: null,
+      TradeId: "trade-1",
+      Price: "3615",
+      AcceptableQuantity: null,
+    })),
     cancel: vi.fn(async () => {}),
     watchBlotter: vi.fn((onViews: (views: QuoteStreamMessage[]) => void) => {
       blotter = onViews;
@@ -372,6 +385,14 @@ describe("quote blotter", () => {
     client.pull.mockRejectedValueOnce(new Error("HubException: The desk is halted."));
     pushBlotter([quoteStream()]);
 
+    expect(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.pull")) })).toHaveAttribute(
+      "aria-keyshortcuts",
+      "X",
+    );
+    expect(within(detail()).getByLabelText(i18next.t("blotter.rejectionReason"))).toHaveAttribute(
+      "aria-keyshortcuts",
+      "R",
+    );
     fireEvent.click(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.pull")) }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The desk is halted.");
     expect(screen.getByRole("alert")).toHaveClass("quote-notice");

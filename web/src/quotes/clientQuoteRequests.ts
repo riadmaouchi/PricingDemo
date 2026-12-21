@@ -19,6 +19,13 @@ export interface ClientQuoteRequests {
     side: ClientSide,
     seenPrice: string | null,
   ): Promise<QuoteAcceptanceMessage>;
+  acceptPart(
+    requestId: string,
+    quoteVersion: number,
+    side: ClientSide,
+    seenPrice: string | null,
+    quantity: string,
+  ): Promise<QuoteAcceptanceMessage>;
   cancel(requestId: string): Promise<void>;
 }
 
@@ -54,6 +61,8 @@ export function clientQuoteRequestsOver(hub: QuoteRequestHub): ClientQuoteReques
       ),
     watchStream: (requestId, onView, onEnd) => hub.watch("WatchStream", [requestId], onView, onEnd),
     accept: (requestId, quoteVersion, side, seenPrice) => hub.call("Accept", requestId, quoteVersion, side, seenPrice),
+    acceptPart: (requestId, quoteVersion, side, seenPrice, quantity) =>
+      hub.call("AcceptPart", requestId, quoteVersion, side, seenPrice, quantity),
     cancel: (requestId) => hub.call("Cancel", requestId),
   };
 }

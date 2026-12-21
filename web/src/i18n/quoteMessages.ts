@@ -41,6 +41,38 @@ const quoteMessageTree = {
       maxLoss: { fr: "Perte max", en: "Max loss" },
       breakevens: { fr: "Points morts", en: "Breakevens" },
       unlimited: { fr: "Illimité", en: "Unlimited" },
+      sentence: {
+        pays: { fr: "Vous payez {{amount}}", en: "You pay {{amount}}" },
+        receives: { fr: "Vous recevez {{amount}}", en: "You receive {{amount}}" },
+        mostLoss: { fr: "vous perdez au plus {{amount}}", en: "the most you can lose is {{amount}}" },
+        unlimitedLoss: { fr: "la perte n'a pas de limite", en: "the loss has no limit" },
+        profit: {
+          above: {
+            fr: "vous gagnez si le sous-jacent finit au-dessus de {{level}}",
+            en: "you profit if the underlying ends above {{level}}",
+          },
+          below: {
+            fr: "vous gagnez si le sous-jacent finit en dessous de {{level}}",
+            en: "you profit if the underlying ends below {{level}}",
+          },
+          between: {
+            fr: "vous gagnez si le sous-jacent finit entre {{low}} et {{high}}",
+            en: "you profit if the underlying ends between {{low}} and {{high}}",
+          },
+          outside: {
+            fr: "vous gagnez si le sous-jacent finit sous {{low}} ou au-dessus de {{high}}",
+            en: "you profit if the underlying ends below {{low}} or above {{high}}",
+          },
+          always: {
+            fr: "vous gagnez quel que soit le prix à l'échéance",
+            en: "you profit whatever the price at expiry",
+          },
+          never: {
+            fr: "aucun prix à l'échéance ne vous fait gagner",
+            en: "no price at expiry makes you a profit",
+          },
+        },
+      },
       calendar: {
         fr: "Le gain d'un calendrier dépend de la volatilité à l'échéance la plus lointaine : pas de courbe à l'échéance.",
         en: "A calendar's payoff depends on volatility at the later expiry: no payoff at expiry is drawn.",
@@ -132,6 +164,14 @@ const quoteMessageTree = {
     cancel: { fr: "Annuler la demande", en: "Cancel the request" },
     newRequest: { fr: "Nouvelle demande", en: "New request" },
     traded: { fr: "{{side}} de {{quantity}} à {{price}}", en: "{{side}} of {{quantity}} at {{price}}" },
+    partial: {
+      offer: {
+        fr: "Le desk peut traiter {{quantity}} des {{requested}} demandés, au prix affiché.",
+        en: "The desk can trade {{quantity}} of the {{requested}} requested, at the price shown.",
+      },
+      buy: { fr: "Acheter {{quantity}}", en: "Buy {{quantity}}" },
+      sell: { fr: "Vendre {{quantity}}", en: "Sell {{quantity}}" },
+    },
     passReasons: {
       sizeTooLarge: { fr: "Taille trop importante", en: "Size too large" },
       marketTooFast: { fr: "Marché trop agité", en: "Market moving too fast" },
@@ -153,6 +193,10 @@ const quoteMessageTree = {
     },
     rejection: {
       NotStreaming: { fr: "Le prix n'est plus coté", en: "The price is no longer quoted" },
+      QuantityNotOffered: {
+        fr: "Cette quantité n'est pas proposée par la demande",
+        en: "This quantity is not offered by the request",
+      },
       NoPriceOnThatSide: { fr: "Pas de prix de ce côté", en: "No price on that side" },
       StaleQuote: { fr: "Le prix a changé, réessayez", en: "The price moved, try again" },
       QuoteExpired: { fr: "Le prix a expiré, réessayez", en: "The price expired, try again" },

@@ -11,11 +11,13 @@ import { useNow } from "../shell/useNow";
 import { clientFirstWorkspaces, type WidgetKind } from "../workspaces/workspaces";
 import { FirstVisitGuide } from "./FirstVisitGuide";
 import { Glossary } from "./Glossary";
+import { MarketCards } from "./MarketCards";
 import { SimpleChain } from "./SimpleChain";
 
 addClientMessages();
 
 const OwnTrades = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnTrades })));
+const OwnPortfolioPage = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnPortfolioPage })));
 const MarketsView = lazy(() => import("../desk/MarketsView").then((module) => ({ default: module.MarketsView })));
 const UnderlyingPicker = lazy(() =>
   import("../chains/UnderlyingPicker").then((module) => ({ default: module.UnderlyingPicker })),
@@ -26,7 +28,7 @@ const WorkspaceHost = lazy(() =>
   import("../workspaces/WorkspaceHost").then((module) => ({ default: module.WorkspaceHost })),
 );
 
-export const clientSections = ["markets", "trade", "workspaces", "activity"] as const;
+export const clientSections = ["markets", "trade", "portfolio", "workspaces", "activity"] as const;
 
 const clientWidgets: readonly WidgetKind[] = ["chain", "ownTrades", "markets"];
 export type ClientSection = (typeof clientSections)[number];
@@ -96,9 +98,12 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
         </header>
         <main className="client-main">
           {section === "markets" && (
-            <Suspense fallback={<div className="grid-skeleton" />}>
-              <MarketsView underlyingSymbol={selection.underlyingSymbol} />
-            </Suspense>
+            <>
+              <MarketCards onOpen={(underlyingSymbol) => showChain({ underlyingSymbol, expiryDate: "" })} />
+              <Suspense fallback={<div className="grid-skeleton" />}>
+                <MarketsView underlyingSymbol={selection.underlyingSymbol} />
+              </Suspense>
+            </>
           )}
           {followsAChain && (
             <div className="client-trade-pickers">
@@ -145,9 +150,14 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
               />
             </Suspense>
           )}
+          {section === "portfolio" && (
+            <Suspense fallback={<div className="grid-skeleton" />}>
+              <OwnPortfolioPage onTrade={showTrade} onShowChain={showChain} />
+            </Suspense>
+          )}
           {section === "activity" && (
             <Suspense fallback={<div className="grid-skeleton" />}>
-              <OwnTrades onTrade={showTrade} onShowChain={showChain} />
+              <OwnTrades onTrade={showTrade} onShowChain={showChain} withPortfolio={false} />
             </Suspense>
           )}
         </main>

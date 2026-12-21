@@ -300,6 +300,23 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public async Task A_refusal_offers_the_quantity_the_desk_accepts_and_the_client_hits_that_part()
+    {
+        stream.AcceptAsync(1, "Buy", 3_615m).Returns(new AcceptanceOutcome(false, "PremiumTooLarge", null, null, 2.5m));
+        stream.AcceptPartAsync(1, "Buy", 3_615m, 2.5m).Returns(new AcceptanceOutcome(true, null, Guid.NewGuid(), 3_615m));
+        var hub = HubSignedInAs("client-1");
+
+        var refused = await hub.Accept(RequestId, 1, "Buy", "3615");
+        var part = await hub.AcceptPart(RequestId, 1, "Buy", "3615", "2.5");
+
+        (refused.IsAccepted, refused.Rejection, refused.AcceptableQuantity).ShouldBe((false, "PremiumTooLarge", "2.5"));
+        (part.IsAccepted, part.Price, part.AcceptableQuantity).ShouldBe((true, "3615", null));
+        await Should.ThrowAsync<HubException>(() => hub.AcceptPart(RequestId, 1, "Buy", "3615", "two"));
+        await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-2").AcceptPart(RequestId, 1, "Buy", "3615", "2.5"));
+        await stream.Received(1).AcceptPartAsync(Arg.Any<long>(), Arg.Any<string>(), Arg.Any<decimal?>(), Arg.Any<decimal>());
+    }
+
+    [Fact]
     public async Task Another_client_can_neither_accept_cancel_nor_watch_the_stream()
     {
         var hub = HubSignedInAs("client-2");

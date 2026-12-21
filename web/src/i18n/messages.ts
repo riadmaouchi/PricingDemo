@@ -292,6 +292,10 @@ const deskMessages = {
       en: "Option books followed in real time; a venue silent for 2 min is forgotten by the engine.",
     },
     unavailable: { fr: "Santé des plateformes indisponible pour le moment.", en: "Venue health unavailable for now." },
+    unavailableHint: {
+      fr: "Le moteur de pricing ne répond pas ; la vue réessaie toutes les 5 s.",
+      en: "The pricing engine does not answer; the view tries again every 5 s.",
+    },
     venue: { fr: "Plateforme", en: "Venue" },
     spot: { fr: "Spot", en: "Spot" },
     gap: { fr: "Écart au composite", en: "Gap to composite" },

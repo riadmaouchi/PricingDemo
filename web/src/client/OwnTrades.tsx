@@ -3,15 +3,18 @@ import { HistoryIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/kit/EmptyState";
+import { LoadingState } from "@/components/kit/LoadingState";
 import { Button } from "@/components/ui/button";
 import type { ChainSelection } from "../chains/useOptionChainStream";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { relativeTimeOf } from "../i18n/relativeTime";
 import { rejectionReasonShown } from "../quotes/quoteStreams";
+import { useQuoteTickets } from "../quotes/quoteTickets";
 import { useDeskClock } from "../shell/deskClock";
 import { useNow } from "../shell/useNow";
 import { csvOf, exportFileNameOf, filteredBy, type OutcomeFilter, outcomeFilters } from "./activityExport";
+import { askAgainOf, storyEndOf } from "./activityStory";
 import { LivePortfolio } from "./LivePortfolio";
 import { portfolioOf } from "./portfolio";
 import "./OwnTrades.css";
@@ -54,6 +57,33 @@ type ChainNavigation = {
   onShowChain?: ((chain: ChainSelection) => void) | undefined;
 };
 
+export function useOwnRequests() {
+  return useQuery({
+    queryKey: ["own-requests"],
+    queryFn: () => readFromGateway<OwnRequest[]>(ownRequestsPath),
+    refetchInterval: 10_000,
+  });
+}
+
+export function OwnPortfolioPage({ onTrade, onShowChain }: Readonly<ChainNavigation>) {
+  const { t } = useTranslation();
+  const requests = useOwnRequests();
+  return (
+    <section className="own-trades" aria-label={t("client.sections.portfolio")}>
+      {requests.isError && (
+        <EmptyState
+          tone="error"
+          icon={<HistoryIcon size={18} />}
+          title={t("trades.unavailable")}
+          hint={t("client.portfolio.unavailableHint")}
+        />
+      )}
+      {!requests.isError && requests.isLoading && <LoadingState label={t("trades.loading")} />}
+      {requests.isSuccess && <OwnPortfolio requests={requests.data} onTrade={onTrade} onShowChain={onShowChain} />}
+    </section>
+  );
+}
+
 function OwnPortfolio({
   requests,
   onTrade,
@@ -63,14 +93,15 @@ function OwnPortfolio({
   return <LivePortfolio portfolio={portfolioOf(requests, today)} onTrade={onTrade} onShowChain={onShowChain} />;
 }
 
-export function OwnTrades({ onTrade, onShowChain }: Readonly<ChainNavigation> = {}) {
+export function OwnTrades({
+  onTrade,
+  onShowChain,
+  withPortfolio = true,
+}: Readonly<ChainNavigation & { withPortfolio?: boolean }> = {}) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
-  const requests = useQuery({
-    queryKey: ["own-requests"],
-    queryFn: () => readFromGateway<OwnRequest[]>(ownRequestsPath),
-    refetchInterval: 10_000,
-  });
+  const { open } = useQuoteTickets();
+  const requests = useOwnRequests();
   const [filter, setFilter] = useState<OutcomeFilter>("all");
   const shown = filteredBy(requests.data ?? [], filter);
   const now = useNow(10_000);
@@ -99,7 +130,7 @@ export function OwnTrades({ onTrade, onShowChain }: Readonly<ChainNavigation> = 
   };
   return (
     <section className="own-trades" aria-label={t("trades.title")}>
-      {(requests.data ?? []).length > 0 && (
+      {withPortfolio && (requests.data ?? []).length > 0 && (
         <OwnPortfolio requests={requests.data ?? []} onTrade={onTrade} onShowChain={onShowChain} />
       )}
       <h2 className="panel-title">{t("trades.title")}</h2>
@@ -141,45 +172,63 @@ export function OwnTrades({ onTrade, onShowChain }: Readonly<ChainNavigation> = 
           />
         ))}
       {(requests.data ?? []).length > 0 && (
-        <table className="own-trades-table">
-          <caption className="sr-only">{t("trades.title")}</caption>
-          <thead>
-            <tr>
-              {(["settledAt", "instrument", "quantity", "outcome", "side", "price"] as const).map((column) => (
-                <th key={column} scope="col">
-                  {t(`trades.columns.${column}`)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((request) => (
-              <tr
+        <ol className="activity-timeline" aria-label={t("client.activity.timeline")}>
+          {shown.map((request) => {
+            const end = storyEndOf(request);
+            const again = askAgainOf(request, now);
+            const timeOf = (at: string) => (
+              <time
+                dateTime={at}
+                title={`${formatters.expiry.format(new Date(at))} ${formatters.time.format(new Date(at))}`}
+              >
+                {relativeTimeOf(Date.parse(at), now, formatters.relativeTime)}
+              </time>
+            );
+            return (
+              <li
                 key={request.requestId}
                 className={`own-trade own-trade--${outcomeOf(request.outcome).toLowerCase()}`}
               >
-                <td
-                  title={`${formatters.expiry.format(new Date(request.settledAt))} ${formatters.time.format(new Date(request.settledAt))}`}
-                >
-                  {relativeTimeOf(Date.parse(request.settledAt), now, formatters.relativeTime)}
-                </td>
-                <td>
-                  <span className="own-trade-strategy">{request.strategyName}</span> {legsOf(request)}
-                </td>
-                <td>{formatters.amount.format(request.quantity)}</td>
-                <td
-                  title={
-                    request.rejectionReason === null ? undefined : rejectionReasonShown(request.rejectionReason, t)
-                  }
-                >
-                  {t(`trades.outcomes.${outcomeOf(request.outcome)}`)}
-                </td>
-                <td>{sideOf(request)}</td>
-                <td>{request.tradePrice === null ? "—" : formatters.price.format(request.tradePrice)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                <p className="activity-subject">
+                  <span className="own-trade-strategy">{request.strategyName}</span> {legsOf(request)} ×{" "}
+                  {formatters.amount.format(request.quantity)}
+                </p>
+                <ol className="activity-steps">
+                  <li className="activity-step">
+                    {timeOf(request.requestedAt)} {t("client.activity.story.asked")}
+                  </li>
+                  <li className={`activity-step activity-step--${end}`}>
+                    {timeOf(request.settledAt)}{" "}
+                    {end === "traded"
+                      ? t("client.activity.story.traded", {
+                          side: sideOf(request),
+                          price: request.tradePrice === null ? "—" : formatters.price.format(request.tradePrice),
+                        })
+                      : end === "declined"
+                        ? t("client.activity.story.declined", {
+                            reason:
+                              rejectionReasonShown(request.rejectionReason, t) || t("client.activity.story.noReason"),
+                          })
+                        : t(`client.activity.story.${end}`)}
+                  </li>
+                </ol>
+                {again !== null && onShowChain && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      open(again);
+                      onShowChain({ underlyingSymbol: again.underlyingSymbol, expiryDate: again.expiryDate });
+                    }}
+                  >
+                    {t("client.activity.askAgain")}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       )}
     </section>
   );

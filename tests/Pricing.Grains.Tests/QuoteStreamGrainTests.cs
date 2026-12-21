@@ -589,6 +589,26 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, "PremiumTooLarge", null));
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
         (await stream.DescribeAsync()).Status.ShouldBe("Streaming");
+        var acceptable = outcome.AcceptableQuantity.ShouldNotBeNull();
+        acceptable.ShouldBeInRange(1m, 499m);
+        acceptable.ShouldBeLessThanOrEqualTo(Math.Floor(1_000_000m / quoted.Ask!.Value));
+
+        var part = await stream.AcceptPartAsync(quoted.QuoteVersion, "Buy", quoted.Ask, acceptable);
+
+        (part.IsAccepted, part.Rejection, part.Price).ShouldBe((true, null, quoted.Ask));
+        (await PublishedLegsAsync(stream, expected: 1)).ShouldHaveSingleItem().Trade.Quantity.ShouldBe(acceptable);
+        (await stream.AcceptPartAsync(quoted.QuoteVersion, "Buy", quoted.Ask, acceptable)).Rejection.ShouldBe("NotStreaming");
+    }
+
+    [Fact]
+    public async Task A_quantity_the_request_does_not_offer_is_refused_before_any_check()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSPARTIAL", quantity: 3m);
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+
+        (await stream.AcceptPartAsync(quoted.QuoteVersion, "Buy", quoted.Ask, 4m)).Rejection.ShouldBe("QuantityNotOffered");
+        (await stream.AcceptPartAsync(quoted.QuoteVersion, "Buy", quoted.Ask, 0.5m)).Rejection.ShouldBe("QuantityNotOffered");
+        (await stream.DescribeAsync()).Status.ShouldBe("Streaming");
     }
 
     [Fact]

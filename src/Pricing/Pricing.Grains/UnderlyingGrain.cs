@@ -59,7 +59,7 @@ public sealed partial class UnderlyingGrain(
     {
         var now = timeProvider.GetUtcNow();
         var samples = spotHistory.SamplesAt(now);
-        return Task.FromResult(new SpotHistoryReading([.. samples.Select(sample => sample.SampledAt)], [.. samples.Select(sample => sample.Price)], spotHistory.PriceADayBefore(now)));
+        return Task.FromResult(new SpotHistoryReading([.. samples.Select(sample => sample.SampledAt)], [.. samples.Select(sample => sample.Price)], spotHistory.PriceADayBefore(now), compositeSpot.IndexAt(now)?.Price));
     }
 
     private async Task SampleTheSpotAsync(CancellationToken cancellationToken)

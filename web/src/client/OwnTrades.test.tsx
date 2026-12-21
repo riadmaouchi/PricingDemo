@@ -3,8 +3,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import i18next from "i18next";
 import { formattersFor } from "../i18n/deskLanguage";
 import { relativeTimeOf } from "../i18n/relativeTime";
+import { QuoteTicketsProvider, useQuoteTickets } from "../quotes/quoteTickets";
 import { deskTestInstant } from "../testSetup";
-import { type OwnRequest, OwnTrades, ownRequestsPath } from "./OwnTrades";
+import { OwnPortfolioPage, type OwnRequest, OwnTrades, ownRequestsPath } from "./OwnTrades";
 
 const formatters = formattersFor("fr");
 
@@ -54,6 +55,11 @@ const declined: OwnRequest = {
   rejectionReason: "too large",
 };
 
+function OpenedTicket() {
+  const { ticket } = useQuoteTickets();
+  return <output data-testid="opened-ticket">{ticket ? JSON.stringify(ticket.option) : ""}</output>;
+}
+
 function view(onTrade?: () => void) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -83,32 +89,64 @@ describe("own trades of a client", () => {
     expect(onTrade).toHaveBeenCalledOnce();
   });
 
-  it("lists the client's settled requests with their outcome, side and price, and the desk's reason on a refusal", async () => {
+  it("tells each request as a story: asked, then traded at its price or why the desk did not quote", async () => {
     const fetch = vi.fn(async (_path: string) => new Response(JSON.stringify([traded, declined]), { status: 200 }));
     vi.stubGlobal("fetch", fetch);
     view();
 
-    const rows = within(await within(region()).findByRole("table", { name: i18next.t("trades.title") })).getAllByRole(
-      "row",
-    );
+    const timeline = await within(region()).findByRole("list", { name: i18next.t("client.activity.timeline") });
+    const [tradedStory, declinedStory] = within(timeline)
+      .getAllByRole("listitem")
+      .filter((item) => item.parentElement === timeline);
     expect(fetch.mock.calls[0]?.[0]).toBe(ownRequestsPath);
-    const [, tradedRow, declinedRow] = rows;
-    expect(tradedRow).toHaveClass("own-trade--traded");
-    expect(tradedRow?.textContent).toContain(i18next.t("trades.outcomes.Traded"));
-    expect(tradedRow?.textContent).toContain(i18next.t("trades.sides.Buy"));
-    expect(tradedRow?.textContent).toContain(formatters.price.format(3_050));
-    expect(tradedRow?.textContent).toContain(`+1 BTC`);
-    const settled = Date.parse("2026-12-17T09:01:00Z");
-    const settledCell = tradedRow?.querySelector("td");
-    expect(settledCell?.textContent).toBe(relativeTimeOf(settled, deskTestInstant, formatters.relativeTime));
-    expect(settledCell?.getAttribute("title")).toContain(formatters.time.format(new Date(settled)));
-    expect(declinedRow).toHaveClass("own-trade--rejected");
-    expect(within(declinedRow as HTMLElement).getByText(i18next.t("trades.outcomes.Rejected"))).toHaveAttribute(
-      "title",
-      "too large",
+    expect(tradedStory).toHaveClass("own-trade--traded");
+    expect(tradedStory?.textContent).toContain(`+1 BTC`);
+    expect(tradedStory?.textContent).toContain(i18next.t("client.activity.story.asked"));
+    expect(tradedStory?.textContent).toContain(
+      i18next.t("client.activity.story.traded", {
+        side: i18next.t("trades.sides.Buy"),
+        price: formatters.price.format(3_050),
+      }),
     );
-    expect(declinedRow?.textContent).toContain("−1 BTC");
-    expect(declinedRow?.textContent).toContain("—");
+    const settled = Date.parse("2026-12-17T09:01:00Z");
+    const times = Array.from(tradedStory?.querySelectorAll("time") ?? []);
+    expect(times.map((time) => time.getAttribute("datetime"))).toEqual([traded.requestedAt, traded.settledAt]);
+    expect(times[1]?.textContent).toBe(relativeTimeOf(settled, deskTestInstant, formatters.relativeTime));
+    expect(times[1]?.getAttribute("title")).toContain(formatters.time.format(new Date(settled)));
+    expect(declinedStory).toHaveClass("own-trade--rejected");
+    expect(declinedStory?.textContent).toContain(i18next.t("client.activity.story.declined", { reason: "too large" }));
+    expect(declinedStory?.textContent).toContain("−1 BTC");
+  });
+
+  it("asks again for the same option in one click while its expiry still trades, never for a package", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify([traded, declined]), { status: 200 })),
+    );
+    const onShowChain = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <QuoteTicketsProvider>
+          <OwnTrades onShowChain={onShowChain} />
+          <OpenedTicket />
+        </QuoteTicketsProvider>
+      </QueryClientProvider>,
+    );
+
+    const askAgain = await within(region()).findAllByRole("button", { name: i18next.t("client.activity.askAgain") });
+    expect(askAgain).toHaveLength(1);
+    fireEvent.click(askAgain[0] as HTMLElement);
+
+    expect(onShowChain).toHaveBeenCalledWith({ underlyingSymbol: "BTC", expiryDate: "2026-12-25" });
+    await waitFor(() =>
+      expect(JSON.parse(screen.getByTestId("opened-ticket").textContent || "null")).toEqual({
+        optionId: "o1",
+        underlyingSymbol: "BTC",
+        expiryDate: "2026-12-25",
+        strike: 62_000,
+        right: "Call",
+      }),
+    );
   });
 
   it("nets the contracts the client holds above its trades, with the premium it paid", async () => {
@@ -134,12 +172,17 @@ describe("own trades of a client", () => {
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() }));
     const clicked = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     view();
-    const trades = await screen.findByRole("table", { name: i18next.t("trades.title") });
-    expect(within(trades).getAllByRole("row")).toHaveLength(3);
+    const trades = await screen.findByRole("list", { name: i18next.t("client.activity.timeline") });
+    const stories = () =>
+      within(trades)
+        .getAllByRole("listitem")
+        .filter((item) => item.parentElement === trades);
+    expect(stories()).toHaveLength(2);
 
     const filters = screen.getByRole("group", { name: i18next.t("trades.filter") });
     fireEvent.click(within(filters).getByRole("button", { name: i18next.t("trades.filters.Rejected") }));
-    expect(within(trades).getAllByRole("row")).toHaveLength(2);
+    expect(stories()).toHaveLength(1);
+    expect(stories()[0]).toHaveClass("own-trade--rejected");
     expect(within(filters).getByRole("button", { name: i18next.t("trades.filters.Rejected") })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -178,5 +221,45 @@ describe("own trades of a client", () => {
     );
     view();
     await waitFor(() => expect(within(region()).getByRole("alert")).toHaveTextContent(i18next.t("trades.unavailable")));
+  });
+
+  it("shows the portfolio as a page of its own, and the activity without it when asked", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify([traded, declined]), { status: 200 })),
+    );
+    const { unmount } = render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <OwnPortfolioPage />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole("region", { name: i18next.t("trades.portfolio.title") })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: i18next.t("client.activity.timeline") })).toBeNull();
+    unmount();
+
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <OwnTrades withPortfolio={false} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("list", { name: i18next.t("client.activity.timeline") })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: i18next.t("trades.portfolio.title") })).toBeNull();
+  });
+
+  it("says the portfolio cannot be read and when it tries again", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 503 })),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <OwnPortfolioPage />
+      </QueryClientProvider>,
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveClass("empty-state--error");
+    expect(alert).toHaveTextContent(i18next.t("client.portfolio.unavailableHint"));
   });
 });

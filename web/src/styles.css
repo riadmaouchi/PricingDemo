@@ -380,9 +380,14 @@ input {
   color: var(--text-muted);
   cursor: pointer;
   white-space: nowrap;
-  transition:
-    color 0.15s,
-    background-color 0.15s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .expiry-tab {
+    transition:
+      color 0.15s,
+      background-color 0.15s;
+  }
 }
 
 .expiry-tab:hover {
@@ -450,7 +455,12 @@ input {
   border-radius: 50%;
   background: var(--brand);
   box-shadow: 0 0 0 6px var(--brand-soft);
-  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pulse-dot {
+    animation: pulse 1.4s ease-in-out infinite;
+  }
 }
 
 .ticker {
@@ -656,7 +666,12 @@ input {
   height: 200px;
   background: linear-gradient(90deg, var(--surface-1), var(--surface-2), var(--surface-1));
   background-size: 200% 100%;
-  animation: shimmer 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .smile-skeleton {
+    animation: shimmer 1.2s linear infinite;
+  }
 }
 
 .board-grid .ag-cell {
@@ -673,7 +688,12 @@ input {
 
 .board-grid .ag-header-cell-resize::after {
   opacity: 0;
-  transition: opacity 0.15s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .board-grid .ag-header-cell-resize::after {
+    transition: opacity 0.15s;
+  }
 }
 
 .board-grid .ag-header-cell:hover .ag-header-cell-resize::after {
@@ -773,10 +793,6 @@ input {
   line-height: 1.45;
 }
 
-.panel-hint--alert {
-  color: var(--negative);
-}
-
 .action {
   display: flex;
   flex-direction: column;
@@ -789,9 +805,14 @@ input {
   font-weight: 600;
   text-align: left;
   cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .action {
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+  }
 }
 
 .action:hover:not(:disabled) {
@@ -842,7 +863,12 @@ input {
   height: 100%;
   background: linear-gradient(90deg, var(--surface-1), var(--surface-2), var(--surface-1));
   background-size: 200% 100%;
-  animation: shimmer 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .grid-skeleton {
+    animation: shimmer 1.2s linear infinite;
+  }
 }
 
 .splash {
@@ -887,7 +913,12 @@ input {
   font-weight: 650;
   text-decoration: none;
   box-shadow: 0 6px 18px color-mix(in srgb, var(--brand) 35%, transparent);
-  transition: filter 0.15s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .primary-button {
+    transition: filter 0.15s;
+  }
 }
 
 .primary-button:hover {
@@ -954,9 +985,14 @@ input {
   border-radius: 999px;
   background: var(--surface-1);
   white-space: nowrap;
-  transition:
-    border-color 0.15s,
-    background-color 0.15s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .favourite-tab {
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+  }
 }
 
 .favourite-tab:hover {
@@ -1017,9 +1053,14 @@ input {
   background: none;
   color: var(--text-subtle);
   cursor: pointer;
-  transition:
-    color 0.15s,
-    background-color 0.15s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .favourite-tab-remove {
+    transition:
+      color 0.15s,
+      background-color 0.15s;
+  }
 }
 
 .favourite-tab-remove:hover {
@@ -1271,7 +1312,12 @@ input {
   border: 1px solid var(--border);
   border-radius: 7px;
   cursor: pointer;
-  transition: border-color 0.15s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chain-toolbar-threshold select {
+    transition: border-color 0.15s;
+  }
 }
 
 .chain-toolbar-threshold select:hover {
@@ -1464,7 +1510,12 @@ input {
 
 .quote-side[data-holding]::after {
   transform: scaleX(1);
-  transition: transform var(--hold-duration) linear;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .quote-side[data-holding]::after {
+    transition: transform var(--hold-duration) linear;
+  }
 }
 
 .quote-hold-hint {
@@ -1472,12 +1523,6 @@ input {
   color: var(--text-muted);
   font-size: var(--type-2xs);
   text-align: center;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .quote-side[data-holding]::after {
-    transition: none;
-  }
 }
 
 .quote-side--sell {
@@ -1664,9 +1709,14 @@ input {
   justify-content: center;
   gap: 0.15rem;
   border-radius: 10px;
-  transition:
-    background-color 0.6s ease-out,
-    border-color 0.15s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .quote-ticket .quote-side {
+    transition:
+      background-color 0.6s ease-out,
+      border-color 0.15s;
+  }
 }
 
 .quote-side-label {
@@ -1698,12 +1748,16 @@ input {
   }
 }
 
-.quote-side--flash-up {
-  animation: quote-flash-up 0.6s ease-out;
+@media (prefers-reduced-motion: no-preference) {
+  .quote-side--flash-up {
+    animation: quote-flash-up 0.6s ease-out;
+  }
 }
 
-.quote-side--flash-down {
-  animation: quote-flash-down 0.6s ease-out;
+@media (prefers-reduced-motion: no-preference) {
+  .quote-side--flash-down {
+    animation: quote-flash-down 0.6s ease-out;
+  }
 }
 
 .inspector-quote-requests {
@@ -2691,28 +2745,6 @@ fieldset.request-stepper {
   overflow-x: auto;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pulse-dot {
-    animation: none;
-  }
-
-  .smile-skeleton {
-    animation: none;
-  }
-
-  .grid-skeleton {
-    animation: none;
-  }
-
-  .quote-side--flash-up {
-    animation: none;
-  }
-
-  .quote-side--flash-down {
-    animation: none;
-  }
-}
-
 .parameters-view {
   display: flex;
   flex-direction: column;
@@ -2898,17 +2930,16 @@ fieldset.request-stepper {
   display: block;
   block-size: 100%;
   background: var(--positive);
-  transition: inline-size 1s linear;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .blotter-countdown > span {
+    transition: inline-size 1s linear;
+  }
 }
 
 .blotter-row--expiring .blotter-countdown > span {
   background: var(--negative);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .blotter-countdown > span {
-    transition: none;
-  }
 }
 
 .blotter-row--expiring .blotter-time-left {

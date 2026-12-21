@@ -60,6 +60,20 @@ const clientMessageTree = {
       loses: { fr: "perte d'environ {{amount}}", en: "loses about {{amount}}" },
     },
     activity: {
+      timeline: { fr: "Vos demandes de prix", en: "Your requests for a price" },
+      askAgain: { fr: "Redemander un prix", en: "Ask for a price again" },
+      story: {
+        asked: { fr: "vous avez demandé un prix", en: "you asked for a price" },
+        traded: { fr: "{{side}} au prix de {{price}}", en: "{{side}} at {{price}}" },
+        declined: { fr: "le desk n'a pas coté : {{reason}}", en: "the desk did not quote: {{reason}}" },
+        noReason: { fr: "sans raison donnée", en: "no reason given" },
+        cancelled: { fr: "vous avez annulé la demande", en: "you cancelled the request" },
+        expired: {
+          fr: "la demande a expiré sans être traitée",
+          en: "the request expired without a trade",
+        },
+        settled: { fr: "la demande est close", en: "the request is closed" },
+      },
       portfolioHint: {
         fr: "Vos positions apparaissent ici dès qu'un prix demandé est traité, avec leur échéance.",
         en: "Your positions show here as soon as a price you asked for is traded, with their expiry.",
@@ -71,6 +85,10 @@ const clientMessageTree = {
       tradeAnOption: { fr: "Trader une option", en: "Trade an option" },
     },
     portfolio: {
+      unavailableHint: {
+        fr: "Vos trades ne peuvent pas être lus pour le moment ; la page réessaie toutes les 10 s.",
+        en: "Your trades cannot be read for now; the page tries again every 10 s.",
+      },
       nearExpiryTitle: { fr: "Échéances proches", en: "Expiries close" },
       nearExpiry_one: {
         fr: "Votre position {{chain}} expire dans {{hours}} h, à 8 h UTC : clôturez-la ou elle sera réglée au prix de livraison.",
@@ -231,12 +249,18 @@ const clientMessageTree = {
         },
       },
     },
+    markets: {
+      title: { fr: "Marchés", en: "Markets" },
+      open: { fr: "Trader {{underlying}}", en: "Trade {{underlying}}" },
+      noChange: { fr: "24 h à venir", en: "24 h to come" },
+    },
     account: {
       open: { fr: "Compte de {{name}}", en: "Account of {{name}}" },
     },
     sections: {
       markets: { fr: "Marchés", en: "Markets" },
       trade: { fr: "Trader", en: "Trade" },
+      portfolio: { fr: "Portefeuille", en: "Portfolio" },
       workspaces: { fr: "Espaces", en: "Workspaces" },
       activity: { fr: "Activité", en: "Activity" },
     },

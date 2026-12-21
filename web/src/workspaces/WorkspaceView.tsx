@@ -15,6 +15,7 @@ import { type ReactNode, Suspense, useState } from "react";
 import ReactGridLayout, { useContainerWidth } from "react-grid-layout";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { useNarrowScreen } from "./useNarrowScreen";
 import { addWorkspaceMessages } from "./workspaceMessages";
 import {
   activateWorkspace,
@@ -33,6 +34,7 @@ import {
   type UserWorkspaces,
   type WidgetKind,
   type WorkspaceWidget,
+  widgetsInReadingOrder,
 } from "./workspaces";
 
 addWorkspaceMessages();
@@ -61,6 +63,7 @@ export function WorkspaceView({
   const active = activeWorkspaceOf(workspaces);
   const [renaming, setRenaming] = useState<string | null>(null);
   const shownWidgets = active.widgets.filter((widget) => offeredKinds.includes(widget.kind));
+  const isNarrow = useNarrowScreen();
   return (
     <section className="workspace" aria-label={t("workspaces.title")}>
       <div className="workspace-bar">
@@ -151,7 +154,18 @@ export function WorkspaceView({
       </div>
       <div ref={containerRef} className="workspace-grid">
         {shownWidgets.length === 0 && <p className="panel-hint">{t("workspaces.empty")}</p>}
-        {mounted && (
+        {isNarrow && (
+          <ol className="workspace-stack" aria-label={active.name}>
+            {widgetsInReadingOrder(shownWidgets).map((widget) => (
+              <li key={widget.id} className="workspace-stack-item">
+                <WidgetFrame widget={widget} onChange={onChange}>
+                  {renderWidget(widget.kind)}
+                </WidgetFrame>
+              </li>
+            ))}
+          </ol>
+        )}
+        {!isNarrow && mounted && (
           <ReactGridLayout
             width={width}
             layout={shownWidgets.map((widget) => ({

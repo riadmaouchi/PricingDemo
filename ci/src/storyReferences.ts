@@ -6,7 +6,7 @@ export interface StoryReferencesVerdict {
 
 export function storyReferencesVerdict(before: readonly string[], after: readonly string[], exitCode: number, output: string): StoryReferencesVerdict {
   const kept = new Set(before);
-  const written = after.filter((reference) => reference.endsWith(".png") && !kept.has(reference)).sort();
+  const written = after.filter((reference) => reference.endsWith(".png") && !kept.has(reference)).sort((left, right) => left.localeCompare(right));
   if (written.length > 0) {
     return {
       passed: false,

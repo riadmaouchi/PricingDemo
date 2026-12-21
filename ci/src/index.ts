@@ -68,7 +68,7 @@ const qualityExclusions = [
   "**/obj/**",
   "web/coverage/**",
 ];
-const qualityTestInclusions = ["web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
+const qualityTestInclusions = ["web/e2e/**", "web/stories-visual/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
 const parallelTestProcesses = 4;
 const isTested = (project: string, testedProjects: string) => testedProjects === "*" || testedProjects.split(",").includes(project);
 const keptReports: {
@@ -390,7 +390,7 @@ export class PricingPlatform {
       "/d:sonar.qualitygate.wait=true",
       "/d:sonar.cs.vscoveragexml.reportsPaths=/coverage/**/*.xml",
       "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info,eng-coverage.info",
-      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/cli/*.ts,ci/plan/*Command.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,src/Platform/AppHost/**,web/vite.config.ts,web/src/main.tsx,web/src/client/main.tsx,web/scripts/check-*.mjs",
+      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/cli/*.ts,ci/plan/*Command.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,src/Platform/AppHost/**,web/vite.config.ts,web/playwright.stories.config.ts,web/src/main.tsx,web/src/client/main.tsx,web/scripts/check-*.mjs",
       `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
       `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
       ...analysedRevisionOf(pullRequest, pullRequestBranch, pullRequestBase, branch),
@@ -972,11 +972,11 @@ export class PricingPlatform {
       .withWorkdir("/web")
       .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict"])
       .withExec(["npm", "run", "build-storybook"])
-      .withExec(["sh", "-c", "mkdir -p stories-visual/references && ls stories-visual/references > /tmp/references-before.txt"])
+      .withExec(["sh", "-c", "mkdir -p stories-visual/references && ls stories-visual/references > /web/references-before.txt"])
       .withExec(["npx", "playwright", "test", "-c", "playwright.stories.config.ts", "--update-snapshots=missing"], { expect: ReturnType.Any });
     const exitCode = await photographed.exitCode();
     const output = (await photographed.stdout()).slice(-4000);
-    const before = (await photographed.file("/tmp/references-before.txt").contents()).split("\n").filter((name) => name.length > 0);
+    const before = (await photographed.file("/web/references-before.txt").contents()).split("\n").filter((name) => name.length > 0);
     const verdict = storyReferencesVerdict(before, await photographed.directory("/web/stories-visual/references").entries(), exitCode, output);
     if (verdict.written.length > 0) {
       writtenStoryReferences = photographed.directory("/web/stories-visual/references");

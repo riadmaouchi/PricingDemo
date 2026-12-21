@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ColDef, IDatasource, IGetRowsParams, ValueFormatterParams } from "ag-grid-community";
 import i18next from "i18next";
 import type { OptionContractPage, OptionContractRow } from "./contractPageCursors";
@@ -124,6 +124,33 @@ describe("instruments grid", () => {
     await refused.request;
     expect(refused.params.failCallback).toHaveBeenCalled();
     expect(refused.params.successCallback).not.toHaveBeenCalled();
+  });
+
+  it("says the reference data does not answer, and reads the pages again when the trader asks", async () => {
+    render(<InstrumentsGrid underlyingSymbol={null} />);
+    pages.read.mockRejectedValueOnce(new Error("503"));
+    await act(async () => {
+      await block(0).request;
+    });
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(i18next.t("referential.unanswered"));
+    pages.read.mockResolvedValueOnce(page([contract("BTC-25DEC26-60000-C")], null));
+    fireEvent.click(within(alert).getByRole("button", { name: i18next.t("referential.retry") }));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    const retried = block(0);
+    await retried.request;
+    expect(retried.params.successCallback).toHaveBeenCalled();
+  });
+
+  it("raises no alarm for a block it has no cursor for", async () => {
+    render(<InstrumentsGrid underlyingSymbol={null} />);
+    await act(async () => {
+      await block(400).request;
+    });
+
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("starts the pages again when the trader chooses another underlying", async () => {

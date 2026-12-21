@@ -267,6 +267,12 @@ const deskMessages = {
     },
   },
   referential: {
+    unanswered: { fr: "Le référentiel ne répond pas.", en: "The reference data does not answer." },
+    unansweredHint: {
+      fr: "Les contrats déjà affichés restent ; réessayez pour relire les pages.",
+      en: "The contracts already shown stay; try again to read the pages again.",
+    },
+    retry: { fr: "Réessayer", en: "Try again" },
     filter: { fr: "Filtrer par sous-jacent", en: "Filter by underlying" },
     all: { fr: "Tous", en: "All" },
     paging: {

@@ -37,7 +37,10 @@ public sealed record QuoteStreamMessage(
     string? ClientName = null,
     string? ScreenMidAtTrade = null,
     bool HedgesDelta = false,
-    DeltaHedgeMessage? DeltaHedge = null);
+    DeltaHedgeMessage? DeltaHedge = null,
+    LegQuoteMessage[]? ManualLegQuotes = null);
+
+public sealed record LegQuoteMessage(Guid OptionId, string Bid, string Ask);
 
 public sealed record DeltaHedgeMessage(string Side, string Units, string Price);
 
@@ -215,6 +218,7 @@ public static class QuoteStreamMessages
     public static QuoteStreamMessage ToDeskMessage(this QuoteStreamView view) =>
         view.ToMessage() with
         {
+            ManualLegQuotes = view.ManualLegQuotes is { } legQuotes ? [.. legQuotes.Select(quote => new LegQuoteMessage(quote.OptionId, quote.Bid.ToWire(), quote.Ask.ToWire()))] : null,
             DeskPricing = new DeskPricingMessage(
                 view.VolatilityShift,
                 [.. (view.PricedWith ?? []).Select(leg => new LegPricingMessage(

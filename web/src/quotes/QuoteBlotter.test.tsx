@@ -69,6 +69,7 @@ function blotterClient(
     adjustAutomaticPricing: vi.fn(async () => {}),
     shiftVolatility: vi.fn(async () => {}),
     priceManually: vi.fn(async () => {}),
+    priceByLeg: vi.fn(async () => {}),
     pull: vi.fn(async () => {}),
     resume: vi.fn(async () => {}),
     reject: vi.fn(async () => {}),
@@ -240,6 +241,23 @@ describe("quote blotter", () => {
     expect(detail().querySelector(".delta-hedge-line")).toHaveTextContent(
       `${i18next.t("quotes.deltaHedge.sides.Sell")} 1,25 BTC`,
     );
+  });
+
+  it("offers to price a package by leg, and a single option only as a whole", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({
+        StrategyName: "Call spread",
+        Legs: [
+          { OptionId: "low", Strike: "60000", Right: "Call", Ratio: 1, Direction: "Buy", ExpiryDate: null },
+          { OptionId: "high", Strike: "65000", Right: "Call", Ratio: 1, Direction: "Sell", ExpiryDate: null },
+        ],
+      }),
+    ]);
+    expect(within(detail()).getByRole("form", { name: i18next.t("blotter.byLeg.title") })).toBeInTheDocument();
+
+    pushBlotter([quoteStream({})]);
+    expect(within(detail()).queryByRole("form", { name: i18next.t("blotter.byLeg.title") })).toBeNull();
   });
 
   it("describes a strategy by its legs, in the table and in the detail", () => {

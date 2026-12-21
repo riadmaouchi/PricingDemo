@@ -24,6 +24,7 @@ import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import { HaltQuoting } from "./HaltQuoting";
 import { InventorySkew } from "./InventorySkew";
 import { forgetInboxFocus, useInboxFocus } from "./inboxFocus";
+import { LegQuotes } from "./LegQuotes";
 import { DeltaHedgeLine } from "./PackageHedge";
 import { PriceScale } from "./PriceScale";
 import { priceShortcuts, shortcutPricesOf } from "./priceShortcuts";
@@ -621,6 +622,7 @@ function RequestDetail({
             )}
           </div>
           <ManualQuote stream={stream} onFailure={onFailure} />
+          {isStrategy(stream) && <LegQuotes key={stream.RequestId} stream={stream} onFailure={onFailure} />}
           <RejectRequest stream={stream} onFailure={onFailure} />
         </div>
       ) : (

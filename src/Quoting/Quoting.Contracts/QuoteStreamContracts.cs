@@ -66,7 +66,16 @@ public sealed record QuoteStreamView(
     [property: Id(32)] decimal DeskVegaIfClientBuys = 0m,
     [property: Id(33)] string? ClientName = null,
     [property: Id(34)] bool HedgesDelta = false,
-    [property: Id(35)] DeltaHedgeView? DeltaHedge = null);
+    [property: Id(35)] DeltaHedgeView? DeltaHedge = null,
+    [property: Id(36)] LegQuoteLine[]? ManualLegQuotes = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.LegQuoteLine")]
+public sealed record LegQuoteLine(
+    [property: Id(0)] Guid OptionId,
+    [property: Id(1)] decimal Bid,
+    [property: Id(2)] decimal Ask);
 
 [GenerateSerializer]
 [Immutable]
@@ -230,6 +239,9 @@ public interface IQuoteStreamGrain : IGrainWithGuidKey
 
     [Alias("PriceManually")]
     Task PriceManuallyAsync(decimal? bid, decimal? ask, string decidedBy);
+
+    [Alias("PriceByLeg")]
+    Task PriceByLegAsync(LegQuoteLine[] legs, string decidedBy);
 
     [Alias("ShiftVolatility")]
     Task ShiftVolatilityAsync(double volatilityPoints, string decidedBy);

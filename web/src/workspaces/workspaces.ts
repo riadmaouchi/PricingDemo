@@ -139,6 +139,18 @@ export function renameWorkspace(all: UserWorkspaces, id: string, name: string): 
   return trimmed ? replaceWorkspace(all, id, (workspace) => ({ ...workspace, name: trimmed })) : all;
 }
 
+export function resetWorkspace(all: UserWorkspaces, id: string, defaults: UserWorkspaces): UserWorkspaces {
+  const index = all.workspaces.findIndex((workspace) => workspace.id === id);
+  const shaped =
+    defaults.workspaces.find((workspace) => workspace.name === all.workspaces[index]?.name) ??
+    defaults.workspaces[index] ??
+    defaults.workspaces[0];
+  if (index < 0 || shaped === undefined) {
+    return all;
+  }
+  return replaceWorkspace(all, id, (workspace) => ({ ...workspace, widgets: shaped.widgets }));
+}
+
 export function deleteWorkspace(all: UserWorkspaces, id: string): UserWorkspaces {
   const remaining = all.workspaces.filter((workspace) => workspace.id !== id);
   const first = remaining[0];

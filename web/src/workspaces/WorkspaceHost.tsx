@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { deskPreferenceChannel } from "../realtime/preferenceChannel";
 import { gatewayWorkspaceStore, newWorkspaceId, useWorkspaces } from "./useWorkspaces";
 import { WorkspaceView } from "./WorkspaceView";
-import type { UserWorkspaces, WidgetKind } from "./workspaces";
+import { firstWorkspaces, type UserWorkspaces, type WidgetKind } from "./workspaces";
 
 type WorkspaceHostProps = {
   besideTheChain: WidgetKind | null;
@@ -37,6 +37,11 @@ export function WorkspaceHost({
       onChange={change}
       renderWidget={renderWidget}
       newId={newWorkspaceId}
+      defaultsOf={() =>
+        firstWorkspacesOf
+          ? firstWorkspacesOf(newWorkspaceId)
+          : firstWorkspaces(t("workspaces.firstName"), besideTheChain, newWorkspaceId)
+      }
     />
   );
 }

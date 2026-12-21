@@ -12,6 +12,7 @@ const workspaceMessageTree = {
     name: { fr: "Nom de l'espace", en: "Workspace name" },
     save: { fr: "Enregistrer", en: "Save" },
     delete: { fr: "Supprimer l'espace", en: "Delete the workspace" },
+    reset: { fr: "Disposition de départ", en: "Starting layout" },
     addWidget: { fr: "Ajouter", en: "Add" },
     chooseWidget: { fr: "un widget…", en: "a widget…" },
     smileWaiting: { fr: "Choisissez une échéance pour voir son smile.", en: "Choose an expiry to see its smile." },

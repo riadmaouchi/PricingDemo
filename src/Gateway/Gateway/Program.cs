@@ -43,7 +43,10 @@ builder.Services.AddSignalR(hubs => hubs.AddFilter<RevokedSessionHubFilter>()).A
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddServiceDiscoveryDestinationResolver()
-    .AddTransforms(UserAccessTokenForwarding.ForwardUserAccessToken);
+    .AddTransforms(UserAccessTokenForwarding.ForwardUserAccessToken)
+    .AddTransforms(VenueQuotesForwarding.TellingWhetherVenueQuotesAreShown(VenueQuotesForwarding.ShowsVenueQuotes(
+        DeskAudience.Of(builder.Configuration),
+        builder.Configuration.GetSection(ClientSiteOptions.Section).Get<ClientSiteOptions>() ?? new ClientSiteOptions())));
 
 builder.Services.AddHsts(options =>
 {

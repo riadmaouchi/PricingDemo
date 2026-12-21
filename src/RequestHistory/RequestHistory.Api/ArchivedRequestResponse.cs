@@ -61,9 +61,10 @@ public sealed record OwnRequestResponse(
     Guid? TradeId,
     string? TradeSide,
     decimal? TradePrice,
-    string? RejectionReason)
+    string? RejectionReason,
+    decimal? ScreenMidAtTrade = null)
 {
-    public static OwnRequestResponse Of(ArchivedRequest request) =>
+    public static OwnRequestResponse Of(ArchivedRequest request, bool showsVenueQuotes = false) =>
         new(
             request.RequestId,
             request.StrategyName,
@@ -76,5 +77,6 @@ public sealed record OwnRequestResponse(
             request.Trade?.TradeId,
             request.Trade?.ClientSide,
             request.Trade?.Price,
-            request.RejectionReason);
+            request.RejectionReason,
+            showsVenueQuotes ? request.Trade?.ScreenMidAtTrade : null);
 }

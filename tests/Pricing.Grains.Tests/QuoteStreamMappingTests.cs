@@ -87,4 +87,20 @@ public sealed class QuoteStreamMappingTests
         side.ShouldBe(ClientSide.Sell);
         QuoteStreamMapping.TryParseSide("7", out _).ShouldBeFalse();
     }
+
+    [Fact]
+    public void A_settled_request_archives_the_screen_mid_its_trade_was_priced_against()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        var option = new QuotedOption(Guid.NewGuid(), "BTC", Expiry, 60_000m, QuotedRight.Call);
+        var inputs = new OptionPricingInputs(3_000, 5m, new ScreenMarket(2_990m, 1m, 3_010m, 1m), new PricingConditions(0.5, 6_000, 60_400, 60_000, 1, "Smile", "PutCallParity", MarketTheoreticalValue: 3_000, Delta: 0.5));
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", option, 1m, now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
+        stream.Reprice(new Dictionary<Guid, OptionPricingInputs> { [option.OptionId] = inputs }, now);
+        var unsettled = stream.Snapshot().ToSettledEvent(now);
+
+        stream.Accept(stream.CurrentQuote!.Value.Version, ClientSide.Buy, Guid.NewGuid(), now);
+
+        stream.Snapshot().ToSettledEvent(now).ScreenMidAtTrade.ShouldBe(3_000m);
+        unsettled.ScreenMidAtTrade.ShouldBeNull();
+    }
 }

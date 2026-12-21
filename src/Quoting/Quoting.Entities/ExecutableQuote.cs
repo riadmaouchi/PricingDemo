@@ -41,4 +41,26 @@ public sealed record Trade(
     long QuoteVersion,
     DateTimeOffset ExecutedAt,
     double VolatilityShift = 0,
-    IReadOnlyList<LegPricingTrace>? PricedWith = null);
+    IReadOnlyList<LegPricingTrace>? PricedWith = null)
+{
+    public decimal? ScreenMidOf(IReadOnlyList<StrategyLeg> legs)
+    {
+        if (PricedWith is not { Count: > 0 } trace || legs.Count == 0)
+        {
+            return null;
+        }
+
+        var packageMid = 0m;
+        foreach (var leg in legs)
+        {
+            if (trace.FirstOrDefault(priced => priced.OptionId == leg.Option.OptionId).ScreenMid is not { } mid)
+            {
+                return null;
+            }
+
+            packageMid += leg.Sign * leg.Ratio * mid;
+        }
+
+        return packageMid;
+    }
+}

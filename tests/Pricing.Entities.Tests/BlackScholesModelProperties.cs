@@ -62,7 +62,7 @@ public sealed class BlackScholesModelProperties
         var dividendCurve = new Handle<YieldTermStructure>(new FlatForward(today, option.DividendYield, dayCounter));
         var volatilitySurface = new Handle<BlackVolTermStructure>(new BlackConstantVol(today, new NullCalendar(), option.Volatility, dayCounter));
         var process = new BlackScholesMertonProcess(spot, dividendCurve, riskFreeCurve, volatilitySurface);
-        var payoff = new PlainVanillaPayoff(option.Right == OptionRight.Call ? QLNet.Option.Type.Call : QLNet.Option.Type.Put, option.Strike);
+        var payoff = new PlainVanillaPayoff(option.Right == OptionRight.Call ? Option.Type.Call : Option.Type.Put, option.Strike);
         var vanilla = new VanillaOption(payoff, new EuropeanExercise(today + option.DaysToExpiry));
         vanilla.setPricingEngine(new AnalyticEuropeanEngine(process));
         return new OptionValuation(

@@ -173,10 +173,13 @@ describe("chain grid formatting", () => {
     const { chainColumns } = await import("./ChainGrid");
     const { formattersFor } = await import("../i18n/deskLanguage");
     const columns = chainColumns(i18next.t, formattersFor("fr"));
-    const calls = columns[0] as {
-      children: { colId?: string; valueFormatter?: (params: { value: number }) => string }[];
+    type Column = {
+      colId?: string;
+      valueFormatter?: (params: { value: number }) => string;
+      children?: Column[];
     };
-    const bid = calls.children.find((column) => column.colId === "call-BidPrice");
+    const leavesOf = (column: Column): Column[] => (column.children ? column.children.flatMap(leavesOf) : [column]);
+    const bid = leavesOf(columns[0] as Column).find((column) => column.colId === "call-BidPrice");
 
     expect(bid?.valueFormatter?.({ value: Number.NaN })).toBe("");
     expect(bid?.valueFormatter?.({ value: 3_600 })).toMatch(/3\s600,00/);

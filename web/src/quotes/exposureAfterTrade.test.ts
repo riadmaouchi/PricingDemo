@@ -31,9 +31,11 @@ describe("exposure after the trade", () => {
       addedDelta: -1_500_000,
       deltaAfter: -5_500_000,
       deltaLevel: "beyond",
+      deltaShare: 1.1,
       addedVega: -300,
       vegaAfter: -1_300,
       vegaLevel: "comfortable",
+      vegaShare: 0.0052,
     });
     expect(sells).toMatchObject({
       side: "Sell",

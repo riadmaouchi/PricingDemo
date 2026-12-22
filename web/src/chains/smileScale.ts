@@ -23,3 +23,16 @@ export function smileRangeOf(points: readonly SmilePoint[], modelVolatility: num
 export function isClipped(value: number, range: VolatilityRange | null): boolean {
   return range !== null && Number.isFinite(value) && (value < range.min || value > range.max);
 }
+
+export type ClippedQuote = { strike: number; side: "above" | "below" };
+
+export function clippedQuotesOf(points: readonly SmilePoint[], range: VolatilityRange | null): ClippedQuote[] {
+  if (range === null) {
+    return [];
+  }
+  return points.flatMap((point) => {
+    const quotes = [point.bid, point.mid, point.ask].filter((value) => isClipped(value, range));
+    const sides = new Set(quotes.map((value): ClippedQuote["side"] => (value > range.max ? "above" : "below")));
+    return [...sides].map((side) => ({ strike: point.strike, side }));
+  });
+}

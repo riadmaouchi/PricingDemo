@@ -2,7 +2,9 @@ import { formattersFor } from "../i18n/deskLanguage";
 import {
   callSideColumns,
   clientColumnSets,
+  columnFamiliesOf,
   defaultChainLayout,
+  isKeptWhenCollapsed,
   optionalColumnSets,
   priceColumnWidth,
   putSideColumns,
@@ -101,5 +103,32 @@ describe("width of the price columns", () => {
     for (const column of ["BidPrice", "AskPrice", "TheoreticalValue", "DeskFairValue"] as const) {
       expect(widthOf(column)).toBe(priceColumnWidth);
     }
+  });
+
+  it("groups the columns of a side in market, model and greeks, each in one block, mirrored on the put side", () => {
+    const shown = ["signals", "quantities", "impliedVolatilities", "ticks", "delta", "greeks"] as const;
+
+    expect(columnFamiliesOf(callSideColumns(shown)).map(({ family }) => family)).toEqual(["market", "model", "greeks"]);
+    expect(columnFamiliesOf(putSideColumns(shown)).map(({ family }) => family)).toEqual(["greeks", "model", "market"]);
+    expect(columnFamiliesOf(callSideColumns(shown))[0]?.columns).toEqual([
+      "BidImpliedVolatility",
+      "BidAmount",
+      "BidPrice",
+      "AskPrice",
+      "AskAmount",
+      "AskImpliedVolatility",
+    ]);
+    expect(columnFamiliesOf([])).toEqual([]);
+  });
+
+  it("keeps the two sides of the market, the theoretical value and the delta when a group is folded", () => {
+    expect(
+      ["BidPrice", "AskPrice", "TheoreticalValue", "Delta"].every((column) => isKeptWhenCollapsed(column as never)),
+    ).toBe(true);
+    expect(
+      ["BidAmount", "BidImpliedVolatility", "TradeSignal", "Gamma"].some((column) =>
+        isKeptWhenCollapsed(column as never),
+      ),
+    ).toBe(false);
   });
 });

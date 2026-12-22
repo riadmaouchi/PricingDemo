@@ -108,6 +108,7 @@ export type QuotedOptionRequest = {
   chainStrikes?: ListedStrike[];
   closes?: { side: "Buy" | "Sell"; contracts: number };
   rolls?: { side: "Buy" | "Sell"; contracts: number };
+  asked?: { side: "Buy" | "Sell" | null; contracts: number };
 };
 
 const maximumSkewInTicks = 50;

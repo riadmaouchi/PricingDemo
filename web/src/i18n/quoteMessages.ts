@@ -19,6 +19,16 @@ const quoteMessageTree = {
     },
     notificationTitle: { fr: "Votre demande de prix", en: "Your request for a price" },
     enableAlerts: { fr: "Me prévenir hors de l'onglet", en: "Alert me outside the tab" },
+    asked: {
+      buy: {
+        fr: "Vous avez demandé à acheter {{contracts}} contrats : touchez l'ask une fois le prix affiché.",
+        en: "You asked to buy {{contracts}} contracts: hit the ask once the price streams.",
+      },
+      sell: {
+        fr: "Vous avez demandé à vendre {{contracts}} contrats : touchez le bid une fois le prix affiché.",
+        en: "You asked to sell {{contracts}} contracts: hit the bid once the price streams.",
+      },
+    },
     closing: {
       sell: {
         fr: "Pour clôturer, vendez {{contracts}} contrats au prix demandé.",

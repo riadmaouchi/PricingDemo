@@ -159,6 +159,23 @@ describe("quote ticket", () => {
     );
   });
 
+  it("opened from a request typed in words, starts at the size typed and reminds which side to hit, or none when no side was typed", () => {
+    const {
+      view: { unmount },
+    } = ticketFor({ ...christmasPut, asked: { side: "Buy", contracts: 10 } });
+
+    expect(quantityInput()).toHaveValue("10");
+    expect(within(ticket()).getByText(i18next.t("quotes.asked.buy", { contracts: "10" }))).toHaveClass(
+      "quote-closing-hint",
+    );
+    expect(requestButton()).toBeEnabled();
+    unmount();
+
+    ticketFor({ ...christmasPut, asked: { side: null, contracts: 2 } });
+    expect(quantityInput()).toHaveValue("2");
+    expect(within(ticket()).queryByText(/hit the|touchez/)).toBeNull();
+  });
+
   it("opened to roll a position, starts at its size and says when no later expiry lists the option", async () => {
     ticketFor({ ...christmasPut, rolls: { side: "Buy", contracts: 4 } });
 

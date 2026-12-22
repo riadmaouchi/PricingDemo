@@ -4,6 +4,38 @@ import { type InOneLanguage, inOneLanguage, type MessageTree } from "./messages"
 const clientMessageTree = {
   client: {
     brand: { fr: "Options", en: "Options" },
+    inWords: {
+      label: { fr: "Demander un prix en toutes lettres", en: "Ask for a price in words" },
+      placeholder: { fr: "achat 10 BTC déc 70k calls", en: "buy 10 BTC Dec 70k calls" },
+      read: { fr: "Lire", en: "Read" },
+      openTicket: { fr: "Ouvrir le ticket", en: "Open the ticket" },
+      understood: { fr: "Compris : {{request}}", en: "Understood: {{request}}" },
+      buy: { fr: "achat de {{contracts}}", en: "buy {{contracts}}" },
+      sell: { fr: "vente de {{contracts}}", en: "sell {{contracts}}" },
+      either: { fr: "{{contracts}} contrats, achat ou vente", en: "{{contracts}} contracts, buy or sell" },
+      missing: { fr: "Il manque : {{fields}}.", en: "Missing: {{fields}}." },
+      fields: {
+        underlying: { fr: "le sous-jacent", en: "the underlying" },
+        expiry: { fr: "l'échéance", en: "the expiry" },
+        strike: { fr: "le strike", en: "the strike" },
+        right: { fr: "call ou put", en: "call or put" },
+      },
+      unread: { fr: "Mots non compris : {{words}}.", en: "Words not understood: {{words}}." },
+      strategy: {
+        fr: "Les stratégies se construisent dans le ticket : il s'ouvre sur la première jambe.",
+        en: "Strategies are built in the ticket: it opens on the first leg.",
+      },
+      noUnderlying: { fr: "Aucune option listée sur {{underlying}}.", en: "No option is listed on {{underlying}}." },
+      noExpiry: {
+        fr: "Aucune échéance de {{underlying}} ne correspond à ce mois.",
+        en: "No expiry of {{underlying}} matches that month.",
+      },
+      noStrike: {
+        fr: "Le strike {{strike}} n'est pas listé ; les plus proches : {{nearest}}.",
+        en: "Strike {{strike}} is not listed; the nearest: {{nearest}}.",
+      },
+      waiting: { fr: "Recherche de l'option…", en: "Finding the option…" },
+    },
     chain: {
       hideTicket: { fr: "Réduire le ticket", en: "Collapse the ticket" },
       showTicket: { fr: "Ouvrir le ticket", en: "Open the ticket" },

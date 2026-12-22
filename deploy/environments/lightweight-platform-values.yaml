@@ -27,6 +27,8 @@ dotnetRuntime:
   heapHardLimitPercent: 75
   tieredProfileGuidedOptimisation: false
 postgres:
+  marketHistory:
+    storageSize: 2Gi
   cloudNativePg:
     storageSize: 1Gi
     resources:
@@ -86,6 +88,12 @@ services:
       requests: { cpu: 20m, memory: 96Mi }
       limits: { memory: 256Mi }
   requestHistoryApi:
+    autoscaling: { enabled: false }
+    replicas: 1
+    resources:
+      requests: { cpu: 20m, memory: 96Mi }
+      limits: { memory: 256Mi }
+  marketHistoryRecorder:
     autoscaling: { enabled: false }
     replicas: 1
     resources:

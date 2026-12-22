@@ -380,7 +380,7 @@ releases:
         services:
           gatewayClient:
             enabled: {{ $components | get "clientSite" false }}
-          {{- range $service, $tag := omit (.Values | get "imageTags" dict) "keycloak" "dotnetProfiler" "gatewayClient" }}
+          {{- range $service, $tag := omit (.Values | get "imageTags" dict) "keycloak" "dotnetProfiler" "gatewayClient" "postgresMarketHistory" }}
           {{ $service }}:
             imageTag: {{ $tag | quote }}
           {{- end }}
@@ -408,6 +408,8 @@ releases:
           enabled: {{ $components | get "profiling" false }}
           profilerImageTag: {{ .Values | get "imageTags" dict | get "dotnetProfiler" "" | quote }}
         postgres:
+          marketHistory:
+            imageTag: {{ .Values | get "imageTags" dict | get "postgresMarketHistory" "" | quote }}
           cloudNativePg:
             instances: {{ .Values.postgresInstances }}
           backup:

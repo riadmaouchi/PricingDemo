@@ -25,7 +25,7 @@ announce("Building service images with the .NET SDK container support");
 for (const { project, repository } of dotnetImages) {
   run("dotnet", ["publish", join(repositoryRoot, project), "-c", "Release", "-r", runtimeIdentifier, "--self-contained", "false", "-t:PublishContainer", `-p:ContainerRegistry=${imageRegistry}`, `-p:ContainerRepository=pricing/${repository}`, `-p:ContainerImageTag=${imageTag}`, "-v", "quiet"]);
 }
-for (const [image, context, description] of [["web", "web", "the desk UI image"], ["keycloak", "deploy/keycloak", "the optimized Keycloak image"]] as const) {
+for (const [image, context, description] of [["web", "web", "the desk UI image"], ["keycloak", "deploy/keycloak", "the optimized Keycloak image"], ["postgres-market-history", "deploy/postgres-market-history", "the TimescaleDB image of the market history"]] as const) {
   announce(`Building ${description}`);
   run("docker", ["build", "--quiet", "-t", `pricing/${image}:${imageTag}`, join(repositoryRoot, context)]);
   if (imageRegistry) {
@@ -35,7 +35,7 @@ for (const [image, context, description] of [["web", "web", "the desk UI image"]
 }
 if (kubeContext.startsWith("kind-")) {
   announce("Loading images into the kind cluster");
-  for (const repository of [...dotnetImages.map((image) => image.repository), "web", "keycloak"]) {
+  for (const repository of [...dotnetImages.map((image) => image.repository), "web", "keycloak", "postgres-market-history"]) {
     run("kind", ["load", "docker-image", `pricing/${repository}:${imageTag}`, "--name", kubeContext.slice("kind-".length)]);
   }
 }

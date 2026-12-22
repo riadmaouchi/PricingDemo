@@ -51,6 +51,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.UnpublishedLegsRetry = TimeSpan.FromSeconds(1);
             options.MarkOut = new MarkOutSchedule([TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(300)], TimeSpan.FromSeconds(5));
             options.InventoryRefreshInterval = TimeSpan.FromMilliseconds(100);
+            options.HedgeSliceInterval = TimeSpan.FromMilliseconds(100);
             options.TraderAbsenceTimeout = TimeSpan.Zero;
             options.AutoPricingRules =
             [

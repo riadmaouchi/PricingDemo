@@ -266,11 +266,19 @@ public sealed partial class QuoteBlotterGrain(
             : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, absenceHaltAt, record.State.Hedges));
     }
 
-    public async Task<HedgeOutcome> HedgeAsync(string underlyingSymbol, string side, decimal units, string decidedBy)
+    public Task<HedgeOutcome> HedgeAsync(string underlyingSymbol, string side, decimal units, string decidedBy) =>
+        HedgeSliceAsync(Guid.CreateVersion7(), underlyingSymbol, side, units, decidedBy);
+
+    public async Task<HedgeOutcome> HedgeSliceAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, string decidedBy)
     {
         if (!Enum.TryParse<HedgeSide>(side, ignoreCase: false, out var hedgeSide) || !Enum.IsDefined(hedgeSide))
         {
             throw new ArgumentException($"Side {side} is neither Buy nor Sell.", nameof(side));
+        }
+
+        if ((record.State.Hedges ?? []).FirstOrDefault(line => line.HedgeId == hedgeId) is { } alreadyExecuted)
+        {
+            return new HedgeOutcome(true, null, alreadyExecuted);
         }
 
         if (DeskHedge.RefusalOf(units) is not null || string.IsNullOrWhiteSpace(underlyingSymbol))
@@ -284,7 +292,7 @@ public sealed partial class QuoteBlotterGrain(
             return new HedgeOutcome(false, nameof(HedgeRefusal.NoVenuePrice), null);
         }
 
-        var hedge = new DeskHedge(Guid.CreateVersion7(), underlying, hedgeSide, units, fill.Price, fill.Venue, fill.ExecutedAt, decidedBy);
+        var hedge = new DeskHedge(hedgeId, underlying, hedgeSide, units, fill.Price, fill.Venue, fill.ExecutedAt, decidedBy);
         exposure.Book([hedge.Greeks]);
         var line = new DeskHedgeLine(hedge.HedgeId, hedge.UnderlyingSymbol, hedge.Side.ToString(), hedge.Units, hedge.Price, hedge.Venue, hedge.ExecutedAt, hedge.DecidedBy);
         record.State.Hedges = [line, .. (record.State.Hedges ?? []).Take(DeskHedge.KeptHedges - 1)];

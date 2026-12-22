@@ -1,0 +1,251 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Pricing.Contracts;
+using Quoting.Contracts;
+using Quoting.Entities;
+
+namespace Quoting.Grains;
+
+[GenerateSerializer]
+[Alias("Quoting.HedgeOrderSample")]
+public sealed record HedgeOrderSample([property: Id(0)] DateTimeOffset At, [property: Id(1)] decimal Price);
+
+[GenerateSerializer]
+[Alias("Quoting.HedgeOrderRecord")]
+public sealed class HedgeOrderRecord
+{
+    [Id(0)]
+    public HedgeOrderTerms? Terms { get; set; }
+
+    [Id(1)]
+    public string State { get; set; } = nameof(HedgeOrderState.Working);
+
+    [Id(2)]
+    public decimal Filled { get; set; }
+
+    [Id(3)]
+    public decimal FilledNotional { get; set; }
+
+    [Id(4)]
+    public decimal? ArrivalPrice { get; set; }
+
+    [Id(5)]
+    public List<HedgeOrderSample> Samples { get; set; } = [];
+
+    [Id(6)]
+    public List<DeskHedgeLine> Slices { get; set; } = [];
+
+    [Id(7)]
+    public Guid? PendingSliceId { get; set; }
+
+    [Id(8)]
+    public decimal PendingSliceUnits { get; set; }
+
+    [Id(9)]
+    public string? Refusal { get; set; }
+}
+
+public sealed partial class HedgeOrderGrain(
+    [PersistentState("hedge-order", QuotingStorage.Name)] IPersistentState<HedgeOrderRecord> record,
+    [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
+    IOptions<QuotingGrainOptions> options,
+    ILogger<HedgeOrderGrain> logger) : Grain, IHedgeOrderGrain, IRemindable
+{
+    public const string SlicesReminder = "hedge-order-slices";
+
+    private static readonly TimeSpan ReminderPeriod = TimeSpan.FromMinutes(1);
+
+    private HedgeOrder? order;
+    private IGrainTimer? slicing;
+
+    public override Task OnActivateAsync(CancellationToken cancellationToken)
+    {
+        if (record.State.Terms is { } terms && record.State.Refusal is null && ScheduleOf(terms) is { } schedule)
+        {
+            order = HedgeOrder.Restored(
+                schedule,
+                record.State.ArrivalPrice,
+                Enum.Parse<HedgeOrderState>(record.State.State),
+                record.State.Filled,
+                record.State.FilledNotional,
+                record.State.Samples.Select(sample => new MarketSample(sample.At, sample.Price, 0m)));
+            if (!order.IsOver)
+            {
+                StartSlicing();
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public async Task<HedgeOrderView> StartAsync(HedgeOrderTerms terms)
+    {
+        if (record.State.Terms is not null)
+        {
+            return View();
+        }
+
+        var schedule = ScheduleOf(terms) ?? throw new ArgumentException($"Side {terms.Side} or strategy {terms.Strategy} is unknown.", nameof(terms));
+        record.State.Terms = terms;
+        if (HedgeOrder.RefusalOf(schedule, timeProvider.GetUtcNow()) is { } refusal)
+        {
+            record.State.Refusal = refusal.ToString();
+            await record.WriteStateAsync();
+            return View();
+        }
+
+        var arrivalPrice = await MarketPriceAsync(terms.UnderlyingSymbol);
+        order = new HedgeOrder(schedule, arrivalPrice);
+        await PersistAsync();
+        await this.RegisterOrUpdateReminder(SlicesReminder, ReminderPeriod, ReminderPeriod, CancellationToken.None);
+        StartSlicing();
+        LogStarted(this.GetPrimaryKey(), terms.Strategy, terms.Side, terms.Units, terms.UnderlyingSymbol, terms.DecidedBy);
+        return View();
+    }
+
+    public Task<HedgeOrderView> PauseAsync(string decidedBy) => ChangeAsync(current => current.Pause(), decidedBy);
+
+    public Task<HedgeOrderView> ResumeAsync(string decidedBy) => ChangeAsync(current => current.Resume(), decidedBy);
+
+    public Task<HedgeOrderView> CancelAsync(string decidedBy) => ChangeAsync(current => current.Cancel(), decidedBy);
+
+    public Task<HedgeOrderView> DescribeAsync() => Task.FromResult(View());
+
+    public async Task ReceiveReminder(string reminderName, TickStatus status)
+    {
+        if (order is null || order.IsOver)
+        {
+            await StopRemindingAsync();
+        }
+    }
+
+    private async Task<HedgeOrderView> ChangeAsync(Func<HedgeOrder, bool> change, string decidedBy)
+    {
+        if (order is null || !change(order))
+        {
+            return View();
+        }
+
+        await PersistAsync();
+        if (order.IsOver)
+        {
+            await StopRemindingAsync();
+        }
+
+        LogChanged(this.GetPrimaryKey(), order.State.ToString(), decidedBy);
+        return View();
+    }
+
+    private void StartSlicing()
+    {
+        var interval = options.Value.HedgeSliceInterval;
+        slicing ??= this.RegisterGrainTimer(SliceAsync, new GrainTimerCreationOptions(TimeSpan.Zero, interval) { KeepAlive = true });
+    }
+
+    private async Task SliceAsync(CancellationToken cancellationToken)
+    {
+        if (order is null || record.State.Terms is not { } terms)
+        {
+            return;
+        }
+
+        if (record.State.PendingSliceId is { } pending)
+        {
+            await ExecuteSliceAsync(terms, pending, record.State.PendingSliceUnits);
+            return;
+        }
+
+        var wasOver = order.IsOver;
+        var units = order.SliceAt(timeProvider.GetUtcNow(), await MarketPriceAsync(terms.UnderlyingSymbol));
+        if (order.IsOver && !wasOver)
+        {
+            await PersistAsync();
+            await StopRemindingAsync();
+            return;
+        }
+
+        if (units <= 0m)
+        {
+            return;
+        }
+
+        var sliceId = Guid.CreateVersion7();
+        record.State.PendingSliceId = sliceId;
+        record.State.PendingSliceUnits = units;
+        await PersistAsync();
+        await ExecuteSliceAsync(terms, sliceId, units);
+    }
+
+    private async Task ExecuteSliceAsync(HedgeOrderTerms terms, Guid sliceId, decimal units)
+    {
+        var desk = GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var outcome = await desk.HedgeSliceAsync(sliceId, terms.UnderlyingSymbol, terms.Side, units, terms.DecidedBy);
+        if (!outcome.IsExecuted || outcome.Hedge is not { } fill || order is null)
+        {
+            return;
+        }
+
+        order.RecordFill(fill.Units, fill.Price);
+        record.State.Slices.Add(fill);
+        record.State.PendingSliceId = null;
+        record.State.PendingSliceUnits = 0m;
+        await PersistAsync();
+        if (order.IsOver)
+        {
+            await StopRemindingAsync();
+        }
+    }
+
+    private async Task<decimal?> MarketPriceAsync(string underlyingSymbol) =>
+        await GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol.Trim().ToUpperInvariant()).DescribeCompositeSpotAsync() is { Price: var price } && double.IsFinite(price) && price > 0
+            ? decimal.Round((decimal)price, 8)
+            : null;
+
+    private async Task PersistAsync()
+    {
+        if (order is not null)
+        {
+            record.State.State = order.State.ToString();
+            record.State.Filled = order.Filled;
+            record.State.FilledNotional = order.FilledNotional;
+            record.State.ArrivalPrice = order.ArrivalPrice;
+            record.State.Samples = [.. order.Samples.Select(sample => new HedgeOrderSample(sample.At, sample.Price))];
+        }
+
+        await record.WriteStateAsync();
+    }
+
+    private async Task StopRemindingAsync()
+    {
+        slicing?.Dispose();
+        slicing = null;
+        if (await this.GetReminder(SlicesReminder, CancellationToken.None) is { } reminder)
+        {
+            await this.UnregisterReminder(reminder, CancellationToken.None);
+        }
+    }
+
+    private HedgeOrderView View() => new(
+        this.GetPrimaryKey(),
+        record.State.Terms,
+        record.State.Refusal is null ? order?.State.ToString() ?? record.State.State : "Refused",
+        order?.Filled ?? 0m,
+        order?.AveragePrice,
+        order?.ArrivalPrice,
+        order?.TimeWeightedPrice,
+        record.State.Slices,
+        record.State.Refusal);
+
+    private static SlicingSchedule? ScheduleOf(HedgeOrderTerms terms) =>
+        Enum.TryParse<HedgeSide>(terms.Side, ignoreCase: false, out var side) && Enum.IsDefined(side)
+        && Enum.TryParse<SlicingStrategy>(terms.Strategy, ignoreCase: false, out var strategy) && Enum.IsDefined(strategy)
+            ? new SlicingSchedule(strategy, side, terms.Units, terms.StartsAt, terms.EndsAt, terms.LimitPrice, 0m, null)
+            : null;
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Hedge order {OrderId} started: {Strategy} {Side} {Units} {Underlying}, decided by {DecidedBy}")]
+    private partial void LogStarted(Guid orderId, string strategy, string side, decimal units, string underlying, string decidedBy);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Hedge order {OrderId} is {State}, decided by {DecidedBy}")]
+    private partial void LogChanged(Guid orderId, string state, string decidedBy);
+}

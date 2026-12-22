@@ -134,4 +134,27 @@ public sealed class QuoteStreamMessageTests
         message.Exposure.ShouldBeEmpty();
         (message.NetVegaPerVolatilityPoint, message.MaximumNetDollarDeltaPerUnderlying, message.MaximumNetVegaPerVolatilityPoint).ShouldBe(("1.5", "5000000", "250000.5"));
     }
+
+    [Fact]
+    public void Only_the_desk_reads_the_last_look_of_a_request_its_settings_and_each_hit_in_invariant_text()
+    {
+        var lastLook = new LastLookView(
+            TimeSpan.FromSeconds(2),
+            TimeSpan.FromSeconds(10),
+            [
+                new LastLookHitLine(ValuedAt, "Buy", 1, 3_615m, 2, 3_610.5m, "AcceptedAtABetterPrice", 4.5m, null),
+                new LastLookHitLine(ValuedAt.AddSeconds(1), "Sell", 2, 3_590m, null, null, "Refused", null, "MarketDataStale"),
+            ]);
+        var view = View() with { LastLook = lastLook };
+
+        var sent = view.ToDeskMessage().LastLook.ShouldNotBeNull();
+        (sent.QuoteValidityMilliseconds, sent.MarketDataToleranceMilliseconds).ShouldBe((2_000L, 10_000L));
+        sent.Hits.ShouldBe([
+            new LastLookHitMessage(ValuedAt.ToUnixTimeMilliseconds(), "Buy", 1, "3615", 2, "3610.5", "AcceptedAtABetterPrice", "4.5", null),
+            new LastLookHitMessage(ValuedAt.AddSeconds(1).ToUnixTimeMilliseconds(), "Sell", 2, "3590", null, null, "Refused", null, "MarketDataStale"),
+        ]);
+        view.ToMessage().LastLook.ShouldBeNull();
+        view.ToClientMessage(showsVenueQuotes: true).LastLook.ShouldBeNull();
+        View().ToDeskMessage().LastLook.ShouldBeNull();
+    }
 }

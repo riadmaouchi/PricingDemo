@@ -947,6 +947,19 @@ describe("quote blotter", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("This request is already settled.");
   });
 
+  it("shows in the detail the last look the desk applies to the request", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({
+        LastLook: { QuoteValidityMilliseconds: 2_000, MarketDataToleranceMilliseconds: 10_000, Hits: [] },
+      }),
+    ]);
+
+    expect(within(detail()).getByRole("region", { name: i18next.t("blotter.lastLook.title") })).toHaveTextContent(
+      i18next.t("blotter.lastLook.noHit"),
+    );
+  });
+
   it("shows how long a decision history is and when each decision was taken", () => {
     const { pushBlotter } = blotterClient();
     const at = Date.UTC(2026, 11, 3, 9, 30, 0);

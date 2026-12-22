@@ -205,6 +205,32 @@ const cockpitViewMessageTree = {
     halfSpreadTicks: { fr: "±{{count}} t", en: "±{{count}} t" },
     skewTicks: { fr: "{{count}} t", en: "{{count}} t" },
     historyTitle: { fr: "Historique", en: "History" },
+    lastLook: {
+      title: { fr: "Last look", en: "Last look" },
+      rule: {
+        fr: "Un clic est servi sur la version vue par le client, valable {{validity}} s ; sur une version plus récente seulement si son prix n'est pas moins bon pour le client ; jamais sur un marché de plus de {{tolerance}} s.",
+        en: "A hit is served on the version the client saw, valid {{validity}} s; on a later version only if its price is no worse for the client; never on market data older than {{tolerance}} s.",
+      },
+      noHit: { fr: "Aucun clic du client pour l'instant.", en: "No hit from the client yet." },
+      buy: { fr: "Achat", en: "Buy" },
+      sell: { fr: "Vente", en: "Sell" },
+      acceptedAsSeen: {
+        fr: "accepté au prix vu, {{price}} (v{{version}})",
+        en: "accepted at the price seen, {{price}} (v{{version}})",
+      },
+      acceptedBetter: {
+        fr: "accepté au prix courant {{served}} (v{{servedVersion}}), meilleur de {{improvement}} que le {{seen}} vu (v{{seenVersion}})",
+        en: "accepted at the current price {{served}} (v{{servedVersion}}), {{improvement}} better than the {{seen}} seen (v{{seenVersion}})",
+      },
+      refused: {
+        fr: "refusé : {{reason}} — vu {{seen}} (v{{seenVersion}})",
+        en: "refused: {{reason}} — seen {{seen}} (v{{seenVersion}})",
+      },
+      currentWas: {
+        fr: "prix courant {{price}} (v{{version}})",
+        en: "current price {{price}} (v{{version}})",
+      },
+    },
     showEveryDecision_one: { fr: "Voir la décision", en: "Show the decision" },
     showEveryDecision_other: { fr: "Voir les {{count}} décisions", en: "Show the {{count}} decisions" },
     showRecentDecisions_one: { fr: "Ne garder que la dernière", en: "Keep the latest only" },

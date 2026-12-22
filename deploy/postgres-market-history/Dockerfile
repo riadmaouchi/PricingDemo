@@ -10,7 +10,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       timescaledb-2-loader-postgresql-18=2.32.2~debian13-1807 \
       timescaledb-2-postgresql-18=2.32.2~debian13-1807 \
+ && apt-mark hold timescaledb-2-loader-postgresql-18 timescaledb-2-postgresql-18 \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get purge -y curl gnupg \
  && apt-get autoremove -y \
- && rm -rf /var/lib/apt/lists/* /tmp/timescaledb.asc
+ && rm -rf /var/lib/apt/lists/* /tmp/timescaledb.asc /etc/ssl/private/ssl-cert-snakeoil.key /etc/ssl/certs/ssl-cert-snakeoil.pem
 USER 26

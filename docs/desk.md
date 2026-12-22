@@ -108,7 +108,7 @@ sequenceDiagram
 | Theme contrast | `themeContrast.test.ts` computes WCAG ratios from the CSS tokens, including stacked row and cell tints | 4.5:1 |
 | Clock | `clockReads.test.ts`: time read only through `useDeskClock()` | no direct read |
 | Mutation | Stryker JS, incremental | break at 80 (90.1 on 2026-12-03) |
-| Bundle | `bundle-budget.json` | startup JavaScript ≤ 240 KB gzip, largest lazy chunk ≤ 360 KB gzip |
+| Bundle | `bundle-budget.json` | startup JavaScript in gzip ≤ 163 KB for the cockpit, 110 KB for the client sign-in and 161 KB for the signed-in client, largest lazy chunk ≤ 360 KB |
 | End to end | Playwright in Chromium and WebKit against a deployed desk | all pass |
 | Accessibility with layout | `@axe-core/playwright`, WCAG 2.1 AA, every view in the three themes and both browsers | no serious or critical violation |
 | Content Security Policy | Playwright records `securitypolicyviolation` events | none |

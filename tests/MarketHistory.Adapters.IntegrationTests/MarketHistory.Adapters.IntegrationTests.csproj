@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MarketHistory\MarketHistory.Adapters\MarketHistory.Adapters.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\ContainerReadiness\PostgresAcceptsConnections.cs" Link="ContainerReadiness\PostgresAcceptsConnections.cs" />
+  </ItemGroup>
+</Project>

@@ -10,6 +10,7 @@ describe("pull request title", () => {
     assert.equal(verdictOf("deps: upgrade the NuGet packages to their latest patch releases").bump, "patch");
     assert.equal(verdictOf("ci: run the Coyote scenarios in parallel").bump, "none");
     assert.equal(verdictOf("  docs(deploy): describe the release job  ").valid, true);
+    assert.equal(verdictOf("feat(market-history): keep every venue spot tick").scope, "market-history");
   });
 
   it("makes a breaking change a major bump, and refuses one on a change that ships nothing", () => {

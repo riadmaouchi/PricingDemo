@@ -1,0 +1,115 @@
+using MarketHistory.Entities;
+using MarketHistory.UseCases;
+
+namespace MarketHistory.Tests;
+
+public sealed class RecordMarketTests
+{
+    private static readonly DateTimeOffset Morning = new(2026, 12, 22, 9, 0, 0, TimeSpan.Zero);
+
+    private sealed class RecordedMarket : IMarketRecorder, IMarketHistory
+    {
+        public List<RecordedSpotTick> Ticks { get; } = [];
+
+        public List<RecordedOptionQuote> Quotes { get; } = [];
+
+        public Task<int> RecordSpotTicksAsync(IReadOnlyList<RecordedSpotTick> ticks, CancellationToken cancellationToken)
+        {
+            Ticks.AddRange(ticks);
+            return Task.FromResult(ticks.Count);
+        }
+
+        public Task<int> RecordOptionQuotesAsync(IReadOnlyList<RecordedOptionQuote> quotes, CancellationToken cancellationToken)
+        {
+            Quotes.AddRange(quotes);
+            return Task.FromResult(quotes.Count);
+        }
+
+        public Task<IReadOnlyList<RecordedSpotTick>> SpotTicksAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<RecordedSpotTick>>([.. Ticks.Where(tick => tick.UnderlyingSymbol == underlyingSymbol && tick.QuotedAt >= from && tick.QuotedAt < before)]);
+    }
+
+    private static OptionQuoteLine Line(string symbol, DateTimeOffset? quotedAt, decimal? bid = 0.05m) =>
+        new(symbol, 100_000m, "Call", bid, 0.06m, 0.055m, 0.6, quotedAt);
+
+    [Fact]
+    public async Task A_venue_spot_tick_is_kept_as_quoted_and_a_tick_without_a_price_or_a_name_is_not()
+    {
+        var market = new RecordedMarket();
+        var record = new RecordMarket(market);
+
+        (await record.RecordSpotTickAsync(" btc ", " Kraken ", 60_000.5, Morning.ToOffset(TimeSpan.FromHours(2)), TestContext.Current.CancellationToken)).ShouldBe(1);
+        (await record.RecordSpotTickAsync("BTC", "kraken", double.NaN, Morning, TestContext.Current.CancellationToken)).ShouldBe(0);
+        (await record.RecordSpotTickAsync("BTC", "kraken", 0, Morning, TestContext.Current.CancellationToken)).ShouldBe(0);
+        (await record.RecordSpotTickAsync(" ", "kraken", 60_000, Morning, TestContext.Current.CancellationToken)).ShouldBe(0);
+        (await record.RecordSpotTickAsync("BTC", "", 60_000, Morning, TestContext.Current.CancellationToken)).ShouldBe(0);
+
+        var tick = market.Ticks.ShouldHaveSingleItem();
+        tick.ShouldBe(new RecordedSpotTick("BTC", "kraken", 60_000.5m, Morning));
+        tick.QuotedAt.Offset.ShouldBe(TimeSpan.Zero);
+    }
+
+    [Fact]
+    public async Task An_option_chain_is_sampled_per_option_and_second_keeping_the_first_quote_of_each_second()
+    {
+        var market = new RecordedMarket();
+        var record = new RecordMarket(market);
+        var lines = new[]
+        {
+            Line("BTC-25DEC26-100000-C", Morning.AddMilliseconds(100)),
+            Line("BTC-25DEC26-100000-C", Morning.AddMilliseconds(900), bid: 0.051m),
+            Line("BTC-25DEC26-100000-C", Morning.AddMilliseconds(1_100)),
+            Line("BTC-25DEC26-110000-C", null),
+            Line("BTC-25DEC26-120000-C", Morning, bid: null) with { AskPrice = null, MarkPrice = null },
+            Line(" ", Morning),
+        };
+
+        var recorded = await record.RecordOptionChainAsync(" btc ", new DateOnly(2026, 12, 25), " Deribit ", Morning.AddMilliseconds(400), lines, TestContext.Current.CancellationToken);
+
+        recorded.ShouldBe(3);
+        market.Quotes.Select(quote => (quote.VenueSymbol, quote.SampledAt, quote.BidPrice)).ShouldBe(
+        [
+            ("BTC-25DEC26-100000-C", Morning, 0.05m),
+            ("BTC-25DEC26-100000-C", Morning.AddSeconds(1), 0.05m),
+            ("BTC-25DEC26-110000-C", Morning, 0.05m),
+        ]);
+        market.Quotes.ShouldAllBe(quote => quote.UnderlyingSymbol == "BTC" && quote.Venue == "deribit" && quote.ExpiryDate == new DateOnly(2026, 12, 25));
+    }
+
+    [Fact]
+    public async Task A_chain_without_a_name_or_a_quote_records_nothing_and_a_volatility_that_is_no_number_is_kept_empty()
+    {
+        var market = new RecordedMarket();
+        var record = new RecordMarket(market);
+
+        (await record.RecordOptionChainAsync("", new DateOnly(2026, 12, 25), "deribit", Morning, [Line("A", Morning)], TestContext.Current.CancellationToken)).ShouldBe(0);
+        (await record.RecordOptionChainAsync("BTC", new DateOnly(2026, 12, 25), " ", Morning, [Line("A", Morning)], TestContext.Current.CancellationToken)).ShouldBe(0);
+        (await record.RecordOptionChainAsync("BTC", new DateOnly(2026, 12, 25), "deribit", Morning, [], TestContext.Current.CancellationToken)).ShouldBe(0);
+        (await record.RecordOptionChainAsync("BTC", new DateOnly(2026, 12, 25), "deribit", Morning, [Line("A", Morning) with { MarkImpliedVolatility = double.NaN }], TestContext.Current.CancellationToken)).ShouldBe(1);
+
+        market.Quotes.ShouldHaveSingleItem().MarkImpliedVolatility.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task The_benchmark_of_a_period_is_the_time_weighted_price_of_the_ticks_it_holds()
+    {
+        var market = new RecordedMarket();
+        var record = new RecordMarket(market);
+        await record.RecordSpotTickAsync("BTC", "kraken", 100, Morning, TestContext.Current.CancellationToken);
+        await record.RecordSpotTickAsync("BTC", "coinbase", 110, Morning.AddMinutes(1), TestContext.Current.CancellationToken);
+        await record.RecordSpotTickAsync("BTC", "kraken", 500, Morning.AddMinutes(5), TestContext.Current.CancellationToken);
+        await record.RecordSpotTickAsync("ETH", "kraken", 3_000, Morning.AddMinutes(1), TestContext.Current.CancellationToken);
+        var read = new ReadMarketHistory(market);
+
+        (await read.BenchmarkAsync(" btc ", Morning, Morning.AddMinutes(5), TestContext.Current.CancellationToken)).ShouldBe(new PeriodBenchmark(105m, 2));
+        (await read.BenchmarkAsync("BTC", Morning.AddHours(1), Morning.AddHours(2), TestContext.Current.CancellationToken)).ShouldBe(new PeriodBenchmark(null, 0));
+    }
+
+    [Fact]
+    public void A_quote_is_sampled_on_the_second_it_falls_in_whatever_its_offset()
+    {
+        RecordedOptionQuote.SecondOf(Morning.AddMilliseconds(999)).ShouldBe(Morning);
+        RecordedOptionQuote.SecondOf(Morning.ToOffset(TimeSpan.FromHours(-5)).AddSeconds(1)).ShouldBe(Morning.AddSeconds(1));
+        RecordedOptionQuote.SecondOf(Morning.AddSeconds(1).AddTicks(-1)).Offset.ShouldBe(TimeSpan.Zero);
+    }
+}

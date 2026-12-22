@@ -1,8 +1,10 @@
 import { act, renderHook } from "@testing-library/react";
 import i18next from "i18next";
+import { createElement } from "react";
 import { toast } from "sonner";
 import type { QuoteStreamMessage } from "./quoteStreams";
 import { quoteStream } from "./quoteStreams.testkit";
+import { QuoteStreamWatcherContext } from "./quoteStreamWatcher";
 import { useStreamNotices } from "./useStreamNotices";
 
 describe("stream notices hook", () => {
@@ -54,4 +56,32 @@ describe("stream notices hook", () => {
     expect(shown).toHaveLength(2);
     hidden.mockRestore();
   });
+
+  it("hands every change of the stream to the watcher of the page, once, and nothing when no page watches", () => {
+    const watcher = vi.fn();
+    const first = quoteStream({ Bid: null, Ask: null });
+    const second = quoteStream();
+    const { rerender } = renderHook(
+      ({ stream }: { stream: QuoteStreamMessage | null }) => useStreamNotices(stream, unsupportedAlerts),
+      {
+        initialProps: { stream: first as QuoteStreamMessage | null },
+        wrapper: ({ children }) => createElement(QuoteStreamWatcherContext.Provider, { value: watcher }, children),
+      },
+    );
+
+    rerender({ stream: second });
+    rerender({ stream: second });
+
+    expect(watcher.mock.calls).toEqual([
+      [null, first],
+      [first, second],
+    ]);
+    expect(() => renderHook(() => useStreamNotices(quoteStream(), unsupportedAlerts)).rerender()).not.toThrow();
+  });
 });
+
+const unsupportedAlerts = {
+  permission: () => "unsupported" as const,
+  requestPermission: async () => "unsupported" as const,
+  show: () => {},
+};

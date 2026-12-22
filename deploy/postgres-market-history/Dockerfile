@@ -1,4 +1,4 @@
-FROM ghcr.io/cloudnative-pg/postgresql:18.7-202612140810-standard-trixie@sha256:4c7059a6c3e560e40347075e8a929c6a62aa3ca87daa0b7d53129f90212de6d5
+FROM ghcr.io/cloudnative-pg/postgresql:18.7-202612140810-standard-trixie@sha256:4c7059a6c3e560e40347075e8a929c6a62aa3ca87daa0b7d53129f90212de6d5 AS timescaledb-installed
 USER root
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl ca-certificates gnupg \
@@ -15,4 +15,9 @@ RUN apt-get update \
  && apt-get purge -y curl gnupg \
  && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/* /tmp/timescaledb.asc /etc/ssl/private/ssl-cert-snakeoil.key /etc/ssl/certs/ssl-cert-snakeoil.pem
+
+FROM scratch
+COPY --from=timescaledb-installed / /
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/postgresql/18/bin
 USER 26
+CMD ["bash"]

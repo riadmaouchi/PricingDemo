@@ -186,3 +186,48 @@ tests:
             podSelector:
               matchLabels:
                 app.kubernetes.io/name: market-history-recorder
+  - it: keeps the market history 400 days, a setting the migration applies as the owner of the tables
+    template: templates/database-migrations.yaml
+    documentSelector:
+      path: metadata.name
+      value: market-history-recorder-migrate-database
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MarketHistory__RetentionInDays
+            value: "400"
+  - it: names the migration where Argo CD delivers after its image and its retention, so a new retention migrates again
+    template: templates/database-migrations.yaml
+    set:
+      continuousDelivery.argoCd: true
+    documentSelector:
+      path: spec.template.metadata.labels["app.kubernetes.io/name"]
+      value: market-history-recorder-migrate-database
+    asserts:
+      - equal:
+          path: metadata.name
+          value: market-history-recorder-migrate-database-65615dc468
+  - it: migrates under another name once the retention is 30 days
+    template: templates/database-migrations.yaml
+    set:
+      continuousDelivery.argoCd: true
+      services.marketHistoryRecorder.migrationSettings.MarketHistory__RetentionInDays: 30
+    documentSelector:
+      path: spec.template.metadata.labels["app.kubernetes.io/name"]
+      value: market-history-recorder-migrate-database
+    asserts:
+      - equal:
+          path: metadata.name
+          value: market-history-recorder-migrate-database-62ec020315
+  - it: leaves the name of a migration without settings as it was
+    template: templates/database-migrations.yaml
+    set:
+      continuousDelivery.argoCd: true
+    documentSelector:
+      path: spec.template.metadata.labels["app.kubernetes.io/name"]
+      value: request-history-api-migrate-database
+    asserts:
+      - equal:
+          path: metadata.name
+          value: request-history-api-migrate-database-714ef9804c

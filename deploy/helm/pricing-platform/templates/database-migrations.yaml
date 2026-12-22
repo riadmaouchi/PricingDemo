@@ -5,9 +5,11 @@
 apiVersion: batch/v1
 kind: Job
 {{- $image := include "pricing-platform.image" (dict "root" $ "service" $service) }}
+{{- $settings := $service.migrationSettings | default dict }}
+{{- $migrationInputs := ternary (printf "%s\n%s" $image (toJson $settings)) $image (gt (len $settings) 0) }}
 metadata:
   {{- if $.Values.continuousDelivery.argoCd }}
-  name: {{ $service.name }}-migrate-database-{{ $image | sha256sum | trunc 10 }}
+  name: {{ $service.name }}-migrate-database-{{ $migrationInputs | sha256sum | trunc 10 }}
   {{- else }}
   name: {{ $service.name }}-migrate-database
   {{- end }}
@@ -57,6 +59,10 @@ spec:
             - name: ConnectionStrings__{{ $service.connectionName }}
               value: "Host=$(DATABASE_HOST);Port=5432;Database=$(DATABASE_NAME);Username=$(DATABASE_OWNER);Password=$(DATABASE_OWNER_PASSWORD);SSL Mode=Require"
             {{- include "pricing-platform.messagingEnvironment" (dict "root" $ "client" $service.name) | nindent 12 }}
+            {{- range $name := keys $settings | sortAlpha }}
+            - name: {{ $name }}
+              value: {{ get $settings $name | toString | quote }}
+            {{- end }}
           resources:
             {{- include "pricing-platform.containerResources" (dict "resources" $.Values.databaseMigrations.resources "root" $) | nindent 12 }}
 {{- end }}

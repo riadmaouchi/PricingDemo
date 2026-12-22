@@ -24,6 +24,8 @@ public sealed class QuotingGrainOptions
 
     public TimeSpan TraderPresenceCheckInterval { get; set; } = TimeSpan.FromSeconds(5);
 
+    public TimeSpan HedgeSliceInterval { get; set; } = TimeSpan.FromSeconds(10);
+
     public AbsenceWatch AbsenceWatch => new(TraderAbsenceTimeout, TraderAbsenceWarning);
 
     public decimal MaximumQuantity { get; set; } = 1_000m;

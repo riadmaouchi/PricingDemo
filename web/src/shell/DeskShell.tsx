@@ -39,7 +39,12 @@ const cockpitWidgets: readonly WidgetKind[] = ["chain", "smile", "sheets", "quot
 
 const defaultUnderlyingSymbol = "BTC";
 
-export type FullWidthViewOf = (view: DeskView, board: TraderBoard | null, underlyingSymbol: string) => ReactNode;
+export type FullWidthViewOf = (
+  view: DeskView,
+  board: TraderBoard | null,
+  underlyingSymbol: string,
+  openChain: (chain: ChainSelection) => void,
+) => ReactNode;
 
 export const deskViewStorageKey = "pricing-desk-view";
 
@@ -117,6 +122,13 @@ export function DeskShell({
   const now = useNow(1_000);
   const { favourites, toggle: toggleFavourite } = useFavouriteChains(lastExpiredDateAt(now));
   const favouriteSpots = useFavouriteSpots(favourites);
+  const openChain = useCallback(
+    (chain: ChainSelection) => {
+      setSelection(chain);
+      setView("chain");
+    },
+    [setView],
+  );
   const selectExpiry = useCallback((expiryDate: string) => setSelection((current) => ({ ...current, expiryDate })), []);
   const openNearestExpiryUnlessChosen = useCallback(
     (expiryDate: string) => setSelection((current) => (current.expiryDate ? current : { ...current, expiryDate })),
@@ -226,7 +238,7 @@ export function DeskShell({
                     if (kind === "smile") {
                       return <SmileWidget board={board} theme={theme} />;
                     }
-                    return fullWidthViewOf(kind as DeskView, board, selection.underlyingSymbol);
+                    return fullWidthViewOf(kind as DeskView, board, selection.underlyingSymbol, openChain);
                   }}
                 />
               </Suspense>
@@ -247,7 +259,7 @@ export function DeskShell({
                       board={chainBoard}
                       side={
                         <Suspense fallback={<div className="grid-skeleton" />}>
-                          {fullWidthViewOf(layout.sidePanel, board, selection.underlyingSymbol)}
+                          {fullWidthViewOf(layout.sidePanel, board, selection.underlyingSymbol, openChain)}
                         </Suspense>
                       }
                       sidePanelPercent={layout.sidePanelPercent}
@@ -263,7 +275,7 @@ export function DeskShell({
           {shownView !== "chain" && shownView !== "workspaces" && (
             <main className="terminal-main terminal-main--full">
               <Suspense fallback={<div className="grid-skeleton" />}>
-                {fullWidthViewOf(shownView, board, selection.underlyingSymbol)}
+                {fullWidthViewOf(shownView, board, selection.underlyingSymbol, openChain)}
               </Suspense>
             </main>
           )}

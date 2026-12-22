@@ -13,6 +13,13 @@ export type PriceScaleInputs = {
 
 const isPrice = (value: number | null): value is number => value !== null && Number.isFinite(value) && value > 0;
 
+export type ScaleRange = { lowestTicks: number; spanInTicks: number };
+
+export function scaleRangeOf(ticksFromFair: readonly number[]): ScaleRange {
+  const lowestTicks = Math.min(...ticksFromFair) - 1;
+  return { lowestTicks, spanInTicks: Math.max(...ticksFromFair) + 1 - lowestTicks };
+}
+
 export function priceScaleOf(inputs: PriceScaleInputs): ScaleMark[] {
   if (!isPrice(inputs.fair) || !isPrice(inputs.tick)) {
     return [];
@@ -31,10 +38,8 @@ export function priceScaleOf(inputs: PriceScaleInputs): ScaleMark[] {
       price,
       ticksFromFair: Math.round(((price - inputs.fair) / inputs.tick) * 10) / 10,
     }));
-  const ticks = known.map((entry) => entry.ticksFromFair);
-  const lowest = Math.min(...ticks) - 1;
-  const span = Math.max(...ticks) + 1 - lowest;
+  const { lowestTicks, spanInTicks } = scaleRangeOf(known.map((entry) => entry.ticksFromFair));
   return known
-    .map((entry) => ({ ...entry, percent: ((entry.ticksFromFair - lowest) / span) * 100 }))
+    .map((entry) => ({ ...entry, percent: ((entry.ticksFromFair - lowestTicks) / spanInTicks) * 100 }))
     .sort((left, right) => left.price - right.price || left.mark.localeCompare(right.mark));
 }

@@ -172,8 +172,9 @@ export function PricingSheetView({
   return (
     <section className="pricing-sheet" aria-label={t("sheets.title")}>
       <header className="pricing-sheet-header">
-        <h2 className="panel-title">{t("sheets.title")}</h2>
-        <p className="panel-hint">{t("sheets.hint")}</p>
+        <h2 className="panel-title" title={t("sheets.hint")}>
+          {t("sheets.title")}
+        </h2>
       </header>
       {unreachable !== null && (
         <EmptyState

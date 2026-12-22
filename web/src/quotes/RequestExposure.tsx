@@ -1,8 +1,32 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { exposuresAfterTradeOf } from "./exposureAfterTrade";
+import type { LimitLevel } from "./limitUsage";
 import type { DeskQuotingMessage, QuoteStreamMessage } from "./quoteStreams";
 import "./RequestExposure.css";
+
+const closeToTheLimit = 0.8;
+
+function GreekAgainstItsLimit({ text, share, level }: Readonly<{ text: string; share: number; level: LimitLevel }>) {
+  const textId = useId();
+  return (
+    <span className="request-exposure-greek" data-level={level}>
+      <span id={textId}>{text}</span>
+      <meter
+        className="request-exposure-bar"
+        aria-labelledby={textId}
+        data-level={level}
+        min={0}
+        max={1}
+        low={closeToTheLimit}
+        high={1}
+        optimum={0}
+        value={Math.min(share, 1)}
+      />
+    </span>
+  );
+}
 
 export function RequestExposure({
   stream,
@@ -28,18 +52,22 @@ export function RequestExposure({
             <span className="request-exposure-side">
               {exposure.side === "Buy" ? t("riskStrip.ifBuys") : t("riskStrip.ifSells")}
             </span>
-            <span className="request-exposure-greek" data-level={exposure.deltaLevel}>
-              {t("riskStrip.deltaAfter", {
+            <GreekAgainstItsLimit
+              text={t("riskStrip.deltaAfter", {
                 added: signed.format(exposure.addedDelta),
                 after: dollars(exposure.deltaAfter),
               })}
-            </span>
-            <span className="request-exposure-greek" data-level={exposure.vegaLevel}>
-              {t("riskStrip.vegaAfter", {
+              share={exposure.deltaShare}
+              level={exposure.deltaLevel}
+            />
+            <GreekAgainstItsLimit
+              text={t("riskStrip.vegaAfter", {
                 added: signed.format(exposure.addedVega),
                 after: dollars(exposure.vegaAfter),
               })}
-            </span>
+              share={exposure.vegaShare}
+              level={exposure.vegaLevel}
+            />
           </li>
         ))}
       </ul>

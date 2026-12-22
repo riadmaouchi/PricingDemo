@@ -69,7 +69,9 @@ function columnsOf(
 }
 
 function leaves(columns: (Column | ColGroupDef<StrikeRow>)[]): Column[] {
-  return columns.flatMap((column) => ("children" in column ? (column.children as Column[]) : [column]));
+  return columns.flatMap((column) =>
+    "children" in column ? leaves(column.children as (Column | ColGroupDef<StrikeRow>)[]) : [column],
+  );
 }
 
 function columnOf(colId: string, columns = columnsOf(everySet)): Column {
@@ -115,8 +117,8 @@ describe("chain columns", () => {
     ]);
     expect(strike.field).toBe("strike");
     expect(strike.cellClass).toBe("cell-strike");
-    const callIds = (calls.children as Column[]).map((column) => column.colId);
-    const putIds = (puts.children as Column[]).map((column) => column.colId);
+    const callIds = leaves([calls]).map((column) => column.colId);
+    const putIds = leaves([puts]).map((column) => column.colId);
     expect(callIds).toEqual([
       "call-BidAmount",
       "call-BidPrice",
@@ -349,5 +351,22 @@ describe("chain columns", () => {
         60_000,
       ),
     ).toMatch(/^Demander un prix sur le Call /);
+  });
+
+  it("nests each side in market, model and greeks groups that fold to their essential column", () => {
+    const [calls] = columnsOf(everySet) as ColGroupDef<StrikeRow>[];
+    const families = (calls?.children ?? []) as ColGroupDef<StrikeRow>[];
+
+    expect(families.filter((group) => "groupId" in group).map((group) => group.groupId)).toEqual([
+      "call-market",
+      "call-model",
+      "call-greeks",
+    ]);
+    expect(families.every((group) => !("groupId" in group) || group.openByDefault)).toBe(true);
+    const shownWhenFolded = families
+      .filter((group) => "groupId" in group)
+      .flatMap((group) => (group.children as Column[]).filter((column) => column.columnGroupShow !== "open"))
+      .map((column) => column.colId);
+    expect(shownWhenFolded).toEqual(["call-BidPrice", "call-AskPrice", "call-TheoreticalValue", "call-Delta"]);
   });
 });

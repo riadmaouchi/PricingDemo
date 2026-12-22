@@ -4,11 +4,29 @@ import { describe, expect, it } from "vitest";
 
 const stylesheet = readFileSync(join(process.cwd(), "src", "styles.css"), "utf8");
 
+function declarationsOf(block: string): [string, string][] {
+  return [...block.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map(([, name = "", value = ""]) => [name, value.trim()]);
+}
+
+const themeBlocks = [...stylesheet.matchAll(/(:root(?:\[data-theme="[a-z]+"\])?) \{([^}]*)\}/g)].map(
+  ([, selector = "", body = ""]) => ({ selector, declarations: declarationsOf(body) }),
+);
+const palette = Object.fromEntries(
+  themeBlocks.flatMap(({ declarations }) => declarations.filter(([name]) => name.startsWith("palette-"))),
+);
+
+function resolved(value: string): string {
+  return value.replace(/var\(--(palette-[a-z0-9-]+)\)/g, (_, primitive: string) => palette[primitive] ?? "");
+}
+
 function tokensOf(selector: string): Record<string, string> {
-  const start = stylesheet.indexOf(`${selector} {`);
-  const block = stylesheet.slice(start, stylesheet.indexOf("\n}", start));
+  const block = themeBlocks.find(
+    (candidate) => candidate.selector === selector && candidate.declarations.some(([name]) => name === "surface-1"),
+  );
   return Object.fromEntries(
-    [...block.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6}|rgba\([^)]+\));/g)].map(([, name, value]) => [name, value]),
+    (block?.declarations ?? [])
+      .map(([name, value]) => [name, resolved(value)])
+      .filter(([, value]) => /^(#[0-9a-f]{6}|rgba\([^)]+\))$/.test(value ?? "")),
   );
 }
 
@@ -46,24 +64,48 @@ function contrastOf(foreground: string, background: string) {
 
 const panelSurfaces = ["surface-0", "surface-1", "surface-2"];
 const everySurface = [...panelSurfaces, "surface-3"];
-const tintedRows = ["brand-soft", "positive-soft", "negative-soft", "at-the-money", "in-the-money", "value-flash"];
+const tintedRows = [
+  "brand-soft",
+  "positive-soft",
+  "negative-soft",
+  "warning-soft",
+  "at-the-money",
+  "in-the-money",
+  "value-flash",
+];
 const gridCellTints = ["in-the-money", "at-the-money", "value-flash"];
-const textOnTintedRows = ["text", "text-muted", "text-subtle", "brand-ink", "positive", "negative"];
+const textOnTintedRows = ["text", "text-muted", "text-subtle", "brand-ink", "positive", "negative", "warning"];
+const inkOfTints: Record<string, string> = {
+  "brand-soft": "brand-ink",
+  "positive-soft": "positive",
+  "negative-soft": "negative",
+  "warning-soft": "warning",
+};
 const readableText: [string, string[]][] = [
   ["text", everySurface],
   ["text-muted", everySurface],
-  ["text-subtle", panelSurfaces],
-  ["brand-ink", panelSurfaces],
-  ["positive", panelSurfaces],
-  ["negative", panelSurfaces],
-  ["warning", panelSurfaces],
+  ["text-subtle", everySurface],
+  ["brand-ink", everySurface],
+  ["positive", everySurface],
+  ["negative", everySurface],
+  ["warning", everySurface],
+  ["calls", everySurface],
+  ["puts", everySurface],
 ];
 const disabledText: [string, string[]] = ["text-disabled", everySurface];
 const disabledContrast = 3;
 
+function textsOn(row: string, tint: string): string[] {
+  if (row === "surface-1" || row === "selected row") {
+    return textOnTintedRows;
+  }
+  const ink = inkOfTints[tint];
+  return ink === undefined ? ["text"] : ["text", ink];
+}
+
 describe("desk themes", () => {
   for (const [theme, tokens] of Object.entries(themes)) {
-    it(`keep every text of the ${theme} theme at the WCAG AA contrast of 4.5:1 on the surfaces it is written on, and disabled text at 3:1, dimmer than any text`, () => {
+    it(`keep every text of the ${theme} theme at the WCAG AA contrast of 4.5:1 on every surface, tint and selected row it is written on and on the brand, and disabled text at 3:1, dimmer than any text`, () => {
       const belowAa = readableText.flatMap(([text, surfaces]) =>
         surfaces
           .map((surface) => ({
@@ -75,13 +117,14 @@ describe("desk themes", () => {
       );
       const onBrand = contrastOf(tokens["brand-contrast"] ?? "", tokens.brand ?? "");
       const rowBackgrounds = {
+        "surface-0": tokens["surface-0"] ?? "",
         "surface-1": tokens["surface-1"] ?? "",
         "surface-2": tokens["surface-2"] ?? "",
         "selected row": laidOver(tokens["brand-soft"] ?? "", tokens["surface-1"] ?? ""),
       };
       const belowAaOnTints = Object.entries(rowBackgrounds).flatMap(([row, rowBackground]) =>
-        (row === "surface-1" ? tintedRows : gridCellTints).flatMap((tint) =>
-          textOnTintedRows
+        (row === "selected row" ? gridCellTints : tintedRows).flatMap((tint) =>
+          textsOn(row, tint)
             .map((text) => ({
               pair: `${text} on ${tint} over ${row}`,
               ratio: contrastOf(tokens[text] ?? "", laidOver(tokens[tint] ?? "", rowBackground)),

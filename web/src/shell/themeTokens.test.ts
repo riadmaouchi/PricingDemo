@@ -64,12 +64,12 @@ describe("desk style sheets", () => {
     expect(textInAccent).toEqual([]);
   });
 
-  it("write colours as literals only where a theme defines its tokens, never in a rule nor in a component", () => {
+  it("write colours as literals only in the palette of primitives, never in a theme, a rule nor a component", () => {
     const colourLiteral = /#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\(/;
     const literalsOutsideThemes = styleSheets.flatMap(({ path, content }) =>
       [...content.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
         .map(([, selector = "", body = ""]) => ({ selector: selectorOf(selector), body }))
-        .filter(({ selector, body }) => colourLiteral.test(body) && !isThemeBlock(selector, body))
+        .filter(({ selector, body }) => colourLiteral.test(body) && !isPaletteBlock(selector, body))
         .map(({ selector }) => `${path}: ${selector}`),
     );
     const literalsInComponents = componentSources
@@ -79,7 +79,67 @@ describe("desk style sheets", () => {
     expect(literalsOutsideThemes).toEqual([]);
     expect(literalsInComponents).toEqual([]);
   });
+
+  it("read a primitive of the palette only where a theme gives its semantic tokens their value", () => {
+    const primitivesReadOutsideThemes = styleSheets.flatMap(({ path, content }) =>
+      [...content.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .map(([, selector = "", body = ""]) => ({ selector: selectorOf(selector), body }))
+        .filter(({ selector, body }) => /var\(--palette-/.test(body) && !isThemeBlock(selector, body))
+        .map(({ selector }) => `${path}: ${selector}`),
+    );
+    const primitivesInComponents = componentSources
+      .filter(({ content }) => content.includes("--palette-"))
+      .map(({ path }) => path);
+
+    expect(primitivesReadOutsideThemes).toEqual([]);
+    expect(primitivesInComponents).toEqual([]);
+  });
+
+  it("derive the night and day themes from the semantic names of the terminal theme, adding none of their own", () => {
+    const themes = themeBlocksOf(desk);
+    const terminalNames = new Set(themes[":root"] ?? []);
+    const namesOnlyInAThemeOf = (theme: string) => (themes[theme] ?? []).filter((name) => !terminalNames.has(name));
+
+    expect(namesOnlyInAThemeOf(':root[data-theme="night"]')).toEqual([]);
+    expect(namesOnlyInAThemeOf(':root[data-theme="day"]')).toEqual([]);
+    expect(terminalNames.size).toBeGreaterThan(20);
+  });
+
+  it("write every figure in one numeric font, the monospace utility included", () => {
+    const fontFamilies = styleSheets.flatMap(({ path, content }) =>
+      [...content.matchAll(/(?:^|[\s;{])font-family:\s*([^;}]+)/g)]
+        .map((match) => (match[1] ?? "").trim())
+        .filter((family) => !["var(--font-numeric)", "var(--font-sans)", "inherit"].includes(family))
+        .map((family) => `${path}: ${family}`),
+    );
+
+    expect(fontFamilies).toEqual([]);
+    expect(desk).toMatch(/--font-mono:\s*var\(--font-numeric\);/);
+  });
 });
+
+const desk = styleSheets.find(({ path }) => path === "styles.css")?.content ?? "";
+
+function themeBlocksOf(content: string): Record<string, string[]> {
+  const themes: Record<string, string[]> = {};
+  for (const [, selector = "", body = ""] of content.matchAll(/(:root(?:\[data-theme="[a-z]+"\])?) \{([^}]*)\}/g)) {
+    const names = [...body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)]
+      .filter(([, , value = ""]) => value.includes("var(--palette-"))
+      .map(([, name = ""]) => name);
+    if (names.length > 0) {
+      themes[selector] = [...(themes[selector] ?? []), ...names];
+    }
+  }
+  return themes;
+}
+
+function isPaletteBlock(selector: string, body: string): boolean {
+  const declarations = body
+    .split(";")
+    .map((declaration) => declaration.trim())
+    .filter(Boolean);
+  return selector === ":root" && declarations.every((declaration) => declaration.startsWith("--palette-"));
+}
 
 function selectorOf(prelude: string): string {
   return (prelude.split(";").at(-1) ?? "").replace(/\/\*[\s\S]*?\*\//g, "").trim();

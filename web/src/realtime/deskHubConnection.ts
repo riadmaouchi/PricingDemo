@@ -6,6 +6,8 @@ export type SharedWorkerHub = { port: WorkerPort; ready: Promise<boolean> };
 
 export const workerReadyTimeoutInMilliseconds = 3_000;
 
+export const workerHubTimeoutInMilliseconds = 10_000;
+
 let sharedHub: SharedWorkerHub | null | undefined;
 
 export function connectWithoutSharedWorker(): void {
@@ -54,6 +56,24 @@ export function sharedWorkerHub(
   return sharedHub;
 }
 
+export function workerReaches(
+  port: WorkerPort,
+  hub: string,
+  timeoutInMilliseconds = workerHubTimeoutInMilliseconds,
+  id: string = crypto.randomUUID(),
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timeout = setTimeout(() => resolve(false), timeoutInMilliseconds);
+    port.addEventListener("message", ({ data }) => {
+      if ((data.kind === "result" || data.kind === "failure") && data.id === id) {
+        clearTimeout(timeout);
+        resolve(data.kind === "result");
+      }
+    });
+    port.postMessage({ kind: "connect", id, hub });
+  });
+}
+
 type ListenerKind = "onReconnecting" | "onReconnected" | "onClosed";
 
 function connectionThrough(
@@ -64,7 +84,9 @@ function connectionThrough(
   if (worker === null) {
     return Promise.resolve(sharedHubConnection(build));
   }
-  return worker.ready.then((isReady) => (isReady ? workerHubConnection(worker.port, hub) : sharedHubConnection(build)));
+  return worker.ready
+    .then((isReady) => isReady && workerReaches(worker.port, hub))
+    .then((reaches) => (reaches ? workerHubConnection(worker.port, hub) : sharedHubConnection(build)));
 }
 
 export function deskHubConnection(

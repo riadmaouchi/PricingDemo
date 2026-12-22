@@ -7,7 +7,7 @@
 
 .blotter-client-tier {
   padding: 0 0.25rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--brand-soft);
   color: var(--brand-ink);
   font-weight: 600;

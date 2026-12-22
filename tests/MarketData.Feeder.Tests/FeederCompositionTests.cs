@@ -14,7 +14,7 @@ namespace MarketData.Feeder.Tests;
 
 public sealed class FeederCompositionTests
 {
-    private sealed class FeederWithoutBackgroundWork(string optionQuoteDelivery = "RealTime", bool sharesFeeds = false, int replicaOrdinal = 0, bool forwardsAcrossTheLink = false) : WebApplicationFactory<Program>
+    private sealed class FeederWithoutBackgroundWork(string optionQuoteDelivery = "RealTime", bool sharesFeeds = false, int replicaOrdinal = 0, bool forwardsAcrossTheLink = false, string? firstSource = null) : WebApplicationFactory<Program>
     {
         public IReadOnlyList<ServiceDescriptor> HostedServices { get; private set; } = [];
 
@@ -29,6 +29,11 @@ public sealed class FeederCompositionTests
                 builder.UseSetting("InternalServices:InstrumentsGrpc", "dns:///instruments-api-grpc:8081");
                 builder.UseSetting("ServiceAuthentication:ClientSecret", "composition-test-secret");
                 builder.UseSetting("MarketData:Edge:Enabled", forwardsAcrossTheLink ? "true" : "false");
+            }
+
+            if (firstSource is not null)
+            {
+                builder.UseSetting("MarketData:Sources:0", firstSource);
             }
 
             builder.UseSetting("MarketData:OptionQuotes:Delivery", optionQuoteDelivery);
@@ -51,6 +56,15 @@ public sealed class FeederCompositionTests
         optionQuotesRelay.ShouldNotBeNull();
         feeder.Services.GetServices<IOptionQuoteSource>().Select(source => source.Venue).ShouldBe(["deribit", "binance", "bybit", "okx"], ignoreOrder: true);
         feeder.Services.GetServices<IUnderlyingPriceSource>().Count().ShouldBe(7);
+    }
+
+    [Fact]
+    public void A_simulated_market_runs_alone_even_when_the_configuration_only_replaces_the_first_source()
+    {
+        using var feeder = new FeederWithoutBackgroundWork(firstSource: "Simulated");
+
+        feeder.Services.GetServices<IOptionQuoteSource>().Select(source => source.Venue).ShouldBe(["simulated"]);
+        feeder.Services.GetServices<IUnderlyingPriceSource>().Count().ShouldBe(1);
     }
 
     [Fact]

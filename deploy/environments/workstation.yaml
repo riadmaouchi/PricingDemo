@@ -5,6 +5,7 @@ logsAndTraces: false
 chaosExperiments: false
 gatewayServiceType: NodePort
 deliveredByArgoCd: true
+simulatedMarket: false
 components:
   monitoring: false
   clientSite: true

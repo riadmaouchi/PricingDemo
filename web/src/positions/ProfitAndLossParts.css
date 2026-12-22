@@ -15,7 +15,7 @@
 .desk-explain-reset {
   padding: 0.25rem 0.5rem;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   background: transparent;
   color: var(--text-muted);
   font-size: var(--type-xs);
@@ -40,13 +40,13 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.25rem 0.75rem;
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
 }
 
 .desk-explain-track {
   position: relative;
   height: 0.75rem;
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   background: var(--surface-2);
 }
 
@@ -55,7 +55,7 @@
   top: 0;
   bottom: 0;
   min-width: 1px;
-  border-radius: 3px;
+  border-radius: var(--radius-small);
 }
 
 .desk-explain-part--gain .desk-explain-bar {
@@ -89,7 +89,7 @@
   gap: 0.125rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-large);
   background: var(--surface-2);
   font-size: var(--type-xs);
 }
@@ -138,7 +138,7 @@
 .desk-what-if-input input {
   padding: 0.25rem 0.5rem;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   background: var(--surface-2);
   color: var(--text);
   font-family: var(--font-numeric);

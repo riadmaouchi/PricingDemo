@@ -24,7 +24,7 @@
   width: 100%;
   height: 2.25rem;
   padding: 0 0.5rem;
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   color: var(--text-muted);
   font-size: var(--type-sm);
 }

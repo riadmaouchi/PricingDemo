@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\MarketHistory.UseCases\MarketHistory.UseCases.csproj" />
+    <ProjectReference Include="..\..\MarketData\MarketData.Contracts\MarketData.Contracts.csproj" />
+    <ProjectReference Include="..\..\Messaging\Messaging\Messaging.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />

@@ -11,6 +11,10 @@ var instrumentsDatabase = postgres.AddDatabase("instruments-db");
 var pricingParametersDatabase = postgres.AddDatabase("pricing-parameters-db");
 var positionsDatabase = postgres.AddDatabase("positions-db");
 var requestHistoryDatabase = postgres.AddDatabase("request-history-db");
+var marketHistoryDatabase = builder.AddPostgres("market-history-postgres")
+    .WithImage("timescale/timescaledb", "2.32.2-pg18")
+    .WithDataVolume()
+    .AddDatabase("market-history-db");
 
 var orleansMembership = builder.AddRedis("orleans-clustering");
 var deskState = builder.AddRedis("desk-state").WithDataVolume().WithPersistence(TimeSpan.FromMinutes(1));
@@ -67,6 +71,10 @@ var requestHistoryApi = builder.AddDotnetProject("request-history-api", "../../R
     .WithReference(requestHistoryDatabase).WaitFor(requestHistoryDatabase)
     .WithEnvironment(AuthorityVariable, realmAuthority)
     .WaitFor(keycloak)
+    .WithMessagingTransport(messagingTransport);
+
+builder.AddDotnetProject("market-history-recorder", "../../MarketHistory/MarketHistory.Recorder/MarketHistory.Recorder.csproj")
+    .WithReference(marketHistoryDatabase).WaitFor(marketHistoryDatabase)
     .WithMessagingTransport(messagingTransport);
 
 var feeder = builder.AddDotnetProject("market-data-feeder", "../../MarketData/MarketData.Feeder/MarketData.Feeder.csproj")

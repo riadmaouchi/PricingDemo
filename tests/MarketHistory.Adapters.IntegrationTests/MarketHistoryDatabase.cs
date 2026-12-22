@@ -19,6 +19,8 @@ public sealed class MarketHistoryDatabase : IAsyncLifetime
         await context.Database.MigrateAsync(TestContext.Current.CancellationToken);
     }
 
+    public string ConnectionString => timescale.GetConnectionString();
+
     public MarketHistoryDbContext NewContext() =>
         new(new DbContextOptionsBuilder<MarketHistoryDbContext>().UseNpgsql(timescale.GetConnectionString(), MarketHistoryDatabaseSchema.ConfigureNpgsql).Options);
 

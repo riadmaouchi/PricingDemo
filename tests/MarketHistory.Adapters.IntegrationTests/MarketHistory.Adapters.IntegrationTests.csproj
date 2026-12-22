@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <ProjectReference Include="..\..\src\MarketHistory\MarketHistory.Adapters\MarketHistory.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\MarketHistory\MarketHistory.Recorder\MarketHistory.Recorder.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
   <ItemGroup>

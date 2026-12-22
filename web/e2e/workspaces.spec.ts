@@ -89,7 +89,7 @@ test.describe("workspaces of a client on a phone", () => {
 
   test("stack the designed trade page in reading order, within the width of the phone", async ({ page }) => {
     const { username, password } = developmentAccount("client");
-    await page.goto(`${clientSite}/client.html`);
+    await page.goto(`${clientSite}/`);
     await page.getByRole("link", { name: "Se connecter" }).click();
     await signInOnKeycloak(page, username, password);
     const navigation = page.getByRole("navigation", { name: "Navigation" });

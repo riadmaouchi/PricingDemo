@@ -1,6 +1,7 @@
 import { ExpiryStrip } from "@pricing/desk-kit/chains/ExpiryStrip";
 import { lastExpiredDateAt } from "@pricing/desk-kit/chains/expiryCalendar";
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
+import { useChainInTheAddress } from "@pricing/desk-kit/chains/useChainInTheAddress";
 import {
   type ChainSelection,
   type ShownStreamStatus,
@@ -21,7 +22,7 @@ import { useNow } from "@pricing/desk-kit/shell/useNow";
 import type { WidgetKind } from "@pricing/desk-kit/workspaces/workspaces";
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, useLocation, useNavigate } from "react-router";
+import { Redirect, useLocation } from "wouter";
 import { ChainTopLineContext } from "../chains/chainTopLine";
 import { FavouriteTabs } from "../chains/FavouriteTabs";
 import { isFavourite, useFavouriteChains } from "../chains/favouriteChains";
@@ -51,6 +52,13 @@ const WorkspaceHost = lazy(() =>
 const cockpitWidgets: readonly WidgetKind[] = ["chain", "smile", "sheets", "quoteRequests", "positions", "markets"];
 
 const defaultUnderlyingSymbol = "BTC";
+
+const chainAddress = {
+  chainOf: (pathname: string) => deskLocationOf(pathname).selection,
+  pathOf: (selection: ChainSelection) => deskPathOf("chain", selection),
+  isAddressed: (pathname: string) => deskLocationOf(pathname).view === "chain",
+  firstChain: { underlyingSymbol: defaultUnderlyingSymbol, expiryDate: "" },
+};
 
 export type FullWidthViewOf = (
   view: DeskView,
@@ -95,43 +103,13 @@ export function DeskShell({
   const { t } = useTranslation();
   const trader = useSignedInTrader();
   const { preference, theme, setPreference } = useDeskTheme();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const addressed = deskLocationOf(location.pathname);
-  const addressedSymbol = addressed.selection?.underlyingSymbol;
-  const addressedExpiry = addressed.selection?.expiryDate ?? "";
-  const viewOfTheAddress = addressed.view;
-  const [selection, setSelection] = useState<ChainSelection>(() => ({
-    underlyingSymbol: addressedSymbol ?? defaultUnderlyingSymbol,
-    expiryDate: addressedExpiry,
-  }));
-  const ownNavigations = useRef(new Set<string>());
+  const [pathname, navigate] = useLocation();
+  const viewOfTheAddress = deskLocationOf(pathname).view;
+  const [selection, setSelection] = useChainInTheAddress(chainAddress);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [areShortcutsShown, setAreShortcutsShown] = useState(false);
   const [chainSlot, setChainSlot] = useState<HTMLElement | null>(null);
   const chainTopLine = useMemo(() => ({ slot: chainSlot }), [chainSlot]);
-  useEffect(() => {
-    if (ownNavigations.current.delete(location.pathname)) {
-      return;
-    }
-    if (addressedSymbol) {
-      setSelection((current) =>
-        current.underlyingSymbol === addressedSymbol && current.expiryDate === addressedExpiry
-          ? current
-          : { underlyingSymbol: addressedSymbol, expiryDate: addressedExpiry },
-      );
-    }
-  }, [location.pathname, addressedSymbol, addressedExpiry]);
-  useEffect(() => {
-    if (viewOfTheAddress !== "chain") {
-      return;
-    }
-    const path = deskPathOf("chain", selection);
-    if (path !== location.pathname && !ownNavigations.current.has(path)) {
-      ownNavigations.current.add(path);
-      navigate(path, { replace: addressedExpiry === "" });
-    }
-  }, [selection, viewOfTheAddress, location.pathname, addressedExpiry, navigate]);
   const setView = useCallback(
     (next: DeskView) => {
       rememberView(next);
@@ -196,7 +174,7 @@ export function DeskShell({
   const view = viewOfTheAddress ?? rememberedView() ?? firstViewOf(trader.data);
   const shownView = availableViews.includes(view) ? view : "chain";
   if (viewOfTheAddress !== shownView) {
-    return <Navigate to={deskPathOf(shownView, selection)} replace />;
+    return <Redirect to={deskPathOf(shownView, selection)} replace />;
   }
   const boardHostProps = pricingParametersOf ? { pricingParametersOf } : {};
   const chainBoard = (

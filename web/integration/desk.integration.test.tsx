@@ -6,8 +6,9 @@ import { deskThemeStorageKey } from "@pricing/desk-kit/shell/deskTheme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import axe from "axe-core";
-import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
 import { ClientApp } from "../apps/client/src/client/ClientApp";
 import { App } from "../apps/cockpit/src/App";
 import { deskViewStorageKey } from "../apps/cockpit/src/shell/DeskShell";
@@ -202,9 +203,9 @@ function renderDesk() {
   window.localStorage.setItem(deskViewStorageKey, "chain");
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter>
+      <Router hook={memoryLocation({ path: "/" }).hook}>
         <App />
-      </MemoryRouter>
+      </Router>
     </QueryClientProvider>,
   );
 }
@@ -433,7 +434,9 @@ describe("pricing desk", () => {
     window.localStorage.removeItem(deskThemeStorageKey);
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <ClientApp />
+        <Router hook={memoryLocation({ path: "/" }).hook}>
+          <ClientApp />
+        </Router>
       </QueryClientProvider>,
     );
     await waitFor(() => latestStream());
@@ -496,7 +499,9 @@ describe("pricing desk", () => {
     ];
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <ClientApp />
+        <Router hook={memoryLocation({ path: "/" }).hook}>
+          <ClientApp />
+        </Router>
       </QueryClientProvider>,
     );
     const navigation = await screen.findByRole("navigation", { name: "Navigation" });
@@ -515,7 +520,9 @@ describe("pricing desk", () => {
     signedInRoles.current = ["client"];
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <ClientApp />
+        <Router hook={memoryLocation({ path: "/" }).hook}>
+          <ClientApp />
+        </Router>
       </QueryClientProvider>,
     );
     const navigation = await screen.findByRole("navigation", { name: "Navigation" });
@@ -553,7 +560,9 @@ describe("pricing desk", () => {
     signedInRoles.current = ["client"];
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <ClientApp />
+        <Router hook={memoryLocation({ path: "/" }).hook}>
+          <ClientApp />
+        </Router>
       </QueryClientProvider>,
     );
     const navigation = await screen.findByRole("navigation", { name: "Navigation" });
@@ -579,7 +588,9 @@ describe("pricing desk", () => {
     signedInRoles.current = ["client"];
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <ClientApp />
+        <Router hook={memoryLocation({ path: "/" }).hook}>
+          <ClientApp />
+        </Router>
       </QueryClientProvider>,
     );
     await waitFor(() => latestStream());
@@ -627,9 +638,9 @@ describe("pricing desk", () => {
   it("goes to a view from the command palette opened with Ctrl+K", async () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter>
+        <Router hook={memoryLocation({ path: "/" }).hook}>
           <App />
-        </MemoryRouter>
+        </Router>
       </QueryClientProvider>,
     );
     await screen.findByRole("radiogroup", { name: "Vue" });
@@ -645,9 +656,9 @@ describe("pricing desk", () => {
   it("goes to a view with G then its letter and lists the shortcuts with ?", async () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter>
+        <Router hook={memoryLocation({ path: "/" }).hook}>
           <App />
-        </MemoryRouter>
+        </Router>
       </QueryClientProvider>,
     );
     await screen.findByRole("radiogroup", { name: "Vue" });
@@ -666,9 +677,9 @@ describe("pricing desk", () => {
     window.localStorage.removeItem(deskViewStorageKey);
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter initialEntries={["/chain/ETH/2026-12-04"]}>
+        <Router hook={memoryLocation({ path: "/chain/ETH/2026-12-04" }).hook}>
           <App />
-        </MemoryRouter>
+        </Router>
       </QueryClientProvider>,
     );
 
@@ -680,9 +691,9 @@ describe("pricing desk", () => {
     window.localStorage.removeItem(deskViewStorageKey);
     const first = render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter>
+        <Router hook={memoryLocation({ path: "/" }).hook}>
           <App />
-        </MemoryRouter>
+        </Router>
       </QueryClientProvider>,
     );
 
@@ -691,9 +702,9 @@ describe("pricing desk", () => {
     first.unmount();
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <MemoryRouter>
+        <Router hook={memoryLocation({ path: "/" }).hook}>
           <App />
-        </MemoryRouter>
+        </Router>
       </QueryClientProvider>,
     );
 

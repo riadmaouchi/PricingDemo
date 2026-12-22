@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 const gatewayUrl = process.env.GATEWAY_URL ?? "http://localhost:5080";
@@ -46,8 +47,25 @@ function httpsWithTheDevelopmentCertificate(): { https?: { cert: Buffer; key: Bu
   return certificate ? { https: certificate } : {};
 }
 
+const clientSitePages: Plugin = {
+  name: "client-site-pages",
+  configureServer(server) {
+    server.middlewares.use((request, _response, next) => {
+      if (request.method === "GET" && request.headers.accept?.includes("text/html")) {
+        request.url = "/client.html";
+      }
+      next();
+    });
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
+  plugins: [
+    react(),
+    babel({ presets: [reactCompilerPreset()] }),
+    tailwindcss(),
+    ...(process.env.DESK_PAGE === "client" ? [clientSitePages] : []),
+  ],
   define: { __DESK_VERSION__: JSON.stringify(deskVersion) },
   resolve: { alias: { "@pricing/desk-kit": deskKit, "@": deskKit } },
   server: {

@@ -51,7 +51,7 @@ for (const theme of ["terminal", "day"]) {
 
 test("the client site, on a desk and on a phone", async ({ page }) => {
   const { username, password } = developmentAccount("client");
-  await page.goto(`${clientSite}/client.html`);
+  await page.goto(`${clientSite}/`);
   await page.evaluate(() => {
     window.localStorage.setItem("pricing-desk.language", "en");
     window.localStorage.setItem("pricing-desk.theme", "terminal");

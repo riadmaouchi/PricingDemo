@@ -18,7 +18,7 @@ import {
 } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
-import { type MutationTarget, mutationScopeOf, mutationSessionsPerTarget, strykerOptionsOf } from "./mutationScope.js";
+import { isolationConfigFile, type MutationTarget, mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
 import { reproducibilityVerdict } from "./reproducibility.js";
 import { explorationStrategyOf } from "./concurrencyExploration.js";
@@ -536,8 +536,9 @@ export class PricingPlatform {
     const targets = scoped.filter((entry) => entry.runs).map((entry) => entry.target);
     const mutatedFilesOf = (project: string): string[] => scoped.find((entry) => entry.target.project === project)?.mutate ?? [];
     const mutated = await Promise.all(
-      targets.map((target) =>
-        workspace
+      targets.map((target) => {
+        const config = strykerConfigOf(target);
+        return (config === null ? workspace : workspace.withNewFile(`/workspace/${target.testProject}/${isolationConfigFile}`, config))
           .withWorkdir(`/workspace/${target.testProject}`)
           .withExec(
             [
@@ -546,8 +547,8 @@ export class PricingPlatform {
             ],
             { expect: ReturnType.Any },
           )
-          .sync(),
-      ),
+          .sync();
+      }),
     );
     const reports = mutated.reduce(
       (kept, container, index) => kept.withDirectory(targets[index].project, container.directory(`/mutation/${targets[index].project}`)),

@@ -40,7 +40,7 @@ public static class MarketDataAdaptersHostBuilderExtensions
         builder.AddFeedSharing();
         builder.Services.Configure<MarketDataEdgeOptions>(builder.Configuration.GetSection(MarketDataEdgeOptions.ConfigurationSectionName));
 
-        var configuredSources = builder.Configuration.GetSection("MarketData:Sources").Get<string[]>() ?? MarketDataUnderlyingsOptions.DefaultSources;
+        var configuredSources = MarketDataUnderlyingsOptions.SourcesToRun(builder.Configuration.GetSection("MarketData:Sources").Get<string[]>());
         foreach (var sourceKind in configuredSources.Select(source => Enum.Parse<UnderlyingPriceSourceKind>(source, ignoreCase: true)).Distinct())
         {
             RegisterSource(builder.Services, sourceKind);

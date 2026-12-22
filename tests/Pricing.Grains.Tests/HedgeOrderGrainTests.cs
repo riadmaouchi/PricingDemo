@@ -8,7 +8,7 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
 {
     private static readonly TimeSpan UpdateTimeout = TimeSpan.FromSeconds(15);
 
-    private async Task<IUnderlyingGrain> QuotedAsync(string underlyingSymbol, double price)
+    private async Task QuotedAsync(string underlyingSymbol, double price)
     {
         var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol);
         var now = TestClock.Current.GetUtcNow();
@@ -20,8 +20,6 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
         }
-
-        return underlying;
     }
 
     private static HedgeOrderTerms TermsOf(string underlyingSymbol, string strategy, decimal units, TimeSpan duration) =>

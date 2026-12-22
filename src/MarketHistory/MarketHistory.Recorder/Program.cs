@@ -1,11 +1,16 @@
 using DatabaseMigrations;
+using HttpApiConventions;
 using MarketHistory.Adapters;
 using MarketHistory.Adapters.Persistence;
+using MarketHistory.Recorder;
 using Messaging.Transports;
 using ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.AddApiSecurity(MarketHistoryScopes.All);
+builder.Services.AddGrpc();
+builder.Services.AddGrpcHealthChecks();
 builder.AddMessagingTransport();
 builder.AddMarketHistoryAdapters();
 builder.AddMarketRecording();
@@ -25,6 +30,11 @@ if (app.Environment.IsDevelopment())
     await app.Services.KeepTheConfiguredMarketHistoryAsync();
 }
 
+app.UseApiSecurity();
 app.MapDefaultEndpoints();
+app.MapGrpcService<GrpcMarketHistoryService>()
+    .RequireScope(MarketHistoryScopes.Read)
+    .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy);
+app.MapGrpcHealthChecksService().AllowAnonymous();
 
 await app.RunAsync();

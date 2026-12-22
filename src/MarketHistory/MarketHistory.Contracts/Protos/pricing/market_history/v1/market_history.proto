@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package pricing.market_history.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "MarketHistory.Contracts.Grpc";
+
+service MarketHistoryService {
+  rpc StreamSpotTicks(StreamSpotTicksRequest) returns (stream StreamSpotTicksResponse);
+  rpc GetPeriodBenchmark(GetPeriodBenchmarkRequest) returns (GetPeriodBenchmarkResponse);
+}
+
+message StreamSpotTicksRequest {
+  string underlying_symbol = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp before = 3;
+}
+
+message StreamSpotTicksResponse {
+  RecordedSpotTick tick = 1;
+}
+
+message RecordedSpotTick {
+  string underlying_symbol = 1;
+  string venue = 2;
+  DecimalValue price = 3;
+  google.protobuf.Timestamp quoted_at = 4;
+}
+
+message GetPeriodBenchmarkRequest {
+  string underlying_symbol = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp before = 3;
+}
+
+message GetPeriodBenchmarkResponse {
+  DecimalValue time_weighted_price = 1;
+  int32 ticks = 2;
+}
+
+message DecimalValue {
+  int64 units = 1;
+  int32 nanos = 2;
+}

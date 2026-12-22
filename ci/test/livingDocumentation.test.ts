@@ -6,7 +6,6 @@ import {
   kindOf,
   livingDocumentation,
   releasesNewestFirst,
-  renderedPage,
   resultsOfJUnit,
   resultsOfTrx,
   sentenceOf,
@@ -94,40 +93,7 @@ describe("living documentation", () => {
     assert.deepEqual(tallyOf(contexts), { rules: 7, passed: 3, failed: 2, skipped: 2 });
   });
 
-  it("publishes a page naming its commit, opening topics with a broken rule and escaping test names", () => {
-    const contexts = livingDocumentation([
-      ...resultsOfJUnit("Desk", junit),
-      { context: "Positions", kind: "integration", topic: "Booking", test: "Books_<every>_leg", outcome: "passed" },
-    ]);
-
-    const page = renderedPage(contexts, { commit: "0123456789abcdef", generatedAt: "2026-12-17 16:00 UTC", repository: "owner/repo" });
-
-    assert.match(page, /<title>Pricing platform rules<\/title>/);
-    assert.match(page, /href="https:\/\/github\.com\/owner\/repo\/commit\/0123456789abcdef">commit 01234567 · 2026-12-17 16:00 UTC<\/a>/);
-    assert.match(page, /<details class="card" open data-topic="quote ticket" data-broken="true"><summary>Quote ticket<span class="count">2<\/span>/);
-    assert.match(page, /<details class="card" data-topic="spot index" data-broken="false">/);
-    assert.match(page, /<span class="sentence">Books &lt;every&gt; leg<\/span><span class="badge kind-integration">integration<\/span>/);
-    assert.match(page, /<span class="sentence">Hits the ask &amp; shows the trade<\/span><\/li>/);
-    assert.match(page, /<strong>1 broken<\/strong>/);
-    assert.match(page, /class="ring" style="--value:75" data-label="75%"/);
-    assert.match(page, /<a class="card context-card" href="#positions"><div class="name">📒 Positions<\/div><div class="count">1 rule<\/div><div class="bar"><i style="width:100%"><\/i>/);
-    assert.match(page, /<span class="badge kind-desk">4 desk<\/span><span class="badge kind-integration">1 integration<\/span>/);
-  });
-
-  it("shows the mutation score of each context and the release a page belongs to", () => {
-    const contexts = livingDocumentation([...resultsOfTrx("Quoting.Entities.Tests", trx), ...resultsOfJUnit("Desk", junit)]);
-    const page = renderedPage(contexts, { commit: "0123456789abcdef", generatedAt: "2026-12-19 18:00 UTC", repository: "owner/repo", release: "v0.6.0", mutationScores: { Quoting: 87.5 } });
-
-    assert.match(page, /mutation 87.5 %/);
-    assert.equal(page.match(/mutation \d/g)?.length, 2);
-    assert.match(page, /href="https:\/\/github.com\/owner\/repo\/releases\/tag\/v0.6.0">release v0.6.0</);
-    assert.doesNotMatch(page, /Rules each release proved/);
-  });
-
   it("lists the pages of earlier releases, newest first, and nothing that is not a release", () => {
     assert.deepEqual(releasesNewestFirst(["badges", "v0.2.0", "v0.10.1", "v0.9.3", "index.html", "v1.0.0-rc.1", "v0.10.0"]), ["v0.10.1", "v0.10.0", "v0.9.3", "v0.2.0"]);
-    const page = renderedPage([], { commit: "0123456789abcdef", generatedAt: "2026-12-19 18:00 UTC", repository: "owner/repo", releases: ["v0.6.0", "v0.5.0"] });
-
-    assert.match(page, /Rules each release proved: <a class="chip" href="v0.6.0\/">v0.6.0<\/a> <a class="chip" href="v0.5.0\/">v0.5.0<\/a>/);
   });
 });

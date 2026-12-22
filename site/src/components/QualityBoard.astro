@@ -1,0 +1,200 @@
+---
+import quality from "../data/quality.json";
+
+const mutationFloor = 80;
+const mutation = quality.mutation.filter((tally) => tally.score !== null);
+const budgets = Object.entries(quality.stageBudgets).sort(([, left], [, right]) => right - left);
+const longestBudget = Math.max(1, ...budgets.map(([, minutes]) => minutes));
+const allocations = [...quality.allocationBudgets].sort((left, right) => right.bytes - left.bytes);
+const allocationFree = allocations.filter((allocation) => allocation.bytes === 0).length;
+const bytes = (count: number) => (count >= 1024 ? `${(count / 1024).toLocaleString("en", { maximumFractionDigits: 1 })} KB` : `${count} B`);
+const benchmarkName = (benchmark: string) => benchmark.replace(/^Pricing\.Benchmarks\./, "").replace("Benchmarks.", " · ");
+---
+
+<div class="quality not-content">
+  <section>
+    <h2>Mutation score per project</h2>
+    <p class="quality-lead">
+      Stryker changes the code and the tests must notice. Every pull request mutates what it changes; below {mutationFloor} % the CI fails.
+    </p>
+    {
+      mutation.length === 0 ? (
+        <p class="quality-empty">No mutation report was given to this build.</p>
+      ) : (
+        <ul class="quality-bars">
+          {mutation.map((tally) => (
+            <li>
+              <span class="quality-name">{tally.project}</span>
+              <span class="quality-track" style={`--floor: ${mutationFloor}%`}>
+                <i class={(tally.score ?? 0) >= mutationFloor ? "quality-fill" : "quality-fill quality-fill--low"} style={`width: ${tally.score}%`} />
+              </span>
+              <span class="quality-value">{tally.score} %</span>
+              <span class="quality-detail">
+                {tally.detected} of {tally.detected + tally.undetected} mutants killed
+              </span>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </section>
+
+  <section>
+    <h2>Every check, and the time it may take</h2>
+    <p class="quality-lead">
+      Each group is a Dagger function run in its own job. The watches compare the median of a week of pull requests with these budgets and open an issue when one is exceeded.
+    </p>
+    <ul class="quality-bars">
+      {
+        budgets.map(([group, minutes]) => (
+          <li>
+            <span class="quality-name">{group}</span>
+            <span class="quality-track">
+              <i class="quality-fill quality-fill--neutral" style={`width: ${(minutes / longestBudget) * 100}%`} />
+            </span>
+            <span class="quality-value">{minutes} min</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section>
+    <h2>Allocations under budget</h2>
+    <p class="quality-lead">
+      {allocations.length} BenchmarkDotNet benchmarks carry an allocation budget; {allocationFree} of them allocate nothing at all. A change that allocates more than its budget plus 10 % fails the CI.
+    </p>
+    <table>
+      <thead>
+        <tr><th>Benchmark</th><th>Budget per operation</th></tr>
+      </thead>
+      <tbody>
+        {
+          allocations.slice(0, 12).map((allocation) => (
+            <tr>
+              <td><code>{benchmarkName(allocation.benchmark)}</code></td>
+              <td class="quality-number">{bytes(allocation.bytes)}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<style>
+  .quality section {
+    margin-block: 2.5rem;
+  }
+
+  .quality h2 {
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-2xl);
+  }
+
+  .quality-lead {
+    max-width: 48rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .quality-bars {
+    list-style: none;
+    margin: 1rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .quality-bars li {
+    display: grid;
+    grid-template-columns: minmax(9rem, 16rem) 1fr 4.5rem;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .quality-name {
+    color: var(--sl-color-gray-2);
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-xs);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .quality-track {
+    position: relative;
+    height: 0.6rem;
+    border-radius: 999px;
+    background: var(--sl-color-gray-6);
+    overflow: hidden;
+  }
+
+  .quality-track[style]::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: var(--floor);
+    width: 2px;
+    background: var(--sl-color-gray-3);
+  }
+
+  .quality-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--site-positive);
+  }
+
+  .quality-fill--low {
+    background: var(--site-negative);
+  }
+
+  .quality-fill--neutral {
+    background: var(--sl-color-accent);
+  }
+
+  .quality-value {
+    color: var(--sl-color-white);
+    font-family: var(--sl-font-mono);
+    font-size: var(--sl-text-sm);
+    text-align: right;
+  }
+
+  .quality-detail {
+    grid-column: 2 / 4;
+    margin-top: -0.3rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  .quality-number {
+    font-family: var(--sl-font-mono);
+    text-align: right;
+  }
+
+  .quality-empty {
+    padding: 1.5rem;
+    border: 1px dashed var(--site-card-border);
+    border-radius: 0.75rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .quality table {
+    width: 100%;
+    margin-top: 1rem;
+    border-collapse: collapse;
+    font-size: var(--sl-text-sm);
+  }
+
+  .quality th,
+  .quality td {
+    padding: 0.45rem 0.6rem;
+    border-bottom: 1px solid var(--site-card-border);
+    text-align: left;
+  }
+
+  .quality th {
+    color: var(--sl-color-gray-3);
+    font-weight: 600;
+  }
+</style>

@@ -1,0 +1,121 @@
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useDeskFormatters } from "../i18n/deskLanguage";
+import { optionNameOf } from "../i18n/optionNames";
+import {
+  alertArrivals,
+  type BrowserAlertPermission,
+  type BrowserAlerts,
+  notificationAlerts,
+} from "../quotes/browserAlerts";
+import { rejectionReasonShown } from "../quotes/quoteStreams";
+import { type QuoteStreamWatcher, QuoteStreamWatcherContext } from "../quotes/quoteStreamWatcher";
+import { useDeskClock } from "../shell/deskClock";
+import {
+  allMarkedRead,
+  type ClientNotification,
+  clientNotificationOf,
+  markedRead,
+  unreadCountOf,
+  withNotification,
+} from "./requestNotifications";
+
+type ClientNotificationCentre = {
+  notifications: readonly ClientNotification[];
+  unread: number;
+  textOf: (notification: ClientNotification) => string;
+  markRead: (id: string) => void;
+  markAllRead: () => void;
+  browserAlerts: {
+    permission: BrowserAlertPermission;
+    isOn: boolean;
+    turnOn: () => void;
+    turnOff: () => void;
+  };
+};
+
+const ClientNotificationsContext = createContext<ClientNotificationCentre | null>(null);
+
+type ClientNotificationsProviderProps = {
+  children: ReactNode;
+  alerts?: BrowserAlerts;
+  isPageHidden?: () => boolean;
+};
+
+const pageIsHidden = () => document.visibilityState === "hidden";
+
+export function ClientNotificationsProvider({
+  children,
+  alerts = notificationAlerts,
+  isPageHidden = pageIsHidden,
+}: Readonly<ClientNotificationsProviderProps>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const clock = useDeskClock();
+  const [notifications, setNotifications] = useState<ClientNotification[]>([]);
+  const [permission, setPermission] = useState<BrowserAlertPermission>(() => alerts.permission());
+  const [areBrowserAlertsOn, setAreBrowserAlertsOn] = useState(false);
+  const textOf = useCallback(
+    (notification: ClientNotification) => {
+      const option = optionNameOf(notification.option, formatters);
+      if (notification.kind === "rejected" && notification.reason) {
+        return t("client.notifications.rejectedBecause", {
+          option,
+          reason: rejectionReasonShown(notification.reason, t),
+        });
+      }
+      return t(`client.notifications.kinds.${notification.kind}`, { option });
+    },
+    [t, formatters],
+  );
+  const watcher = useCallback<QuoteStreamWatcher>(
+    (previous, current) => {
+      const notification = clientNotificationOf(previous, current, clock.now());
+      if (notification === null) {
+        return;
+      }
+      setNotifications((kept) => withNotification(kept, notification));
+      if (areBrowserAlertsOn) {
+        alertArrivals(
+          [{ requestId: notification.id, text: textOf(notification) }],
+          t("client.notifications.title"),
+          isPageHidden(),
+          alerts,
+        );
+      }
+    },
+    [clock, areBrowserAlertsOn, textOf, t, isPageHidden, alerts],
+  );
+  const markRead = useCallback((id: string) => setNotifications((current) => markedRead(current, id)), []);
+  const markAllRead = useCallback(() => setNotifications((current) => allMarkedRead(current)), []);
+  const turnOn = useCallback(() => {
+    void alerts
+      .requestPermission()
+      .then((granted) => {
+        setPermission(granted);
+        setAreBrowserAlertsOn(granted === "granted");
+      })
+      .catch(() => {});
+  }, [alerts]);
+  const turnOff = useCallback(() => setAreBrowserAlertsOn(false), []);
+  const centre = useMemo<ClientNotificationCentre>(
+    () => ({
+      notifications,
+      unread: unreadCountOf(notifications),
+      textOf,
+      markRead,
+      markAllRead,
+      browserAlerts: { permission, isOn: areBrowserAlertsOn, turnOn, turnOff },
+    }),
+    [notifications, textOf, markRead, markAllRead, permission, areBrowserAlertsOn, turnOn, turnOff],
+  );
+  return (
+    <ClientNotificationsContext.Provider value={centre}>
+      <QuoteStreamWatcherContext.Provider value={watcher}>{children}</QuoteStreamWatcherContext.Provider>
+    </ClientNotificationsContext.Provider>
+  );
+}
+
+export function useClientNotifications(): ClientNotificationCentre | null {
+  return useContext(ClientNotificationsContext);
+}

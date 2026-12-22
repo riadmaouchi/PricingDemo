@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { addQuoteMessages } from "../i18n/quoteMessages";
 import { alertArrivals, type BrowserAlerts, notificationAlerts } from "./browserAlerts";
 import type { QuoteStreamMessage } from "./quoteStreams";
+import { useQuoteStreamWatcher } from "./quoteStreamWatcher";
 import { titleWithUnseen } from "./requestInbox";
 import { streamNoticeOf } from "./streamNotices";
 
@@ -13,9 +14,14 @@ export function useStreamNotices(stream: QuoteStreamMessage | null, alerts: Brow
   const { t } = useTranslation();
   const previous = useRef<QuoteStreamMessage | null>(null);
   const unseen = useRef(0);
+  const watcher = useQuoteStreamWatcher();
   useEffect(() => {
-    const notice = streamNoticeOf(previous.current, stream);
+    const before = previous.current;
+    const notice = streamNoticeOf(before, stream);
     previous.current = stream;
+    if (before !== stream) {
+      watcher?.(before, stream);
+    }
     if (notice === null) {
       return;
     }
@@ -37,7 +43,7 @@ export function useStreamNotices(stream: QuoteStreamMessage | null, alerts: Brow
         alerts,
       );
     }
-  }, [stream, t, alerts]);
+  }, [stream, t, alerts, watcher]);
   useEffect(() => {
     const seen = () => {
       if (document.visibilityState === "visible") {

@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { deskHubConnection, sharedWorkerHub, workerReaches, workerReadiness } from "./deskHubConnection";
+import {
+  deskHubConnection,
+  sharedWorkerHub,
+  sharesHubsBetweenTabs,
+  workerReaches,
+  workerReadiness,
+} from "./deskHubConnection";
 import type { TabRequest, WorkerMessage } from "./hubMessages";
 import { type WorkerPort, workerHubConnection } from "./workerHubConnection";
 
@@ -180,6 +186,14 @@ describe("a tab talking to the shared worker", () => {
     await connection.connected();
     expect(workerOnFirstUse).toHaveBeenCalledTimes(1);
     expect(build).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares hubs between tabs only in a browser whose shared worker the end-to-end tests prove, Chromium", () => {
+    const SharedWorker = vi.fn();
+
+    expect(sharesHubsBetweenTabs({ SharedWorker, navigator: { userAgentData: { brands: [] } } })).toBe(true);
+    expect(sharesHubsBetweenTabs({ SharedWorker, navigator: {} })).toBe(false);
+    expect(sharesHubsBetweenTabs({ navigator: { userAgentData: { brands: [] } } })).toBe(false);
   });
 
   it("never starts the shared worker of a page that connects on its own, as the client site does", async () => {

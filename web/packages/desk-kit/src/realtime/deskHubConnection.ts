@@ -29,15 +29,25 @@ export function workerReadiness(
   });
 }
 
+type WorkerScope = {
+  SharedWorker?: unknown;
+  addEventListener?: typeof addEventListener;
+  navigator?: object;
+};
+
+export function sharesHubsBetweenTabs(scope: WorkerScope): boolean {
+  return scope.SharedWorker !== undefined && scope.navigator !== undefined && "userAgentData" in scope.navigator;
+}
+
 export function sharedWorkerHub(
-  scope: { SharedWorker?: unknown; addEventListener?: typeof addEventListener } = globalThis,
+  scope: WorkerScope = globalThis,
   isTest = import.meta.env.MODE === "test",
 ): SharedWorkerHub | null {
   if (sharedHub !== undefined) {
     return sharedHub;
   }
   sharedHub = null;
-  if (isTest || scope.SharedWorker === undefined) {
+  if (isTest || !sharesHubsBetweenTabs(scope)) {
     return sharedHub;
   }
   try {

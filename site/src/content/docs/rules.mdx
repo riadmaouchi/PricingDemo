@@ -1,0 +1,11 @@
+---
+title: Business rules the tests prove
+description: "Every rule of the platform is a test, read from its name and proved by the CI on the commit shown. Rename a test and its rule follows."
+tableOfContents: false
+---
+
+import RulesExplorer from "../../components/RulesExplorer.astro";
+
+Every line below is a test of the platform, read from its name. The CI ran them all on the commit shown on the home page: a green mark is a rule that holds, a red one a rule broken by the code of that commit. Theories count each example; integration, contract and scenario tests are marked as such.
+
+<RulesExplorer />

@@ -1,0 +1,297 @@
+---
+import rules from "../data/rules.json";
+
+type Outcome = "passed" | "failed" | "skipped";
+const marks: Record<Outcome, string> = { passed: "✓", failed: "✗", skipped: "–" };
+const anchorOf = (name: string) => name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
+const healthOf = (tally: { passed: number; rules: number; skipped: number }) =>
+  tally.rules - tally.skipped === 0 ? 100 : Math.round((tally.passed / (tally.rules - tally.skipped)) * 1000) / 10;
+---
+
+<div class="rules not-content" data-rules>
+  {
+    rules.length === 0 ? (
+      <p class="rules-empty">No test report was given to this build: the rules appear once the CI publishes the site.</p>
+    ) : (
+      <>
+        <div class="rules-toolbar">
+          <input type="search" placeholder="Filter the rules: spread, last look, venue, composite spot…" aria-label="Filter the rules" data-rules-search />
+          <label>
+            <input type="checkbox" data-rules-broken /> only broken rules
+          </label>
+        </div>
+        <nav class="rules-contexts" aria-label="Contexts">
+          {rules.map((context) => (
+            <a class="rules-context" href={`#${anchorOf(context.name)}`}>
+              <span class="rules-context-name">{context.displayName}</span>
+              <span class="rules-context-count">
+                {context.tally.rules} rules
+                {context.tally.failed > 0 && <b> · {context.tally.failed} broken</b>}
+                {context.mutationScore !== null && <> · mutation {context.mutationScore} %</>}
+              </span>
+              <span class="rules-bar" aria-hidden="true">
+                <i style={`width: ${healthOf(context.tally)}%`} />
+              </span>
+            </a>
+          ))}
+        </nav>
+        {rules.map((context) => (
+          <section class="rules-section" id={anchorOf(context.name)} data-rules-section>
+            <h2>
+              {context.displayName}
+              <span>
+                {context.tally.rules} rules · {context.tally.passed} hold
+              </span>
+            </h2>
+            {context.topics.map((topic) => {
+              const broken = topic.rules.some((rule) => rule.outcome === "failed");
+              return (
+                <details class="rules-topic" open={broken} data-rules-topic={topic.name.toLowerCase()} data-broken={String(broken)}>
+                  <summary>
+                    {topic.name}
+                    <span>{topic.rules.length}</span>
+                  </summary>
+                  <ul>
+                    {topic.rules.map((rule) => (
+                      <li class={`rules-rule rules-rule--${rule.outcome}`} data-rules-text={rule.sentence.toLowerCase()}>
+                        <span class="rules-mark" aria-label={rule.outcome}>
+                          {marks[rule.outcome as Outcome]}
+                        </span>
+                        <span class="rules-sentence">{rule.sentence}</span>
+                        {rule.examples > 1 && <span class="rules-badge">{rule.examples} examples</span>}
+                        {rule.kind !== "unit" && rule.kind !== "desk" && <span class={`rules-badge rules-badge--${rule.kind}`}>{rule.kind}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              );
+            })}
+          </section>
+        ))}
+      </>
+    )
+  }
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-rules]");
+  const search = root?.querySelector<HTMLInputElement>("[data-rules-search]");
+  const brokenOnly = root?.querySelector<HTMLInputElement>("[data-rules-broken]");
+  const filter = () => {
+    const words = (search?.value ?? "").trim().toLowerCase();
+    const onlyBroken = brokenOnly?.checked ?? false;
+    for (const topic of root?.querySelectorAll<HTMLDetailsElement>("[data-rules-topic]") ?? []) {
+      let shown = 0;
+      for (const rule of topic.querySelectorAll<HTMLElement>("[data-rules-text]")) {
+        const matches = words === "" || (rule.dataset.rulesText ?? "").includes(words) || (topic.dataset.rulesTopic ?? "").includes(words);
+        const visible = matches && (!onlyBroken || rule.classList.contains("rules-rule--failed"));
+        rule.hidden = !visible;
+        shown += visible ? 1 : 0;
+      }
+      topic.hidden = shown === 0;
+      topic.open = shown > 0 && (words !== "" || onlyBroken || topic.dataset.broken === "true");
+    }
+    for (const section of root?.querySelectorAll<HTMLElement>("[data-rules-section]") ?? []) {
+      section.hidden = section.querySelectorAll("[data-rules-topic]:not([hidden])").length === 0;
+    }
+  };
+  search?.addEventListener("input", filter);
+  brokenOnly?.addEventListener("change", filter);
+</script>
+
+<style>
+  .rules-toolbar {
+    position: sticky;
+    top: calc(var(--sl-nav-height) + 0.5rem);
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.75rem;
+    margin-block: 1rem;
+    border: 1px solid var(--site-card-border);
+    border-radius: 0.75rem;
+    background: color-mix(in srgb, var(--sl-color-black) 88%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  .rules-toolbar input[type="search"] {
+    flex: 1 1 18rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--site-card-border);
+    border-radius: 0.6rem;
+    background: var(--site-card);
+    color: var(--sl-color-white);
+    font: inherit;
+  }
+
+  .rules-toolbar label {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+  }
+
+  .rules-contexts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+  }
+
+  .rules-context {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--site-card-border);
+    border-radius: 0.75rem;
+    background: var(--site-card);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .rules-context:hover {
+    border-color: var(--sl-color-accent);
+  }
+
+  .rules-context-name {
+    font-weight: 650;
+    color: var(--sl-color-white);
+  }
+
+  .rules-context-count {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  .rules-context-count b {
+    color: var(--site-negative);
+  }
+
+  .rules-bar {
+    height: 4px;
+    margin-top: 0.4rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--site-negative) 30%, transparent);
+    overflow: hidden;
+  }
+
+  .rules-bar i {
+    display: block;
+    height: 100%;
+    background: var(--site-positive);
+  }
+
+  .rules-section {
+    margin-block: 2.5rem;
+    scroll-margin-top: calc(var(--sl-nav-height) + 5rem);
+  }
+
+  .rules-section h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    font-size: var(--sl-text-2xl);
+    color: var(--sl-color-white);
+  }
+
+  .rules-section h2 span {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    font-weight: 400;
+  }
+
+  .rules-topic {
+    margin-block: 0.5rem;
+    border: 1px solid var(--site-card-border);
+    border-radius: 0.75rem;
+    background: var(--site-card);
+  }
+
+  .rules-topic summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1rem;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+
+  .rules-topic summary span {
+    margin-left: auto;
+    color: var(--sl-color-gray-3);
+    font-weight: 400;
+    font-size: var(--sl-text-xs);
+  }
+
+  .rules-topic ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 1rem 0.75rem 2.25rem;
+  }
+
+  .rules-rule {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding-block: 0.35rem;
+    border-top: 1px dashed var(--site-card-border);
+  }
+
+  .rules-mark {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 50%;
+    color: var(--sl-color-black);
+    font-size: 0.7rem;
+    font-weight: 800;
+    transform: translateY(2px);
+  }
+
+  .rules-rule--passed .rules-mark {
+    background: var(--site-positive);
+  }
+
+  .rules-rule--failed .rules-mark {
+    background: var(--site-negative);
+  }
+
+  .rules-rule--skipped .rules-mark {
+    background: var(--sl-color-gray-4);
+  }
+
+  .rules-rule--failed .rules-sentence {
+    color: var(--site-negative);
+    font-weight: 600;
+  }
+
+  .rules-sentence {
+    flex: 1 1 20rem;
+    color: var(--sl-color-gray-2);
+  }
+
+  .rules-badge {
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-accent-high);
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+  }
+
+  .rules-empty {
+    padding: 1.5rem;
+    border: 1px dashed var(--site-card-border);
+    border-radius: 0.75rem;
+    color: var(--sl-color-gray-3);
+  }
+</style>

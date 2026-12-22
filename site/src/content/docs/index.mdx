@@ -1,0 +1,74 @@
+---
+title: Pricing Platform
+description: "Real-time crypto option pricing, quoting and risk, built as resilient active-active microservices, and every rule it keeps proved by its tests."
+template: splash
+hero:
+  tagline: "Real-time crypto option pricing, quoting and risk, built as resilient active-active microservices on .NET 11, Orleans, React and Kubernetes. Every business rule on this site is a test the CI ran."
+  actions:
+    - text: Read the rules the tests prove
+      link: /PricingDemo/rules/
+      icon: right-arrow
+    - text: Architecture
+      link: /PricingDemo/guides/architecture/
+      variant: secondary
+    - text: Source on GitHub
+      link: https://github.com/riadmaouchi/PricingDemo
+      variant: minimal
+      icon: external
+---
+
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+import KeyFigures from "../../components/KeyFigures.astro";
+
+<KeyFigures />
+
+## What it does
+
+Four venues list option chains, seven feed the spot, and an Orleans engine revalues whole chains on every tick. Clients ask for executable prices on their own site; traders price them from a cockpit around the desk's view of volatility; trades are booked into positions and every settled request is archived.
+
+<CardGrid>
+  <Card title="Pricing" icon="seti:pipeline">
+    Black-Scholes per strike with greeks, an SVI smile per expiry, an eSSVI surface free of static arbitrage, and the carry read from put-call parity and venue futures.
+  </Card>
+  <Card title="Trading" icon="comment-alt">
+    Requests for stream with last look, strategies and calendars priced by package or by leg, desk volatility marks, risk limits and a halt, a pricing trace on every quote.
+  </Card>
+  <Card title="Resilience" icon="approve-check">
+    Every replica active, no leader election. A/B feeds deduplicated on venue timestamps, a transactional outbox, conflation at every stage, explicit degradation.
+  </Card>
+  <Card title="Messaging" icon="random">
+    One abstraction over NATS JetStream, Redpanda, Dapr and Azure Event Hubs, proven by a single contract suite run against each.
+  </Card>
+</CardGrid>
+
+## Bounded contexts
+
+Each context is a clean architecture of its own (entities, use cases, adapters, contracts, host) and reaches another only through its published contracts.
+
+<CardGrid>
+  <LinkCard title="Instruments" description="Listed option chains, reconciled with Deribit, OKX, Bybit and Binance; delisting kept, never deleted." href="/PricingDemo/rules/#instruments" />
+  <LinkCard title="Market data" description="Venue spot ticks and option quotes over WebSocket, conflated, published when they change, every feeder pair active." href="/PricingDemo/rules/#marketdata" />
+  <LinkCard title="Pricing" description="Orleans grains: the composite spot of an underlying, the revaluation of a whole chain streamed to every trader." href="/PricingDemo/rules/#pricing" />
+  <LinkCard title="Quoting" description="Executable two-way prices from the desk fair, last look, durable trades, the trader's blotter and risk limits." href="/PricingDemo/rules/#quoting" />
+  <LinkCard title="Pricing parameters" description="Versioned volatility, rates and dividends, calibrated from Deribit DVOL and FRED, forced by a trader with a reason." href="/PricingDemo/rules/#pricingparameters" />
+  <LinkCard title="Positions" description="Desk positions booked exactly once from executed trades, settled at expiry against the delivery price." href="/PricingDemo/rules/#positions" />
+  <LinkCard title="Gateway" description="Two backends for frontends: OIDC sessions, tokens kept off the browser, SignalR snapshot and delta streams." href="/PricingDemo/rules/#gateway" />
+  <LinkCard title="Desk" description="The React cockpit of the trader and the client site, tested in three themes, two languages and two browsers." href="/PricingDemo/rules/#desk" />
+</CardGrid>
+
+## How it is built
+
+<CardGrid>
+  <Card title="Platform" icon="laptop">
+    .NET 11, Orleans 10, Aspire 17, PostgreSQL with CloudNativePG, Valkey, React 19 with Vite. Deployed by Helm and Argo CD on Kubernetes, the workstation cluster declared with Cluster API.
+  </Card>
+  <Card title="Proof" icon="star">
+    Unit and property tests, Orleans test clusters with silo failure, Coyote for every concurrent structure, contract tests against real brokers, Stryker mutation, BenchmarkDotNet budgets, Playwright end to end.
+  </Card>
+  <Card title="Supply chain" icon="document">
+    Locked restores, signed packages, OSV, Trivy, Semgrep and gitleaks, a CycloneDX SBOM, cosign keyless signatures with SLSA provenance, chiseled non-root images.
+  </Card>
+  <Card title="Pipeline" icon="rocket">
+    Every check is a Dagger function, run the same on a laptop and in GitHub Actions. Releases come from release-please; the nightly run measures what pull requests skip.
+  </Card>
+</CardGrid>

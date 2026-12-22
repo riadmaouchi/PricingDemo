@@ -5,7 +5,7 @@ import {
   type PreferenceChannel,
   usePreferenceFromOtherTabs,
 } from "../realtime/preferenceChannel";
-import { firstWorkspaces, type UserWorkspaces, userWorkspacesOf, type WidgetKind } from "./workspaces";
+import { firstWorkspaces, type UserWorkspaces, userWorkspacesOf } from "./workspaces";
 
 export const workspacesPath = "/bff/workspaces";
 
@@ -25,16 +25,13 @@ export const newWorkspaceId = () => `w-${crypto.randomUUID().slice(0, 8)}`;
 
 export function useWorkspaces(
   firstName: string,
-  besideTheChain: WidgetKind | null,
   store: WorkspaceStore = gatewayWorkspaceStore,
   idOf: () => string = newWorkspaceId,
   channel: PreferenceChannel = deskPreferenceChannel,
   firstWorkspacesOf?: (idOf: () => string) => UserWorkspaces,
 ) {
   const [workspaces, setWorkspaces] = useState<UserWorkspaces | null>(null);
-  const firstOf = useRef(() =>
-    firstWorkspacesOf ? firstWorkspacesOf(idOf) : firstWorkspaces(firstName, besideTheChain, idOf),
-  );
+  const firstOf = useRef(() => (firstWorkspacesOf ? firstWorkspacesOf(idOf) : firstWorkspaces(firstName, idOf)));
   useEffect(() => {
     let isCurrent = true;
     const settle = (saved: UserWorkspaces | null) => {

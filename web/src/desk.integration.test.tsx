@@ -506,7 +506,7 @@ describe("pricing desk", () => {
     expect(within(navigation).getByRole("button", { name: "Trader" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("gives clients a trade workspace with the chain beside their activity, and a portfolio workspace", async () => {
+  it("gives clients a trade workspace that is the designed trade page, and a portfolio workspace", async () => {
     signedInRoles.current = ["client"];
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -514,6 +514,13 @@ describe("pricing desk", () => {
       </QueryClientProvider>,
     );
     const navigation = await screen.findByRole("navigation", { name: "Navigation" });
+    const structureOf = (page: HTMLElement) =>
+      [...page.querySelectorAll("[class]")]
+        .filter((element) => element.closest(".first-visit") === null)
+        .map((element) => element.getAttribute("class"));
+    const designedPage = screen.getByRole("region", { name: "Trader" });
+    await within(designedPage).findByRole("textbox", { name: /lettres/ }, { timeout: lazyPanelTimeoutInMilliseconds });
+    const designedStructure = structureOf(designedPage);
 
     fireEvent.click(within(navigation).getByRole("button", { name: "Espaces" }));
 
@@ -524,8 +531,11 @@ describe("pricing desk", () => {
     );
     expect(within(workspace).getByRole("tab", { name: "Trader" })).toHaveAttribute("aria-selected", "true");
     expect(within(workspace).getByRole("tab", { name: "Portefeuille" })).toHaveAttribute("aria-selected", "false");
-    expect(within(workspace).getByRole("region", { name: "Chaîne d'options" })).toBeInTheDocument();
-    expect(within(workspace).getAllByRole("region", { name: "Mes trades" }).length).toBeGreaterThan(0);
+    const tradeWidget = within(workspace).getByRole("region", { name: "Chaîne d'options" });
+    const tradePage = within(tradeWidget).getByRole("region", { name: "Trader" });
+    await within(tradePage).findByRole("textbox", { name: /lettres/ }, { timeout: lazyPanelTimeoutInMilliseconds });
+    expect(structureOf(tradePage)).toEqual(designedStructure);
+    expect(within(workspace).queryByRole("region", { name: "Mes trades" })).toBeNull();
     expect(
       within(workspace)
         .getAllByRole("option")
@@ -534,7 +544,7 @@ describe("pricing desk", () => {
     expect(screen.getByRole("navigation", { name: "Échéances" })).toBeInTheDocument();
   });
 
-  it("puts the designed portfolio page of a client in its portfolio workspace, beside the markets", async () => {
+  it("puts the designed portfolio page of a client in its portfolio workspace, alone", async () => {
     signedInRoles.current = ["client"];
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -557,7 +567,7 @@ describe("pricing desk", () => {
       { timeout: lazyPanelTimeoutInMilliseconds },
     );
     expect(portfolio.map((region) => region.className)).toEqual(["workspace-widget-frame", "own-trades"]);
-    expect(within(workspace).getAllByRole("region", { name: "Marchés" }).length).toBeGreaterThan(0);
+    expect(within(workspace).queryByRole("region", { name: "Marchés" })).toBeNull();
   });
 
   it("leaves no accessibility violation axe can find without a layout in every section of the client site, the price ticket open", async () => {
@@ -590,7 +600,7 @@ describe("pricing desk", () => {
     expect(violationsBySection).toEqual({ "Trader, ticket open": [], Activité: [], Marchés: [] });
   });
 
-  it("opens the workspaces of a trader with the chain they are following as a first widget", async () => {
+  it("opens the workspaces of a trader on the designed cockpit: the inbox with its workbench, the chain and its smile", async () => {
     renderDesk();
     fireEvent.click(await screen.findByRole("radio", { name: "Espaces" }));
 
@@ -600,11 +610,11 @@ describe("pricing desk", () => {
       { timeout: lazyPanelTimeoutInMilliseconds },
     );
     expect(within(workspace).getByRole("tab", { name: "Mon espace" })).toHaveAttribute("aria-selected", "true");
-    expect(within(workspace).getByRole("region", { name: "Chaîne d'options" })).toBeInTheDocument();
+    expect(
+      [...workspace.querySelectorAll(".workspace-widget-frame")].map((frame) => frame.getAttribute("aria-label")),
+    ).toEqual(["Demandes de prix", "Chaîne d'options", "Smile"]);
     expect(screen.getByRole("navigation", { name: "Échéances" })).toBeInTheDocument();
 
-    fireEvent.change(within(workspace).getByRole("combobox", { name: /Ajouter/ }), { target: { value: "smile" } });
-    expect(await within(workspace).findByRole("region", { name: "Smile" })).toBeInTheDocument();
     fireEvent.change(within(workspace).getByRole("combobox", { name: /Ajouter/ }), { target: { value: "markets" } });
     expect(await within(workspace).findByRole("region", { name: "Marchés" })).toBeInTheDocument();
   });

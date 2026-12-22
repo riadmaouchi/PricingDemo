@@ -22,6 +22,7 @@ const workspaceMessageTree = {
       fr: "Cet espace est vide : ajoutez un widget, puis placez-le en le faisant glisser par son titre.",
       en: "This workspace is empty: add a widget, then place it by dragging its title.",
     },
+    arrange: { fr: "Disposer {{widget}} au clavier", en: "Arrange {{widget}} with the keyboard" },
     moveLeft: { fr: "Déplacer {{widget}} à gauche", en: "Move {{widget}} left" },
     moveRight: { fr: "Déplacer {{widget}} à droite", en: "Move {{widget}} right" },
     moveUp: { fr: "Déplacer {{widget}} vers le haut", en: "Move {{widget}} up" },

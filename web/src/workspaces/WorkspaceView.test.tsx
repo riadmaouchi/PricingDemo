@@ -146,6 +146,7 @@ describe("the workspaces of a trader", () => {
     render(<Harness initial={morning} onState={(state) => states.push(state)} />);
     const positions = () => states.at(-1)?.workspaces[0]?.widgets.find((widget) => widget.id === "positions");
 
+    fireEvent.click(screen.getByRole("button", { name: "Disposer Positions au clavier" }));
     for (const [label, expected] of [
       ["Déplacer Positions à gauche", { x: 7 }],
       ["Déplacer Positions à droite", { x: 8 }],

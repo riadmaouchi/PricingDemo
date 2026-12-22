@@ -6,22 +6,15 @@ import { WorkspaceView } from "./WorkspaceView";
 import { firstWorkspaces, type UserWorkspaces, type WidgetKind } from "./workspaces";
 
 type WorkspaceHostProps = {
-  besideTheChain: WidgetKind | null;
   offeredKinds: readonly WidgetKind[];
   renderWidget: (kind: WidgetKind) => ReactNode;
   firstWorkspacesOf?: (idOf: () => string) => UserWorkspaces;
 };
 
-export function WorkspaceHost({
-  besideTheChain,
-  offeredKinds,
-  renderWidget,
-  firstWorkspacesOf,
-}: Readonly<WorkspaceHostProps>) {
+export function WorkspaceHost({ offeredKinds, renderWidget, firstWorkspacesOf }: Readonly<WorkspaceHostProps>) {
   const { t } = useTranslation();
   const { workspaces, change } = useWorkspaces(
     t("workspaces.firstName"),
-    besideTheChain,
     gatewayWorkspaceStore,
     newWorkspaceId,
     deskPreferenceChannel,
@@ -40,7 +33,7 @@ export function WorkspaceHost({
       defaultsOf={() =>
         firstWorkspacesOf
           ? firstWorkspacesOf(newWorkspaceId)
-          : firstWorkspaces(t("workspaces.firstName"), besideTheChain, newWorkspaceId)
+          : firstWorkspaces(t("workspaces.firstName"), newWorkspaceId)
       }
     />
   );

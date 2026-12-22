@@ -10,6 +10,7 @@ import {
   MaximizeIcon,
   MinimizeIcon,
   MinusIcon,
+  Move3dIcon,
   PlusIcon,
   XIcon,
 } from "lucide-react";
@@ -17,6 +18,7 @@ import { type ReactNode, Suspense, useRef, useState } from "react";
 import ReactGridLayout, { useContainerWidth } from "react-grid-layout";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useFullScreen } from "./useFullScreen";
 import { useNarrowScreen } from "./useNarrowScreen";
 import { addWorkspaceMessages } from "./workspaceMessages";
@@ -188,6 +190,7 @@ export function WorkspaceView({
             }))}
             gridConfig={{ cols: gridColumns, rowHeight: rowHeightInPixels }}
             dragConfig={{ enabled: true, handle: ".workspace-widget-handle" }}
+            resizeConfig={{ enabled: true, handles: widgetEdges }}
             onLayoutChange={(layout) => onChange((current) => placeWidgets(current, layout))}
           >
             {shownWidgets.map((widget) => (
@@ -203,6 +206,8 @@ export function WorkspaceView({
     </section>
   );
 }
+
+const widgetEdges = ["e", "s", "se"] as const;
 
 function WidgetFrame({
   widget,
@@ -227,18 +232,29 @@ function WidgetFrame({
     <section className="workspace-widget-frame" aria-label={title}>
       <header className="workspace-widget-header">
         <span className="workspace-widget-handle">{title}</span>
-        {controls.map((control) => (
-          <button
-            key={control.label}
-            type="button"
+        <Popover>
+          <PopoverTrigger
             className="workspace-widget-control"
-            aria-label={control.label}
-            title={control.label}
-            onClick={() => nudge(control.change)}
+            aria-label={t("workspaces.arrange", { widget: title })}
+            title={t("workspaces.arrange", { widget: title })}
           >
-            {control.icon}
-          </button>
-        ))}
+            <Move3dIcon />
+          </PopoverTrigger>
+          <PopoverContent align="end" className="workspace-widget-arrange">
+            {controls.map((control) => (
+              <button
+                key={control.label}
+                type="button"
+                className="workspace-widget-control"
+                aria-label={control.label}
+                title={control.label}
+                onClick={() => nudge(control.change)}
+              >
+                {control.icon}
+              </button>
+            ))}
+          </PopoverContent>
+        </Popover>
         <button
           type="button"
           className="workspace-widget-control"

@@ -19,7 +19,9 @@ import { deskGridTheme } from "../shell/gridTheme";
 import {
   type ChainColumn,
   callSideColumns,
+  columnFamiliesOf,
   defaultWidthOf,
+  isKeptWhenCollapsed,
   type OptionalColumnSet,
   putSideColumns,
 } from "./chainLayout";
@@ -273,14 +275,22 @@ export function chainColumns(
             cellClass: "cell-request-quote",
           },
         ];
+  const familyGroupsOf = (side: ChainSide, columns: readonly ChainColumn[]): ColGroupDef<StrikeRow>[] =>
+    columnFamiliesOf(columns).map(({ family, columns: familyColumns }) => ({
+      headerName: t(`grid.families.${family}`),
+      groupId: `${side}-${family}`,
+      headerClass: `header-family header-family--${family}`,
+      openByDefault: true,
+      children: familyColumns.map((column) => ({
+        ...columnOf(side, column),
+        ...(isKeptWhenCollapsed(column) ? {} : { columnGroupShow: "open" as const }),
+      })),
+    }));
   return [
     {
       headerName: t("grid.calls"),
       headerClass: "header-calls",
-      children: [
-        ...callSideColumns(shownColumnSets).map((column) => columnOf("call", column)),
-        ...requestQuoteColumn("call"),
-      ],
+      children: [...familyGroupsOf("call", callSideColumns(shownColumnSets)), ...requestQuoteColumn("call")],
     },
     {
       headerName: t("grid.strike"),
@@ -294,10 +304,7 @@ export function chainColumns(
     {
       headerName: t("grid.puts"),
       headerClass: "header-puts",
-      children: [
-        ...requestQuoteColumn("put"),
-        ...putSideColumns(shownColumnSets).map((column) => columnOf("put", column)),
-      ],
+      children: [...requestQuoteColumn("put"), ...familyGroupsOf("put", putSideColumns(shownColumnSets))],
     },
   ];
 }

@@ -84,10 +84,13 @@ function grid(): GridProps {
   return gridProps.latest;
 }
 
+type ColumnTree = ColDef<StrikeRow> & { children?: ColumnTree[] };
+
+const leavesOf = (column: ColumnTree): ColDef<StrikeRow>[] =>
+  column.children ? column.children.flatMap(leavesOf) : [column];
+
 function leaf(colId: string): ColDef<StrikeRow> {
-  const found = grid()
-    .columnDefs.flatMap((column) => ("children" in column ? (column.children as ColDef<StrikeRow>[]) : [column]))
-    .find((column) => column.colId === colId);
+  const found = (grid().columnDefs as ColumnTree[]).flatMap(leavesOf).find((column) => column.colId === colId);
   if (!found) {
     throw new Error(`no column ${colId}`);
   }

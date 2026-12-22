@@ -46,7 +46,8 @@ public sealed class QuoteStreamMappingTests
         strategy.Name.ShouldBe("Strategy");
         strategy.Legs.Select(leg => (leg.Option.Right, leg.Direction, leg.Option.ExpiryDate))
             .ShouldBe([(QuotedRight.Put, ClientSide.Buy, Expiry), (QuotedRight.Call, ClientSide.Sell, new DateOnly(2027, 1, 29))]);
-        Should.Throw<ArgumentException>(() => (request with { Legs = [request.Legs![0], request.Legs[1] with { Direction = "Hold" }] }).ToQuotedStrategy());
+        Should.Throw<ArgumentException>(() => (request with { Legs = [request.Legs![0], request.Legs[1] with { Direction = "Hold" }] }).ToQuotedStrategy())
+            .Message.ShouldStartWith("Leg direction Hold is neither Buy nor Sell.");
     }
 
     [Fact]
@@ -137,6 +138,39 @@ public sealed class QuoteStreamMappingTests
 
         json.ShouldNotContain("hedgesDelta");
         JsonSerializer.Deserialize<QuoteStreamSnapshot>(json, QuoteStreamJournal.Wire)!.HedgesDelta.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_traded_request_keeps_showing_what_its_trade_was_priced_with()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        var option = new QuotedOption(Guid.NewGuid(), "BTC", Expiry, 60_000m, QuotedRight.Call);
+        var inputs = new OptionPricingInputs(3_000, 5m, ScreenMarket.None, new PricingConditions(0.5, 6_000, 60_400, 60_000, 1, "Smile", "PutCallParity", MarketTheoreticalValue: 3_000, Delta: 0.5));
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", option, 1m, now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
+        stream.Reprice(new Dictionary<Guid, OptionPricingInputs> { [option.OptionId] = inputs }, now);
+
+        stream.Accept(stream.CurrentQuote!.Value.Version, ClientSide.Buy, Guid.NewGuid(), now);
+
+        stream.ToView(inputs).PricedWith.ShouldNotBeNull().ShouldHaveSingleItem().TheoreticalValue.ShouldBe(3_000);
+    }
+
+    [Fact]
+    public void A_calendar_bought_by_the_client_adds_the_vega_the_desk_sells_on_each_expiry()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        var near = new QuotedOption(Guid.NewGuid(), "BTC", Expiry, 60_000m, QuotedRight.Call);
+        var far = new QuotedOption(Guid.NewGuid(), "BTC", new DateOnly(2027, 1, 29), 60_000m, QuotedRight.Call);
+        var conditions = new PricingConditions(0.5, 6_000, 60_400, 60_000, 1, "Smile", "PutCallParity", MarketTheoreticalValue: 3_000, Delta: 0.5);
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", QuotedStrategy.Of("Calendar", [new StrategyLeg(near, 1, ClientSide.Buy), new StrategyLeg(far, 1, ClientSide.Buy)]), 1m, now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
+        var inputs = new OptionPricingInputs(3_000, 5m, ScreenMarket.None, conditions);
+        stream.Reprice(new Dictionary<Guid, OptionPricingInputs> { [near.OptionId] = inputs, [far.OptionId] = inputs }, now);
+
+        var view = stream.ToView(inputs);
+
+        stream.DeskGreeksOf(ClientSide.Buy).Count.ShouldBe(2);
+        view.DeskVegaIfClientBuys.ShouldBe(stream.DeskGreeksOf(ClientSide.Buy).Sum(chain => chain.VegaPerVolatilityPoint));
+        view.DeskVegaIfClientBuys.ShouldBe(2 * stream.DeskGreeksOf(ClientSide.Buy)[0].VegaPerVolatilityPoint);
+        view.DeskVegaIfClientBuys.ShouldBeLessThan(0m);
     }
 
     [Fact]

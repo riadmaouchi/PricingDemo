@@ -148,6 +148,13 @@ Ten survivors without such an excuse were killed by tests (client board without 
 
 Every other target is above 80 (Instruments.UseCases 84.93, Pricing.Entities 87.67, Positions.UseCases 87.50, Positions.Entities 89.86, Pricing.UseCases 93.43, MarketData.Entities 96.34, PricingParameters.UseCases 96.77, MarketData.UseCases 97.20, Quoting.Entities 97.58).
 
+The weekly run of `main` on 21 December 2026 (run 50779201854) measured Quoting.Grains at 64.10 % (341 detected, 191 not) and Pricing.Grains at 54.51 % (151 detected, 126 not). Every survivor below was checked by applying the mutant by hand and running its tests:
+
+- Quoting.Grains: two survivors of the report are already killed by tests merged after the run (the dollar delta of a delta-hedged request, mark-outs missing from a settled request), and seven more by new tests (the message of a leg direction that is neither buy nor sell, a traded request that keeps showing what its trade was priced with, the vega of a calendar summed over both expiries, a configured rule without an underlying, the decisions a journal keeps once its last one is found in the request). Estimate (341 + 9) / 532 = 65.8 %, floor 54 → 65.
+- Pricing.Grains: five survivors of the contracts mapping (expiry holds, the right of a put through every mapping) and nine of the desk marks grain (small, large and expired changes counted for their underlying, an expiry keeping its twenty latest revisions). Estimate (151 + 14) / 277 = 59.6 %, floor 37 → 59.
+
+What is left in the grains is mostly the request and chain grains (`QuoteStreamGrain`, `QuoteBlotterGrain`, `OptionChainGrain`, `UnderlyingGrain`), reached only through the two-silo cluster.
+
 ## Flaky tests looked for every week
 
 The weekly `stability` group (`stabilityTests` in `ci/src/index.ts`) runs every unit and grain test project three times on the same build and compares the TRX reports of the repetitions (`unstableTestsOf`, `stabilityReport` in `ci/src/testReports.ts`): a test that fails in some repetitions only is flaky, one that fails in all of them is broken, and either fails the group with its name, so the watches issue lists it before it fails a pull request. `dagger call stability-tests --repetitions=5` runs it by hand.

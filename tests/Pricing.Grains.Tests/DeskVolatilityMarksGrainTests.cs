@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics.Metrics;
 using Pricing.Contracts;
 using Pricing.Entities;
 
@@ -90,6 +92,67 @@ public sealed class DeskVolatilityMarksGrainTests(PricingClusterFixture fixture)
         (view.AtTheMoneyShift, view.SkewShift).ShouldBe((0.0, 0.0));
         (view.Revisions[0].ChangedBy, view.Revisions[0].Reason).ShouldBe((IDeskVolatilityMarksGrain.ExpiredBy, DeskVolatilityMarksGrain.ExpiryReason));
         (view.Revisions[0].ChangedAt - view.Revisions[1].ChangedAt).ShouldBeGreaterThanOrEqualTo(PricingSiloConfigurator.MarksLifetime);
+    }
+
+    [Fact]
+    public async Task An_expiry_keeps_its_twenty_latest_revisions()
+    {
+        var marks = fixture.Cluster.GrainFactory.GetGrain<IDeskVolatilityMarksGrain>("MARKSKEPT");
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime).AddDays(55);
+
+        DeskVolatilityMarksChange? last = null;
+        for (var version = 0; version < DeskVolatilityMarksGrain.KeptRevisions + 2; version++)
+        {
+            last = await marks.ChangeAsync(expiry, version % 2 == 0 ? 1 : 0, 0, version, "alice");
+        }
+
+        var revisions = last.ShouldNotBeNull().View.Revisions;
+        revisions.Length.ShouldBe(DeskVolatilityMarksGrain.KeptRevisions);
+        (revisions[0].Version, revisions[^1].Version).ShouldBe((22L, 3L));
+    }
+
+    [Fact]
+    public async Task Each_accepted_change_is_counted_as_small_or_large_and_marks_reaching_their_lifetime_as_expired()
+    {
+        var counted = new ConcurrentQueue<string?>();
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, subscribed) =>
+        {
+            if (instrument.Name == "pricing.desk_marks.changes")
+            {
+                subscribed.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<long>((_, _, tags, _) =>
+        {
+            var underlying = (string?)null;
+            var kind = (string?)null;
+            foreach (var tag in tags)
+            {
+                underlying = tag.Key == "underlying" ? tag.Value as string : underlying;
+                kind = tag.Key == "kind" ? tag.Value as string : kind;
+            }
+
+            if (underlying == "MARKSCOUNTED")
+            {
+                counted.Enqueue(kind);
+            }
+        });
+        listener.Start();
+        var marks = fixture.Cluster.GrainFactory.GetGrain<IDeskVolatilityMarksGrain>("MARKSCOUNTED");
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime).AddDays(66);
+
+        (await marks.ChangeAsync(expiry, 1, 0, 0, "alice")).IsAccepted.ShouldBeTrue();
+        (await marks.ChangeAsync(expiry, 5, 0, 1, "alice", "squeeze")).IsAccepted.ShouldBeTrue();
+        (await marks.ChangeAsync(expiry, 31, 0, 2, "alice")).IsAccepted.ShouldBeFalse();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(PricingSiloConfigurator.MarksLifetime * 3);
+        while ((await marks.DescribeAsync(expiry)).Version < 3)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(200), timeout.Token);
+        }
+
+        counted.ShouldBe(["small", "large", "expired"]);
     }
 
     private sealed class DeskMarksViewComparer : IEqualityComparer<DeskVolatilityMarksView>

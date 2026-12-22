@@ -20,6 +20,13 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0014](0014-event-hubs-through-its-kafka-endpoint.md) | Event Hubs is a transport, reached through its Kafka endpoint | Accepted |
 | [0015](0015-native-aot-feeder.md) | The market data feeder is compiled with Native AOT | Accepted |
 | [0016](0016-volatility-surface-in-shadow.md) | An arbitrage-free volatility surface, computed in shadow before it values | Accepted |
+| [0017](0017-vex-states-never-suppresses.md) | VEX states what we know of each vulnerability; it never silences a scan | Accepted |
+| [0018](0018-continuous-profiling-on-demand.md) | Continuous profiling with Pyroscope, on demand | Accepted |
+| [0019](0019-desk-forces-pricing-parameters.md) | The market supplies volatility and carry unless the desk forces its parameters | Accepted |
+| [0020](0020-quotes-carry-their-pricing-and-a-volatility-shift.md) | Every executable quote carries what it was priced with; a trader shifts the volatility of one request | Accepted |
+| [0021](0021-forward-curve-from-venue-futures.md) | Forward curve from the futures the venues quote with their options | Accepted |
+| [0022](0022-desk-fair-price-from-volatility-marks.md) | The desk fair price is the market smile shifted by the desk's volatility marks | Accepted |
+| [0023](0023-ci-matrix-within-free-minutes.md) | CI runs one job per check group, only for what a change can break | Accepted |
 | [0024](0024-service-images-on-our-own-chiseled-base.md) | Service images run on a chiseled base we build ourselves | Accepted |
 | [0025](0025-semantic-versions-released-by-release-please.md) | One semantic version for the platform, released by release-please | Accepted |
 | [0026](0026-windows-runs-the-linux-workstation-in-wsl.md) | Windows runs the Linux workstation inside WSL 2 | Accepted |
@@ -44,3 +51,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0045](0045-a-package-hedges-its-delta-on-the-trade.md) | A package hedges its delta on the trade, never on a venue | Accepted |
 | [0046](0046-execution-quality-against-the-screen-for-licensed-sites.md) | Execution quality against the screen, shown to licensed sites only | Accepted |
 | [0047](0047-the-component-kit-lives-in-storybook.md) | The component kit lives in Storybook | Accepted |
+| [0048](0048-the-project-site-is-astro-starlight.md) | The project site is Astro Starlight, built from the docs and the CI reports | Accepted |

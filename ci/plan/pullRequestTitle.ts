@@ -23,6 +23,7 @@ export const scopes: readonly string[] = [
   "market-data",
   "parameters",
   "request-history",
+  "market-history",
   "gateway",
   "desk",
   "messaging",

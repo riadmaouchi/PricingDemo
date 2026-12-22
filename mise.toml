@@ -144,6 +144,12 @@ description = "Open the project site (Astro Starlight) on port 4321 with the doc
 dir = "site"
 run = ["npm ci --ignore-scripts --engine-strict --no-audit", "npm run dev"]
 
+[tasks."site:screens"]
+description = "Capture the cockpit and the client site of the running workstation platform for the project site (site/src/assets/screens), after a delivery"
+dir = "web"
+env = { DESK_URL = "https://pricing.localtest.me:8443", CLIENT_SITE_URL = "https://client.pricing.localtest.me:8443" }
+run = ["npx playwright install chromium", "node ../eng/keptAwakeCommand.ts npx playwright test -c playwright.screens.config.ts"]
+
 [tasks."desk:stories"]
 description = "Open the component kit of the desk in Storybook on port 6006: every component in each of its states, theme chosen from the toolbar, accessibility panel"
 dir = "web"

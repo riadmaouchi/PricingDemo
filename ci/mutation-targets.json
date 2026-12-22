@@ -38,7 +38,8 @@
   {
     "testProject": "tests/Pricing.Grains.Tests",
     "project": "Pricing.Grains.csproj",
-    "breakAt": 56
+    "breakAt": 56,
+    "coverageAnalysis": "perTestInIsolation"
   },
   {
     "testProject": "tests/Pricing.Grains.Tests",

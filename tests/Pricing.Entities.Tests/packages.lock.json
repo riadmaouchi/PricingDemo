@@ -41,6 +41,12 @@
           "Microsoft.Testing.Platform": "[2.5.2, 3.0.0)"
         }
       },
+      "QLNet": {
+        "type": "Direct",
+        "requested": "[1.13.2, )",
+        "resolved": "1.13.2",
+        "contentHash": "0xHXDIWLPAwNE66bGAYE38I29Epa9WC7vlM0kD2xN6KV0BnJoa9knI2MsnHTlnjRJEgMr+pdrIINUeUiGbgrWg=="
+      },
       "Shouldly": {
         "type": "Direct",
         "requested": "[4.3.0, )",

@@ -129,6 +129,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Market carry | Forward and discount factor implied by the put-call parity of near-the-money strikes; replaces the calibrated rate when 3 strikes are paired and the implied rate stays within 25 points of it, otherwise only the forward is read (`MarketCarry`) |
 | Futures carry | Annual carry of an expiry implied by the futures or forwards the venues quote with their options, median of `ln(forward / index) / years`; used when the put-call parity is missing; read over at least a week so a few dollars of basis on a short expiry stay a few dollars, and smoothed from one revaluation to the next with a one-minute half-life (`FuturesCarry`, `ForwardCurve`, decision 0021) |
 | Edge | Gap in ticks between the theoretical value and the closer executable side (ask to buy, bid to sell), negative inside the spread; ranked in the best opportunities panel |
+| Allowed actions | What a reader may do with a request now, decided once on the server from its role, the status of the request, its executable price, whether it is a package and the halt of the desk: a client hits, cancels or asks again, a trader prices, shifts, pulls, resumes or rejects (`RequestActions`); the messages carry them so the desk keeps no copy of these rules (execution plan, H1) |
 | Strategy | Package of 2 to 4 distinct listed options of one underlying, possibly across expiries (calendar), with ratios and directions, quoted and traded as one price; each leg is booked as its own trade with an id derived from the package trade (`QuotedStrategy`, `StrategyLeg`, `LegFill`) |
 | Package delta hedge | A leg on the underlying added to a trade at the client's request, the units that cancel the delta of the options traded at the spot of the trade; recorded on the trade and taken into the desk exposure, never sent to a venue (`PackageDeltaHedge`, decision 0045) |
 | Crossed market | Best bid of one venue above the best ask of another (`OptionMarketQuote.IsCrossed`); shown as it is with both venues, priced on the tightest two-way venue (`OptionChainPricingSheet.LatestPricingMarketQuotes`), listed as a cross-venue arbitrage only when the gap exceeds both taker fees (0.03 % of the underlying per leg, at most 12.5 % of the premium, desk `crossedMarkets`) |
@@ -203,7 +204,7 @@ Local development needs Podman (installed by `eng/workstation-tooling.sh`); Dock
 
 | Project | Kind |
 |---|---|
-| `*.Entities.Tests`, `*.UseCases.Tests`, `MarketData.Tests`, `Gateway.Tests` | Unit, FsCheck properties for pricing maths, `FakeTimeProvider` for time |
+| `*.Entities.Tests`, `*.UseCases.Tests`, `MarketData.Tests`, `Gateway.Tests` | Unit, FsCheck properties for pricing maths (Black-Scholes values and greeks checked against QuantLib through QLNet, a test-only oracle), `FakeTimeProvider` for time |
 | `Pricing.Grains.Tests` | Orleans `TestCluster` with two silos, including silo failure |
 | `Messaging.ContractTests` | Same contract against real NATS, Redpanda and Dapr (Testcontainers) |
 | `Instruments.Api.IntegrationTests` | `WebApplicationFactory`, Postgres, NATS, signed JWTs, outbox end to end, two API pods on one database |

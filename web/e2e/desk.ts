@@ -1,10 +1,22 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-export async function chooseTheChristmasExpiry(page: Page) {
-  const christmas = page.getByRole("radio", { name: /25 déc\./ });
-  await christmas.click();
-  await expect(christmas).toHaveAttribute("aria-checked", "true");
+export const testExpiryDaysAhead = 3;
+
+export async function chooseTheTestExpiry(page: Page): Promise<string> {
+  const expiries = page.getByRole("navigation", { name: "Échéances" }).getByRole("radio");
+  await expect(expiries.first()).toBeVisible({ timeout: 30_000 });
+  const daysAhead = (await expiries.allTextContents()).map((text) => Number(/J-(\d+)/.exec(text)?.[1] ?? -1));
+  const index = daysAhead.findIndex((days) => days >= testExpiryDaysAhead);
+  expect(
+    index,
+    `an expiry at least ${testExpiryDaysAhead} days ahead among ${daysAhead.join(", ")}`,
+  ).toBeGreaterThanOrEqual(0);
+  const expiry = expiries.nth(index);
+  const name = (await expiry.getAttribute("aria-label")) ?? "";
+  await expiry.click();
+  await expect(expiry).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
+  return name;
 }
 
 const amountOf = (displayed: string) => Number(displayed.replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));

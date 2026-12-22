@@ -22,4 +22,13 @@ public sealed class SeededUniformSequenceTests
         draws.Average().ShouldBe(0.5, 0.01);
         ((double)draws.Count(draw => draw < 0.25)).ShouldBe(5_000, 300);
     }
+
+    [Fact]
+    public void A_draw_is_read_at_its_position_without_drawing_the_ones_before()
+    {
+        var uniforms = new SeededUniformSequence(42);
+        var drawn = Enumerable.Range(0, 5).Select(_ => uniforms.Next()).ToArray();
+
+        Enumerable.Range(0, 5).Select(position => SeededUniformSequence.UniformAt(42, (ulong)position)).ShouldBe(drawn);
+    }
 }

@@ -20,7 +20,7 @@ export function Glossary() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="glossary-trigger">
+        <button type="button" className="glossary-trigger" aria-label={t("client.glossary.title")}>
           <BookOpenIcon aria-hidden="true" size={16} />
           <span>{t("client.glossary.title")}</span>
         </button>

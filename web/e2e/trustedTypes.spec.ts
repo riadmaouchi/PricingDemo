@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { chooseTheChristmasExpiry } from "./desk";
-import { signInAsTrader } from "./signIn";
+import { deskView, signInAsTrader } from "./signIn";
 
 const views = ["Chaîne d'options", "Demandes de prix", "Positions", "Marchés", "Référentiel"];
 
@@ -21,7 +21,7 @@ test("the desk requires Trusted Types and never writes markup from a string", as
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
   await chooseTheChristmasExpiry(page);
   for (const view of views) {
-    await page.getByRole("radio", { name: view }).click();
+    await deskView(page, view).click();
     await page.waitForLoadState("networkidle");
   }
 

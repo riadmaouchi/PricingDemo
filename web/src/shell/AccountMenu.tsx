@@ -32,9 +32,7 @@ export function AccountMenu({ displayName, label, preference, setPreference }: R
     <Popover>
       <PopoverTrigger asChild>
         <button type="button" className="account-trigger" aria-label={label}>
-          <span className="account-avatar" aria-hidden="true">
-            {initialsOf(displayName)}
-          </span>
+          <span className="account-avatar" aria-hidden="true" data-initials={initialsOf(displayName)} />
           <span className="account-name">{displayName}</span>
         </button>
       </PopoverTrigger>

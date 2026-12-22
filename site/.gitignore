@@ -1,0 +1,7 @@
+dist/
+node_modules/
+.astro/
+src/data/
+src/content/docs/guides/
+src/content/docs/decisions/
+public/badges/

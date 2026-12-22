@@ -70,6 +70,9 @@ jobs:
           npm ci --prefix site --ignore-scripts --engine-strict --no-audit
           node ci/cli/projectSite.ts test-reports site "$commit" "$GITHUB_REPOSITORY" /PricingDemo/ | tee -a "$GITHUB_STEP_SUMMARY"
           npm run build --prefix site
+          npm ci --prefix web --ignore-scripts --engine-strict --no-audit
+          npm run build-storybook --prefix web
+          cp -R web/storybook-static site/dist/kit
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

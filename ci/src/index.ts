@@ -1627,7 +1627,7 @@ export class PricingPlatform {
     return this.siteWorkspace()
       .withExec(["node", "../ci/cli/projectSite.ts", "/no-reports", ".", "local", "riadmaouchi/PricingDemo", "/PricingDemo/"])
       .withExec(["npx", "astro", "build"])
-      .withExec(["sh", "-c", "test -f dist/index.html && test -f dist/rules/index.html && test -f dist/decisions/index.html && test -f dist/guides/architecture/index.html && test -f dist/badges/rules.json"])
+      .withExec(["sh", "-c", "test -f dist/index.html && test -f dist/rules/index.html && test -f dist/decisions/index.html && test -f dist/guides/architecture/index.html && test -f dist/apis/instruments/index.html && test -f dist/badges/rules.json"])
       .stdout();
   }
 
@@ -1641,6 +1641,7 @@ export class PricingPlatform {
       })
       .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src", "cli", "stage-budget.json"] })
       .withDirectory("/workspace/docs", this.source.directory("docs"))
+      .withDirectory("/workspace/api", this.source.directory("api"))
       .withFile("/workspace/benchmarks/allocation-budget.json", this.source.file("benchmarks/allocation-budget.json"))
       .withWorkdir("/workspace/site")
       .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict"]);

@@ -69,8 +69,18 @@
 }
 
 .sl-markdown-content pre.mermaid {
-  background: transparent;
+  font-family: var(--sl-font);
+  justify-content: flex-start;
+  overflow-x: auto;
+  background: var(--site-card);
   border: 1px solid var(--site-card-border);
   border-radius: 0.75rem;
   padding: 1rem;
+}
+
+.sl-markdown-content pre.mermaid svg {
+  flex: none;
+  max-width: none;
+  height: auto;
+  margin-inline: auto;
 }

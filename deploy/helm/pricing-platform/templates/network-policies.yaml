@@ -62,6 +62,7 @@ spec:
   (dict "to" "positions-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-positions-db-pooler-rw" .Release.Name)) "from" (list .Values.services.positionsApi.name) "ports" (list 5432))
   (dict "to" .Values.services.requestHistoryApi.name "from" $gateways "ports" (list .Values.services.requestHistoryApi.httpPort))
   (dict "to" "request-history-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-request-history-db-pooler-rw" .Release.Name)) "from" (list .Values.services.requestHistoryApi.name) "ports" (list 5432))
+  (dict "to" "market-history-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-market-history-db-pooler-rw" .Release.Name)) "from" (list .Values.services.marketHistoryRecorder.name) "ports" (list 5432))
   (dict "to" "orleans-membership" "from" (concat (list .Values.services.pricingSilo.name "redisinsight") $gateways $sharingFeeders) "ports" (list 6379))
   (dict "to" "desk-state" "from" (concat (list .Values.services.pricingSilo.name "redisinsight") $gateways) "ports" (list 6379))
   (dict "to" "flagd" "from" (list .Values.services.instrumentsApi.name .Values.services.marketDataFeeder.name) "ports" (list 8013))
@@ -90,6 +91,7 @@ spec:
 {{- $_ := set $running "pricing-parameters-db-pooler" (and $poolersRun (has "pricing-parameters" $databases)) }}
 {{- $_ := set $running "positions-db-pooler" (and $poolersRun (has "positions" $databases)) }}
 {{- $_ := set $running "request-history-db-pooler" (and $poolersRun (has "request-history" $databases)) }}
+{{- $_ := set $running "market-history-db-pooler" (and $poolersRun (has "market-history" $databases)) }}
 {{- range $edge := $edges }}
 {{- $sources := list }}
 {{- range $source := $edge.from }}

@@ -163,6 +163,7 @@ http://{{ .Release.Name }}-keycloak:8080/realms/{{ .Values.identity.realm }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.pricingParametersApi }}{{ $databases = append $databases "pricing-parameters" }}{{ end }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.positionsApi }}{{ $databases = append $databases "positions" }}{{ end }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.requestHistoryApi }}{{ $databases = append $databases "request-history" }}{{ end }}
+{{- if include "pricing-platform.serviceEnabled" .Values.services.marketHistoryRecorder }}{{ $databases = append $databases "market-history" }}{{ end }}
 {{- toJson $databases }}
 {{- end }}
 

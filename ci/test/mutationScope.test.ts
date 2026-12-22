@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { mutationScopeOf, mutationSessionsPerTarget, subjectNameOf } from "../src/mutationScope.ts";
+import { mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf, subjectNameOf } from "../src/mutationScope.ts";
 
 const gateway = { testProject: "tests/Gateway.Tests", project: "Gateway.csproj" };
 
@@ -48,5 +48,13 @@ describe("mutation sessions", () => {
     assert.equal(mutationSessionsPerTarget(4, 2), 2);
     assert.equal(mutationSessionsPerTarget(4, 5), 2);
     assert.equal(mutationSessionsPerTarget(4, 0), 4);
+  });
+
+  it("runs the tests on the Microsoft Testing Platform, and per test in isolation through a config file where a target asks", () => {
+    assert.deepEqual(strykerOptionsOf(gateway), ["--test-runner", "mtp", "--break-at", "80"]);
+    assert.equal(strykerConfigOf(gateway), null);
+    const isolated = { ...gateway, breakAt: 56, coverageAnalysis: "perTestInIsolation" as const };
+    assert.deepEqual(strykerOptionsOf(isolated), ["--test-runner", "mtp", "--config-file", "stryker-isolation.json", "--break-at", "56"]);
+    assert.deepEqual(JSON.parse(strykerConfigOf(isolated) ?? "{}"), { "stryker-config": { "coverage-analysis": "perTestInIsolation" } });
   });
 });

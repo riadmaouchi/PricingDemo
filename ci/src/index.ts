@@ -18,7 +18,7 @@ import {
 } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
-import { mutationScopeOf, mutationSessionsPerTarget } from "./mutationScope.js";
+import { isolationConfigFile, type MutationTarget, mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
 import { reproducibilityVerdict } from "./reproducibility.js";
 import { explorationStrategyOf } from "./concurrencyExploration.js";
@@ -536,18 +536,19 @@ export class PricingPlatform {
     const targets = scoped.filter((entry) => entry.runs).map((entry) => entry.target);
     const mutatedFilesOf = (project: string): string[] => scoped.find((entry) => entry.target.project === project)?.mutate ?? [];
     const mutated = await Promise.all(
-      targets.map((target) =>
-        workspace
+      targets.map((target) => {
+        const config = strykerConfigOf(target);
+        return (config === null ? workspace : workspace.withNewFile(`/workspace/${target.testProject}/${isolationConfigFile}`, config))
           .withWorkdir(`/workspace/${target.testProject}`)
           .withExec(
             [
-              "dotnet", "stryker", "--project", target.project, "--test-runner", "mtp", "--break-at", String(target.breakAt ?? 80), "--concurrency", String(mutationSessionsPerTarget(parallelTestProcesses, targets.length)),
+              "dotnet", "stryker", "--project", target.project, ...strykerOptionsOf(target), "--concurrency", String(mutationSessionsPerTarget(parallelTestProcesses, targets.length)),
               "--reporter", "html", "--reporter", "json", "--reporter", "progress", "--output", `/mutation/${target.project}`, ...mutatedFilesOf(target.project),
             ],
             { expect: ReturnType.Any },
           )
-          .sync(),
-      ),
+          .sync();
+      }),
     );
     const reports = mutated.reduce(
       (kept, container, index) => kept.withDirectory(targets[index].project, container.directory(`/mutation/${targets[index].project}`)),
@@ -1607,7 +1608,7 @@ export class PricingPlatform {
     return this.ciModuleWorkspace().withExec(["sh", "-c", "node --test test/*.test.ts"]).stdout();
   }
 
-  private async mutationTargets(): Promise<{ testProject: string; project: string; breakAt?: number }[]> {
+  private async mutationTargets(): Promise<MutationTarget[]> {
     return JSON.parse(await this.source.file("ci/mutation-targets.json").contents());
   }
 

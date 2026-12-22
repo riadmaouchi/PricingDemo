@@ -110,10 +110,6 @@ const cockpitViewMessageTree = {
       none: { fr: "Aucun trade mesuré", en: "No trade marked out" },
     },
     pass: { fr: "Passer", en: "Pass" },
-    shortcutsHint: {
-      fr: "Clavier : J / K pour changer de demande, X pour retirer ou reprendre son prix, ← / → pour le décaler d'un tick, P pour le prix manuel, R pour rejeter",
-      en: "Keyboard: J / K to move between requests, X to pull or resume its price, ← / → to move it by a tick, P for a manual price, R to reject",
-    },
     inventory: {
       fr: "Position du desk sur cette option : {{quantity}} · skew conseillé {{skew}} tick(s)",
       en: "Desk position on this option: {{quantity}} · suggested skew {{skew}} tick(s)",

@@ -1,56 +1,29 @@
-import { LogOutIcon } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { signOut } from "../session/signOut";
-import type { DeskThemePreference } from "./deskTheme";
-import { LanguageSwitcher } from "./LanguageSwitcher";
-import { ThemeToggle } from "./ThemeToggle";
-import "./AccountMenu.css";
+import { lazy, Suspense, useState } from "react";
+import type { AccountMenuProps } from "./AccountPopover";
+import { AccountTrigger } from "./AccountTrigger";
 
-export function initialsOf(displayName: string): string {
+export { initialsOf } from "./AccountTrigger";
+
+const loadAccountPopover = () => import("./AccountPopover");
+const AccountPopover = lazy(() => loadAccountPopover().then((module) => ({ default: module.AccountPopover })));
+
+export function AccountMenu(props: Readonly<AccountMenuProps>) {
+  const [isWanted, setIsWanted] = useState(false);
+  const trigger = <AccountTrigger displayName={props.displayName} label={props.label} />;
+  if (!isWanted) {
+    return (
+      <AccountTrigger
+        displayName={props.displayName}
+        label={props.label}
+        onClick={() => setIsWanted(true)}
+        onPointerEnter={() => void loadAccountPopover()}
+        onFocus={() => void loadAccountPopover()}
+      />
+    );
+  }
   return (
-    displayName
-      .split(/\s+/)
-      .map((part) => part[0] ?? "")
-      .join("")
-      .slice(0, 2)
-      .toUpperCase() || "?"
-  );
-}
-
-type AccountMenuProps = {
-  displayName: string;
-  label: string;
-  preference: DeskThemePreference;
-  setPreference: (preference: DeskThemePreference) => void;
-};
-
-export function AccountMenu({ displayName, label, preference, setPreference }: Readonly<AccountMenuProps>) {
-  const { t } = useTranslation();
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button type="button" className="account-trigger" aria-label={label}>
-          <span className="account-avatar" aria-hidden="true" data-initials={initialsOf(displayName)} />
-          <span className="account-name">{displayName}</span>
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="account-menu">
-        <p className="account-heading">{displayName}</p>
-        <div className="account-row">
-          <span>{t("topBar.language")}</span>
-          <LanguageSwitcher />
-        </div>
-        <div className="account-row account-row--stacked">
-          <span>{t("topBar.theme")}</span>
-          <ThemeToggle preference={preference} onChange={setPreference} />
-        </div>
-        <Button variant="ghost" size="sm" className="account-sign-out" onClick={() => void signOut()}>
-          <LogOutIcon />
-          {t("topBar.signOut")}
-        </Button>
-      </PopoverContent>
-    </Popover>
+    <Suspense fallback={trigger}>
+      <AccountPopover {...props} />
+    </Suspense>
   );
 }

@@ -1,7 +1,8 @@
 {
   "startupJavaScriptGzipKilobytes": {
-    "index.html": 202,
-    "client.html": 110
+    "index.html": 163,
+    "client.html": 110,
+    "src/client/ClientDesk.tsx": 161
   },
   "largestLazyChunkGzipKilobytes": 360
 }

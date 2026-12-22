@@ -62,7 +62,7 @@ public sealed class HedgeBacktestTests
     [Fact]
     public void A_market_that_opens_after_the_start_has_no_arrival_and_fills_once_it_quotes()
     {
-        var lateMarket = Minutes(minute => 100m).Where(sample => sample.At >= Start.AddMinutes(3)).Reverse().ToList();
+        var lateMarket = Minutes(_ => 100m).Where(sample => sample.At >= Start.AddMinutes(3)).Reverse().ToList();
 
         var report = HedgeBacktest.Run(Twap(HedgeSide.Buy, 10m), lateMarket, EveryMinute);
 

@@ -59,7 +59,7 @@ public static class HedgeBacktest
     }
 
     private static decimal? PriceAt(List<MarketSample> inTimeOrder, DateTimeOffset now) =>
-        inTimeOrder.LastOrDefault(sample => sample.At <= now) is { Price: > 0m } sample ? sample.Price : null;
+        inTimeOrder.LastOrDefault(sample => sample.At <= now) is { Price: > 0m } quoted ? quoted.Price : null;
 
     private static decimal? SlippageAgainst(HedgeSide side, decimal? averagePrice, decimal? benchmark) =>
         averagePrice is { } paid && benchmark is { } reference && reference > 0m

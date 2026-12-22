@@ -19,7 +19,7 @@
 .shortcut-sheet-line kbd {
   padding: 0.125rem 0.5rem;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--surface-2);
   font-family: var(--font-numeric);
   font-size: var(--type-xs);

@@ -39,6 +39,21 @@ describe("RequestExposure", () => {
     expect(sells?.querySelector('[data-level="beyond"]')).toBeNull();
   });
 
+  it("draws each greek after the trade as a bar against its limit, full beyond it, named by its figure", () => {
+    render(<RequestExposure stream={priced} desk={desk} />);
+
+    const bars = screen.getAllByRole("meter");
+    expect(bars).toHaveLength(4);
+    const [buyDelta, buyVega, sellDelta] = bars;
+    expect(buyDelta).toHaveAttribute("value", "1");
+    expect(buyDelta).toHaveAttribute("data-level", "beyond");
+    expect(buyDelta).toHaveAccessibleName(/5\s500\s000/);
+    expect(Number(buyVega?.getAttribute("value"))).toBeCloseTo(0.0052);
+    expect(Number(sellDelta?.getAttribute("value"))).toBeCloseTo(0.5);
+    expect(sellDelta).toHaveAttribute("high", "1");
+    expect(sellDelta).toHaveAttribute("low", "0.8");
+  });
+
   it("shows nothing without the desk status or before the request is valued", () => {
     const { rerender } = render(<RequestExposure stream={priced} desk={null} />);
     expect(screen.queryByRole("region")).toBeNull();

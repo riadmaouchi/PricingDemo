@@ -52,3 +52,27 @@
 .price-scale-item--fair .price-scale-price {
   color: var(--brand-ink);
 }
+
+.price-scale-handle {
+  width: 0.5rem;
+  height: 1.25rem;
+  bottom: -0.5rem;
+  margin-left: -0.25rem;
+  border-radius: var(--radius-small);
+  cursor: grab;
+  touch-action: none;
+}
+
+.price-scale-handle:active {
+  cursor: grabbing;
+}
+
+.price-scale-handle:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.price-scale-handle[data-pending="true"] {
+  background: var(--brand-soft);
+  border: 1px dashed var(--brand-strong);
+}

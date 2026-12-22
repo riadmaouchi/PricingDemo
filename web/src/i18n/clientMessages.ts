@@ -242,6 +242,37 @@ const clientMessageTree = {
         },
       },
     },
+    notifications: {
+      title: { fr: "Notifications", en: "Notifications" },
+      open: { fr: "Notifications", en: "Notifications" },
+      openWithUnread_one: { fr: "Notifications · {{count}} non lue", en: "Notifications · {{count}} unread" },
+      openWithUnread_other: { fr: "Notifications · {{count}} non lues", en: "Notifications · {{count}} unread" },
+      empty: {
+        fr: "Rien pour l'instant : vos demandes de prix apparaîtront ici.",
+        en: "Nothing yet: your requests for a price will show here.",
+      },
+      markAllRead: { fr: "Tout marquer comme lu", en: "Mark all as read" },
+      browserOn: { fr: "Recevoir les notifications du navigateur", en: "Get browser notifications" },
+      browserOff: { fr: "Arrêter les notifications du navigateur", en: "Stop browser notifications" },
+      browserBlocked: {
+        fr: "Le navigateur bloque les notifications de ce site.",
+        en: "The browser blocks notifications from this site.",
+      },
+      rejectedBecause: {
+        fr: "{{option}} : refusée par le desk, {{reason}}",
+        en: "{{option}}: declined by the desk, {{reason}}",
+      },
+      kinds: {
+        sent: { fr: "{{option}} : demande envoyée", en: "{{option}}: request sent" },
+        priced: { fr: "{{option}} : votre prix est arrivé", en: "{{option}}: your price has arrived" },
+        pulled: { fr: "{{option}} : prix retiré par le desk", en: "{{option}}: price pulled by the desk" },
+        resumed: { fr: "{{option}} : prix de retour", en: "{{option}}: price back" },
+        traded: { fr: "{{option}} : trade confirmé", en: "{{option}}: trade confirmed" },
+        rejected: { fr: "{{option}} : refusée par le desk", en: "{{option}}: declined by the desk" },
+        expired: { fr: "{{option}} : demande expirée", en: "{{option}}: request expired" },
+        cancelled: { fr: "{{option}} : demande annulée", en: "{{option}}: request cancelled" },
+      },
+    },
     glossary: {
       title: { fr: "Glossaire", en: "Glossary" },
       terms: {

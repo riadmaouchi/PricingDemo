@@ -76,6 +76,11 @@ describe("market data providers", () => {
       </QueryClientProvider>,
     );
     const listings = screen.getByRole("region", { name: "Listings" });
+    expect(within(listings).getByRole("heading", { name: "Listings" })).toHaveAttribute(
+      "title",
+      i18next.t("providers.sections.listings.description"),
+    );
+    expect(listings.querySelector(".provider-section-header p")).toBeNull();
     expect(within(listings).getAllByTitle("Pas encore interrogé")).toHaveLength(4);
 
     fireEvent.click(within(listings).getByRole("button", { name: /Synchroniser/ }));

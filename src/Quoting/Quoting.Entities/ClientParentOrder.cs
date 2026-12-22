@@ -19,6 +19,8 @@ public enum ParentOrderRefusal
 
 public sealed record ChildTrade(Guid TradeId, Guid RequestId, decimal Quantity, decimal Price, DateTimeOffset At);
 
+public sealed record ParentOrderOrigin(Guid OrderId, string ClientId, QuotedOption Option, ClientSide Side, SlicingSchedule Schedule, decimal QuantityStep);
+
 public sealed class ClientParentOrder
 {
     public static readonly TimeSpan ClosingWindow = HedgeOrder.ClosingWindow;
@@ -91,18 +93,9 @@ public sealed class ClientParentOrder
         return new ClientParentOrder(orderId, clientId, option, side, schedule, quantityStep);
     }
 
-    public static ClientParentOrder Restored(
-        Guid orderId,
-        string clientId,
-        QuotedOption option,
-        ClientSide side,
-        SlicingSchedule schedule,
-        decimal quantityStep,
-        ParentOrderState state,
-        Guid? openChildRequest,
-        IEnumerable<ChildTrade> trades)
+    public static ClientParentOrder Restored(ParentOrderOrigin origin, ParentOrderState state, Guid? openChildRequest, IEnumerable<ChildTrade> trades)
     {
-        var order = new ClientParentOrder(orderId, clientId, option, side, schedule, quantityStep) { State = state, OpenChildRequest = openChildRequest };
+        var order = new ClientParentOrder(origin.OrderId, origin.ClientId, origin.Option, origin.Side, origin.Schedule, origin.QuantityStep) { State = state, OpenChildRequest = openChildRequest };
         order.trades.AddRange(trades);
         return order;
     }

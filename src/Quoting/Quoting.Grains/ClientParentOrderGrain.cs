@@ -48,12 +48,7 @@ public sealed partial class ClientParentOrderGrain(
         if (record.State.Terms is { } terms && record.State.Refusal is null && Enum.TryParse<ClientSide>(terms.Side, out var side))
         {
             order = ClientParentOrder.Restored(
-                this.GetPrimaryKey(),
-                terms.ClientId,
-                OptionOf(terms),
-                side,
-                ScheduleOf(terms, side),
-                terms.QuantityStep,
+                new ParentOrderOrigin(this.GetPrimaryKey(), terms.ClientId, OptionOf(terms), side, ScheduleOf(terms, side), terms.QuantityStep),
                 Enum.Parse<ParentOrderState>(record.State.State),
                 record.State.OpenChildRequest,
                 record.State.Trades.Select(trade => new ChildTrade(trade.RequestId, trade.RequestId, trade.Quantity, trade.Price, trade.At)));
@@ -172,6 +167,11 @@ public sealed partial class ClientParentOrderGrain(
 
     private async Task FollowChildAsync(ParentOrderTerms terms, Guid requestId, DateTimeOffset now)
     {
+        if (order is null)
+        {
+            return;
+        }
+
         var child = GrainFactory.GetGrain<IQuoteStreamGrain>(requestId);
         QuoteStreamView view;
         try
@@ -190,7 +190,7 @@ public sealed partial class ClientParentOrderGrain(
             case nameof(QuoteStreamStatus.Accepted) when view.TradePrice is { } tradePrice:
                 await RecordTradeAsync(requestId, view.Quantity, tradePrice, now);
                 break;
-            case nameof(QuoteStreamStatus.Streaming) when ClientPriceOf(view, order!.Side) is { } price && view.ValidUntil > now && order.IsWithinLimit(price):
+            case nameof(QuoteStreamStatus.Streaming) when ClientPriceOf(view, order.Side) is { } price && view.ValidUntil > now && order.IsWithinLimit(price):
                 var outcome = await child.AcceptAsync(view.QuoteVersion, order.Side.ToString(), price);
                 if (outcome is { IsAccepted: true, Price: { } paid })
                 {

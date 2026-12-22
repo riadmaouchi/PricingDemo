@@ -134,4 +134,19 @@ public sealed class ClientParentOrderTests
         order.OpenChildRequest.ShouldBeNull();
         order.AveragePrice.ShouldBeNull();
     }
+
+    [Fact]
+    public void A_restored_order_carries_on_from_its_state_its_open_child_and_its_trades()
+    {
+        var origin = new ParentOrderOrigin(OrderId, "client-a", Call, ClientSide.Buy, TenOverTenMinutes().Schedule, 0.1m);
+        var openChild = Guid.NewGuid();
+        var booked = new ChildTrade(Guid.NewGuid(), Guid.NewGuid(), 4m, 0.05m, Start.AddMinutes(4));
+
+        var order = ClientParentOrder.Restored(origin, ParentOrderState.Paused, openChild, [booked]);
+
+        (order.OrderId, order.ClientId, order.State, order.OpenChildRequest, order.QuantityDone, order.AveragePrice).ShouldBe((OrderId, "client-a", ParentOrderState.Paused, (Guid?)openChild, 4m, (decimal?)0.05m));
+        order.RecordChildTrade(booked with { RequestId = openChild }).ShouldBeFalse();
+        order.RecordChildTrade(new ChildTrade(Guid.NewGuid(), openChild, 6m, 0.05m, Start.AddMinutes(9))).ShouldBeTrue();
+        order.State.ShouldBe(ParentOrderState.Done);
+    }
 }

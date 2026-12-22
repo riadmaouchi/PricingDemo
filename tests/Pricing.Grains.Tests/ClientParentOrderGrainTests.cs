@@ -101,4 +101,38 @@ public sealed class ClientParentOrderGrainTests(PricingClusterFixture fixture)
         (await refused.PauseAsync("trader")).State.ShouldBe("Refused");
         await Should.ThrowAsync<ArgumentException>(() => fixture.Cluster.GrainFactory.GetGrain<IClientParentOrderGrain>(Guid.NewGuid()).StartAsync(terms with { Side = "Hold" }));
     }
+
+    private async Task<(IClientParentOrderGrain Order, Guid Child)> WaitingOnAChildAsync(string underlyingSymbol)
+    {
+        var terms = await QuotedTermsAsync(underlyingSymbol, 1m, TimeSpan.FromMilliseconds(300), limitPrice: 0.01m);
+        var order = fixture.Cluster.GrainFactory.GetGrain<IClientParentOrderGrain>(Guid.NewGuid());
+        await order.StartAsync(terms);
+        var waiting = await EventuallyAsync(order, view => view.OpenChildRequest is not null);
+        return (order, waiting.OpenChildRequest!.Value);
+    }
+
+    [Fact]
+    public async Task An_order_comes_back_after_its_grain_was_deactivated_with_the_child_it_had_open()
+    {
+        var (order, child) = await WaitingOnAChildAsync("RESTOREDPARENT");
+
+        await order.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+        var restored = await order.DescribeAsync();
+
+        (restored.State, restored.OpenChildRequest).ShouldBe(("Working", (Guid?)child));
+        (await order.StopAsync("trader")).State.ShouldBe("Stopped");
+        (await fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(child).DescribeAsync()).Status.ShouldBe("Cancelled");
+    }
+
+    [Fact]
+    public async Task A_child_the_client_cancelled_is_closed_and_the_order_opens_another()
+    {
+        var (order, child) = await WaitingOnAChildAsync("CANCELLEDCHILD");
+
+        await fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(child).CancelAsync();
+        var next = await EventuallyAsync(order, view => view.OpenChildRequest is { } open && open != child);
+
+        next.QuantityDone.ShouldBe(0m);
+        await order.StopAsync("trader");
+    }
 }

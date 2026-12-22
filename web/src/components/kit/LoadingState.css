@@ -6,7 +6,7 @@
 
 .loading-state-line {
   height: 0.9rem;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--surface-2);
 }
 

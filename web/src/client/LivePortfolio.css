@@ -44,7 +44,7 @@
   margin: 0;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--warning);
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   background: var(--warning-soft);
   list-style: none;
   font-size: var(--type-sm);

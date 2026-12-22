@@ -58,10 +58,12 @@ const readableText: [string, string[]][] = [
   ["negative", panelSurfaces],
   ["warning", panelSurfaces],
 ];
+const disabledText: [string, string[]] = ["text-disabled", everySurface];
+const disabledContrast = 3;
 
 describe("desk themes", () => {
   for (const [theme, tokens] of Object.entries(themes)) {
-    it(`keep every text of the ${theme} theme at the WCAG AA contrast of 4.5:1 on the surfaces it is written on`, () => {
+    it(`keep every text of the ${theme} theme at the WCAG AA contrast of 4.5:1 on the surfaces it is written on, and disabled text at 3:1, dimmer than any text`, () => {
       const belowAa = readableText.flatMap(([text, surfaces]) =>
         surfaces
           .map((surface) => ({
@@ -89,7 +91,18 @@ describe("desk themes", () => {
         ),
       );
 
+      const [disabled, disabledSurfaces] = disabledText;
+      const disabledBelowThree = disabledSurfaces
+        .map((surface) => ({ surface, ratio: contrastOf(tokens[disabled] ?? "", tokens[surface] ?? "") }))
+        .filter(({ ratio }) => !(ratio >= disabledContrast))
+        .map(({ surface, ratio }) => `${disabled} on ${surface} ${ratio.toFixed(2)}`);
+      const disabledFromText =
+        contrastOf(tokens[disabled] ?? "", tokens["surface-1"] ?? "") <
+        contrastOf(tokens["text-subtle"] ?? "", tokens["surface-1"] ?? "");
+
       expect(belowAa).toEqual([]);
+      expect(disabledBelowThree).toEqual([]);
+      expect(disabledFromText).toBe(true);
       expect(belowAaOnTints).toEqual([]);
       expect(onBrand).toBeGreaterThanOrEqual(4.5);
     });

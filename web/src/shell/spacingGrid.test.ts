@@ -1,22 +1,12 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { deskSourceRoot as sourceRoot, deskStyleSheetsUnder as styleSheetsUnder } from "./deskSheets.testkit";
 
-const sourceRoot = join(process.cwd(), "src");
 const spacingProperty =
   /^\s*(padding|margin|gap|row-gap|column-gap|padding-[a-z-]+|margin-[a-z-]+|inset[a-z-]*|top|left|right|bottom)\s*:\s*([^;]+);/;
 const length = /(?<![\w.])(-?\d*\.?\d+)(rem|px)\b/g;
 const hairlines = new Set([1, 2]);
-
-function styleSheetsUnder(directory: string): string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      return entry.name === "ui" ? [] : styleSheetsUnder(path);
-    }
-    return entry.name.endsWith(".css") ? [path] : [];
-  });
-}
 
 function pixelsOf(value: string, unit: string): number {
   return Math.abs(Number(value)) * (unit === "rem" ? 16 : 1);

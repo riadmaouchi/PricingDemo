@@ -67,7 +67,7 @@
 .simple-chain-delta-band select {
   padding: 0.25rem 0.5rem;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   background: var(--surface-2);
   color: var(--text);
 }
@@ -113,7 +113,7 @@
     flex-direction: column;
     max-height: 85vh;
     border-top: 1px solid var(--border);
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     background: var(--surface-1);
     box-shadow: var(--shadow-raised);
   }
@@ -134,7 +134,7 @@
     width: 2.5rem;
     height: 4px;
     margin: 0 auto 0.25rem;
-    border-radius: 2px;
+    border-radius: var(--radius-small);
     background: var(--border-strong);
   }
 

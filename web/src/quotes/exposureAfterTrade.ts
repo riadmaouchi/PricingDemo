@@ -7,9 +7,11 @@ export type ExposureAfterTrade = {
   addedDelta: number;
   deltaAfter: number;
   deltaLevel: LimitLevel;
+  deltaShare: number;
   addedVega: number;
   vegaAfter: number;
   vegaLevel: LimitLevel;
+  vegaShare: number;
 };
 
 export function exposuresAfterTradeOf(
@@ -34,14 +36,18 @@ export function exposuresAfterTradeOf(
     const sign = side === "Buy" ? 1 : -1;
     const addedDelta = sign * deltaIfBuys;
     const addedVega = sign * vegaIfBuys;
+    const deltaUsage = limitUsageOf(heldDelta + addedDelta, deltaLimit);
+    const vegaUsage = limitUsageOf(heldVega + addedVega, vegaLimit);
     return {
       side,
       addedDelta,
       deltaAfter: heldDelta + addedDelta,
-      deltaLevel: limitUsageOf(heldDelta + addedDelta, deltaLimit).level,
+      deltaLevel: deltaUsage.level,
+      deltaShare: deltaUsage.share,
       addedVega,
       vegaAfter: heldVega + addedVega,
-      vegaLevel: limitUsageOf(heldVega + addedVega, vegaLimit).level,
+      vegaLevel: vegaUsage.level,
+      vegaShare: vegaUsage.share,
     };
   });
 }

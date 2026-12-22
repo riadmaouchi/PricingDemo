@@ -734,6 +734,8 @@ describe("trader blotter", () => {
     const detail = () => screen.getByRole("complementary", { name: "Détail de la demande" });
     const rows = () => screen.getAllByRole("row").filter((row) => row.hasAttribute("data-request-id"));
 
+    expect(rows().map((row) => row.getAttribute("data-request-id"))).toEqual(["open-1"]);
+    fireEvent.click(screen.getByRole("button", { name: "Réglées aujourd'hui · 1" }));
     expect(rows().map((row) => [row.getAttribute("data-request-id"), row.getAttribute("aria-selected")])).toEqual([
       ["open-1", "true"],
       ["settled-1", "false"],

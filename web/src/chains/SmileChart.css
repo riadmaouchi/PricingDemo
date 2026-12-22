@@ -1,0 +1,5 @@
+.smile-clipped {
+  margin: 0.25rem 0 0;
+  color: var(--warning);
+  font-size: var(--type-xs);
+}

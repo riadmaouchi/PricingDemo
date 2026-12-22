@@ -728,6 +728,14 @@ body {
   color: var(--calls);
 }
 
+.board-grid .header-family .ag-header-group-text {
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .board-grid .header-puts .ag-header-group-text {
   color: var(--puts);
 }
@@ -756,6 +764,10 @@ body {
   color: var(--text);
   font-weight: 650;
   text-align: center;
+}
+
+.board-grid .row-below-the-forward-line {
+  border-top: 2px solid var(--brand);
 }
 
 .board-grid .row-at-the-money .ag-cell {
@@ -1107,7 +1119,6 @@ body {
   letter-spacing: -0.005em;
 }
 
-.provider-section-description,
 .provider-last-run {
   margin: 0.125rem 0 0;
   color: var(--text-muted);

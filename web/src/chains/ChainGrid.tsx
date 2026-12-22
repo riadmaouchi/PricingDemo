@@ -19,12 +19,15 @@ import { deskGridTheme } from "../shell/gridTheme";
 import {
   type ChainColumn,
   callSideColumns,
+  columnFamiliesOf,
   defaultWidthOf,
+  isKeptWhenCollapsed,
   type OptionalColumnSet,
   putSideColumns,
 } from "./chainLayout";
 import { forwardShownAgainst, priceDecimalsOf } from "./chainPrecision";
 import { isCrossedMarket } from "./crossedMarkets";
+import { strikeBelowTheForwardLine } from "./forwardLine";
 import { bestEdgeOf, isOutOfTheMoney, isSignal, marketPositionOf, type TradeSignal } from "./marketPosition";
 import type { StrikeRow } from "./strikeRows";
 import type { OptionMeasure } from "./traderBoard";
@@ -273,14 +276,22 @@ export function chainColumns(
             cellClass: "cell-request-quote",
           },
         ];
+  const familyGroupsOf = (side: ChainSide, columns: readonly ChainColumn[]): ColGroupDef<StrikeRow>[] =>
+    columnFamiliesOf(columns).map(({ family, columns: familyColumns }) => ({
+      headerName: t(`grid.families.${family}`),
+      groupId: `${side}-${family}`,
+      headerClass: `header-family header-family--${family}`,
+      openByDefault: true,
+      children: familyColumns.map((column) => ({
+        ...columnOf(side, column),
+        ...(isKeptWhenCollapsed(column) ? {} : { columnGroupShow: "open" as const }),
+      })),
+    }));
   return [
     {
       headerName: t("grid.calls"),
       headerClass: "header-calls",
-      children: [
-        ...callSideColumns(shownColumnSets).map((column) => columnOf("call", column)),
-        ...requestQuoteColumn("call"),
-      ],
+      children: [...familyGroupsOf("call", callSideColumns(shownColumnSets)), ...requestQuoteColumn("call")],
     },
     {
       headerName: t("grid.strike"),
@@ -294,10 +305,7 @@ export function chainColumns(
     {
       headerName: t("grid.puts"),
       headerClass: "header-puts",
-      children: [
-        ...requestQuoteColumn("put"),
-        ...putSideColumns(shownColumnSets).map((column) => columnOf("put", column)),
-      ],
+      children: [...requestQuoteColumn("put"), ...familyGroupsOf("put", putSideColumns(shownColumnSets))],
     },
   ];
 }
@@ -372,13 +380,31 @@ export default function ChainGrid({
   }, [resetWidths, columns]);
   const selectedStrikeRef = useRef(selectedStrike);
   selectedStrikeRef.current = selectedStrike;
+  const forwardLineStrike = strikeBelowTheForwardLine(
+    rows.map((row) => row.strike),
+    forward,
+  );
+  const forwardLineStrikeRef = useRef(forwardLineStrike);
+  forwardLineStrikeRef.current = forwardLineStrike;
   const rowClassRules = useMemo<RowClassRules<StrikeRow>>(
     () => ({
       "row-at-the-money": (params) => params.data?.moneyness === "at-the-money",
       "row-inspected": (params) => params.data?.strike === selectedStrikeRef.current,
+      "row-below-the-forward-line": (params) =>
+        params.data !== undefined && params.data.strike === forwardLineStrikeRef.current,
     }),
     [],
   );
+  const drawnForwardLine = useRef(forwardLineStrike);
+  useEffect(() => {
+    if (drawnForwardLine.current === forwardLineStrike) {
+      return;
+    }
+    drawnForwardLine.current = forwardLineStrike;
+    if (gridApi.current && !gridApi.current.isDestroyed()) {
+      gridApi.current.redrawRows();
+    }
+  }, [forwardLineStrike]);
   useEffect(() => {
     if (gridApi.current && !gridApi.current.isDestroyed() && selectedStrike !== null) {
       gridApi.current.redrawRows();

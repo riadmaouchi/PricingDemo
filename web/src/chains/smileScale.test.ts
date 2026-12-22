@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SmilePoint } from "./marketPosition";
-import { isClipped, smileRangeOf } from "./smileScale";
+import { clippedQuotesOf, isClipped, smileRangeOf } from "./smileScale";
 
 const point = (strike: number, mark: number, model: number, bid = Number.NaN, ask = Number.NaN): SmilePoint =>
   ({ strike, bid, ask, mid: (bid + ask) / 2, mark, model }) as SmilePoint;
@@ -30,5 +30,21 @@ describe("vertical scale of the smile", () => {
     expect(smileRangeOf([], 0)).toBeNull();
     expect(isClipped(3, null)).toBe(false);
     expect(isClipped(Number.NaN, { min: 0, max: 1 })).toBe(false);
+  });
+
+  it("names each strike whose bid, mid or ask lies beyond the scale, once per edge, so the chart marks it there", () => {
+    const points = [
+      point(36_000, 0.9, 0.85, 0.2, 3),
+      point(47_000, 0.5, 0.52, 0.49, 0.51),
+      point(54_000, 0.8, 0.82, 0.79, 2.5),
+    ];
+    const range = smileRangeOf(points, 0.53);
+
+    expect(clippedQuotesOf(points, range)).toEqual([
+      { strike: 36_000, side: "below" },
+      { strike: 36_000, side: "above" },
+      { strike: 54_000, side: "above" },
+    ]);
+    expect(clippedQuotesOf(points, null)).toEqual([]);
   });
 });

@@ -30,7 +30,11 @@ for (const theme of ["terminal", "day"]) {
     const views = page.getByRole("radiogroup", { name: "View" });
     await expect(views).toBeVisible();
     const resume = page.getByRole("button", { name: "Resume quoting" }).first();
-    if (await resume.isVisible()) {
+    const isHalted = await resume.waitFor({ timeout: 10_000 }).then(
+      () => true,
+      () => false,
+    );
+    if (isHalted) {
       await resume.click();
       await expect(page.getByRole("button", { name: "Resume quoting" })).toHaveCount(0);
     }

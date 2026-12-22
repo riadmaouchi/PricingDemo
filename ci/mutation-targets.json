@@ -48,6 +48,6 @@
   {
     "testProject": "tests/Gateway.Tests",
     "project": "Gateway.csproj",
-    "breakAt": 68
+    "breakAt": 74
   }
 ]

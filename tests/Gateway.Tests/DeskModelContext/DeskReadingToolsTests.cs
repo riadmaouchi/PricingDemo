@@ -192,6 +192,22 @@ public sealed class DeskReadingToolsTests
         reading.NetVegaPerVolatilityPoint.ShouldBe(-180m);
     }
 
+    [Fact]
+    public async Task A_desk_that_never_traded_reads_no_exposure_and_counts_only_the_requests_still_streaming_as_streaming()
+    {
+        var desk = Substitute.For<IQuoteBlotterGrain>();
+        desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(false, null, null, null));
+        desk.WatchAsync(Arg.Any<CancellationToken>()).Returns(BlotterViews([ViewWithStatus("Streaming"), ViewWithStatus("Streaming"), ViewWithStatus("Streaming"), ViewWithStatus("Expired")]));
+        var grains = Substitute.For<IGrainFactory>();
+        grains.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).Returns(desk);
+        var tools = new DeskReadingTools(null!, Substitute.For<IUnderlyingVenues>(), grains, TestClock.Current);
+
+        var reading = await tools.DescribeDeskQuotingAsync(TestContext.Current.CancellationToken);
+
+        (reading.IsHalted, reading.StreamingRequests, reading.PulledRequests, reading.SettledRequests).ShouldBe((false, 3, 0, 1));
+        reading.Exposure.ShouldBeEmpty();
+    }
+
     private static async IAsyncEnumerable<IReadOnlyList<QuoteStreamView>> BlotterViews(IReadOnlyList<QuoteStreamView> first)
     {
         await Task.Yield();

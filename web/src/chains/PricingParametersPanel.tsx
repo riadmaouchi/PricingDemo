@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GatewayRequestError } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { canMakePrices, useSignedInTrader } from "../session/useSignedInTrader";
+import { toastOnDemand } from "../shell/toastOnDemand";
 import {
   changeDeskMarks,
   changeOf,
@@ -153,12 +153,12 @@ function ChangeParametersForm({
         : Promise.reject(new Error("invalid"));
     },
     onSuccess: () => {
-      toast.success(t("parameters.changed", { underlying: underlyingSymbol }));
+      toastOnDemand.success(t("parameters.changed", { underlying: underlyingSymbol }));
       void queryClient.invalidateQueries({ queryKey: pricingParametersQueryKey(underlyingSymbol) });
     },
     onError: (error) => {
       if (error instanceof GatewayRequestError) {
-        toast.error(t(parametersFailureOf(error)));
+        toastOnDemand.error(t(parametersFailureOf(error)));
         void queryClient.invalidateQueries({ queryKey: pricingParametersQueryKey(underlyingSymbol) });
       }
     },
@@ -261,13 +261,13 @@ function DeskMarksSection({
         return;
       }
       if (change.IsAccepted) {
-        toast.success(t("parameters.marks.changed", { expiry: expiryDate }));
+        toastOnDemand.success(t("parameters.marks.changed", { expiry: expiryDate }));
       } else {
-        toast.error(rejectionMessageOf(change.Rejection));
+        toastOnDemand.error(rejectionMessageOf(change.Rejection));
       }
       queryClient.setQueryData(deskMarksQueryKey(underlyingSymbol, expiryDate), change.Marks);
     },
-    onError: () => toast.error(t("parameters.failed")),
+    onError: () => toastOnDemand.error(t("parameters.failed")),
   });
   const rejectionMessageOf = (rejection: string | null) => {
     if (rejection === "VersionConflict") {

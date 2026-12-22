@@ -3,6 +3,8 @@ import i18next from "i18next";
 import { describe, expect, it, vi } from "vitest";
 import { AccountMenu, initialsOf } from "./AccountMenu";
 
+await import("./AccountPopover");
+
 const accountButton = (name: string) =>
   screen.getByRole("button", { name: i18next.t("client.account.open", { name }) });
 
@@ -96,5 +98,27 @@ describe("account of a client", () => {
 
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     expect(fetch.mock.calls[0]?.[0]).toBe("/bff/logout");
+  });
+
+  it("loads its menu only once opened, warmed by a pointer or the keyboard, and closes and opens again from the same button", async () => {
+    render(
+      <AccountMenu
+        displayName="Option Client"
+        label={i18next.t("client.account.open", { name: "Option Client" })}
+        preference="system"
+        setPreference={vi.fn()}
+      />,
+    );
+
+    fireEvent.pointerEnter(accountButton("Option Client"));
+    fireEvent.focus(accountButton("Option Client"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(accountButton("Option Client"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(accountButton("Option Client"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(accountButton("Option Client"));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 });

@@ -1,10 +1,8 @@
 const minimumPriceDecimals = 2;
 const maximumPriceDecimals = 8;
+const ticksReadToOneHundredth = 100;
 
-export function priceDecimalsOf(tickSize: number | null | undefined): number {
-  if (tickSize == null || !Number.isFinite(tickSize) || tickSize <= 0) {
-    return minimumPriceDecimals;
-  }
+function decimalsOfTheTick(tickSize: number): number {
   for (let decimals = minimumPriceDecimals; decimals < maximumPriceDecimals; decimals++) {
     const scaled = tickSize * 10 ** decimals;
     if (scaled >= 1 - 1e-9 && Math.abs(scaled - Math.round(scaled)) < 1e-9 * scaled) {
@@ -12,6 +10,14 @@ export function priceDecimalsOf(tickSize: number | null | undefined): number {
     }
   }
   return maximumPriceDecimals;
+}
+
+export function priceDecimalsOf(tickSize: number | null | undefined): number {
+  if (tickSize == null || !Number.isFinite(tickSize) || tickSize <= 0) {
+    return minimumPriceDecimals;
+  }
+  const decimalsReadingAHundredthOfATick = Math.ceil(-Math.log10(tickSize / ticksReadToOneHundredth));
+  return Math.max(minimumPriceDecimals, Math.min(decimalsOfTheTick(tickSize), decimalsReadingAHundredthOfATick));
 }
 
 const mostDecimalsShownAboveOne = 4;

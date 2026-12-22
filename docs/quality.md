@@ -139,6 +139,13 @@ Measured again on 19 December 2026 by a full run of `main` (run 50512909280), an
 | Quoting.Grains | 54.37 % | 162 | 26 | 49 → 54 |
 | Pricing.Grains | 37.27 % | 170 | 0 | 35 → 37 |
 
+Measured on 21 December 2026 by the weekly run of `main` (run 50779201854): Gateway 75.89 % (828 detected, 174 survived, 89 without coverage). Two kinds of survivors are not missing tests, so the score of the Gateway's own code is 86.95 %:
+
+- 87 survivors sit in static field initializers (`TraderBoardMeasures.All`, `GatewayAuthenticationOptions.DefaultScopes`, `QuoteStreamMessages.DecisionsTheClientSees`): the report marks them `static` with no covering test, since a static initializer runs once per test process, although tests assert every one of those values. A pull request whose tests change the subject `TraderBoardMeasures.cs` or `GatewayAuthenticationOptions.cs` therefore scores about a third on that file alone; test such values from a test file named after another subject.
+- 52 mutants without coverage are in `Program.cs`, the composition of the host, which pull requests never mutate.
+
+Ten survivors without such an excuse were killed by tests (client board without a redistribution licence, screen mid of a single-leg package, client tiers missing from saved rules, a delta naming only its own changes, the tick tolerance of a measure that does not follow the tick, the desk quoting of a desk that never traded), which brings the whole-project estimate to about 76.8 %, and the Gateway floor is raised from 68 to 74.
+
 Every other target is above 80 (Instruments.UseCases 84.93, Pricing.Entities 87.67, Positions.UseCases 87.50, Positions.Entities 89.86, Pricing.UseCases 93.43, MarketData.Entities 96.34, PricingParameters.UseCases 96.77, MarketData.UseCases 97.20, Quoting.Entities 97.58).
 
 ## Flaky tests looked for every week

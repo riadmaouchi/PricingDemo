@@ -1,5 +1,5 @@
 export function entryOf(manifest, page) {
-  return manifest[page]?.isEntry ? page : undefined;
+  return manifest[page]?.isEntry || manifest[page]?.isDynamicEntry ? page : undefined;
 }
 
 export function startupFilesOf(manifest, entryKey) {

@@ -22,8 +22,15 @@ const manifest = {
 };
 
 describe("bundle manifest", () => {
-  it("finds a page only when the build made it an entry", () => {
+  it("finds a page only when the build made it an entry, a page loaded on demand included", () => {
     expect(entryOf(manifest, "client.html")).toBe("client.html");
+    expect(
+      entryOf(
+        { ...manifest, "src/Markets.tsx": { file: "assets/markets.js", isDynamicEntry: true } },
+        "src/Markets.tsx",
+      ),
+    ).toBe("src/Markets.tsx");
+    expect(entryOf(manifest, "src/Markets.tsx")).toBeUndefined();
     expect(entryOf(manifest, "_react.js")).toBeUndefined();
     expect(entryOf(manifest, "missing.html")).toBeUndefined();
   });

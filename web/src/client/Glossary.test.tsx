@@ -1,7 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { clientMessages } from "../i18n/clientMessages";
-import { Glossary, glossaryTerms } from "./Glossary";
+import { Glossary } from "./Glossary";
+import { glossaryTerms } from "./glossaryTerms";
+
+await import("./GlossaryPopover");
 
 describe("glossary of the client", () => {
   it("keeps its name when its text is hidden on a phone", () => {
@@ -28,6 +31,22 @@ describe("glossary of the client", () => {
     );
     expect(terms.every(([, meaning]) => (meaning ?? "").length > 20)).toBe(true);
     expect(within(glossary).getByRole("heading", { name: i18next.t("client.glossary.title") })).toBeInTheDocument();
+  });
+
+  it("loads its terms only when the client opens it, and closes and opens again from the same button", async () => {
+    render(<Glossary />);
+    const trigger = () => screen.getByRole("button", { name: i18next.t("client.glossary.title") });
+
+    fireEvent.pointerEnter(trigger());
+    fireEvent.focus(trigger());
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(trigger());
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(trigger());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(trigger());
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
   it("explains each term in both languages, differently", () => {

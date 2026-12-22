@@ -30,6 +30,7 @@ vi.mock("./ChainOpportunities", () => ({
 vi.mock("./OptionInspector", () => ({ OptionInspector: capture("inspector") }));
 vi.mock("../quotes/QuoteTicket", () => ({ QuoteTicket: capture("quote-ticket") }));
 
+await Promise.all([import("./SpotIndexMenu"), import("./PricingParametersMenu")]);
 const { OptionChainBoard } = await import("./OptionChainBoard");
 
 const formatters = formattersFor("fr");

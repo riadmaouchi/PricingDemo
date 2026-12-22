@@ -10,7 +10,7 @@
 
 .at-the-money-terms li {
   display: grid;
-  gap: 0.1rem;
+  gap: 0.125rem;
 }
 
 .at-the-money-terms-days {

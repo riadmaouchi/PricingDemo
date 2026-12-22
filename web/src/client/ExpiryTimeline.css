@@ -9,7 +9,7 @@
 
 .expiry-timeline-stop {
   display: grid;
-  gap: 0.1rem;
+  gap: 0.125rem;
   min-width: 8.5rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border);

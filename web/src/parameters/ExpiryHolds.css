@@ -15,7 +15,7 @@
 .expiry-holds-form label {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.125rem;
   font-size: var(--type-xs);
   color: var(--text-muted);
 }

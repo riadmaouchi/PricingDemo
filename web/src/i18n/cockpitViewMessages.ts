@@ -247,6 +247,16 @@ const cockpitViewMessageTree = {
     manualBid: { fr: "Bid manuel", en: "Manual bid" },
     manualAsk: { fr: "Ask manuel", en: "Manual ask" },
     applyManual: { fr: "Coter manuellement", en: "Quote manually" },
+    byLeg: {
+      title: { fr: "Prix par jambe", en: "Price by leg" },
+      bid: { fr: "Bid de {{leg}}", en: "Bid of {{leg}}" },
+      ask: { fr: "Ask de {{leg}}", en: "Ask of {{leg}}" },
+      hint: {
+        fr: "Le package est coté à partir de ces prix : le desk achète au bid ce que le client vend et vend à l'ask ce qu'il achète ; chaque jambe du trade est exécutée à son prix.",
+        en: "The package is quoted from these prices: the desk buys at the bid what the client sells and sells at the ask what the client buys; each leg of the trade fills at its own price.",
+      },
+      apply: { fr: "Coter par jambe", en: "Quote by leg" },
+    },
     shortcuts: {
       label: { fr: "Raccourcis de prix", en: "Price shortcuts" },
       joinTheMarket: { fr: "Aligner sur le marché", en: "Join the market" },

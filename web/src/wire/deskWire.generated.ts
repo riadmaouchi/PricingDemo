@@ -123,6 +123,12 @@ export type LegPricingMessage = {
   ScreenAsk: string | null;
 };
 
+export type LegQuoteMessage = {
+  OptionId: string;
+  Bid: string;
+  Ask: string;
+};
+
 export type OptionChainComposition = {
   OptionIds: string[];
   IsCall: boolean[];
@@ -222,6 +228,7 @@ export type QuoteStreamMessage = {
   ScreenMidAtTrade: string | null;
   HedgesDelta: boolean;
   DeltaHedge: DeltaHedgeMessage | null;
+  ManualLegQuotes: LegQuoteMessage[] | null;
 };
 
 export type SpotHistoryMessage = {
@@ -322,6 +329,7 @@ export type QuoteRequestHubInvocations = {
   DescribeDesk: () => DeskQuotingMessage;
   HaltQuoting: (reason: string) => number;
   Hedge: (underlyingSymbol: string, side: string, units: string) => HedgeOutcomeMessage;
+  PriceByLeg: (requestId: string, legs: LegQuoteMessage[]) => void;
   PriceManually: (requestId: string, bid: string | null, ask: string | null) => void;
   Pull: (requestId: string) => void;
   Reject: (requestId: string, reason: string) => void;

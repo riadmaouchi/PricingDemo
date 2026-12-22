@@ -69,6 +69,7 @@ function blotterClient(
     adjustAutomaticPricing: vi.fn(async () => {}),
     shiftVolatility: vi.fn(async () => {}),
     priceManually: vi.fn(async () => {}),
+    priceByLeg: vi.fn(async () => {}),
     pull: vi.fn(async () => {}),
     resume: vi.fn(async () => {}),
     reject: vi.fn(async () => {}),
@@ -240,6 +241,23 @@ describe("quote blotter", () => {
     expect(detail().querySelector(".delta-hedge-line")).toHaveTextContent(
       `${i18next.t("quotes.deltaHedge.sides.Sell")} 1,25 BTC`,
     );
+  });
+
+  it("offers to price a package by leg, and a single option only as a whole", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({
+        StrategyName: "Call spread",
+        Legs: [
+          { OptionId: "low", Strike: "60000", Right: "Call", Ratio: 1, Direction: "Buy", ExpiryDate: null },
+          { OptionId: "high", Strike: "65000", Right: "Call", Ratio: 1, Direction: "Sell", ExpiryDate: null },
+        ],
+      }),
+    ]);
+    expect(within(detail()).getByRole("form", { name: i18next.t("blotter.byLeg.title") })).toBeInTheDocument();
+
+    pushBlotter([quoteStream({})]);
+    expect(within(detail()).queryByRole("form", { name: i18next.t("blotter.byLeg.title") })).toBeNull();
   });
 
   it("describes a strategy by its legs, in the table and in the detail", () => {
@@ -619,6 +637,24 @@ describe("quote blotter", () => {
     expect(selectedId()).toBe(first);
   });
 
+  it("pulls by key at once and adds quick key presses on the skew, as clicks do", () => {
+    const { client, pushBlotter } = blotterClient();
+    client.pull.mockReturnValue(new Promise(() => {}));
+    client.adjustAutomaticPricing.mockReturnValue(new Promise(() => {}));
+    pushBlotter([quoteStream({ Status: "Streaming", Mode: "Automatic", HalfSpreadInTicks: 2, SkewInTicks: 0 })]);
+
+    fireEvent.keyDown(document, { key: "ArrowRight" });
+    fireEvent.keyDown(document, { key: "ArrowRight" });
+    fireEvent.keyDown(document, { key: "x" });
+
+    expect(client.adjustAutomaticPricing.mock.calls).toEqual([
+      ["request-1", 2, 1],
+      ["request-1", 2, 2],
+    ]);
+    expect(client.pull).toHaveBeenCalledWith("request-1");
+    expect(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.resume")) })).toBeInTheDocument();
+  });
+
   it("moves the selected price by a tick with the side arrows and reaches the manual price and the rejection by key", () => {
     const { client, pushBlotter } = blotterClient();
     pushBlotter([
@@ -635,7 +671,7 @@ describe("quote blotter", () => {
     fireEvent.keyDown(document, { key: "ArrowLeft" });
     expect(client.adjustAutomaticPricing.mock.calls).toEqual([
       ["request-1", 2, 1],
-      ["request-1", 2, -1],
+      ["request-1", 2, 0],
     ]);
 
     fireEvent.keyDown(document, { key: "p" });
@@ -858,6 +894,25 @@ describe("quote blotter", () => {
       "blotter-history-author",
     );
     expect(within(history).queryByRole("button")).toBeNull();
+  });
+
+  it("reads a preset pass in the history in words, and a reason the trader typed as it was typed", () => {
+    const { pushBlotter } = blotterClient();
+    const at = Date.UTC(2026, 11, 3, 9, 30, 0);
+    pushBlotter([
+      quoteStream({
+        Status: "Rejected",
+        Decisions: [
+          { AtUnixMilliseconds: at, DecidedBy: "ada", Kind: "Rejected", Detail: "reason:sizeTooLarge" },
+          { AtUnixMilliseconds: at + 1, DecidedBy: "ada", Kind: "Pulled", Detail: "reason:as typed" },
+        ],
+      }),
+    ]);
+
+    const history = detail().querySelector(".blotter-history") as HTMLElement;
+    expect(history).toHaveTextContent(i18next.t("quotes.passReasons.sizeTooLarge"));
+    expect(history).not.toHaveTextContent("reason:sizeTooLarge");
+    expect(history).toHaveTextContent("reason:as typed");
   });
 
   it("names the leg a request was priced with and the parameters it read", () => {

@@ -74,6 +74,17 @@ public sealed class QuoteStreamMessageTests
     }
 
     [Fact]
+    public void The_leg_prices_of_a_package_priced_by_leg_reach_the_desk_only()
+    {
+        var leg = Guid.NewGuid();
+        var priced = View() with { ManualLegQuotes = [new LegQuoteLine(leg, 2_980m, 3_020.5m)] };
+
+        priced.ToDeskMessage().ManualLegQuotes.ShouldBe([new LegQuoteMessage(leg, "2980", "3020.5")]);
+        priced.ToClientMessage(showsVenueQuotes: true).ManualLegQuotes.ShouldBeNull();
+        View().ToDeskMessage().ManualLegQuotes.ShouldBeNull();
+    }
+
+    [Fact]
     public void A_traded_option_tells_the_screen_mid_it_was_priced_against_to_the_desk_and_to_a_licensed_client_only()
     {
         var leg = new LegPricingView(Guid.NewGuid(), 3_601.3, 0.52, 1_000, 60_400, 60_000, 7, "Smile", null, ScreenBid: 3_590m, ScreenAsk: 3_620m);

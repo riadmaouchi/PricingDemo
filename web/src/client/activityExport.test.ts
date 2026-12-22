@@ -64,4 +64,15 @@ describe("client activity export", () => {
   it("names the file after the day", () => {
     expect(exportFileNameOf("2026-12-19")).toBe("my-trades-2026-12-19.csv");
   });
+
+  it("writes a preset reason of the desk in words, never as its code", () => {
+    const passed = { ...declined, rejectionReason: "reason:sizeTooLarge" };
+
+    const [, line] = csvOf([passed], (reason) =>
+      reason === "reason:sizeTooLarge" ? "Taille trop grande" : (reason ?? ""),
+    ).split("\r\n");
+
+    expect(line?.endsWith(",Taille trop grande")).toBe(true);
+    expect(line).not.toContain("reason:");
+  });
 });

@@ -282,6 +282,12 @@ public sealed partial class QuoteStreamGrain(
         await NotifyAsync();
     }
 
+    public async Task PriceByLegAsync(LegQuoteLine[] legs, string decidedBy)
+    {
+        OpenStream().PriceByLeg([.. legs.Select(leg => new LegQuote(leg.OptionId, leg.Bid, leg.Ask))], timeProvider.GetUtcNow(), decidedBy);
+        await NotifyAsync();
+    }
+
     public async Task PullAsync(string decidedBy)
     {
         OpenStream().Pull(timeProvider.GetUtcNow(), decidedBy);

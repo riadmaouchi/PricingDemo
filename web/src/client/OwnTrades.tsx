@@ -111,7 +111,9 @@ export function OwnTrades({
   const today = new Date(now).toISOString().slice(0, 10);
   const exportCsv = (exported: readonly OwnRequest[]) => {
     const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([csvOf(exported)], { type: "text/csv;charset=utf-8" }));
+    link.href = URL.createObjectURL(
+      new Blob([csvOf(exported, (reason) => rejectionReasonShown(reason, t))], { type: "text/csv;charset=utf-8" }),
+    );
     link.download = exportFileNameOf(today);
     link.click();
     URL.revokeObjectURL(link.href);

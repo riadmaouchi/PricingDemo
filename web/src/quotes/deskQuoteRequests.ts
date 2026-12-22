@@ -1,5 +1,10 @@
 import { useContext } from "react";
-import type { AutoPricingRuleMessage, AutoPricingRulesMessage, HedgeOutcomeMessage } from "../wire/deskWire.generated";
+import type {
+  AutoPricingRuleMessage,
+  AutoPricingRulesMessage,
+  HedgeOutcomeMessage,
+  LegQuoteMessage,
+} from "../wire/deskWire.generated";
 import { blotterFollowing } from "./blotterChanges";
 import { QuoteRequestClientContext } from "./clientQuoteRequests";
 import { type QuoteRequestHub, type StopWatching, sharedQuoteRequestHub } from "./quoteRequestHub";
@@ -9,6 +14,7 @@ export interface DeskQuoteRequests {
   watchBlotter(onViews: (views: QuoteStreamMessage[]) => void): StopWatching;
   adjustAutomaticPricing(requestId: string, halfSpreadInTicks: number, skewInTicks: number): Promise<void>;
   priceManually(requestId: string, bid: string | null, ask: string | null): Promise<void>;
+  priceByLeg(requestId: string, legs: LegQuoteMessage[]): Promise<void>;
   shiftVolatility(requestId: string, volatilityPoints: number): Promise<void>;
   pull(requestId: string): Promise<void>;
   resume(requestId: string): Promise<void>;
@@ -29,6 +35,7 @@ export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
     adjustAutomaticPricing: (requestId, halfSpreadInTicks, skewInTicks) =>
       hub.call("AdjustAutomaticPricing", requestId, halfSpreadInTicks, skewInTicks),
     priceManually: (requestId, bid, ask) => hub.call("PriceManually", requestId, bid, ask),
+    priceByLeg: (requestId, legs) => hub.call("PriceByLeg", requestId, legs),
     shiftVolatility: (requestId, volatilityPoints) => hub.call("ShiftVolatility", requestId, volatilityPoints),
     pull: (requestId) => hub.call("Pull", requestId),
     resume: (requestId) => hub.call("Resume", requestId),

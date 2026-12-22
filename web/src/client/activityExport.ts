@@ -20,7 +20,10 @@ const legsOf = (request: OwnRequest) =>
     )
     .join(" / ");
 
-export function csvOf(requests: readonly OwnRequest[]): string {
+export function csvOf(
+  requests: readonly OwnRequest[],
+  readableReasonOf: (reason: string | null) => string = (reason) => reason ?? "",
+): string {
   const header = ["settled_at", "strategy", "legs", "quantity", "outcome", "side", "price", "trade_id", "reason"];
   const rows = requests.map((request) =>
     [
@@ -32,7 +35,7 @@ export function csvOf(requests: readonly OwnRequest[]): string {
       request.tradeSide,
       request.tradePrice,
       request.tradeId,
-      request.rejectionReason,
+      request.rejectionReason === null ? null : readableReasonOf(request.rejectionReason),
     ]
       .map(csvField)
       .join(","),

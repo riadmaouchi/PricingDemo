@@ -1,6 +1,6 @@
-# Plan: execution algorithms and the actions a response allows (22 December 2026)
+# Plan: execution algorithms, the actions a response allows and a desktop cockpit (22 December 2026)
 
-Two additions asked by the maintainer: execution algorithms (TWAP, VWAP and their family) where the platform executes over time, and the part of HATEOAS that pays off for an application whose only consumers are its own desk and its agent.
+Three additions asked by the maintainer: execution algorithms (TWAP, VWAP and their family) where the platform executes over time, the part of HATEOAS that pays off for an application whose only consumers are its own desk and its agent, and a desktop application for the cockpit.
 
 ## 1. Where execution algorithms belong
 
@@ -33,8 +33,28 @@ What does pay off is the server stating **which actions the reader may take now*
 |---|---|---|---|---|
 | H1 | **Allowed actions in the messages** | A request for stream carries the actions its reader may take (`Hit`, `Cancel`, `AskAgain` for a client; `Price`, `Pull`, `Resume`, `Reject`, `ShiftVolatility` for a trader), computed by the grain and the gateway from the role, the status, the halt and the limits; pricing parameters and desk marks carry `Force`, `Release`, `Mark`, `BackToTheMarket` likewise. The desk enables a control only when its action is listed; the MCP tools list the same actions. | One rule per action on the server, tested; the desk holds no copy of them (a test over the components reads every disabled state from the message); a refused action still answers its reason code | 3 d |
 
-## 3. Order
+## 3. A desktop cockpit
+
+Traders work on several screens all day: panels torn off onto other monitors, a blotter always on top, alerts that reach them when the browser is behind another window, keys that work from anywhere, and the other applications of the desk talking to the cockpit (FDC3). A browser tab gives none of that reliably. The client site stays a web site.
+
+**Technology: Tauri 2, wrapping the cockpit we already have.** The shell is a small Rust process with the system web view; the cockpit is `web/apps/cockpit` unchanged (decision 0050 made it a workspace of its own), loaded from the desk host, so it keeps its session (the gateway cookie, tokens never in the browser), its CSP and Trusted Types, and every delivery updates the desktop at once. The shell adds only what a page cannot do, behind a narrow command list: windows per panel, always-on-top, native notifications, global shortcuts, the system tray, launch at login, auto-update of the shell itself (signed), and an FDC3 desktop agent bridge.
+
+Weighed against:
+
+- **Electron**: Chromium on every system, so it behaves exactly as our Chromium end-to-end tests prove, but a 150 MB download and a Chromium and Node runtime per window, and a larger attack surface (Node in the main process). Kept as the fallback if WebKit (below) cannot be made to run the cockpit.
+- **.NET (Avalonia, MAUI) or Flutter**: native widgets, but the cockpit would be written a second time, and every desk feature twice.
+
+The risk of Tauri is its web view: WebView2 (Chromium) on Windows, WKWebView (WebKit) on macOS and WebKitGTK on Linux. WebKit is already one of our two end-to-end browsers, and its shared worker failed on 22 December (#474): the desktop runs the same end-to-end suite in each web view before it ships.
+
+| # | Item | What it does | Acceptance | Effort |
+|---|---|---|---|---|
+| D1 | **Desktop shell** | Tauri 2 app (`desktop/`, Rust shell) opening the cockpit of a configured desk host in its own window, the sign-in through the system browser and back to the app, notifications of the desk alerts, single instance, signed installers for Windows, macOS and Linux built in Dagger, shell auto-update from the release. | Playwright end-to-end suite of the cockpit run inside the WebView2 and WKWebView of the shell; the CSP and the gateway refuse any command the shell does not list; a decision records the choice | 5 d |
+| D2 | **Panels on several screens** | Any view or widget opens in a window of its own (the workspaces of decision 0037 become arrangeable across monitors), windows remembered per trader and screen layout, always-on-top for the inbox; the windows share one hub connection through the shell. | Windows restored after a restart on the same screens; one connection per hub whatever the number of windows (counted end to end) | 4 d |
+| D3 | **Desk interop (FDC3)** | The cockpit joins the FDC3 desktop agent of the desk: it broadcasts the instrument on screen and opens a chain or a request from an intent another application raises (an order management or a chat tool). | Conformance tests of the FDC3 contexts we use (instrument, order); a chain opened from an intent in an end-to-end test | 3 d |
+
+## 4. Order
 
 1. **A1**, the hedge by algorithm: it makes the existing hedge realistic and builds the parent order and slicing schedule that A2 and A3 reuse.
 2. **H1**, the allowed actions: it removes the duplicated rules before A2 adds new actions.
 3. **A2**, then **A3**.
+4. **D1**, **D2**, **D3** whenever traders ask for the desktop; D1 first, since D2 and D3 live in its shell.

@@ -161,7 +161,7 @@ public sealed partial class HedgeOrderGrain(
         var wasOver = order.IsOver;
         var now = timeProvider.GetUtcNow();
         var units = order.SliceAt(now, await MarketPriceAsync(terms.UnderlyingSymbol));
-        recordedTimeWeightedPrice = await recordedMarket.TimeWeightedPriceAsync(terms.UnderlyingSymbol, terms.StartsAt, now < terms.EndsAt ? now : terms.EndsAt) ?? recordedTimeWeightedPrice;
+        recordedTimeWeightedPrice = await recordedMarket.TimeWeightedPriceAsync(terms.UnderlyingSymbol, terms.StartsAt, order.BenchmarkPeriodEndAt(now));
         if (order.IsOver && !wasOver)
         {
             await PersistAsync();

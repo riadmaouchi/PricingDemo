@@ -44,6 +44,8 @@ public sealed class HedgeOrder(SlicingSchedule schedule, decimal? arrivalPrice)
 
     public bool IsOver => State is HedgeOrderState.Done or HedgeOrderState.Cancelled or HedgeOrderState.Expired;
 
+    public DateTimeOffset BenchmarkPeriodEndAt(DateTimeOffset now) => now < Schedule.EndsAt ? now : Schedule.EndsAt;
+
     public static HedgeOrderRefusal? RefusalOf(SlicingSchedule schedule, DateTimeOffset now) => schedule switch
     {
         { Units: <= 0m } => HedgeOrderRefusal.NothingToHedge,

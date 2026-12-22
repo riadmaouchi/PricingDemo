@@ -159,4 +159,58 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
             await unreachable.CancelAsync("alice");
         }
     }
+
+    [Fact]
+    public async Task A_paused_order_comes_back_paused_after_its_grain_was_deactivated_and_resumes_from_where_it_was()
+    {
+        await QuotedAsync("PAUSEDHEDGE", 50_000);
+        var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        var terms = TermsOf("PAUSEDHEDGE", "Twap", 1m, TimeSpan.FromMinutes(10));
+        await order.StartAsync(terms);
+        var paused = await order.PauseAsync("alice");
+
+        await order.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+        var restored = await order.DescribeAsync();
+
+        try
+        {
+            (restored.State, restored.Terms, restored.ArrivalPrice, restored.Filled).ShouldBe(("Paused", terms, 50_000m, paused.Filled));
+            (await order.ResumeAsync("alice")).State.ShouldBe("Working");
+            (await order.PauseAsync("bob")).State.ShouldBe("Paused");
+        }
+        finally
+        {
+            (await order.CancelAsync("alice")).State.ShouldBe("Cancelled");
+        }
+
+        (await order.ResumeAsync("alice")).State.ShouldBe("Cancelled");
+    }
+
+    [Fact]
+    public async Task A_working_order_reactivated_midway_and_one_paused_then_resumed_both_slice_to_the_end()
+    {
+        await QuotedAsync("RESUMEDHEDGE", 50_000);
+        var reactivated = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        var resumed = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        await reactivated.StartAsync(TermsOf("RESUMEDHEDGE", "Twap", 1m, TimeSpan.FromSeconds(1)));
+        await resumed.StartAsync(TermsOf("RESUMEDHEDGE", "Twap", 1m, TimeSpan.FromSeconds(1)));
+
+        await reactivated.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+        await resumed.PauseAsync("alice");
+        await resumed.ResumeAsync("alice");
+
+        (await UntilAsync(reactivated, view => view.State == "Done")).Filled.ShouldBe(1m);
+        (await UntilAsync(resumed, view => view.State == "Done")).Filled.ShouldBe(1m);
+        await fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).ReleaseExposureAsync([new DeskChainGreeks("RESUMEDHEDGE", DateOnly.MaxValue, -100_000m, 0m)]);
+    }
+
+    [Theory]
+    [InlineData("sell", "Twap")]
+    [InlineData("Sell", "twap")]
+    public async Task A_side_or_a_strategy_spelled_otherwise_than_the_contract_is_refused(string side, string strategy)
+    {
+        var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+
+        await Should.ThrowAsync<ArgumentException>(() => order.StartAsync(TermsOf("CASECOIN", strategy, 1m, TimeSpan.FromMinutes(1)) with { Side = side }));
+    }
 }

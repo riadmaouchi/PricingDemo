@@ -52,21 +52,20 @@ public sealed class SimulatedOptionQuoteSource(
     {
         var market = options.Value;
         var simulation = spots.Value;
-        var shocks = new StandardNormalShockGenerator(new SeededUniformSequence(unchecked((ulong)simulation.RandomSeed + 1)));
         var quoted = market.EffectiveUnderlyings
             .Select(underlying => (Listing: underlying, Spot: simulation.EffectiveUnderlyings.FirstOrDefault(spot => spot.Symbol == underlying.Symbol)))
             .Where(pair => pair.Spot is not null)
-            .Select(pair => new QuotedUnderlying(pair.Listing, pair.Spot!, pair.Spot!.InitialPrice))
+            .Select(pair => new QuotedUnderlying(pair.Listing, pair.Spot!, simulation.SpotPathOf(pair.Spot!)))
             .ToList();
         using var timer = new PeriodicTimer(market.QuoteInterval, timeProvider);
         while (await timer.WaitForNextTickAsync(cancellationToken))
         {
             var now = timeProvider.GetUtcNow();
-            var expiries = SimulatedOptionMarket.ExpiriesAfter(DateOnly.FromDateTime(now.UtcDateTime), market.WeeklyExpiries, market.MonthlyExpiries);
+            var quotedAt = new DateTimeOffset(now.UtcTicks - (now.UtcTicks % market.QuoteInterval.Ticks), TimeSpan.Zero);
+            var expiries = SimulatedOptionMarket.ExpiriesAfter(DateOnly.FromDateTime(quotedAt.UtcDateTime), market.WeeklyExpiries, market.MonthlyExpiries);
             foreach (var underlying in quoted)
             {
-                underlying.Price = GeometricBrownianMotion.NextPrice(underlying.Price, underlying.Spot.AnnualDrift, underlying.Spot.AnnualVolatility, market.QuoteInterval, shocks.NextShock());
-                foreach (var update in UpdatesOf(underlying, expiries, market, now))
+                foreach (var update in UpdatesOf(underlying, underlying.Path.PriceAt(quotedAt), expiries, market, quotedAt))
                 {
                     yield return update;
                 }
@@ -74,7 +73,7 @@ public sealed class SimulatedOptionQuoteSource(
         }
     }
 
-    private static IEnumerable<OptionQuoteUpdate> UpdatesOf(QuotedUnderlying underlying, IReadOnlyList<DateOnly> expiries, SimulatedOptionQuoteOptions market, DateTimeOffset now)
+    private static IEnumerable<OptionQuoteUpdate> UpdatesOf(QuotedUnderlying underlying, double spot, IReadOnlyList<DateOnly> expiries, SimulatedOptionQuoteOptions market, DateTimeOffset now)
     {
         var strikes = SimulatedOptionMarket.StrikesAround(underlying.Listing.ReferencePrice, underlying.Listing.StrikeStep, market.LowestStrikeShare, market.HighestStrikeShare);
         foreach (var expiry in expiries)
@@ -90,19 +89,12 @@ public sealed class SimulatedOptionQuoteSource(
                 foreach (var right in Rights)
                 {
                     var symbol = SimulatedOptionMarket.VenueSymbolOf(underlying.Listing.Symbol, expiry, strike, right);
-                    var quote = SimulatedOptionMarket.QuoteOf(symbol, strike, right, underlying.Price, years, underlying.Spot.AnnualVolatility, now);
+                    var quote = SimulatedOptionMarket.QuoteOf(symbol, strike, right, spot, years, underlying.Spot.AnnualVolatility, now);
                     yield return new OptionQuoteUpdate(underlying.Listing.Symbol, expiry, SimulatedOptionMarket.Venue, now, quote);
                 }
             }
         }
     }
 
-    private sealed class QuotedUnderlying(SimulatedOptionUnderlying listing, SimulatedUnderlying spot, double price)
-    {
-        public SimulatedOptionUnderlying Listing { get; } = listing;
-
-        public SimulatedUnderlying Spot { get; } = spot;
-
-        public double Price { get; set; } = price;
-    }
+    private sealed record QuotedUnderlying(SimulatedOptionUnderlying Listing, SimulatedUnderlying Spot, SimulatedSpotPath Path);
 }

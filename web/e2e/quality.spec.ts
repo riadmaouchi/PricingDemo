@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { chooseTheChristmasExpiry } from "./desk";
+import { chooseTheTestExpiry } from "./desk";
 import renderBudget from "./render-budget.json" with { type: "json" };
 import { deskView, signInAsTrader } from "./signIn";
 
@@ -42,7 +42,7 @@ for (const theme of ["terminal", "night", "day"] as const) {
 }
 
 test("the desk runs without any content security policy violation", async ({ page }) => {
-  await chooseTheChristmasExpiry(page);
+  await chooseTheTestExpiry(page);
   for (const view of views) {
     await deskView(page, view).click();
     await page.waitForLoadState("networkidle");
@@ -59,7 +59,7 @@ test("the streaming chain view stays within its rendering budget", async ({ page
   test.skip(browserName !== "chromium", "rendering metrics come from the Chrome DevTools Protocol");
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1680, height: 1050 });
-  await chooseTheChristmasExpiry(page);
+  await chooseTheTestExpiry(page);
   await page.waitForTimeout(4_000);
   const session = await page.context().newCDPSession(page);
   await session.send("Performance.enable");

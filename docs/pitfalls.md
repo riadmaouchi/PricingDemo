@@ -5,6 +5,7 @@ Each line is a failure that already happened on this platform and the rule that 
 ## Services and configuration
 
 - Configuration binding appends to pre-filled collections: options keep empty arrays and expose `Effective…` defaults.
+- The workstation quoted a calendar at a negative price for days: it inherits `environments/local.yaml`, which turns the simulated market on, and the simulated overlay set `MarketData:Sources` to `[Simulated]`, which configuration binding merges by index with the base list of `appsettings.json`: index 0 (Deribit) became Simulated and the six other live venues kept running. The simulated venue, valued at its own simulated spot (forward 50,764 for a spot of 44,883, a call bid 15 times its value), was fitted into the smiles and the carry of every expiry it lists. Aspire's `dev:simulated` (`MarketData__Sources__0`) did the same. The feeder runs a simulated market alone whatever the sources merged (`MarketDataUnderlyingsOptions.SourcesToRun`), its `appsettings.json` lists no source (the defaults live in code), and the workstation sets `simulatedMarket: false`. A list a configuration overlay replaces never has a pre-filled base.
 - Liveness probes never check dependencies (`/alive`); readiness does (`/health`).
 - Every outbound HTTP call carries a `User-Agent` (set in ServiceDefaults); some venues (FRED) silently drop requests without one.
 - External market sources degrade to "missing market data", never to a 500.

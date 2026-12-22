@@ -3,6 +3,7 @@ set -euo pipefail
 
 realm="${REALM:?}"
 gateway_client_id="${GATEWAY_CLIENT_ID:?}"
+engine_client_id="${PRICING_ENGINE_CLIENT_ID:?}"
 desk_roles=(client trader)
 
 keycloak_admin() { /opt/keycloak/bin/kcadm.sh "$@" --config /tmp/kcadm.config; }
@@ -46,7 +47,9 @@ keycloak_admin create "client-scopes/${scope_id}/scope-mappings/realm" -r "${rea
 gateway_client="$(keycloak_admin get clients -r "${realm}" -q clientId="${gateway_client_id}" --fields id --format csv --noquotes)"
 keycloak_admin update "clients/${gateway_client}/default-client-scopes/${scope_id}" -r "${realm}" >/dev/null
 
-api_scopes=(positions.read:positions-api request-history.read:request-history-api request-history.read-own:request-history-api)
+api_scopes=(positions.read:positions-api request-history.read:request-history-api request-history.read-own:request-history-api market-history.read:market-history-recorder)
+engine_scopes=(market-history.read)
+engine_client="$(keycloak_admin get clients -r "${realm}" -q clientId="${engine_client_id}" --fields id --format csv --noquotes)"
 for api_scope in "${api_scopes[@]}"; do
   scope_name="${api_scope%%:*}"
   audience="${api_scope##*:}"
@@ -61,6 +64,9 @@ MAPPER
     echo "client scope ${scope_name} created"
   fi
   keycloak_admin update "clients/${gateway_client}/optional-client-scopes/${api_scope_id}" -r "${realm}" >/dev/null
+  if [[ -n "${engine_client}" && " ${engine_scopes[*]} " == *" ${scope_name} "* ]]; then
+    keycloak_admin update "clients/${engine_client}/optional-client-scopes/${api_scope_id}" -r "${realm}" >/dev/null
+  fi
 done
 
 model_context_scope_id="$(keycloak_admin get client-scopes -r "${realm}" --fields id,name --format csv --noquotes | grep ',desk-model-context$' | cut -d, -f1 || true)"

@@ -1,0 +1,103 @@
+using Google.Protobuf.WellKnownTypes;
+using Grpc.Core;
+using Grpc.Core.Interceptors;
+using Grpc.Net.Client;
+using MarketHistory.Contracts.Grpc;
+using MarketHistory.UseCases;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+
+namespace MarketHistory.Adapters.IntegrationTests;
+
+[Collection(MarketHistoryDatabaseCollection.Name)]
+public sealed class MarketHistoryGrpcTests(MarketHistoryDatabase database)
+{
+    private static readonly DateTimeOffset Morning = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
+
+    private sealed class RecorderServingReadings(string connectionString) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Development");
+            builder.UseSetting("ConnectionStrings:market-history-db", connectionString);
+            builder.UseSetting("ConnectionStrings:messaging", "nats://localhost:4222");
+            builder.UseSetting("Authentication:Authority", TestAccessTokens.Issuer);
+            builder.UseSetting("Authentication:Audience", TestAccessTokens.Audience);
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<IHostedService>();
+                services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+                {
+                    var configuration = new OpenIdConnectConfiguration { Issuer = TestAccessTokens.Issuer };
+                    configuration.SigningKeys.Add(TestAccessTokens.SigningKey);
+                    options.Configuration = configuration;
+                    options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
+                    options.TokenValidationParameters.ValidIssuer = TestAccessTokens.Issuer;
+                    options.TokenValidationParameters.IssuerSigningKey = TestAccessTokens.SigningKey;
+                });
+            });
+        }
+    }
+
+    private static MarketHistoryService.MarketHistoryServiceClient HistoryFor(WebApplicationFactory<Program> recorder, params string[] scopes)
+    {
+        var channel = GrpcChannel.ForAddress(recorder.Server.BaseAddress, new GrpcChannelOptions { HttpHandler = recorder.Server.CreateHandler() });
+        var token = TestAccessTokens.IssueFor(scopes);
+        return new MarketHistoryService.MarketHistoryServiceClient(channel.Intercept(metadata =>
+        {
+            metadata.Add("Authorization", $"Bearer {token}");
+            return metadata;
+        }));
+    }
+
+    [Fact]
+    public async Task The_engine_reads_the_ticks_of_a_period_in_time_order_and_their_time_weighted_price()
+    {
+        await using var recorder = new RecorderServingReadings(database.ConnectionString);
+        await using (var scope = recorder.Services.CreateAsyncScope())
+        {
+            var record = scope.ServiceProvider.GetRequiredService<RecordMarket>();
+            await record.RecordSpotTickAsync("READCOIN", "kraken", 101.25, Morning.AddSeconds(5), TestContext.Current.CancellationToken);
+            await record.RecordSpotTickAsync("READCOIN", "coinbase", 100.75, Morning, TestContext.Current.CancellationToken);
+            await record.RecordSpotTickAsync("READCOIN", "kraken", 150, Morning.AddHours(1), TestContext.Current.CancellationToken);
+        }
+
+        var history = HistoryFor(recorder, "market-history.read");
+        var call = history.StreamSpotTicks(
+            new StreamSpotTicksRequest { UnderlyingSymbol = "readcoin", From = Timestamp.FromDateTimeOffset(Morning), Before = Timestamp.FromDateTimeOffset(Morning.AddMinutes(1)) },
+            cancellationToken: TestContext.Current.CancellationToken);
+        var ticks = new List<RecordedSpotTick>();
+        await foreach (var response in call.ResponseStream.ReadAllAsync(TestContext.Current.CancellationToken))
+        {
+            ticks.Add(response.Tick);
+        }
+
+        var benchmark = await history.GetPeriodBenchmarkAsync(
+            new GetPeriodBenchmarkRequest { UnderlyingSymbol = "READCOIN", From = Timestamp.FromDateTimeOffset(Morning), Before = Timestamp.FromDateTimeOffset(Morning.AddMinutes(1)) },
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        ticks.Select(tick => (tick.Venue, tick.Price.ToDecimal(), tick.QuotedAt.ToDateTimeOffset())).ShouldBe([("coinbase", 100.75m, Morning), ("kraken", 101.25m, Morning.AddSeconds(5))]);
+        (benchmark.TimeWeightedPrice.ToDecimal(), benchmark.Ticks).ShouldBe((101m, 2));
+    }
+
+    [Fact]
+    public async Task A_reading_needs_its_scope_and_a_period_of_at_most_a_month()
+    {
+        await using var recorder = new RecorderServingReadings(database.ConnectionString);
+        var period = new GetPeriodBenchmarkRequest { UnderlyingSymbol = "READCOIN", From = Timestamp.FromDateTimeOffset(Morning), Before = Timestamp.FromDateTimeOffset(Morning.AddDays(32)) };
+
+        (await Should.ThrowAsync<RpcException>(() => HistoryFor(recorder, "positions.read").GetPeriodBenchmarkAsync(period, cancellationToken: TestContext.Current.CancellationToken).ResponseAsync))
+            .StatusCode.ShouldBe(StatusCode.PermissionDenied);
+        (await Should.ThrowAsync<RpcException>(() => HistoryFor(recorder, "market-history.read").GetPeriodBenchmarkAsync(period, cancellationToken: TestContext.Current.CancellationToken).ResponseAsync))
+            .StatusCode.ShouldBe(StatusCode.InvalidArgument);
+        (await Should.ThrowAsync<RpcException>(() => HistoryFor(recorder, "market-history.read").GetPeriodBenchmarkAsync(new GetPeriodBenchmarkRequest { UnderlyingSymbol = "READCOIN" }, cancellationToken: TestContext.Current.CancellationToken).ResponseAsync))
+            .StatusCode.ShouldBe(StatusCode.InvalidArgument);
+    }
+}

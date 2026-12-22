@@ -41,7 +41,7 @@ A context reaches another context only through its `Contracts`.
 | Pricing | `Pricing.Silo` | Orleans grains: `UnderlyingGrain` arbitrates the A/B venue feeds and computes the composite spot, `OptionChainGrain` revalues a whole chain and streams theoretical values |
 | Quoting | `Pricing.Silo` (hosted) | Requests for stream: `QuoteStreamGrain` streams executable two-way prices from the theoretical value, last-look acceptance, durable `TradeExecuted`; `QuoteBlotterGrain` for the trader |
 | Positions | `Positions.Api` | Desk positions booked from `TradeExecuted` (durable, competing, idempotent by trade id), PostgreSQL schema `positions`, REST `positions.read` |
-| MarketHistory | `MarketHistory.Recorder` | Every venue spot tick and one sample per option, venue and second, recorded as published (competing, duplicates of A/B feeders kept once) into TimescaleDB hypertables, schema `market_history` (decision 0053) |
+| MarketHistory | `MarketHistory.Recorder` | Every venue spot tick and one sample per option, venue and second, recorded as published (competing, duplicates of A/B feeders kept once) into TimescaleDB hypertables, schema `market_history`; gRPC readings `market-history.read` (ticks of a period, time-weighted price), at most a month per reading (decision 0053) |
 | Gateway | `Gateway` | BFF: OIDC cookie session, YARP to APIs with the user token, SignalR snapshot/delta streams |
 | Desk UI | `web` | React desk showing option chains |
 

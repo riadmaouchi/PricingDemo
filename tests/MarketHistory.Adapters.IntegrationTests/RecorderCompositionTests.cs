@@ -20,6 +20,7 @@ public sealed class RecorderCompositionTests(MarketHistoryDatabase database)
             builder.UseEnvironment("Development");
             builder.UseSetting("ConnectionStrings:market-history-db", connectionString);
             builder.UseSetting("ConnectionStrings:messaging", "nats://localhost:4222");
+            builder.UseSetting("Authentication:Authority", TestAccessTokens.Issuer);
             builder.ConfigureTestServices(services => services.RemoveAll<IHostedService>());
         }
     }

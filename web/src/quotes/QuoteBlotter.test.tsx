@@ -287,9 +287,11 @@ describe("quote blotter", () => {
     ]);
 
     expect(rowOf("open")).toHaveAttribute("aria-selected", "true");
+    expect(rowOf("settled")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("blotter.settledToday", { count: 1 }) }));
     expect(rowOf("settled")).toHaveAttribute("aria-selected", "false");
 
-    fireEvent.click(within(rowOf("settled")).getByRole("button"));
+    fireEvent.click(within(rowOf("settled") as HTMLElement).getByRole("button"));
 
     expect(rowOf("settled")).toHaveAttribute("aria-selected", "true");
     expect(within(detail()).getByText(i18next.t("blotter.settled"))).toHaveClass("panel-hint");
@@ -324,10 +326,75 @@ describe("quote blotter", () => {
     expect(rowOf("first")).toHaveAttribute("aria-selected", "true");
   });
 
+  it("keeps the requests settled today in a collapsed section under the open ones, the oldest deadline first", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({ RequestId: "traded", Status: "Accepted" }),
+      quoteStream({ RequestId: "later", ExpiresAtUnixMilliseconds: Date.now() + 90_000 }),
+      quoteStream({ RequestId: "sooner", ExpiresAtUnixMilliseconds: Date.now() + 30_000 }),
+      quoteStream({
+        RequestId: "yesterday",
+        Status: "Expired",
+        Decisions: [{ AtUnixMilliseconds: Date.now() - 86_400_000, DecidedBy: "ada", Kind: "Expired", Detail: "" }],
+      }),
+    ]);
+    const shownRows = () =>
+      Array.from(document.querySelectorAll("tr[data-request-id]"), (row) => row.getAttribute("data-request-id"));
+    const toggle = screen.getByRole("button", { name: i18next.t("blotter.settledToday", { count: 1 }) });
+
+    expect(shownRows()).toEqual(["sooner", "later"]);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+
+    fireEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(shownRows()).toEqual(["sooner", "later", "traded"]);
+
+    fireEvent.click(toggle);
+
+    expect(shownRows()).toEqual(["sooner", "later"]);
+  });
+
+  it("finds a settled request by its client, its option or its status, and says how many it found", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({ RequestId: "acme", Status: "Accepted", ClientName: "Acme Capital", UnderlyingSymbol: "BTC" }),
+      quoteStream({ RequestId: "ether", Status: "Expired", ClientName: "Zeta Fund", UnderlyingSymbol: "ETH" }),
+    ]);
+    const shownRows = () =>
+      Array.from(document.querySelectorAll("tr[data-request-id]"), (row) => row.getAttribute("data-request-id"));
+    const search = screen.getByRole("searchbox", { name: i18next.t("blotter.searchSettled") });
+
+    expect(shownRows()).toEqual(["acme", "ether"]);
+
+    fireEvent.change(search, { target: { value: "zeta eth" } });
+    expect(shownRows()).toEqual(["ether"]);
+    expect(screen.getByText(i18next.t("blotter.settledMatches", { count: 1 }))).toHaveClass("panel-hint");
+
+    fireEvent.change(search, { target: { value: i18next.t("quotes.status.Accepted") } });
+    expect(shownRows()).toEqual(["acme"]);
+
+    fireEvent.change(search, { target: { value: "sol" } });
+    expect(shownRows()).toEqual([]);
+    expect(screen.getByText(i18next.t("blotter.settledMatches", { count: 0 }))).toBeInTheDocument();
+  });
+
+  it("opens the settled section by itself when a settled request is picked elsewhere", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ RequestId: "open" }), quoteStream({ RequestId: "settled", Status: "Accepted" })]);
+    expect(rowOf("settled")).toBeNull();
+
+    act(() => focusRequest("settled"));
+
+    expect(rowOf("settled")).toHaveAttribute("aria-selected", "true");
+  });
+
   it("filters the open requests and keeps the filter when the trader clicks it again", () => {
     const { pushBlotter } = blotterClient();
     pushBlotter([quoteStream({ RequestId: "settled", Status: "Expired" }), quoteStream({ RequestId: "open" })]);
     const openOnly = screen.getByRole("radio", { name: i18next.t("blotter.openOnly") });
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("blotter.settledToday", { count: 1 }) }));
 
     fireEvent.click(openOnly);
 

@@ -1,5 +1,5 @@
 import { BanIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon } from "lucide-react";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -52,15 +52,17 @@ import {
   arrivedRequestsOf,
   clientLabelOf,
   inboxOrder,
-  inboxSectionsOf,
+  inboxSearchTextOf,
   lifetimeLeftOf,
+  matchesInboxSearch,
   passReasons,
   priceAgainstTheMarketOf,
-  startsTheSettledSection,
+  settledTodayOf,
   timeLeftInSeconds,
   titleWithUnseen,
   urgencyOf,
 } from "./requestInbox";
+import { SettledTodayHeader } from "./SettledTodayHeader";
 import { describeLegs } from "./strategies";
 import {
   expiringRequestsOf,
@@ -751,6 +753,8 @@ export function QuoteBlotter({
   const [failure, setFailure] = useState<string | null>(null);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
   const [filter, setFilter] = useState<BlotterFilter>("all");
+  const [settledChoice, setSettledChoice] = useState<boolean | null>(null);
+  const [settledSearch, setSettledSearch] = useState("");
   const clientTiers = useClientTiers();
   const [alertPreferences, setAlertPreferences] = useState<TraderAlertPreferences>(() =>
     readTraderAlerts(storedTraderAlerts()),
@@ -891,13 +895,18 @@ export function QuoteBlotter({
   };
 
   const priceOf = (wire: string | null) => (wire === null ? "—" : formatters.price.format(amountOf(wire)));
-  const shownStreams = inboxOrder(filter === "open" ? streams.filter(isOpen) : streams);
-  const sections = inboxSectionsOf(shownStreams);
-  const selected =
-    shownStreams.find((stream) => stream.RequestId === selectedRequestId) ??
-    shownStreams.find(isOpen) ??
-    shownStreams[0] ??
-    null;
+  const openStreams = inboxOrder(streams.filter(isOpen));
+  const settledToday = filter === "open" ? [] : inboxOrder(settledTodayOf(streams, now));
+  const isSettledExpanded =
+    settledChoice ??
+    (openStreams.length === 0 || settledToday.some((stream) => stream.RequestId === selectedRequestId));
+  const settledShown = isSettledExpanded
+    ? settledToday.filter((stream) =>
+        matchesInboxSearch(inboxSearchTextOf(stream, t(`quotes.status.${stream.Status}`)), settledSearch),
+      )
+    : [];
+  const shownStreams = [...openStreams, ...settledShown];
+  const selected = shownStreams.find((stream) => stream.RequestId === selectedRequestId) ?? shownStreams[0] ?? null;
   const [keyCommand, setKeyCommand] = useState<KeyCommand | null>(null);
   const keyboard = useRef({ shownStreams, selected });
   keyboard.current = { shownStreams, selected };
@@ -925,6 +934,64 @@ export function QuoteBlotter({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   });
+
+  const rowOf = (stream: QuoteStreamMessage) => (
+    <TableRow
+      key={stream.RequestId}
+      data-state={isOpen(stream) ? "open" : "settled"}
+      data-request-id={stream.RequestId}
+      aria-selected={selected?.RequestId === stream.RequestId}
+      className={`blotter-row blotter-row--${urgencyOf(stream, now)}`}
+    >
+      <TableCell className="blotter-client" title={stream.ClientId}>
+        {clientLabelOf(stream)}
+        <ClientStanding clientId={stream.ClientId} streams={streams} tiers={clientTiers} />
+      </TableCell>
+      <TableCell className="whitespace-nowrap">
+        <button type="button" className="blotter-open" onClick={() => setSelectedRequestId(stream.RequestId)}>
+          <OptionDescription stream={stream} />
+        </button>
+      </TableCell>
+      <TableCell className="text-right">{formatters.amount.format(amountOf(stream.Quantity))}</TableCell>
+      <TableCell className="whitespace-nowrap">
+        <Badge variant={isOpen(stream) ? "default" : "secondary"}>{t(`quotes.status.${stream.Status}`)}</Badge>
+        {stream.Status === "Rejected" && stream.RejectionReason && (
+          <span className="blotter-trade"> {rejectionReasonShown(stream.RejectionReason, t)}</span>
+        )}
+        {stream.TradeSide && stream.TradePrice && (
+          <span className="blotter-trade">
+            {" "}
+            {t(`quotes.side.${stream.TradeSide}`)} {priceOf(stream.TradePrice)}
+          </span>
+        )}
+      </TableCell>
+      <TableCell className="text-right blotter-time-left">
+        {isOpen(stream) ? (
+          <>
+            {t("blotter.secondsLeft", { count: timeLeftInSeconds(stream, now) })}
+            <span className="blotter-countdown" aria-hidden="true">
+              <span style={{ inlineSize: `${Math.round(lifetimeLeftOf(stream, now) * 100)}%` }} />
+            </span>
+          </>
+        ) : (
+          "—"
+        )}
+      </TableCell>
+      <TableCell className="text-right">{priceOf(stream.Bid)}</TableCell>
+      <TableCell className="text-right">{priceOf(stream.Ask)}</TableCell>
+      <TableCell className="text-right">
+        {stream.TheoreticalValue > 0 ? formatters.price.format(stream.TheoreticalValue) : "—"}
+      </TableCell>
+      <TableCell className="text-right">
+        <EdgeInTicks stream={stream} />
+      </TableCell>
+      <TableCell className="whitespace-nowrap">
+        {stream.Mode === "Manual"
+          ? t("blotter.manual")
+          : t("blotter.automatic", { halfSpread: stream.HalfSpreadInTicks, skew: stream.SkewInTicks })}
+      </TableCell>
+    </TableRow>
+  );
 
   return (
     <section className="quote-blotter" aria-label={t("blotter.title")}>
@@ -1000,7 +1067,7 @@ export function QuoteBlotter({
           {t("blotter.failed", { reason: failure })}
         </p>
       )}
-      {shownStreams.length === 0 ? (
+      {openStreams.length === 0 && settledToday.length === 0 ? (
         <p className="panel-hint">{t("blotter.empty")}</p>
       ) : (
         <div className="quote-blotter-body">
@@ -1020,82 +1087,23 @@ export function QuoteBlotter({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shownStreams.map((stream, index) => (
-                <Fragment key={stream.RequestId}>
-                  {index === 0 && isOpen(stream) && (
-                    <TableRow className="blotter-group">
-                      <TableCell colSpan={10}>{t("blotter.openSection", { count: sections.open.length })}</TableCell>
-                    </TableRow>
-                  )}
-                  {startsTheSettledSection(shownStreams, index) && (
-                    <TableRow className="blotter-group">
-                      <TableCell colSpan={10}>
-                        {t("blotter.settledSection", { count: sections.settled.length })}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                  <TableRow
-                    data-state={isOpen(stream) ? "open" : "settled"}
-                    data-request-id={stream.RequestId}
-                    aria-selected={selected?.RequestId === stream.RequestId}
-                    className={`blotter-row blotter-row--${urgencyOf(stream, now)}`}
-                  >
-                    <TableCell className="blotter-client" title={stream.ClientId}>
-                      {clientLabelOf(stream)}
-                      <ClientStanding clientId={stream.ClientId} streams={streams} tiers={clientTiers} />
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <button
-                        type="button"
-                        className="blotter-open"
-                        onClick={() => setSelectedRequestId(stream.RequestId)}
-                      >
-                        <OptionDescription stream={stream} />
-                      </button>
-                    </TableCell>
-                    <TableCell className="text-right">{formatters.amount.format(amountOf(stream.Quantity))}</TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <Badge variant={isOpen(stream) ? "default" : "secondary"}>
-                        {t(`quotes.status.${stream.Status}`)}
-                      </Badge>
-                      {stream.Status === "Rejected" && stream.RejectionReason && (
-                        <span className="blotter-trade"> {rejectionReasonShown(stream.RejectionReason, t)}</span>
-                      )}
-                      {stream.TradeSide && stream.TradePrice && (
-                        <span className="blotter-trade">
-                          {" "}
-                          {t(`quotes.side.${stream.TradeSide}`)} {priceOf(stream.TradePrice)}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right blotter-time-left">
-                      {isOpen(stream) ? (
-                        <>
-                          {t("blotter.secondsLeft", { count: timeLeftInSeconds(stream, now) })}
-                          <span className="blotter-countdown" aria-hidden="true">
-                            <span style={{ inlineSize: `${Math.round(lifetimeLeftOf(stream, now) * 100)}%` }} />
-                          </span>
-                        </>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">{priceOf(stream.Bid)}</TableCell>
-                    <TableCell className="text-right">{priceOf(stream.Ask)}</TableCell>
-                    <TableCell className="text-right">
-                      {stream.TheoreticalValue > 0 ? formatters.price.format(stream.TheoreticalValue) : "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <EdgeInTicks stream={stream} />
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {stream.Mode === "Manual"
-                        ? t("blotter.manual")
-                        : t("blotter.automatic", { halfSpread: stream.HalfSpreadInTicks, skew: stream.SkewInTicks })}
-                    </TableCell>
-                  </TableRow>
-                </Fragment>
-              ))}
+              {openStreams.length > 0 && (
+                <TableRow className="blotter-group">
+                  <TableCell colSpan={10}>{t("blotter.openSection", { count: openStreams.length })}</TableCell>
+                </TableRow>
+              )}
+              {openStreams.map(rowOf)}
+              {settledToday.length > 0 && (
+                <SettledTodayHeader
+                  settledToday={settledToday.length}
+                  shown={settledShown.length}
+                  isExpanded={isSettledExpanded}
+                  onToggle={() => setSettledChoice(!isSettledExpanded)}
+                  search={settledSearch}
+                  onSearch={setSettledSearch}
+                />
+              )}
+              {settledShown.map(rowOf)}
             </TableBody>
           </Table>
           {selected && (

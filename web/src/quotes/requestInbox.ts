@@ -17,16 +17,50 @@ export function lifetimeLeftOf(stream: QuoteStreamMessage, now: number): number 
   return Math.min(1, Math.max(0, (stream.ExpiresAtUnixMilliseconds - now) / lifetime));
 }
 
-export type InboxSections = { open: QuoteStreamMessage[]; settled: QuoteStreamMessage[] };
-
-export function inboxSectionsOf(ordered: readonly QuoteStreamMessage[]): InboxSections {
-  return { open: ordered.filter(isOpen), settled: ordered.filter((stream) => !isOpen(stream)) };
+export function settledAtOf(stream: Pick<QuoteStreamMessage, "Decisions" | "ExpiresAtUnixMilliseconds">): number {
+  const decidedAt = stream.Decisions.map((decision) => decision.AtUnixMilliseconds);
+  return decidedAt.length === 0 ? stream.ExpiresAtUnixMilliseconds : Math.max(...decidedAt);
 }
 
-export function startsTheSettledSection(ordered: readonly QuoteStreamMessage[], index: number): boolean {
-  const stream = ordered[index];
-  const previous = index > 0 ? ordered[index - 1] : undefined;
-  return stream !== undefined && !isOpen(stream) && (previous === undefined || isOpen(previous));
+export function startOfTheDayOf(now: number): number {
+  const day = new Date(now);
+  day.setHours(0, 0, 0, 0);
+  return day.getTime();
+}
+
+export function settledTodayOf(streams: readonly QuoteStreamMessage[], now: number): QuoteStreamMessage[] {
+  const startOfToday = startOfTheDayOf(now);
+  return streams.filter((stream) => !isOpen(stream) && settledAtOf(stream) >= startOfToday);
+}
+
+const searchable = (text: string) =>
+  text
+    .normalize("NFD")
+    .replaceAll(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+export function inboxSearchTextOf(stream: QuoteStreamMessage, statusLabel: string): string {
+  const legs = stream.Legs.map((leg) => `${leg.Strike} ${leg.Right} ${leg.ExpiryDate}`);
+  return searchable(
+    [
+      clientLabelOf(stream),
+      stream.ClientId,
+      stream.UnderlyingSymbol,
+      stream.ExpiryDate,
+      stream.Strike,
+      stream.Right,
+      stream.StrategyName,
+      ...legs,
+      statusLabel,
+    ].join(" "),
+  );
+}
+
+export function matchesInboxSearch(searchText: string, query: string): boolean {
+  return searchable(query)
+    .split(/\s+/)
+    .filter((word) => word.length > 0)
+    .every((word) => searchText.includes(word));
 }
 
 export function clientLabelOf(stream: Pick<QuoteStreamMessage, "ClientId" | "ClientName">): string {

@@ -30,7 +30,7 @@ const WorkspaceHost = lazy(() =>
 
 export const clientSections = ["markets", "trade", "portfolio", "workspaces", "activity"] as const;
 
-const clientWidgets: readonly WidgetKind[] = ["chain", "ownTrades", "markets"];
+const clientWidgets: readonly WidgetKind[] = ["chain", "ownTrades", "portfolio", "markets"];
 export type ClientSection = (typeof clientSections)[number];
 
 const defaultUnderlyingSymbol = "BTC";
@@ -140,7 +140,10 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
                 offeredKinds={clientWidgets}
                 renderWidget={(kind) => {
                   if (kind === "ownTrades") {
-                    return <OwnTrades onTrade={showTrade} onShowChain={showChain} />;
+                    return <OwnTrades onTrade={showTrade} onShowChain={showChain} withPortfolio={false} />;
+                  }
+                  if (kind === "portfolio") {
+                    return <OwnPortfolioPage onTrade={showTrade} onShowChain={showChain} />;
                   }
                   if (kind === "markets") {
                     return <MarketsView underlyingSymbol={selection.underlyingSymbol} />;

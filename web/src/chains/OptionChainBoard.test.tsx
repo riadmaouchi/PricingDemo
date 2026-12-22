@@ -18,7 +18,7 @@ const captured = vi.hoisted(() => ({}) as Captured);
 
 const capture = (name: string) => (props: Record<string, unknown>) => {
   captured[name] = props;
-  return <div data-testid={name} />;
+  return <div data-testid={name}>{props.tools as ReactNode}</div>;
 };
 
 vi.mock("./ChainGrid", () => ({ default: capture("chain-grid") }));
@@ -30,6 +30,7 @@ vi.mock("./ChainOpportunities", () => ({
 vi.mock("./OptionInspector", () => ({ OptionInspector: capture("inspector") }));
 vi.mock("../quotes/QuoteTicket", () => ({ QuoteTicket: capture("quote-ticket") }));
 
+await Promise.all([import("./SpotIndexMenu"), import("./PricingParametersMenu")]);
 const { OptionChainBoard } = await import("./OptionChainBoard");
 
 const formatters = formattersFor("fr");

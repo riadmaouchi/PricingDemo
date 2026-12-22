@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { forwardShownAgainst, forwardStepOf, priceDecimalsOf } from "./chainPrecision";
+import { forwardShownAgainst, forwardStepOf, priceDecimalsOf, shownPriceDecimalsOf } from "./chainPrecision";
 
 describe("chain precision", () => {
+  it("shows a price of one or more with at most four decimals, whatever its tick, and a smaller price with every decimal of its tick", () => {
+    expect(shownPriceDecimalsOf(2_761.6225, 0.00000001)).toBe(4);
+    expect(shownPriceDecimalsOf(-1, 0.00001)).toBe(4);
+    expect(shownPriceDecimalsOf(2_761.6, 0.1)).toBe(2);
+    expect(shownPriceDecimalsOf(0.0012, 0.0001)).toBe(4);
+    expect(shownPriceDecimalsOf(0.00000123, 0.00000001)).toBe(8);
+  });
+
   it("shows a price with the decimals of its tick, never fewer than cents", () => {
     expect(priceDecimalsOf(5)).toBe(2);
     expect(priceDecimalsOf(0.0001)).toBe(4);

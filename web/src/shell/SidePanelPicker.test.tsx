@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import i18next from "i18next";
 import { ChainWorkspace } from "./ChainWorkspace";
 import { SidePanelPicker } from "./SidePanelPicker";
@@ -8,13 +8,32 @@ describe("side panel", () => {
     const onSidePanel = vi.fn();
     render(<SidePanelPicker sidePanel="none" onSidePanel={onSidePanel} />);
 
-    const picker = screen.getByRole("radiogroup", { name: i18next.t("panels.sidePanel") });
-    expect(picker).toHaveTextContent(i18next.t("panels.none"));
-    fireEvent.click(
-      screen.getByRole("radio", { name: i18next.t("panels.beside", { view: i18next.t("topBar.sheetsView") }) }),
-    );
+    const picker = screen.getByRole("combobox", { name: i18next.t("panels.sidePanel") });
+    expect(picker).toHaveValue("none");
+    expect(
+      within(picker)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual([
+      i18next.t("panels.none"),
+      i18next.t("topBar.sheetsView"),
+      i18next.t("topBar.quoteRequestsView"),
+      i18next.t("topBar.positionsView"),
+    ]);
+    fireEvent.change(picker, { target: { value: "sheets" } });
 
     expect(onSidePanel).toHaveBeenCalledWith("sheets");
+  });
+
+  it("ignores a value that names no panel", () => {
+    const onSidePanel = vi.fn();
+    render(<SidePanelPicker sidePanel="positions" onSidePanel={onSidePanel} />);
+
+    fireEvent.change(screen.getByRole("combobox", { name: i18next.t("panels.sidePanel") }), {
+      target: { value: "nowhere" },
+    });
+
+    expect(onSidePanel).not.toHaveBeenCalled();
   });
 
   it("shows the board and the side panel with a separator to resize them", () => {

@@ -4,6 +4,38 @@ import { type InOneLanguage, inOneLanguage, type MessageTree } from "./messages"
 const clientMessageTree = {
   client: {
     brand: { fr: "Options", en: "Options" },
+    inWords: {
+      label: { fr: "Demander un prix en toutes lettres", en: "Ask for a price in words" },
+      placeholder: { fr: "achat 10 BTC déc 70k calls", en: "buy 10 BTC Dec 70k calls" },
+      read: { fr: "Lire", en: "Read" },
+      openTicket: { fr: "Ouvrir le ticket", en: "Open the ticket" },
+      understood: { fr: "Compris : {{request}}", en: "Understood: {{request}}" },
+      buy: { fr: "achat de {{contracts}}", en: "buy {{contracts}}" },
+      sell: { fr: "vente de {{contracts}}", en: "sell {{contracts}}" },
+      either: { fr: "{{contracts}} contrats, achat ou vente", en: "{{contracts}} contracts, buy or sell" },
+      missing: { fr: "Il manque : {{fields}}.", en: "Missing: {{fields}}." },
+      fields: {
+        underlying: { fr: "le sous-jacent", en: "the underlying" },
+        expiry: { fr: "l'échéance", en: "the expiry" },
+        strike: { fr: "le strike", en: "the strike" },
+        right: { fr: "call ou put", en: "call or put" },
+      },
+      unread: { fr: "Mots non compris : {{words}}.", en: "Words not understood: {{words}}." },
+      strategy: {
+        fr: "Les stratégies se construisent dans le ticket : il s'ouvre sur la première jambe.",
+        en: "Strategies are built in the ticket: it opens on the first leg.",
+      },
+      noUnderlying: { fr: "Aucune option listée sur {{underlying}}.", en: "No option is listed on {{underlying}}." },
+      noExpiry: {
+        fr: "Aucune échéance de {{underlying}} ne correspond à ce mois.",
+        en: "No expiry of {{underlying}} matches that month.",
+      },
+      noStrike: {
+        fr: "Le strike {{strike}} n'est pas listé ; les plus proches : {{nearest}}.",
+        en: "Strike {{strike}} is not listed; the nearest: {{nearest}}.",
+      },
+      waiting: { fr: "Recherche de l'option…", en: "Finding the option…" },
+    },
     chain: {
       hideTicket: { fr: "Réduire le ticket", en: "Collapse the ticket" },
       showTicket: { fr: "Ouvrir le ticket", en: "Open the ticket" },
@@ -208,6 +240,37 @@ const clientMessageTree = {
             en: "The ticket says what you pay, the most you can lose and where you profit; nothing trades without your action.",
           },
         },
+      },
+    },
+    notifications: {
+      title: { fr: "Notifications", en: "Notifications" },
+      open: { fr: "Notifications", en: "Notifications" },
+      openWithUnread_one: { fr: "Notifications · {{count}} non lue", en: "Notifications · {{count}} unread" },
+      openWithUnread_other: { fr: "Notifications · {{count}} non lues", en: "Notifications · {{count}} unread" },
+      empty: {
+        fr: "Rien pour l'instant : vos demandes de prix apparaîtront ici.",
+        en: "Nothing yet: your requests for a price will show here.",
+      },
+      markAllRead: { fr: "Tout marquer comme lu", en: "Mark all as read" },
+      browserOn: { fr: "Recevoir les notifications du navigateur", en: "Get browser notifications" },
+      browserOff: { fr: "Arrêter les notifications du navigateur", en: "Stop browser notifications" },
+      browserBlocked: {
+        fr: "Le navigateur bloque les notifications de ce site.",
+        en: "The browser blocks notifications from this site.",
+      },
+      rejectedBecause: {
+        fr: "{{option}} : refusée par le desk, {{reason}}",
+        en: "{{option}}: declined by the desk, {{reason}}",
+      },
+      kinds: {
+        sent: { fr: "{{option}} : demande envoyée", en: "{{option}}: request sent" },
+        priced: { fr: "{{option}} : votre prix est arrivé", en: "{{option}}: your price has arrived" },
+        pulled: { fr: "{{option}} : prix retiré par le desk", en: "{{option}}: price pulled by the desk" },
+        resumed: { fr: "{{option}} : prix de retour", en: "{{option}}: price back" },
+        traded: { fr: "{{option}} : trade confirmé", en: "{{option}}: trade confirmed" },
+        rejected: { fr: "{{option}} : refusée par le desk", en: "{{option}}: declined by the desk" },
+        expired: { fr: "{{option}} : demande expirée", en: "{{option}}: request expired" },
+        cancelled: { fr: "{{option}} : demande annulée", en: "{{option}}: request cancelled" },
       },
     },
     glossary: {

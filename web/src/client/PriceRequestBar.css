@@ -1,0 +1,41 @@
+.price-request-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+}
+
+.price-request-bar-label {
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.price-request-bar-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.price-request-bar-outcome {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+
+.price-request-bar-outcome p {
+  margin: 0;
+}
+
+.price-request-bar-understood {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  color: var(--text);
+}

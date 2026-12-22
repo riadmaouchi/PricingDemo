@@ -1,0 +1,35 @@
+.settled-today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.settled-today-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.settled-today-chevron {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.settled-today-toggle[aria-expanded="true"] .settled-today-chevron {
+  transform: rotate(45deg);
+}
+
+.settled-today-search {
+  max-inline-size: 16rem;
+  block-size: 1.75rem;
+}

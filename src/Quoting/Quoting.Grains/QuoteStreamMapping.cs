@@ -128,7 +128,25 @@ public static class QuoteStreamMapping
             stream.ClientName,
             stream.HedgesDelta,
             stream.Trade?.DeltaHedge is { } hedge ? new DeltaHedgeView(hedge.Side.ToString(), hedge.Units, hedge.Price) : null,
-            stream.ManualLegQuotes is { } legQuotes ? [.. legQuotes.Select(quote => new LegQuoteLine(quote.OptionId, quote.Bid, quote.Ask))] : null);
+            stream.ManualLegQuotes is { } legQuotes ? [.. legQuotes.Select(quote => new LegQuoteLine(quote.OptionId, quote.Bid, quote.Ask))] : null,
+            stream.LastLookOf());
+
+    public static LastLookView LastLookOf(this QuoteStream stream) =>
+        new(
+            stream.QuoteValidity,
+            stream.MarketDataTolerance,
+            [
+                .. stream.LastLookHits.Select(hit => new LastLookHitLine(
+                    hit.At,
+                    hit.Side.ToString(),
+                    hit.SeenVersion,
+                    hit.SeenPrice,
+                    hit.ServedVersion,
+                    hit.ServedPrice,
+                    hit.Outcome.ToString(),
+                    hit.ImprovementForTheClient,
+                    hit.Refusal?.ToString())),
+            ]);
 
     public static TradeExecuted ToEvent(this Trade trade, LegFill fill) =>
         new(

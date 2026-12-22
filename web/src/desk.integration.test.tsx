@@ -272,6 +272,8 @@ describe("pricing desk", () => {
 
     await push(snapshot("BTC", "2026-12-04", 1, 60_120.5, 2_450));
     expect(screen.getByTestId("spot-price")).toHaveTextContent(/60\s120,50/);
+    expect(screen.getByTestId("spot-price").closest(".top-bar")).not.toBeNull();
+    expect(document.querySelector(".board > .ticker")).toBeNull();
     const inspector = await screen.findByRole(
       "region",
       { name: "Détail de l'option" },
@@ -319,7 +321,9 @@ describe("pricing desk", () => {
     fireEvent.click(await screen.findByRole("radio", { name: /25 déc\./ }));
     await waitFor(() => expect(latestStream()).toMatchObject({ expiryDate: "2026-12-25" }));
 
-    expect(pricingEngine.connectionsTo.filter((url) => url === "/hubs/option-chains")).toHaveLength(1);
+    expect(
+      pricingEngine.connectionsTo.filter((url) => new URL(url, location.href).pathname === "/hubs/option-chains"),
+    ).toHaveLength(1);
   });
 
   it("streams the expiry the trader clicks in the strip", async () => {
@@ -526,8 +530,34 @@ describe("pricing desk", () => {
       within(workspace)
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["un widget…", "Chaîne d'options", "Mes trades", "Marchés"]);
+    ).toEqual(["un widget…", "Chaîne d'options", "Mes trades", "Portefeuille", "Marchés"]);
     expect(screen.getByRole("navigation", { name: "Échéances" })).toBeInTheDocument();
+  });
+
+  it("puts the designed portfolio page of a client in its portfolio workspace, beside the markets", async () => {
+    signedInRoles.current = ["client"];
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ClientApp />
+      </QueryClientProvider>,
+    );
+    const navigation = await screen.findByRole("navigation", { name: "Navigation" });
+    fireEvent.click(within(navigation).getByRole("button", { name: "Espaces" }));
+    const workspace = await screen.findByRole(
+      "region",
+      { name: "Espaces de travail" },
+      { timeout: lazyPanelTimeoutInMilliseconds },
+    );
+
+    fireEvent.click(within(workspace).getByRole("tab", { name: "Portefeuille" }));
+
+    const portfolio = await within(workspace).findAllByRole(
+      "region",
+      { name: "Portefeuille" },
+      { timeout: lazyPanelTimeoutInMilliseconds },
+    );
+    expect(portfolio.map((region) => region.className)).toEqual(["workspace-widget-frame", "own-trades"]);
+    expect(within(workspace).getAllByRole("region", { name: "Marchés" }).length).toBeGreaterThan(0);
   });
 
   it("leaves no accessibility violation axe can find without a layout in every section of the client site, the price ticket open", async () => {

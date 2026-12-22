@@ -1,6 +1,7 @@
 export type TabRequest =
   | { kind: "invoke"; id: string; hub: string; method: string; args: unknown[] }
   | { kind: "stream"; id: string; hub: string; method: string; args: unknown[] }
+  | { kind: "connect"; id: string; hub: string }
   | { kind: "cancel"; id: string }
   | { kind: "leave" };
 

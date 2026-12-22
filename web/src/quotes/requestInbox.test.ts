@@ -4,10 +4,13 @@ import {
   clientLabelOf,
   expiringWithinMilliseconds,
   inboxOrder,
-  inboxSectionsOf,
+  inboxSearchTextOf,
   lifetimeLeftOf,
+  matchesInboxSearch,
   priceAgainstTheMarketOf,
-  startsTheSettledSection,
+  settledAtOf,
+  settledTodayOf,
+  startOfTheDayOf,
   timeLeftInSeconds,
   titleWithUnseen,
   urgencyOf,
@@ -34,21 +37,53 @@ describe("request inbox", () => {
     expect(lifetimeLeftOf({ ...open, Decisions: [{ ...requested, AtUnixMilliseconds: now + 90_000 }] }, now)).toBe(0);
   });
 
-  it("splits the inbox into requests to answer and settled ones, and marks where the settled ones start", () => {
-    const open = quoteStream({ RequestId: "open" });
-    const pulled = quoteStream({ RequestId: "pulled", Status: "Pulled" });
-    const traded = quoteStream({ RequestId: "traded", Status: "Accepted" });
-    const expired = quoteStream({ RequestId: "expired", Status: "Expired" });
-    const ordered = [open, pulled, traded, expired];
+  it("dates a settled request by its last decision, or by its expiry when it has none", () => {
+    const decided = (at: number) => ({ AtUnixMilliseconds: at, DecidedBy: "ada", Kind: "Traded" as const, Detail: "" });
+    const stream = quoteStream({
+      ExpiresAtUnixMilliseconds: now + 5_000,
+      Decisions: [decided(now - 9_000), decided(now - 2_000)],
+    });
 
-    const sections = inboxSectionsOf(ordered);
+    expect(settledAtOf(stream)).toBe(now - 2_000);
+    expect(settledAtOf({ ...stream, Decisions: [] })).toBe(now + 5_000);
+  });
 
-    expect(sections.open.map((stream) => stream.RequestId)).toEqual(["open", "pulled"]);
-    expect(sections.settled.map((stream) => stream.RequestId)).toEqual(["traded", "expired"]);
-    expect(ordered.map((_, index) => startsTheSettledSection(ordered, index))).toEqual([false, false, true, false]);
-    expect(startsTheSettledSection([traded], 0)).toBe(true);
-    expect(startsTheSettledSection([open], 0)).toBe(false);
-    expect(startsTheSettledSection([], 0)).toBe(false);
+  it("keeps in today's section the requests settled since the start of the day, never an open one", () => {
+    const startOfToday = startOfTheDayOf(now);
+    const settledAt = (at: number, status: "Accepted" | "Streaming") =>
+      quoteStream({
+        RequestId: `${status}-${at}`,
+        Status: status,
+        Decisions: [{ AtUnixMilliseconds: at, DecidedBy: "ada", Kind: "Requested", Detail: "" }],
+      });
+    const today = settledAt(startOfToday, "Accepted");
+    const yesterday = settledAt(startOfToday - 1, "Accepted");
+    const open = settledAt(startOfToday + 1_000, "Streaming");
+
+    expect(new Date(startOfToday).getHours()).toBe(0);
+    expect(startOfToday).toBeLessThanOrEqual(now);
+    expect(now - startOfToday).toBeLessThan(86_400_000);
+    expect(settledTodayOf([today, yesterday, open], now)).toEqual([today]);
+  });
+
+  it("finds a settled request by its client, its option or its status, every word, whatever the case or accents", () => {
+    const stream = quoteStream({
+      ClientId: "ef7d2480-1e00-4cc0",
+      ClientName: "Acme Capital",
+      UnderlyingSymbol: "BTC",
+      ExpiryDate: "2026-12-25",
+      Strike: "45000",
+      Right: "Call",
+      StrategyName: "Option",
+    });
+    const text = inboxSearchTextOf(stream, "Réglée");
+
+    for (const query of ["acme", "ACME btc", "45000 call", "2026-12-25", "ef7d2480", "reglee", "  "]) {
+      expect(matchesInboxSearch(text, query), query).toBe(true);
+    }
+    for (const query of ["eth", "acme put", "Expirée"]) {
+      expect(matchesInboxSearch(text, query), query).toBe(false);
+    }
   });
 
   it("names a client by the name it signed in with, or by the start of its identifier", () => {

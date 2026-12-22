@@ -102,6 +102,34 @@ public sealed class QuoteStreamMessageTests
     }
 
     [Fact]
+    public void A_client_without_a_redistribution_licence_sees_neither_side_of_the_screen_nor_the_size_ticks()
+    {
+        var message = View().ToClientMessage(showsVenueQuotes: false);
+
+        (message.ScreenBid, message.ScreenAsk, message.SizeTicksOnBid, message.SizeTicksOnAsk).ShouldBe((null, null, 0, 0));
+    }
+
+    [Fact]
+    public void A_single_leg_package_traded_tells_the_screen_mid_like_the_option_itself()
+    {
+        var leg = new LegPricingView(Guid.NewGuid(), 3_601.3, 0.52, 1_000, 60_400, 60_000, 7, "Smile", null, ScreenBid: 3_590m, ScreenAsk: 3_620m);
+        var singleLeg = new StrategyLegRequest(leg.OptionId, 60_000m, "Call", 1, "Buy");
+        var traded = View() with { Status = "Accepted", TradeSide = "Buy", TradePrice = 3_612m, PricedWith = [leg], Legs = [singleLeg] };
+
+        traded.ToDeskMessage().ScreenMidAtTrade.ShouldBe("3605");
+    }
+
+    [Fact]
+    public void Automatic_pricing_rules_saved_before_client_tiers_existed_read_as_no_tier_at_all()
+    {
+        var saved = new AutoPricingRulesView([], IsFromConfiguration: true, ChangedBy: null, ChangedAt: null);
+
+        AutoPricingRulesMessage.Of(saved).ClientTiers.ShouldBeEmpty();
+        AutoPricingRulesMessage.Of(saved with { ClientTiers = [new ClientTierLine("client-1", "Gold")] }).ClientTiers
+            .ShouldBe([new ClientTierMessage("client-1", "Gold")]);
+    }
+
+    [Fact]
     public void Automatic_pricing_rules_are_read_only_when_every_rule_is_present_and_its_quantity_is_a_number()
     {
         var lines = AutoPricingRuleMessage.ToLines([RuleFor("BTC", "2.5"), RuleFor(null, "10")]).ShouldNotBeNull();
@@ -133,5 +161,28 @@ public sealed class QuoteStreamMessageTests
 
         message.Exposure.ShouldBeEmpty();
         (message.NetVegaPerVolatilityPoint, message.MaximumNetDollarDeltaPerUnderlying, message.MaximumNetVegaPerVolatilityPoint).ShouldBe(("1.5", "5000000", "250000.5"));
+    }
+
+    [Fact]
+    public void Only_the_desk_reads_the_last_look_of_a_request_its_settings_and_each_hit_in_invariant_text()
+    {
+        var lastLook = new LastLookView(
+            TimeSpan.FromSeconds(2),
+            TimeSpan.FromSeconds(10),
+            [
+                new LastLookHitLine(ValuedAt, "Buy", 1, 3_615m, 2, 3_610.5m, "AcceptedAtABetterPrice", 4.5m, null),
+                new LastLookHitLine(ValuedAt.AddSeconds(1), "Sell", 2, 3_590m, null, null, "Refused", null, "MarketDataStale"),
+            ]);
+        var view = View() with { LastLook = lastLook };
+
+        var sent = view.ToDeskMessage().LastLook.ShouldNotBeNull();
+        (sent.QuoteValidityMilliseconds, sent.MarketDataToleranceMilliseconds).ShouldBe((2_000L, 10_000L));
+        sent.Hits.ShouldBe([
+            new LastLookHitMessage(ValuedAt.ToUnixTimeMilliseconds(), "Buy", 1, "3615", 2, "3610.5", "AcceptedAtABetterPrice", "4.5", null),
+            new LastLookHitMessage(ValuedAt.AddSeconds(1).ToUnixTimeMilliseconds(), "Sell", 2, "3590", null, null, "Refused", null, "MarketDataStale"),
+        ]);
+        view.ToMessage().LastLook.ShouldBeNull();
+        view.ToClientMessage(showsVenueQuotes: true).LastLook.ShouldBeNull();
+        View().ToDeskMessage().LastLook.ShouldBeNull();
     }
 }

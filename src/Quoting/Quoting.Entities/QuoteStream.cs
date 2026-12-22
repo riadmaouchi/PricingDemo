@@ -34,7 +34,9 @@ public sealed class QuoteStream
     public const string Desk = "desk";
     public const int MaximumRejectionReasonLength = 200;
     public const int KeptDecisions = 100;
+    public const int KeptLastLookHits = 20;
     private readonly List<StreamDecision> decisions = [];
+    private readonly List<LastLookHit> lastLookHits = [];
     private readonly TimeSpan quoteValidity;
     private decimal? manualBid;
     private decimal? manualAsk;
@@ -112,6 +114,7 @@ public sealed class QuoteStream
         LegFills = snapshot.LegFills;
         RejectionReason = snapshot.RejectionReason;
         decisions.AddRange(snapshot.Decisions);
+        lastLookHits.AddRange(snapshot.LastLookHits ?? []);
         VolatilityShift = snapshot.VolatilityShift;
         HedgesDelta = snapshot.HedgesDelta;
         this.quoteValidity = quoteValidity;
@@ -146,7 +149,8 @@ public sealed class QuoteStream
             VolatilityShift,
             ClientName,
             HedgesDelta,
-            ManualLegQuotes);
+            ManualLegQuotes,
+            [.. lastLookHits]);
 
     public Guid RequestId { get; }
 
@@ -183,6 +187,12 @@ public sealed class QuoteStream
     public string? RejectionReason { get; private set; }
 
     public IReadOnlyList<StreamDecision> Decisions => decisions;
+
+    public IReadOnlyList<LastLookHit> LastLookHits => lastLookHits;
+
+    public TimeSpan QuoteValidity => quoteValidity;
+
+    public TimeSpan MarketDataTolerance => marketDataTolerance;
 
     public bool IsPricedOnlyBy(string author) =>
         Mode == PricingMode.Automatic
@@ -423,6 +433,7 @@ public sealed class QuoteStream
             if (refused != AcceptanceRejection.NotStreaming)
             {
                 Record(now, ClientId, StreamDecisionKind.HitRefused, Invariant($"{side} v{quoteVersion}: {refused}"));
+                RecordLastLook(new LastLookHit(now, side, quoteVersion, seenPrice, CurrentQuote?.Version, CurrentQuote?.PriceFor(side), refused));
             }
 
             return Acceptance.Rejected(refused);
@@ -437,6 +448,7 @@ public sealed class QuoteStream
             : Strategy.Allocate(tradeId, side, traded, price, lastLegInputs);
         CurrentQuote = null;
         Record(now, ClientId, StreamDecisionKind.Traded, Invariant($"{side} {traded} at {price} (v{quote.Version})"));
+        RecordLastLook(new LastLookHit(now, side, quoteVersion, seenPrice, quote.Version, price, null));
         return new Acceptance(Trade, null);
     }
 
@@ -499,6 +511,16 @@ public sealed class QuoteStream
         }
 
         decisions.Add(new StreamDecision(at, decidedBy, kind, detail));
+    }
+
+    private void RecordLastLook(LastLookHit hit)
+    {
+        if (lastLookHits.Count == KeptLastLookHits)
+        {
+            lastLookHits.RemoveAt(0);
+        }
+
+        lastLookHits.Add(hit);
     }
 
     private static string Invariant(FormattableString text) => FormattableString.Invariant(text);

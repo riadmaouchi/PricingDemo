@@ -17,7 +17,6 @@ const deskMessages = {
   panels: {
     sidePanel: { fr: "Panneau à côté de la chaîne", en: "Panel beside the chain" },
     none: { fr: "Aucun", en: "None" },
-    beside: { fr: "{{view}} à côté", en: "{{view}} beside" },
     resize: { fr: "Redimensionner les panneaux", en: "Resize the panels" },
   },
   topBar: {
@@ -114,6 +113,11 @@ const deskMessages = {
     puts: { fr: "PUTS", en: "PUTS" },
     strike: { fr: "Strike", en: "Strike" },
     theoretical: { fr: "Théorique", en: "Theoretical" },
+    families: {
+      market: { fr: "Marché", en: "Market" },
+      model: { fr: "Modèle", en: "Model" },
+      greeks: { fr: "Grecs", en: "Greeks" },
+    },
   },
   measures: {
     TheoreticalValue: { fr: "Théorique", en: "Theoretical" },
@@ -169,6 +173,7 @@ const deskMessages = {
     buy: { fr: "Achat", en: "Buy" },
     sell: { fr: "Vente", en: "Sell" },
     threshold: { fr: "Signal à partir de", en: "Signal from" },
+    thresholdShort: { fr: "Signal", en: "Signal" },
     thresholdHelp: {
       fr: "Écart minimal, en ticks au-delà du bid ou de l'ask, pour afficher un signal : il couvre frais et glissement. 0 = dès que le théorique sort de la fourchette.",
       en: "Minimum edge, in ticks beyond the bid or ask, before a signal shows: it covers fees and slippage. 0 = as soon as the theoretical value leaves the spread.",
@@ -225,6 +230,14 @@ const deskMessages = {
   },
   smile: {
     title: { fr: "Smile de volatilité — marché face au modèle", en: "Volatility smile — market versus model" },
+    clipped_one: {
+      fr: "{{count}} cotation hors de l'échelle, marquée sur le bord",
+      en: "{{count}} quote beyond the scale, marked on the edge",
+    },
+    clipped_other: {
+      fr: "{{count}} cotations hors de l'échelle, marquées sur le bord",
+      en: "{{count}} quotes beyond the scale, marked on the edge",
+    },
     strike: { fr: "Strike", en: "Strike" },
     noMarket: {
       fr: "Pas encore de cotation de marché pour cette échéance.",

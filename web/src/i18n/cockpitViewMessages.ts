@@ -45,9 +45,12 @@ const cockpitViewMessageTree = {
       },
       days_one: { fr: "{{count}} jour", en: "{{count}} day" },
       days_other: { fr: "{{count}} jours", en: "{{count}} days" },
+      openChain: { fr: "Ouvrir la chaîne {{expiry}}", en: "Open the chain {{expiry}}" },
       columns: {
         expiry: { fr: "Échéance", en: "Expiry" },
-        atTheMoney: { fr: "ATM", en: "ATM" },
+        atTheMoney: { fr: "ATM marché", en: "Market ATM" },
+        deskMarks: { fr: "Mark ATM desk (pts)", en: "Desk ATM mark (pts)" },
+        deskAtTheMoney: { fr: "ATM desk", en: "Desk ATM" },
         riskReversal: { fr: "RR 25Δ (pts)", en: "RR 25Δ (pts)" },
         butterfly: { fr: "BF 25Δ (pts)", en: "BF 25Δ (pts)" },
       },
@@ -110,10 +113,6 @@ const cockpitViewMessageTree = {
       none: { fr: "Aucun trade mesuré", en: "No trade marked out" },
     },
     pass: { fr: "Passer", en: "Pass" },
-    shortcutsHint: {
-      fr: "Clavier : J / K pour changer de demande, X pour retirer ou reprendre son prix, ← / → pour le décaler d'un tick, P pour le prix manuel, R pour rejeter",
-      en: "Keyboard: J / K to move between requests, X to pull or resume its price, ← / → to move it by a tick, P for a manual price, R to reject",
-    },
     inventory: {
       fr: "Position du desk sur cette option : {{quantity}} · skew conseillé {{skew}} tick(s)",
       en: "Desk position on this option: {{quantity}} · suggested skew {{skew}} tick(s)",
@@ -164,7 +163,11 @@ const cockpitViewMessageTree = {
     timeLeft: { fr: "Reste", en: "Left" },
     secondsLeft: { fr: "{{count}} s", en: "{{count}} s" },
     openSection: { fr: "À traiter · {{count}}", en: "To answer · {{count}}" },
-    settledSection: { fr: "Réglées · {{count}}", en: "Settled · {{count}}" },
+    settledToday: { fr: "Réglées aujourd'hui · {{count}}", en: "Settled today · {{count}}" },
+    searchSettled: { fr: "Chercher une demande réglée", en: "Search a settled request" },
+    searchSettledHint: { fr: "Client, option, statut…", en: "Client, option, status…" },
+    settledMatches_one: { fr: "{{count}} demande trouvée", en: "{{count}} request found" },
+    settledMatches_other: { fr: "{{count}} demandes trouvées", en: "{{count}} requests found" },
     edge: { fr: "Edge bid / ask", en: "Edge bid / ask" },
     ticks: { fr: "{{value}} t", en: "{{value}} t" },
     againstTheMarket: { fr: "Face au marché", en: "Against the market" },
@@ -202,6 +205,32 @@ const cockpitViewMessageTree = {
     halfSpreadTicks: { fr: "±{{count}} t", en: "±{{count}} t" },
     skewTicks: { fr: "{{count}} t", en: "{{count}} t" },
     historyTitle: { fr: "Historique", en: "History" },
+    lastLook: {
+      title: { fr: "Last look", en: "Last look" },
+      rule: {
+        fr: "Un clic est servi sur la version vue par le client, valable {{validity}} s ; sur une version plus récente seulement si son prix n'est pas moins bon pour le client ; jamais sur un marché de plus de {{tolerance}} s.",
+        en: "A hit is served on the version the client saw, valid {{validity}} s; on a later version only if its price is no worse for the client; never on market data older than {{tolerance}} s.",
+      },
+      noHit: { fr: "Aucun clic du client pour l'instant.", en: "No hit from the client yet." },
+      buy: { fr: "Achat", en: "Buy" },
+      sell: { fr: "Vente", en: "Sell" },
+      acceptedAsSeen: {
+        fr: "accepté au prix vu, {{price}} (v{{version}})",
+        en: "accepted at the price seen, {{price}} (v{{version}})",
+      },
+      acceptedBetter: {
+        fr: "accepté au prix courant {{served}} (v{{servedVersion}}), meilleur de {{improvement}} que le {{seen}} vu (v{{seenVersion}})",
+        en: "accepted at the current price {{served}} (v{{servedVersion}}), {{improvement}} better than the {{seen}} seen (v{{seenVersion}})",
+      },
+      refused: {
+        fr: "refusé : {{reason}} — vu {{seen}} (v{{seenVersion}})",
+        en: "refused: {{reason}} — seen {{seen}} (v{{seenVersion}})",
+      },
+      currentWas: {
+        fr: "prix courant {{price}} (v{{version}})",
+        en: "current price {{price}} (v{{version}})",
+      },
+    },
     showEveryDecision_one: { fr: "Voir la décision", en: "Show the decision" },
     showEveryDecision_other: { fr: "Voir les {{count}} décisions", en: "Show the {{count}} decisions" },
     showRecentDecisions_one: { fr: "Ne garder que la dernière", en: "Keep the latest only" },
@@ -216,6 +245,9 @@ const cockpitViewMessageTree = {
       en: "Quoting halted by {{by}} at {{time}}: {{reason}}",
     },
     haltedCount: { fr: "{{count}} prix retirés", en: "{{count}} prices pulled" },
+    haltReasons: {
+      noTraderPresent: { fr: "aucun trader devant le desk", en: "no trader at the desk" },
+    },
     exposure: { fr: "Exposition nette du desk", en: "Net desk exposure" },
     exposureLine: {
       fr: "{{underlying}} Δ {{delta}} $ · vega {{vega}} $/pt",

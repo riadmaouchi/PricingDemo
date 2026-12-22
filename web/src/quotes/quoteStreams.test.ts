@@ -7,6 +7,7 @@ import {
   clientPriceOf,
   countdownFraction,
   deskRefusalOf,
+  haltReasonShown,
   isMadeAgainstAScreen,
   isOpen,
   isSizeAdjusted,
@@ -145,6 +146,17 @@ describe("manual prices of a package", () => {
   it("tells a package from a single option", () => {
     expect(isStrategy(callSpread)).toBe(true);
     expect(isStrategy(quoteStream())).toBe(false);
+  });
+});
+
+describe("halts of the desk", () => {
+  it("words a halt reason the desk sends as a code, and keeps a reason a trader typed", () => {
+    const translate = (key: string) => `[${key}]`;
+
+    expect(haltReasonShown("reason:noTraderPresent", translate)).toBe("[blotter.haltReasons.noTraderPresent]");
+    expect(haltReasonShown("reason:unknownCode", translate)).toBe("reason:unknownCode");
+    expect(haltReasonShown("venue outage", translate)).toBe("venue outage");
+    expect(haltReasonShown(null, translate)).toBe("");
   });
 });
 

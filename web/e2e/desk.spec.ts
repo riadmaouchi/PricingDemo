@@ -6,6 +6,7 @@ import {
   holdToTrade,
   inspectTheStrikeNearestTheSpot,
   requestDetailOf,
+  showTheSettledRequests,
 } from "./desk";
 import { deskView, signInAsTrader } from "./signIn";
 
@@ -59,6 +60,33 @@ for (const view of ["Chaîne d'options", "Espaces", "Demandes de prix"]) {
     }
   });
 }
+
+test("the chain starts at the top: its first row within 200 px at 1600 by 900, tools in its header, no figure cut", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
+  await expect(page.locator(".top-bar").getByTestId("spot-price")).toBeVisible();
+  const smile = page.getByRole("button", { name: "Smile", exact: true });
+  if ((await smile.getAttribute("aria-pressed")) === "true") {
+    await smile.click();
+  }
+  await expect(
+    page.locator(".board-grid .ag-header").getByRole("toolbar", { name: "Disposition de la chaîne" }),
+  ).toBeVisible();
+  const firstRow = page.locator(".board-grid .ag-body .ag-row").first();
+  await expect(firstRow).toBeVisible();
+
+  const riskStripHeight = (await page.locator(".risk-strip").boundingBox())?.height ?? 0;
+  const firstRowTop = (await page.locator(".board-grid .ag-body").boundingBox())?.y ?? Number.POSITIVE_INFINITY;
+  expect(firstRowTop).toBeLessThanOrEqual(200 + Math.max(0, riskStripHeight - 38));
+  const cutFigures = await page
+    .locator(".board-grid .ag-cell-value")
+    .evaluateAll((cells) =>
+      cells.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).map((cell) => cell.textContent),
+    );
+  expect(cutFigures).toEqual([]);
+});
 
 test("a trader finds ether with the autocomplete and its nearest expiry opens", { tag: "@smoke" }, async ({ page }) => {
   await page.getByRole("combobox", { name: "Changer de sous-jacent" }).click();
@@ -292,6 +320,7 @@ test("a client opens a price ticket from the grid, buys at the ask and the desk 
   const traded = await blotterRowOf(page, ticket);
 
   await deskView(page, "Demandes de prix").click();
+  await showTheSettledRequests(page);
   await expect(traded).toContainText("Exécuté");
   await expect(traded).toContainText(/Achat \d/);
   await deskView(page, "Positions").click();
@@ -322,6 +351,7 @@ test("a client buys a call spread built from the inspected strike and the desk b
 
   const traded = await blotterRowOf(page, ticket);
   await deskView(page, "Demandes de prix").click();
+  await showTheSettledRequests(page);
   await expect(traded).toContainText("Exécuté");
   await deskView(page, "Positions").click();
   const positions = page.getByRole("region", { name: "Positions du desk" });
@@ -351,6 +381,7 @@ test("a client buys a calendar that sells the inspected call and buys it at the 
 
   const traded = await blotterRowOf(page, ticket);
   await deskView(page, "Demandes de prix").click();
+  await showTheSettledRequests(page);
   await expect(traded).toContainText("Exécuté");
 });
 
@@ -392,6 +423,7 @@ test("the trader widens, skews and then prices by hand, and the client ticket sh
     .poll(async () => amountIn((await ticket.getByRole("status").textContent())?.split(" à ")[1] ?? null))
     .toBe(manualAsk);
   await deskView(page, "Demandes de prix").click();
+  await showTheSettledRequests(page);
   await expect(request).toContainText("Exécuté");
   await expect(request).toContainText("Manuelle");
 });

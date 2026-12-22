@@ -9,9 +9,11 @@ import { AccountMenu } from "../shell/AccountMenu";
 import { type DeskTheme, type DeskThemePreference, isDarkDeskTheme } from "../shell/deskTheme";
 import { useNow } from "../shell/useNow";
 import { clientFirstWorkspaces, type WidgetKind } from "../workspaces/workspaces";
+import { ClientNotificationsProvider } from "./ClientNotifications";
 import { FirstVisitGuide } from "./FirstVisitGuide";
 import { Glossary } from "./Glossary";
 import { MarketCards } from "./MarketCards";
+import { NotificationCentre } from "./NotificationCentre";
 import { SimpleChain } from "./SimpleChain";
 
 addClientMessages();
@@ -22,6 +24,7 @@ const MarketsView = lazy(() => import("../desk/MarketsView").then((module) => ({
 const UnderlyingPicker = lazy(() =>
   import("../chains/UnderlyingPicker").then((module) => ({ default: module.UnderlyingPicker })),
 );
+const PriceRequestBar = lazy(() => import("./PriceRequestBar").then((module) => ({ default: module.PriceRequestBar })));
 const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
 
 const WorkspaceHost = lazy(() =>
@@ -30,7 +33,7 @@ const WorkspaceHost = lazy(() =>
 
 export const clientSections = ["markets", "trade", "portfolio", "workspaces", "activity"] as const;
 
-const clientWidgets: readonly WidgetKind[] = ["chain", "ownTrades", "markets"];
+const clientWidgets: readonly WidgetKind[] = ["chain", "ownTrades", "portfolio", "markets"];
 export type ClientSection = (typeof clientSections)[number];
 
 const defaultUnderlyingSymbol = "BTC";
@@ -66,105 +69,116 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
 
   return (
     <QuoteTicketsProvider>
-      <div className="client-app">
-        <header className="client-header">
-          <span className="client-brand">
-            <span className="brand-mark" aria-hidden="true">
-              ◆
+      <ClientNotificationsProvider>
+        <div className="client-app">
+          <header className="client-header">
+            <span className="client-brand">
+              <span className="brand-mark" aria-hidden="true">
+                ◆
+              </span>
+              {t("client.brand")}
             </span>
-            {t("client.brand")}
-          </span>
-          <nav aria-label={t("client.navigation")} className="client-nav">
-            {clientSections.map((candidate) => (
-              <button
-                key={candidate}
-                type="button"
-                className="client-nav-item"
-                aria-current={candidate === section ? "page" : undefined}
-                onClick={() => setSection(candidate)}
-              >
-                {t(`client.sections.${candidate}`)}
-              </button>
-            ))}
-          </nav>
-          <span className="client-header-spacer" />
-          <Glossary />
-          <AccountMenu
-            displayName={client.displayName}
-            label={t("client.account.open", { name: client.displayName })}
-            preference={preference}
-            setPreference={setPreference}
-          />
-        </header>
-        <main className="client-main">
-          {section === "markets" && (
-            <>
-              <MarketCards onOpen={(underlyingSymbol) => showChain({ underlyingSymbol, expiryDate: "" })} />
-              <Suspense fallback={<div className="grid-skeleton" />}>
-                <MarketsView underlyingSymbol={selection.underlyingSymbol} />
-              </Suspense>
-            </>
-          )}
-          {followsAChain && (
-            <div className="client-trade-pickers">
-              <Suspense fallback={<span className="client-picker-placeholder">{selection.underlyingSymbol}</span>}>
-                <UnderlyingPicker
+            <nav aria-label={t("client.navigation")} className="client-nav">
+              {clientSections.map((candidate) => (
+                <button
+                  key={candidate}
+                  type="button"
+                  className="client-nav-item"
+                  aria-current={candidate === section ? "page" : undefined}
+                  onClick={() => setSection(candidate)}
+                >
+                  {t(`client.sections.${candidate}`)}
+                </button>
+              ))}
+            </nav>
+            <span className="client-header-spacer" />
+            <NotificationCentre onShowChain={showChain} />
+            <Glossary />
+            <AccountMenu
+              displayName={client.displayName}
+              label={t("client.account.open", { name: client.displayName })}
+              preference={preference}
+              setPreference={setPreference}
+            />
+          </header>
+          <main className="client-main">
+            {section === "markets" && (
+              <>
+                <MarketCards onOpen={(underlyingSymbol) => showChain({ underlyingSymbol, expiryDate: "" })} />
+                <Suspense fallback={<div className="grid-skeleton" />}>
+                  <MarketsView underlyingSymbol={selection.underlyingSymbol} />
+                </Suspense>
+              </>
+            )}
+            {followsAChain && (
+              <div className="client-trade-pickers">
+                <Suspense fallback={<span className="client-picker-placeholder">{selection.underlyingSymbol}</span>}>
+                  <UnderlyingPicker
+                    underlyingSymbol={selection.underlyingSymbol}
+                    onPick={(underlyingSymbol) => setSelection({ underlyingSymbol, expiryDate: "" })}
+                  />
+                </Suspense>
+                <ExpiryStrip
                   underlyingSymbol={selection.underlyingSymbol}
-                  onPick={(underlyingSymbol) => setSelection({ underlyingSymbol, expiryDate: "" })}
+                  expiryDate={selection.expiryDate}
+                  onSelect={selectExpiry}
+                  onNearestExpiry={openNearestExpiryUnlessChosen}
+                />
+              </div>
+            )}
+            {section === "trade" && (
+              <section className="client-trade" aria-label={t("client.sections.trade")}>
+                <FirstVisitGuide />
+                {canRequestPrices(client) && (
+                  <Suspense fallback={null}>
+                    <PriceRequestBar onShowChain={showChain} />
+                  </Suspense>
+                )}
+                <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices(client)} />
+              </section>
+            )}
+            {section === "workspaces" && (
+              <Suspense fallback={<div className="grid-skeleton" />}>
+                <WorkspaceHost
+                  besideTheChain={null}
+                  firstWorkspacesOf={(idOf) =>
+                    clientFirstWorkspaces(
+                      { trade: t("client.workspaces.trade"), portfolio: t("client.workspaces.portfolio") },
+                      idOf,
+                    )
+                  }
+                  offeredKinds={clientWidgets}
+                  renderWidget={(kind) => {
+                    if (kind === "ownTrades") {
+                      return <OwnTrades onTrade={showTrade} onShowChain={showChain} withPortfolio={false} />;
+                    }
+                    if (kind === "portfolio") {
+                      return <OwnPortfolioPage onTrade={showTrade} onShowChain={showChain} />;
+                    }
+                    if (kind === "markets") {
+                      return <MarketsView underlyingSymbol={selection.underlyingSymbol} />;
+                    }
+                    return <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices(client)} />;
+                  }}
                 />
               </Suspense>
-              <ExpiryStrip
-                underlyingSymbol={selection.underlyingSymbol}
-                expiryDate={selection.expiryDate}
-                onSelect={selectExpiry}
-                onNearestExpiry={openNearestExpiryUnlessChosen}
-              />
-            </div>
-          )}
-          {section === "trade" && (
-            <section className="client-trade" aria-label={t("client.sections.trade")}>
-              <FirstVisitGuide />
-              <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices(client)} />
-            </section>
-          )}
-          {section === "workspaces" && (
-            <Suspense fallback={<div className="grid-skeleton" />}>
-              <WorkspaceHost
-                besideTheChain={null}
-                firstWorkspacesOf={(idOf) =>
-                  clientFirstWorkspaces(
-                    { trade: t("client.workspaces.trade"), portfolio: t("client.workspaces.portfolio") },
-                    idOf,
-                  )
-                }
-                offeredKinds={clientWidgets}
-                renderWidget={(kind) => {
-                  if (kind === "ownTrades") {
-                    return <OwnTrades onTrade={showTrade} onShowChain={showChain} />;
-                  }
-                  if (kind === "markets") {
-                    return <MarketsView underlyingSymbol={selection.underlyingSymbol} />;
-                  }
-                  return <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices(client)} />;
-                }}
-              />
-            </Suspense>
-          )}
-          {section === "portfolio" && (
-            <Suspense fallback={<div className="grid-skeleton" />}>
-              <OwnPortfolioPage onTrade={showTrade} onShowChain={showChain} />
-            </Suspense>
-          )}
-          {section === "activity" && (
-            <Suspense fallback={<div className="grid-skeleton" />}>
-              <OwnTrades onTrade={showTrade} onShowChain={showChain} withPortfolio={false} />
-            </Suspense>
-          )}
-        </main>
-        <Suspense fallback={null}>
-          <Toaster theme={isDarkDeskTheme(theme) ? "dark" : "light"} position="bottom-right" />
-        </Suspense>
-      </div>
+            )}
+            {section === "portfolio" && (
+              <Suspense fallback={<div className="grid-skeleton" />}>
+                <OwnPortfolioPage onTrade={showTrade} onShowChain={showChain} />
+              </Suspense>
+            )}
+            {section === "activity" && (
+              <Suspense fallback={<div className="grid-skeleton" />}>
+                <OwnTrades onTrade={showTrade} onShowChain={showChain} withPortfolio={false} />
+              </Suspense>
+            )}
+          </main>
+          <Suspense fallback={null}>
+            <Toaster theme={isDarkDeskTheme(theme) ? "dark" : "light"} position="bottom-right" />
+          </Suspense>
+        </div>
+      </ClientNotificationsProvider>
     </QuoteTicketsProvider>
   );
 }

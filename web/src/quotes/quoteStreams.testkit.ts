@@ -9,6 +9,7 @@ export function quoteStream(overrides: Partial<QuoteStreamMessage> = {}): QuoteS
     HedgesDelta: false,
     DeltaHedge: null,
     ManualLegQuotes: null,
+    LastLook: null,
     OptionId: "option-1",
     UnderlyingSymbol: "BTC",
     ExpiryDate: "2026-12-25",

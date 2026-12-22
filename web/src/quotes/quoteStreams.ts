@@ -108,6 +108,7 @@ export type QuotedOptionRequest = {
   chainStrikes?: ListedStrike[];
   closes?: { side: "Buy" | "Sell"; contracts: number };
   rolls?: { side: "Buy" | "Sell"; contracts: number };
+  asked?: { side: "Buy" | "Sell" | null; contracts: number };
 };
 
 const maximumSkewInTicks = 50;
@@ -131,6 +132,18 @@ export function rejectionReasonShown(reason: string | null, translate: (key: str
   const code = reason.startsWith(passReasonPrefix) ? reason.slice(passReasonPrefix.length) : null;
   return code !== null && (passReasonCodes as readonly string[]).includes(code)
     ? translate(`quotes.passReasons.${code}`)
+    : reason;
+}
+
+const haltReasonCodes = ["noTraderPresent"] as const;
+
+export function haltReasonShown(reason: string | null, translate: (key: string) => string): string {
+  if (reason === null) {
+    return "";
+  }
+  const code = reason.startsWith(passReasonPrefix) ? reason.slice(passReasonPrefix.length) : null;
+  return code !== null && (haltReasonCodes as readonly string[]).includes(code)
+    ? translate(`blotter.haltReasons.${code}`)
     : reason;
 }
 

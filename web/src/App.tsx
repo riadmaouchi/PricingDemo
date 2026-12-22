@@ -18,7 +18,7 @@ const RiskStrip = lazy(() => import("./quotes/RiskStrip").then((module) => ({ de
 const MarketsView = lazy(() => import("./desk/MarketsView").then((module) => ({ default: module.MarketsView })));
 const QuoteBlotter = lazy(() => import("./quotes/QuoteBlotter").then((module) => ({ default: module.QuoteBlotter })));
 
-const cockpitViewOf: FullWidthViewOf = (view, board, underlyingSymbol) => {
+const cockpitViewOf: FullWidthViewOf = (view, board, underlyingSymbol, openChain) => {
   switch (view) {
     case "quoteRequests":
       return <QuoteBlotter />;
@@ -27,7 +27,7 @@ const cockpitViewOf: FullWidthViewOf = (view, board, underlyingSymbol) => {
     case "sheets":
       return <PricingSheetView />;
     case "parameters":
-      return <ParametersAndMarksView />;
+      return <ParametersAndMarksView onOpenChain={openChain} />;
     case "markets":
       return <MarketsView underlyingSymbol={underlyingSymbol} />;
     default:

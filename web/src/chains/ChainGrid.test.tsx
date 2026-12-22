@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ColDef, ColGroupDef, RowClassRules } from "ag-grid-community";
 import i18next from "i18next";
 import { createElement } from "react";
+import { ChainSideHeader } from "./ChainSideHeader";
+import { widthForFigure } from "./figureWidths";
 import type { StrikeRow } from "./strikeRows";
 
 type GridProps = {
@@ -84,10 +86,13 @@ function grid(): GridProps {
   return gridProps.latest;
 }
 
+type ColumnTree = ColDef<StrikeRow> & { children?: ColumnTree[] };
+
+const leavesOf = (column: ColumnTree): ColDef<StrikeRow>[] =>
+  column.children ? column.children.flatMap(leavesOf) : [column];
+
 function leaf(colId: string): ColDef<StrikeRow> {
-  const found = grid()
-    .columnDefs.flatMap((column) => ("children" in column ? (column.children as ColDef<StrikeRow>[]) : [column]))
-    .find((column) => column.colId === colId);
+  const found = (grid().columnDefs as ColumnTree[]).flatMap(leavesOf).find((column) => column.colId === colId);
   if (!found) {
     throw new Error(`no column ${colId}`);
   }
@@ -114,6 +119,27 @@ describe("chain grid", () => {
 
     expect(onSelectStrike).toHaveBeenCalledTimes(1);
     expect(onSelectStrike).toHaveBeenCalledWith(55_000);
+  });
+
+  it("draws the forward line above the first strike at or above the forward, and redraws when it moves", () => {
+    const { rerender } = render(
+      <ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} forward={57_400} />,
+    );
+    const api = apiDouble();
+    grid().onGridReady({ api });
+    const rules = grid().rowClassRules as Record<string, (params: { data?: StrikeRow }) => boolean>;
+    const forwardLine = ruleNamed(rules, "row-below-the-forward-line");
+
+    expect(forwardLine({ data: atTheMoney })).toBe(true);
+    expect(forwardLine({ data: inTheMoneyCall })).toBe(false);
+    expect(forwardLine({})).toBe(false);
+
+    api.redrawRows.mockClear();
+    rerender(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} forward={54_000} />);
+
+    expect(forwardLine({ data: atTheMoney })).toBe(false);
+    expect(forwardLine({ data: inTheMoneyCall })).toBe(false);
+    expect(api.redrawRows).toHaveBeenCalled();
   });
 
   it("marks the row at the money and the inspected row, and redraws the rows when the inspected strike changes", () => {
@@ -272,5 +298,36 @@ describe("chain grid", () => {
     grid().onGridReady({ api });
 
     expect(api.ensureIndexVisible).not.toHaveBeenCalled();
+  });
+
+  it("puts the tools of the trader in the header of the calls, never in a band of their own", () => {
+    render(
+      <ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} tools={<button type="button">x</button>} />,
+    );
+    const [calls, strike, puts] = grid().columnDefs as ColGroupDef<StrikeRow>[];
+
+    expect(calls?.headerGroupComponent).toBe(ChainSideHeader);
+    expect(strike?.headerGroupComponent).toBeUndefined();
+    expect(puts?.headerGroupComponent).toBeUndefined();
+  });
+
+  it("widens a price column to its largest figure so that no figure is cut, and keeps the minimum for small ones", () => {
+    const deepCall = {
+      strike: 40_000,
+      call: { BidPrice: 12_949.6, TickSize: 0.0001 },
+      put: { BidPrice: 1.5, TickSize: 0.0001 },
+      callOptionId: "c-40",
+      putOptionId: "p-40",
+      moneyness: "in-the-money-call",
+    } as unknown as StrikeRow;
+    render(<ChainGrid rows={[deepCall, atTheMoney]} selectedStrike={null} onSelectStrike={vi.fn()} />);
+    const callBid = leaf("call-BidPrice");
+    const putBid = leaf("put-BidPrice");
+    const shown = (callBid.valueFormatter as (params: object) => string)({ value: 12_949.6, data: deepCall });
+
+    expect(shown).toMatch(/^12\s949,6000$/);
+    expect(callBid.minWidth).toBe(widthForFigure(shown));
+    expect(callBid.width).toBeGreaterThanOrEqual(widthForFigure(shown));
+    expect(putBid.minWidth).toBeLessThan(widthForFigure(shown));
   });
 });

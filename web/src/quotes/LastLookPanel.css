@@ -1,0 +1,33 @@
+.last-look {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.last-look-rule,
+.last-look-none {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+
+.last-look-hits {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-sm);
+}
+
+.last-look-hits li[data-outcome="Refused"] strong {
+  color: var(--negative);
+}
+
+.last-look-hits li[data-outcome="AcceptedAtABetterPrice"] strong,
+.last-look-hits li[data-outcome="AcceptedAtThePriceSeen"] strong {
+  color: var(--positive);
+}
+
+.last-look-current {
+  color: var(--text-muted);
+}

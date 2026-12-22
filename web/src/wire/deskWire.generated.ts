@@ -107,6 +107,24 @@ export type HedgeOutcomeMessage = {
   Hedge: DeskHedgeMessage | null;
 };
 
+export type LastLookHitMessage = {
+  AtUnixMilliseconds: number;
+  Side: string;
+  SeenVersion: number;
+  SeenPrice: string | null;
+  ServedVersion: number | null;
+  ServedPrice: string | null;
+  Outcome: string;
+  ImprovementForTheClient: string | null;
+  Refusal: string | null;
+};
+
+export type LastLookMessage = {
+  QuoteValidityMilliseconds: number;
+  MarketDataToleranceMilliseconds: number;
+  Hits: LastLookHitMessage[];
+};
+
 export type LegPricingMessage = {
   OptionId: string;
   TheoreticalValue: number;
@@ -229,6 +247,7 @@ export type QuoteStreamMessage = {
   HedgesDelta: boolean;
   DeltaHedge: DeltaHedgeMessage | null;
   ManualLegQuotes: LegQuoteMessage[] | null;
+  LastLook: LastLookMessage | null;
 };
 
 export type SpotHistoryMessage = {

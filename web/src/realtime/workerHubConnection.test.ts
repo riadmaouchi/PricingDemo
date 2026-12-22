@@ -1,18 +1,26 @@
 import { describe, expect, it, vi } from "vitest";
-import { deskHubConnection, sharedWorkerHub, workerReadiness } from "./deskHubConnection";
+import { deskHubConnection, sharedWorkerHub, workerReaches, workerReadiness } from "./deskHubConnection";
 import type { TabRequest, WorkerMessage } from "./hubMessages";
 import { type WorkerPort, workerHubConnection } from "./workerHubConnection";
 
 function fakePort() {
   const sent: TabRequest[] = [];
-  let listener: ((event: { data: WorkerMessage }) => void) | null = null;
+  const listeners: ((event: { data: WorkerMessage }) => void)[] = [];
   const port: WorkerPort = {
     postMessage: (request) => sent.push(request),
     addEventListener: (_type, received) => {
-      listener = received;
+      listeners.push(received);
     },
   };
-  return { port, sent, deliver: (message: WorkerMessage) => listener?.({ data: message }) };
+  return {
+    port,
+    sent,
+    deliver: (message: WorkerMessage) => {
+      for (const listener of [...listeners]) {
+        listener({ data: message });
+      }
+    },
+  };
 }
 
 function sequentialIds() {
@@ -84,7 +92,7 @@ describe("a tab talking to the shared worker", () => {
     expect(closed).toHaveBeenCalledTimes(1);
   });
 
-  it("uses the worker once it says it is ready, and its own connection when it never does or the browser has none", async () => {
+  it("uses the worker once it says it is ready and has reached the hub, and its own connection when it never does or the browser has none", async () => {
     const { port, sent, deliver } = fakePort();
     const ready = workerReadiness(port, 50);
     deliver({ kind: "ready" });
@@ -99,11 +107,16 @@ describe("a tab talking to the shared worker", () => {
     viaWorker.onReconnecting(reconnecting);
     const stopped = vi.fn();
     viaWorker.onClosed(stopped)();
-    void (await viaWorker.connected()).invoke("Ping");
+    const connecting = viaWorker.connected();
+    await vi.waitFor(() => expect(sent).toEqual([{ kind: "connect", id: expect.any(String), hub: "/hubs/a" }]));
+    deliver({ kind: "result", id: (sent[0] as { id: string }).id, value: null });
+    void (await connecting).invoke("Ping");
     deliver({ kind: "connection", hub: "/hubs/a", state: "reconnecting" });
     deliver({ kind: "connection", hub: "/hubs/a", state: "closed" });
 
-    expect(sent).toEqual([{ kind: "invoke", id: expect.any(String), hub: "/hubs/a", method: "Ping", args: [] }]);
+    expect(sent.slice(1)).toEqual([
+      { kind: "invoke", id: expect.any(String), hub: "/hubs/a", method: "Ping", args: [] },
+    ]);
     expect(reconnecting).toHaveBeenCalledTimes(1);
     expect(stopped).not.toHaveBeenCalled();
 
@@ -121,6 +134,52 @@ describe("a tab talking to the shared worker", () => {
     expect(silent.sent).toEqual([]);
 
     expect(sharedWorkerHub({}, false)).toBeNull();
+  });
+
+  it("opens its own connection when the worker is ready but cannot reach the hub, as when its socket refuses the certificate", async () => {
+    const { port, sent, deliver } = fakePort();
+    deliver({ kind: "ready" });
+    const build = vi.fn(
+      () =>
+        ({ start: vi.fn(async () => {}), onreconnecting: vi.fn(), onreconnected: vi.fn(), onclose: vi.fn() }) as never,
+    );
+    const connection = deskHubConnection("/hubs/a", build, { port, ready: Promise.resolve(true) });
+
+    const connecting = connection.connected();
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    deliver({ kind: "failure", id: (sent[0] as { id: string }).id, message: "WebSocket failed to connect" });
+    await connecting;
+
+    expect(build).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives the worker a while to reach the hub, and only the answer to its own question counts", async () => {
+    const { port, sent, deliver } = fakePort();
+
+    const reaches = workerReaches(port, "/hubs/a", 1_000, "mine");
+    deliver({ kind: "result", id: "another", value: null });
+    deliver({ kind: "item", id: "mine", value: 1 });
+    deliver({ kind: "result", id: "mine", value: null });
+
+    expect(sent).toEqual([{ kind: "connect", id: "mine", hub: "/hubs/a" }]);
+    await expect(reaches).resolves.toBe(true);
+    await expect(workerReaches(fakePort().port, "/hubs/a", 5, "silent")).resolves.toBe(false);
+  });
+
+  it("creates the shared worker on the first use of a hub, never when its module loads, so Trusted Types is in place", async () => {
+    const build = vi.fn(
+      () =>
+        ({ start: vi.fn(async () => {}), onreconnecting: vi.fn(), onreconnected: vi.fn(), onclose: vi.fn() }) as never,
+    );
+    const workerOnFirstUse = vi.fn(() => null);
+
+    const connection = deskHubConnection("/hubs/a", build, workerOnFirstUse);
+
+    expect(workerOnFirstUse).not.toHaveBeenCalled();
+    await connection.connected();
+    await connection.connected();
+    expect(workerOnFirstUse).toHaveBeenCalledTimes(1);
+    expect(build).toHaveBeenCalledTimes(1);
   });
 
   it("never starts the shared worker of a page that connects on its own, as the client site does", async () => {

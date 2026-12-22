@@ -167,8 +167,27 @@ describe("workspaces of a user", () => {
   });
 });
 
+describe("the portfolio of a client as a widget", () => {
+  it("keeps a saved portfolio widget where the client placed it", () => {
+    const saved = {
+      activeWorkspaceId: "portfolio",
+      workspaces: [
+        {
+          id: "portfolio",
+          name: "Portfolio",
+          widgets: [{ id: "cards", kind: "portfolio", x: 4, y: 2, width: 8, height: 20 }],
+        },
+      ],
+    };
+
+    expect(userWorkspacesOf(saved)?.workspaces[0]?.widgets).toEqual([
+      { id: "cards", kind: "portfolio", x: 4, y: 2, width: 8, height: 20 },
+    ]);
+  });
+});
+
 describe("first workspaces of a client", () => {
-  it("open on a trade page, the chain beside the activity, then a portfolio page, the activity beside the markets", () => {
+  it("open on a trade page, the chain beside the activity, then the designed portfolio page beside the markets", () => {
     let next = 0;
     const all = clientFirstWorkspaces({ trade: "Trade", portfolio: "Portfolio" }, () => `id-${++next}`);
 
@@ -188,7 +207,7 @@ describe("first workspaces of a client", () => {
       [
         "Portfolio",
         [
-          ["ownTrades", 0, 8],
+          ["portfolio", 0, 8],
           ["markets", 8, 4],
         ],
       ],

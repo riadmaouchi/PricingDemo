@@ -75,6 +75,11 @@ export function createHubBroker(connected: (hub: string) => Promise<BrokeredHub>
             .then((value) => tab.post({ kind: "result", id: request.id, value }))
             .catch((error: unknown) => tab.post({ kind: "failure", id: request.id, message: messageOf(error) }));
           return;
+        case "connect":
+          connected(request.hub)
+            .then(() => tab.post({ kind: "result", id: request.id, value: null }))
+            .catch((error: unknown) => tab.post({ kind: "failure", id: request.id, message: messageOf(error) }));
+          return;
         case "stream": {
           const key = streamKeyOf(request.hub, request.method, request.args);
           if (streams.watch(key, tab, request.id).opensTheStream) {

@@ -6,6 +6,8 @@ export type SharedWorkerHub = { port: WorkerPort; ready: Promise<boolean> };
 
 export const workerReadyTimeoutInMilliseconds = 3_000;
 
+export const workerHubTimeoutInMilliseconds = 10_000;
+
 let sharedHub: SharedWorkerHub | null | undefined;
 
 export function connectWithoutSharedWorker(): void {
@@ -54,21 +56,48 @@ export function sharedWorkerHub(
   return sharedHub;
 }
 
+export function workerReaches(
+  port: WorkerPort,
+  hub: string,
+  timeoutInMilliseconds = workerHubTimeoutInMilliseconds,
+  id: string = crypto.randomUUID(),
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timeout = setTimeout(() => resolve(false), timeoutInMilliseconds);
+    port.addEventListener("message", ({ data }) => {
+      if ((data.kind === "result" || data.kind === "failure") && data.id === id) {
+        clearTimeout(timeout);
+        resolve(data.kind === "result");
+      }
+    });
+    port.postMessage({ kind: "connect", id, hub });
+  });
+}
+
 type ListenerKind = "onReconnecting" | "onReconnected" | "onClosed";
+
+function connectionThrough(
+  worker: SharedWorkerHub | null,
+  hub: string,
+  build: () => HubConnection | Promise<HubConnection>,
+): Promise<SharedHubConnection> {
+  if (worker === null) {
+    return Promise.resolve(sharedHubConnection(build));
+  }
+  return worker.ready
+    .then((isReady) => isReady && workerReaches(worker.port, hub))
+    .then((reaches) => (reaches ? workerHubConnection(worker.port, hub) : sharedHubConnection(build)));
+}
 
 export function deskHubConnection(
   hub: string,
   build: () => HubConnection | Promise<HubConnection>,
-  worker: SharedWorkerHub | null = sharedWorkerHub(),
+  worker: SharedWorkerHub | null | (() => SharedWorkerHub | null) = () => sharedWorkerHub(),
 ): SharedHubConnection {
-  if (worker === null) {
-    return sharedHubConnection(build);
-  }
+  const workerOnFirstUse = typeof worker === "function" ? worker : () => worker;
   let chosen: Promise<SharedHubConnection> | null = null;
   const choose = () => {
-    chosen ??= worker.ready.then((isReady) =>
-      isReady ? workerHubConnection(worker.port, hub) : sharedHubConnection(build),
-    );
+    chosen ??= connectionThrough(workerOnFirstUse(), hub, build);
     return chosen;
   };
   const forward = (kind: ListenerKind) => (listener: () => void) => {

@@ -13,11 +13,15 @@ export const optionChainHubOptions: IHttpConnectionOptions = {
   transport: HttpTransportType.WebSockets,
 };
 
+export function hubUrlOf(path: string, scope: { location?: { href: string } } = globalThis): string {
+  return scope.location === undefined ? path : new URL(path, scope.location.href).href;
+}
+
 export const reconnectionDelaysInMilliseconds = [0, 500, 1_000, 2_000, 5_000, 10_000];
 
 export function buildOptionChainHub(): HubConnection {
   return new HubConnectionBuilder()
-    .withUrl(optionChainHubPath, optionChainHubOptions)
+    .withUrl(hubUrlOf(optionChainHubPath), optionChainHubOptions)
     .withHubProtocol(new MessagePackHubProtocol())
     .withAutomaticReconnect(reconnectionDelaysInMilliseconds)
     .configureLogging(LogLevel.Warning)
@@ -26,7 +30,7 @@ export function buildOptionChainHub(): HubConnection {
 
 export function buildQuoteRequestHub(): HubConnection {
   return new HubConnectionBuilder()
-    .withUrl(quoteRequestHubPath, optionChainHubOptions)
+    .withUrl(hubUrlOf(quoteRequestHubPath), optionChainHubOptions)
     .withHubProtocol(new MessagePackHubProtocol())
     .withAutomaticReconnect(reconnectionDelaysInMilliseconds)
     .configureLogging(LogLevel.Warning)

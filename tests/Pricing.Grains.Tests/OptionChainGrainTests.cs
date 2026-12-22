@@ -136,13 +136,12 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
         await chainGrain.QuoteSpotAsync(60_000, TestClock.Current.GetUtcNow());
         var initial = await firstUpdate;
 
-        var lastOfTheBurst = NextUpdateMatchingAsync(watcher, update => update.SpotPrice == 60_100);
         for (var tick = 1; tick <= 100; tick++)
         {
             await chainGrain.QuoteSpotAsync(60_000 + tick, TestClock.Current.GetUtcNow());
         }
 
-        var conflated = await lastOfTheBurst;
+        var conflated = await NextUpdateMatchingAsync(watcher, update => update.SpotPrice == 60_100);
         (conflated.Sequence - initial.Sequence).ShouldBeLessThan(20);
     }
 

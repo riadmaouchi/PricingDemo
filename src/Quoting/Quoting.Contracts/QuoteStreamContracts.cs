@@ -67,7 +67,30 @@ public sealed record QuoteStreamView(
     [property: Id(33)] string? ClientName = null,
     [property: Id(34)] bool HedgesDelta = false,
     [property: Id(35)] DeltaHedgeView? DeltaHedge = null,
-    [property: Id(36)] LegQuoteLine[]? ManualLegQuotes = null);
+    [property: Id(36)] LegQuoteLine[]? ManualLegQuotes = null,
+    [property: Id(37)] LastLookView? LastLook = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.LastLookView")]
+public sealed record LastLookView(
+    [property: Id(0)] TimeSpan QuoteValidity,
+    [property: Id(1)] TimeSpan MarketDataTolerance,
+    [property: Id(2)] LastLookHitLine[] Hits);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.LastLookHitLine")]
+public sealed record LastLookHitLine(
+    [property: Id(0)] DateTimeOffset At,
+    [property: Id(1)] string Side,
+    [property: Id(2)] long SeenVersion,
+    [property: Id(3)] decimal? SeenPrice,
+    [property: Id(4)] long? ServedVersion,
+    [property: Id(5)] decimal? ServedPrice,
+    [property: Id(6)] string Outcome,
+    [property: Id(7)] decimal? ImprovementForTheClient,
+    [property: Id(8)] string? Refusal);
 
 [GenerateSerializer]
 [Immutable]

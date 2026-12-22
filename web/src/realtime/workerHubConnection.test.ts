@@ -123,6 +123,22 @@ describe("a tab talking to the shared worker", () => {
     expect(sharedWorkerHub({}, false)).toBeNull();
   });
 
+  it("creates the shared worker on the first use of a hub, never when its module loads, so Trusted Types is in place", async () => {
+    const build = vi.fn(
+      () =>
+        ({ start: vi.fn(async () => {}), onreconnecting: vi.fn(), onreconnected: vi.fn(), onclose: vi.fn() }) as never,
+    );
+    const workerOnFirstUse = vi.fn(() => null);
+
+    const connection = deskHubConnection("/hubs/a", build, workerOnFirstUse);
+
+    expect(workerOnFirstUse).not.toHaveBeenCalled();
+    await connection.connected();
+    await connection.connected();
+    expect(workerOnFirstUse).toHaveBeenCalledTimes(1);
+    expect(build).toHaveBeenCalledTimes(1);
+  });
+
   it("never starts the shared worker of a page that connects on its own, as the client site does", async () => {
     vi.resetModules();
     const fresh = await import("./deskHubConnection");

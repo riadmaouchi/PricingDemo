@@ -56,19 +56,26 @@ export function sharedWorkerHub(
 
 type ListenerKind = "onReconnecting" | "onReconnected" | "onClosed";
 
+function connectionThrough(
+  worker: SharedWorkerHub | null,
+  hub: string,
+  build: () => HubConnection | Promise<HubConnection>,
+): Promise<SharedHubConnection> {
+  if (worker === null) {
+    return Promise.resolve(sharedHubConnection(build));
+  }
+  return worker.ready.then((isReady) => (isReady ? workerHubConnection(worker.port, hub) : sharedHubConnection(build)));
+}
+
 export function deskHubConnection(
   hub: string,
   build: () => HubConnection | Promise<HubConnection>,
-  worker: SharedWorkerHub | null = sharedWorkerHub(),
+  worker: SharedWorkerHub | null | (() => SharedWorkerHub | null) = () => sharedWorkerHub(),
 ): SharedHubConnection {
-  if (worker === null) {
-    return sharedHubConnection(build);
-  }
+  const workerOnFirstUse = typeof worker === "function" ? worker : () => worker;
   let chosen: Promise<SharedHubConnection> | null = null;
   const choose = () => {
-    chosen ??= worker.ready.then((isReady) =>
-      isReady ? workerHubConnection(worker.port, hub) : sharedHubConnection(build),
-    );
+    chosen ??= connectionThrough(workerOnFirstUse(), hub, build);
     return chosen;
   };
   const forward = (kind: ListenerKind) => (listener: () => void) => {

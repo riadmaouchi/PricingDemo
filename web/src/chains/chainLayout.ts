@@ -86,6 +86,62 @@ export function putSideColumns(shownColumnSets: readonly OptionalColumnSet[]): C
   return [...callSideColumns(shownColumnSets)].reverse();
 }
 
+export type ColumnFamily = "market" | "model" | "greeks";
+
+const familyOfColumn: Record<ChainColumn, ColumnFamily> = {
+  MarkImpliedVolatility: "market",
+  BidImpliedVolatility: "market",
+  BidAmount: "market",
+  BidPrice: "market",
+  AskPrice: "market",
+  AskAmount: "market",
+  AskImpliedVolatility: "market",
+  MidImpliedVolatility: "market",
+  BidVenue: "market",
+  AskVenue: "market",
+  TheoreticalValue: "model",
+  DeskFairValue: "model",
+  DeskVolatility: "model",
+  ModelVolatility: "model",
+  TradeSignal: "model",
+  VersusMidInTicks: "model",
+  TickSize: "model",
+  Delta: "greeks",
+  Gamma: "greeks",
+  Vega: "greeks",
+  Theta: "greeks",
+  Rho: "greeks",
+};
+
+const columnsKeptWhenCollapsed: ReadonlySet<ChainColumn> = new Set([
+  "BidPrice",
+  "AskPrice",
+  "TheoreticalValue",
+  "Delta",
+]);
+
+export function columnFamilyOf(column: ChainColumn): ColumnFamily {
+  return familyOfColumn[column];
+}
+
+export function isKeptWhenCollapsed(column: ChainColumn): boolean {
+  return columnsKeptWhenCollapsed.has(column);
+}
+
+export function columnFamiliesOf(columns: readonly ChainColumn[]): { family: ColumnFamily; columns: ChainColumn[] }[] {
+  const families: { family: ColumnFamily; columns: ChainColumn[] }[] = [];
+  for (const column of columns) {
+    const family = columnFamilyOf(column);
+    const last = families.at(-1);
+    if (last?.family === family) {
+      last.columns.push(column);
+    } else {
+      families.push({ family, columns: [column] });
+    }
+  }
+  return families;
+}
+
 const numericCharacterWidth = 8.4;
 const cellPadding = 16;
 const longestPriceText = "123 456,78";

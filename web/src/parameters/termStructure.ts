@@ -39,3 +39,29 @@ export function termCurveOf(
     )
     .join(" ");
 }
+
+const millisecondsPerYear = daysPerYear * 24 * 60 * 60 * 1000;
+const halfADayInYears = 0.5 / daysPerYear;
+
+export function yearsToExpiryOf(expiryDate: string, atUnixMilliseconds: number): number {
+  return (Date.parse(`${expiryDate}T08:00:00Z`) - atUnixMilliseconds) / millisecondsPerYear;
+}
+
+export function expiryOfTermPoint(
+  yearsToExpiry: number,
+  comparedAtUnixMilliseconds: number,
+  expiries: readonly string[],
+): string | null {
+  let nearest: { expiryDate: string; gap: number } | null = null;
+  for (const expiryDate of expiries) {
+    const gap = Math.abs(yearsToExpiryOf(expiryDate, comparedAtUnixMilliseconds) - yearsToExpiry);
+    if (gap <= halfADayInYears && (nearest === null || gap < nearest.gap)) {
+      nearest = { expiryDate, gap };
+    }
+  }
+  return nearest?.expiryDate ?? null;
+}
+
+export function deskAtTheMoneyOf(marketAtTheMoney: number, atTheMoneyShiftInPoints: number): number {
+  return marketAtTheMoney + atTheMoneyShiftInPoints / 100;
+}

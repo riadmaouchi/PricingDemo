@@ -4,7 +4,8 @@ import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import type { SmilePoint } from "./marketPosition";
-import { smileRangeOf } from "./smileScale";
+import { clippedQuotesOf, smileRangeOf } from "./smileScale";
+import "./SmileChart.css";
 
 function modelPointOf(model: number, modelVolatility: number): number | null {
   if (Number.isFinite(model)) {
@@ -26,6 +27,8 @@ export default function SmileChart({ points, modelVolatility, spotPrice, theme }
   const chart = useRef<uPlot | null>(null);
   const range = useRef(smileRangeOf(points, modelVolatility));
   range.current = smileRangeOf(points, modelVolatility);
+  const clipped = useRef(clippedQuotesOf(points, range.current));
+  clipped.current = clippedQuotesOf(points, range.current);
   const data: uPlot.AlignedData = [
     points.map((point) => point.strike),
     points.map((point) => (Number.isFinite(point.bid) ? point.bid : null)),
@@ -115,6 +118,25 @@ export default function SmileChart({ points, modelVolatility, spotPrice, theme }
             context.stroke();
             context.restore();
           },
+          (plot) => {
+            const context = plot.ctx;
+            const size = 5 * devicePixelRatio;
+            context.save();
+            context.fillStyle = cssColor("--warning");
+            for (const quote of clipped.current) {
+              const x = plot.valToPos(quote.strike, "x", true);
+              const edge = quote.side === "above" ? plot.bbox.top : plot.bbox.top + plot.bbox.height;
+              const tip = quote.side === "above" ? edge : edge - size;
+              const base = quote.side === "above" ? edge + size : edge;
+              context.beginPath();
+              context.moveTo(x, tip);
+              context.lineTo(x - size, base);
+              context.lineTo(x + size, base);
+              context.closePath();
+              context.fill();
+            }
+            context.restore();
+          },
         ],
       },
     };
@@ -140,6 +162,9 @@ export default function SmileChart({ points, modelVolatility, spotPrice, theme }
     <figure className="smile-chart" aria-label={t("smile.title")}>
       <figcaption className="panel-title">{t("smile.title")}</figcaption>
       {points.length === 0 ? <p className="panel-hint">{t("smile.noMarket")}</p> : null}
+      {clipped.current.length > 0 ? (
+        <p className="smile-clipped">{t("smile.clipped", { count: clipped.current.length })}</p>
+      ) : null}
       <div ref={container} data-testid="smile-chart" />
     </figure>
   );

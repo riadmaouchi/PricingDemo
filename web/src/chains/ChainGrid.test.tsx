@@ -84,10 +84,13 @@ function grid(): GridProps {
   return gridProps.latest;
 }
 
+type ColumnTree = ColDef<StrikeRow> & { children?: ColumnTree[] };
+
+const leavesOf = (column: ColumnTree): ColDef<StrikeRow>[] =>
+  column.children ? column.children.flatMap(leavesOf) : [column];
+
 function leaf(colId: string): ColDef<StrikeRow> {
-  const found = grid()
-    .columnDefs.flatMap((column) => ("children" in column ? (column.children as ColDef<StrikeRow>[]) : [column]))
-    .find((column) => column.colId === colId);
+  const found = (grid().columnDefs as ColumnTree[]).flatMap(leavesOf).find((column) => column.colId === colId);
   if (!found) {
     throw new Error(`no column ${colId}`);
   }
@@ -114,6 +117,27 @@ describe("chain grid", () => {
 
     expect(onSelectStrike).toHaveBeenCalledTimes(1);
     expect(onSelectStrike).toHaveBeenCalledWith(55_000);
+  });
+
+  it("draws the forward line above the first strike at or above the forward, and redraws when it moves", () => {
+    const { rerender } = render(
+      <ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} forward={57_400} />,
+    );
+    const api = apiDouble();
+    grid().onGridReady({ api });
+    const rules = grid().rowClassRules as Record<string, (params: { data?: StrikeRow }) => boolean>;
+    const forwardLine = ruleNamed(rules, "row-below-the-forward-line");
+
+    expect(forwardLine({ data: atTheMoney })).toBe(true);
+    expect(forwardLine({ data: inTheMoneyCall })).toBe(false);
+    expect(forwardLine({})).toBe(false);
+
+    api.redrawRows.mockClear();
+    rerender(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} forward={54_000} />);
+
+    expect(forwardLine({ data: atTheMoney })).toBe(false);
+    expect(forwardLine({ data: inTheMoneyCall })).toBe(false);
+    expect(api.redrawRows).toHaveBeenCalled();
   });
 
   it("marks the row at the money and the inspected row, and redraws the rows when the inspected strike changes", () => {

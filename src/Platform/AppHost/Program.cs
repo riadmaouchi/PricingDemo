@@ -74,7 +74,7 @@ var requestHistoryApi = builder.AddDotnetProject("request-history-api", "../../R
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
 
-builder.AddDotnetProject("market-history-recorder", "../../MarketHistory/MarketHistory.Recorder/MarketHistory.Recorder.csproj")
+var marketHistoryRecorder = builder.AddDotnetProject("market-history-recorder", "../../MarketHistory/MarketHistory.Recorder/MarketHistory.Recorder.csproj")
     .WithReference(marketHistoryDatabase).WaitFor(marketHistoryDatabase)
     .WithEnvironment(AuthorityVariable, realmAuthority)
     .WaitFor(keycloak)
@@ -99,6 +99,7 @@ var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricin
     .WithReference(pricingParametersApi)
     .WithEnvironment("InternalServices__InstrumentsGrpc", instrumentsApi.GetEndpoint(SecureScheme))
     .WithEnvironment("InternalServices__PricingParametersGrpc", pricingParametersApi.GetEndpoint(SecureScheme))
+    .WithEnvironment("InternalServices__MarketHistoryGrpc", marketHistoryRecorder.GetEndpoint(SecureScheme))
     .WithEnvironment("ServiceAuthentication__TokenEndpoint", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing/protocol/openid-connect/token"))
     .WithEnvironment("ServiceAuthentication__ClientId", "pricing-engine")
     .WithEnvironment("ServiceAuthentication__ClientSecret", pricingEngineClientSecret)

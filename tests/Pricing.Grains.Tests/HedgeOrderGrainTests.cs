@@ -134,4 +134,29 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
             await desk.ReleaseExposureAsync([new DeskChainGreeks("ONCECOIN", DateOnly.MaxValue, 0m, 0m)]);
         }
     }
+
+    [Fact]
+    public async Task The_benchmark_of_a_hedge_is_the_time_weighted_price_of_the_recorded_market_and_its_own_samples_when_the_history_is_out_of_reach()
+    {
+        await QuotedAsync(RecordedMarketForTests.RecordedUnderlying, 50_000);
+        await QuotedAsync(RecordedMarketForTests.UnreachableUnderlying, 50_000);
+        var recorded = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        var unreachable = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+
+        await recorded.StartAsync(TermsOf(RecordedMarketForTests.RecordedUnderlying, "Twap", 1m, TimeSpan.FromMinutes(10)));
+        await unreachable.StartAsync(TermsOf(RecordedMarketForTests.UnreachableUnderlying, "Twap", 1m, TimeSpan.FromMinutes(10)));
+        var fromHistory = await UntilAsync(recorded, view => view.BenchmarkSource == "RecordedMarket");
+        var fromSamples = await UntilAsync(unreachable, view => view.TimeWeightedPrice is not null);
+
+        try
+        {
+            fromHistory.TimeWeightedPrice.ShouldBe(RecordedMarketForTests.RecordedTimeWeightedPrice);
+            (fromSamples.BenchmarkSource, fromSamples.TimeWeightedPrice).ShouldBe(("OwnSamples", 50_000m));
+        }
+        finally
+        {
+            await recorded.CancelAsync("alice");
+            await unreachable.CancelAsync("alice");
+        }
+    }
 }

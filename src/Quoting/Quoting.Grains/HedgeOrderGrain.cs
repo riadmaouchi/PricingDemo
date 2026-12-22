@@ -50,6 +50,7 @@ public sealed partial class HedgeOrderGrain(
     [PersistentState("hedge-order", QuotingStorage.Name)] IPersistentState<HedgeOrderRecord> record,
     [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
     IOptions<QuotingGrainOptions> options,
+    RecordedMarketBenchmarks recordedMarket,
     ILogger<HedgeOrderGrain> logger) : Grain, IHedgeOrderGrain, IRemindable
 {
     public const string SlicesReminder = "hedge-order-slices";
@@ -58,6 +59,7 @@ public sealed partial class HedgeOrderGrain(
 
     private HedgeOrder? order;
     private IGrainTimer? slicing;
+    private decimal? recordedTimeWeightedPrice;
 
     public override Task OnActivateAsync(CancellationToken cancellationToken)
     {
@@ -157,7 +159,9 @@ public sealed partial class HedgeOrderGrain(
         }
 
         var wasOver = order.IsOver;
-        var units = order.SliceAt(timeProvider.GetUtcNow(), await MarketPriceAsync(terms.UnderlyingSymbol));
+        var now = timeProvider.GetUtcNow();
+        var units = order.SliceAt(now, await MarketPriceAsync(terms.UnderlyingSymbol));
+        recordedTimeWeightedPrice = await recordedMarket.TimeWeightedPriceAsync(terms.UnderlyingSymbol, terms.StartsAt, now < terms.EndsAt ? now : terms.EndsAt) ?? recordedTimeWeightedPrice;
         if (order.IsOver && !wasOver)
         {
             await PersistAsync();
@@ -233,9 +237,10 @@ public sealed partial class HedgeOrderGrain(
         order?.Filled ?? 0m,
         order?.AveragePrice,
         order?.ArrivalPrice,
-        order?.TimeWeightedPrice,
+        recordedTimeWeightedPrice ?? order?.TimeWeightedPrice,
         record.State.Slices,
-        record.State.Refusal);
+        record.State.Refusal,
+        recordedTimeWeightedPrice is null ? nameof(HedgeBenchmarkSource.OwnSamples) : nameof(HedgeBenchmarkSource.RecordedMarket));
 
     private static SlicingSchedule? ScheduleOf(HedgeOrderTerms terms) =>
         Enum.TryParse<HedgeSide>(terms.Side, ignoreCase: false, out var side) && Enum.IsDefined(side)

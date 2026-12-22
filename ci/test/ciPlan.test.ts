@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { everyTestProject } from "../plan/testedProjects.ts";
 import { afterMerge, allGroups, buildsCode, deskFilesToMutate, everyProject, nightlyGroups, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, planOfCommandLine, projectsUnderTest, releaseGroups } from "../plan/ciPlan.ts";
@@ -205,5 +205,21 @@ describe("CI plan", () => {
     assert.ok(groupsOf(["web/src/App.tsx"]).includes("quality"));
     assert.ok(groupsOf(["src/Gateway/Gateway/Program.cs"]).includes("quality"));
     assert.ok(!groupsOf(["docs/domain.md", "README.md"]).includes("quality"));
+  });
+});
+
+describe("artifacts of the workflows", () => {
+  it("upload a hidden directory only with hidden files included, which upload-artifact leaves out by default", () => {
+    const workflowsDirectory = new URL(".github/workflows/", repositoryRoot);
+    const workflows = readdirSync(workflowsDirectory).filter((name) => name.endsWith(".yml"));
+    const uploadsOfHiddenPaths = workflows.flatMap((name) =>
+      readFileSync(new URL(name, workflowsDirectory), "utf8")
+        .split(/\n\s+- (?:name|uses):/)
+        .filter((step) => step.includes("actions/upload-artifact@") && /\n\s+path: \./.test(step))
+        .map((step) => ({ name, includesHiddenFiles: /\n\s+include-hidden-files: true/.test(step) })),
+    );
+
+    assert.ok(uploadsOfHiddenPaths.length > 0);
+    assert.deepEqual(uploadsOfHiddenPaths.filter((upload) => !upload.includesHiddenFiles), []);
   });
 });

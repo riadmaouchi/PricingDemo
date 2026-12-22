@@ -7,11 +7,11 @@ import {
   inspectTheStrikeNearestTheSpot,
   requestDetailOf,
 } from "./desk";
-import { signInAsTrader } from "./signIn";
+import { deskView, signInAsTrader } from "./signIn";
 
 test.beforeEach(async ({ page }) => {
   await signInAsTrader(page);
-  await page.getByRole("radio", { name: "Chaîne d'options" }).click();
+  await deskView(page, "Chaîne d'options").click();
 });
 
 test("a trader sees the nearest bitcoin chain valued live", { tag: "@smoke" }, async ({ page }) => {
@@ -40,6 +40,23 @@ for (const width of [1280, 1600]) {
     const account = page.getByRole("button", { name: /^Compte de / });
     await expect(account).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
+
+for (const view of ["Chaîne d'options", "Espaces", "Demandes de prix"]) {
+  test(`every band of the cockpit keeps its height and the view takes the rest, on ${view}`, async ({ page }) => {
+    await deskView(page, view).click();
+
+    const heights = await page
+      .locator(".terminal > *")
+      .evaluateAll((bands) =>
+        bands.map((band) => [String(band.className).split(" ")[0], band.getBoundingClientRect().height]),
+      );
+    expect(heights.filter(([, height]) => Number(height) > 0 && Number(height) < 24)).toEqual([]);
+    expect(Number(heights.find(([band]) => band === "terminal-main")?.[1])).toBeGreaterThan(400);
+    if (view !== "Demandes de prix") {
+      await expect(page.getByRole("radiogroup", { name: "Échéance" })).toBeInViewport();
+    }
   });
 }
 
@@ -104,7 +121,7 @@ test("a pinned chain stays one click away in the favourite tabs", async ({ page 
 });
 
 test("the referential view browses listed contracts by pages", async ({ page }) => {
-  await page.getByRole("radio", { name: "Référentiel" }).click();
+  await deskView(page, "Référentiel").click();
 
   await expect(
     page
@@ -154,16 +171,16 @@ test("the trader reads the desk in English and keeps it after a reload", async (
   await expect(page.getByTestId("spot-price")).toHaveText(/^\D*\d{1,3}(,\d{3})*\.\d{2}$/);
 
   await page.reload();
-  await expect(page.getByRole("radio", { name: "Option chain" })).toBeVisible();
+  await expect(deskView(page, "Option chain")).toBeVisible();
   await page.getByRole("button", { name: /^Account of / }).click();
   await page.getByRole("radiogroup", { name: "Language" }).getByRole("radio", { name: "FR" }).click();
-  await expect(page.getByRole("radio", { name: "Chaîne d'options" })).toBeVisible();
+  await expect(deskView(page, "Chaîne d'options")).toBeVisible();
 });
 
 test("the markets view lists the spot index venue by venue and tells which venues answered the last synchronization", async ({
   page,
 }) => {
-  await page.getByRole("radio", { name: "Marchés" }).click();
+  await deskView(page, "Marchés").click();
   const spotIndex = page.getByRole("table", { name: "Indice spot composite" });
   await expect(spotIndex.getByRole("row", { name: /^Binance/ })).toContainText(/\d/, { timeout: 30_000 });
   await expect(spotIndex.getByRole("row", { name: /^Composite/ })).toContainText(/médiane de \d+ cotations? fraîches?/);
@@ -274,10 +291,10 @@ test("a client opens a price ticket from the grid, buys at the ask and the desk 
   await expect(ticket.getByRole("status")).toHaveText(/Achat de 5 à \d/, { timeout: 10_000 });
   const traded = await blotterRowOf(page, ticket);
 
-  await page.getByRole("radio", { name: "Demandes de prix" }).click();
+  await deskView(page, "Demandes de prix").click();
   await expect(traded).toContainText("Exécuté");
   await expect(traded).toContainText(/Achat \d/);
-  await page.getByRole("radio", { name: "Positions" }).click();
+  await deskView(page, "Positions").click();
   const positions = page.getByRole("region", { name: "Positions du desk" });
   await expect(
     positions
@@ -304,9 +321,9 @@ test("a client buys a call spread built from the inspected strike and the desk b
   await expect(ticket.getByRole("status")).toHaveText(/Achat de 1 à \d/, { timeout: 10_000 });
 
   const traded = await blotterRowOf(page, ticket);
-  await page.getByRole("radio", { name: "Demandes de prix" }).click();
+  await deskView(page, "Demandes de prix").click();
   await expect(traded).toContainText("Exécuté");
-  await page.getByRole("radio", { name: "Positions" }).click();
+  await deskView(page, "Positions").click();
   const positions = page.getByRole("region", { name: "Positions du desk" });
   await expect(positions.getByRole("row").filter({ hasText: /BTC 25 déc\. 26/ })).not.toHaveCount(0, {
     timeout: 15_000,
@@ -333,7 +350,7 @@ test("a client buys a calendar that sells the inspected call and buys it at the 
   await expect(ticket.getByRole("status")).toHaveText(/Achat de 1 à \d/, { timeout: 10_000 });
 
   const traded = await blotterRowOf(page, ticket);
-  await page.getByRole("radio", { name: "Demandes de prix" }).click();
+  await deskView(page, "Demandes de prix").click();
   await expect(traded).toContainText("Exécuté");
 });
 
@@ -353,7 +370,7 @@ test("the trader widens, skews and then prices by hand, and the client ticket sh
   const automaticAsk = amountIn(await ticket.getByRole("button", { name: /^Acheter / }).getAttribute("aria-label"));
 
   const request = await blotterRowOf(page, ticket);
-  await page.getByRole("radio", { name: "Demandes de prix" }).click();
+  await deskView(page, "Demandes de prix").click();
   await expect(request).toContainText("Auto ±1 t · décalage 0 t");
   const detail = await requestDetailOf(request);
   await detail.getByRole("button", { name: "Élargir l'écart" }).click();
@@ -365,7 +382,7 @@ test("the trader widens, skews and then prices by hand, and the client ticket sh
   await detail.getByRole("button", { name: "Coter manuellement" }).click();
   await expect(request).toContainText("Manuelle");
 
-  await page.getByRole("radio", { name: "Chaîne d'options" }).click();
+  await deskView(page, "Chaîne d'options").click();
   const buy = ticket.getByRole("button", { name: /^Acheter / });
   await expect.poll(async () => amountIn(await buy.getAttribute("aria-label"))).toBe(manualAsk);
   await expect(ticket.getByRole("button", { name: "Pas de prix" })).toBeDisabled();
@@ -374,7 +391,7 @@ test("the trader widens, skews and then prices by hand, and the client ticket sh
   await expect
     .poll(async () => amountIn((await ticket.getByRole("status").textContent())?.split(" à ")[1] ?? null))
     .toBe(manualAsk);
-  await page.getByRole("radio", { name: "Demandes de prix" }).click();
+  await deskView(page, "Demandes de prix").click();
   await expect(request).toContainText("Exécuté");
   await expect(request).toContainText("Manuelle");
 });
@@ -395,7 +412,7 @@ test("the trader sees what a request was priced with and raises its volatility, 
   const askBefore = amountIn(await ticket.getByRole("button", { name: /^Acheter / }).getAttribute("aria-label"));
 
   const request = await blotterRowOf(page, ticket);
-  await page.getByRole("radio", { name: "Demandes de prix" }).click();
+  await deskView(page, "Demandes de prix").click();
   const detail = await requestDetailOf(request);
   const pricedWith = detail.getByRole("region", { name: "Pricé avec" });
   await expect(pricedWith.getByTestId("priced-leg")).toContainText(/\d+,\d\s?%/);
@@ -409,7 +426,7 @@ test("the trader sees what a request was priced with and raises its volatility, 
   await expect(pricedWith.getByTestId("priced-leg").getByRole("cell").nth(1)).not.toHaveText(volatilityBefore ?? "");
   await expect(detail).toContainText("Volatilité ajustée");
 
-  await page.getByRole("radio", { name: "Chaîne d'options" }).click();
+  await deskView(page, "Chaîne d'options").click();
   await expect
     .poll(async () => amountIn(await ticket.getByRole("button", { name: /^Acheter / }).getAttribute("aria-label")), {
       timeout: 20_000,

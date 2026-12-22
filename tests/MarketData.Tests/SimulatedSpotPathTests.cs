@@ -21,6 +21,12 @@ public sealed class SimulatedSpotPathTests
     }
 
     [Fact]
+    public void The_spot_of_an_instant_is_the_initial_price_moved_by_the_sum_of_the_last_four_hundred_seeded_shocks()
+    {
+        Bitcoin().PriceAt(Morning.AddMilliseconds(1_234)).ShouldBe(60_042.56708059484, 1e-6);
+    }
+
+    [Fact]
     public void A_quote_is_stamped_on_the_interval_it_falls_in()
     {
         Bitcoin().QuotedInstantOf(Morning.AddMilliseconds(1_234)).ShouldBe(Morning.AddMilliseconds(1_200));

@@ -5,7 +5,9 @@ public sealed record SimulatedSpotPath(double InitialPrice, double AnnualVolatil
     public const int SmoothingQuotes = 400;
 
     private const double DaysPerYear = 365.0;
-    private static readonly double WanderYears = TimeSpan.FromMinutes(10).TotalDays / DaysPerYear;
+    private const double MinutesPerDay = 24.0 * 60.0;
+    private const double WanderMinutes = 10.0;
+    private const double WanderYears = WanderMinutes / (MinutesPerDay * DaysPerYear);
 
     public static ulong SeedOf(int randomSeed, string symbol)
     {

@@ -135,6 +135,18 @@ export function rejectionReasonShown(reason: string | null, translate: (key: str
     : reason;
 }
 
+const haltReasonCodes = ["noTraderPresent"] as const;
+
+export function haltReasonShown(reason: string | null, translate: (key: string) => string): string {
+  if (reason === null) {
+    return "";
+  }
+  const code = reason.startsWith(passReasonPrefix) ? reason.slice(passReasonPrefix.length) : null;
+  return code !== null && (haltReasonCodes as readonly string[]).includes(code)
+    ? translate(`blotter.haltReasons.${code}`)
+    : reason;
+}
+
 export function rejectionReasonOf(typed: string): string | null {
   const reason = typed.trim();
   return reason.length > 0 && reason.length <= maximumRejectionReasonLength ? reason : null;

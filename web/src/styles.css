@@ -197,6 +197,12 @@
   * {
     @apply border-border outline-ring/50;
   }
+  button,
+  select,
+  input {
+    font: inherit;
+    color: inherit;
+  }
   body {
     @apply bg-background text-foreground;
   }
@@ -221,13 +227,6 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-button,
-select,
-input {
-  font: inherit;
-  color: inherit;
 }
 
 ::selection {

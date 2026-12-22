@@ -219,6 +219,9 @@ const cockpitViewMessageTree = {
       en: "Quoting halted by {{by}} at {{time}}: {{reason}}",
     },
     haltedCount: { fr: "{{count}} prix retirés", en: "{{count}} prices pulled" },
+    haltReasons: {
+      noTraderPresent: { fr: "aucun trader devant le desk", en: "no trader at the desk" },
+    },
     exposure: { fr: "Exposition nette du desk", en: "Net desk exposure" },
     exposureLine: {
       fr: "{{underlying}} Δ {{delta}} $ · vega {{vega}} $/pt",

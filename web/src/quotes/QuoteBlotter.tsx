@@ -32,6 +32,7 @@ import {
   adjustedPricing,
   amountOf,
   type DeskQuotingMessage,
+  haltReasonShown,
   isOpen,
   isSizeAdjusted,
   isStrategy,
@@ -1052,7 +1053,7 @@ export function QuoteBlotter({
               by: desk.HaltedBy ?? "?",
               time:
                 desk.HaltedAtUnixMilliseconds === null ? "?" : formatters.time.format(desk.HaltedAtUnixMilliseconds),
-              reason: desk.Reason ?? "",
+              reason: haltReasonShown(desk.Reason ?? null, t),
             })}
             {pulledCount !== null && ` · ${t("blotter.haltedCount", { count: pulledCount })}`}
           </output>

@@ -80,6 +80,30 @@ public sealed class TraderBoardDifferTests
         delta.MeasureNamed("TheoreticalValue").ShouldBe([2_790.0]);
     }
 
+    [Theory]
+    [InlineData(true, 0.001, 0.0005)]
+    [InlineData(true, 0.05, 0.005)]
+    [InlineData(true, 0.0, 0.005)]
+    [InlineData(true, double.NaN, 0.005)]
+    [InlineData(false, 0.00001, 0.005)]
+    public void A_priced_measure_is_sent_again_once_it_moves_half_a_tick_and_any_other_at_its_display_precision(bool followsTheTick, double tickSize, double tolerance) =>
+        new TraderBoardMeasure("Measure", 0.005, _ => [], followsTheTick).ToleranceAt(tickSize).ShouldBe(tolerance);
+
+    [Fact]
+    public void Each_delta_names_only_its_own_changes_never_those_of_the_delta_before()
+    {
+        var differ = new TraderBoardDiffer(timeProvider, SnapshotRefreshInterval);
+        var first = UpdateWith(1, 3_000, 2_800).ToBoard(null);
+        differ.DescribeForTrader(first);
+
+        var putMoved = differ.DescribeForTrader(UpdateWith(2, 3_000, 2_790).ToBoard(first.Composition));
+        var callMoved = differ.DescribeForTrader(UpdateWith(3, 3_010, 2_790).ToBoard(first.Composition));
+
+        putMoved.ChangedOptionIndices.ShouldBe([1]);
+        callMoved.ChangedOptionIndices.ShouldBe([0]);
+        callMoved.MeasureNamed("TheoreticalValue").ShouldBe([3_010.0]);
+    }
+
     [Fact]
     public void Sub_tolerance_moves_accumulate_against_what_was_sent_so_the_display_never_drifts()
     {

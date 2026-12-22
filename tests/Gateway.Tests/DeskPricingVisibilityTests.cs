@@ -57,6 +57,26 @@ public sealed class DeskPricingVisibilityTests
         TraderBoardMeasures.DeskOnly.ShouldBe([TraderBoardMeasures.IndexOf("DeskFairValue"), TraderBoardMeasures.IndexOf("DeskVolatility")]);
     }
 
+    [Fact]
+    public void A_client_board_shows_the_venue_quotes_only_to_a_client_with_a_redistribution_licence()
+    {
+        var board = BoardWithDeskFair(3_120, 0.52);
+        var bidPrice = TraderBoardMeasures.IndexOf("BidPrice");
+        var theoreticalValue = TraderBoardMeasures.IndexOf("TheoreticalValue");
+
+        var licensed = new ClientBoardView(showsVenueQuotes: true).ForClients(board);
+        var unlicensed = new ClientBoardView(showsVenueQuotes: false).ForClients(board);
+
+        licensed.Measures[bidPrice].ShouldBeSameAs(board.Measures[bidPrice]);
+        foreach (var measure in TraderBoardMeasures.VenueQuotes)
+        {
+            unlicensed.Measures[measure].ShouldAllBe(value => double.IsNaN(value));
+            unlicensed.Measures[measure].ShouldNotBeSameAs(board.Measures[measure]);
+        }
+
+        unlicensed.Measures[theoreticalValue].ShouldBe(board.Measures[theoreticalValue]);
+    }
+
     [Theory]
     [InlineData(nameof(OptionChainHub.DescribeDeskVolatilityMarks))]
     [InlineData(nameof(OptionChainHub.ChangeDeskVolatilityMarks))]

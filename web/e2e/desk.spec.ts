@@ -61,6 +61,33 @@ for (const view of ["Chaîne d'options", "Espaces", "Demandes de prix"]) {
   });
 }
 
+test("the chain starts at the top: its first row within 200 px at 1600 by 900, tools in its header, no figure cut", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
+  await expect(page.locator(".top-bar").getByTestId("spot-price")).toBeVisible();
+  const smile = page.getByRole("button", { name: "Smile", exact: true });
+  if ((await smile.getAttribute("aria-pressed")) === "true") {
+    await smile.click();
+  }
+  await expect(
+    page.locator(".board-grid .ag-header").getByRole("toolbar", { name: "Disposition de la chaîne" }),
+  ).toBeVisible();
+  const firstRow = page.locator(".board-grid .ag-body .ag-row").first();
+  await expect(firstRow).toBeVisible();
+
+  const riskStripHeight = (await page.locator(".risk-strip").boundingBox())?.height ?? 0;
+  const firstRowTop = (await page.locator(".board-grid .ag-body").boundingBox())?.y ?? Number.POSITIVE_INFINITY;
+  expect(firstRowTop).toBeLessThanOrEqual(200 + Math.max(0, riskStripHeight - 38));
+  const cutFigures = await page
+    .locator(".board-grid .ag-cell-value")
+    .evaluateAll((cells) =>
+      cells.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).map((cell) => cell.textContent),
+    );
+  expect(cutFigures).toEqual([]);
+});
+
 test("a trader finds ether with the autocomplete and its nearest expiry opens", { tag: "@smoke" }, async ({ page }) => {
   await page.getByRole("combobox", { name: "Changer de sous-jacent" }).click();
   await page.getByRole("combobox", { name: "Sous-jacent", exact: true }).fill("et");

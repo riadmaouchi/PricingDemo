@@ -1,8 +1,9 @@
 import { ChartSplineIcon, Columns3Icon, PanelRightIcon } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { lazy, type ReactNode, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { type ChainLayout, type OptionalColumnSet, optionalColumnSets } from "./chainLayout";
+import "./ChainLayoutToolbar.css";
 
 const ChainColumnsMenu = lazy(() =>
   import("./ChainColumnsMenu").then((module) => ({ default: module.ChainColumnsMenu })),
@@ -18,6 +19,7 @@ type ChainLayoutToolbarProps = {
   onToggleInspector: () => void;
   onResetColumnWidths: () => void;
   onChooseSignalThreshold: (thresholdInTicks: number) => void;
+  besideTheChain?: ReactNode;
 };
 
 export function ChainLayoutToolbar({
@@ -28,15 +30,15 @@ export function ChainLayoutToolbar({
   onToggleInspector,
   onResetColumnWidths,
   onChooseSignalThreshold,
+  besideTheChain,
 }: Readonly<ChainLayoutToolbarProps>) {
   const { t } = useTranslation();
   return (
     <div className="chain-toolbar" role="toolbar" aria-label={t("layout.toolbar")}>
       <Suspense
         fallback={
-          <Button variant="ghost" size="sm" disabled>
+          <Button variant="ghost" size="icon-xs" aria-label={t("layout.columns")} disabled>
             <Columns3Icon />
-            {t("layout.columns")}
           </Button>
         }
       >
@@ -47,17 +49,30 @@ export function ChainLayoutToolbar({
           onResetColumnWidths={onResetColumnWidths}
         />
       </Suspense>
-      <Button variant="ghost" size="sm" aria-pressed={layout.isSmileShown} onClick={onToggleSmile}>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={t("layout.smile")}
+        title={t("layout.smile")}
+        aria-pressed={layout.isSmileShown}
+        onClick={onToggleSmile}
+      >
         <ChartSplineIcon />
-        {t("layout.smile")}
       </Button>
-      <Button variant="ghost" size="sm" aria-pressed={layout.isInspectorShown} onClick={onToggleInspector}>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={t("layout.inspector")}
+        title={t("layout.inspector")}
+        aria-pressed={layout.isInspectorShown}
+        onClick={onToggleInspector}
+      >
         <PanelRightIcon />
-        {t("layout.inspector")}
       </Button>
       <label className="chain-toolbar-threshold" title={t("signal.thresholdHelp")}>
-        {t("signal.threshold")}
+        {t("signal.thresholdShort")}
         <select
+          aria-label={t("signal.threshold")}
           value={layout.signalThresholdInTicks}
           onChange={(event) => onChooseSignalThreshold(Number(event.target.value))}
         >
@@ -68,7 +83,10 @@ export function ChainLayoutToolbar({
           ))}
         </select>
       </label>
-      <span className="chain-toolbar-hint">{t("signal.disclaimer")}</span>
+      {besideTheChain}
+      <span className="chain-toolbar-hint" title={t("signal.disclaimer")}>
+        {t("signal.disclaimer")}
+      </span>
     </div>
   );
 }

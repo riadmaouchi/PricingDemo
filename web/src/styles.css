@@ -295,6 +295,13 @@ body {
   flex: 1;
 }
 
+.top-bar-chain {
+  display: flex;
+  flex: 1 1 0;
+  align-self: stretch;
+  min-width: 0;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -587,25 +594,6 @@ body {
 .board-grid {
   flex: 1;
   min-width: 0;
-}
-
-.chain-toolbar {
-  display: flex;
-  gap: 0.25rem;
-  align-items: center;
-  min-height: 42px;
-  padding: 0.25rem 0.75rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-1);
-}
-
-.chain-toolbar [aria-pressed="false"] {
-  color: var(--text-muted);
-}
-
-.chain-toolbar [aria-pressed="true"] {
-  background: var(--surface-3);
-  color: var(--text);
 }
 
 .chain-columns {
@@ -1312,53 +1300,6 @@ body {
 .board-grid .cell-signal-sell {
   color: var(--negative);
   background: var(--negative-soft);
-}
-
-.chain-toolbar-threshold {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  margin-left: 0.75rem;
-  padding-left: 0.75rem;
-  border-left: 1px solid var(--border);
-  font-size: var(--type-xs);
-  color: var(--text-muted);
-}
-
-.chain-toolbar-threshold select {
-  appearance: none;
-  height: 28px;
-  padding: 0 2rem 0 0.75rem;
-  color: var(--text);
-  font-weight: 550;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238f96a3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
-    no-repeat right 0.55rem center,
-    var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .chain-toolbar-threshold select {
-    transition: border-color 0.15s;
-  }
-}
-
-.chain-toolbar-threshold select:hover {
-  border-color: var(--border-strong);
-}
-
-.chain-toolbar-threshold select option {
-  background: var(--surface-1);
-  color: var(--text);
-}
-
-.chain-toolbar-hint {
-  margin-left: auto;
-  font-size: var(--type-2xs);
-  color: var(--text-subtle);
 }
 
 .position-signal {

@@ -38,6 +38,7 @@ type TopBarProps = {
   themePreference: DeskThemePreference;
   onThemeChange: (preference: DeskThemePreference) => void;
   instrumentPicker: ReactNode;
+  chainSlot?: (element: HTMLDivElement | null) => void;
 };
 
 export const deskViewOptions: {
@@ -64,7 +65,13 @@ export const deskViewOptions: {
   { view: "instruments", label: "topBar.referentialView" },
 ];
 
-export function TopBar({ traderName, themePreference, onThemeChange, instrumentPicker }: Readonly<TopBarProps>) {
+export function TopBar({
+  traderName,
+  themePreference,
+  onThemeChange,
+  instrumentPicker,
+  chainSlot,
+}: Readonly<TopBarProps>) {
   const { t } = useTranslation();
   return (
     <header className="top-bar">
@@ -75,7 +82,7 @@ export function TopBar({ traderName, themePreference, onThemeChange, instrumentP
         <span className="brand-name">{t("brand")}</span>
       </div>
       <div className="top-bar-instrument">{instrumentPicker}</div>
-      <span className="top-bar-spacer" />
+      {chainSlot ? <div className="top-bar-chain" ref={chainSlot} /> : <span className="top-bar-spacer" />}
       <AccountMenu
         displayName={traderName}
         label={t("topBar.account", { name: traderName })}

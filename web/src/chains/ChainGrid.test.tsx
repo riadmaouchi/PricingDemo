@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ColDef, ColGroupDef, RowClassRules } from "ag-grid-community";
 import i18next from "i18next";
 import { createElement } from "react";
+import { ChainSideHeader } from "./ChainSideHeader";
+import { widthForFigure } from "./figureWidths";
 import type { StrikeRow } from "./strikeRows";
 
 type GridProps = {
@@ -296,5 +298,36 @@ describe("chain grid", () => {
     grid().onGridReady({ api });
 
     expect(api.ensureIndexVisible).not.toHaveBeenCalled();
+  });
+
+  it("puts the tools of the trader in the header of the calls, never in a band of their own", () => {
+    render(
+      <ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} tools={<button type="button">x</button>} />,
+    );
+    const [calls, strike, puts] = grid().columnDefs as ColGroupDef<StrikeRow>[];
+
+    expect(calls?.headerGroupComponent).toBe(ChainSideHeader);
+    expect(strike?.headerGroupComponent).toBeUndefined();
+    expect(puts?.headerGroupComponent).toBeUndefined();
+  });
+
+  it("widens a price column to its largest figure so that no figure is cut, and keeps the minimum for small ones", () => {
+    const deepCall = {
+      strike: 40_000,
+      call: { BidPrice: 12_949.6, TickSize: 0.0001 },
+      put: { BidPrice: 1.5, TickSize: 0.0001 },
+      callOptionId: "c-40",
+      putOptionId: "p-40",
+      moneyness: "in-the-money-call",
+    } as unknown as StrikeRow;
+    render(<ChainGrid rows={[deepCall, atTheMoney]} selectedStrike={null} onSelectStrike={vi.fn()} />);
+    const callBid = leaf("call-BidPrice");
+    const putBid = leaf("put-BidPrice");
+    const shown = (callBid.valueFormatter as (params: object) => string)({ value: 12_949.6, data: deepCall });
+
+    expect(shown).toMatch(/^12\s949,6000$/);
+    expect(callBid.minWidth).toBe(widthForFigure(shown));
+    expect(callBid.width).toBeGreaterThanOrEqual(widthForFigure(shown));
+    expect(putBid.minWidth).toBeLessThan(widthForFigure(shown));
   });
 });

@@ -1,0 +1,45 @@
+.top-bar-chain > .ticker {
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  min-width: 0;
+  height: 51px;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  border: 0;
+  row-gap: 0;
+}
+
+.top-bar-chain > .ticker > * {
+  height: 51px;
+}
+
+.top-bar-chain > .ticker > button:first-child {
+  height: auto;
+}
+
+.top-bar-chain .ticker-instrument {
+  padding-right: 0.75rem;
+}
+
+.top-bar-chain .ticker-symbol {
+  font-size: var(--type-lg);
+}
+
+.top-bar-chain .ticker-item {
+  padding: 0 0.75rem;
+}
+
+.top-bar-chain .ticker-value {
+  font-size: var(--type-md);
+}
+
+.top-bar-chain .ticker-spot .ticker-value {
+  font-size: var(--type-lg);
+}
+
+.top-bar-chain .badge {
+  height: auto;
+}

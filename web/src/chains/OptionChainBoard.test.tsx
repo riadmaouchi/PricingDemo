@@ -18,7 +18,7 @@ const captured = vi.hoisted(() => ({}) as Captured);
 
 const capture = (name: string) => (props: Record<string, unknown>) => {
   captured[name] = props;
-  return <div data-testid={name} />;
+  return <div data-testid={name}>{props.tools as ReactNode}</div>;
 };
 
 vi.mock("./ChainGrid", () => ({ default: capture("chain-grid") }));

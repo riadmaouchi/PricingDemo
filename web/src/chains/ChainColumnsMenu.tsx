@@ -21,9 +21,8 @@ export function ChainColumnsMenu({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm">
+        <Button variant="ghost" size="icon-xs" aria-label={t("layout.columns")} title={t("layout.columns")}>
           <Columns3Icon />
-          {t("layout.columns")}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-60 p-2" align="start">

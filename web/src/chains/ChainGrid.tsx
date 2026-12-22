@@ -10,12 +10,14 @@ import type {
 } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import type { TFunction } from "i18next";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { type DeskFormatters, useDeskFormatters } from "../i18n/deskLanguage";
 import { addQuoteMessages } from "../i18n/quoteMessages";
 import { registerDeskGridModules } from "../shell/gridModules";
 import { deskGridTheme } from "../shell/gridTheme";
+import { ChainSideHeader } from "./ChainSideHeader";
+import { ChainGridToolsContext } from "./chainGridTools";
 import {
   type ChainColumn,
   callSideColumns,
@@ -25,8 +27,9 @@ import {
   type OptionalColumnSet,
   putSideColumns,
 } from "./chainLayout";
-import { forwardShownAgainst, priceDecimalsOf } from "./chainPrecision";
+import { forwardShownAgainst, shownPriceDecimalsOf } from "./chainPrecision";
 import { isCrossedMarket } from "./crossedMarkets";
+import { figureColumnsOf, widestFiguresOf, withFigureWidths } from "./figureWidths";
 import { strikeBelowTheForwardLine } from "./forwardLine";
 import { bestEdgeOf, isOutOfTheMoney, isSignal, marketPositionOf, type TradeSignal } from "./marketPosition";
 import type { StrikeRow } from "./strikeRows";
@@ -140,7 +143,7 @@ export function chainColumns(
   const formatPriceOn = (side: ChainSide) => (params: ValueFormatterParams<StrikeRow, number>) =>
     params.value == null || Number.isNaN(params.value)
       ? ""
-      : priceFormatterOf(priceDecimalsOf(params.data?.[side]?.TickSize)).format(params.value);
+      : priceFormatterOf(shownPriceDecimalsOf(params.value, params.data?.[side]?.TickSize)).format(params.value);
   const formatGreek = formatWith(formatters.greek);
   const formatGamma = formatWith(formatters.gamma);
   const formatAmount = formatWith(formatters.amount);
@@ -291,6 +294,7 @@ export function chainColumns(
     {
       headerName: t("grid.calls"),
       headerClass: "header-calls",
+      headerGroupComponent: ChainSideHeader,
       children: [...familyGroupsOf("call", callSideColumns(shownColumnSets)), ...requestQuoteColumn("call")],
     },
     {
@@ -321,7 +325,11 @@ type ChainGridProps = {
   isMarketReliable?: boolean;
   forward?: number;
   onRequestQuote?: (strike: number, side: ChainSide) => void;
+  tools?: ReactNode;
 };
+
+const chainGroupHeaderHeight = 24;
+const chainGridTheme = deskGridTheme.withParams({ headerHeight: 26 });
 
 const noColumnWidths: Readonly<Record<string, number>> = {};
 const defaultColumnSets: readonly OptionalColumnSet[] = ["impliedVolatilities", "ticks", "delta"];
@@ -337,6 +345,7 @@ export default function ChainGrid({
   isMarketReliable = true,
   forward = Number.NaN,
   onRequestQuote,
+  tools = null,
 }: Readonly<ChainGridProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -371,13 +380,15 @@ export default function ChainGrid({
       requestQuote,
     ],
   );
+  const figureWidths = JSON.stringify(widestFiguresOf(rows, figureColumnsOf(columns)));
+  const shownColumns = useMemo(() => withFigureWidths(columns, JSON.parse(figureWidths)), [columns, figureWidths]);
   const gridApi = useRef<GridSizeChangedEvent<StrikeRow>["api"] | null>(null);
   const resetWidths = Object.keys(columnWidths).length === 0;
   useEffect(() => {
-    if (columns.length > 0 && resetWidths && gridApi.current && !gridApi.current.isDestroyed()) {
+    if (shownColumns.length > 0 && resetWidths && gridApi.current && !gridApi.current.isDestroyed()) {
       gridApi.current.sizeColumnsToFit();
     }
-  }, [resetWidths, columns]);
+  }, [resetWidths, shownColumns]);
   const selectedStrikeRef = useRef(selectedStrike);
   selectedStrikeRef.current = selectedStrike;
   const forwardLineStrike = strikeBelowTheForwardLine(
@@ -447,33 +458,36 @@ export default function ChainGrid({
     [onColumnWidthsChosen],
   );
   return (
-    <AgGridReact<StrikeRow>
-      theme={deskGridTheme}
-      rowData={rows}
-      columnDefs={columns}
-      defaultColDef={chainDefaultColumn}
-      getRowId={getStrikeRowId}
-      rowClassRules={rowClassRules}
-      onRowClicked={(event) => {
-        if (event.data) {
-          onSelectStrike(event.data.strike);
-        }
-      }}
-      onGridReady={(event) => {
-        gridApi.current = event.api;
-        if (Object.keys(chosenColumnWidths.current).length === 0) {
-          event.api.sizeColumnsToFit();
-        }
-        centreOnTheMoneyOncePerChain();
-      }}
-      onGridSizeChanged={fitToTheBoardUnlessTheTraderChoseWidths}
-      onColumnResized={keepTheWidthsTheTraderChose}
-      suppressCellFocus
-      animateRows={false}
-      cellFlashDuration={350}
-      cellFadeDuration={400}
-      overlayNoRowsTemplate={`<span class='grid-empty'>${t("board.noValues")}</span>`}
-    />
+    <ChainGridToolsContext.Provider value={tools}>
+      <AgGridReact<StrikeRow>
+        theme={chainGridTheme}
+        groupHeaderHeight={chainGroupHeaderHeight}
+        rowData={rows}
+        columnDefs={shownColumns}
+        defaultColDef={chainDefaultColumn}
+        getRowId={getStrikeRowId}
+        rowClassRules={rowClassRules}
+        onRowClicked={(event) => {
+          if (event.data) {
+            onSelectStrike(event.data.strike);
+          }
+        }}
+        onGridReady={(event) => {
+          gridApi.current = event.api;
+          if (Object.keys(chosenColumnWidths.current).length === 0) {
+            event.api.sizeColumnsToFit();
+          }
+          centreOnTheMoneyOncePerChain();
+        }}
+        onGridSizeChanged={fitToTheBoardUnlessTheTraderChoseWidths}
+        onColumnResized={keepTheWidthsTheTraderChose}
+        suppressCellFocus
+        animateRows={false}
+        cellFlashDuration={350}
+        cellFadeDuration={400}
+        overlayNoRowsTemplate={`<span class='grid-empty'>${t("board.noValues")}</span>`}
+      />
+    </ChainGridToolsContext.Provider>
   );
 }
 

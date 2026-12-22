@@ -272,6 +272,8 @@ describe("pricing desk", () => {
 
     await push(snapshot("BTC", "2026-12-04", 1, 60_120.5, 2_450));
     expect(screen.getByTestId("spot-price")).toHaveTextContent(/60\s120,50/);
+    expect(screen.getByTestId("spot-price").closest(".top-bar")).not.toBeNull();
+    expect(document.querySelector(".board > .ticker")).toBeNull();
     const inspector = await screen.findByRole(
       "region",
       { name: "Détail de l'option" },

@@ -44,6 +44,7 @@ export default defineConfig({
           label: "Overview",
           items: [
             { label: "Home", link: "/" },
+            { label: "Screens", slug: "screens" },
             { label: "Business rules", slug: "rules" },
             { label: "Quality", slug: "quality" },
           ],

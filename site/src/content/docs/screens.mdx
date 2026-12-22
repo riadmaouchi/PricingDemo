@@ -1,0 +1,49 @@
+---
+title: Screens
+description: "The trader's cockpit and the client site, captured on the running platform with a live market."
+tableOfContents: false
+---
+
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import ScreenGallery from "../../components/ScreenGallery.astro";
+
+Two front doors to one platform (decision 0030): the cockpit, where a trader sees everything the desk knows and prices what clients ask for, and the client site, which shows a client only what a client may see. Both were captured on the workstation platform with the live market of the venues; click a screen to see it at full size.
+
+## The trader's cockpit
+
+<Tabs syncKey="theme">
+  <TabItem label="Terminal">
+    <ScreenGallery
+      screens={[
+        { file: "cockpit-chain-terminal", caption: "An option chain valued live: market and model side by side, the smile fitted on the venues, the strike inspected against each venue." },
+        { file: "cockpit-requests-terminal", caption: "The inbox of requests for stream: the oldest deadline first, each price against the desk fair and the screen, one key to act." },
+        { file: "cockpit-positions-terminal", caption: "Desk positions, marked at the market and at the desk fair, with the profit and loss explained by its greeks." },
+        { file: "cockpit-parameters-terminal", caption: "Pricing parameters and desk volatility marks, every change a revision with its author and its reason." },
+        { file: "cockpit-markets-terminal", caption: "The composite spot venue by venue, and which venues answered the last synchronisation." },
+      ]}
+    />
+  </TabItem>
+  <TabItem label="Day">
+    <ScreenGallery
+      screens={[
+        { file: "cockpit-chain-day", caption: "The option chain in the day theme." },
+        { file: "cockpit-requests-day", caption: "The inbox in the day theme." },
+        { file: "cockpit-positions-day", caption: "Desk positions in the day theme." },
+        { file: "cockpit-parameters-day", caption: "Parameters and marks in the day theme." },
+        { file: "cockpit-markets-day", caption: "Markets in the day theme." },
+      ]}
+    />
+  </TabItem>
+</Tabs>
+
+## The client site
+
+<ScreenGallery
+  columns={2}
+  screens={[
+    { file: "client-trade", caption: "Trade: the chain of an underlying, a ticket that streams an executable price, and the trade confirmed against the price clicked." },
+    { file: "client-portfolio", caption: "Portfolio: positions as cards, the value and the profit of the day, the expiries ahead." },
+    { file: "client-markets", caption: "Markets: every underlying as a card with its move over a day." },
+    { file: "client-phone", caption: "The same site on a phone: every section fits the screen." },
+  ]}
+/>

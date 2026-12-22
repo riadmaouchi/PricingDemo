@@ -260,7 +260,11 @@ jobs:
         if: matrix.group == 'desk' && steps.desk-mutation-baseline.outputs.cache-matched-key != ''
         env:
           MATCHED_KEY: ${{ steps.desk-mutation-baseline.outputs.cache-matched-key }}
-        run: node ci/cli/deskMutationBaselineCommand.ts .desk-mutation-baseline/stryker-incremental.json "$MATCHED_KEY"
+        run: |
+          baseline="$(node ci/cli/deskMutationBaselineCommand.ts commit "$MATCHED_KEY")"
+          if [[ -n "$baseline" ]]; then
+            git diff --name-status --find-renames "$baseline" HEAD -- web/ | node ci/cli/deskMutationBaselineCommand.ts follow .desk-mutation-baseline/stryker-incremental.json
+          fi
       - name: Desk checks and incremental mutation, in one Dagger session
         if: matrix.group == 'desk'
         run: mkdir -p .desk-mutation-baseline

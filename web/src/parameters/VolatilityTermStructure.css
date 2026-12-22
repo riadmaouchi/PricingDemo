@@ -33,3 +33,20 @@
   text-align: left;
   font-weight: 500;
 }
+
+.term-structure-row--marked td:nth-child(4) {
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+
+.term-structure-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

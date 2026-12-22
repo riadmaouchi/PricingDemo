@@ -45,9 +45,12 @@ const cockpitViewMessageTree = {
       },
       days_one: { fr: "{{count}} jour", en: "{{count}} day" },
       days_other: { fr: "{{count}} jours", en: "{{count}} days" },
+      openChain: { fr: "Ouvrir la chaîne {{expiry}}", en: "Open the chain {{expiry}}" },
       columns: {
         expiry: { fr: "Échéance", en: "Expiry" },
-        atTheMoney: { fr: "ATM", en: "ATM" },
+        atTheMoney: { fr: "ATM marché", en: "Market ATM" },
+        deskMarks: { fr: "Mark ATM desk (pts)", en: "Desk ATM mark (pts)" },
+        deskAtTheMoney: { fr: "ATM desk", en: "Desk ATM" },
         riskReversal: { fr: "RR 25Δ (pts)", en: "RR 25Δ (pts)" },
         butterfly: { fr: "BF 25Δ (pts)", en: "BF 25Δ (pts)" },
       },

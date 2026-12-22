@@ -225,6 +225,14 @@ const deskMessages = {
   },
   smile: {
     title: { fr: "Smile de volatilité — marché face au modèle", en: "Volatility smile — market versus model" },
+    clipped_one: {
+      fr: "{{count}} cotation hors de l'échelle, marquée sur le bord",
+      en: "{{count}} quote beyond the scale, marked on the edge",
+    },
+    clipped_other: {
+      fr: "{{count}} cotations hors de l'échelle, marquées sur le bord",
+      en: "{{count}} quotes beyond the scale, marked on the edge",
+    },
     strike: { fr: "Strike", en: "Strike" },
     noMarket: {
       fr: "Pas encore de cotation de marché pour cette échéance.",

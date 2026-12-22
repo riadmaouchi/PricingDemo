@@ -53,12 +53,16 @@ import { RequestExposure } from "./RequestExposure";
 import {
   arrivedRequestsOf,
   clientLabelOf,
+  type InboxSelection,
   inboxOrder,
   inboxSearchTextOf,
+  inboxSelectionOf,
   lifetimeLeftOf,
   matchesInboxSearch,
+  noInboxSelection,
   passReasons,
   priceAgainstTheMarketOf,
+  selectedRequestOf,
   settledTodayOf,
   timeLeftInSeconds,
   titleWithUnseen,
@@ -754,7 +758,7 @@ export function QuoteBlotter({
   const client = useDeskQuoteRequests();
   const [streams, setStreams] = useState<QuoteStreamMessage[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
-  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<InboxSelection>(noInboxSelection);
   const [filter, setFilter] = useState<BlotterFilter>("all");
   const [settledChoice, setSettledChoice] = useState<boolean | null>(null);
   const [settledSearch, setSettledSearch] = useState("");
@@ -780,7 +784,7 @@ export function QuoteBlotter({
   useEffect(() => {
     if (inboxFocus !== null) {
       setFilter("all");
-      setSelectedRequestId(inboxFocus.requestId);
+      setSelection({ requestId: inboxFocus.requestId, isChosenSettled: true });
       forgetInboxFocus();
     }
   }, [inboxFocus]);
@@ -902,14 +906,15 @@ export function QuoteBlotter({
   const settledToday = filter === "open" ? [] : inboxOrder(settledTodayOf(streams, now));
   const isSettledExpanded =
     settledChoice ??
-    (openStreams.length === 0 || settledToday.some((stream) => stream.RequestId === selectedRequestId));
+    (openStreams.length === 0 ||
+      (selection.isChosenSettled && settledToday.some((stream) => stream.RequestId === selection.requestId)));
   const settledShown = isSettledExpanded
     ? settledToday.filter((stream) =>
         matchesInboxSearch(inboxSearchTextOf(stream, t(`quotes.status.${stream.Status}`)), settledSearch),
       )
     : [];
   const shownStreams = [...openStreams, ...settledShown];
-  const selected = shownStreams.find((stream) => stream.RequestId === selectedRequestId) ?? shownStreams[0] ?? null;
+  const selected = selectedRequestOf(shownStreams, selection);
   const [keyCommand, setKeyCommand] = useState<KeyCommand | null>(null);
   const keyboard = useRef({ shownStreams, selected });
   keyboard.current = { shownStreams, selected };
@@ -932,7 +937,8 @@ export function QuoteBlotter({
         }
         return;
       }
-      setSelectedRequestId(neighbourOf(shown, current?.RequestId ?? null, action === "next" ? 1 : -1));
+      const neighbour = neighbourOf(shown, current?.RequestId ?? null, action === "next" ? 1 : -1);
+      setSelection(inboxSelectionOf(shown.find((stream) => stream.RequestId === neighbour) ?? null));
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -951,7 +957,7 @@ export function QuoteBlotter({
         <ClientStanding clientId={stream.ClientId} streams={streams} tiers={clientTiers} />
       </TableCell>
       <TableCell className="whitespace-nowrap">
-        <button type="button" className="blotter-open" onClick={() => setSelectedRequestId(stream.RequestId)}>
+        <button type="button" className="blotter-open" onClick={() => setSelection(inboxSelectionOf(stream))}>
           <OptionDescription stream={stream} />
         </button>
       </TableCell>

@@ -133,3 +133,22 @@ export function titleWithUnseen(title: string, unseen: number): string {
 }
 
 export { passReasonCodes as passReasons } from "./quoteStreams";
+
+export type InboxSelection = { requestId: string | null; isChosenSettled: boolean };
+
+export const noInboxSelection: InboxSelection = { requestId: null, isChosenSettled: false };
+
+export function inboxSelectionOf(stream: QuoteStreamMessage | null): InboxSelection {
+  return stream === null ? noInboxSelection : { requestId: stream.RequestId, isChosenSettled: !isOpen(stream) };
+}
+
+export function selectedRequestOf(
+  shown: readonly QuoteStreamMessage[],
+  selection: InboxSelection,
+): QuoteStreamMessage | null {
+  const chosen = shown.find((stream) => stream.RequestId === selection.requestId);
+  if (chosen !== undefined && (isOpen(chosen) || selection.isChosenSettled)) {
+    return chosen;
+  }
+  return shown.find(isOpen) ?? chosen ?? shown[0] ?? null;
+}

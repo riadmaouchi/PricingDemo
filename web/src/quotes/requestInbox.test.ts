@@ -5,9 +5,12 @@ import {
   expiringWithinMilliseconds,
   inboxOrder,
   inboxSearchTextOf,
+  inboxSelectionOf,
   lifetimeLeftOf,
   matchesInboxSearch,
+  noInboxSelection,
   priceAgainstTheMarketOf,
+  selectedRequestOf,
   settledAtOf,
   settledTodayOf,
   startOfTheDayOf,
@@ -185,5 +188,26 @@ describe("request inbox", () => {
     expect(titleWithUnseen("Pricing Desk", 2)).toBe("(2) Pricing Desk");
     expect(titleWithUnseen("(2) Pricing Desk", 3)).toBe("(3) Pricing Desk");
     expect(titleWithUnseen("(3) Pricing Desk", 0)).toBe("Pricing Desk");
+  });
+
+  it("moves on to the most urgent open request once the selected one settles, so the next arrival is priced at once", () => {
+    const passed = quoteStream({ RequestId: "passed", Status: "Rejected" });
+    const arrived = quoteStream({ RequestId: "arrived", Status: "Streaming" });
+    const selectedWhileOpen = inboxSelectionOf(quoteStream({ RequestId: "passed", Status: "Streaming" }));
+
+    expect(selectedRequestOf([arrived, passed], selectedWhileOpen)?.RequestId).toBe("arrived");
+    expect(selectedRequestOf([passed], selectedWhileOpen)?.RequestId).toBe("passed");
+  });
+
+  it("keeps a settled request the trader chose on purpose, and the first one shown when nothing is chosen", () => {
+    const passed = quoteStream({ RequestId: "passed", Status: "Rejected" });
+    const arrived = quoteStream({ RequestId: "arrived", Status: "Pulled" });
+
+    expect(selectedRequestOf([arrived, passed], inboxSelectionOf(passed))?.RequestId).toBe("passed");
+    expect(selectedRequestOf([arrived, passed], inboxSelectionOf(arrived))?.RequestId).toBe("arrived");
+    expect(selectedRequestOf([passed, arrived], noInboxSelection)?.RequestId).toBe("arrived");
+    expect(selectedRequestOf([passed], { requestId: "gone", isChosenSettled: true })?.RequestId).toBe("passed");
+    expect(selectedRequestOf([], noInboxSelection)).toBeNull();
+    expect(inboxSelectionOf(null)).toEqual(noInboxSelection);
   });
 });

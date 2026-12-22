@@ -1,5 +1,5 @@
+import { PanelRightOpenIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { type SidePanel, sidePanels } from "./deskLayout";
 import { deskViewOptions } from "./TopBar";
 import "./SidePanelPicker.css";
@@ -16,26 +16,24 @@ export function SidePanelPicker({
 }: Readonly<{ sidePanel: SidePanel; onSidePanel: (panel: SidePanel) => void }>) {
   const { t } = useTranslation();
   return (
-    <section className="side-panel-picker" aria-label={t("panels.sidePanel")}>
-      <span className="side-panel-picker-label">{t("panels.sidePanel")}</span>
-      <ToggleGroup
-        type="single"
-        size="sm"
-        value={sidePanel}
+    <label className="side-panel-picker" title={t("panels.sidePanel")}>
+      <PanelRightOpenIcon className="size-3.5" aria-hidden="true" />
+      <select
         aria-label={t("panels.sidePanel")}
-        onValueChange={(value) => {
-          const panel = sidePanels.find((candidate) => candidate === value);
+        value={sidePanel}
+        onChange={(event) => {
+          const panel = sidePanels.find((candidate) => candidate === event.target.value);
           if (panel) {
             onSidePanel(panel);
           }
         }}
       >
         {sidePanels.map((panel) => (
-          <ToggleGroupItem key={panel} value={panel} aria-label={t("panels.beside", { view: t(labelOf(panel)) })}>
+          <option key={panel} value={panel}>
             {t(labelOf(panel))}
-          </ToggleGroupItem>
+          </option>
         ))}
-      </ToggleGroup>
-    </section>
+      </select>
+    </label>
   );
 }

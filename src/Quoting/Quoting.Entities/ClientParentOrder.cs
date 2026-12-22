@@ -21,6 +21,8 @@ public sealed record ChildTrade(Guid TradeId, Guid RequestId, decimal Quantity, 
 
 public sealed class ClientParentOrder
 {
+    public static readonly TimeSpan ClosingWindow = HedgeOrder.ClosingWindow;
+
     private readonly List<ChildTrade> trades = [];
 
     private ClientParentOrder(Guid orderId, string clientId, QuotedOption option, ClientSide side, SlicingSchedule schedule, decimal quantityStep)
@@ -87,6 +89,22 @@ public sealed class ClientParentOrder
 
         var schedule = new SlicingSchedule(SlicingStrategy.Twap, side == ClientSide.Buy ? HedgeSide.Buy : HedgeSide.Sell, quantity, startsAt, endsAt, limitPrice, 0m, null);
         return new ClientParentOrder(orderId, clientId, option, side, schedule, quantityStep);
+    }
+
+    public static ClientParentOrder Restored(
+        Guid orderId,
+        string clientId,
+        QuotedOption option,
+        ClientSide side,
+        SlicingSchedule schedule,
+        decimal quantityStep,
+        ParentOrderState state,
+        Guid? openChildRequest,
+        IEnumerable<ChildTrade> trades)
+    {
+        var order = new ClientParentOrder(orderId, clientId, option, side, schedule, quantityStep) { State = state, OpenChildRequest = openChildRequest };
+        order.trades.AddRange(trades);
+        return order;
     }
 
     public decimal NextChildQuantity(DateTimeOffset now)
@@ -164,7 +182,7 @@ public sealed class ClientParentOrder
 
     public bool ExpireAt(DateTimeOffset now)
     {
-        if (IsOver || now <= Schedule.EndsAt)
+        if (IsOver || now <= Schedule.EndsAt + ClosingWindow)
         {
             return false;
         }

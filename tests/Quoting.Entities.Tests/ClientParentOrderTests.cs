@@ -87,8 +87,9 @@ public sealed class ClientParentOrderTests
         order.Resume().ShouldBeFalse();
         order.NextChildQuantity(Start.AddMinutes(5)).ShouldBe(5m);
 
-        order.ExpireAt(Start.AddMinutes(10)).ShouldBeFalse();
-        order.NextChildQuantity(Start.AddMinutes(10).AddTicks(1)).ShouldBe(0m);
+        order.ExpireAt(Start.AddMinutes(10).Add(ClientParentOrder.ClosingWindow)).ShouldBeFalse();
+        order.NextChildQuantity(Start.AddMinutes(10).AddSeconds(30)).ShouldBe(10m);
+        order.NextChildQuantity(Start.AddMinutes(10).Add(ClientParentOrder.ClosingWindow).AddTicks(1)).ShouldBe(0m);
         order.State.ShouldBe(ParentOrderState.Expired);
         (order.Stop(), order.ExpireAt(Start.AddDays(1)), order.Pause()).ShouldBe((false, false, false));
 

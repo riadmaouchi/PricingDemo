@@ -5,8 +5,10 @@ public sealed class ClientParentOrderTests
     private static readonly DateTimeOffset Start = new(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
     private static readonly QuotedOption Call = new(Guid.NewGuid(), "BTC", new DateOnly(2027, 3, 26), 100_000m, QuotedRight.Call);
 
+    private static readonly Guid OrderId = Guid.NewGuid();
+
     private static ClientParentOrder TenOverTenMinutes(decimal? limit = null, ClientSide side = ClientSide.Buy) =>
-        ClientParentOrder.Work(Guid.NewGuid(), "client-a", Call, side, 10m, 0.1m, Start, Start.AddMinutes(10), limit, Start);
+        ClientParentOrder.Work(OrderId, "client-a", Call, side, 10m, 0.1m, Start, Start.AddMinutes(10), limit, Start);
 
     private static ChildTrade TradeOf(ClientParentOrder order, decimal quantity, decimal price, int minute)
     {
@@ -126,7 +128,9 @@ public sealed class ClientParentOrderTests
     {
         var order = TenOverTenMinutes(limit: 0.07m, side: ClientSide.Sell);
 
-        (order.ClientId, order.Option, order.Side, order.Quantity, order.QuantityStep, order.Schedule.Side, order.Schedule.LimitPrice, order.State, order.OpenChildRequest, order.AveragePrice)
-            .ShouldBe(("client-a", Call, ClientSide.Sell, 10m, 0.1m, HedgeSide.Sell, 0.07m, ParentOrderState.Working, (Guid?)null, (decimal?)null));
+        (order.OrderId, order.ClientId, order.Option, order.Side, order.Quantity, order.QuantityStep, order.Schedule.Side, order.Schedule.LimitPrice, order.State)
+            .ShouldBe((OrderId, "client-a", Call, ClientSide.Sell, 10m, 0.1m, HedgeSide.Sell, 0.07m, ParentOrderState.Working));
+        order.OpenChildRequest.ShouldBeNull();
+        order.AveragePrice.ShouldBeNull();
     }
 }

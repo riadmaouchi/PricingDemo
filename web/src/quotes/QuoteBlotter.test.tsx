@@ -110,6 +110,7 @@ describe("quote blotter", () => {
     pushBlotter([quoteStream()]);
 
     expect(screen.getByRole("heading", { level: 2, name: i18next.t("blotter.title") })).toHaveClass("panel-title");
+    expect(document.querySelector(".quote-blotter-header p")).toBeNull();
     expect(
       within(blotter())
         .getAllByRole("columnheader")

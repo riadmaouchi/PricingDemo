@@ -922,7 +922,6 @@ export function QuoteBlotter({
     <section className="quote-blotter" aria-label={t("blotter.title")}>
       <header className="quote-blotter-header">
         <h2 className="panel-title">{t("blotter.title")}</h2>
-        <p className="panel-hint">{t("blotter.shortcutsHint")}</p>
         {browserAlerts.permission === "default" && (
           <Button type="button" variant="outline" size="sm" onClick={browserAlerts.enable}>
             {t("blotter.enableBrowserAlerts")}

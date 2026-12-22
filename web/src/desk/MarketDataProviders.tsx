@@ -179,10 +179,9 @@ export function MarketDataProviders({
         {sections.map((section) => (
           <section key={section} className="provider-section" aria-label={t(`providers.sections.${section}.title`)}>
             <header className="provider-section-header">
-              <div>
-                <h3 className="provider-section-title">{t(`providers.sections.${section}.title`)}</h3>
-                <p className="provider-section-description">{t(`providers.sections.${section}.description`)}</p>
-              </div>
+              <h3 className="provider-section-title" title={t(`providers.sections.${section}.description`)}>
+                {t(`providers.sections.${section}.title`)}
+              </h3>
               {actionOf(section)}
             </header>
             <ul className="provider-list">

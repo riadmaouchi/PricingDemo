@@ -1120,7 +1120,6 @@ input {
   letter-spacing: -0.005em;
 }
 
-.provider-section-description,
 .provider-last-run {
   margin: 0.125rem 0 0;
   color: var(--text-muted);

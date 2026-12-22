@@ -57,7 +57,11 @@ describe("pricing sheet view", () => {
 
     expect(bodyRows()).toHaveLength(1);
     expect(bodyRows()[0]).toHaveClass("pricing-sheet-row--new");
-    expect(within(region()).getByText(i18next.t("sheets.hint"))).toHaveClass("panel-hint");
+    expect(within(region()).getByRole("heading", { name: i18next.t("sheets.title") })).toHaveAttribute(
+      "title",
+      i18next.t("sheets.hint"),
+    );
+    expect(region().querySelector(".pricing-sheet-header .panel-hint")).toBeNull();
   });
 
   it("turns the typed last row into a row, opens a new one on the same chain and values the row on the engine", async () => {

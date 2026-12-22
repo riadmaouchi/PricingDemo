@@ -1248,10 +1248,10 @@
       "concurrency.scenarios": {
         "type": "Project",
         "dependencies": {
-          "Gateway": "[0.5.0-dev, )",
-          "MarketData.Entities": "[0.5.0-dev, )",
-          "MarketData.UseCases": "[0.5.0-dev, )",
-          "Messaging": "[0.5.0-dev, )",
+          "Gateway": "[1.0.0, )",
+          "MarketData.Entities": "[1.0.0, )",
+          "MarketData.UseCases": "[1.0.0, )",
+          "Messaging": "[1.0.0, )",
           "Microsoft.Coyote": "[1.7.11, )",
           "Microsoft.Extensions.TimeProvider.Testing": "[11.1.0, )"
         }
@@ -1275,7 +1275,7 @@
         "dependencies": {
           "Aspire.StackExchange.Redis": "[17.0.1, )",
           "Duende.AccessTokenManagement.OpenIdConnect": "[4.3.0, )",
-          "HttpApiConventions": "[0.5.0-dev, )",
+          "HttpApiConventions": "[1.0.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.1, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[11.0.1, )",
           "Microsoft.AspNetCore.DataProtection.StackExchangeRedis": "[11.0.1, )",
@@ -1284,9 +1284,9 @@
           "Microsoft.Orleans.Client": "[10.4.2, )",
           "Microsoft.Orleans.Clustering.Redis": "[10.4.2, )",
           "ModelContextProtocol.AspNetCore": "[2.4.1, )",
-          "Pricing.Contracts": "[0.5.0-dev, )",
-          "Quoting.Contracts": "[0.5.0-dev, )",
-          "ServiceDefaults": "[0.5.0-dev, )",
+          "Pricing.Contracts": "[1.0.0, )",
+          "Quoting.Contracts": "[1.0.0, )",
+          "ServiceDefaults": "[1.0.0, )",
           "Yarp.ReverseProxy": "[2.3.0, )"
         }
       },
@@ -1301,9 +1301,9 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
-          "Instruments.Contracts": "[0.5.0-dev, )",
-          "Instruments.UseCases": "[0.5.0-dev, )",
-          "Messaging.Outbox": "[0.5.0-dev, )",
+          "Instruments.Contracts": "[1.0.0, )",
+          "Instruments.UseCases": "[1.0.0, )",
+          "Messaging.Outbox": "[1.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "OpenFeature": "[2.14.2, )"
@@ -1312,16 +1312,16 @@
       "instruments.api": {
         "type": "Project",
         "dependencies": {
-          "DatabaseMigrations": "[0.5.0-dev, )",
-          "FeatureFlags": "[0.5.0-dev, )",
+          "DatabaseMigrations": "[1.0.0, )",
+          "FeatureFlags": "[1.0.0, )",
           "Grpc.AspNetCore": "[2.85.0, )",
           "Grpc.AspNetCore.HealthChecks": "[2.85.0, )",
-          "HttpApiConventions": "[0.5.0-dev, )",
-          "Instruments.Adapters": "[0.5.0-dev, )",
-          "Messaging.Transports": "[0.5.0-dev, )",
+          "HttpApiConventions": "[1.0.0, )",
+          "Instruments.Adapters": "[1.0.0, )",
+          "Messaging.Transports": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
           "Scalar.AspNetCore": "[3.5.0, )",
-          "ServiceDefaults": "[0.5.0-dev, )"
+          "ServiceDefaults": "[1.0.0, )"
         }
       },
       "instruments.contracts": {
@@ -1329,7 +1329,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[0.5.0-dev, )"
+          "Messaging": "[1.0.0, )"
         }
       },
       "instruments.entities": {
@@ -1338,7 +1338,7 @@
       "instruments.usecases": {
         "type": "Project",
         "dependencies": {
-          "Instruments.Entities": "[0.5.0-dev, )"
+          "Instruments.Entities": "[1.0.0, )"
         }
       },
       "internalservices": {
@@ -1353,10 +1353,10 @@
         "type": "Project",
         "dependencies": {
           "Aspire.StackExchange.Redis": "[17.0.1, )",
-          "Instruments.Contracts": "[0.5.0-dev, )",
-          "InternalServices": "[0.5.0-dev, )",
-          "MarketData.Contracts": "[0.5.0-dev, )",
-          "MarketData.UseCases": "[0.5.0-dev, )",
+          "Instruments.Contracts": "[1.0.0, )",
+          "InternalServices": "[1.0.0, )",
+          "MarketData.Contracts": "[1.0.0, )",
+          "MarketData.UseCases": "[1.0.0, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "OpenFeature": "[2.14.2, )"
@@ -1365,7 +1365,7 @@
       "marketdata.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[0.5.0-dev, )"
+          "Messaging": "[1.0.0, )"
         }
       },
       "marketdata.entities": {
@@ -1374,16 +1374,23 @@
       "marketdata.feeder": {
         "type": "Project",
         "dependencies": {
-          "FeatureFlags": "[0.5.0-dev, )",
-          "MarketData.Adapters": "[0.5.0-dev, )",
-          "Messaging.Transports": "[0.5.0-dev, )",
-          "ServiceDefaults": "[0.5.0-dev, )"
+          "FeatureFlags": "[1.0.0, )",
+          "MarketData.Adapters": "[1.0.0, )",
+          "Messaging.Transports": "[1.0.0, )",
+          "ServiceDefaults": "[1.0.0, )"
         }
       },
       "marketdata.usecases": {
         "type": "Project",
         "dependencies": {
-          "MarketData.Entities": "[0.5.0-dev, )"
+          "MarketData.Entities": "[1.0.0, )"
+        }
+      },
+      "markethistory.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
         }
       },
       "markethistory.entities": {
@@ -1392,7 +1399,7 @@
       "markethistory.usecases": {
         "type": "Project",
         "dependencies": {
-          "MarketHistory.Entities": "[0.5.0-dev, )"
+          "MarketHistory.Entities": "[1.0.0, )"
         }
       },
       "messaging": {
@@ -1406,21 +1413,21 @@
         "dependencies": {
           "Dapr.Client": "[1.19.1, )",
           "Dapr.Messaging": "[1.19.1, )",
-          "Messaging": "[0.5.0-dev, )",
+          "Messaging": "[1.0.0, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },
       "messaging.eventhubs": {
         "type": "Project",
         "dependencies": {
-          "Messaging.KafkaProtocol": "[0.5.0-dev, )"
+          "Messaging.KafkaProtocol": "[1.0.0, )"
         }
       },
       "messaging.kafkaprotocol": {
         "type": "Project",
         "dependencies": {
           "Confluent.Kafka": "[2.16.0, )",
-          "Messaging": "[0.5.0-dev, )",
+          "Messaging": "[1.0.0, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },
@@ -1428,52 +1435,52 @@
         "type": "Project",
         "dependencies": {
           "Aspire.NATS.Net": "[17.0.1, )",
-          "Messaging": "[0.5.0-dev, )",
+          "Messaging": "[1.0.0, )",
           "NATS.Net": "[3.4.1, )"
         }
       },
       "messaging.outbox": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[0.5.0-dev, )",
+          "Messaging": "[1.0.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
         }
       },
       "messaging.redpanda": {
         "type": "Project",
         "dependencies": {
-          "Messaging.KafkaProtocol": "[0.5.0-dev, )"
+          "Messaging.KafkaProtocol": "[1.0.0, )"
         }
       },
       "messaging.transports": {
         "type": "Project",
         "dependencies": {
-          "Messaging.Dapr": "[0.5.0-dev, )",
-          "Messaging.EventHubs": "[0.5.0-dev, )",
-          "Messaging.Nats": "[0.5.0-dev, )",
-          "Messaging.Redpanda": "[0.5.0-dev, )"
+          "Messaging.Dapr": "[1.0.0, )",
+          "Messaging.EventHubs": "[1.0.0, )",
+          "Messaging.Nats": "[1.0.0, )",
+          "Messaging.Redpanda": "[1.0.0, )"
         }
       },
       "positions.adapters": {
         "type": "Project",
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
-          "Messaging": "[0.5.0-dev, )",
+          "Messaging": "[1.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
-          "Positions.UseCases": "[0.5.0-dev, )",
-          "Quoting.Contracts": "[0.5.0-dev, )"
+          "Positions.UseCases": "[1.0.0, )",
+          "Quoting.Contracts": "[1.0.0, )"
         }
       },
       "positions.api": {
         "type": "Project",
         "dependencies": {
-          "DatabaseMigrations": "[0.5.0-dev, )",
-          "HttpApiConventions": "[0.5.0-dev, )",
-          "Messaging.Transports": "[0.5.0-dev, )",
+          "DatabaseMigrations": "[1.0.0, )",
+          "HttpApiConventions": "[1.0.0, )",
+          "Messaging.Transports": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
-          "Positions.Adapters": "[0.5.0-dev, )",
+          "Positions.Adapters": "[1.0.0, )",
           "Scalar.AspNetCore": "[3.5.0, )",
-          "ServiceDefaults": "[0.5.0-dev, )"
+          "ServiceDefaults": "[1.0.0, )"
         }
       },
       "positions.entities": {
@@ -1482,7 +1489,7 @@
       "positions.usecases": {
         "type": "Project",
         "dependencies": {
-          "Positions.Entities": "[0.5.0-dev, )"
+          "Positions.Entities": "[1.0.0, )"
         }
       },
       "pricing.adapters": {
@@ -1490,12 +1497,13 @@
         "dependencies": {
           "Duende.AccessTokenManagement": "[4.3.0, )",
           "Grpc.Net.ClientFactory": "[2.85.0, )",
-          "Instruments.Contracts": "[0.5.0-dev, )",
-          "InternalServices": "[0.5.0-dev, )",
-          "MarketData.Contracts": "[0.5.0-dev, )",
+          "Instruments.Contracts": "[1.0.0, )",
+          "InternalServices": "[1.0.0, )",
+          "MarketData.Contracts": "[1.0.0, )",
+          "MarketHistory.Contracts": "[1.0.0, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
-          "Pricing.Grains": "[0.5.0-dev, )",
-          "PricingParameters.Contracts": "[0.5.0-dev, )"
+          "Pricing.Grains": "[1.0.0, )",
+          "PricingParameters.Contracts": "[1.0.0, )"
         }
       },
       "pricing.contracts": {
@@ -1512,55 +1520,55 @@
         "dependencies": {
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
-          "Pricing.Contracts": "[0.5.0-dev, )",
-          "Pricing.UseCases": "[0.5.0-dev, )"
+          "Pricing.Contracts": "[1.0.0, )",
+          "Pricing.UseCases": "[1.0.0, )"
         }
       },
       "pricing.silo": {
         "type": "Project",
         "dependencies": {
           "Aspire.StackExchange.Redis": "[17.0.1, )",
-          "Messaging.Transports": "[0.5.0-dev, )",
+          "Messaging.Transports": "[1.0.0, )",
           "Microsoft.Orleans.Clustering.Redis": "[10.4.2, )",
           "Microsoft.Orleans.Hosting.Kubernetes": "[10.4.2, )",
           "Microsoft.Orleans.Journaling.Redis": "[10.4.2-alpha.1, )",
           "Microsoft.Orleans.Persistence.Redis": "[10.4.2, )",
           "Microsoft.Orleans.Reminders.Redis": "[10.4.2, )",
           "Microsoft.Orleans.Server": "[10.4.2, )",
-          "Pricing.Adapters": "[0.5.0-dev, )",
-          "Quoting.Grains": "[0.5.0-dev, )",
-          "ServiceDefaults": "[0.5.0-dev, )"
+          "Pricing.Adapters": "[1.0.0, )",
+          "Quoting.Grains": "[1.0.0, )",
+          "ServiceDefaults": "[1.0.0, )"
         }
       },
       "pricing.usecases": {
         "type": "Project",
         "dependencies": {
-          "Pricing.Entities": "[0.5.0-dev, )"
+          "Pricing.Entities": "[1.0.0, )"
         }
       },
       "pricingparameters.adapters": {
         "type": "Project",
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
-          "Messaging.Outbox": "[0.5.0-dev, )",
+          "Messaging.Outbox": "[1.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
-          "PricingParameters.Contracts": "[0.5.0-dev, )",
-          "PricingParameters.UseCases": "[0.5.0-dev, )"
+          "PricingParameters.Contracts": "[1.0.0, )",
+          "PricingParameters.UseCases": "[1.0.0, )"
         }
       },
       "pricingparameters.api": {
         "type": "Project",
         "dependencies": {
-          "DatabaseMigrations": "[0.5.0-dev, )",
+          "DatabaseMigrations": "[1.0.0, )",
           "Grpc.AspNetCore": "[2.85.0, )",
           "Grpc.AspNetCore.HealthChecks": "[2.85.0, )",
-          "HttpApiConventions": "[0.5.0-dev, )",
-          "Messaging.Transports": "[0.5.0-dev, )",
+          "HttpApiConventions": "[1.0.0, )",
+          "Messaging.Transports": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
-          "PricingParameters.Adapters": "[0.5.0-dev, )",
+          "PricingParameters.Adapters": "[1.0.0, )",
           "Scalar.AspNetCore": "[3.5.0, )",
-          "ServiceDefaults": "[0.5.0-dev, )"
+          "ServiceDefaults": "[1.0.0, )"
         }
       },
       "pricingparameters.contracts": {
@@ -1568,7 +1576,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[0.5.0-dev, )"
+          "Messaging": "[1.0.0, )"
         }
       },
       "pricingparameters.entities": {
@@ -1577,13 +1585,13 @@
       "pricingparameters.usecases": {
         "type": "Project",
         "dependencies": {
-          "PricingParameters.Entities": "[0.5.0-dev, )"
+          "PricingParameters.Entities": "[1.0.0, )"
         }
       },
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[0.5.0-dev, )",
+          "Messaging": "[1.0.0, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
@@ -1593,13 +1601,14 @@
       "quoting.grains": {
         "type": "Project",
         "dependencies": {
+          "MarketHistory.Contracts": "[1.0.0, )",
           "Microsoft.Orleans.Journaling": "[10.4.2-alpha.1, )",
           "Microsoft.Orleans.Reminders": "[10.4.2, )",
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
-          "Pricing.Contracts": "[0.5.0-dev, )",
-          "Quoting.Contracts": "[0.5.0-dev, )",
-          "Quoting.Entities": "[0.5.0-dev, )",
+          "Pricing.Contracts": "[1.0.0, )",
+          "Quoting.Contracts": "[1.0.0, )",
+          "Quoting.Entities": "[1.0.0, )",
           "StackExchange.Redis": "[2.13.17, )"
         }
       },

@@ -382,7 +382,7 @@ export async function deliverWorkstationPlatform(): Promise<void> {
     quietly("podman", ["build", "--quiet", "--target", "desk-built-on-the-workstation", "--ignorefile", join(web, "workstation.dockerignore"), "-t", image, web]);
     pushToRegistry(image);
   }
-  for (const [repository, context] of [["dotnet-profiler", "deploy/profiling"], ["keycloak", "deploy/keycloak"]] as const) {
+  for (const [repository, context] of [["dotnet-profiler", "deploy/profiling"], ["keycloak", "deploy/keycloak"], ["postgres-market-history", "deploy/postgres-market-history"]] as const) {
     if (needsBuild(repository)) {
       const image = `localhost:${registryHostPort}/pricing/${repository}:${tagOf(repository)}`;
       quietly("podman", ["build", "--quiet", "-t", image, join(repositoryRoot, context)]);

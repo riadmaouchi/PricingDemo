@@ -11,6 +11,7 @@ export const dotnetImages = [
   { repository: "pricing-parameters-api", valuesKey: "pricingParametersApi", project: "src/PricingParameters/PricingParameters.Api" },
   { repository: "positions-api", valuesKey: "positionsApi", project: "src/Positions/Positions.Api" },
   { repository: "request-history-api", valuesKey: "requestHistoryApi", project: "src/RequestHistory/RequestHistory.Api" },
+  { repository: "market-history-recorder", valuesKey: "marketHistoryRecorder", project: "src/MarketHistory/MarketHistory.Recorder" },
   { repository: "market-data-feeder", valuesKey: "marketDataFeeder", project: "src/MarketData/MarketData.Feeder" },
   { repository: "pricing-silo", valuesKey: "pricingSilo", project: "src/Pricing/Pricing.Silo" },
   { repository: "gateway", valuesKey: "gateway", project: "src/Gateway/Gateway" },
@@ -18,6 +19,7 @@ export const dotnetImages = [
 export const directoryImages = [
   { repository: "web", valuesKey: "web", roots: ["web"] },
   { repository: "keycloak", valuesKey: "keycloak", roots: ["deploy/keycloak/Dockerfile", "deploy/keycloak/reconcile-desk-roles.sh"] },
+  { repository: "postgres-market-history", valuesKey: "postgresMarketHistory", roots: ["deploy/postgres-market-history/Dockerfile"] },
   { repository: "dotnet-profiler", valuesKey: "dotnetProfiler", roots: ["deploy/profiling/Dockerfile"] },
 ];
 

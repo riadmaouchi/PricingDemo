@@ -34,6 +34,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         });
         siloBuilder.Services.AddSingleton<IListedOptionChainCatalog>(ListedChainsForTests.Shared);
         siloBuilder.Services.AddSingleton<IUnderlyingPricingParametersCatalog>(ListedChainsForTests.Shared);
+        siloBuilder.Services.AddSingleton<MarketHistory.Contracts.Grpc.MarketHistoryService.MarketHistoryServiceClient>(new RecordedMarketForTests());
         siloBuilder.Services.AddQuotingGrainServices(new ConfigurationBuilder().Build());
         siloBuilder.AddActivityPropagation();
         siloBuilder.AddMemoryGrainStorage(QuotingStorage.Name);

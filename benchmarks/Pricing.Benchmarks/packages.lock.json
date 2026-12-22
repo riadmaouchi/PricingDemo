@@ -927,6 +927,13 @@
           "MarketData.Entities": "[1.0.0, )"
         }
       },
+      "markethistory.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
       "messaging": {
         "type": "Project",
         "dependencies": {
@@ -970,6 +977,7 @@
       "quoting.grains": {
         "type": "Project",
         "dependencies": {
+          "MarketHistory.Contracts": "[1.0.0, )",
           "Microsoft.Orleans.Journaling": "[10.4.2-alpha.1, )",
           "Microsoft.Orleans.Reminders": "[10.4.2, )",
           "Microsoft.Orleans.Runtime": "[10.4.2, )",

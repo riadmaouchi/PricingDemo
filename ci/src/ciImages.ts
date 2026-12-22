@@ -15,6 +15,7 @@ export const sharedDotnetBuildInputs = ["Directory.Build.props", "Directory.Buil
 export const directoryImageRoots: readonly CiImageInputs[] = [
   { name: "web", roots: ["web"] },
   { name: "keycloak", roots: ["deploy/keycloak"] },
+  { name: "postgres-market-history", roots: ["deploy/postgres-market-history"] },
   { name: "dotnet-profiler", roots: ["deploy/profiling"] },
 ];
 

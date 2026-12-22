@@ -1,0 +1,57 @@
+using System.Reflection;
+using MarketHistory.Contracts.Grpc;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Pricing.Contracts;
+using Quoting.Grains;
+
+namespace Pricing.Grains.Tests;
+
+public sealed class QuotingGrainServicesTests
+{
+    public class UnusedGrainFactory : DispatchProxy
+    {
+        protected override object Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            throw new InvalidOperationException($"{targetMethod?.Name} is not expected while composing services.");
+    }
+
+    private static ServiceProvider ServicesWith(IConfiguration configuration, Action<IServiceCollection>? arrange = null)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
+        services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
+        services.AddSingleton(DispatchProxy.Create<IGrainFactory, UnusedGrainFactory>());
+        arrange?.Invoke(services);
+        services.AddQuotingGrainServices(configuration);
+        return services.BuildServiceProvider();
+    }
+
+    [Fact]
+    public void The_quoting_grains_get_their_options_journal_retention_metrics_hedge_venue_benchmarks_and_clocks()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Quoting:HedgeSliceInterval"] = "00:00:03" }).Build();
+        using var services = ServicesWith(configuration);
+
+        services.GetRequiredService<IOptions<QuotingGrainOptions>>().Value.HedgeSliceInterval.ShouldBe(TimeSpan.FromSeconds(3));
+        services.GetRequiredService<IQuoteRequestJournalRetention>().ShouldBeOfType<JournalsKeptForever>();
+        services.GetServices<Messaging.MessageContracts>().ShouldHaveSingleItem();
+        services.GetRequiredService<QuotingMetrics>().ShouldNotBeNull();
+        services.GetRequiredService<IHedgeVenue>().ShouldBeOfType<SimulatedHedgeVenue>();
+        services.GetRequiredService<RecordedMarketBenchmarks>().ShouldNotBeNull();
+        services.GetRequiredKeyedService<TimeProvider>(MarketClock.Key).ShouldBeSameAs(services.GetRequiredService<TimeProvider>());
+    }
+
+    [Fact]
+    public async Task The_benchmarks_read_the_history_client_the_host_registered()
+    {
+        var history = new RecordedMarketForTests();
+        using var services = ServicesWith(new ConfigurationBuilder().Build(), collection => collection.AddSingleton<MarketHistoryService.MarketHistoryServiceClient>(history));
+        var start = new DateTimeOffset(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
+
+        (await services.GetRequiredService<RecordedMarketBenchmarks>().TimeWeightedPriceAsync(RecordedMarketForTests.RecordedUnderlying, start, start.AddMinutes(1)))
+            .ShouldBe(RecordedMarketForTests.RecordedTimeWeightedPrice);
+    }
+}

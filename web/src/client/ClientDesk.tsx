@@ -24,6 +24,7 @@ const MarketsView = lazy(() => import("../desk/MarketsView").then((module) => ({
 const UnderlyingPicker = lazy(() =>
   import("../chains/UnderlyingPicker").then((module) => ({ default: module.UnderlyingPicker })),
 );
+const PriceRequestBar = lazy(() => import("./PriceRequestBar").then((module) => ({ default: module.PriceRequestBar })));
 const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
 
 const WorkspaceHost = lazy(() =>
@@ -128,6 +129,11 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
             {section === "trade" && (
               <section className="client-trade" aria-label={t("client.sections.trade")}>
                 <FirstVisitGuide />
+                {canRequestPrices(client) && (
+                  <Suspense fallback={null}>
+                    <PriceRequestBar onShowChain={showChain} />
+                  </Suspense>
+                )}
                 <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices(client)} />
               </section>
             )}

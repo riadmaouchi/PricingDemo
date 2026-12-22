@@ -456,7 +456,9 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useClientQuoteRequests();
-  const [typedQuantity, setTypedQuantity] = useState(String(option.closes?.contracts ?? option.rolls?.contracts ?? 1));
+  const [typedQuantity, setTypedQuantity] = useState(
+    String(option.closes?.contracts ?? option.rolls?.contracts ?? option.asked?.contracts ?? 1),
+  );
   const [strategyKind, setStrategyKind] = useState<StrategyKind>(option.rolls ? "Calendar" : "Option");
   const laterExpiryOption = useLaterExpiryOption(option);
   const strategyKindsOffered = availableStrategyKinds(option, laterExpiryOption);
@@ -580,6 +582,13 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
           <p className="quote-closing-hint">
             {t(option.closes.side === "Sell" ? "quotes.closing.sell" : "quotes.closing.buy", {
               contracts: formatters.amount.format(option.closes.contracts),
+            })}
+          </p>
+        )}
+        {option.asked?.side && stream === null && (
+          <p className="quote-closing-hint">
+            {t(option.asked.side === "Buy" ? "quotes.asked.buy" : "quotes.asked.sell", {
+              contracts: formatters.amount.format(option.asked.contracts),
             })}
           </p>
         )}

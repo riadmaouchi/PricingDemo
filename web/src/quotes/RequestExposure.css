@@ -18,6 +18,17 @@
   color: var(--text-muted);
 }
 
+.request-exposure-greek {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.request-exposure-bar {
+  width: 5rem;
+  height: 0.5rem;
+}
+
 .request-exposure-greek[data-level="close"] {
   color: var(--warning);
 }

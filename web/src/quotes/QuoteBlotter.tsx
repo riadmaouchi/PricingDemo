@@ -551,7 +551,15 @@ function RequestDetail({
           <dd>{priceOf(stream.Ask)}</dd>
         </div>
       </dl>
-      <PriceScale stream={stream} />
+      <PriceScale
+        stream={stream}
+        onPriceManually={
+          isOpen(stream) && !isStrategy(stream)
+            ? (bid, ask) => client.priceManually(stream.RequestId, bid, ask)
+            : undefined
+        }
+        onFailure={onFailure}
+      />
       <DeltaHedgeLine stream={stream} />
       <p className="request-detail-context">
         {t("blotter.screen")} {priceOf(stream.ScreenBid)} / {priceOf(stream.ScreenAsk)} ·{" "}

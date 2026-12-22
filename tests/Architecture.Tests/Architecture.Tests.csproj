@@ -7,6 +7,7 @@
     <ProjectReference Include="..\..\src\Pricing\Pricing.Silo\Pricing.Silo.csproj" />
     <ProjectReference Include="..\..\src\Gateway\Gateway\Gateway.csproj" />
     <ProjectReference Include="..\..\src\Positions\Positions.Api\Positions.Api.csproj" />
+    <ProjectReference Include="..\..\src\MarketHistory\MarketHistory.UseCases\MarketHistory.UseCases.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />

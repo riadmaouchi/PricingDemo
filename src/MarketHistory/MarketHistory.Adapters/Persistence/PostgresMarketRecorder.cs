@@ -1,0 +1,63 @@
+using MarketHistory.Entities;
+using MarketHistory.UseCases;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace MarketHistory.Adapters.Persistence;
+
+public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMarketRecorder, IMarketHistory
+{
+    private const string InsertSpotTicks =
+        $"""
+        INSERT INTO {MarketHistoryDatabaseSchema.Name}.{MarketHistoryDatabaseSchema.SpotTicks} (underlying_symbol, venue, price, quoted_at)
+        SELECT * FROM unnest(@underlyings, @venues, @prices, @quoted)
+        ON CONFLICT DO NOTHING
+        """;
+
+    private const string InsertOptionQuotes =
+        $"""
+        INSERT INTO {MarketHistoryDatabaseSchema.Name}.{MarketHistoryDatabaseSchema.OptionQuotes}
+            (underlying_symbol, expiry_date, venue, venue_symbol, strike, "right", bid_price, ask_price, mark_price, mark_implied_volatility, sampled_at)
+        SELECT * FROM unnest(@underlyings, @expiries, @venues, @symbols, @strikes, @rights, @bids, @asks, @marks, @volatilities, @sampled)
+        ON CONFLICT DO NOTHING
+        """;
+
+    public Task<int> RecordSpotTicksAsync(IReadOnlyList<RecordedSpotTick> ticks, CancellationToken cancellationToken) =>
+        context.Database.ExecuteSqlRawAsync(
+            InsertSpotTicks,
+            [
+                new NpgsqlParameter("underlyings", ticks.Select(tick => tick.UnderlyingSymbol).ToArray()),
+                new NpgsqlParameter("venues", ticks.Select(tick => tick.Venue).ToArray()),
+                new NpgsqlParameter("prices", ticks.Select(tick => tick.Price).ToArray()),
+                new NpgsqlParameter("quoted", ticks.Select(tick => tick.QuotedAt.ToUniversalTime()).ToArray()),
+            ],
+            cancellationToken);
+
+    public Task<int> RecordOptionQuotesAsync(IReadOnlyList<RecordedOptionQuote> quotes, CancellationToken cancellationToken) =>
+        context.Database.ExecuteSqlRawAsync(
+            InsertOptionQuotes,
+            [
+                new NpgsqlParameter("underlyings", quotes.Select(quote => quote.UnderlyingSymbol).ToArray()),
+                new NpgsqlParameter("expiries", quotes.Select(quote => quote.ExpiryDate).ToArray()),
+                new NpgsqlParameter("venues", quotes.Select(quote => quote.Venue).ToArray()),
+                new NpgsqlParameter("symbols", quotes.Select(quote => quote.VenueSymbol).ToArray()),
+                new NpgsqlParameter("strikes", quotes.Select(quote => quote.Strike).ToArray()),
+                new NpgsqlParameter("rights", quotes.Select(quote => quote.Right).ToArray()),
+                new NpgsqlParameter("bids", quotes.Select(quote => quote.BidPrice).ToArray()),
+                new NpgsqlParameter("asks", quotes.Select(quote => quote.AskPrice).ToArray()),
+                new NpgsqlParameter("marks", quotes.Select(quote => quote.MarkPrice).ToArray()),
+                new NpgsqlParameter("volatilities", quotes.Select(quote => quote.MarkImpliedVolatility).ToArray()),
+                new NpgsqlParameter("sampled", quotes.Select(quote => quote.SampledAt.ToUniversalTime()).ToArray()),
+            ],
+            cancellationToken);
+
+    public async Task<IReadOnlyList<RecordedSpotTick>> SpotTicksAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
+    {
+        var records = await context.SpotTicks.AsNoTracking()
+            .Where(tick => tick.UnderlyingSymbol == underlyingSymbol && tick.QuotedAt >= from && tick.QuotedAt < before)
+            .OrderBy(tick => tick.QuotedAt)
+            .ThenBy(tick => tick.Venue)
+            .ToListAsync(cancellationToken);
+        return [.. records.Select(tick => new RecordedSpotTick(tick.UnderlyingSymbol, tick.Venue, tick.Price, tick.QuotedAt))];
+    }
+}

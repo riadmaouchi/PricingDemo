@@ -1,0 +1,66 @@
+using MarketHistory.Adapters.Persistence;
+using MarketHistory.Entities;
+using MarketHistory.UseCases;
+using Microsoft.EntityFrameworkCore;
+
+namespace MarketHistory.Adapters.IntegrationTests;
+
+[Collection(MarketHistoryDatabaseCollection.Name)]
+public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
+{
+    private static readonly DateTimeOffset Morning = new(2026, 12, 22, 9, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task A_tick_received_from_both_feeders_of_a_pair_is_kept_once_and_read_back_in_time_order()
+    {
+        await using var context = database.NewContext();
+        var record = new RecordMarket(new PostgresMarketRecorder(context));
+
+        await record.RecordSpotTickAsync("PAIRCOIN", "kraken", 100.5, Morning.AddSeconds(2), TestContext.Current.CancellationToken);
+        await record.RecordSpotTickAsync("PAIRCOIN", "kraken", 100.5, Morning.AddSeconds(2), TestContext.Current.CancellationToken);
+        await record.RecordSpotTickAsync("PAIRCOIN", "coinbase", 99.5, Morning, TestContext.Current.CancellationToken);
+        await record.RecordSpotTickAsync("OTHERCOIN", "kraken", 1_000, Morning, TestContext.Current.CancellationToken);
+
+        var ticks = await new PostgresMarketRecorder(context).SpotTicksAsync("PAIRCOIN", Morning, Morning.AddMinutes(1), TestContext.Current.CancellationToken);
+        ticks.ShouldBe(
+        [
+            new RecordedSpotTick("PAIRCOIN", "coinbase", 99.5m, Morning),
+            new RecordedSpotTick("PAIRCOIN", "kraken", 100.5m, Morning.AddSeconds(2)),
+        ]);
+        (await new ReadMarketHistory(new PostgresMarketRecorder(context)).BenchmarkAsync("paircoin", Morning, Morning.AddMinutes(1), TestContext.Current.CancellationToken))
+            .ShouldBe(new PeriodBenchmark(100m, 2));
+    }
+
+    [Fact]
+    public async Task An_option_keeps_one_sample_per_venue_and_second_whichever_replica_writes_it()
+    {
+        await using var first = database.NewContext();
+        await using var second = database.NewContext();
+        OptionQuoteLine Line(decimal bid) => new("SAMPLECOIN-25DEC26-100-C", 100m, "Call", bid, 0.06m, null, 0.6, Morning.AddMilliseconds(200));
+
+        var written = await new RecordMarket(new PostgresMarketRecorder(first)).RecordOptionChainAsync("SAMPLECOIN", new DateOnly(2026, 12, 25), "deribit", Morning, [Line(0.05m)], TestContext.Current.CancellationToken);
+        var duplicate = await new RecordMarket(new PostgresMarketRecorder(second)).RecordOptionChainAsync("SAMPLECOIN", new DateOnly(2026, 12, 25), "deribit", Morning, [Line(0.051m)], TestContext.Current.CancellationToken);
+        await new RecordMarket(new PostgresMarketRecorder(second)).RecordOptionChainAsync("SAMPLECOIN", new DateOnly(2026, 12, 25), "okx", Morning, [Line(0.052m)], TestContext.Current.CancellationToken);
+
+        (written, duplicate).ShouldBe((1, 0));
+        var kept = await first.OptionQuotes.AsNoTracking().Where(quote => quote.UnderlyingSymbol == "SAMPLECOIN").OrderBy(quote => quote.Venue).ToListAsync(TestContext.Current.CancellationToken);
+        kept.Select(quote => (quote.Venue, quote.BidPrice, quote.SampledAt)).ShouldBe([("deribit", 0.05m, Morning), ("okx", 0.052m, Morning)]);
+        kept[0].MarkPrice.ShouldBeNull();
+        kept[0].MarkImpliedVolatility.ShouldBe(0.6);
+    }
+
+    [Fact]
+    public async Task Both_tables_are_hypertables_by_day_compressed_after_a_day()
+    {
+        await using var context = database.NewContext();
+        var hypertables = await context.Database
+            .SqlQueryRaw<string>("SELECT hypertable_name AS \"Value\" FROM timescaledb_information.hypertables WHERE hypertable_schema = 'market_history' AND compression_enabled ORDER BY hypertable_name")
+            .ToListAsync(TestContext.Current.CancellationToken);
+        var compressionJobs = await context.Database
+            .SqlQueryRaw<string>("SELECT hypertable_name AS \"Value\" FROM timescaledb_information.jobs WHERE proc_name = 'policy_compression' AND hypertable_schema = 'market_history' ORDER BY hypertable_name")
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        hypertables.ShouldBe(["option_quotes", "spot_ticks"]);
+        compressionJobs.ShouldBe(["option_quotes", "spot_ticks"]);
+    }
+}

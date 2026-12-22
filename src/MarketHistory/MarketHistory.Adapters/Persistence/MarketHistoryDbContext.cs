@@ -1,0 +1,41 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace MarketHistory.Adapters.Persistence;
+
+public sealed class MarketHistoryDbContext(DbContextOptions<MarketHistoryDbContext> options) : DbContext(options)
+{
+    public DbSet<SpotTickRecord> SpotTicks => Set<SpotTickRecord>();
+
+    public DbSet<OptionQuoteRecord> OptionQuotes => Set<OptionQuoteRecord>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(MarketHistoryDatabaseSchema.Name);
+        modelBuilder.Entity<SpotTickRecord>(entity =>
+        {
+            entity.ToTable(MarketHistoryDatabaseSchema.SpotTicks);
+            entity.HasKey(tick => new { tick.UnderlyingSymbol, tick.Venue, tick.QuotedAt });
+            entity.Property(tick => tick.UnderlyingSymbol).HasColumnName("underlying_symbol").HasMaxLength(32);
+            entity.Property(tick => tick.Venue).HasColumnName("venue").HasMaxLength(32);
+            entity.Property(tick => tick.Price).HasColumnName("price").HasPrecision(28, 10);
+            entity.Property(tick => tick.QuotedAt).HasColumnName("quoted_at");
+        });
+        modelBuilder.Entity<OptionQuoteRecord>(entity =>
+        {
+            entity.ToTable(MarketHistoryDatabaseSchema.OptionQuotes);
+            entity.HasKey(quote => new { quote.Venue, quote.VenueSymbol, quote.SampledAt });
+            entity.Property(quote => quote.UnderlyingSymbol).HasColumnName("underlying_symbol").HasMaxLength(32);
+            entity.Property(quote => quote.ExpiryDate).HasColumnName("expiry_date");
+            entity.Property(quote => quote.Venue).HasColumnName("venue").HasMaxLength(32);
+            entity.Property(quote => quote.VenueSymbol).HasColumnName("venue_symbol").HasMaxLength(64);
+            entity.Property(quote => quote.Strike).HasColumnName("strike").HasPrecision(28, 10);
+            entity.Property(quote => quote.Right).HasColumnName("right").HasMaxLength(4);
+            entity.Property(quote => quote.BidPrice).HasColumnName("bid_price").HasPrecision(28, 10);
+            entity.Property(quote => quote.AskPrice).HasColumnName("ask_price").HasPrecision(28, 10);
+            entity.Property(quote => quote.MarkPrice).HasColumnName("mark_price").HasPrecision(28, 10);
+            entity.Property(quote => quote.MarkImpliedVolatility).HasColumnName("mark_implied_volatility");
+            entity.Property(quote => quote.SampledAt).HasColumnName("sampled_at");
+            entity.HasIndex(quote => new { quote.UnderlyingSymbol, quote.ExpiryDate, quote.SampledAt });
+        });
+    }
+}

@@ -57,6 +57,13 @@
     <Project Path="src/Positions/Positions.Adapters/Positions.Adapters.csproj" />
     <Project Path="src/Positions/Positions.Api/Positions.Api.csproj" />
   </Folder>
+  <Folder Name="/src/MarketHistory/">
+    <Project Path="src/MarketHistory/MarketHistory.Entities/MarketHistory.Entities.csproj" />
+    <Project Path="src/MarketHistory/MarketHistory.UseCases/MarketHistory.UseCases.csproj" />
+    <Project Path="src/MarketHistory/MarketHistory.Adapters/MarketHistory.Adapters.csproj" />
+    <Project Path="tests/MarketHistory.Tests/MarketHistory.Tests.csproj" />
+    <Project Path="tests/MarketHistory.Adapters.IntegrationTests/MarketHistory.Adapters.IntegrationTests.csproj" />
+  </Folder>
   <Folder Name="/src/RequestHistory/">
     <Project Path="src/RequestHistory/RequestHistory.Entities/RequestHistory.Entities.csproj" />
     <Project Path="src/RequestHistory/RequestHistory.UseCases/RequestHistory.UseCases.csproj" />

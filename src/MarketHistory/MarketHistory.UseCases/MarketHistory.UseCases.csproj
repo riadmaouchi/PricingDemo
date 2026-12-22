@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\MarketHistory.Entities\MarketHistory.Entities.csproj" />
+  </ItemGroup>
+</Project>

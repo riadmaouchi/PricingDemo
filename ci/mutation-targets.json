@@ -49,5 +49,13 @@
     "testProject": "tests/Gateway.Tests",
     "project": "Gateway.csproj",
     "breakAt": 74
+  },
+  {
+    "testProject": "tests/MarketHistory.Tests",
+    "project": "MarketHistory.Entities.csproj"
+  },
+  {
+    "testProject": "tests/MarketHistory.Tests",
+    "project": "MarketHistory.UseCases.csproj"
   }
 ]

@@ -39,6 +39,7 @@ const workspaceMessageTree = {
       positions: { fr: "Positions", en: "Positions" },
       markets: { fr: "Marchés", en: "Markets" },
       ownTrades: { fr: "Mes trades", en: "My trades" },
+      portfolio: { fr: "Portefeuille", en: "Portfolio" },
     },
   },
 } as const satisfies MessageTree;

@@ -528,8 +528,34 @@ describe("pricing desk", () => {
       within(workspace)
         .getAllByRole("option")
         .map((option) => option.textContent),
-    ).toEqual(["un widget…", "Chaîne d'options", "Mes trades", "Marchés"]);
+    ).toEqual(["un widget…", "Chaîne d'options", "Mes trades", "Portefeuille", "Marchés"]);
     expect(screen.getByRole("navigation", { name: "Échéances" })).toBeInTheDocument();
+  });
+
+  it("puts the designed portfolio page of a client in its portfolio workspace, beside the markets", async () => {
+    signedInRoles.current = ["client"];
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ClientApp />
+      </QueryClientProvider>,
+    );
+    const navigation = await screen.findByRole("navigation", { name: "Navigation" });
+    fireEvent.click(within(navigation).getByRole("button", { name: "Espaces" }));
+    const workspace = await screen.findByRole(
+      "region",
+      { name: "Espaces de travail" },
+      { timeout: lazyPanelTimeoutInMilliseconds },
+    );
+
+    fireEvent.click(within(workspace).getByRole("tab", { name: "Portefeuille" }));
+
+    const portfolio = await within(workspace).findAllByRole(
+      "region",
+      { name: "Portefeuille" },
+      { timeout: lazyPanelTimeoutInMilliseconds },
+    );
+    expect(portfolio.map((region) => region.className)).toEqual(["workspace-widget-frame", "own-trades"]);
+    expect(within(workspace).getAllByRole("region", { name: "Marchés" }).length).toBeGreaterThan(0);
   });
 
   it("leaves no accessibility violation axe can find without a layout in every section of the client site, the price ticket open", async () => {

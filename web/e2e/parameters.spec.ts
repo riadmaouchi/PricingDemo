@@ -72,6 +72,7 @@ test("a trader marks the volatility of an expiry above the market, the history r
 
   await form.getByLabel("Vol ATM (pts)").fill("3");
   await form.getByLabel("Skew (pts / 10 %)").fill("-1");
+  await form.getByLabel(/^Motif/).fill("e2e view above the market");
   await form.getByRole("button", { name: "Appliquer" }).click();
 
   await expect(marks.getByRole("heading")).toHaveText(`Marks du desk · v${versionBefore + 1}`, { timeout: 20_000 });

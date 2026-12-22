@@ -17,7 +17,7 @@ function volatileRegions(page: Page) {
     page.locator(".expiry-strip"),
     page.locator(".ticker"),
     page.locator(".smile-chart"),
-    page.locator(".ag-body"),
+    page.locator(".ag-grid-scrollable-area"),
     page.locator(".board-side"),
     page.locator("tbody:not(.quote-blotter-body *, .desk-positions *)"),
     page.locator(".desk-positions table"),

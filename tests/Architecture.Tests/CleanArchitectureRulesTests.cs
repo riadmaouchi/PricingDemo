@@ -51,6 +51,13 @@ public sealed class CleanArchitectureRulesTests
     }
 
     [Fact]
+    public void The_pricing_oracle_of_the_tests_never_reaches_the_platform() =>
+        Types().That().ResideInNamespaceMatching(@"^(Pricing|Quoting|Positions|Gateway)(\.|$)")
+            .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching(@"^QLNet(\.|$)"))
+            .WithoutRequiringPositiveResults()
+            .Check(PlatformArchitecture.Loaded);
+
+    [Fact]
     public void Messaging_abstraction_knows_no_concrete_middleware() =>
         Types().That().ResideInNamespaceMatching(@"^Messaging$")
             .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching(@"^(NATS|Confluent|Messaging\.Nats|Messaging\.Redpanda)(\.|$)"))

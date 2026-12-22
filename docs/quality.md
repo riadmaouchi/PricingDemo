@@ -4,7 +4,7 @@
 
 | Level | Projects | Tools |
 |---|---|---|
-| Unit and properties | `*.Entities.Tests`, `*.UseCases.Tests`, `MarketData.Tests`, `MarketData.Feeder.Tests`, `Gateway.Tests`, `Instruments.Adapters.Tests`, `Pricing.Adapters.Tests` | xUnit v3 on Microsoft Testing Platform, FsCheck (put-call parity, arbitrage bounds, greeks against finite differences, implied volatility round trips), `FakeTimeProvider`, Shouldly |
+| Unit and properties | `*.Entities.Tests`, `*.UseCases.Tests`, `MarketData.Tests`, `MarketData.Feeder.Tests`, `Gateway.Tests`, `Instruments.Adapters.Tests`, `Pricing.Adapters.Tests` | xUnit v3 on Microsoft Testing Platform, FsCheck (put-call parity, arbitrage bounds, greeks against finite differences, implied volatility round trips, values and greeks against QuantLib through QLNet within 1e-9, `BlackScholesModelProperties`), `FakeTimeProvider`, Shouldly |
 | Orleans | `Pricing.Grains.Tests` | `TestCluster` with two silos, silo failure, two interleaved feeders, request for stream scenarios |
 | Composition | `Pricing.Silo.Tests` and one composition test per host | The container built with Development validation (no scoped service in a singleton) |
 | Transport contract | `Messaging.ContractTests` | The same contract against real NATS, Redpanda and Dapr (Testcontainers), including chaos and resends |

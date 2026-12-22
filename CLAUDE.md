@@ -202,7 +202,7 @@ Local development needs Podman (installed by `eng/workstation-tooling.sh`); Dock
 
 | Project | Kind |
 |---|---|
-| `*.Entities.Tests`, `*.UseCases.Tests`, `MarketData.Tests`, `Gateway.Tests` | Unit, FsCheck properties for pricing maths, `FakeTimeProvider` for time |
+| `*.Entities.Tests`, `*.UseCases.Tests`, `MarketData.Tests`, `Gateway.Tests` | Unit, FsCheck properties for pricing maths (Black-Scholes values and greeks checked against QuantLib through QLNet, a test-only oracle), `FakeTimeProvider` for time |
 | `Pricing.Grains.Tests` | Orleans `TestCluster` with two silos, including silo failure |
 | `Messaging.ContractTests` | Same contract against real NATS, Redpanda and Dapr (Testcontainers) |
 | `Instruments.Api.IntegrationTests` | `WebApplicationFactory`, Postgres, NATS, signed JWTs, outbox end to end, two API pods on one database |

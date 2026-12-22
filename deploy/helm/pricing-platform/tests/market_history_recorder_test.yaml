@@ -1,5 +1,6 @@
 suite: The market history recorder keeps the market in its own TimescaleDB database, reached by nothing but itself
 templates:
+  - templates/services.yaml
   - templates/deployments.yaml
   - templates/postgres.yaml
   - templates/database-migrations.yaml
@@ -124,3 +125,64 @@ tests:
       - notEqual:
           path: metadata.name
           value: RELEASE-NAME-market-history-db
+  - it: serves the readings of the history over gRPC on their own port and service
+    template: templates/services.yaml
+    documentSelector:
+      path: metadata.name
+      value: market-history-recorder-grpc
+    asserts:
+      - equal:
+          path: spec.ports[0].port
+          value: 8081
+  - it: gives the pricing engine the address of the readings
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: InternalServices__MarketHistoryGrpc
+            value: dns:///market-history-recorder-grpc:8081
+  - it: leaves the pricing engine without that address when the recorder is turned off
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    set:
+      services.marketHistoryRecorder.enabled: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: InternalServices__MarketHistoryGrpc
+            value: dns:///market-history-recorder-grpc:8081
+  - it: lets only the pricing engine call the readings, on the gRPC port
+    template: templates/network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-market-history-recorder
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: pricing-silo
+      - equal:
+          path: spec.ingress[0].ports
+          value:
+            - port: 8081
+  - it: lets the recorder read the Keycloak signing keys it validates tokens with
+    template: templates/network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-keycloak
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: market-history-recorder

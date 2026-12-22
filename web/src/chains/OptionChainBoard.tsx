@@ -1,24 +1,16 @@
-import { StarIcon } from "lucide-react";
-import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, type ReactNode, Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
 import { useQuoteTickets } from "../quotes/quoteTickets";
 import { canMakePrices, useSignedInTrader } from "../session/useSignedInTrader";
 import type { ChainSide } from "./ChainGrid";
 import { ChainLayoutToolbar } from "./ChainLayoutToolbar";
+import { ChainTicker, type SpotDirection } from "./ChainTicker";
 import { clientColumnSets, optionalColumnSets, useChainLayout } from "./chainLayout";
-import { countdownLabel } from "./ExpiryStrip";
-import { describeExpiry, expiryCountdownOf } from "./expiryCalendar";
+import { ChainTopLineContext } from "./chainTopLine";
+import { describeExpiry } from "./expiryCalendar";
 import { smileOf } from "./marketPosition";
-import { PricingParametersTrigger } from "./PricingParametersTrigger";
-import { SpotTickerButton } from "./SpotTickerButton";
-import {
-  boardAgeInSeconds,
-  buildStrikeRows,
-  isBoardFrozenAt,
-  nearestStrikeToSpot,
-  spotAgeInSeconds,
-} from "./strikeRows";
+import { buildStrikeRows, isBoardFrozenAt, nearestStrikeToSpot } from "./strikeRows";
 import type { TraderBoard } from "./traderBoard";
 import type { StreamStatus } from "./useOptionChainStream";
 
@@ -32,15 +24,9 @@ const CrossVenueArbitrages = lazy(() =>
   import("./ChainOpportunities").then((module) => ({ default: module.CrossVenueArbitrages })),
 );
 const SmileChart = lazy(() => import("./SmileChart"));
-const PricingParametersMenu = lazy(() =>
-  import("./PricingParametersMenu").then((module) => ({ default: module.PricingParametersMenu })),
-);
-const SpotIndexMenu = lazy(() => import("./SpotIndexMenu").then((module) => ({ default: module.SpotIndexMenu })));
 
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { quoteRequestOf } from "./quoteRequests";
-
-export type SpotDirection = "up" | "down" | "flat";
 
 export function spotDirectionBetween(previous: number | undefined, current: number | undefined): SpotDirection | null {
   if (previous === undefined || current === undefined || previous === current) {
@@ -71,9 +57,8 @@ type OptionChainBoardProps = {
   theme?: string;
   canRequestPrices?: boolean;
   pricingParametersOf?: (underlyingSymbol: string, expiryDate: string) => ReactNode;
+  besideTheChain?: ReactNode;
 };
-
-const spotArrows: Readonly<Record<SpotDirection, string>> = { up: "▲ ", down: "▼ ", flat: "" };
 
 function WaitingBoard({ status }: Readonly<{ status: StreamStatus }>) {
   const { t } = useTranslation();
@@ -96,6 +81,7 @@ export function OptionChainBoard({
   theme = "terminal",
   canRequestPrices = false,
   pricingParametersOf,
+  besideTheChain,
 }: Readonly<OptionChainBoardProps>) {
   const rows = useMemo(() => (board ? buildStrikeRows(board) : []), [board]);
   const canRequestPricesOnThisChain = canRequestPrices && board !== null && !board.IsExpired;
@@ -116,8 +102,8 @@ export function OptionChainBoard({
   const spotDirection = useSpotDirection(board?.SpotPrice);
   const chainKey = board ? `${board.UnderlyingSymbol}|${board.ExpiryDate}` : "";
   const selectedStrike = inspection?.chainKey === chainKey ? inspection.strike : null;
-  const { t } = useTranslation();
   const formatters = useDeskFormatters();
+  const topLine = useContext(ChainTopLineContext);
 
   if (!board) {
     return <WaitingBoard status={status} />;
@@ -135,92 +121,25 @@ export function OptionChainBoard({
     }
     openQuoteTicket(quoteRequest);
   };
-  const spotAge = spotAgeInSeconds(board, now);
   const isFrozen = isBoardFrozenAt(board, now);
   const isMarketReliable = !board.IsSpotStale && !board.IsExpired && !isFrozen;
   const expiryLabel = describeExpiry(board.ExpiryDate, formatters.expiry);
+  const ticker = (
+    <ChainTicker
+      board={board}
+      now={now}
+      expiryLabel={expiryLabel}
+      spotDirection={spotDirection}
+      isFavourite={isFavourite}
+      onToggleFavourite={onToggleFavourite}
+      pricingParametersOf={pricingParametersOf}
+    />
+  );
   return (
     <section className="board">
-      <header className="ticker">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-pressed={isFavourite}
-          aria-label={isFavourite ? t("favourites.remove") : t("favourites.add")}
-          onClick={onToggleFavourite}
-        >
-          <StarIcon className={isFavourite ? "fill-[var(--brand)] text-[var(--brand)]" : "text-muted-foreground"} />
-        </Button>
-        <div className="ticker-instrument">
-          <span className="ticker-symbol">{board.UnderlyingSymbol}</span>
-          <span className="ticker-expiry">
-            {expiryLabel} · {countdownLabel(t, expiryCountdownOf(board.ExpiryDate, now))}
-          </span>
-        </div>
-        <Suspense
-          fallback={
-            <SpotTickerButton
-              direction={spotDirection}
-              arrow={spotArrows[spotDirection]}
-              price={formatters.price.format(board.SpotPrice)}
-              disabled
-            />
-          }
-        >
-          <SpotIndexMenu
-            underlyingSymbol={board.UnderlyingSymbol}
-            direction={spotDirection}
-            arrow={spotArrows[spotDirection]}
-            price={formatters.price.format(board.SpotPrice)}
-          />
-        </Suspense>
-        <div
-          className={`ticker-item ${board.IsSpotStale || isFrozen ? "ticker-item--alert" : "ticker-item--ok"}`}
-          {...(isFrozen ? { role: "alert" } : {})}
-        >
-          <span className="ticker-label">{t("board.freshness")}</span>
-          <span className="ticker-value">
-            {isFrozen
-              ? t("board.frozen", { seconds: boardAgeInSeconds(board, now) })
-              : t(board.IsSpotStale ? "board.stale" : "board.fresh", { seconds: spotAge })}
-          </span>
-        </div>
-        <div className="ticker-item">
-          <span className="ticker-label">{t("board.options")}</span>
-          <span className="ticker-value">{board.Composition.OptionIds.length}</span>
-        </div>
-        <div className="ticker-item" title={t("board.forwardHelp")}>
-          <span className="ticker-label">{t("board.forward")}</span>
-          <span className="ticker-value" data-testid="forward">
-            {Number.isFinite(board.Forward) ? formatters.price.format(board.Forward) : "—"}
-          </span>
-        </div>
-        <div className="ticker-item">
-          <span className="ticker-label">{t("board.modelVolatility")}</span>
-          <span className="ticker-value" data-testid="model-volatility">
-            {Number.isNaN(board.ModelVolatility) ? "—" : formatters.volatility.format(board.ModelVolatility)}
-          </span>
-        </div>
-        {pricingParametersOf && (
-          <Suspense fallback={<PricingParametersTrigger version={board.PricingParametersVersion} disabled />}>
-            <PricingParametersMenu version={board.PricingParametersVersion}>
-              {pricingParametersOf(board.UnderlyingSymbol, board.ExpiryDate)}
-            </PricingParametersMenu>
-          </Suspense>
-        )}
-        {board.IsExpired && <span className="badge badge--alert">{t("board.expired")}</span>}
-      </header>
+      {topLine === null ? ticker : topLine.slot && createPortal(ticker, topLine.slot)}
       <div className="board-body">
         <div className="board-main">
-          <ChainLayoutToolbar
-            layout={layout}
-            offeredColumnSets={offeredColumnSets}
-            onToggleColumnSet={toggleColumnSet}
-            onToggleSmile={toggleSmile}
-            onToggleInspector={toggleInspector}
-            onResetColumnWidths={resetColumnWidths}
-            onChooseSignalThreshold={chooseSignalThreshold}
-          />
           {layout.isSmileShown && (
             <Suspense fallback={<div className="smile-skeleton" />}>
               <SmileChart
@@ -243,6 +162,18 @@ export function OptionChainBoard({
                 signalThresholdInTicks={layout.signalThresholdInTicks}
                 isMarketReliable={isMarketReliable}
                 forward={board.Forward}
+                tools={
+                  <ChainLayoutToolbar
+                    layout={layout}
+                    offeredColumnSets={offeredColumnSets}
+                    onToggleColumnSet={toggleColumnSet}
+                    onToggleSmile={toggleSmile}
+                    onToggleInspector={toggleInspector}
+                    onResetColumnWidths={resetColumnWidths}
+                    onChooseSignalThreshold={chooseSignalThreshold}
+                    besideTheChain={besideTheChain}
+                  />
+                }
                 {...(canRequestPricesOnThisChain ? { onRequestQuote: requestQuote } : {})}
               />
             </Suspense>

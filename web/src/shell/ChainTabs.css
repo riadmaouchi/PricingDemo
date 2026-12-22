@@ -1,0 +1,31 @@
+.chain-tabs {
+  display: flex;
+  align-items: stretch;
+  min-height: 34px;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border);
+}
+
+.chain-tabs > .favourite-tabs {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-width: 45%;
+  padding-right: 0.5rem;
+  background: none;
+  border-bottom: 0;
+  border-right: 1px solid var(--border);
+}
+
+.chain-tabs .favourite-tabs-hint {
+  display: none;
+}
+
+.chain-tabs > .expiry-strip {
+  flex: 1 1 0;
+  min-width: 0;
+  border-bottom: 0;
+}
+
+.chain-tabs .expiry-tab {
+  line-height: 1.25;
+}

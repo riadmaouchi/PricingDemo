@@ -43,7 +43,7 @@ export function FavouriteTabs({ favourites, current, spots, onOpen, onRemove }: 
 
   return (
     <nav className="favourite-tabs" aria-label={t("favourites.list")}>
-      <span className="favourite-tabs-title">
+      <span className="favourite-tabs-title" title={favourites.length === 0 ? t("favourites.hint") : undefined}>
         <StarIcon className="size-3.5 fill-current" aria-hidden="true" />
         {t("favourites.title")}
       </span>

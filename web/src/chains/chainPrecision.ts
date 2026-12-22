@@ -14,6 +14,13 @@ export function priceDecimalsOf(tickSize: number | null | undefined): number {
   return maximumPriceDecimals;
 }
 
+const mostDecimalsShownAboveOne = 4;
+
+export function shownPriceDecimalsOf(price: number, tickSize: number | null | undefined): number {
+  const decimals = priceDecimalsOf(tickSize);
+  return Math.abs(price) >= 1 ? Math.min(decimals, mostDecimalsShownAboveOne) : decimals;
+}
+
 export function forwardStepOf(strikes: readonly number[]): number {
   const sorted = [...new Set(strikes.filter((strike) => Number.isFinite(strike)))].sort(
     (first, second) => first - second,

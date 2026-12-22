@@ -25,6 +25,7 @@ import {
 } from "./chainLayout";
 import { forwardShownAgainst, priceDecimalsOf } from "./chainPrecision";
 import { isCrossedMarket } from "./crossedMarkets";
+import { strikeBelowTheForwardLine } from "./forwardLine";
 import { bestEdgeOf, isOutOfTheMoney, isSignal, marketPositionOf, type TradeSignal } from "./marketPosition";
 import type { StrikeRow } from "./strikeRows";
 import type { OptionMeasure } from "./traderBoard";
@@ -372,13 +373,31 @@ export default function ChainGrid({
   }, [resetWidths, columns]);
   const selectedStrikeRef = useRef(selectedStrike);
   selectedStrikeRef.current = selectedStrike;
+  const forwardLineStrike = strikeBelowTheForwardLine(
+    rows.map((row) => row.strike),
+    forward,
+  );
+  const forwardLineStrikeRef = useRef(forwardLineStrike);
+  forwardLineStrikeRef.current = forwardLineStrike;
   const rowClassRules = useMemo<RowClassRules<StrikeRow>>(
     () => ({
       "row-at-the-money": (params) => params.data?.moneyness === "at-the-money",
       "row-inspected": (params) => params.data?.strike === selectedStrikeRef.current,
+      "row-below-the-forward-line": (params) =>
+        params.data !== undefined && params.data.strike === forwardLineStrikeRef.current,
     }),
     [],
   );
+  const drawnForwardLine = useRef(forwardLineStrike);
+  useEffect(() => {
+    if (drawnForwardLine.current === forwardLineStrike) {
+      return;
+    }
+    drawnForwardLine.current = forwardLineStrike;
+    if (gridApi.current && !gridApi.current.isDestroyed()) {
+      gridApi.current.redrawRows();
+    }
+  }, [forwardLineStrike]);
   useEffect(() => {
     if (gridApi.current && !gridApi.current.isDestroyed() && selectedStrike !== null) {
       gridApi.current.redrawRows();

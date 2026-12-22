@@ -759,6 +759,10 @@ input {
   text-align: center;
 }
 
+.board-grid .row-below-the-forward-line {
+  border-top: 2px solid var(--brand);
+}
+
 .board-grid .row-at-the-money .ag-cell {
   background: var(--at-the-money);
 }

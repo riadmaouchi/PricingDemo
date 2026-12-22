@@ -1,0 +1,104 @@
+suite: The market history recorder keeps the market in its own TimescaleDB database, reached by nothing but itself
+templates:
+  - templates/deployments.yaml
+  - templates/postgres.yaml
+  - templates/database-migrations.yaml
+  - templates/network-policies.yaml
+  - templates/broker-and-database-network-policies.yaml
+tests:
+  - it: runs the recorder with its own database connection and its own messaging user
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: market-history-recorder
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__market-history-db
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-market-history-db-runtime
+                key: connection-string
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MESSAGING_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: messaging-credentials
+                key: market-history-recorder
+  - it: runs the market history database on the TimescaleDB image, the extension loaded and created by the superuser before any migration
+    template: templates/postgres.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-market-history-db
+    set:
+      image: { registry: ghcr.io/example/pricing, tag: 1.2.3 }
+      postgres.marketHistory.storageSize: 7Gi
+    asserts:
+      - equal:
+          path: spec.imageName
+          value: ghcr.io/example/pricing/postgres-market-history:1.2.3
+      - equal:
+          path: spec.postgresql.shared_preload_libraries
+          value: [timescaledb]
+      - equal:
+          path: spec.bootstrap.initdb.postInitApplicationSQL[0]
+          value: CREATE EXTENSION IF NOT EXISTS timescaledb
+      - equal:
+          path: spec.storage.size
+          value: 7Gi
+  - it: leaves the other databases on the image of the operator, without the extension
+    template: templates/postgres.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-request-history-db
+    asserts:
+      - notExists:
+          path: spec.imageName
+      - notExists:
+          path: spec.postgresql
+      - notContains:
+          path: spec.bootstrap.initdb.postInitApplicationSQL
+          content: CREATE EXTENSION IF NOT EXISTS timescaledb
+  - it: migrates the market history database with the recorder image
+    template: templates/database-migrations.yaml
+    documentSelector:
+      path: metadata.name
+      value: market-history-recorder-migrate-database
+    asserts:
+      - isKind:
+          of: Job
+  - it: lets only the recorder reach the pooler of its database
+    template: templates/network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-market-history-db-pooler
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: market-history-recorder
+  - it: opens the market history database cluster to the recorder and its migration only
+    template: templates/broker-and-database-network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-market-history-db
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: market-history-recorder-migrate-database
+  - it: runs nothing of the market history when the recorder is turned off
+    template: templates/postgres.yaml
+    set:
+      services.marketHistoryRecorder.enabled: false
+    asserts:
+      - notEqual:
+          path: metadata.name
+          value: RELEASE-NAME-market-history-db

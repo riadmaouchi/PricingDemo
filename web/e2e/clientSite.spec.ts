@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { deskView, developmentAccount, signInAsTrader, signInOnKeycloak } from "./signIn";
+import { deskView, developmentAccount, signInAsTrader, signInOnKeycloak, viewSettled } from "./signIn";
 
 const clientSite = process.env.CLIENT_SITE_URL ?? "https://localhost:5174";
 
@@ -49,7 +49,7 @@ test("a client trades from a phone: every section fits the screen and axe finds 
   const findings: Record<string, string[]> = {};
   for (const section of ["Trader", "Portefeuille", "Activité", "Marchés"]) {
     await navigation.getByRole("button", { name: section }).click();
-    await page.waitForLoadState("networkidle");
+    await viewSettled(page);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );

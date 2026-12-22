@@ -8,7 +8,7 @@ import {
   requestDetailOf,
   showTheSettledRequests,
 } from "./desk";
-import { deskView, signInAsTrader } from "./signIn";
+import { deskView, signInAsTrader, viewSettled } from "./signIn";
 
 test.beforeEach(async ({ page }) => {
   await signInAsTrader(page);
@@ -126,7 +126,7 @@ test("a pinned chain stays one click away in the favourite tabs", async ({ page 
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
   await chooseUnderlying(pinned);
   const unpin = page.getByRole("button", { name: "Retirer la chaîne des favoris" });
-  await page.waitForLoadState("networkidle");
+  await viewSettled(page);
   if (await unpin.isVisible()) {
     await unpin.click();
   }

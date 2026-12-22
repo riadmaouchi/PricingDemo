@@ -39,6 +39,15 @@ export function deskView(page: Page, name: string) {
   return page.getByRole("radiogroup", { name: /^(Vue|View)$/ }).getByRole("radio", { name, exact: true });
 }
 
+export async function viewSettled(page: Page) {
+  await page.waitForFunction(
+    () =>
+      document.readyState === "complete" &&
+      document.querySelector(".grid-skeleton, .smile-skeleton, .loading-state") === null,
+  );
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+}
+
 export async function openTheChainView(page: Page) {
   const chain = deskView(page, "Chaîne d'options");
   if ((await chain.count()) > 0) {

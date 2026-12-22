@@ -111,7 +111,7 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
-    public async Task A_slice_sent_twice_with_its_id_is_executed_once()
+    public async Task A_slice_sent_twice_with_its_id_is_executed_once_and_the_hedges_the_desk_keeps_stay_latest_first()
     {
         await QuotedAsync("ONCECOIN", 30_000);
         var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
@@ -120,14 +120,18 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
         var first = await desk.HedgeSliceAsync(sliceId, "ONCECOIN", "Buy", 1m, "alice");
         var again = await desk.HedgeSliceAsync(sliceId, "ONCECOIN", "Buy", 1m, "alice");
 
+        var other = await desk.HedgeSliceAsync(Guid.NewGuid(), "ONCECOIN", "Sell", 1m, "alice");
+
         try
         {
             again.ShouldBe(first);
-            (await desk.DescribeDeskAsync()).Exposure!.ShouldContain(new DeskUnderlyingExposure("ONCECOIN", 30_000m, 0m));
+            other.IsExecuted.ShouldBeTrue();
+            (await desk.DescribeDeskAsync()).Hedges!.Take(2).ShouldBe([other.Hedge!, first.Hedge!]);
+            (await desk.DescribeDeskAsync()).Exposure!.ShouldNotContain(underlying => underlying.UnderlyingSymbol == "ONCECOIN");
         }
         finally
         {
-            await desk.ReleaseExposureAsync([new DeskChainGreeks("ONCECOIN", DateOnly.MaxValue, 30_000m, 0m)]);
+            await desk.ReleaseExposureAsync([new DeskChainGreeks("ONCECOIN", DateOnly.MaxValue, 0m, 0m)]);
         }
     }
 }

@@ -1,6 +1,6 @@
 # 0053 — The market is kept, in a market history context on TimescaleDB
 
-**Status.** Proposed (22 December 2026), for the maintainer to accept before any code.
+**Status.** Accepted by the maintainer on 22 December 2026, as proposed.
 
 **Context.** The platform reads the market and forgets it: venue spot ticks and option quotes are conflated and published as they change, and nothing keeps them. The libraries plan (L3) and the execution plan need a history: the time and volume weighted benchmarks of a hedge worked over time (decision 0052), backtests of quoting rules and hedges (B1 to B4), replayed desk days for the evaluation of the trader agent, and the analysis of what the desk paid against the market. Option quotes change all the time on four venues and thousands of contracts: kept as they arrive they would outgrow the workstation.
 

@@ -41,6 +41,16 @@ export async function blotterRowOf(page: Page, ticket: Locator): Promise<Locator
   return page.getByRole("region", { name: "Demandes de prix" }).locator(`tr[data-request-id="${requestId}"]`);
 }
 
+export async function showTheSettledRequests(page: Page) {
+  const toggle = page
+    .getByRole("region", { name: "Demandes de prix" })
+    .getByRole("button", { name: /^Réglées aujourd'hui/ });
+  await expect(toggle).toBeVisible();
+  if ((await toggle.getAttribute("aria-expanded")) === "false") {
+    await toggle.click();
+  }
+}
+
 export async function requestDetailOf(row: Locator): Promise<Locator> {
   await row.getByRole("button").first().click();
   return row.page().getByRole("complementary", { name: "Détail de la demande" });

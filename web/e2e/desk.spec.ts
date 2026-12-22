@@ -6,6 +6,7 @@ import {
   holdToTrade,
   inspectTheStrikeNearestTheSpot,
   requestDetailOf,
+  showTheSettledRequests,
 } from "./desk";
 import { deskView, signInAsTrader } from "./signIn";
 
@@ -292,6 +293,7 @@ test("a client opens a price ticket from the grid, buys at the ask and the desk 
   const traded = await blotterRowOf(page, ticket);
 
   await deskView(page, "Demandes de prix").click();
+  await showTheSettledRequests(page);
   await expect(traded).toContainText("Exécuté");
   await expect(traded).toContainText(/Achat \d/);
   await deskView(page, "Positions").click();
@@ -322,6 +324,7 @@ test("a client buys a call spread built from the inspected strike and the desk b
 
   const traded = await blotterRowOf(page, ticket);
   await deskView(page, "Demandes de prix").click();
+  await showTheSettledRequests(page);
   await expect(traded).toContainText("Exécuté");
   await deskView(page, "Positions").click();
   const positions = page.getByRole("region", { name: "Positions du desk" });
@@ -351,6 +354,7 @@ test("a client buys a calendar that sells the inspected call and buys it at the 
 
   const traded = await blotterRowOf(page, ticket);
   await deskView(page, "Demandes de prix").click();
+  await showTheSettledRequests(page);
   await expect(traded).toContainText("Exécuté");
 });
 
@@ -392,6 +396,7 @@ test("the trader widens, skews and then prices by hand, and the client ticket sh
     .poll(async () => amountIn((await ticket.getByRole("status").textContent())?.split(" à ")[1] ?? null))
     .toBe(manualAsk);
   await deskView(page, "Demandes de prix").click();
+  await showTheSettledRequests(page);
   await expect(request).toContainText("Exécuté");
   await expect(request).toContainText("Manuelle");
 });

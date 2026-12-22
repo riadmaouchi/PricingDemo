@@ -106,6 +106,18 @@ public sealed class RecordMarketTests
     }
 
     [Fact]
+    public async Task A_reading_covers_a_period_that_starts_before_it_ends_and_lasts_a_month_at_most()
+    {
+        var read = new ReadMarketHistory(new RecordedMarket());
+
+        (await Should.ThrowAsync<HistoryPeriodRefusedException>(() => read.SpotTicksAsync("BTC", Morning, Morning, TestContext.Current.CancellationToken)))
+            .Refusal.ShouldBe(HistoryPeriodRefusal.EndsBeforeItStarts);
+        (await Should.ThrowAsync<HistoryPeriodRefusedException>(() => read.BenchmarkAsync("BTC", Morning, Morning.Add(HistoryPeriod.LongestReading).AddTicks(1), TestContext.Current.CancellationToken)))
+            .Refusal.ShouldBe(HistoryPeriodRefusal.LongerThanAReading);
+        (await read.SpotTicksAsync("BTC", Morning, Morning.Add(HistoryPeriod.LongestReading), TestContext.Current.CancellationToken)).ShouldBeEmpty();
+    }
+
+    [Fact]
     public void A_quote_is_sampled_on_the_second_it_falls_in_whatever_its_offset()
     {
         RecordedOptionQuote.SecondOf(Morning.AddMilliseconds(999)).ShouldBe(Morning);

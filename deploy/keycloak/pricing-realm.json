@@ -223,6 +223,26 @@
           }
         }
       ]
+    },
+    {
+      "name": "market-history.read",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "market-history-recorder-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "market-history-recorder",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "clients": [
@@ -261,7 +281,8 @@
         "pricing-parameters.write",
         "positions.read",
         "request-history.read",
-        "request-history.read-own"
+        "request-history.read-own",
+        "market-history.read"
       ],
       "fullScopeAllowed": false
     },
@@ -279,7 +300,8 @@
       ],
       "optionalClientScopes": [
         "instruments.read",
-        "pricing-parameters.read"
+        "pricing-parameters.read",
+        "market-history.read"
       ],
       "fullScopeAllowed": false
     }

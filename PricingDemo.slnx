@@ -61,6 +61,7 @@
     <Project Path="src/MarketHistory/MarketHistory.Entities/MarketHistory.Entities.csproj" />
     <Project Path="src/MarketHistory/MarketHistory.UseCases/MarketHistory.UseCases.csproj" />
     <Project Path="src/MarketHistory/MarketHistory.Adapters/MarketHistory.Adapters.csproj" />
+    <Project Path="src/MarketHistory/MarketHistory.Contracts/MarketHistory.Contracts.csproj" />
     <Project Path="src/MarketHistory/MarketHistory.Recorder/MarketHistory.Recorder.csproj" />
     <Project Path="tests/MarketHistory.Tests/MarketHistory.Tests.csproj" />
     <Project Path="tests/MarketHistory.Adapters.IntegrationTests/MarketHistory.Adapters.IntegrationTests.csproj" />

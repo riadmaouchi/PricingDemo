@@ -34,6 +34,7 @@ var keycloakDeskRoles = builder.AddContainer("keycloak-desk-roles", "quay.io/key
     .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", keycloak.Resource.AdminPasswordParameter)
     .WithEnvironment("REALM", "pricing")
     .WithEnvironment("GATEWAY_CLIENT_ID", "pricing-gateway")
+    .WithEnvironment("PRICING_ENGINE_CLIENT_ID", "pricing-engine")
     .WithEnvironment("DEVELOPMENT_ACCOUNTS", "true")
     .WithEnvironment("LOAD_TEST_TRADERS", "200")
     .WithEnvironment("CLIENT_SITE_CLIENT_ID", ClientSiteClientId)
@@ -75,6 +76,8 @@ var requestHistoryApi = builder.AddDotnetProject("request-history-api", "../../R
 
 builder.AddDotnetProject("market-history-recorder", "../../MarketHistory/MarketHistory.Recorder/MarketHistory.Recorder.csproj")
     .WithReference(marketHistoryDatabase).WaitFor(marketHistoryDatabase)
+    .WithEnvironment(AuthorityVariable, realmAuthority)
+    .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
 
 var feeder = builder.AddDotnetProject("market-data-feeder", "../../MarketData/MarketData.Feeder/MarketData.Feeder.csproj")

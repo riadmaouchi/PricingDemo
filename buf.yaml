@@ -1,6 +1,7 @@
 version: v2
 modules:
   - path: src/Instruments/Instruments.Contracts/Protos
+  - path: src/MarketHistory/MarketHistory.Contracts/Protos
   - path: src/PricingParameters/PricingParameters.Contracts/Protos
 lint:
   use:

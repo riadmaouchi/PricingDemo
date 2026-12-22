@@ -5,7 +5,7 @@
 {{- if include "pricing-platform.serviceEnabled" .Values.services.gatewayClient }}
 {{- $clientSite = printf "%s %s %s" .Values.services.gatewayClient.oidcClient.clientId (include "pricing-platform.clientSiteOrigin" .) .Values.services.gatewayClient.oidcClient.secretName }}
 {{- end }}
-{{- $reconciliationInputs := list (toString $feederSharesFeeds) $keycloakImage .Values.identity.realm .Values.identity.gatewayClientId (toString .Values.identity.developmentTraderAccount) (toString .Values.identity.loadTestTraders) $clientSite | join "\n" }}
+{{- $reconciliationInputs := list (toString $feederSharesFeeds) $keycloakImage .Values.identity.realm .Values.identity.gatewayClientId .Values.identity.pricingEngineClientId (toString .Values.identity.developmentTraderAccount) (toString .Values.identity.loadTestTraders) $clientSite | join "\n" }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -41,6 +41,8 @@ spec:
               value: {{ .Values.identity.realm | quote }}
             - name: GATEWAY_CLIENT_ID
               value: {{ .Values.identity.gatewayClientId | quote }}
+            - name: PRICING_ENGINE_CLIENT_ID
+              value: {{ .Values.identity.pricingEngineClientId | quote }}
             - name: DEVELOPMENT_ACCOUNTS
               value: {{ .Values.identity.developmentTraderAccount | quote }}
             - name: LOAD_TEST_TRADERS

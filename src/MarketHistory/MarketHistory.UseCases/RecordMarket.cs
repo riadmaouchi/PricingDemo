@@ -70,5 +70,16 @@ public sealed class RecordMarket(IMarketRecorder recorder)
 public sealed class ReadMarketHistory(IMarketHistory history)
 {
     public async Task<PeriodBenchmark> BenchmarkAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
-        PeriodBenchmark.Of(await history.SpotTicksAsync(underlyingSymbol.Trim().ToUpperInvariant(), from, before, cancellationToken));
+        PeriodBenchmark.Of(await SpotTicksAsync(underlyingSymbol, from, before, cancellationToken));
+
+    public Task<IReadOnlyList<RecordedSpotTick>> SpotTicksAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+        HistoryPeriod.RefusalOf(from, before) is { } refusal
+            ? throw new HistoryPeriodRefusedException(refusal)
+            : history.SpotTicksAsync(underlyingSymbol.Trim().ToUpperInvariant(), from, before, cancellationToken);
+}
+
+public sealed class HistoryPeriodRefusedException(HistoryPeriodRefusal refusal)
+    : Exception($"The period is refused: {refusal}.")
+{
+    public HistoryPeriodRefusal Refusal { get; } = refusal;
 }

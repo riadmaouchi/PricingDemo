@@ -60,8 +60,7 @@ public sealed class RecordMarket(IMarketRecorder recorder)
                 line.MarkPrice,
                 line.MarkImpliedVolatility is { } volatility && double.IsFinite(volatility) ? volatility : null,
                 RecordedOptionQuote.SecondOf(line.QuotedAt ?? quotedAt)))
-            .GroupBy(sample => (sample.VenueSymbol, sample.SampledAt))
-            .Select(sameSecond => sameSecond.First())
+            .DistinctBy(sample => (sample.VenueSymbol, sample.SampledAt))
             .ToList();
         return samples.Count == 0 ? Task.FromResult(0) : recorder.RecordOptionQuotesAsync(samples, cancellationToken);
     }

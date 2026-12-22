@@ -9,6 +9,8 @@ public sealed class RecordMarketTests
 
     private sealed class RecordedMarket : IMarketRecorder, IMarketHistory
     {
+        public int OptionWrites { get; private set; }
+
         public List<RecordedSpotTick> Ticks { get; } = [];
 
         public List<RecordedOptionQuote> Quotes { get; } = [];
@@ -21,6 +23,7 @@ public sealed class RecordMarketTests
 
         public Task<int> RecordOptionQuotesAsync(IReadOnlyList<RecordedOptionQuote> quotes, CancellationToken cancellationToken)
         {
+            OptionWrites++;
             Quotes.AddRange(quotes);
             return Task.FromResult(quotes.Count);
         }
@@ -61,17 +64,23 @@ public sealed class RecordMarketTests
             Line("BTC-25DEC26-100000-C", Morning.AddMilliseconds(1_100)),
             Line("BTC-25DEC26-110000-C", null),
             Line("BTC-25DEC26-120000-C", Morning, bid: null) with { AskPrice = null, MarkPrice = null },
+            Line("BTC-25DEC26-130000-C", Morning) with { AskPrice = null, MarkPrice = null },
+            Line("BTC-25DEC26-140000-C", Morning, bid: null) with { MarkPrice = null },
+            Line("BTC-25DEC26-150000-C", Morning, bid: null) with { AskPrice = null },
             Line(" ", Morning),
         };
 
         var recorded = await record.RecordOptionChainAsync(" btc ", new DateOnly(2026, 12, 25), " Deribit ", Morning.AddMilliseconds(400), lines, TestContext.Current.CancellationToken);
 
-        recorded.ShouldBe(3);
+        recorded.ShouldBe(6);
         market.Quotes.Select(quote => (quote.VenueSymbol, quote.SampledAt, quote.BidPrice)).ShouldBe(
         [
             ("BTC-25DEC26-100000-C", Morning, 0.05m),
             ("BTC-25DEC26-100000-C", Morning.AddSeconds(1), 0.05m),
             ("BTC-25DEC26-110000-C", Morning, 0.05m),
+            ("BTC-25DEC26-130000-C", Morning, 0.05m),
+            ("BTC-25DEC26-140000-C", Morning, null),
+            ("BTC-25DEC26-150000-C", Morning, null),
         ]);
         market.Quotes.ShouldAllBe(quote => quote.UnderlyingSymbol == "BTC" && quote.Venue == "deribit" && quote.ExpiryDate == new DateOnly(2026, 12, 25));
     }
@@ -85,6 +94,7 @@ public sealed class RecordMarketTests
         (await record.RecordOptionChainAsync("", new DateOnly(2026, 12, 25), "deribit", Morning, [Line("A", Morning)], TestContext.Current.CancellationToken)).ShouldBe(0);
         (await record.RecordOptionChainAsync("BTC", new DateOnly(2026, 12, 25), " ", Morning, [Line("A", Morning)], TestContext.Current.CancellationToken)).ShouldBe(0);
         (await record.RecordOptionChainAsync("BTC", new DateOnly(2026, 12, 25), "deribit", Morning, [], TestContext.Current.CancellationToken)).ShouldBe(0);
+        market.OptionWrites.ShouldBe(0);
         (await record.RecordOptionChainAsync("BTC", new DateOnly(2026, 12, 25), "deribit", Morning, [Line("A", Morning) with { MarkImpliedVolatility = double.NaN }], TestContext.Current.CancellationToken)).ShouldBe(1);
 
         market.Quotes.ShouldHaveSingleItem().MarkImpliedVolatility.ShouldBeNull();
@@ -112,8 +122,8 @@ public sealed class RecordMarketTests
 
         (await Should.ThrowAsync<HistoryPeriodRefusedException>(() => read.SpotTicksAsync("BTC", Morning, Morning, TestContext.Current.CancellationToken)))
             .Refusal.ShouldBe(HistoryPeriodRefusal.EndsBeforeItStarts);
-        (await Should.ThrowAsync<HistoryPeriodRefusedException>(() => read.BenchmarkAsync("BTC", Morning, Morning.Add(HistoryPeriod.LongestReading).AddTicks(1), TestContext.Current.CancellationToken)))
-            .Refusal.ShouldBe(HistoryPeriodRefusal.LongerThanAReading);
+        var tooLong = await Should.ThrowAsync<HistoryPeriodRefusedException>(() => read.BenchmarkAsync("BTC", Morning, Morning.Add(HistoryPeriod.LongestReading).AddTicks(1), TestContext.Current.CancellationToken));
+        (tooLong.Refusal, tooLong.Message).ShouldBe((HistoryPeriodRefusal.LongerThanAReading, "The period is refused: LongerThanAReading."));
         (await read.SpotTicksAsync("BTC", Morning, Morning.Add(HistoryPeriod.LongestReading), TestContext.Current.CancellationToken)).ShouldBeEmpty();
     }
 

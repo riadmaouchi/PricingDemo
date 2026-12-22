@@ -275,6 +275,7 @@ jobs:
         with:
           name: reports-desk
           path: .desk-mutation-report
+          include-hidden-files: true
           retention-days: 14
           if-no-files-found: ignore
       - name: Keep the desk mutation baseline

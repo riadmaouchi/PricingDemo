@@ -207,3 +207,19 @@ describe("CI plan", () => {
     assert.ok(!groupsOf(["docs/domain.md", "README.md"]).includes("quality"));
   });
 });
+
+describe("artifacts of the workflows", () => {
+  it("upload a hidden directory only with hidden files included, which upload-artifact leaves out by default", () => {
+    const workflowsDirectory = new URL(".github/workflows/", repositoryRoot);
+    const workflows = execFileSync("ls", [workflowsDirectory.pathname], { encoding: "utf8" }).split("\n").filter((name) => name.endsWith(".yml"));
+    const uploadsOfHiddenPaths = workflows.flatMap((name) =>
+      readFileSync(new URL(name, workflowsDirectory), "utf8")
+        .split(/\n\s+- (?:name|uses):/)
+        .filter((step) => step.includes("actions/upload-artifact@") && /\n\s+path: \./.test(step))
+        .map((step) => ({ name, includesHiddenFiles: /\n\s+include-hidden-files: true/.test(step) })),
+    );
+
+    assert.ok(uploadsOfHiddenPaths.length > 0);
+    assert.deepEqual(uploadsOfHiddenPaths.filter((upload) => !upload.includesHiddenFiles), []);
+  });
+});

@@ -203,6 +203,7 @@ postgres:
   marketHistory:
     repository: postgres-market-history
     imageTag: ""
+    majorVersion: 18
     storageSize: 20Gi
 
 orleansMembership:

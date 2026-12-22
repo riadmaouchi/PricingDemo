@@ -28,18 +28,38 @@ tests:
               secretKeyRef:
                 name: messaging-credentials
                 key: market-history-recorder
-  - it: runs the market history database on the TimescaleDB image, the extension loaded and created by the superuser before any migration
+  - it: names the TimescaleDB image in a catalog by its PostgreSQL major, since CloudNativePG reads the version of a bare image name from its tag
+    template: templates/postgres.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-market-history-postgres
+    set:
+      image: { registry: ghcr.io/example/pricing, tag: 1.2.3 }
+    asserts:
+      - isKind:
+          of: ImageCatalog
+      - equal:
+          path: spec.images
+          value:
+            - major: 18
+              image: ghcr.io/example/pricing/postgres-market-history:1.2.3
+  - it: runs the market history database from that catalog, the extension loaded and created by the superuser before any migration
     template: templates/postgres.yaml
     documentSelector:
       path: metadata.name
       value: RELEASE-NAME-market-history-db
     set:
-      image: { registry: ghcr.io/example/pricing, tag: 1.2.3 }
       postgres.marketHistory.storageSize: 7Gi
     asserts:
-      - equal:
+      - notExists:
           path: spec.imageName
-          value: ghcr.io/example/pricing/postgres-market-history:1.2.3
+      - equal:
+          path: spec.imageCatalogRef
+          value:
+            apiGroup: postgresql.cnpg.io
+            kind: ImageCatalog
+            name: RELEASE-NAME-market-history-postgres
+            major: 18
       - equal:
           path: spec.postgresql.shared_preload_libraries
           value: [timescaledb]
@@ -57,6 +77,8 @@ tests:
     asserts:
       - notExists:
           path: spec.imageName
+      - notExists:
+          path: spec.imageCatalogRef
       - notExists:
           path: spec.postgresql
       - notContains:

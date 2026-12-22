@@ -3,6 +3,22 @@
 {{- $owner := $database | replace "-" "_" }}
 {{- $runtimeRole := printf "%s_runtime" $owner }}
 {{- $timescale := eq $database "market-history" }}
+{{- if $timescale }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ImageCatalog
+metadata:
+  name: {{ $.Release.Name }}-{{ $database }}-postgres
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  images:
+    - major: {{ $.Values.postgres.marketHistory.majorVersion }}
+      image: {{ include "pricing-platform.image" (dict "root" $ "service" (dict "repository" $.Values.postgres.marketHistory.repository "imageTag" $.Values.postgres.marketHistory.imageTag)) }}
+{{- end }}
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -14,7 +30,11 @@ metadata:
 spec:
   instances: {{ $.Values.postgres.cloudNativePg.instances }}
   {{- if $timescale }}
-  imageName: {{ include "pricing-platform.image" (dict "root" $ "service" (dict "repository" $.Values.postgres.marketHistory.repository "imageTag" $.Values.postgres.marketHistory.imageTag)) }}
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ImageCatalog
+    name: {{ $.Release.Name }}-{{ $database }}-postgres
+    major: {{ $.Values.postgres.marketHistory.majorVersion }}
   {{- end }}
   primaryUpdateStrategy: unsupervised
   {{- with $.Values.postgres.cloudNativePg.probes }}

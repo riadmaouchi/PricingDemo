@@ -73,6 +73,7 @@ jobs:
             mkdir -p "living-documentation/$tag"
             if ! gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern living-documentation.tar.gz --output - 2>/dev/null | tar -xz -C "living-documentation/$tag" 2>/dev/null; then
               rm -rf "living-documentation/$tag"
+              continue
             fi
             rm -rf "living-documentation/$tag/badges"
             find "living-documentation/$tag" -mindepth 1 -maxdepth 1 -type d -name 'v*' -exec rm -rf {} +

@@ -10,11 +10,11 @@ import { type DeskTheme, type DeskThemePreference, isDarkDeskTheme } from "../sh
 import { useNow } from "../shell/useNow";
 import { clientFirstWorkspaces, type WidgetKind } from "../workspaces/workspaces";
 import { ClientNotificationsProvider } from "./ClientNotifications";
+import { ClientTradePage } from "./ClientTradePage";
 import { FirstVisitGuide } from "./FirstVisitGuide";
 import { Glossary } from "./Glossary";
 import { MarketCards } from "./MarketCards";
 import { NotificationCentre } from "./NotificationCentre";
-import { SimpleChain } from "./SimpleChain";
 
 addClientMessages();
 
@@ -24,7 +24,6 @@ const MarketsView = lazy(() => import("../desk/MarketsView").then((module) => ({
 const UnderlyingPicker = lazy(() =>
   import("../chains/UnderlyingPicker").then((module) => ({ default: module.UnderlyingPicker })),
 );
-const PriceRequestBar = lazy(() => import("./PriceRequestBar").then((module) => ({ default: module.PriceRequestBar })));
 const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
 
 const WorkspaceHost = lazy(() =>
@@ -128,19 +127,18 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
             )}
             {section === "trade" && (
               <section className="client-trade" aria-label={t("client.sections.trade")}>
-                <FirstVisitGuide />
-                {canRequestPrices(client) && (
-                  <Suspense fallback={null}>
-                    <PriceRequestBar onShowChain={showChain} />
-                  </Suspense>
-                )}
-                <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices(client)} />
+                <ClientTradePage
+                  board={board}
+                  now={now}
+                  canRequestPrices={canRequestPrices(client)}
+                  onShowChain={showChain}
+                  guide={<FirstVisitGuide />}
+                />
               </section>
             )}
             {section === "workspaces" && (
               <Suspense fallback={<div className="grid-skeleton" />}>
                 <WorkspaceHost
-                  besideTheChain={null}
                   firstWorkspacesOf={(idOf) =>
                     clientFirstWorkspaces(
                       { trade: t("client.workspaces.trade"), portfolio: t("client.workspaces.portfolio") },
@@ -158,7 +156,16 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
                     if (kind === "markets") {
                       return <MarketsView underlyingSymbol={selection.underlyingSymbol} />;
                     }
-                    return <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices(client)} />;
+                    return (
+                      <section className="client-trade" aria-label={t("client.sections.trade")}>
+                        <ClientTradePage
+                          board={board}
+                          now={now}
+                          canRequestPrices={canRequestPrices(client)}
+                          onShowChain={showChain}
+                        />
+                      </section>
+                    );
                   }}
                 />
               </Suspense>

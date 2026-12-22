@@ -243,7 +243,6 @@ export function DeskShell({
               <main className="terminal-main terminal-main--full">
                 <Suspense fallback={<div className="grid-skeleton" />}>
                   <WorkspaceHost
-                    besideTheChain={layout.sidePanel === "none" ? null : layout.sidePanel}
                     offeredKinds={cockpitWidgets}
                     renderWidget={(kind) => {
                       if (kind === "chain") {

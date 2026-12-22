@@ -40,17 +40,21 @@ const morning: UserWorkspaces = {
 };
 
 describe("workspaces of a user", () => {
-  it("start with the chain alone, or with the view the trader kept beside it", () => {
-    expect(firstWorkspaces("Desk", null, sequentialIds())).toEqual({
-      activeWorkspaceId: "id-2",
+  it("start on the designed cockpit: the inbox with its workbench beside the market, the chain above its smile", () => {
+    expect(firstWorkspaces("Desk", sequentialIds())).toEqual({
+      activeWorkspaceId: "id-1",
       workspaces: [
-        { id: "id-2", name: "Desk", widgets: [{ id: "id-1", kind: "chain", x: 0, y: 0, width: 12, height: 16 }] },
+        {
+          id: "id-1",
+          name: "Desk",
+          widgets: [
+            { id: "id-2", kind: "quoteRequests", x: 0, y: 0, width: 5, height: 16 },
+            { id: "id-3", kind: "chain", x: 5, y: 0, width: 7, height: 11 },
+            { id: "id-4", kind: "smile", x: 5, y: 11, width: 7, height: 5 },
+          ],
+        },
       ],
     });
-    expect(activeWorkspaceOf(firstWorkspaces("Desk", "sheets", sequentialIds())).widgets).toEqual([
-      { id: "id-1", kind: "chain", x: 0, y: 0, width: 8, height: 16 },
-      { id: "id-2", kind: "sheets", x: 8, y: 0, width: 4, height: 16 },
-    ]);
   });
 
   it("read back what the gateway kept, inside the grid, and nothing that is not a workspace", () => {
@@ -93,7 +97,7 @@ describe("workspaces of a user", () => {
 
     const full = Array.from({ length: mostWorkspaces }, (_, index) => `w${index}`).reduce(
       (all, id) => createWorkspace(all, id, id),
-      firstWorkspaces("First", null, sequentialIds()),
+      firstWorkspaces("First", sequentialIds()),
     );
     expect(full.workspaces).toHaveLength(mostWorkspaces);
 
@@ -187,7 +191,7 @@ describe("the portfolio of a client as a widget", () => {
 });
 
 describe("first workspaces of a client", () => {
-  it("open on a trade page, the chain beside the activity, then the designed portfolio page beside the markets", () => {
+  it("open on the designed trade page, then the designed portfolio page, each a whole workspace", () => {
     let next = 0;
     const all = clientFirstWorkspaces({ trade: "Trade", portfolio: "Portfolio" }, () => `id-${++next}`);
 
@@ -197,26 +201,14 @@ describe("first workspaces of a client", () => {
         workspace.widgets.map((widget) => [widget.kind, widget.x, widget.width]),
       ]),
     ).toEqual([
-      [
-        "Trade",
-        [
-          ["chain", 0, 8],
-          ["ownTrades", 8, 4],
-        ],
-      ],
-      [
-        "Portfolio",
-        [
-          ["portfolio", 0, 8],
-          ["markets", 8, 4],
-        ],
-      ],
+      ["Trade", [["chain", 0, 12]]],
+      ["Portfolio", [["portfolio", 0, 12]]],
     ]);
     expect(all.activeWorkspaceId).toBe(all.workspaces[0]?.id);
     expect(
       new Set(all.workspaces.flatMap((workspace) => [workspace.id, ...workspace.widgets.map((widget) => widget.id)]))
         .size,
-    ).toBe(6);
+    ).toBe(4);
     expect(userWorkspacesOf(JSON.parse(JSON.stringify(all)))).toEqual(all);
   });
 

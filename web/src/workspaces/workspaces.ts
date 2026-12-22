@@ -1,4 +1,13 @@
-export const widgetKinds = ["chain", "smile", "sheets", "quoteRequests", "positions", "markets", "ownTrades"] as const;
+export const widgetKinds = [
+  "chain",
+  "smile",
+  "sheets",
+  "quoteRequests",
+  "positions",
+  "markets",
+  "ownTrades",
+  "portfolio",
+] as const;
 
 export type WidgetKind = (typeof widgetKinds)[number];
 
@@ -106,7 +115,7 @@ export function clientFirstWorkspaces(names: { trade: string; portfolio: string 
     id: idOf(),
     name: names.portfolio,
     widgets: [
-      { id: idOf(), kind: "ownTrades", x: 0, y: 0, width: 8, height: 16 },
+      { id: idOf(), kind: "portfolio", x: 0, y: 0, width: 8, height: 16 },
       { id: idOf(), kind: "markets", x: 8, y: 0, width: 4, height: 16 },
     ],
   };

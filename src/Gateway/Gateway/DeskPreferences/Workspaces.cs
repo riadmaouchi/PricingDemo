@@ -26,7 +26,7 @@ public static class Workspaces
     public const int TallestWidget = 40;
     public const int LowestRow = 200;
 
-    public static readonly string[] WidgetKinds = ["chain", "smile", "sheets", "quoteRequests", "positions", "markets", "ownTrades"];
+    public static readonly string[] WidgetKinds = ["chain", "smile", "sheets", "quoteRequests", "positions", "markets", "ownTrades", "portfolio"];
 
     public static bool IsValid(UserWorkspaces? workspaces) =>
         workspaces is { Workspaces: { Length: > 0 and <= MostWorkspaces } all, ActiveWorkspaceId: { } active }

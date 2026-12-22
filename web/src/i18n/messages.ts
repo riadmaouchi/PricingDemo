@@ -114,6 +114,11 @@ const deskMessages = {
     puts: { fr: "PUTS", en: "PUTS" },
     strike: { fr: "Strike", en: "Strike" },
     theoretical: { fr: "Théorique", en: "Theoretical" },
+    families: {
+      market: { fr: "Marché", en: "Market" },
+      model: { fr: "Modèle", en: "Model" },
+      greeks: { fr: "Grecs", en: "Greeks" },
+    },
   },
   measures: {
     TheoreticalValue: { fr: "Théorique", en: "Theoretical" },

@@ -54,8 +54,10 @@ function windowsDriveFreeGigabytes(): number | undefined {
   return drive === undefined ? undefined : gigabytesOf(outputOrNothing(windowsPowerShell, freeBytesCommand(drive)));
 }
 
-export function freeGigabytesUnder(path: string): number {
-  const disk = statfsSync(path);
+export type DiskReading = (path: string) => { bavail: number; bsize: number };
+
+export function freeGigabytesUnder(path: string, readDisk: DiskReading = statfsSync): number {
+  const disk = readDisk(path);
   const ownDisk = Math.floor((disk.bavail * disk.bsize) / 1024 ** 3);
   if (!isWsl()) {
     return ownDisk;

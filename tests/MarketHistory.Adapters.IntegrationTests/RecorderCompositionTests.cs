@@ -1,0 +1,52 @@
+using MarketData.Contracts;
+using Messaging;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace MarketHistory.Adapters.IntegrationTests;
+
+[Collection(MarketHistoryDatabaseCollection.Name)]
+public sealed class RecorderCompositionTests(MarketHistoryDatabase database)
+{
+    private sealed class RecorderWithoutConsumers(string connectionString) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment("Development");
+            builder.UseSetting("ConnectionStrings:market-history-db", connectionString);
+            builder.UseSetting("ConnectionStrings:messaging", "nats://localhost:4222");
+            builder.UseSetting("Authentication:Authority", TestAccessTokens.Issuer);
+            builder.ConfigureTestServices(services => services.RemoveAll<IHostedService>());
+        }
+    }
+
+    [Fact]
+    public async Task The_recorder_built_with_development_validation_records_what_the_feeders_publish_once_for_each_pair()
+    {
+        await using var recorder = new RecorderWithoutConsumers(database.ConnectionString);
+        await using var scope = recorder.Services.CreateAsyncScope();
+        var spotTicks = scope.ServiceProvider.GetRequiredService<IMessageHandler<VenueSpotTick>>();
+        var optionChains = scope.ServiceProvider.GetRequiredService<IMessageHandler<OptionChainQuotesTick>>();
+        var quotedAt = new DateTimeOffset(2026, 12, 22, 10, 0, 0, TimeSpan.Zero);
+        var chain = new OptionChainQuotesTick(
+            "RELAYCOIN",
+            new DateOnly(2026, 12, 25),
+            "deribit",
+            quotedAt,
+            [new ListedOptionQuoteLine("RELAYCOIN-25DEC26-100-C", 100m, "Call", 0.05m, 0.06m, 0.055m, 0.6, QuotedAt: quotedAt)]);
+
+        await spotTicks.HandleAsync(new VenueSpotTick("relaycoin", "kraken", 101.5, quotedAt), TestContext.Current.CancellationToken);
+        await spotTicks.HandleAsync(new VenueSpotTick("relaycoin", "kraken", 101.5, quotedAt), TestContext.Current.CancellationToken);
+        await optionChains.HandleAsync(chain, TestContext.Current.CancellationToken);
+        await optionChains.HandleAsync(chain, TestContext.Current.CancellationToken);
+
+        await using var context = database.NewContext();
+        (await context.SpotTicks.CountAsync(tick => tick.UnderlyingSymbol == "RELAYCOIN", TestContext.Current.CancellationToken)).ShouldBe(1);
+        (await context.OptionQuotes.CountAsync(quote => quote.UnderlyingSymbol == "RELAYCOIN", TestContext.Current.CancellationToken)).ShouldBe(1);
+    }
+}

@@ -56,11 +56,28 @@ flowchart LR
 - **Model**: `claude-opus-5-5` on Foundry, adaptive thinking.
   - Effort is set per task and measured: `low` for event triage, `medium` for proposals, `high` for incident analysis.
   - Refusals are handled by the client-side fallback the SDK offers on Foundry.
-- **Loop**: the Anthropic C# SDK with its Foundry client and tool runner, which gives a hook before every tool call. The approval policy lives there and in the gateway.
+- **Loop**: the Microsoft stack over Claude (added on 22 December 2026, see "Agent stack" below). The approval policy lives in the agent's tool layer and in the gateway.
 - **Tools**, with strict schemas (`strict: true`, `additionalProperties: false`):
   - read tools: option chains, venues, desk quoting and exposure, forward curve, surface, unlisted values, open requests with their pricing trace, positions with the P&L explain, marks and parameter revisions;
   - action tools: `propose_pricing`, `propose_volatility_shift`, `pull_price`, `resume_price`, `propose_desk_marks`, `propose_parameters`, `halt_desk`, `price_sheet_rows`.
 - **Prompt caching**: the system prompt and tool definitions are stable and come first. Desk state arrives through tools and events, so the prefix stays cached and cheaper.
+
+### Agent stack: Microsoft.Extensions.AI and Microsoft Agent Framework over Claude
+
+Added on 22 December 2026 at the maintainer's request; the ADR of phase 0 records it.
+
+| Layer | Role | Package |
+|---|---|---|
+| Model | Claude on Microsoft Foundry, deployment hosted on Azure | `Anthropic`, `Anthropic.Foundry` (`AnthropicFoundryClient`, `DefaultAnthropicFoundryCredentials.FromEnv()`) |
+| Chat abstraction | `IChatClient` from the SDK (`AsIChatClient("claude-opus-5-5")`), with function invocation, OpenTelemetry and a per-trader token meter as middlewares | `Microsoft.Extensions.AI` |
+| Agent | One agent per trader, its threads, its tools, human approval of `propose` actions | Microsoft Agent Framework (`Microsoft.Agents.AI`) |
+| Tools | Desk read and action tools as `AIFunction`s run in process with the trader's rights; the desk MCP tools reusable through `ModelContextProtocol` | `Microsoft.Extensions.AI`, `ModelContextProtocol` |
+
+- **Policies map onto the stack**: `off` leaves the tool out of the agent; `propose` wraps it in the framework's approval-required function, so the run stops and the cockpit shows the proposal; `bounded` goes through a function middleware that checks the bounds before the call; `auto` calls it. Accepting trades, changing limits and resuming a halted desk have no tool at all.
+- **Threads** are serialised into `desk-state` (30 days), so any replica of the host resumes a conversation: every replica stays active.
+- **Claude options** the abstraction does not model (effort, task budget, prompt caching breakpoints) go through the additional properties of the chat options; phase 1 proves each one reaches the request (a recorded request per option).
+- **Foundry limits**: no server-side refusal fallback (the SDK's client-side handler instead), no code execution or Managed Agents on a deployment hosted on Azure; none is needed by this design.
+- **Exit**: tools and policies are ours, written against `AIFunction` and `IChatClient`, so the agent layer can be replaced by a plain `IChatClient` loop if the framework, still young, does not hold; its version is pinned.
 
 ### Approval flow
 
@@ -147,7 +164,7 @@ A model call is not covered by any Claude subscription (Claude, Claude Code): an
 
 | # | Phase | Content | Proof | Effort |
 |---|---|---|---|---|
-| 0 | Decision | ADR: agent host in the cluster, one agent per trader, Claude on Foundry hosted on Azure, every policy a setting; data processing terms of the Foundry deployment confirmed | ADR accepted, terms confirmed | 1 d |
+| 0 | Decision | ADR: agent host in the cluster, one agent per trader, Claude on Foundry hosted on Azure, every policy a setting, the agent stack (Microsoft.Extensions.AI and Microsoft Agent Framework over the Anthropic SDK); data processing terms of the Foundry deployment confirmed | ADR accepted, terms confirmed | 1 d |
 | 1 | Read-only assistant | Agent host, cockpit chat panel, read tools in process, conversations in `desk-state`, per-trader token ceiling and token meter | e2e: a trader asks why a price moved and gets the pricing trace explained; no write path exists; tokens counted per trader | 4 d |
 | 2 | Proposals | Action tools with strict schemas; policy as per-trader settings with the desk ceiling; proposal cards with approve or reject; version-checked execution; audit with both authors; kill switch and rate limits | Unit and grain tests of the policy (every setting, stale versions, kill switch, halt); e2e approve and reject; Coyote scenario on concurrent approvals | 6 d |
 | 3 | Event triggers | Desk events to each trader's agent, conflated and rate-limited | Load test with agents on: quoting latency unchanged | 3 d |

@@ -1,4 +1,6 @@
-export type MutationTarget = { testProject: string; project: string; breakAt?: number };
+export type CoverageAnalysis = "perTest" | "perTestInIsolation";
+
+export type MutationTarget = { testProject: string; project: string; breakAt?: number; coverageAnalysis?: CoverageAnalysis };
 
 export type MutationScope = { kind: "wholeProject" } | { kind: "files"; names: string[] } | { kind: "nothing" };
 
@@ -33,4 +35,22 @@ export function mutationScopeOf(target: MutationTarget, files: string): Mutation
 
 export function mutationSessionsPerTarget(processes: number, targets: number): number {
   return Math.max(2, Math.floor(processes / Math.max(1, targets)));
+}
+
+export const isolationConfigFile = "stryker-isolation.json";
+
+export function strykerConfigOf(target: MutationTarget): string | null {
+  return target.coverageAnalysis === undefined
+    ? null
+    : `${JSON.stringify({ "stryker-config": { "coverage-analysis": target.coverageAnalysis } }, null, 2)}\n`;
+}
+
+export function strykerOptionsOf(target: MutationTarget): string[] {
+  return [
+    "--test-runner",
+    "mtp",
+    ...(strykerConfigOf(target) === null ? [] : ["--config-file", isolationConfigFile]),
+    "--break-at",
+    String(target.breakAt ?? 80),
+  ];
 }

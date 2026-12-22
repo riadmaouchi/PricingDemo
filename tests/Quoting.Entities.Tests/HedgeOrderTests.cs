@@ -1,0 +1,101 @@
+namespace Quoting.Entities.Tests;
+
+public sealed class HedgeOrderTests
+{
+    private static readonly DateTimeOffset Start = new(2026, 12, 22, 14, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset End = Start.AddHours(1);
+    private static readonly SlicingSchedule Twap = new(SlicingStrategy.Twap, HedgeSide.Sell, 2m, Start, End, null, 0m, null);
+
+    [Fact]
+    public void An_order_is_refused_without_units_with_a_deadline_before_its_start_or_already_past_and_as_pov_without_a_volume_feed()
+    {
+        HedgeOrder.RefusalOf(Twap, Start).ShouldBeNull();
+        HedgeOrder.RefusalOf(Twap with { Units = 0m }, Start).ShouldBe(HedgeOrderRefusal.NothingToHedge);
+        HedgeOrder.RefusalOf(Twap with { EndsAt = Start }, Start.AddHours(-1)).ShouldBe(HedgeOrderRefusal.DeadlineBeforeStart);
+        HedgeOrder.RefusalOf(Twap, End).ShouldBe(HedgeOrderRefusal.DeadlinePassed);
+        HedgeOrder.RefusalOf(Twap with { Strategy = SlicingStrategy.Pov }, Start).ShouldBe(HedgeOrderRefusal.VolumeNotAvailable);
+        HedgeOrder.RefusalOf(Twap with { Strategy = SlicingStrategy.Vwap }, Start).ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_working_order_slices_its_target_records_its_fills_and_is_done_once_filled()
+    {
+        var order = new HedgeOrder(Twap, 60_000m);
+
+        var first = order.SliceAt(Start.AddMinutes(30), 60_100m);
+        order.RecordFill(first, 60_100m);
+        var second = order.SliceAt(End, 59_900m);
+        order.RecordFill(second, 59_900m);
+
+        (first, second).ShouldBe((1m, 1m));
+        order.State.ShouldBe(HedgeOrderState.Done);
+        order.IsOver.ShouldBeTrue();
+        order.AveragePrice.ShouldBe(60_000m);
+        order.TimeWeightedPrice.ShouldBe(60_000m);
+        order.ArrivalPrice.ShouldBe(60_000m);
+        order.SliceAt(End, 60_000m).ShouldBe(0m);
+    }
+
+    [Fact]
+    public void Without_a_market_price_or_while_paused_nothing_is_sliced_and_a_resumed_order_catches_up()
+    {
+        var order = new HedgeOrder(Twap, null);
+
+        order.SliceAt(Start.AddMinutes(30), null).ShouldBe(0m);
+        order.Samples.ShouldBeEmpty();
+        order.Pause().ShouldBeTrue();
+        order.Pause().ShouldBeFalse();
+        order.SliceAt(Start.AddMinutes(30), 60_000m).ShouldBe(0m);
+        order.Resume().ShouldBeTrue();
+        order.Resume().ShouldBeFalse();
+        order.SliceAt(Start.AddMinutes(45), 60_000m).ShouldBe(1.5m);
+        order.AveragePrice.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Past_its_deadline_an_order_sends_what_remains_once_within_its_limit_then_expires_with_what_it_filled()
+    {
+        var closing = new HedgeOrder(Twap with { LimitPrice = 59_000m }, null);
+        closing.RecordFill(0.5m, 60_000m);
+
+        closing.SliceAt(End.AddSeconds(1), 58_000m).ShouldBe(0m);
+        closing.SliceAt(End.AddSeconds(2), 60_000m).ShouldBe(1.5m);
+        closing.State.ShouldBe(HedgeOrderState.Working);
+        closing.SliceAt(End + HedgeOrder.ClosingWindow, 60_000m).ShouldBe(1.5m);
+        closing.SliceAt(End + HedgeOrder.ClosingWindow + TimeSpan.FromSeconds(1), 60_000m).ShouldBe(0m);
+        closing.State.ShouldBe(HedgeOrderState.Expired);
+        closing.Cancel().ShouldBeFalse();
+    }
+
+    [Fact]
+    public void An_order_cancelled_stays_cancelled_and_one_filled_late_is_done()
+    {
+
+        var cancelled = new HedgeOrder(Twap, null);
+        cancelled.Cancel().ShouldBeTrue();
+        cancelled.Resume().ShouldBeFalse();
+        cancelled.SliceAt(Start.AddMinutes(30), 60_000m).ShouldBe(0m);
+        cancelled.State.ShouldBe(HedgeOrderState.Cancelled);
+
+        var filledLate = HedgeOrder.Restored(Twap, null, HedgeOrderState.Working, 2m, 120_000m, []);
+        filledLate.SliceAt(Start.AddMinutes(5), 60_000m).ShouldBe(0m);
+        filledLate.State.ShouldBe(HedgeOrderState.Done);
+    }
+
+    [Fact]
+    public void A_restored_order_keeps_its_state_fills_and_only_its_latest_samples_and_slices_round_down_to_a_hundred_millionth()
+    {
+        var samples = Enumerable.Range(0, HedgeOrder.KeptSamples + 10).Select(minute => new MarketSample(Start.AddSeconds(minute), minute, 0m));
+        var restored = HedgeOrder.Restored(Twap with { Units = 1m }, 59_000m, HedgeOrderState.Paused, 0.25m, 15_000m, samples);
+
+        restored.State.ShouldBe(HedgeOrderState.Paused);
+        restored.Filled.ShouldBe(0.25m);
+        restored.AveragePrice.ShouldBe(60_000m);
+        restored.Samples.Count.ShouldBe(HedgeOrder.KeptSamples);
+        restored.Samples[0].Price.ShouldBe(10m);
+        restored.Resume();
+        restored.SliceAt(Start.AddMilliseconds(1), 60_000m).ShouldBe(0m);
+        restored.SliceAt(Start.AddMinutes(20), 60_000m).ShouldBe(0.08333333m);
+        restored.Samples.Count.ShouldBe(HedgeOrder.KeptSamples);
+    }
+}

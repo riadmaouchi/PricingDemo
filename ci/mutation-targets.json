@@ -38,16 +38,26 @@
   {
     "testProject": "tests/Pricing.Grains.Tests",
     "project": "Pricing.Grains.csproj",
-    "breakAt": 56
+    "breakAt": 56,
+    "coverageAnalysis": "perTestInIsolation"
   },
   {
     "testProject": "tests/Pricing.Grains.Tests",
     "project": "Quoting.Grains.csproj",
-    "breakAt": 65
+    "breakAt": 65,
+    "coverageAnalysis": "perTestInIsolation"
   },
   {
     "testProject": "tests/Gateway.Tests",
     "project": "Gateway.csproj",
     "breakAt": 74
+  },
+  {
+    "testProject": "tests/MarketHistory.Tests",
+    "project": "MarketHistory.Entities.csproj"
+  },
+  {
+    "testProject": "tests/MarketHistory.Tests",
+    "project": "MarketHistory.UseCases.csproj"
   }
 ]

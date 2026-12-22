@@ -1,0 +1,75 @@
+namespace Quoting.Entities;
+
+public enum SlicingStrategy
+{
+    Twap,
+    Vwap,
+    Pov,
+}
+
+public sealed record VolumeProfile(IReadOnlyList<decimal> Weights)
+{
+    public bool IsUsable => Weights.Count > 0 && Weights.All(weight => weight >= 0m) && Weights.Sum() > 0m;
+
+    public decimal ShareDoneAt(decimal elapsedShare)
+    {
+        var bounded = Math.Clamp(elapsedShare, 0m, 1m);
+        var total = Weights.Sum();
+        var position = bounded * Weights.Count;
+        var wholeBuckets = (int)decimal.Floor(position);
+        var done = Weights.Take(wholeBuckets).Sum();
+        if (wholeBuckets < Weights.Count)
+        {
+            done += Weights[wholeBuckets] * (position - wholeBuckets);
+        }
+
+        return done / total;
+    }
+}
+
+public sealed record SlicingSchedule(
+    SlicingStrategy Strategy,
+    HedgeSide Side,
+    decimal Units,
+    DateTimeOffset StartsAt,
+    DateTimeOffset EndsAt,
+    decimal? LimitPrice,
+    decimal ParticipationRate,
+    VolumeProfile? Profile)
+{
+    public decimal TargetDoneAt(DateTimeOffset now)
+    {
+        if (now >= EndsAt)
+        {
+            return Units;
+        }
+
+        if (now <= StartsAt)
+        {
+            return 0m;
+        }
+
+        var elapsedShare = (decimal)((now - StartsAt).TotalMilliseconds / (EndsAt - StartsAt).TotalMilliseconds);
+        var shareDone = Strategy == SlicingStrategy.Vwap && Profile is { IsUsable: true } profile
+            ? profile.ShareDoneAt(elapsedShare)
+            : elapsedShare;
+        return Units * shareDone;
+    }
+
+    public decimal NextSliceUnits(DateTimeOffset now, decimal filled, decimal marketPrice, decimal venueVolumeSinceLastSlice)
+    {
+        var remaining = Units - filled;
+        if (remaining <= 0m || now < StartsAt || now > EndsAt || !IsWithinLimit(marketPrice))
+        {
+            return 0m;
+        }
+
+        var wanted = Strategy == SlicingStrategy.Pov
+            ? ParticipationRate * Math.Max(venueVolumeSinceLastSlice, 0m)
+            : TargetDoneAt(now) - filled;
+        return Math.Clamp(wanted, 0m, remaining);
+    }
+
+    public bool IsWithinLimit(decimal marketPrice) =>
+        LimitPrice is not { } limit || (Side == HedgeSide.Buy ? marketPrice <= limit : marketPrice >= limit);
+}

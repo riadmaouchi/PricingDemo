@@ -11,6 +11,10 @@ var instrumentsDatabase = postgres.AddDatabase("instruments-db");
 var pricingParametersDatabase = postgres.AddDatabase("pricing-parameters-db");
 var positionsDatabase = postgres.AddDatabase("positions-db");
 var requestHistoryDatabase = postgres.AddDatabase("request-history-db");
+var marketHistoryDatabase = builder.AddPostgres("market-history-postgres")
+    .WithImage("timescale/timescaledb", "2.32.2-pg18")
+    .WithDataVolume()
+    .AddDatabase("market-history-db");
 
 var orleansMembership = builder.AddRedis("orleans-clustering");
 var deskState = builder.AddRedis("desk-state").WithDataVolume().WithPersistence(TimeSpan.FromMinutes(1));
@@ -30,6 +34,7 @@ var keycloakDeskRoles = builder.AddContainer("keycloak-desk-roles", "quay.io/key
     .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", keycloak.Resource.AdminPasswordParameter)
     .WithEnvironment("REALM", "pricing")
     .WithEnvironment("GATEWAY_CLIENT_ID", "pricing-gateway")
+    .WithEnvironment("PRICING_ENGINE_CLIENT_ID", "pricing-engine")
     .WithEnvironment("DEVELOPMENT_ACCOUNTS", "true")
     .WithEnvironment("LOAD_TEST_TRADERS", "200")
     .WithEnvironment("CLIENT_SITE_CLIENT_ID", ClientSiteClientId)
@@ -65,6 +70,12 @@ var positionsApi = builder.AddDotnetProject("positions-api", "../../Positions/Po
 
 var requestHistoryApi = builder.AddDotnetProject("request-history-api", "../../RequestHistory/RequestHistory.Api/RequestHistory.Api.csproj")
     .WithReference(requestHistoryDatabase).WaitFor(requestHistoryDatabase)
+    .WithEnvironment(AuthorityVariable, realmAuthority)
+    .WaitFor(keycloak)
+    .WithMessagingTransport(messagingTransport);
+
+builder.AddDotnetProject("market-history-recorder", "../../MarketHistory/MarketHistory.Recorder/MarketHistory.Recorder.csproj")
+    .WithReference(marketHistoryDatabase).WaitFor(marketHistoryDatabase)
     .WithEnvironment(AuthorityVariable, realmAuthority)
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);

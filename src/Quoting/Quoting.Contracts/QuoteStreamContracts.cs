@@ -323,6 +323,9 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
     [Alias("Hedge")]
     Task<HedgeOutcome> HedgeAsync(string underlyingSymbol, string side, decimal units, string decidedBy);
 
+    [Alias("HedgeSlice")]
+    Task<HedgeOutcome> HedgeSliceAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, string decidedBy);
+
     [Orleans.Concurrency.AlwaysInterleave]
     [Alias("IsQuotingHalted")]
     Task<bool> IsQuotingHaltedAsync();
@@ -377,3 +380,49 @@ public sealed record AutoPricingRulesView(
     [property: Id(2)] string? ChangedBy,
     [property: Id(3)] DateTimeOffset? ChangedAt,
     [property: Id(4)] ClientTierLine[]? ClientTiers = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.HedgeOrderTerms")]
+public sealed record HedgeOrderTerms(
+    [property: Id(0)] string UnderlyingSymbol,
+    [property: Id(1)] string Side,
+    [property: Id(2)] decimal Units,
+    [property: Id(3)] string Strategy,
+    [property: Id(4)] DateTimeOffset StartsAt,
+    [property: Id(5)] DateTimeOffset EndsAt,
+    [property: Id(6)] decimal? LimitPrice,
+    [property: Id(7)] string DecidedBy);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.HedgeOrderView")]
+public sealed record HedgeOrderView(
+    [property: Id(0)] Guid OrderId,
+    [property: Id(1)] HedgeOrderTerms? Terms,
+    [property: Id(2)] string State,
+    [property: Id(3)] decimal Filled,
+    [property: Id(4)] decimal? AveragePrice,
+    [property: Id(5)] decimal? ArrivalPrice,
+    [property: Id(6)] decimal? TimeWeightedPrice,
+    [property: Id(7)] IReadOnlyList<DeskHedgeLine> Slices,
+    [property: Id(8)] string? Refusal);
+
+[Alias("Quoting.IHedgeOrderGrain")]
+public interface IHedgeOrderGrain : IGrainWithGuidKey
+{
+    [Alias("Start")]
+    Task<HedgeOrderView> StartAsync(HedgeOrderTerms terms);
+
+    [Alias("Pause")]
+    Task<HedgeOrderView> PauseAsync(string decidedBy);
+
+    [Alias("Resume")]
+    Task<HedgeOrderView> ResumeAsync(string decidedBy);
+
+    [Alias("Cancel")]
+    Task<HedgeOrderView> CancelAsync(string decidedBy);
+
+    [Alias("Describe")]
+    Task<HedgeOrderView> DescribeAsync();
+}

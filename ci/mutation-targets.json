@@ -38,7 +38,7 @@
   {
     "testProject": "tests/Pricing.Grains.Tests",
     "project": "Pricing.Grains.csproj",
-    "breakAt": 59
+    "breakAt": 56
   },
   {
     "testProject": "tests/Pricing.Grains.Tests",

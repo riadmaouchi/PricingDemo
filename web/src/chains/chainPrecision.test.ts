@@ -21,6 +21,13 @@ describe("chain precision", () => {
     expect(priceDecimalsOf(1e-12)).toBe(8);
   });
 
+  it("reads a tick converted from the underlying, which is never a round number of dollars, to a hundredth of a tick", () => {
+    expect(priceDecimalsOf(0.0005 * 45_123.45)).toBe(2);
+    expect(priceDecimalsOf(0.0001 * 3_012.37)).toBe(3);
+    expect(priceDecimalsOf(0.0001 * 0.2137)).toBe(7);
+    expect(shownPriceDecimalsOf(2_761.6225, 0.0005 * 45_123.45)).toBe(2);
+  });
+
   it("rounds the forward to half the smallest strike spacing, so a DOGE forward keeps its cents", () => {
     expect(forwardStepOf([0.18, 0.175, 0.19, 0.175])).toBeCloseTo(0.0025, 12);
     expect(forwardShownAgainst(0.1812, [0.175, 0.18, 0.19])).toBeCloseTo(0.18, 12);

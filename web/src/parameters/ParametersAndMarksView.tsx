@@ -17,6 +17,7 @@ import {
   type UnderlyingPricingParameters,
   useDeskMarks,
 } from "../chains/pricingParameters";
+import type { ChainSelection } from "../chains/useOptionChainStream";
 import { GatewayRequestError, readFromGateway } from "../gateway/gatewayRequests";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useDeskFormatters } from "../i18n/deskLanguage";
@@ -197,7 +198,9 @@ function UnderlyingParametersRow({
   );
 }
 
-export function ParametersAndMarksView() {
+export function ParametersAndMarksView({
+  onOpenChain,
+}: Readonly<{ onOpenChain?: ((chain: ChainSelection) => void) | undefined }> = {}) {
   const { t } = useTranslation();
   const reasonId = useId();
   const [reason, setReason] = useState("");
@@ -261,7 +264,7 @@ export function ParametersAndMarksView() {
             </tbody>
           </table>
           {expanded && <UnderlyingMarks underlyingSymbol={expanded} reason={reason} />}
-          {expanded && <VolatilityTermStructure underlyingSymbol={expanded} />}
+          {expanded && <VolatilityTermStructure underlyingSymbol={expanded} onOpenChain={onOpenChain} />}
           {expanded && rows.find((row) => row.underlyingSymbol === expanded) && (
             <ExpiryHolds
               parameters={rows.find((row) => row.underlyingSymbol === expanded) as UnderlyingPricingParameters}

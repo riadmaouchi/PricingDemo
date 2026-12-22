@@ -88,6 +88,7 @@ export function SimpleChain({
         className="simple-chain-price"
         disabled={request === null}
         aria-label={t("client.chain.requestPrice", {
+          price: text,
           strike: formatters.strike.format(row.strike),
           right: t(side === "call" ? "inspector.call" : "inspector.put"),
         })}

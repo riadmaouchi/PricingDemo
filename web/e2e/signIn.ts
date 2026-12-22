@@ -19,6 +19,16 @@ export async function signInAsDevelopmentAccount(page: Page, username: string) {
 export async function signInAsTrader(page: Page) {
   const { username, password } = traderOf(test.info().project.name);
   await signInAs(page, username, password);
+  await quotingResumed(page);
+}
+
+export async function quotingResumed(page: Page) {
+  const riskStrip = page.locator("section.risk-strip");
+  await expect(riskStrip).toBeVisible({ timeout: 30_000 });
+  if ((await riskStrip.getAttribute("data-halted")) === "true") {
+    await riskStrip.getByRole("button", { name: /^(Reprendre la cotation|Resume quoting)$/ }).click();
+    await expect(riskStrip).toHaveAttribute("data-halted", "false", { timeout: 20_000 });
+  }
 }
 
 export async function signInAs(page: Page, username: string, password: string) {
@@ -37,6 +47,15 @@ export async function signInAs(page: Page, username: string, password: string) {
 
 export function deskView(page: Page, name: string) {
   return page.getByRole("radiogroup", { name: /^(Vue|View)$/ }).getByRole("radio", { name, exact: true });
+}
+
+export async function viewSettled(page: Page) {
+  await page.waitForFunction(
+    () =>
+      document.readyState === "complete" &&
+      document.querySelector(".grid-skeleton, .smile-skeleton, .loading-state") === null,
+  );
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
 
 export async function openTheChainView(page: Page) {

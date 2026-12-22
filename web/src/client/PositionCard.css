@@ -17,7 +17,11 @@
 }
 
 .position-card--expired article {
-  opacity: 0.7;
+  border-style: dashed;
+}
+
+.position-card--expired .position-card-payoff path {
+  stroke: var(--text-muted);
 }
 
 .position-card-header {

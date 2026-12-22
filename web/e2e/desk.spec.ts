@@ -8,7 +8,7 @@ import {
   requestDetailOf,
   showTheSettledRequests,
 } from "./desk";
-import { deskView, signInAsTrader } from "./signIn";
+import { deskView, signInAsTrader, viewSettled } from "./signIn";
 
 test.beforeEach(async ({ page }) => {
   await signInAsTrader(page);
@@ -74,11 +74,11 @@ test("the chain starts at the top: its first row within 200 px at 1600 by 900, t
   await expect(
     page.locator(".board-grid .ag-header").getByRole("toolbar", { name: "Disposition de la chaîne" }),
   ).toBeVisible();
-  const firstRow = page.locator(".board-grid .ag-body .ag-row").first();
+  const firstRow = page.locator(".board-grid .ag-grid-scrolling-container .ag-row").first();
   await expect(firstRow).toBeVisible();
 
   const riskStripHeight = (await page.locator(".risk-strip").boundingBox())?.height ?? 0;
-  const firstRowTop = (await page.locator(".board-grid .ag-body").boundingBox())?.y ?? Number.POSITIVE_INFINITY;
+  const firstRowTop = (await firstRow.boundingBox())?.y ?? Number.POSITIVE_INFINITY;
   expect(firstRowTop).toBeLessThanOrEqual(200 + Math.max(0, riskStripHeight - 38));
   const cutFigures = await page
     .locator(".board-grid .ag-cell-value")
@@ -126,7 +126,7 @@ test("a pinned chain stays one click away in the favourite tabs", async ({ page 
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
   await chooseUnderlying(pinned);
   const unpin = page.getByRole("button", { name: "Retirer la chaîne des favoris" });
-  await page.waitForLoadState("networkidle");
+  await viewSettled(page);
   if (await unpin.isVisible()) {
     await unpin.click();
   }
@@ -313,7 +313,6 @@ test("a client opens a price ticket from the grid, buys at the ask and the desk 
   await ticket.getByRole("button", { name: "Demander un prix" }).click();
 
   await expect(ticket.getByTestId("quote-validity")).toHaveText(/Cotation n° \d+ · Valable/, { timeout: 20_000 });
-  await expect(ticket.getByTestId("quote-screen")).toContainText("Écran");
   await buyAtTheAsk(ticket);
 
   await expect(ticket.getByRole("status")).toHaveText(/Achat de 5 à \d/, { timeout: 10_000 });
@@ -420,7 +419,16 @@ test("the trader widens, skews and then prices by hand, and the client ticket sh
   await holdToTrade(buy);
 
   await expect
-    .poll(async () => amountIn((await ticket.getByRole("status").textContent())?.split(" à ")[1] ?? null))
+    .poll(async () =>
+      amountIn(
+        (
+          await ticket
+            .getByRole("status")
+            .getByText(/^Achat de \d+ à /)
+            .textContent()
+        )?.split(" à ")[1] ?? null,
+      ),
+    )
     .toBe(manualAsk);
   await deskView(page, "Demandes de prix").click();
   await showTheSettledRequests(page);

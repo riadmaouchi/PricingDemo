@@ -80,7 +80,10 @@ const clientMessageTree = {
       callTheta: { fr: "Call · theta / jour", en: "Call · theta / day" },
       putDelta: { fr: "Put · delta", en: "Put · delta" },
       putTheta: { fr: "Put · theta / jour", en: "Put · theta / day" },
-      requestPrice: { fr: "Demander un prix : {{right}} {{strike}}", en: "Request a price: {{right}} {{strike}}" },
+      requestPrice: {
+        fr: "{{price}} · Demander un prix : {{right}} {{strike}}",
+        en: "{{price}} · Request a price: {{right}} {{strike}}",
+      },
     },
     sensitivities: {
       title: { fr: "Ce qui fait bouger sa valeur", en: "What moves its value" },

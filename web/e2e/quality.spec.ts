@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { chooseTheTestExpiry } from "./desk";
 import renderBudget from "./render-budget.json" with { type: "json" };
-import { deskView, signInAsTrader } from "./signIn";
+import { deskView, signInAsTrader, viewSettled } from "./signIn";
 
 const views = ["Chaîne d'options", "Demandes de prix", "Positions", "Marchés", "Référentiel"];
 
@@ -30,7 +30,7 @@ for (const theme of ["terminal", "night", "day"] as const) {
     const violations: Record<string, string[]> = {};
     for (const view of views) {
       await deskView(page, view).click();
-      await page.waitForLoadState("networkidle");
+      await viewSettled(page);
       const outcome = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       violations[view] = outcome.violations
         .filter((violation) => violation.impact === "serious" || violation.impact === "critical")
@@ -45,7 +45,7 @@ test("the desk runs without any content security policy violation", async ({ pag
   await chooseTheTestExpiry(page);
   for (const view of views) {
     await deskView(page, view).click();
-    await page.waitForLoadState("networkidle");
+    await viewSettled(page);
   }
 
   expect(

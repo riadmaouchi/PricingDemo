@@ -86,7 +86,7 @@ describe("simple chain of the client", () => {
     view(boardOf());
     expect(document.querySelector(".simple-chain-ticket")).toBeNull();
 
-    fireEvent.click(screen.getAllByRole("button", { name: /^Acheter|^Buy|^Demander|^Ask/ })[0] as HTMLElement);
+    fireEvent.click(screen.getAllByRole("button", { name: /Demander un prix|Request a price/ })[0] as HTMLElement);
 
     const handle = screen.getByRole("button", { name: i18next.t("client.chain.hideTicket") });
     expect(handle).toHaveAttribute("aria-expanded", "true");
@@ -96,6 +96,16 @@ describe("simple chain of the client", () => {
       "false",
     );
     expect(document.querySelector(".simple-chain-ticket")).toHaveAttribute("data-collapsed", "true");
+  });
+
+  it("names each price button with the price it shows first, so a voice command saying the price reaches it", () => {
+    view(boardOf({}));
+    const priceButtons = screen.getAllByRole("button", { name: /Demander un prix|Request a price/ });
+
+    expect(priceButtons.length).toBeGreaterThan(0);
+    for (const button of priceButtons) {
+      expect(button.getAttribute("aria-label")?.startsWith(button.textContent ?? "")).toBe(true);
+    }
   });
 
   it("shows prices without buttons when the client cannot request them or the market is unreliable", () => {

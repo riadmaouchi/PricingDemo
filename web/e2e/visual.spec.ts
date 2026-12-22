@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { chooseTheTestExpiry } from "./desk";
-import { deskView, signInAsTrader } from "./signIn";
+import { deskView, signInAsTrader, viewSettled } from "./signIn";
 
 const themes = ["terminal", "night", "day"] as const;
 const views = [
@@ -17,7 +17,7 @@ function volatileRegions(page: Page) {
     page.locator(".expiry-strip"),
     page.locator(".ticker"),
     page.locator(".smile-chart"),
-    page.locator(".ag-body"),
+    page.locator(".ag-grid-scrollable-area"),
     page.locator(".board-side"),
     page.locator("tbody:not(.quote-blotter-body *, .desk-positions *)"),
     page.locator(".desk-positions table"),
@@ -45,7 +45,7 @@ for (const theme of themes) {
     await chooseTheTestExpiry(page);
     for (const view of views) {
       await deskView(page, view.name).click();
-      await page.waitForLoadState("networkidle");
+      await viewSettled(page);
       await expect(page).toHaveScreenshot(`${view.file}-${theme}.png`, {
         mask: volatileRegions(page),
         animations: "disabled",

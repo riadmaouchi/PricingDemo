@@ -19,6 +19,18 @@ public enum ParentOrderRefusal
 
 public sealed record ChildTrade(Guid TradeId, Guid RequestId, decimal Quantity, decimal Price, DateTimeOffset At);
 
+public enum ChildStep
+{
+    Wait,
+    Hit,
+    RecordTrade,
+    Close,
+}
+
+public readonly record struct ChildMarket(QuoteStreamStatus Status, decimal? Bid, decimal? Ask, DateTimeOffset? ValidUntil, decimal? TradePrice);
+
+public readonly record struct ChildDecision(ChildStep Step, decimal? Price);
+
 public sealed record ParentOrderOrigin(Guid OrderId, string ClientId, QuotedOption Option, ClientSide Side, SlicingSchedule Schedule, decimal QuantityStep);
 
 public sealed class ClientParentOrder
@@ -113,6 +125,18 @@ public sealed class ClientParentOrder
     }
 
     public bool IsWithinLimit(decimal price) => Schedule.IsWithinLimit(price);
+
+    public ChildDecision DecideOn(ChildMarket child, DateTimeOffset now)
+    {
+        var clientPrice = Side == ClientSide.Buy ? child.Ask : child.Bid;
+        return child switch
+        {
+            { Status: QuoteStreamStatus.Accepted, TradePrice: { } traded } => new ChildDecision(ChildStep.RecordTrade, traded),
+            { Status: QuoteStreamStatus.Streaming } when clientPrice is { } price && child.ValidUntil > now && IsWithinLimit(price) => new ChildDecision(ChildStep.Hit, price),
+            { Status: QuoteStreamStatus.Expired or QuoteStreamStatus.Rejected or QuoteStreamStatus.Cancelled } => new ChildDecision(ChildStep.Close, null),
+            _ => new ChildDecision(ChildStep.Wait, null),
+        };
+    }
 
     public bool OpenChild(Guid requestId)
     {

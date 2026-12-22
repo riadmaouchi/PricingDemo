@@ -185,22 +185,24 @@ public sealed partial class ClientParentOrderGrain(
             return;
         }
 
-        switch (view.Status)
+        if (!Enum.TryParse<QuoteStreamStatus>(view.Status, out var status))
         {
-            case nameof(QuoteStreamStatus.Accepted) when view.TradePrice is { } tradePrice:
-                await RecordTradeAsync(requestId, view.Quantity, tradePrice, now);
-                break;
-            case nameof(QuoteStreamStatus.Streaming) when ClientPriceOf(view, order.Side) is { } price && view.ValidUntil > now && order.IsWithinLimit(price):
-                var outcome = await child.AcceptAsync(view.QuoteVersion, order.Side.ToString(), price);
-                if (outcome is { IsAccepted: true, Price: { } paid })
-                {
-                    await RecordTradeAsync(requestId, view.Quantity, paid, now);
-                }
+            return;
+        }
 
-                break;
-            case nameof(QuoteStreamStatus.Expired) or nameof(QuoteStreamStatus.Rejected) or nameof(QuoteStreamStatus.Cancelled):
-                await CloseChildAsync(requestId);
-                break;
+        var decision = order.DecideOn(new ChildMarket(status, view.Bid, view.Ask, view.ValidUntil, view.TradePrice), now);
+        if (decision is { Step: ChildStep.Hit, Price: { } seen }
+            && await child.AcceptAsync(view.QuoteVersion, order.Side.ToString(), seen) is { IsAccepted: true, Price: { } paid })
+        {
+            await RecordTradeAsync(requestId, view.Quantity, paid, now);
+        }
+        else if (decision is { Step: ChildStep.RecordTrade, Price: { } traded })
+        {
+            await RecordTradeAsync(requestId, view.Quantity, traded, now);
+        }
+        else if (decision.Step == ChildStep.Close)
+        {
+            await CloseChildAsync(requestId);
         }
     }
 
@@ -253,8 +255,6 @@ public sealed partial class ClientParentOrderGrain(
         order?.OpenChildRequest,
         record.State.Trades,
         record.State.Refusal);
-
-    private static decimal? ClientPriceOf(QuoteStreamView view, ClientSide side) => side == ClientSide.Buy ? view.Ask : view.Bid;
 
     private static StreamRequest ChildRequestOf(ParentOrderTerms terms, decimal quantity) =>
         new(terms.ClientId, terms.OptionId, terms.UnderlyingSymbol, terms.ExpiryDate, terms.Strike, terms.Right, quantity, ClientName: terms.ClientName);

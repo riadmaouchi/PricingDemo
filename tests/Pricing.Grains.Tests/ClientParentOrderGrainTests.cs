@@ -135,4 +135,64 @@ public sealed class ClientParentOrderGrainTests(PricingClusterFixture fixture)
         next.QuantityDone.ShouldBe(0m);
         await order.StopAsync("trader");
     }
+
+    [Fact]
+    public async Task A_selling_parent_order_hits_the_bid_and_comes_back_done_with_its_trades_once_reactivated()
+    {
+        var terms = await QuotedTermsAsync("SELLINGPARENT", 1m, TimeSpan.FromMilliseconds(300)) with { Side = "Sell" };
+        var order = fixture.Cluster.GrainFactory.GetGrain<IClientParentOrderGrain>(Guid.NewGuid());
+        await order.StartAsync(terms);
+        var done = await EventuallyAsync(order, view => view.State == "Done");
+
+        await order.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+        var restored = await order.DescribeAsync();
+
+        var trade = done.Trades.ShouldHaveSingleItem();
+        var child = await fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(trade.RequestId).DescribeAsync();
+        (child.TradeSide, child.TradePrice).ShouldBe(("Sell", trade.Price));
+        (restored.State, restored.QuantityDone, restored.Trades.Count, restored.OpenChildRequest).ShouldBe(("Done", 1m, 1, (Guid?)null));
+    }
+
+    [Fact]
+    public async Task A_side_spelled_otherwise_than_the_contract_is_refused_with_its_reason()
+    {
+        var terms = await QuotedTermsAsync("SPELLEDPARENT", 1m, TimeSpan.FromMinutes(1));
+
+        var refused = await Should.ThrowAsync<ArgumentException>(() => fixture.Cluster.GrainFactory.GetGrain<IClientParentOrderGrain>(Guid.NewGuid()).StartAsync(terms with { Side = "buy" }));
+
+        refused.Message.ShouldStartWith("Side buy is unknown.");
+    }
+
+    private static Task DeactivatedAsync(IClientParentOrderGrain order) =>
+        order.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken).AsTask();
+
+    [Fact]
+    public async Task A_selling_order_reactivated_before_it_traded_keeps_its_side_and_limit_and_works_to_the_end()
+    {
+        var terms = await QuotedTermsAsync("REACTIVATEDSELLER", 1m, TimeSpan.FromMilliseconds(300), limitPrice: 0.01m) with { Side = "Sell" };
+        var order = fixture.Cluster.GrainFactory.GetGrain<IClientParentOrderGrain>(Guid.NewGuid());
+        await order.StartAsync(terms);
+
+        await DeactivatedAsync(order);
+
+        (await EventuallyAsync(order, view => view.State == "Done")).QuantityDone.ShouldBe(1m);
+    }
+
+    [Fact]
+    public async Task A_refused_or_stopped_order_stays_so_once_reactivated()
+    {
+        var terms = await QuotedTermsAsync("REACTIVATEDREFUSAL", 3m, TimeSpan.FromMinutes(10), limitPrice: 0.01m);
+        var refused = fixture.Cluster.GrainFactory.GetGrain<IClientParentOrderGrain>(Guid.NewGuid());
+        var stopped = fixture.Cluster.GrainFactory.GetGrain<IClientParentOrderGrain>(Guid.NewGuid());
+        await refused.StartAsync(terms with { Quantity = 0m });
+        await stopped.StartAsync(terms);
+        await stopped.StopAsync("trader");
+
+        await DeactivatedAsync(refused);
+        await DeactivatedAsync(stopped);
+
+        var refusedView = await refused.DescribeAsync();
+        (refusedView.State, refusedView.Refusal, refusedView.Terms).ShouldBe(("Refused", "NothingToWork", terms with { Quantity = 0m }));
+        (await stopped.DescribeAsync()).State.ShouldBe("Stopped");
+    }
 }

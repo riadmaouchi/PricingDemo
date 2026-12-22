@@ -24,6 +24,7 @@ import { useDeskQuoteRequests } from "./deskQuoteRequests";
 import { HaltQuoting } from "./HaltQuoting";
 import { InventorySkew } from "./InventorySkew";
 import { forgetInboxFocus, useInboxFocus } from "./inboxFocus";
+import { LastLookPanel } from "./LastLookPanel";
 import { LegQuotes } from "./LegQuotes";
 import { DeltaHedgeLine } from "./PackageHedge";
 import { PriceScale } from "./PriceScale";
@@ -633,6 +634,7 @@ function RequestDetail({
       <PricedWith stream={stream} />
       <RequestExposure stream={stream} desk={desk} />
       <DecisionHistory stream={stream} />
+      <LastLookPanel lastLook={stream.LastLook} />
     </aside>
   );
 }

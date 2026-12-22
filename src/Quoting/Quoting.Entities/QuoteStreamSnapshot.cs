@@ -21,4 +21,5 @@ public sealed record QuoteStreamSnapshot(
     double VolatilityShift = 0,
     string? ClientName = null,
     bool HedgesDelta = false,
-    IReadOnlyList<LegQuote>? ManualLegQuotes = null);
+    IReadOnlyList<LegQuote>? ManualLegQuotes = null,
+    IReadOnlyList<LastLookHit>? LastLookHits = null);

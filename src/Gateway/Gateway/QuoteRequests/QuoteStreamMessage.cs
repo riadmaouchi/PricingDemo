@@ -38,7 +38,21 @@ public sealed record QuoteStreamMessage(
     string? ScreenMidAtTrade = null,
     bool HedgesDelta = false,
     DeltaHedgeMessage? DeltaHedge = null,
-    LegQuoteMessage[]? ManualLegQuotes = null);
+    LegQuoteMessage[]? ManualLegQuotes = null,
+    LastLookMessage? LastLook = null);
+
+public sealed record LastLookMessage(long QuoteValidityMilliseconds, long MarketDataToleranceMilliseconds, LastLookHitMessage[] Hits);
+
+public sealed record LastLookHitMessage(
+    long AtUnixMilliseconds,
+    string Side,
+    long SeenVersion,
+    string? SeenPrice,
+    long? ServedVersion,
+    string? ServedPrice,
+    string Outcome,
+    string? ImprovementForTheClient,
+    string? Refusal);
 
 public sealed record LegQuoteMessage(Guid OptionId, string Bid, string Ask);
 
@@ -219,6 +233,7 @@ public static class QuoteStreamMessages
         view.ToMessage() with
         {
             ManualLegQuotes = view.ManualLegQuotes is { } legQuotes ? [.. legQuotes.Select(quote => new LegQuoteMessage(quote.OptionId, quote.Bid.ToWire(), quote.Ask.ToWire()))] : null,
+            LastLook = view.LastLook is { } lastLook ? LastLookMessageOf(lastLook) : null,
             DeskPricing = new DeskPricingMessage(
                 view.VolatilityShift,
                 [.. (view.PricedWith ?? []).Select(leg => new LegPricingMessage(
@@ -238,6 +253,23 @@ public static class QuoteStreamMessages
                 view.DeskDollarDeltaIfClientBuys.ToString(CultureInfo.InvariantCulture),
                 view.DeskVegaIfClientBuys.ToString(CultureInfo.InvariantCulture)),
         };
+
+    private static LastLookMessage LastLookMessageOf(LastLookView lastLook) =>
+        new(
+            (long)lastLook.QuoteValidity.TotalMilliseconds,
+            (long)lastLook.MarketDataTolerance.TotalMilliseconds,
+            [
+                .. lastLook.Hits.Select(hit => new LastLookHitMessage(
+                    hit.At.ToUnixTimeMilliseconds(),
+                    hit.Side,
+                    hit.SeenVersion,
+                    hit.SeenPrice.ToWire(),
+                    hit.ServedVersion,
+                    hit.ServedPrice.ToWire(),
+                    hit.Outcome,
+                    hit.ImprovementForTheClient.ToWire(),
+                    hit.Refusal)),
+            ]);
 
     private static double Finite(double value) => double.IsFinite(value) ? value : 0;
 

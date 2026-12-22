@@ -1,13 +1,10 @@
 import assert from "node:assert/strict";
-import { statfsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { afterEach, describe, it } from "node:test";
 import { freeGigabytesUnder, isWsl } from "../workstationHostCommands.ts";
 
-const ownDiskGigabytes = (path: string) => {
-  const disk = statfsSync(path);
-  return Math.floor((disk.bavail * disk.bsize) / 1024 ** 3);
-};
+const diskWithFreeBlocks = (blocks: number) => () => ({ bavail: blocks, bsize: 4096 });
+const ninetyGigabytesAndABit = diskWithFreeBlocks((90 * 1024 ** 3 + 5_000) / 4096);
 
 describe("workstation host commands", () => {
   const distribution = process.env.WSL_DISTRO_NAME;
@@ -23,13 +20,14 @@ describe("workstation host commands", () => {
     delete process.env.WSL_DISTRO_NAME;
 
     assert.equal(isWsl(), false);
-    assert.equal(freeGigabytesUnder(tmpdir()), ownDiskGigabytes(tmpdir()));
+    assert.equal(freeGigabytesUnder(tmpdir(), ninetyGigabytesAndABit), 90);
+    assert.ok(freeGigabytesUnder(tmpdir()) >= 0);
   });
 
   it("falls back on the disk itself under WSL when Windows does not say how much its drive has free", { skip: isWsl() }, () => {
     process.env.WSL_DISTRO_NAME = "Ubuntu-24.04";
 
     assert.equal(isWsl(), true);
-    assert.equal(freeGigabytesUnder(tmpdir()), ownDiskGigabytes(tmpdir()));
+    assert.equal(freeGigabytesUnder(tmpdir(), ninetyGigabytesAndABit), 90);
   });
 });

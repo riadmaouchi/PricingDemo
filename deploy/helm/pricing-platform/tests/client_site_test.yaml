@@ -144,7 +144,7 @@ tests:
     asserts:
       - equal:
           path: metadata.name
-          value: RELEASE-NAME-keycloak-desk-roles-877c1850e8
+          value: RELEASE-NAME-keycloak-desk-roles-1b2fe2af5d
   - it: runs the Keycloak reconciliation again, under a new name, when the client site is enabled
     template: templates/keycloak-desk-roles.yaml
     set:
@@ -152,7 +152,7 @@ tests:
     asserts:
       - notEqual:
           path: metadata.name
-          value: RELEASE-NAME-keycloak-desk-roles-877c1850e8
+          value: RELEASE-NAME-keycloak-desk-roles-1b2fe2af5d
       - matchRegex:
           path: metadata.name
           pattern: ^RELEASE-NAME-keycloak-desk-roles-[0-9a-f]{10}$
@@ -199,3 +199,16 @@ tests:
         documentSelector:
           path: metadata.name
           value: RELEASE-NAME-allow-to-request-history-api
+  - it: gives the market history reading to the pricing engine, and reconciles again under a new name when the engine client changes
+    template: templates/keycloak-desk-roles.yaml
+    set:
+      identity.pricingEngineClientId: another-engine
+    asserts:
+      - notEqual:
+          path: metadata.name
+          value: RELEASE-NAME-keycloak-desk-roles-1b2fe2af5d
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PRICING_ENGINE_CLIENT_ID
+            value: another-engine

@@ -16,8 +16,9 @@
     "noEmit": true,
     "types": ["vite/client", "vitest/globals", "node"],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./packages/desk-kit/src/*"],
+      "@pricing/desk-kit/*": ["./packages/desk-kit/src/*"]
     }
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["packages/*/src", "apps/*/src", "integration", "testSetup.ts", "testSetup.test.ts", "vite.config.ts"]
 }

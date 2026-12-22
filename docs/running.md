@@ -275,7 +275,7 @@ The gateway serves a read-only MCP endpoint at `https://pricing.localtest.me:844
 | OpenAPI Request history | `api/request-history-api.json` |
 | gRPC Instruments | `src/Instruments/Instruments.Contracts/Protos/pricing/instruments/v1/` |
 | gRPC Pricing parameters | `src/PricingParameters/PricingParameters.Contracts/Protos/pricing/pricing_parameters/v1/` |
-| Desk SignalR wire (hubs, methods, messages) | `web/src/wire/deskWire.generated.ts`, generated from the gateway by `tests/Gateway.Tests/DeskWire` |
+| Desk SignalR wire (hubs, methods, messages) | `web/packages/desk-kit/src/wire/deskWire.generated.ts`, generated from the gateway by `tests/Gateway.Tests/DeskWire` |
 
 ### REST endpoints
 
@@ -303,4 +303,4 @@ Through the gateway they are reached under `/api/instruments/…`, `/api/pricing
 | `/hubs/option-chains` | `StreamTheoreticalValues(underlying, expiry)`, `DescribeVenues(underlying)`, `DescribePricingInputs(underlying, expiry)`. Trader: `DescribeDeskVolatilityMarks(underlying, expiry)`, `ChangeDeskVolatilityMarks(underlying, expiry, atTheMoneyShift, skewShift, expectedVersion)` |
 | `/hubs/quote-requests` | Client: `RequestStream`, `RequestStrategy`, `WatchStream`, `Accept`, `Cancel`. Trader: `WatchBlotter`, `AdjustAutomaticPricing`, `PriceManually`, `ShiftVolatility`, `Pull`, `Resume`, `Reject`, `HaltQuoting`, `ResumeQuoting`, `DescribeDesk` |
 
-The exact signatures are those of `web/src/wire/deskWire.generated.ts`, regenerated from the gateway.
+The exact signatures are those of `web/packages/desk-kit/src/wire/deskWire.generated.ts`, regenerated from the gateway.

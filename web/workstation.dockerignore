@@ -3,4 +3,6 @@ coverage
 reports
 .stryker-tmp
 e2e
-src
+packages
+apps
+integration

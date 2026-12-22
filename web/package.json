@@ -84,5 +84,9 @@
   },
   "engines": {
     "node": ">=26.15.0"
-  }
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ]
 }

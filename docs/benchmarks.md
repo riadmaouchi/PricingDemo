@@ -620,7 +620,7 @@ The `quotes` texts (a third of the shared texts) were part of the messages both 
 
 ## Header popovers and parameter notices load when used (22 December 2026)
 
-`npm run build` then `npm run bundle:budget`, same machine, same lock file, `main` of 22 December. The signed-in client site (`src/client/ClientDesk.tsx`, loaded beside the sign-in page) is now budgeted like a page: its chunk and everything it imports statically.
+`npm run build` then `npm run bundle:budget`, same machine, same lock file, `main` of 22 December. The signed-in client site (`apps/client/src/client/ClientDesk.tsx`, loaded beside the sign-in page) is now budgeted like a page: its chunk and everything it imports statically.
 
 | Page | `main` | Popovers and notices on demand |
 |---|---:|---:|

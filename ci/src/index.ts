@@ -61,14 +61,14 @@ const simulatedPlatformHost = "pricing.localtest.me";
 
 const qualityExclusions = [
   "**/Persistence/Migrations/**",
-  "web/src/wire/*.generated.ts",
-  "web/src/components/ui/**",
+  "web/packages/desk-kit/src/wire/*.generated.ts",
+  "web/packages/desk-kit/src/components/ui/**",
   "deploy/cluster-api/local-path-storage.yaml",
   "**/bin/**",
   "**/obj/**",
   "web/coverage/**",
 ];
-const qualityTestInclusions = ["web/e2e/**", "web/stories-visual/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
+const qualityTestInclusions = ["web/e2e/**", "web/stories-visual/**", "web/{packages,apps}/*/src/**/*.test.ts", "web/{packages,apps}/*/src/**/*.test.tsx", "web/{packages,apps}/*/src/**/*.testkit.ts", "web/integration/**", "web/testSetup*.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
 const parallelTestProcesses = 4;
 const isTested = (project: string, testedProjects: string) => testedProjects === "*" || testedProjects.split(",").includes(project);
 const keptReports: {

@@ -10,12 +10,14 @@ import { defineConfig } from "vitest/config";
 const gatewayUrl = process.env.GATEWAY_URL ?? "http://localhost:5080";
 const deskPackage = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 const deskVersion = process.env.DESK_RELEASE === "true" ? deskPackage.version : `${deskPackage.version}-dev`;
+const deskSources = ["packages/*/src", "apps/*/src"];
 const testsReadingTheBrowser = [
-  "src/**/use*.test.ts",
-  "src/shell/webVitals.test.ts",
-  "src/chains/sharedHubConnection.test.ts",
-  "src/shell/deskShortcuts.test.ts",
+  ...deskSources.map((sources) => `${sources}/**/use*.test.ts`),
+  "packages/desk-kit/src/shell/webVitals.test.ts",
+  "packages/desk-kit/src/chains/sharedHubConnection.test.ts",
+  "apps/cockpit/src/shell/deskShortcuts.test.ts",
 ];
+const deskKit = fileURLToPath(new URL("./packages/desk-kit/src", import.meta.url));
 const proxiedToGateway = { target: gatewayUrl, changeOrigin: false, secure: false, xfwd: true };
 
 function developmentCertificate() {
@@ -47,7 +49,7 @@ function httpsWithTheDevelopmentCertificate(): { https?: { cert: Buffer; key: Bu
 export default defineConfig({
   plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
   define: { __DESK_VERSION__: JSON.stringify(deskVersion) },
-  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  resolve: { alias: { "@pricing/desk-kit": deskKit, "@": deskKit } },
   server: {
     port: Number(process.env.DESK_PORT ?? 5173),
     strictPort: true,
@@ -84,7 +86,7 @@ export default defineConfig({
   },
   test: {
     globals: true,
-    setupFiles: ["./src/testSetup.ts"],
+    setupFiles: ["./testSetup.ts"],
     exclude: ["e2e/**", "bench/**", "node_modules/**", ".stryker-tmp/**"],
     projects: [
       {
@@ -92,13 +94,26 @@ export default defineConfig({
         test: {
           name: "logic",
           environment: "node",
-          include: ["src/**/*.test.ts", "load/**/*.test.ts", "scripts/**/*.test.ts"],
+          include: [
+            ...deskSources.map((sources) => `${sources}/**/*.test.ts`),
+            "testSetup.test.ts",
+            "load/**/*.test.ts",
+            "scripts/**/*.test.ts",
+          ],
           exclude: testsReadingTheBrowser,
         },
       },
       {
         extends: true,
-        test: { name: "browser", environment: "jsdom", include: ["src/**/*.test.tsx", ...testsReadingTheBrowser] },
+        test: {
+          name: "browser",
+          environment: "jsdom",
+          include: [
+            ...deskSources.map((sources) => `${sources}/**/*.test.tsx`),
+            "integration/**/*.test.tsx",
+            ...testsReadingTheBrowser,
+          ],
+        },
       },
     ],
   },

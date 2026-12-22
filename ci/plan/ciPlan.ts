@@ -8,10 +8,17 @@ export const nightlyGroups = pipelineGroups.filter((group) => group !== "mutatio
 export const releaseGroups = ["deployment", "static"];
 export const everyProject = "*";
 export const pipelineCanaryProject = "Positions.Entities";
-export const pipelineDeskCanaryFile = "src/desk/spotIndex.ts";
+export const pipelineDeskCanaryFile = "packages/desk-kit/src/desk/spotIndex.ts";
 
-const deskSourceRoot = "web/src/";
-const deskFilesNeverMutated = [/\.test\.tsx?$/, /\.generated\.ts$/, /\.testkit\.ts$/, /^src\/testSetup\.ts$/, /^src\/main\.tsx$/, /^src\/i18n\/messages\.ts$/, /^src\/shell\/(gridTheme|deskTheme|gridModules)\.ts$/];
+const deskSourceRoots = ["web/packages/desk-kit/src/", "web/apps/client/src/", "web/apps/cockpit/src/"];
+const deskFilesNeverMutated = [
+  /\.test\.tsx?$/,
+  /\.generated\.ts$/,
+  /\.testkit\.ts$/,
+  /^apps\/cockpit\/src\/main\.tsx$/,
+  /^packages\/desk-kit\/src\/i18n\/messages\.ts$/,
+  /^packages\/desk-kit\/src\/shell\/(gridTheme|deskTheme|gridModules)\.ts$/,
+];
 
 const integrationTestSuffixes = [".IntegrationTests", ".ContractTests"];
 const analysedCode = ["src/", "tests/", "benchmarks/", "api/", "web/", "ci/", "deploy/", "eng/"];
@@ -112,7 +119,7 @@ function impactOf(path: string, projects: ProjectsUnderTest): ChangeImpact[] {
 
 export function deskFilesToMutate(changedFiles: string[], deskFileExists: (path: string) => boolean = () => true): string[] {
   const subjects = changedFiles
-    .filter((path) => path.startsWith(deskSourceRoot) && /\.tsx?$/.test(path))
+    .filter((path) => startsWithAny(path, deskSourceRoots) && /\.tsx?$/.test(path))
     .map((path) => path.slice("web/".length).replace(/\.test(\.tsx?)$/, "$1"));
   return [...new Set(subjects)].filter((path) => !deskFilesNeverMutated.some((pattern) => pattern.test(path)) && deskFileExists(path)).sort(ordinal);
 }

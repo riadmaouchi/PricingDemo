@@ -8,7 +8,7 @@ namespace Gateway.Tests.DeskWire;
 
 public sealed class DeskWireTypesTests
 {
-    private static readonly string GeneratedFile = Path.Combine(RepositoryRoot(), "web", "src", "wire", "deskWire.generated.ts");
+    private static readonly string GeneratedFile = Path.Combine(RepositoryRoot(), "web", "packages", "desk-kit", "src", "wire", "deskWire.generated.ts");
 
     [Fact]
     public void The_desk_reads_the_gateway_messages_through_types_generated_from_them()

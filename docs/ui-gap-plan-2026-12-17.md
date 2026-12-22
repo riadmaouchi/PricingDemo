@@ -13,10 +13,10 @@ References read: Paradigm (RFQ builder, unified markets), Deribit Block RFQ (mak
 | Payoff chart at expiry and today, profit in green and loss in red, max gain, max loss, breakevens, greeks | TradingView, Barchart, OptionStrat | None | Payoff and risk summary in the ticket | High |
 | Price tile: the live executable price with a countdown, accepted in the tile, confirmation in the blotter | Reactive Trader credit RFQ | Ticket with live bid and ask, validity, hit buttons | A countdown ring, a confirmation receipt, the trade appearing at once in Activity | High |
 | Clear lifecycle: open, quoted, filled, cancelled, expired, with the reason (done: steps with their times in the price request ticket) | Deribit Block RFQ states | Statuses and the desk's reason on a refusal | Status timeline in plain words, expiry shown before it happens | Medium |
-| Notifications: request sent, price received, filled, pulled (done: price arrived and outcome, toast and title count) | Reactive Trader 4.5 | Toasts | Notification centre and optional browser notifications | Medium |
+| Notifications: request sent, price received, filled, pulled (done: price arrived and outcome, toast and title count; a notification centre of the client's requests with browser notifications on its own click, #453) | Reactive Trader 4.5 | Toasts | Notification centre and optional browser notifications | Medium |
 | Post-trade analysis: execution price against the market mid at the time of the trade | Single-dealer platforms (TCA) | My trades lists outcome and price | Slippage to mid and to the desk's theoretical at execution | Medium |
 | Allocation of one trade to several accounts | Deribit (split across accounts) | One client account | Sub-accounts and allocation at the hit | Low |
-| Request a price in words ("buy 10 BTC Dec 70k calls") | Reactive Trader Credit NLP | None | Command bar parsing a request into the builder | Low |
+| Request a price in words ("buy 10 BTC Dec 70k calls") (done: the client types it and the ticket opens on the option understood, #452) | Reactive Trader Credit NLP | None | Command bar parsing a request into the builder | Low |
 | Portfolio: positions from my trades, marked, with P&L and expiries | Single-dealer platforms | None for clients | Client positions (UI plan K5; done: net contracts per option and net premium paid from my trades; marking at the market and P&L still to come) | High |
 
 ## 2. Trader cockpit (maker)
@@ -30,7 +30,7 @@ References read: Paradigm (RFQ builder, unified markets), Deribit Block RFQ (mak
 | Pricing tiers per client and size ladders (wider spreads for larger size or weaker clients) | Dealer pricing literature (size ladders, tiers) | One spread and skew per request, size widening | Tiers per client and size, applied automatically, overridable | High |
 | Inventory skew: lean the price against the desk position | Dealer pricing literature | Manual skew in ticks | Automatic skew from the desk delta and vega of the underlying | Medium |
 | Cancel every quote at once | Deribit `cancel_all_block_rfq_quotes` | Desk halt | Already covered by the halt; add a keyboard shortcut | Low |
-| Last look with a stated tolerance | Price validation with a slippage tolerance | Version check and price no worse for the client | Show the tolerance and the last-look decisions in the blotter | Low |
+| Last look with a stated tolerance (done: the blotter states the rule with its values and the outcome of every hit, #455) | Price validation with a slippage tolerance | Version check and price no worse for the client | Show the tolerance and the last-look decisions in the blotter | Low |
 | Automatic responder with a pluggable policy, the trader supervising | Maker SDKs with a pricing policy and last-look hook | Automatic pricing per request, manual override | Rules per underlying, size and client, a "fully automatic" switch per rule (UI plan C4) | High |
 | Mark-out after the trade (P&L of each trade 1 s, 10 s, 1 min later) | Standard dealer analytics | Positions with P&L | Mark-out per trade and per client | Medium |
 

@@ -2,7 +2,7 @@ import { expect, test, type WebSocket } from "@playwright/test";
 import {
   blotterRowOf,
   buyAtTheAsk,
-  chooseTheChristmasExpiry,
+  chooseTheTestExpiry,
   holdToTrade,
   inspectTheStrikeNearestTheSpot,
   requestDetailOf,
@@ -150,7 +150,7 @@ test("the desk keeps at most one connection to the option chain hub while the tr
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
   const openedToShowTheFirstChain = opened;
 
-  await chooseTheChristmasExpiry(page);
+  await chooseTheTestExpiry(page);
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
   await page
     .getByRole("radio", { name: /\d+ janv\./ })
@@ -202,7 +202,7 @@ test("the inspector compares the theoretical value with the venues' market and i
   page,
 }) => {
   await expect(page.getByTestId("model-volatility")).toHaveText(/\d+,\d\s%/);
-  await chooseTheChristmasExpiry(page);
+  await chooseTheTestExpiry(page);
   await inspectTheStrikeNearestTheSpot(page);
   const inspector = page.getByRole("region", { name: "Détail de l'option" });
 
@@ -227,7 +227,7 @@ test("the trader sees where the price stands against the market: smile, ticks an
 });
 
 test("a column the trader widened keeps its width while the chain ticks", async ({ page }) => {
-  await page.getByRole("radio", { name: /25 déc\./ }).click();
+  await chooseTheTestExpiry(page);
   const grid = page.getByRole("grid");
   await expect(grid.getByRole("gridcell").filter({ hasText: /%/ }).first()).toBeVisible({ timeout: 30_000 });
   const header = grid.locator('.ag-header-cell[col-id="call-BidPrice"]');
@@ -254,7 +254,7 @@ test("a column the trader widened keeps its width while the chain ticks", async 
 test("the model follows the market smile and the trader reads a buy or sell signal at the chosen threshold", async ({
   page,
 }) => {
-  await page.getByRole("radio", { name: /25 déc\./ }).click();
+  await chooseTheTestExpiry(page);
   await expect(page.locator('.ag-cell[col-id="call-BidAmount"]').filter({ hasText: /\d/ }).first()).toBeVisible({
     timeout: 30_000,
   });
@@ -275,7 +275,7 @@ test("a client opens a price ticket from the grid, buys at the ask and the desk 
   page,
 }) => {
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
-  await chooseTheChristmasExpiry(page);
+  const expiry = await chooseTheTestExpiry(page);
   await page
     .getByRole("region", { name: "Détail de l'option" })
     .getByRole("button", { name: /^Demander un prix sur le Call / })
@@ -301,14 +301,14 @@ test("a client opens a price ticket from the grid, buys at the ask and the desk 
   await expect(
     positions
       .getByRole("row")
-      .filter({ hasText: /BTC 25 déc\. 26/ })
+      .filter({ hasText: `BTC ${expiry}` })
       .first(),
   ).toBeVisible({ timeout: 15_000 });
 });
 
 test("a client buys a call spread built from the inspected strike and the desk books both legs", async ({ page }) => {
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
-  await chooseTheChristmasExpiry(page);
+  const expiry = await chooseTheTestExpiry(page);
   await page
     .getByRole("region", { name: "Détail de l'option" })
     .getByRole("button", { name: /^Demander un prix sur le Call / })
@@ -328,14 +328,14 @@ test("a client buys a call spread built from the inspected strike and the desk b
   await expect(traded).toContainText("Exécuté");
   await deskView(page, "Positions").click();
   const positions = page.getByRole("region", { name: "Positions du desk" });
-  await expect(positions.getByRole("row").filter({ hasText: /BTC 25 déc\. 26/ })).not.toHaveCount(0, {
+  await expect(positions.getByRole("row").filter({ hasText: `BTC ${expiry}` })).not.toHaveCount(0, {
     timeout: 15_000,
   });
 });
 
 test("a client buys a calendar that sells the inspected call and buys it at the next expiry", async ({ page }) => {
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
-  await chooseTheChristmasExpiry(page);
+  await chooseTheTestExpiry(page);
   await page
     .getByRole("region", { name: "Détail de l'option" })
     .getByRole("button", { name: /^Demander un prix sur le Call / })
@@ -363,7 +363,7 @@ test("the trader widens, skews and then prices by hand, and the client ticket sh
 }) => {
   const amountIn = (text: string | null) => Number((text ?? "").replace(/[^\d,]/g, "").replace(",", "."));
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
-  await chooseTheChristmasExpiry(page);
+  await chooseTheTestExpiry(page);
   await page
     .getByRole("region", { name: "Détail de l'option" })
     .getByRole("button", { name: /^Demander un prix sur le Call / })
@@ -406,7 +406,7 @@ test("the trader sees what a request was priced with and raises its volatility, 
 }) => {
   const amountIn = (text: string | null) => Number((text ?? "").replace(/[^\d,]/g, "").replace(",", "."));
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
-  await chooseTheChristmasExpiry(page);
+  await chooseTheTestExpiry(page);
   await page
     .getByRole("region", { name: "Détail de l'option" })
     .getByRole("button", { name: /^Demander un prix sur le Call / })

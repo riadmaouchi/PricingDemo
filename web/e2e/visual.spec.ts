@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { chooseTheChristmasExpiry } from "./desk";
+import { chooseTheTestExpiry } from "./desk";
 import { deskView, signInAsTrader } from "./signIn";
 
 const themes = ["terminal", "night", "day"] as const;
@@ -42,7 +42,7 @@ for (const theme of themes) {
     await page.evaluate((chosen) => window.localStorage.setItem("pricing-desk.theme", chosen), theme);
     await page.reload();
     await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
-    await chooseTheChristmasExpiry(page);
+    await chooseTheTestExpiry(page);
     for (const view of views) {
       await deskView(page, view.name).click();
       await page.waitForLoadState("networkidle");

@@ -12,22 +12,15 @@ public sealed class SimulatedUnderlyingPriceSource(IOptions<SimulatedPriceSource
     public async IAsyncEnumerable<UnderlyingPriceQuote> StreamQuotesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var simulation = options.Value;
-        var shockGenerator = new StandardNormalShockGenerator(new SeededUniformSequence(unchecked((ulong)simulation.RandomSeed)));
-        var prices = simulation.EffectiveUnderlyings.Select(underlying => underlying.InitialPrice).ToArray();
+        var paths = simulation.EffectiveUnderlyings.Select(underlying => (underlying.Symbol, Path: simulation.SpotPathOf(underlying))).ToArray();
         using var timer = new PeriodicTimer(simulation.QuoteInterval, timeProvider);
         while (await timer.WaitForNextTickAsync(cancellationToken))
         {
-            var quotedAt = timeProvider.GetUtcNow();
-            for (var index = 0; index < prices.Length; index++)
+            var now = timeProvider.GetUtcNow();
+            foreach (var (symbol, path) in paths)
             {
-                var underlying = simulation.EffectiveUnderlyings[index];
-                prices[index] = GeometricBrownianMotion.NextPrice(
-                    prices[index],
-                    underlying.AnnualDrift,
-                    underlying.AnnualVolatility,
-                    simulation.QuoteInterval,
-                    shockGenerator.NextShock());
-                yield return new UnderlyingPriceQuote(underlying.Symbol, prices[index], quotedAt, SourceName);
+                var quotedAt = path.QuotedInstantOf(now);
+                yield return new UnderlyingPriceQuote(symbol, path.PriceAt(quotedAt), quotedAt, SourceName);
             }
         }
     }

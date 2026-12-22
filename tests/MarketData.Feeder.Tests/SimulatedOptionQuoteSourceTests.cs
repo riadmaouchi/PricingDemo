@@ -61,8 +61,13 @@ public sealed class SimulatedOptionQuoteSourceTests
         round.Select(update => update.Quote.VenueSymbol).Distinct().Count().ShouldBe(26);
         round.First().Quote.VenueSymbol.ShouldBe("SIM-BTC-25DEC26-54000-C");
         round.ShouldAllBe(update => update.Quote.MarkImpliedVolatility == 0.55 && update.Quote.AskPrice > 0);
-        var atTheMoney = round.Single(update => update.Quote.VenueSymbol == "SIM-BTC-25DEC26-60000-C").Quote.MarkPrice!.Value;
-        atTheMoney.ShouldBeInRange(1_500m, 1_900m);
+        var quotedAt = round[0].QuotedAt;
+        quotedAt.Ticks.ShouldBe(quotedAt.Ticks - (quotedAt.Ticks % TimeSpan.TicksPerSecond));
+        quotedAt.ShouldBeGreaterThan(Saturday);
+        round.ShouldAllBe(update => update.QuotedAt == quotedAt && update.Quote.QuotedAt == quotedAt);
+        var spot = new SimulatedPriceSourceOptions().SpotPathOf(SimulatedPriceSourceOptions.DefaultUnderlyings[0]).PriceAt(quotedAt);
+        var atTheMoney = round.Single(update => update.Quote.VenueSymbol == "SIM-BTC-25DEC26-60000-C").Quote;
+        atTheMoney.ShouldBe(SimulatedOptionMarket.QuoteOf("SIM-BTC-25DEC26-60000-C", 60_000m, QuotedOptionRight.Call, spot, SimulatedOptionMarket.YearsToExpiry(new DateOnly(2026, 12, 25), quotedAt), 0.55, quotedAt));
     }
 
     [Fact]

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { blotterRowOf, chooseTheChristmasExpiry, requestDetailOf } from "./desk";
+import { blotterRowOf, chooseTheTestExpiry, requestDetailOf } from "./desk";
 import { deskView, signInAsDevelopmentAccount, signInAsTrader } from "./signIn";
 
 test("a client account requests prices but sees neither the trader blotter nor anything to price", async ({ page }) => {
@@ -9,7 +9,7 @@ test("a client account requests prices but sees neither the trader blotter nor a
   await expect(deskView(page, "Demandes de prix")).toHaveCount(0);
   await expect(deskView(page, "Positions")).toHaveCount(0);
   await expect(deskView(page, "Paramètres et marks")).toHaveCount(0);
-  await chooseTheChristmasExpiry(page);
+  await chooseTheTestExpiry(page);
   await page
     .getByRole("region", { name: "Détail de l'option" })
     .getByRole("button", { name: /^Demander un prix sur le Call / })
@@ -26,7 +26,7 @@ test("the trader rejects a request with a reason, the client ticket shows it and
 }) => {
   await signInAsTrader(page);
   await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
-  await chooseTheChristmasExpiry(page);
+  await chooseTheTestExpiry(page);
   await page
     .getByRole("region", { name: "Détail de l'option" })
     .getByRole("button", { name: /^Demander un prix sur le Put / })

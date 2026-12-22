@@ -154,6 +154,8 @@ export class PricingPlatform {
         "web/reports",
         "web/test-results",
         "web/playwright-report",
+        "site/dist",
+        "site/.astro",
         "ci/sdk",
         "deploy/helm/*/charts/*.tgz",
       ] })
@@ -387,7 +389,7 @@ export class PricingPlatform {
       "/d:sonar.qualitygate.wait=true",
       "/d:sonar.cs.vscoveragexml.reportsPaths=/coverage/**/*.xml",
       "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info,eng-coverage.info",
-      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/cli/*.ts,ci/plan/*Command.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,src/Platform/AppHost/**,web/vite.config.ts,web/src/main.tsx,web/src/client/main.tsx,web/scripts/check-*.mjs",
+      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/cli/*.ts,ci/plan/*Command.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,src/Platform/AppHost/**,web/vite.config.ts,site/**,web/src/main.tsx,web/src/client/main.tsx,web/scripts/check-*.mjs",
       `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
       `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
       ...analysedRevisionOf(pullRequest, pullRequestBranch, pullRequestBase, branch),
@@ -1188,7 +1190,8 @@ export class PricingPlatform {
       .withDirectory("/workspace", this.source)
       .withExec(["/osv-scanner", "scan", "source", "--recursive", "/workspace"])
       .stdout();
-    return (await Promise.all([dotnetAudit, webAudit, lockfileScan])).join("\n");
+    const siteAudit = this.siteWorkspace().withExec(["npm", "audit", "signatures"]).withExec(["npm", "audit", "--audit-level=moderate"]).stdout();
+    return (await Promise.all([dotnetAudit, webAudit, siteAudit, lockfileScan])).join("\n");
   }
 
   private async scannedWithFindings(name: string, scanner: Container, scan: string[], sarifPath: string): Promise<string> {
@@ -1460,6 +1463,7 @@ export class PricingPlatform {
         ...(auditsDependencies ? [this.dependencyAudit()] : []),
         this.engToolTests(),
         this.ciModuleTests(),
+        this.projectSite(),
         this.workstationToolingScript(),
         this.lineEndings(),
       ],
@@ -1577,6 +1581,30 @@ export class PricingPlatform {
       .withDirectory("/chart", chart)
       .withWorkdir("/chart")
       .withExec(["helm", "dependency", "build"]);
+  }
+
+  @func()
+  projectSite(): Promise<string> {
+    return this.siteWorkspace()
+      .withExec(["node", "../ci/cli/projectSite.ts", "/no-reports", ".", "local", "riadmaouchi/PricingDemo", "/PricingDemo/"])
+      .withExec(["npx", "astro", "build"])
+      .withExec(["sh", "-c", "test -f dist/index.html && test -f dist/rules/index.html && test -f dist/decisions/index.html && test -f dist/guides/architecture/index.html && test -f dist/badges/rules.json"])
+      .stdout();
+  }
+
+  private siteWorkspace(): Container {
+    return dag
+      .container()
+      .from(nodeImage)
+      .withMountedCache("/root/.npm", dag.cacheVolume("npm-cache"))
+      .withDirectory("/workspace/site", this.source.directory("site"), {
+        exclude: ["node_modules", "dist", ".astro", "src/data", "src/content/docs/guides", "src/content/docs/decisions", "public/badges"],
+      })
+      .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src", "cli", "stage-budget.json"] })
+      .withDirectory("/workspace/docs", this.source.directory("docs"))
+      .withFile("/workspace/benchmarks/allocation-budget.json", this.source.file("benchmarks/allocation-budget.json"))
+      .withWorkdir("/workspace/site")
+      .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict"]);
   }
 
   private webWorkspace(): Container {

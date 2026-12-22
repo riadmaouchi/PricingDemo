@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       actions: read
-      contents: write
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -64,29 +64,17 @@ jobs:
           path: test-reports
           run-id: ${{ env.REPORTS_RUN }}
           github-token: ${{ github.token }}
-      - name: Pages of earlier releases, kept as assets of their releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p living-documentation
-          for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true); do
-            mkdir -p "living-documentation/$tag"
-            if ! gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern living-documentation.tar.gz --output - 2>/dev/null | tar -xz -C "living-documentation/$tag" 2>/dev/null; then
-              rm -rf "living-documentation/$tag"
-            fi
-            rm -rf "living-documentation/$tag/badges"
-            find "living-documentation/$tag" -mindepth 1 -maxdepth 1 -type d -name 'v*' -exec rm -rf {} +
-          done
-      - name: Living documentation of the rules the tests prove
+      - name: Site of the platform, from its docs and the reports of the run
         run: |
           commit=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$REPORTS_RUN" --jq .head_sha)
-          node ci/cli/livingDocumentation.ts test-reports living-documentation "$commit" "$GITHUB_REPOSITORY" "$RELEASE" | tee -a "$GITHUB_STEP_SUMMARY"
+          npm ci --prefix site --ignore-scripts --engine-strict --no-audit
+          node ci/cli/projectSite.ts test-reports site "$commit" "$GITHUB_REPOSITORY" /PricingDemo/ | tee -a "$GITHUB_STEP_SUMMARY"
+          npm run build --prefix site
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE: ${{ github.event_name == 'workflow_run' && startsWith(github.event.workflow_run.head_branch, 'v') && github.event.workflow_run.head_branch || '' }}
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: living-documentation
+          path: site/dist
       - name: Page artifact listed by the API before the deployment reads it
         env:
           GH_TOKEN: ${{ github.token }}
@@ -100,11 +88,3 @@ jobs:
           exit 1
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-      - name: Living documentation attached to the release
-        if: github.event_name == 'workflow_run' && startsWith(github.event.workflow_run.head_branch, 'v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.workflow_run.head_branch }}
-        run: |
-          tar -czf living-documentation.tar.gz -C "living-documentation/$RELEASE_TAG" .
-          gh release upload "$RELEASE_TAG" living-documentation.tar.gz --clobber

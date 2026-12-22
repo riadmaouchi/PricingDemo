@@ -25,3 +25,5 @@ BenchmarkDotNet.Artifacts/
 web/.stryker-tmp/
 /external-secrets/
 .coverage
+
+/test-reports/

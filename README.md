@@ -21,7 +21,7 @@
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-Helm%20%C2%B7%20Argo%20CD-326CE5?logo=kubernetes&logoColor=white)
 ![Dagger](https://img.shields.io/badge/CI-Dagger-000000?logo=dagger&logoColor=white)
 
-[Architecture](docs/architecture.md) · [Run it](docs/running.md) · [Domain](docs/domain.md) · [Rules the tests prove](https://riadmaouchi.github.io/PricingDemo/) · [Quality](docs/quality.md) · [Decisions](docs/decisions/README.md)
+[Architecture](docs/architecture.md) · [Run it](docs/running.md) · [Domain](docs/domain.md) · [Project site](https://riadmaouchi.github.io/PricingDemo/) · [Rules the tests prove](https://riadmaouchi.github.io/PricingDemo/rules/) · [Quality](docs/quality.md) · [Decisions](docs/decisions/README.md)
 
 </div>
 
@@ -52,7 +52,7 @@ A reference data service consolidates the listed option chains of four venues, p
 | Quality gate | How it is enforced |
 |---|---|
 | Architecture | Clean architecture per bounded context, checked by ArchUnitNET |
-| Tests | Over 1,000 rules proved by tests, [published every week](https://riadmaouchi.github.io/PricingDemo/) (examples, FsCheck properties, Orleans test cluster, Testcontainers), Vitest and Playwright for the desk |
+| Tests | Over 2,000 rules proved by tests, [published every night](https://riadmaouchi.github.io/PricingDemo/rules/) (examples, FsCheck properties, Orleans test cluster, Testcontainers), Vitest and Playwright for the desk |
 | Mutation | Stryker.NET and Stryker JS: the score of a changed project never decreases and breaks below 80 %, or below the measured floor of a newly mutated project until its tests reach 80 |
 | Concurrency | Coyote systematic exploration of every lock and shared collection |
 | Performance | BenchmarkDotNet allocation budgets, render and bundle budgets for the desk |
@@ -129,7 +129,7 @@ Every mode, with its prerequisites, URLs and verification steps, is described in
 | [Market data, pricing and trading](docs/domain.md) | Venues, reference data, valuation model, volatility smile, market carry, crossed markets, signals, requests for stream, strategies, positions |
 | [The desk](docs/desk.md) | Views and features of the trading desk, its wire contract and its quality gates |
 | [Quality and CI](docs/quality.md) | Testing pyramid, quality gates, Dagger pipeline, mutation testing, concurrency testing, benchmarks and budgets |
-| [Rules the tests prove](https://riadmaouchi.github.io/PricingDemo/) | Living documentation: every test name read as a business rule, by context and subject, with its outcome and the commit that proved it; published every week and with each release |
+| [Project site](https://riadmaouchi.github.io/PricingDemo/) | The platform at a glance, its guides and decisions, the [rules the tests prove](https://riadmaouchi.github.io/PricingDemo/rules/) (every test name read as a business rule, by context and subject, with its outcome and the commit that proved it) and its [quality](https://riadmaouchi.github.io/PricingDemo/quality/) (mutation per project, CI budgets, allocation budgets); published every night |
 | [Feed licences](docs/feed-licences-2026-12-17.md) | What the terms of each market data source allow: internal use, redistribution to clients, actions before commercial use |
 | [UI redesign plan](docs/ui-redesign-plan-2026-12-17.md) | A dealer cockpit that opens on its request inbox and prices against the market, and a classic client trading app, sharing only a kit |
 | [UI gap plan](docs/ui-gap-plan-2026-12-17.md) | What Paradigm, Deribit Block RFQ, Reactive Trader and the bank platforms do that the two apps do not yet, ordered |

@@ -15,12 +15,14 @@ var app = builder.Build();
 if (DatabaseMigrationCommand.IsRequested(args))
 {
     await app.Services.MigrateDatabaseAsync<MarketHistoryDbContext>();
+    await app.Services.KeepTheConfiguredMarketHistoryAsync();
     return;
 }
 
 if (app.Environment.IsDevelopment())
 {
     await app.Services.MigrateDatabaseAsync<MarketHistoryDbContext>();
+    await app.Services.KeepTheConfiguredMarketHistoryAsync();
 }
 
 app.MapDefaultEndpoints();

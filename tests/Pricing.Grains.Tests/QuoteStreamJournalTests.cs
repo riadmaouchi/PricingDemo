@@ -47,6 +47,16 @@ public sealed class QuoteStreamJournalTests
     }
 
     [Fact]
+    public void Decisions_already_written_stay_as_they_were_once_the_last_of_them_is_found_in_the_request()
+    {
+        var journaled = new List<StreamDecision> { Decision(-5), Decision(0) };
+
+        QuoteStreamJournal.AppendNewDecisions(journaled, [Decision(0), Decision(1)]);
+
+        journaled.ShouldBe([Decision(-5), Decision(0), Decision(1)]);
+    }
+
+    [Fact]
     public void A_journal_that_no_longer_matches_the_request_is_rewritten()
     {
         var journaled = new List<StreamDecision> { Decision(40) };

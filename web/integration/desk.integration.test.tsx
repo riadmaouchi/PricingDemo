@@ -220,6 +220,7 @@ beforeAll(async () => {
     import("../apps/client/src/client/OwnTrades"),
     import("../apps/cockpit/src/instruments/InstrumentsGrid"),
     import("../apps/cockpit/src/shell/CommandPalette"),
+    import("@pricing/desk-kit/chains/UnderlyingPicker"),
   ]);
 });
 
@@ -308,7 +309,7 @@ describe("pricing desk", () => {
     renderDesk();
     await waitFor(() => latestStream());
 
-    fireEvent.click(screen.getByRole("combobox", { name: "Changer de sous-jacent" }));
+    fireEvent.click(await screen.findByRole("combobox", { name: "Changer de sous-jacent" }));
     fireEvent.change(await screen.findByRole("combobox", { name: "Sous-jacent" }), { target: { value: "et" } });
     fireEvent.click(await screen.findByRole("option", { name: "ETH" }));
 

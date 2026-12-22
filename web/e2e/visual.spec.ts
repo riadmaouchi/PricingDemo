@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { chooseTheChristmasExpiry } from "./desk";
-import { signInAsTrader } from "./signIn";
+import { deskView, signInAsTrader } from "./signIn";
 
 const themes = ["terminal", "night", "day"] as const;
 const views = [
@@ -44,7 +44,7 @@ for (const theme of themes) {
     await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
     await chooseTheChristmasExpiry(page);
     for (const view of views) {
-      await page.getByRole("radio", { name: view.name }).click();
+      await deskView(page, view.name).click();
       await page.waitForLoadState("networkidle");
       await expect(page).toHaveScreenshot(`${view.file}-${theme}.png`, {
         mask: volatileRegions(page),

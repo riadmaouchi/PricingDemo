@@ -9,6 +9,7 @@ import {
   ModuleRegistry,
   RenderApiModule,
   RowStyleModule,
+  ScrollApiModule,
   TooltipModule,
   ValidationModule,
 } from "ag-grid-community";
@@ -22,6 +23,7 @@ export const deskGridModules: Module[] = [
   ColumnAutoSizeModule,
   ColumnApiModule,
   RenderApiModule,
+  ScrollApiModule,
   TooltipModule,
   ...(import.meta.env.DEV ? [ValidationModule] : []),
 ];

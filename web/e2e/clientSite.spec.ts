@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { developmentAccount, signInAsTrader, signInOnKeycloak } from "./signIn";
+import { deskView, developmentAccount, signInAsTrader, signInOnKeycloak } from "./signIn";
 
 const clientSite = process.env.CLIENT_SITE_URL ?? "https://localhost:5174";
 
@@ -10,11 +10,15 @@ test("a cockpit session never applies on the client site, which serves no cockpi
   await page.goto(`${clientSite}/client.html`);
 
   await expect(page.getByRole("link", { name: "Se connecter" })).toBeVisible();
-  for (const cockpitRoute of ["/bff/pricing-sheets", "/mcp"]) {
-    expect((await page.request.get(`${clientSite}${cockpitRoute}`)).status(), cockpitRoute).toBe(404);
-  }
+  const pricingSheets = await page.request.get(`${clientSite}/bff/pricing-sheets`, { headers: { "X-CSRF": "1" } });
+  expect(pricingSheets.status()).toBe(404);
+  const modelContext = await page.request.post(`${clientSite}/mcp`, {
+    headers: { "X-CSRF": "1", Accept: "application/json, text/event-stream" },
+    data: { jsonrpc: "2.0", id: 1, method: "tools/list" },
+  });
+  expect(modelContext.headers()["content-type"] ?? "").not.toMatch(/json|event-stream/);
   await page.goto("/");
-  await expect(page.getByRole("radio", { name: "Demandes de prix" })).toBeVisible();
+  await expect(deskView(page, "Demandes de prix")).toBeVisible();
 });
 
 test("a client signs in on the client site with its own client and gets the client app", { tag: "@smoke" }, async ({

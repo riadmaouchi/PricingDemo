@@ -25,8 +25,9 @@ describe("account of a client", () => {
       />,
     );
 
-    expect(accountButton("Option Client")).toHaveTextContent("OCOption Client");
+    expect(accountButton("Option Client")).toHaveTextContent(/^Option Client$/);
     expect(document.querySelector(".account-avatar")).toHaveAttribute("aria-hidden", "true");
+    expect(document.querySelector(".account-avatar")).toHaveAttribute("data-initials", "OC");
 
     rerender(
       <AccountMenu
@@ -37,7 +38,8 @@ describe("account of a client", () => {
       />,
     );
 
-    expect(accountButton("Ada Byron")).toHaveTextContent("ABAda Byron");
+    expect(accountButton("Ada Byron")).toHaveTextContent(/^Ada Byron$/);
+    expect(document.querySelector(".account-avatar")).toHaveAttribute("data-initials", "AB");
   });
 
   it("opens on the language, the theme and the sign-out of the client, in the language chosen", async () => {

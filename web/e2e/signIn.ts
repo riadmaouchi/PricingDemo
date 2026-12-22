@@ -32,6 +32,18 @@ export async function signInAs(page: Page, username: string, password: string) {
   await page.getByRole("link", { name: "Se connecter" }).click();
   await signInOnKeycloak(page, username, password);
   await expect(page.getByRole("combobox", { name: "Changer de sous-jacent" })).toBeVisible({ timeout: 30_000 });
+  await openTheChainView(page);
+}
+
+export function deskView(page: Page, name: string) {
+  return page.getByRole("radiogroup", { name: /^(Vue|View)$/ }).getByRole("radio", { name, exact: true });
+}
+
+export async function openTheChainView(page: Page) {
+  const chain = deskView(page, "Chaîne d'options");
+  if ((await chain.count()) > 0) {
+    await chain.click();
+  }
 }
 
 export async function signInOnKeycloak(page: Page, username: string, password: string) {

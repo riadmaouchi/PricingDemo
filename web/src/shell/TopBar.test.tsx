@@ -37,7 +37,8 @@ describe("top bar", () => {
   it("gathers the language, the theme and the sign-out in the account of the trader, named with its initials", async () => {
     topBar({ traderName: "ada byron lovelace" });
 
-    expect(account("ada byron lovelace")).toHaveTextContent("ABada byron lovelace");
+    expect(account("ada byron lovelace")).toHaveTextContent(/^ada byron lovelace$/);
+    expect(account("ada byron lovelace").querySelector(".account-avatar")).toHaveAttribute("data-initials", "AB");
     fireEvent.click(account("ada byron lovelace"));
 
     expect(await screen.findByText(i18next.t("topBar.language"))).toBeInTheDocument();

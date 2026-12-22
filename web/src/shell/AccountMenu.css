@@ -22,6 +22,10 @@
   outline-offset: 2px;
 }
 
+.account-avatar::before {
+  content: attr(data-initials);
+}
+
 .account-avatar {
   display: grid;
   place-items: center;

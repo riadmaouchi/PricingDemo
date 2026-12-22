@@ -4,6 +4,15 @@ import { clientMessages } from "../i18n/clientMessages";
 import { Glossary, glossaryTerms } from "./Glossary";
 
 describe("glossary of the client", () => {
+  it("keeps its name when its text is hidden on a phone", () => {
+    render(<Glossary />);
+
+    expect(screen.getByRole("button", { name: i18next.t("client.glossary.title") })).toHaveAttribute(
+      "aria-label",
+      i18next.t("client.glossary.title"),
+    );
+  });
+
   it("opens from the header on every term of the client vocabulary, named and explained", async () => {
     render(<Glossary />);
 

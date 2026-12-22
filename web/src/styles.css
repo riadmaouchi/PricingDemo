@@ -247,26 +247,31 @@ input {
 }
 
 .terminal {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 52px 38px 44px 1fr 28px;
+  display: flex;
+  flex-direction: column;
   height: 100vh;
   min-width: 0;
   background: var(--surface-0);
 }
 
-.terminal-main {
+.terminal > * {
+  flex: none;
+  min-width: 0;
+}
+
+.terminal > .terminal-main {
+  flex: 1 1 0;
   min-height: 0;
   display: flex;
 }
 
 .terminal-main--full {
-  grid-row: 2 / 5;
   gap: 0.75rem;
   padding: 0.75rem;
 }
 
 .top-bar {
+  min-height: 52px;
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -838,6 +843,7 @@ input {
 }
 
 .status-bar {
+  min-height: 28px;
   display: flex;
   align-items: center;
   gap: 1.25rem;
@@ -947,6 +953,7 @@ input {
 }
 
 .favourite-tabs {
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 8px;

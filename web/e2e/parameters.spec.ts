@@ -1,5 +1,5 @@
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
-import { signInAsDevelopmentAccount, signInAsTrader } from "./signIn";
+import { deskView, signInAsDevelopmentAccount, signInAsTrader } from "./signIn";
 
 const underlyingOfEachBrowser: Record<string, string> = { chromium: "ETH", webkit: "SOL" };
 
@@ -96,7 +96,7 @@ test("a trader reads every underlying in the parameters view and brings a forced
   await expect(panel.getByTestId("pricing-parameters-current")).toContainText("Forcé");
   await page.keyboard.press("Escape");
 
-  await page.getByRole("radio", { name: "Paramètres et marks" }).click();
+  await deskView(page, "Paramètres et marks").click();
   const view = page.getByRole("region", { name: "Paramètres et marks du desk" });
   const row = view.getByRole("row").filter({ has: page.getByRole("button", { name: underlying, exact: true }) });
   await expect(row.getByText("Vol forcée")).toBeVisible();

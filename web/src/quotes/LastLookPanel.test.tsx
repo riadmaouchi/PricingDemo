@@ -107,7 +107,9 @@ describe("last look of a request", () => {
   it("reads a refusal without its reason as a request no longer streaming, and a price it never had as a dash", () => {
     render(
       <LastLookPanel
-        lastLook={lastLookOf([hit({ Outcome: "Refused", Refusal: null, SeenPrice: null, ServedVersion: 4, ServedPrice: null })])}
+        lastLook={lastLookOf([
+          hit({ Outcome: "Refused", Refusal: null, SeenPrice: null, ServedVersion: 4, ServedPrice: null }),
+        ])}
       />,
     );
 
@@ -115,6 +117,44 @@ describe("last look of a request", () => {
     expect(refused).toHaveTextContent(i18next.t("quotes.rejection.NotStreaming"));
     expect(refused).toHaveTextContent(/—.*v1/);
     expect(refused?.querySelector(".last-look-current")).toHaveTextContent(/—.*v4/);
+  });
+
+  it("follows the request as its hits arrive, and keeps what it shows while nothing changes", () => {
+    const first = lastLookOf([hit({})]);
+    const { rerender } = render(<LastLookPanel lastLook={first} />);
+    rerender(<LastLookPanel lastLook={first} />);
+    expect(within(panel()).getAllByRole("listitem")).toHaveLength(1);
+
+    rerender(
+      <LastLookPanel
+        lastLook={{
+          QuoteValidityMilliseconds: 3_000,
+          MarketDataToleranceMilliseconds: 5_000,
+          Hits: [
+            hit({}),
+            hit({
+              AtUnixMilliseconds: at + 1_000,
+              Side: "Sell",
+              Outcome: "AcceptedAtABetterPrice",
+              ImprovementForTheClient: "5",
+            }),
+            hit({ AtUnixMilliseconds: at + 2_000, Outcome: "Refused", Refusal: "StaleQuote", ServedVersion: null }),
+          ],
+        }}
+      />,
+    );
+    expect(panel()).toHaveTextContent(i18next.t("blotter.lastLook.rule", { validity: "3", tolerance: "5" }));
+    expect(
+      within(panel())
+        .getAllByRole("listitem")
+        .map((item) => item.dataset.outcome),
+    ).toEqual(["Refused", "AcceptedAtABetterPrice", "AcceptedAtThePriceSeen"]);
+
+    rerender(<LastLookPanel lastLook={lastLookOf([])} />);
+    expect(panel()).toHaveTextContent(i18next.t("blotter.lastLook.noHit"));
+
+    rerender(<LastLookPanel lastLook={null} />);
+    expect(screen.queryByRole("region", { name: i18next.t("blotter.lastLook.title") })).toBeNull();
   });
 
   it("shows nothing for a request the desk sent without its last look", () => {

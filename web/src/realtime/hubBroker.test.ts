@@ -54,6 +54,26 @@ describe("hub broker of the shared worker", () => {
     ]);
   });
 
+  it("tells a tab whether it reached a hub, so the tab connects on its own when the worker cannot", async () => {
+    const { hub } = fakeHub();
+    const broker = createHubBroker(async (path) => {
+      if (path === "/hubs/unreachable") {
+        throw new Error("WebSocket failed to connect");
+      }
+      return hub;
+    });
+    const first = tab();
+
+    broker.receive(first, { kind: "connect", id: "1", hub: "/hubs/a" });
+    broker.receive(first, { kind: "connect", id: "2", hub: "/hubs/unreachable" });
+    await settled();
+
+    expect(first.received).toEqual([
+      { kind: "result", id: "1", value: null },
+      { kind: "failure", id: "2", message: "WebSocket failed to connect" },
+    ]);
+  });
+
   it("opens one stream for every tab watching it and sends each item to all of them", async () => {
     const { hub, streams } = fakeHub();
     const broker = createHubBroker(async () => hub);

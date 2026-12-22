@@ -319,7 +319,9 @@ describe("pricing desk", () => {
     fireEvent.click(await screen.findByRole("radio", { name: /25 déc\./ }));
     await waitFor(() => expect(latestStream()).toMatchObject({ expiryDate: "2026-12-25" }));
 
-    expect(pricingEngine.connectionsTo.filter((url) => url === "/hubs/option-chains")).toHaveLength(1);
+    expect(
+      pricingEngine.connectionsTo.filter((url) => new URL(url, location.href).pathname === "/hubs/option-chains"),
+    ).toHaveLength(1);
   });
 
   it("streams the expiry the trader clicks in the strip", async () => {

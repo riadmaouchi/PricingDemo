@@ -247,6 +247,7 @@ jobs:
           cat ci-reports/summary.md >> "$GITHUB_STEP_SUMMARY"
           [[ "$(cat ci-reports/verdict)" == passed ]]
       - name: Desk mutation baseline of this branch, or of main
+        id: desk-mutation-baseline
         if: matrix.group == 'desk' && github.event.schedule != '0 3 * * 1'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -255,6 +256,11 @@ jobs:
           restore-keys: |
             desk-mutation-${{ github.ref_name }}-
             desk-mutation-main-
+      - name: Desk mutation baseline following the desk files renamed since it was saved
+        if: matrix.group == 'desk' && steps.desk-mutation-baseline.outputs.cache-matched-key != ''
+        env:
+          MATCHED_KEY: ${{ steps.desk-mutation-baseline.outputs.cache-matched-key }}
+        run: node ci/cli/deskMutationBaselineCommand.ts .desk-mutation-baseline/stryker-incremental.json "$MATCHED_KEY"
       - name: Desk checks and incremental mutation, in one Dagger session
         if: matrix.group == 'desk'
         run: mkdir -p .desk-mutation-baseline

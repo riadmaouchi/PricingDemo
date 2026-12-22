@@ -3,6 +3,8 @@ import i18next from "i18next";
 import { antiForgeryHeaders } from "../gateway/gatewayRequests";
 import { TopBar } from "./TopBar";
 
+await import("./AccountPopover");
+
 type TopBarProps = Parameters<typeof TopBar>[0];
 
 function topBar(props: Partial<TopBarProps> = {}) {

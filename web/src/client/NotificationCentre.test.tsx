@@ -9,6 +9,8 @@ import { type QuoteStreamWatcher, useQuoteStreamWatcher } from "../quotes/quoteS
 import { DeskClockContext } from "../shell/deskClock";
 import { ClientNotificationsProvider } from "./ClientNotifications";
 
+await import("./NotificationCentrePopover");
+
 const openTicket = vi.fn();
 vi.mock("../quotes/quoteTickets", () => ({ useQuoteTickets: () => ({ open: openTicket }) }));
 
@@ -63,20 +65,25 @@ const bell = (count?: number) =>
         : i18next.t("client.notifications.openWithUnread", { count }),
   });
 
+async function openCentre(count?: number) {
+  fireEvent.click(bell(count));
+  await screen.findByRole("dialog");
+}
+
 const waiting = quoteStream({ Bid: null, Ask: null });
 const priced = quoteStream();
 
 describe("notification centre of the client", () => {
   beforeEach(() => openTicket.mockClear());
 
-  it("counts what the client has not read and lists the newest first, in words", () => {
+  it("counts what the client has not read and lists the newest first, in words", async () => {
     centre(alertsAnswering("granted").alerts);
 
     expect(bell()).toBeInTheDocument();
     act(() => watch(null, waiting));
     act(() => watch(waiting, priced));
 
-    fireEvent.click(bell(2));
+    await openCentre(2);
     const list = screen.getByRole("list", { name: i18next.t("client.notifications.title") });
     const items = within(list).getAllByRole("button");
     const option = optionNameOf(
@@ -92,12 +99,12 @@ describe("notification centre of the client", () => {
     expect(items.every((item) => item.dataset.read === "false")).toBe(true);
   });
 
-  it("opens the ticket of a notification on its chain and marks it read", () => {
+  it("opens the ticket of a notification on its chain and marks it read", async () => {
     const { onShowChain } = centre(alertsAnswering("granted").alerts);
     act(() => watch(null, waiting));
     act(() => watch(waiting, priced));
 
-    fireEvent.click(bell(2));
+    await openCentre(2);
     fireEvent.click(within(screen.getByRole("list")).getAllByRole("button")[1] as HTMLElement);
 
     expect(openTicket).toHaveBeenCalledWith({
@@ -111,11 +118,11 @@ describe("notification centre of the client", () => {
     expect(bell(1)).toBeInTheDocument();
   });
 
-  it("says why the desk declined, in words, and marks everything read at once", () => {
+  it("says why the desk declined, in words, and marks everything read at once", async () => {
     centre(alertsAnswering("granted").alerts);
     act(() => watch(priced, quoteStream({ Status: "Rejected", RejectionReason: "reason:sizeTooLarge" })));
 
-    fireEvent.click(bell(1));
+    await openCentre(1);
     expect(screen.getByRole("list")).toHaveTextContent(i18next.t("quotes.passReasons.sizeTooLarge"));
     expect(screen.getByRole("list")).not.toHaveTextContent("reason:sizeTooLarge");
 
@@ -130,7 +137,7 @@ describe("notification centre of the client", () => {
     act(() => watch(null, waiting));
     expect(shown).toEqual([]);
 
-    fireEvent.click(bell(1));
+    await openCentre(1);
     fireEvent.click(screen.getByRole("button", { name: i18next.t("client.notifications.browserOn") }));
     await waitFor(() =>
       expect(screen.getByRole("button", { name: i18next.t("client.notifications.browserOff") })).toBeInTheDocument(),
@@ -153,22 +160,42 @@ describe("notification centre of the client", () => {
   it("says when the browser blocks notifications, and offers nothing without the notification API", async () => {
     const { alerts } = alertsAnswering("denied");
     centre(alerts);
-    fireEvent.click(bell());
+    await openCentre();
     fireEvent.click(screen.getByRole("button", { name: i18next.t("client.notifications.browserOn") }));
 
     expect(await screen.findByText(i18next.t("client.notifications.browserBlocked"))).toBeInTheDocument();
     expect(screen.getByText(i18next.t("client.notifications.empty"))).toBeInTheDocument();
   });
 
-  it("offers no browser notification where the browser has none", () => {
+  it("offers no browser notification where the browser has none", async () => {
     const unsupported: BrowserAlerts = {
       permission: () => "unsupported",
       requestPermission: async () => "unsupported",
       show: () => {},
     };
     centre(unsupported);
-    fireEvent.click(bell());
+    await openCentre();
 
     expect(screen.queryByRole("button", { name: i18next.t("client.notifications.browserOn") })).toBeNull();
+  });
+
+  it("counts on its bell before its list has loaded, and loads the list only once opened", async () => {
+    centre(alertsAnswering("granted").alerts);
+    act(() => watch(null, waiting));
+
+    fireEvent.pointerEnter(bell(1));
+    fireEvent.focus(bell(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await openCentre(1);
+    fireEvent.click(bell(1));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await openCentre(1);
+  });
+
+  it("shows nothing outside the notifications of a client", () => {
+    const { container } = render(<NotificationCentre onShowChain={vi.fn()} />);
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

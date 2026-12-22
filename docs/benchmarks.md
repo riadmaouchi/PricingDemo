@@ -618,6 +618,18 @@ The texts of the blotter, positions, pricing sheets, parameters and marks, risk 
 
 The `quotes` texts (a third of the shared texts) were part of the messages both pages load at startup, although only lazy components read them: the ticket, its payoff, its notices, the blotter, the grid and the inspector. They now live in `quoteMessages`, added when one of those modules loads (`addQuoteMessages`); the built startup chunks of both pages were checked to read no `quotes.` key before the move.
 
+## Header popovers and parameter notices load when used (22 December 2026)
+
+`npm run build` then `npm run bundle:budget`, same machine, same lock file, `main` of 22 December. The signed-in client site (`src/client/ClientDesk.tsx`, loaded beside the sign-in page) is now budgeted like a page: its chunk and everything it imports statically.
+
+| Page | `main` | Popovers and notices on demand |
+|---|---:|---:|
+| Cockpit (`index.html`) | 190.1 KB | 160.6 KB |
+| Signed-in client (`ClientDesk.tsx`) | 179.5 KB | 158.3 KB |
+| Client sign-in (`client.html`) | 107.3 KB | 107.3 KB |
+
+The glossary, the notification bell and the account menu were the only popovers a signed-in client met at start, and with them came Radix Popover, floating-ui, the dismissable layer, focus scope and scroll lock (20.6 KB gzip). Each header button is now a plain button (`GlossaryTrigger`, `NotificationTrigger`, `AccountTrigger`) whose popover loads on the first click, warmed by a pointer over it or the keyboard focus, and opens as it arrives (`defaultOpen`); the account menu is the same component in the cockpit. The cockpit also loaded sonner (9.1 KB) at start for the notices of the pricing parameters panel only: they go through `toastOnDemand`, which loads sonner with the first notice, as the toaster already was. What remains at the signed-in client start beyond the sign-in page is its own code and texts (17 KB), the expiry strip with Radix Toggle Group and TanStack Query (12.5 KB) and the class merger of the kit buttons (11.7 KB). Budgets: cockpit 202 → 163 KB, signed-in client 161 KB (new).
+
 ## DOM environment of the desk tests: jsdom against happy-dom (20 December 2026)
 
 `npx vitest run --project browser` (513 tests that read the DOM), same machine, `jsdom` 31.3.0 against `happy-dom` 21.0.4, alternated three times.

@@ -25,6 +25,7 @@ import { explorationStrategyOf } from "./concurrencyExploration.js";
 import { installedWithPodReports, referenceDataReconciledOnce, smokeTestsWithPlatformReport } from "./platformInstall.js";
 import { k3sRegistries, platformImageReference, platformImageRegistry } from "./platformRegistry.js";
 import { ciImageReferencesOf, registryOfReference, reuseSummaryOf } from "./ciImages.js";
+import { storyReferencesVerdict } from "./storyReferences.js";
 
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:a0a791b4c4c8256cd3dcb83006c110222cfdd806fbce556604ccf8da02b24bff";
@@ -67,7 +68,7 @@ const qualityExclusions = [
   "**/obj/**",
   "web/coverage/**",
 ];
-const qualityTestInclusions = ["web/e2e/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
+const qualityTestInclusions = ["web/e2e/**", "web/stories-visual/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
 const parallelTestProcesses = 4;
 const isTested = (project: string, testedProjects: string) => testedProjects === "*" || testedProjects.split(",").includes(project);
 const keptReports: {
@@ -77,6 +78,8 @@ const keptReports: {
   flaky: FlakyTests[];
 } = { tests: [], others: [], sarif: [], flaky: [] };
 let deskTestedOnce: Promise<Container> | undefined;
+let writtenStoryReferences: Directory | undefined;
+let storyReferenceDifferences: Directory | undefined;
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
 const testProjectsNeedingContainers = [".IntegrationTests", ".ContractTests"];
 
@@ -389,7 +392,7 @@ export class PricingPlatform {
       "/d:sonar.qualitygate.wait=true",
       "/d:sonar.cs.vscoveragexml.reportsPaths=/coverage/**/*.xml",
       "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info,eng-coverage.info",
-      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/cli/*.ts,ci/plan/*Command.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,src/Platform/AppHost/**,web/vite.config.ts,site/**,web/src/main.tsx,web/src/client/main.tsx,web/scripts/check-*.mjs",
+      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/cli/*.ts,ci/plan/*Command.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,src/Platform/AppHost/**,web/vite.config.ts,site/**,web/playwright.stories.config.ts,web/src/main.tsx,web/src/client/main.tsx,web/scripts/check-*.mjs",
       `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
       `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
       ...analysedRevisionOf(pullRequest, pullRequestBranch, pullRequestBase, branch),
@@ -951,14 +954,42 @@ export class PricingPlatform {
       workspace.withExec(["npm", "run", "lint"]).withExec(["npm", "run", "knip"]).stdout(),
       this.deskTested().then((tested) => tested.stdout()),
       this.deskBuild().withExec(["npm", "run", "bundle:budget"]).withExec(["npm", "run", "bundle:client-leaks"]).stdout(),
-      this.deskComponentStories().stdout(),
+      this.deskStoryReferences(),
     ]);
     return outcomes.join("\n");
   }
 
   @func()
-  deskComponentStories(): Container {
-    return this.webWorkspace().withExec(["npm", "run", "build-storybook"]);
+  async deskStoryReferences(): Promise<string> {
+    const deskNode = dag.container().from(deskNodeOnDebianImage);
+    const photographed = dag
+      .container()
+      .from(playwrightImage)
+      .withDirectory("/usr/local/lib/node_modules/npm", deskNode.directory("/usr/local/lib/node_modules/npm"))
+      .withFile("/usr/local/bin/node", deskNode.file("/usr/local/bin/node"))
+      .withExec(["ln", "-sf", "/usr/local/lib/node_modules/npm/bin/npm-cli.js", "/usr/local/bin/npm"])
+      .withExec(["ln", "-sf", "/usr/local/lib/node_modules/npm/bin/npx-cli.js", "/usr/local/bin/npx"])
+      .withMountedCache("/root/.npm", dag.cacheVolume("npm-cache"))
+      .withDirectory("/web", this.source.directory("web"), { exclude: ["node_modules", "dist", "storybook-static", "test-results"] })
+      .withWorkdir("/web")
+      .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict"])
+      .withExec(["npm", "run", "build-storybook"])
+      .withExec(["sh", "-c", "mkdir -p stories-visual/references && ls stories-visual/references > /web/references-before.txt"])
+      .withExec(["npx", "playwright", "test", "-c", "playwright.stories.config.ts", "--update-snapshots=missing"], { expect: ReturnType.Any });
+    const exitCode = await photographed.exitCode();
+    const output = (await photographed.stdout()).slice(-4000);
+    const before = (await photographed.file("/web/references-before.txt").contents()).split("\n").filter((name) => name.length > 0);
+    const verdict = storyReferencesVerdict(before, await photographed.directory("/web/stories-visual/references").entries(), exitCode, output);
+    if (verdict.written.length > 0) {
+      writtenStoryReferences = photographed.directory("/web/stories-visual/references");
+    }
+    if (exitCode !== 0) {
+      storyReferenceDifferences = photographed.directory("/web/test-results");
+    }
+    if (!verdict.passed) {
+      throw new Error(verdict.message);
+    }
+    return verdict.message;
   }
 
   @func()
@@ -1061,18 +1092,25 @@ export class PricingPlatform {
         reports = reports.withDirectory("desk-tests", testReports);
       }
     }
+    if (writtenStoryReferences) {
+      reports = reports.withDirectory("story-references", writtenStoryReferences);
+    }
+    if (storyReferenceDifferences) {
+      reports = reports.withDirectory("story-differences", storyReferenceDifferences);
+    }
     return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary("desk", passed, detail, []));
   }
 
   private async deskCheckedReports(baseline: Directory, mutates: boolean, mutatedFiles: string): Promise<Directory> {
-    const checked = [this.webChecks(), this.webSecurityHeaders()];
+    const checked = Promise.all([this.webChecks(), this.webSecurityHeaders()]);
+    checked.catch(() => undefined);
     const testReports = dag.directory().withDirectory("desk-tests", (await this.deskTested()).directory("/web/test-reports"));
     if (!mutates) {
-      await Promise.all(checked);
+      await checked;
       return testReports;
     }
     const reports = this.webMutationTests(baseline, mutatedFiles);
-    await Promise.all([...checked, reports.sync()]);
+    await Promise.all([checked, reports.sync()]);
     return reports.withDirectory("desk-tests", testReports.directory("desk-tests"));
   }
 
@@ -1503,6 +1541,7 @@ export class PricingPlatform {
       .from(nodeImage)
       .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
       .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
+      .withDirectory("/workspace/.github/workflows", this.source.directory(".github/workflows"))
       .withWorkdir("/workspace/ci");
   }
 

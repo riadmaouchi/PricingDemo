@@ -29,7 +29,7 @@ References: Bloomberg RFQe and Tradeweb (dealer side), 360T, Deribit and Paradig
 |---|---|---|---|---|
 | T1 | Request queue sorted by deadline, countdown, client named, arrival alert | RFQe, Tradeweb | Inbox by section with deadlines and counts, client named, title count, browser alert on arrival (#346) and on limits (#365), sound on arrival | Have |
 | T2 | Fair value against the market: desk fair, screen, edge in ticks per side | RFQe, Paradigm | Workbench with fair, screen, edge | Have |
-| T3 | Price in one hand movement: tick nudges, join or improve the screen, manual price, pass | RFQe | Tick nudges, manual price, pass with preset reasons | Partial: pass reasons worded in the trader's language only |
+| T3 | Price in one hand movement: tick nudges, join or improve the screen, manual price, pass | RFQe | Tick nudges, manual price, pass with preset reasons | Have: pass reasons worded in the reader's language everywhere, client export and decision history included (#433) |
 | T4 | Client tiers: spread and skew per client tier and size bucket, applied when the request arrives | Bank desks, 360T | Rules per client tier, the trader places each client in a tier (#340) | Have |
 | T5 | Inventory skew: lean the price against the desk delta and vega of the underlying | Bank desks | An inventory skew in ticks shown; rules lean automatically against the desk delta and against the net desk vega, each with its own maximum (decision 0039, `MaximumVegaSkewInTicks`) | Have |
 | T6 | Volatility surface control: ATM and skew marks per expiry, market against marks, reason above a threshold | Bank desks | Desk marks with policy | Have |
@@ -37,7 +37,7 @@ References: Bloomberg RFQe and Tradeweb (dealer side), 360T, Deribit and Paradig
 | T8 | Hedge: proposed delta hedge on the spot or futures venue after a trade, sent or recorded | Bank desks, Paradigm | Proposed delta hedge per underlying in the risk strip (#343) | Done: sent in one click to a simulated venue and booked in the desk exposure (decision 0042) |
 | T9 | Book risk ladder: P&L and greeks by spot and volatility move, expiry buckets | Bank desks, thinkorswim | P&L explain, what-if on the chain, ladder over every expiry of the underlying | Have |
 | T10 | Mark-out: P&L of each trade 1 s, 10 s, 1 min after, per client | Dealer analytics | Sampled by the request at 1 s, 10 s and 60 s and archived with it (decision 0038) | Have: per client over seven days on the client card of the cockpit |
-| T11 | Quote a package by leg or by package, and see each leg against its market | Paradigm | Package price split automatically; the request detail shows each leg against its market (fair, screen, volatility, forward) | Partial: the trader cannot yet price leg by leg |
+| T11 | Quote a package by leg or by package, and see each leg against its market | Paradigm | Package price split automatically; the request detail shows each leg against its market (fair, screen, volatility, forward) | Done: the trader prices a package leg by leg, the package price being the sum of the legs (`QuoteStream.PriceByLeg`, #430) |
 | T12 | Automatic responder per rule, supervised, with a kill switch | Maker SDKs, RFQe auto-quoting | Rules price on arrival, halt | Have |
 | T13 | Audit: every decision with author, reason and prices, exported | Regulated dealers | Decision history, CSV export | Have |
 

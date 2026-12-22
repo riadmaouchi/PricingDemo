@@ -34,6 +34,7 @@ Rules for tests: never `Thread.Sleep` nor a fixed delay to wait for a condition 
 | Desk | Lint, types, knip, tests, axe, contrast, bundle budget, end to end | see [desk.md](desk.md#quality-gates-of-the-desk) |
 | Request lifecycle | 500 random sequences of desk and client actions keep a request for stream consistent (`QuoteStreamLifecycleProperties`) | FsCheck |
 | Visual | Every view in three themes and two browsers matches its recorded screenshot, volatile regions masked | Playwright `toHaveScreenshot` |
+| Kit references | Every story of the component kit, in each of the three themes, matches its reference taken on Linux in CI from the static Storybook (`web/stories-visual`); a story without a reference fails the desk group and its reference is written into the `story-references` of the desk reports, to be committed; a difference comes out as expected, actual and diff in `story-differences` | Storybook, Playwright `toHaveScreenshot` in Dagger (`deskStoryReferences`) |
 | Rendering | Median of three 10 s windows of the streaming chain under `e2e/render-budget.json` | Playwright and Chrome DevTools |
 | Desk load | Distinct traders signing in, streaming chains and requesting prices stay within `web/load/load-budget.json` | k6 (`mise run desk:load`, Dagger `desk-load`) |
 | Trusted Types | The desk requires Trusted Types (`require-trusted-types-for 'script'`); only the default policy exists and it refuses any string with markup; no violation across every view | nginx CSP, `check-security-headers.mjs`, `e2e/trustedTypes.spec.ts` |

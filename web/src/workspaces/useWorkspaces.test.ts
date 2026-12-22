@@ -26,7 +26,7 @@ function sequentialIds() {
 describe("useWorkspaces", () => {
   it("reads the workspaces the gateway kept and saves every change, never an unchanged one", async () => {
     const store = storeHolding(saved);
-    const { result } = renderHook(() => useWorkspaces("Mine", null, store, sequentialIds()));
+    const { result } = renderHook(() => useWorkspaces("Mine", store, sequentialIds()));
     await waitFor(() => expect(result.current.workspaces).toEqual(saved));
 
     act(() => result.current.change((current) => renameWorkspace(current, "a", "Renamed")));
@@ -36,24 +36,25 @@ describe("useWorkspaces", () => {
     expect(store.save).toHaveBeenCalledTimes(1);
   });
 
-  it("starts a first workspace from the view kept beside the chain when the gateway has none or cannot answer", async () => {
+  it("starts on the designed cockpit when the gateway has none or cannot answer", async () => {
     const empty = storeHolding(null);
-    const first = renderHook(() => useWorkspaces("Mine", "positions", empty, sequentialIds()));
+    const first = renderHook(() => useWorkspaces("Mine", empty, sequentialIds()));
     await waitFor(() => expect(first.result.current.workspaces?.workspaces[0]?.name).toBe("Mine"));
     expect(first.result.current.workspaces?.workspaces[0]?.widgets.map((widget) => widget.kind)).toEqual([
+      "quoteRequests",
       "chain",
-      "positions",
+      "smile",
     ]);
     expect(empty.save).toHaveBeenCalledTimes(1);
 
     const failing = storeHolding(new Error("gateway down"));
-    const second = renderHook(() => useWorkspaces("Mine", null, failing, sequentialIds()));
-    await waitFor(() => expect(second.result.current.workspaces?.workspaces[0]?.widgets).toHaveLength(1));
+    const second = renderHook(() => useWorkspaces("Mine", failing, sequentialIds()));
+    await waitFor(() => expect(second.result.current.workspaces?.workspaces[0]?.widgets).toHaveLength(3));
   });
 
   it("changes nothing before the workspaces are read", () => {
     const store = { read: () => new Promise<UserWorkspaces | null>(() => {}), save: vi.fn(async () => {}) };
-    const { result } = renderHook(() => useWorkspaces("Mine", null, store, sequentialIds()));
+    const { result } = renderHook(() => useWorkspaces("Mine", store, sequentialIds()));
 
     act(() => result.current.change((current) => renameWorkspace(current, "a", "Renamed")));
 
@@ -63,8 +64,8 @@ describe("useWorkspaces", () => {
 
   it("follows the workspaces changed in another tab and ignores what is not one", async () => {
     const [first, second] = twoTabs();
-    const one = renderHook(() => useWorkspaces("Mine", null, storeHolding(saved), sequentialIds(), first));
-    const other = renderHook(() => useWorkspaces("Mine", null, storeHolding(saved), sequentialIds(), second));
+    const one = renderHook(() => useWorkspaces("Mine", storeHolding(saved), sequentialIds(), first));
+    const other = renderHook(() => useWorkspaces("Mine", storeHolding(saved), sequentialIds(), second));
     await waitFor(() => expect(one.result.current.workspaces).toEqual(saved));
     await waitFor(() => expect(other.result.current.workspaces).toEqual(saved));
 

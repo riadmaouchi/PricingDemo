@@ -86,39 +86,29 @@ export function userWorkspacesOf(value: unknown): UserWorkspaces | null {
   return { activeWorkspaceId, workspaces };
 }
 
-export function firstWorkspaces(name: string, besideTheChain: WidgetKind | null, idOf: () => string): UserWorkspaces {
-  const chain: WorkspaceWidget = {
+export function firstWorkspaces(name: string, idOf: () => string): UserWorkspaces {
+  const workspace: Workspace = {
     id: idOf(),
-    kind: "chain",
-    x: 0,
-    y: 0,
-    width: besideTheChain ? 8 : gridColumns,
-    height: 16,
+    name,
+    widgets: [
+      { id: idOf(), kind: "quoteRequests", x: 0, y: 0, width: 5, height: 16 },
+      { id: idOf(), kind: "chain", x: 5, y: 0, width: 7, height: 11 },
+      { id: idOf(), kind: "smile", x: 5, y: 11, width: 7, height: 5 },
+    ],
   };
-  const beside: WorkspaceWidget[] = besideTheChain
-    ? [{ id: idOf(), kind: besideTheChain, x: 8, y: 0, width: 4, height: 16 }]
-    : [];
-  const workspace = { id: idOf(), name, widgets: [chain, ...beside] };
   return { activeWorkspaceId: workspace.id, workspaces: [workspace] };
 }
 
+const designedClientPages = { trade: "chain", portfolio: "portfolio" } as const satisfies Record<string, WidgetKind>;
+
 export function clientFirstWorkspaces(names: { trade: string; portfolio: string }, idOf: () => string): UserWorkspaces {
-  const trade: Workspace = {
+  const pageOf = (name: string, kind: WidgetKind): Workspace => ({
     id: idOf(),
-    name: names.trade,
-    widgets: [
-      { id: idOf(), kind: "chain", x: 0, y: 0, width: 8, height: 16 },
-      { id: idOf(), kind: "ownTrades", x: 8, y: 0, width: 4, height: 16 },
-    ],
-  };
-  const portfolio: Workspace = {
-    id: idOf(),
-    name: names.portfolio,
-    widgets: [
-      { id: idOf(), kind: "portfolio", x: 0, y: 0, width: 8, height: 16 },
-      { id: idOf(), kind: "markets", x: 8, y: 0, width: 4, height: 16 },
-    ],
-  };
+    name,
+    widgets: [{ id: idOf(), kind, x: 0, y: 0, width: gridColumns, height: 16 }],
+  });
+  const trade = pageOf(names.trade, designedClientPages.trade);
+  const portfolio = pageOf(names.portfolio, designedClientPages.portfolio);
   return { activeWorkspaceId: trade.id, workspaces: [trade, portfolio] };
 }
 

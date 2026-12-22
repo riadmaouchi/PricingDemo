@@ -159,6 +159,7 @@ docker run --rm -v "$PWD/deploy/helm/pricing-platform:/apps" helmunittest/helm-u
 eng/workstation-tooling.sh install|status|uninstall   # on Windows inside WSL 2, after: winget configure --file deploy/workstation/windows.winget.yaml
 mise run dev
 mise run desk:stories   # the component kit in Storybook, every component in each state and theme, on http://localhost:6006
+mise run site:dev       # the project site (Astro Starlight) with the docs of the working tree, on http://localhost:4321/PricingDemo/
 mise run dev:simulated
 mise run dev:tools
 mise run platform:stop

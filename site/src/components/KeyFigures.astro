@@ -1,0 +1,94 @@
+---
+import site from "../data/site.json";
+
+const { figures } = site;
+const tiles = [
+  { value: figures.rules.toLocaleString("en"), label: "business rules proved by tests", detail: figures.brokenRules === 0 ? "none broken" : `${figures.brokenRules} broken`, tone: figures.brokenRules === 0 ? "positive" : "negative", href: "rules/" },
+  { value: figures.mutationScore === null ? "—" : `${figures.mutationScore} %`, label: "mutation score", detail: "Stryker on every change", tone: "accent", href: "quality/" },
+  { value: String(figures.contexts), label: "bounded contexts with rules", detail: "clean architecture each", tone: "accent", href: "guides/architecture/" },
+  { value: String(figures.decisions), label: "architecture decisions", detail: "context, decision, cost", tone: "accent", href: "decisions/" },
+  { value: String(figures.pitfalls), label: "failures understood", detail: "each kept handled", tone: "accent", href: "guides/pitfalls/" },
+  { value: String(figures.checkGroups), label: "CI check groups in Dagger", detail: `${figures.benchmarks} benchmarks with a budget`, tone: "accent", href: "quality/" },
+];
+const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+---
+
+<div class="key-figures not-content">
+  {
+    tiles.map((tile) => (
+      <a class={`key-figure key-figure--${tile.tone}`} href={`${base}${tile.href}`}>
+        <strong>{tile.value}</strong>
+        <span class="key-figure-label">{tile.label}</span>
+        <span class="key-figure-detail">{tile.detail}</span>
+      </a>
+    ))
+  }
+</div>
+<p class="key-figures-provenance not-content">
+  Measured by the CI on <a href={`https://github.com/${site.repository}/commit/${site.commit}`}>{site.commit.slice(0, 8)}</a>, {site.generatedAt}.
+</p>
+
+<style>
+  .key-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+    gap: 0.75rem;
+    margin-block: 1.5rem 0.5rem;
+  }
+
+  .key-figure {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--site-card-border);
+    border-radius: 0.9rem;
+    background: var(--site-card);
+    color: inherit;
+    text-decoration: none;
+    transition:
+      border-color 120ms ease,
+      transform 120ms ease;
+  }
+
+  .key-figure:hover {
+    border-color: var(--sl-color-accent);
+    transform: translateY(-2px);
+  }
+
+  .key-figure strong {
+    font-family: var(--sl-font-mono);
+    font-size: 1.9rem;
+    line-height: 1.1;
+    color: var(--sl-color-white);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .key-figure--accent strong {
+    color: var(--sl-color-accent-high);
+  }
+
+  .key-figure--positive strong {
+    color: var(--site-positive);
+  }
+
+  .key-figure--negative strong {
+    color: var(--site-negative);
+  }
+
+  .key-figure-label {
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+  }
+
+  .key-figure-detail {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  .key-figures-provenance {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+</style>

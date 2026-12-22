@@ -18,7 +18,7 @@ import {
 } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
-import { mutationScopeOf, mutationSessionsPerTarget } from "./mutationScope.js";
+import { type MutationTarget, mutationScopeOf, mutationSessionsPerTarget, strykerOptionsOf } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
 import { reproducibilityVerdict } from "./reproducibility.js";
 import { explorationStrategyOf } from "./concurrencyExploration.js";
@@ -541,7 +541,7 @@ export class PricingPlatform {
           .withWorkdir(`/workspace/${target.testProject}`)
           .withExec(
             [
-              "dotnet", "stryker", "--project", target.project, "--test-runner", "mtp", "--break-at", String(target.breakAt ?? 80), "--concurrency", String(mutationSessionsPerTarget(parallelTestProcesses, targets.length)),
+              "dotnet", "stryker", "--project", target.project, ...strykerOptionsOf(target), "--concurrency", String(mutationSessionsPerTarget(parallelTestProcesses, targets.length)),
               "--reporter", "html", "--reporter", "json", "--reporter", "progress", "--output", `/mutation/${target.project}`, ...mutatedFilesOf(target.project),
             ],
             { expect: ReturnType.Any },
@@ -1607,7 +1607,7 @@ export class PricingPlatform {
     return this.ciModuleWorkspace().withExec(["sh", "-c", "node --test test/*.test.ts"]).stdout();
   }
 
-  private async mutationTargets(): Promise<{ testProject: string; project: string; breakAt?: number }[]> {
+  private async mutationTargets(): Promise<MutationTarget[]> {
     return JSON.parse(await this.source.file("ci/mutation-targets.json").contents());
   }
 

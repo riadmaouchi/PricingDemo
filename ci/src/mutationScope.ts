@@ -1,4 +1,6 @@
-export type MutationTarget = { testProject: string; project: string; breakAt?: number };
+export type CoverageAnalysis = "perTest" | "perTestInIsolation";
+
+export type MutationTarget = { testProject: string; project: string; breakAt?: number; coverageAnalysis?: CoverageAnalysis };
 
 export type MutationScope = { kind: "wholeProject" } | { kind: "files"; names: string[] } | { kind: "nothing" };
 
@@ -33,4 +35,8 @@ export function mutationScopeOf(target: MutationTarget, files: string): Mutation
 
 export function mutationSessionsPerTarget(processes: number, targets: number): number {
   return Math.max(2, Math.floor(processes / Math.max(1, targets)));
+}
+
+export function strykerOptionsOf(target: MutationTarget): string[] {
+  return ["--test-runner", "mtp", "--coverage-analysis", target.coverageAnalysis ?? "perTest", "--break-at", String(target.breakAt ?? 80)];
 }

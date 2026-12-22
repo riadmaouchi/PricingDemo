@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { mutationScopeOf, mutationSessionsPerTarget, subjectNameOf } from "../src/mutationScope.ts";
+import { mutationScopeOf, mutationSessionsPerTarget, strykerOptionsOf, subjectNameOf } from "../src/mutationScope.ts";
 
 const gateway = { testProject: "tests/Gateway.Tests", project: "Gateway.csproj" };
 
@@ -48,5 +48,17 @@ describe("mutation sessions", () => {
     assert.equal(mutationSessionsPerTarget(4, 2), 2);
     assert.equal(mutationSessionsPerTarget(4, 5), 2);
     assert.equal(mutationSessionsPerTarget(4, 0), 4);
+  });
+
+  it("runs the tests on the Microsoft Testing Platform, per test by default or in isolation where a target asks, below its floor or 80", () => {
+    assert.deepEqual(strykerOptionsOf(gateway), ["--test-runner", "mtp", "--coverage-analysis", "perTest", "--break-at", "80"]);
+    assert.deepEqual(strykerOptionsOf({ ...gateway, breakAt: 56, coverageAnalysis: "perTestInIsolation" }), [
+      "--test-runner",
+      "mtp",
+      "--coverage-analysis",
+      "perTestInIsolation",
+      "--break-at",
+      "56",
+    ]);
   });
 });

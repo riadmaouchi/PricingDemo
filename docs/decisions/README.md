@@ -52,3 +52,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0046](0046-execution-quality-against-the-screen-for-licensed-sites.md) | Execution quality against the screen, shown to licensed sites only | Accepted |
 | [0047](0047-the-component-kit-lives-in-storybook.md) | The component kit lives in Storybook | Accepted |
 | [0048](0048-the-project-site-is-astro-starlight.md) | The project site is Astro Starlight, built from the docs and the CI reports | Accepted |
+| [0049](0049-end-to-end-scenarios-run-on-a-simulated-market-that-is-a-function-of-time.md) | End-to-end scenarios run on a simulated market that is a function of time | Accepted |

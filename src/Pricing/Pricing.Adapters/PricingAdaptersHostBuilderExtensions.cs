@@ -3,6 +3,7 @@ using Instruments.Contracts;
 using Instruments.Contracts.Grpc;
 using InternalServices;
 using MarketData.Contracts;
+using MarketHistory.Contracts.Grpc;
 using Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,11 +27,17 @@ public static class PricingAdaptersHostBuilderExtensions
         var addresses = builder.Configuration.GetSection(InternalServiceAddresses.ConfigurationSectionName).Get<InternalServiceAddresses>()
             ?? new InternalServiceAddresses();
         builder.Services.AddSingleton(addresses);
-        builder.AddServiceAuthentication(ServiceClientName, "instruments.read pricing-parameters.read");
+        builder.AddServiceAuthentication(ServiceClientName, addresses.MarketHistoryGrpc is null ? "instruments.read pricing-parameters.read" : "instruments.read pricing-parameters.read market-history.read");
         builder.Services.AddInternalServiceClient(addresses.InstrumentsGrpc, ServiceClientName,
             callInvoker => new OptionChainCatalogService.OptionChainCatalogServiceClient(callInvoker));
         builder.Services.AddInternalServiceClient(addresses.PricingParametersGrpc, ServiceClientName,
             callInvoker => new UnderlyingPricingParametersService.UnderlyingPricingParametersServiceClient(callInvoker));
+        if (addresses.MarketHistoryGrpc is { } marketHistory)
+        {
+            builder.Services.AddInternalServiceClient(marketHistory, ServiceClientName,
+                callInvoker => new MarketHistoryService.MarketHistoryServiceClient(callInvoker));
+        }
+
         builder.Services.AddTransient<IListedOptionChainCatalog, GrpcListedOptionChainCatalog>();
         builder.Services.AddTransient<IUnderlyingPricingParametersCatalog, GrpcUnderlyingPricingParametersCatalog>();
 

@@ -406,7 +406,14 @@ public sealed record HedgeOrderView(
     [property: Id(5)] decimal? ArrivalPrice,
     [property: Id(6)] decimal? TimeWeightedPrice,
     [property: Id(7)] IReadOnlyList<DeskHedgeLine> Slices,
-    [property: Id(8)] string? Refusal);
+    [property: Id(8)] string? Refusal,
+    [property: Id(9)] string BenchmarkSource = nameof(HedgeBenchmarkSource.OwnSamples));
+
+public enum HedgeBenchmarkSource
+{
+    OwnSamples,
+    RecordedMarket,
+}
 
 [Alias("Quoting.IHedgeOrderGrain")]
 public interface IHedgeOrderGrain : IGrainWithGuidKey

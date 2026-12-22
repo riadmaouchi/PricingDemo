@@ -403,6 +403,13 @@
           "Messaging": "[1.0.0, )"
         }
       },
+      "markethistory.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
       "messaging": {
         "type": "Project",
         "dependencies": {

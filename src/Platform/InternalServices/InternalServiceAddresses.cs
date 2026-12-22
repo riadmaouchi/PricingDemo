@@ -8,5 +8,7 @@ public sealed class InternalServiceAddresses
 
     public Uri PricingParametersGrpc { get; set; } = new("https://pricing-parameters-api");
 
+    public Uri? MarketHistoryGrpc { get; set; }
+
     public TimeSpan CallDeadline { get; set; } = TimeSpan.FromSeconds(5);
 }

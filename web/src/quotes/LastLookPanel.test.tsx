@@ -104,6 +104,19 @@ describe("last look of a request", () => {
     expect(unknown).toHaveTextContent("SomethingNew");
   });
 
+  it("reads a refusal without its reason as a request no longer streaming, and a price it never had as a dash", () => {
+    render(
+      <LastLookPanel
+        lastLook={lastLookOf([hit({ Outcome: "Refused", Refusal: null, SeenPrice: null, ServedVersion: 4, ServedPrice: null })])}
+      />,
+    );
+
+    const [refused] = within(panel()).getAllByRole("listitem");
+    expect(refused).toHaveTextContent(i18next.t("quotes.rejection.NotStreaming"));
+    expect(refused).toHaveTextContent(/—.*v1/);
+    expect(refused?.querySelector(".last-look-current")).toHaveTextContent(/—.*v4/);
+  });
+
   it("shows nothing for a request the desk sent without its last look", () => {
     const { container } = render(<LastLookPanel lastLook={null} />);
 

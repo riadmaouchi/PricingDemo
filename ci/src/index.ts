@@ -1537,6 +1537,7 @@ export class PricingPlatform {
       .from(nodeImage)
       .withDirectory("/workspace/ci", this.source.directory("ci"), { include: ["src", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
       .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", this.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
+      .withDirectory("/workspace/.github/workflows", this.source.directory(".github/workflows"))
       .withWorkdir("/workspace/ci");
   }
 

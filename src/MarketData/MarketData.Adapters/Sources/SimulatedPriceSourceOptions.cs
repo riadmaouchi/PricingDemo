@@ -1,3 +1,5 @@
+using MarketData.Entities;
+
 namespace MarketData.Adapters.Sources;
 
 public sealed class SimulatedPriceSourceOptions
@@ -15,4 +17,7 @@ public sealed class SimulatedPriceSourceOptions
     public SimulatedUnderlying[] Underlyings { get; set; } = [];
 
     public IReadOnlyList<SimulatedUnderlying> EffectiveUnderlyings => Underlyings.Length > 0 ? Underlyings : DefaultUnderlyings;
+
+    public SimulatedSpotPath SpotPathOf(SimulatedUnderlying underlying) =>
+        new(underlying.InitialPrice, underlying.AnnualVolatility, SimulatedSpotPath.SeedOf(RandomSeed, underlying.Symbol), QuoteInterval);
 }

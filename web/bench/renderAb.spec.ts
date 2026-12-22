@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { chooseTheChristmasExpiry } from "../e2e/desk";
+import { chooseTheTestExpiry } from "../e2e/desk";
 import { signInAsTrader } from "../e2e/signIn";
 
 const builds = {
@@ -51,7 +51,7 @@ test("A/B rendering of two desk builds", async ({ browser }) => {
       await serveBuild(page, builds[variant]);
       await page.goto("/");
       await expect(page.getByTestId("spot-price")).toHaveText(/\d/);
-      await chooseTheChristmasExpiry(page);
+      await chooseTheTestExpiry(page);
       await page.waitForTimeout(4_000);
       const session = await context.newCDPSession(page);
       await session.send("Performance.enable");

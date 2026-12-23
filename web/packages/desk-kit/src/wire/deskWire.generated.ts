@@ -173,6 +173,36 @@ export type OptionChainComposition = {
   Strikes: number[];
 };
 
+export type ParentOrderMessage = {
+  OrderId: string;
+  ClientId: string;
+  ClientName: string | null;
+  OptionId: string;
+  UnderlyingSymbol: string;
+  ExpiryDate: string;
+  Strike: string;
+  Right: string;
+  Side: string;
+  Quantity: string;
+  StartsAtUnixMilliseconds: number;
+  EndsAtUnixMilliseconds: number;
+  LimitPrice: string | null;
+  State: string;
+  QuantityDone: string;
+  AveragePrice: string | null;
+  OpenChildRequest: string | null;
+  Trades: ParentOrderTradeMessage[];
+  Refusal: string | null;
+  Actions: string[];
+};
+
+export type ParentOrderTradeMessage = {
+  RequestId: string;
+  Quantity: string;
+  Price: string;
+  AtUnixMilliseconds: number;
+};
+
 export type PricingInputsMessage = {
   ParametersVersion: number;
   ParametersVolatility: number;
@@ -368,10 +398,13 @@ export type QuoteRequestHubInvocations = {
   CancelHedgeOrder: (orderId: string) => HedgeOrderMessage;
   DescribeAutoPricingRules: () => AutoPricingRulesMessage;
   DescribeDesk: () => DeskQuotingMessage;
+  DescribeDeskParentOrders: () => ParentOrderMessage[];
   DescribeHedgeOrders: () => HedgeOrderMessage[];
+  DescribeParentOrders: () => ParentOrderMessage[];
   HaltQuoting: (reason: string) => number;
   Hedge: (underlyingSymbol: string, side: string, units: string) => HedgeOutcomeMessage;
   PauseHedgeOrder: (orderId: string) => HedgeOrderMessage;
+  PauseParentOrder: (orderId: string) => ParentOrderMessage;
   PriceByLeg: (requestId: string, legs: LegQuoteMessage[]) => void;
   PriceManually: (requestId: string, bid: string | null, ask: string | null) => void;
   Pull: (requestId: string) => void;
@@ -396,6 +429,7 @@ export type QuoteRequestHubInvocations = {
   ) => QuoteStreamMessage;
   Resume: (requestId: string) => void;
   ResumeHedgeOrder: (orderId: string) => HedgeOrderMessage;
+  ResumeParentOrder: (orderId: string) => ParentOrderMessage;
   ResumeQuoting: () => void;
   SetAutoPricingRules: (rules: AutoPricingRuleMessage[]) => string | null;
   SetClientTier: (clientId: string, tier: string | null) => string | null;
@@ -408,6 +442,19 @@ export type QuoteRequestHubInvocations = {
     durationInMinutes: number,
     limitPrice: string | null,
   ) => HedgeOrderMessage;
+  StartParentOrder: (
+    optionId: string,
+    underlyingSymbol: string,
+    expiryDate: string,
+    strike: string,
+    right: string,
+    side: string,
+    quantity: string,
+    quantityStep: string,
+    durationInMinutes: number,
+    limitPrice: string | null,
+  ) => ParentOrderMessage;
+  StopParentOrder: (orderId: string) => ParentOrderMessage;
 };
 
 export type QuoteRequestHubStreams = {

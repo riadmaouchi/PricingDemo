@@ -189,4 +189,16 @@ public sealed class ClientParentOrderTests
         order.DecideOn(new ChildMarket(QuoteStreamStatus.Accepted, 0.04m, 0.06m, null, 0.055m), Start).ShouldBe(new ChildDecision(ChildStep.RecordTrade, 0.055m));
         order.DecideOn(new ChildMarket(QuoteStreamStatus.Accepted, 0.04m, 0.06m, null, null), Start).Step.ShouldBe(ChildStep.Wait);
     }
+
+    [Fact]
+    public void A_working_order_may_be_paused_or_stopped_a_paused_one_resumed_or_stopped_and_one_over_nothing()
+    {
+        var order = TenOverTenMinutes();
+
+        order.AllowedActions.ShouldBe([ParentOrderAction.Pause, ParentOrderAction.Stop]);
+        order.Pause();
+        order.AllowedActions.ShouldBe([ParentOrderAction.Resume, ParentOrderAction.Stop]);
+        order.Stop();
+        order.AllowedActions.ShouldBeEmpty();
+    }
 }

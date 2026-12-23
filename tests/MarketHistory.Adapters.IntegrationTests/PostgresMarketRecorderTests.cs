@@ -50,18 +50,22 @@ public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
     }
 
     [Fact]
-    public async Task Every_recorded_table_is_a_hypertable_by_day_compressed_after_a_day()
+    public async Task Every_table_of_the_history_is_a_hypertable_compressed_after_a_day_and_covered_by_the_retention()
     {
         await using var context = database.NewContext();
-        var hypertables = await context.Database
-            .SqlQueryRaw<string>("SELECT hypertable_name AS \"Value\" FROM timescaledb_information.hypertables WHERE hypertable_schema = 'market_history' AND compression_enabled ORDER BY hypertable_name")
+        var tables = context.Model.GetEntityTypes().Select(entity => entity.GetTableName()!).Order(StringComparer.Ordinal).ToArray();
+
+        var compressedHypertables = await context.Database
+            .SqlQueryRaw<string>("SELECT hypertable_name::text AS \"Value\" FROM timescaledb_information.hypertables WHERE hypertable_schema = 'market_history' AND compression_enabled")
             .ToListAsync(TestContext.Current.CancellationToken);
         var compressionJobs = await context.Database
-            .SqlQueryRaw<string>("SELECT hypertable_name AS \"Value\" FROM timescaledb_information.jobs WHERE proc_name = 'policy_compression' AND hypertable_schema = 'market_history' ORDER BY hypertable_name")
+            .SqlQueryRaw<string>("SELECT hypertable_name || ' after ' || (config ->> 'compress_after') AS \"Value\" FROM timescaledb_information.jobs WHERE proc_name = 'policy_compression' AND hypertable_schema = 'market_history'")
             .ToListAsync(TestContext.Current.CancellationToken);
 
-        hypertables.ShouldBe(["option_quotes", "spot_ticks", "traded_seconds"]);
-        compressionJobs.ShouldBe(["option_quotes", "spot_ticks", "traded_seconds"]);
+        tables.ShouldContain("traded_seconds");
+        compressedHypertables.Order(StringComparer.Ordinal).ShouldBe(tables);
+        compressionJobs.Order(StringComparer.Ordinal).ShouldBe(tables.Select(table => $"{table} after 1 day"));
+        MarketHistoryRetention.RecordedTables.Order(StringComparer.Ordinal).ShouldBe(tables);
     }
 
     [Fact]

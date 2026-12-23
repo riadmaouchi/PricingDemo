@@ -222,6 +222,44 @@ describe("quote request client", () => {
     ]);
   });
 
+  it("sends the parent orders of the client to their hub methods", async () => {
+    const client = signalRQuoteRequestClient();
+    const option = {
+      optionId: "call-1",
+      underlyingSymbol: "BTC",
+      expiryDate: "2026-12-25",
+      strike: 60_000,
+      right: "Call" as const,
+    };
+
+    await client.startParentOrder(option, "Sell", "2.5", "0.1", 90, "1250.5");
+    expect(await client.describeParentOrders()).toBe("DescribeParentOrders answered");
+
+    expect(hub.invocations).toEqual([
+      {
+        method: "StartParentOrder",
+        args: ["call-1", "BTC", "2026-12-25", "60000", "Call", "Sell", "2.5", "0.1", 90, "1250.5"],
+      },
+      { method: "DescribeParentOrders", args: [] },
+    ]);
+  });
+
+  it("sends the parent orders the trader steers to their hub methods", async () => {
+    const client = signalRQuoteRequestClient();
+
+    await client.describeDeskParentOrders();
+    await client.pauseParentOrder("order-1");
+    await client.resumeParentOrder("order-1");
+    await client.stopParentOrder("order-1");
+
+    expect(hub.invocations).toEqual([
+      { method: "DescribeDeskParentOrders", args: [] },
+      { method: "PauseParentOrder", args: ["order-1"] },
+      { method: "ResumeParentOrder", args: ["order-1"] },
+      { method: "StopParentOrder", args: ["order-1"] },
+    ]);
+  });
+
   it("opens one connection for every call, opens it again once it is lost, and after a failed opening", async () => {
     const client = signalRQuoteRequestClient();
 

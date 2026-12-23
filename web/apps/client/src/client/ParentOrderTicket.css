@@ -1,0 +1,30 @@
+.parent-order-ticket {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.parent-order-ticket h3 {
+  margin: 0;
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.parent-order-explain {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.parent-order-sides {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.parent-order-notice {
+  color: var(--text-muted);
+}

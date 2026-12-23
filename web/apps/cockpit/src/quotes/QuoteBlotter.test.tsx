@@ -88,6 +88,12 @@ function blotterClient(
     setAutoPricingRules: vi.fn(async () => null),
     setClientTier: vi.fn(async () => null),
     hedge: vi.fn(async () => ({ IsExecuted: false, Refusal: "NoVenuePrice", Hedge: null })),
+    startParentOrder: vi.fn(async () => Promise.reject(new Error("no parent order in this view"))),
+    describeParentOrders: vi.fn(async () => []),
+    describeDeskParentOrders: vi.fn(async () => []),
+    pauseParentOrder: vi.fn(async () => Promise.reject(new Error("no parent order in this view"))),
+    resumeParentOrder: vi.fn(async () => Promise.reject(new Error("no parent order in this view"))),
+    stopParentOrder: vi.fn(async () => Promise.reject(new Error("no parent order in this view"))),
   } satisfies QuoteRequestClient;
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

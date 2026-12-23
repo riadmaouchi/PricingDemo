@@ -525,6 +525,15 @@ url = "https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_
 url_api = "https://api.github.com/repos/oras-project/oras/releases/assets/759440743"
 provenance = "github-attestations"
 
+[[tools.rust]]
+version = "1.100.1"
+backend = "core:rust"
+specifiers = ["1.100.1"]
+
+[tools.rust.options]
+components = "clippy,rustfmt"
+profile = "minimal"
+
 [[tools.uv]]
 version = "0.13.10"
 backend = "aqua:astral-sh/uv"

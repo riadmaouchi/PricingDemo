@@ -1,0 +1,20 @@
+[package]
+name = "pricing-desk"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+shell-rules = { path = "../shell-rules" }
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+shell-rules = { path = "../shell-rules" }
+tauri = { version = "2", features = [] }
+open = "5"
+url = "2.5"
+
+[lints]
+workspace = true

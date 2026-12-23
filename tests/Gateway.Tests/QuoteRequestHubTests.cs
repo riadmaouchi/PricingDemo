@@ -584,9 +584,10 @@ public sealed class QuoteRequestHubTests
         HedgeOrderTerms? sent = null;
         order.StartAsync(Arg.Do<HedgeOrderTerms>(terms => sent = terms)).Returns(call => HedgeOrderViewOf(call.Arg<HedgeOrderTerms>(), "Working", ["Pause", "Cancel"]));
 
-        var message = await HubSignedInAs("trader-1", "alice").StartHedgeOrder(" btc ", "Sell", "2.5", "Twap", 30, "49000.5");
+        var message = await HubSignedInAs("trader-1", "alice").StartHedgeOrder(" btc ", "Sell", "2.5", "Pov", 30, "49000.5", "0.125");
 
-        sent.ShouldBe(new HedgeOrderTerms("BTC", "Sell", 2.5m, "Twap", clock.GetUtcNow(), clock.GetUtcNow().AddMinutes(30), 49_000.5m, "alice"));
+        sent.ShouldBe(new HedgeOrderTerms("BTC", "Sell", 2.5m, "Pov", clock.GetUtcNow(), clock.GetUtcNow().AddMinutes(30), 49_000.5m, "alice", 0.125m));
+        message.ParticipationRate.ShouldBe("0.125");
         (message.UnderlyingSymbol, message.Units, message.LimitPrice, message.State).ShouldBe(("BTC", "2.5", "49000.5", "Working"));
         (message.StartsAtUnixMilliseconds, message.EndsAtUnixMilliseconds).ShouldBe((1_800_000_000_000, 1_800_001_800_000));
         message.Actions.ShouldBe(["Pause", "Cancel"]);
@@ -597,7 +598,7 @@ public sealed class QuoteRequestHubTests
     [InlineData(QuoteRequestHub.LongestHedgeOrderInMinutes + 1)]
     public async Task A_hedge_order_lasts_at_least_a_minute_and_at_most_a_day(int durationInMinutes)
     {
-        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("trader-1", "alice").StartHedgeOrder("BTC", "Sell", "1", "Twap", durationInMinutes, null));
+        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("trader-1", "alice").StartHedgeOrder("BTC", "Sell", "1", "Twap", durationInMinutes, null, null));
 
         refusal.Message.ShouldContain("duration");
     }
@@ -609,7 +610,7 @@ public sealed class QuoteRequestHubTests
         grainFactory.GetGrain<IHedgeOrderGrain>(Arg.Any<Guid>(), Arg.Any<string?>()).Returns(order);
         order.StartAsync(Arg.Any<HedgeOrderTerms>()).ThrowsAsync(new ArgumentException("unknown"));
 
-        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("trader-1", "alice").StartHedgeOrder("BTC", "Hold", "1", "Twap", 10, null));
+        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("trader-1", "alice").StartHedgeOrder("BTC", "Hold", "1", "Twap", 10, null, null));
 
         refusal.Message.ShouldBe("Side Hold or strategy Twap is unknown.");
     }
@@ -658,6 +659,7 @@ public sealed class QuoteRequestHubTests
         orders.Select(order => order.OrderId).ShouldBe([newest.ToString(), oldest.ToString()]);
         (orders[0].Filled, orders[0].AveragePrice, orders[0].ArrivalPrice, orders[0].TimeWeightedPrice, orders[0].SliceCount).ShouldBe(("2.5", "3001.25", "3000", "3000.5", 1));
         (orders[0].Strategy, orders[0].Side, orders[0].BenchmarkSource, orders[0].LimitPrice).ShouldBe(("Twap", "Buy", "OwnSamples", null));
+        orders[0].ParticipationRate.ShouldBeNull();
     }
 
     [Fact]

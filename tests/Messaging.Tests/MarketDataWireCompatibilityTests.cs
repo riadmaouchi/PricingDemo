@@ -27,6 +27,7 @@ public sealed class MarketDataWireCompatibilityTests
     public void Generated_formatters_serve_every_market_data_type_without_building_a_formatter_at_run_time()
     {
         MarketDataMessagePack.Formatters.GetFormatter<OptionChainQuotesTick>().ShouldNotBeNull();
+        MarketDataMessagePack.Formatters.GetFormatter<VenueTradedSecond>().ShouldNotBeNull();
         MarketDataMessagePack.Formatters.GetFormatter<ListedOptionQuoteLine>().ShouldNotBeNull();
         MarketDataMessagePack.Formatters.GetFormatter<IReadOnlyList<ListedOptionQuoteLine>>().ShouldNotBeNull();
         MarketDataMessagePack.Formatters.GetFormatter<VenueSpotTick>().ShouldNotBeNull();

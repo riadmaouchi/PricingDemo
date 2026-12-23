@@ -98,6 +98,11 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
     pauseParentOrder: vi.fn(async () => Promise.reject(new Error("no parent order in this view"))),
     resumeParentOrder: vi.fn(async () => Promise.reject(new Error("no parent order in this view"))),
     stopParentOrder: vi.fn(async () => Promise.reject(new Error("no parent order in this view"))),
+    startHedgeOrder: vi.fn(async () => Promise.reject(new Error("no hedge order in this view"))),
+    pauseHedgeOrder: vi.fn(async () => Promise.reject(new Error("no hedge order in this view"))),
+    resumeHedgeOrder: vi.fn(async () => Promise.reject(new Error("no hedge order in this view"))),
+    cancelHedgeOrder: vi.fn(async () => Promise.reject(new Error("no hedge order in this view"))),
+    describeHedgeOrders: vi.fn(async () => []),
   } satisfies QuoteRequestClient;
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

@@ -222,6 +222,24 @@ describe("quote request client", () => {
     ]);
   });
 
+  it("sends the hedge orders of the trader to their hub methods", async () => {
+    const client = signalRQuoteRequestClient();
+
+    await client.startHedgeOrder("BTC", "Sell", "2.5", "Vwap", 45, "46800.5");
+    await client.pauseHedgeOrder("order-1");
+    await client.resumeHedgeOrder("order-1");
+    await client.cancelHedgeOrder("order-1");
+    expect(await client.describeHedgeOrders()).toBe("DescribeHedgeOrders answered");
+
+    expect(hub.invocations).toEqual([
+      { method: "StartHedgeOrder", args: ["BTC", "Sell", "2.5", "Vwap", 45, "46800.5"] },
+      { method: "PauseHedgeOrder", args: ["order-1"] },
+      { method: "ResumeHedgeOrder", args: ["order-1"] },
+      { method: "CancelHedgeOrder", args: ["order-1"] },
+      { method: "DescribeHedgeOrders", args: [] },
+    ]);
+  });
+
   it("sends the parent orders of the client to their hub methods", async () => {
     const client = signalRQuoteRequestClient();
     const option = {

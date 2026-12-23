@@ -9,6 +9,10 @@ public sealed class ConcurrencyScenariosTests
         SystematicConcurrencyTesting.ExploreInterleavings(VenueSpotBookConcurrencyScenarios.VenueTicksRecordedWhilePublishingAreNeverLostNorPublishedTwice);
 
     [Fact]
+    public void Traded_volume_book_counts_each_recorded_trade_once_under_every_explored_interleaving() =>
+        SystematicConcurrencyTesting.ExploreInterleavings(TradedVolumeBookConcurrencyScenarios.TradesRecordedWhileSecondsAreTakenAreEachCountedOnceOrRefused);
+
+    [Fact]
     public void Topic_is_provisioned_exactly_once_under_every_explored_interleaving() =>
         SystematicConcurrencyTesting.ExploreInterleavings(TopicProvisioningConcurrencyScenarios.PublishersRacingToEnsureATopicProvisionItExactlyOnce);
 

@@ -6,6 +6,8 @@ public static class MarketDataTopics
 {
     public static readonly Topic VenueSpotTicks = new("market-data.venue-spot-ticks", DeliveryGuarantee.LatestValueOnly, PayloadFormat.MessagePack);
 
+    public static readonly Topic VenueTradedVolume = new("market-data.venue-traded-volume", DeliveryGuarantee.LatestValueOnly, PayloadFormat.MessagePack);
+
     public static readonly Topic OptionChainQuotes = new("market-data.option-chain-quotes", DeliveryGuarantee.LatestValueOnly, PayloadFormat.MessagePack);
 
     public static Topic OptionChainQuotesOfPartition(int partition) =>

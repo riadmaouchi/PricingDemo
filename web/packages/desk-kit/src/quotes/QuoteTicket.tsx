@@ -17,6 +17,7 @@ import { PresetPicture } from "./PresetPicture";
 import type { PayoffLeg } from "./payoff";
 import { priceImprovementOf, type SeenPrice } from "./priceImprovement";
 import {
+  allows,
   amountOf,
   amountToWire,
   type ClientSide,
@@ -321,9 +322,11 @@ function LiveQuote({
           {validity()}
         </p>
       </div>
-      <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-        {t("quotes.cancel")}
-      </Button>
+      {allows(stream, "Cancel") && (
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+          {t("quotes.cancel")}
+        </Button>
+      )}
     </>
   );
 }

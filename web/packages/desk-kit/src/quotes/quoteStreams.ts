@@ -166,6 +166,22 @@ export function isMadeAgainstAScreen(stream: QuoteStreamMessage): boolean {
   return stream.ScreenBid !== null || stream.ScreenAsk !== null;
 }
 
+export type RequestActionName =
+  | "Hit"
+  | "Cancel"
+  | "AskAgain"
+  | "AdjustAutomaticPricing"
+  | "PriceManually"
+  | "PriceByLeg"
+  | "ShiftVolatility"
+  | "Pull"
+  | "Resume"
+  | "Reject";
+
+export function allows(stream: QuoteStreamMessage, action: RequestActionName): boolean {
+  return stream.Actions?.includes(action) ?? false;
+}
+
 export function isOpen(stream: QuoteStreamMessage): boolean {
   return stream.Status === "Streaming" || stream.Status === "Pulled";
 }
@@ -182,7 +198,11 @@ export function millisecondsLeftToHit(stream: QuoteStreamMessage, nowUnixMillise
 }
 
 export function canHit(stream: QuoteStreamMessage, side: ClientSide, nowUnixMilliseconds: number): boolean {
-  return clientPriceOf(stream, side) !== null && millisecondsLeftToHit(stream, nowUnixMilliseconds) > 0;
+  return (
+    allows(stream, "Hit") &&
+    clientPriceOf(stream, side) !== null &&
+    millisecondsLeftToHit(stream, nowUnixMilliseconds) > 0
+  );
 }
 
 export function amountOf(wire: string | null): number {

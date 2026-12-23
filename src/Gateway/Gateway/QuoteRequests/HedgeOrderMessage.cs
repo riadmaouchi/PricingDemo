@@ -3,6 +3,16 @@ using Quoting.Contracts;
 
 namespace Gateway.QuoteRequests;
 
+public sealed record HedgeOrderRequestMessage(
+    string UnderlyingSymbol,
+    string Side,
+    string Units,
+    string Strategy,
+    int DurationInMinutes,
+    string? LimitPrice = null,
+    string? ParticipationRate = null,
+    string? ShownSize = null);
+
 public sealed record HedgeOrderMessage(
     string OrderId,
     string UnderlyingSymbol,
@@ -21,7 +31,8 @@ public sealed record HedgeOrderMessage(
     int SliceCount,
     string? Refusal,
     string[] Actions,
-    string? ParticipationRate)
+    string? ParticipationRate,
+    string? ShownSize)
 {
     public static HedgeOrderMessage Of(HedgeOrderView view) =>
         new(
@@ -42,7 +53,8 @@ public sealed record HedgeOrderMessage(
             view.Slices.Count,
             view.Refusal,
             [.. view.Actions ?? []],
-            view.Terms is { ParticipationRate: > 0m and var rate } ? WireOf(rate) : null);
+            view.Terms is { ParticipationRate: > 0m and var rate } ? WireOf(rate) : null,
+            OptionalWireOf(view.Terms?.ShownSize));
 
     private static string WireOf(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
 

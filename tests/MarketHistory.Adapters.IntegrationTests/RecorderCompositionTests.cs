@@ -43,7 +43,10 @@ public sealed class RecorderCompositionTests(MarketHistoryDatabase database)
             new DateOnly(2026, 12, 25),
             "deribit",
             quotedAt,
-            [new ListedOptionQuoteLine("RELAYCOIN-25DEC26-100-C", 100m, "Call", 0.05m, 0.06m, 0.055m, 0.6, QuotedAt: quotedAt)]);
+            [new ListedOptionQuoteLine("RELAYCOIN-25DEC26-100-C", 100m, "Call", 0.05m, 0.06m, 0.055m, 0.6, 12.5m, 3m, quotedAt)],
+            101.75m,
+            101.5m,
+            true);
 
         await spotTicks.HandleAsync(new VenueSpotTick("relaycoin", "kraken", 101.5, quotedAt), TestContext.Current.CancellationToken);
         await spotTicks.HandleAsync(new VenueSpotTick("relaycoin", "kraken", 101.5, quotedAt), TestContext.Current.CancellationToken);
@@ -51,6 +54,8 @@ public sealed class RecorderCompositionTests(MarketHistoryDatabase database)
         await optionChains.HandleAsync(chain, TestContext.Current.CancellationToken);
 
         await using var context = database.NewContext();
+        var sample = await context.OptionQuotes.AsNoTracking().SingleAsync(quote => quote.UnderlyingSymbol == "RELAYCOIN", TestContext.Current.CancellationToken);
+        (sample.BidAmount, sample.AskAmount, sample.ForwardPrice, sample.ForwardIndexPrice, sample.IsForwardFuturesPrice).ShouldBe((12.5m, 3m, 101.75m, 101.5m, true));
         (await context.SpotTicks.CountAsync(tick => tick.UnderlyingSymbol == "RELAYCOIN", TestContext.Current.CancellationToken)).ShouldBe(1);
         (await context.OptionQuotes.CountAsync(quote => quote.UnderlyingSymbol == "RELAYCOIN", TestContext.Current.CancellationToken)).ShouldBe(1);
         var tradedSeconds = scope.ServiceProvider.GetRequiredService<IMessageHandler<VenueTradedSecond>>();

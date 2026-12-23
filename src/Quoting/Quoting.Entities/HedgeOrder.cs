@@ -23,6 +23,9 @@ public enum HedgeOrderRefusal
     DeadlinePassed,
     VolumeNotAvailable,
     ParticipationRateOutOfRange,
+    NoLimitPrice,
+    ShownSizeOutOfRange,
+    LimitCrossesTheMarket,
 }
 
 public sealed class HedgeOrder(SlicingSchedule schedule, decimal? arrivalPrice)
@@ -62,13 +65,16 @@ public sealed class HedgeOrder(SlicingSchedule schedule, decimal? arrivalPrice)
 
     public DateTimeOffset BenchmarkPeriodEndAt(DateTimeOffset now) => now < Schedule.EndsAt ? now : Schedule.EndsAt;
 
-    public static HedgeOrderRefusal? RefusalOf(SlicingSchedule schedule, DateTimeOffset now, bool isVolumeTraded = false) => schedule switch
+    public static HedgeOrderRefusal? RefusalOf(SlicingSchedule schedule, DateTimeOffset now, bool isVolumeTraded = false, decimal? marketPrice = null) => schedule switch
     {
         { Units: <= 0m } => HedgeOrderRefusal.NothingToHedge,
         _ when schedule.EndsAt <= schedule.StartsAt => HedgeOrderRefusal.DeadlineBeforeStart,
         _ when schedule.EndsAt <= now => HedgeOrderRefusal.DeadlinePassed,
         { Strategy: SlicingStrategy.Pov, ParticipationRate: <= 0m or > HighestParticipationRate } => HedgeOrderRefusal.ParticipationRateOutOfRange,
-        { Strategy: SlicingStrategy.Pov } when !isVolumeTraded => HedgeOrderRefusal.VolumeNotAvailable,
+        { Strategy: SlicingStrategy.Resting, LimitPrice: null or <= 0m } => HedgeOrderRefusal.NoLimitPrice,
+        { Strategy: SlicingStrategy.Resting, ShownSize: { } shown } when shown <= 0m || shown > schedule.Units => HedgeOrderRefusal.ShownSizeOutOfRange,
+        { Strategy: SlicingStrategy.Pov or SlicingStrategy.Resting } when !isVolumeTraded => HedgeOrderRefusal.VolumeNotAvailable,
+        { Strategy: SlicingStrategy.Resting } when marketPrice is { } price && schedule.IsWithinLimit(price) => HedgeOrderRefusal.LimitCrossesTheMarket,
         _ => null,
     };
 
@@ -129,7 +135,7 @@ public sealed class HedgeOrder(SlicingSchedule schedule, decimal? arrivalPrice)
             return Schedule.NextSliceUnits(now, Filled, price, venueVolumeSinceLastSlice);
         }
 
-        return Schedule.IsWithinLimit(price) ? Schedule.Units - Filled : 0m;
+        return Schedule.Strategy != SlicingStrategy.Resting && Schedule.IsWithinLimit(price) ? Schedule.Units - Filled : 0m;
     }
 
     public void RecordFill(decimal units, decimal price)

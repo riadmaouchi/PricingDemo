@@ -5,6 +5,7 @@ public enum SlicingStrategy
     Twap,
     Vwap,
     Pov,
+    Resting,
 }
 
 public sealed record VolumeProfile(IReadOnlyList<decimal> Weights)
@@ -35,7 +36,8 @@ public sealed record SlicingSchedule(
     DateTimeOffset EndsAt,
     decimal? LimitPrice,
     decimal ParticipationRate,
-    VolumeProfile? Profile)
+    VolumeProfile? Profile,
+    decimal? ShownSize = null)
 {
     public decimal TargetDoneAt(DateTimeOffset now)
     {
@@ -59,7 +61,7 @@ public sealed record SlicingSchedule(
     public decimal NextSliceUnits(DateTimeOffset now, decimal filled, decimal marketPrice, decimal venueVolumeSinceLastSlice)
     {
         var remaining = Units - filled;
-        if (remaining <= 0m || now < StartsAt || now > EndsAt || !IsWithinLimit(marketPrice))
+        if (Strategy == SlicingStrategy.Resting || remaining <= 0m || now < StartsAt || now > EndsAt || !IsWithinLimit(marketPrice))
         {
             return 0m;
         }

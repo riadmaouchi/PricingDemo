@@ -8,6 +8,12 @@ public sealed record RecordedSpotTick(string UnderlyingSymbol, string Venue, dec
             : new RecordedSpotTick(underlyingSymbol.Trim().ToUpperInvariant(), venue.Trim().ToLowerInvariant(), (decimal)price, quotedAt.ToUniversalTime());
 }
 
+public sealed record RecordedForward(decimal Price, decimal IndexPrice, bool IsFuturesPrice)
+{
+    public static RecordedForward? Of(decimal? price, decimal? indexPrice, bool isFuturesPrice) =>
+        price is > 0 && indexPrice is > 0 ? new RecordedForward(price.Value, indexPrice.Value, isFuturesPrice) : null;
+}
+
 public sealed record RecordedOptionQuote(
     string UnderlyingSymbol,
     DateOnly ExpiryDate,
@@ -19,7 +25,10 @@ public sealed record RecordedOptionQuote(
     decimal? AskPrice,
     decimal? MarkPrice,
     double? MarkImpliedVolatility,
-    DateTimeOffset SampledAt)
+    DateTimeOffset SampledAt,
+    decimal? BidAmount = null,
+    decimal? AskAmount = null,
+    RecordedForward? Forward = null)
 {
     public static DateTimeOffset SecondOf(DateTimeOffset quotedAt)
     {

@@ -38,15 +38,30 @@ public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
         await using var second = database.NewContext();
         OptionQuoteLine Line(decimal bid) => new("SAMPLECOIN-25DEC26-100-C", 100m, "Call", bid, 0.06m, null, 0.6, Morning.AddMilliseconds(200));
 
-        var written = await new RecordMarket(new PostgresMarketRecorder(first)).RecordOptionChainAsync("SAMPLECOIN", new DateOnly(2026, 12, 25), "deribit", Morning, [Line(0.05m)], TestContext.Current.CancellationToken);
-        var duplicate = await new RecordMarket(new PostgresMarketRecorder(second)).RecordOptionChainAsync("SAMPLECOIN", new DateOnly(2026, 12, 25), "deribit", Morning, [Line(0.051m)], TestContext.Current.CancellationToken);
-        await new RecordMarket(new PostgresMarketRecorder(second)).RecordOptionChainAsync("SAMPLECOIN", new DateOnly(2026, 12, 25), "okx", Morning, [Line(0.052m)], TestContext.Current.CancellationToken);
+        var written = await new RecordMarket(new PostgresMarketRecorder(first)).RecordOptionChainAsync("SAMPLECOIN", new DateOnly(2026, 12, 25), "deribit", Morning, [Line(0.05m)], null, TestContext.Current.CancellationToken);
+        var duplicate = await new RecordMarket(new PostgresMarketRecorder(second)).RecordOptionChainAsync("SAMPLECOIN", new DateOnly(2026, 12, 25), "deribit", Morning, [Line(0.051m)], null, TestContext.Current.CancellationToken);
+        await new RecordMarket(new PostgresMarketRecorder(second)).RecordOptionChainAsync("SAMPLECOIN", new DateOnly(2026, 12, 25), "okx", Morning, [Line(0.052m)], null, TestContext.Current.CancellationToken);
 
         (written, duplicate).ShouldBe((1, 0));
         var kept = await first.OptionQuotes.AsNoTracking().Where(quote => quote.UnderlyingSymbol == "SAMPLECOIN").OrderBy(quote => quote.Venue).ToListAsync(TestContext.Current.CancellationToken);
         kept.Select(quote => (quote.Venue, quote.BidPrice, quote.SampledAt)).ShouldBe([("deribit", 0.05m, Morning), ("okx", 0.052m, Morning)]);
         kept[0].MarkPrice.ShouldBeNull();
         kept[0].MarkImpliedVolatility.ShouldBe(0.6);
+    }
+
+    [Fact]
+    public async Task The_sizes_and_the_forward_of_a_sample_are_read_back_as_recorded()
+    {
+        await using var context = database.NewContext();
+        var record = new RecordMarket(new PostgresMarketRecorder(context));
+        OptionQuoteLine sized = new("SIZEDCOIN-A", 100m, "Call", 0.05m, 0.06m, null, 0.6, Morning, 12.5m, 3m);
+        var forward = new RecordedForward(101.75m, 101.5m, true);
+        await record.RecordOptionChainAsync("SIZEDCOIN", new DateOnly(2026, 12, 25), "deribit", Morning, [sized], forward, TestContext.Current.CancellationToken);
+        await record.RecordOptionChainAsync("SIZEDCOIN", new DateOnly(2026, 12, 25), "okx", Morning, [sized with { BidAmount = null, AskAmount = null }], null, TestContext.Current.CancellationToken);
+
+        var samples = await new PostgresMarketRecorder(context).OptionSamplesAsync("SIZEDCOIN", Morning, Morning.AddMinutes(1), TestContext.Current.CancellationToken);
+
+        samples.Select(sample => (sample.Venue, sample.BidAmount, sample.AskAmount, sample.Forward)).ShouldBe([("deribit", 12.5m, 3m, forward), ("okx", null, null, null)]);
     }
 
     [Fact]
@@ -74,8 +89,8 @@ public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
         await using var context = database.NewContext();
         var record = new RecordMarket(new PostgresMarketRecorder(context));
         OptionQuoteLine Line(string symbol, DateTimeOffset at) => new(symbol, 100m, "Call", 0.05m, 0.06m, null, 0.6, at);
-        await record.RecordOptionChainAsync("READSAMPLES", new DateOnly(2026, 12, 25), "okx", Morning, [Line("READSAMPLES-B", Morning)], TestContext.Current.CancellationToken);
-        await record.RecordOptionChainAsync("READSAMPLES", new DateOnly(2026, 12, 25), "deribit", Morning, [Line("READSAMPLES-A", Morning), Line("READSAMPLES-A", Morning.AddMinutes(2))], TestContext.Current.CancellationToken);
+        await record.RecordOptionChainAsync("READSAMPLES", new DateOnly(2026, 12, 25), "okx", Morning, [Line("READSAMPLES-B", Morning)], null, TestContext.Current.CancellationToken);
+        await record.RecordOptionChainAsync("READSAMPLES", new DateOnly(2026, 12, 25), "deribit", Morning, [Line("READSAMPLES-A", Morning), Line("READSAMPLES-A", Morning.AddMinutes(2))], null, TestContext.Current.CancellationToken);
 
         var samples = await new PostgresMarketRecorder(context).OptionSamplesAsync("READSAMPLES", Morning, Morning.AddMinutes(1), TestContext.Current.CancellationToken);
 
@@ -98,6 +113,7 @@ public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
             "deribit",
             day.AddHours(3),
             [new OptionQuoteLine("LISTEDOPTION-25DEC26-100-C", 100m, "Call", 0.05m, 0.06m, null, 0.6, day.AddHours(3))],
+            null,
             TestContext.Current.CancellationToken);
 
         var underlyings = await new PostgresMarketRecorder(context).UnderlyingsRecordedAsync(day, day.AddDays(1), TestContext.Current.CancellationToken);
@@ -123,5 +139,12 @@ public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
             .Select(traded => new { traded.Venue, traded.Volume, traded.Low, traded.TradeCount })
             .ToListAsync(TestContext.Current.CancellationToken);
         kept.Select(traded => (traded.Venue, traded.Volume, traded.Low, traded.TradeCount)).ShouldBe([("binance", 2.5m, 99m, 4), ("coinbase", 1m, 100m, 1)]);
+        (await new PostgresMarketRecorder(context).TradedSecondsAsync("VOLUMECOIN", second, second.AddSeconds(1), TestContext.Current.CancellationToken)).ShouldBe(
+        [
+            new RecordedTradedSecond("VOLUMECOIN", "binance", second, 2.5m, 99m, 102m, 100.8m, 4),
+            new RecordedTradedSecond("VOLUMECOIN", "coinbase", second, 1m, 100m, 100m, 100m, 1),
+        ]);
+        (await new PostgresMarketRecorder(context).TradedSecondsAsync("VOLUMECOIN", second.AddSeconds(1), second.AddDays(1), TestContext.Current.CancellationToken)).ShouldBeEmpty();
+        (await new PostgresMarketRecorder(context).UnderlyingsRecordedAsync(second, second.AddSeconds(1), TestContext.Current.CancellationToken)).ShouldContain("VOLUMECOIN");
     }
 }

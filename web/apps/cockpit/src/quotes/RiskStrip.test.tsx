@@ -1,6 +1,6 @@
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
 import type { DeskQuotingMessage } from "@pricing/desk-kit/quotes/quoteStreams";
-import type { VenueHealthMessage } from "@pricing/desk-kit/wire/deskWire.generated";
+import type { HedgeOrderRequestMessage, VenueHealthMessage } from "@pricing/desk-kit/wire/deskWire.generated";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
@@ -34,23 +34,8 @@ function renderStrip(desk: DeskQuotingMessage, spots: VenueHealthMessage[] = [])
     haltQuoting: vi.fn(async () => 2),
     resumeQuoting: vi.fn(async () => {}),
     describeHedgeOrders: vi.fn(async () => []),
-    startHedgeOrder: vi.fn(
-      async (
-        underlyingSymbol: string,
-        side: string,
-        units: string,
-        strategy: string,
-        durationInMinutes: number,
-        limitPrice: string | null,
-      ) =>
-        hedgeOrderOf({
-          UnderlyingSymbol: underlyingSymbol,
-          Side: side,
-          Units: units,
-          Strategy: strategy,
-          LimitPrice: limitPrice,
-          EndsAtUnixMilliseconds: durationInMinutes,
-        }),
+    startHedgeOrder: vi.fn(async (request: HedgeOrderRequestMessage) =>
+      hedgeOrderOf({ UnderlyingSymbol: request.UnderlyingSymbol, Side: request.Side, Units: request.Units }),
     ),
     hedge: vi.fn(async (underlyingSymbol: string, side: string, units: string) => ({
       IsExecuted: true,
@@ -256,7 +241,16 @@ describe("RiskStrip", () => {
     fireEvent.click(screen.getByRole("button", { name: i18next.t("riskStrip.startHedgeOrder") }));
 
     await waitFor(() =>
-      expect(client.startHedgeOrder).toHaveBeenCalledWith("BTC", "Sell", "1", "Vwap", 45, "46800.5", null),
+      expect(client.startHedgeOrder).toHaveBeenCalledWith({
+        UnderlyingSymbol: "BTC",
+        Side: "Sell",
+        Units: "1",
+        Strategy: "Vwap",
+        DurationInMinutes: 45,
+        LimitPrice: "46800.5",
+        ParticipationRate: null,
+        ShownSize: null,
+      }),
     );
     await waitFor(() => expect(announce).toHaveBeenCalledOnce());
     expect(announce.mock.calls[0]?.[0]).toContain("VWAP");
@@ -287,7 +281,18 @@ describe("RiskStrip", () => {
     fireEvent.change(screen.getByLabelText(i18next.t("riskStrip.hedgeLimit")), { target: { value: " " } });
     fireEvent.click(screen.getByRole("button", { name: i18next.t("riskStrip.startHedgeOrder") }));
 
-    await waitFor(() => expect(client.startHedgeOrder).toHaveBeenCalledWith("BTC", "Buy", "1", "Twap", 30, null, null));
+    await waitFor(() =>
+      expect(client.startHedgeOrder).toHaveBeenCalledWith({
+        UnderlyingSymbol: "BTC",
+        Side: "Buy",
+        Units: "1",
+        Strategy: "Twap",
+        DurationInMinutes: 30,
+        LimitPrice: null,
+        ParticipationRate: null,
+        ShownSize: null,
+      }),
+    );
     refused.mockRestore();
   });
 
@@ -316,7 +321,16 @@ describe("RiskStrip", () => {
     fireEvent.click(screen.getByRole("button", { name: i18next.t("riskStrip.startHedgeOrder") }));
 
     await waitFor(() =>
-      expect(client.startHedgeOrder).toHaveBeenCalledWith("BTC", "Sell", "1", "Pov", 30, null, "0.25"),
+      expect(client.startHedgeOrder).toHaveBeenCalledWith({
+        UnderlyingSymbol: "BTC",
+        Side: "Sell",
+        Units: "1",
+        Strategy: "Pov",
+        DurationInMinutes: 30,
+        LimitPrice: null,
+        ParticipationRate: "0.25",
+        ShownSize: null,
+      }),
     );
     await waitFor(() =>
       expect(refused).toHaveBeenLastCalledWith(
@@ -324,6 +338,42 @@ describe("RiskStrip", () => {
           reason: i18next.t("riskStrip.hedgeOrderRefusals.VolumeNotAvailable"),
         }),
       ),
+    );
+    refused.mockRestore();
+  });
+
+  it("rests a hedge at a limit it asks for, showing part of its size when told to", async () => {
+    const refused = vi.spyOn(toast, "error");
+    const client = renderStrip(
+      deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "46920", VegaPerVolatilityPoint: "0" }] }),
+      [venueAt(46_920)],
+    );
+    const hedge = await screen.findByText(/BTC/, { selector: ".risk-strip-hedge" });
+    fireEvent.click(within(hedge).getByRole("button", { name: i18next.t("riskStrip.workHedge") }));
+    fireEvent.click(await screen.findByRole("radio", { name: i18next.t("riskStrip.restHedge") }));
+    const start = () => fireEvent.click(screen.getByRole("button", { name: i18next.t("riskStrip.startHedgeOrder") }));
+
+    start();
+    expect(refused).toHaveBeenLastCalledWith(i18next.t("riskStrip.hedgeRestingInvalid"));
+    fireEvent.change(screen.getByLabelText(i18next.t("riskStrip.hedgeRestingLimit")), { target: { value: "47000" } });
+    fireEvent.change(screen.getByLabelText(i18next.t("riskStrip.hedgeShown")), { target: { value: "some" } });
+    start();
+    expect(refused).toHaveBeenCalledTimes(2);
+    expect(client.startHedgeOrder).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(i18next.t("riskStrip.hedgeShown")), { target: { value: "0.2" } });
+    start();
+
+    await waitFor(() =>
+      expect(client.startHedgeOrder).toHaveBeenCalledWith({
+        UnderlyingSymbol: "BTC",
+        Side: "Sell",
+        Units: "1",
+        Strategy: "Resting",
+        DurationInMinutes: 30,
+        LimitPrice: "47000",
+        ParticipationRate: null,
+        ShownSize: "0.2",
+      }),
     );
     refused.mockRestore();
   });

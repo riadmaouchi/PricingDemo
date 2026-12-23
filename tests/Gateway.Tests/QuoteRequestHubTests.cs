@@ -660,6 +660,98 @@ public sealed class QuoteRequestHubTests
         (orders[0].Strategy, orders[0].Side, orders[0].BenchmarkSource, orders[0].LimitPrice).ShouldBe(("Twap", "Buy", "OwnSamples", null));
     }
 
+    [Fact]
+    public async Task A_client_starts_a_parent_order_now_for_its_duration_in_its_own_name_and_never_sees_the_desk_actions()
+    {
+        var order = Substitute.For<IClientParentOrderGrain>();
+        grainFactory.GetGrain<IClientParentOrderGrain>(Arg.Any<Guid>(), Arg.Any<string?>()).Returns(order);
+        ParentOrderTerms? sent = null;
+        order.StartAsync(Arg.Do<ParentOrderTerms>(terms => sent = terms)).Returns(call => ParentOrderViewOf(call.Arg<ParentOrderTerms>(), "Working", ["Pause", "Stop"]));
+        var optionId = Guid.NewGuid();
+
+        var message = await HubSignedInAs("client-1", "acme", "Acme Fund").StartParentOrder(optionId, " btc ", "2026-12-25", "60000", "Call", "Buy", "25", "0.1", 120, "3600.5");
+
+        sent.ShouldBe(new ParentOrderTerms("client-1", optionId, "BTC", new DateOnly(2026, 12, 25), 60_000m, "Call", "Buy", 25m, 0.1m, clock.GetUtcNow(), clock.GetUtcNow().AddMinutes(120), 3_600.5m, "Acme Fund"));
+        (message.ClientId, message.UnderlyingSymbol, message.ExpiryDate, message.Quantity, message.LimitPrice, message.State).ShouldBe(("client-1", "BTC", "2026-12-25", "25", "3600.5", "Working"));
+        (message.StartsAtUnixMilliseconds, message.EndsAtUnixMilliseconds).ShouldBe((1_800_000_000_000, 1_800_007_200_000));
+        message.Actions.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("2026/12/25", "Call", "Buy", 60)]
+    [InlineData("2026-12-25", "Straddle", "Buy", 60)]
+    [InlineData("2026-12-25", "Call", "Hold", 60)]
+    [InlineData("2026-12-25", "Call", "Buy", 0)]
+    [InlineData("2026-12-25", "Call", "Buy", ClientQuoteRequestHub.LongestParentOrderInMinutes + 1)]
+    public async Task A_parent_order_needs_a_readable_expiry_right_side_and_a_duration_of_a_minute_to_a_week(string expiryDate, string right, string side, int durationInMinutes)
+    {
+        await Should.ThrowAsync<HubException>(() =>
+            HubSignedInAs("client-1").StartParentOrder(Guid.NewGuid(), "BTC", expiryDate, "60000", right, side, "1", "1", durationInMinutes, null));
+
+        grainFactory.DidNotReceive().GetGrain<IClientParentOrderGrain>(Arg.Any<Guid>(), Arg.Any<string?>());
+    }
+
+    [Fact]
+    public async Task A_client_reads_only_its_own_parent_orders_and_the_trader_reads_every_one_with_its_actions()
+    {
+        var desk = Substitute.For<IQuoteBlotterGrain>();
+        grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
+        var own = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var unknown = Guid.NewGuid();
+        desk.DescribeParentOrdersAsync().Returns([new FollowedParentOrder(own, "client-1"), new FollowedParentOrder(other, "client-2"), new FollowedParentOrder(unknown, "client-1")]);
+        var ownView = ParentOrderViewOf(TermsOf("client-1"), "Working", ["Pause", "Stop"]) with
+        {
+            OrderId = own,
+            QuantityDone = 5m,
+            AveragePrice = 3_601.25m,
+            Trades = [new ParentOrderTradeLine(RequestId, 5m, 3_601.25m, DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_060_000))],
+        };
+        foreach (var (orderId, view) in new[]
+        {
+            (own, ownView),
+            (other, ParentOrderViewOf(TermsOf("client-2"), "Paused", ["Resume", "Stop"]) with { OrderId = other }),
+            (unknown, new ParentOrderView(unknown, null, "Working", 0m, null, null, [], null)),
+        })
+        {
+            var order = Substitute.For<IClientParentOrderGrain>();
+            order.DescribeAsync().Returns(view);
+            grainFactory.GetGrain<IClientParentOrderGrain>(orderId, Arg.Any<string?>()).Returns(order);
+        }
+
+        var clientOrders = await HubSignedInAs("client-1").DescribeParentOrders();
+        var deskOrders = await HubSignedInAs("trader-1", "alice").DescribeDeskParentOrders();
+
+        var mine = clientOrders.ShouldHaveSingleItem();
+        (mine.OrderId, mine.QuantityDone, mine.AveragePrice).ShouldBe((own.ToString(), "5", "3601.25"));
+        mine.Trades.ShouldBe([new ParentOrderTradeMessage(RequestId.ToString(), "5", "3601.25", 1_800_000_060_000)]);
+        mine.Actions.ShouldBeEmpty();
+        deskOrders.Select(order => (order.OrderId, order.ClientId)).ShouldBe([(own.ToString(), "client-1"), (other.ToString(), "client-2")]);
+        deskOrders[1].Actions.ShouldBe(["Resume", "Stop"]);
+    }
+
+    [Fact]
+    public async Task The_trader_pauses_resumes_and_stops_a_parent_order_in_their_name()
+    {
+        var orderId = Guid.NewGuid();
+        var order = Substitute.For<IClientParentOrderGrain>();
+        grainFactory.GetGrain<IClientParentOrderGrain>(orderId, Arg.Any<string?>()).Returns(order);
+        order.PauseAsync("alice").Returns(ParentOrderViewOf(TermsOf("client-1"), "Paused", ["Resume", "Stop"]));
+        order.ResumeAsync("alice").Returns(ParentOrderViewOf(TermsOf("client-1"), "Working", ["Pause", "Stop"]));
+        order.StopAsync("alice").Returns(ParentOrderViewOf(TermsOf("client-1"), "Stopped", []));
+        var hub = HubSignedInAs("trader-1", "alice");
+
+        (await hub.PauseParentOrder(orderId)).Actions.ShouldBe(["Resume", "Stop"]);
+        (await hub.ResumeParentOrder(orderId)).State.ShouldBe("Working");
+        (await hub.StopParentOrder(orderId)).State.ShouldBe("Stopped");
+    }
+
+    private ParentOrderTerms TermsOf(string clientId) =>
+        new(clientId, Guid.NewGuid(), "BTC", new DateOnly(2026, 12, 25), 60_000m, "Call", "Buy", 25m, 1m, clock.GetUtcNow(), clock.GetUtcNow().AddHours(2), null, "Acme Fund");
+
+    private static ParentOrderView ParentOrderViewOf(ParentOrderTerms terms, string state, string[] actions) =>
+        new(Guid.NewGuid(), terms, state, 0m, null, null, [], null, actions);
+
     private static HedgeOrderView HedgeOrderViewOf(HedgeOrderTerms terms, string state, string[] actions) =>
         new(Guid.NewGuid(), terms, state, 0m, null, null, null, [], null, Actions: actions);
 }

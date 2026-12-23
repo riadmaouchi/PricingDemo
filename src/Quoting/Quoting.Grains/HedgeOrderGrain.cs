@@ -115,7 +115,7 @@ public sealed partial class HedgeOrderGrain(
 
     public Task<HedgeOrderView> PauseAsync(string decidedBy) => ChangeAsync(current => current.Pause(), decidedBy);
 
-    public Task<HedgeOrderView> ResumeAsync(string decidedBy) => ChangeAsync(current => current.Resume(), decidedBy);
+    public Task<HedgeOrderView> ResumeAsync(string decidedBy) => ChangeAsync(ResumeWithoutTheVolumeOfThePause, decidedBy);
 
     public Task<HedgeOrderView> CancelAsync(string decidedBy) => ChangeAsync(current => current.Cancel(), decidedBy);
 
@@ -127,6 +127,17 @@ public sealed partial class HedgeOrderGrain(
         {
             await StopRemindingAsync();
         }
+    }
+
+    private bool ResumeWithoutTheVolumeOfThePause(HedgeOrder current)
+    {
+        if (!current.Resume())
+        {
+            return false;
+        }
+
+        record.State.VolumeCountedUpTo = timeProvider.GetUtcNow();
+        return true;
     }
 
     private async Task<HedgeOrderView> ChangeAsync(Func<HedgeOrder, bool> change, string decidedBy)

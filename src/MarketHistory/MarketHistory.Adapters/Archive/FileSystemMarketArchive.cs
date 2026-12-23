@@ -20,7 +20,7 @@ public sealed class ArchivedSpotTick
     public decimal Price { get; set; }
 
     [JsonPropertyName("quoted_at")]
-    [ParquetTimestamp(ParquetTimestampResolution.Microseconds, true, true)]
+    [ParquetTimestamp(ParquetTimestampResolution.Microseconds, true)]
     public DateTime QuotedAt { get; set; }
 
     public static ArchivedSpotTick Of(RecordedSpotTick tick) =>

@@ -1,6 +1,7 @@
 import { ExpiryStrip } from "@pricing/desk-kit/chains/ExpiryStrip";
 import { lastExpiredDateAt } from "@pricing/desk-kit/chains/expiryCalendar";
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
+import { useChainInTheAddress } from "@pricing/desk-kit/chains/useChainInTheAddress";
 import {
   type ChainSelection,
   type ShownStreamStatus,
@@ -21,6 +22,7 @@ import { useNow } from "@pricing/desk-kit/shell/useNow";
 import type { WidgetKind } from "@pricing/desk-kit/workspaces/workspaces";
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Redirect, useLocation } from "wouter";
 import { ChainTopLineContext } from "../chains/chainTopLine";
 import { FavouriteTabs } from "../chains/FavouriteTabs";
 import { isFavourite, useFavouriteChains } from "../chains/favouriteChains";
@@ -28,6 +30,7 @@ import { OptionChainBoard } from "../chains/OptionChainBoard";
 import { useFavouriteSpots } from "../chains/useFavouriteSpots";
 import { ChainTabs } from "./ChainTabs";
 import { DeskRail } from "./DeskRail";
+import { deskLocationOf, deskPathOf } from "./deskPaths";
 import { noShortcutPending, readShortcut } from "./deskShortcuts";
 import { SidePanelPicker } from "./SidePanelPicker";
 import { StatusBar } from "./StatusBar";
@@ -49,6 +52,13 @@ const WorkspaceHost = lazy(() =>
 const cockpitWidgets: readonly WidgetKind[] = ["chain", "smile", "sheets", "quoteRequests", "positions", "markets"];
 
 const defaultUnderlyingSymbol = "BTC";
+
+const chainAddress = {
+  chainOf: (pathname: string) => deskLocationOf(pathname).selection,
+  pathOf: (selection: ChainSelection) => deskPathOf("chain", selection),
+  isAddressed: (pathname: string) => deskLocationOf(pathname).view === "chain",
+  firstChain: { underlyingSymbol: defaultUnderlyingSymbol, expiryDate: "" },
+};
 
 export type FullWidthViewOf = (
   view: DeskView,
@@ -93,19 +103,20 @@ export function DeskShell({
   const { t } = useTranslation();
   const trader = useSignedInTrader();
   const { preference, theme, setPreference } = useDeskTheme();
-  const [selection, setSelection] = useState<ChainSelection>({
-    underlyingSymbol: defaultUnderlyingSymbol,
-    expiryDate: "",
-  });
-  const [chosenView, setChosenView] = useState<DeskView | null>(rememberedView);
+  const [pathname, navigate] = useLocation();
+  const viewOfTheAddress = deskLocationOf(pathname).view;
+  const [selection, setSelection] = useChainInTheAddress(chainAddress);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [areShortcutsShown, setAreShortcutsShown] = useState(false);
   const [chainSlot, setChainSlot] = useState<HTMLElement | null>(null);
   const chainTopLine = useMemo(() => ({ slot: chainSlot }), [chainSlot]);
-  const setView = useCallback((next: DeskView) => {
-    rememberView(next);
-    setChosenView(next);
-  }, []);
+  const setView = useCallback(
+    (next: DeskView) => {
+      rememberView(next);
+      navigate(deskPathOf(next, selection));
+    },
+    [navigate, selection],
+  );
   const clock = useDeskClock();
   const shortcutViews = useRef<readonly DeskView[]>([]);
   useEffect(() => {
@@ -138,9 +149,10 @@ export function DeskShell({
   const openChain = useCallback(
     (chain: ChainSelection) => {
       setSelection(chain);
-      setView("chain");
+      rememberView("chain");
+      navigate(deskPathOf("chain", chain));
     },
-    [setView],
+    [navigate],
   );
   const selectExpiry = useCallback((expiryDate: string) => setSelection((current) => ({ ...current, expiryDate })), []);
   const openNearestExpiryUnlessChosen = useCallback(
@@ -159,8 +171,11 @@ export function DeskShell({
   const shownStatus: ShownStreamStatus = streamedSelection ? status : "noChain";
   const availableViews = availableViewsOf(trader.data);
   shortcutViews.current = availableViews;
-  const view = chosenView ?? firstViewOf(trader.data);
+  const view = viewOfTheAddress ?? rememberedView() ?? firstViewOf(trader.data);
   const shownView = availableViews.includes(view) ? view : "chain";
+  if (viewOfTheAddress !== shownView) {
+    return <Redirect to={deskPathOf(shownView, selection)} replace />;
+  }
   const boardHostProps = pricingParametersOf ? { pricingParametersOf } : {};
   const chainBoard = (
     <OptionChainBoard

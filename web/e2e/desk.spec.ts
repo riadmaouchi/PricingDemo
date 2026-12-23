@@ -88,6 +88,27 @@ test("the chain starts at the top: its first row within 200 px at 1600 by 900, t
   expect(cutFigures).toEqual([]);
 });
 
+test("a chain and a view have their own address, which a link opens and the back button returns to", async ({
+  page,
+}) => {
+  const expiry = await chooseTheTestExpiry(page);
+  await expect(page).toHaveURL(/\/chain\/BTC\/\d{4}-\d{2}-\d{2}$/);
+  const chainAddress = new URL(page.url()).pathname;
+
+  await deskView(page, "Marchés").click();
+  await expect(page).toHaveURL(/\/markets$/);
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`${chainAddress}$`));
+  await expect(page.getByRole("radio", { name: "Chaîne d'options", checked: true })).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "Échéance" }).getByRole("radio", { checked: true })).toContainText(
+    expiry,
+  );
+
+  await page.goto("/chain/ETH");
+  await expect(page.locator(".ticker-symbol")).toHaveText("ETH");
+  await expect(page).toHaveURL(/\/chain\/ETH\/\d{4}-\d{2}-\d{2}$/);
+});
+
 test("a trader finds ether with the autocomplete and its nearest expiry opens", { tag: "@smoke" }, async ({ page }) => {
   await page.getByRole("combobox", { name: "Changer de sous-jacent" }).click();
   await page.getByRole("combobox", { name: "Sous-jacent", exact: true }).fill("et");

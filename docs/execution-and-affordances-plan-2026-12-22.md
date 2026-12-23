@@ -71,6 +71,6 @@ The risk of Tauri is its web view: WebView2 (Chromium) on Windows, WKWebView (We
 
 1. **A1**, the hedge by algorithm: it makes the existing hedge realistic and builds the parent order and slicing schedule that A2 and A3 reuse.
 2. **H1**, the allowed actions: it removes the duplicated rules before A2 adds new actions.
-3. **B1** and **B2** once the market history is kept (libraries plan, L3); **B3** after A1; **B4** last.
+3. **B1** and **B2** once the market history is kept (libraries plan, L3), on recorded days kept as Parquet fixtures (L3b, decision 0054); **B3** after A1; **B4** last.
 4. **A2**, then **A3**.
 5. **D1**, **D2**, **D3** whenever traders ask for the desktop; D1 first, since D2 and D3 live in its shell.

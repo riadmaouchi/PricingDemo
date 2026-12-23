@@ -147,6 +147,7 @@ builder.AddViteApp("web-client", "../../../web")
         endpoint.IsProxied = false;
     })
     .WithEnvironment("DESK_PORT", ClientSitePort.ToString(System.Globalization.CultureInfo.InvariantCulture))
+    .WithEnvironment("DESK_PAGE", "client")
     .WithEnvironment("GATEWAY_URL", gatewayClient.GetEndpoint("http"))
     .WithReference(gatewayClient)
     .WaitFor(gatewayClient);

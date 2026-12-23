@@ -64,7 +64,7 @@ The cockpit shows a trader a risk strip above every view (`RiskStrip`, refreshed
 
 ## Language, themes and formats
 
-FR and EN in the account menu of the top bar (the cockpit reaches its views from a left rail with an icon per view, labels hidden below 1,440 px; language, theme and sign-out sit in the account menu shared with the client site; the stream state is told once, in the status bar); every string goes through `web/src/i18n/messages.ts` (each key carries its French and English text, so a missing translation breaks `tsc`) and every number and date through `useDeskFormatters`. Themes: **Terminal** (Binance-like palette), **Night**, **Day** and **System**, remembered per browser. Every text colour of every theme reaches the WCAG AA contrast of 4.5:1 on every surface and row tint it is drawn on.
+FR and EN in the account menu of the top bar (the cockpit reaches its views from a left rail with an icon per view, labels hidden below 1,440 px; language, theme and sign-out sit in the account menu shared with the client site; the stream state is told once, in the status bar); every string goes through `web/packages/desk-kit/src/i18n/messages.ts` (each key carries its French and English text, so a missing translation breaks `tsc`) and every number and date through `useDeskFormatters`. Themes: **Terminal** (Binance-like palette), **Night**, **Day** and **System**, remembered per browser. Every text colour of every theme reaches the WCAG AA contrast of 4.5:1 on every surface and row tint it is drawn on.
 
 ## Wire contract
 
@@ -83,7 +83,7 @@ sequenceDiagram
 
 - The snapshot carries the names of the measures (`TraderBoardMeasures`: theoretical value, greeks, bid, ask, sizes, implied volatilities, tick size, model volatility, venues), so adding a measure never breaks the desk.
 - Deltas are computed per trader against what that trader was last sent, with display-precision tolerance.
-- `web/src/wire/deskWire.generated.ts` is generated from the gateway hubs and messages (`UPDATE_DESK_WIRE=1 dotnet test tests/Gateway.Tests -- --filter-class "*DeskWireTypesTests"`); the test fails when the file is stale and checks the names against what the MessagePack protocol really sends. Desk types only narrow wire strings; hub calls go through typed helpers, so a renamed method, argument or field breaks `tsc`.
+- `web/packages/desk-kit/src/wire/deskWire.generated.ts` is generated from the gateway hubs and messages (`UPDATE_DESK_WIRE=1 dotnet test tests/Gateway.Tests -- --filter-class "*DeskWireTypesTests"`); the test fails when the file is stale and checks the names against what the MessagePack protocol really sends. Desk types only narrow wire strings; hub calls go through typed helpers, so a renamed method, argument or field breaks `tsc`.
 - Enums travel as strings (`"Snapshot"`, `"Delta"`); amounts of requests for stream travel as invariant strings to stay exact.
 - One SignalR connection per hub is shared by every chain, favourite spot and venue health stream; it stops on `pagehide`.
 

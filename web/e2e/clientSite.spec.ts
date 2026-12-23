@@ -7,7 +7,7 @@ const clientSite = process.env.CLIENT_SITE_URL ?? "https://localhost:5174";
 test("a cockpit session never applies on the client site, which serves no cockpit route", async ({ page }) => {
   await signInAsTrader(page);
 
-  await page.goto(`${clientSite}/client.html`);
+  await page.goto(`${clientSite}/`);
 
   await expect(page.getByRole("link", { name: "Se connecter" })).toBeVisible();
   const pricingSheets = await page.request.get(`${clientSite}/bff/pricing-sheets`, { headers: { "X-CSRF": "1" } });
@@ -25,7 +25,7 @@ test("a client signs in on the client site with its own client and gets the clie
   page,
 }) => {
   const { username, password } = developmentAccount("client");
-  await page.goto(`${clientSite}/client.html`);
+  await page.goto(`${clientSite}/`);
   await page.getByRole("link", { name: "Se connecter" }).click();
   await signInOnKeycloak(page, username, password);
 
@@ -40,7 +40,7 @@ test("a client trades from a phone: every section fits the screen and axe finds 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { username, password } = developmentAccount("client");
-  await page.goto(`${clientSite}/client.html`);
+  await page.goto(`${clientSite}/`);
   await page.getByRole("link", { name: "Se connecter" }).click();
   await signInOnKeycloak(page, username, password);
   const navigation = page.getByRole("navigation", { name: "Navigation" });

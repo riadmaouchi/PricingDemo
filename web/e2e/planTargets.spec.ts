@@ -23,7 +23,7 @@ async function passEveryOpenRequest(page: Page) {
 
 async function signInOnTheClientSite(page: Page) {
   const { username, password } = developmentAccount("client");
-  await page.goto(`${clientSite}/client.html`);
+  await page.goto(`${clientSite}/`);
   await page.getByRole("link", { name: "Se connecter" }).click();
   await signInOnKeycloak(page, username, password);
 }

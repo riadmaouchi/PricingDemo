@@ -508,6 +508,7 @@ const cockpitViewMessageTree = {
     },
     buy: { fr: "Achat", en: "Buy" },
     sell: { fr: "Vente", en: "Sell" },
+    participation: { fr: "à {{rate}} du volume", en: "at {{rate}} of the volume" },
     filled: { fr: "{{filled}} / {{units}} exécutés", en: "{{filled}} / {{units}} filled" },
     average: { fr: "moyenne {{price}}", en: "average {{price}}" },
     slippage: { fr: "{{basisPoints}} pb contre le TWAP", en: "{{basisPoints}} bp against the TWAP" },
@@ -560,6 +561,21 @@ const cockpitViewMessageTree = {
     hedgeDuration: { fr: "Durée (minutes)", en: "Duration (minutes)" },
     hedgeLimit: { fr: "Prix limite (facultatif)", en: "Limit price (optional)" },
     startHedgeOrder: { fr: "Lancer", en: "Start" },
+    hedgeParticipation: { fr: "Part du volume traité (%)", en: "Share of the traded volume (%)" },
+    hedgeParticipationInvalid: {
+      fr: "Indiquez une part du volume supérieure à 0 et d'au plus 50 %",
+      en: "Give a share of the volume above 0 and at most 50 %",
+    },
+    hedgeOrderRefusals: {
+      VolumeNotAvailable: {
+        fr: "aucune plateforme n'a traité ce sous-jacent depuis une minute",
+        en: "no venue traded this underlying in the last minute",
+      },
+      ParticipationRateOutOfRange: {
+        fr: "la part du volume doit être comprise entre 0 et 50 %",
+        en: "the share of the volume must be between 0 and 50 %",
+      },
+    },
     hedgeOrderStarted: {
       fr: "Ordre {{strategy}} lancé : {{units}} {{underlying}} sur {{minutes}} min",
       en: "{{strategy}} order started: {{units}} {{underlying}} over {{minutes}} min",

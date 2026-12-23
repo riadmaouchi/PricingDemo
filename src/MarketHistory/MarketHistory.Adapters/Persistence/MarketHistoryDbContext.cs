@@ -37,6 +37,11 @@ public sealed class MarketHistoryDbContext(DbContextOptions<MarketHistoryDbConte
             entity.Property(quote => quote.MarkPrice).HasColumnName("mark_price").HasPrecision(28, 10);
             entity.Property(quote => quote.MarkImpliedVolatility).HasColumnName("mark_implied_volatility");
             entity.Property(quote => quote.SampledAt).HasColumnName("sampled_at");
+            entity.Property(quote => quote.BidAmount).HasColumnName("bid_amount").HasPrecision(28, 10);
+            entity.Property(quote => quote.AskAmount).HasColumnName("ask_amount").HasPrecision(28, 10);
+            entity.Property(quote => quote.ForwardPrice).HasColumnName("forward_price").HasPrecision(28, 10);
+            entity.Property(quote => quote.ForwardIndexPrice).HasColumnName("forward_index_price").HasPrecision(28, 10);
+            entity.Property(quote => quote.IsForwardFuturesPrice).HasColumnName("is_forward_futures_price");
             entity.HasIndex(quote => new { quote.UnderlyingSymbol, quote.ExpiryDate, quote.SampledAt });
         });
         modelBuilder.Entity<TradedSecondRecord>(entity =>

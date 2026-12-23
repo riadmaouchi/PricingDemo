@@ -16,7 +16,7 @@ import "./HedgeOrderLauncher.css";
 
 addCockpitViewMessages();
 
-type HedgeStrategy = "Twap" | "Vwap" | "Pov";
+type HedgeStrategy = "Twap" | "Vwap" | "Pov" | "Resting";
 
 export type HedgeOrderLauncherProps = {
   underlyingSymbol: string;
@@ -33,10 +33,12 @@ export function HedgeOrderLauncher({ underlyingSymbol, side, units }: Readonly<H
   const durationId = useId();
   const limitId = useId();
   const participationId = useId();
+  const shownId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [strategy, setStrategy] = useState<HedgeStrategy>("Twap");
   const [duration, setDuration] = useState("30");
   const [limit, setLimit] = useState("");
+  const [shown, setShown] = useState("");
   const [participation, setParticipation] = useState("10");
   const [isSending, setIsSending] = useState(false);
   const start = async () => {
@@ -51,21 +53,27 @@ export function HedgeOrderLauncher({ underlyingSymbol, side, units }: Readonly<H
       toast.error(t("riskStrip.hedgeParticipationInvalid"));
       return;
     }
+    const shownSize = strategy === "Resting" && shown.trim() !== "" ? amountToWire(shown, language) : null;
+    if (strategy === "Resting" && (limitPrice === null || (shown.trim() !== "" && shownSize === null))) {
+      toast.error(t("riskStrip.hedgeRestingInvalid"));
+      return;
+    }
     setIsSending(true);
     try {
-      const order = await client.startHedgeOrder(
-        underlyingSymbol,
-        side,
-        units,
-        strategy,
-        minutes,
-        limitPrice,
-        participationRate,
-      );
+      const order = await client.startHedgeOrder({
+        UnderlyingSymbol: underlyingSymbol,
+        Side: side,
+        Units: units,
+        Strategy: strategy,
+        DurationInMinutes: minutes,
+        LimitPrice: limitPrice,
+        ParticipationRate: participationRate,
+        ShownSize: shownSize,
+      });
       if (order.Refusal === null) {
         toast.success(
           t("riskStrip.hedgeOrderStarted", {
-            strategy: strategy.toUpperCase(),
+            strategy: strategy === "Resting" ? t("riskStrip.restHedge") : strategy.toUpperCase(),
             units: formatters.greek.format(Number(units)),
             underlying: underlyingSymbol,
             minutes,
@@ -107,6 +115,7 @@ export function HedgeOrderLauncher({ underlyingSymbol, side, units }: Readonly<H
           <ToggleGroupItem value="Twap">TWAP</ToggleGroupItem>
           <ToggleGroupItem value="Vwap">VWAP</ToggleGroupItem>
           <ToggleGroupItem value="Pov">POV</ToggleGroupItem>
+          <ToggleGroupItem value="Resting">{t("riskStrip.restHedge")}</ToggleGroupItem>
         </ToggleGroup>
         {strategy === "Pov" && (
           <>
@@ -126,8 +135,16 @@ export function HedgeOrderLauncher({ underlyingSymbol, side, units }: Readonly<H
           value={duration}
           onChange={(event) => setDuration(event.target.value)}
         />
-        <label htmlFor={limitId}>{t("riskStrip.hedgeLimit")}</label>
+        <label htmlFor={limitId}>
+          {t(strategy === "Resting" ? "riskStrip.hedgeRestingLimit" : "riskStrip.hedgeLimit")}
+        </label>
         <Input id={limitId} inputMode="decimal" value={limit} onChange={(event) => setLimit(event.target.value)} />
+        {strategy === "Resting" && (
+          <>
+            <label htmlFor={shownId}>{t("riskStrip.hedgeShown")}</label>
+            <Input id={shownId} inputMode="decimal" value={shown} onChange={(event) => setShown(event.target.value)} />
+          </>
+        )}
         <Button type="button" size="sm" disabled={isSending} onClick={() => void start()}>
           {t("riskStrip.startHedgeOrder")}
         </Button>

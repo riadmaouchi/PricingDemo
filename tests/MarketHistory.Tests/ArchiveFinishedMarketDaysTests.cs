@@ -22,6 +22,9 @@ public sealed class ArchiveFinishedMarketDaysTests
         public Task<IReadOnlyList<RecordedOptionQuote>> OptionSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<RecordedOptionQuote>>([]);
 
+        public Task<IReadOnlyList<RecordedTradedSecond>> TradedSecondsAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<RecordedTradedSecond>>([]);
+
         public Task<IReadOnlyList<string>> UnderlyingsRecordedAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
         {
             DaysAsked.Add((from, before));
@@ -36,6 +39,12 @@ public sealed class ArchiveFinishedMarketDaysTests
         public Task<bool> HoldsAsync(MarketArchivePath path, CancellationToken cancellationToken) => Task.FromResult(Written.Contains(path));
 
         public Task WriteSpotTicksAsync(MarketArchivePath path, IReadOnlyList<RecordedSpotTick> ticks, CancellationToken cancellationToken)
+        {
+            Written.Add(path);
+            return Task.CompletedTask;
+        }
+
+        public Task WriteTradedSecondsAsync(MarketArchivePath path, IReadOnlyList<RecordedTradedSecond> seconds, CancellationToken cancellationToken)
         {
             Written.Add(path);
             return Task.CompletedTask;
@@ -66,10 +75,13 @@ public sealed class ArchiveFinishedMarketDaysTests
         [
             "kind=spot-ticks/underlying=ETH/day=2026-12-21/part.parquet",
             "kind=option-samples/underlying=ETH/day=2026-12-21/part.parquet",
+            "kind=traded-volume/underlying=ETH/day=2026-12-21/part.parquet",
             "kind=spot-ticks/underlying=BTC/day=2026-12-22/part.parquet",
             "kind=option-samples/underlying=BTC/day=2026-12-22/part.parquet",
+            "kind=traded-volume/underlying=BTC/day=2026-12-22/part.parquet",
             "kind=spot-ticks/underlying=ETH/day=2026-12-22/part.parquet",
             "kind=option-samples/underlying=ETH/day=2026-12-22/part.parquet",
+            "kind=traded-volume/underlying=ETH/day=2026-12-22/part.parquet",
         ]);
         outcomes.ShouldAllBe(outcome => outcome.Outcome == DayExport.Exported);
         outcomes[0].Rows.ShouldBe(1);
@@ -92,7 +104,8 @@ public sealed class ArchiveFinishedMarketDaysTests
 
         var again = await archiving.ArchiveAsync(1, TestContext.Current.CancellationToken);
 
-        again.Select(outcome => outcome.Outcome).ShouldBe([DayExport.AlreadyArchived, DayExport.AlreadyArchived]);
-        archive.Written.Count.ShouldBe(2);
+        again.Select(outcome => outcome.Outcome).ShouldAllBe(outcome => outcome == DayExport.AlreadyArchived);
+        archive.Written.Count.ShouldBe(Enum.GetValues<ArchivedKind>().Length);
+        again.Count.ShouldBe(archive.Written.Count);
     }
 }

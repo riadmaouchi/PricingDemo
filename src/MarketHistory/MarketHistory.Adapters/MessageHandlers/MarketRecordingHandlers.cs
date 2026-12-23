@@ -1,4 +1,5 @@
 using MarketData.Contracts;
+using MarketHistory.Entities;
 using MarketHistory.UseCases;
 using Messaging;
 
@@ -18,7 +19,8 @@ public sealed class OptionChainQuotesRecording(RecordMarket recording) : IMessag
             message.ExpiryDate,
             message.Venue,
             message.QuotedAt,
-            [.. message.Quotes.Select(line => new OptionQuoteLine(line.VenueSymbol, line.Strike, line.Right, line.BidPrice, line.AskPrice, line.MarkPrice, line.MarkImpliedVolatility, line.QuotedAt))],
+            [.. message.Quotes.Select(line => new OptionQuoteLine(line.VenueSymbol, line.Strike, line.Right, line.BidPrice, line.AskPrice, line.MarkPrice, line.MarkImpliedVolatility, line.QuotedAt, line.BidAmount, line.AskAmount))],
+            RecordedForward.Of(message.ForwardPrice, message.ForwardIndexPrice, message.IsForwardFuturesPrice),
             cancellationToken);
 }
 

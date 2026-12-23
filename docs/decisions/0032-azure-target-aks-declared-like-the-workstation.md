@@ -34,4 +34,7 @@
 - The market history stays on CloudNativePG inside AKS with our TimescaleDB image. Its hypertables are compressed, a feature of the TimescaleDB community licence, and Flexible Server is reported to offer the Apache 2.0 edition only (a Microsoft Q&A answer of November 2025, to confirm on a real server). The four other databases go to Flexible Server.
 - PostgreSQL is version 18, the newest the operator offers.
 - The platform chart takes its PostgreSQL, Redis and Event Hubs from outside the cluster (`postgres.managedServer`, `connectionSecret`); Keycloak stays the identity provider until Entra ID is set up.
-- Not written yet: the AKS cluster, Entra ID, Front Door, the link to the premises and the managed monitoring.
+- The network, the AKS cluster and the identity of the operator are a second chart, `deploy/helm/azure-cluster`, applied from the management cluster: the foundations run inside AKS, so what AKS stands on cannot be theirs.
+- One user node pool (`trading`) rather than one per workload class, until a measure shows that pricing and edge disturb each other.
+- To check on the first cluster: the ambient mesh (`meshMutualTls`) next to the Cilium that AKS manages.
+- Not written yet: Entra ID, Front Door, the link to the premises and the managed monitoring.

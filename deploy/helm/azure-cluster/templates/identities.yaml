@@ -1,0 +1,60 @@
+{{- $name := include "azure-cluster.name" . }}
+{{- $location := include "azure-cluster.location" . }}
+{{- $assignments := list
+  (dict "identity" "cluster" "role" "Network Contributor" "group" "network.azure.com" "kind" "VirtualNetwork")
+  (dict "identity" "platform-operator" "role" "Contributor" "group" "resources.azure.com" "kind" "ResourceGroup")
+  (dict "identity" "platform-operator" "role" "Role Based Access Control Administrator" "group" "resources.azure.com" "kind" "ResourceGroup")
+}}
+{{- range $identity := list "cluster" "platform-operator" }}
+---
+apiVersion: managedidentity.azure.com/v1api20230131
+kind: UserAssignedIdentity
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" (printf "%s-%s" $name $identity) "root" $) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    name: {{ $name }}
+  operatorSpec:
+    configMaps:
+      principalId:
+        name: {{ $name }}-{{ $identity }}
+        key: principal-id
+      clientId:
+        name: {{ $name }}-{{ $identity }}
+        key: client-id
+{{- end }}
+{{- range $assignment := $assignments }}
+{{- $identity := printf "%s-%s" $name $assignment.identity }}
+---
+apiVersion: authorization.azure.com/v1api20220401
+kind: RoleAssignment
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" (printf "%s-%s" $identity ($assignment.role | lower | replace " " "-")) "root" $) | nindent 2 }}
+spec:
+  owner:
+    group: {{ $assignment.group }}
+    kind: {{ $assignment.kind }}
+    name: {{ $name }}
+  principalType: ServicePrincipal
+  principalIdFromConfig:
+    name: {{ $identity }}
+    key: principal-id
+  roleDefinitionReference:
+    wellKnownName: {{ $assignment.role }}
+{{- end }}
+---
+apiVersion: managedidentity.azure.com/v1api20230131
+kind: FederatedIdentityCredential
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" (printf "%s-platform-operator" $name) "root" $) | nindent 2 }}
+spec:
+  azureName: platform-operator
+  owner:
+    name: {{ $name }}-platform-operator
+  issuerFromConfig:
+    name: {{ $name }}-oidc-issuer
+    key: issuer
+  subject: system:serviceaccount:azureserviceoperator-system:azureserviceoperator-default
+  audiences:
+    - api://AzureADTokenExchange

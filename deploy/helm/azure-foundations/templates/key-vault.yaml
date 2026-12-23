@@ -8,7 +8,7 @@ metadata:
 spec:
   location: {{ $location }}
   owner:
-    name: {{ $name }}
+    armId: {{ include "azure-foundations.resourceGroup" $ }}
   properties:
     tenantId: {{ required "tenantId is required (AZURE_TENANT_ID)" .Values.tenantId | quote }}
     sku:
@@ -28,7 +28,7 @@ spec:
   azureName: {{ $name }}-{{ $reader }}
   location: {{ $location }}
   owner:
-    name: {{ $name }}
+    armId: {{ include "azure-foundations.resourceGroup" $ }}
   operatorSpec:
     configMaps:
       principalId:

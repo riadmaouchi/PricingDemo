@@ -13,7 +13,7 @@
 | Architecture | `Architecture.Tests` | ArchUnitNET: layer dependencies, context isolation, naming, Coyote coverage of shared state, no `System.Threading.Lock` |
 | Concurrency | `Concurrency.Tests` with `Concurrency.Scenarios` | Microsoft Coyote systematic exploration, strict |
 | Desk | `web` | Vitest, Testing Library, axe-core, Stryker JS, Playwright in Chromium and WebKit |
-| Charts | `deploy/helm/pricing-platform/tests`, `deploy/helm/azure-foundations/tests` | helm-unittest, kubeconform, Trivy configuration scan, `helm test` |
+| Charts | `deploy/helm/pricing-platform/tests`, `deploy/helm/azure-foundations/tests`, `deploy/helm/azure-cluster/tests` | helm-unittest, kubeconform, Trivy configuration scan, `helm test` |
 | Performance | `benchmarks/Pricing.Benchmarks` | BenchmarkDotNet with `MemoryDiagnoser`, allocation budget |
 
 Rules for tests: never `Thread.Sleep` nor a fixed delay to wait for a condition (wait for the condition with a timeout), always pass `TestContext.Current.CancellationToken`, read the test count of a run and not only its exit status.

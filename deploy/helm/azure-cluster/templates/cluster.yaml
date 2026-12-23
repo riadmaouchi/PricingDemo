@@ -1,0 +1,157 @@
+{{- $name := include "azure-cluster.name" . }}
+{{- $location := include "azure-cluster.location" . }}
+{{- $version := required "kubernetesVersion is required (AZURE_KUBERNETES_VERSION), one AKS offers in the region" .Values.kubernetesVersion }}
+{{- if or (empty (compact .Values.apiServerAuthorizedRanges)) (has "0.0.0.0/0" .Values.apiServerAuthorizedRanges) }}
+{{- fail "apiServerAuthorizedRanges is required (AZURE_API_SERVER_AUTHORIZED_RANGES): the API server is never open to every address" }}
+{{- end }}
+apiVersion: cluster.x-k8s.io/v1beta1
+kind: Cluster
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" $name "root" $) | nindent 2 }}
+spec:
+  controlPlaneRef:
+    apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+    kind: AzureASOManagedControlPlane
+    name: {{ $name }}
+  infrastructureRef:
+    apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+    kind: AzureASOManagedCluster
+    name: {{ $name }}
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+kind: AzureASOManagedCluster
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" $name "root" $) | nindent 2 }}
+spec:
+  resources:
+    - apiVersion: resources.azure.com/v1api20200601
+      kind: ResourceGroup
+      metadata:
+        name: {{ $name }}
+        annotations:
+          serviceoperator.azure.com/credential-from: {{ .Values.credentialSecret }}
+          serviceoperator.azure.com/reconcile-policy: detach-on-delete
+      spec:
+        location: {{ $location }}
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+kind: AzureASOManagedControlPlane
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" $name "root" $) | nindent 2 }}
+spec:
+  version: {{ $version }}
+  resources:
+    - apiVersion: containerservice.azure.com/v1api20240901
+      kind: ManagedCluster
+      metadata:
+        name: {{ $name }}
+        annotations:
+          serviceoperator.azure.com/credential-from: {{ .Values.credentialSecret }}
+      spec:
+        location: {{ $location }}
+        owner:
+          name: {{ $name }}
+        dnsPrefix: {{ $name }}
+        sku:
+          name: Base
+          tier: {{ .Values.controlPlaneTier }}
+        identity:
+          type: UserAssigned
+          userAssignedIdentities:
+            - reference:
+                group: managedidentity.azure.com
+                kind: UserAssignedIdentity
+                name: {{ $name }}-cluster
+        servicePrincipalProfile:
+          clientId: msi
+        enableRBAC: true
+        aadProfile:
+          managed: true
+          enableAzureRBAC: true
+          {{- with .Values.administratorsGroupId }}
+          adminGroupObjectIDs: [{{ . | quote }}]
+          {{- end }}
+        apiServerAccessProfile:
+          disableRunCommand: true
+          authorizedIPRanges: {{ toJson .Values.apiServerAuthorizedRanges }}
+        networkProfile:
+          networkPlugin: azure
+          networkPluginMode: overlay
+          networkDataplane: cilium
+          networkPolicy: cilium
+          podCidr: {{ .Values.network.podAddresses }}
+          serviceCidr: {{ .Values.network.serviceAddresses }}
+          dnsServiceIP: {{ .Values.network.dnsServiceAddress }}
+          loadBalancerSku: standard
+        oidcIssuerProfile:
+          enabled: true
+        securityProfile:
+          workloadIdentity:
+            enabled: true
+          imageCleaner:
+            enabled: true
+            intervalHours: 168
+        autoUpgradeProfile:
+          upgradeChannel: patch
+          nodeOSUpgradeChannel: NodeImage
+        operatorSpec:
+          configMaps:
+            oidcIssuerProfile:
+              name: {{ $name }}-oidc-issuer
+              key: issuer
+{{- range $pool, $settings := .Values.nodePools }}
+---
+apiVersion: cluster.x-k8s.io/v1beta1
+kind: MachinePool
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" (printf "%s-%s" $name $pool) "root" $) | nindent 2 }}
+spec:
+  clusterName: {{ $name }}
+  template:
+    metadata: {}
+    spec:
+      clusterName: {{ $name }}
+      version: {{ $version }}
+      bootstrap:
+        dataSecretName: ""
+      infrastructureRef:
+        apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+        kind: AzureASOManagedMachinePool
+        name: {{ $name }}-{{ $pool }}
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+kind: AzureASOManagedMachinePool
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" (printf "%s-%s" $name $pool) "root" $) | nindent 2 }}
+spec:
+  resources:
+    - apiVersion: containerservice.azure.com/v1api20240901
+      kind: ManagedClustersAgentPool
+      metadata:
+        name: {{ $name }}-{{ $pool }}
+        annotations:
+          serviceoperator.azure.com/credential-from: {{ $.Values.credentialSecret }}
+      spec:
+        azureName: {{ $pool }}
+        owner:
+          name: {{ $name }}
+        mode: {{ $settings.mode }}
+        type: VirtualMachineScaleSets
+        vmSize: {{ $settings.vmSize }}
+        osType: Linux
+        osSKU: AzureLinux
+        osDiskType: Ephemeral
+        availabilityZones: ["1", "2", "3"]
+        enableAutoScaling: true
+        minCount: {{ $settings.minimumNodes }}
+        maxCount: {{ $settings.maximumNodes }}
+        {{- with $settings.taints }}
+        nodeTaints: {{ toJson . }}
+        {{- end }}
+        vnetSubnetReference:
+          group: network.azure.com
+          kind: VirtualNetworksSubnet
+          name: {{ $name }}-cluster
+        upgradeSettings:
+          maxSurge: 33%
+{{- end }}

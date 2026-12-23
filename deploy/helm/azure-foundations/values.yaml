@@ -2,14 +2,8 @@ environment: ""
 location: ""
 nameSuffix: ""
 tenantId: ""
+subscriptionId: ""
 clusterOidcIssuer: ""
-
-network:
-  addressSpace: 10.40.0.0/16
-  subnets:
-    cluster: 10.40.0.0/18
-    privateEndpoints: 10.40.64.0/24
-    GatewaySubnet: 10.40.65.0/27
 
 eventHubs:
   processingUnits: 1

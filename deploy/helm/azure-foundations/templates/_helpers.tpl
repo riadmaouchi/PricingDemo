@@ -23,3 +23,11 @@ annotations:
   serviceoperator.azure.com/reconcile-policy: detach-on-delete
 {{- end }}
 {{- end -}}
+
+{{- define "azure-foundations.resourceGroup" -}}
+/subscriptions/{{ required "subscriptionId is required (AZURE_SUBSCRIPTION_ID)" .Values.subscriptionId }}/resourceGroups/{{ include "azure-foundations.name" . }}
+{{- end -}}
+
+{{- define "azure-foundations.virtualNetwork" -}}
+{{ include "azure-foundations.resourceGroup" . }}/providers/Microsoft.Network/virtualNetworks/{{ include "azure-foundations.name" . }}
+{{- end -}}

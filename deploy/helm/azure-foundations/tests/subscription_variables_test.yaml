@@ -1,6 +1,6 @@
 suite: variables of the azure subscription
 templates:
-  - templates/network.yaml
+  - templates/key-vault.yaml
 release:
   name: azure-foundations
   namespace: pricing
@@ -8,6 +8,7 @@ set:
   environment: staging
   location: francecentral
   nameSuffix: abc12
+  subscriptionId: 00000000-0000-0000-0000-000000000000
   tenantId: 00000000-0000-0000-0000-000000000000
   clusterOidcIssuer: https://issuer.example.com/
 tests:
@@ -29,26 +30,12 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: AZURE_NAME_SUFFIX
-  - it: refuses a suffix that would not fit a key vault name
+  - it: refuses to render without a subscription
     set:
-      nameSuffix: "too-long-suffix"
+      subscriptionId: ""
     asserts:
       - failedTemplate:
-          errorPattern: 3 to 6 lower case
----
-suite: identities of the azure subscription
-templates:
-  - templates/key-vault.yaml
-release:
-  name: azure-foundations
-  namespace: pricing
-set:
-  environment: staging
-  location: francecentral
-  nameSuffix: abc12
-  tenantId: 00000000-0000-0000-0000-000000000000
-  clusterOidcIssuer: https://issuer.example.com/
-tests:
+          errorPattern: AZURE_SUBSCRIPTION_ID
   - it: refuses to render without a tenant
     set:
       tenantId: ""

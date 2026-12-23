@@ -11,7 +11,7 @@ metadata:
 spec:
   location: {{ $location }}
   owner:
-    name: {{ $name }}
+    armId: {{ include "azure-foundations.resourceGroup" $ }}
   sku:
     name: {{ $.Values.managedRedis.sku }}
   highAvailability: {{ $.Values.managedRedis.highAvailability }}

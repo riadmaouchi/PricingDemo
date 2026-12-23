@@ -30,7 +30,9 @@ public sealed record OptionQuoteLine(
     decimal? AskPrice,
     decimal? MarkPrice,
     double? MarkImpliedVolatility,
-    DateTimeOffset? QuotedAt);
+    DateTimeOffset? QuotedAt,
+    decimal? BidAmount = null,
+    decimal? AskAmount = null);
 
 public sealed class RecordMarket(IMarketRecorder recorder)
 {
@@ -59,6 +61,7 @@ public sealed class RecordMarket(IMarketRecorder recorder)
         string venue,
         DateTimeOffset quotedAt,
         IReadOnlyList<OptionQuoteLine> lines,
+        RecordedForward? forward,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(underlyingSymbol) || string.IsNullOrWhiteSpace(venue))
@@ -81,7 +84,10 @@ public sealed class RecordMarket(IMarketRecorder recorder)
                 line.AskPrice,
                 line.MarkPrice,
                 line.MarkImpliedVolatility is { } volatility && double.IsFinite(volatility) ? volatility : null,
-                RecordedOptionQuote.SecondOf(line.QuotedAt ?? quotedAt)))
+                RecordedOptionQuote.SecondOf(line.QuotedAt ?? quotedAt),
+                line.BidAmount,
+                line.AskAmount,
+                forward))
             .DistinctBy(sample => (sample.VenueSymbol, sample.SampledAt))
             .ToList();
         return samples.Count == 0 ? Task.FromResult(0) : recorder.RecordOptionQuotesAsync(samples, cancellationToken);

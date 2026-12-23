@@ -17,8 +17,10 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
     private const string InsertOptionQuotes =
         $"""
         INSERT INTO {MarketHistoryDatabaseSchema.Name}.{MarketHistoryDatabaseSchema.OptionQuotes}
-            (underlying_symbol, expiry_date, venue, venue_symbol, strike, "right", bid_price, ask_price, mark_price, mark_implied_volatility, sampled_at)
-        SELECT * FROM unnest(@underlyings, @expiries, @venues, @symbols, @strikes, @rights, @bids, @asks, @marks, @volatilities, @sampled)
+            (underlying_symbol, expiry_date, venue, venue_symbol, strike, "right", bid_price, ask_price, mark_price, mark_implied_volatility, sampled_at,
+             bid_amount, ask_amount, forward_price, forward_index_price, is_forward_futures_price)
+        SELECT * FROM unnest(@underlyings, @expiries, @venues, @symbols, @strikes, @rights, @bids, @asks, @marks, @volatilities, @sampled,
+            @bidAmounts, @askAmounts, @forwards, @forwardIndexes, @futuresForwards)
         ON CONFLICT DO NOTHING
         """;
 
@@ -74,6 +76,11 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
                 new NpgsqlParameter("marks", quotes.Select(quote => quote.MarkPrice).ToArray()),
                 new NpgsqlParameter("volatilities", quotes.Select(quote => quote.MarkImpliedVolatility).ToArray()),
                 new NpgsqlParameter("sampled", quotes.Select(quote => quote.SampledAt.ToUniversalTime()).ToArray()),
+                new NpgsqlParameter("bidAmounts", quotes.Select(quote => quote.BidAmount).ToArray()),
+                new NpgsqlParameter("askAmounts", quotes.Select(quote => quote.AskAmount).ToArray()),
+                new NpgsqlParameter("forwards", quotes.Select(quote => quote.Forward?.Price).ToArray()),
+                new NpgsqlParameter("forwardIndexes", quotes.Select(quote => quote.Forward?.IndexPrice).ToArray()),
+                new NpgsqlParameter("futuresForwards", quotes.Select(quote => quote.Forward?.IsFuturesPrice).ToArray()),
             ],
             cancellationToken);
 
@@ -149,7 +156,10 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
                 quote.AskPrice,
                 quote.MarkPrice,
                 quote.MarkImpliedVolatility,
-                quote.SampledAt)),
+                quote.SampledAt,
+                quote.BidAmount,
+                quote.AskAmount,
+                RecordedForward.Of(quote.ForwardPrice, quote.ForwardIndexPrice, quote.IsForwardFuturesPrice is true))),
         ];
     }
 }

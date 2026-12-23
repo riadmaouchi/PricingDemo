@@ -63,7 +63,7 @@ public sealed class FileSystemMarketArchiveTests : IDisposable
         var path = MarketArchivePath.Of(ArchivedKind.OptionSamples, "BTC", DateOnly.FromDateTime(Midnight.UtcDateTime));
         RecordedOptionQuote[] samples =
         [
-            new("BTC", new DateOnly(2026, 12, 25), "deribit", "BTC-25DEC26-100000-C", 100_000m, "Call", 0.0505m, 0.0510m, 0.0507m, 0.61, Midnight.AddSeconds(1)),
+            new("BTC", new DateOnly(2026, 12, 25), "deribit", "BTC-25DEC26-100000-C", 100_000m, "Call", 0.0505m, 0.0510m, 0.0507m, 0.61, Midnight.AddSeconds(1), 12.5m, 3m, new RecordedForward(100_250.1234567891m, 100_000m, true)),
             new("BTC", new DateOnly(2026, 12, 25), "okx", "BTC-USD-261225-100000-P", 100_000m, "Put", null, 3_250.5m, null, null, Midnight.AddSeconds(2)),
         ];
 
@@ -72,7 +72,9 @@ public sealed class FileSystemMarketArchiveTests : IDisposable
         archive.FullPathOf(path).ShouldEndWith(Path.Combine("kind=option-samples", "underlying=BTC", "day=2026-12-21", "part.parquet"));
         await using var file = File.OpenRead(archive.FullPathOf(path));
         var read = await ParquetSerializer.DeserializeAsync<ArchivedOptionSample>(file, cancellationToken: TestContext.Current.CancellationToken);
-        read.Schema.DataFields.Select(field => field.Name).ShouldBe(["underlying_symbol", "expiry_date", "venue", "venue_symbol", "strike", "right", "bid_price", "ask_price", "mark_price", "mark_implied_volatility", "sampled_at"]);
+        read.Schema.DataFields.Select(field => field.Name).ShouldBe(["underlying_symbol", "expiry_date", "venue", "venue_symbol", "strike", "right", "bid_price", "ask_price", "mark_price", "mark_implied_volatility", "sampled_at", "bid_amount", "ask_amount", "forward_price", "forward_index_price", "is_forward_futures_price"]);
+        read.Data.Select(sample => (sample.BidAmount, sample.AskAmount, sample.ForwardPrice, sample.ForwardIndexPrice, sample.IsForwardFuturesPrice))
+            .ShouldBe([(12.5m, 3m, 100_250.12345679m, 100_000m, true), (null, null, null, null, null)]);
         read.Data.Select(sample => (sample.UnderlyingSymbol, sample.Venue, sample.Strike, sample.Right)).ShouldBe([("BTC", "deribit", 100_000m, "Call"), ("BTC", "okx", 100_000m, "Put")]);
         read.Data.Select(sample => (sample.VenueSymbol, sample.ExpiryDate, sample.BidPrice, sample.AskPrice, sample.MarkPrice, sample.MarkImpliedVolatility, new DateTimeOffset(DateTime.SpecifyKind(sample.SampledAt, DateTimeKind.Utc))))
             .ShouldBe(

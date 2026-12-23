@@ -53,6 +53,28 @@ public sealed class RecordMarketTests
         new(symbol, 100_000m, "Call", bid, 0.06m, 0.055m, 0.6, quotedAt);
 
     [Fact]
+    public async Task A_sample_keeps_the_sizes_shown_and_the_forward_its_venue_quoted_with_the_chain()
+    {
+        var market = new RecordedMarket();
+
+        await new RecordMarket(market).RecordOptionChainAsync(
+            "BTC", new DateOnly(2026, 12, 25), "deribit", Morning, [Line("A", Morning) with { BidAmount = 12.5m, AskAmount = 3m }], new RecordedForward(100_250m, 100_000m, true), TestContext.Current.CancellationToken);
+
+        var sample = market.Quotes.ShouldHaveSingleItem();
+        (sample.BidAmount, sample.AskAmount, sample.Forward).ShouldBe((12.5m, 3m, new RecordedForward(100_250m, 100_000m, true)));
+    }
+
+    [Fact]
+    public void A_forward_without_a_price_or_its_index_is_no_forward()
+    {
+        RecordedForward.Of(100_250m, 100_000m, false).ShouldBe(new RecordedForward(100_250m, 100_000m, false));
+        RecordedForward.Of(null, 100_000m, true).ShouldBeNull();
+        RecordedForward.Of(100_250m, null, true).ShouldBeNull();
+        RecordedForward.Of(0m, 100_000m, true).ShouldBeNull();
+        RecordedForward.Of(100_250m, 0m, true).ShouldBeNull();
+    }
+
+    [Fact]
     public async Task A_venue_spot_tick_is_kept_as_quoted_and_a_tick_without_a_price_or_a_name_is_not()
     {
         var market = new RecordedMarket();
@@ -87,7 +109,7 @@ public sealed class RecordMarketTests
             Line(" ", Morning),
         };
 
-        var recorded = await record.RecordOptionChainAsync(" btc ", new DateOnly(2026, 12, 25), " Deribit ", Morning.AddMilliseconds(400), lines, TestContext.Current.CancellationToken);
+        var recorded = await record.RecordOptionChainAsync(" btc ", new DateOnly(2026, 12, 25), " Deribit ", Morning.AddMilliseconds(400), lines, null, TestContext.Current.CancellationToken);
 
         recorded.ShouldBe(6);
         market.Quotes.Select(quote => (quote.VenueSymbol, quote.SampledAt, quote.BidPrice)).ShouldBe(
@@ -108,11 +130,11 @@ public sealed class RecordMarketTests
         var market = new RecordedMarket();
         var record = new RecordMarket(market);
 
-        (await record.RecordOptionChainAsync("", new DateOnly(2026, 12, 25), "deribit", Morning, [Line("A", Morning)], TestContext.Current.CancellationToken)).ShouldBe(0);
-        (await record.RecordOptionChainAsync("BTC", new DateOnly(2026, 12, 25), " ", Morning, [Line("A", Morning)], TestContext.Current.CancellationToken)).ShouldBe(0);
-        (await record.RecordOptionChainAsync("BTC", new DateOnly(2026, 12, 25), "deribit", Morning, [], TestContext.Current.CancellationToken)).ShouldBe(0);
+        (await record.RecordOptionChainAsync("", new DateOnly(2026, 12, 25), "deribit", Morning, [Line("A", Morning)], null, TestContext.Current.CancellationToken)).ShouldBe(0);
+        (await record.RecordOptionChainAsync("BTC", new DateOnly(2026, 12, 25), " ", Morning, [Line("A", Morning)], null, TestContext.Current.CancellationToken)).ShouldBe(0);
+        (await record.RecordOptionChainAsync("BTC", new DateOnly(2026, 12, 25), "deribit", Morning, [], null, TestContext.Current.CancellationToken)).ShouldBe(0);
         market.OptionWrites.ShouldBe(0);
-        (await record.RecordOptionChainAsync("BTC", new DateOnly(2026, 12, 25), "deribit", Morning, [Line("A", Morning) with { MarkImpliedVolatility = double.NaN }], TestContext.Current.CancellationToken)).ShouldBe(1);
+        (await record.RecordOptionChainAsync("BTC", new DateOnly(2026, 12, 25), "deribit", Morning, [Line("A", Morning) with { MarkImpliedVolatility = double.NaN }], null, TestContext.Current.CancellationToken)).ShouldBe(1);
 
         market.Quotes.ShouldHaveSingleItem().MarkImpliedVolatility.ShouldBeNull();
     }

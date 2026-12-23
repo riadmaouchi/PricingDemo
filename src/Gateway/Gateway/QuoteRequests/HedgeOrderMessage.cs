@@ -1,0 +1,48 @@
+using System.Globalization;
+using Quoting.Contracts;
+
+namespace Gateway.QuoteRequests;
+
+public sealed record HedgeOrderMessage(
+    string OrderId,
+    string UnderlyingSymbol,
+    string Side,
+    string Units,
+    string Strategy,
+    long StartsAtUnixMilliseconds,
+    long EndsAtUnixMilliseconds,
+    string? LimitPrice,
+    string State,
+    string Filled,
+    string? AveragePrice,
+    string? ArrivalPrice,
+    string? TimeWeightedPrice,
+    string BenchmarkSource,
+    int SliceCount,
+    string? Refusal,
+    string[] Actions)
+{
+    public static HedgeOrderMessage Of(HedgeOrderView view) =>
+        new(
+            view.OrderId.ToString(),
+            view.Terms?.UnderlyingSymbol ?? string.Empty,
+            view.Terms?.Side ?? string.Empty,
+            WireOf(view.Terms?.Units ?? 0m),
+            view.Terms?.Strategy ?? string.Empty,
+            view.Terms?.StartsAt.ToUnixTimeMilliseconds() ?? 0,
+            view.Terms?.EndsAt.ToUnixTimeMilliseconds() ?? 0,
+            OptionalWireOf(view.Terms?.LimitPrice),
+            view.State,
+            WireOf(view.Filled),
+            OptionalWireOf(view.AveragePrice),
+            OptionalWireOf(view.ArrivalPrice),
+            OptionalWireOf(view.TimeWeightedPrice),
+            view.BenchmarkSource,
+            view.Slices.Count,
+            view.Refusal,
+            [.. view.Actions ?? []]);
+
+    private static string WireOf(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
+
+    private static string? OptionalWireOf(decimal? amount) => amount is { } value ? WireOf(value) : null;
+}

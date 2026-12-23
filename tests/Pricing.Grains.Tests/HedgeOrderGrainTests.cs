@@ -1,5 +1,6 @@
 using Pricing.Contracts;
 using Quoting.Contracts;
+using Quoting.Grains;
 
 namespace Pricing.Grains.Tests;
 
@@ -212,5 +213,56 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
         var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
 
         await Should.ThrowAsync<ArgumentException>(() => order.StartAsync(TermsOf("CASECOIN", strategy, 1m, TimeSpan.FromMinutes(1)) with { Side = side }));
+    }
+
+    [Fact]
+    public async Task A_started_order_is_listed_by_the_desk_and_says_what_the_trader_may_do_with_it_now()
+    {
+        await QuotedAsync("LISTEDCOIN", 50_000);
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var orderId = Guid.NewGuid();
+        var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(orderId);
+
+        var started = await order.StartAsync(TermsOf("LISTEDCOIN", "Twap", 2m, TimeSpan.FromHours(1)));
+        var paused = await order.PauseAsync("alice");
+        var cancelled = await order.CancelAsync("alice");
+
+        (await desk.DescribeHedgeOrdersAsync()).ShouldContain(orderId);
+        started.Actions.ShouldBe(["Pause", "Cancel"]);
+        paused.Actions.ShouldBe(["Resume", "Cancel"]);
+        cancelled.Actions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_refused_order_is_not_listed_by_the_desk()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var orderId = Guid.NewGuid();
+
+        var refused = await fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(orderId).StartAsync(TermsOf("REFUSEDCOIN", "Twap", 0m, TimeSpan.FromHours(1)));
+
+        refused.State.ShouldBe("Refused");
+        refused.Actions.ShouldBeEmpty();
+        (await desk.DescribeHedgeOrdersAsync()).ShouldNotContain(orderId);
+    }
+
+    [Fact]
+    public async Task The_desk_lists_its_latest_hedge_orders_newest_first_each_once()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var orderIds = Enumerable.Range(0, QuoteBlotterGrain.KeptHedgeOrders + 1).Select(_ => Guid.NewGuid()).ToArray();
+
+        foreach (var orderId in orderIds)
+        {
+            await desk.FollowHedgeOrderAsync(orderId);
+        }
+
+        await desk.FollowHedgeOrderAsync(orderIds[^1]);
+
+        var listed = await desk.DescribeHedgeOrdersAsync();
+        listed.Count.ShouldBe(QuoteBlotterGrain.KeptHedgeOrders);
+        listed[0].ShouldBe(orderIds[^1]);
+        listed.ShouldNotContain(orderIds[0]);
+        listed.Distinct().Count().ShouldBe(listed.Count);
     }
 }

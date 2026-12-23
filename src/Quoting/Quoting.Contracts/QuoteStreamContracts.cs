@@ -328,6 +328,12 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
     [Alias("HedgeSlice")]
     Task<HedgeOutcome> HedgeSliceAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, string decidedBy);
 
+    [Alias("FollowHedgeOrder")]
+    Task FollowHedgeOrderAsync(Guid orderId);
+
+    [Alias("HedgeOrders")]
+    Task<IReadOnlyList<Guid>> DescribeHedgeOrdersAsync();
+
     [Orleans.Concurrency.AlwaysInterleave]
     [Alias("IsQuotingHalted")]
     Task<bool> IsQuotingHaltedAsync();
@@ -409,7 +415,8 @@ public sealed record HedgeOrderView(
     [property: Id(6)] decimal? TimeWeightedPrice,
     [property: Id(7)] IReadOnlyList<DeskHedgeLine> Slices,
     [property: Id(8)] string? Refusal,
-    [property: Id(9)] string BenchmarkSource = nameof(HedgeBenchmarkSource.OwnSamples));
+    [property: Id(9)] string BenchmarkSource = nameof(HedgeBenchmarkSource.OwnSamples),
+    [property: Id(10)] IReadOnlyList<string>? Actions = null);
 
 public enum HedgeBenchmarkSource
 {

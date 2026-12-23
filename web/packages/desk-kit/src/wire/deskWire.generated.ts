@@ -101,6 +101,26 @@ export type DeskVolatilityMarksRevisionMessage = {
   Reason: string | null;
 };
 
+export type HedgeOrderMessage = {
+  OrderId: string;
+  UnderlyingSymbol: string;
+  Side: string;
+  Units: string;
+  Strategy: string;
+  StartsAtUnixMilliseconds: number;
+  EndsAtUnixMilliseconds: number;
+  LimitPrice: string | null;
+  State: string;
+  Filled: string;
+  AveragePrice: string | null;
+  ArrivalPrice: string | null;
+  TimeWeightedPrice: string | null;
+  BenchmarkSource: string;
+  SliceCount: number;
+  Refusal: string | null;
+  Actions: string[];
+};
+
 export type HedgeOutcomeMessage = {
   IsExecuted: boolean;
   Refusal: string | null;
@@ -345,10 +365,13 @@ export type QuoteRequestHubInvocations = {
   ) => QuoteAcceptanceMessage;
   AdjustAutomaticPricing: (requestId: string, halfSpreadInTicks: number, skewInTicks: number) => void;
   Cancel: (requestId: string) => void;
+  CancelHedgeOrder: (orderId: string) => HedgeOrderMessage;
   DescribeAutoPricingRules: () => AutoPricingRulesMessage;
   DescribeDesk: () => DeskQuotingMessage;
+  DescribeHedgeOrders: () => HedgeOrderMessage[];
   HaltQuoting: (reason: string) => number;
   Hedge: (underlyingSymbol: string, side: string, units: string) => HedgeOutcomeMessage;
+  PauseHedgeOrder: (orderId: string) => HedgeOrderMessage;
   PriceByLeg: (requestId: string, legs: LegQuoteMessage[]) => void;
   PriceManually: (requestId: string, bid: string | null, ask: string | null) => void;
   Pull: (requestId: string) => void;
@@ -372,10 +395,19 @@ export type QuoteRequestHubInvocations = {
     hedgesDelta: boolean,
   ) => QuoteStreamMessage;
   Resume: (requestId: string) => void;
+  ResumeHedgeOrder: (orderId: string) => HedgeOrderMessage;
   ResumeQuoting: () => void;
   SetAutoPricingRules: (rules: AutoPricingRuleMessage[]) => string | null;
   SetClientTier: (clientId: string, tier: string | null) => string | null;
   ShiftVolatility: (requestId: string, volatilityPoints: number) => void;
+  StartHedgeOrder: (
+    underlyingSymbol: string,
+    side: string,
+    units: string,
+    strategy: string,
+    durationInMinutes: number,
+    limitPrice: string | null,
+  ) => HedgeOrderMessage;
 };
 
 export type QuoteRequestHubStreams = {

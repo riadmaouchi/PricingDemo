@@ -238,7 +238,7 @@ flowchart LR
 | Topic | Guarantee | Producer | Consumers |
 |---|---|---|---|
 | `market-data.venue-spot-ticks` | Latest value only | Feeder (every replica) | Silo (`VenueSpotTickHandler` → `UnderlyingGrain`) |
-| `market-data.venue-traded-volume` | Latest value only, one message per finished second | Feeder (every replica) | Silo (`VenueTradedSecondHandler` → `UnderlyingGrain`, one delivery per venue second); the market history and the simulated hedge venue follow (decision 0055) |
+| `market-data.venue-traded-volume` | Latest value only, one message per finished second | Feeder (every replica) | Silo (`VenueTradedSecondHandler` → `UnderlyingGrain`, one delivery per venue second), then the hedge orders (POV and resting, decision 0055); the market history follows |
 | `market-data.option-chain-quotes` | Latest value only | Feeder (every replica) | Silo (`OptionChainQuotesTickHandler` → `UnderlyingGrain` → `OptionChainGrain`) |
 | `instruments.option-chain-listed` | Durable | Instruments (outbox) | — (audit, future consumers; decision 0036) |
 | `instruments.option-chain-revised` | Durable | Instruments (outbox) | Silo (`OptionChainRevisedHandler`: chains reload their composition) |

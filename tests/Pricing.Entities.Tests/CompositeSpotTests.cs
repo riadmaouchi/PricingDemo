@@ -144,4 +144,20 @@ public sealed class CompositeSpotTests
         spot.IndexAt(Now)?.Price.ShouldBe(composite!.Value);
         (spot.IndexAt(Now) is null).ShouldBe(composite is null);
     }
+
+    [Fact]
+    public void A_price_in_tether_is_worth_the_tether_basis_in_dollars_nothing_once_depegged_and_a_dollar_without_a_fresh_basis()
+    {
+        var now = new DateTimeOffset(2026, 12, 23, 10, 0, 0, TimeSpan.Zero);
+        var spot = new CompositeSpot(TimeSpan.FromSeconds(5));
+
+        spot.DollarsPerPriceOf("binance", now).ShouldBe(1);
+        spot.ApplyBasis(new StablecoinBasis(0.998, now));
+        spot.DollarsPerPriceOf("binance", now).ShouldBe(0.998);
+        spot.DollarsPerPriceOf("coinbase", now).ShouldBe(1);
+        spot.DollarsPerPriceOf("binance", now + StablecoinBasis.Staleness + TimeSpan.FromSeconds(1)).ShouldBe(1);
+        spot.ApplyBasis(new StablecoinBasis(0.99, now.AddSeconds(1)));
+        spot.DollarsPerPriceOf("binance", now.AddSeconds(1)).ShouldBeNull();
+        spot.DollarsPerPriceOf("coinbase", now.AddSeconds(1)).ShouldBe(1);
+    }
 }

@@ -28,15 +28,17 @@ public sealed class CompositeSpot(TimeSpan venueQuoteStalenessThreshold)
         }
     }
 
-    private double? DollarPriceOf(VenueSpotQuote quote, DateTimeOffset now)
+    public double? DollarsPerPriceOf(string venue, DateTimeOffset now)
     {
-        if (!VenueQuoteCurrency.IsQuotedInStablecoin(quote.Venue) || Basis is not { } basis || !basis.IsFreshAt(now))
+        if (!VenueQuoteCurrency.IsQuotedInStablecoin(venue) || Basis is not { } basis || !basis.IsFreshAt(now))
         {
-            return quote.Price;
+            return 1;
         }
 
-        return basis.IsDepegged ? null : quote.Price * basis.DollarsPerToken;
+        return basis.IsDepegged ? null : basis.DollarsPerToken;
     }
+
+    private double? DollarPriceOf(VenueSpotQuote quote, DateTimeOffset now) => quote.Price * DollarsPerPriceOf(quote.Venue, now);
 
     public bool Record(VenueSpotQuote quote) => Record(quote, quote.QuotedAt);
 

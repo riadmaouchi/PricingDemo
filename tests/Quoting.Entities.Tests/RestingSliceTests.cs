@@ -72,4 +72,18 @@ public sealed class RestingSliceTests
         Should.Throw<RestingSliceRefusedException>(() => RestingSlice.Rest(HedgeSide.Buy, (decimal)units, (decimal)(limit ?? 0), (decimal?)shown)).Refusal.ShouldBe(refusal);
         RestingSlice.RefusalOf(1m, 100m, 1m).ShouldBeNull();
     }
+
+    [Fact]
+    public void A_restored_slice_goes_on_from_what_it_had_filled_and_still_showed()
+    {
+        var iceberg = RestingSlice.Restored(HedgeSide.Buy, 3m, 100m, 1m, 1.5m, 0.5m);
+
+        (iceberg.Filled, iceberg.Shown, iceberg.Hidden, iceberg.IsIceberg).ShouldBe((1.5m, 0.5m, 1m, true));
+        iceberg.MatchAgainst(TradeAt(99m, 10m))!.Value.Units.ShouldBe(0.5m);
+        iceberg.MatchAgainst(TradeAt(99m, 10m, 1))!.Value.Units.ShouldBe(1m);
+        iceberg.IsDone.ShouldBeTrue();
+
+        RestingSlice.Restored(HedgeSide.Buy, 3m, 100m, null, 1m, null).Shown.ShouldBe(2m);
+        RestingSlice.Restored(HedgeSide.Buy, 3m, 100m, 1m, 2.75m, null).Shown.ShouldBe(0.25m);
+    }
 }

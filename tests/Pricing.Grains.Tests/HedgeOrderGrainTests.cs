@@ -381,4 +381,48 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
 
         (refused.State, refused.Refusal).ShouldBe(("Refused", "ParticipationRateOutOfRange"));
     }
+
+    [Fact]
+    public async Task A_resting_iceberg_fills_at_its_limit_only_when_the_venues_trade_through_it_and_comes_back_with_what_it_showed()
+    {
+        await QuotedAsync("RESTCOIN", 50_000);
+        var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("RESTCOIN");
+        var rested = DateTimeOffset.FromUnixTimeSeconds(TestClock.Current.GetUtcNow().ToUnixTimeSeconds() - 20);
+        await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("kraken", rested.AddSeconds(-1), 9, 49_000, 49_000, 49_000, 1));
+        await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("kraken", rested.AddSeconds(1), 5, 49_900, 50_000, 49_950, 3));
+        await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("kraken", rested.AddSeconds(2), 10, 49_800, 50_000, 49_900, 4));
+        await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("coinbase", rested.AddSeconds(3), 0.4, 49_850, 49_950, 49_900, 1));
+        var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        var terms = TermsOf("RESTCOIN", "Resting", 3m, TimeSpan.FromMinutes(10)) with { Side = "Buy", LimitPrice = 49_900m, ShownSize = 1m, StartsAt = rested };
+
+        var started = await order.StartAsync(terms);
+        var filled = await UntilAsync(order, view => view.Filled > 0m);
+        await order.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+        await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("kraken", DateTimeOffset.FromUnixTimeSeconds(TestClock.Current.GetUtcNow().ToUnixTimeSeconds()), 10, 49_000, 49_100, 49_050, 2));
+        var filledAgain = await UntilAsync(order, view => view.Slices.Count > 1);
+
+        try
+        {
+            started.State.ShouldBe("Working");
+            (filled.Filled, filled.AveragePrice).ShouldBe((1.4m, 49_900m));
+            filledAgain.Slices.Select(slice => (slice.Units, slice.Price, slice.Venue)).ShouldBe([(1.4m, 49_900m, "simulated"), (0.6m, 49_900m, "simulated")]);
+        }
+        finally
+        {
+            var cancelled = await order.CancelAsync("alice");
+            await fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).ReleaseExposureAsync([new DeskChainGreeks("RESTCOIN", DateOnly.MaxValue, cancelled.Filled * 49_900m, 0m)]);
+        }
+    }
+
+    [Fact]
+    public async Task A_resting_order_that_would_cross_the_market_is_refused()
+    {
+        await QuotedAsync("RESTCROSSCOIN", 50_000);
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("RESTCROSSCOIN").RecordVenueTradedSecondAsync(new TradedSecondReading("kraken", TestClock.Current.GetUtcNow().AddSeconds(-3), 1, 50_000, 50_000, 50_000, 1));
+
+        var refused = await fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid())
+            .StartAsync(TermsOf("RESTCROSSCOIN", "Resting", 1m, TimeSpan.FromMinutes(5)) with { Side = "Buy", LimitPrice = 50_100m });
+
+        (refused.State, refused.Refusal).ShouldBe(("Refused", "LimitCrossesTheMarket"));
+    }
 }

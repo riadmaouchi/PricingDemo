@@ -328,6 +328,9 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
     [Alias("HedgeSlice")]
     Task<HedgeOutcome> HedgeSliceAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, string decidedBy);
 
+    [Alias("BookRestingFill")]
+    Task<HedgeOutcome> BookRestingFillAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, decimal price, string decidedBy);
+
     [Alias("FollowHedgeOrder")]
     Task FollowHedgeOrderAsync(Guid orderId);
 
@@ -407,7 +410,8 @@ public sealed record HedgeOrderTerms(
     [property: Id(5)] DateTimeOffset EndsAt,
     [property: Id(6)] decimal? LimitPrice,
     [property: Id(7)] string DecidedBy,
-    [property: Id(8)] decimal ParticipationRate = 0m);
+    [property: Id(8)] decimal ParticipationRate = 0m,
+    [property: Id(9)] decimal? ShownSize = null);
 
 [GenerateSerializer]
 [Immutable]

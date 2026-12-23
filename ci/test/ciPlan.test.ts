@@ -43,7 +43,7 @@ describe("CI plan", () => {
   });
 
   it("runs for the desk, the deployment and the documentation only what they can break", () => {
-    assert.deepEqual(planOf(["web/src/App.tsx"]), { ...nothing, groups: ["quality", "desk", "platform", "static"], mutatesDesk: true, mutatedDeskFiles: "src/App.tsx", builds: true });
+    assert.deepEqual(planOf(["web/apps/cockpit/src/App.tsx"]), { ...nothing, groups: ["quality", "desk", "platform", "static"], mutatesDesk: true, mutatedDeskFiles: "apps/cockpit/src/App.tsx", builds: true });
     assert.deepEqual(groupsOf(["web/nginx.conf"]), ["quality", "desk", "images", "platform", "static"]);
     assert.deepEqual(groupsOf(["deploy/helm/pricing-platform/values.yaml"]), ["quality", "deployment", "platform", "static"]);
     assert.ok(groupsOf(["src/Gateway/Gateway/Program.cs"]).includes("platform"));
@@ -55,13 +55,13 @@ describe("CI plan", () => {
   });
 
   it("reads the changed files and the scope from the command line, and plans a merge on main without .NET mutation", () => {
-    assert.deepEqual(planOfCommandLine(["changes", "proposed"], "web/src/App.tsx\n\n", readJson).groups, ["quality", "desk", "platform", "static"]);
+    assert.deepEqual(planOfCommandLine(["changes", "proposed"], "web/apps/cockpit/src/App.tsx\n\n", readJson).groups, ["quality", "desk", "platform", "static"]);
     assert.ok(!planOfCommandLine(["changes", "merged"], "src/Pricing/Pricing.Entities/OptionChain.cs\n", readJson).groups.includes("mutation"));
     assert.deepEqual(planOfCommandLine(["everything", "merged"], "", readJson).groups, allGroups);
   });
 
   it("prints the plan as JSON from the command", () => {
-    const output = execFileSync(process.execPath, [new URL("../plan/ciPlanCommand.ts", import.meta.url).pathname, "changes", "proposed"], { input: "web/src/App.tsx\n" });
+    const output = execFileSync(process.execPath, [new URL("../plan/ciPlanCommand.ts", import.meta.url).pathname, "changes", "proposed"], { input: "web/apps/cockpit/src/App.tsx\n" });
     assert.deepEqual(JSON.parse(output.toString()).groups, ["quality", "desk", "platform", "static"]);
   });
 
@@ -106,7 +106,7 @@ describe("CI plan", () => {
   });
 
   it("runs after a merge only the tests and the images, since its pull request proved the rest and the night runs it again", () => {
-    for (const changed of [["web/src/App.tsx"], [".github/workflows/ci.yml"], ["src/Gateway/Gateway/Program.cs"], ["deploy/helm/pricing-platform/values.yaml"]]) {
+    for (const changed of [["web/apps/cockpit/src/App.tsx"], [".github/workflows/ci.yml"], ["src/Gateway/Gateway/Program.cs"], ["deploy/helm/pricing-platform/values.yaml"]]) {
       const merged = afterMerge(planOf(changed), changed);
       assert.ok(merged.groups.every((group) => group === "quality" || group === "images"), `${changed[0]}: ${merged.groups.join(",")}`);
       assert.equal(merged.mutatesDesk, false, changed[0]);
@@ -116,16 +116,45 @@ describe("CI plan", () => {
   });
 
   it("mutates on a pull request only the desk sources it changes, or the subject of a changed test", () => {
-    assert.deepEqual(deskFilesToMutate(["web/src/quotes/strategies.ts", "web/src/chains/traderBoard.test.ts", "web/src/quotes/strategies.test.ts", "docs/desk.md"]), ["src/chains/traderBoard.ts", "src/quotes/strategies.ts"]);
-    assert.deepEqual(deskFilesToMutate(["web/src/i18n/messages.ts", "web/src/wire/deskWire.generated.ts", "web/src/main.tsx", "web/src/testSetup.ts", "web/src/shell/deskTheme.ts", "web/src/shell/gridModules.ts", "web/src/index.css", "web/package.json"]), []);
-    assert.deepEqual(deskFilesToMutate(["web/src/desk.integration.test.tsx", "web/src/quotes/strategies.ts"], (path) => path !== "src/desk.integration.tsx"), ["src/quotes/strategies.ts"]);
-    const messagesOnly = planOf(["web/src/i18n/messages.ts"]);
+    assert.deepEqual(
+      deskFilesToMutate([
+        "web/packages/desk-kit/src/quotes/strategies.ts",
+        "web/packages/desk-kit/src/chains/traderBoard.test.ts",
+        "web/apps/cockpit/src/quotes/QuoteBlotter.test.tsx",
+        "web/apps/client/src/client/SimpleChain.tsx",
+        "docs/desk.md",
+      ]),
+      ["apps/client/src/client/SimpleChain.tsx", "apps/cockpit/src/quotes/QuoteBlotter.tsx", "packages/desk-kit/src/chains/traderBoard.ts", "packages/desk-kit/src/quotes/strategies.ts"],
+    );
+    assert.deepEqual(
+      deskFilesToMutate([
+        "web/packages/desk-kit/src/i18n/messages.ts",
+        "web/packages/desk-kit/src/wire/deskWire.generated.ts",
+        "web/apps/cockpit/src/main.tsx",
+        "web/testSetup.ts",
+        "web/packages/desk-kit/src/shell/deskTheme.ts",
+        "web/packages/desk-kit/src/shell/gridModules.ts",
+        "web/packages/desk-kit/src/components/ui/popover.tsx",
+        "web/packages/desk-kit/src/styles.css",
+        "web/package.json",
+      ]),
+      [],
+    );
+    assert.deepEqual(
+      deskFilesToMutate(["web/integration/desk.integration.test.tsx", "web/packages/desk-kit/src/quotes/strategies.ts"]),
+      ["packages/desk-kit/src/quotes/strategies.ts"],
+    );
+    assert.deepEqual(
+      deskFilesToMutate(["web/apps/cockpit/src/shell/deskShortcuts.test.ts"], (path) => path !== "apps/cockpit/src/shell/deskShortcuts.ts"),
+      [],
+    );
+    const messagesOnly = planOf(["web/packages/desk-kit/src/i18n/messages.ts"]);
     assert.ok(messagesOnly.groups.includes("desk") && !messagesOnly.mutatesDesk);
   });
 
   it("mutates one canary desk file for a change of the pipeline, and the desk files it also changes", () => {
     assert.equal(planOf(["ci/src/index.ts"]).mutatedDeskFiles, pipelineDeskCanaryFile);
-    assert.equal(planOf([".github/workflows/ci.yml", "web/src/quotes/strategies.ts"]).mutatedDeskFiles, "src/quotes/strategies.ts");
+    assert.equal(planOf([".github/workflows/ci.yml", "web/packages/desk-kit/src/quotes/strategies.ts"]).mutatedDeskFiles, "packages/desk-kit/src/quotes/strategies.ts");
   });
 
   it("mutates the whole desk every night and every week, the night keeping the baseline every pull request starts from", () => {
@@ -156,7 +185,7 @@ describe("CI plan", () => {
   it("builds the code first whenever a change can break its compilation, never for documentation alone", () => {
     assert.equal(buildsCode(["docs/architecture.md", "README.md"]), false);
     assert.equal(buildsCode(["deploy/helm/pricing-platform/values.yaml"]), false);
-    for (const path of ["src/Gateway/Gateway/Program.cs", "tests/Gateway.Tests/OptionChainHubTests.cs", "web/src/App.tsx", "benchmarks/Pricing.Benchmarks/Program.cs", "Directory.Packages.props", "ci/src/index.ts", ".github/workflows/ci.yml"]) {
+    for (const path of ["src/Gateway/Gateway/Program.cs", "tests/Gateway.Tests/OptionChainHubTests.cs", "web/apps/cockpit/src/App.tsx", "benchmarks/Pricing.Benchmarks/Program.cs", "Directory.Packages.props", "ci/src/index.ts", ".github/workflows/ci.yml"]) {
       assert.equal(buildsCode([path]), true, path);
     }
     assert.equal(planOf(["tests/Gateway.Tests/OptionChainHubTests.cs"]).builds, true);
@@ -164,7 +193,7 @@ describe("CI plan", () => {
   });
 
   it("analyses main with the coverage of every test project, since an analysis of main replaces the coverage of the whole branch", () => {
-    const deskOnly = ["web/src/App.tsx"];
+    const deskOnly = ["web/apps/cockpit/src/App.tsx"];
     const gatewayOnly = ["src/Gateway/Gateway/Program.cs"];
 
     assert.ok(afterMerge(planOf(deskOnly), deskOnly).groups.includes("quality"));
@@ -178,7 +207,7 @@ describe("CI plan", () => {
   });
 
   it("never runs the .NET contracts for the desk", () => {
-    assert.ok(!groupsOf(["web/src/App.tsx", "docs/desk.md"]).includes("contracts"));
+    assert.ok(!groupsOf(["web/apps/cockpit/src/App.tsx", "docs/desk.md"]).includes("contracts"));
   });
 
   it("starts no mutation job for a project without mutation testing", () => {
@@ -202,7 +231,7 @@ describe("CI plan", () => {
   });
 
   it("analyses every change of code with its coverage, and never the documentation", () => {
-    assert.ok(groupsOf(["web/src/App.tsx"]).includes("quality"));
+    assert.ok(groupsOf(["web/apps/cockpit/src/App.tsx"]).includes("quality"));
     assert.ok(groupsOf(["src/Gateway/Gateway/Program.cs"]).includes("quality"));
     assert.ok(!groupsOf(["docs/domain.md", "README.md"]).includes("quality"));
   });

@@ -163,3 +163,4 @@ The weekly `stability` group (`stabilityTests` in `ci/src/index.ts`) runs every 
 
 The weekly `stability` group also publishes every service twice from the same commit, the second time with nothing reused from the first (`reproducibleServiceBuilds`), and compares the digests of what `dotnet publish` produced (`reproducibilityVerdict` in `ci/src/reproducibility.ts`); a service whose two builds differ fails the group with both digests. The chiseled base is left out on purpose: it is cut again from the Ubuntu archive every day, so its digest changes with the archive, not with our code.
 
+The shadcn components vendored in `packages/desk-kit/src/components/ui` are not mutated, like generated code: they are not ours (lint is relaxed there for the same reason). Moving the desk into workspaces (decision 0050) brought their 112 survivors into the score of a pull request for the first time; the decision to leave them out was taken with the maintainer on 23 December 2026.

@@ -61,14 +61,14 @@ const simulatedPlatformHost = "pricing.localtest.me";
 
 const qualityExclusions = [
   "**/Persistence/Migrations/**",
-  "web/src/wire/*.generated.ts",
-  "web/src/components/ui/**",
+  "web/packages/desk-kit/src/wire/*.generated.ts",
+  "web/packages/desk-kit/src/components/ui/**",
   "deploy/cluster-api/local-path-storage.yaml",
   "**/bin/**",
   "**/obj/**",
   "web/coverage/**",
 ];
-const qualityTestInclusions = ["web/e2e/**", "web/stories-visual/**", "web/src/**/*.test.ts", "web/src/**/*.test.tsx", "web/src/**/*.testkit.ts", "web/src/testSetup.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
+const qualityTestInclusions = ["web/e2e/**", "web/stories-visual/**", "web/{packages,apps}/*/src/**/*.test.ts", "web/{packages,apps}/*/src/**/*.test.tsx", "web/{packages,apps}/*/src/**/*.testkit.ts", "web/integration/**", "web/testSetup*.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
 const parallelTestProcesses = 4;
 const isTested = (project: string, testedProjects: string) => testedProjects === "*" || testedProjects.split(",").includes(project);
 const keptReports: {
@@ -80,6 +80,9 @@ const keptReports: {
 let deskTestedOnce: Promise<Container> | undefined;
 let writtenStoryReferences: Directory | undefined;
 let storyReferenceDifferences: Directory | undefined;
+const mutationFailureOf = (output: string) =>
+  output.split("\n").filter((line) => /mutation score|breaking threshold/i.test(line)).slice(-2).join("\n") || "desk mutation failed";
+
 const testProjectsWithTheirOwnCheck = new Set(["Pricing.Grains.Tests", "Concurrency.Tests"]);
 const testProjectsNeedingContainers = [".IntegrationTests", ".ContractTests"];
 
@@ -996,11 +999,15 @@ export class PricingPlatform {
 
   @func()
   webMutationTests(baseline?: Directory, mutatedFiles = "*"): Directory {
+    return this.webMutationRun(baseline, mutatedFiles, ReturnType.Success).directory("/web/reports");
+  }
+
+  private webMutationRun(baseline: Directory | undefined, mutatedFiles: string, expect: ReturnType): Container {
     const workspace = baseline
       ? this.webWorkspace().withDirectory("/web/reports", baseline, { include: ["stryker-incremental.json"] })
       : this.webWorkspace();
     const onlyChangedFiles = mutatedFiles === "*" ? [] : ["--mutate", mutatedFiles, "--ignoreStatic"];
-    return workspace.withExec(["npm", "run", "test:mutation", "--", "--concurrency", `${parallelTestProcesses}`, ...onlyChangedFiles]).directory("/web/reports");
+    return workspace.withExec(["npm", "run", "test:mutation", "--", "--concurrency", `${parallelTestProcesses}`, ...onlyChangedFiles], { expect });
   }
 
   @func()
@@ -1083,7 +1090,12 @@ export class PricingPlatform {
     let passed = true;
     let detail = "";
     try {
-      reports = await this.deskCheckedReports(baseline, mutates, mutatedFiles);
+      const checked = await this.deskCheckedReports(baseline, mutates, mutatedFiles);
+      reports = checked.reports;
+      if (checked.mutationFailure) {
+        passed = false;
+        detail = checked.mutationFailure;
+      }
     } catch (deskError) {
       passed = false;
       detail = deskError instanceof Error ? deskError.message : String(deskError);
@@ -1103,17 +1115,18 @@ export class PricingPlatform {
     return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary("desk", passed, detail, []));
   }
 
-  private async deskCheckedReports(baseline: Directory, mutates: boolean, mutatedFiles: string): Promise<Directory> {
+  private async deskCheckedReports(baseline: Directory, mutates: boolean, mutatedFiles: string): Promise<{ reports: Directory; mutationFailure?: string }> {
     const checked = Promise.all([this.webChecks(), this.webSecurityHeaders()]);
     checked.catch(() => undefined);
     const testReports = dag.directory().withDirectory("desk-tests", (await this.deskTested()).directory("/web/test-reports"));
     if (!mutates) {
       await checked;
-      return testReports;
+      return { reports: testReports };
     }
-    const reports = this.webMutationTests(baseline, mutatedFiles);
-    await Promise.all([checked, reports.sync()]);
-    return reports.withDirectory("desk-tests", testReports.directory("desk-tests"));
+    const mutation = this.webMutationRun(baseline, mutatedFiles, ReturnType.Any);
+    const [, exitCode] = await Promise.all([checked, mutation.exitCode()]);
+    const reports = mutation.directory("/web/reports").withDirectory("desk-tests", testReports.directory("desk-tests"));
+    return exitCode === 0 ? { reports } : { reports, mutationFailure: mutationFailureOf(await mutation.stdout()) };
   }
 
   @func()

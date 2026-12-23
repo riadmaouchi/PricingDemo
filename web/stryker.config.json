@@ -2,16 +2,18 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "vitest",
   "mutate": [
-    "src/**/*.ts",
-    "!src/**/*.test.ts",
-    "!src/**/*.generated.ts",
-    "!src/**/*.testkit.ts",
-    "!src/testSetup.ts",
-    "!src/main.tsx",
-    "!src/i18n/messages.ts",
-    "!src/shell/gridTheme.ts",
-    "!src/shell/gridModules.ts",
-    "!src/shell/deskTheme.ts"
+    "packages/*/src/**/*.ts",
+    "apps/*/src/**/*.ts",
+    "!**/*.test.ts",
+    "!**/*.generated.ts",
+    "!**/*.testkit.ts",
+    "!testSetup.ts",
+    "!apps/cockpit/src/main.tsx",
+    "!packages/desk-kit/src/i18n/messages.ts",
+    "!packages/desk-kit/src/shell/gridTheme.ts",
+    "!packages/desk-kit/src/shell/gridModules.ts",
+    "!packages/desk-kit/src/shell/deskTheme.ts",
+    "!packages/desk-kit/src/components/ui/**"
   ],
   "reporters": ["clear-text", "progress", "html"],
   "thresholds": {

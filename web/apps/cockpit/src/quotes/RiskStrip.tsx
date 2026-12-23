@@ -1,0 +1,220 @@
+import { compositeSpotOf } from "@pricing/desk-kit/desk/spotIndex";
+import { describeVenues, useVenueHealth } from "@pricing/desk-kit/desk/venueHealth";
+import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
+import { alertArrivals, type BrowserAlerts, notificationAlerts } from "@pricing/desk-kit/quotes/browserAlerts";
+import { useDeskQuoteRequests } from "@pricing/desk-kit/quotes/deskQuoteRequests";
+import type { DeskQuotingMessage } from "@pricing/desk-kit/quotes/quoteStreams";
+import { useNow } from "@pricing/desk-kit/shell/useNow";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
+import { useTraderPresence } from "../shell/traderPresence";
+import { deltaHedgeOf, hedgeUnitsOf } from "./deltaHedge";
+import { HaltQuoting } from "./HaltQuoting";
+import { type LimitLevel, limitKeyOf, limitsRisenOf, limitUsagesOf } from "./limitUsage";
+import "./RiskStrip.css";
+
+addCockpitViewMessages();
+
+const riskRefreshInMilliseconds = 3_000;
+
+const noTraderPresentReason = "reason:noTraderPresent";
+
+type HedgeProposalProps = {
+  underlyingSymbol: string;
+  dollarDelta: number;
+  readVenueHealth: typeof describeVenues;
+  onHedged: () => void;
+};
+
+function HedgeProposal({ underlyingSymbol, dollarDelta, readVenueHealth, onHedged }: Readonly<HedgeProposalProps>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const client = useDeskQuoteRequests();
+  const [isSending, setIsSending] = useState(false);
+  const health = useVenueHealth(underlyingSymbol, readVenueHealth);
+  const hedge = deltaHedgeOf(dollarDelta, compositeSpotOf(health.data ?? [])?.price ?? null);
+  if (hedge === null) {
+    return null;
+  }
+  const send = async () => {
+    setIsSending(true);
+    try {
+      const outcome = await client.hedge(underlyingSymbol, hedge.side, hedgeUnitsOf(hedge.units));
+      if (outcome.Hedge) {
+        toast.success(
+          t(outcome.Hedge.Side === "Sell" ? "riskStrip.hedgedSell" : "riskStrip.hedgedBuy", {
+            underlying: outcome.Hedge.UnderlyingSymbol,
+            units: formatters.greek.format(Number(outcome.Hedge.Units)),
+            price: formatters.price.format(Number(outcome.Hedge.Price)),
+            venue: outcome.Hedge.Venue,
+          }),
+        );
+        onHedged();
+      } else {
+        toast.error(t("riskStrip.hedgeRefused"));
+      }
+    } catch {
+      toast.error(t("riskStrip.hedgeRefused"));
+    } finally {
+      setIsSending(false);
+    }
+  };
+  return (
+    <output className="risk-strip-hedge" data-side={hedge.side}>
+      {t(hedge.side === "Sell" ? "riskStrip.hedgeSell" : "riskStrip.hedgeBuy", {
+        underlying: underlyingSymbol,
+        units: formatters.greek.format(hedge.units),
+        dollars: formatters.amount.format(Math.round(hedge.dollars)),
+      })}{" "}
+      <Button type="button" size="sm" variant="outline" disabled={isSending} onClick={() => void send()}>
+        {t("riskStrip.sendHedge")}
+      </Button>
+    </output>
+  );
+}
+
+export function RiskStrip({
+  readVenueHealth = describeVenues,
+  alerts = notificationAlerts,
+}: Readonly<{ readVenueHealth?: typeof describeVenues; alerts?: BrowserAlerts }> = {}) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const client = useDeskQuoteRequests();
+  const [desk, setDesk] = useState<DeskQuotingMessage | null>(null);
+  const refresh = useCallback(
+    () =>
+      client
+        .describeDesk()
+        .then(setDesk)
+        .catch(() => {}),
+    [client],
+  );
+  const knownLevels = useRef<Map<string, LimitLevel> | null>(null);
+  useEffect(() => {
+    if (desk === null) {
+      return;
+    }
+    const usages = limitUsagesOf(desk);
+    const risen = knownLevels.current === null ? [] : limitsRisenOf(knownLevels.current, usages);
+    knownLevels.current = new Map(usages.map((usage) => [limitKeyOf(usage), usage.level]));
+    const warnings = risen.map((usage) => ({
+      requestId: `limit-${limitKeyOf(usage)}`,
+      text: t(usage.level === "beyond" ? "riskStrip.limitBeyond" : "riskStrip.limitClose", {
+        limit:
+          usage.underlyingSymbol === null
+            ? t("riskStrip.netVega")
+            : t("riskStrip.delta", { underlying: usage.underlyingSymbol }),
+      }),
+    }));
+    for (const warning of warnings) {
+      toast.warning(warning.text);
+    }
+    alertArrivals(warnings, t("riskStrip.title"), document.visibilityState === "hidden", alerts);
+  }, [desk, t, alerts]);
+  useEffect(() => {
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), riskRefreshInMilliseconds);
+    return () => window.clearInterval(timer);
+  }, [refresh]);
+  const halt = (reason: string) =>
+    client
+      .haltQuoting(reason)
+      .then(refresh)
+      .then(() => true)
+      .catch(() => false);
+  const reportPresence = useCallback(() => client.reportPresence(), [client]);
+  useTraderPresence(reportPresence);
+  const now = useNow(1_000);
+  const imHere = () => {
+    void client
+      .reportPresence()
+      .then(refresh)
+      .catch(() => {});
+  };
+  const resume = () => {
+    void client
+      .resumeQuoting()
+      .then(refresh)
+      .catch(() => {});
+  };
+  if (desk === null) {
+    return null;
+  }
+  const dollars = (amount: number) => formatters.compactAmount.format(Math.round(amount));
+  const percent = formatters.percent;
+  return (
+    <section className="risk-strip" aria-label={t("riskStrip.title")} data-halted={desk.IsHalted}>
+      <output className="risk-strip-status">
+        {desk.IsHalted
+          ? desk.Reason === noTraderPresentReason
+            ? t("riskStrip.haltedNoTrader")
+            : t("riskStrip.halted")
+          : t("riskStrip.quoting")}
+      </output>
+      {!desk.IsHalted && desk.AbsenceHaltAtUnixMilliseconds !== null && (
+        <output className="risk-strip-absence" role="alert">
+          {t("riskStrip.absenceCountdown", {
+            seconds: Math.max(0, Math.ceil((desk.AbsenceHaltAtUnixMilliseconds - now) / 1000)),
+          })}{" "}
+          <Button type="button" size="sm" onClick={imHere}>
+            {t("riskStrip.imHere")}
+          </Button>
+        </output>
+      )}
+      {desk.Exposure.length === 0 && <span className="risk-strip-flat">{t("riskStrip.flat")}</span>}
+      <ul className="risk-strip-limits">
+        {limitUsagesOf(desk).map((usage) => (
+          <li key={usage.underlyingSymbol ?? usage.label} className="risk-strip-limit" data-level={usage.level}>
+            <span className="risk-strip-name">
+              {usage.underlyingSymbol === null
+                ? t("riskStrip.netVega")
+                : t("riskStrip.delta", { underlying: usage.underlyingSymbol })}
+            </span>
+            <meter
+              className="risk-strip-meter"
+              min={0}
+              max={1}
+              low={0.8}
+              high={0.99}
+              optimum={0}
+              value={Math.min(usage.share, 1)}
+              aria-label={t("riskStrip.usage", {
+                held: dollars(usage.held),
+                limit: dollars(usage.limit),
+                percent: percent.format(usage.share),
+              })}
+            />
+            <span className="risk-strip-value">
+              {t("riskStrip.usage", {
+                held: dollars(usage.held),
+                limit: dollars(usage.limit),
+                percent: percent.format(usage.share),
+              })}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {desk.Exposure.map((exposure) => (
+        <HedgeProposal
+          key={exposure.UnderlyingSymbol}
+          underlyingSymbol={exposure.UnderlyingSymbol}
+          dollarDelta={Number(exposure.DollarDelta)}
+          readVenueHealth={readVenueHealth}
+          onHedged={() => void refresh()}
+        />
+      ))}
+      <span className="risk-strip-switch">
+        {desk.IsHalted ? (
+          <Button type="button" size="sm" onClick={resume}>
+            {t("blotter.resumeQuoting")}
+          </Button>
+        ) : (
+          <HaltQuoting onHalt={halt} />
+        )}
+      </span>
+    </section>
+  );
+}

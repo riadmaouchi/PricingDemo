@@ -84,7 +84,8 @@ flowchart LR
 | | Cockpit | Client site |
 |---|---|---|
 | Host | `desk.<host>` (the public host) | `client.<host>` |
-| Page | `index.html`, `src/App.tsx` | `client.html`, `src/client/ClientApp.tsx` |
+| Page | `index.html`, `web/apps/cockpit` | `client.html`, `web/apps/client` |
+| Code | its own workspace, and the shared `web/packages/desk-kit` | its own workspace, and the shared `web/packages/desk-kit`; Biome refuses an import of the cockpit |
 | Gateway | `gateway`, audience `Cockpit`, OIDC client `pricing-gateway` | `gateway-client`, audience `Client`, OIDC client `pricing-client-site` |
 | What it never sends | — | Desk fair price and volatility, pricing trace, decisions and authors of the desk, venue quotes without a redistribution licence (`ClientSite:ShowsVenueQuotes`) |
 | Proof | `DeskAudience` tests, desk wire types | `bundle:client-leaks` refuses cockpit code in the client bundle |

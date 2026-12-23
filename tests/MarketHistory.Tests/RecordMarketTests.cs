@@ -30,6 +30,9 @@ public sealed class RecordMarketTests
 
         public Task<IReadOnlyList<RecordedSpotTick>> SpotTicksAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<RecordedSpotTick>>([.. Ticks.Where(tick => tick.UnderlyingSymbol == underlyingSymbol && tick.QuotedAt >= from && tick.QuotedAt < before)]);
+
+        public Task<IReadOnlyList<RecordedOptionQuote>> OptionSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<RecordedOptionQuote>>([.. Quotes.Where(quote => quote.UnderlyingSymbol == underlyingSymbol && quote.SampledAt >= from && quote.SampledAt < before)]);
     }
 
     private static OptionQuoteLine Line(string symbol, DateTimeOffset? quotedAt, decimal? bid = 0.05m) =>

@@ -12,6 +12,8 @@ public interface IMarketRecorder
 public interface IMarketHistory
 {
     Task<IReadOnlyList<RecordedSpotTick>> SpotTicksAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<RecordedOptionQuote>> OptionSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
 }
 
 public sealed record OptionQuoteLine(

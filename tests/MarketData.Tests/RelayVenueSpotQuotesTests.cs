@@ -146,6 +146,24 @@ public sealed class RelayVenueSpotQuotesTests
     }
 
     [Fact]
+    public async Task A_trade_that_is_no_spot_price_counts_in_the_volume_and_never_moves_the_spot()
+    {
+        var clock = new FakeTimeProvider(Now);
+        var spot = new RecordingVenueSpotPublisher();
+        var traded = new RecordingTradedVolumePublisher();
+        var relay = new RelayVenueSpotQuotes([], spot, traded, clock);
+        relay.Record(new UnderlyingPriceQuote("BTC", 60_000, Now, "kraken"));
+        relay.Record(new UnderlyingPriceQuote("BTC", 59_000, Now.AddMilliseconds(500), "kraken", TradedQuantity: 2, IsTradeOnly: true));
+
+        await relay.PublishChangedVenueQuotesAsync(TestContext.Current.CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(3));
+        await relay.PublishFinishedTradedSecondsAsync(TestContext.Current.CancellationToken);
+
+        spot.Published.ShouldHaveSingleItem().Price.ShouldBe(60_000);
+        traded.Published.ShouldHaveSingleItem().ShouldBe(new TradedSecond("BTC", "kraken", Now, 2, 59_000, 59_000, 59_000, 1));
+    }
+
+    [Fact]
     public async Task At_most_ten_thousand_seconds_wait_for_a_broker_that_refuses_them_the_oldest_dropped_first()
     {
         var clock = new FakeTimeProvider(Now);

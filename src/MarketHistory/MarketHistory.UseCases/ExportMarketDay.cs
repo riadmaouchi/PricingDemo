@@ -9,6 +9,8 @@ public interface IMarketArchive
     Task WriteSpotTicksAsync(MarketArchivePath path, IReadOnlyList<RecordedSpotTick> ticks, CancellationToken cancellationToken);
 
     Task WriteOptionSamplesAsync(MarketArchivePath path, IReadOnlyList<RecordedOptionQuote> samples, CancellationToken cancellationToken);
+
+    Task WriteTradedSecondsAsync(MarketArchivePath path, IReadOnlyList<RecordedTradedSecond> seconds, CancellationToken cancellationToken);
 }
 
 public enum DayExport
@@ -22,6 +24,21 @@ public sealed record DayExportOutcome(DayExport Outcome, MarketArchivePath Path,
 
 public sealed class ExportMarketDay(IMarketHistory history, IMarketArchive archive, TimeProvider timeProvider)
 {
+    public Task<DayExportOutcome> ExportAsync(ArchivedKind kind, string underlyingSymbol, DateOnly day, CancellationToken cancellationToken) => kind switch
+    {
+        ArchivedKind.SpotTicks => ExportSpotTicksAsync(underlyingSymbol, day, cancellationToken),
+        ArchivedKind.OptionSamples => ExportOptionSamplesAsync(underlyingSymbol, day, cancellationToken),
+        ArchivedKind.TradedVolume => ExportTradedSecondsAsync(underlyingSymbol, day, cancellationToken),
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "This kind of market data is not exported."),
+    };
+
+    public Task<DayExportOutcome> ExportTradedSecondsAsync(string underlyingSymbol, DateOnly day, CancellationToken cancellationToken) =>
+        ExportAsync(
+            MarketArchivePath.Of(ArchivedKind.TradedVolume, underlyingSymbol, day),
+            path => history.TradedSecondsAsync(path.UnderlyingSymbol, path.StartsAt, path.EndsBefore, cancellationToken),
+            (path, seconds) => archive.WriteTradedSecondsAsync(path, seconds, cancellationToken),
+            cancellationToken);
+
     public Task<DayExportOutcome> ExportSpotTicksAsync(string underlyingSymbol, DateOnly day, CancellationToken cancellationToken) =>
         ExportAsync(
             MarketArchivePath.Of(ArchivedKind.SpotTicks, underlyingSymbol, day),

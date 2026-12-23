@@ -12,7 +12,7 @@ namespace MarketHistory.Adapters.Persistence.Migrations;
 [DbContext(typeof(MarketHistoryDbContext))]
 partial class MarketHistoryDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261223204708_AddTradedSeconds";
+    public override string LastMigrationId => "20261223211646_AddSizesAndForwardsToOptionQuotes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -40,10 +40,20 @@ partial class MarketHistoryDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("sampled_at");
 
+                b.Property<decimal?>("AskAmount")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("ask_amount");
+
                 b.Property<decimal?>("AskPrice")
                     .HasPrecision(28, 10)
                     .HasColumnType("numeric(28,10)")
                     .HasColumnName("ask_price");
+
+                b.Property<decimal?>("BidAmount")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("bid_amount");
 
                 b.Property<decimal?>("BidPrice")
                     .HasPrecision(28, 10)
@@ -53,6 +63,20 @@ partial class MarketHistoryDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateOnly>("ExpiryDate")
                     .HasColumnType("date")
                     .HasColumnName("expiry_date");
+
+                b.Property<decimal?>("ForwardIndexPrice")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("forward_index_price");
+
+                b.Property<decimal?>("ForwardPrice")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("forward_price");
+
+                b.Property<bool?>("IsForwardFuturesPrice")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_forward_futures_price");
 
                 b.Property<double?>("MarkImpliedVolatility")
                     .HasColumnType("double precision")

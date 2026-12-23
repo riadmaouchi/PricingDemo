@@ -4,6 +4,7 @@ public enum ArchivedKind
 {
     SpotTicks,
     OptionSamples,
+    TradedVolume,
 }
 
 public readonly record struct MarketArchivePath(ArchivedKind Kind, string UnderlyingSymbol, DateOnly Day)
@@ -17,5 +18,11 @@ public readonly record struct MarketArchivePath(ArchivedKind Kind, string Underl
 
     public string RelativePath => $"kind={KindName}/underlying={UnderlyingSymbol}/day={Day:yyyy-MM-dd}/part.parquet";
 
-    private string KindName => Kind == ArchivedKind.SpotTicks ? "spot-ticks" : "option-samples";
+    private string KindName => Kind switch
+    {
+        ArchivedKind.SpotTicks => "spot-ticks",
+        ArchivedKind.OptionSamples => "option-samples",
+        ArchivedKind.TradedVolume => "traded-volume",
+        _ => throw new InvalidOperationException($"The archive has no name for {Kind}."),
+    };
 }

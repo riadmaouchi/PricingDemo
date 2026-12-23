@@ -34,6 +34,16 @@ public sealed class OptionQuoteRecord
     public double? MarkImpliedVolatility { get; init; }
 
     public required DateTimeOffset SampledAt { get; init; }
+
+    public decimal? BidAmount { get; init; }
+
+    public decimal? AskAmount { get; init; }
+
+    public decimal? ForwardPrice { get; init; }
+
+    public decimal? ForwardIndexPrice { get; init; }
+
+    public bool? IsForwardFuturesPrice { get; init; }
 }
 
 public sealed class TradedSecondRecord

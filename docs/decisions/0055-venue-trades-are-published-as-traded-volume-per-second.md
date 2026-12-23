@@ -12,7 +12,7 @@ The feeders already receive trades from some venues and keep only their price: B
 The maintainer chose this over two alternatives: a size invented from each composite spot move (fast but a made-up figure), and leaving A3 aside.
 
 **Decision.**
-- **A feeder reads the size of each trade** a venue sends with its price (`VenueTick.TradedQuantity`), first on Binance, Bitstamp and Coinbase; Bybit, OKX and Kraken subscribe to their trade channel next.
+- **A feeder reads the size of each trade** a venue sends with its price (`VenueTick.TradedQuantity`), on Binance, Bitstamp and Coinbase with their price messages, on Bybit (`publicTrade`, block trades left out) and Kraken (`trade`, without its opening snapshot of past trades) from their trade channel, whose trades count in the volume only and never move the spot. OKX comes later: it trades these underlyings in tether while its spot here is a dollar index, so its trades need a venue of their own to be converted.
 - **Trades are aggregated per venue, underlying and second of the venue timestamp** (`TradedSecond`: volume, low, high, volume weighted price, trade count) and published once the second is over, on a new durable topic `market-data.venue-traded-volume`. A second carries no quote: nothing is conflated away, and a second without trade is not published.
 - **A/B feeders** (decision 0012): both members of a pair aggregate the same trades on the same venue timestamps and publish the same second. Readers keep one second per venue, underlying and second; when the two differ because a member lost trades, the one with the larger volume is kept, since a lost trade can only remove volume.
 - **Readers:**

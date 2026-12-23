@@ -17,8 +17,10 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
     private const string InsertOptionQuotes =
         $"""
         INSERT INTO {MarketHistoryDatabaseSchema.Name}.{MarketHistoryDatabaseSchema.OptionQuotes}
-            (underlying_symbol, expiry_date, venue, venue_symbol, strike, "right", bid_price, ask_price, mark_price, mark_implied_volatility, sampled_at)
-        SELECT * FROM unnest(@underlyings, @expiries, @venues, @symbols, @strikes, @rights, @bids, @asks, @marks, @volatilities, @sampled)
+            (underlying_symbol, expiry_date, venue, venue_symbol, strike, "right", bid_price, ask_price, mark_price, mark_implied_volatility, sampled_at,
+             bid_amount, ask_amount, forward_price, forward_index_price, is_forward_futures_price)
+        SELECT * FROM unnest(@underlyings, @expiries, @venues, @symbols, @strikes, @rights, @bids, @asks, @marks, @volatilities, @sampled,
+            @bidAmounts, @askAmounts, @forwards, @forwardIndexes, @futuresForwards)
         ON CONFLICT DO NOTHING
         """;
 
@@ -74,6 +76,11 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
                 new NpgsqlParameter("marks", quotes.Select(quote => quote.MarkPrice).ToArray()),
                 new NpgsqlParameter("volatilities", quotes.Select(quote => quote.MarkImpliedVolatility).ToArray()),
                 new NpgsqlParameter("sampled", quotes.Select(quote => quote.SampledAt.ToUniversalTime()).ToArray()),
+                new NpgsqlParameter("bidAmounts", quotes.Select(quote => quote.BidAmount).ToArray()),
+                new NpgsqlParameter("askAmounts", quotes.Select(quote => quote.AskAmount).ToArray()),
+                new NpgsqlParameter("forwards", quotes.Select(quote => quote.Forward?.Price).ToArray()),
+                new NpgsqlParameter("forwardIndexes", quotes.Select(quote => quote.Forward?.IndexPrice).ToArray()),
+                new NpgsqlParameter("futuresForwards", quotes.Select(quote => quote.Forward?.IsFuturesPrice).ToArray()),
             ],
             cancellationToken);
 
@@ -85,6 +92,27 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
             .ThenBy(tick => tick.Venue)
             .ToListAsync(cancellationToken);
         return [.. records.Select(tick => new RecordedSpotTick(tick.UnderlyingSymbol, tick.Venue, tick.Price, tick.QuotedAt))];
+    }
+
+    public async Task<IReadOnlyList<RecordedTradedSecond>> TradedSecondsAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
+    {
+        var records = await context.TradedSeconds.AsNoTracking()
+            .Where(second => second.UnderlyingSymbol == underlyingSymbol && second.StartsAt >= from && second.StartsAt < before)
+            .OrderBy(second => second.StartsAt)
+            .ThenBy(second => second.Venue)
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. records.Select(second => new RecordedTradedSecond(
+                second.UnderlyingSymbol,
+                second.Venue,
+                second.StartsAt,
+                second.Volume,
+                second.Low,
+                second.High,
+                second.VolumeWeightedPrice,
+                second.TradeCount)),
+        ];
     }
 
     public async Task<IReadOnlyList<string>> UnderlyingsRecordedAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
@@ -99,7 +127,12 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
             .Select(quote => quote.UnderlyingSymbol)
             .Distinct()
             .ToListAsync(cancellationToken);
-        return [.. spot.Union(options).Order(StringComparer.Ordinal)];
+        var traded = await context.TradedSeconds.AsNoTracking()
+            .Where(second => second.StartsAt >= from && second.StartsAt < before)
+            .Select(second => second.UnderlyingSymbol)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        return [.. spot.Union(options).Union(traded).Order(StringComparer.Ordinal)];
     }
 
     public async Task<IReadOnlyList<RecordedOptionQuote>> OptionSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
@@ -123,7 +156,10 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
                 quote.AskPrice,
                 quote.MarkPrice,
                 quote.MarkImpliedVolatility,
-                quote.SampledAt)),
+                quote.SampledAt,
+                quote.BidAmount,
+                quote.AskAmount,
+                RecordedForward.Of(quote.ForwardPrice, quote.ForwardIndexPrice, quote.IsForwardFuturesPrice is true))),
         ];
     }
 }

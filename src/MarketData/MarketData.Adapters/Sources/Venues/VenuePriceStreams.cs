@@ -32,13 +32,28 @@ public sealed class BybitPriceStream : IVenuePriceStream
     public Uri WebSocketAddressFor(IReadOnlyList<string> underlyingSymbols) => new("wss://stream.bybit.com/v5/public/spot");
 
     public IReadOnlyList<string> SubscriptionsFor(IReadOnlyList<string> underlyingSymbols) =>
-        [VenueRequestJson.Text(writer =>
+        [.. underlyingSymbols.Select(symbol => VenueRequestJson.Text(writer =>
         {
             writer.WriteStartObject();
             writer.WriteString("op", "subscribe");
-            writer.StringArray("args", underlyingSymbols.Select(symbol => $"tickers.{symbol}USDT"));
+            writer.StringArray("args", [$"tickers.{symbol}USDT", $"publicTrade.{symbol}USDT"]);
             writer.WriteEndObject();
-        })];
+        }))];
+
+    public IReadOnlyList<VenueTick> ReadTrades(JsonElement message) =>
+        [
+            .. VenueStreamParsing.EntriesOf(message)
+                .Where(trade => !VenueStreamParsing.TryGet(trade, "BT", out var isBlockTrade) || isBlockTrade.ValueKind != JsonValueKind.True)
+                .Select(trade =>
+                    VenueStreamParsing.TryGet(trade, "s", out var symbol)
+                    && VenueStreamParsing.TryGet(trade, "p", out var price)
+                    && VenueStreamParsing.WithoutSuffix(symbol.GetString() ?? "", "USDT") is { } underlying
+                    && VenueStreamParsing.PriceOf(price) is { } value
+                    && VenueStreamParsing.QuantityOf(trade, "v") is { } quantity
+                        ? new VenueTick(underlying, value, VenueStreamParsing.PropertyTimestamp(trade, "T", VenueStreamParsing.UnixMillisecondsOf), quantity)
+                        : (VenueTick?)null)
+                .OfType<VenueTick>(),
+        ];
 
     public VenueTick? ReadTick(JsonElement message) =>
         VenueStreamParsing.TryGet(message, "data", out var data)
@@ -145,7 +160,34 @@ public sealed class KrakenPriceStream : IVenuePriceStream
             writer.StringArray("symbol", underlyingSymbols.Select(symbol => $"{symbol}/USD"));
             writer.WriteEndObject();
             writer.WriteEndObject();
+        }),
+        VenueRequestJson.Text(writer =>
+        {
+            writer.WriteStartObject();
+            writer.WriteString("method", "subscribe");
+            writer.WriteStartObject("params");
+            writer.WriteString("channel", "trade");
+            writer.WriteBoolean("snapshot", false);
+            writer.StringArray("symbol", underlyingSymbols.Select(symbol => $"{symbol}/USD"));
+            writer.WriteEndObject();
+            writer.WriteEndObject();
         })];
+
+    public IReadOnlyList<VenueTick> ReadTrades(JsonElement message) =>
+        VenueStreamParsing.TryGet(message, "channel", out var channel) && channel.GetString() == "trade"
+            ? [
+                .. VenueStreamParsing.EntriesOf(message)
+                    .Select(trade =>
+                        VenueStreamParsing.TryGet(trade, "symbol", out var symbol)
+                        && VenueStreamParsing.TryGet(trade, "price", out var price)
+                        && VenueStreamParsing.WithoutSuffix(symbol.GetString() ?? "", "/USD") is { } underlying
+                        && VenueStreamParsing.PriceOf(price) is { } value
+                        && VenueStreamParsing.QuantityOf(trade, "qty") is { } quantity
+                            ? new VenueTick(underlying, value, VenueStreamParsing.PropertyTimestamp(trade, "timestamp", VenueStreamParsing.IsoTimestampOf), quantity)
+                            : (VenueTick?)null)
+                    .OfType<VenueTick>(),
+            ]
+            : [];
 
     public VenueTick? ReadTick(JsonElement message)
     {

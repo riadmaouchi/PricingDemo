@@ -8,6 +8,8 @@ public sealed class PricingGrainOptions
 
     public TimeSpan SpotConflationInterval { get; set; } = TimeSpan.FromMilliseconds(100);
 
+    public TimeSpan TradedVolumeKept { get; set; } = TimeSpan.FromMinutes(15);
+
     public TimeSpan StablecoinBasisRefreshInterval { get; set; } = TimeSpan.FromSeconds(5);
 
     public TimeSpan SpotHistorySamplingInterval { get; set; } = TimeSpan.FromMinutes(1);

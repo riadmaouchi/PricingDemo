@@ -30,6 +30,7 @@ import { storyReferencesVerdict } from "./storyReferences.js";
 const dotnetSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d";
 const nativeAotSdkImage = "mcr.microsoft.com/dotnet/sdk:11.0.101-resolute-aot@sha256:a0a791b4c4c8256cd3dcb83006c110222cfdd806fbce556604ccf8da02b24bff";
 const chiseledAspnetVersion = "11.0.1";
+const rustImage = "rust:1.100.1-slim-trixie@sha256:bdf548b9314415469f081d13981d641e7720fb716ca288af2006993cdf8fd819";
 const nodeImage = "node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e";
 const nginxImage = "nginxinc/nginx-unprivileged:1.31.7-alpine-slim@sha256:a8cb0f33d51fa107c96fd2bd3a71aaf564ec131e9d2bdf8700944f0ed8b170d7";
 const spectralImage = "stoplight/spectral:6.17.1";
@@ -165,6 +166,7 @@ export class PricingPlatform {
         "site/.astro",
         "ci/sdk",
         "deploy/helm/*/charts/*.tgz",
+        "desktop/target",
       ] })
     source: Directory,
   ) {
@@ -1407,6 +1409,22 @@ export class PricingPlatform {
   }
 
   @func()
+  desktopShellRules(): Promise<string> {
+    return dag
+      .container()
+      .from(rustImage)
+      .withMountedCache("/usr/local/cargo/registry", dag.cacheVolume("desktop-cargo-registry"))
+      .withMountedCache("/desktop/target", dag.cacheVolume("desktop-cargo-target"))
+      .withDirectory("/desktop", this.source.directory("desktop"))
+      .withWorkdir("/desktop")
+      .withExec(["rustup", "component", "add", "rustfmt", "clippy"])
+      .withExec(["cargo", "fmt", "--check"])
+      .withExec(["cargo", "clippy", "--all-targets", "--locked", "--", "-D", "warnings"])
+      .withExec(["cargo", "test", "--locked"])
+      .stdout();
+  }
+
+  @func()
   engToolTests(): Promise<string> {
     return this.engWorkspace()
       .withExec(["sh", "-c", "node --test eng/test/*.test.ts"])
@@ -1521,6 +1539,7 @@ export class PricingPlatform {
         this.staticAnalysis(),
         ...(auditsDependencies ? [this.dependencyAudit()] : []),
         this.engToolTests(),
+        this.desktopShellRules(),
         this.ciModuleTests(),
         this.projectSite(),
         this.workstationToolingScript(),

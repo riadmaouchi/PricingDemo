@@ -103,7 +103,7 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
     public async Task An_order_is_refused_as_pov_without_a_volume_feed_or_past_its_deadline_and_an_unknown_side_is_an_error()
     {
         var pov = await fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid())
-            .StartAsync(TermsOf("BTC", "Pov", 1m, TimeSpan.FromMinutes(5)));
+            .StartAsync(TermsOf("POVWITHOUTTRADES", "Pov", 1m, TimeSpan.FromMinutes(5)) with { ParticipationRate = 0.1m });
         var late = await fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid())
             .StartAsync(TermsOf("BTC", "Twap", 1m, TimeSpan.FromMinutes(5)) with { EndsAt = TestClock.Current.GetUtcNow().AddMinutes(-1), StartsAt = TestClock.Current.GetUtcNow().AddMinutes(-5) });
 
@@ -313,5 +313,44 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
         var silo = fixture.Cluster.Primary.ShouldBeOfType<InProcessSiloHandle>();
         var reminders = await silo.SiloHost.Services.GetRequiredService<IReminderTable>().ReadRows(order.GetGrainId());
         return reminders.Reminders.Any(reminder => reminder.ReminderName == HedgeOrderGrain.SlicesReminder);
+    }
+
+    [Fact]
+    public async Task A_pov_order_takes_its_share_of_the_volume_the_venues_traded_since_its_last_slice()
+    {
+        await QuotedAsync("POVCOIN", 50_000);
+        var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("POVCOIN");
+        var second = DateTimeOffset.FromUnixTimeSeconds(TestClock.Current.GetUtcNow().ToUnixTimeSeconds() - 2);
+        await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("binance", second, 4, 50_000, 50_000, 50_000, 3));
+        await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("coinbase", second, 6, 50_000, 50_000, 50_000, 2));
+        var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+
+        var started = await order.StartAsync(TermsOf("POVCOIN", "Pov", 5m, TimeSpan.FromMinutes(10)) with { StartsAt = second.AddSeconds(-1), ParticipationRate = 0.2m });
+        var firstSlice = await UntilAsync(order, view => view.Filled > 0m);
+        await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("binance", second.AddSeconds(1), 5, 50_000, 50_000, 50_000, 1));
+        var secondSlice = await UntilAsync(order, view => view.Filled > 2m);
+
+        try
+        {
+            started.State.ShouldBe("Working");
+            firstSlice.Filled.ShouldBe(2m);
+            secondSlice.Filled.ShouldBe(3m);
+            secondSlice.Slices.Select(slice => slice.Units).ShouldBe([2m, 1m]);
+        }
+        finally
+        {
+            await order.CancelAsync("alice");
+            await fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).ReleaseExposureAsync([new DeskChainGreeks("POVCOIN", DateOnly.MaxValue, -150_000m, 0m)]);
+        }
+    }
+
+    [Fact]
+    public async Task A_pov_order_without_a_participation_rate_in_range_is_refused()
+    {
+        var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+
+        var refused = await order.StartAsync(TermsOf("POVRATECOIN", "Pov", 1m, TimeSpan.FromMinutes(5)) with { ParticipationRate = 0.6m });
+
+        (refused.State, refused.Refusal).ShouldBe(("Refused", "ParticipationRateOutOfRange"));
     }
 }

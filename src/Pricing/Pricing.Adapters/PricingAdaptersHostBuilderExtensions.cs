@@ -47,6 +47,8 @@ public static class PricingAdaptersHostBuilderExtensions
         builder.Services.AddSingleton<MarketDataIngestion>();
         builder.Services.AddMessageHandler<VenueSpotTick, VenueSpotTickHandler>(
             new Subscription(MarketDataTopics.VenueSpotTicks, PricingConsumerGroup, ConsumptionMode.Competing));
+        builder.Services.AddMessageHandler<VenueTradedSecond, VenueTradedSecondHandler>(
+            new Subscription(MarketDataTopics.VenueTradedVolume, PricingConsumerGroup, ConsumptionMode.Competing));
         builder.Services.AddMessageHandler<UnderlyingPricingParametersChanged, UnderlyingPricingParametersChangedHandler>(
             new Subscription(PricingParametersTopics.UnderlyingPricingParametersChanged, PricingConsumerGroup, ConsumptionMode.Competing));
         builder.Services.AddMessageHandler<OptionChainQuotesTick, OptionChainQuotesTickHandler>(

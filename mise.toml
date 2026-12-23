@@ -11,6 +11,7 @@ k9s = "0.60.0"
 kubeconform = "0.8.0"
 uv = "0.13.10"
 dagger = "0.21.12"
+rust = { version = "1.100.1", profile = "minimal", components = "rustfmt,clippy" }
 k6 = "2.4.0"
 "aqua:cilium/hubble" = "1.20.5"
 

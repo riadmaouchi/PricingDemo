@@ -35,3 +35,22 @@ public sealed class OptionQuoteRecord
 
     public required DateTimeOffset SampledAt { get; init; }
 }
+
+public sealed class TradedSecondRecord
+{
+    public required string UnderlyingSymbol { get; init; }
+
+    public required string Venue { get; init; }
+
+    public required DateTimeOffset StartsAt { get; init; }
+
+    public required decimal Volume { get; init; }
+
+    public required decimal Low { get; init; }
+
+    public required decimal High { get; init; }
+
+    public required decimal VolumeWeightedPrice { get; init; }
+
+    public required int TradeCount { get; init; }
+}

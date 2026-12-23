@@ -44,6 +44,8 @@ public static class MarketHistoryAdaptersHostBuilderExtensions
         builder.Services.AddMessagePackContracts(MarketDataMessagePack.Formatters);
         builder.Services.AddMessageHandler<VenueSpotTick, VenueSpotTickRecording>(
             new Subscription(MarketDataTopics.VenueSpotTicks, RecorderConsumerGroup, ConsumptionMode.Competing));
+        builder.Services.AddMessageHandler<VenueTradedSecond, VenueTradedSecondRecording>(
+            new Subscription(MarketDataTopics.VenueTradedVolume, RecorderConsumerGroup, ConsumptionMode.Competing));
         builder.Services.AddMessageHandler<OptionChainQuotesTick, OptionChainQuotesRecording>(
             new Subscription(MarketDataTopics.OptionChainQuotes, RecorderConsumerGroup, ConsumptionMode.Competing));
         return builder;

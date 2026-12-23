@@ -100,4 +100,24 @@ public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
 
         underlyings.ShouldBe(["LISTEDOPTION", "LISTEDSPOT"]);
     }
+
+    [Fact]
+    public async Task A_traded_second_from_both_feeders_of_a_pair_is_kept_once_with_the_larger_volume()
+    {
+        await using var context = database.NewContext();
+        var record = new RecordMarket(new PostgresMarketRecorder(context));
+        var second = new DateTimeOffset(2026, 12, 11, 10, 0, 0, TimeSpan.Zero);
+
+        await record.RecordTradedSecondAsync("VOLUMECOIN", "binance", second, 2, 100, 102, 101, 3, TestContext.Current.CancellationToken);
+        await record.RecordTradedSecondAsync("VOLUMECOIN", "binance", second, 1.5, 100, 101, 100.5, 2, TestContext.Current.CancellationToken);
+        await record.RecordTradedSecondAsync("VOLUMECOIN", "binance", second, 2.5, 99, 102, 100.8, 4, TestContext.Current.CancellationToken);
+        await record.RecordTradedSecondAsync("VOLUMECOIN", "coinbase", second, 1, 100, 100, 100, 1, TestContext.Current.CancellationToken);
+
+        var kept = await context.TradedSeconds.AsNoTracking()
+            .Where(traded => traded.UnderlyingSymbol == "VOLUMECOIN")
+            .OrderBy(traded => traded.Venue)
+            .Select(traded => new { traded.Venue, traded.Volume, traded.Low, traded.TradeCount })
+            .ToListAsync(TestContext.Current.CancellationToken);
+        kept.Select(traded => (traded.Venue, traded.Volume, traded.Low, traded.TradeCount)).ShouldBe([("binance", 2.5m, 99m, 4), ("coinbase", 1m, 100m, 1)]);
+    }
 }

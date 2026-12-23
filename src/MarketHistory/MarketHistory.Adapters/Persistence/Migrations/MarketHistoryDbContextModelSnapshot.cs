@@ -12,7 +12,7 @@ namespace MarketHistory.Adapters.Persistence.Migrations;
 [DbContext(typeof(MarketHistoryDbContext))]
 partial class MarketHistoryDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261222182126_InitialSchema";
+    public override string LastMigrationId => "20261223204708_AddTradedSeconds";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -111,6 +111,51 @@ partial class MarketHistoryDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UnderlyingSymbol", "Venue", "QuotedAt");
 
                 b.ToTable("spot_ticks", "market_history");
+            });
+
+        modelBuilder.Entity("MarketHistory.Adapters.Persistence.TradedSecondRecord", b =>
+            {
+                b.Property<string>("UnderlyingSymbol")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("underlying_symbol");
+
+                b.Property<string>("Venue")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("venue");
+
+                b.Property<DateTimeOffset>("StartsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("starts_at");
+
+                b.Property<decimal>("High")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("high");
+
+                b.Property<decimal>("Low")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("low");
+
+                b.Property<int>("TradeCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("trade_count");
+
+                b.Property<decimal>("Volume")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("volume");
+
+                b.Property<decimal>("VolumeWeightedPrice")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("volume_weighted_price");
+
+                b.HasKey("UnderlyingSymbol", "Venue", "StartsAt");
+
+                b.ToTable("traded_seconds", "market_history");
             });
 #pragma warning restore 612, 618
     }

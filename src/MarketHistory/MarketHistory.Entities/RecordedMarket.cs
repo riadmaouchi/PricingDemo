@@ -33,3 +33,41 @@ public readonly record struct PeriodBenchmark(decimal? TimeWeightedPrice, int Ti
     public static PeriodBenchmark Of(IReadOnlyList<RecordedSpotTick> ticks) =>
         new(ticks.Count == 0 ? null : ticks.Average(tick => tick.Price), ticks.Count);
 }
+
+public sealed record RecordedTradedSecond(
+    string UnderlyingSymbol,
+    string Venue,
+    DateTimeOffset StartsAt,
+    decimal Volume,
+    decimal Low,
+    decimal High,
+    decimal VolumeWeightedPrice,
+    int TradeCount)
+{
+    public static RecordedTradedSecond? Of(
+        string underlyingSymbol,
+        string venue,
+        DateTimeOffset startsAt,
+        double volume,
+        double low,
+        double high,
+        double volumeWeightedPrice,
+        int tradeCount) =>
+        string.IsNullOrWhiteSpace(underlyingSymbol)
+        || string.IsNullOrWhiteSpace(venue)
+        || !double.IsFinite(volume) || volume <= 0
+        || !double.IsFinite(low) || low <= 0
+        || !double.IsFinite(high) || high < low
+        || !double.IsFinite(volumeWeightedPrice) || volumeWeightedPrice < low || volumeWeightedPrice > high
+        || tradeCount <= 0
+            ? null
+            : new RecordedTradedSecond(
+                underlyingSymbol.Trim().ToUpperInvariant(),
+                venue.Trim().ToLowerInvariant(),
+                RecordedOptionQuote.SecondOf(startsAt),
+                (decimal)volume,
+                (decimal)low,
+                (decimal)high,
+                (decimal)volumeWeightedPrice,
+                tradeCount);
+}

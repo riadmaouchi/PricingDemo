@@ -22,6 +22,32 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
         ON CONFLICT DO NOTHING
         """;
 
+    private const string UpsertTradedSeconds =
+        $"""
+        INSERT INTO {MarketHistoryDatabaseSchema.Name}.{MarketHistoryDatabaseSchema.TradedSeconds}
+            (underlying_symbol, venue, starts_at, volume, low, high, volume_weighted_price, trade_count)
+        SELECT * FROM unnest(@underlyings, @venues, @starts, @volumes, @lows, @highs, @weighted, @counts)
+        ON CONFLICT (underlying_symbol, venue, starts_at) DO UPDATE
+            SET volume = excluded.volume, low = excluded.low, high = excluded.high,
+                volume_weighted_price = excluded.volume_weighted_price, trade_count = excluded.trade_count
+            WHERE excluded.volume > {MarketHistoryDatabaseSchema.TradedSeconds}.volume
+        """;
+
+    public Task<int> RecordTradedSecondsAsync(IReadOnlyList<RecordedTradedSecond> seconds, CancellationToken cancellationToken) =>
+        context.Database.ExecuteSqlRawAsync(
+            UpsertTradedSeconds,
+            [
+                new NpgsqlParameter("underlyings", seconds.Select(second => second.UnderlyingSymbol).ToArray()),
+                new NpgsqlParameter("venues", seconds.Select(second => second.Venue).ToArray()),
+                new NpgsqlParameter("starts", seconds.Select(second => second.StartsAt.ToUniversalTime()).ToArray()),
+                new NpgsqlParameter("volumes", seconds.Select(second => second.Volume).ToArray()),
+                new NpgsqlParameter("lows", seconds.Select(second => second.Low).ToArray()),
+                new NpgsqlParameter("highs", seconds.Select(second => second.High).ToArray()),
+                new NpgsqlParameter("weighted", seconds.Select(second => second.VolumeWeightedPrice).ToArray()),
+                new NpgsqlParameter("counts", seconds.Select(second => second.TradeCount).ToArray()),
+            ],
+            cancellationToken);
+
     public Task<int> RecordSpotTicksAsync(IReadOnlyList<RecordedSpotTick> ticks, CancellationToken cancellationToken) =>
         context.Database.ExecuteSqlRawAsync(
             InsertSpotTicks,

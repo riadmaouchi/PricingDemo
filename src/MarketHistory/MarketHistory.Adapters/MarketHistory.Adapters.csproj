@@ -5,6 +5,7 @@
     <ProjectReference Include="..\..\Messaging\Messaging\Messaging.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Parquet.Net" />
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>

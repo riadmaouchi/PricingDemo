@@ -86,6 +86,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Desk fair price | Value of an option at the desk volatility (market smile shifted by the desk marks); requests for stream are quoted around it, edge is measured against it, clients never see it |
 | Pricing sheet | Revaluation state of one chain: latest spot, parameters, valuations (`OptionChainPricingSheet`) |
 | Revalue | Recompute the theoretical values of a chain |
+| Chain replay | A recorded market played back through the live pricing code (composite spot, venue quotes, pricing sheet) at the live revaluation rate, on the recorded time only, so a day gives the same values each time; an option sample is known once its second is over (`OptionChainReplay`, decision 0057) |
 | Spot quote | Price of the underlying at an instant (`SpotQuote`) |
 | Stale spot | Spot older than the staleness threshold; values are flagged, never hidden |
 | Spot history | The composite spot of an underlying sampled every 15 minutes over the last 24 hours by `UnderlyingGrain`, kept in `desk-state` so a reactivation keeps it; the change over 24 hours is measured against the sample of the same quarter of an hour the day before (`SpotHistory`) |

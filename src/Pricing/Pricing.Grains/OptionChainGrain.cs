@@ -21,8 +21,7 @@ public sealed class OptionChainGrain(
     private TaskCompletionSource revaluationSignal = NewRevaluationSignal();
     private int watcherCount;
     private bool isFollowingUnderlying;
-    private bool hasUnrevaluedChange;
-    private DateTimeOffset lastRevaluedAt;
+    private readonly RevaluationSchedule revaluation = new(options.Value.TimeDecayRevaluationInterval);
     private DateTimeOffset lastSmileReportedAt;
 
     public override async Task OnActivateAsync(CancellationToken cancellationToken)
@@ -63,7 +62,7 @@ public sealed class OptionChainGrain(
         try
         {
             await FollowUnderlyingWhenFirstWatcherAsync();
-            if (hasUnrevaluedChange)
+            if (revaluation.HasUnrevaluedChange)
             {
                 RevalueAndSignalWatchers();
             }
@@ -174,7 +173,7 @@ public sealed class OptionChainGrain(
 
     private void MarkChanged()
     {
-        hasUnrevaluedChange = true;
+        revaluation.MarkChanged();
         if (latestUpdate is null && watcherCount > 0)
         {
             RevalueAndSignalWatchers();
@@ -183,8 +182,7 @@ public sealed class OptionChainGrain(
 
     private Task RevalueAtTheRevaluationRateAsync(CancellationToken cancellationToken)
     {
-        var isTimeDecayDue = timeProvider.GetUtcNow() - lastRevaluedAt >= options.Value.TimeDecayRevaluationInterval;
-        if (watcherCount > 0 && (hasUnrevaluedChange || isTimeDecayDue))
+        if (watcherCount > 0 && revaluation.IsDueAt(timeProvider.GetUtcNow()))
         {
             RevalueAndSignalWatchers();
         }
@@ -196,8 +194,7 @@ public sealed class OptionChainGrain(
     {
         var startedAt = timeProvider.GetTimestamp();
         var valuationTime = timeProvider.GetUtcNow();
-        hasUnrevaluedChange = false;
-        lastRevaluedAt = valuationTime;
+        revaluation.RevaluedAt(valuationTime);
         if (pricingSheet?.Revalue(valuationTime) is not { } theoreticalValues)
         {
             return;

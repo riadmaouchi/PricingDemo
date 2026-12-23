@@ -18,7 +18,7 @@ import {
 } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
-import { isolationConfigFile, type MutationTarget, mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf } from "./mutationScope.js";
+import { isolationConfigFile, type MutationTarget, mutatedFileNameOf, mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
 import { reproducibilityVerdict } from "./reproducibility.js";
 import { explorationStrategyOf } from "./concurrencyExploration.js";
@@ -534,7 +534,7 @@ export class PricingPlatform {
         )
     ).map((target) => {
       const scope = mutationScopeOf(target, files);
-      const names = scope.kind === "files" ? scope.names.filter((name) => sourceNames.has(name)) : [];
+      const names = scope.kind === "files" ? scope.names.filter((name) => sourceNames.has(mutatedFileNameOf(name))) : [];
       return { target, mutate: scope.kind === "wholeProject" ? [] : names.flatMap((name) => ["--mutate", `**/${name}`]), runs: scope.kind === "wholeProject" || names.length > 0 };
     });
     const targets = scoped.filter((entry) => entry.runs).map((entry) => entry.target);

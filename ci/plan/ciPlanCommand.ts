@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { benchmarkClassOf, benchmarksCoveringChanges } from "./benchmarkSelection.ts";
+import { changedLinesOf, withChangedLines } from "./changedLines.ts";
 import { planOfCommandLine } from "./ciPlan.ts";
 import { type DotnetProject, referencesOf } from "./testedProjects.ts";
 
@@ -31,4 +32,9 @@ const benchmarkClasses = existsSync(benchmarkDirectory)
 const runsEverything = ["everything", "nightly", "release"].includes(process.argv[2] ?? "");
 const covering = runsEverything ? [] : benchmarksCoveringChanges(changedFilesText.split("\n").map((line) => line.trim()), benchmarkClasses);
 const groups = covering.length > 0 && !planned.groups.includes("benchmarks") ? [...planned.groups, "benchmarks"] : planned.groups;
-console.log(JSON.stringify({ ...planned, groups, benchmarkClasses: covering.join(",") }));
+const changedLinesFile = process.env.CHANGED_LINES_FILE;
+const mutatedFiles =
+  changedLinesFile !== undefined && existsSync(changedLinesFile)
+    ? withChangedLines(planned.mutatedFiles, changedLinesOf(readFileSync(changedLinesFile, "utf8")))
+    : planned.mutatedFiles;
+console.log(JSON.stringify({ ...planned, mutatedFiles, groups, benchmarkClasses: covering.join(",") }));

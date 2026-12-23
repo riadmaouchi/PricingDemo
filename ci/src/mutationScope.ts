@@ -16,17 +16,31 @@ export function subjectNameOf(testFile: string): string | null {
   return suffix === undefined ? null : `${name.slice(0, -suffix.length)}.cs`;
 }
 
+const pathOf = (entry: string) => entry.split("#")[0] ?? entry;
+
+const rangesOf = (entry: string): string[] =>
+  (entry.split("#")[1] ?? "")
+    .split("+")
+    .filter((range) => /^\d+-\d+$/.test(range))
+    .map((range) => `{${range.replace("-", "..")}}`);
+
+export const mutatedFileNameOf = (name: string) => name.replace(/\{.*$/, "");
+
 export function mutationScopeOf(target: MutationTarget, files: string): MutationScope {
   if (files === "*") {
     return { kind: "wholeProject" };
   }
-  const changed = files.split(",").map((file) => file.trim()).filter((file) => file.endsWith(".cs"));
+  const changed = files.split(",").map((file) => file.trim()).filter((file) => pathOf(file).endsWith(".cs"));
   const projectFolder = `/${target.project.replace(/\.csproj$/, "")}/`;
   const ofTheProject = changed.filter((file) => file.startsWith("src/") && file.includes(projectFolder));
-  const sources = ofTheProject.filter((file) => fileNameOf(file) !== hostComposition).map(fileNameOf);
+  const sources = ofTheProject.filter((file) => fileNameOf(pathOf(file)) !== hostComposition);
   const tests = changed.filter((file) => file.startsWith(`${target.testProject}/`));
-  const subjects = tests.flatMap((file) => subjectNameOf(file) ?? []);
-  const names = [...new Set([...sources, ...subjects])].sort((left, right) => left.localeCompare(right));
+  const subjects = tests.flatMap((file) => subjectNameOf(pathOf(file)) ?? []);
+  const wholeFiles = new Set([...subjects, ...sources.filter((file) => rangesOf(file).length === 0).map((file) => fileNameOf(pathOf(file)))]);
+  const changedLines = sources
+    .filter((file) => !wholeFiles.has(fileNameOf(pathOf(file))))
+    .flatMap((file) => rangesOf(file).map((range) => `${fileNameOf(pathOf(file))}${range}`));
+  const names = [...new Set([...wholeFiles, ...changedLines])].sort((left, right) => left.localeCompare(right));
   if (names.length > 0) {
     return { kind: "files", names };
   }

@@ -1,5 +1,5 @@
 import { argument, type Container, type Directory, dag, type File, func, object, type Platform, ReturnType, type Secret, type Service, type Socket } from "@dagger.io/dagger";
-import { findingsByFile, inspectedFilesOf, verdictOf } from "./codeInspection.js";
+import { findingsByFile, generatedSources, inspectedFilesOf, verdictOf } from "./codeInspection.js";
 import { discoveredTests, inPool, testCountOf } from "./testPool.js";
 import { mergedSarif } from "./sarifReports.js";
 import {
@@ -18,7 +18,7 @@ import {
 } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
-import { isolationConfigFile, type MutationTarget, mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf } from "./mutationScope.js";
+import { isolationConfigFile, type MutationTarget, mutatedFileNameOf, mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
 import { reproducibilityVerdict } from "./reproducibility.js";
 import { explorationStrategyOf } from "./concurrencyExploration.js";
@@ -534,7 +534,7 @@ export class PricingPlatform {
         )
     ).map((target) => {
       const scope = mutationScopeOf(target, files);
-      const names = scope.kind === "files" ? scope.names.filter((name) => sourceNames.has(name)) : [];
+      const names = scope.kind === "files" ? scope.names.filter((name) => sourceNames.has(mutatedFileNameOf(name))) : [];
       return { target, mutate: scope.kind === "wholeProject" ? [] : names.flatMap((name) => ["--mutate", `**/${name}`]), runs: scope.kind === "wholeProject" || names.length > 0 };
     });
     const targets = scoped.filter((entry) => entry.runs).map((entry) => entry.target);
@@ -603,7 +603,7 @@ export class PricingPlatform {
     return this.compiledWorkspace()
       .withExec([
         "dotnet", "jb", "inspectcode", "PricingDemo.slnx", "--no-build", "--properties:Configuration=Release", "--severity=WARNING", "--format=Sarif",
-        "--output=/workspace/inspection.sarif", ...(inspected ? [`--include=${inspected.join(";")}`] : []),
+        "--output=/workspace/inspection.sarif", `--exclude=${generatedSources.join(";")}`, ...(inspected ? [`--include=${inspected.join(";")}`] : []),
       ])
       .file("/workspace/inspection.sarif");
   }

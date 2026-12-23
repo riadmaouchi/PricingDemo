@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf, subjectNameOf } from "../src/mutationScope.ts";
+import { mutatedFileNameOf, mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf, subjectNameOf } from "../src/mutationScope.ts";
 
 const gateway = { testProject: "tests/Gateway.Tests", project: "Gateway.csproj" };
 
@@ -56,5 +56,20 @@ describe("mutation sessions", () => {
     const isolated = { ...gateway, breakAt: 56, coverageAnalysis: "perTestInIsolation" as const };
     assert.deepEqual(strykerOptionsOf(isolated), ["--test-runner", "mtp", "--config-file", "stryker-isolation.json", "--break-at", "56"]);
     assert.deepEqual(JSON.parse(strykerConfigOf(isolated) ?? "{}"), { "stryker-config": { "coverage-analysis": "perTestInIsolation" } });
+  });
+  it("mutates only the lines a pull request changed in a source, and a whole file when a test names it", () => {
+    const grains = { testProject: "tests/Pricing.Grains.Tests", project: "Quoting.Grains.csproj" };
+
+    assert.deepEqual(
+      mutationScopeOf(grains, "src/Quoting/Quoting.Grains/QuoteBlotterGrain.cs#29-29+177-184,src/Quoting/Quoting.Grains/QuoteStreamActions.cs#1-25"),
+      { kind: "files", names: ["QuoteBlotterGrain.cs{177..184}", "QuoteBlotterGrain.cs{29..29}", "QuoteStreamActions.cs{1..25}"] },
+    );
+    assert.deepEqual(
+      mutationScopeOf(grains, "src/Quoting/Quoting.Grains/FollowedRequests.cs#10-12,tests/Pricing.Grains.Tests/FollowedRequestsTests.cs"),
+      { kind: "files", names: ["FollowedRequests.cs"] },
+    );
+    assert.deepEqual(mutationScopeOf(grains, "src/Quoting/Quoting.Grains/QuoteBlotterGrain.cs#bad"), { kind: "files", names: ["QuoteBlotterGrain.cs"] });
+    assert.equal(mutatedFileNameOf("QuoteBlotterGrain.cs{29..29}"), "QuoteBlotterGrain.cs");
+    assert.equal(mutatedFileNameOf("QuoteBlotterGrain.cs"), "QuoteBlotterGrain.cs");
   });
 });

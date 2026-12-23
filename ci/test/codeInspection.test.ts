@@ -51,6 +51,7 @@ describe("files inspected by a pull request", () => {
   it("inspects only the changed C# files, and the whole solution for every other change", () => {
     assert.deepEqual(inspectedFilesOf("src/B.cs, tests/A.cs,src/B.cs,web/x.ts"), ["src/B.cs", "tests/A.cs"]);
     assert.equal(inspectedFilesOf("*"), undefined);
+    assert.deepEqual(inspectedFilesOf("src/Quoting/Quoting.Grains/QuoteBlotterGrain.cs#29-29+177-184,tests/A.cs"), ["src/Quoting/Quoting.Grains/QuoteBlotterGrain.cs", "tests/A.cs"]);
     assert.equal(inspectedFilesOf(""), undefined);
     assert.equal(inspectedFilesOf("docs/a.md"), undefined);
   });

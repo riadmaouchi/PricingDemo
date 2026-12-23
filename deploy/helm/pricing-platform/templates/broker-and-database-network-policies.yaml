@@ -119,6 +119,9 @@ spec:
 {{- if and $maintenance (eq $owner.name $.Values.services.instrumentsApi.name) }}
 {{- $clients = append $clients $maintenance }}
 {{- end }}
+{{- if and $.Values.marketArchive.enabled (eq $owner.name $.Values.services.marketHistoryRecorder.name) }}
+{{- $clients = append $clients (printf "%s-archive" $owner.name) }}
+{{- end }}
 {{- $clusters = append $clusters (dict "database" $database "clients" $clients "pooler" (printf "%s-%s-db-pooler-rw" $.Release.Name $database)) }}
 {{- end }}
 {{- if .Values.identity.deployKeycloak }}

@@ -84,6 +84,7 @@ public sealed partial class ClientParentOrderGrain(
         order = ClientParentOrder.Work(this.GetPrimaryKey(), terms.ClientId, OptionOf(terms), side, terms.Quantity, terms.QuantityStep, terms.StartsAt, terms.EndsAt, terms.LimitPrice, timeProvider.GetUtcNow());
         await PersistAsync();
         await this.RegisterOrUpdateReminder(ChildrenReminder, ReminderPeriod, ReminderPeriod, CancellationToken.None);
+        await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).FollowParentOrderAsync(new FollowedParentOrder(this.GetPrimaryKey(), terms.ClientId));
         StartWorking();
         LogStarted(this.GetPrimaryKey(), terms.ClientId, terms.Side, terms.Quantity, terms.UnderlyingSymbol);
         return View();
@@ -254,7 +255,8 @@ public sealed partial class ClientParentOrderGrain(
         order?.AveragePrice,
         order?.OpenChildRequest,
         record.State.Trades,
-        record.State.Refusal);
+        record.State.Refusal,
+        [.. (order?.AllowedActions ?? []).Select(action => action.ToString())]);
 
     private static StreamRequest ChildRequestOf(ParentOrderTerms terms, decimal quantity) =>
         new(terms.ClientId, terms.OptionId, terms.UnderlyingSymbol, terms.ExpiryDate, terms.Strike, terms.Right, quantity, ClientName: terms.ClientName);

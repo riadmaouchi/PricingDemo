@@ -13,6 +13,8 @@ import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useTraderPresence } from "../shell/traderPresence";
 import { deltaHedgeOf, hedgeUnitsOf } from "./deltaHedge";
 import { HaltQuoting } from "./HaltQuoting";
+import { HedgeOrderLauncher } from "./HedgeOrderLauncher";
+import { HedgeOrders } from "./HedgeOrders";
 import { type LimitLevel, limitKeyOf, limitsRisenOf, limitUsagesOf } from "./limitUsage";
 import "./RiskStrip.css";
 
@@ -71,7 +73,8 @@ function HedgeProposal({ underlyingSymbol, dollarDelta, readVenueHealth, onHedge
       })}{" "}
       <Button type="button" size="sm" variant="outline" disabled={isSending} onClick={() => void send()}>
         {t("riskStrip.sendHedge")}
-      </Button>
+      </Button>{" "}
+      <HedgeOrderLauncher underlyingSymbol={underlyingSymbol} side={hedge.side} units={hedgeUnitsOf(hedge.units)} />
     </output>
   );
 }
@@ -206,6 +209,7 @@ export function RiskStrip({
           onHedged={() => void refresh()}
         />
       ))}
+      <HedgeOrders />
       <span className="risk-strip-switch">
         {desk.IsHalted ? (
           <Button type="button" size="sm" onClick={resume}>

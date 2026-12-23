@@ -2,6 +2,7 @@ import { useContext } from "react";
 import type {
   AutoPricingRuleMessage,
   AutoPricingRulesMessage,
+  HedgeOrderMessage,
   HedgeOutcomeMessage,
   LegQuoteMessage,
 } from "../wire/deskWire.generated";
@@ -27,6 +28,18 @@ export interface DeskQuoteRequests {
   setAutoPricingRules(rules: AutoPricingRuleMessage[]): Promise<string | null>;
   setClientTier(clientId: string, tier: string | null): Promise<string | null>;
   hedge(underlyingSymbol: string, side: "Buy" | "Sell", units: string): Promise<HedgeOutcomeMessage>;
+  startHedgeOrder(
+    underlyingSymbol: string,
+    side: "Buy" | "Sell",
+    units: string,
+    strategy: "Twap" | "Vwap",
+    durationInMinutes: number,
+    limitPrice: string | null,
+  ): Promise<HedgeOrderMessage>;
+  pauseHedgeOrder(orderId: string): Promise<HedgeOrderMessage>;
+  resumeHedgeOrder(orderId: string): Promise<HedgeOrderMessage>;
+  cancelHedgeOrder(orderId: string): Promise<HedgeOrderMessage>;
+  describeHedgeOrders(): Promise<HedgeOrderMessage[]>;
 }
 
 export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
@@ -48,6 +61,12 @@ export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
     setAutoPricingRules: (rules) => hub.call("SetAutoPricingRules", rules),
     setClientTier: (clientId, tier) => hub.call("SetClientTier", clientId, tier),
     hedge: (underlyingSymbol, side, units) => hub.call("Hedge", underlyingSymbol, side, units),
+    startHedgeOrder: (underlyingSymbol, side, units, strategy, durationInMinutes, limitPrice) =>
+      hub.call("StartHedgeOrder", underlyingSymbol, side, units, strategy, durationInMinutes, limitPrice),
+    pauseHedgeOrder: (orderId) => hub.call("PauseHedgeOrder", orderId),
+    resumeHedgeOrder: (orderId) => hub.call("ResumeHedgeOrder", orderId),
+    cancelHedgeOrder: (orderId) => hub.call("CancelHedgeOrder", orderId),
+    describeHedgeOrders: () => hub.call("DescribeHedgeOrders"),
   };
 }
 

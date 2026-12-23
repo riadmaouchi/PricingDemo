@@ -8,7 +8,7 @@ using Quoting.Contracts;
 namespace Gateway.QuoteRequests;
 
 [Authorize]
-public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSiteOptions> clientSite, TimeProvider timeProvider) : ClientQuoteRequestHub(grainFactory, clientSite)
+public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSiteOptions> clientSite, TimeProvider timeProvider) : ClientQuoteRequestHub(grainFactory, clientSite, timeProvider)
 {
     public const int LongestHedgeOrderInMinutes = 24 * 60;
 
@@ -100,7 +100,7 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
             throw new HubException($"The duration must be between 1 and {LongestHedgeOrderInMinutes} minutes.");
         }
 
-        var startsAt = timeProvider.GetUtcNow();
+        var startsAt = Now;
         var terms = new HedgeOrderTerms(underlyingSymbol.Trim().ToUpperInvariant(), side, AmountOf(units), strategy, startsAt, startsAt.AddMinutes(durationInMinutes), OptionalAmountOf(limitPrice), DecidedBy);
         try
         {
@@ -128,6 +128,23 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
         var views = await Task.WhenAll(orderIds.Select(orderId => HedgeOrderOf(orderId).DescribeAsync()));
         return [.. views.Where(view => view.Terms is not null).Select(HedgeOrderMessage.Of)];
     }
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<ParentOrderMessage[]> DescribeDeskParentOrders()
+    {
+        var followed = await Desk.DescribeParentOrdersAsync();
+        var views = await Task.WhenAll(followed.Select(order => ParentOrderOf(order.OrderId).DescribeAsync()));
+        return [.. views.Where(view => view.Terms is not null).Select(ParentOrderMessage.ForDesk)];
+    }
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<ParentOrderMessage> PauseParentOrder(Guid orderId) => ParentOrderMessage.ForDesk(await ParentOrderOf(orderId).PauseAsync(DecidedBy));
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<ParentOrderMessage> ResumeParentOrder(Guid orderId) => ParentOrderMessage.ForDesk(await ParentOrderOf(orderId).ResumeAsync(DecidedBy));
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<ParentOrderMessage> StopParentOrder(Guid orderId) => ParentOrderMessage.ForDesk(await ParentOrderOf(orderId).StopAsync(DecidedBy));
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
     public Task<string?> SetClientTier(string clientId, string? tier) => Desk.SetClientTierAsync(clientId, tier, DecidedBy);

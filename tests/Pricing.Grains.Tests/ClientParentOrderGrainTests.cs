@@ -195,4 +195,42 @@ public sealed class ClientParentOrderGrainTests(PricingClusterFixture fixture)
         (refusedView.State, refusedView.Refusal, refusedView.Terms).ShouldBe(("Refused", "NothingToWork", terms with { Quantity = 0m }));
         (await stopped.DescribeAsync()).State.ShouldBe("Stopped");
     }
+
+    [Fact]
+    public async Task A_started_order_is_listed_by_the_desk_with_its_client_and_says_what_the_trader_may_do_now()
+    {
+        var terms = await QuotedTermsAsync("LISTEDPARENT", 2m, TimeSpan.FromHours(1), limitPrice: 1m);
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var orderId = Guid.NewGuid();
+        var order = fixture.Cluster.GrainFactory.GetGrain<IClientParentOrderGrain>(orderId);
+
+        var started = await order.StartAsync(terms);
+        var paused = await order.PauseAsync("alice");
+        var stopped = await order.StopAsync("alice");
+
+        (await desk.DescribeParentOrdersAsync()).ShouldContain(new FollowedParentOrder(orderId, terms.ClientId));
+        started.Actions.ShouldBe(["Pause", "Stop"]);
+        paused.Actions.ShouldBe(["Resume", "Stop"]);
+        stopped.Actions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_desk_lists_its_latest_parent_orders_newest_first_each_once()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var orders = Enumerable.Range(0, Quoting.Grains.QuoteBlotterGrain.KeptParentOrders + 1).Select(index => new FollowedParentOrder(Guid.NewGuid(), $"client-{index}")).ToArray();
+
+        foreach (var order in orders)
+        {
+            await desk.FollowParentOrderAsync(order);
+        }
+
+        await desk.FollowParentOrderAsync(orders[^1]);
+
+        var listed = await desk.DescribeParentOrdersAsync();
+        listed.Count.ShouldBe(Quoting.Grains.QuoteBlotterGrain.KeptParentOrders);
+        listed[0].ShouldBe(orders[^1]);
+        listed.ShouldNotContain(orders[0]);
+        listed.Select(order => order.OrderId).Distinct().Count().ShouldBe(listed.Count);
+    }
 }

@@ -1,0 +1,40 @@
+.hedge-orders {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hedge-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.hedge-order-terms {
+  font-weight: 600;
+}
+
+.hedge-order-progress {
+  width: 6rem;
+}
+
+.hedge-order-value {
+  font-family: var(--font-numeric);
+}
+
+.hedge-order-slippage {
+  font-family: var(--font-numeric);
+  color: var(--positive);
+}
+
+.hedge-order-slippage[data-costly="true"] {
+  color: var(--negative);
+}
+
+.hedge-order-state {
+  color: var(--text-muted);
+}

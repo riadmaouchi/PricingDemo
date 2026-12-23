@@ -248,6 +248,7 @@ export type QuoteStreamMessage = {
   DeltaHedge: DeltaHedgeMessage | null;
   ManualLegQuotes: LegQuoteMessage[] | null;
   LastLook: LastLookMessage | null;
+  Actions: string[] | null;
 };
 
 export type SpotHistoryMessage = {

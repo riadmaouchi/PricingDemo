@@ -185,4 +185,15 @@ public sealed class QuoteStreamMessageTests
         view.ToClientMessage(showsVenueQuotes: true).LastLook.ShouldBeNull();
         View().ToDeskMessage().LastLook.ShouldBeNull();
     }
+
+    [Fact]
+    public void A_client_is_sent_what_the_client_may_do_and_the_desk_what_the_trader_may_do()
+    {
+        var view = View() with { ClientActions = ["Hit", "Cancel"], TraderActions = ["Pull", "Reject"] };
+
+        view.ToClientMessage(showsVenueQuotes: false).Actions.ShouldBe(["Hit", "Cancel"]);
+        view.ToDeskMessage().Actions.ShouldBe(["Pull", "Reject"]);
+        View().ToClientMessage(showsVenueQuotes: false).Actions.ShouldBeEmpty();
+        View().ToDeskMessage().Actions.ShouldBeEmpty();
+    }
 }

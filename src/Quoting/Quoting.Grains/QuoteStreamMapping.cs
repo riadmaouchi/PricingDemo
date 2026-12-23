@@ -91,6 +91,9 @@ public static class QuoteStreamMapping
     private static decimal AmountOrZero(double amount) => double.IsFinite(amount) && amount > 0 ? decimal.Round((decimal)amount, 8) : 0m;
 
     public static QuoteStreamView ToView(this QuoteStream stream, OptionPricingInputs inputs) =>
+        ViewOf(stream, inputs).WithActions(isDeskHalted: false);
+
+    private static QuoteStreamView ViewOf(QuoteStream stream, OptionPricingInputs inputs) =>
         new(
             stream.RequestId,
             stream.ClientId,

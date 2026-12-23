@@ -68,7 +68,9 @@ public sealed record QuoteStreamView(
     [property: Id(34)] bool HedgesDelta = false,
     [property: Id(35)] DeltaHedgeView? DeltaHedge = null,
     [property: Id(36)] LegQuoteLine[]? ManualLegQuotes = null,
-    [property: Id(37)] LastLookView? LastLook = null);
+    [property: Id(37)] LastLookView? LastLook = null,
+    [property: Id(38)] string[]? ClientActions = null,
+    [property: Id(39)] string[]? TraderActions = null);
 
 [GenerateSerializer]
 [Immutable]
@@ -491,4 +493,44 @@ public interface IClientParentOrderGrain : IGrainWithGuidKey
 
     [Alias("Describe")]
     Task<ParentOrderView> DescribeAsync();
+}
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.HedgeBacktestTerms")]
+public sealed record HedgeBacktestTerms(
+    [property: Id(0)] string UnderlyingSymbol,
+    [property: Id(1)] string Side,
+    [property: Id(2)] decimal Units,
+    [property: Id(3)] string Strategy,
+    [property: Id(4)] DateTimeOffset StartsAt,
+    [property: Id(5)] DateTimeOffset EndsAt,
+    [property: Id(6)] decimal? LimitPrice,
+    [property: Id(7)] TimeSpan SliceInterval);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.HedgeBacktestRemaining")]
+public sealed record HedgeBacktestRemaining([property: Id(0)] DateTimeOffset At, [property: Id(1)] decimal Units);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.HedgeBacktestView")]
+public sealed record HedgeBacktestView(
+    [property: Id(0)] string? Refusal,
+    [property: Id(1)] string? State,
+    [property: Id(2)] int MarketSamples,
+    [property: Id(3)] decimal Filled,
+    [property: Id(4)] decimal? AveragePrice,
+    [property: Id(5)] decimal? ArrivalPrice,
+    [property: Id(6)] decimal? PeriodTimeWeightedPrice,
+    [property: Id(7)] decimal? SlippageAgainstArrival,
+    [property: Id(8)] decimal? SlippageAgainstTimeWeightedPrice,
+    [property: Id(9)] IReadOnlyList<HedgeBacktestRemaining> Remaining);
+
+[Alias("Quoting.IHedgeBacktestGrain")]
+public interface IHedgeBacktestGrain : IGrainWithIntegerKey
+{
+    [Alias("Run")]
+    Task<HedgeBacktestView> RunAsync(HedgeBacktestTerms terms);
 }

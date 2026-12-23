@@ -29,6 +29,7 @@ public sealed partial class UnderlyingGrain(
     private readonly HashSet<DateOnly> followedExpiries = [];
     private readonly CompositeSpot compositeSpot = new(options.Value.VenueQuoteStalenessThreshold);
     private SpotQuote? latestSpot;
+    private readonly RecentTradedVolume tradedVolume = new(options.Value.TradedVolumeKept);
     private UnderlyingPricingParametersUpdate? latestPricingParameters;
     private readonly Dictionary<(DateOnly ExpiryDate, string Venue), VenueChainQuotes> latestMarketQuotes = [];
     private readonly VolatilitySurfaceComparison surfaceComparison = new(options.Value.VolatilitySurfaceSmileLifetime, timeProvider);
@@ -175,6 +176,21 @@ public sealed partial class UnderlyingGrain(
         compositeSpot.Record(new VenueSpotQuote(venue, price, quotedAt), timeProvider.GetUtcNow());
         return Task.CompletedTask;
     }
+
+    public Task RecordVenueTradedSecondAsync(TradedSecondReading second)
+    {
+        tradedVolume.Record(
+            new VenueTradedVolume(second.Venue, second.StartsAt, second.Volume, second.Low, second.High, second.VolumeWeightedPrice, second.TradeCount),
+            timeProvider.GetUtcNow());
+        return Task.CompletedTask;
+    }
+
+    public Task<TradedSecondReading[]> DescribeTradedVolumeAsync(DateTimeOffset since) =>
+        Task.FromResult<TradedSecondReading[]>(
+        [
+            .. tradedVolume.Since(since, timeProvider.GetUtcNow())
+                .Select(second => new TradedSecondReading(second.Venue, second.StartsAt, second.Volume, second.Low, second.High, second.VolumeWeightedPrice, second.TradeCount)),
+        ]);
 
     public async Task ApplyPricingParametersAsync(UnderlyingPricingParametersUpdate pricingParameters)
     {

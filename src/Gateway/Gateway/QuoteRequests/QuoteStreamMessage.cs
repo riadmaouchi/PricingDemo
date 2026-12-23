@@ -39,7 +39,8 @@ public sealed record QuoteStreamMessage(
     bool HedgesDelta = false,
     DeltaHedgeMessage? DeltaHedge = null,
     LegQuoteMessage[]? ManualLegQuotes = null,
-    LastLookMessage? LastLook = null);
+    LastLookMessage? LastLook = null,
+    string[]? Actions = null);
 
 public sealed record LastLookMessage(long QuoteValidityMilliseconds, long MarketDataToleranceMilliseconds, LastLookHitMessage[] Hits);
 
@@ -217,6 +218,7 @@ public static class QuoteStreamMessages
             SizeTicksOnBid = showsVenueQuotes ? message.SizeTicksOnBid : 0,
             SizeTicksOnAsk = showsVenueQuotes ? message.SizeTicksOnAsk : 0,
             Mode = "Automatic",
+            Actions = view.ClientActions ?? [],
             HalfSpreadInTicks = 0,
             SkewInTicks = 0,
             TheoreticalValue = 0,
@@ -232,6 +234,7 @@ public static class QuoteStreamMessages
     public static QuoteStreamMessage ToDeskMessage(this QuoteStreamView view) =>
         view.ToMessage() with
         {
+            Actions = view.TraderActions ?? [],
             ManualLegQuotes = view.ManualLegQuotes is { } legQuotes ? [.. legQuotes.Select(quote => new LegQuoteMessage(quote.OptionId, quote.Bid.ToWire(), quote.Ask.ToWire()))] : null,
             LastLook = view.LastLook is { } lastLook ? LastLookMessageOf(lastLook) : null,
             DeskPricing = new DeskPricingMessage(

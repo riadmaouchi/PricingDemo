@@ -127,6 +127,30 @@ tests:
             podSelector:
               matchLabels:
                 cnpg.io/poolerName: pricing-platform-request-history-db-pooler-rw
+  - it: lets the market archive job reach the market history database only while archiving is on
+    set:
+      marketArchive.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-market-history-db
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: market-history-recorder-archive
+  - it: keeps the market archive job out of the market history database when archiving is off
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-market-history-db
+    asserts:
+      - notContains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: market-history-recorder-archive
   - it: lets Keycloak alone reach its database
     documentSelector:
       path: metadata.name

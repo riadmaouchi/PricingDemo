@@ -1,6 +1,7 @@
 using DatabaseMigrations;
 using HttpApiConventions;
 using MarketHistory.Adapters;
+using MarketHistory.Adapters.Archive;
 using MarketHistory.Adapters.Persistence;
 using MarketHistory.Recorder;
 using Messaging.Transports;
@@ -14,6 +15,7 @@ builder.Services.AddGrpcHealthChecks();
 builder.AddMessagingTransport();
 builder.AddMarketHistoryAdapters();
 builder.AddMarketRecording();
+builder.AddMarketArchive();
 
 var app = builder.Build();
 
@@ -21,6 +23,12 @@ if (DatabaseMigrationCommand.IsRequested(args))
 {
     await app.Services.MigrateDatabaseAsync<MarketHistoryDbContext>();
     await app.Services.KeepTheConfiguredMarketHistoryAsync();
+    return;
+}
+
+if (MarketArchiveCommand.IsRequested(args))
+{
+    await app.Services.ArchiveFinishedMarketDaysAsync();
     return;
 }
 

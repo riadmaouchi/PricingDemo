@@ -45,6 +45,7 @@ export function quoteStream(overrides: Partial<QuoteStreamMessage> = {}): QuoteS
     StrategyName: "Option",
     Legs: [{ OptionId: "option-1", Strike: "60000", Right: "Call", Ratio: 1, Direction: "Buy", ExpiryDate: null }],
     DeskPricing: null,
+    Actions: null,
     ...overrides,
   };
 }

@@ -121,10 +121,50 @@ public sealed class FollowedRequestsTests
 
         (snapshot.IsSnapshot, snapshot.Changed.Length, snapshot.Removed.Length).ShouldBe((true, 3, 0));
         changes.IsSnapshot.ShouldBeFalse();
-        changes.Changed.ShouldBe([newPrice]);
+        changes.Changed.Select(view => (view.RequestId, view.QuoteVersion)).ShouldBe([(newPrice.RequestId, 2L)]);
         changes.Removed.ShouldBe([forgotten.RequestId]);
         followed.ChangesSince(followed.Snapshot()).ShouldSatisfyAllConditions(
             nothing => nothing.Changed.ShouldBeEmpty(),
             nothing => nothing.Removed.ShouldBeEmpty());
+    }
+
+    [Fact]
+    public void A_recorded_request_carries_what_its_client_and_the_trader_may_do_and_the_halt_of_the_desk_changes_it()
+    {
+        var followed = new FollowedRequests();
+        var streaming = ViewOf("Streaming", Now.AddMinutes(2));
+        var pulled = ViewOf("Pulled", Now.AddMinutes(2));
+        followed.Record(streaming, Now);
+        followed.Record(pulled, Now);
+
+        var recorded = followed.Snapshot();
+        recorded[streaming.RequestId].ClientActions.ShouldBe(["Hit", "Cancel"]);
+        recorded[streaming.RequestId].TraderActions.ShouldBe(["AdjustAutomaticPricing", "PriceManually", "ShiftVolatility", "Pull", "Reject"]);
+        recorded[pulled.RequestId].TraderActions.ShouldNotBeNull().ShouldContain("Resume");
+
+        followed.FollowDeskHalt(true).ShouldBeTrue();
+        followed.FollowDeskHalt(true).ShouldBeFalse();
+        var halted = followed.Snapshot();
+        halted[pulled.RequestId].TraderActions.ShouldNotBeNull().ShouldNotContain("Resume");
+        followed.ChangesSince(recorded).Changed.Select(view => view.RequestId).ShouldBe([streaming.RequestId, pulled.RequestId], ignoreOrder: true);
+        followed.Record(ViewOf("Pulled", Now.AddMinutes(2), requestId: pulled.RequestId), Now);
+        followed.Snapshot()[pulled.RequestId].TraderActions.ShouldNotBeNull().ShouldNotContain("Resume");
+
+        followed.FollowDeskHalt(false).ShouldBeTrue();
+        followed.Snapshot()[pulled.RequestId].TraderActions.ShouldNotBeNull().ShouldContain("Resume");
+    }
+
+    [Fact]
+    public void A_request_in_a_status_the_desk_does_not_know_allows_nothing_and_a_package_is_priced_by_leg()
+    {
+        var unknown = ViewOf("Settling", Now.AddMinutes(2)).WithActions(isDeskHalted: false);
+        var package = (ViewOf("Streaming", Now.AddMinutes(2)) with { Legs = [new(Guid.NewGuid(), 60_000m, "Call", 1, "Buy"), new(Guid.NewGuid(), 65_000m, "Call", 1, "Sell")] }).WithActions(isDeskHalted: false);
+        var unpriced = (ViewOf("Streaming", Now.AddMinutes(2)) with { Bid = null, Ask = null }).WithActions(isDeskHalted: false);
+
+        unknown.ClientActions.ShouldBeEmpty();
+        unknown.TraderActions.ShouldBeEmpty();
+        package.TraderActions.ShouldNotBeNull().ShouldContain("PriceByLeg");
+        unpriced.ClientActions.ShouldBe(["Cancel"]);
+        (ViewOf("Streaming", Now.AddMinutes(2)) with { Ask = null }).WithActions(isDeskHalted: false).ClientActions.ShouldNotBeNull().ShouldContain("Hit");
     }
 }

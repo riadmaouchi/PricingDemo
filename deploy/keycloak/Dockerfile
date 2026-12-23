@@ -25,7 +25,7 @@ RUN /opt/keycloak/bin/kc.sh build
 
 FROM registry.access.redhat.com/ubi9/ubi:9.7@sha256:e9a31af6530caffa3551f266c51a0d43b602e8f76a0dc12826dbeebceb487c92 AS operating-system-fixes
 COPY --from=built-for-the-platform / /mnt/rootfs
-RUN dnf upgrade -y --installroot /mnt/rootfs --releasever 9 --nodocs --setopt install_weak_deps=0 'glibc*' sqlite-libs \
+RUN dnf upgrade -y --installroot /mnt/rootfs --releasever 9 --nodocs --setopt install_weak_deps=0 'glibc*' sqlite-libs 'nss*' nspr \
  && dnf clean all --installroot /mnt/rootfs \
  && rm -rf /mnt/rootfs/var/cache/dnf /mnt/rootfs/var/log/dnf* /mnt/rootfs/var/log/hawkey.log
 

@@ -63,7 +63,7 @@ spec:
   (dict "to" .Values.services.requestHistoryApi.name "from" $gateways "ports" (list .Values.services.requestHistoryApi.httpPort))
   (dict "to" "request-history-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-request-history-db-pooler-rw" .Release.Name)) "from" (list .Values.services.requestHistoryApi.name) "ports" (list 5432))
   (dict "to" .Values.services.marketHistoryRecorder.name "from" (list .Values.services.pricingSilo.name) "ports" (list .Values.services.marketHistoryRecorder.grpcPort))
-  (dict "to" "market-history-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-market-history-db-pooler-rw" .Release.Name)) "from" (list .Values.services.marketHistoryRecorder.name) "ports" (list 5432))
+  (dict "to" "market-history-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-market-history-db-pooler-rw" .Release.Name)) "from" (list .Values.services.marketHistoryRecorder.name (printf "%s-archive" .Values.services.marketHistoryRecorder.name)) "ports" (list 5432))
   (dict "to" "orleans-membership" "from" (concat (list .Values.services.pricingSilo.name "redisinsight") $gateways $sharingFeeders) "ports" (list 6379))
   (dict "to" "desk-state" "from" (concat (list .Values.services.pricingSilo.name "redisinsight") $gateways) "ports" (list 6379))
   (dict "to" "flagd" "from" (list .Values.services.instrumentsApi.name .Values.services.marketDataFeeder.name) "ports" (list 8013))
@@ -79,6 +79,9 @@ spec:
 {{- end }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.instrumentsApi }}
 {{- $_ := set $running (printf "%s-maintenance" .Values.services.instrumentsApi.name) .Values.referenceData.enabled }}
+{{- end }}
+{{- if include "pricing-platform.serviceEnabled" .Values.services.marketHistoryRecorder }}
+{{- $_ := set $running (printf "%s-archive" .Values.services.marketHistoryRecorder.name) .Values.marketArchive.enabled }}
 {{- end }}
 {{- $_ := set $running "orleans-membership" (and .Values.orleansMembership.enabled (hasKey $running .Values.services.pricingSilo.name)) }}
 {{- $_ := set $running "desk-state" (and .Values.deskState.enabled (hasKey $running .Values.services.pricingSilo.name)) }}

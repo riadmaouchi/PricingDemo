@@ -1,0 +1,91 @@
+suite: market history archive
+templates:
+  - templates/market-history-archive.yaml
+tests:
+  - it: archives nothing unless asked
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: archives the finished days every night at half past midnight, never twice at once, into its own volume
+    set:
+      marketArchive.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 2
+      - isKind:
+          of: PersistentVolumeClaim
+        documentIndex: 0
+      - equal:
+          path: spec.resources.requests.storage
+          value: 20Gi
+        documentIndex: 0
+      - notExists:
+          path: spec.storageClassName
+        documentIndex: 0
+      - isKind:
+          of: CronJob
+        documentIndex: 1
+      - equal:
+          path: spec.schedule
+          value: "30 0 * * *"
+        documentIndex: 1
+      - equal:
+          path: spec.concurrencyPolicy
+          value: Forbid
+        documentIndex: 1
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].args
+          value: ["--archive-market-days"]
+        documentIndex: 1
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: MarketHistory__Archive__Directory
+            value: /archive
+        documentIndex: 1
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: MarketHistory__Archive__DaysToCatchUp
+            value: "7"
+        documentIndex: 1
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.volumes[0].persistentVolumeClaim.claimName
+          value: market-history-recorder-archive
+        documentIndex: 1
+      - equal:
+          path: spec.jobTemplate.spec.template.metadata.labels["app.kubernetes.io/name"]
+          value: market-history-recorder-archive
+        documentIndex: 1
+  - it: reads the history with the runtime database role and takes the storage class and size it is given
+    set:
+      marketArchive.enabled: true
+      marketArchive.storage: 50Gi
+      marketArchive.storageClassName: fast
+      marketArchive.daysToCatchUp: 30
+    asserts:
+      - equal:
+          path: spec.storageClassName
+          value: fast
+        documentIndex: 0
+      - equal:
+          path: spec.resources.requests.storage
+          value: 50Gi
+        documentIndex: 0
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env[1].valueFrom.secretKeyRef.name
+          value: RELEASE-NAME-market-history-db-runtime
+        documentIndex: 1
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content:
+            name: MarketHistory__Archive__DaysToCatchUp
+            value: "30"
+        documentIndex: 1
+  - it: archives nothing when the recorder is not deployed
+    set:
+      marketArchive.enabled: true
+      services.marketHistoryRecorder.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0

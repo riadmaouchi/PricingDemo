@@ -27,6 +27,9 @@ public sealed class ExportMarketDayTests
 
         public Task<IReadOnlyList<RecordedOptionQuote>> OptionSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<RecordedOptionQuote>>([.. Samples.Where(sample => sample.UnderlyingSymbol == underlyingSymbol && sample.SampledAt >= from && sample.SampledAt < before)]);
+
+        public Task<IReadOnlyList<string>> UnderlyingsRecordedAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<string>>([.. ticks.Where(tick => tick.QuotedAt >= from && tick.QuotedAt < before).Select(tick => tick.UnderlyingSymbol).Distinct().Order(StringComparer.Ordinal)]);
     }
 
     private sealed class Archive : IMarketArchive

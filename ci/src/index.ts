@@ -91,6 +91,7 @@ const containerizedServices = [
   { project: "src/PricingParameters/PricingParameters.Api", image: "pricing-parameters-api" },
   { project: "src/Positions/Positions.Api", image: "positions-api" },
   { project: "src/RequestHistory/RequestHistory.Api", image: "request-history-api" },
+  { project: "src/MarketHistory/MarketHistory.Recorder", image: "market-history-recorder" },
   { project: "src/MarketData/MarketData.Feeder", image: "market-data-feeder", nativeAot: true },
   { project: "src/Pricing/Pricing.Silo", image: "pricing-silo" },
   { project: "src/Gateway/Gateway", image: "gateway" },
@@ -1159,6 +1160,11 @@ export class PricingPlatform {
   }
 
   @func()
+  marketHistoryDatabaseImage(): Container {
+    return this.source.directory("deploy/postgres-market-history").dockerBuild();
+  }
+
+  @func()
   dotnetProfilerImage(): Container {
     return this.source.directory("deploy/profiling").dockerBuild();
   }
@@ -1168,6 +1174,7 @@ export class PricingPlatform {
       ...this.serviceImages().map((image, index) => ({ image, name: containerizedServices[index]?.image ?? "unknown" })),
       { image: this.webImage(), name: "web" },
       { image: this.keycloakImage(), name: "keycloak" },
+      { image: this.marketHistoryDatabaseImage(), name: "postgres-market-history" },
       { image: this.dotnetProfilerImage(), name: "dotnet-profiler" },
     ];
   }

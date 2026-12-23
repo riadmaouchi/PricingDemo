@@ -2,6 +2,23 @@
 {{- range $database := include "pricing-platform.databases" $ | fromJsonArray }}
 {{- $owner := $database | replace "-" "_" }}
 {{- $runtimeRole := printf "%s_runtime" $owner }}
+{{- $timescale := eq $database "market-history" }}
+{{- if $timescale }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ImageCatalog
+metadata:
+  name: {{ $.Release.Name }}-{{ $database }}-postgres
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  images:
+    - major: {{ $.Values.postgres.marketHistory.majorVersion }}
+      image: {{ include "pricing-platform.image" (dict "root" $ "service" (dict "repository" $.Values.postgres.marketHistory.repository "imageTag" $.Values.postgres.marketHistory.imageTag)) }}
+{{- end }}
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -12,6 +29,13 @@ metadata:
     {{- include "pricing-platform.labels" $ | nindent 4 }}
 spec:
   instances: {{ $.Values.postgres.cloudNativePg.instances }}
+  {{- if $timescale }}
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ImageCatalog
+    name: {{ $.Release.Name }}-{{ $database }}-postgres
+    major: {{ $.Values.postgres.marketHistory.majorVersion }}
+  {{- end }}
   primaryUpdateStrategy: unsupervised
   {{- with $.Values.postgres.cloudNativePg.probes }}
   probes:
@@ -21,15 +45,21 @@ spec:
   monitoring:
     enablePodMonitor: {{ $.Values.observability.enabled }}
   storage:
-    size: {{ $.Values.postgres.cloudNativePg.storageSize }}
+    size: {{ ternary $.Values.postgres.marketHistory.storageSize $.Values.postgres.cloudNativePg.storageSize $timescale }}
   {{- with $.Values.postgres.cloudNativePg.resources }}
   resources:
     {{- toYaml . | nindent 4 }}
   {{- end }}
-  {{- with $.Values.postgres.cloudNativePg.parameters }}
+  {{- if or $.Values.postgres.cloudNativePg.parameters $timescale }}
   postgresql:
+    {{- if $timescale }}
+    shared_preload_libraries:
+      - timescaledb
+    {{- end }}
+    {{- with $.Values.postgres.cloudNativePg.parameters }}
     parameters:
       {{- toYaml . | nindent 6 }}
+    {{- end }}
   {{- end }}
   managed:
     roles:
@@ -65,6 +95,9 @@ spec:
       database: {{ $owner }}
       owner: {{ $owner }}
       postInitApplicationSQL:
+        {{- if $timescale }}
+        - CREATE EXTENSION IF NOT EXISTS timescaledb
+        {{- end }}
         - CREATE ROLE {{ $runtimeRole }} LOGIN
         - GRANT CONNECT ON DATABASE {{ $owner }} TO {{ $runtimeRole }}
         - REVOKE ALL ON SCHEMA public FROM PUBLIC

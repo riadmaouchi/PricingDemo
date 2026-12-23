@@ -780,6 +780,13 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "markethistory.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
       "messaging": {
         "type": "Project",
         "dependencies": {
@@ -823,6 +830,7 @@
       "quoting.grains": {
         "type": "Project",
         "dependencies": {
+          "MarketHistory.Contracts": "[1.0.0, )",
           "Microsoft.Orleans.Journaling": "[10.4.2-alpha.1, )",
           "Microsoft.Orleans.Reminders": "[10.4.2, )",
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
@@ -832,6 +840,18 @@
           "Quoting.Entities": "[1.0.0, )",
           "StackExchange.Redis": "[2.13.17, )"
         }
+      },
+      "Google.Protobuf": {
+        "type": "CentralTransitive",
+        "requested": "[3.37.0, )",
+        "resolved": "3.37.0",
+        "contentHash": "qyfUWUvKx/W+0PKypLFdM664RTkI8fCQPh3+35UsNTCVMstyhBJMmARhH1SsDLiE0tkovexp10QX6wYIPHarSA=="
+      },
+      "Grpc.Core.Api": {
+        "type": "CentralTransitive",
+        "requested": "[2.85.0, )",
+        "resolved": "2.85.0",
+        "contentHash": "cpYu/nw/QhwHcRZMJbYD8lEllKrdwYMiDS4U3oH61nhYPUMNkcCcef4ulv11svHvTBThYV+ju332N9bCrfe7cQ=="
       },
       "MessagePack": {
         "type": "CentralTransitive",

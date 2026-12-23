@@ -232,6 +232,10 @@ spec:
               value: dns:///instruments-api-grpc:8081
             - name: InternalServices__PricingParametersGrpc
               value: dns:///pricing-parameters-api-grpc:8081
+            {{- if include "pricing-platform.serviceEnabled" $.Values.services.marketHistoryRecorder }}
+            - name: InternalServices__MarketHistoryGrpc
+              value: {{ printf "dns:///%s-grpc:%v" $.Values.services.marketHistoryRecorder.name $.Values.services.marketHistoryRecorder.grpcPort | quote }}
+            {{- end }}
             - name: ServiceAuthentication__TokenEndpoint
               value: {{ printf "%s/protocol/openid-connect/token" (include "pricing-platform.internalAuthority" $) | quote }}
             - name: ServiceAuthentication__ClientId

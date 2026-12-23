@@ -1,0 +1,188 @@
+suite: The market history recorder keeps the market in its own TimescaleDB database, reached by nothing but itself
+templates:
+  - templates/services.yaml
+  - templates/deployments.yaml
+  - templates/postgres.yaml
+  - templates/database-migrations.yaml
+  - templates/network-policies.yaml
+  - templates/broker-and-database-network-policies.yaml
+tests:
+  - it: runs the recorder with its own database connection and its own messaging user
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: market-history-recorder
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__market-history-db
+            valueFrom:
+              secretKeyRef:
+                name: RELEASE-NAME-market-history-db-runtime
+                key: connection-string
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MESSAGING_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: messaging-credentials
+                key: market-history-recorder
+  - it: names the TimescaleDB image in a catalog by its PostgreSQL major, since CloudNativePG reads the version of a bare image name from its tag
+    template: templates/postgres.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-market-history-postgres
+    set:
+      image: { registry: ghcr.io/example/pricing, tag: 1.2.3 }
+    asserts:
+      - isKind:
+          of: ImageCatalog
+      - equal:
+          path: spec.images
+          value:
+            - major: 18
+              image: ghcr.io/example/pricing/postgres-market-history:1.2.3
+  - it: runs the market history database from that catalog, the extension loaded and created by the superuser before any migration
+    template: templates/postgres.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-market-history-db
+    set:
+      postgres.marketHistory.storageSize: 7Gi
+    asserts:
+      - notExists:
+          path: spec.imageName
+      - equal:
+          path: spec.imageCatalogRef
+          value:
+            apiGroup: postgresql.cnpg.io
+            kind: ImageCatalog
+            name: RELEASE-NAME-market-history-postgres
+            major: 18
+      - equal:
+          path: spec.postgresql.shared_preload_libraries
+          value: [timescaledb]
+      - equal:
+          path: spec.bootstrap.initdb.postInitApplicationSQL[0]
+          value: CREATE EXTENSION IF NOT EXISTS timescaledb
+      - equal:
+          path: spec.storage.size
+          value: 7Gi
+  - it: leaves the other databases on the image of the operator, without the extension
+    template: templates/postgres.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-request-history-db
+    asserts:
+      - notExists:
+          path: spec.imageName
+      - notExists:
+          path: spec.imageCatalogRef
+      - notExists:
+          path: spec.postgresql
+      - notContains:
+          path: spec.bootstrap.initdb.postInitApplicationSQL
+          content: CREATE EXTENSION IF NOT EXISTS timescaledb
+  - it: migrates the market history database with the recorder image
+    template: templates/database-migrations.yaml
+    documentSelector:
+      path: metadata.name
+      value: market-history-recorder-migrate-database
+    asserts:
+      - isKind:
+          of: Job
+  - it: lets only the recorder reach the pooler of its database
+    template: templates/network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-market-history-db-pooler
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: market-history-recorder
+  - it: opens the market history database cluster to the recorder and its migration only
+    template: templates/broker-and-database-network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-market-history-db
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: market-history-recorder-migrate-database
+  - it: runs nothing of the market history when the recorder is turned off
+    template: templates/postgres.yaml
+    set:
+      services.marketHistoryRecorder.enabled: false
+    asserts:
+      - notEqual:
+          path: metadata.name
+          value: RELEASE-NAME-market-history-db
+  - it: serves the readings of the history over gRPC on their own port and service
+    template: templates/services.yaml
+    documentSelector:
+      path: metadata.name
+      value: market-history-recorder-grpc
+    asserts:
+      - equal:
+          path: spec.ports[0].port
+          value: 8081
+  - it: gives the pricing engine the address of the readings
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: InternalServices__MarketHistoryGrpc
+            value: dns:///market-history-recorder-grpc:8081
+  - it: leaves the pricing engine without that address when the recorder is turned off
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    set:
+      services.marketHistoryRecorder.enabled: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: InternalServices__MarketHistoryGrpc
+            value: dns:///market-history-recorder-grpc:8081
+  - it: lets only the pricing engine call the readings, on the gRPC port
+    template: templates/network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-market-history-recorder
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: pricing-silo
+      - equal:
+          path: spec.ingress[0].ports
+          value:
+            - port: 8081
+  - it: lets the recorder read the Keycloak signing keys it validates tokens with
+    template: templates/network-policies.yaml
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-allow-to-keycloak
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: market-history-recorder

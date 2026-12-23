@@ -5,7 +5,7 @@ tests:
   - it: migrates each database on the first install as a job Helm waits for, once its database exists
     asserts:
       - hasDocuments:
-          count: 4
+          count: 5
       - notExists:
           path: metadata.annotations
       - equal:
@@ -16,7 +16,7 @@ tests:
       upgrade: true
     asserts:
       - hasDocuments:
-          count: 4
+          count: 5
       - equal:
           path: metadata.annotations["helm.sh/hook"]
           value: pre-upgrade

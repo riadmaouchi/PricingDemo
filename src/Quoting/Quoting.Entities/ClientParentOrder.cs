@@ -19,8 +19,24 @@ public enum ParentOrderRefusal
 
 public sealed record ChildTrade(Guid TradeId, Guid RequestId, decimal Quantity, decimal Price, DateTimeOffset At);
 
+public enum ChildStep
+{
+    Wait,
+    Hit,
+    RecordTrade,
+    Close,
+}
+
+public readonly record struct ChildMarket(QuoteStreamStatus Status, decimal? Bid, decimal? Ask, DateTimeOffset? ValidUntil, decimal? TradePrice);
+
+public readonly record struct ChildDecision(ChildStep Step, decimal? Price);
+
+public sealed record ParentOrderOrigin(Guid OrderId, string ClientId, QuotedOption Option, ClientSide Side, SlicingSchedule Schedule, decimal QuantityStep);
+
 public sealed class ClientParentOrder
 {
+    public static readonly TimeSpan ClosingWindow = HedgeOrder.ClosingWindow;
+
     private readonly List<ChildTrade> trades = [];
 
     private ClientParentOrder(Guid orderId, string clientId, QuotedOption option, ClientSide side, SlicingSchedule schedule, decimal quantityStep)
@@ -89,6 +105,13 @@ public sealed class ClientParentOrder
         return new ClientParentOrder(orderId, clientId, option, side, schedule, quantityStep);
     }
 
+    public static ClientParentOrder Restored(ParentOrderOrigin origin, ParentOrderState state, Guid? openChildRequest, IEnumerable<ChildTrade> trades)
+    {
+        var order = new ClientParentOrder(origin.OrderId, origin.ClientId, origin.Option, origin.Side, origin.Schedule, origin.QuantityStep) { State = state, OpenChildRequest = openChildRequest };
+        order.trades.AddRange(trades);
+        return order;
+    }
+
     public decimal NextChildQuantity(DateTimeOffset now)
     {
         ExpireAt(now);
@@ -102,6 +125,18 @@ public sealed class ClientParentOrder
     }
 
     public bool IsWithinLimit(decimal price) => Schedule.IsWithinLimit(price);
+
+    public ChildDecision DecideOn(ChildMarket child, DateTimeOffset now)
+    {
+        var clientPrice = Side == ClientSide.Buy ? child.Ask : child.Bid;
+        return child switch
+        {
+            { Status: QuoteStreamStatus.Accepted, TradePrice: { } traded } => new ChildDecision(ChildStep.RecordTrade, traded),
+            { Status: QuoteStreamStatus.Streaming } when clientPrice is { } price && child.ValidUntil > now && IsWithinLimit(price) => new ChildDecision(ChildStep.Hit, price),
+            { Status: QuoteStreamStatus.Expired or QuoteStreamStatus.Rejected or QuoteStreamStatus.Cancelled } => new ChildDecision(ChildStep.Close, null),
+            _ => new ChildDecision(ChildStep.Wait, null),
+        };
+    }
 
     public bool OpenChild(Guid requestId)
     {
@@ -164,7 +199,7 @@ public sealed class ClientParentOrder
 
     public bool ExpireAt(DateTimeOffset now)
     {
-        if (IsOver || now <= Schedule.EndsAt)
+        if (IsOver || now <= Schedule.EndsAt + ClosingWindow)
         {
             return false;
         }

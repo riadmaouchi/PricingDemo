@@ -34,6 +34,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         });
         siloBuilder.Services.AddSingleton<IListedOptionChainCatalog>(ListedChainsForTests.Shared);
         siloBuilder.Services.AddSingleton<IUnderlyingPricingParametersCatalog>(ListedChainsForTests.Shared);
+        siloBuilder.Services.AddSingleton<MarketHistory.Contracts.Grpc.MarketHistoryService.MarketHistoryServiceClient>(new RecordedMarketForTests());
         siloBuilder.Services.AddQuotingGrainServices(new ConfigurationBuilder().Build());
         siloBuilder.AddActivityPropagation();
         siloBuilder.AddMemoryGrainStorage(QuotingStorage.Name);
@@ -52,6 +53,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.MarkOut = new MarkOutSchedule([TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(300)], TimeSpan.FromSeconds(5));
             options.InventoryRefreshInterval = TimeSpan.FromMilliseconds(100);
             options.HedgeSliceInterval = TimeSpan.FromMilliseconds(100);
+            options.ParentOrderChildInterval = TimeSpan.FromMilliseconds(100);
             options.TraderAbsenceTimeout = TimeSpan.Zero;
             options.AutoPricingRules =
             [

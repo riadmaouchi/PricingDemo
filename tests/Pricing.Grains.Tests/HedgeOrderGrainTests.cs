@@ -134,4 +134,83 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
             await desk.ReleaseExposureAsync([new DeskChainGreeks("ONCECOIN", DateOnly.MaxValue, 0m, 0m)]);
         }
     }
+
+    [Fact]
+    public async Task The_benchmark_of_a_hedge_is_the_time_weighted_price_of_the_recorded_market_and_its_own_samples_when_the_history_is_out_of_reach()
+    {
+        await QuotedAsync(RecordedMarketForTests.RecordedUnderlying, 50_000);
+        await QuotedAsync(RecordedMarketForTests.UnreachableUnderlying, 50_000);
+        var recorded = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        var unreachable = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+
+        await recorded.StartAsync(TermsOf(RecordedMarketForTests.RecordedUnderlying, "Twap", 1m, TimeSpan.FromMinutes(10)));
+        await unreachable.StartAsync(TermsOf(RecordedMarketForTests.UnreachableUnderlying, "Twap", 1m, TimeSpan.FromMinutes(10)));
+        var fromHistory = await UntilAsync(recorded, view => view.BenchmarkSource == "RecordedMarket");
+        var fromSamples = await UntilAsync(unreachable, view => view.TimeWeightedPrice is not null);
+
+        try
+        {
+            fromHistory.TimeWeightedPrice.ShouldBe(RecordedMarketForTests.RecordedTimeWeightedPrice);
+            (fromSamples.BenchmarkSource, fromSamples.TimeWeightedPrice).ShouldBe(("OwnSamples", 50_000m));
+        }
+        finally
+        {
+            await recorded.CancelAsync("alice");
+            await unreachable.CancelAsync("alice");
+        }
+    }
+
+    [Fact]
+    public async Task A_paused_order_comes_back_paused_after_its_grain_was_deactivated_and_resumes_from_where_it_was()
+    {
+        await QuotedAsync("PAUSEDHEDGE", 50_000);
+        var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        var terms = TermsOf("PAUSEDHEDGE", "Twap", 1m, TimeSpan.FromMinutes(10));
+        await order.StartAsync(terms);
+        var paused = await order.PauseAsync("alice");
+
+        await order.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+        var restored = await order.DescribeAsync();
+
+        try
+        {
+            (restored.State, restored.Terms, restored.ArrivalPrice, restored.Filled).ShouldBe(("Paused", terms, 50_000m, paused.Filled));
+            (await order.ResumeAsync("alice")).State.ShouldBe("Working");
+            (await order.PauseAsync("bob")).State.ShouldBe("Paused");
+        }
+        finally
+        {
+            (await order.CancelAsync("alice")).State.ShouldBe("Cancelled");
+        }
+
+        (await order.ResumeAsync("alice")).State.ShouldBe("Cancelled");
+    }
+
+    [Fact]
+    public async Task A_working_order_reactivated_midway_and_one_paused_then_resumed_both_slice_to_the_end()
+    {
+        await QuotedAsync("RESUMEDHEDGE", 50_000);
+        var reactivated = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        var resumed = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        await reactivated.StartAsync(TermsOf("RESUMEDHEDGE", "Twap", 1m, TimeSpan.FromSeconds(1)));
+        await resumed.StartAsync(TermsOf("RESUMEDHEDGE", "Twap", 1m, TimeSpan.FromSeconds(1)));
+
+        await reactivated.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+        await resumed.PauseAsync("alice");
+        await resumed.ResumeAsync("alice");
+
+        (await UntilAsync(reactivated, view => view.State == "Done")).Filled.ShouldBe(1m);
+        (await UntilAsync(resumed, view => view.State == "Done")).Filled.ShouldBe(1m);
+        await fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).ReleaseExposureAsync([new DeskChainGreeks("RESUMEDHEDGE", DateOnly.MaxValue, -100_000m, 0m)]);
+    }
+
+    [Theory]
+    [InlineData("sell", "Twap")]
+    [InlineData("Sell", "twap")]
+    public async Task A_side_or_a_strategy_spelled_otherwise_than_the_contract_is_refused(string side, string strategy)
+    {
+        var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+
+        await Should.ThrowAsync<ArgumentException>(() => order.StartAsync(TermsOf("CASECOIN", strategy, 1m, TimeSpan.FromMinutes(1)) with { Side = side }));
+    }
 }

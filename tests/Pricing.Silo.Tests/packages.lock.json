@@ -1009,6 +1009,13 @@
           "Messaging": "[1.0.0, )"
         }
       },
+      "markethistory.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
       "messaging": {
         "type": "Project",
         "dependencies": {
@@ -1069,6 +1076,7 @@
           "Instruments.Contracts": "[1.0.0, )",
           "InternalServices": "[1.0.0, )",
           "MarketData.Contracts": "[1.0.0, )",
+          "MarketHistory.Contracts": "[1.0.0, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
           "Pricing.Grains": "[1.0.0, )",
           "PricingParameters.Contracts": "[1.0.0, )"
@@ -1135,6 +1143,7 @@
       "quoting.grains": {
         "type": "Project",
         "dependencies": {
+          "MarketHistory.Contracts": "[1.0.0, )",
           "Microsoft.Orleans.Journaling": "[10.4.2-alpha.1, )",
           "Microsoft.Orleans.Reminders": "[10.4.2, )",
           "Microsoft.Orleans.Runtime": "[10.4.2, )",

@@ -87,8 +87,9 @@ public sealed class ClientParentOrderTests
         order.Resume().ShouldBeFalse();
         order.NextChildQuantity(Start.AddMinutes(5)).ShouldBe(5m);
 
-        order.ExpireAt(Start.AddMinutes(10)).ShouldBeFalse();
-        order.NextChildQuantity(Start.AddMinutes(10).AddTicks(1)).ShouldBe(0m);
+        order.ExpireAt(Start.AddMinutes(10).Add(ClientParentOrder.ClosingWindow)).ShouldBeFalse();
+        order.NextChildQuantity(Start.AddMinutes(10).AddSeconds(30)).ShouldBe(10m);
+        order.NextChildQuantity(Start.AddMinutes(10).Add(ClientParentOrder.ClosingWindow).AddTicks(1)).ShouldBe(0m);
         order.State.ShouldBe(ParentOrderState.Expired);
         (order.Stop(), order.ExpireAt(Start.AddDays(1)), order.Pause()).ShouldBe((false, false, false));
 
@@ -132,5 +133,60 @@ public sealed class ClientParentOrderTests
             .ShouldBe((OrderId, "client-a", Call, ClientSide.Sell, 10m, 0.1m, HedgeSide.Sell, 0.07m, ParentOrderState.Working));
         order.OpenChildRequest.ShouldBeNull();
         order.AveragePrice.ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_restored_order_carries_on_from_its_state_its_open_child_and_its_trades()
+    {
+        var origin = new ParentOrderOrigin(OrderId, "client-a", Call, ClientSide.Buy, TenOverTenMinutes().Schedule, 0.1m);
+        var openChild = Guid.NewGuid();
+        var booked = new ChildTrade(Guid.NewGuid(), Guid.NewGuid(), 4m, 0.05m, Start.AddMinutes(4));
+
+        var order = ClientParentOrder.Restored(origin, ParentOrderState.Paused, openChild, [booked]);
+
+        (order.OrderId, order.ClientId, order.State, order.OpenChildRequest, order.QuantityDone, order.AveragePrice).ShouldBe((OrderId, "client-a", ParentOrderState.Paused, (Guid?)openChild, 4m, (decimal?)0.05m));
+        order.RecordChildTrade(booked with { RequestId = openChild }).ShouldBeFalse();
+        order.RecordChildTrade(new ChildTrade(Guid.NewGuid(), openChild, 6m, 0.05m, Start.AddMinutes(9))).ShouldBeTrue();
+        order.State.ShouldBe(ParentOrderState.Done);
+    }
+
+    [Fact]
+    public void A_buying_order_hits_a_valid_ask_within_its_limit_and_waits_otherwise()
+    {
+        var order = TenOverTenMinutes(limit: 0.06m);
+        var validUntil = Start.AddSeconds(2);
+
+        order.DecideOn(new ChildMarket(QuoteStreamStatus.Streaming, 0.04m, 0.06m, validUntil, null), Start).ShouldBe(new ChildDecision(ChildStep.Hit, 0.06m));
+        order.DecideOn(new ChildMarket(QuoteStreamStatus.Streaming, 0.04m, 0.061m, validUntil, null), Start).Step.ShouldBe(ChildStep.Wait);
+        order.DecideOn(new ChildMarket(QuoteStreamStatus.Streaming, 0.04m, null, validUntil, null), Start).Step.ShouldBe(ChildStep.Wait);
+        order.DecideOn(new ChildMarket(QuoteStreamStatus.Streaming, 0.04m, 0.05m, validUntil, null), validUntil).Step.ShouldBe(ChildStep.Wait);
+        order.DecideOn(new ChildMarket(QuoteStreamStatus.Streaming, 0.04m, 0.05m, null, null), Start).Step.ShouldBe(ChildStep.Wait);
+        order.DecideOn(new ChildMarket(QuoteStreamStatus.Pulled, 0.04m, 0.05m, validUntil, null), Start).Step.ShouldBe(ChildStep.Wait);
+    }
+
+    [Fact]
+    public void A_selling_order_hits_the_bid_and_never_below_its_limit()
+    {
+        var order = TenOverTenMinutes(limit: 0.04m, side: ClientSide.Sell);
+        var validUntil = Start.AddSeconds(2);
+
+        order.DecideOn(new ChildMarket(QuoteStreamStatus.Streaming, 0.04m, 0.06m, validUntil, null), Start).ShouldBe(new ChildDecision(ChildStep.Hit, 0.04m));
+        order.DecideOn(new ChildMarket(QuoteStreamStatus.Streaming, 0.039m, 0.06m, validUntil, null), Start).Step.ShouldBe(ChildStep.Wait);
+    }
+
+    [Theory]
+    [InlineData(QuoteStreamStatus.Expired)]
+    [InlineData(QuoteStreamStatus.Rejected)]
+    [InlineData(QuoteStreamStatus.Cancelled)]
+    public void A_child_that_ended_without_a_trade_is_closed(QuoteStreamStatus status) =>
+        TenOverTenMinutes().DecideOn(new ChildMarket(status, 0.04m, 0.06m, Start.AddSeconds(2), null), Start).ShouldBe(new ChildDecision(ChildStep.Close, null));
+
+    [Fact]
+    public void An_accepted_child_records_its_trade_at_the_price_it_traded_and_waits_while_that_price_is_unknown()
+    {
+        var order = TenOverTenMinutes(limit: 0.01m);
+
+        order.DecideOn(new ChildMarket(QuoteStreamStatus.Accepted, 0.04m, 0.06m, null, 0.055m), Start).ShouldBe(new ChildDecision(ChildStep.RecordTrade, 0.055m));
+        order.DecideOn(new ChildMarket(QuoteStreamStatus.Accepted, 0.04m, 0.06m, null, null), Start).Step.ShouldBe(ChildStep.Wait);
     }
 }

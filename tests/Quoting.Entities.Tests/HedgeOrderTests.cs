@@ -98,4 +98,15 @@ public sealed class HedgeOrderTests
         restored.SliceAt(Start.AddMinutes(20), 60_000m).ShouldBe(0.08333333m);
         restored.Samples.Count.ShouldBe(HedgeOrder.KeptSamples);
     }
+
+    [Fact]
+    public void The_benchmark_period_of_an_order_ends_now_until_its_deadline_and_at_its_deadline_after()
+    {
+        var start = new DateTimeOffset(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
+        var order = new HedgeOrder(new SlicingSchedule(SlicingStrategy.Twap, HedgeSide.Buy, 1m, start, start.AddMinutes(10), null, 0m, null), 100m);
+
+        order.BenchmarkPeriodEndAt(start.AddMinutes(4)).ShouldBe(start.AddMinutes(4));
+        order.BenchmarkPeriodEndAt(start.AddMinutes(10)).ShouldBe(start.AddMinutes(10));
+        order.BenchmarkPeriodEndAt(start.AddMinutes(25)).ShouldBe(start.AddMinutes(10));
+    }
 }

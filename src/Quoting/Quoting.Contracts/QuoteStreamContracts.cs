@@ -406,7 +406,14 @@ public sealed record HedgeOrderView(
     [property: Id(5)] decimal? ArrivalPrice,
     [property: Id(6)] decimal? TimeWeightedPrice,
     [property: Id(7)] IReadOnlyList<DeskHedgeLine> Slices,
-    [property: Id(8)] string? Refusal);
+    [property: Id(8)] string? Refusal,
+    [property: Id(9)] string BenchmarkSource = nameof(HedgeBenchmarkSource.OwnSamples));
+
+public enum HedgeBenchmarkSource
+{
+    OwnSamples,
+    RecordedMarket,
+}
 
 [Alias("Quoting.IHedgeOrderGrain")]
 public interface IHedgeOrderGrain : IGrainWithGuidKey
@@ -425,4 +432,63 @@ public interface IHedgeOrderGrain : IGrainWithGuidKey
 
     [Alias("Describe")]
     Task<HedgeOrderView> DescribeAsync();
+}
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.ParentOrderTerms")]
+public sealed record ParentOrderTerms(
+    [property: Id(0)] string ClientId,
+    [property: Id(1)] Guid OptionId,
+    [property: Id(2)] string UnderlyingSymbol,
+    [property: Id(3)] DateOnly ExpiryDate,
+    [property: Id(4)] decimal Strike,
+    [property: Id(5)] string Right,
+    [property: Id(6)] string Side,
+    [property: Id(7)] decimal Quantity,
+    [property: Id(8)] decimal QuantityStep,
+    [property: Id(9)] DateTimeOffset StartsAt,
+    [property: Id(10)] DateTimeOffset EndsAt,
+    [property: Id(11)] decimal? LimitPrice,
+    [property: Id(12)] string? ClientName = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.ParentOrderTradeLine")]
+public sealed record ParentOrderTradeLine(
+    [property: Id(0)] Guid RequestId,
+    [property: Id(1)] decimal Quantity,
+    [property: Id(2)] decimal Price,
+    [property: Id(3)] DateTimeOffset At);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.ParentOrderView")]
+public sealed record ParentOrderView(
+    [property: Id(0)] Guid OrderId,
+    [property: Id(1)] ParentOrderTerms? Terms,
+    [property: Id(2)] string State,
+    [property: Id(3)] decimal QuantityDone,
+    [property: Id(4)] decimal? AveragePrice,
+    [property: Id(5)] Guid? OpenChildRequest,
+    [property: Id(6)] IReadOnlyList<ParentOrderTradeLine> Trades,
+    [property: Id(7)] string? Refusal);
+
+[Alias("Quoting.IClientParentOrderGrain")]
+public interface IClientParentOrderGrain : IGrainWithGuidKey
+{
+    [Alias("Start")]
+    Task<ParentOrderView> StartAsync(ParentOrderTerms terms);
+
+    [Alias("Pause")]
+    Task<ParentOrderView> PauseAsync(string decidedBy);
+
+    [Alias("Resume")]
+    Task<ParentOrderView> ResumeAsync(string decidedBy);
+
+    [Alias("Stop")]
+    Task<ParentOrderView> StopAsync(string decidedBy);
+
+    [Alias("Describe")]
+    Task<ParentOrderView> DescribeAsync();
 }

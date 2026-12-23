@@ -16,7 +16,7 @@ messaging:
   natsAuthentication:
     enabled: true
     credentialsSecret: messaging-credentials
-    clients: [gateway, instruments-api, market-data-feeder, positions-api, pricing-parameters-api, pricing-silo, request-history-api]
+    clients: [gateway, instruments-api, market-data-feeder, market-history-recorder, positions-api, pricing-parameters-api, pricing-silo, request-history-api]
 
 brokers:
   nats: true
@@ -40,6 +40,11 @@ nats:
           secretKeyRef:
             name: messaging-credentials
             key: market-data-feeder
+      MARKET_HISTORY_RECORDER_PASSWORD:
+        valueFrom:
+          secretKeyRef:
+            name: messaging-credentials
+            key: market-history-recorder
       POSITIONS_API_PASSWORD:
         valueFrom:
           secretKeyRef:
@@ -92,6 +97,13 @@ nats:
             permissions:
               publish:
                 allow: ["market-data.>", "messaging.dead-letters", "$JS.API.INFO", "$JS.API.STREAM.CREATE.MESSAGING_DEAD_LETTERS", "$JS.API.STREAM.UPDATE.MESSAGING_DEAD_LETTERS", "$JS.API.STREAM.INFO.MESSAGING_DEAD_LETTERS", "_INBOX.>"]
+              subscribe:
+                allow: [">"]
+          - user: market-history-recorder
+            password: << $MARKET_HISTORY_RECORDER_PASSWORD >>
+            permissions:
+              publish:
+                allow: ["messaging.dead-letters", "$JS.API.INFO", "$JS.API.STREAM.CREATE.MESSAGING_DEAD_LETTERS", "$JS.API.STREAM.UPDATE.MESSAGING_DEAD_LETTERS", "$JS.API.STREAM.INFO.MESSAGING_DEAD_LETTERS", "_INBOX.>"]
               subscribe:
                 allow: [">"]
           - user: positions-api
@@ -186,6 +198,13 @@ postgres:
   positionsMigrationSecretName: ""
   requestHistoryConnectionSecretName: ""
   requestHistoryMigrationSecretName: ""
+  marketHistoryConnectionSecretName: ""
+  marketHistoryMigrationSecretName: ""
+  marketHistory:
+    repository: postgres-market-history
+    imageTag: ""
+    majorVersion: 18
+    storageSize: 20Gi
 
 orleansMembership:
   enabled: true
@@ -409,6 +428,22 @@ services:
       maxReplicas: 4
       cpuUtilization: 70
       backlog: { stream: QUOTING_REQUESTS_SETTLED, topic: quoting.requests-settled, consumer: request-history, messagesPerReplica: 500 }
+  marketHistoryRecorder:
+    enabled: true
+    name: market-history-recorder
+    repository: market-history-recorder
+    replicas: 2
+    httpPort: 8080
+    grpcPort: 8081
+    migrateDatabase: true
+    databaseSecret: marketHistoryConnectionSecretName
+    migrationDatabaseSecret: marketHistoryMigrationSecretName
+    connectionName: market-history-db
+    database: market-history
+    resources:
+      requests: { cpu: 100m, memory: 192Mi }
+      limits: { memory: 384Mi }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 4, cpuUtilization: 70 }
   marketDataFeeder:
     enabled: true
     name: market-data-feeder

@@ -1,7 +1,9 @@
+using MarketHistory.Contracts.Grpc;
 using Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Pricing.Contracts;
 using Quoting.Contracts;
 
@@ -17,6 +19,9 @@ public static class QuotingGrainsServiceCollectionExtensions
         services.AddMetrics();
         services.TryAddSingleton<QuotingMetrics>();
         services.TryAddSingleton<IHedgeVenue>(provider => new SimulatedHedgeVenue(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredKeyedService<TimeProvider>(MarketClock.Key)));
+        services.TryAddSingleton(provider => new RecordedMarketBenchmarks(
+            provider.GetService<MarketHistoryService.MarketHistoryServiceClient>(),
+            provider.GetRequiredService<ILogger<RecordedMarketBenchmarks>>()));
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddKeyedSingleton<TimeProvider>(MarketClock.Key, (provider, _) => provider.GetRequiredService<TimeProvider>());
         return services;

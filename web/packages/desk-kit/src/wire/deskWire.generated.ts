@@ -119,6 +119,7 @@ export type HedgeOrderMessage = {
   SliceCount: number;
   Refusal: string | null;
   Actions: string[];
+  ParticipationRate: string | null;
 };
 
 export type HedgeOutcomeMessage = {
@@ -441,6 +442,7 @@ export type QuoteRequestHubInvocations = {
     strategy: string,
     durationInMinutes: number,
     limitPrice: string | null,
+    participationRate: string | null,
   ) => HedgeOrderMessage;
   StartParentOrder: (
     optionId: string,

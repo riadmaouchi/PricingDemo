@@ -110,6 +110,17 @@ describe("HedgeOrders", () => {
     expect(orderLine(list, "unheard-of").querySelector(".hedge-order-state")?.textContent).toBe("Suspended");
   });
 
+  it("tells the share of the volume a pov order takes, and none for another", async () => {
+    renderOrders([
+      hedgeOrderOf({ OrderId: "pov", Strategy: "Pov", ParticipationRate: "0.25" }),
+      hedgeOrderOf({ OrderId: "twap" }),
+    ]);
+    const list = await screen.findByRole("list", { name: i18next.t("hedgeOrders.title") });
+
+    expect(orderLine(list, "pov").querySelector(".hedge-order-terms")?.textContent).toMatch(/POV .*25/);
+    expect(orderLine(list, "twap").querySelector(".hedge-order-terms")?.textContent).toMatch(/TWAP$/);
+  });
+
   it("shows nothing without an order", async () => {
     const client = renderOrders([]);
 

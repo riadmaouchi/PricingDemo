@@ -23,5 +23,6 @@ The maintainer chose this over two alternatives: a size invented from each compo
 **Consequences.**
 - One more message per venue and underlying and second at most; quiet markets send nothing. The topic joins the NATS permissions of the feeders, the pricing silo and the recorder, the event hubs of the Azure transport, and the topic list of Redpanda.
 - POV leaves `VolumeNotAvailable` once the underlying has seen traded seconds from a venue, and VWAP reads a real profile.
+- What the venues traded while a POV order was paused is not counted when it resumes: it would trade its share of the whole pause at once.
 - Trades of a venue whose feed is down are missing, never estimated: a slice resting while its venue is silent stays unfilled.
 - The changes ship in order, each with its tests: feeder aggregation and publication, the underlying grain, the market history, then the simulated venue and the passive and iceberg slices of the hedge order.

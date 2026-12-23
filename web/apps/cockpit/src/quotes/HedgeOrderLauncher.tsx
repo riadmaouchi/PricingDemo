@@ -11,12 +11,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { hedgeOrdersQueryKey } from "./HedgeOrders";
-import { hedgeDurationOf } from "./hedgeOrderProgress";
+import { hedgeDurationOf, participationRateOf } from "./hedgeOrderProgress";
 import "./HedgeOrderLauncher.css";
 
 addCockpitViewMessages();
 
-type HedgeStrategy = "Twap" | "Vwap";
+type HedgeStrategy = "Twap" | "Vwap" | "Pov";
 
 export type HedgeOrderLauncherProps = {
   underlyingSymbol: string;
@@ -32,10 +32,12 @@ export function HedgeOrderLauncher({ underlyingSymbol, side, units }: Readonly<H
   const queryClient = useQueryClient();
   const durationId = useId();
   const limitId = useId();
+  const participationId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [strategy, setStrategy] = useState<HedgeStrategy>("Twap");
   const [duration, setDuration] = useState("30");
   const [limit, setLimit] = useState("");
+  const [participation, setParticipation] = useState("10");
   const [isSending, setIsSending] = useState(false);
   const start = async () => {
     const minutes = hedgeDurationOf(duration);
@@ -44,9 +46,22 @@ export function HedgeOrderLauncher({ underlyingSymbol, side, units }: Readonly<H
       toast.error(t("riskStrip.hedgeOrderInvalid"));
       return;
     }
+    const participationRate = strategy === "Pov" ? participationRateOf(participation, language) : null;
+    if (strategy === "Pov" && participationRate === null) {
+      toast.error(t("riskStrip.hedgeParticipationInvalid"));
+      return;
+    }
     setIsSending(true);
     try {
-      const order = await client.startHedgeOrder(underlyingSymbol, side, units, strategy, minutes, limitPrice);
+      const order = await client.startHedgeOrder(
+        underlyingSymbol,
+        side,
+        units,
+        strategy,
+        minutes,
+        limitPrice,
+        participationRate,
+      );
       if (order.Refusal === null) {
         toast.success(
           t("riskStrip.hedgeOrderStarted", {
@@ -58,7 +73,11 @@ export function HedgeOrderLauncher({ underlyingSymbol, side, units }: Readonly<H
         );
         setIsOpen(false);
       } else {
-        toast.error(t("riskStrip.hedgeOrderRefused", { reason: order.Refusal }));
+        toast.error(
+          t("riskStrip.hedgeOrderRefused", {
+            reason: t(`riskStrip.hedgeOrderRefusals.${order.Refusal}`, { defaultValue: order.Refusal }),
+          }),
+        );
       }
       await queryClient.invalidateQueries({ queryKey: hedgeOrdersQueryKey });
     } catch {
@@ -87,7 +106,19 @@ export function HedgeOrderLauncher({ underlyingSymbol, side, units }: Readonly<H
         >
           <ToggleGroupItem value="Twap">TWAP</ToggleGroupItem>
           <ToggleGroupItem value="Vwap">VWAP</ToggleGroupItem>
+          <ToggleGroupItem value="Pov">POV</ToggleGroupItem>
         </ToggleGroup>
+        {strategy === "Pov" && (
+          <>
+            <label htmlFor={participationId}>{t("riskStrip.hedgeParticipation")}</label>
+            <Input
+              id={participationId}
+              inputMode="decimal"
+              value={participation}
+              onChange={(event) => setParticipation(event.target.value)}
+            />
+          </>
+        )}
         <label htmlFor={durationId}>{t("riskStrip.hedgeDuration")}</label>
         <Input
           id={durationId}

@@ -93,7 +93,7 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
     }
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
-    public async Task<HedgeOrderMessage> StartHedgeOrder(string underlyingSymbol, string side, string units, string strategy, int durationInMinutes, string? limitPrice)
+    public async Task<HedgeOrderMessage> StartHedgeOrder(string underlyingSymbol, string side, string units, string strategy, int durationInMinutes, string? limitPrice, string? participationRate)
     {
         if (durationInMinutes is < 1 or > LongestHedgeOrderInMinutes)
         {
@@ -101,7 +101,7 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
         }
 
         var startsAt = Now;
-        var terms = new HedgeOrderTerms(underlyingSymbol.Trim().ToUpperInvariant(), side, AmountOf(units), strategy, startsAt, startsAt.AddMinutes(durationInMinutes), OptionalAmountOf(limitPrice), DecidedBy);
+        var terms = new HedgeOrderTerms(underlyingSymbol.Trim().ToUpperInvariant(), side, AmountOf(units), strategy, startsAt, startsAt.AddMinutes(durationInMinutes), OptionalAmountOf(limitPrice), DecidedBy, OptionalAmountOf(participationRate) ?? 0m);
         try
         {
             return HedgeOrderMessage.Of(await HedgeOrderOf(Guid.CreateVersion7()).StartAsync(terms));

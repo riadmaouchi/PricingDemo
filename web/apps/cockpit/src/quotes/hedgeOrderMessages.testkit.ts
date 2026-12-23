@@ -19,6 +19,7 @@ export function hedgeOrderOf(overrides: Partial<HedgeOrderMessage> = {}): HedgeO
     SliceCount: 1,
     Refusal: null,
     Actions: ["Pause", "Cancel"],
+    ParticipationRate: null,
     ...overrides,
   };
 }

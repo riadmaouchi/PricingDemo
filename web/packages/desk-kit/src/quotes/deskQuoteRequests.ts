@@ -32,9 +32,10 @@ export interface DeskQuoteRequests {
     underlyingSymbol: string,
     side: "Buy" | "Sell",
     units: string,
-    strategy: "Twap" | "Vwap",
+    strategy: "Twap" | "Vwap" | "Pov",
     durationInMinutes: number,
     limitPrice: string | null,
+    participationRate: string | null,
   ): Promise<HedgeOrderMessage>;
   pauseHedgeOrder(orderId: string): Promise<HedgeOrderMessage>;
   resumeHedgeOrder(orderId: string): Promise<HedgeOrderMessage>;
@@ -61,8 +62,17 @@ export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
     setAutoPricingRules: (rules) => hub.call("SetAutoPricingRules", rules),
     setClientTier: (clientId, tier) => hub.call("SetClientTier", clientId, tier),
     hedge: (underlyingSymbol, side, units) => hub.call("Hedge", underlyingSymbol, side, units),
-    startHedgeOrder: (underlyingSymbol, side, units, strategy, durationInMinutes, limitPrice) =>
-      hub.call("StartHedgeOrder", underlyingSymbol, side, units, strategy, durationInMinutes, limitPrice),
+    startHedgeOrder: (underlyingSymbol, side, units, strategy, durationInMinutes, limitPrice, participationRate) =>
+      hub.call(
+        "StartHedgeOrder",
+        underlyingSymbol,
+        side,
+        units,
+        strategy,
+        durationInMinutes,
+        limitPrice,
+        participationRate,
+      ),
     pauseHedgeOrder: (orderId) => hub.call("PauseHedgeOrder", orderId),
     resumeHedgeOrder: (orderId) => hub.call("ResumeHedgeOrder", orderId),
     cancelHedgeOrder: (orderId) => hub.call("CancelHedgeOrder", orderId),

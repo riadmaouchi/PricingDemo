@@ -4,6 +4,7 @@ import {
   filledShareOf,
   hedgeDurationOf,
   hedgeOrdersShownOf,
+  participationRateOf,
   shownHedgeOrders,
   slippageInBasisPointsOf,
 } from "./hedgeOrderProgress";
@@ -58,6 +59,17 @@ describe("hedge orders", () => {
 
     expect(allowsHedgeOrder(paused, "Resume")).toBe(true);
     expect(allowsHedgeOrder(paused, "Pause")).toBe(false);
+  });
+
+  it("reads a share of the volume in percent, above nothing and at most half, in the language of the trader", () => {
+    expect(participationRateOf("10", "en")).toBe("0.1");
+    expect(participationRateOf("12,5", "fr")).toBe("0.125");
+    expect(participationRateOf("50", "en")).toBe("0.5");
+    expect(participationRateOf("0.5", "en")).toBe("0.005");
+    expect(participationRateOf("50.1", "en")).toBeNull();
+    expect(participationRateOf("0", "en")).toBeNull();
+    expect(participationRateOf("0.00001", "en")).toBeNull();
+    expect(participationRateOf("a tenth", "en")).toBeNull();
   });
 
   it("reads a duration of whole minutes from one minute to a day", () => {

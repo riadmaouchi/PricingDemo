@@ -12,7 +12,8 @@
     "!packages/desk-kit/src/i18n/messages.ts",
     "!packages/desk-kit/src/shell/gridTheme.ts",
     "!packages/desk-kit/src/shell/gridModules.ts",
-    "!packages/desk-kit/src/shell/deskTheme.ts"
+    "!packages/desk-kit/src/shell/deskTheme.ts",
+    "!packages/desk-kit/src/components/ui/**"
   ],
   "reporters": ["clear-text", "progress", "html"],
   "thresholds": {

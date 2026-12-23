@@ -134,6 +134,7 @@ describe("CI plan", () => {
         "web/testSetup.ts",
         "web/packages/desk-kit/src/shell/deskTheme.ts",
         "web/packages/desk-kit/src/shell/gridModules.ts",
+        "web/packages/desk-kit/src/components/ui/popover.tsx",
         "web/packages/desk-kit/src/styles.css",
         "web/package.json",
       ]),

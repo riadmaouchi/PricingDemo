@@ -210,3 +210,68 @@ describe("listed strikes near the one asked for", () => {
     expect(nearestListedStrikesOf(1, [])).toEqual([]);
   });
 });
+
+describe("the edges of a price request typed in words", () => {
+  it("reads a dot or a comma between words as a space, and keeps a decimal mark", () => {
+    expect(asked("buy btc.dec 70k.call")).toEqual(
+      request({
+        side: "Buy",
+        underlying: "BTC",
+        expiry: { month: 12, day: null, year: null },
+        strike: 70_000,
+        right: "Call",
+      }),
+    );
+    expect(asked("sell eth,dec,3000,put")).toEqual(
+      request({
+        side: "Sell",
+        underlying: "ETH",
+        expiry: { month: 12, day: null, year: null },
+        strike: 3_000,
+        right: "Put",
+      }),
+    );
+    expect(asked("eth dec 2,5 contracts 3000 put").contracts).toBe(2.5);
+  });
+
+  it("takes a four-digit number after the month as its year only between 2020 and 2040", () => {
+    expect(asked("btc 25 dec 2020 70k call").expiry).toEqual({ month: 12, day: 25, year: 2020 });
+    expect(asked("btc 25 dec 2040 70k call").expiry).toEqual({ month: 12, day: 25, year: 2040 });
+    expect(asked("btc dec 2019 call")).toEqual(
+      request({ underlying: "BTC", expiry: { month: 12, day: null, year: null }, strike: 2019, right: "Call" }),
+    );
+    expect(asked("btc dec 2041 call")).toEqual(
+      request({ underlying: "BTC", expiry: { month: 12, day: null, year: null }, strike: 2041, right: "Call" }),
+    );
+  });
+
+  it("reads the year of a compact date in two or four digits", () => {
+    expect(asked("btc 25dec26 70k call").expiry).toEqual({ month: 12, day: 25, year: 2026 });
+    expect(asked("btc 25dec2026 70k call").expiry).toEqual({ month: 12, day: 25, year: 2026 });
+  });
+
+  it("reads the right written after a strike in thousands", () => {
+    expect(asked("btc dec 70kc")).toEqual(
+      request({ underlying: "BTC", expiry: { month: 12, day: null, year: null }, strike: 70_000, right: "Call" }),
+    );
+    expect(asked("btc dec 65kp")).toEqual(
+      request({ underlying: "BTC", expiry: { month: 12, day: null, year: null }, strike: 65_000, right: "Put" }),
+    );
+  });
+
+  it("ignores repeated spaces and keeps the words it could not read", () => {
+    const read = readPriceRequest("buy   btc  dec  70k  call zebra");
+
+    expect(read.request).toEqual(
+      request({
+        side: "Buy",
+        underlying: "BTC",
+        expiry: { month: 12, day: null, year: null },
+        strike: 70_000,
+        right: "Call",
+      }),
+    );
+    expect(read.unread).toEqual(["zebra"]);
+    expect(read.missing).toEqual([]);
+  });
+});

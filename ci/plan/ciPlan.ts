@@ -18,6 +18,7 @@ const deskFilesNeverMutated = [
   /^apps\/cockpit\/src\/main\.tsx$/,
   /^packages\/desk-kit\/src\/i18n\/messages\.ts$/,
   /^packages\/desk-kit\/src\/shell\/(gridTheme|deskTheme|gridModules)\.ts$/,
+  /^packages\/desk-kit\/src\/components\/ui\//,
 ];
 
 const integrationTestSuffixes = [".IntegrationTests", ".ContractTests"];

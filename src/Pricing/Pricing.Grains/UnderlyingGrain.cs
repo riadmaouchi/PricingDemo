@@ -185,12 +185,24 @@ public sealed partial class UnderlyingGrain(
         return Task.CompletedTask;
     }
 
-    public Task<TradedSecondReading[]> DescribeTradedVolumeAsync(DateTimeOffset since) =>
-        Task.FromResult<TradedSecondReading[]>(
+    public Task<TradedSecondReading[]> DescribeTradedVolumeAsync(DateTimeOffset since)
+    {
+        var now = timeProvider.GetUtcNow();
+        return Task.FromResult<TradedSecondReading[]>(
         [
-            .. tradedVolume.Since(since, timeProvider.GetUtcNow())
-                .Select(second => new TradedSecondReading(second.Venue, second.StartsAt, second.Volume, second.Low, second.High, second.VolumeWeightedPrice, second.TradeCount)),
+            .. tradedVolume.Since(since, now)
+                .Select(second => (Second: second, Dollars: compositeSpot.DollarsPerPriceOf(second.Venue, now)))
+                .Where(entry => entry.Dollars is not null)
+                .Select(entry => new TradedSecondReading(
+                    entry.Second.Venue,
+                    entry.Second.StartsAt,
+                    entry.Second.Volume,
+                    entry.Second.Low * entry.Dollars!.Value,
+                    entry.Second.High * entry.Dollars.Value,
+                    entry.Second.VolumeWeightedPrice * entry.Dollars.Value,
+                    entry.Second.TradeCount)),
         ]);
+    }
 
     public async Task ApplyPricingParametersAsync(UnderlyingPricingParametersUpdate pricingParameters)
     {

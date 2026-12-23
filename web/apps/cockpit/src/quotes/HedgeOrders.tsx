@@ -38,8 +38,9 @@ function HedgeOrderLine({
           side: t(order.Side === "Buy" ? "hedgeOrders.buy" : "hedgeOrders.sell"),
           units: units(order.Units),
           underlying: order.UnderlyingSymbol,
-          strategy: order.Strategy.toUpperCase(),
+          strategy: order.Strategy === "Resting" ? t("riskStrip.restHedge") : order.Strategy.toUpperCase(),
         })}
+        {order.ShownSize === null ? null : ` ${t("hedgeOrders.shown", { shown: units(order.ShownSize) })}`}
         {order.ParticipationRate === null
           ? null
           : ` ${t("hedgeOrders.participation", { rate: formatters.percent.format(Number(order.ParticipationRate)) })}`}

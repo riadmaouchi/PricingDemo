@@ -140,4 +140,33 @@ public sealed class HedgeOrderTests
         order.RecordFill(1.5m, 60_000m);
         order.SliceAt(Start.AddMinutes(4), 60_000m, venueVolumeSinceLastSlice: 100m).ShouldBe(0.5m);
     }
+
+    [Fact]
+    public void A_resting_order_needs_a_limit_away_from_the_market_a_shown_size_within_its_units_and_a_traded_market()
+    {
+        var offer = Twap with { Strategy = SlicingStrategy.Resting, LimitPrice = 60_000m };
+
+        HedgeOrder.RefusalOf(offer, Start, isVolumeTraded: true, marketPrice: 59_999m).ShouldBeNull();
+        HedgeOrder.RefusalOf(offer, Start, isVolumeTraded: true).ShouldBeNull();
+        HedgeOrder.RefusalOf(offer with { ShownSize = 2m }, Start, isVolumeTraded: true, marketPrice: 59_999m).ShouldBeNull();
+        HedgeOrder.RefusalOf(offer, Start, isVolumeTraded: true, marketPrice: 60_000m).ShouldBe(HedgeOrderRefusal.LimitCrossesTheMarket);
+        HedgeOrder.RefusalOf(offer with { Side = HedgeSide.Buy }, Start, isVolumeTraded: true, marketPrice: 59_999m).ShouldBe(HedgeOrderRefusal.LimitCrossesTheMarket);
+        HedgeOrder.RefusalOf(offer with { LimitPrice = null }, Start, isVolumeTraded: true).ShouldBe(HedgeOrderRefusal.NoLimitPrice);
+        HedgeOrder.RefusalOf(offer with { LimitPrice = 0m }, Start, isVolumeTraded: true).ShouldBe(HedgeOrderRefusal.NoLimitPrice);
+        HedgeOrder.RefusalOf(offer with { ShownSize = 0m }, Start, isVolumeTraded: true).ShouldBe(HedgeOrderRefusal.ShownSizeOutOfRange);
+        HedgeOrder.RefusalOf(offer with { ShownSize = 2.1m }, Start, isVolumeTraded: true).ShouldBe(HedgeOrderRefusal.ShownSizeOutOfRange);
+        HedgeOrder.RefusalOf(offer, Start).ShouldBe(HedgeOrderRefusal.VolumeNotAvailable);
+    }
+
+    [Fact]
+    public void A_resting_order_never_crosses_the_market_not_even_past_its_deadline_and_expires_with_what_it_filled()
+    {
+        var order = new HedgeOrder(Twap with { Strategy = SlicingStrategy.Resting, LimitPrice = 60_000m }, 59_000m);
+
+        order.SliceAt(Start.AddMinutes(30), 61_000m, 100m).ShouldBe(0m);
+        order.SliceAt(End.AddSeconds(30), 61_000m).ShouldBe(0m);
+        order.State.ShouldBe(HedgeOrderState.Working);
+        order.SliceAt(End + HedgeOrder.ClosingWindow + TimeSpan.FromTicks(1), 61_000m).ShouldBe(0m);
+        order.State.ShouldBe(HedgeOrderState.Expired);
+    }
 }

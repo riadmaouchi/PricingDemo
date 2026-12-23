@@ -1,5 +1,5 @@
 {{- if .Values.testingTools.enabled }}
-{{- range $database := include "pricing-platform.databases" $ | fromJsonArray }}
+{{- range $database := include "pricing-platform.clusterDatabases" $ | fromJsonArray }}
 ---
 apiVersion: apps/v1
 kind: Deployment

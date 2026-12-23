@@ -217,6 +217,15 @@ The `azure-foundations` chart declares the Azure resources of an environment for
 cd deploy && helmfile --environment staging --state-values-set azureFoundations=true --selector name=azure-foundations template
 ```
 
+With `azureFoundations: true`, Helmfile also points the platform at these services: Event Hubs as the transport, no NATS, no Valkey in the cluster, and four databases on the managed server. The market history and Keycloak keep their CloudNativePG clusters.
+
+| Key | Default | Effect |
+|---|---|---|
+| `postgres.managedServer.host` | `""` | PostgreSQL server outside the cluster; empty keeps every database on CloudNativePG. Services go through its PgBouncer (port 6432), migrations straight to it (5432). Needs `continuousDelivery.argoCd` |
+| `postgres.managedServer.databases` | the four databases without hypertables | Databases it holds |
+| `postgres.managedServer.administratorSecret` | `""` | Secret (key `password`) of the administrator, used only by the jobs that create the owner and runtime roles (`files/managed-database-roles.sql`) |
+| `orleansMembership.connectionSecret`, `deskState.connectionSecret` | `""` | Secret (key `connection-string`) of a Redis outside the cluster; set `enabled: false` with it |
+
 Keys never go through these variables: the operator writes them in the cluster (`azure-event-hubs`, `azure-event-hubs-scaler`, `azure-event-hubs-on-premises-feeders`, `azure-orleans-clustering`, `azure-desk-state`), External Secrets generates the PostgreSQL administrator password once (`azure-postgresql-administrator`), and keys of outside providers are read from Key Vault through the `azure-key-vault` secret store. Resources that hold data carry `reconcile-policy: detach-on-delete`: removing them from git leaves them in Azure.
 
 ## Autoscaling

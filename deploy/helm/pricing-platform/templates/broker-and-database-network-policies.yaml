@@ -110,7 +110,7 @@ spec:
 {{- if .Values.postgres.cloudNativePg.enabled }}
 {{- $owners := dict "instruments" .Values.services.instrumentsApi "pricing-parameters" .Values.services.pricingParametersApi "positions" .Values.services.positionsApi "request-history" .Values.services.requestHistoryApi "market-history" .Values.services.marketHistoryRecorder }}
 {{- $clusters := list }}
-{{- range $database := include "pricing-platform.databases" . | fromJsonArray }}
+{{- range $database := include "pricing-platform.clusterDatabases" . | fromJsonArray }}
 {{- $owner := get $owners $database }}
 {{- $clients := list $owner.name }}
 {{- if $owner.migrateDatabase }}

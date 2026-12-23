@@ -1,0 +1,92 @@
+{{- $databases := include "pricing-platform.managedDatabases" . | fromJsonArray }}
+{{- if $databases }}
+{{- if not .Values.continuousDelivery.argoCd }}
+{{- fail "postgres.managedServer needs continuousDelivery.argoCd: the roles are created in the sync wave before the migrations" }}
+{{- end }}
+{{- $server := .Values.postgres.managedServer }}
+{{- $roles := .Files.Get "files/managed-database-roles.sql" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-managed-database-roles
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+data:
+  roles.sql: |
+    {{- $roles | nindent 4 }}
+{{- range $database := $databases }}
+{{- $owner := $database | replace "-" "_" }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $database }}-database-roles-{{ printf "%s\n%s" (toJson $server) $roles | sha256sum | trunc 10 }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  backoffLimit: 10
+  activeDeadlineSeconds: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ $database }}-database-roles
+        app.kubernetes.io/part-of: pricing-platform
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml $.Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: database-roles
+          image: {{ $server.clientImage }}
+          command: [psql]
+          args:
+            - --no-psqlrc
+            - --set=ON_ERROR_STOP=1
+            - --set=owner={{ $owner }}
+            - --set=runtime={{ $owner }}_runtime
+            - --file=/roles/roles.sql
+          securityContext:
+            {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          env:
+            - name: PGHOST
+              value: {{ $server.host }}
+            - name: PGDATABASE
+              value: {{ $owner }}
+            - name: PGUSER
+              value: {{ $server.administrator }}
+            - name: PGSSLMODE
+              value: require
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "postgres.managedServer.administratorSecret names the Secret of the administrator password" $server.administratorSecret }}
+                  key: password
+            - name: OWNER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-{{ $database }}-db-app
+                  key: password
+            - name: RUNTIME_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-{{ $database }}-db-runtime
+                  key: password
+          resources:
+            {{- include "pricing-platform.containerResources" (dict "resources" $server.resources "root" $) | nindent 12 }}
+          volumeMounts:
+            - name: roles
+              mountPath: /roles
+              readOnly: true
+      volumes:
+        - name: roles
+          configMap:
+            name: {{ $.Release.Name }}-managed-database-roles
+{{- end }}
+{{- end }}

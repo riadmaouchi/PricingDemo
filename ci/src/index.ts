@@ -47,6 +47,7 @@ const shellcheckImage = "koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484eb
 const semgrepImage = "semgrep/semgrep:1.189.0";
 const syftImage = "anchore/syft:v1.57.2";
 const cosignImage = "ghcr.io/sigstore/cosign/cosign:v3.1.6";
+const managedDatabaseImage = "postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5";
 const customResourceSchemas = "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json";
 const helmUnitTestImage = "helmunittest/helm-unittest:4.3.2-1.3.0";
 const helmfileImage = "ghcr.io/helmfile/helmfile:v1.9.0";
@@ -764,6 +765,38 @@ export class PricingPlatform {
       .withExec(["helm", "unittest", "--strict", "-f", "tests/*_test.yaml", "."])
       .stdout();
     return (await Promise.all([schemas, unitTests])).join("\n");
+  }
+
+  @func()
+  managedDatabaseRoles(): Promise<string> {
+    const server = dag
+      .container()
+      .from(managedDatabaseImage)
+      .withEnvVariable("POSTGRES_PASSWORD", "superuser")
+      .withNewFile(
+        "/docker-entrypoint-initdb.d/administrator.sql",
+        "CREATE ROLE platform_owner LOGIN CREATEDB CREATEROLE PASSWORD 'administrator'; CREATE DATABASE instruments OWNER platform_owner;",
+      )
+      .withExposedPort(5432)
+      .asService({ useEntrypoint: true });
+    const psql = (container: Container, user: string, password: string, ...args: string[]) =>
+      container.withEnvVariable("PGUSER", user).withEnvVariable("PGPASSWORD", password).withExec(["psql", "--no-psqlrc", "--set=ON_ERROR_STOP=1", ...args]);
+    const roles = ["--set=owner=instruments", "--set=runtime=instruments_runtime", "--file=/roles.sql"];
+    const client = dag
+      .container()
+      .from(managedDatabaseImage)
+      .withServiceBinding("server", server)
+      .withFile("/roles.sql", this.source.file("deploy/helm/pricing-platform/files/managed-database-roles.sql"))
+      .withEnvVariable("PGHOST", "server")
+      .withEnvVariable("PGDATABASE", "instruments")
+      .withEnvVariable("OWNER_PASSWORD", "owner")
+      .withEnvVariable("RUNTIME_PASSWORD", "runtime");
+    const createdTwice = psql(psql(client, "platform_owner", "administrator", ...roles), "platform_owner", "administrator", ...roles);
+    const migrated = psql(createdTwice, "instruments", "owner", "--command=CREATE SCHEMA IF NOT EXISTS instruments", "--command=CREATE TABLE instruments.listings (id int)");
+    const written = psql(migrated, "instruments_runtime", "runtime", "--command=INSERT INTO listings VALUES (1)", "--command=SELECT id FROM listings");
+    return written
+      .withExec(["psql", "--no-psqlrc", "--command=DROP TABLE listings"], { expect: ReturnType.Failure })
+      .stderr();
   }
 
   @func()
@@ -1559,7 +1592,7 @@ export class PricingPlatform {
       watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
       platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken)],
-      deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureFoundationsChecks(), this.deploymentChecks(), this.serviceObjectiveRules()],
+      deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureFoundationsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
         this.codeFormat(),
         ...(inspectsCode ? [this.codeInspection(mutatedFiles)] : []),

@@ -2,7 +2,7 @@
 {{- if not .Values.postgres.backup.destinationPath }}
 {{- fail "postgres.backup.destinationPath is required when database backups are enabled (for example s3://pricing-backups/workstation)" }}
 {{- end }}
-{{- range $database := include "pricing-platform.databases" $ | fromJsonArray }}
+{{- range $database := include "pricing-platform.clusterDatabases" $ | fromJsonArray }}
 ---
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore

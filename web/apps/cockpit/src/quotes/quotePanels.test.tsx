@@ -81,6 +81,11 @@ function fakeClient() {
     setAutoPricingRules: vi.fn(async () => null),
     setClientTier: vi.fn(async () => null),
     hedge: vi.fn(async () => ({ IsExecuted: false, Refusal: "NoVenuePrice", Hedge: null })),
+    startHedgeOrder: vi.fn(async () => Promise.reject(new Error("no hedge order in this view"))),
+    pauseHedgeOrder: vi.fn(async () => Promise.reject(new Error("no hedge order in this view"))),
+    resumeHedgeOrder: vi.fn(async () => Promise.reject(new Error("no hedge order in this view"))),
+    cancelHedgeOrder: vi.fn(async () => Promise.reject(new Error("no hedge order in this view"))),
+    describeHedgeOrders: vi.fn(async () => []),
   } satisfies QuoteRequestClient;
   return {
     client,

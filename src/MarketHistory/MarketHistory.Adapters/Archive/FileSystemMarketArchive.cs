@@ -67,6 +67,27 @@ public sealed class ArchivedOptionSample
     [ParquetTimestamp(ParquetTimestampResolution.Microseconds, true)]
     public DateTime SampledAt { get; set; }
 
+    [JsonPropertyName("bid_amount")]
+    [ParquetDecimal(38, 8)]
+    public decimal? BidAmount { get; set; }
+
+    [JsonPropertyName("ask_amount")]
+    [ParquetDecimal(38, 8)]
+    public decimal? AskAmount { get; set; }
+
+    [JsonPropertyName("forward_price")]
+    [ParquetDecimal(38, 8)]
+    public decimal? ForwardPrice { get; set; }
+
+    [JsonPropertyName("forward_index_price")]
+    [ParquetDecimal(38, 8)]
+    public decimal? ForwardIndexPrice { get; set; }
+
+    [JsonPropertyName("is_forward_futures_price")]
+    public bool? IsForwardFuturesPrice { get; set; }
+
+    private static decimal? ToAHundredMillionth(decimal? value) => value is { } exact ? decimal.Round(exact, 8) : null;
+
     public static ArchivedOptionSample Of(RecordedOptionQuote sample) =>
         new()
         {
@@ -81,6 +102,101 @@ public sealed class ArchivedOptionSample
             MarkPrice = sample.MarkPrice,
             MarkImpliedVolatility = sample.MarkImpliedVolatility,
             SampledAt = sample.SampledAt.UtcDateTime,
+            BidAmount = ToAHundredMillionth(sample.BidAmount),
+            AskAmount = ToAHundredMillionth(sample.AskAmount),
+            ForwardPrice = ToAHundredMillionth(sample.Forward?.Price),
+            ForwardIndexPrice = ToAHundredMillionth(sample.Forward?.IndexPrice),
+            IsForwardFuturesPrice = sample.Forward?.IsFuturesPrice,
+        };
+}
+
+public sealed class ArchivedTradedSecond
+{
+    [JsonPropertyName("underlying_symbol")]
+    public string UnderlyingSymbol { get; set; } = "";
+
+    [JsonPropertyName("venue")]
+    public string Venue { get; set; } = "";
+
+    [JsonPropertyName("starts_at")]
+    [ParquetTimestamp(ParquetTimestampResolution.Microseconds, true)]
+    public DateTime StartsAt { get; set; }
+
+    [JsonPropertyName("volume")]
+    [ParquetDecimal(38, 8)]
+    public decimal Volume { get; set; }
+
+    [JsonPropertyName("low")]
+    [ParquetDecimal(38, 8)]
+    public decimal Low { get; set; }
+
+    [JsonPropertyName("high")]
+    [ParquetDecimal(38, 8)]
+    public decimal High { get; set; }
+
+    [JsonPropertyName("volume_weighted_price")]
+    [ParquetDecimal(38, 8)]
+    public decimal VolumeWeightedPrice { get; set; }
+
+    [JsonPropertyName("trade_count")]
+    public int TradeCount { get; set; }
+
+    public static ArchivedTradedSecond Of(RecordedTradedSecond second) =>
+        new()
+        {
+            UnderlyingSymbol = second.UnderlyingSymbol,
+            Venue = second.Venue,
+            StartsAt = second.StartsAt.UtcDateTime,
+            Volume = decimal.Round(second.Volume, 8),
+            Low = decimal.Round(second.Low, 8),
+            High = decimal.Round(second.High, 8),
+            VolumeWeightedPrice = decimal.Round(second.VolumeWeightedPrice, 8),
+            TradeCount = second.TradeCount,
+        };
+}
+
+public sealed class ArchivedTradedSecond
+{
+    [JsonPropertyName("underlying_symbol")]
+    public string UnderlyingSymbol { get; set; } = "";
+
+    [JsonPropertyName("venue")]
+    public string Venue { get; set; } = "";
+
+    [JsonPropertyName("starts_at")]
+    [ParquetTimestamp(ParquetTimestampResolution.Microseconds, true)]
+    public DateTime StartsAt { get; set; }
+
+    [JsonPropertyName("volume")]
+    [ParquetDecimal(38, 8)]
+    public decimal Volume { get; set; }
+
+    [JsonPropertyName("low")]
+    [ParquetDecimal(38, 8)]
+    public decimal Low { get; set; }
+
+    [JsonPropertyName("high")]
+    [ParquetDecimal(38, 8)]
+    public decimal High { get; set; }
+
+    [JsonPropertyName("volume_weighted_price")]
+    [ParquetDecimal(38, 8)]
+    public decimal VolumeWeightedPrice { get; set; }
+
+    [JsonPropertyName("trade_count")]
+    public int TradeCount { get; set; }
+
+    public static ArchivedTradedSecond Of(RecordedTradedSecond second) =>
+        new()
+        {
+            UnderlyingSymbol = second.UnderlyingSymbol,
+            Venue = second.Venue,
+            StartsAt = second.StartsAt.UtcDateTime,
+            Volume = decimal.Round(second.Volume, 8),
+            Low = decimal.Round(second.Low, 8),
+            High = decimal.Round(second.High, 8),
+            VolumeWeightedPrice = decimal.Round(second.VolumeWeightedPrice, 8),
+            TradeCount = second.TradeCount,
         };
 }
 
@@ -96,6 +212,9 @@ public sealed class FileSystemMarketArchive(string root) : IMarketArchive
 
     public Task WriteOptionSamplesAsync(MarketArchivePath path, IReadOnlyList<RecordedOptionQuote> samples, CancellationToken cancellationToken) =>
         WriteAsync(path, samples.Select(ArchivedOptionSample.Of), cancellationToken);
+
+    public Task WriteTradedSecondsAsync(MarketArchivePath path, IReadOnlyList<RecordedTradedSecond> seconds, CancellationToken cancellationToken) =>
+        WriteAsync(path, seconds.Select(ArchivedTradedSecond.Of), cancellationToken);
 
     private async Task WriteAsync<TRow>(MarketArchivePath path, IEnumerable<TRow> rows, CancellationToken cancellationToken)
         where TRow : new()

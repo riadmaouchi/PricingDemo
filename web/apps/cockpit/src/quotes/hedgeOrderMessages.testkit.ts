@@ -20,6 +20,7 @@ export function hedgeOrderOf(overrides: Partial<HedgeOrderMessage> = {}): HedgeO
     Refusal: null,
     Actions: ["Pause", "Cancel"],
     ParticipationRate: null,
+    ShownSize: null,
     ...overrides,
   };
 }

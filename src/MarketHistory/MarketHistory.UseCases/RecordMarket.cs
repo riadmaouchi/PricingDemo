@@ -7,6 +7,8 @@ public interface IMarketRecorder
     Task<int> RecordSpotTicksAsync(IReadOnlyList<RecordedSpotTick> ticks, CancellationToken cancellationToken);
 
     Task<int> RecordOptionQuotesAsync(IReadOnlyList<RecordedOptionQuote> quotes, CancellationToken cancellationToken);
+
+    Task<int> RecordTradedSecondsAsync(IReadOnlyList<RecordedTradedSecond> seconds, CancellationToken cancellationToken);
 }
 
 public interface IMarketHistory
@@ -14,6 +16,8 @@ public interface IMarketHistory
     Task<IReadOnlyList<RecordedSpotTick>> SpotTicksAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<RecordedOptionQuote>> OptionSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<RecordedTradedSecond>> TradedSecondsAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<string>> UnderlyingsRecordedAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
 }
@@ -26,7 +30,9 @@ public sealed record OptionQuoteLine(
     decimal? AskPrice,
     decimal? MarkPrice,
     double? MarkImpliedVolatility,
-    DateTimeOffset? QuotedAt);
+    DateTimeOffset? QuotedAt,
+    decimal? BidAmount = null,
+    decimal? AskAmount = null);
 
 public sealed class RecordMarket(IMarketRecorder recorder)
 {
@@ -35,12 +41,27 @@ public sealed class RecordMarket(IMarketRecorder recorder)
             ? recorder.RecordSpotTicksAsync([tick], cancellationToken)
             : Task.FromResult(0);
 
+    public Task<int> RecordTradedSecondAsync(
+        string underlyingSymbol,
+        string venue,
+        DateTimeOffset startsAt,
+        double volume,
+        double low,
+        double high,
+        double volumeWeightedPrice,
+        int tradeCount,
+        CancellationToken cancellationToken) =>
+        RecordedTradedSecond.Of(underlyingSymbol, venue, startsAt, volume, low, high, volumeWeightedPrice, tradeCount) is { } second
+            ? recorder.RecordTradedSecondsAsync([second], cancellationToken)
+            : Task.FromResult(0);
+
     public Task<int> RecordOptionChainAsync(
         string underlyingSymbol,
         DateOnly expiryDate,
         string venue,
         DateTimeOffset quotedAt,
         IReadOnlyList<OptionQuoteLine> lines,
+        RecordedForward? forward,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(underlyingSymbol) || string.IsNullOrWhiteSpace(venue))
@@ -63,7 +84,10 @@ public sealed class RecordMarket(IMarketRecorder recorder)
                 line.AskPrice,
                 line.MarkPrice,
                 line.MarkImpliedVolatility is { } volatility && double.IsFinite(volatility) ? volatility : null,
-                RecordedOptionQuote.SecondOf(line.QuotedAt ?? quotedAt)))
+                RecordedOptionQuote.SecondOf(line.QuotedAt ?? quotedAt),
+                line.BidAmount,
+                line.AskAmount,
+                forward))
             .DistinctBy(sample => (sample.VenueSymbol, sample.SampledAt))
             .ToList();
         return samples.Count == 0 ? Task.FromResult(0) : recorder.RecordOptionQuotesAsync(samples, cancellationToken);

@@ -59,10 +59,16 @@ public sealed partial class StreamingVenuePriceSource(
                     break;
                 }
 
-                if (ReadTick(stream, messageBuffer.WrittenSpan) is { Price: > 0 } tick && followed.Contains(tick.UnderlyingSymbol))
+                var (spot, trades) = Read(stream, messageBuffer.WrittenSpan);
+                if (spot is { Price: > 0 } tick && followed.Contains(tick.UnderlyingSymbol))
                 {
                     metrics.RecordVenueQuote(stream.VenueName, tick.UnderlyingSymbol);
                     yield return new UnderlyingPriceQuote(tick.UnderlyingSymbol, tick.Price, tick.QuotedAt ?? timeProvider.GetUtcNow(), stream.VenueName, TradedQuantity: tick.TradedQuantity);
+                }
+
+                foreach (var trade in trades.Where(trade => trade.Price > 0 && followed.Contains(trade.UnderlyingSymbol)))
+                {
+                    yield return new UnderlyingPriceQuote(trade.UnderlyingSymbol, trade.Price, trade.QuotedAt ?? timeProvider.GetUtcNow(), stream.VenueName, TradedQuantity: trade.TradedQuantity, IsTradeOnly: true);
                 }
             }
 
@@ -72,24 +78,26 @@ public sealed partial class StreamingVenuePriceSource(
         }
     }
 
-    public static VenueTick? ReadTick(IVenuePriceStream stream, ReadOnlySpan<byte> message)
+    public static VenueTick? ReadTick(IVenuePriceStream stream, ReadOnlySpan<byte> message) => Read(stream, message).Spot;
+
+    public static (VenueTick? Spot, IReadOnlyList<VenueTick> Trades) Read(IVenuePriceStream stream, ReadOnlySpan<byte> message)
     {
         try
         {
             var reader = new Utf8JsonReader(message);
             if (!JsonDocument.TryParseValue(ref reader, out var document))
             {
-                return null;
+                return (null, []);
             }
 
             using (document)
             {
-                return stream.ReadTick(document.RootElement);
+                return (stream.ReadTick(document.RootElement), stream.ReadTrades(document.RootElement));
             }
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException)
         {
-            return null;
+            return (null, []);
         }
     }
 

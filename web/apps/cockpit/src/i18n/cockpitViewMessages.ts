@@ -508,6 +508,7 @@ const cockpitViewMessageTree = {
     },
     buy: { fr: "Achat", en: "Buy" },
     sell: { fr: "Vente", en: "Sell" },
+    shown: { fr: "({{shown}} affichés)", en: "({{shown}} shown)" },
     participation: { fr: "à {{rate}} du volume", en: "at {{rate}} of the volume" },
     filled: { fr: "{{filled}} / {{units}} exécutés", en: "{{filled}} / {{units}} filled" },
     average: { fr: "moyenne {{price}}", en: "average {{price}}" },
@@ -566,7 +567,22 @@ const cockpitViewMessageTree = {
       fr: "Indiquez une part du volume supérieure à 0 et d'au plus 50 %",
       en: "Give a share of the volume above 0 and at most 50 %",
     },
+    restHedge: { fr: "Limite", en: "Limit" },
+    hedgeRestingLimit: { fr: "Prix limite", en: "Limit price" },
+    hedgeShown: { fr: "Taille affichée (facultatif)", en: "Shown size (optional)" },
+    hedgeRestingInvalid: {
+      fr: "Indiquez un prix limite et, pour un iceberg, une taille affichée valide",
+      en: "Give a limit price and, for an iceberg, a valid shown size",
+    },
     hedgeOrderRefusals: {
+      ShownSizeOutOfRange: {
+        fr: "la taille affichée doit être comprise entre 0 et la quantité",
+        en: "the shown size must be between 0 and the quantity",
+      },
+      LimitCrossesTheMarket: {
+        fr: "la limite traverse déjà le marché : couvrez tout de suite ou éloignez-la",
+        en: "the limit already crosses the market: hedge at once or move it away",
+      },
       VolumeNotAvailable: {
         fr: "aucune plateforme n'a traité ce sous-jacent depuis une minute",
         en: "no venue traded this underlying in the last minute",

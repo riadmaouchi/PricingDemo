@@ -114,11 +114,16 @@ describe("HedgeOrders", () => {
     renderOrders([
       hedgeOrderOf({ OrderId: "pov", Strategy: "Pov", ParticipationRate: "0.25" }),
       hedgeOrderOf({ OrderId: "twap" }),
+      hedgeOrderOf({ OrderId: "iceberg", Strategy: "Resting", ShownSize: "0.5" }),
     ]);
     const list = await screen.findByRole("list", { name: i18next.t("hedgeOrders.title") });
 
     expect(orderLine(list, "pov").querySelector(".hedge-order-terms")?.textContent).toMatch(/POV .*25/);
     expect(orderLine(list, "twap").querySelector(".hedge-order-terms")?.textContent).toMatch(/TWAP$/);
+    expect(orderLine(list, "iceberg").querySelector(".hedge-order-terms")?.textContent).toContain(
+      i18next.t("riskStrip.restHedge"),
+    );
+    expect(orderLine(list, "iceberg").querySelector(".hedge-order-terms")?.textContent).toMatch(/\(0[.,]50* /);
   });
 
   it("shows nothing without an order", async () => {

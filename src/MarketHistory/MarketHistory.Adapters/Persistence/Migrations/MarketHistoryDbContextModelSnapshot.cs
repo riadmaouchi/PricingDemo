@@ -12,7 +12,7 @@ namespace MarketHistory.Adapters.Persistence.Migrations;
 [DbContext(typeof(MarketHistoryDbContext))]
 partial class MarketHistoryDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261222182126_InitialSchema";
+    public override string LastMigrationId => "20261223211646_AddSizesAndForwardsToOptionQuotes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -40,10 +40,20 @@ partial class MarketHistoryDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("sampled_at");
 
+                b.Property<decimal?>("AskAmount")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("ask_amount");
+
                 b.Property<decimal?>("AskPrice")
                     .HasPrecision(28, 10)
                     .HasColumnType("numeric(28,10)")
                     .HasColumnName("ask_price");
+
+                b.Property<decimal?>("BidAmount")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("bid_amount");
 
                 b.Property<decimal?>("BidPrice")
                     .HasPrecision(28, 10)
@@ -53,6 +63,20 @@ partial class MarketHistoryDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateOnly>("ExpiryDate")
                     .HasColumnType("date")
                     .HasColumnName("expiry_date");
+
+                b.Property<decimal?>("ForwardIndexPrice")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("forward_index_price");
+
+                b.Property<decimal?>("ForwardPrice")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("forward_price");
+
+                b.Property<bool?>("IsForwardFuturesPrice")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_forward_futures_price");
 
                 b.Property<double?>("MarkImpliedVolatility")
                     .HasColumnType("double precision")
@@ -111,6 +135,51 @@ partial class MarketHistoryDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UnderlyingSymbol", "Venue", "QuotedAt");
 
                 b.ToTable("spot_ticks", "market_history");
+            });
+
+        modelBuilder.Entity("MarketHistory.Adapters.Persistence.TradedSecondRecord", b =>
+            {
+                b.Property<string>("UnderlyingSymbol")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("underlying_symbol");
+
+                b.Property<string>("Venue")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("venue");
+
+                b.Property<DateTimeOffset>("StartsAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("starts_at");
+
+                b.Property<decimal>("High")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("high");
+
+                b.Property<decimal>("Low")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("low");
+
+                b.Property<int>("TradeCount")
+                    .HasColumnType("integer")
+                    .HasColumnName("trade_count");
+
+                b.Property<decimal>("Volume")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("volume");
+
+                b.Property<decimal>("VolumeWeightedPrice")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("volume_weighted_price");
+
+                b.HasKey("UnderlyingSymbol", "Venue", "StartsAt");
+
+                b.ToTable("traded_seconds", "market_history");
             });
 #pragma warning restore 612, 618
     }

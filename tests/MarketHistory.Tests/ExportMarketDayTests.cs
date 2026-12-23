@@ -17,6 +17,8 @@ public sealed class ExportMarketDayTests
     {
         public List<RecordedOptionQuote> Samples { get; } = [];
 
+        public List<RecordedTradedSecond> TradedSeconds { get; } = [];
+
         public List<(string Underlying, DateTimeOffset From, DateTimeOffset Before)> Reads { get; } = [];
 
         public Task<IReadOnlyList<RecordedSpotTick>> SpotTicksAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
@@ -27,6 +29,9 @@ public sealed class ExportMarketDayTests
 
         public Task<IReadOnlyList<RecordedOptionQuote>> OptionSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<RecordedOptionQuote>>([.. Samples.Where(sample => sample.UnderlyingSymbol == underlyingSymbol && sample.SampledAt >= from && sample.SampledAt < before)]);
+
+        public Task<IReadOnlyList<RecordedTradedSecond>> TradedSecondsAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<RecordedTradedSecond>>([.. TradedSeconds.Where(second => second.UnderlyingSymbol == underlyingSymbol && second.StartsAt >= from && second.StartsAt < before)]);
 
         public Task<IReadOnlyList<string>> UnderlyingsRecordedAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<string>>([.. ticks.Where(tick => tick.QuotedAt >= from && tick.QuotedAt < before).Select(tick => tick.UnderlyingSymbol).Distinct().Order(StringComparer.Ordinal)]);
@@ -43,6 +48,14 @@ public sealed class ExportMarketDayTests
         public Task WriteOptionSamplesAsync(MarketArchivePath path, IReadOnlyList<RecordedOptionQuote> samples, CancellationToken cancellationToken)
         {
             OptionFiles[path] = samples;
+            return Task.CompletedTask;
+        }
+
+        public Dictionary<MarketArchivePath, IReadOnlyList<RecordedTradedSecond>> TradedFiles { get; } = [];
+
+        public Task WriteTradedSecondsAsync(MarketArchivePath path, IReadOnlyList<RecordedTradedSecond> seconds, CancellationToken cancellationToken)
+        {
+            TradedFiles[path] = seconds;
             return Task.CompletedTask;
         }
 
@@ -115,5 +128,35 @@ public sealed class ExportMarketDayTests
         (spot.Outcome, spot.Rows).ShouldBe((DayExport.Exported, 1));
         again.Outcome.ShouldBe(DayExport.AlreadyArchived);
         (await new ExportMarketDay(history, archive, new FixedClock(Midnight)).ExportOptionSamplesAsync("ETH", Day, TestContext.Current.CancellationToken)).Outcome.ShouldBe(DayExport.NotFinished);
+    }
+
+    [Fact]
+    public async Task The_traded_seconds_of_a_finished_day_are_exported_with_their_own_day_only()
+    {
+        RecordedTradedSecond Traded(DateTimeOffset at) => new("BTC", "kraken", at, 1m, 100m, 101m, 100.5m, 2);
+        var history = new History { TradedSeconds = { Traded(Midnight.AddSeconds(-1)), Traded(Midnight), Traded(Midnight.AddDays(1)) } };
+        var archive = new Archive();
+
+        var outcome = await new ExportMarketDay(history, archive, new FixedClock(Midnight.AddDays(1))).ExportAsync(ArchivedKind.TradedVolume, "btc", Day, TestContext.Current.CancellationToken);
+
+        (outcome.Outcome, outcome.Rows, outcome.Path.RelativePath).ShouldBe((DayExport.Exported, 1, "kind=traded-volume/underlying=BTC/day=2026-12-21/part.parquet"));
+        archive.TradedFiles[outcome.Path].ShouldBe([Traded(Midnight)]);
+    }
+
+    [Fact]
+    public async Task Every_kind_of_market_data_has_a_place_of_its_own_in_the_archive_and_is_exported_there()
+    {
+        var export = new ExportMarketDay(new History(), new Archive(), new FixedClock(Midnight.AddDays(1)));
+        var paths = new List<string>();
+        foreach (var kind in Enum.GetValues<ArchivedKind>())
+        {
+            var outcome = await export.ExportAsync(kind, "BTC", Day, TestContext.Current.CancellationToken);
+            outcome.Path.Kind.ShouldBe(kind);
+            paths.Add(outcome.Path.RelativePath);
+        }
+
+        paths.Distinct().Count().ShouldBe(paths.Count);
+        Should.Throw<ArgumentOutOfRangeException>(() => export.ExportAsync((ArchivedKind)99, "BTC", Day, TestContext.Current.CancellationToken));
+        Should.Throw<InvalidOperationException>(() => MarketArchivePath.Of((ArchivedKind)99, "BTC", Day).RelativePath);
     }
 }

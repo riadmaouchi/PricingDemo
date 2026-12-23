@@ -53,6 +53,10 @@ public sealed class RecorderCompositionTests(MarketHistoryDatabase database)
         await using var context = database.NewContext();
         (await context.SpotTicks.CountAsync(tick => tick.UnderlyingSymbol == "RELAYCOIN", TestContext.Current.CancellationToken)).ShouldBe(1);
         (await context.OptionQuotes.CountAsync(quote => quote.UnderlyingSymbol == "RELAYCOIN", TestContext.Current.CancellationToken)).ShouldBe(1);
+        var tradedSeconds = scope.ServiceProvider.GetRequiredService<IMessageHandler<VenueTradedSecond>>();
+        await tradedSeconds.HandleAsync(new VenueTradedSecond("relaycoin", "binance", quotedAt, 1.5, 101, 102, 101.5, 3), TestContext.Current.CancellationToken);
+        await tradedSeconds.HandleAsync(new VenueTradedSecond("relaycoin", "binance", quotedAt, 1.5, 101, 102, 101.5, 3), TestContext.Current.CancellationToken);
+        (await context.TradedSeconds.CountAsync(second => second.UnderlyingSymbol == "RELAYCOIN", TestContext.Current.CancellationToken)).ShouldBe(1);
     }
 
     [Fact]

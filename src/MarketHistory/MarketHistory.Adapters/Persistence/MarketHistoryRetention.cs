@@ -11,7 +11,7 @@ public sealed class MarketHistoryRetentionOptions
 
 public static class MarketHistoryRetention
 {
-    public static readonly IReadOnlyList<string> RecordedTables = [MarketHistoryDatabaseSchema.SpotTicks, MarketHistoryDatabaseSchema.OptionQuotes];
+    public static readonly IReadOnlyList<string> RecordedTables = [MarketHistoryDatabaseSchema.SpotTicks, MarketHistoryDatabaseSchema.OptionQuotes, MarketHistoryDatabaseSchema.TradedSeconds];
 
     public static async Task KeepDaysAsync(MarketHistoryDbContext context, int days, CancellationToken cancellationToken)
     {

@@ -15,6 +15,14 @@ public sealed class RecordMarketTests
 
         public List<RecordedOptionQuote> Quotes { get; } = [];
 
+        public List<RecordedTradedSecond> TradedSeconds { get; } = [];
+
+        public Task<int> RecordTradedSecondsAsync(IReadOnlyList<RecordedTradedSecond> seconds, CancellationToken cancellationToken)
+        {
+            TradedSeconds.AddRange(seconds);
+            return Task.FromResult(seconds.Count);
+        }
+
         public Task<int> RecordSpotTicksAsync(IReadOnlyList<RecordedSpotTick> ticks, CancellationToken cancellationToken)
         {
             Ticks.AddRange(ticks);
@@ -139,5 +147,43 @@ public sealed class RecordMarketTests
         RecordedOptionQuote.SecondOf(Morning.AddMilliseconds(999)).ShouldBe(Morning);
         RecordedOptionQuote.SecondOf(Morning.ToOffset(TimeSpan.FromHours(-5)).AddSeconds(1)).ShouldBe(Morning.AddSeconds(1));
         RecordedOptionQuote.SecondOf(Morning.AddSeconds(1).AddTicks(-1)).Offset.ShouldBe(TimeSpan.Zero);
+    }
+
+    [Fact]
+    public async Task A_traded_second_is_kept_on_its_whole_second_with_its_names_normalised()
+    {
+        var market = new RecordedMarket();
+
+        (await new RecordMarket(market).RecordTradedSecondAsync(" btc ", " Binance ", Morning.AddMilliseconds(700), 2.5, 59_990, 60_010, 60_001.5, 7, TestContext.Current.CancellationToken)).ShouldBe(1);
+
+        market.TradedSeconds.ShouldBe([new RecordedTradedSecond("BTC", "binance", Morning, 2.5m, 59_990m, 60_010m, 60_001.5m, 7)]);
+    }
+
+    [Theory]
+    [InlineData("", "binance", 1.0, 100.0, 102.0, 101.0, 1)]
+    [InlineData("BTC", " ", 1.0, 100.0, 102.0, 101.0, 1)]
+    [InlineData("BTC", "binance", 0.0, 100.0, 102.0, 101.0, 1)]
+    [InlineData("BTC", "binance", double.NaN, 100.0, 102.0, 101.0, 1)]
+    [InlineData("BTC", "binance", 1.0, 0.0, 102.0, 101.0, 1)]
+    [InlineData("BTC", "binance", 1.0, double.PositiveInfinity, 102.0, 101.0, 1)]
+    [InlineData("BTC", "binance", 1.0, 103.0, 102.0, 102.5, 1)]
+    [InlineData("BTC", "binance", 1.0, 100.0, double.NaN, 101.0, 1)]
+    [InlineData("BTC", "binance", 1.0, 100.0, 102.0, 99.0, 1)]
+    [InlineData("BTC", "binance", 1.0, 100.0, 102.0, 103.0, 1)]
+    [InlineData("BTC", "binance", 1.0, 100.0, 102.0, double.NaN, 1)]
+    [InlineData("BTC", "binance", 1.0, 100.0, 102.0, 101.0, 0)]
+    public async Task A_traded_second_that_cannot_be_read_records_nothing(string underlying, string venue, double volume, double low, double high, double weighted, int count)
+    {
+        var market = new RecordedMarket();
+
+        (await new RecordMarket(market).RecordTradedSecondAsync(underlying, venue, Morning, volume, low, high, weighted, count, TestContext.Current.CancellationToken)).ShouldBe(0);
+
+        market.TradedSeconds.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_second_traded_at_one_price_is_readable()
+    {
+        RecordedTradedSecond.Of("BTC", "binance", Morning, 1, 100, 100, 100, 1).ShouldBe(new RecordedTradedSecond("BTC", "binance", Morning, 1m, 100m, 100m, 100m, 1));
     }
 }

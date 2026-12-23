@@ -11,6 +11,6 @@
 
 **Consequences.**
 - The desk grain lists the latest 50 hedge orders it was told of, newest first (`FollowHedgeOrderAsync`, called by an order once it starts); an order states what a trader may do with it now (`HedgeOrder.AllowedActions`: pause and cancel while working, resume and cancel while paused, nothing once over), as requests do (H1).
-- The gateway starts, pauses, resumes, cancels and lists hedge orders for traders (`QuoteRequestHub.StartHedgeOrder`, a duration of 1 minute to a day from now); the risk strip and the MCP tools follow.
+- The gateway starts, pauses, resumes, cancels and lists hedge orders for traders (`QuoteRequestHub.StartHedgeOrder`, a duration of 1 minute to a day from now); the agent reads them with the read-only MCP tool `describe_hedge_orders`; the risk strip follows.
 - A real venue keeps the same shape: `IHedgeVenue` executes a slice, the parent order does not change.
 - Backtests of the hedge algorithms (execution plan, B3) replay recorded markets through the same entities.

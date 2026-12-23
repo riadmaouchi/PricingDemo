@@ -30,6 +30,23 @@ public sealed record DeskQuotingReading(
     IReadOnlyList<DeskUnderlyingExposure> Exposure,
     decimal NetVegaPerVolatilityPoint);
 
+public sealed record HedgeOrderReading(
+    Guid OrderId,
+    string UnderlyingSymbol,
+    string Side,
+    decimal Units,
+    string Strategy,
+    DateTimeOffset StartsAt,
+    DateTimeOffset EndsAt,
+    decimal? LimitPrice,
+    string State,
+    decimal Filled,
+    decimal? AveragePrice,
+    decimal? ArrivalPrice,
+    decimal? TimeWeightedPrice,
+    string BenchmarkSource,
+    IReadOnlyList<string> AllowedActions);
+
 [McpServerToolType]
 public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues venues, IGrainFactory grainFactory, TimeProvider timeProvider)
 {
@@ -142,6 +159,35 @@ public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues v
             requests.Count(view => view.Status is not ("Streaming" or "Pulled")),
             status.Exposure ?? [],
             status.NetVegaPerVolatilityPoint);
+    }
+
+    [McpServerTool(Name = "describe_hedge_orders", ReadOnly = true, Idempotent = false, OpenWorld = false)]
+    [Description("The latest hedges the desk works over time (TWAP or VWAP), newest first: underlying, side, units, algorithm, period, limit price, state, units filled, average price, arrival price, the time-weighted price of the period and where it was read, and what a trader may do with each now.")]
+    public async Task<IReadOnlyList<HedgeOrderReading>> DescribeHedgeOrdersAsync()
+    {
+        var orderIds = await grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeHedgeOrdersAsync();
+        var views = await Task.WhenAll(orderIds.Select(orderId => grainFactory.GetGrain<IHedgeOrderGrain>(orderId).DescribeAsync()));
+        return
+        [
+            .. views
+                .Where(view => view.Terms is not null)
+                .Select(view => new HedgeOrderReading(
+                    view.OrderId,
+                    view.Terms!.UnderlyingSymbol,
+                    view.Terms.Side,
+                    view.Terms.Units,
+                    view.Terms.Strategy,
+                    view.Terms.StartsAt,
+                    view.Terms.EndsAt,
+                    view.Terms.LimitPrice,
+                    view.State,
+                    view.Filled,
+                    view.AveragePrice,
+                    view.ArrivalPrice,
+                    view.TimeWeightedPrice,
+                    view.BenchmarkSource,
+                    view.Actions ?? [])),
+        ];
     }
 
     private static DateOnly ExpiryOf(string expiryDate) =>

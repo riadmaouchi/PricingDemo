@@ -18,6 +18,37 @@ public sealed class RecordedMarketForTests : MarketHistoryService.MarketHistoryS
             _ => Answered(new GetPeriodBenchmarkResponse { Ticks = 0 }),
         };
 
+    public override AsyncServerStreamingCall<StreamSpotTicksResponse> StreamSpotTicks(StreamSpotTicksRequest request, CallOptions options)
+    {
+        if (request.UnderlyingSymbol == UnreachableUnderlying)
+        {
+            throw new RpcException(new Status(StatusCode.Unavailable, "The market history is out of reach."));
+        }
+
+        var ticks = new List<StreamSpotTicksResponse>();
+        if (request.UnderlyingSymbol == RecordedUnderlying)
+        {
+            for (var at = request.From.ToDateTimeOffset(); at < request.Before.ToDateTimeOffset(); at = at.AddSeconds(30))
+            {
+                ticks.Add(new StreamSpotTicksResponse
+                {
+                    Tick = new RecordedSpotTick { UnderlyingSymbol = RecordedUnderlying, Venue = "kraken", Price = RecordedTimeWeightedPrice.ToDecimalValue(), QuotedAt = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(at) },
+                });
+            }
+        }
+
+        return new AsyncServerStreamingCall<StreamSpotTicksResponse>(new Replayed<StreamSpotTicksResponse>(ticks), Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => [], () => { });
+    }
+
+    private sealed class Replayed<T>(IReadOnlyList<T> items) : IAsyncStreamReader<T>
+    {
+        private int position = -1;
+
+        public T Current => items[position];
+
+        public Task<bool> MoveNext(CancellationToken cancellationToken) => Task.FromResult(++position < items.Count);
+    }
+
     private static AsyncUnaryCall<GetPeriodBenchmarkResponse> Answered(GetPeriodBenchmarkResponse response) =>
         new(Task.FromResult(response), Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => [], () => { });
 }

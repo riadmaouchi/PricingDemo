@@ -123,7 +123,7 @@ public sealed class DeskModelContextEndpointTests : IAsyncLifetime
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var tools = JsonRpcResultOf(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).GetProperty("tools").EnumerateArray().ToArray();
-        tools.Select(tool => tool.GetProperty("name").GetString()).Order().ShouldBe(["describe_desk_quoting", "describe_forward_curve", "describe_option_chain", "describe_venues", "describe_volatility_surface", "surface_volatility_at", "value_unlisted_option"]);
+        tools.Select(tool => tool.GetProperty("name").GetString()).Order().ShouldBe(["backtest_hedge", "describe_desk_quoting", "describe_forward_curve", "describe_option_chain", "describe_venues", "describe_volatility_surface", "surface_volatility_at", "value_unlisted_option"]);
         tools.ShouldAllBe(tool => tool.GetProperty("annotations").GetProperty("readOnlyHint").GetBoolean());
     }
 }

@@ -79,4 +79,28 @@ public sealed class RecordedMarketBenchmarksTests
         (await With(empty).TimeWeightedPriceAsync("BTC", Start, Start.AddMinutes(1))).ShouldBeNull();
         (await With(priceWithoutTicks).TimeWeightedPriceAsync("BTC", Start, Start.AddMinutes(1))).ShouldBeNull();
     }
+
+    [Fact]
+    public async Task The_spot_of_a_period_is_read_tick_by_tick_from_the_history()
+    {
+        var samples = await With(new RecordedMarketForTests()).SpotSamplesAsync(RecordedMarketForTests.RecordedUnderlying, Start, Start.AddMinutes(1), TestContext.Current.CancellationToken);
+
+        samples.ShouldNotBeNull().Select(sample => (sample.At, sample.Price, sample.Volume)).ShouldBe(
+        [
+            (Start, RecordedMarketForTests.RecordedTimeWeightedPrice, 0m),
+            (Start.AddSeconds(30), RecordedMarketForTests.RecordedTimeWeightedPrice, 0m),
+        ]);
+    }
+
+    [Fact]
+    public async Task No_spot_is_read_without_a_history_for_an_empty_or_too_long_period_or_from_an_unreachable_history()
+    {
+        var history = With(new RecordedMarketForTests());
+
+        (await With(null).SpotSamplesAsync("BTC", Start, Start.AddMinutes(1), TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await history.SpotSamplesAsync(RecordedMarketForTests.RecordedUnderlying, Start, Start, TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await history.SpotSamplesAsync(RecordedMarketForTests.RecordedUnderlying, Start, Start.Add(RecordedMarketBenchmarks.LongestReading).AddTicks(1), TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await history.SpotSamplesAsync(RecordedMarketForTests.RecordedUnderlying, Start.AddDays(1), Start.AddDays(1).Add(RecordedMarketBenchmarks.LongestReading), TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        (await history.SpotSamplesAsync(RecordedMarketForTests.UnreachableUnderlying, Start, Start.AddMinutes(1), TestContext.Current.CancellationToken)).ShouldBeNull();
+    }
 }

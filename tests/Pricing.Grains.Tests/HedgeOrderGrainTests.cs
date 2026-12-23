@@ -345,6 +345,34 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_pov_order_resumed_takes_no_share_of_what_the_venues_traded_while_it_was_paused()
+    {
+        await QuotedAsync("POVPAUSECOIN", 50_000);
+        var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("POVPAUSECOIN");
+        var second = DateTimeOffset.FromUnixTimeSeconds(TestClock.Current.GetUtcNow().ToUnixTimeSeconds() - 3);
+        await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("binance", second, 10, 50_000, 50_000, 50_000, 3));
+        var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        await order.StartAsync(TermsOf("POVPAUSECOIN", "Pov", 50m, TimeSpan.FromMinutes(10)) with { StartsAt = second, ParticipationRate = 0.1m });
+        await UntilAsync(order, view => view.Filled > 0m);
+
+        await order.PauseAsync("alice");
+        await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("binance", second.AddSeconds(1), 100, 50_000, 50_000, 50_000, 9));
+        await order.ResumeAsync("alice");
+        await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("binance", TestClock.Current.GetUtcNow(), 5, 50_000, 50_000, 50_000, 1));
+        var afterTheResume = await UntilAsync(order, view => view.Slices.Count > 1);
+
+        try
+        {
+            afterTheResume.Slices.Select(slice => slice.Units).ShouldBe([1m, 0.5m]);
+        }
+        finally
+        {
+            var cancelled = await order.CancelAsync("alice");
+            await fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).ReleaseExposureAsync([new DeskChainGreeks("POVPAUSECOIN", DateOnly.MaxValue, -(cancelled.Filled * 50_000m), 0m)]);
+        }
+    }
+
+    [Fact]
     public async Task A_pov_order_without_a_participation_rate_in_range_is_refused()
     {
         var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());

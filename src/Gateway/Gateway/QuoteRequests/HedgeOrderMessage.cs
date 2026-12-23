@@ -20,7 +20,8 @@ public sealed record HedgeOrderMessage(
     string BenchmarkSource,
     int SliceCount,
     string? Refusal,
-    string[] Actions)
+    string[] Actions,
+    string? ParticipationRate)
 {
     public static HedgeOrderMessage Of(HedgeOrderView view) =>
         new(
@@ -40,7 +41,8 @@ public sealed record HedgeOrderMessage(
             view.BenchmarkSource,
             view.Slices.Count,
             view.Refusal,
-            [.. view.Actions ?? []]);
+            [.. view.Actions ?? []],
+            view.Terms is { ParticipationRate: > 0m and var rate } ? WireOf(rate) : null);
 
     private static string WireOf(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
 

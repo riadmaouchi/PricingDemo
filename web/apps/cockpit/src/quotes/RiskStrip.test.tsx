@@ -255,7 +255,9 @@ describe("RiskStrip", () => {
     fireEvent.change(screen.getByLabelText(i18next.t("riskStrip.hedgeLimit")), { target: { value: "46800.5" } });
     fireEvent.click(screen.getByRole("button", { name: i18next.t("riskStrip.startHedgeOrder") }));
 
-    await waitFor(() => expect(client.startHedgeOrder).toHaveBeenCalledWith("BTC", "Sell", "1", "Vwap", 45, "46800.5"));
+    await waitFor(() =>
+      expect(client.startHedgeOrder).toHaveBeenCalledWith("BTC", "Sell", "1", "Vwap", 45, "46800.5", null),
+    );
     await waitFor(() => expect(announce).toHaveBeenCalledOnce());
     expect(announce.mock.calls[0]?.[0]).toContain("VWAP");
     await waitFor(() =>
@@ -285,7 +287,44 @@ describe("RiskStrip", () => {
     fireEvent.change(screen.getByLabelText(i18next.t("riskStrip.hedgeLimit")), { target: { value: " " } });
     fireEvent.click(screen.getByRole("button", { name: i18next.t("riskStrip.startHedgeOrder") }));
 
-    await waitFor(() => expect(client.startHedgeOrder).toHaveBeenCalledWith("BTC", "Buy", "1", "Twap", 30, null));
+    await waitFor(() => expect(client.startHedgeOrder).toHaveBeenCalledWith("BTC", "Buy", "1", "Twap", 30, null, null));
+    refused.mockRestore();
+  });
+
+  it("asks for the share of the volume only of a pov hedge, refuses one it cannot read and sends it as a rate", async () => {
+    const refused = vi.spyOn(toast, "error");
+    const client = renderStrip(
+      deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "46920", VegaPerVolatilityPoint: "0" }] }),
+      [venueAt(46_920)],
+    );
+    vi.mocked(client.startHedgeOrder).mockResolvedValueOnce(
+      hedgeOrderOf({ State: "Refused", Refusal: "VolumeNotAvailable", Actions: [] }),
+    );
+    const hedge = await screen.findByText(/BTC/, { selector: ".risk-strip-hedge" });
+    fireEvent.click(within(hedge).getByRole("button", { name: i18next.t("riskStrip.workHedge") }));
+    await screen.findByRole("radio", { name: "POV" });
+    expect(screen.queryByLabelText(i18next.t("riskStrip.hedgeParticipation"))).toBeNull();
+
+    fireEvent.click(screen.getByRole("radio", { name: "POV" }));
+    const share = screen.getByLabelText(i18next.t("riskStrip.hedgeParticipation"));
+    expect(share).toHaveValue("10");
+    fireEvent.change(share, { target: { value: "60" } });
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("riskStrip.startHedgeOrder") }));
+    expect(refused).toHaveBeenCalledWith(i18next.t("riskStrip.hedgeParticipationInvalid"));
+    expect(client.startHedgeOrder).not.toHaveBeenCalled();
+    fireEvent.change(share, { target: { value: "25" } });
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("riskStrip.startHedgeOrder") }));
+
+    await waitFor(() =>
+      expect(client.startHedgeOrder).toHaveBeenCalledWith("BTC", "Sell", "1", "Pov", 30, null, "0.25"),
+    );
+    await waitFor(() =>
+      expect(refused).toHaveBeenLastCalledWith(
+        i18next.t("riskStrip.hedgeOrderRefused", {
+          reason: i18next.t("riskStrip.hedgeOrderRefusals.VolumeNotAvailable"),
+        }),
+      ),
+    );
     refused.mockRestore();
   });
 

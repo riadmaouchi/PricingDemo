@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using Orleans.TestingHost;
 using Pricing.Contracts;
 using Quoting.Contracts;
 using Quoting.Grains;
@@ -107,8 +109,9 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
 
         (pov.State, pov.Refusal).ShouldBe(("Refused", "VolumeNotAvailable"));
         (late.State, late.Refusal).ShouldBe(("Refused", "DeadlinePassed"));
-        await Should.ThrowAsync<ArgumentException>(() =>
+        var unknownSide = await Should.ThrowAsync<ArgumentException>(() =>
             fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid()).StartAsync(TermsOf("BTC", "Twap", 1m, TimeSpan.FromMinutes(1)) with { Side = "Hold" }));
+        unknownSide.Message.ShouldContain("Side Hold or strategy Twap is unknown.");
     }
 
     [Fact]
@@ -264,5 +267,51 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
         listed[0].ShouldBe(orderIds[^1]);
         listed.ShouldNotContain(orderIds[0]);
         listed.Distinct().Count().ShouldBe(listed.Count);
+    }
+
+    [Fact]
+    public async Task An_order_never_started_describes_nothing_to_hedge_and_allows_nothing()
+    {
+        var view = await fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid()).DescribeAsync();
+
+        (view.Terms, view.State, view.Filled, view.AveragePrice, view.Refusal, view.BenchmarkSource).ShouldBe((null, "Working", 0m, null, null, "OwnSamples"));
+        view.Slices.ShouldBeEmpty();
+        view.Actions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_refused_order_stays_refused_with_its_reason_once_reactivated_and_cannot_be_started_again()
+    {
+        var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        var terms = TermsOf("REFUSEDAGAIN", "Twap", 0m, TimeSpan.FromHours(1));
+        await order.StartAsync(terms);
+
+        await order.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+        var restored = await order.DescribeAsync();
+        var startedAgain = await order.StartAsync(terms with { Units = 1m });
+
+        (restored.State, restored.Refusal, restored.Terms).ShouldBe(("Refused", "NothingToHedge", terms));
+        (startedAgain.State, startedAgain.Terms).ShouldBe(("Refused", terms));
+    }
+
+    [Fact]
+    public async Task A_working_order_is_reminded_until_it_is_cancelled()
+    {
+        await QuotedAsync("REMINDEDHEDGE", 50_000);
+        var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+
+        await order.StartAsync(TermsOf("REMINDEDHEDGE", "Twap", 1m, TimeSpan.FromHours(1)));
+        var remindedWhileWorking = await IsRemindedAsync(order);
+        await order.CancelAsync("alice");
+
+        remindedWhileWorking.ShouldBeTrue();
+        (await IsRemindedAsync(order)).ShouldBeFalse();
+    }
+
+    private async Task<bool> IsRemindedAsync(IHedgeOrderGrain order)
+    {
+        var silo = fixture.Cluster.Primary.ShouldBeOfType<InProcessSiloHandle>();
+        var reminders = await silo.SiloHost.Services.GetRequiredService<IReminderTable>().ReadRows(order.GetGrainId());
+        return reminders.Reminders.Any(reminder => reminder.ReminderName == HedgeOrderGrain.SlicesReminder);
     }
 }

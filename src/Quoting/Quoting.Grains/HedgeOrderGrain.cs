@@ -263,7 +263,7 @@ public sealed partial class HedgeOrderGrain(
         }
 
         var from = record.State.VolumeCountedUpTo ?? terms.StartsAt;
-        var seconds = await UnderlyingOf(terms.UnderlyingSymbol).DescribeTradedVolumeAsync(from);
+        var seconds = (await UnderlyingOf(terms.UnderlyingSymbol).DescribeTradedVolumeAsync(from)).Where(second => second.StartsAt < terms.EndsAt).ToArray();
         return seconds.Length == 0
             ? (0m, null)
             : ((decimal)seconds.Sum(second => second.Volume), seconds.Max(second => second.StartsAt).AddSeconds(1));

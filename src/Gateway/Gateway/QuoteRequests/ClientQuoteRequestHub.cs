@@ -9,8 +9,10 @@ using Quoting.Contracts;
 namespace Gateway.QuoteRequests;
 
 [Authorize]
-public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSiteOptions> clientSite) : Hub
+public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSiteOptions> clientSite, TimeProvider timeProvider) : Hub
 {
+    public const int LongestParentOrderInMinutes = 7 * 24 * 60;
+
     private const string ExpiryDateFormat = "yyyy-MM-dd";
 
     public const string Path = "/hubs/quote-requests";
@@ -48,6 +50,61 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
 
         var request = new StreamRequest(ClientId, optionId, underlyingSymbol, parsedExpiryDate, AmountOf(strike), right, AmountOf(quantity), ClientName: ClientName, HedgesDelta: hedgesDelta);
         return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToClientMessage(clientSite.Value.ShowsVenueQuotes);
+    }
+
+    [Authorize(Policy = DeskRoles.ClientPolicy)]
+    public async Task<ParentOrderMessage> StartParentOrder(
+        Guid optionId,
+        string underlyingSymbol,
+        string expiryDate,
+        string strike,
+        string right,
+        string side,
+        string quantity,
+        string quantityStep,
+        int durationInMinutes,
+        string? limitPrice)
+    {
+        if (!DateOnly.TryParseExact(expiryDate, ExpiryDateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedExpiryDate))
+        {
+            throw new HubException("Expiry date must be formatted as yyyy-MM-dd.");
+        }
+
+        if (right is not ("Call" or "Put") || side is not ("Buy" or "Sell"))
+        {
+            throw new HubException("Right must be Call or Put and side Buy or Sell.");
+        }
+
+        if (durationInMinutes is < 1 or > LongestParentOrderInMinutes)
+        {
+            throw new HubException($"The duration must be between 1 and {LongestParentOrderInMinutes} minutes.");
+        }
+
+        var startsAt = Now;
+        var terms = new ParentOrderTerms(
+            ClientId,
+            optionId,
+            underlyingSymbol.Trim().ToUpperInvariant(),
+            parsedExpiryDate,
+            AmountOf(strike),
+            right,
+            side,
+            AmountOf(quantity),
+            AmountOf(quantityStep),
+            startsAt,
+            startsAt.AddMinutes(durationInMinutes),
+            OptionalAmountOf(limitPrice),
+            ClientName);
+        return ParentOrderMessage.ForClient(await ParentOrderOf(Guid.CreateVersion7()).StartAsync(terms));
+    }
+
+    [Authorize(Policy = DeskRoles.ClientPolicy)]
+    public async Task<ParentOrderMessage[]> DescribeParentOrders()
+    {
+        var clientId = ClientId;
+        var followed = await Grains.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeParentOrdersAsync();
+        var views = await Task.WhenAll(followed.Where(order => order.ClientId == clientId).Select(order => ParentOrderOf(order.OrderId).DescribeAsync()));
+        return [.. views.Where(view => view.Terms?.ClientId == clientId).Select(ParentOrderMessage.ForClient)];
     }
 
     [Authorize(Policy = DeskRoles.ClientPolicy)]
@@ -142,6 +199,10 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
     protected static decimal? OptionalAmountOf(string? text) => string.IsNullOrWhiteSpace(text) ? null : AmountOf(text);
 
     protected IGrainFactory Grains => grainFactory;
+
+    protected DateTimeOffset Now => timeProvider.GetUtcNow();
+
+    protected IClientParentOrderGrain ParentOrderOf(Guid orderId) => grainFactory.GetGrain<IClientParentOrderGrain>(orderId);
 
     protected IQuoteStreamGrain StreamOf(Guid requestId) => grainFactory.GetGrain<IQuoteStreamGrain>(requestId);
 

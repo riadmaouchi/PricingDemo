@@ -14,6 +14,7 @@
 - Timescale's tiering to S3 in Parquet is in their cloud offer only, not in the open source extension; if the volume ever moves to ClickHouse (decision 0053), ClickHouse reads and writes Parquet natively, so the archive stays readable.
 
 **Consequences.**
+- The job comes first with a volume of its own (`marketArchive`, off by default, `FileSystemMarketArchive` writing to `/archive`): it catches up the last 7 finished days every night, far inside the 400 days the history keeps. The bucket replaces the volume behind `IMarketArchive` without changing the job.
 - One more job, a bucket per environment (MinIO or the workstation object store locally), credentials from External Secrets, network policies, helm-unittest cases.
 - The export runs before the retention drops a day: its schedule and the retention are read together, and the export of a day is checked before the day may be dropped.
 - Fixtures add binary files to the repository; a recorded day is kept small (one underlying, a few hours) and reviewed like any test data.

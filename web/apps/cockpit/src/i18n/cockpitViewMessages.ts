@@ -474,6 +474,32 @@ const cockpitViewMessageTree = {
       other: { fr: "Indisponible", en: "Unavailable" },
     },
   },
+  hedgeOrders: {
+    title: { fr: "Couvertures en cours", en: "Hedge orders" },
+    order: {
+      fr: "{{side}} {{units}} {{underlying}} · {{strategy}}",
+      en: "{{side}} {{units}} {{underlying}} · {{strategy}}",
+    },
+    buy: { fr: "Achat", en: "Buy" },
+    sell: { fr: "Vente", en: "Sell" },
+    filled: { fr: "{{filled}} / {{units}} exécutés", en: "{{filled}} / {{units}} filled" },
+    average: { fr: "moyenne {{price}}", en: "average {{price}}" },
+    slippage: { fr: "{{basisPoints}} pb contre le TWAP", en: "{{basisPoints}} bp against the TWAP" },
+    state: {
+      Working: { fr: "En cours", en: "Working" },
+      Paused: { fr: "En pause", en: "Paused" },
+      Done: { fr: "Terminé", en: "Done" },
+      Cancelled: { fr: "Annulé", en: "Cancelled" },
+      Expired: { fr: "Expiré", en: "Expired" },
+      Refused: { fr: "Refusé", en: "Refused" },
+    },
+    action: {
+      Pause: { fr: "Pause", en: "Pause" },
+      Resume: { fr: "Reprendre", en: "Resume" },
+      Cancel: { fr: "Annuler", en: "Cancel" },
+    },
+    actionFailed: { fr: "L'ordre n'a pas pu être modifié", en: "The order could not be changed" },
+  },
   riskStrip: {
     title: { fr: "Risque du desk", en: "Desk risk" },
     quoting: { fr: "Cotation ouverte", en: "Quoting" },
@@ -503,6 +529,20 @@ const cockpitViewMessageTree = {
       en: "Proposed hedge: buy {{units}} {{underlying}} ({{dollars}} USD)",
     },
     sendHedge: { fr: "Couvrir", en: "Hedge" },
+    workHedge: { fr: "Couvrir dans le temps", en: "Work over time" },
+    hedgeStrategy: { fr: "Algorithme", en: "Algorithm" },
+    hedgeDuration: { fr: "Durée (minutes)", en: "Duration (minutes)" },
+    hedgeLimit: { fr: "Prix limite (facultatif)", en: "Limit price (optional)" },
+    startHedgeOrder: { fr: "Lancer", en: "Start" },
+    hedgeOrderStarted: {
+      fr: "Ordre {{strategy}} lancé : {{units}} {{underlying}} sur {{minutes}} min",
+      en: "{{strategy}} order started: {{units}} {{underlying}} over {{minutes}} min",
+    },
+    hedgeOrderRefused: { fr: "Ordre refusé : {{reason}}", en: "Order refused: {{reason}}" },
+    hedgeOrderInvalid: {
+      fr: "Indiquez une durée de 1 à 1 440 minutes et un prix limite valide",
+      en: "Give a duration of 1 to 1,440 minutes and a valid limit price",
+    },
     hedgedSell: {
       fr: "Couverture : {{units}} {{underlying}} vendus à {{price}} ({{venue}})",
       en: "Hedge: {{units}} {{underlying}} sold at {{price}} ({{venue}})",

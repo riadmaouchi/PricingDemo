@@ -21,6 +21,8 @@ public sealed partial class QuoteBlotterGrain(
 
     public const int KeptHedgeOrders = 50;
 
+    public const int KeptParentOrders = 200;
+
     private readonly FollowedRequests followed = new();
     private QuotingDesk desk = new();
     private DeskExposure exposure = new();
@@ -295,6 +297,26 @@ public sealed partial class QuoteBlotterGrain(
 
         await record.WriteStateAsync();
     }
+
+    public async Task FollowParentOrderAsync(FollowedParentOrder order)
+    {
+        var orders = record.State.ParentOrders ??= [];
+        if (orders.Exists(known => known.OrderId == order.OrderId))
+        {
+            return;
+        }
+
+        orders.Insert(0, order);
+        if (orders.Count > KeptParentOrders)
+        {
+            orders.RemoveRange(KeptParentOrders, orders.Count - KeptParentOrders);
+        }
+
+        await record.WriteStateAsync();
+    }
+
+    public Task<IReadOnlyList<FollowedParentOrder>> DescribeParentOrdersAsync() =>
+        Task.FromResult<IReadOnlyList<FollowedParentOrder>>([.. record.State.ParentOrders ?? []]);
 
     public Task<IReadOnlyList<Guid>> DescribeHedgeOrdersAsync() =>
         Task.FromResult<IReadOnlyList<Guid>>([.. record.State.HedgeOrders ?? []]);

@@ -1,5 +1,12 @@
 namespace Quoting.Entities;
 
+public enum ParentOrderAction
+{
+    Pause,
+    Resume,
+    Stop,
+}
+
 public enum ParentOrderState
 {
     Working,
@@ -76,6 +83,13 @@ public sealed class ClientParentOrder
     public decimal? AveragePrice => QuantityDone > 0m ? trades.Sum(trade => trade.Quantity * trade.Price) / QuantityDone : null;
 
     public bool IsOver => State is ParentOrderState.Done or ParentOrderState.Stopped or ParentOrderState.Expired;
+
+    public IReadOnlyList<ParentOrderAction> AllowedActions => State switch
+    {
+        ParentOrderState.Working => [ParentOrderAction.Pause, ParentOrderAction.Stop],
+        ParentOrderState.Paused => [ParentOrderAction.Resume, ParentOrderAction.Stop],
+        _ => [],
+    };
 
     public static ParentOrderRefusal? RefusalOf(decimal quantity, decimal quantityStep, DateTimeOffset startsAt, DateTimeOffset endsAt, DateTimeOffset now) =>
         quantity <= 0m || quantityStep <= 0m ? ParentOrderRefusal.NothingToWork

@@ -334,6 +334,12 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
     [Alias("HedgeOrders")]
     Task<IReadOnlyList<Guid>> DescribeHedgeOrdersAsync();
 
+    [Alias("FollowParentOrder")]
+    Task FollowParentOrderAsync(FollowedParentOrder order);
+
+    [Alias("ParentOrders")]
+    Task<IReadOnlyList<FollowedParentOrder>> DescribeParentOrdersAsync();
+
     [Orleans.Concurrency.AlwaysInterleave]
     [Alias("IsQuotingHalted")]
     Task<bool> IsQuotingHaltedAsync();
@@ -481,7 +487,15 @@ public sealed record ParentOrderView(
     [property: Id(4)] decimal? AveragePrice,
     [property: Id(5)] Guid? OpenChildRequest,
     [property: Id(6)] IReadOnlyList<ParentOrderTradeLine> Trades,
-    [property: Id(7)] string? Refusal);
+    [property: Id(7)] string? Refusal,
+    [property: Id(8)] IReadOnlyList<string>? Actions = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.FollowedParentOrder")]
+public sealed record FollowedParentOrder(
+    [property: Id(0)] Guid OrderId,
+    [property: Id(1)] string ClientId);
 
 [Alias("Quoting.IClientParentOrderGrain")]
 public interface IClientParentOrderGrain : IGrainWithGuidKey

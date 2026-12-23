@@ -440,6 +440,8 @@ services:
     migrationDatabaseSecret: marketHistoryMigrationSecretName
     connectionName: market-history-db
     database: market-history
+    migrationSettings:
+      MarketHistory__RetentionInDays: 400
     resources:
       requests: { cpu: 100m, memory: 192Mi }
       limits: { memory: 384Mi }

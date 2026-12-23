@@ -38,7 +38,7 @@ public sealed class OptionChainReplay(OptionChain chain, UnderlyingPricingParame
         var optionQuotes = new RecordedSequence<ReplayedOptionQuote>(
             market.Options.OrderBy(quote => quote.Tick.QuotedAt).ThenBy(quote => quote.Venue, StringComparer.Ordinal).ThenBy(quote => quote.Tick.VenueSymbol, StringComparer.Ordinal),
             quote => quote.Tick.QuotedAt + OptionSampleLength);
-        DateTimeOffset? lastRevaluedAt = null;
+        var revaluation = new RevaluationSchedule(cadence.TimeDecayRevaluation);
         DateTimeOffset? basisRefreshedAt = null;
 
         for (var now = from; now < before; now += cadence.Revaluation)
@@ -62,11 +62,10 @@ public sealed class OptionChainReplay(OptionChain chain, UnderlyingPricingParame
                 spot.Record(tick);
             }
 
-            var hasChanged = false;
             if (spot.IndexAt(now) is { } index && index != sheet.LatestSpot)
             {
                 sheet.QuoteSpot(index);
-                hasChanged = true;
+                revaluation.MarkChanged();
             }
 
             foreach (var venueQuotes in optionQuotes.KnownAt(now).GroupBy(quote => quote.Venue, StringComparer.Ordinal))
@@ -77,19 +76,24 @@ public sealed class OptionChainReplay(OptionChain chain, UnderlyingPricingParame
                     quotesByVenue[venueQuotes.Key] = venueChain;
                 }
 
-                if (venueChain.Merge(venueQuotes.Select(quote => quote.Tick)))
-                {
-                    hasChanged |= sheet.QuoteMarket(
+                if (venueChain.Merge(venueQuotes.Select(quote => quote.Tick))
+                    && sheet.QuoteMarket(
                         venueQuotes.Key,
                         venueChain.LatestQuotedAt,
-                        [.. venueChain.Latest.Select(tick => new VenueOptionQuote(tick.Strike, tick.Right, tick.Quote))]);
+                        [.. venueChain.Latest.Select(tick => new VenueOptionQuote(tick.Strike, tick.Right, tick.Quote))]))
+                {
+                    revaluation.MarkChanged();
                 }
             }
 
-            var isRevaluationDue = hasChanged || lastRevaluedAt is not { } revaluedAt || now - revaluedAt >= cadence.TimeDecayRevaluation;
-            if (isRevaluationDue && sheet.Revalue(now) is not null)
+            if (!revaluation.IsDueAt(now))
             {
-                lastRevaluedAt = now;
+                continue;
+            }
+
+            revaluation.RevaluedAt(now);
+            if (sheet.Revalue(now) is not null)
+            {
                 yield return sheet;
             }
         }

@@ -238,6 +238,16 @@ referenceData:
     requests: { cpu: 100m, memory: 256Mi }
     limits: { memory: 512Mi }
 
+marketArchive:
+  enabled: false
+  schedule: "30 0 * * *"
+  daysToCatchUp: 7
+  storage: 20Gi
+  storageClassName: ""
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
 continuousDelivery:
   argoCd: false
 

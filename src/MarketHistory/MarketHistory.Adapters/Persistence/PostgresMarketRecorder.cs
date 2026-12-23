@@ -61,6 +61,21 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
         return [.. records.Select(tick => new RecordedSpotTick(tick.UnderlyingSymbol, tick.Venue, tick.Price, tick.QuotedAt))];
     }
 
+    public async Task<IReadOnlyList<string>> UnderlyingsRecordedAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
+    {
+        var spot = await context.SpotTicks.AsNoTracking()
+            .Where(tick => tick.QuotedAt >= from && tick.QuotedAt < before)
+            .Select(tick => tick.UnderlyingSymbol)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var options = await context.OptionQuotes.AsNoTracking()
+            .Where(quote => quote.SampledAt >= from && quote.SampledAt < before)
+            .Select(quote => quote.UnderlyingSymbol)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        return [.. spot.Union(options).Order(StringComparer.Ordinal)];
+    }
+
     public async Task<IReadOnlyList<RecordedOptionQuote>> OptionSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
     {
         var records = await context.OptionQuotes.AsNoTracking()

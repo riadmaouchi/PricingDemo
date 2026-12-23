@@ -59,6 +59,30 @@ tests:
             podSelector:
               matchLabels:
                 app.kubernetes.io/name: instruments-api
+  - it: lets the market archive job reach the market history pooler only while archiving is on
+    set:
+      marketArchive.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-market-history-db-pooler
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: market-history-recorder-archive
+  - it: keeps the market archive job away from the market history pooler when archiving is off
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-market-history-db-pooler
+    asserts:
+      - notContains:
+          path: spec.ingress[0].from
+          content:
+            podSelector:
+              matchLabels:
+                app.kubernetes.io/name: market-history-recorder-archive
   - it: selects the other services by their application name
     documentSelector:
       path: metadata.name

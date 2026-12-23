@@ -78,4 +78,26 @@ public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
         samples.Select(sample => (sample.Venue, sample.VenueSymbol, sample.SampledAt)).ShouldBe([("deribit", "READSAMPLES-A", Morning), ("okx", "READSAMPLES-B", Morning)]);
         samples.ShouldAllBe(sample => sample.MarkPrice == null && sample.BidPrice == 0.05m);
     }
+
+    [Fact]
+    public async Task The_underlyings_recorded_in_a_period_are_read_from_spot_ticks_and_option_samples_once_each()
+    {
+        var day = new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero);
+        await using var context = database.NewContext();
+        var record = new RecordMarket(new PostgresMarketRecorder(context));
+        await record.RecordSpotTickAsync("LISTEDSPOT", "kraken", 10, day.AddHours(1), TestContext.Current.CancellationToken);
+        await record.RecordSpotTickAsync("LISTEDSPOT", "coinbase", 10, day.AddHours(2), TestContext.Current.CancellationToken);
+        await record.RecordSpotTickAsync("NEXTDAYSPOT", "kraken", 10, day.AddDays(1), TestContext.Current.CancellationToken);
+        await record.RecordOptionChainAsync(
+            "LISTEDOPTION",
+            new DateOnly(2026, 12, 25),
+            "deribit",
+            day.AddHours(3),
+            [new OptionQuoteLine("LISTEDOPTION-25DEC26-100-C", 100m, "Call", 0.05m, 0.06m, null, 0.6, day.AddHours(3))],
+            TestContext.Current.CancellationToken);
+
+        var underlyings = await new PostgresMarketRecorder(context).UnderlyingsRecordedAsync(day, day.AddDays(1), TestContext.Current.CancellationToken);
+
+        underlyings.ShouldBe(["LISTEDOPTION", "LISTEDSPOT"]);
+    }
 }

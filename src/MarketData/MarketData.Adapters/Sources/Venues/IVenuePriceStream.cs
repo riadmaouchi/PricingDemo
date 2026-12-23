@@ -16,6 +16,8 @@ public interface IVenuePriceStream
 
     VenueTick? ReadTick(JsonElement message);
 
+    IReadOnlyList<VenueTick> ReadTrades(JsonElement message) => [];
+
     IReadOnlyList<string> StablecoinBasisSymbols => [];
 
     IReadOnlyList<string> SymbolsFollowedWith(IReadOnlyList<string> underlyingSymbols) =>
@@ -38,6 +40,9 @@ public static class VenueStreamParsing
 
     public static double? QuantityOf(JsonElement element, string name) =>
         TryGet(element, name, out var value) && PriceOf(value) is { } quantity && double.IsFinite(quantity) && quantity > 0 ? quantity : null;
+
+    public static IEnumerable<JsonElement> EntriesOf(JsonElement message) =>
+        TryGet(message, "data", out var data) && data.ValueKind == JsonValueKind.Array ? data.EnumerateArray() : [];
 
     public static DateTimeOffset? UnixMillisecondsOf(JsonElement element) => element.ValueKind switch
     {

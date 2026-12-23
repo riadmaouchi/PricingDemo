@@ -36,7 +36,11 @@ public sealed class RelayVenueSpotQuotes(
 
     public void Record(UnderlyingPriceQuote venueQuote)
     {
-        book.Record(venueQuote);
+        if (!venueQuote.IsTradeOnly)
+        {
+            book.Record(venueQuote);
+        }
+
         tradedVolume.Record(venueQuote);
     }
 

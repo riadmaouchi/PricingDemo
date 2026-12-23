@@ -35,7 +35,6 @@ public sealed class VenuePriceStreamTests
         Read(stream, """{"topic":"tickers.ETHUSDT","ts":1795723394887,"type":"snapshot","data":{"symbol":"ETHUSDT","lastPrice":"1703.79","usdIndexPrice":"1701.91"}}""")
             .ShouldBe(new VenueTick("ETH", 1_703.79, DateTimeOffset.FromUnixTimeMilliseconds(1795723394887)));
         Read(stream, """{"success":true,"ret_msg":"subscribe","op":"subscribe"}""").ShouldBeNull();
-        JsonElement.Parse(stream.SubscriptionsFor(Followed).ShouldHaveSingleItem()).GetProperty("args")[1].GetString().ShouldBe("tickers.ETHUSDT");
         stream.KeepAliveMessage.ShouldBe("""{"op":"ping"}""");
     }
 
@@ -107,12 +106,57 @@ public sealed class VenuePriceStreamTests
             .ShouldBe(new VenueTick("BTC", 1));
     }
 
+    private static IReadOnlyList<VenueTick> Trades(IVenuePriceStream stream, string message)
+    {
+        var (spot, trades) = StreamingVenuePriceSource.Read(stream, Encoding.UTF8.GetBytes(message));
+        spot.ShouldBeNull();
+        return trades;
+    }
+
+    [Fact]
+    public void Bybit_public_trades_give_every_trade_of_the_book_with_its_size_and_no_spot_price()
+    {
+        Trades(new BybitPriceStream(), """{"topic":"publicTrade.BTCUSDT","ts":1798059892203,"type":"snapshot","data":[{"i":"2290000001317686286","T":1798059892202,"p":"47113","v":"0.000107","S":"Sell","seq":122896680838,"s":"BTCUSDT","BT":false,"RPI":false},{"T":1798059892203,"p":"47114","v":"5","S":"Buy","s":"BTCUSDT","BT":true},{"T":1798059892204,"p":"47115","v":"0","s":"BTCUSDT"},{"T":1798059892205,"p":"47116","v":"2","s":"BTCUSDT"}]}""")
+            .ShouldBe([new VenueTick("BTC", 47_113, DateTimeOffset.FromUnixTimeMilliseconds(1798059892202), 0.000107), new VenueTick("BTC", 47_116, DateTimeOffset.FromUnixTimeMilliseconds(1798059892205), 2)]);
+    }
+
+    [Fact]
+    public void Kraken_trades_give_every_trade_with_its_size_and_no_spot_price()
+    {
+        var tradedAt = new DateTimeOffset(2026, 12, 23, 21, 4, 53, TimeSpan.Zero).AddTicks(5_191_300);
+
+        Trades(new KrakenPriceStream(), """{"channel":"trade","type":"update","data":[{"symbol":"BTC/USD","side":"sell","price":47063.8,"qty":0.00052500,"ord_type":"limit","trade_id":123170105,"timestamp":"2026-12-23T21:04:53.519130Z"},{"symbol":"ETH/USD","side":"sell","price":1521.5,"qty":0.5,"ord_type":"limit","trade_id":7,"timestamp":"2026-12-23T21:04:53.519130Z"},{"symbol":"BTC/EUR","price":1,"qty":1},{"symbol":"BTC/USD","price":47063.8}]}""")
+            .ShouldBe([new VenueTick("BTC", 47_063.8, tradedAt, 0.000525), new VenueTick("ETH", 1_521.5, tradedAt, 0.5)]);
+    }
+
+    [Theory]
+    [InlineData("""{"channel":"trade","type":"update","data":{}}""")]
+    [InlineData("""{"channel":"heartbeat"}""")]
+    [InlineData("""{"success":false,"ret_msg":"Invalid symbol :[publicTrade.NOPEUSDT]","op":"subscribe"}""")]
+    [InlineData("pong")]
+    public void A_message_that_is_no_trade_gives_none(string message)
+    {
+        Trades(new KrakenPriceStream(), message).ShouldBeEmpty();
+        Trades(new BybitPriceStream(), message).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_ticker_gives_a_spot_price_and_no_trade_of_its_own_list()
+    {
+        StreamingVenuePriceSource.Read(new KrakenPriceStream(), """{"channel":"ticker","type":"update","data":[{"symbol":"BTC/USD","last":60640.4,"price":1,"qty":1}]}"""u8).ShouldSatisfyAllConditions(
+            read => read.Spot?.Price.ShouldBe(60_640.4),
+            read => read.Trades.ShouldBeEmpty());
+    }
+
     public static TheoryData<IVenuePriceStream, string[]> SubscriptionMessages => new()
     {
-        { new BybitPriceStream(), ["""{"op":"subscribe","args":["tickers.BTCUSDT","tickers.ETHUSDT"]}"""] },
+        { new BybitPriceStream(), ["""{"op":"subscribe","args":["tickers.BTCUSDT","publicTrade.BTCUSDT"]}""", """{"op":"subscribe","args":["tickers.ETHUSDT","publicTrade.ETHUSDT"]}"""] },
         { new OkxPriceStream(), ["""{"op":"subscribe","args":[{"channel":"index-tickers","instId":"BTC-USD"},{"channel":"index-tickers","instId":"ETH-USD"}]}"""] },
         { new CoinbasePriceStream(), ["""{"type":"subscribe","product_ids":["BTC-USD","ETH-USD"],"channels":["ticker"]}"""] },
-        { new KrakenPriceStream(), ["""{"method":"subscribe","params":{"channel":"ticker","symbol":["BTC/USD","ETH/USD"]}}"""] },
+        {
+            new KrakenPriceStream(),
+            ["""{"method":"subscribe","params":{"channel":"ticker","symbol":["BTC/USD","ETH/USD"]}}""", """{"method":"subscribe","params":{"channel":"trade","snapshot":false,"symbol":["BTC/USD","ETH/USD"]}}"""]
+        },
         {
             new BitstampPriceStream(),
             ["""{"event":"bts:subscribe","data":{"channel":"live_trades_btcusd"}}""", """{"event":"bts:subscribe","data":{"channel":"live_trades_ethusd"}}"""]
@@ -140,7 +184,7 @@ public sealed class VenuePriceStreamTests
         coinbase.SymbolsFollowedWith(["USDT", "BTC"]).ShouldBe(["USDT", "BTC"]);
         binance.SymbolsFollowedWith(Followed).ShouldBe(Followed);
         kraken.SymbolsFollowedWith([]).ShouldBeEmpty();
-        kraken.SubscriptionsFor(kraken.SymbolsFollowedWith(Followed)).Single().ShouldContain("\"USDT/USD\"");
+        kraken.SubscriptionsFor(kraken.SymbolsFollowedWith(Followed)).ShouldAllBe(subscription => subscription.Contains("\"USDT/USD\"", StringComparison.Ordinal));
     }
 
     [Fact]

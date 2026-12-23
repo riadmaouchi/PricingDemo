@@ -47,6 +47,9 @@ public sealed class HedgeOrderRecord
 
     [Id(10)]
     public DateTimeOffset? VolumeCountedUpTo { get; set; }
+
+    [Id(11)]
+    public decimal? ShownSize { get; set; }
 }
 
 public sealed partial class HedgeOrderGrain(
@@ -54,6 +57,7 @@ public sealed partial class HedgeOrderGrain(
     [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
     IOptions<QuotingGrainOptions> options,
     RecordedMarketBenchmarks recordedMarket,
+    IHedgeVenue hedgeVenue,
     ILogger<HedgeOrderGrain> logger) : Grain, IHedgeOrderGrain, IRemindable
 {
     public const string SlicesReminder = "hedge-order-slices";
@@ -61,6 +65,8 @@ public sealed partial class HedgeOrderGrain(
     private static readonly TimeSpan ReminderPeriod = TimeSpan.FromMinutes(1);
 
     public static readonly TimeSpan TradedVolumeLookBack = TimeSpan.FromMinutes(1);
+
+    public static readonly TimeSpan TradedVolumeSettling = TimeSpan.FromSeconds(5);
 
     private HedgeOrder? order;
     private IGrainTimer? slicing;
@@ -96,14 +102,14 @@ public sealed partial class HedgeOrderGrain(
         var schedule = ScheduleOf(terms) ?? throw new ArgumentException($"Side {terms.Side} or strategy {terms.Strategy} is unknown.", nameof(terms));
         record.State.Terms = terms;
         var now = timeProvider.GetUtcNow();
-        if (HedgeOrder.RefusalOf(schedule, now, await IsVolumeTradedAsync(schedule, terms.UnderlyingSymbol, now)) is { } refusal)
+        var arrivalPrice = await MarketPriceAsync(terms.UnderlyingSymbol);
+        if (HedgeOrder.RefusalOf(schedule, now, await IsVolumeTradedAsync(schedule, terms.UnderlyingSymbol, now), arrivalPrice) is { } refusal)
         {
             record.State.Refusal = refusal.ToString();
             await record.WriteStateAsync();
             return View();
         }
 
-        var arrivalPrice = await MarketPriceAsync(terms.UnderlyingSymbol);
         order = new HedgeOrder(schedule, arrivalPrice);
         await PersistAsync();
         await this.RegisterOrUpdateReminder(SlicesReminder, ReminderPeriod, ReminderPeriod, CancellationToken.None);
@@ -188,6 +194,11 @@ public sealed partial class HedgeOrderGrain(
             return;
         }
 
+        if (order is { State: HedgeOrderState.Working, Schedule.Strategy: SlicingStrategy.Resting })
+        {
+            (units, countedUpTo) = await RestingFillAsync(terms, order, now);
+        }
+
         if (units <= 0m)
         {
             return;
@@ -204,7 +215,9 @@ public sealed partial class HedgeOrderGrain(
     private async Task ExecuteSliceAsync(HedgeOrderTerms terms, Guid sliceId, decimal units)
     {
         var desk = GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
-        var outcome = await desk.HedgeSliceAsync(sliceId, terms.UnderlyingSymbol, terms.Side, units, terms.DecidedBy);
+        var outcome = order is { Schedule: { Strategy: SlicingStrategy.Resting, LimitPrice: { } limit } }
+            ? await desk.BookRestingFillAsync(sliceId, terms.UnderlyingSymbol, terms.Side, units, limit, terms.DecidedBy)
+            : await desk.HedgeSliceAsync(sliceId, terms.UnderlyingSymbol, terms.Side, units, terms.DecidedBy);
         if (!outcome.IsExecuted || outcome.Hedge is not { } fill || order is null)
         {
             return;
@@ -221,8 +234,25 @@ public sealed partial class HedgeOrderGrain(
         }
     }
 
+    private async Task<(decimal Units, DateTimeOffset? CountedUpTo)> RestingFillAsync(HedgeOrderTerms terms, HedgeOrder resting, DateTimeOffset now)
+    {
+        var from = record.State.VolumeCountedUpTo ?? terms.StartsAt;
+        var settled = now - TradedVolumeSettling;
+        var before = settled < terms.EndsAt ? settled : terms.EndsAt;
+        if (before <= from || resting.Schedule.LimitPrice is not { } limit)
+        {
+            return (0m, null);
+        }
+
+        var slice = RestingSlice.Restored(resting.Schedule.Side, resting.Schedule.Units, limit, resting.Schedule.ShownSize, resting.Filled, record.State.ShownSize);
+        var units = await hedgeVenue.FillRestingAsync(terms.UnderlyingSymbol, slice, from, before);
+        record.State.ShownSize = slice.Shown;
+        record.State.VolumeCountedUpTo = before;
+        return (units, before);
+    }
+
     private async Task<bool> IsVolumeTradedAsync(SlicingSchedule schedule, string underlyingSymbol, DateTimeOffset now) =>
-        schedule.Strategy == SlicingStrategy.Pov
+        schedule.Strategy is SlicingStrategy.Pov or SlicingStrategy.Resting
         && (await UnderlyingOf(underlyingSymbol).DescribeTradedVolumeAsync(now - TradedVolumeLookBack)).Length > 0;
 
     private async Task<(decimal Volume, DateTimeOffset? CountedUpTo)> VolumeSinceLastSliceAsync(HedgeOrderTerms terms, SlicingSchedule schedule)
@@ -286,7 +316,7 @@ public sealed partial class HedgeOrderGrain(
     private static SlicingSchedule? ScheduleOf(HedgeOrderTerms terms) =>
         Enum.TryParse<HedgeSide>(terms.Side, ignoreCase: false, out var side) && Enum.IsDefined(side)
         && Enum.TryParse<SlicingStrategy>(terms.Strategy, ignoreCase: false, out var strategy) && Enum.IsDefined(strategy)
-            ? new SlicingSchedule(strategy, side, terms.Units, terms.StartsAt, terms.EndsAt, terms.LimitPrice, terms.ParticipationRate, null)
+            ? new SlicingSchedule(strategy, side, terms.Units, terms.StartsAt, terms.EndsAt, terms.LimitPrice, terms.ParticipationRate, null, terms.ShownSize)
             : null;
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Hedge order {OrderId} started: {Strategy} {Side} {Units} {Underlying}, decided by {DecidedBy}")]

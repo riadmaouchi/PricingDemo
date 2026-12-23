@@ -324,7 +324,19 @@ public sealed partial class QuoteBlotterGrain(
     public Task<HedgeOutcome> HedgeAsync(string underlyingSymbol, string side, decimal units, string decidedBy) =>
         HedgeSliceAsync(Guid.CreateVersion7(), underlyingSymbol, side, units, decidedBy);
 
-    public async Task<HedgeOutcome> HedgeSliceAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, string decidedBy)
+    public Task<HedgeOutcome> HedgeSliceAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, string decidedBy) =>
+        BookHedgeAsync(hedgeId, underlyingSymbol, side, units, decidedBy, (underlying, hedgeSide) => hedgeVenue.ExecuteAsync(underlying, hedgeSide, units));
+
+    public Task<HedgeOutcome> BookRestingFillAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, decimal price, string decidedBy) =>
+        BookHedgeAsync(hedgeId, underlyingSymbol, side, units, decidedBy, (_, _) => Task.FromResult<HedgeFill?>(new HedgeFill(price, hedgeVenue.VenueName, timeProvider.GetUtcNow())));
+
+    private async Task<HedgeOutcome> BookHedgeAsync(
+        Guid hedgeId,
+        string underlyingSymbol,
+        string side,
+        decimal units,
+        string decidedBy,
+        Func<string, HedgeSide, Task<HedgeFill?>> fillOn)
     {
         if (!Enum.TryParse<HedgeSide>(side, ignoreCase: false, out var hedgeSide) || !Enum.IsDefined(hedgeSide))
         {
@@ -342,7 +354,7 @@ public sealed partial class QuoteBlotterGrain(
         }
 
         var underlying = underlyingSymbol.Trim().ToUpperInvariant();
-        if (await hedgeVenue.ExecuteAsync(underlying, hedgeSide, units) is not { } fill)
+        if (await fillOn(underlying, hedgeSide) is not { } fill)
         {
             return new HedgeOutcome(false, nameof(HedgeRefusal.NoVenuePrice), null);
         }

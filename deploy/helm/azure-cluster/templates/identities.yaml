@@ -27,7 +27,7 @@ spec:
 {{- range $assignment := $assignments }}
 {{- $identity := printf "%s-%s" $name $assignment.identity }}
 ---
-apiVersion: authorization.azure.com/v1api20220401
+apiVersion: authorization.azure.com/v20220401
 kind: RoleAssignment
 metadata:
   {{- include "azure-cluster.metadata" (dict "name" (printf "%s-%s" $identity ($assignment.role | lower | replace " " "-")) "root" $) | nindent 2 }}

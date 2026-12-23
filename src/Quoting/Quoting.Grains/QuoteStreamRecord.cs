@@ -42,6 +42,9 @@ public sealed class QuotingDeskRecord
     [Id(9)]
     public List<DeskHedgeLine>? Hedges { get; set; }
 
+    [Id(10)]
+    public List<Guid>? HedgeOrders { get; set; }
+
     public DeskHalt? HaltOrNone() => HaltedAt is { } at ? new DeskHalt(at, HaltedBy ?? string.Empty, HaltReason ?? string.Empty) : null;
 }
 

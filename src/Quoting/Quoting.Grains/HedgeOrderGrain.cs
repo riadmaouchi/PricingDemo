@@ -101,6 +101,7 @@ public sealed partial class HedgeOrderGrain(
         order = new HedgeOrder(schedule, arrivalPrice);
         await PersistAsync();
         await this.RegisterOrUpdateReminder(SlicesReminder, ReminderPeriod, ReminderPeriod, CancellationToken.None);
+        await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).FollowHedgeOrderAsync(this.GetPrimaryKey());
         StartSlicing();
         LogStarted(this.GetPrimaryKey(), terms.Strategy, terms.Side, terms.Units, terms.UnderlyingSymbol, terms.DecidedBy);
         return View();
@@ -240,7 +241,8 @@ public sealed partial class HedgeOrderGrain(
         recordedTimeWeightedPrice ?? order?.TimeWeightedPrice,
         record.State.Slices,
         record.State.Refusal,
-        recordedTimeWeightedPrice is null ? nameof(HedgeBenchmarkSource.OwnSamples) : nameof(HedgeBenchmarkSource.RecordedMarket));
+        recordedTimeWeightedPrice is null ? nameof(HedgeBenchmarkSource.OwnSamples) : nameof(HedgeBenchmarkSource.RecordedMarket),
+        [.. (order?.AllowedActions ?? []).Select(action => action.ToString())]);
 
     private static SlicingSchedule? ScheduleOf(HedgeOrderTerms terms) =>
         Enum.TryParse<HedgeSide>(terms.Side, ignoreCase: false, out var side) && Enum.IsDefined(side)

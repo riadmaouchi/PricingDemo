@@ -8,8 +8,10 @@ using Quoting.Contracts;
 namespace Gateway.QuoteRequests;
 
 [Authorize]
-public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSiteOptions> clientSite) : ClientQuoteRequestHub(grainFactory, clientSite)
+public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSiteOptions> clientSite, TimeProvider timeProvider) : ClientQuoteRequestHub(grainFactory, clientSite)
 {
+    public const int LongestHedgeOrderInMinutes = 24 * 60;
+
     [Authorize(Policy = DeskRoles.TraderPolicy)]
     public async IAsyncEnumerable<BlotterChangesMessage> WatchBlotter([EnumeratorCancellation] CancellationToken cancellationToken)
     {
@@ -91,7 +93,46 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
     }
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<HedgeOrderMessage> StartHedgeOrder(string underlyingSymbol, string side, string units, string strategy, int durationInMinutes, string? limitPrice)
+    {
+        if (durationInMinutes is < 1 or > LongestHedgeOrderInMinutes)
+        {
+            throw new HubException($"The duration must be between 1 and {LongestHedgeOrderInMinutes} minutes.");
+        }
+
+        var startsAt = timeProvider.GetUtcNow();
+        var terms = new HedgeOrderTerms(underlyingSymbol.Trim().ToUpperInvariant(), side, AmountOf(units), strategy, startsAt, startsAt.AddMinutes(durationInMinutes), OptionalAmountOf(limitPrice), DecidedBy);
+        try
+        {
+            return HedgeOrderMessage.Of(await HedgeOrderOf(Guid.CreateVersion7()).StartAsync(terms));
+        }
+        catch (ArgumentException)
+        {
+            throw new HubException($"Side {side} or strategy {strategy} is unknown.");
+        }
+    }
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<HedgeOrderMessage> PauseHedgeOrder(Guid orderId) => HedgeOrderMessage.Of(await HedgeOrderOf(orderId).PauseAsync(DecidedBy));
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<HedgeOrderMessage> ResumeHedgeOrder(Guid orderId) => HedgeOrderMessage.Of(await HedgeOrderOf(orderId).ResumeAsync(DecidedBy));
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<HedgeOrderMessage> CancelHedgeOrder(Guid orderId) => HedgeOrderMessage.Of(await HedgeOrderOf(orderId).CancelAsync(DecidedBy));
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<HedgeOrderMessage[]> DescribeHedgeOrders()
+    {
+        var orderIds = await Desk.DescribeHedgeOrdersAsync();
+        var views = await Task.WhenAll(orderIds.Select(orderId => HedgeOrderOf(orderId).DescribeAsync()));
+        return [.. views.Where(view => view.Terms is not null).Select(HedgeOrderMessage.Of)];
+    }
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
     public Task<string?> SetClientTier(string clientId, string? tier) => Desk.SetClientTierAsync(clientId, tier, DecidedBy);
+
+    private IHedgeOrderGrain HedgeOrderOf(Guid orderId) => Grains.GetGrain<IHedgeOrderGrain>(orderId);
 
     private IQuoteBlotterGrain Desk => Grains.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
 }

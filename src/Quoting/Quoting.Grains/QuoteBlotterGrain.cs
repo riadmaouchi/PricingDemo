@@ -19,6 +19,8 @@ public sealed partial class QuoteBlotterGrain(
 {
     public static readonly TimeSpan SettledStreamRetention = TimeSpan.FromMinutes(5);
 
+    public const int KeptHedgeOrders = 50;
+
     private readonly FollowedRequests followed = new();
     private QuotingDesk desk = new();
     private DeskExposure exposure = new();
@@ -276,6 +278,26 @@ public sealed partial class QuoteBlotterGrain(
             ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, null, record.State.Hedges)
             : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, absenceHaltAt, record.State.Hedges));
     }
+
+    public async Task FollowHedgeOrderAsync(Guid orderId)
+    {
+        var orders = record.State.HedgeOrders ??= [];
+        if (orders.Contains(orderId))
+        {
+            return;
+        }
+
+        orders.Insert(0, orderId);
+        if (orders.Count > KeptHedgeOrders)
+        {
+            orders.RemoveRange(KeptHedgeOrders, orders.Count - KeptHedgeOrders);
+        }
+
+        await record.WriteStateAsync();
+    }
+
+    public Task<IReadOnlyList<Guid>> DescribeHedgeOrdersAsync() =>
+        Task.FromResult<IReadOnlyList<Guid>>([.. record.State.HedgeOrders ?? []]);
 
     public Task<HedgeOutcome> HedgeAsync(string underlyingSymbol, string side, decimal units, string decidedBy) =>
         HedgeSliceAsync(Guid.CreateVersion7(), underlyingSymbol, side, units, decidedBy);

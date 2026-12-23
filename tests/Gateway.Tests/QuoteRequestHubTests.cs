@@ -4,6 +4,7 @@ using Gateway.QuoteRequests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Quoting.Contracts;
@@ -15,6 +16,7 @@ public sealed class QuoteRequestHubTests
     private static readonly Guid RequestId = Guid.NewGuid();
     private readonly IGrainFactory grainFactory = Substitute.For<IGrainFactory>();
     private readonly IQuoteStreamGrain stream = Substitute.For<IQuoteStreamGrain>();
+    private readonly FakeTimeProvider clock = new(DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000));
 
     public QuoteRequestHubTests()
     {
@@ -37,7 +39,7 @@ public sealed class QuoteRequestHubTests
             .. name is null ? [] : new[] { new Claim("name", name) },
         ];
         context.User.Returns(new ClaimsPrincipal(new ClaimsIdentity(claims, "cookie")));
-        return new QuoteRequestHub(grainFactory, Microsoft.Extensions.Options.Options.Create(new ClientSiteOptions { ShowsVenueQuotes = true })) { Context = context };
+        return new QuoteRequestHub(grainFactory, Microsoft.Extensions.Options.Options.Create(new ClientSiteOptions { ShowsVenueQuotes = true }), clock) { Context = context };
     }
 
     [Fact]
@@ -573,4 +575,91 @@ public sealed class QuoteRequestHubTests
 
         refusal.Message.ShouldContain("bid below its ask");
     }
+
+    [Fact]
+    public async Task A_trader_starts_a_hedge_order_now_for_its_duration_in_the_name_of_the_trader()
+    {
+        var order = Substitute.For<IHedgeOrderGrain>();
+        grainFactory.GetGrain<IHedgeOrderGrain>(Arg.Any<Guid>(), Arg.Any<string?>()).Returns(order);
+        HedgeOrderTerms? sent = null;
+        order.StartAsync(Arg.Do<HedgeOrderTerms>(terms => sent = terms)).Returns(call => HedgeOrderViewOf(call.Arg<HedgeOrderTerms>(), "Working", ["Pause", "Cancel"]));
+
+        var message = await HubSignedInAs("trader-1", "alice").StartHedgeOrder(" btc ", "Sell", "2.5", "Twap", 30, "49000.5");
+
+        sent.ShouldBe(new HedgeOrderTerms("BTC", "Sell", 2.5m, "Twap", clock.GetUtcNow(), clock.GetUtcNow().AddMinutes(30), 49_000.5m, "alice"));
+        (message.UnderlyingSymbol, message.Units, message.LimitPrice, message.State).ShouldBe(("BTC", "2.5", "49000.5", "Working"));
+        (message.StartsAtUnixMilliseconds, message.EndsAtUnixMilliseconds).ShouldBe((1_800_000_000_000, 1_800_001_800_000));
+        message.Actions.ShouldBe(["Pause", "Cancel"]);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(QuoteRequestHub.LongestHedgeOrderInMinutes + 1)]
+    public async Task A_hedge_order_lasts_at_least_a_minute_and_at_most_a_day(int durationInMinutes)
+    {
+        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("trader-1", "alice").StartHedgeOrder("BTC", "Sell", "1", "Twap", durationInMinutes, null));
+
+        refusal.Message.ShouldContain("duration");
+    }
+
+    [Fact]
+    public async Task A_hedge_order_with_an_unknown_side_or_strategy_is_answered_with_a_readable_error()
+    {
+        var order = Substitute.For<IHedgeOrderGrain>();
+        grainFactory.GetGrain<IHedgeOrderGrain>(Arg.Any<Guid>(), Arg.Any<string?>()).Returns(order);
+        order.StartAsync(Arg.Any<HedgeOrderTerms>()).ThrowsAsync(new ArgumentException("unknown"));
+
+        var refusal = await Should.ThrowAsync<HubException>(() => HubSignedInAs("trader-1", "alice").StartHedgeOrder("BTC", "Hold", "1", "Twap", 10, null));
+
+        refusal.Message.ShouldBe("Side Hold or strategy Twap is unknown.");
+    }
+
+    [Fact]
+    public async Task The_trader_pauses_resumes_and_cancels_a_hedge_order_in_their_name()
+    {
+        var orderId = Guid.NewGuid();
+        var order = Substitute.For<IHedgeOrderGrain>();
+        grainFactory.GetGrain<IHedgeOrderGrain>(orderId, Arg.Any<string?>()).Returns(order);
+        var terms = new HedgeOrderTerms("BTC", "Buy", 1m, "Vwap", clock.GetUtcNow(), clock.GetUtcNow().AddHours(1), null, "alice");
+        order.PauseAsync("alice").Returns(HedgeOrderViewOf(terms, "Paused", ["Resume", "Cancel"]));
+        order.ResumeAsync("alice").Returns(HedgeOrderViewOf(terms, "Working", ["Pause", "Cancel"]));
+        order.CancelAsync("alice").Returns(HedgeOrderViewOf(terms, "Cancelled", []));
+        var hub = HubSignedInAs("trader-1", "alice");
+
+        (await hub.PauseHedgeOrder(orderId)).State.ShouldBe("Paused");
+        (await hub.ResumeHedgeOrder(orderId)).State.ShouldBe("Working");
+        (await hub.CancelHedgeOrder(orderId)).State.ShouldBe("Cancelled");
+    }
+
+    [Fact]
+    public async Task The_desk_hedge_orders_are_described_in_the_order_the_desk_lists_them_without_unknown_ones()
+    {
+        var desk = Substitute.For<IQuoteBlotterGrain>();
+        grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
+        var newest = Guid.NewGuid();
+        var unknown = Guid.NewGuid();
+        var oldest = Guid.NewGuid();
+        desk.DescribeHedgeOrdersAsync().Returns([newest, unknown, oldest]);
+        var terms = new HedgeOrderTerms("ETH", "Buy", 10m, "Twap", clock.GetUtcNow(), clock.GetUtcNow().AddHours(1), null, "alice");
+        foreach (var (orderId, view) in new[]
+        {
+            (newest, HedgeOrderViewOf(terms, "Working", ["Pause", "Cancel"]) with { OrderId = newest, Filled = 2.5m, AveragePrice = 3_001.25m, ArrivalPrice = 3_000m, TimeWeightedPrice = 3_000.5m, Slices = [new DeskHedgeLine(Guid.NewGuid(), "ETH", "Buy", 2.5m, 3_001.25m, "simulated", DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000), "alice")] }),
+            (unknown, new HedgeOrderView(unknown, null, "Working", 0m, null, null, null, [], null)),
+            (oldest, HedgeOrderViewOf(terms, "Done", []) with { OrderId = oldest }),
+        })
+        {
+            var order = Substitute.For<IHedgeOrderGrain>();
+            order.DescribeAsync().Returns(view);
+            grainFactory.GetGrain<IHedgeOrderGrain>(orderId, Arg.Any<string?>()).Returns(order);
+        }
+
+        var orders = await HubSignedInAs("trader-1", "alice").DescribeHedgeOrders();
+
+        orders.Select(order => order.OrderId).ShouldBe([newest.ToString(), oldest.ToString()]);
+        (orders[0].Filled, orders[0].AveragePrice, orders[0].ArrivalPrice, orders[0].TimeWeightedPrice, orders[0].SliceCount).ShouldBe(("2.5", "3001.25", "3000", "3000.5", 1));
+        (orders[0].Strategy, orders[0].Side, orders[0].BenchmarkSource, orders[0].LimitPrice).ShouldBe(("Twap", "Buy", "OwnSamples", null));
+    }
+
+    private static HedgeOrderView HedgeOrderViewOf(HedgeOrderTerms terms, string state, string[] actions) =>
+        new(Guid.NewGuid(), terms, state, 0m, null, null, null, [], null, Actions: actions);
 }

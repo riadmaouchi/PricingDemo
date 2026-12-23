@@ -9,6 +9,13 @@ public enum HedgeOrderState
     Expired,
 }
 
+public enum HedgeOrderAction
+{
+    Pause,
+    Resume,
+    Cancel,
+}
+
 public enum HedgeOrderRefusal
 {
     NothingToHedge,
@@ -43,6 +50,13 @@ public sealed class HedgeOrder(SlicingSchedule schedule, decimal? arrivalPrice)
     public decimal? TimeWeightedPrice => ExecutionBenchmark.TimeWeightedPrice(samples);
 
     public bool IsOver => State is HedgeOrderState.Done or HedgeOrderState.Cancelled or HedgeOrderState.Expired;
+
+    public IReadOnlyList<HedgeOrderAction> AllowedActions => State switch
+    {
+        HedgeOrderState.Working => [HedgeOrderAction.Pause, HedgeOrderAction.Cancel],
+        HedgeOrderState.Paused => [HedgeOrderAction.Resume, HedgeOrderAction.Cancel],
+        _ => [],
+    };
 
     public DateTimeOffset BenchmarkPeriodEndAt(DateTimeOffset now) => now < Schedule.EndsAt ? now : Schedule.EndsAt;
 

@@ -109,4 +109,18 @@ public sealed class HedgeOrderTests
         order.BenchmarkPeriodEndAt(start.AddMinutes(10)).ShouldBe(start.AddMinutes(10));
         order.BenchmarkPeriodEndAt(start.AddMinutes(25)).ShouldBe(start.AddMinutes(10));
     }
+
+    [Fact]
+    public void A_working_order_may_be_paused_or_cancelled_a_paused_one_resumed_or_cancelled_and_one_over_nothing()
+    {
+        var order = new HedgeOrder(Twap, null);
+
+        order.AllowedActions.ShouldBe([HedgeOrderAction.Pause, HedgeOrderAction.Cancel]);
+        order.Pause();
+        order.AllowedActions.ShouldBe([HedgeOrderAction.Resume, HedgeOrderAction.Cancel]);
+        order.Cancel();
+        order.AllowedActions.ShouldBeEmpty();
+        HedgeOrder.Restored(Twap, null, HedgeOrderState.Done, 2m, 120_000m, []).AllowedActions.ShouldBeEmpty();
+        HedgeOrder.Restored(Twap, null, HedgeOrderState.Expired, 1m, 60_000m, []).AllowedActions.ShouldBeEmpty();
+    }
 }

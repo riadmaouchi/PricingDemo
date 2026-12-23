@@ -6,6 +6,8 @@ pub enum ShellCommand {
 }
 
 impl ShellCommand {
+    pub const NAMES: [&'static str; 3] = ["notify", "open_panel_window", "keep_on_top"];
+
     pub const ALL: [ShellCommand; 3] = [ShellCommand::Notify, ShellCommand::OpenPanelWindow, ShellCommand::KeepOnTop];
 
     #[must_use]
@@ -15,6 +17,11 @@ impl ShellCommand {
             ShellCommand::OpenPanelWindow => "open_panel_window",
             ShellCommand::KeepOnTop => "keep_on_top",
         }
+    }
+
+    #[must_use]
+    pub fn permission(self) -> String {
+        format!("allow-{}", self.name().replace('_', "-"))
     }
 
     #[must_use]
@@ -81,6 +88,9 @@ mod tests {
         assert_eq!(ShellCommand::named(""), None);
         let names: Vec<_> = ShellCommand::ALL.iter().map(|command| command.name()).collect();
         assert_eq!(names, ["notify", "open_panel_window", "keep_on_top"]);
+        assert_eq!(names, ShellCommand::NAMES);
+        let permissions: Vec<_> = ShellCommand::ALL.iter().map(|command| command.permission()).collect();
+        assert_eq!(permissions, ["allow-notify", "allow-open-panel-window", "allow-keep-on-top"]);
     }
 
     #[test]

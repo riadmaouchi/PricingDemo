@@ -51,6 +51,40 @@ public sealed class MarketDataIngestionTests
         await WaitUntilAsync(() => ingestion.ChainQuotes.PendingKeys == 0);
     }
 
+    [Fact]
+    public async Task Each_traded_second_reaches_the_grain_of_its_underlying_whole_even_when_seconds_of_one_venue_follow_each_other_fast()
+    {
+        var underlying = Substitute.For<IUnderlyingGrain>();
+        var received = new List<TradedSecondReading>();
+        var both = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        underlying.RecordVenueTradedSecondAsync(Arg.Any<TradedSecondReading>()).Returns(call =>
+        {
+            lock (received)
+            {
+                received.Add(call.Arg<TradedSecondReading>());
+                if (received.Count == 2)
+                {
+                    both.TrySetResult();
+                }
+            }
+
+            return Task.CompletedTask;
+        });
+        var grains = Substitute.For<IGrainFactory>();
+        grains.GetGrain<IUnderlyingGrain>("BTC").Returns(underlying);
+        var handler = new VenueTradedSecondHandler(new MarketDataIngestion(grains, NullLogger<MarketDataIngestion>.Instance));
+
+        await handler.HandleAsync(new VenueTradedSecond("BTC", "binance", QuotedAt, 2.5, 59_990, 60_010, 60_001.5, 7), TestContext.Current.CancellationToken);
+        await handler.HandleAsync(new VenueTradedSecond("BTC", "binance", QuotedAt.AddSeconds(1), 1, 60_000, 60_000, 60_000, 1), TestContext.Current.CancellationToken);
+
+        await both.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        received.OrderBy(second => second.StartsAt).ShouldBe(
+        [
+            new TradedSecondReading("binance", QuotedAt, 2.5, 59_990, 60_010, 60_001.5, 7),
+            new TradedSecondReading("binance", QuotedAt.AddSeconds(1), 1, 60_000, 60_000, 60_000, 1),
+        ]);
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

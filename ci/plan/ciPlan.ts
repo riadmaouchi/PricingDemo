@@ -24,7 +24,7 @@ const deskFilesNeverMutated = [
 const integrationTestSuffixes = [".IntegrationTests", ".ContractTests"];
 const analysedCode = ["src/", "tests/", "benchmarks/", "api/", "web/", "ci/", "deploy/", "eng/"];
 const deskImageInputs = new Set(["web/Dockerfile", "web/nginx.conf", "web/package.json", "web/package-lock.json"]);
-const dependencyFiles = new Set(["packages.lock.json", "package-lock.json", "package.json", "Directory.Packages.props", "nuget.config", "dotnet-tools.json", "mise.toml", "mise.lock"]);
+const dependencyFiles = new Set(["packages.lock.json", "package-lock.json", "package.json", "Directory.Packages.props", "nuget.config", "dotnet-tools.json", "mise.toml", "mise.lock", "Cargo.toml", "Cargo.lock"]);
 const sharedDotnetInputs = new Set(["Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "nuget.config", "global.json", "PricingDemo.slnx", "dotnet-tools.json"]);
 const dotnetSources = ["src/", "tests/", "benchmarks/", "api/"];
 const pipelineSources = [".github/", "ci/"];
@@ -111,6 +111,9 @@ function impactOf(path: string, projects: ProjectsUnderTest): ChangeImpact[] {
   }
   if (path.startsWith("web/")) {
     return [{ groups: ["desk", "static", ...(deskImageInputs.has(path) ? ["images"] : [])] }];
+  }
+  if (path.startsWith("desktop/")) {
+    return [{ groups: ["static"] }];
   }
   if (startsWithAny(path, ["deploy/", "eng/"])) {
     return [{ groups: ["deployment", "static", ...imagesWhenDependencies] }];

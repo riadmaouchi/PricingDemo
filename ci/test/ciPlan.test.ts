@@ -54,6 +54,11 @@ describe("CI plan", () => {
     assert.deepEqual(planOf([]), nothing);
   });
 
+  it("checks the desktop shell in the static group and audits its locked crates", () => {
+    assert.deepEqual(planOf(["desktop/shell-rules/src/desk_host.rs"]), { ...nothing, groups: ["static"] });
+    assert.deepEqual(planOf(["desktop/Cargo.lock"]), { ...nothing, groups: ["static"], auditsDependencies: true });
+  });
+
   it("reads the changed files and the scope from the command line, and plans a merge on main without .NET mutation", () => {
     assert.deepEqual(planOfCommandLine(["changes", "proposed"], "web/apps/cockpit/src/App.tsx\n\n", readJson).groups, ["quality", "desk", "platform", "static"]);
     assert.ok(!planOfCommandLine(["changes", "merged"], "src/Pricing/Pricing.Entities/OptionChain.cs\n", readJson).groups.includes("mutation"));

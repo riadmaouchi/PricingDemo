@@ -67,6 +67,27 @@ public sealed class ArchivedOptionSample
     [ParquetTimestamp(ParquetTimestampResolution.Microseconds, true)]
     public DateTime SampledAt { get; set; }
 
+    [JsonPropertyName("bid_amount")]
+    [ParquetDecimal(38, 8)]
+    public decimal? BidAmount { get; set; }
+
+    [JsonPropertyName("ask_amount")]
+    [ParquetDecimal(38, 8)]
+    public decimal? AskAmount { get; set; }
+
+    [JsonPropertyName("forward_price")]
+    [ParquetDecimal(38, 8)]
+    public decimal? ForwardPrice { get; set; }
+
+    [JsonPropertyName("forward_index_price")]
+    [ParquetDecimal(38, 8)]
+    public decimal? ForwardIndexPrice { get; set; }
+
+    [JsonPropertyName("is_forward_futures_price")]
+    public bool? IsForwardFuturesPrice { get; set; }
+
+    private static decimal? ToAHundredMillionth(decimal? value) => value is { } exact ? decimal.Round(exact, 8) : null;
+
     public static ArchivedOptionSample Of(RecordedOptionQuote sample) =>
         new()
         {
@@ -81,6 +102,11 @@ public sealed class ArchivedOptionSample
             MarkPrice = sample.MarkPrice,
             MarkImpliedVolatility = sample.MarkImpliedVolatility,
             SampledAt = sample.SampledAt.UtcDateTime,
+            BidAmount = ToAHundredMillionth(sample.BidAmount),
+            AskAmount = ToAHundredMillionth(sample.AskAmount),
+            ForwardPrice = ToAHundredMillionth(sample.Forward?.Price),
+            ForwardIndexPrice = ToAHundredMillionth(sample.Forward?.IndexPrice),
+            IsForwardFuturesPrice = sample.Forward?.IsFuturesPrice,
         };
 }
 

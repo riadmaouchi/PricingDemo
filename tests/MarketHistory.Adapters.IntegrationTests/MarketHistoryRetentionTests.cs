@@ -17,7 +17,7 @@ public sealed class MarketHistoryRetentionTests(MarketHistoryDatabase database)
         var policies = await context.Database
             .SqlQueryRaw<string>("SELECT hypertable_name || ' ' || (config ->> 'drop_after') AS \"Value\" FROM timescaledb_information.jobs WHERE proc_name = 'policy_retention' AND hypertable_schema = 'market_history' ORDER BY hypertable_name")
             .ToListAsync(TestContext.Current.CancellationToken);
-        policies.ShouldBe(["option_quotes 400 days", "spot_ticks 400 days"]);
+        policies.ShouldBe(["option_quotes 400 days", "spot_ticks 400 days", "traded_seconds 400 days"]);
     }
 
     [Fact]

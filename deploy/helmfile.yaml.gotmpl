@@ -385,6 +385,9 @@ releases:
       - cnpg-system/cloudnative-pg
       {{- end }}
       - kube-system/cluster-baseline
+      {{- if .Values | get "azureFoundations" false }}
+      - pricing/azure-foundations
+      {{- end }}
       {{- if $components | get "monitoring" true }}
       - monitoring/otel-collector
       - monitoring/kube-prometheus-stack
@@ -458,3 +461,25 @@ releases:
           requireSignedImages: {{ .Values.kyverno }}
         observability:
           enabled: {{ $components | get "monitoring" true }}
+      {{- if .Values | get "azureFoundations" false }}
+      {{- $azureName := printf "pricing-%s-%s" (trunc 5 .Environment.Name) (requiredEnv "AZURE_NAME_SUFFIX") }}
+      - messaging:
+          transport: EventHubs
+          eventHubs:
+            connectionStringSecret: azure-event-hubs
+            kafkaEndpoint: {{ $azureName }}.servicebus.windows.net:9093
+            scalerCredentialsSecret: azure-event-hubs-scaler
+        brokers:
+          nats: false
+          redpanda: false
+        orleansMembership:
+          enabled: false
+          connectionSecret: azure-orleans-clustering
+        deskState:
+          enabled: false
+          connectionSecret: azure-desk-state
+        postgres:
+          managedServer:
+            host: {{ $azureName }}.postgres.database.azure.com
+            administratorSecret: azure-postgresql-administrator
+      {{- end }}

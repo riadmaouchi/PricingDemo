@@ -185,8 +185,7 @@ spec:
               value: "true"
             - name: MarketData__Sharing__ReplicaOrdinal
               valueFrom: { fieldRef: { fieldPath: "metadata.labels['apps.kubernetes.io/pod-index']" } }
-            - name: ConnectionStrings__market-data-claims
-              value: {{ $.Release.Name }}-orleans-membership:6379
+            {{- include "pricing-platform.redisConnection" (dict "root" $ "connection" "market-data-claims" "store" "orleans-membership" "secret" $.Values.orleansMembership.connectionSecret) | nindent 12 }}
             - name: InternalServices__InstrumentsGrpc
               value: dns:///instruments-api-grpc:8081
             - name: ServiceAuthentication__TokenEndpoint

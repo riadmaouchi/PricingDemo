@@ -121,6 +121,7 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | `proto-lint`, `proto-breaking-changes` | buf | yes |
 | `helm-lint`, `helm-unit-tests` | Helm lint and kubeconform, helm-unittest | yes |
 | `azure-foundations-checks` | Helm lint, kubeconform and helm-unittest of the Azure foundations chart | yes |
+| `managed-database-roles` | Creates the owner and runtime roles of a managed database twice on a real PostgreSQL, then checks what each may do | yes |
 | `deployment-checks` | `platform:verify` in a container | yes |
 | `web-checks` | Biome, knip, Vitest, build, bundle budget | yes |
 | `web-mutation-tests` | Stryker JS, break at 80 | yes |

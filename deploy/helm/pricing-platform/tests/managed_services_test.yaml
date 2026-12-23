@@ -1,0 +1,95 @@
+suite: services managed outside the cluster
+templates:
+  - templates/managed-databases.yaml
+  - templates/cluster-generated-secrets.yaml
+  - templates/postgres.yaml
+  - templates/deployments.yaml
+  - templates/orleans.yaml
+release:
+  name: pricing-platform
+  namespace: pricing
+set:
+  continuousDelivery.argoCd: true
+  postgres.managedServer.host: pricing.postgres.example.com
+  postgres.managedServer.administratorSecret: managed-administrator
+  orleansMembership: { enabled: false, connectionSecret: managed-membership }
+  deskState: { enabled: false, connectionSecret: managed-desk-state }
+tests:
+  - it: keeps only the market history in the cluster, whose hypertables are compressed
+    template: templates/postgres.yaml
+    documentSelector:
+      path: kind
+      value: Cluster
+    asserts:
+      - equal: { path: metadata.name, value: pricing-platform-market-history-db }
+  - it: reaches a managed database through the pooler of its server
+    template: templates/cluster-generated-secrets.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-positions-db-runtime
+    asserts:
+      - matchRegex:
+          path: spec.target.template.data["connection-string"]
+          pattern: ^Host=pricing\.postgres\.example\.com;Port=6432;Database=positions;Username=positions_runtime;.*SSL Mode=Require;No Reset On Close=true
+  - it: gives the migrations the owner of a managed database
+    template: templates/cluster-generated-secrets.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-pricing-parameters-db-app
+    asserts:
+      - equal: { path: spec.target.template.data.host, value: pricing.postgres.example.com }
+      - equal: { path: spec.target.template.data.dbname, value: pricing_parameters }
+      - equal: { path: spec.refreshPolicy, value: CreatedOnce }
+  - it: hands the silo the connection of the managed stores
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__desk-state
+            valueFrom: { secretKeyRef: { name: managed-desk-state, key: connection-string } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__orleans-clustering
+            valueFrom: { secretKeyRef: { name: managed-membership, key: connection-string } }
+---
+suite: managed databases delivered by Argo CD only
+templates:
+  - templates/managed-databases.yaml
+release:
+  name: pricing-platform
+  namespace: pricing
+set:
+  postgres.managedServer.host: pricing.postgres.example.com
+  postgres.managedServer.administratorSecret: managed-administrator
+tests:
+  - it: refuses a managed server where nothing orders the roles before the migrations
+    asserts:
+      - failedTemplate:
+          errorPattern: needs continuousDelivery.argoCd
+  - it: orders the roles in the wave before the migrations
+    set:
+      continuousDelivery.argoCd: true
+    documentIndex: 1
+    asserts:
+      - isKind: { of: Job }
+      - equal:
+          path: metadata.annotations["argocd.argoproj.io/sync-wave"]
+          value: "0"
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
+          value: true
+  - it: creates the roles of the four databases of the managed server
+    set:
+      continuousDelivery.argoCd: true
+    asserts:
+      - hasDocuments: { count: 5 }
+  - it: creates no role when every database runs in the cluster
+    set:
+      postgres.managedServer.host: ""
+    asserts:
+      - hasDocuments: { count: 0 }

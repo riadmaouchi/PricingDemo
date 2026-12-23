@@ -16,6 +16,14 @@ public sealed class GatewayAuthenticationOptions
 
     public string[] Scopes { get; set; } = [];
 
+    public string ApiScopePrefix { get; set; } = string.Empty;
+
+    public DeskRolesSource DeskRolesFrom { get; set; } = DeskRolesSource.UserInfo;
+
+    private const string RefreshTokenScope = "offline_access";
+
+    private static readonly string[] SignInScopes = ["openid", "profile"];
+
     public static readonly string[] DefaultScopes =
     [
         "openid", "profile",
@@ -42,6 +50,11 @@ public sealed class GatewayAuthenticationOptions
             return Scopes;
         }
 
-        return audience == GatewayAudience.Client ? ClientSiteScopes : DefaultScopes;
+        var scopes = audience == GatewayAudience.Client ? ClientSiteScopes : DefaultScopes;
+        return DeskRolesFrom == DeskRolesSource.IdentityToken
+            ? [.. scopes.Select(NamedByTheIdentityProvider), RefreshTokenScope]
+            : [.. scopes.Select(NamedByTheIdentityProvider)];
     }
+
+    private string NamedByTheIdentityProvider(string scope) => SignInScopes.Contains(scope) ? scope : $"{ApiScopePrefix}{scope}";
 }

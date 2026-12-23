@@ -8,6 +8,8 @@ Services read ASP.NET Core configuration (JSON files, environment variables with
 |---|---|---|
 | `Messaging:Transport` | `Nats` | `Nats`, `Redpanda`, `Dapr` or `EventHubs`, for every service of a platform |
 | `Authentication:Authority` | `http://localhost:8080/realms/pricing` | Keycloak realm that issues and validates tokens |
+| `Authentication:DeskRolesFrom` (gateway) | `UserInfo` | Where the desk roles are read at sign-in and every 5 minutes: the user info endpoint (Keycloak, claim `desk_roles`) or, with `IdentityToken`, a renewed identity token (Entra ID, claim `roles`) |
+| `Authentication:ApiScopePrefix` (gateway) | `""` | Put before each API scope asked at sign-in; Entra ID names them `api://<application>/<scope>` |
 | `Authentication:Audience` | per API (`instruments-api`, `pricing-parameters-api`, `positions-api`) | Expected token audience |
 
 ### Messaging transports

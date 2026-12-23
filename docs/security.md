@@ -17,6 +17,7 @@ flowchart LR
 ## Identity and sessions
 
 - Keycloak (OIDC) is the identity provider; realm `pricing`.
+- The gateway and the APIs also read the tokens of Entra ID (never tried on a real tenant yet): scopes in `scp`, application roles in `roles` for a service, which count only when the token carries no scope, so the roles of a user never widen what the token allows. A renewed identity token gives roles only when its subject is the user of the session. The gateway and the APIs must share one application registration: Entra gives a user another `sub` in each application, and a client finds its own requests by it. The desk tools endpoint (`/mcp`) and clients in a separate Entra External ID tenant are not covered.
 - The gateway is a Backend-for-Frontend: tokens never reach the browser. The session lives in a `__Host-` cookie with `SameSite=Strict`, encrypted by a Data Protection key ring shared in Valkey by every gateway pod.
 - `/api`, `/bff/favourite-chains`, `/bff/web-vitals` and `/bff/logout` require the `X-CSRF: 1` header.
 - Desk calls without a session answer 401 instead of redirecting to Keycloak; a session whose token Keycloak no longer renews is closed with a 401 instead of calling the APIs anonymously.

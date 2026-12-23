@@ -52,7 +52,7 @@ public sealed class HedgeBacktestTests
     [Fact]
     public void A_backtest_meets_the_refusals_of_a_live_order_and_needs_a_slice_interval()
     {
-        HedgeBacktest.Run(Twap(HedgeSide.Buy, 1m, strategy: SlicingStrategy.Pov), Minutes(_ => 100m), EveryMinute).Refusal.ShouldBe(HedgeOrderRefusal.VolumeNotAvailable);
+        HedgeBacktest.Run(Twap(HedgeSide.Buy, 1m, strategy: SlicingStrategy.Pov) with { ParticipationRate = 0.1m }, Minutes(_ => 100m), EveryMinute).Refusal.ShouldBe(HedgeOrderRefusal.VolumeNotAvailable);
         HedgeBacktest.Run(Twap(HedgeSide.Buy, 0m), Minutes(_ => 100m), EveryMinute).ShouldSatisfyAllConditions(
             report => report.Refusal.ShouldBe(HedgeOrderRefusal.NothingToHedge),
             report => report.Remaining.ShouldBeEmpty());

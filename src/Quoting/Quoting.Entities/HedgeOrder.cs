@@ -22,12 +22,14 @@ public enum HedgeOrderRefusal
     DeadlineBeforeStart,
     DeadlinePassed,
     VolumeNotAvailable,
+    ParticipationRateOutOfRange,
 }
 
 public sealed class HedgeOrder(SlicingSchedule schedule, decimal? arrivalPrice)
 {
     public const int KeptSamples = 500;
     public const decimal SmallestSlice = 0.00000001m;
+    public const decimal HighestParticipationRate = 0.5m;
 
     public static readonly TimeSpan ClosingWindow = TimeSpan.FromMinutes(1);
 
@@ -60,12 +62,13 @@ public sealed class HedgeOrder(SlicingSchedule schedule, decimal? arrivalPrice)
 
     public DateTimeOffset BenchmarkPeriodEndAt(DateTimeOffset now) => now < Schedule.EndsAt ? now : Schedule.EndsAt;
 
-    public static HedgeOrderRefusal? RefusalOf(SlicingSchedule schedule, DateTimeOffset now) => schedule switch
+    public static HedgeOrderRefusal? RefusalOf(SlicingSchedule schedule, DateTimeOffset now, bool isVolumeTraded = false) => schedule switch
     {
         { Units: <= 0m } => HedgeOrderRefusal.NothingToHedge,
         _ when schedule.EndsAt <= schedule.StartsAt => HedgeOrderRefusal.DeadlineBeforeStart,
         _ when schedule.EndsAt <= now => HedgeOrderRefusal.DeadlinePassed,
-        { Strategy: SlicingStrategy.Pov } => HedgeOrderRefusal.VolumeNotAvailable,
+        { Strategy: SlicingStrategy.Pov, ParticipationRate: <= 0m or > HighestParticipationRate } => HedgeOrderRefusal.ParticipationRateOutOfRange,
+        { Strategy: SlicingStrategy.Pov } when !isVolumeTraded => HedgeOrderRefusal.VolumeNotAvailable,
         _ => null,
     };
 
@@ -97,7 +100,7 @@ public sealed class HedgeOrder(SlicingSchedule schedule, decimal? arrivalPrice)
         return true;
     }
 
-    public decimal SliceAt(DateTimeOffset now, decimal? marketPrice)
+    public decimal SliceAt(DateTimeOffset now, decimal? marketPrice, decimal venueVolumeSinceLastSlice = 0m)
     {
         if (State is HedgeOrderState.Working && (Filled >= Schedule.Units || now > Schedule.EndsAt + ClosingWindow))
         {
@@ -115,15 +118,15 @@ public sealed class HedgeOrder(SlicingSchedule schedule, decimal? arrivalPrice)
             samples.RemoveAt(0);
         }
 
-        var slice = decimal.Round(WantedAt(now, price), 8, MidpointRounding.ToZero);
+        var slice = decimal.Round(WantedAt(now, price, venueVolumeSinceLastSlice), 8, MidpointRounding.ToZero);
         return slice >= SmallestSlice ? slice : 0m;
     }
 
-    private decimal WantedAt(DateTimeOffset now, decimal price)
+    private decimal WantedAt(DateTimeOffset now, decimal price, decimal venueVolumeSinceLastSlice)
     {
         if (now <= Schedule.EndsAt)
         {
-            return Schedule.NextSliceUnits(now, Filled, price, 0m);
+            return Schedule.NextSliceUnits(now, Filled, price, venueVolumeSinceLastSlice);
         }
 
         return Schedule.IsWithinLimit(price) ? Schedule.Units - Filled : 0m;

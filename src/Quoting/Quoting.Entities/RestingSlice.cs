@@ -14,14 +14,16 @@ public readonly record struct RestingFill(DateTimeOffset At, decimal Price, deci
 public sealed class RestingSlice
 {
     private readonly List<RestingFill> fills = [];
+    private readonly decimal filledBefore;
 
-    private RestingSlice(HedgeSide side, decimal units, decimal limitPrice, decimal shownSize)
+    private RestingSlice(HedgeSide side, decimal units, decimal limitPrice, decimal shownSize, decimal filledBefore, decimal shown)
     {
         Side = side;
         Units = units;
         LimitPrice = limitPrice;
         ShownSize = shownSize;
-        Shown = shownSize;
+        Shown = shown;
+        this.filledBefore = filledBefore;
     }
 
     public HedgeSide Side { get; }
@@ -34,7 +36,7 @@ public sealed class RestingSlice
 
     public decimal Shown { get; private set; }
 
-    public decimal Filled => fills.Sum(fill => fill.Units);
+    public decimal Filled => filledBefore + fills.Sum(fill => fill.Units);
 
     public decimal Hidden => Units - Filled - Shown;
 
@@ -53,7 +55,10 @@ public sealed class RestingSlice
     public static RestingSlice Rest(HedgeSide side, decimal units, decimal limitPrice, decimal? shownSize = null) =>
         RefusalOf(units, limitPrice, shownSize) is { } refusal
             ? throw new RestingSliceRefusedException(refusal)
-            : new RestingSlice(side, units, limitPrice, shownSize ?? units);
+            : new RestingSlice(side, units, limitPrice, shownSize ?? units, 0m, shownSize ?? units);
+
+    public static RestingSlice Restored(HedgeSide side, decimal units, decimal limitPrice, decimal? shownSize, decimal filled, decimal? shown) =>
+        new(side, units, limitPrice, shownSize ?? units, filled, Math.Min(shown ?? shownSize ?? units, units - filled));
 
     public bool IsTradedThrough(decimal tradePrice) =>
         Side == HedgeSide.Buy ? tradePrice < LimitPrice : tradePrice > LimitPrice;

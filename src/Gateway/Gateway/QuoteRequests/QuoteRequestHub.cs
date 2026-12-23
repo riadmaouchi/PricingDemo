@@ -93,22 +93,32 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
     }
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
-    public async Task<HedgeOrderMessage> StartHedgeOrder(string underlyingSymbol, string side, string units, string strategy, int durationInMinutes, string? limitPrice, string? participationRate)
+    public async Task<HedgeOrderMessage> StartHedgeOrder(HedgeOrderRequestMessage request)
     {
-        if (durationInMinutes is < 1 or > LongestHedgeOrderInMinutes)
+        if (request.DurationInMinutes is < 1 or > LongestHedgeOrderInMinutes)
         {
             throw new HubException($"The duration must be between 1 and {LongestHedgeOrderInMinutes} minutes.");
         }
 
         var startsAt = Now;
-        var terms = new HedgeOrderTerms(underlyingSymbol.Trim().ToUpperInvariant(), side, AmountOf(units), strategy, startsAt, startsAt.AddMinutes(durationInMinutes), OptionalAmountOf(limitPrice), DecidedBy, OptionalAmountOf(participationRate) ?? 0m);
+        var terms = new HedgeOrderTerms(
+            request.UnderlyingSymbol.Trim().ToUpperInvariant(),
+            request.Side,
+            AmountOf(request.Units),
+            request.Strategy,
+            startsAt,
+            startsAt.AddMinutes(request.DurationInMinutes),
+            OptionalAmountOf(request.LimitPrice),
+            DecidedBy,
+            OptionalAmountOf(request.ParticipationRate) ?? 0m,
+            OptionalAmountOf(request.ShownSize));
         try
         {
             return HedgeOrderMessage.Of(await HedgeOrderOf(Guid.CreateVersion7()).StartAsync(terms));
         }
         catch (ArgumentException)
         {
-            throw new HubException($"Side {side} or strategy {strategy} is unknown.");
+            throw new HubException($"Side {request.Side} or strategy {request.Strategy} is unknown.");
         }
     }
 

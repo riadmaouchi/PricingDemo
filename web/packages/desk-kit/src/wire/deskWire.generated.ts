@@ -120,6 +120,18 @@ export type HedgeOrderMessage = {
   Refusal: string | null;
   Actions: string[];
   ParticipationRate: string | null;
+  ShownSize: string | null;
+};
+
+export type HedgeOrderRequestMessage = {
+  UnderlyingSymbol: string;
+  Side: string;
+  Units: string;
+  Strategy: string;
+  DurationInMinutes: number;
+  LimitPrice: string | null;
+  ParticipationRate: string | null;
+  ShownSize: string | null;
 };
 
 export type HedgeOutcomeMessage = {
@@ -435,15 +447,7 @@ export type QuoteRequestHubInvocations = {
   SetAutoPricingRules: (rules: AutoPricingRuleMessage[]) => string | null;
   SetClientTier: (clientId: string, tier: string | null) => string | null;
   ShiftVolatility: (requestId: string, volatilityPoints: number) => void;
-  StartHedgeOrder: (
-    underlyingSymbol: string,
-    side: string,
-    units: string,
-    strategy: string,
-    durationInMinutes: number,
-    limitPrice: string | null,
-    participationRate: string | null,
-  ) => HedgeOrderMessage;
+  StartHedgeOrder: (request: HedgeOrderRequestMessage) => HedgeOrderMessage;
   StartParentOrder: (
     optionId: string,
     underlyingSymbol: string,

@@ -136,6 +136,24 @@ describe("HedgeOrders", () => {
     await waitFor(() => expect(vi.mocked(client.describeHedgeOrders).mock.calls.length).toBeGreaterThan(1));
   });
 
+  it("shows the order as the server describes it once an action is done", async () => {
+    const client = renderOrders([hedgeOrderOf({ OrderId: "working" })]);
+    vi.mocked(client.describeHedgeOrders).mockResolvedValue([
+      hedgeOrderOf({ OrderId: "working", State: "Paused", Filled: "1", Actions: ["Resume", "Cancel"] }),
+    ]);
+    const list = await screen.findByRole("list", { name: i18next.t("hedgeOrders.title") });
+
+    fireEvent.click(within(list).getByRole("button", { name: i18next.t("hedgeOrders.action.Pause") }));
+
+    await waitFor(() =>
+      expect(orderLine(list, "working").querySelector(".hedge-order-state")?.textContent).toBe(
+        i18next.t("hedgeOrders.state.Paused"),
+      ),
+    );
+    expect(within(orderLine(list, "working")).getByRole("meter")).toHaveAttribute("value", "0.5");
+    expect(within(list).getByRole("button", { name: i18next.t("hedgeOrders.action.Resume") })).toBeInTheDocument();
+  });
+
   it("says so when an order could not be changed", async () => {
     const error = vi.spyOn(toast, "error");
     renderOrders([hedgeOrderOf()], { pauseHedgeOrder: vi.fn(async () => Promise.reject(new Error("gone"))) });

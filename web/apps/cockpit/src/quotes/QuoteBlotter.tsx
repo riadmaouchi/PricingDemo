@@ -11,6 +11,7 @@ import { useDeskQuoteRequests } from "@pricing/desk-kit/quotes/deskQuoteRequests
 import { DeltaHedgeLine } from "@pricing/desk-kit/quotes/PackageHedge";
 import {
   adjustedPricing,
+  allows,
   amountOf,
   type DeskQuotingMessage,
   haltReasonShown,
@@ -515,9 +516,9 @@ function RequestDetail({
   };
   const status = usePendingTarget(stream.Status);
   const pullOrResume = () => {
-    if (status.shown === "Streaming") {
+    if (status.shown === "Streaming" && allows(stream, "Pull")) {
       act(status.aimAt("Pulled", client.pull(stream.RequestId)));
-    } else if (status.shown === "Pulled") {
+    } else if (status.shown === "Pulled" && allows(stream, "Resume")) {
       act(status.aimAt("Streaming", client.resume(stream.RequestId)));
     }
   };
@@ -567,7 +568,7 @@ function RequestDetail({
       <PriceScale
         stream={stream}
         onPriceManually={
-          isOpen(stream) && !isStrategy(stream)
+          allows(stream, "PriceManually") && !isStrategy(stream)
             ? (bid, ask) => client.priceManually(stream.RequestId, bid, ask)
             : undefined
         }
@@ -583,7 +584,7 @@ function RequestDetail({
           ` · ${t("blotter.sizeTicks", { bid: stream.SizeTicksOnBid, ask: stream.SizeTicksOnAsk })}`}
       </p>
       <AgainstTheMarket stream={stream} />
-      {isOpen(stream) && !isStrategy(stream) && (
+      {allows(stream, "AdjustAutomaticPricing") && !isStrategy(stream) && (
         <InventorySkew
           stream={stream}
           onSkew={(skewInTicks) => adjust({ skewInTicks: skewInTicks - priced.SkewInTicks })}
@@ -629,11 +630,17 @@ function RequestDetail({
           />
           <div className="request-detail-row">
             {status.shown === "Streaming" ? (
-              <Button size="sm" variant="destructive" aria-keyshortcuts="X" onClick={pullOrResume}>
+              <Button
+                size="sm"
+                variant="destructive"
+                aria-keyshortcuts="X"
+                disabled={!allows(stream, "Pull")}
+                onClick={pullOrResume}
+              >
                 <PauseIcon /> {t("blotter.pull")} <kbd className="key-hint">X</kbd>
               </Button>
             ) : (
-              <Button size="sm" aria-keyshortcuts="X" onClick={pullOrResume}>
+              <Button size="sm" aria-keyshortcuts="X" disabled={!allows(stream, "Resume")} onClick={pullOrResume}>
                 <PlayIcon /> {t("blotter.resume")} <kbd className="key-hint">X</kbd>
               </Button>
             )}
@@ -644,8 +651,8 @@ function RequestDetail({
             )}
           </div>
           <ManualQuote stream={stream} onFailure={onFailure} />
-          {isStrategy(stream) && <LegQuotes key={stream.RequestId} stream={stream} onFailure={onFailure} />}
-          <RejectRequest stream={stream} onFailure={onFailure} />
+          {allows(stream, "PriceByLeg") && <LegQuotes key={stream.RequestId} stream={stream} onFailure={onFailure} />}
+          {allows(stream, "Reject") && <RejectRequest stream={stream} onFailure={onFailure} />}
         </div>
       ) : (
         <p className="panel-hint">{t("blotter.settled")}</p>

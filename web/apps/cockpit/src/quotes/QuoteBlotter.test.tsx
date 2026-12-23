@@ -723,6 +723,29 @@ describe("quote blotter", () => {
     expect(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.resume")) })).toBeInTheDocument();
   });
 
+  it("offers the trader only what the server allows on a request, whatever its status says", () => {
+    const { client, pushBlotter } = blotterClient();
+    pushBlotter([
+      quoteStream({
+        Status: "Pulled",
+        Actions: ["AdjustAutomaticPricing", "PriceManually", "ShiftVolatility"],
+      }),
+    ]);
+
+    expect(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.resume")) })).toBeDisabled();
+    expect(within(detail()).queryByRole("group", { name: i18next.t("blotter.pass") })).not.toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "x" });
+    expect(client.resume).not.toHaveBeenCalled();
+  });
+
+  it("leaves a settled request without any control when the server allows the trader nothing", () => {
+    const { pushBlotter } = blotterClient();
+    pushBlotter([quoteStream({ Status: "Streaming", Actions: [] })]);
+
+    expect(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.pull")) })).toBeDisabled();
+    expect(within(detail()).queryByRole("group", { name: i18next.t("blotter.pass") })).not.toBeInTheDocument();
+  });
+
   it("moves the selected price by a tick with the side arrows and reaches the manual price and the rejection by key", () => {
     const { client, pushBlotter } = blotterClient();
     pushBlotter([

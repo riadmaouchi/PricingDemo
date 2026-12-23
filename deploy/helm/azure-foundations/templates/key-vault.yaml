@@ -54,7 +54,7 @@ spec:
   audiences:
     - api://AzureADTokenExchange
 ---
-apiVersion: authorization.azure.com/v1api20220401
+apiVersion: authorization.azure.com/v20220401
 kind: RoleAssignment
 metadata:
   {{- include "azure-foundations.metadata" (dict "name" $reader "root" $) | nindent 2 }}

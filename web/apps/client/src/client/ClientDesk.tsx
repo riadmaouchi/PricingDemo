@@ -1,4 +1,5 @@
 import { ExpiryStrip } from "@pricing/desk-kit/chains/ExpiryStrip";
+import { useChainInTheAddress } from "@pricing/desk-kit/chains/useChainInTheAddress";
 import { type ChainSelection, useOptionChainStream } from "@pricing/desk-kit/chains/useOptionChainStream";
 import { QuoteTicketsProvider } from "@pricing/desk-kit/quotes/quoteTickets";
 import { canRequestPrices, type SignedInTrader } from "@pricing/desk-kit/session/useSignedInTrader";
@@ -6,11 +7,13 @@ import { AccountMenu } from "@pricing/desk-kit/shell/AccountMenu";
 import { type DeskTheme, type DeskThemePreference, isDarkDeskTheme } from "@pricing/desk-kit/shell/deskTheme";
 import { useNow } from "@pricing/desk-kit/shell/useNow";
 import { clientFirstWorkspaces, type WidgetKind } from "@pricing/desk-kit/workspaces/workspaces";
-import { lazy, Suspense, useCallback, useState } from "react";
+import { lazy, Suspense, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { Redirect, useLocation } from "wouter";
 import { addClientMessages } from "../i18n/clientMessages";
 import { ClientNotificationsProvider } from "./ClientNotifications";
 import { ClientTradePage } from "./ClientTradePage";
+import { type ClientSection, clientLocationOf, clientPathOf, clientSections } from "./clientPaths";
 import { FirstVisitGuide } from "./FirstVisitGuide";
 import { Glossary } from "./Glossary";
 import { MarketCards } from "./MarketCards";
@@ -32,12 +35,16 @@ const WorkspaceHost = lazy(() =>
   import("@pricing/desk-kit/workspaces/WorkspaceHost").then((module) => ({ default: module.WorkspaceHost })),
 );
 
-export const clientSections = ["markets", "trade", "portfolio", "workspaces", "activity"] as const;
-
 const clientWidgets: readonly WidgetKind[] = ["chain", "ownTrades", "portfolio", "markets"];
-export type ClientSection = (typeof clientSections)[number];
 
 const defaultUnderlyingSymbol = "BTC";
+
+const chainAddress = {
+  chainOf: (pathname: string) => clientLocationOf(pathname).selection,
+  pathOf: (selection: ChainSelection) => clientPathOf("trade", selection),
+  isAddressed: (pathname: string) => clientLocationOf(pathname).section === "trade",
+  firstChain: { underlyingSymbol: defaultUnderlyingSymbol, expiryDate: "" },
+};
 
 type ClientDeskProps = {
   client: SignedInTrader;
@@ -48,11 +55,11 @@ type ClientDeskProps = {
 
 export function ClientDesk({ client, theme, preference, setPreference }: Readonly<ClientDeskProps>) {
   const { t } = useTranslation();
-  const [section, setSection] = useState<ClientSection>("trade");
-  const [selection, setSelection] = useState<ChainSelection>({
-    underlyingSymbol: defaultUnderlyingSymbol,
-    expiryDate: "",
-  });
+  const [pathname, navigate] = useLocation();
+  const addressedSection = clientLocationOf(pathname).section;
+  const section: ClientSection = addressedSection ?? "trade";
+  const [selection, setSelection] = useChainInTheAddress(chainAddress);
+  const setSection = (next: ClientSection) => navigate(clientPathOf(next, selection));
   const followsAChain = section === "trade" || section === "workspaces";
   const streamedSelection = followsAChain && selection.expiryDate ? selection : null;
   const { board } = useOptionChainStream(streamedSelection);
@@ -60,13 +67,17 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
   const showTrade = () => setSection("trade");
   const showChain = (chain: ChainSelection) => {
     setSelection(chain);
-    showTrade();
+    navigate(clientPathOf("trade", chain));
   };
   const selectExpiry = useCallback((expiryDate: string) => setSelection((current) => ({ ...current, expiryDate })), []);
   const openNearestExpiryUnlessChosen = useCallback(
     (expiryDate: string) => setSelection((current) => (current.expiryDate ? current : { ...current, expiryDate })),
     [],
   );
+
+  if (addressedSection === null) {
+    return <Redirect to={clientPathOf("trade", selection)} replace />;
+  }
 
   return (
     <QuoteTicketsProvider>

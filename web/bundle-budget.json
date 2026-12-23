@@ -1,6 +1,6 @@
 {
   "startupJavaScriptGzipKilobytes": {
-    "index.html": 163,
+    "index.html": 167,
     "client.html": 110,
     "apps/client/src/client/ClientDesk.tsx": 161
   },

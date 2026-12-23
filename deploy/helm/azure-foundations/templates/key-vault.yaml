@@ -1,0 +1,96 @@
+{{- $name := include "azure-foundations.name" . }}
+{{- $location := include "azure-foundations.location" . }}
+{{- $reader := .Values.keyVault.readerServiceAccount }}
+apiVersion: keyvault.azure.com/v1api20230701
+kind: Vault
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $name "root" $ "keptWhenRemoved" true) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    name: {{ $name }}
+  properties:
+    tenantId: {{ required "tenantId is required (AZURE_TENANT_ID)" .Values.tenantId | quote }}
+    sku:
+      family: A
+      name: standard
+    enableRbacAuthorization: true
+    enableSoftDelete: true
+    enablePurgeProtection: true
+    softDeleteRetentionInDays: 90
+    publicNetworkAccess: Disabled
+---
+apiVersion: managedidentity.azure.com/v1api20230131
+kind: UserAssignedIdentity
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $reader "root" $) | nindent 2 }}
+spec:
+  azureName: {{ $name }}-{{ $reader }}
+  location: {{ $location }}
+  owner:
+    name: {{ $name }}
+  operatorSpec:
+    configMaps:
+      principalId:
+        name: {{ $reader }}-identity
+        key: principal-id
+    secrets:
+      clientId:
+        name: {{ $reader }}-identity
+        key: client-id
+      tenantId:
+        name: {{ $reader }}-identity
+        key: tenant-id
+---
+apiVersion: managedidentity.azure.com/v1api20230131
+kind: FederatedIdentityCredential
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $reader "root" $) | nindent 2 }}
+spec:
+  owner:
+    name: {{ $reader }}
+  issuer: {{ required "clusterOidcIssuer is required (AZURE_CLUSTER_OIDC_ISSUER)" .Values.clusterOidcIssuer | quote }}
+  subject: system:serviceaccount:{{ .Release.Namespace }}:{{ $reader }}
+  audiences:
+    - api://AzureADTokenExchange
+---
+apiVersion: authorization.azure.com/v1api20220401
+kind: RoleAssignment
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $reader "root" $) | nindent 2 }}
+spec:
+  owner:
+    group: keyvault.azure.com
+    kind: Vault
+    name: {{ $name }}
+  principalType: ServicePrincipal
+  principalIdFromConfig:
+    name: {{ $reader }}-identity
+    key: principal-id
+  roleDefinitionReference:
+    wellKnownName: Key Vault Secrets User
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $reader "root" $) | nindent 2 }}
+automountServiceAccountToken: false
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" "azure-key-vault" "root" $) | nindent 2 }}
+spec:
+  provider:
+    azurekv:
+      authType: WorkloadIdentity
+      vaultUrl: https://{{ $name }}.vault.azure.net
+      serviceAccountRef:
+        name: {{ $reader }}
+      authSecretRef:
+        clientId:
+          name: {{ $reader }}-identity
+          key: client-id
+        tenantId:
+          name: {{ $reader }}-identity
+          key: tenant-id

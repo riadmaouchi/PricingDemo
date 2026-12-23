@@ -47,6 +47,7 @@ const shellcheckImage = "koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484eb
 const semgrepImage = "semgrep/semgrep:1.189.0";
 const syftImage = "anchore/syft:v1.57.2";
 const cosignImage = "ghcr.io/sigstore/cosign/cosign:v3.1.6";
+const customResourceSchemas = "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json";
 const helmUnitTestImage = "helmunittest/helm-unittest:4.3.2-1.3.0";
 const helmfileImage = "ghcr.io/helmfile/helmfile:v1.9.0";
 const k6Image = "grafana/k6:2.4.0";
@@ -732,6 +733,37 @@ export class PricingPlatform {
       .withWorkdir("/apps")
       .withExec(["helm", "unittest", "--strict", "-f", "tests/*_test.yaml", "."])
       .stdout();
+  }
+
+  @func()
+  async azureFoundationsChecks(): Promise<string> {
+    const chart = this.source.directory("deploy/helm/azure-foundations");
+    const variables = [
+      "environment=staging", "location=francecentral", "nameSuffix=abc12",
+      "tenantId=00000000-0000-0000-0000-000000000000", "clusterOidcIssuer=https://issuer.example.com/",
+    ].flatMap((variable) => ["--set", variable]);
+    const rendered = dag
+      .container()
+      .from(helmImage)
+      .withDirectory("/chart", chart)
+      .withWorkdir("/chart")
+      .withExec(["helm", "lint", "--strict", ".", ...variables])
+      .withExec(["helm", "template", "azure-foundations", ".", "--namespace", "pricing", ...variables, "--output-dir", "/rendered"])
+      .directory("/rendered");
+    const schemas = dag
+      .container()
+      .from(kubeconformImage)
+      .withDirectory("/rendered", rendered)
+      .withExec(["/kubeconform", "-strict", "-summary", "-ignore-missing-schemas", "-schema-location", "default", "-schema-location", customResourceSchemas, "/rendered"])
+      .stdout();
+    const unitTests = dag
+      .container()
+      .from(helmUnitTestImage)
+      .withDirectory("/apps", chart, { owner: "1000:1000" })
+      .withWorkdir("/apps")
+      .withExec(["helm", "unittest", "--strict", "-f", "tests/*_test.yaml", "."])
+      .stdout();
+    return (await Promise.all([schemas, unitTests])).join("\n");
   }
 
   @func()
@@ -1527,7 +1559,7 @@ export class PricingPlatform {
       watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
       platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken)],
-      deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.deploymentChecks(), this.serviceObjectiveRules()],
+      deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureFoundationsChecks(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
         this.codeFormat(),
         ...(inspectsCode ? [this.codeInspection(mutatedFiles)] : []),

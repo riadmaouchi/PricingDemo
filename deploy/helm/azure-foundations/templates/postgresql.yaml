@@ -1,0 +1,80 @@
+{{- $name := include "azure-foundations.name" . }}
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" "azure-postgresql-administrator" "root" $) | nindent 2 }}
+spec:
+  length: 40
+  digits: 10
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" "azure-postgresql-administrator" "root" $) | nindent 2 }}
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: azure-postgresql-administrator
+    creationPolicy: Orphan
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: azure-postgresql-administrator
+---
+apiVersion: dbforpostgresql.azure.com/v20250801
+kind: FlexibleServer
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $name "root" $ "keptWhenRemoved" true) | nindent 2 }}
+spec:
+  location: {{ include "azure-foundations.location" . }}
+  owner:
+    name: {{ $name }}
+  version: {{ .Values.postgresql.version | quote }}
+  administratorLogin: {{ .Values.postgresql.administrator }}
+  administratorLoginPassword:
+    name: azure-postgresql-administrator
+    key: password
+  sku:
+    name: {{ .Values.postgresql.sku }}
+    tier: {{ .Values.postgresql.tier }}
+  storage:
+    storageSizeGB: {{ .Values.postgresql.storageSizeGB }}
+    autoGrow: Enabled
+  highAvailability:
+    mode: {{ .Values.postgresql.highAvailability }}
+  backup:
+    backupRetentionDays: {{ .Values.postgresql.backupRetentionDays }}
+    geoRedundantBackup: {{ .Values.postgresql.geoRedundantBackup }}
+  network:
+    publicNetworkAccess: Disabled
+{{- range $database := .Values.postgresql.databases }}
+---
+apiVersion: dbforpostgresql.azure.com/v20250801
+kind: FlexibleServersDatabase
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" (printf "%s-%s" $name (kebabcase $database)) "root" $ "keptWhenRemoved" true) | nindent 2 }}
+spec:
+  azureName: {{ $database }}
+  owner:
+    name: {{ $name }}
+  charset: UTF8
+  collation: en_US.utf8
+{{- end }}
+{{- range $parameter, $value := dict "pgbouncer.enabled" "true" "pgbouncer.pool_mode" "transaction" "require_secure_transport" "on" }}
+---
+apiVersion: dbforpostgresql.azure.com/v20250801
+kind: FlexibleServersConfiguration
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" (printf "%s-%s" $name ($parameter | replace "_" "-" | replace "." "-")) "root" $) | nindent 2 }}
+spec:
+  azureName: {{ $parameter }}
+  owner:
+    name: {{ $name }}
+  source: user-override
+  value: {{ $value | quote }}
+{{- end }}

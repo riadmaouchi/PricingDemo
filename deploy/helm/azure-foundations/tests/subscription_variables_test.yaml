@@ -1,0 +1,63 @@
+suite: variables of the azure subscription
+templates:
+  - templates/network.yaml
+release:
+  name: azure-foundations
+  namespace: pricing
+set:
+  environment: staging
+  location: francecentral
+  nameSuffix: abc12
+  tenantId: 00000000-0000-0000-0000-000000000000
+  clusterOidcIssuer: https://issuer.example.com/
+tests:
+  - it: refuses to render without an environment
+    set:
+      environment: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: environment is required
+  - it: refuses to render without a location
+    set:
+      location: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: AZURE_LOCATION
+  - it: refuses to render without a name suffix
+    set:
+      nameSuffix: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: AZURE_NAME_SUFFIX
+  - it: refuses a suffix that would not fit a key vault name
+    set:
+      nameSuffix: "too-long-suffix"
+    asserts:
+      - failedTemplate:
+          errorPattern: 3 to 6 lower case
+---
+suite: identities of the azure subscription
+templates:
+  - templates/key-vault.yaml
+release:
+  name: azure-foundations
+  namespace: pricing
+set:
+  environment: staging
+  location: francecentral
+  nameSuffix: abc12
+  tenantId: 00000000-0000-0000-0000-000000000000
+  clusterOidcIssuer: https://issuer.example.com/
+tests:
+  - it: refuses to render without a tenant
+    set:
+      tenantId: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: AZURE_TENANT_ID
+  - it: refuses to render without the issuer of the cluster
+    set:
+      clusterOidcIssuer: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: AZURE_CLUSTER_OIDC_ISSUER

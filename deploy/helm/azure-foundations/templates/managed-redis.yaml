@@ -1,0 +1,44 @@
+{{- $name := include "azure-foundations.name" . }}
+{{- $location := include "azure-foundations.location" . }}
+{{- range $store := list "orleans-clustering" "desk-state" }}
+{{- $durable := eq $store "desk-state" }}
+{{- $cache := printf "%s-%s" $name $store }}
+---
+apiVersion: cache.azure.com/v20250701
+kind: RedisEnterprise
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $cache "root" $ "keptWhenRemoved" $durable) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    name: {{ $name }}
+  sku:
+    name: {{ $.Values.managedRedis.sku }}
+  highAvailability: {{ $.Values.managedRedis.highAvailability }}
+  minimumTlsVersion: "1.2"
+  publicNetworkAccess: Disabled
+---
+apiVersion: cache.azure.com/v20250701
+kind: RedisEnterpriseDatabase
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $cache "root" $ "keptWhenRemoved" $durable) | nindent 2 }}
+spec:
+  azureName: default
+  owner:
+    name: {{ $cache }}
+  clientProtocol: Encrypted
+  port: 10000
+  clusteringPolicy: NoCluster
+  evictionPolicy: NoEviction
+  accessKeysAuthentication: Enabled
+  {{- if $durable }}
+  persistence:
+    aofEnabled: true
+    aofFrequency: 1s
+  {{- end }}
+  operatorSpec:
+    secretExpressions:
+      - name: azure-{{ $store }}
+        key: connection-string
+        value: '"{{ $cache }}.{{ $location }}.redis.azure.net:10000,ssl=true,abortConnect=false,password=" + secret.primaryKey'
+{{- end }}

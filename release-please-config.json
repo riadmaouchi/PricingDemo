@@ -81,6 +81,11 @@
           "jsonpath": "$.version"
         },
         {
+          "type": "yaml",
+          "path": "deploy/helm/azure-foundations/Chart.yaml",
+          "jsonpath": "$.version"
+        },
+        {
           "type": "json",
           "path": "web/package.json",
           "jsonpath": "$.version"

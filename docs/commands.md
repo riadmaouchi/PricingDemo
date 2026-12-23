@@ -120,6 +120,7 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | `open-api-breaking-changes` | oasdiff against the base branch (pull requests) | yes |
 | `proto-lint`, `proto-breaking-changes` | buf | yes |
 | `helm-lint`, `helm-unit-tests` | Helm lint and kubeconform, helm-unittest | yes |
+| `azure-foundations-checks` | Helm lint, kubeconform and helm-unittest of the Azure foundations chart | yes |
 | `deployment-checks` | `platform:verify` in a container | yes |
 | `web-checks` | Biome, knip, Vitest, build, bundle budget | yes |
 | `web-mutation-tests` | Stryker JS, break at 80 | yes |

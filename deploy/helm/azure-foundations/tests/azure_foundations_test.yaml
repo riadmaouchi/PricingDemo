@@ -1,0 +1,107 @@
+suite: azure foundations
+templates:
+  - templates/network.yaml
+  - templates/private-endpoints.yaml
+  - templates/event-hubs.yaml
+  - templates/postgresql.yaml
+  - templates/managed-redis.yaml
+  - templates/key-vault.yaml
+release:
+  name: azure-foundations
+  namespace: pricing
+set:
+  environment: staging
+  location: francecentral
+  nameSuffix: abc12
+  tenantId: 00000000-0000-0000-0000-000000000000
+  clusterOidcIssuer: https://issuer.example.com/
+tests:
+  - it: names every environment apart so staging and production share no resource
+    template: templates/network.yaml
+    documentSelector:
+      path: kind
+      value: ResourceGroup
+    asserts:
+      - equal:
+          path: metadata.name
+          value: pricing-stagi-abc12
+  - it: closes Event Hubs to the public network
+    template: templates/event-hubs.yaml
+    documentSelector:
+      path: kind
+      value: Namespace
+    asserts:
+      - equal: { path: spec.publicNetworkAccess, value: Disabled }
+      - equal: { path: spec.sku.name, value: Premium }
+      - equal: { path: spec.zoneRedundant, value: true }
+  - it: compacts the topics that carry only the latest value
+    template: templates/event-hubs.yaml
+    documentSelector:
+      path: spec.azureName
+      value: market-data.venue-spot-ticks
+    asserts:
+      - equal: { path: spec.retentionDescription.cleanupPolicy, value: Compact }
+      - notExists: { path: spec.retentionDescription.retentionTimeInHours }
+  - it: keeps the durable topics for a week
+    template: templates/event-hubs.yaml
+    documentSelector:
+      path: spec.azureName
+      value: quoting.trades-executed
+    asserts:
+      - equal: { path: spec.retentionDescription.cleanupPolicy, value: Delete }
+      - equal: { path: spec.retentionDescription.retentionTimeInHours, value: 168 }
+  - it: lets the feeders on premises send and never read
+    template: templates/event-hubs.yaml
+    documentSelector:
+      path: metadata.name
+      value: on-premises-feeders
+    asserts:
+      - equal: { path: spec.rights, value: [Send] }
+  - it: keeps the databases in Azure when they leave the repository
+    template: templates/postgresql.yaml
+    documentSelector:
+      path: kind
+      value: FlexibleServer
+    asserts:
+      - equal:
+          path: metadata.annotations["serviceoperator.azure.com/reconcile-policy"]
+          value: detach-on-delete
+      - equal: { path: spec.network.publicNetworkAccess, value: Disabled }
+      - equal: { path: spec.highAvailability.mode, value: ZoneRedundant }
+      - equal:
+          path: spec.administratorLoginPassword
+          value: { name: azure-postgresql-administrator, key: password }
+  - it: persists the desk state every second
+    template: templates/managed-redis.yaml
+    documentSelector:
+      path: spec.owner.name
+      value: pricing-stagi-abc12-desk-state
+    asserts:
+      - equal: { path: spec.persistence.aofEnabled, value: true }
+      - equal: { path: spec.evictionPolicy, value: NoEviction }
+  - it: keeps no file for the Orleans membership, rebuilt in seconds
+    template: templates/managed-redis.yaml
+    documentSelector:
+      path: spec.owner.name
+      value: pricing-stagi-abc12-orleans-clustering
+    asserts:
+      - notExists: { path: spec.persistence }
+  - it: reads the key vault with the identity of one service account
+    template: templates/key-vault.yaml
+    documentSelector:
+      path: kind
+      value: FederatedIdentityCredential
+    asserts:
+      - equal: { path: spec.subject, value: "system:serviceaccount:pricing:key-vault-reader" }
+  - it: grants that identity the reading of secrets only
+    template: templates/key-vault.yaml
+    documentSelector:
+      path: kind
+      value: RoleAssignment
+    asserts:
+      - equal: { path: spec.roleDefinitionReference.wellKnownName, value: Key Vault Secrets User }
+      - equal: { path: spec.owner.kind, value: Vault }
+  - it: gives every managed service a private endpoint
+    template: templates/private-endpoints.yaml
+    asserts:
+      - hasDocuments: { count: 18 }

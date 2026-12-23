@@ -1,0 +1,80 @@
+{{- $name := include "azure-foundations.name" . }}
+{{- $location := include "azure-foundations.location" . }}
+{{- $services := list
+  (dict "service" "event-hubs" "zone" "privatelink.servicebus.windows.net" "groupId" "namespace" "group" "eventhub.azure.com" "kind" "Namespace" "resource" $name)
+  (dict "service" "postgresql" "zone" "privatelink.postgres.database.azure.com" "groupId" "postgresqlServer" "group" "dbforpostgresql.azure.com" "kind" "FlexibleServer" "resource" $name)
+  (dict "service" "orleans-clustering" "zone" "privatelink.redis.azure.net" "groupId" "redisEnterprise" "group" "cache.azure.com" "kind" "RedisEnterprise" "resource" (printf "%s-orleans-clustering" $name))
+  (dict "service" "desk-state" "zone" "privatelink.redis.azure.net" "groupId" "redisEnterprise" "group" "cache.azure.com" "kind" "RedisEnterprise" "resource" (printf "%s-desk-state" $name))
+  (dict "service" "key-vault" "zone" "privatelink.vaultcore.azure.net" "groupId" "vault" "group" "keyvault.azure.com" "kind" "Vault" "resource" $name)
+}}
+{{- $zones := list }}
+{{- range $services }}
+{{- $zones = append $zones .zone }}
+{{- end }}
+{{- range $zone := uniq $zones }}
+---
+apiVersion: network.azure.com/v1api20240601
+kind: PrivateDnsZone
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $zone "root" $) | nindent 2 }}
+spec:
+  azureName: {{ $zone }}
+  location: global
+  owner:
+    name: {{ $name }}
+---
+apiVersion: network.azure.com/v1api20240601
+kind: PrivateDnsZonesVirtualNetworkLink
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $zone "root" $) | nindent 2 }}
+spec:
+  azureName: {{ $name }}
+  location: global
+  owner:
+    name: {{ $zone }}
+  registrationEnabled: false
+  virtualNetwork:
+    reference:
+      group: network.azure.com
+      kind: VirtualNetwork
+      name: {{ $name }}
+{{- end }}
+{{- range $service := $services }}
+{{- $endpoint := printf "%s-%s" $name $service.service }}
+---
+apiVersion: network.azure.com/v1api20240301
+kind: PrivateEndpoint
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $endpoint "root" $) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    name: {{ $name }}
+  subnet:
+    reference:
+      group: network.azure.com
+      kind: VirtualNetworksSubnet
+      name: {{ $name }}-private-endpoints
+  privateLinkServiceConnections:
+    - name: {{ $service.service }}
+      groupIds: [{{ $service.groupId }}]
+      privateLinkServiceReference:
+        group: {{ $service.group }}
+        kind: {{ $service.kind }}
+        name: {{ $service.resource }}
+---
+apiVersion: network.azure.com/v1api20240301
+kind: PrivateEndpointsPrivateDnsZoneGroup
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $endpoint "root" $) | nindent 2 }}
+spec:
+  azureName: default
+  owner:
+    name: {{ $endpoint }}
+  privateDnsZoneConfigs:
+    - name: {{ $service.service }}
+      privateDnsZoneReference:
+        group: network.azure.com
+        kind: PrivateDnsZone
+        name: {{ $service.zone }}
+{{- end }}

@@ -1,0 +1,7 @@
+apiVersion: v2
+name: azure-foundations
+description: >-
+  Azure resources of the pricing platform declared for Azure Service Operator
+  (network, Event Hubs, PostgreSQL, Managed Redis, Key Vault)
+type: application
+version: 0.5.0

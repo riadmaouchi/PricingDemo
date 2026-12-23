@@ -1,0 +1,51 @@
+environment: ""
+location: ""
+nameSuffix: ""
+tenantId: ""
+clusterOidcIssuer: ""
+
+network:
+  addressSpace: 10.40.0.0/16
+  subnets:
+    cluster: 10.40.0.0/18
+    privateEndpoints: 10.40.64.0/24
+    GatewaySubnet: 10.40.65.0/27
+
+eventHubs:
+  processingUnits: 1
+  partitions: 4
+  durableRetentionHours: 168
+  tombstoneRetentionHours: 24
+  latestValueOnly:
+    - market-data.option-chain-quotes
+    - market-data.venue-spot-ticks
+    - market-data.venue-traded-volume
+  durable:
+    - instruments.option-chain-listed
+    - instruments.option-chain-revised
+    - messaging.dead-letters
+    - pricing-parameters.underlying-parameters-changed
+    - quoting.requests-settled
+    - quoting.trades-executed
+
+postgresql:
+  version: "18"
+  administrator: platform_owner
+  sku: Standard_D2ds_v5
+  tier: GeneralPurpose
+  storageSizeGB: 64
+  highAvailability: ZoneRedundant
+  backupRetentionDays: 30
+  geoRedundantBackup: Disabled
+  databases:
+    - instruments
+    - positions
+    - pricing_parameters
+    - request_history
+
+managedRedis:
+  sku: Balanced_B1
+  highAvailability: Enabled
+
+keyVault:
+  readerServiceAccount: key-vault-reader

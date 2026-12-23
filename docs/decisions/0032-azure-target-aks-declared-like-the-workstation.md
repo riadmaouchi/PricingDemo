@@ -28,3 +28,9 @@
   - two Managed Redis instances;
   - Front Door Premium;
   - ExpressRoute.
+
+**Amended on 23 December 2026.** The maintainer asked to write the Azure target now, with variables for the identifiers, and to test it once a subscription exists.
+- The resources are a chart, `deploy/helm/azure-foundations`, rather than plain manifests in `deploy/azure/`: names and sizes differ per environment, and the chart tooling (helm-unittest, kubeconform, Helmfile) already exists.
+- The market history stays on CloudNativePG inside AKS with our TimescaleDB image. Its hypertables are compressed, a feature of the TimescaleDB community licence, and Flexible Server is reported to offer the Apache 2.0 edition only (a Microsoft Q&A answer of November 2025, to confirm on a real server). The four other databases go to Flexible Server.
+- PostgreSQL is version 18, the newest the operator offers.
+- Not written yet: the AKS cluster, the Azure profile of the platform chart, Entra ID, Front Door, the link to the premises and the managed monitoring.

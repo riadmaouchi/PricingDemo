@@ -1,3 +1,5 @@
+using MarketHistory.Entities;
+
 namespace MarketHistory.UseCases;
 
 public sealed class ArchiveFinishedMarketDays(IMarketHistory history, ExportMarketDay export, TimeProvider timeProvider)
@@ -12,8 +14,10 @@ public sealed class ArchiveFinishedMarketDays(IMarketHistory history, ExportMark
             var startsAt = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
             foreach (var underlyingSymbol in await history.UnderlyingsRecordedAsync(startsAt, startsAt.AddDays(1), cancellationToken))
             {
-                outcomes.Add(await export.ExportSpotTicksAsync(underlyingSymbol, day, cancellationToken));
-                outcomes.Add(await export.ExportOptionSamplesAsync(underlyingSymbol, day, cancellationToken));
+                foreach (var kind in Enum.GetValues<ArchivedKind>())
+                {
+                    outcomes.Add(await export.ExportAsync(kind, underlyingSymbol, day, cancellationToken));
+                }
             }
         }
 

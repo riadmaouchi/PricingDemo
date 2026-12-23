@@ -8,6 +8,12 @@ public interface IUnderlyingGrain : IGrainWithStringKey
     [Alias("QuoteVenueSpot")]
     Task QuoteVenueSpotAsync(string venue, double price, DateTimeOffset quotedAt);
 
+    [Alias("RecordVenueTradedSecond")]
+    Task RecordVenueTradedSecondAsync(TradedSecondReading second);
+
+    [Alias("DescribeTradedVolume")]
+    Task<TradedSecondReading[]> DescribeTradedVolumeAsync(DateTimeOffset since);
+
     [Alias("ApplyPricingParameters")]
     Task ApplyPricingParametersAsync(UnderlyingPricingParametersUpdate pricingParameters);
 

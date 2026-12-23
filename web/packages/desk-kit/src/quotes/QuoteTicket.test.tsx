@@ -571,6 +571,23 @@ describe("quote ticket", () => {
     );
   });
 
+  it("lets the client hit or cancel only what the server allows, even on a streaming price", async () => {
+    const { push } = await streaming();
+
+    push(quoteStream({ Status: "Streaming", Actions: ["Cancel"] }));
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }) }),
+      ).toBeDisabled(),
+    );
+    expect(screen.getByRole("button", { name: i18next.t("quotes.cancel") })).toBeEnabled();
+
+    push(quoteStream({ Status: "Streaming", Actions: ["Hit"] }));
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: i18next.t("quotes.cancel") })).toBeNull());
+  });
+
   it("explains a cancellation that fails", async () => {
     const { client } = await streaming();
     client.cancel.mockRejectedValueOnce(new Error("HubException: gone"));

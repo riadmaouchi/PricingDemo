@@ -208,6 +208,32 @@ public sealed class DeskReadingToolsTests
         reading.Exposure.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task The_agent_reads_the_hedge_orders_the_desk_works_newest_first_without_unknown_ones()
+    {
+        var desk = Substitute.For<IQuoteBlotterGrain>();
+        var working = Guid.NewGuid();
+        var unknown = Guid.NewGuid();
+        desk.DescribeHedgeOrdersAsync().Returns([working, unknown]);
+        var grains = Substitute.For<IGrainFactory>();
+        grains.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).Returns(desk);
+        var startsAt = TestClock.Current.GetUtcNow();
+        var terms = new HedgeOrderTerms("BTC", "Sell", 2m, "Twap", startsAt, startsAt.AddHours(1), 49_000m, "alice");
+        var workingOrder = Substitute.For<IHedgeOrderGrain>();
+        workingOrder.DescribeAsync().Returns(new HedgeOrderView(working, terms, "Working", 0.5m, 50_010m, 50_000m, 50_005m, [], null, "RecordedMarket", ["Pause", "Cancel"]));
+        grains.GetGrain<IHedgeOrderGrain>(working).Returns(workingOrder);
+        var unknownOrder = Substitute.For<IHedgeOrderGrain>();
+        unknownOrder.DescribeAsync().Returns(new HedgeOrderView(unknown, null, "Working", 0m, null, null, null, [], null));
+        grains.GetGrain<IHedgeOrderGrain>(unknown).Returns(unknownOrder);
+        var tools = new DeskReadingTools(null!, Substitute.For<IUnderlyingVenues>(), grains, TestClock.Current);
+
+        var readings = await tools.DescribeHedgeOrdersAsync();
+
+        var reading = readings.ShouldHaveSingleItem();
+        reading.ShouldBe(new HedgeOrderReading(working, "BTC", "Sell", 2m, "Twap", startsAt, startsAt.AddHours(1), 49_000m, "Working", 0.5m, 50_010m, 50_000m, 50_005m, "RecordedMarket", reading.AllowedActions));
+        reading.AllowedActions.ShouldBe(["Pause", "Cancel"]);
+    }
+
     private static async IAsyncEnumerable<IReadOnlyList<QuoteStreamView>> BlotterViews(IReadOnlyList<QuoteStreamView> first)
     {
         await Task.Yield();

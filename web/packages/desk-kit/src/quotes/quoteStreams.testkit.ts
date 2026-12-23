@@ -1,6 +1,25 @@
-import type { QuoteStreamMessage } from "./quoteStreams";
+import type { QuoteStreamMessage, RequestActionName } from "./quoteStreams";
+
+const traderActionsOfAnOpenRequest: RequestActionName[] = [
+  "AdjustAutomaticPricing",
+  "PriceManually",
+  "ShiftVolatility",
+  "Reject",
+];
+
+export function actionsTheServerSends(status: string, isPackage = false): RequestActionName[] {
+  if (status === "Streaming") {
+    return ["Hit", "Cancel", ...traderActionsOfAnOpenRequest, "Pull", ...(isPackage ? (["PriceByLeg"] as const) : [])];
+  }
+  if (status === "Pulled") {
+    return ["Cancel", ...traderActionsOfAnOpenRequest, "Resume", ...(isPackage ? (["PriceByLeg"] as const) : [])];
+  }
+  return status === "Accepted" ? [] : ["AskAgain"];
+}
 
 export function quoteStream(overrides: Partial<QuoteStreamMessage> = {}): QuoteStreamMessage {
+  const status = overrides.Status ?? "Streaming";
+  const isPackage = (overrides.Legs?.length ?? 1) > 1;
   return {
     RequestId: "request-1",
     ClientId: "trader-1",
@@ -45,7 +64,7 @@ export function quoteStream(overrides: Partial<QuoteStreamMessage> = {}): QuoteS
     StrategyName: "Option",
     Legs: [{ OptionId: "option-1", Strike: "60000", Right: "Call", Ratio: 1, Direction: "Buy", ExpiryDate: null }],
     DeskPricing: null,
-    Actions: null,
+    Actions: actionsTheServerSends(status, isPackage),
     ...overrides,
   };
 }

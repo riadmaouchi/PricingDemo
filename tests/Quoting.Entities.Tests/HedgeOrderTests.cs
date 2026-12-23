@@ -13,7 +13,12 @@ public sealed class HedgeOrderTests
         HedgeOrder.RefusalOf(Twap with { Units = 0m }, Start).ShouldBe(HedgeOrderRefusal.NothingToHedge);
         HedgeOrder.RefusalOf(Twap with { EndsAt = Start }, Start.AddHours(-1)).ShouldBe(HedgeOrderRefusal.DeadlineBeforeStart);
         HedgeOrder.RefusalOf(Twap, End).ShouldBe(HedgeOrderRefusal.DeadlinePassed);
-        HedgeOrder.RefusalOf(Twap with { Strategy = SlicingStrategy.Pov }, Start).ShouldBe(HedgeOrderRefusal.VolumeNotAvailable);
+        HedgeOrder.RefusalOf(Twap with { Strategy = SlicingStrategy.Pov, ParticipationRate = 0.1m }, Start).ShouldBe(HedgeOrderRefusal.VolumeNotAvailable);
+        HedgeOrder.RefusalOf(Twap with { Strategy = SlicingStrategy.Pov, ParticipationRate = 0.1m }, Start, isVolumeTraded: true).ShouldBeNull();
+        HedgeOrder.RefusalOf(Twap with { Strategy = SlicingStrategy.Pov, ParticipationRate = HedgeOrder.HighestParticipationRate }, Start, isVolumeTraded: true).ShouldBeNull();
+        HedgeOrder.RefusalOf(Twap with { Strategy = SlicingStrategy.Pov, ParticipationRate = 0m }, Start, isVolumeTraded: true).ShouldBe(HedgeOrderRefusal.ParticipationRateOutOfRange);
+        HedgeOrder.RefusalOf(Twap with { Strategy = SlicingStrategy.Pov, ParticipationRate = 0.51m }, Start, isVolumeTraded: true).ShouldBe(HedgeOrderRefusal.ParticipationRateOutOfRange);
+        HedgeOrder.RefusalOf(Twap, Start, isVolumeTraded: true).ShouldBeNull();
         HedgeOrder.RefusalOf(Twap with { Strategy = SlicingStrategy.Vwap }, Start).ShouldBeNull();
     }
 
@@ -122,5 +127,17 @@ public sealed class HedgeOrderTests
         order.AllowedActions.ShouldBeEmpty();
         HedgeOrder.Restored(Twap, null, HedgeOrderState.Done, 2m, 120_000m, []).AllowedActions.ShouldBeEmpty();
         HedgeOrder.Restored(Twap, null, HedgeOrderState.Expired, 1m, 60_000m, []).AllowedActions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_pov_order_takes_its_share_of_what_the_venues_traded_since_its_last_slice_never_more_than_what_remains()
+    {
+        var order = new HedgeOrder(Twap with { Strategy = SlicingStrategy.Pov, ParticipationRate = 0.1m }, null);
+
+        order.SliceAt(Start.AddMinutes(1), 60_000m).ShouldBe(0m);
+        order.SliceAt(Start.AddMinutes(2), 60_000m, venueVolumeSinceLastSlice: 4.5m).ShouldBe(0.45m);
+        order.SliceAt(Start.AddMinutes(3), 60_000m, venueVolumeSinceLastSlice: 100m).ShouldBe(2m);
+        order.RecordFill(1.5m, 60_000m);
+        order.SliceAt(Start.AddMinutes(4), 60_000m, venueVolumeSinceLastSlice: 100m).ShouldBe(0.5m);
     }
 }

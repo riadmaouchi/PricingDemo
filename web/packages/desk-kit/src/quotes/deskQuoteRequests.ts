@@ -3,6 +3,7 @@ import type {
   AutoPricingRuleMessage,
   AutoPricingRulesMessage,
   HedgeOrderMessage,
+  HedgeOrderRequestMessage,
   HedgeOutcomeMessage,
   LegQuoteMessage,
 } from "../wire/deskWire.generated";
@@ -28,15 +29,7 @@ export interface DeskQuoteRequests {
   setAutoPricingRules(rules: AutoPricingRuleMessage[]): Promise<string | null>;
   setClientTier(clientId: string, tier: string | null): Promise<string | null>;
   hedge(underlyingSymbol: string, side: "Buy" | "Sell", units: string): Promise<HedgeOutcomeMessage>;
-  startHedgeOrder(
-    underlyingSymbol: string,
-    side: "Buy" | "Sell",
-    units: string,
-    strategy: "Twap" | "Vwap" | "Pov",
-    durationInMinutes: number,
-    limitPrice: string | null,
-    participationRate: string | null,
-  ): Promise<HedgeOrderMessage>;
+  startHedgeOrder(request: HedgeOrderRequestMessage): Promise<HedgeOrderMessage>;
   pauseHedgeOrder(orderId: string): Promise<HedgeOrderMessage>;
   resumeHedgeOrder(orderId: string): Promise<HedgeOrderMessage>;
   cancelHedgeOrder(orderId: string): Promise<HedgeOrderMessage>;
@@ -62,17 +55,7 @@ export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
     setAutoPricingRules: (rules) => hub.call("SetAutoPricingRules", rules),
     setClientTier: (clientId, tier) => hub.call("SetClientTier", clientId, tier),
     hedge: (underlyingSymbol, side, units) => hub.call("Hedge", underlyingSymbol, side, units),
-    startHedgeOrder: (underlyingSymbol, side, units, strategy, durationInMinutes, limitPrice, participationRate) =>
-      hub.call(
-        "StartHedgeOrder",
-        underlyingSymbol,
-        side,
-        units,
-        strategy,
-        durationInMinutes,
-        limitPrice,
-        participationRate,
-      ),
+    startHedgeOrder: (request) => hub.call("StartHedgeOrder", request),
     pauseHedgeOrder: (orderId) => hub.call("PauseHedgeOrder", orderId),
     resumeHedgeOrder: (orderId) => hub.call("ResumeHedgeOrder", orderId),
     cancelHedgeOrder: (orderId) => hub.call("CancelHedgeOrder", orderId),

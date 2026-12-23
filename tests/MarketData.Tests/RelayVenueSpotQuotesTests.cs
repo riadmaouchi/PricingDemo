@@ -9,7 +9,7 @@ public sealed class RelayVenueSpotQuotesTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 26, 22, 0, 0, TimeSpan.Zero);
 
-    private static RelayVenueSpotQuotes Relay(RecordingVenueSpotPublisher publisher) => new([], publisher, new FakeTimeProvider(Now));
+    private static RelayVenueSpotQuotes Relay(RecordingVenueSpotPublisher publisher) => new([], publisher, new RecordingTradedVolumePublisher(), new FakeTimeProvider(Now));
 
     [Fact]
     public async Task Publishes_each_venue_quote_once_with_the_venue_timestamp()
@@ -89,7 +89,7 @@ public sealed class RelayVenueSpotQuotesTests
         var publisher = new RecordingVenueSpotPublisher();
         var binance = new ScriptedVenueSource(new UnderlyingPriceQuote("BTC", 60_000, Now, "binance"));
         var coinbase = new ScriptedVenueSource(new UnderlyingPriceQuote("BTC", 60_200, Now, "coinbase"));
-        var relay = new RelayVenueSpotQuotes([binance, coinbase], publisher, timeProvider);
+        var relay = new RelayVenueSpotQuotes([binance, coinbase], publisher, new RecordingTradedVolumePublisher(), timeProvider);
         using var cancellation = new CancellationTokenSource();
 
         var running = relay.ExecuteAsync(TimeSpan.FromMilliseconds(100), cancellation.Token);
@@ -108,7 +108,7 @@ public sealed class RelayVenueSpotQuotesTests
         var timeProvider = new FakeTimeProvider(Now);
         var publisher = new RecordingVenueSpotPublisher { Failure = new InvalidOperationException("serializer broken") };
         var binance = new ScriptedVenueSource(new UnderlyingPriceQuote("BTC", 60_000, Now, "binance"));
-        var relay = new RelayVenueSpotQuotes([binance], publisher, timeProvider);
+        var relay = new RelayVenueSpotQuotes([binance], publisher, new RecordingTradedVolumePublisher(), timeProvider);
 
         var running = relay.ExecuteAsync(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
         await binance.Delivered.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -122,6 +122,64 @@ public sealed class RelayVenueSpotQuotesTests
 
         await Should.ThrowAsync<InvalidOperationException>(running);
         binance.Stopped.IsCompleted.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Each_finished_second_of_trades_is_published_once_after_its_grace_and_a_refused_one_waits_for_the_next_round()
+    {
+        var clock = new FakeTimeProvider(Now);
+        var traded = new RecordingTradedVolumePublisher();
+        var relay = new RelayVenueSpotQuotes([], new RecordingVenueSpotPublisher(), traded, clock);
+        relay.Record(new UnderlyingPriceQuote("BTC", 60_000, Now.AddMilliseconds(100), "binance", TradedQuantity: 0.5));
+        relay.Record(new UnderlyingPriceQuote("BTC", 60_010, Now.AddMilliseconds(900), "binance", TradedQuantity: 1.5));
+        relay.Record(new UnderlyingPriceQuote("BTC", 60_020, Now.AddMilliseconds(950), "bybit"));
+
+        (await relay.PublishFinishedTradedSecondsAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
+        clock.Advance(TimeSpan.FromSeconds(3));
+        traded.Refusing = true;
+        (await relay.PublishFinishedTradedSecondsAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
+        traded.Refusing = false;
+        (await relay.PublishFinishedTradedSecondsAsync(TestContext.Current.CancellationToken)).ShouldBe(1);
+        (await relay.PublishFinishedTradedSecondsAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
+
+        traded.Published.ShouldBe([new TradedSecond("BTC", "binance", Now, 2, 60_000, 60_010, 60_007.5, 2)]);
+    }
+
+    [Fact]
+    public async Task At_most_ten_thousand_seconds_wait_for_a_broker_that_refuses_them_the_oldest_dropped_first()
+    {
+        var clock = new FakeTimeProvider(Now);
+        var traded = new RecordingTradedVolumePublisher { Refusing = true };
+        var relay = new RelayVenueSpotQuotes([], new RecordingVenueSpotPublisher(), traded, clock);
+        for (var second = 0; second <= RelayVenueSpotQuotes.MostTradedSecondsWaiting; second++)
+        {
+            relay.Record(new UnderlyingPriceQuote("BTC", 60_000, Now.AddSeconds(second), "binance", TradedQuantity: 1));
+        }
+
+        clock.Advance(TimeSpan.FromSeconds(RelayVenueSpotQuotes.MostTradedSecondsWaiting + 3));
+        await relay.PublishFinishedTradedSecondsAsync(TestContext.Current.CancellationToken);
+        traded.Refusing = false;
+
+        (await relay.PublishFinishedTradedSecondsAsync(TestContext.Current.CancellationToken)).ShouldBe(RelayVenueSpotQuotes.MostTradedSecondsWaiting);
+        traded.Published[0].StartsAt.ShouldBe(Now.AddSeconds(1));
+    }
+
+    private sealed class RecordingTradedVolumePublisher : IVenueTradedVolumePublisher
+    {
+        public List<TradedSecond> Published { get; } = [];
+
+        public bool Refusing { get; set; }
+
+        public ValueTask<bool> PublishAsync(TradedSecond tradedSecond, CancellationToken cancellationToken)
+        {
+            if (Refusing)
+            {
+                return ValueTask.FromResult(false);
+            }
+
+            Published.Add(tradedSecond);
+            return ValueTask.FromResult(true);
+        }
     }
 
     private sealed class RecordingVenueSpotPublisher : IVenueSpotPublisher

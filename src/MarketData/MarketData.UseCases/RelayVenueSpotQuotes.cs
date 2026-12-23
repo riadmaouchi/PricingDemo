@@ -2,9 +2,17 @@ using MarketData.Entities;
 
 namespace MarketData.UseCases;
 
-public sealed class RelayVenueSpotQuotes(IEnumerable<IUnderlyingPriceSource> venueSources, IVenueSpotPublisher publisher, TimeProvider timeProvider)
+public sealed class RelayVenueSpotQuotes(
+    IEnumerable<IUnderlyingPriceSource> venueSources,
+    IVenueSpotPublisher publisher,
+    IVenueTradedVolumePublisher tradedVolumePublisher,
+    TimeProvider timeProvider)
 {
+    public const int MostTradedSecondsWaiting = 10_000;
+
     private readonly VenueSpotBook book = new();
+    private readonly TradedVolumeBook tradedVolume = new();
+    private readonly List<TradedSecond> tradedSecondsWaiting = [];
 
     public async Task ExecuteAsync(TimeSpan publicationInterval, CancellationToken cancellationToken)
     {
@@ -16,6 +24,7 @@ public sealed class RelayVenueSpotQuotes(IEnumerable<IUnderlyingPriceSource> ven
             while (await timer.WaitForNextTickAsync(linkedCancellation.Token))
             {
                 await PublishChangedVenueQuotesAsync(linkedCancellation.Token);
+                await PublishFinishedTradedSecondsAsync(linkedCancellation.Token);
             }
         }
         finally
@@ -25,7 +34,11 @@ public sealed class RelayVenueSpotQuotes(IEnumerable<IUnderlyingPriceSource> ven
         }
     }
 
-    public void Record(UnderlyingPriceQuote venueQuote) => book.Record(venueQuote);
+    public void Record(UnderlyingPriceQuote venueQuote)
+    {
+        book.Record(venueQuote);
+        tradedVolume.Record(venueQuote);
+    }
 
     public async Task<int> PublishChangedVenueQuotesAsync(CancellationToken cancellationToken)
     {
@@ -43,11 +56,29 @@ public sealed class RelayVenueSpotQuotes(IEnumerable<IUnderlyingPriceSource> ven
         return published;
     }
 
+    public async Task<int> PublishFinishedTradedSecondsAsync(CancellationToken cancellationToken)
+    {
+        tradedSecondsWaiting.AddRange(tradedVolume.TakeFinishedSeconds(timeProvider.GetUtcNow()));
+        if (tradedSecondsWaiting.Count > MostTradedSecondsWaiting)
+        {
+            tradedSecondsWaiting.RemoveRange(0, tradedSecondsWaiting.Count - MostTradedSecondsWaiting);
+        }
+
+        var published = 0;
+        while (published < tradedSecondsWaiting.Count && await tradedVolumePublisher.PublishAsync(tradedSecondsWaiting[published], cancellationToken))
+        {
+            published++;
+        }
+
+        tradedSecondsWaiting.RemoveRange(0, published);
+        return published;
+    }
+
     private async Task RecordVenueQuotesAsync(IUnderlyingPriceSource source, CancellationToken cancellationToken)
     {
         await foreach (var venueQuote in source.StreamQuotesAsync(cancellationToken))
         {
-            book.Record(venueQuote);
+            Record(venueQuote);
         }
     }
 }

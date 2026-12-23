@@ -18,7 +18,10 @@ public sealed class VenuePriceStreamTests
         var stream = new BinancePriceStream();
 
         Read(stream, """{"stream":"btcusdt@aggTrade","data":{"e":"aggTrade","E":1795723397017,"s":"BTCUSDT","p":"60712.09000000","q":"0.01","T":1795723397010}}""")
-            .ShouldBe(new VenueTick("BTC", 60_712.09, DateTimeOffset.FromUnixTimeMilliseconds(1795723397010)));
+            .ShouldBe(new VenueTick("BTC", 60_712.09, DateTimeOffset.FromUnixTimeMilliseconds(1795723397010), 0.01));
+        Read(stream, """{"stream":"btcusdt@aggTrade","data":{"s":"BTCUSDT","p":"60712.09","T":1795723397010}}""").ShouldBe(new VenueTick("BTC", 60_712.09, DateTimeOffset.FromUnixTimeMilliseconds(1795723397010)));
+        Read(stream, """{"stream":"btcusdt@aggTrade","data":{"s":"BTCUSDT","p":"60712.09","q":"0","T":1795723397010}}""")?.TradedQuantity.ShouldBeNull();
+        Read(stream, """{"stream":"btcusdt@aggTrade","data":{"s":"BTCUSDT","p":"60712.09","q":"-1","T":1795723397010}}""")?.TradedQuantity.ShouldBeNull();
         stream.WebSocketAddressFor(Followed).ToString().ShouldBe("wss://stream.binance.com:9443/stream?streams=btcusdt@aggTrade/ethusdt@aggTrade");
         stream.SubscriptionsFor(Followed).ShouldBeEmpty();
         stream.KeepAliveMessage.ShouldBeNull();
@@ -54,8 +57,8 @@ public sealed class VenuePriceStreamTests
     {
         var stream = new CoinbasePriceStream();
 
-        Read(stream, """{"type":"ticker","sequence":140353419150,"product_id":"BTC-USD","price":"60635.82","best_bid":"60635.81","time":"2026-11-26T20:03:15.123456Z"}""")
-            .ShouldBe(new VenueTick("BTC", 60_635.82, new DateTimeOffset(2026, 11, 26, 20, 3, 15, TimeSpan.Zero).AddTicks(1_234_560)));
+        Read(stream, """{"type":"ticker","sequence":140353419150,"product_id":"BTC-USD","price":"60635.82","best_bid":"60635.81","last_size":"0.0025","time":"2026-11-26T20:03:15.123456Z"}""")
+            .ShouldBe(new VenueTick("BTC", 60_635.82, new DateTimeOffset(2026, 11, 26, 20, 3, 15, TimeSpan.Zero).AddTicks(1_234_560), 0.0025));
         Read(stream, """{"type":"subscriptions","channels":[{"name":"ticker","product_ids":["BTC-USD"]}]}""").ShouldBeNull();
         JsonElement.Parse(stream.SubscriptionsFor(Followed).ShouldHaveSingleItem()).GetProperty("product_ids")[0].GetString().ShouldBe("BTC-USD");
     }
@@ -77,7 +80,7 @@ public sealed class VenuePriceStreamTests
         var stream = new BitstampPriceStream();
 
         Read(stream, """{"event":"trade","channel":"live_trades_ethusd","data":{"id":1,"price":1703.5,"amount":0.1,"microtimestamp":"1795723397017123"}}""")
-            .ShouldBe(new VenueTick("ETH", 1_703.5, DateTimeOffset.UnixEpoch.AddTicks(17_957_233_970_171_230)));
+            .ShouldBe(new VenueTick("ETH", 1_703.5, DateTimeOffset.UnixEpoch.AddTicks(17_957_233_970_171_230), 0.1));
         Read(stream, """{"event":"bts:subscription_succeeded","channel":"live_trades_btcusd","data":{}}""").ShouldBeNull();
         stream.SubscriptionsFor(Followed).Count.ShouldBe(2);
     }

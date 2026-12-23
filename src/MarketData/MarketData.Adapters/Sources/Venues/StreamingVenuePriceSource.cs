@@ -62,7 +62,7 @@ public sealed partial class StreamingVenuePriceSource(
                 if (ReadTick(stream, messageBuffer.WrittenSpan) is { Price: > 0 } tick && followed.Contains(tick.UnderlyingSymbol))
                 {
                     metrics.RecordVenueQuote(stream.VenueName, tick.UnderlyingSymbol);
-                    yield return new UnderlyingPriceQuote(tick.UnderlyingSymbol, tick.Price, tick.QuotedAt ?? timeProvider.GetUtcNow(), stream.VenueName);
+                    yield return new UnderlyingPriceQuote(tick.UnderlyingSymbol, tick.Price, tick.QuotedAt ?? timeProvider.GetUtcNow(), stream.VenueName, TradedQuantity: tick.TradedQuantity);
                 }
             }
 

@@ -47,6 +47,7 @@ public static class MarketDataAdaptersHostBuilderExtensions
         }
 
         builder.Services.AddSingleton<IVenueSpotPublisher, MessagingVenueSpotPublisher>();
+        builder.Services.AddSingleton<IVenueTradedVolumePublisher, MessagingVenueTradedVolumePublisher>();
         builder.Services.AddSingleton<RelayVenueSpotQuotes>();
 
         builder.Services.Configure<OptionQuoteSourceOptions>(builder.Configuration.GetSection("MarketData:OptionQuotes"));

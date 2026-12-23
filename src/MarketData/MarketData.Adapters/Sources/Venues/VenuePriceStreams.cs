@@ -19,7 +19,7 @@ public sealed class BinancePriceStream : IVenuePriceStream
         && VenueStreamParsing.TryGet(data, "p", out var price)
         && VenueStreamParsing.WithoutSuffix(symbol.GetString() ?? "", "USDT") is { } underlying
         && VenueStreamParsing.PriceOf(price) is { } value
-            ? new VenueTick(underlying, value, VenueStreamParsing.PropertyTimestamp(data, "T", VenueStreamParsing.UnixMillisecondsOf))
+            ? new VenueTick(underlying, value, VenueStreamParsing.PropertyTimestamp(data, "T", VenueStreamParsing.UnixMillisecondsOf), VenueStreamParsing.QuantityOf(data, "q"))
             : null;
 }
 
@@ -121,7 +121,7 @@ public sealed class CoinbasePriceStream : IVenuePriceStream
         && VenueStreamParsing.TryGet(message, "price", out var price)
         && VenueStreamParsing.WithoutSuffix(product.GetString() ?? "", "-USD") is { } underlying
         && VenueStreamParsing.PriceOf(price) is { } value
-            ? new VenueTick(underlying, value, VenueStreamParsing.PropertyTimestamp(message, "time", VenueStreamParsing.IsoTimestampOf))
+            ? new VenueTick(underlying, value, VenueStreamParsing.PropertyTimestamp(message, "time", VenueStreamParsing.IsoTimestampOf), VenueStreamParsing.QuantityOf(message, "last_size"))
             : null;
 }
 
@@ -194,6 +194,6 @@ public sealed class BitstampPriceStream : IVenuePriceStream
         && VenueStreamParsing.TryGet(message, "data", out var data)
         && VenueStreamParsing.TryGet(data, "price", out var price)
         && VenueStreamParsing.PriceOf(price) is { } value
-            ? new VenueTick(underlying.ToUpperInvariant(), value, VenueStreamParsing.PropertyTimestamp(data, "microtimestamp", VenueStreamParsing.UnixMicrosecondsOf))
+            ? new VenueTick(underlying.ToUpperInvariant(), value, VenueStreamParsing.PropertyTimestamp(data, "microtimestamp", VenueStreamParsing.UnixMicrosecondsOf), VenueStreamParsing.QuantityOf(data, "amount"))
             : null;
 }

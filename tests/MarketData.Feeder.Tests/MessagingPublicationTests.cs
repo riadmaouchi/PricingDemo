@@ -114,6 +114,42 @@ public sealed class MessagingPublicationTests
                 .PublishAsync(new UnderlyingPriceQuote("BTC", 60_000, Now, "binance"), shutdown.Token));
     }
 
+    [Fact]
+    public async Task A_traded_second_goes_out_whole_keyed_by_underlying_and_venue_and_a_refused_one_is_deferred_and_counted()
+    {
+        var second = new TradedSecond("BTC", "binance", Now, 2.5, 59_990, 60_010, 60_001.5, 7);
+        var broker = new BrokerForTests(null);
+
+        (await new MessagingVenueTradedVolumePublisher(broker, Metrics(), NullLogger<MessagingVenueTradedVolumePublisher>.Instance)
+            .PublishAsync(second, TestContext.Current.CancellationToken)).ShouldBeTrue();
+
+        broker.Keys.ShouldBe(["BTC|binance"]);
+        broker.Messages.ShouldBe([(MarketDataTopics.VenueTradedVolume.Name, new VenueTradedSecond("BTC", "binance", Now, 2.5, 59_990, 60_010, 60_001.5, 7))]);
+
+        var meterFactory = new ServiceCollection().AddMetrics().BuildServiceProvider().GetRequiredService<IMeterFactory>();
+        using var measurements = new MeasurementsOf(meterFactory);
+        var failure = new InvalidOperationException("can not start to connect nats server");
+        var log = new RecordingLogger<MessagingVenueTradedVolumePublisher>();
+
+        (await new MessagingVenueTradedVolumePublisher(new BrokerForTests(failure), new MarketDataMetrics(meterFactory), log)
+            .PublishAsync(second, TestContext.Current.CancellationToken)).ShouldBeFalse();
+
+        measurements.Recorded.Select(measurement => (measurement.Instrument, measurement.Topic)).ShouldBe([("market_data.publications_deferred", "market-data.venue-traded-volume")]);
+        log.Entries.ShouldHaveSingleItem().ShouldBe((LogLevel.Warning, failure, "Broker unavailable: traded volume of BTC on binance not published, sent again with the next second"));
+    }
+
+    [Fact]
+    public async Task A_feeder_shutting_down_stops_publishing_traded_volume_at_once()
+    {
+        using var shutdown = new CancellationTokenSource();
+        await shutdown.CancelAsync();
+        var broker = new BrokerForTests(new OperationCanceledException(shutdown.Token));
+
+        await Should.ThrowAsync<OperationCanceledException>(async () =>
+            await new MessagingVenueTradedVolumePublisher(broker, Metrics(), NullLogger<MessagingVenueTradedVolumePublisher>.Instance)
+                .PublishAsync(new TradedSecond("BTC", "binance", Now, 1, 1, 1, 1, 1), shutdown.Token));
+    }
+
     private sealed class MeasurementsOf : IDisposable
     {
         private readonly MeterListener listener = new();
@@ -167,6 +203,8 @@ public sealed class MessagingPublicationTests
     {
         public List<string> Keys { get; } = [];
 
+        public List<(string Topic, object? Message)> Messages { get; } = [];
+
         public List<(string Topic, IReadOnlyDictionary<string, string> Headers)> WithHeaders { get; } = [];
 
         public ValueTask PublishAsync<TMessage>(Topic topic, string key, TMessage message, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken)
@@ -183,6 +221,7 @@ public sealed class MessagingPublicationTests
             }
 
             Keys.Add(key);
+            Messages.Add((topic.Name, message));
             return ValueTask.CompletedTask;
         }
 

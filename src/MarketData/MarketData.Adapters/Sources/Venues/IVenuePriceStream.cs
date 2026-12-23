@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace MarketData.Adapters.Sources.Venues;
 
-public readonly record struct VenueTick(string UnderlyingSymbol, double Price, DateTimeOffset? QuotedAt = null);
+public readonly record struct VenueTick(string UnderlyingSymbol, double Price, DateTimeOffset? QuotedAt = null, double? TradedQuantity = null);
 
 public interface IVenuePriceStream
 {
@@ -35,6 +35,9 @@ public static class VenueStreamParsing
         JsonValueKind.String => JsonPriceParsing.ParseDecimalString(element),
         _ => null,
     };
+
+    public static double? QuantityOf(JsonElement element, string name) =>
+        TryGet(element, name, out var value) && PriceOf(value) is { } quantity && double.IsFinite(quantity) && quantity > 0 ? quantity : null;
 
     public static DateTimeOffset? UnixMillisecondsOf(JsonElement element) => element.ValueKind switch
     {

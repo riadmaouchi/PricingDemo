@@ -84,6 +84,51 @@ public sealed class ArchivedOptionSample
         };
 }
 
+public sealed class ArchivedTradedSecond
+{
+    [JsonPropertyName("underlying_symbol")]
+    public string UnderlyingSymbol { get; set; } = "";
+
+    [JsonPropertyName("venue")]
+    public string Venue { get; set; } = "";
+
+    [JsonPropertyName("starts_at")]
+    [ParquetTimestamp(ParquetTimestampResolution.Microseconds, true)]
+    public DateTime StartsAt { get; set; }
+
+    [JsonPropertyName("volume")]
+    [ParquetDecimal(38, 8)]
+    public decimal Volume { get; set; }
+
+    [JsonPropertyName("low")]
+    [ParquetDecimal(38, 8)]
+    public decimal Low { get; set; }
+
+    [JsonPropertyName("high")]
+    [ParquetDecimal(38, 8)]
+    public decimal High { get; set; }
+
+    [JsonPropertyName("volume_weighted_price")]
+    [ParquetDecimal(38, 8)]
+    public decimal VolumeWeightedPrice { get; set; }
+
+    [JsonPropertyName("trade_count")]
+    public int TradeCount { get; set; }
+
+    public static ArchivedTradedSecond Of(RecordedTradedSecond second) =>
+        new()
+        {
+            UnderlyingSymbol = second.UnderlyingSymbol,
+            Venue = second.Venue,
+            StartsAt = second.StartsAt.UtcDateTime,
+            Volume = decimal.Round(second.Volume, 8),
+            Low = decimal.Round(second.Low, 8),
+            High = decimal.Round(second.High, 8),
+            VolumeWeightedPrice = decimal.Round(second.VolumeWeightedPrice, 8),
+            TradeCount = second.TradeCount,
+        };
+}
+
 public sealed class FileSystemMarketArchive(string root) : IMarketArchive
 {
     public static readonly ParquetOptions Written = new() { CompressionMethod = CompressionMethod.Zstd };
@@ -96,6 +141,9 @@ public sealed class FileSystemMarketArchive(string root) : IMarketArchive
 
     public Task WriteOptionSamplesAsync(MarketArchivePath path, IReadOnlyList<RecordedOptionQuote> samples, CancellationToken cancellationToken) =>
         WriteAsync(path, samples.Select(ArchivedOptionSample.Of), cancellationToken);
+
+    public Task WriteTradedSecondsAsync(MarketArchivePath path, IReadOnlyList<RecordedTradedSecond> seconds, CancellationToken cancellationToken) =>
+        WriteAsync(path, seconds.Select(ArchivedTradedSecond.Of), cancellationToken);
 
     private async Task WriteAsync<TRow>(MarketArchivePath path, IEnumerable<TRow> rows, CancellationToken cancellationToken)
         where TRow : new()

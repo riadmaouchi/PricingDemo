@@ -87,6 +87,27 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
         return [.. records.Select(tick => new RecordedSpotTick(tick.UnderlyingSymbol, tick.Venue, tick.Price, tick.QuotedAt))];
     }
 
+    public async Task<IReadOnlyList<RecordedTradedSecond>> TradedSecondsAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
+    {
+        var records = await context.TradedSeconds.AsNoTracking()
+            .Where(second => second.UnderlyingSymbol == underlyingSymbol && second.StartsAt >= from && second.StartsAt < before)
+            .OrderBy(second => second.StartsAt)
+            .ThenBy(second => second.Venue)
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. records.Select(second => new RecordedTradedSecond(
+                second.UnderlyingSymbol,
+                second.Venue,
+                second.StartsAt,
+                second.Volume,
+                second.Low,
+                second.High,
+                second.VolumeWeightedPrice,
+                second.TradeCount)),
+        ];
+    }
+
     public async Task<IReadOnlyList<string>> UnderlyingsRecordedAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
     {
         var spot = await context.SpotTicks.AsNoTracking()
@@ -99,7 +120,12 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
             .Select(quote => quote.UnderlyingSymbol)
             .Distinct()
             .ToListAsync(cancellationToken);
-        return [.. spot.Union(options).Order(StringComparer.Ordinal)];
+        var traded = await context.TradedSeconds.AsNoTracking()
+            .Where(second => second.StartsAt >= from && second.StartsAt < before)
+            .Select(second => second.UnderlyingSymbol)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        return [.. spot.Union(options).Union(traded).Order(StringComparer.Ordinal)];
     }
 
     public async Task<IReadOnlyList<RecordedOptionQuote>> OptionSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)

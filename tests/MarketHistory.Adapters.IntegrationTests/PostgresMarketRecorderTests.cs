@@ -123,5 +123,12 @@ public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
             .Select(traded => new { traded.Venue, traded.Volume, traded.Low, traded.TradeCount })
             .ToListAsync(TestContext.Current.CancellationToken);
         kept.Select(traded => (traded.Venue, traded.Volume, traded.Low, traded.TradeCount)).ShouldBe([("binance", 2.5m, 99m, 4), ("coinbase", 1m, 100m, 1)]);
+        (await new PostgresMarketRecorder(context).TradedSecondsAsync("VOLUMECOIN", second, second.AddSeconds(1), TestContext.Current.CancellationToken)).ShouldBe(
+        [
+            new RecordedTradedSecond("VOLUMECOIN", "binance", second, 2.5m, 99m, 102m, 100.8m, 4),
+            new RecordedTradedSecond("VOLUMECOIN", "coinbase", second, 1m, 100m, 100m, 100m, 1),
+        ]);
+        (await new PostgresMarketRecorder(context).TradedSecondsAsync("VOLUMECOIN", second.AddSeconds(1), second.AddDays(1), TestContext.Current.CancellationToken)).ShouldBeEmpty();
+        (await new PostgresMarketRecorder(context).UnderlyingsRecordedAsync(second, second.AddSeconds(1), TestContext.Current.CancellationToken)).ShouldContain("VOLUMECOIN");
     }
 }

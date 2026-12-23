@@ -81,4 +81,20 @@ public sealed class FileSystemMarketArchiveTests : IDisposable
                 ("BTC-USD-261225-100000-P", new DateOnly(2026, 12, 25), null, 3_250.5m, null, null, Midnight.AddSeconds(2)),
             ]);
     }
+
+    [Fact]
+    public async Task A_day_of_traded_volume_is_written_in_parquet_to_a_hundred_millionth()
+    {
+        var archive = new FileSystemMarketArchive(root);
+        var path = MarketArchivePath.Of(ArchivedKind.TradedVolume, "BTC", DateOnly.FromDateTime(Midnight.UtcDateTime));
+
+        await archive.WriteTradedSecondsAsync(path, [new RecordedTradedSecond("BTC", "kraken", Midnight.AddSeconds(1), 0.000525m, 47_063.8m, 47_064m, 47_063.9123456789m, 3)], TestContext.Current.CancellationToken);
+
+        await using var file = File.OpenRead(archive.FullPathOf(path));
+        var read = await ParquetSerializer.DeserializeAsync<ArchivedTradedSecond>(file, cancellationToken: TestContext.Current.CancellationToken);
+        read.Schema.DataFields.Select(field => field.Name).ShouldBe(["underlying_symbol", "venue", "starts_at", "volume", "low", "high", "volume_weighted_price", "trade_count"]);
+        var second = read.Data.ShouldHaveSingleItem();
+        (second.UnderlyingSymbol, second.Venue, second.Volume, second.Low, second.High, second.VolumeWeightedPrice, second.TradeCount).ShouldBe(("BTC", "kraken", 0.000525m, 47_063.8m, 47_064m, 47_063.91234568m, 3));
+        new DateTimeOffset(DateTime.SpecifyKind(second.StartsAt, DateTimeKind.Utc)).ShouldBe(Midnight.AddSeconds(1));
+    }
 }

@@ -15,6 +15,7 @@
 
 **Consequences.**
 - The job comes first with a volume of its own (`marketArchive`, off by default, `FileSystemMarketArchive` writing to `/archive`): it catches up the last 7 finished days every night, far inside the 400 days the history keeps. The bucket replaces the volume behind `IMarketArchive` without changing the job.
+- The traded seconds of the venues are archived beside the ticks and the samples (`kind=traded-volume`, decision 0055); the job exports every kind the archive knows, so a new kind is never left out.
 - One more job, a bucket per environment (MinIO or the workstation object store locally), credentials from External Secrets, network policies, helm-unittest cases.
 - The export runs before the retention drops a day: its schedule and the retention are read together, and the export of a day is checked before the day may be dropped.
 - Fixtures add binary files to the repository; a recorded day is kept small (one underlying, a few hours) and reviewed like any test data.

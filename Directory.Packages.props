@@ -59,6 +59,7 @@
     <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Dapr" Version="17.0.1-beta.1137" />
     <PackageVersion Include="Testcontainers.Redis" Version="$(TestcontainersVersion)" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
+    <PackageVersion Include="Parquet.Net" Version="6.1.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />

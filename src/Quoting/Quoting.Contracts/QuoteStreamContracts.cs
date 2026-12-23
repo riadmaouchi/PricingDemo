@@ -406,7 +406,8 @@ public sealed record HedgeOrderTerms(
     [property: Id(4)] DateTimeOffset StartsAt,
     [property: Id(5)] DateTimeOffset EndsAt,
     [property: Id(6)] decimal? LimitPrice,
-    [property: Id(7)] string DecidedBy);
+    [property: Id(7)] string DecidedBy,
+    [property: Id(8)] decimal ParticipationRate = 0m);
 
 [GenerateSerializer]
 [Immutable]

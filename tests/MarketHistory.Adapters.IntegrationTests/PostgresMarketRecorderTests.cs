@@ -63,4 +63,19 @@ public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
         hypertables.ShouldBe(["option_quotes", "spot_ticks"]);
         compressionJobs.ShouldBe(["option_quotes", "spot_ticks"]);
     }
+
+    [Fact]
+    public async Task The_option_samples_of_a_period_are_read_back_in_time_venue_and_symbol_order()
+    {
+        await using var context = database.NewContext();
+        var record = new RecordMarket(new PostgresMarketRecorder(context));
+        OptionQuoteLine Line(string symbol, DateTimeOffset at) => new(symbol, 100m, "Call", 0.05m, 0.06m, null, 0.6, at);
+        await record.RecordOptionChainAsync("READSAMPLES", new DateOnly(2026, 12, 25), "okx", Morning, [Line("READSAMPLES-B", Morning)], TestContext.Current.CancellationToken);
+        await record.RecordOptionChainAsync("READSAMPLES", new DateOnly(2026, 12, 25), "deribit", Morning, [Line("READSAMPLES-A", Morning), Line("READSAMPLES-A", Morning.AddMinutes(2))], TestContext.Current.CancellationToken);
+
+        var samples = await new PostgresMarketRecorder(context).OptionSamplesAsync("READSAMPLES", Morning, Morning.AddMinutes(1), TestContext.Current.CancellationToken);
+
+        samples.Select(sample => (sample.Venue, sample.VenueSymbol, sample.SampledAt)).ShouldBe([("deribit", "READSAMPLES-A", Morning), ("okx", "READSAMPLES-B", Morning)]);
+        samples.ShouldAllBe(sample => sample.MarkPrice == null && sample.BidPrice == 0.05m);
+    }
 }

@@ -7,6 +7,8 @@ public interface IMarketArchive
     Task<bool> HoldsAsync(MarketArchivePath path, CancellationToken cancellationToken);
 
     Task WriteSpotTicksAsync(MarketArchivePath path, IReadOnlyList<RecordedSpotTick> ticks, CancellationToken cancellationToken);
+
+    Task WriteOptionSamplesAsync(MarketArchivePath path, IReadOnlyList<RecordedOptionQuote> samples, CancellationToken cancellationToken);
 }
 
 public enum DayExport
@@ -20,9 +22,26 @@ public sealed record DayExportOutcome(DayExport Outcome, MarketArchivePath Path,
 
 public sealed class ExportMarketDay(IMarketHistory history, IMarketArchive archive, TimeProvider timeProvider)
 {
-    public async Task<DayExportOutcome> ExportSpotTicksAsync(string underlyingSymbol, DateOnly day, CancellationToken cancellationToken)
+    public Task<DayExportOutcome> ExportSpotTicksAsync(string underlyingSymbol, DateOnly day, CancellationToken cancellationToken) =>
+        ExportAsync(
+            MarketArchivePath.Of(ArchivedKind.SpotTicks, underlyingSymbol, day),
+            path => history.SpotTicksAsync(path.UnderlyingSymbol, path.StartsAt, path.EndsBefore, cancellationToken),
+            (path, ticks) => archive.WriteSpotTicksAsync(path, ticks, cancellationToken),
+            cancellationToken);
+
+    public Task<DayExportOutcome> ExportOptionSamplesAsync(string underlyingSymbol, DateOnly day, CancellationToken cancellationToken) =>
+        ExportAsync(
+            MarketArchivePath.Of(ArchivedKind.OptionSamples, underlyingSymbol, day),
+            path => history.OptionSamplesAsync(path.UnderlyingSymbol, path.StartsAt, path.EndsBefore, cancellationToken),
+            (path, samples) => archive.WriteOptionSamplesAsync(path, samples, cancellationToken),
+            cancellationToken);
+
+    private async Task<DayExportOutcome> ExportAsync<TRow>(
+        MarketArchivePath path,
+        Func<MarketArchivePath, Task<IReadOnlyList<TRow>>> read,
+        Func<MarketArchivePath, IReadOnlyList<TRow>, Task> write,
+        CancellationToken cancellationToken)
     {
-        var path = MarketArchivePath.Of(ArchivedKind.SpotTicks, underlyingSymbol, day);
         if (path.EndsBefore > timeProvider.GetUtcNow())
         {
             return new DayExportOutcome(DayExport.NotFinished, path, 0);
@@ -33,8 +52,8 @@ public sealed class ExportMarketDay(IMarketHistory history, IMarketArchive archi
             return new DayExportOutcome(DayExport.AlreadyArchived, path, 0);
         }
 
-        var ticks = await history.SpotTicksAsync(path.UnderlyingSymbol, path.StartsAt, path.EndsBefore, cancellationToken);
-        await archive.WriteSpotTicksAsync(path, ticks, cancellationToken);
-        return new DayExportOutcome(DayExport.Exported, path, ticks.Count);
+        var rows = await read(path);
+        await write(path, rows);
+        return new DayExportOutcome(DayExport.Exported, path, rows.Count);
     }
 }

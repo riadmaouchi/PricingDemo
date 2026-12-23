@@ -1409,10 +1409,16 @@ export class PricingPlatform {
   }
 
   @func()
-  desktopShellRules(): Promise<string> {
+  desktopShell(): Promise<string> {
     return dag
       .container()
       .from(rustImage)
+      .withMountedCache("/var/cache/apt", dag.cacheVolume("desktop-apt-cache"))
+      .withExec([
+        "sh",
+        "-c",
+        "apt-get update && apt-get install -y --no-install-recommends pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev",
+      ])
       .withMountedCache("/usr/local/cargo/registry", dag.cacheVolume("desktop-cargo-registry"))
       .withMountedCache("/desktop/target", dag.cacheVolume("desktop-cargo-target"))
       .withDirectory("/desktop", this.source.directory("desktop"))
@@ -1539,7 +1545,7 @@ export class PricingPlatform {
         this.staticAnalysis(),
         ...(auditsDependencies ? [this.dependencyAudit()] : []),
         this.engToolTests(),
-        this.desktopShellRules(),
+        this.desktopShell(),
         this.ciModuleTests(),
         this.projectSite(),
         this.workstationToolingScript(),

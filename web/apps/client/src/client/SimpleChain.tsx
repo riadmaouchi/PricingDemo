@@ -20,9 +20,11 @@ import {
   withinDeltaBand,
 } from "./chainStrikes";
 import "./SimpleChain.css";
-import { ClientParentOrders } from "./ClientParentOrders";
 import { UnderlyingHero } from "./UnderlyingHero";
 
+const ClientParentOrders = lazy(() =>
+  import("./ClientParentOrders").then((module) => ({ default: module.ClientParentOrders })),
+);
 const ParentOrderTicket = lazy(() =>
   import("./ParentOrderTicket").then((module) => ({ default: module.ParentOrderTicket })),
 );
@@ -247,7 +249,11 @@ export function SimpleChain({
           </Suspense>
         </TicketSheet>
       )}
-      {canRequestPrices && <ClientParentOrders />}
+      {canRequestPrices && (
+        <Suspense fallback={null}>
+          <ClientParentOrders />
+        </Suspense>
+      )}
     </section>
   );
 }

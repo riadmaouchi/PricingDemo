@@ -29,6 +29,8 @@ public partial class _20261223204708_AddTradedSeconds : Migration
             });
 
         migrationBuilder.Sql("SELECT create_hypertable('market_history.traded_seconds', by_range('starts_at', INTERVAL '1 day'));");
+        migrationBuilder.Sql("ALTER TABLE market_history.traded_seconds SET (timescaledb.compress, timescaledb.compress_segmentby = 'underlying_symbol, venue', timescaledb.compress_orderby = 'starts_at');");
+        migrationBuilder.Sql("SELECT add_compression_policy('market_history.traded_seconds', INTERVAL '1 day');");
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)

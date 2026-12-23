@@ -50,7 +50,7 @@ public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
     }
 
     [Fact]
-    public async Task Both_tables_are_hypertables_by_day_compressed_after_a_day()
+    public async Task Every_recorded_table_is_a_hypertable_by_day_compressed_after_a_day()
     {
         await using var context = database.NewContext();
         var hypertables = await context.Database
@@ -60,8 +60,8 @@ public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
             .SqlQueryRaw<string>("SELECT hypertable_name AS \"Value\" FROM timescaledb_information.jobs WHERE proc_name = 'policy_compression' AND hypertable_schema = 'market_history' ORDER BY hypertable_name")
             .ToListAsync(TestContext.Current.CancellationToken);
 
-        hypertables.ShouldBe(["option_quotes", "spot_ticks"]);
-        compressionJobs.ShouldBe(["option_quotes", "spot_ticks"]);
+        hypertables.ShouldBe(["option_quotes", "spot_ticks", "traded_seconds"]);
+        compressionJobs.ShouldBe(["option_quotes", "spot_ticks", "traded_seconds"]);
     }
 
     [Fact]

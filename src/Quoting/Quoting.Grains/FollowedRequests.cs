@@ -8,6 +8,7 @@ public sealed class FollowedRequests
     public const string PulledStatus = "Pulled";
 
     private readonly Dictionary<Guid, (QuoteStreamView View, DateTimeOffset RecordedAt)> views = [];
+    private bool isDeskHalted;
 
     public IReadOnlyCollection<Guid> RequestIds => views.Keys;
 
@@ -20,8 +21,24 @@ public sealed class FollowedRequests
     public bool Record(QuoteStreamView view, DateTimeOffset recordedAt)
     {
         var isNew = !views.ContainsKey(view.RequestId);
-        views[view.RequestId] = (view, recordedAt);
+        views[view.RequestId] = (view.WithActions(isDeskHalted), recordedAt);
         return isNew;
+    }
+
+    public bool FollowDeskHalt(bool halted)
+    {
+        if (halted == isDeskHalted)
+        {
+            return false;
+        }
+
+        isDeskHalted = halted;
+        foreach (var (requestId, entry) in views.ToArray())
+        {
+            views[requestId] = (entry.View.WithActions(halted), entry.RecordedAt);
+        }
+
+        return true;
     }
 
     public void Forget(Guid requestId) => views.Remove(requestId);

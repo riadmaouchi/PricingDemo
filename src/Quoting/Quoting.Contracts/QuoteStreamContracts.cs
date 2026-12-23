@@ -68,7 +68,9 @@ public sealed record QuoteStreamView(
     [property: Id(34)] bool HedgesDelta = false,
     [property: Id(35)] DeltaHedgeView? DeltaHedge = null,
     [property: Id(36)] LegQuoteLine[]? ManualLegQuotes = null,
-    [property: Id(37)] LastLookView? LastLook = null);
+    [property: Id(37)] LastLookView? LastLook = null,
+    [property: Id(38)] string[]? ClientActions = null,
+    [property: Id(39)] string[]? TraderActions = null);
 
 [GenerateSerializer]
 [Immutable]

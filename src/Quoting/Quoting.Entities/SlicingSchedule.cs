@@ -67,10 +67,28 @@ public sealed record SlicingSchedule(
         }
 
         var wanted = Strategy == SlicingStrategy.Pov
-            ? ParticipationRate * Math.Max(venueVolumeSinceLastSlice, 0m)
+            ? ShareOf(venueVolumeSinceLastSlice)
             : TargetDoneAt(now) - filled;
         return Math.Clamp(wanted, 0m, remaining);
     }
+
+    public decimal ClosingUnits(decimal filled, decimal marketPrice, decimal venueVolumeUntilTheDeadline)
+    {
+        var remaining = Math.Max(Units - filled, 0m);
+        if (!IsWithinLimit(marketPrice))
+        {
+            return 0m;
+        }
+
+        return Strategy switch
+        {
+            SlicingStrategy.Resting => 0m,
+            SlicingStrategy.Pov => Math.Min(ShareOf(venueVolumeUntilTheDeadline), remaining),
+            _ => remaining,
+        };
+    }
+
+    private decimal ShareOf(decimal venueVolume) => ParticipationRate * Math.Max(venueVolume, 0m);
 
     public bool IsWithinLimit(decimal marketPrice) =>
         LimitPrice is not { } limit || (Side == HedgeSide.Buy ? marketPrice <= limit : marketPrice >= limit);

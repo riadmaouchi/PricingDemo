@@ -128,15 +128,10 @@ public sealed class HedgeOrder(SlicingSchedule schedule, decimal? arrivalPrice)
         return slice >= SmallestSlice ? slice : 0m;
     }
 
-    private decimal WantedAt(DateTimeOffset now, decimal price, decimal venueVolumeSinceLastSlice)
-    {
-        if (now <= Schedule.EndsAt)
-        {
-            return Schedule.NextSliceUnits(now, Filled, price, venueVolumeSinceLastSlice);
-        }
-
-        return Schedule.Strategy != SlicingStrategy.Resting && Schedule.IsWithinLimit(price) ? Schedule.Units - Filled : 0m;
-    }
+    private decimal WantedAt(DateTimeOffset now, decimal price, decimal venueVolumeSinceLastSlice) =>
+        now <= Schedule.EndsAt
+            ? Schedule.NextSliceUnits(now, Filled, price, venueVolumeSinceLastSlice)
+            : Schedule.ClosingUnits(Filled, price, venueVolumeSinceLastSlice);
 
     public void RecordFill(decimal units, decimal price)
     {

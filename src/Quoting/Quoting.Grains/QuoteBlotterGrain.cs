@@ -29,6 +29,7 @@ public sealed partial class QuoteBlotterGrain(
     public override Task OnActivateAsync(CancellationToken cancellationToken)
     {
         desk = new QuotingDesk(record.State.HaltOrNone());
+        followed.FollowDeskHalt(desk.IsHalted);
         exposure = new DeskExposure(record.State.HeldGreeks.Select(QuoteStreamMapping.ToEntity));
         if (record.State.FollowedRequests.Count > 0)
         {
@@ -177,6 +178,11 @@ public sealed partial class QuoteBlotterGrain(
             await PersistAsync();
         }
 
+        if (followed.FollowDeskHalt(desk.IsHalted))
+        {
+            Announce();
+        }
+
         var streaming = followed.StreamingRequests();
         var pulls = await Task.WhenAll(streaming.Select(requestId => PullOrForgetAsync(requestId, desk.Halt?.DecidedBy ?? decidedBy)));
         if (pulls.Contains(PullOutcome.Forgotten))
@@ -251,6 +257,11 @@ public sealed partial class QuoteBlotterGrain(
         {
             LogResumed(decidedBy);
             await PersistAsync();
+        }
+
+        if (followed.FollowDeskHalt(desk.IsHalted))
+        {
+            Announce();
         }
     }
 

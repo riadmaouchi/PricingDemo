@@ -8,6 +8,8 @@ public sealed class MarketHistoryDbContext(DbContextOptions<MarketHistoryDbConte
 
     public DbSet<OptionQuoteRecord> OptionQuotes => Set<OptionQuoteRecord>();
 
+    public DbSet<TradedSecondRecord> TradedSeconds => Set<TradedSecondRecord>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(MarketHistoryDatabaseSchema.Name);
@@ -36,6 +38,19 @@ public sealed class MarketHistoryDbContext(DbContextOptions<MarketHistoryDbConte
             entity.Property(quote => quote.MarkImpliedVolatility).HasColumnName("mark_implied_volatility");
             entity.Property(quote => quote.SampledAt).HasColumnName("sampled_at");
             entity.HasIndex(quote => new { quote.UnderlyingSymbol, quote.ExpiryDate, quote.SampledAt });
+        });
+        modelBuilder.Entity<TradedSecondRecord>(entity =>
+        {
+            entity.ToTable(MarketHistoryDatabaseSchema.TradedSeconds);
+            entity.HasKey(second => new { second.UnderlyingSymbol, second.Venue, second.StartsAt });
+            entity.Property(second => second.UnderlyingSymbol).HasColumnName("underlying_symbol").HasMaxLength(32);
+            entity.Property(second => second.Venue).HasColumnName("venue").HasMaxLength(32);
+            entity.Property(second => second.StartsAt).HasColumnName("starts_at");
+            entity.Property(second => second.Volume).HasColumnName("volume").HasPrecision(28, 10);
+            entity.Property(second => second.Low).HasColumnName("low").HasPrecision(28, 10);
+            entity.Property(second => second.High).HasColumnName("high").HasPrecision(28, 10);
+            entity.Property(second => second.VolumeWeightedPrice).HasColumnName("volume_weighted_price").HasPrecision(28, 10);
+            entity.Property(second => second.TradeCount).HasColumnName("trade_count");
         });
     }
 }

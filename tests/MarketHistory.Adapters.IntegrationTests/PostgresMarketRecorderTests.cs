@@ -50,18 +50,22 @@ public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
     }
 
     [Fact]
-    public async Task Both_tables_are_hypertables_by_day_compressed_after_a_day()
+    public async Task Every_table_of_the_history_is_a_hypertable_compressed_after_a_day_and_covered_by_the_retention()
     {
         await using var context = database.NewContext();
-        var hypertables = await context.Database
-            .SqlQueryRaw<string>("SELECT hypertable_name AS \"Value\" FROM timescaledb_information.hypertables WHERE hypertable_schema = 'market_history' AND compression_enabled ORDER BY hypertable_name")
+        var tables = context.Model.GetEntityTypes().Select(entity => entity.GetTableName()!).Order(StringComparer.Ordinal).ToArray();
+
+        var compressedHypertables = await context.Database
+            .SqlQueryRaw<string>("SELECT hypertable_name::text AS \"Value\" FROM timescaledb_information.hypertables WHERE hypertable_schema = 'market_history' AND compression_enabled")
             .ToListAsync(TestContext.Current.CancellationToken);
         var compressionJobs = await context.Database
-            .SqlQueryRaw<string>("SELECT hypertable_name AS \"Value\" FROM timescaledb_information.jobs WHERE proc_name = 'policy_compression' AND hypertable_schema = 'market_history' ORDER BY hypertable_name")
+            .SqlQueryRaw<string>("SELECT hypertable_name || ' after ' || (config ->> 'compress_after') AS \"Value\" FROM timescaledb_information.jobs WHERE proc_name = 'policy_compression' AND hypertable_schema = 'market_history'")
             .ToListAsync(TestContext.Current.CancellationToken);
 
-        hypertables.ShouldBe(["option_quotes", "spot_ticks"]);
-        compressionJobs.ShouldBe(["option_quotes", "spot_ticks"]);
+        tables.ShouldContain("traded_seconds");
+        compressedHypertables.Order(StringComparer.Ordinal).ShouldBe(tables);
+        compressionJobs.Order(StringComparer.Ordinal).ShouldBe(tables.Select(table => $"{table} after 1 day"));
+        MarketHistoryRetention.RecordedTables.Order(StringComparer.Ordinal).ShouldBe(tables);
     }
 
     [Fact]
@@ -99,5 +103,25 @@ public sealed class PostgresMarketRecorderTests(MarketHistoryDatabase database)
         var underlyings = await new PostgresMarketRecorder(context).UnderlyingsRecordedAsync(day, day.AddDays(1), TestContext.Current.CancellationToken);
 
         underlyings.ShouldBe(["LISTEDOPTION", "LISTEDSPOT"]);
+    }
+
+    [Fact]
+    public async Task A_traded_second_from_both_feeders_of_a_pair_is_kept_once_with_the_larger_volume()
+    {
+        await using var context = database.NewContext();
+        var record = new RecordMarket(new PostgresMarketRecorder(context));
+        var second = new DateTimeOffset(2026, 12, 11, 10, 0, 0, TimeSpan.Zero);
+
+        await record.RecordTradedSecondAsync("VOLUMECOIN", "binance", second, 2, 100, 102, 101, 3, TestContext.Current.CancellationToken);
+        await record.RecordTradedSecondAsync("VOLUMECOIN", "binance", second, 1.5, 100, 101, 100.5, 2, TestContext.Current.CancellationToken);
+        await record.RecordTradedSecondAsync("VOLUMECOIN", "binance", second, 2.5, 99, 102, 100.8, 4, TestContext.Current.CancellationToken);
+        await record.RecordTradedSecondAsync("VOLUMECOIN", "coinbase", second, 1, 100, 100, 100, 1, TestContext.Current.CancellationToken);
+
+        var kept = await context.TradedSeconds.AsNoTracking()
+            .Where(traded => traded.UnderlyingSymbol == "VOLUMECOIN")
+            .OrderBy(traded => traded.Venue)
+            .Select(traded => new { traded.Venue, traded.Volume, traded.Low, traded.TradeCount })
+            .ToListAsync(TestContext.Current.CancellationToken);
+        kept.Select(traded => (traded.Venue, traded.Volume, traded.Low, traded.TradeCount)).ShouldBe([("binance", 2.5m, 99m, 4), ("coinbase", 1m, 100m, 1)]);
     }
 }

@@ -21,3 +21,18 @@ public sealed class OptionChainQuotesRecording(RecordMarket recording) : IMessag
             [.. message.Quotes.Select(line => new OptionQuoteLine(line.VenueSymbol, line.Strike, line.Right, line.BidPrice, line.AskPrice, line.MarkPrice, line.MarkImpliedVolatility, line.QuotedAt))],
             cancellationToken);
 }
+
+public sealed class VenueTradedSecondRecording(RecordMarket recording) : IMessageHandler<VenueTradedSecond>
+{
+    public async ValueTask HandleAsync(VenueTradedSecond message, CancellationToken cancellationToken) =>
+        await recording.RecordTradedSecondAsync(
+            message.UnderlyingSymbol,
+            message.Venue,
+            message.StartsAt,
+            message.Volume,
+            message.Low,
+            message.High,
+            message.VolumeWeightedPrice,
+            message.TradeCount,
+            cancellationToken);
+}

@@ -238,4 +238,85 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
         venues.Select(venue => (venue.Venue, venue.IsSpotFresh, venue.AreOptionsFresh, venue.QuotedExpiries)).ShouldBe([("kraken", false, false, 0), ("okx", true, true, 1)]);
         venues[1].SpotPrice.ShouldBe(60_010);
     }
+
+    [Fact]
+    public async Task A_relisted_chain_values_its_new_strikes_and_keeps_its_spot_parameters_market_and_desk_marks()
+    {
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
+        var chainKey = new OptionChainKey("RELISTED", expiry);
+        var call = new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000);
+        var put = new ListedOption(Guid.NewGuid(), OptionRight.Put, 60_000);
+        ListedChainsForTests.Shared.List(new OptionChain(chainKey, [call, put], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.Define("RELISTED", InitialParameters);
+        var chain = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For("RELISTED", expiry));
+        await using var watcher = chain.WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        var quotedAt = TestClock.Current.GetUtcNow();
+        var marked = NextUpdateMatchingAsync(watcher, update => update.DeskMarksVersion == 7 && update.PricingParametersVersion == 2 && BidOf(update, call.OptionId) == 3_600);
+
+        await chain.QuoteSpotAsync(60_000, quotedAt);
+        await chain.ApplyPricingParametersAsync(new UnderlyingPricingParametersUpdate(0.7, 0.05, 0, Version: 2));
+        await chain.QuoteMarketAsync(new OptionChainMarketQuotes("deribit", quotedAt, [new OptionMarketQuoteLine(60_000, OptionRightCode.Call, 3_600, 3_640, 0.5, 10, 10, quotedAt, "RELISTED-CALL-60000")]));
+        await chain.ApplyDeskVolatilityMarksAsync(1, 0, 7);
+        await marked;
+        var newStrike = new ListedOption(Guid.NewGuid(), OptionRight.Call, 65_000);
+        ListedChainsForTests.Shared.List(new OptionChain(chainKey, [call, put, newStrike], OptionChain.DefaultExpiryCutoff));
+        var relisted = NextUpdateMatchingAsync(watcher, update => update.Values.OptionCount == 3);
+
+        await chain.RefreshListedChainAsync();
+
+        var update = await relisted;
+        update.SpotPrice.ShouldBe(60_000);
+        update.PricingParametersVersion.ShouldBe(2);
+        update.DeskMarksVersion.ShouldBe(7);
+        BidOf(update, call.OptionId).ShouldBe(3_600);
+        update.Values.TheoreticalValues[update.Values.IndexOf(newStrike.OptionId)].ShouldBeGreaterThan(0);
+        (await chain.DescribePricingInputsAsync())!.ParametersVolatility.ShouldBe(0.7);
+    }
+
+    [Fact]
+    public async Task A_chain_activated_after_the_desk_marked_its_expiry_is_valued_with_those_marks()
+    {
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
+        var chainKey = ListChain("MARKEDFIRST", expiry);
+        var marks = fixture.Cluster.GrainFactory.GetGrain<IDeskVolatilityMarksGrain>("MARKEDFIRST");
+        await marks.ChangeAsync(expiry, 2, -1, 0, "alice");
+        var markedVersion = (await marks.DescribeAsync(expiry)).Version;
+        var chain = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(chainKey);
+        await using var watcher = chain.WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        var valued = NextUpdateMatchingAsync(watcher, update => update.SpotPrice == 60_000);
+
+        await chain.QuoteSpotAsync(60_000, TestClock.Current.GetUtcNow());
+
+        markedVersion.ShouldBeGreaterThan(0);
+        (await valued).DeskMarksVersion.ShouldBe(markedVersion);
+    }
+
+    [Fact]
+    public async Task A_chain_whose_last_watcher_left_lets_go_of_its_state_and_starts_again_from_the_listing()
+    {
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
+        var chain = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(ListChain("LEFTALONE", expiry));
+        var firstWatcher = chain.WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        var secondWatcher = chain.WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        var revised = NextUpdateMatchingAsync(firstWatcher, update => update.PricingParametersVersion == 2);
+        var revisedForTheSecond = NextUpdateMatchingAsync(secondWatcher, update => update.PricingParametersVersion == 2);
+        await chain.QuoteSpotAsync(60_000, TestClock.Current.GetUtcNow());
+        await chain.ApplyPricingParametersAsync(new UnderlyingPricingParametersUpdate(0.7, 0.05, 0, Version: 2));
+        await revised;
+        await revisedForTheSecond;
+
+        await firstWatcher.DisposeAsync();
+        (await chain.DescribePricingInputsAsync())!.ParametersVersion.ShouldBe(2);
+        await secondWatcher.DisposeAsync();
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        while (await chain.DescribePricingInputsAsync() is { ParametersVersion: 2 })
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token);
+        }
+    }
+
+    private static double BidOf(OptionChainTheoreticalValuesUpdate update, Guid optionId) =>
+        update.Values.BidPrices[update.Values.IndexOf(optionId)];
 }

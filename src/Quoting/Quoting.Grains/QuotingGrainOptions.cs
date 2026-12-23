@@ -26,6 +26,8 @@ public sealed class QuotingGrainOptions
 
     public TimeSpan HedgeSliceInterval { get; set; } = TimeSpan.FromSeconds(10);
 
+    public TimeSpan ParentOrderChildInterval { get; set; } = TimeSpan.FromSeconds(1);
+
     public AbsenceWatch AbsenceWatch => new(TraderAbsenceTimeout, TraderAbsenceWarning);
 
     public decimal MaximumQuantity { get; set; } = 1_000m;

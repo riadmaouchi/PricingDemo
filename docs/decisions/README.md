@@ -57,3 +57,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0051](0051-views-and-chains-have-addresses-through-wouter.md) | Views and chains have addresses, through wouter | Accepted |
 | [0052](0052-a-hedge-worked-over-time-is-a-parent-order-grain.md) | A hedge worked over time is a parent order grain beside the desk | Accepted |
 | [0053](0053-the-market-is-kept-in-a-market-history-context-on-timescaledb.md) | The market is kept, in a market history context on TimescaleDB | Accepted |
+| [0054](0054-the-market-history-is-archived-in-parquet.md) | The market history is archived and replayed in Parquet | Accepted |

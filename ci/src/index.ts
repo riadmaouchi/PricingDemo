@@ -1,5 +1,5 @@
 import { argument, type Container, type Directory, dag, type File, func, object, type Platform, ReturnType, type Secret, type Service, type Socket } from "@dagger.io/dagger";
-import { findingsByFile, inspectedFilesOf, verdictOf } from "./codeInspection.js";
+import { findingsByFile, generatedSources, inspectedFilesOf, verdictOf } from "./codeInspection.js";
 import { discoveredTests, inPool, testCountOf } from "./testPool.js";
 import { mergedSarif } from "./sarifReports.js";
 import {
@@ -603,7 +603,7 @@ export class PricingPlatform {
     return this.compiledWorkspace()
       .withExec([
         "dotnet", "jb", "inspectcode", "PricingDemo.slnx", "--no-build", "--properties:Configuration=Release", "--severity=WARNING", "--format=Sarif",
-        "--output=/workspace/inspection.sarif", ...(inspected ? [`--include=${inspected.join(";")}`] : []),
+        "--output=/workspace/inspection.sarif", `--exclude=${generatedSources.join(";")}`, ...(inspected ? [`--include=${inspected.join(";")}`] : []),
       ])
       .file("/workspace/inspection.sarif");
   }

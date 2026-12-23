@@ -88,7 +88,7 @@ description = "Inspect the solution with the ReSharper engine Rider uses and fai
 run = [
   "dotnet tool restore",
   "dotnet build PricingDemo.slnx --nologo -v quiet",
-  "mkdir -p .local/inspection && dotnet jb inspectcode PricingDemo.slnx --no-build --severity=WARNING --format=Sarif --output=.local/inspection/report.sarif",
+  "mkdir -p .local/inspection && dotnet jb inspectcode PricingDemo.slnx --no-build --severity=WARNING --format=Sarif --output=.local/inspection/report.sarif --exclude='**/obj/**;**/*.g.cs;**/*.Designer.cs;**/*.generated.cs;**/Persistence/Migrations/*.cs'",
   "node ci/cli/inspectCode.ts .local/inspection/report.sarif eng/code-inspection-baseline.json ${usage_record:+--record}",
 ]
 usage = 'flag "--record" help="write the findings as the new baseline"'

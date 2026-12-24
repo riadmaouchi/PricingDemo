@@ -1,0 +1,28 @@
+brokers:
+  nats: false
+  redpanda: false
+orleansMembership:
+  enabled: false
+  connectionSecret: not-used-on-premises
+deskState:
+  enabled: false
+  connectionSecret: not-used-on-premises
+referenceData:
+  enabled: false
+postgres:
+  cloudNativePg:
+    enabled: false
+identity:
+  deployKeycloak: false
+gatewayApi:
+  enabled: false
+services:
+  instrumentsApi: { enabled: false }
+  pricingParametersApi: { enabled: false }
+  positionsApi: { enabled: false }
+  requestHistoryApi: { enabled: false }
+  marketHistoryRecorder: { enabled: false }
+  pricingSilo: { enabled: false }
+  gateway: { enabled: false }
+  gatewayClient: { enabled: false }
+  web: { enabled: false }

@@ -741,7 +741,7 @@ export class PricingPlatform {
     const placed = ["environment=staging", "location=francecentral", "nameSuffix=abc12"];
     const identifier = "00000000-0000-0000-0000-000000000000";
     const checked = await Promise.all([
-      this.azureChartChecks("azure-cluster", [...placed, "kubernetesVersion=v1.34.0", "apiServerAuthorizedRanges={203.0.113.10/32}"]),
+      this.azureChartChecks("azure-cluster", [...placed, "kubernetesVersion=v1.34.0", "apiServerAuthorizedRanges={203.0.113.10/32}", "premisesLink.enabled=true"]),
       this.azureChartChecks("azure-foundations", [...placed, `subscriptionId=${identifier}`, `tenantId=${identifier}`, "clusterOidcIssuer=https://issuer.example.com/", "frontDoor.enabled=true", "frontDoor.hosts.desk=pricing.example.com"]),
       this.azureChartChecks("azure-monitoring", [...placed, `subscriptionId=${identifier}`, "clusterOidcIssuer=https://issuer.example.com/"]),
     ]);

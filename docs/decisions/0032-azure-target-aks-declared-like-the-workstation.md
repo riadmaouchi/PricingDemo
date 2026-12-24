@@ -40,4 +40,6 @@
 - Front Door has no health probe, unlike what was planned above: each host has a single origin, so a probe could send its traffic nowhere else and would only add load from every edge location.
 - The identity of the cluster may manage the network of the whole resource group, not only of the virtual network: it creates the Private Link Service there.
 - Grafana stays in the cluster: Azure Service Operator 2.23 declares no Azure Managed Grafana, and a resource created by hand would escape git. Prometheus stays with it, evaluates the alert rules of the chart unchanged, and writes its samples to the Azure Monitor workspace.
-- Not written yet: the Entra ID settings of the charts and the link to the premises.
+- The feeders on premises publish straight to Event Hubs, with the edge of decision 0013 off. The edge needs a broker on premises and something to relay it to Azure, and sharing feeds needs the instruments, a token and a Valkey: none is worth running before the link is measured. The cost is two copies of each change on the link instead of one; pricing already drops the second.
+- The link is a VPN gateway with two active instances. Its connection and the description of the premises are created with `az`, since Azure Service Operator 2.23 offers neither. ExpressRoute is not written: its circuit is ordered from a provider first.
+- Not written yet: the Entra ID settings of the charts.

@@ -1,0 +1,36 @@
+suite: feeders on premises
+release:
+  name: pricing-platform
+  namespace: pricing
+values:
+  - ../feeders-only-values.yaml
+set:
+  messaging.transport: EventHubs
+  messaging.eventHubs.connectionStringSecret: azure-event-hubs-on-premises-feeders
+  messaging.eventHubs.kafkaEndpoint: pricing-stagi-abc12.servicebus.windows.net:9093
+tests:
+  - it: runs both feeders and publishes to Azure with the key that only sends
+    template: templates/deployments.yaml
+    asserts:
+      - hasDocuments: { count: 1 }
+      - equal: { path: metadata.name, value: market-data-feeder }
+      - equal: { path: spec.replicas, value: 2 }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__messaging
+            valueFrom:
+              secretKeyRef:
+                name: azure-event-hubs-on-premises-feeders
+                key: connection-string
+  - it: generates no secret, since nothing on premises reads one
+    template: templates/cluster-generated-secrets.yaml
+    asserts:
+      - hasDocuments: { count: 0 }
+  - it: installs no database, identity provider nor public entry
+    templates:
+      - templates/keycloak.yaml
+      - templates/gateway-api.yaml
+      - templates/database-migrations.yaml
+    asserts:
+      - hasDocuments: { count: 0 }

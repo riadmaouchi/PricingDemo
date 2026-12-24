@@ -299,6 +299,35 @@ helmfile --file deploy/azure-cluster.helmfile.yaml.gotmpl --environment staging 
 
 Once the cluster runs, two variables of the foundations are read in the management cluster, in the ConfigMaps `<name>-oidc-issuer` (`issuer`, for `AZURE_CLUSTER_OIDC_ISSUER`) and `<name>-platform-operator` (`client-id`, for `AZURE_CLIENT_ID`).
 
+### Feeders on premises
+
+`azurePremisesLink: true` keeps the market data feeders next to the venues: Azure runs no feeder, and the `azure-cluster` chart opens a VPN gateway (two active instances) and a DNS resolver that gives the premises the private address of Event Hubs. Rendered and checked, never applied.
+
+Set the flag on both deployments (`--state-values-set azurePremisesLink=true`), then:
+
+1. Read the two addresses of the gateway in the ConfigMap `<name>-premises-link` of the management cluster (`first-address`, `second-address`) and configure the VPN device of the premises with them.
+2. Declare the premises. The Azure operator offers neither of these two resources, so this is the one step outside git:
+
+   ```bash
+   az network local-gateway create --resource-group "$NAME" --name premises \
+     --gateway-ip-address "$PREMISES_PUBLIC_ADDRESS" --local-address-prefixes "$PREMISES_ADDRESS_RANGE"
+   az network vpn-connection create --resource-group "$NAME" --name premises \
+     --vnet-gateway1 "$NAME-premises" --local-gateway2 premises --shared-key "$PREMISES_VPN_SHARED_KEY"
+   ```
+
+   `NAME` is `pricing-<environment, 5 letters>-<AZURE_NAME_SUFFIX>`. The range of the premises must not overlap `10.40.0.0/16`, `10.41.0.0/16` nor `10.244.0.0/16`.
+3. On the DNS server of the premises, forward `servicebus.windows.net` to `10.40.67.4` (`premisesLink.dnsResolverAddress`).
+4. Copy the Secret `azure-event-hubs-on-premises-feeders`, written by the operator in the `pricing` namespace of AKS, to the `pricing` namespace of the cluster on premises. Its key may send and never read.
+5. Install the feeders there, with the same `AZURE_NAME_SUFFIX`:
+
+   ```bash
+   helmfile --file deploy/premises.helmfile.yaml.gotmpl --environment staging apply
+   ```
+
+`PREMISES_OTLP_HOST` names the collector that receives their telemetry, by default the one of the platform in the `monitoring` namespace.
+
+The feeders need nothing else from Azure: each one relays every configured underlying (`sharing.enabled: false`), so they read neither the instruments nor the feed claims.
+
 ## Autoscaling
 
 | Key | Default | Effect |

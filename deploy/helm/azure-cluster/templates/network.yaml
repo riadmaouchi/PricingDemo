@@ -25,4 +25,9 @@ spec:
   {{- if eq $subnet "privateLinkServices" }}
   privateLinkServiceNetworkPolicies: Disabled
   {{- end }}
+  {{- if eq $subnet "dnsResolver" }}
+  delegations:
+    - name: dns-resolver
+      serviceName: Microsoft.Network/dnsResolvers
+  {{- end }}
 {{- end }}

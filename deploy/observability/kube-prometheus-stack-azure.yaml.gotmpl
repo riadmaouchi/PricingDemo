@@ -1,0 +1,24 @@
+{{- $url := env "AZURE_METRICS_INGESTION_URL" }}
+{{- $writer := env "AZURE_METRICS_WRITER_CLIENT_ID" }}
+{{- if ne (empty $url) (empty $writer) }}
+{{- fail "AZURE_METRICS_INGESTION_URL and AZURE_METRICS_WRITER_CLIENT_ID go together" }}
+{{- end }}
+{{- if $url }}
+prometheus:
+  serviceAccount:
+    annotations:
+      azure.workload.identity/client-id: {{ $writer | quote }}
+  prometheusSpec:
+    podMetadata:
+      labels:
+        azure.workload.identity/use: "true"
+    remoteWrite:
+      - url: {{ $url | quote }}
+        azureAd:
+          cloud: AzurePublic
+          workloadIdentity:
+            clientId: {{ $writer | quote }}
+            tenantId: {{ requiredEnv "AZURE_TENANT_ID" | quote }}
+{{- else }}
+{}
+{{- end }}

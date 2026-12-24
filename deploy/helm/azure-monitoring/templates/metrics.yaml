@@ -1,0 +1,105 @@
+{{- $name := include "azure-monitoring.name" . }}
+{{- $location := include "azure-monitoring.location" . }}
+{{- $writer := printf "%s-metrics-writer" $name }}
+apiVersion: monitor.azure.com/v1api20230403
+kind: Account
+metadata:
+  {{- include "azure-monitoring.metadata" (dict "name" $name "root" $ "keptWhenRemoved" true) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    armId: {{ include "azure-monitoring.resourceGroup" . }}
+---
+apiVersion: insights.azure.com/v1api20240311
+kind: DataCollectionEndpoint
+metadata:
+  {{- include "azure-monitoring.metadata" (dict "name" $name "root" $) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    armId: {{ include "azure-monitoring.resourceGroup" . }}
+  networkAcls:
+    publicNetworkAccess: Enabled
+  operatorSpec:
+    configMapExpressions:
+      - name: azure-metrics-endpoint
+        key: endpoint
+        value: self.status.metricsIngestion.endpoint
+---
+apiVersion: insights.azure.com/v1api20240311
+kind: DataCollectionRule
+metadata:
+  {{- include "azure-monitoring.metadata" (dict "name" $name "root" $) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    armId: {{ include "azure-monitoring.resourceGroup" . }}
+  dataCollectionEndpointReference:
+    group: insights.azure.com
+    kind: DataCollectionEndpoint
+    name: {{ $name }}
+  dataSources:
+    prometheusForwarder:
+      - name: prometheus
+        streams: [Microsoft-PrometheusMetrics]
+  destinations:
+    monitoringAccounts:
+      - name: workspace
+        accountResourceReference:
+          group: monitor.azure.com
+          kind: Account
+          name: {{ $name }}
+  dataFlows:
+    - streams: [Microsoft-PrometheusMetrics]
+      destinations: [workspace]
+  operatorSpec:
+    configMapExpressions:
+      - name: azure-metrics-rule
+        key: immutable-id
+        value: self.status.immutableId
+---
+apiVersion: managedidentity.azure.com/v1api20230131
+kind: UserAssignedIdentity
+metadata:
+  {{- include "azure-monitoring.metadata" (dict "name" $writer "root" $) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    armId: {{ include "azure-monitoring.resourceGroup" . }}
+  operatorSpec:
+    configMaps:
+      principalId:
+        name: azure-metrics-writer
+        key: principal-id
+      clientId:
+        name: azure-metrics-writer
+        key: client-id
+---
+apiVersion: managedidentity.azure.com/v1api20230131
+kind: FederatedIdentityCredential
+metadata:
+  {{- include "azure-monitoring.metadata" (dict "name" $writer "root" $) | nindent 2 }}
+spec:
+  azureName: prometheus
+  owner:
+    name: {{ $writer }}
+  issuer: {{ required "clusterOidcIssuer is required (AZURE_CLUSTER_OIDC_ISSUER)" .Values.clusterOidcIssuer }}
+  subject: system:serviceaccount:{{ .Release.Namespace }}:{{ .Values.prometheusServiceAccount }}
+  audiences:
+    - api://AzureADTokenExchange
+---
+apiVersion: authorization.azure.com/v20220401
+kind: RoleAssignment
+metadata:
+  {{- include "azure-monitoring.metadata" (dict "name" $writer "root" $) | nindent 2 }}
+spec:
+  owner:
+    group: insights.azure.com
+    kind: DataCollectionRule
+    name: {{ $name }}
+  principalType: ServicePrincipal
+  principalIdFromConfig:
+    name: azure-metrics-writer
+    key: principal-id
+  roleDefinitionReference:
+    wellKnownName: Monitoring Metrics Publisher

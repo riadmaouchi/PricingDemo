@@ -1,7 +1,7 @@
 using System.Diagnostics.Metrics;
 using System.Net;
-using Anthropic.Exceptions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using Pricing.Contracts;
@@ -47,7 +47,8 @@ public sealed class ClaudeDeskAssistantTests : IDisposable
             DeskReadingFunctions.Over(new DeskReadings(grains, time)),
             options,
             new TraderAgentMetrics(metering.GetRequiredService<IMeterFactory>()),
-            time);
+            time,
+            NullLogger<ClaudeDeskAssistant>.Instance);
         var limits = options.ToLimits() with { DailyTokens = new DailyTokenCeiling(dailyTokens) };
         var turn = new AssistantTurn("ada", TraderQuestion.From(question)!, conversation, new QuestionBudget("ada", new DateOnly(2026, 12, 24), limits, ledger));
         return await assistant.AnswerAsync(turn, cancellationToken ?? TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken);
@@ -188,11 +189,11 @@ public sealed class ClaudeDeskAssistantTests : IDisposable
     }
 
     [Fact]
-    public async Task A_request_the_model_refused_before_answering_costs_nothing()
+    public async Task A_request_the_model_refused_before_answering_is_told_and_costs_nothing()
     {
         foundry.Refuses(HttpStatusCode.BadRequest);
 
-        await Should.ThrowAsync<AnthropicApiException>(() => AskAsync("hello"));
+        (await AskAsync("hello")).ShouldBe([new AssistantFinished(AnswerEnding.ModelUnavailable, null)]);
 
         ledger.Spent.ShouldBe(0);
     }

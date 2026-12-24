@@ -137,7 +137,7 @@ Limits are held per pod, a deliberate approximation ([decision 0005](decisions/0
 
 ## Trader agent
 
-The assistant of [decision 0033](decisions/0033-one-trader-agent-per-trader-in-our-own-host.md). The settings exist; no service hosts them yet, so nothing calls a model.
+The assistant of [decision 0033](decisions/0033-one-trader-agent-per-trader-in-our-own-host.md). Read by `TraderAgent.Api`, which no environment deploys yet.
 
 | Key | Default | Effect |
 |---|---|---|

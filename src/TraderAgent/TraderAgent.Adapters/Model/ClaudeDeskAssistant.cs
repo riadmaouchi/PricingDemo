@@ -3,15 +3,23 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Anthropic.Exceptions;
 using Anthropic.Models.Beta.Messages;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
 using TraderAgent.Adapters.Readings;
 using TraderAgent.UseCases;
 
 namespace TraderAgent.Adapters.Model;
 
-public sealed class ClaudeDeskAssistant(IChatClient model, IReadOnlyList<AIFunction> readings, TraderAgentOptions options, TraderAgentMetrics metrics, TimeProvider timeProvider) : IDeskAssistant
+public sealed partial class ClaudeDeskAssistant(
+    IChatClient model,
+    IReadOnlyList<AIFunction> readings,
+    TraderAgentOptions options,
+    TraderAgentMetrics metrics,
+    TimeProvider timeProvider,
+    ILogger<ClaudeDeskAssistant> logger) : IDeskAssistant
 {
     private readonly string agentRevision = RevisionOf(options.Model, readings);
 
@@ -41,6 +49,12 @@ public sealed class ClaudeDeskAssistant(IChatClient model, IReadOnlyList<AIFunct
                 refusal = refused.Ending;
                 continue;
             }
+            catch (Exception exception) when (exception is AnthropicException or HttpRequestException or IOException)
+            {
+                LogModelUnavailable(exception, options.Model);
+                refusal = AnswerEnding.ModelUnavailable;
+                continue;
+            }
 
             lastFinish = updates.Current.FinishReason ?? lastFinish;
             foreach (var step in StepsOf(updates.Current))
@@ -56,6 +70,9 @@ public sealed class ClaudeDeskAssistant(IChatClient model, IReadOnlyList<AIFunct
                 ? new KeptConversation(agentRevision, await agent.SerializeSessionAsync(session, cancellationToken: cancellationToken)).ToString()
                 : null);
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The model {Model} could not answer a trader")]
+    private partial void LogModelUnavailable(Exception exception, string model);
 
     private ChatMessage AskedNow(AssistantTurn turn) =>
         new(ChatRole.User, string.Create(CultureInfo.InvariantCulture, $"[{timeProvider.GetUtcNow():yyyy-MM-ddTHH:mm:ssZ}] {turn.Question.Text}"));

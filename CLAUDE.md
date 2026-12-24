@@ -43,7 +43,7 @@ A context reaches another context only through its `Contracts`.
 | Positions | `Positions.Api` | Desk positions booked from `TradeExecuted` (durable, competing, idempotent by trade id), PostgreSQL schema `positions`, REST `positions.read` |
 | MarketHistory | `MarketHistory.Recorder` | Every venue spot tick, every traded second of a venue (the larger volume of the two feeders kept) and one sample per option, venue and second, recorded as published (competing, duplicates of A/B feeders kept once) into TimescaleDB hypertables, schema `market_history`; gRPC readings `market-history.read` (ticks of a period, time-weighted price), at most a month per reading, which the hedge order reads for its benchmark when `InternalServices:MarketHistoryGrpc` is set, keeping its own samples otherwise (decision 0053) |
 | Gateway | `Gateway` | BFF: OIDC cookie session, YARP to APIs with the user token, SignalR snapshot/delta streams |
-| TraderAgent | none yet | Read-only assistant of one trader over Claude on Microsoft Foundry (decision 0033): the question, its limits and its readings; off by default, its host and its cockpit panel come next |
+| TraderAgent | `TraderAgent.Api` | Read-only assistant of one trader over Claude on Microsoft Foundry (decision 0033): the question, its limits, its readings, the answer streamed as server-sent events; off by default, not deployed yet (chart, gateway route and cockpit panel come next) |
 | Desk UI | `web` | React desk showing option chains |
 | Desktop cockpit | `desktop` | Tauri 2 shell around the web cockpit (decision 0056): the desk host it may load, where navigation goes, the commands the page may reach (`shell-rules`); the Tauri application wires them (`app`, `PRICING_DESK_HOST`, `PRICING_SIGN_IN_HOST`) |
 

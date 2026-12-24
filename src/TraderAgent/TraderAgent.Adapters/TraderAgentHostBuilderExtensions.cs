@@ -1,6 +1,7 @@
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 using TraderAgent.Adapters.DeskState;
@@ -36,7 +37,8 @@ public static class TraderAgentHostBuilderExtensions
             DeskReadingFunctions.Over(services.GetRequiredService<DeskReadings>()),
             services.GetRequiredService<TraderAgentOptions>(),
             services.GetRequiredService<TraderAgentMetrics>(),
-            services.GetRequiredService<TimeProvider>()));
+            services.GetRequiredService<TimeProvider>(),
+            services.GetRequiredService<ILogger<ClaudeDeskAssistant>>()));
         builder.Services.AddSingleton<AnswerTrader>();
     }
 

@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package pricing.market_news.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "MarketNews.Contracts.Grpc";
+
+service EconomicCalendarService {
+  rpc ListScheduledEvents(ListScheduledEventsRequest) returns (ListScheduledEventsResponse);
+}
+
+message ListScheduledEventsRequest {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp before = 2;
+}
+
+message ListScheduledEventsResponse {
+  repeated ScheduledEvent events = 1;
+}
+
+message ScheduledEvent {
+  string kind = 1;
+  google.protobuf.Timestamp scheduled_at = 2;
+}

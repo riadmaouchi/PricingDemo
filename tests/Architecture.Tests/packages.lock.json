@@ -1496,11 +1496,21 @@
         "type": "Project",
         "dependencies": {
           "DatabaseMigrations": "[1.0.0, )",
+          "Grpc.AspNetCore": "[2.85.0, )",
+          "Grpc.AspNetCore.HealthChecks": "[2.85.0, )",
           "HttpApiConventions": "[1.0.0, )",
           "MarketNews.Adapters": "[1.0.0, )",
+          "MarketNews.Contracts": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
           "Scalar.AspNetCore": "[3.5.0, )",
           "ServiceDefaults": "[1.0.0, )"
+        }
+      },
+      "marketnews.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
         }
       },
       "marketnews.entities": {
@@ -1611,6 +1621,7 @@
           "InternalServices": "[1.0.0, )",
           "MarketData.Contracts": "[1.0.0, )",
           "MarketHistory.Contracts": "[1.0.0, )",
+          "MarketNews.Contracts": "[1.0.0, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
           "Pricing.Grains": "[1.0.0, )",
           "PricingParameters.Contracts": "[1.0.0, )"
@@ -1703,6 +1714,7 @@
         "dependencies": {
           "InternalServices": "[1.0.0, )",
           "MarketHistory.Contracts": "[1.0.0, )",
+          "MarketNews.Contracts": "[1.0.0, )",
           "Quoting.UseCases": "[1.0.0, )"
         }
       },
@@ -1730,6 +1742,7 @@
         "type": "Project",
         "dependencies": {
           "MarketHistory.Contracts": "[1.0.0, )",
+          "MarketNews.Contracts": "[1.0.0, )",
           "Microsoft.Orleans.Journaling": "[10.4.2-alpha.1, )",
           "Microsoft.Orleans.Reminders": "[10.4.2, )",
           "Microsoft.Orleans.Runtime": "[10.4.2, )",

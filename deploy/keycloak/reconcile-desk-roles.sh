@@ -48,7 +48,7 @@ gateway_client="$(keycloak_admin get clients -r "${realm}" -q clientId="${gatewa
 keycloak_admin update "clients/${gateway_client}/default-client-scopes/${scope_id}" -r "${realm}" >/dev/null
 
 api_scopes=(positions.read:positions-api request-history.read:request-history-api request-history.read-own:request-history-api market-history.read:market-history-recorder trader-agent.ask:trader-agent-api market-news.read:market-news-api backtests.run:quoting-backtester)
-engine_scopes=(market-history.read)
+engine_scopes=(market-history.read market-news.read)
 engine_client="$(keycloak_admin get clients -r "${realm}" -q clientId="${engine_client_id}" --fields id --format csv --noquotes)"
 for api_scope in "${api_scopes[@]}"; do
   scope_name="${api_scope%%:*}"

@@ -1,4 +1,4 @@
-suite: The market news service owns its database, is read only by the cockpit and works without a FRED key
+suite: The market news service owns its database, is read by the cockpit and the pricing engine and works without a FRED key
 templates:
   - templates/deployments.yaml
   - templates/postgres.yaml
@@ -24,6 +24,23 @@ tests:
       - notContains:
           path: spec.template.spec.containers[0].env
           content: { name: Messaging__Transport }
+          any: true
+  - it: gives the pricing engine the address of the economic calendar
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: pricing-silo }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: InternalServices__MarketNewsGrpc, value: "dns:///market-news-api-grpc:8081" }
+  - it: leaves the pricing engine without that address when the news are turned off
+    template: templates/deployments.yaml
+    set:
+      services.marketNewsApi.enabled: false
+    documentSelector: { path: metadata.name, value: pricing-silo }
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: InternalServices__MarketNewsGrpc }
           any: true
   - it: gives the FRED key to no other service
     template: templates/deployments.yaml
@@ -91,14 +108,14 @@ tests:
           path: spec.template.spec.containers[0].env
           content: { name: MESSAGING_PASSWORD }
           any: true
-  - it: lets only the gateway of the cockpit read the news, and only the service reach its pooler
+  - it: lets only the gateway of the cockpit and the pricing engine read the news, and only the service reach its pooler
     template: templates/network-policies.yaml
     set:
       services.gatewayClient.enabled: true
     asserts:
       - equal:
           path: spec.ingress[0].from
-          value: [{ podSelector: { matchLabels: { app.kubernetes.io/name: gateway } } }]
+          value: [{ podSelector: { matchLabels: { app.kubernetes.io/name: gateway } } }, { podSelector: { matchLabels: { app.kubernetes.io/name: pricing-silo } } }]
         documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-market-news-api }
       - equal:
           path: spec.ingress[0].from

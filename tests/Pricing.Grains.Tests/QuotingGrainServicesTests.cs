@@ -2,12 +2,15 @@ using System.Reflection;
 using MarketHistory.Contracts.Grpc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Pricing.Contracts;
 using Quoting.Adapters;
+using Quoting.Entities;
 using Quoting.Grains;
+using Quoting.UseCases;
 
 namespace Pricing.Grains.Tests;
 
@@ -43,6 +46,17 @@ public sealed class QuotingGrainServicesTests
         services.GetRequiredService<IHedgeVenue>().ShouldBeOfType<SimulatedHedgeVenue>();
         services.GetRequiredService<RecordedMarketBenchmarks>().ShouldNotBeNull();
         services.GetRequiredKeyedService<TimeProvider>(MarketClock.Key).ShouldBeSameAs(services.GetRequiredService<TimeProvider>());
+    }
+
+    [Fact]
+    public void The_silo_follows_the_economic_events_and_refuses_a_window_beyond_two_hours()
+    {
+        using var services = ServicesWith(new ConfigurationBuilder().Build());
+        using var tooWide = ServicesWith(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Quoting:WideningAfterAnEvent"] = "02:00:01" }).Build());
+
+        services.GetServices<IHostedService>().ShouldContain(hosted => ReferenceEquals(hosted, services.GetRequiredService<IEconomicEventSchedule>()));
+        services.GetRequiredService<IOptions<QuotingGrainOptions>>().Value.EventWindow.ShouldBe(EconomicEventWindow.Default);
+        Should.Throw<OptionsValidationException>(() => tooWide.GetRequiredService<IOptions<QuotingGrainOptions>>().Value);
     }
 
     [Fact]

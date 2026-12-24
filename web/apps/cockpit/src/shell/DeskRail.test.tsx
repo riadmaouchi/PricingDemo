@@ -17,29 +17,30 @@ describe("rail of the desk views", () => {
         .map((tab) => tab.textContent),
     ).toEqual(
       [
-        "chainView",
-        "workspacesView",
-        "quoteRequestsView",
-        "positionsView",
-        "sheetsView",
-        "parametersView",
-        "marketsView",
-        "referentialView",
-      ].map((label) => i18next.t(`topBar.${label}`)),
+        "chain",
+        "workspaces",
+        "quoteRequests",
+        "positions",
+        "sheets",
+        "parameters",
+        "news",
+        "markets",
+        "instruments",
+      ].map((label) => i18next.t(`deskViews.${label}`)),
     );
     expect(
       viewTabs()
         .getAllByRole("radio")
         .every((tab) => tab.querySelector("svg[aria-hidden='true']")),
     ).toBe(true);
-    expect(viewTabs().getByRole("radio", { name: i18next.t("topBar.chainView") })).toHaveAttribute(
+    expect(viewTabs().getByRole("radio", { name: i18next.t("deskViews.chain") })).toHaveAttribute(
       "aria-checked",
       "true",
     );
 
-    fireEvent.click(viewTabs().getByRole("radio", { name: i18next.t("topBar.marketsView") }));
+    fireEvent.click(viewTabs().getByRole("radio", { name: i18next.t("deskViews.markets") }));
     expect(onViewChange).toHaveBeenCalledWith("markets");
-    fireEvent.click(viewTabs().getByRole("radio", { name: i18next.t("topBar.chainView") }));
+    fireEvent.click(viewTabs().getByRole("radio", { name: i18next.t("deskViews.chain") }));
     expect(onViewChange).toHaveBeenCalledTimes(1);
   });
 
@@ -51,7 +52,7 @@ describe("rail of the desk views", () => {
       viewTabs()
         .getAllByRole("radio")
         .map((tab) => tab.textContent),
-    ).toEqual(["chainView", "marketsView", "referentialView"].map((label) => i18next.t(`topBar.${label}`)));
-    expect(traderOnlyViews).toEqual(["workspaces", "quoteRequests", "positions", "sheets", "parameters"]);
+    ).toEqual(["chain", "markets", "instruments"].map((label) => i18next.t(`deskViews.${label}`)));
+    expect(traderOnlyViews).toEqual(["workspaces", "quoteRequests", "positions", "sheets", "parameters", "news"]);
   });
 });

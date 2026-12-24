@@ -2,7 +2,16 @@ import { en, fr } from "@pricing/desk-kit/i18n/messages";
 import { cockpitMessages } from "./cockpitMessages";
 import { cockpitViewMessages } from "./cockpitViewMessages";
 
-const viewGroups = ["parametersView", "blotter", "positions", "sheets", "riskStrip", "autoPricingRules"];
+const viewGroups = [
+  "parametersView",
+  "blotter",
+  "positions",
+  "sheets",
+  "riskStrip",
+  "autoPricingRules",
+  "news",
+  "economicEvents",
+];
 
 describe("messages of each page", () => {
   it("keeps the texts of the desk views out of the messages the client site loads", () => {

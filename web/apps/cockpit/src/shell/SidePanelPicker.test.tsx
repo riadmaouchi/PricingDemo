@@ -16,9 +16,9 @@ describe("side panel", () => {
         .map((option) => option.textContent),
     ).toEqual([
       i18next.t("panels.none"),
-      i18next.t("topBar.sheetsView"),
-      i18next.t("topBar.quoteRequestsView"),
-      i18next.t("topBar.positionsView"),
+      i18next.t("deskViews.sheets"),
+      i18next.t("deskViews.quoteRequests"),
+      i18next.t("deskViews.positions"),
     ]);
     fireEvent.change(picker, { target: { value: "sheets" } });
 

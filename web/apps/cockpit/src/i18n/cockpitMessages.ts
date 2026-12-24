@@ -141,6 +141,18 @@ const cockpitMessageTree = {
       },
     },
   },
+  deskViews: {
+    chain: { fr: "Chaîne d'options", en: "Option chain" },
+    workspaces: { fr: "Espaces", en: "Workspaces" },
+    trades: { fr: "Mes trades", en: "My trades" },
+    quoteRequests: { fr: "Demandes de prix", en: "Requests for stream" },
+    positions: { fr: "Positions", en: "Positions" },
+    sheets: { fr: "Feuilles", en: "Sheets" },
+    parameters: { fr: "Paramètres et marks", en: "Parameters and marks" },
+    news: { fr: "Actualités", en: "News" },
+    markets: { fr: "Marchés", en: "Markets" },
+    instruments: { fr: "Référentiel", en: "Referential" },
+  },
   palette: {
     title: { fr: "Palette de commandes", en: "Command palette" },
     hint: {

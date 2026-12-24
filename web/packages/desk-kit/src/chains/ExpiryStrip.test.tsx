@@ -58,6 +58,31 @@ describe("the expiry strip", () => {
     expect(onSelect).toHaveBeenCalledWith("2026-11-28");
   });
 
+  it("marks the expiries that have a note, and only those", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify(["2026-12-04", "2026-12-25", "2027-01-29"]), { status: 200 })),
+    );
+    render(
+      <DeskClockContext value={{ now: () => lateNovember }}>
+        <QueryClientProvider client={new QueryClient()}>
+          <ExpiryStrip
+            underlyingSymbol="BTC"
+            expiryDate="2026-12-25"
+            onSelect={vi.fn()}
+            noteOf={(expiry, trading) => (expiry === trading[1] ? "Fed · Inflation" : undefined)}
+          />
+        </QueryClientProvider>
+      </DeskClockContext>,
+    );
+
+    const christmas = await screen.findByRole("radio", { name: "25 déc. 26" });
+    expect(christmas).toHaveAttribute("title", "Fed · Inflation");
+    expect(christmas.querySelectorAll(".expiry-tab-event")).toHaveLength(1);
+    expect(document.querySelectorAll(".expiry-tab-event")).toHaveLength(1);
+    expect(screen.getByRole("radio", { name: "04 déc. 26" })).not.toHaveAttribute("title");
+  });
+
   it("says today for the chain expiring this morning, and shows the expired chain being looked at", async () => {
     stripAt(Date.UTC(2026, 10, 28, 6, 0), "2026-11-27");
 

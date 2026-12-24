@@ -1,0 +1,48 @@
+.market-news {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  overflow: auto;
+}
+
+.market-news-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.market-news-section h3 {
+  margin: 0;
+  font-size: var(--type-md);
+}
+
+.market-news-missing {
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-small);
+  background: var(--warning-soft);
+  font-size: var(--type-sm);
+}
+
+.market-news-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--type-sm);
+}
+
+.market-news-title {
+  white-space: normal;
+}
+
+.market-news-link {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.market-news-notice {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}

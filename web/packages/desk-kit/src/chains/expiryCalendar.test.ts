@@ -1,3 +1,4 @@
+import { formattersFor } from "../i18n/deskLanguage";
 import {
   daysToExpiry,
   describeExpiry,
@@ -24,7 +25,7 @@ describe("daysToExpiry", () => {
 
 describe("describeExpiry", () => {
   it("formats the expiry date the way French traders read it", () => {
-    expect(describeExpiry("2026-12-25")).toBe("25 déc. 26");
+    expect(describeExpiry("2026-12-25", formattersFor("fr").expiry)).toBe("25 déc. 26");
   });
 });
 

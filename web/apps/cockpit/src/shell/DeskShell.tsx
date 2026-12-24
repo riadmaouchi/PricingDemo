@@ -30,6 +30,7 @@ import { FavouriteTabs } from "../chains/FavouriteTabs";
 import { isFavourite, useFavouriteChains } from "../chains/favouriteChains";
 import { OptionChainBoard } from "../chains/OptionChainBoard";
 import { useFavouriteSpots } from "../chains/useFavouriteSpots";
+import type { NoteOfExpiry } from "../news/ExpiryEvents";
 import { ChainTabs } from "./ChainTabs";
 import { DeskRail } from "./DeskRail";
 import { deskLocationOf, deskPathOf } from "./deskPaths";
@@ -49,6 +50,7 @@ const ShortcutSheet = lazy(() => import("./ShortcutSheet").then((module) => ({ d
 const DeskAssistant = lazy(() =>
   import("../assistant/DeskAssistant").then((module) => ({ default: module.DeskAssistant })),
 );
+const ExpiryEvents = lazy(() => import("../news/ExpiryEvents").then((module) => ({ default: module.ExpiryEvents })));
 const SmileWidget = lazy(() => import("../workspaces/SmileWidget").then((module) => ({ default: module.SmileWidget })));
 const WorkspaceHost = lazy(() =>
   import("@pricing/desk-kit/workspaces/WorkspaceHost").then((module) => ({ default: module.WorkspaceHost })),
@@ -209,6 +211,15 @@ export function DeskShell({
       }}
     />
   );
+  const expiryStripWith = (noteOf?: NoteOfExpiry) => (
+    <ExpiryStrip
+      underlyingSymbol={selection.underlyingSymbol}
+      expiryDate={selection.expiryDate}
+      onSelect={selectExpiry}
+      onNearestExpiry={openNearestExpiryUnlessChosen}
+      {...(noteOf ? { noteOf } : {})}
+    />
+  );
   return (
     <QuoteTicketsProvider>
       <ChainTopLineContext.Provider value={chainTopLine}>
@@ -263,12 +274,13 @@ export function DeskShell({
                   onOpen={setSelection}
                   onRemove={toggleFavourite}
                 />
-                <ExpiryStrip
-                  underlyingSymbol={selection.underlyingSymbol}
-                  expiryDate={selection.expiryDate}
-                  onSelect={selectExpiry}
-                  onNearestExpiry={openNearestExpiryUnlessChosen}
-                />
+                {arrangesPanels ? (
+                  <Suspense fallback={expiryStripWith()}>
+                    <ExpiryEvents>{expiryStripWith}</ExpiryEvents>
+                  </Suspense>
+                ) : (
+                  expiryStripWith()
+                )}
               </ChainTabs>
             )}
             {shownView === "workspaces" && (

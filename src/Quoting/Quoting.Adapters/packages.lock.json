@@ -382,6 +382,13 @@
           "Grpc.Core.Api": "[2.85.0, )"
         }
       },
+      "marketnews.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
       "messaging": {
         "type": "Project",
         "dependencies": {

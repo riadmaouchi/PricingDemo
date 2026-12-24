@@ -96,10 +96,11 @@ public sealed record AutoPricingRuleMessage(
     double? MaximumAbsoluteDelta,
     string? ClientTier = null,
     int MaximumInventorySkewInTicks = 0,
-    int MaximumVegaSkewInTicks = 0)
+    int MaximumVegaSkewInTicks = 0,
+    int EventWideningInTicks = 0)
 {
     public static AutoPricingRuleMessage Of(AutoPricingRuleLine line) =>
-        new(line.UnderlyingSymbol, line.MinimumQuantity.ToString(CultureInfo.InvariantCulture), line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta, line.ClientTier, line.MaximumInventorySkewInTicks, line.MaximumVegaSkewInTicks);
+        new(line.UnderlyingSymbol, line.MinimumQuantity.ToString(CultureInfo.InvariantCulture), line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta, line.ClientTier, line.MaximumInventorySkewInTicks, line.MaximumVegaSkewInTicks, line.EventWideningInTicks);
 
     public static AutoPricingRuleLine[]? ToLines(AutoPricingRuleMessage?[]? rules)
     {
@@ -116,7 +117,7 @@ public sealed record AutoPricingRuleMessage(
                 return null;
             }
 
-            lines.Add(new AutoPricingRuleLine(rule.UnderlyingSymbol, minimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta, rule.ClientTier, rule.MaximumInventorySkewInTicks, rule.MaximumVegaSkewInTicks));
+            lines.Add(new AutoPricingRuleLine(rule.UnderlyingSymbol, minimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta, rule.ClientTier, rule.MaximumInventorySkewInTicks, rule.MaximumVegaSkewInTicks, rule.EventWideningInTicks));
         }
 
         return [.. lines];

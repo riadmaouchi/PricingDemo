@@ -480,6 +480,7 @@ services:
     withoutMessaging: true
     replicas: 2
     httpPort: 8080
+    grpcPort: 8081
     migrateDatabase: true
     databaseSecret: marketNewsConnectionSecretName
     migrationDatabaseSecret: marketNewsMigrationSecretName

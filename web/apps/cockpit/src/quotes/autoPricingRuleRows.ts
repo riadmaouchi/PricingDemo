@@ -14,9 +14,11 @@ export type AutoPricingRuleRow = {
   maximumAbsoluteDelta: string;
   maximumInventorySkewInTicks: string;
   maximumVegaSkewInTicks: string;
+  eventWideningInTicks: string;
 };
 
 export const maximumInventorySkewInTicks = 20;
+export const maximumEventWideningInTicks = 50;
 
 function textOf(value: number | null, language: DeskLanguage): string {
   if (value === null) {
@@ -38,6 +40,7 @@ export function rowOf(rule: AutoPricingRuleMessage, key: number, language: DeskL
     maximumAbsoluteDelta: textOf(rule.MaximumAbsoluteDelta, language),
     maximumInventorySkewInTicks: String(rule.MaximumInventorySkewInTicks),
     maximumVegaSkewInTicks: String(rule.MaximumVegaSkewInTicks),
+    eventWideningInTicks: String(rule.EventWideningInTicks),
   };
 }
 
@@ -54,6 +57,7 @@ export function emptyRow(key: number): AutoPricingRuleRow {
     maximumAbsoluteDelta: "",
     maximumInventorySkewInTicks: "0",
     maximumVegaSkewInTicks: "0",
+    eventWideningInTicks: "0",
   };
 }
 
@@ -84,6 +88,7 @@ export function ruleMessageOf(row: AutoPricingRuleRow, language: DeskLanguage): 
   const maximumDelta = optionalDeltaOf(row.maximumAbsoluteDelta, language);
   const maximumInventorySkew = wholeTicksOf(row.maximumInventorySkewInTicks);
   const maximumVegaSkew = wholeTicksOf(row.maximumVegaSkewInTicks);
+  const eventWidening = wholeTicksOf(row.eventWideningInTicks);
   if (
     minimumQuantity === null ||
     halfSpread === null ||
@@ -96,7 +101,10 @@ export function ruleMessageOf(row: AutoPricingRuleRow, language: DeskLanguage): 
     maximumInventorySkew > maximumInventorySkewInTicks ||
     maximumVegaSkew === null ||
     maximumVegaSkew < 0 ||
-    maximumVegaSkew > maximumInventorySkewInTicks
+    maximumVegaSkew > maximumInventorySkewInTicks ||
+    eventWidening === null ||
+    eventWidening < 0 ||
+    eventWidening > maximumEventWideningInTicks
   ) {
     return null;
   }
@@ -113,6 +121,7 @@ export function ruleMessageOf(row: AutoPricingRuleRow, language: DeskLanguage): 
     MaximumAbsoluteDelta: maximumDelta,
     MaximumInventorySkewInTicks: maximumInventorySkew,
     MaximumVegaSkewInTicks: maximumVegaSkew,
+    EventWideningInTicks: eventWidening,
   };
 }
 

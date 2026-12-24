@@ -9,6 +9,7 @@ using Orleans.Journaling;
 using Pricing.Contracts;
 using Quoting.Contracts;
 using Quoting.Entities;
+using Quoting.UseCases;
 
 namespace Quoting.Grains;
 
@@ -23,6 +24,7 @@ public sealed partial class QuoteStreamGrain(
     IQuoteRequestJournalRetention journalRetention,
     IOptions<QuotingGrainOptions> options,
     IMessagePublisher publisher,
+    IEconomicEventSchedule economicEvents,
     QuotingMetrics metrics,
     [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
     ILogger<QuoteStreamGrain> logger) : DurableGrain, IQuoteStreamGrain, IRemindable, IDisposable
@@ -78,7 +80,7 @@ public sealed partial class QuoteStreamGrain(
         var rulesOfTheDesk = await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeAutoPricingRulesAsync();
         autoPricingRules = QuoteStreamMapping.ToEntity(rulesOfTheDesk);
         clientTier = rulesOfTheDesk.TierOf(request.ClientId);
-        if (autoPricingRules.PricingFor(stream.Option.UnderlyingSymbol, stream.Quantity, clientTier: clientTier) is var ruled && ruled != AutomaticPricing.Default)
+        if (autoPricingRules.PricingFor(stream.Option.UnderlyingSymbol, stream.Quantity, clientTier: clientTier, isAroundAnEvent: IsAroundAnEvent()) is var ruled && ruled != AutomaticPricing.Default)
         {
             stream.AdjustAutomaticPricing(ruled, timeProvider.GetUtcNow(), AutoPricingRulesAuthor);
         }
@@ -324,15 +326,31 @@ public sealed partial class QuoteStreamGrain(
     private DeskQuotingStatus? deskStatus;
     private DateTimeOffset deskStatusReadAt;
 
-    private void ApplyTheRuleOfItsDelta(QuoteStream followedStream)
+    private bool IsAroundAnEvent() => options.Value.EventWindow.Holds(economicEvents.ScheduledEvents, timeProvider.GetUtcNow());
+
+    private void ApplyTheRuleOfTheMoment(QuoteStream followedStream)
     {
         if (autoPricingRules is null
-            || followedStream.Strategy.Legs.Count != 1
-            || !legInputs.TryGetValue(followedStream.Option.OptionId, out var inputs)
-            || !double.IsFinite(inputs.Conditions.Delta)
-            || !followedStream.IsPricedOnlyBy(AutoPricingRulesAuthor))
+            || !followedStream.IsPricedOnlyBy(AutoPricingRulesAuthor)
+            || PricingOfTheMoment(autoPricingRules, followedStream) is not { } ruled
+            || ruled == followedStream.AutomaticPricing)
         {
             return;
+        }
+
+        followedStream.AdjustAutomaticPricing(ruled, timeProvider.GetUtcNow(), AutoPricingRulesAuthor);
+    }
+
+    private AutomaticPricing? PricingOfTheMoment(AutoPricingRules rules, QuoteStream followedStream)
+    {
+        if (followedStream.Strategy.Legs.Count != 1)
+        {
+            return rules.PricingFor(followedStream.Option.UnderlyingSymbol, followedStream.Quantity, clientTier: clientTier, isAroundAnEvent: IsAroundAnEvent());
+        }
+
+        if (!legInputs.TryGetValue(followedStream.Option.OptionId, out var inputs) || !double.IsFinite(inputs.Conditions.Delta))
+        {
+            return null;
         }
 
         deltaOfTheRule ??= inputs.Conditions.Delta;
@@ -345,14 +363,10 @@ public sealed partial class QuoteStreamGrain(
                 desk.MaximumNetVegaPerVolatilityPoint,
                 inputs.Conditions.Vega)
             : (DeskInventory?)null;
-        var ruled = autoPricingRules.PricingFor(followedStream.Option.UnderlyingSymbol, followedStream.Quantity, Math.Abs(deltaOfTheRule.Value), clientTier, inventory);
-        if (ruled != followedStream.AutomaticPricing)
-        {
-            followedStream.AdjustAutomaticPricing(ruled, timeProvider.GetUtcNow(), AutoPricingRulesAuthor);
-        }
+        return rules.PricingFor(followedStream.Option.UnderlyingSymbol, followedStream.Quantity, Math.Abs(deltaOfTheRule.Value), clientTier, inventory, IsAroundAnEvent());
     }
 
-    private async Task<bool> LeanAgainstTheInventoryWhenDueAsync()
+    private async Task<bool> FollowTheRuleWhenDueAsync()
     {
         var now = timeProvider.GetUtcNow();
         if (stream is not { IsOpen: true } open
@@ -371,11 +385,10 @@ public sealed partial class QuoteStreamGrain(
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             LogInventoryUnread(exception, open.RequestId);
-            return false;
         }
 
         var pricing = open.AutomaticPricing;
-        ApplyTheRuleOfItsDelta(open);
+        ApplyTheRuleOfTheMoment(open);
         return pricing != open.AutomaticPricing;
     }
 
@@ -441,7 +454,7 @@ public sealed partial class QuoteStreamGrain(
         }
 
         await AddExactShiftAsync(OptionChainGrainKey.For(update.UnderlyingSymbol, update.ExpiryDate), [.. legsInThisUpdate.Select(line => line.OptionId)], followedStream.VolatilityShift);
-        ApplyTheRuleOfItsDelta(followedStream);
+        ApplyTheRuleOfTheMoment(followedStream);
 
         var quoted = followedStream.CurrentQuote;
         var now = timeProvider.GetUtcNow();
@@ -487,8 +500,8 @@ public sealed partial class QuoteStreamGrain(
 
         var wasOpen = stream.IsOpen;
         var quoted = stream.CurrentQuote;
-        var leaned = await LeanAgainstTheInventoryWhenDueAsync();
-        var republished = stream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || stream.CurrentQuote != quoted || leaned;
+        var isRuledAgain = await FollowTheRuleWhenDueAsync();
+        var republished = stream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || stream.CurrentQuote != quoted || isRuledAgain;
         if (unpublishedTrade is not null)
         {
             await PublishTradeAsync();

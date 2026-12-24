@@ -1,0 +1,39 @@
+.hedge-comparison {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.hedge-comparison-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.hedge-comparison-field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 7rem;
+  font-size: var(--type-sm);
+}
+
+.hedge-comparison-underlying {
+  height: 2rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: transparent;
+}
+
+.hedge-comparison-period {
+  margin: 0;
+  font-size: var(--type-sm);
+}
+
+.hedge-comparison-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}

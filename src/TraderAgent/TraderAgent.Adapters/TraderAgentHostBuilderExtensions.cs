@@ -28,13 +28,15 @@ public static class TraderAgentHostBuilderExtensions
         builder.Services.AddSingleton(services => services.GetRequiredService<TraderAgentOptions>().ToLimits());
         builder.Services.AddSingleton<TraderAgentMetrics>();
         builder.Services.AddSingleton<DeskReadings>();
+        builder.Services.AddHttpClient(MarketNewsReadings.Service, client => client.BaseAddress = new Uri("https+http://market-news-api"));
+        builder.Services.AddSingleton<MarketNewsReadings>();
         builder.Services.AddSingleton<ITraderConversations>(services => new ValkeyTraderConversations(DeskStateOf(services), services.GetRequiredService<TraderAgentOptions>().ConversationRetention));
         builder.Services.AddSingleton<ITokenLedger>(services => new ValkeyTokenLedger(DeskStateOf(services)));
         builder.Services.AddSingleton<IAnswersInProgress>(services => new ValkeyAnswersInProgress(DeskStateOf(services)));
         builder.Services.AddSingleton<IChatClient>(services => FoundryClaude.ChatClientFor(services.GetRequiredService<TraderAgentOptions>(), FoundryClaude.LongAnswersHttpClient()));
         builder.Services.AddSingleton<IDeskAssistant>(services => new ClaudeDeskAssistant(
             services.GetRequiredService<IChatClient>(),
-            DeskReadingFunctions.Over(services.GetRequiredService<DeskReadings>()),
+            DeskReadingFunctions.Over(services.GetRequiredService<DeskReadings>(), services.GetRequiredService<MarketNewsReadings>()),
             services.GetRequiredService<TraderAgentOptions>(),
             services.GetRequiredService<TraderAgentMetrics>(),
             services.GetRequiredService<TimeProvider>(),

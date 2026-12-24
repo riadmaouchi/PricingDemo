@@ -2,6 +2,7 @@ using HttpApiConventions;
 using Scalar.AspNetCore;
 using ServiceDefaults;
 using TraderAgent.Adapters;
+using TraderAgent.Adapters.Readings;
 using TraderAgent.Api;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +13,8 @@ builder.Services.AddConventionalOpenApi(
     "The desk assistant of a trader: it reads the desk to answer a question, and changes nothing.",
     TraderAgentApiScopes.All);
 builder.Services.AddProblemDetails();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<ISignedInTrader, SignedInTrader>();
 builder.AddTraderAgent();
 if (!BuildTimeDocumentGeneration.IsRunning)
 {

@@ -21,8 +21,22 @@ export function podsNotReadyReport(): string {
   ].join("\n");
 }
 
+export const clusterReadinessAttempts = 150;
+
+export function clusterReadyBeforeInstall(): string {
+  return [
+    "attempt=0",
+    "until kubectl get --raw /readyz >/dev/null 2>&1; do",
+    "  attempt=$((attempt + 1))",
+    `  if [ "$attempt" -ge ${clusterReadinessAttempts} ]; then echo "the API server of the cluster never became ready"; kubectl get --raw '/readyz?verbose'; exit 1; fi`,
+    "  sleep 2",
+    "done",
+  ].join("\n");
+}
+
 export function installedWithPodReports(install: readonly string[]): string {
   return [
+    clusterReadyBeforeInstall(),
     podsNotReadyReport(),
     `(while true; do sleep ${notReadyReportIntervalInSeconds}; report_pods_not_ready; done) &`,
     "reporter=$!",

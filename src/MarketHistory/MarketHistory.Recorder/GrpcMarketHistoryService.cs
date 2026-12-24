@@ -27,6 +27,30 @@ public sealed class GrpcMarketHistoryService(ReadMarketHistory reading) : Market
         }
     }
 
+    public override async Task StreamTradedSeconds(StreamTradedSecondsRequest request, IServerStreamWriter<StreamTradedSecondsResponse> responseStream, ServerCallContext context)
+    {
+        var seconds = await ReadAsync(() => reading.TradedSecondsAsync(request.UnderlyingSymbol, PeriodStart(request.From), PeriodStart(request.Before), context.CancellationToken));
+        foreach (var second in seconds)
+        {
+            await responseStream.WriteAsync(
+                new StreamTradedSecondsResponse
+                {
+                    Second = new RecordedVenueSecond
+                    {
+                        UnderlyingSymbol = second.UnderlyingSymbol,
+                        Venue = second.Venue,
+                        StartsAt = Timestamp.FromDateTimeOffset(second.StartsAt),
+                        Volume = second.Volume.ToDecimalValue(),
+                        Low = second.Low.ToDecimalValue(),
+                        High = second.High.ToDecimalValue(),
+                        VolumeWeightedPrice = second.VolumeWeightedPrice.ToDecimalValue(),
+                        TradeCount = second.TradeCount,
+                    },
+                },
+                context.CancellationToken);
+        }
+    }
+
     public override async Task<GetPeriodBenchmarkResponse> GetPeriodBenchmark(GetPeriodBenchmarkRequest request, ServerCallContext context)
     {
         var benchmark = await ReadAsync(() => reading.BenchmarkAsync(request.UnderlyingSymbol, PeriodStart(request.From), PeriodStart(request.Before), context.CancellationToken));

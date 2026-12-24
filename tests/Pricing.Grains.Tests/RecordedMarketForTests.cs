@@ -8,6 +8,8 @@ public sealed class RecordedMarketForTests : MarketHistoryService.MarketHistoryS
     public const string RecordedUnderlying = "RECORDEDCOIN";
     public const string UnreachableUnderlying = "UNREACHABLECOIN";
     public const decimal RecordedTimeWeightedPrice = 49_123.5m;
+    public const decimal RecordedVolumeWeightedPrice = 49_000m;
+    public const decimal RecordedVolumePerSecond = 2m;
 
     public override AsyncUnaryCall<GetPeriodBenchmarkResponse> GetPeriodBenchmarkAsync(GetPeriodBenchmarkRequest request, CallOptions options) =>
         request.UnderlyingSymbol switch
@@ -38,6 +40,35 @@ public sealed class RecordedMarketForTests : MarketHistoryService.MarketHistoryS
         }
 
         return new AsyncServerStreamingCall<StreamSpotTicksResponse>(new Replayed<StreamSpotTicksResponse>(ticks), Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => [], () => { });
+    }
+
+    public override AsyncServerStreamingCall<StreamTradedSecondsResponse> StreamTradedSeconds(StreamTradedSecondsRequest request, CallOptions options)
+    {
+        if (request.UnderlyingSymbol == UnreachableUnderlying)
+        {
+            throw new RpcException(new Status(StatusCode.Unavailable, "The market history is out of reach."));
+        }
+
+        var seconds = new List<StreamTradedSecondsResponse>();
+        if (request.UnderlyingSymbol == RecordedUnderlying)
+        {
+            for (var at = request.From.ToDateTimeOffset(); at < request.Before.ToDateTimeOffset(); at = at.AddSeconds(30))
+            {
+                seconds.Add(new StreamTradedSecondsResponse
+                {
+                    Second = new RecordedVenueSecond
+                    {
+                        UnderlyingSymbol = RecordedUnderlying,
+                        Venue = "binance",
+                        StartsAt = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(at),
+                        Volume = RecordedVolumePerSecond.ToDecimalValue(),
+                        VolumeWeightedPrice = RecordedVolumeWeightedPrice.ToDecimalValue(),
+                    },
+                });
+            }
+        }
+
+        return new AsyncServerStreamingCall<StreamTradedSecondsResponse>(new Replayed<StreamTradedSecondsResponse>(seconds), Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => [], () => { });
     }
 
     private sealed class Replayed<T>(IReadOnlyList<T> items) : IAsyncStreamReader<T>

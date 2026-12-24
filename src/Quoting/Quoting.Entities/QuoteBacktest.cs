@@ -17,7 +17,15 @@ public sealed record QuoteBacktestSettings(
     TimeSpan StreamLifetime,
     TimeSpan QuoteValidity,
     TimeSpan ClientReaction,
-    TimeSpan? MarketDataTolerance = null);
+    TimeSpan? MarketDataTolerance = null,
+    QuoteBacktestDesk? Desk = null);
+
+public sealed record QuoteBacktestDesk(
+    AutoPricingRules Rules,
+    ClientTiers Tiers,
+    DeskRiskLimits RiskLimits,
+    DeskGreekLimits GreekLimits,
+    TimeSpan InventoryRefreshInterval);
 
 public sealed record BacktestedTrade(Trade Trade, decimal EdgeAgainstTheFair, IReadOnlyList<MarkOutPoint> MarkOuts);
 
@@ -28,7 +36,8 @@ public sealed record QuoteBacktestReport(
     decimal EdgeInDollars,
     IReadOnlyDictionary<long, decimal> MarkOutInDollarsByHorizon,
     decimal PeakDollarDelta,
-    decimal PeakVegaPerVolatilityPoint)
+    decimal PeakVegaPerVolatilityPoint,
+    IReadOnlyDictionary<RiskRefusal, int> RiskRefusals)
 {
     public decimal? HitRatio => Requests == 0 ? null : (decimal)Trades.Count / Requests;
 }
@@ -43,73 +52,181 @@ public static class QuoteBacktest
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(settings.RefreshInterval, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThan(settings.ClientReaction, TimeSpan.Zero);
         var pricedByOption = market.ToDictionary(option => option.Key, option => option.Value.OrderBy(instant => instant.At).ToArray());
-        var outcomes = requests
-            .OrderBy(request => request.RequestedAt)
-            .ThenBy(request => request.RequestId)
-            .Select(request => Replay(request, pricedByOption.GetValueOrDefault(request.Option.OptionId, []), settings))
-            .ToList();
-        var traded = outcomes
-            .Where(outcome => outcome.Trade is not null)
-            .OrderBy(outcome => outcome.Trade!.Trade.ExecutedAt)
-            .ToList();
-        var trades = traded.Select(outcome => outcome.Trade!).ToList();
-        var (peakDollarDelta, peakVega) = PeakExposureOf(traded);
+        var desk = new ReplayedDesk();
+        var streams = new PriorityQueue<ReplayedStream, (DateTimeOffset At, int Rank)>();
+        foreach (var (rank, request) in requests.OrderBy(request => request.RequestedAt).ThenBy(request => request.RequestId).Index())
+        {
+            streams.Enqueue(new ReplayedStream(request, rank, pricedByOption.GetValueOrDefault(request.Option.OptionId, []), settings), (request.RequestedAt, rank));
+        }
+
+        while (streams.TryDequeue(out var stream, out var turn))
+        {
+            stream.AdvanceTo(turn.At, desk);
+            if (stream.IsLive)
+            {
+                streams.Enqueue(stream, (turn.At + settings.RefreshInterval, stream.Rank));
+            }
+        }
+
         return new QuoteBacktestReport(
             requests.Count,
-            trades,
-            outcomes.Sum(outcome => outcome.RefusedHits),
-            trades.Sum(trade => trade.EdgeAgainstTheFair * trade.Trade.Quantity),
-            trades
+            desk.Trades,
+            desk.RefusedHits,
+            desk.Trades.Sum(trade => trade.EdgeAgainstTheFair * trade.Trade.Quantity),
+            desk.Trades
                 .SelectMany(trade => trade.MarkOuts.Select(point => (point.HorizonInMilliseconds, Dollars: point.DeskMarkOutPerPackage * trade.Trade.Quantity)))
                 .GroupBy(point => point.HorizonInMilliseconds)
                 .ToDictionary(horizon => horizon.Key, horizon => horizon.Sum(point => point.Dollars)),
-            peakDollarDelta,
-            peakVega);
+            desk.PeakDollarDelta,
+            desk.PeakVega,
+            desk.RiskRefusals);
     }
-
-    private sealed record Outcome(BacktestedTrade? Trade, IReadOnlyList<ChainGreeks> DeskGreeks, int RefusedHits);
 
     private readonly record struct HitOnItsWay(long Version, decimal SeenPrice, DateTimeOffset ArrivesAt);
 
-    private static Outcome Replay(ReplayedRequest request, PricedInstant[] priced, QuoteBacktestSettings settings)
+    private sealed class ReplayedDesk
     {
-        var stream = new QuoteStream(
-            request.RequestId,
-            request.ClientId,
-            request.Option,
-            request.Quantity,
-            request.RequestedAt,
-            settings.StreamLifetime,
-            settings.QuoteValidity,
-            settings.MarketDataTolerance);
-        stream.AdjustAutomaticPricing(settings.Pricing, request.RequestedAt);
-        HitOnItsWay? hit = null;
-        var refusedHits = 0;
-        for (var now = request.RequestedAt; stream.IsOpen; now += settings.RefreshInterval)
+        public DeskExposure Exposure { get; } = new();
+
+        public List<BacktestedTrade> Trades { get; } = [];
+
+        public Dictionary<RiskRefusal, int> RiskRefusals { get; } = [];
+
+        public int RefusedHits { get; set; }
+
+        public decimal PeakDollarDelta { get; private set; }
+
+        public decimal PeakVega { get; private set; }
+
+        public void Book(BacktestedTrade trade, IReadOnlyList<ChainGreeks> greeks)
+        {
+            Trades.Add(trade);
+            Exposure.ForgetExpiredChains(trade.Trade.ExecutedAt);
+            Exposure.Book(greeks);
+            PeakDollarDelta = Math.Max(PeakDollarDelta, Exposure.ByUnderlying().Select(underlying => Math.Abs(underlying.DollarDelta)).DefaultIfEmpty().Max());
+            PeakVega = Math.Max(PeakVega, Math.Abs(Exposure.NetVegaPerVolatilityPoint));
+        }
+    }
+
+    private readonly record struct HeldInventory(decimal DollarDelta, decimal NetVega, DateTimeOffset ReadAt);
+
+    private sealed class ReplayedStream
+    {
+        private readonly ReplayedRequest request;
+        private readonly PricedInstant[] priced;
+        private readonly QuoteBacktestSettings settings;
+        private readonly QuoteStream stream;
+        private readonly string? clientTier;
+        private HitOnItsWay? hit;
+        private HeldInventory? inventory;
+        private double? deltaOfTheRule;
+        private bool isRefusedByRisk;
+
+        public ReplayedStream(ReplayedRequest request, int rank, PricedInstant[] priced, QuoteBacktestSettings settings)
+        {
+            this.request = request;
+            this.priced = priced;
+            this.settings = settings;
+            Rank = rank;
+            clientTier = settings.Desk?.Tiers.TierOf(request.ClientId);
+            stream = new QuoteStream(
+                request.RequestId,
+                request.ClientId,
+                request.Option,
+                request.Quantity,
+                request.RequestedAt,
+                settings.StreamLifetime,
+                settings.QuoteValidity,
+                settings.MarketDataTolerance);
+            stream.AdjustAutomaticPricing(
+                settings.Desk?.Rules.PricingFor(request.Option.UnderlyingSymbol, request.Quantity, clientTier: clientTier) ?? settings.Pricing,
+                request.RequestedAt);
+        }
+
+        public int Rank { get; }
+
+        public bool IsLive => stream.IsOpen && !isRefusedByRisk;
+
+        public void AdvanceTo(DateTimeOffset now, ReplayedDesk desk)
         {
             if (LatestAt(priced, now) is not { } latest)
             {
                 stream.ExpireIfOver(now);
-                continue;
+                return;
             }
 
+            ApplyTheRules(latest.Inputs, now, desk.Exposure);
             stream.Reprice(latest.Inputs, now);
             hit ??= HitOn(stream.CurrentQuote, request, now + settings.ClientReaction);
             if (hit is not { } arrived || now < arrived.ArrivesAt)
             {
-                continue;
+                return;
             }
 
             hit = null;
-            if (stream.Accept(arrived.Version, request.Side, arrived.SeenPrice, request.RequestId, now).Trade is { } trade)
+            if (RiskRefusalAt(now, desk.Exposure) is { } refusal)
             {
-                return new Outcome(Measured(trade, latest.Inputs, priced), stream.DeskGreeksOf(trade.Side, trade.Quantity), refusedHits);
+                isRefusedByRisk = true;
+                desk.RiskRefusals[refusal] = desk.RiskRefusals.GetValueOrDefault(refusal) + 1;
+                return;
             }
 
-            refusedHits++;
+            if (stream.Accept(arrived.Version, request.Side, arrived.SeenPrice, request.RequestId, now).Trade is { } trade)
+            {
+                desk.Book(Measured(trade, latest.Inputs, priced), stream.DeskGreeksOf(trade.Side, trade.Quantity));
+                return;
+            }
+
+            desk.RefusedHits++;
         }
 
-        return new Outcome(null, [], refusedHits);
+        private void ApplyTheRules(OptionPricingInputs inputs, DateTimeOffset now, DeskExposure exposure)
+        {
+            if (settings.Desk is not { } desk || !double.IsFinite(inputs.Conditions.Delta))
+            {
+                return;
+            }
+
+            if (inventory is not { } read || now - read.ReadAt >= desk.InventoryRefreshInterval)
+            {
+                exposure.ForgetExpiredChains(now);
+                read = new HeldInventory(
+                    exposure.ByUnderlying().FirstOrDefault(underlying => underlying.UnderlyingSymbol == request.Option.UnderlyingSymbol)?.DollarDelta ?? 0m,
+                    exposure.NetVegaPerVolatilityPoint,
+                    now);
+                inventory = read;
+            }
+
+            deltaOfTheRule ??= inputs.Conditions.Delta;
+            var ruled = desk.Rules.PricingFor(
+                request.Option.UnderlyingSymbol,
+                request.Quantity,
+                Math.Abs(deltaOfTheRule.Value),
+                clientTier,
+                new DeskInventory(
+                    read.DollarDelta,
+                    desk.GreekLimits.MaximumNetDollarDeltaPerUnderlying,
+                    inputs.Conditions.Delta,
+                    read.NetVega,
+                    desk.GreekLimits.MaximumNetVegaPerVolatilityPoint,
+                    inputs.Conditions.Vega));
+            if (ruled != stream.AutomaticPricing)
+            {
+                stream.AdjustAutomaticPricing(ruled, now);
+            }
+        }
+
+        private RiskRefusal? RiskRefusalAt(DateTimeOffset now, DeskExposure exposure)
+        {
+            if (settings.Desk is not { } desk || stream.CurrentQuote?.PriceFor(request.Side) is not { } price)
+            {
+                return null;
+            }
+
+            exposure.ForgetExpiredChains(now);
+            return desk.RiskLimits.RefusalOfTrade(stream.ExposureAt(price, request.Quantity))
+                ?? exposure.RefusalOf(stream.DeskGreeksOf(request.Side, request.Quantity), desk.GreekLimits);
+        }
     }
 
     private static HitOnItsWay? HitOn(ExecutableQuote? quote, ReplayedRequest request, DateTimeOffset arrivesAt) =>
@@ -133,22 +250,6 @@ public static class QuoteBacktest
         }
 
         return new BacktestedTrade(trade, trade.Side == ClientSide.Buy ? trade.Price - fair : fair - trade.Price, markOuts);
-    }
-
-    private static (decimal DollarDelta, decimal Vega) PeakExposureOf(IReadOnlyList<Outcome> inTimeOrder)
-    {
-        var exposure = new DeskExposure();
-        var peakDollarDelta = 0m;
-        var peakVega = 0m;
-        foreach (var outcome in inTimeOrder)
-        {
-            exposure.ForgetExpiredChains(outcome.Trade!.Trade.ExecutedAt);
-            exposure.Book(outcome.DeskGreeks);
-            peakDollarDelta = Math.Max(peakDollarDelta, exposure.ByUnderlying().Select(underlying => Math.Abs(underlying.DollarDelta)).DefaultIfEmpty().Max());
-            peakVega = Math.Max(peakVega, Math.Abs(exposure.NetVegaPerVolatilityPoint));
-        }
-
-        return (peakDollarDelta, peakVega);
     }
 
     private static PricedInstant? LatestAt(PricedInstant[] inTimeOrder, DateTimeOffset now)

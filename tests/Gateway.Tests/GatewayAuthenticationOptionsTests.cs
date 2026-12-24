@@ -40,6 +40,18 @@ public sealed class GatewayAuthenticationOptionsTests
     }
 
     [Fact]
+    public void Scopes_carry_the_prefix_of_their_api_and_ask_for_the_refresh_token_the_roles_are_read_with()
+    {
+        var options = new GatewayAuthenticationOptions { ApiScopePrefix = "api://pricing/", DeskRolesFrom = DeskRolesSource.IdentityToken };
+
+        options.ScopesFor(GatewayAudience.Client).ShouldBe([
+            "openid", "profile",
+            "api://pricing/instruments.read", "api://pricing/pricing-parameters.read", "api://pricing/request-history.read-own",
+            "offline_access",
+        ]);
+    }
+
+    [Fact]
     public void A_cockpit_session_never_signs_in_on_the_client_site_sharing_its_host()
     {
         BackendForFrontendAuthentication.SessionCookieNameOf(GatewayAudience.Client).ShouldBe("__Host-pricing-client-session");

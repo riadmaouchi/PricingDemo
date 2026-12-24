@@ -256,4 +256,13 @@ describe("artifacts of the workflows", () => {
     assert.ok(uploadsOfHiddenPaths.length > 0);
     assert.deepEqual(uploadsOfHiddenPaths.filter((upload) => !upload.includesHiddenFiles), []);
   });
+
+  it("compares the contracts of a change with the commit it started from, not with what its target became", () => {
+    const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
+
+    const baselines = workflow.split("\n").filter((line) => /^\s+base=/.test(line) && line.includes("TARGET_BRANCH"));
+
+    assert.equal(baselines.length, 1);
+    assert.match(baselines[0], /git merge-base HEAD /);
+  });
 });

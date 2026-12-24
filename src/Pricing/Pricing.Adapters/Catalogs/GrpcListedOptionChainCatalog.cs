@@ -8,6 +8,7 @@ namespace Pricing.Adapters.Catalogs;
 public sealed class GrpcListedOptionChainCatalog(
     OptionChainCatalogService.OptionChainCatalogServiceClient client,
     InternalServiceAddresses addresses,
+    IOptionExpirySchedule expirySchedule,
     TimeProvider timeProvider) : IListedOptionChainCatalog
 {
     public async Task<OptionChain?> FindListedChainAsync(OptionChainKey chainKey, CancellationToken cancellationToken)
@@ -36,7 +37,7 @@ public sealed class GrpcListedOptionChainCatalog(
                 (double)contract.Strike.ToDecimal(),
                 ReferenceTickSchedule(contract)))
             .ToList();
-        return new OptionChain(chainKey, listedOptions, OptionChain.DefaultExpiryCutoff);
+        return new OptionChain(chainKey, listedOptions, expirySchedule.ExpiresAt(chainKey.UnderlyingSymbol, chainKey.ExpiryDate));
     }
 
     private static readonly string[] DollarPremiumCurrencies = ["USD", "USDC", "USDT"];

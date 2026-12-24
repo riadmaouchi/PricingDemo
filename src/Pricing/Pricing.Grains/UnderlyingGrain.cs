@@ -22,6 +22,7 @@ public sealed partial class UnderlyingGrain(
     [PersistentState("spot-history", DeskStorage.Name)] IPersistentState<SpotHistoryRecord> spotHistoryRecord,
     IOptions<PricingGrainOptions> options,
     [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
+    IOptionExpirySchedule expirySchedule,
     PricingEngineMetrics metrics,
     ILogger<UnderlyingGrain> logger) : Grain, IUnderlyingGrain
 {
@@ -250,8 +251,7 @@ public sealed partial class UnderlyingGrain(
             return Task.FromResult<SurfaceVolatilityPoint[]>([]);
         }
 
-        var expiresAt = new DateTimeOffset(expiryDate.ToDateTime(OptionChain.DefaultExpiryCutoff), TimeSpan.Zero);
-        return Task.FromResult(VolatilitySurfaceReadings.PointsOf(comparison.Surface, YearFraction.Actual365Fixed(comparedAt, expiresAt), strikesOverForward));
+        return Task.FromResult(VolatilitySurfaceReadings.PointsOf(comparison.Surface, YearFraction.Actual365Fixed(comparedAt, ExpiresAt(expiryDate)), strikesOverForward));
     }
 
     public Task<ForwardCurvePoint[]> DescribeForwardCurveAsync()
@@ -271,8 +271,7 @@ public sealed partial class UnderlyingGrain(
             compositeSpot.IndexAt(now)?.Price ?? double.NaN,
             latestPricingParameters?.RiskFreeRate ?? 0,
             latestPricingParameters?.DividendYield ?? 0);
-        var expiresAt = new DateTimeOffset(expiryDate.ToDateTime(OptionChain.DefaultExpiryCutoff), TimeSpan.Zero);
-        var (value, refusal) = UnlistedOptionValuation.Of(market, YearFraction.Actual365Fixed(now, expiresAt), strike, right == OptionRightCode.Call ? OptionRight.Call : OptionRight.Put);
+        var (value, refusal) = UnlistedOptionValuation.Of(market, YearFraction.Actual365Fixed(now, ExpiresAt(expiryDate)), strike, right == OptionRightCode.Call ? OptionRight.Call : OptionRight.Put);
         return Task.FromResult(value is { } unlisted
             ? new UnlistedOptionReading(
                 expiryDate,
@@ -299,7 +298,10 @@ public sealed partial class UnderlyingGrain(
                 .Select(entry => (entry.Key.ExpiryDate, entry.Value.LatestForward!.Value)),
             compositeSpot.IndexAt(now)?.Price,
             now,
-            options.Value.VenueOptionQuoteStalenessThreshold);
+            options.Value.VenueOptionQuoteStalenessThreshold,
+            ExpiresAt);
+
+    private DateTimeOffset ExpiresAt(DateOnly expiryDate) => expirySchedule.ExpiresAt(this.GetPrimaryKeyString(), expiryDate);
 
     public Task<VenueHealthLine[]> DescribeVenuesAsync() =>
         Task.FromResult<VenueHealthLine[]>(

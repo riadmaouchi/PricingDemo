@@ -38,6 +38,7 @@ public static class PricingAdaptersHostBuilderExtensions
                 callInvoker => new MarketHistoryService.MarketHistoryServiceClient(callInvoker));
         }
 
+        builder.Services.AddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
         builder.Services.AddTransient<IListedOptionChainCatalog, GrpcListedOptionChainCatalog>();
         builder.Services.AddTransient<IUnderlyingPricingParametersCatalog, GrpcUnderlyingPricingParametersCatalog>();
 

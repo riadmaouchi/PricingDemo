@@ -1,0 +1,19 @@
+# 0060 — An option expires at the time of its product
+
+**Status.** Accepted by the maintainer on 24 December 2026 for the order of the work: index options on a simulated market first, a real source once a market data licence exists.
+
+**Context.** The platform assumed that every option expires at 08:00 UTC, as the crypto venues do. The assumption is written in pricing, quoting, positions, the market data simulator and the desk. An S&P 500 option settled at the close expires at 16:00 in New York, which is 21:00 UTC in winter and 20:00 UTC in summer. Priced to 08:00, it would lose half a day of time value, which is most of the value of an option on its last day.
+
+**Decision.**
+- **The expiry time belongs to the product**, not to the chain nor to the venue: `OptionProduct` holds a local time and a time zone, and gives the instant of any expiry date, listed or not. The forward curve and the unlisted options need dates that no venue lists.
+- **Instruments publishes it** in its contracts (`OptionProducts`). It is a fact about a market that changes about as often as code does, so it is code read in process and not a call: no pricing path waits for it, and it cannot be missing.
+- **An underlying nobody named is a crypto option**, 08:00 UTC, as before.
+- **Time zones come with NodaTime**, as in decision 0058: our images hold no time zone data.
+- **Each context reads it through a port of its own** (`IOptionExpirySchedule` in pricing).
+
+**Consequences.**
+- Prices of crypto options do not change.
+- Adding a product, or changing its hours, is a release of the services that use it. During a rollout two versions may disagree, which only matters for a product being added.
+- One product per underlying: S&P 500 options settled at the open (the monthly ones, at 09:30) are not covered. They need a product on the chain, not only on the underlying.
+- Still at 08:00 UTC and to be moved next: the desk exposure of quoting, the settlement of positions, the simulator of market data, the desk and the client site.
+- Still to come before index options can be shown: opening hours and holidays, then the simulated S&P 500 itself.

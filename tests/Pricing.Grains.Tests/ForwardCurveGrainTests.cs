@@ -27,6 +27,21 @@ public sealed class ForwardCurveGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task The_time_to_an_expiry_runs_to_the_expiry_time_of_the_product()
+    {
+        var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(ExpiryScheduleForTests.UnderlyingExpiringAtTheClose);
+        var now = TestClock.Current.GetUtcNow();
+        var expiry = DateOnly.FromDateTime(now.UtcDateTime).AddDays(30);
+        await underlying.QuoteVenueSpotAsync("simulated", 6_000, now);
+        await underlying.QuoteOptionChainMarketAsync(expiry, new OptionChainMarketQuotes("simulated", now, [], new VenueForwardLine(6_020, 6_000, true, now)));
+
+        var point = (await underlying.DescribeForwardCurveAsync()).ShouldHaveSingleItem();
+
+        var expiresAt = new DateTimeOffset(expiry.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero) + ExpiryScheduleForTests.Close;
+        (point.YearsToExpiry * 365).ShouldBe((expiresAt - now).TotalDays, 0.01);
+    }
+
+    [Fact]
     public async Task An_unlisted_option_is_refused_by_name_until_the_underlying_holds_a_surface()
     {
         var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("UNLISTEDNOSURFACE");

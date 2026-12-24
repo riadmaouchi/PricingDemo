@@ -32,6 +32,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.TimeDecayRevaluationInterval = TimeSpan.FromMilliseconds(200);
             options.FollowRenewalInterval = TimeSpan.FromMilliseconds(200);
         });
+        siloBuilder.Services.AddSingleton<IOptionExpirySchedule, ExpiryScheduleForTests>();
         siloBuilder.Services.AddSingleton<IListedOptionChainCatalog>(ListedChainsForTests.Shared);
         siloBuilder.Services.AddSingleton<IUnderlyingPricingParametersCatalog>(ListedChainsForTests.Shared);
         siloBuilder.Services.AddSingleton<MarketHistory.Contracts.Grpc.MarketHistoryService.MarketHistoryServiceClient>(new RecordedMarketForTests());

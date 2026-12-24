@@ -1409,7 +1409,8 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[1.0.0, )",
+          "NodaTime": "[3.3.7, )"
         }
       },
       "instruments.entities": {

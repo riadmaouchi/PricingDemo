@@ -10,15 +10,15 @@ public static class ForwardCurve
         IEnumerable<(DateOnly ExpiryDate, VenueForwardQuote Forward)> venueForwards,
         double? spot,
         DateTimeOffset now,
-        TimeSpan staleness) =>
+        TimeSpan staleness,
+        Func<DateOnly, DateTimeOffset> expiresAt) =>
     [
         .. venueForwards
             .Where(entry => now - entry.Forward.QuotedAt <= staleness)
             .GroupBy(entry => entry.ExpiryDate)
             .Select(expiry =>
             {
-                var expiresAt = new DateTimeOffset(expiry.Key.ToDateTime(OptionChain.DefaultExpiryCutoff), TimeSpan.Zero);
-                var years = YearFraction.Actual365Fixed(now, expiresAt);
+                var years = YearFraction.Actual365Fixed(now, expiresAt(expiry.Key));
                 return (expiry.Key, years, carry: FuturesCarry.Of(expiry.Select(entry => entry.Forward), years));
             })
             .Where(expiry => expiry.carry is not null)

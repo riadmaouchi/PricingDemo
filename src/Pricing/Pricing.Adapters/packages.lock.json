@@ -387,7 +387,8 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[1.0.0, )",
+          "NodaTime": "[3.3.7, )"
         }
       },
       "internalservices": {
@@ -513,6 +514,12 @@
           "System.IO.Hashing": "10.0.3",
           "System.Memory.Data": "10.0.3"
         }
+      },
+      "NodaTime": {
+        "type": "CentralTransitive",
+        "requested": "[3.3.7, )",
+        "resolved": "3.3.7",
+        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
       }
     },
     "net11.0/linux-arm64": {},

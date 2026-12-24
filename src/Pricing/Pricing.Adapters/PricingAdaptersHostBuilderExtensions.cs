@@ -45,6 +45,7 @@ public static class PricingAdaptersHostBuilderExtensions
                 callInvoker => new EconomicCalendarService.EconomicCalendarServiceClient(callInvoker));
         }
 
+        builder.Services.AddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
         builder.Services.AddTransient<IListedOptionChainCatalog, GrpcListedOptionChainCatalog>();
         builder.Services.AddTransient<IUnderlyingPricingParametersCatalog, GrpcUnderlyingPricingParametersCatalog>();
 

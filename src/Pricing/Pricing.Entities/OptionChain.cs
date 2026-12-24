@@ -10,9 +10,14 @@ public sealed class OptionChain
     private readonly PremiumTickSchedule?[] tickSchedules;
 
     public OptionChain(OptionChainKey key, IReadOnlyList<ListedOption> listedOptions, TimeOnly expiryCutoff)
+        : this(key, listedOptions, new DateTimeOffset(key.ExpiryDate.ToDateTime(expiryCutoff), TimeSpan.Zero))
+    {
+    }
+
+    public OptionChain(OptionChainKey key, IReadOnlyList<ListedOption> listedOptions, DateTimeOffset expiresAt)
     {
         Key = key;
-        ExpiresAt = new DateTimeOffset(key.ExpiryDate.ToDateTime(expiryCutoff), TimeSpan.Zero);
+        ExpiresAt = expiresAt;
         optionIds = new Guid[listedOptions.Count];
         strikes = new double[listedOptions.Count];
         rights = new OptionRight[listedOptions.Count];

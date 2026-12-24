@@ -1586,6 +1586,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
+          "Instruments.Contracts": "[1.0.0, )",
           "Messaging": "[1.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Positions.UseCases": "[1.0.0, )",
@@ -1713,6 +1714,7 @@
       "quoting.adapters": {
         "type": "Project",
         "dependencies": {
+          "Instruments.Contracts": "[1.0.0, )",
           "InternalServices": "[1.0.0, )",
           "MarketHistory.Contracts": "[1.0.0, )",
           "MarketNews.Contracts": "[1.0.0, )",

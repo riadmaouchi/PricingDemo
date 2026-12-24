@@ -7,7 +7,12 @@ public interface IDeliveryPrices
     Task<decimal?> FindAsync(string underlyingSymbol, DateOnly expiryDate, CancellationToken cancellationToken);
 }
 
-public sealed class SettleExpiredPositions(IPositionBook book, IDeliveryPrices deliveryPrices, BookExecutedTrade booking, TimeProvider timeProvider)
+public sealed class SettleExpiredPositions(
+    IPositionBook book,
+    IDeliveryPrices deliveryPrices,
+    IOptionExpirySchedule expirySchedule,
+    BookExecutedTrade booking,
+    TimeProvider timeProvider)
 {
     public static readonly TimeSpan DeliveryPricePublicationDelay = TimeSpan.FromMinutes(15);
 
@@ -17,7 +22,8 @@ public sealed class SettleExpiredPositions(IPositionBook book, IDeliveryPrices d
         var settled = 0;
         foreach (var position in await book.ListAsync(null, cancellationToken))
         {
-            if (position.IsFlat || now < ExpirySettlement.SettlesAt(position.Option.ExpiryDate) + DeliveryPricePublicationDelay)
+            var expiredAt = expirySchedule.ExpiresAt(position.Option.UnderlyingSymbol, position.Option.ExpiryDate);
+            if (position.IsFlat || now < expiredAt + DeliveryPricePublicationDelay)
             {
                 continue;
             }
@@ -27,7 +33,7 @@ public sealed class SettleExpiredPositions(IPositionBook book, IDeliveryPrices d
                 continue;
             }
 
-            if (await booking.BookAsync(ExpirySettlement.SettlementOf(position, deliveryPrice), cancellationToken) == BookingOutcome.Booked)
+            if (await booking.BookAsync(ExpirySettlement.SettlementOf(position, deliveryPrice, expiredAt), cancellationToken) == BookingOutcome.Booked)
             {
                 settled++;
             }

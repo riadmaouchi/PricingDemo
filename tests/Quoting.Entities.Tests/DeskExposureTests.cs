@@ -86,6 +86,21 @@ public sealed class DeskExposureTests
     }
 
     [Fact]
+    public void Keeps_a_chain_until_the_expiry_time_of_its_own_product()
+    {
+        var close = new DateTimeOffset(2026, 12, 25, 21, 0, 0, TimeSpan.Zero);
+        var exposure = new DeskExposure(
+            [new ChainGreeks("BTC", Christmas, 100m, 10m), new ChainGreeks("SPX", Christmas, 20m, 1m)],
+            (underlyingSymbol, _) => underlyingSymbol == "SPX" ? close : close.AddHours(-13));
+
+        exposure.ForgetExpiredChains(close.AddSeconds(-1));
+        exposure.HeldChains().ShouldBe([new ChainGreeks("SPX", Christmas, 20m, 1m)]);
+
+        exposure.ForgetExpiredChains(close);
+        exposure.HeldChains().ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Refuses_a_trade_that_takes_the_net_dollar_delta_of_an_underlying_beyond_its_limit()
     {
         var exposure = new DeskExposure([new ChainGreeks("BTC", Christmas, 900_000m, 0m), new ChainGreeks("ETH", Christmas, 900_000m, 0m)]);

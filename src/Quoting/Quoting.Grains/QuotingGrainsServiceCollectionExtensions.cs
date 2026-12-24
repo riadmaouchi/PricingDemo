@@ -21,6 +21,7 @@ public static class QuotingGrainsServiceCollectionExtensions
             .Validate(options => options.EventWindow.IsValid, "Prices widen at most two hours before and two hours after an economic event.");
         services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         services.TryAddSingleton<IQuoteRequestJournalRetention, JournalsKeptForever>();
+        services.TryAddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
         services.AddMetrics();
         services.TryAddSingleton<QuotingMetrics>();
         services.TryAddSingleton<IHedgeVenue>(provider => new SimulatedHedgeVenue(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredKeyedService<TimeProvider>(MarketClock.Key)));

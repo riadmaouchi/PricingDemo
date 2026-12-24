@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\Quoting.UseCases\Quoting.UseCases.csproj" />
+    <ProjectReference Include="..\..\Instruments\Instruments.Contracts\Instruments.Contracts.csproj" />
     <ProjectReference Include="..\..\MarketHistory\MarketHistory.Contracts\MarketHistory.Contracts.csproj" />
     <ProjectReference Include="..\..\MarketNews\MarketNews.Contracts\MarketNews.Contracts.csproj" />
     <ProjectReference Include="..\..\Platform\InternalServices\InternalServices.csproj" />

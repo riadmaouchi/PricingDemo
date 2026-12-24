@@ -694,6 +694,15 @@
         "resolved": "8.0.0",
         "contentHash": "7mu9v0QDv66ar3DpGSZHg9NuNcxDaaAcnMULuZlaTpP9+hwXhrxNGsF5GmLkSHxFdb5bBc1TzeujsRgTrPWi+Q=="
       },
+      "instruments.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )",
+          "Messaging": "[1.0.0, )",
+          "NodaTime": "[3.3.7, )"
+        }
+      },
       "internalservices": {
         "type": "Project",
         "dependencies": {
@@ -731,6 +740,7 @@
       "quoting.adapters": {
         "type": "Project",
         "dependencies": {
+          "Instruments.Contracts": "[1.0.0, )",
           "InternalServices": "[1.0.0, )",
           "MarketHistory.Contracts": "[1.0.0, )",
           "MarketNews.Contracts": "[1.0.0, )",
@@ -850,6 +860,12 @@
           "Microsoft.Extensions.ObjectPool": "11.0.1",
           "Microsoft.Extensions.Resilience": "11.1.0"
         }
+      },
+      "NodaTime": {
+        "type": "CentralTransitive",
+        "requested": "[3.3.7, )",
+        "resolved": "3.3.7",
+        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
       }
     },
     "net11.0/linux-arm64": {

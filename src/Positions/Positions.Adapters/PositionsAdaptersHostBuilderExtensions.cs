@@ -22,6 +22,7 @@ public static class PositionsAdaptersHostBuilderExtensions
             configureDbContextOptions: options => options.UseNpgsql(PositionsDatabaseSchema.ConfigureNpgsql));
         builder.Services.AddScoped<IPositionBook, EntityFrameworkPositionBook>();
         builder.Services.TryAddSingleton<PositionsMetrics>();
+        builder.Services.AddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
         builder.Services.AddHttpClient<IDeliveryPrices, DeribitDeliveryPrices>(client => client.BaseAddress = DeribitDeliveryPrices.BaseAddress);
         builder.Services.AddHostedService<ExpirySettlementService>();
         builder.Services.AddMessageContracts(QuotingMessagesJsonContext.Default);

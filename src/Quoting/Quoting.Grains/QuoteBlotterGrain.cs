@@ -6,6 +6,7 @@ using Orleans.Concurrency;
 using Pricing.Contracts;
 using Quoting.Contracts;
 using Quoting.Entities;
+using Quoting.UseCases;
 
 namespace Quoting.Grains;
 
@@ -15,6 +16,7 @@ public sealed partial class QuoteBlotterGrain(
     [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
     IOptions<QuotingGrainOptions> options,
     IHedgeVenue hedgeVenue,
+    IOptionExpirySchedule expirySchedule,
     ILogger<QuoteBlotterGrain> logger) : Grain, IQuoteBlotterGrain
 {
     public static readonly TimeSpan SettledStreamRetention = TimeSpan.FromMinutes(5);
@@ -35,7 +37,7 @@ public sealed partial class QuoteBlotterGrain(
     {
         desk = new QuotingDesk(record.State.HaltOrNone());
         followed.FollowDeskHalt(desk.IsHalted);
-        exposure = new DeskExposure(record.State.HeldGreeks.Select(QuoteStreamMapping.ToEntity));
+        exposure = new DeskExposure(record.State.HeldGreeks.Select(QuoteStreamMapping.ToEntity), expirySchedule.ExpiresAt);
         requestsToReload.UnionWith(record.State.FollowedRequests);
         var overdueCheck = options.Value.OverdueRequestCheckInterval;
         if (requestsToReload.Count > 0)

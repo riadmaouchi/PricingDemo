@@ -17,7 +17,27 @@ public sealed class GatewayAuthenticationOptionsTests
             "pricing-parameters.read", "pricing-parameters.write",
             "positions.read",
             "request-history.read", "request-history.read-own",
+            "trader-agent.ask",
         ]);
+    }
+
+    [Theory]
+    [InlineData("deploy/keycloak/pricing-realm.json")]
+    [InlineData("deploy/helm/pricing-platform/files/pricing-realm.json.tpl", "request-history.read-own")]
+    public void Keycloak_grants_every_scope_the_cockpit_asks_for_at_sign_in(string realmFile, params string[] createdByTheReconciliation)
+    {
+        var repository = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(repository.FullName, "PricingDemo.slnx")))
+        {
+            repository = repository.Parent.ShouldNotBeNull();
+        }
+
+        var realm = File.ReadAllText(Path.Combine(repository.FullName, realmFile));
+        var reconciliation = File.ReadAllText(Path.Combine(repository.FullName, "deploy/keycloak/reconcile-desk-roles.sh"));
+
+        GatewayAuthenticationOptions.DefaultScopes.Except(["openid", "profile", .. createdByTheReconciliation]).ShouldAllBe(scope => realm.Contains($"\"{scope}\"", StringComparison.Ordinal));
+        createdByTheReconciliation.ShouldAllBe(scope => reconciliation.Contains($" {scope}:", StringComparison.Ordinal));
+        reconciliation.ShouldContain(" trader-agent.ask:trader-agent-api");
     }
 
     [Fact]

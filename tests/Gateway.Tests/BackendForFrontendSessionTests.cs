@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Configuration;
 
 namespace Gateway.Tests;
 
@@ -31,27 +32,42 @@ public sealed class BackendForFrontendSessionTests
                 "cookie")),
         };
 
-        var user = BackendForFrontendAuthentication.DescribeSignedInUser(context).Result.ShouldBeOfType<Ok<SignedInUser>>().Value!;
+        var user = BackendForFrontendAuthentication.DescribeSignedInUser(context, new ConfigurationBuilder().Build()).Result.ShouldBeOfType<Ok<SignedInUser>>().Value!;
 
         user.Subject.ShouldBe("trader-1");
         user.DisplayName.ShouldBe("Ada Trader");
         user.DeskRoles.ShouldBe(["client", "trader"]);
     }
 
+    [Theory]
+    [InlineData("trader", null, "true", true)]
+    [InlineData("trader", null, null, false)]
+    [InlineData("client", null, "true", false)]
+    [InlineData("trader", "Client", "true", false)]
+    public void The_assistant_is_offered_to_the_traders_of_the_cockpit_once_deployed(string role, string? audience, string? offered, bool offers)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Gateway:Audience"] = audience, ["Gateway:OffersAssistant"] = offered })
+            .Build();
+        var context = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "ada"), new Claim(DeskRoles.ClaimType, role)], "cookie")) };
+
+        BackendForFrontendAuthentication.DescribeSignedInUser(context, configuration).Result.ShouldBeOfType<Ok<SignedInUser>>().Value!.OffersAssistant.ShouldBe(offers);
+    }
+
     [Fact]
     public void A_user_without_a_name_is_described_by_their_username_and_nobody_signed_in_by_no_content()
     {
         var withUsername = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("preferred_username", "ada")], "cookie")) };
-        var described = BackendForFrontendAuthentication.DescribeSignedInUser(withUsername).Result.ShouldBeOfType<Ok<SignedInUser>>().Value!;
+        var described = BackendForFrontendAuthentication.DescribeSignedInUser(withUsername, new ConfigurationBuilder().Build()).Result.ShouldBeOfType<Ok<SignedInUser>>().Value!;
         described.DisplayName.ShouldBe("ada");
         described.Subject.ShouldBe(string.Empty);
         described.DeskRoles.ShouldBeEmpty();
 
         var anonymous = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) };
-        BackendForFrontendAuthentication.DescribeSignedInUser(anonymous).Result.ShouldBeOfType<NoContent>();
+        BackendForFrontendAuthentication.DescribeSignedInUser(anonymous, new ConfigurationBuilder().Build()).Result.ShouldBeOfType<NoContent>();
 
         var withoutAnyName = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "s")], "cookie")) };
-        BackendForFrontendAuthentication.DescribeSignedInUser(withoutAnyName).Result.ShouldBeOfType<Ok<SignedInUser>>().Value!.DisplayName.ShouldBe(string.Empty);
+        BackendForFrontendAuthentication.DescribeSignedInUser(withoutAnyName, new ConfigurationBuilder().Build()).Result.ShouldBeOfType<Ok<SignedInUser>>().Value!.DisplayName.ShouldBe(string.Empty);
     }
 
     [Theory]

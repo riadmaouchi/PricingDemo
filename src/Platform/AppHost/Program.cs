@@ -106,6 +106,21 @@ var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricin
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
 
+var foundryResource = builder.Configuration["TraderAgent:FoundryResource"];
+var isAssistantOffered = !string.IsNullOrWhiteSpace(foundryResource);
+var traderAgentApi = builder.AddDotnetProject("trader-agent-api", "../../TraderAgent/TraderAgent.Api/TraderAgent.Api.csproj")
+    .WithReference(orleans.AsClient())
+    .WithReference(deskState)
+    .WaitFor(pricingSilo)
+    .WithEnvironment(AuthorityVariable, realmAuthority)
+    .WithEnvironment("TraderAgent__Enabled", isAssistantOffered.ToString())
+    .WithEnvironment("TraderAgent__FoundryResource", foundryResource ?? "")
+    .WaitFor(keycloak);
+if (builder.Configuration["TraderAgent:FoundryApiKey"] is { Length: > 0 } foundryApiKey)
+{
+    traderAgentApi.WithEnvironment("TraderAgent__FoundryApiKey", builder.AddParameter("foundry-api-key", foundryApiKey, secret: true));
+}
+
 var gateway = builder.AddDotnetProject("gateway", "../../Gateway/Gateway/Gateway.csproj")
     .WithReplicas(2)
     .WithReference(orleans.AsClient())
@@ -115,6 +130,8 @@ var gateway = builder.AddDotnetProject("gateway", "../../Gateway/Gateway/Gateway
     .WithReference(pricingParametersApi)
     .WithReference(positionsApi)
     .WithReference(requestHistoryApi)
+    .WithReference(traderAgentApi)
+    .WithEnvironment("Gateway__OffersAssistant", isAssistantOffered.ToString())
     .WithEnvironment(AuthorityVariable, realmAuthority)
     .WithEnvironment("Authentication__ClientSecret", gatewayClientSecret)
     .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")

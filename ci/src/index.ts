@@ -97,6 +97,7 @@ const containerizedServices = [
   { project: "src/MarketHistory/MarketHistory.Recorder", image: "market-history-recorder" },
   { project: "src/MarketData/MarketData.Feeder", image: "market-data-feeder", nativeAot: true },
   { project: "src/Pricing/Pricing.Silo", image: "pricing-silo" },
+  { project: "src/TraderAgent/TraderAgent.Api", image: "trader-agent-api" },
   { project: "src/Gateway/Gateway", image: "gateway" },
 ];
 
@@ -1477,8 +1478,8 @@ export class PricingPlatform {
       .container()
       .from(nodeImage)
       .withDirectory("/workspace/eng", this.engWithDependencies())
-      .withFile("/workspace/deploy/vex/assessments.json", this.source.file("deploy/vex/assessments.json"))
-      .withFile("/workspace/deploy/helm/pricing-platform/values.yaml", this.source.file("deploy/helm/pricing-platform/values.yaml"))
+      .withDirectory("/workspace/deploy", this.source.directory("deploy"))
+      .withFile("/workspace/docs/azure-setup.md", this.source.file("docs/azure-setup.md"))
       .withWorkdir("/workspace");
   }
 

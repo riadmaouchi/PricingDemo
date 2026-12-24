@@ -82,6 +82,31 @@ app.kubernetes.io/instance: {{ .release }}
   value: {{ $root.Values.messaging.streamReplicas | quote }}
 {{- end }}
 
+{{- define "pricing-platform.traderAgentCredentialsSecret" -}}
+{{- .Values.traderAgent.credentialsSecret | default (printf "%s-trader-agent-foundry" .Release.Name) }}
+{{- end }}
+
+{{- define "pricing-platform.traderAgentEnvironment" -}}
+{{- $agent := .Values.traderAgent }}
+- name: TraderAgent__Enabled
+  value: "true"
+- name: TraderAgent__FoundryResource
+  value: {{ required "traderAgent.foundryResource names the Microsoft Foundry resource the assistant asks" $agent.foundryResource | quote }}
+{{- if not $agent.azureClientId }}
+- name: TraderAgent__FoundryApiKey
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "pricing-platform.traderAgentCredentialsSecret" . }}
+      key: api-key
+{{- end }}
+- name: TraderAgent__Model
+  value: {{ $agent.model | quote }}
+- name: TraderAgent__RefusalFallbackModel
+  value: {{ $agent.refusalFallbackModel | quote }}
+- name: TraderAgent__DailyTokensPerTrader
+  value: {{ $agent.dailyTokensPerTrader | int64 | quote }}
+{{- end }}
+
 {{- define "pricing-platform.orleansEnvironment" -}}
 - name: Orleans__ClusterId
   value: {{ .Release.Name }}-pricing

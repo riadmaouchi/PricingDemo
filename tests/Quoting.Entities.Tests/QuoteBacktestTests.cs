@@ -111,6 +111,120 @@ public sealed class QuoteBacktestTests
         report.PeakVegaPerVolatilityPoint.ShouldBe(80m);
     }
 
+    private static AutoPricingRule Rule(int halfSpread, string? tier = null, decimal minimumQuantity = 0m, int inventorySkew = 0, int vegaSkew = 0, double? minimumDelta = null) =>
+        new(null, minimumQuantity, halfSpread, 0, MinimumAbsoluteDelta: minimumDelta, ClientTier: tier, MaximumInventorySkewInTicks: inventorySkew, MaximumVegaSkewInTicks: vegaSkew);
+
+    private static QuoteBacktestSettings Under(DeskGreekLimits? greekLimits = null, DeskRiskLimits? riskLimits = null, TimeSpan inventoryRefresh = default, params AutoPricingRule[] rules) =>
+        OneTick with
+        {
+            Desk = new QuoteBacktestDesk(
+                new AutoPricingRules(rules),
+                ClientTiers.None.With("gold-client", "Gold"),
+                riskLimits ?? DeskRiskLimits.Default,
+                greekLimits ?? DeskGreekLimits.Default,
+                inventoryRefresh),
+        };
+
+    [Fact]
+    public void Each_request_is_priced_by_the_rule_of_its_client_tier_its_size_and_its_delta()
+    {
+        ReplayedRequest[] requests =
+        [
+            Request(1, ClientSide.Buy, 2_000m) with { ClientId = "gold-client" },
+            Request(2, ClientSide.Buy, 2_000m),
+            Request(3, ClientSide.Buy, 2_000m, quantity: 10m),
+        ];
+        const decimal widenedForTenContracts = 20m;
+        var rules = Under(rules: [Rule(2, tier: "Gold"), Rule(3), Rule(4, minimumQuantity: 10m)]);
+
+        Run(requests, Market(90, _ => 1_000), rules).Trades.Select(trade => trade.Trade.Price).ShouldBe([1_010m, 1_015m, 1_020m + widenedForTenContracts]);
+        var byDelta = Under(rules: [Rule(3), Rule(6, minimumDelta: 0.4)]);
+        Run([requests[1]], Market(90, _ => 1_000), byDelta).Trades.ShouldHaveSingleItem().Trade.Price.ShouldBe(1_030m);
+        Run([requests[1]], Market(90, _ => 1_000, delta: -0.3), byDelta).Trades.ShouldHaveSingleItem().Trade.Price.ShouldBe(1_015m);
+        Run([requests[1]], Market(90, _ => 1_000, delta: double.NaN), byDelta).Trades.ShouldHaveSingleItem().Trade.Price.ShouldBe(1_015m);
+    }
+
+    [Fact]
+    public void The_desk_leans_against_what_the_earlier_trades_left_it_with()
+    {
+        var limits = new DeskGreekLimits(60_000m, 1_000_000m);
+        ReplayedRequest[] twoBuyers = [Request(1, ClientSide.Buy, 2_000m), Request(2, ClientSide.Buy, 2_000m, seconds: 1)];
+
+        var leaning = Run(twoBuyers, Market(90, _ => 1_000), Under(limits, rules: Rule(1, inventorySkew: 4)));
+        var leaningOnVega = Run(twoBuyers, Market(90, _ => 1_000), Under(new DeskGreekLimits(1_000_000m, 80m), rules: Rule(1, vegaSkew: 4)));
+        var flat = Run(twoBuyers, Market(90, _ => 1_000), Under(limits, rules: Rule(1)));
+
+        flat.Trades.Select(trade => trade.Trade.Price).ShouldBe([1_005m, 1_005m]);
+        leaning.Trades.Select(trade => trade.Trade.Price).ShouldBe([1_005m, 1_020m]);
+        leaningOnVega.Trades.Select(trade => trade.Trade.Price).ShouldBe([1_005m, 1_020m]);
+    }
+
+    [Fact]
+    public void A_request_reads_the_desk_inventory_again_only_after_the_refresh_interval()
+    {
+        ReplayedRequest[] requests = [Request(1, ClientSide.Buy, 2_000m, seconds: 1), Request(2, ClientSide.Buy, 1_005m, seconds: 0, quantity: 1m)];
+        var market = Market(90, second => second < 3 ? 1_010 : 1_000);
+        QuoteBacktestReport RefreshedEvery(int seconds) => Run(
+            requests, market, Under(new DeskGreekLimits(60_000m, 1_000_000m), inventoryRefresh: TimeSpan.FromSeconds(seconds), rules: Rule(1, inventorySkew: 4)));
+
+        RefreshedEvery(60).Trades.Select(trade => (trade.Trade.RequestId, trade.Trade.Price)).ShouldBe([(requests[0].RequestId, 1_015m), (requests[1].RequestId, 1_005m)]);
+        RefreshedEvery(2).Trades.ShouldHaveSingleItem().Trade.RequestId.ShouldBe(requests[0].RequestId);
+    }
+
+    [Fact]
+    public void A_hit_beyond_a_risk_limit_is_refused_once_counted_and_never_booked()
+    {
+        ReplayedRequest[] requests = [Request(1, ClientSide.Buy, 1_005m), Request(2, ClientSide.Buy, 1_005m, seconds: 1), Request(3, ClientSide.Sell, 995m, seconds: 2)];
+
+        var delta = Run(requests, Market(90, _ => 1_000), Under(new DeskGreekLimits(30_000m, 1_000_000m), rules: Rule(1)));
+        var vega = Run(requests, Market(90, _ => 1_000), Under(new DeskGreekLimits(1_000_000m, 40m), rules: Rule(1)));
+        var premium = Run(requests, Market(90, _ => 1_000), Under(riskLimits: DeskRiskLimits.Default with { MaximumPremiumPerTrade = 1_000m }, rules: Rule(1)));
+
+        delta.Trades.Select(trade => trade.Trade.RequestId).ShouldBe([requests[0].RequestId, requests[2].RequestId]);
+        (delta.RiskRefusals[RiskRefusal.NetDeltaTooLarge], delta.RefusedHits, delta.PeakDollarDelta).ShouldBe((1, 0, 30_000m));
+        vega.RiskRefusals.ShouldBe(new Dictionary<RiskRefusal, int> { [RiskRefusal.NetVegaTooLarge] = 1 });
+        premium.RiskRefusals.ShouldBe(new Dictionary<RiskRefusal, int> { [RiskRefusal.PremiumTooLarge] = 2 });
+        premium.Trades.ShouldHaveSingleItem().Trade.Side.ShouldBe(ClientSide.Sell);
+    }
+
+    [Fact]
+    public void The_edge_and_the_mark_outs_count_every_contract_of_a_trade()
+    {
+        var report = Run([Request(1, ClientSide.Buy, 1_010m, quantity: 2m)], Market(90, _ => 1_000));
+
+        report.Trades.ShouldHaveSingleItem().EdgeAgainstTheFair.ShouldBe(10m);
+        report.EdgeInDollars.ShouldBe(20m);
+        report.MarkOutInDollarsByHorizon[1_000].ShouldBe(20m);
+    }
+
+    [Fact]
+    public void A_seller_never_trades_below_the_worst_price_it_accepts() =>
+        Run([Request(1, ClientSide.Sell, 996m)], Market(90, _ => 1_000)).Trades.ShouldBeEmpty();
+
+    [Fact]
+    public void A_request_keeps_the_rule_of_the_delta_it_started_with()
+    {
+        PricedInstant[] market = [.. Market(4, _ => 1_000), .. Enumerable.Range(5, 86).Select(second => Priced(second, 990, delta: 0.3))];
+
+        Run([Request(1, ClientSide.Buy, 1_010m)], market, Under(rules: [Rule(3), Rule(6, minimumDelta: 0.4)])).Trades.ShouldBeEmpty();
+        Run([Request(1, ClientSide.Buy, 1_010m, seconds: 5)], market, Under(rules: [Rule(3), Rule(6, minimumDelta: 0.4)])).Trades.ShouldHaveSingleItem().Trade.Price.ShouldBe(1_005m);
+    }
+
+    [Fact]
+    public void The_peak_dollar_delta_is_the_one_of_the_underlying_the_desk_held_most()
+    {
+        var ether = new QuotedOption(new Guid(3, 0, 0, new byte[8]), "ETH", new DateOnly(2026, 12, 25), 60_000, QuotedRight.Call);
+        var market = Market(90, _ => 1_000);
+
+        var report = QuoteBacktest.Run(
+            [Request(1, ClientSide.Buy, 1_005m), Request(2, ClientSide.Buy, 1_005m), Request(3, ClientSide.Buy, 1_005m, seconds: 1, option: ether)],
+            new Dictionary<Guid, IReadOnlyList<PricedInstant>> { [Call.OptionId] = market, [ether.OptionId] = market },
+            OneTick);
+
+        report.PeakDollarDelta.ShouldBe(60_000m);
+        report.PeakVegaPerVolatilityPoint.ShouldBe(120m);
+    }
+
     [Fact]
     public void The_same_requests_give_the_same_report_whatever_the_order_they_were_read_in()
     {

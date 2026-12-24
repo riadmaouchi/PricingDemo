@@ -88,6 +88,34 @@ public sealed class MarketHistoryGrpcTests(MarketHistoryDatabase database)
     }
 
     [Fact]
+    public async Task The_engine_reads_the_traded_seconds_of_a_period_in_time_order()
+    {
+        await using var recorder = new RecorderServingReadings(database.ConnectionString);
+        await using (var scope = recorder.Services.CreateAsyncScope())
+        {
+            var record = scope.ServiceProvider.GetRequiredService<RecordMarket>();
+            await record.RecordTradedSecondAsync("VOLUMECOIN", "coinbase", Morning.AddSeconds(5), 0.25, 101, 103, 102.5, 3, TestContext.Current.CancellationToken);
+            await record.RecordTradedSecondAsync("VOLUMECOIN", "binance", Morning, 1.5, 99, 101, 100.25, 7, TestContext.Current.CancellationToken);
+            await record.RecordTradedSecondAsync("VOLUMECOIN", "binance", Morning.AddMinutes(1), 9, 99, 101, 100, 1, TestContext.Current.CancellationToken);
+        }
+
+        var call = HistoryFor(recorder, "market-history.read").StreamTradedSeconds(
+            new StreamTradedSecondsRequest { UnderlyingSymbol = "volumecoin", From = Timestamp.FromDateTimeOffset(Morning), Before = Timestamp.FromDateTimeOffset(Morning.AddMinutes(1)) },
+            cancellationToken: TestContext.Current.CancellationToken);
+        var seconds = new List<RecordedVenueSecond>();
+        await foreach (var response in call.ResponseStream.ReadAllAsync(TestContext.Current.CancellationToken))
+        {
+            seconds.Add(response.Second);
+        }
+
+        seconds.Select(second => (second.Venue, second.StartsAt.ToDateTimeOffset(), second.Volume.ToDecimal(), second.Low.ToDecimal(), second.High.ToDecimal(), second.VolumeWeightedPrice.ToDecimal(), second.TradeCount)).ShouldBe(
+        [
+            ("binance", Morning, 1.5m, 99m, 101m, 100.25m, 7),
+            ("coinbase", Morning.AddSeconds(5), 0.25m, 101m, 103m, 102.5m, 3),
+        ]);
+    }
+
+    [Fact]
     public async Task A_reading_needs_its_scope_and_a_period_of_at_most_a_month()
     {
         await using var recorder = new RecorderServingReadings(database.ConnectionString);

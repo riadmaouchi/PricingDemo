@@ -64,7 +64,7 @@ public sealed partial class HedgeOrderGrain(
 
     private static readonly TimeSpan ReminderPeriod = TimeSpan.FromMinutes(1);
 
-    public static readonly TimeSpan TradedVolumeLookBack = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan TradedVolumeLookBack = HedgeOrder.TradedVolumeLookBack;
 
     public static readonly TimeSpan TradedVolumeSettling = TimeSpan.FromSeconds(5);
 

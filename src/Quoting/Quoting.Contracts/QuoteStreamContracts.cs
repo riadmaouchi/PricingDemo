@@ -532,7 +532,8 @@ public sealed record HedgeBacktestTerms(
     [property: Id(4)] DateTimeOffset StartsAt,
     [property: Id(5)] DateTimeOffset EndsAt,
     [property: Id(6)] decimal? LimitPrice,
-    [property: Id(7)] TimeSpan SliceInterval);
+    [property: Id(7)] TimeSpan SliceInterval,
+    [property: Id(8)] decimal ParticipationRate = 0m);
 
 [GenerateSerializer]
 [Immutable]
@@ -552,7 +553,10 @@ public sealed record HedgeBacktestView(
     [property: Id(6)] decimal? PeriodTimeWeightedPrice,
     [property: Id(7)] decimal? SlippageAgainstArrival,
     [property: Id(8)] decimal? SlippageAgainstTimeWeightedPrice,
-    [property: Id(9)] IReadOnlyList<HedgeBacktestRemaining> Remaining);
+    [property: Id(9)] IReadOnlyList<HedgeBacktestRemaining> Remaining,
+    [property: Id(10)] decimal? PeriodVolumeWeightedPrice = null,
+    [property: Id(11)] decimal? SlippageAgainstVolumeWeightedPrice = null,
+    [property: Id(12)] decimal PeriodTradedVolume = 0m);
 
 [Alias("Quoting.IHedgeBacktestGrain")]
 public interface IHedgeBacktestGrain : IGrainWithIntegerKey

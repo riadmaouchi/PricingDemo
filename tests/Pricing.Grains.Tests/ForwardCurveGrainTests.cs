@@ -54,4 +54,51 @@ public sealed class ForwardCurveGrainTests(PricingClusterFixture fixture)
         reading.ShouldBe(new UnlistedOptionReading(expiry, 62_000, OptionRightCode.Put, "NoSurface"));
         reading.TheoreticalValue.ShouldBeNull();
     }
+
+    [Fact]
+    public async Task An_unlisted_call_and_an_unlisted_put_are_each_valued_as_what_they_are_on_the_surface()
+    {
+        var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("UNLISTEDPRICED");
+        var today = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime);
+        foreach (var days in new[] { 20, 60, 120 })
+        {
+            await underlying.ReportChainSmileAsync(today.AddDays(days), FlatSmileAt(days, 60_000));
+        }
+
+        var call = await PricedAsync(underlying, today.AddDays(45), OptionRightCode.Call);
+        var put = await PricedAsync(underlying, today.AddDays(45), OptionRightCode.Put);
+
+        (call.Right, put.Right).ShouldBe((OptionRightCode.Call, OptionRightCode.Put));
+        call.Delta.ShouldNotBeNull().ShouldBeInRange(0.4, 0.7);
+        put.Delta.ShouldNotBeNull().ShouldBeInRange(-0.6, -0.3);
+    }
+
+    private static ChainSmileReport FlatSmileAt(int days, double forward)
+    {
+        const double volatility = 0.5;
+        var years = days / 365.0;
+        double[] strikes = [.. Enumerable.Range(-6, 13).Select(step => forward * Math.Exp(step * 0.05))];
+        double[] EveryStrikeAt(double value) => [.. strikes.Select(_ => value)];
+        return new ChainSmileReport(
+            TestClock.Current.GetUtcNow(), years, forward, volatility * volatility * years, 0, 0, 0, 0.2, 0,
+            strikes, EveryStrikeAt(volatility), EveryStrikeAt(1), EveryStrikeAt(volatility - 0.05), EveryStrikeAt(volatility + 0.05));
+    }
+
+    private static async Task<UnlistedOptionReading> PricedAsync(IUnderlyingGrain underlying, DateOnly expiry, OptionRightCode right)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        using var pause = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+        while (true)
+        {
+            await underlying.QuoteVenueSpotAsync("deribit", 60_000, TestClock.Current.GetUtcNow());
+            var reading = await underlying.ValueUnlistedOptionAsync(expiry, 60_000, right);
+            if (reading.TheoreticalValue is not null)
+            {
+                return reading;
+            }
+
+            await pause.WaitForNextTickAsync(timeout.Token);
+        }
+    }
 }

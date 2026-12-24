@@ -26,6 +26,18 @@ const rangesOf = (entry: string): string[] =>
 
 export const mutatedFileNameOf = (name: string) => name.replace(/\{.*$/, "");
 
+export function mutatePatternOf(name: string, source: string): string {
+  const changed = /\{(\d+)\.\.(\d+)\}$/.exec(name);
+  if (changed === null) {
+    return `**/${name}`;
+  }
+  const text = source.replace(/^\uFEFF/, "");
+  const starts = [0, ...[...text.matchAll(/\n/g)].map((lineBreak) => lineBreak.index + 1)];
+  const first = starts[Number(changed[1]) - 1] ?? text.length;
+  const last = starts[Number(changed[2])] ?? text.length;
+  return `**/${mutatedFileNameOf(name)}{${first}..${last}}`;
+}
+
 export function mutationScopeOf(target: MutationTarget, files: string): MutationScope {
   if (files === "*") {
     return { kind: "wholeProject" };

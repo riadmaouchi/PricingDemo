@@ -18,11 +18,11 @@ import {
 } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
-import { isolationConfigFile, type MutationTarget, mutatedFileNameOf, mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf } from "./mutationScope.js";
+import { isolationConfigFile, type MutationTarget, mutatedFileNameOf, mutatePatternOf, mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
 import { reproducibilityVerdict } from "./reproducibility.js";
 import { explorationStrategyOf } from "./concurrencyExploration.js";
-import { installedWithPodReports, referenceDataReconciledOnce, smokeTestsWithPlatformReport } from "./platformInstall.js";
+import { installedWithPodReports, k3sServerWithContainerRuntimeWarnings, referenceDataReconciledOnce, smokeTestsWithPlatformReport } from "./platformInstall.js";
 import { k3sRegistries, platformImageReference, platformImageRegistry } from "./platformRegistry.js";
 import { ciImageReferencesOf, registryOfReference, reuseSummaryOf } from "./ciImages.js";
 import { storyReferencesVerdict } from "./storyReferences.js";
@@ -54,8 +54,6 @@ const helmfileImage = "ghcr.io/helmfile/helmfile:v1.9.0";
 const k6Image = "grafana/k6:2.4.0";
 const registryImage = "registry:3.0.0@sha256:6c5666b861f3505b116bb9aa9b25175e71210414bd010d92035ff64018f9457e";
 const k3sImage = "rancher/k3s:v1.34.1-k3s1@sha256:5e0707cfd1239b358ef73f3254bc3eadc027dd30cd5ec6ca41e29e47652a1b8c";
-const k3sServerCommand =
-  "k3s server --bind-address $(ip route | grep src | awk '{print $NF}') --disable traefik --disable metrics-server --egress-selector-mode=disabled --cluster-init";
 const craneImage = "gcr.io/go-containerregistry/crane:v0.22.1@sha256:1f968817b95790bed063f71175aa6b8ff879fa17064020415f3e18bb6e6a36e1";
 const simulatedPlatformImageTag = "local";
 const playwrightImage = "mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe";
@@ -538,17 +536,24 @@ export class PricingPlatform {
   async mutationTests(projects = "*", files = "*"): Promise<Directory> {
     const workspace = this.dotnetWorkspace();
     const named = new Set(projects.split(",").map((project) => project.trim()).filter((project) => project.length > 0));
-    const sourceNames = new Set((await this.source.glob("src/**/*.cs")).map((path) => path.split("/").pop() ?? path));
-    const scoped = (named.has("*")
+    const sources = await this.source.glob("src/**/*.cs");
+    const sourceOf = (target: MutationTarget, name: string) =>
+      sources.find((path) => path.endsWith(`/${mutatedFileNameOf(name)}`) && path.includes(`/${target.project.replace(/\.csproj$/, "")}/`));
+    const scoped = await Promise.all((named.has("*")
       ? await this.mutationTargets()
       : (await this.mutationTargets()).filter(
           (target) => named.has(target.project.replace(/\.csproj$/, "")) || named.has(target.testProject.split("/").pop() ?? ""),
         )
-    ).map((target) => {
+    ).map(async (target) => {
       const scope = mutationScopeOf(target, files);
-      const names = scope.kind === "files" ? scope.names.filter((name) => sourceNames.has(mutatedFileNameOf(name))) : [];
-      return { target, mutate: scope.kind === "wholeProject" ? [] : names.flatMap((name) => ["--mutate", `**/${name}`]), runs: scope.kind === "wholeProject" || names.length > 0 };
-    });
+      const patterns = await Promise.all(
+        (scope.kind === "files" ? scope.names : []).flatMap((name) => {
+          const path = sourceOf(target, name);
+          return path === undefined ? [] : [this.source.file(path).contents().then((source) => mutatePatternOf(name, source))];
+        }),
+      );
+      return { target, mutate: patterns.flatMap((pattern) => ["--mutate", pattern]), runs: scope.kind === "wholeProject" || patterns.length > 0 };
+    }));
     const targets = scoped.filter((entry) => entry.runs).map((entry) => entry.target);
     const mutatedFilesOf = (project: string): string[] => scoped.find((entry) => entry.target.project === project)?.mutate ?? [];
     const mutated = await Promise.all(
@@ -874,7 +879,7 @@ export class PricingPlatform {
     const k3s = dag.k3S(clusterName, { image: k3sImage });
     const serverContainer = k3s.container().withServiceBinding("registry", registry).withMountedFile("/etc/rancher/k3s/registries.yaml", registries);
     const cluster = k3s.withContainer(serverContainer);
-    await serverContainer.asService({ args: ["sh", "-c", k3sServerCommand], insecureRootCapabilities: true, useEntrypoint: true }).start();
+    await serverContainer.asService({ args: ["sh", "-c", k3sServerWithContainerRuntimeWarnings()], insecureRootCapabilities: true, useEntrypoint: true }).start();
     const installed = await dag
       .container()
       .from(helmfileImage)

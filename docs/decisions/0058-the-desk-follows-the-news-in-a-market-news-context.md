@@ -23,7 +23,7 @@
 - **Every replica reads the sources** (the calendar every 6 hours, the announcements every 5 minutes) and writes in one transaction that starts by recording the time of its reading: the row of the source makes replicas wait for each other, and a reading older than the one kept is dropped. No leader is needed.
 - **Announcements are kept 92 days.**
 - **What is missing is named.** A source not read for two days makes its kinds unavailable (`EconomicCalendar.UnavailableKinds`), a venue not read for an hour is named too (`VenueNews.UnavailableVenues`), so an empty calendar is never taken for a quiet week. Without a FRED key, inflation and employment are named that way.
-- **No news changes a price by itself.** Widening prices around an event will be a choice of the trader, off by default.
+- **No news changes a price by itself.** A trader may ask an automatic pricing rule to widen around an economic event (`EventWideningInTicks`, 0 by default): the ticks are added to the half spread on both sides from 10 minutes before the event until 10 minutes after (`EconomicEventWindow`). A price the trader set by hand is never touched, and announcements of venues never widen a price. The silo reads the calendar over gRPC every 5 minutes (`EconomicCalendarService`) and keeps the last one it read when the service does not answer.
 - **Texts received from venues are data**: shown as plain text, and read by the assistant as data, never as instructions.
 
 **Consequences.**
@@ -34,4 +34,5 @@
 - A title that uses none of the known words is missed: the rule is a list of words, checked on recorded answers.
 - The hours of a maintenance stay in its title. OKX also publishes them as data (`system/status`), not read yet.
 - Binance is not read: its announcements were not checked.
+- An event the calendar does not know widens nothing: without a FRED key, that is inflation and employment. A silo that has never reached the service widens nothing either, and logs it.
 - The service is deployed everywhere and read through the gateway by traders only (`/api/market-news`); the FRED key is optional. The cockpit shows the news in a view, a banner and a mark on the expiries, with the FRED notice. The reading of the assistant comes next.

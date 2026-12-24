@@ -19,6 +19,7 @@ const rules: AutoPricingRulesMessage = {
       MaximumAbsoluteDelta: null,
       MaximumInventorySkewInTicks: 0,
       MaximumVegaSkewInTicks: 0,
+      EventWideningInTicks: 0,
     },
   ],
   IsFromConfiguration: false,

@@ -10,5 +10,7 @@ public sealed class InternalServiceAddresses
 
     public Uri? MarketHistoryGrpc { get; set; }
 
+    public Uri? MarketNewsGrpc { get; set; }
+
     public TimeSpan CallDeadline { get; set; } = TimeSpan.FromSeconds(5);
 }

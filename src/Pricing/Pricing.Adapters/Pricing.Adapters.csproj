@@ -6,6 +6,7 @@
     <ProjectReference Include="..\..\PricingParameters\PricingParameters.Contracts\PricingParameters.Contracts.csproj" />
     <ProjectReference Include="..\..\MarketData\MarketData.Contracts\MarketData.Contracts.csproj" />
     <ProjectReference Include="..\..\MarketHistory\MarketHistory.Contracts\MarketHistory.Contracts.csproj" />
+    <ProjectReference Include="..\..\MarketNews\MarketNews.Contracts\MarketNews.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

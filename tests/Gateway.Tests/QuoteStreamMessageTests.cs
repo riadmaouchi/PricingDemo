@@ -144,14 +144,14 @@ public sealed class QuoteStreamMessageTests
     }
 
     [Fact]
-    public void A_rule_keeps_its_delta_and_vega_leans_both_ways()
+    public void A_rule_keeps_its_leans_and_its_widening_around_events_both_ways()
     {
-        var rule = RuleFor("BTC", "1") with { MaximumInventorySkewInTicks = 6, MaximumVegaSkewInTicks = 4 };
+        var rule = RuleFor("BTC", "1") with { MaximumInventorySkewInTicks = 6, MaximumVegaSkewInTicks = 4, EventWideningInTicks = 5 };
 
         var line = AutoPricingRuleMessage.ToLines([rule]).ShouldNotBeNull().Single();
 
-        (line.MaximumInventorySkewInTicks, line.MaximumVegaSkewInTicks).ShouldBe((6, 4));
-        AutoPricingRuleMessage.Of(line).MaximumVegaSkewInTicks.ShouldBe(4);
+        (line.MaximumInventorySkewInTicks, line.MaximumVegaSkewInTicks, line.EventWideningInTicks).ShouldBe((6, 4, 5));
+        AutoPricingRuleMessage.Of(line).ShouldBe(rule);
     }
 
     [Fact]

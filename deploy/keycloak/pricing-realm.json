@@ -364,7 +364,8 @@
       "optionalClientScopes": [
         "instruments.read",
         "pricing-parameters.read",
-        "market-history.read"
+        "market-history.read",
+        "market-news.read"
       ],
       "fullScopeAllowed": false
     }

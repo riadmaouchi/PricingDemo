@@ -15,4 +15,11 @@ public sealed class ReadEconomicCalendar(IEnumerable<IEconomicEventSource> sourc
             await store.ReadingsAsync(cancellationToken),
             now);
     }
+
+    public Task<IReadOnlyList<EconomicEvent>> ScheduledAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(before, from);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(before - from, EconomicCalendar.LongestHorizon, nameof(before));
+        return store.EventsAsync(from, before, cancellationToken);
+    }
 }

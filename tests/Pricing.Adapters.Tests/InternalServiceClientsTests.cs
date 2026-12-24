@@ -1,4 +1,5 @@
 using Instruments.Contracts.Grpc;
+using InternalServices;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -33,6 +34,18 @@ public sealed class InternalServiceClientsTests
 
         Should.NotThrow(() => services.GetRequiredService<OptionChainCatalogService.OptionChainCatalogServiceClient>());
         Should.NotThrow(() => services.GetRequiredService<UnderlyingPricingParametersService.UnderlyingPricingParametersServiceClient>());
+    }
+
+    [Fact]
+    public void The_engine_asks_only_for_the_scopes_of_the_services_it_reaches()
+    {
+        var history = new Uri("dns:///market-history-recorder-grpc:8081");
+        var news = new Uri("dns:///market-news-api-grpc:8081");
+
+        PricingAdaptersHostBuilderExtensions.ScopesReaching(new InternalServiceAddresses()).ShouldBe("instruments.read pricing-parameters.read");
+        PricingAdaptersHostBuilderExtensions.ScopesReaching(new InternalServiceAddresses { MarketNewsGrpc = news }).ShouldBe("instruments.read pricing-parameters.read market-news.read");
+        PricingAdaptersHostBuilderExtensions.ScopesReaching(new InternalServiceAddresses { MarketHistoryGrpc = history, MarketNewsGrpc = news })
+            .ShouldBe("instruments.read pricing-parameters.read market-history.read market-news.read");
     }
 
     [Fact]

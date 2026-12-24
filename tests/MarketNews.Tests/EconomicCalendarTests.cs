@@ -39,6 +39,20 @@ public sealed class EconomicCalendarTests
         new RefreshEconomicCalendar(sources, store, clock).RefreshAsync(TestContext.Current.CancellationToken);
 
     [Fact]
+    public async Task A_period_is_read_with_what_is_already_over_and_is_at_most_as_long_as_the_calendar()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var over = Planned(EconomicEventKind.Inflation, -1);
+        await store.ReplaceUpcomingAsync(new SourceReading("bank", Now), [over, Planned(EconomicEventKind.Inflation, 5)], token);
+        var calendar = new ReadEconomicCalendar([], store, clock);
+
+        (await calendar.ScheduledAsync(Now.AddHours(-2), Now.AddHours(2), token)).ShouldBe([over]);
+        await Should.NotThrowAsync(() => calendar.ScheduledAsync(Now, Now + EconomicCalendar.LongestHorizon, token));
+        await Should.ThrowAsync<ArgumentOutOfRangeException>(() => calendar.ScheduledAsync(Now, Now, token));
+        await Should.ThrowAsync<ArgumentOutOfRangeException>(() => calendar.ScheduledAsync(Now, Now + EconomicCalendar.LongestHorizon + TimeSpan.FromTicks(1), token));
+    }
+
+    [Fact]
     public async Task What_a_source_announces_replaces_what_it_had_announced_and_what_is_past_is_left_alone()
     {
         var decision = Planned(EconomicEventKind.CentralBankDecision, 48);

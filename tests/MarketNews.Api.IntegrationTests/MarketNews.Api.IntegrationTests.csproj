@@ -3,6 +3,7 @@
     <ProjectReference Include="..\..\src\MarketNews\MarketNews.Api\MarketNews.Api.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Grpc.Net.ClientFactory" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Respawn" />
     <PackageReference Include="Testcontainers.PostgreSql" />

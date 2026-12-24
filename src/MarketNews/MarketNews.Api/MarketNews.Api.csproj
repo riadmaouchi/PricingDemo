@@ -7,11 +7,14 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\MarketNews.Adapters\MarketNews.Adapters.csproj" />
+    <ProjectReference Include="..\MarketNews.Contracts\MarketNews.Contracts.csproj" />
     <ProjectReference Include="..\..\Platform\ServiceDefaults\ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\Platform\HttpApiConventions\HttpApiConventions.csproj" />
     <ProjectReference Include="..\..\Platform\DatabaseMigrations\DatabaseMigrations.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" />
+    <PackageReference Include="Grpc.AspNetCore.HealthChecks" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
     <PackageReference Include="Scalar.AspNetCore" />

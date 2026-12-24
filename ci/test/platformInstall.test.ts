@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { chmodSync, closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, it } from "node:test";
-import { clusterReadinessAttempts, installedWithPodReports, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests } from "../src/platformInstall.ts";
+import { clusterReadinessAttempts, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests } from "../src/platformInstall.ts";
 
 function installAgainstAnApiServerReadyAfter(refusals: number): { status: number | null; output: string; calls: string[] } {
   const directory = mkdtempSync(join(tmpdir(), "platform-install-"));
@@ -45,6 +46,34 @@ describe("platform install", () => {
     assert.match(output, /never became ready/);
     assert.equal(calls.length, clusterReadinessAttempts);
     assert.ok(!calls.includes("install"));
+  });
+
+  it("shows the warnings and errors of the container runtime beside the server, whose exit it keeps", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "container-runtime-"));
+    const log = join(directory, "containerd", "containerd.log");
+    const printed = join(directory, "printed");
+    const lines = ["level=info pulled", "level=warning slow", "level=error RunPodSandbox failed"];
+    const server = [
+      `printf '%s\\n' ${lines.map((line) => `'${line}'`).join(" ")} >> ${log}`,
+      `attempt=0; until grep -q RunPodSandbox ${printed} || [ $attempt -ge 100 ]; do attempt=$((attempt + 1)); sleep 0.1; done`,
+      "exit 7",
+    ].join("\n");
+    const output = openSync(printed, "w");
+    const cluster = spawn("sh", ["-c", k3sServerWithContainerRuntimeWarnings(log, server)], { detached: true, stdio: ["ignore", output, "ignore"] });
+    try {
+      const [status] = await once(cluster, "exit");
+
+      assert.equal(status, 7);
+      assert.deepEqual(readFileSync(printed, "utf8").trim().split("\n"), ["containerd: level=warning slow", "containerd: level=error RunPodSandbox failed"]);
+    } finally {
+      process.kill(-(cluster.pid ?? 0), "SIGKILL");
+      closeSync(output);
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("starts the server of the cluster on embedded etcd", () => {
+    assert.match(k3sServerWithContainerRuntimeWarnings(), /\nexec k3s server .*--cluster-init$/);
   });
 
   it("reports the pods not ready with the logs and events of the pricing ones", () => {

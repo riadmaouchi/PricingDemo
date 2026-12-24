@@ -352,29 +352,25 @@ describe("pricing desk", () => {
     await waitFor(() => expect(positions).toHaveTextContent(/Aucune position/));
   });
 
-  it("leaves no accessibility violation axe can find without a layout, in every view", async () => {
-    renderDesk();
-    await waitFor(() => latestStream());
-    const violationsByView: Record<string, string[]> = {};
-    for (const view of ["Chaîne d'options", "Demandes de prix", "Positions", "Marchés", "Référentiel"]) {
+  it.each(["Chaîne d'options", "Demandes de prix", "Positions", "Marchés", "Référentiel"])(
+    "leaves no accessibility violation axe can find without a layout, in the view %s",
+    async (view) => {
+      renderDesk();
+      await waitFor(() => latestStream());
       fireEvent.click(screen.getByRole("radio", { name: view }));
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 50));
       });
-      const outcome = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
-      violationsByView[view] = outcome.violations.map(
-        (violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`,
-      );
-    }
 
-    expect(violationsByView).toEqual({
-      "Chaîne d'options": [],
-      "Demandes de prix": [],
-      Positions: [],
-      Marchés: [],
-      Référentiel: [],
-    });
-  });
+      const outcome = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
+
+      expect(
+        outcome.violations.map(
+          (violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(" | ")}`,
+        ),
+      ).toEqual([]);
+    },
+  );
 
   it("gathers the venues behind the composite spot in the markets view", async () => {
     renderDesk();

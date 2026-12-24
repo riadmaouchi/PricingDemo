@@ -26,6 +26,7 @@ public sealed partial class QuoteBlotterGrain(
     public const int KeptParentOrders = 200;
 
     private readonly FollowedRequests followed = new();
+    private readonly HashSet<Guid> requestsToReload = [];
     private QuotingDesk desk = new();
     private DeskExposure exposure = new();
     private long sequence;
@@ -37,12 +38,13 @@ public sealed partial class QuoteBlotterGrain(
         desk = new QuotingDesk(record.State.HaltOrNone());
         followed.FollowDeskHalt(desk.IsHalted);
         exposure = new DeskExposure(record.State.HeldGreeks.Select(QuoteStreamMapping.ToEntity), expirySchedule.ExpiresAt);
-        if (record.State.FollowedRequests.Count > 0)
+        requestsToReload.UnionWith(record.State.FollowedRequests);
+        var overdueCheck = options.Value.OverdueRequestCheckInterval;
+        if (requestsToReload.Count > 0)
         {
-            this.RegisterGrainTimer(ReloadFollowedRequestsAsync, TimeSpan.Zero, Timeout.InfiniteTimeSpan);
+            this.RegisterGrainTimer(ReloadFollowedRequestsAsync, TimeSpan.Zero, overdueCheck);
         }
 
-        var overdueCheck = options.Value.OverdueRequestCheckInterval;
         this.RegisterGrainTimer(RefreshOverdueRequestsAsync, overdueCheck, overdueCheck);
         presence = new TraderPresence(timeProvider.GetUtcNow());
         if (options.Value.AbsenceWatch.IsOn)
@@ -76,17 +78,32 @@ public sealed partial class QuoteBlotterGrain(
 
     private async Task ReloadFollowedRequestsAsync(CancellationToken cancellationToken)
     {
-        foreach (var requestId in record.State.FollowedRequests.Where(requestId => !followed.Follows(requestId)).ToArray())
+        if (requestsToReload.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var requestId in requestsToReload.ToArray())
         {
             try
             {
-                var view = await GrainFactory.GetGrain<IQuoteStreamGrain>(requestId).DescribeAsync();
-                followed.Record(view, timeProvider.GetUtcNow());
-                PullAgainWhileHalted(view);
+                if (!followed.Follows(requestId))
+                {
+                    var view = await GrainFactory.GetGrain<IQuoteStreamGrain>(requestId).DescribeAsync();
+                    followed.Record(view, timeProvider.GetUtcNow());
+                    PullAgainWhileHalted(view);
+                }
+
+                requestsToReload.Remove(requestId);
             }
             catch (QuoteStreamUnavailableException)
             {
+                requestsToReload.Remove(requestId);
                 LogFollowedRequestMissing(requestId);
+            }
+            catch (Exception unread) when (unread is not OperationCanceledException)
+            {
+                LogFollowedRequestUnread(unread, requestId);
             }
         }
 
@@ -120,7 +137,7 @@ public sealed partial class QuoteBlotterGrain(
 
     private async Task PersistAsync()
     {
-        record.State.FollowedRequests = [.. followed.RequestIds];
+        record.State.FollowedRequests = [.. followed.RequestIds.Union(requestsToReload)];
         record.State.HaltedAt = desk.Halt?.At;
         record.State.HaltedBy = desk.Halt?.DecidedBy;
         record.State.HaltReason = desk.Halt?.Reason;
@@ -463,6 +480,9 @@ public sealed partial class QuoteBlotterGrain(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Followed request {RequestId} could not be read back")]
     private partial void LogFollowedRequestMissing(Guid requestId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Followed request {RequestId} could not be read again; the desk keeps it and reads it later")]
+    private partial void LogFollowedRequestUnread(Exception exception, Guid requestId);
 
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 }

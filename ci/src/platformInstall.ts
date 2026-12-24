@@ -1,5 +1,19 @@
 export const notReadyReportIntervalInSeconds = 120;
 
+const k3sServerCommand =
+  "k3s server --bind-address $(ip route | grep src | awk '{print $NF}') --disable traefik --disable metrics-server --egress-selector-mode=disabled --cluster-init";
+
+export const containerRuntimeLog = "/var/lib/rancher/k3s/agent/containerd/containerd.log";
+
+export function k3sServerWithContainerRuntimeWarnings(log = containerRuntimeLog, server = `exec ${k3sServerCommand}`): string {
+  return [
+    `mkdir -p "$(dirname ${log})"`,
+    `touch ${log}`,
+    `(tail -n +1 -F ${log} | awk '/level=(warning|error|fatal)/ { print "containerd: " $0; fflush() }') &`,
+    server,
+  ].join("\n");
+}
+
 const notReady = (readyColumn: number, statusColumn: number, printed: string) =>
   `awk '{ split($${readyColumn}, ready, "/"); if (ready[1] != ready[2] && $${statusColumn} != "Completed") print ${printed} }'`;
 

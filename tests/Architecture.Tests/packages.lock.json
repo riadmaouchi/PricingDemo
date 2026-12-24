@@ -1481,6 +1481,24 @@
           "MarketHistory.Entities": "[1.0.0, )"
         }
       },
+      "marketnews.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "AngleSharp": "[1.11.3, )",
+          "MarketNews.UseCases": "[1.0.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
+          "NodaTime": "[3.3.7, )"
+        }
+      },
+      "marketnews.entities": {
+        "type": "Project"
+      },
+      "marketnews.usecases": {
+        "type": "Project",
+        "dependencies": {
+          "MarketNews.Entities": "[1.0.0, )"
+        }
+      },
       "messaging": {
         "type": "Project",
         "dependencies": {
@@ -1726,6 +1744,12 @@
         "dependencies": {
           "TraderAgent.Entities": "[1.0.0, )"
         }
+      },
+      "AngleSharp": {
+        "type": "CentralTransitive",
+        "requested": "[1.11.3, )",
+        "resolved": "1.11.3",
+        "contentHash": "VTXXf7DLTrve51pM1oXc6FyzDc+vR5mQdbQnbDV5KWiO/QzwbdwSrCSdm6TajLH4eSvIb9ss86i/tbBEH9aZcw=="
       },
       "Anthropic": {
         "type": "CentralTransitive",
@@ -2545,6 +2569,12 @@
           "NATS.Client.Simplified": "3.4.1",
           "NATS.Extensions.Microsoft.DependencyInjection": "3.4.1"
         }
+      },
+      "NodaTime": {
+        "type": "CentralTransitive",
+        "requested": "[3.3.7, )",
+        "resolved": "3.3.7",
+        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
       },
       "Npgsql.EntityFrameworkCore.PostgreSQL": {
         "type": "CentralTransitive",

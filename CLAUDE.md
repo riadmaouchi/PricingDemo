@@ -46,6 +46,7 @@ A context reaches another context only through its `Contracts`.
 | TraderAgent | `TraderAgent.Api` | Read-only assistant of one trader over Claude on Microsoft Foundry (decision 0033): the question, its limits, its readings, the answer streamed as server-sent events; off by default, not deployed yet (chart, gateway route and cockpit panel come next) |
 | Desk UI | `web` | React desk showing option chains |
 | Desktop cockpit | `desktop` | Tauri 2 shell around the web cockpit (decision 0056): the desk host it may load, where navigation goes, the commands the page may reach (`shell-rules`); the Tauri application wires them (`app`, `PRICING_DESK_HOST`, `PRICING_SIGN_IN_HOST`) |
+| MarketNews | none yet | Economic calendar of the desk: central bank decisions, inflation, employment, growth and consumer spending, read from free official sources (decision 0058) |
 
 ### Communication
 
@@ -151,6 +152,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Resting slice | A hedge slice left at a limit price on the venue instead of crossing the spread; it fills at its limit, only when the market trades through it (below a bid, above an offer), never more than the trade; an iceberg shows part of its size and shows the next part from its hidden size once the shown part has filled (`RestingSlice`, plan item A3); a trader rests a whole hedge with the `Resting` algorithm of a hedge order: a limit away from the market is required, the simulated venue fills it against the traded seconds in dollars (`IHedgeVenue.FillRestingAsync`), at most their volume, each read once 5 s old, and what remains at the deadline expires instead of crossing the market |
 | Trader question | What a trader asks its assistant, 1 to 4,000 characters, answered one at a time per trader whatever the replica; the conversation of the day is kept only when the answer ended, and nothing a trader or the model said is ever rewritten (`TraderQuestion`, `AnswerTrader`, decision 0033) |
 | Daily token ceiling | Most model tokens a trader spends in one UTC day, read before each model call, every token charged including cached ones; an answer whose end never came is charged the most it could have written (`DailyTokenCeiling`, `QuestionBudget`) |
+| Economic event | A release or a decision that can move the market, known by its kind, its instant and its source, never by a text (`EconomicEvent`); each source replaces what it announced itself, and a kind whose source was not read for two days is named as unavailable (`EconomicCalendar`, decision 0058) |
 | Trade signal | Edge of an out-of-the-money option at or beyond the trader's threshold in ticks; the strike is valued from its neighbours only so an outlier quote stands out; silent on stale, expired, crossed or tickless markets (desk `tradeSignalOf`) |
 
 ## Commands

@@ -37,11 +37,7 @@ public sealed record RecordedOptionQuote(
     }
 }
 
-public readonly record struct PeriodBenchmark(decimal? TimeWeightedPrice, int Ticks)
-{
-    public static PeriodBenchmark Of(IReadOnlyList<RecordedSpotTick> ticks) =>
-        new(ticks.Count == 0 ? null : ticks.Average(tick => tick.Price), ticks.Count);
-}
+public readonly record struct PeriodBenchmark(decimal? TimeWeightedPrice, int Ticks);
 
 public sealed record RecordedTradedSecond(
     string UnderlyingSymbol,

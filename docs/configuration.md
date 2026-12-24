@@ -249,6 +249,21 @@ Three steps stay manual on the first deployment:
 
 Private Link origins exist only in some regions, those with availability zones: check `AZURE_LOCATION` against [the list of Microsoft](https://learn.microsoft.com/en-us/azure/frontdoor/private-link). Routes are never cached, because [Front Door refuses WebSockets on a cached route](https://learn.microsoft.com/en-us/azure/frontdoor/standard-premium/websocket); it also closes a WebSocket idle for five minutes and may cut one after two hours, so the desk reconnects.
 
+### Azure monitoring
+
+`azureMonitoring: true`, next to `azureFoundations: true`, keeps the telemetry in Azure Monitor (chart `azure-monitoring`). Rendered and checked, never applied.
+
+- **Metrics**: Prometheus stays in the cluster, evaluates the alert rules and feeds Grafana as elsewhere, and [writes every sample to an Azure Monitor workspace](https://learn.microsoft.com/en-us/azure/azure-monitor/metrics/prometheus-remote-write) with its own managed identity, which may only publish.
+- **Traces and logs**: the collectors send them to Application Insights, backed by a Log Analytics workspace; Loki and Tempo are not installed, so Grafana shows metrics only and traces are read in the Azure portal.
+
+| Variable or key | Content |
+|---|---|
+| `AZURE_METRICS_INGESTION_URL` | Where Prometheus writes: `<endpoint>/dataCollectionRules/<immutable-id>/streams/Microsoft-PrometheusMetrics/api/v1/write?api-version=2023-04-24` |
+| `AZURE_METRICS_WRITER_CLIENT_ID` | Client id of the managed identity Prometheus writes with |
+| `logRetentionDays`, `dailyLogQuotaGB` | 30 days, 5 GB a day; Azure drops the logs of the day beyond the quota |
+
+Both variables exist only once Azure has created the resources, so the first deployment runs without them and Prometheus writes nothing to Azure. The operator then publishes their values in the `monitoring` namespace: `azure-metrics-endpoint` (`endpoint`), `azure-metrics-rule` (`immutable-id`) and `azure-metrics-writer` (`client-id`). Set both and deploy again; one without the other stops the render.
+
 ## Azure cluster
 
 The `azure-cluster` chart declares what must exist before the platform: resource group, network, AKS cluster (Cluster API Provider Azure, Cilium, three zones, workload identity) and the identity of the operator that then creates the foundations from inside AKS. It is applied from a management cluster with the Azure provider installed (`clusterctl init --infrastructure azure`) and an `aso-credential` Secret in `pricing-clusters`. It has been checked against the provider schemas, never applied.

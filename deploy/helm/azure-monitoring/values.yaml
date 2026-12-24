@@ -1,0 +1,9 @@
+environment: ""
+location: ""
+nameSuffix: ""
+subscriptionId: ""
+clusterOidcIssuer: ""
+
+prometheusServiceAccount: kube-prometheus-stack-prometheus
+logRetentionDays: 30
+dailyLogQuotaGB: 5

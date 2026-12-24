@@ -1,0 +1,16 @@
+extraEnvs:
+  - name: APPLICATIONINSIGHTS_CONNECTION_STRING
+    valueFrom:
+      secretKeyRef:
+        name: azure-application-insights
+        key: connection-string
+config:
+  exporters:
+    azuremonitor:
+      connection_string: ${env:APPLICATIONINSIGHTS_CONNECTION_STRING}
+  service:
+    pipelines:
+      traces:
+        exporters: [azuremonitor]
+      logs:
+        exporters: [azuremonitor]

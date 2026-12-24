@@ -32,7 +32,7 @@ public sealed class EconomicSourcesTests
     [Fact]
     public void The_decisions_of_the_federal_reserve_fall_on_the_last_day_of_each_meeting_at_two_in_washington()
     {
-        Decisions(Recorded("federal-reserve-meetings.html"), 2027).ShouldBe(
+        Decisions(Recorded("federal-reserve-meetings.txt"), 2027).ShouldBe(
         [
             Utc(2027, 1, 27, 19, 0),
             Utc(2027, 3, 17, 18, 0),
@@ -47,7 +47,7 @@ public sealed class EconomicSourcesTests
     [Fact]
     public void A_meeting_about_strategy_only_is_not_a_decision()
     {
-        var page = Recorded("federal-reserve-meetings.html");
+        var page = Recorded("federal-reserve-meetings.txt");
 
         page.ShouldContain("Monetary Policy Strategy Meeting");
         FederalReserveMeetings.EventsIn(page).ShouldNotContain(planned => planned.ScheduledAt.Year == 2027 && planned.ScheduledAt.Month == 10);
@@ -56,7 +56,7 @@ public sealed class EconomicSourcesTests
     [Fact]
     public void A_meeting_across_two_months_ends_in_the_second_one()
     {
-        var page = Recorded("federal-reserve-meetings.html");
+        var page = Recorded("federal-reserve-meetings.txt");
 
         Decisions(page, 2024).ShouldContain(Utc(2024, 5, 1, 18, 0));
         Decisions(page, 2024).Count.ShouldBe(8);
@@ -65,7 +65,7 @@ public sealed class EconomicSourcesTests
     [Fact]
     public void Each_decision_is_followed_by_its_press_conference_half_an_hour_later()
     {
-        var events = FederalReserveMeetings.EventsIn(Recorded("federal-reserve-meetings.html"));
+        var events = FederalReserveMeetings.EventsIn(Recorded("federal-reserve-meetings.txt"));
 
         events.Where(planned => planned.Kind == EconomicEventKind.CentralBankPressConference).Select(planned => planned.ScheduledAt.AddMinutes(-30))
             .ShouldBe(events.Where(planned => planned.Kind == EconomicEventKind.CentralBankDecision).Select(planned => planned.ScheduledAt));

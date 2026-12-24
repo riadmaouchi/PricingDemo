@@ -22,7 +22,8 @@ public static class ApiSecurityHostBuilderExtensions
         var securityOptions = builder.Configuration.GetSection(ApiSecurityOptions.ConfigurationSectionName).Get<ApiSecurityOptions>() ?? new ApiSecurityOptions();
         builder.Services.AddSingleton(securityOptions);
 
-        builder.Services
+        var clientDirectory = securityOptions.ClientDirectory;
+        var authentication = builder.Services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
@@ -39,7 +40,16 @@ public static class ApiSecurityHostBuilderExtensions
                 {
                     options.TokenValidationParameters.ValidIssuers = securityOptions.ValidIssuers;
                 }
+
+                if (clientDirectory.IsDeclared)
+                {
+                    options.ForwardDefaultSelector = context => ClientDirectoryAuthentication.SchemeFor(context, clientDirectory);
+                }
             });
+        if (clientDirectory.IsDeclared)
+        {
+            authentication.AddClientDirectory(clientDirectory, securityOptions.RequireHttpsMetadata, scopes);
+        }
 
         builder.Services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())

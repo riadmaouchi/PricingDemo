@@ -99,6 +99,12 @@ services:
     resources:
       requests: { cpu: 20m, memory: 96Mi }
       limits: { memory: 256Mi }
+  quotingBacktester:
+    autoscaling: { enabled: false }
+    replicas: 1
+    resources:
+      requests: { cpu: 20m, memory: 96Mi }
+      limits: { memory: 256Mi }
   traderAgentApi:
     autoscaling: { enabled: false }
     replicas: 1

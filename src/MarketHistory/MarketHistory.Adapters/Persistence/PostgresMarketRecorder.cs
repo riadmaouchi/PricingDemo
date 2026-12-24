@@ -35,6 +35,15 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
             WHERE excluded.volume > {MarketHistoryDatabaseSchema.TradedSeconds}.volume
         """;
 
+    private const string LastSpotTickOfEachSecond =
+        $$"""
+        SELECT underlying_symbol, last(venue, quoted_at) AS venue, last(price, quoted_at) AS price, max(quoted_at) AS quoted_at
+        FROM {{MarketHistoryDatabaseSchema.Name}}.{{MarketHistoryDatabaseSchema.SpotTicks}}
+        WHERE underlying_symbol = {0} AND quoted_at >= {1} AND quoted_at < {2}
+        GROUP BY underlying_symbol, time_bucket(INTERVAL '1 second', quoted_at)
+        ORDER BY max(quoted_at)
+        """;
+
     public Task<int> RecordTradedSecondsAsync(IReadOnlyList<RecordedTradedSecond> seconds, CancellationToken cancellationToken) =>
         context.Database.ExecuteSqlRawAsync(
             UpsertTradedSeconds,
@@ -93,6 +102,24 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
             .ToListAsync(cancellationToken);
         return [.. records.Select(tick => new RecordedSpotTick(tick.UnderlyingSymbol, tick.Venue, tick.Price, tick.QuotedAt))];
     }
+
+    public IAsyncEnumerable<RecordedSpotTick> LastSpotTickOfEachSecondAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+        context.SpotTicks
+            .FromSqlRaw(
+                LastSpotTickOfEachSecond,
+                underlyingSymbol,
+                from.ToUniversalTime(),
+                before.ToUniversalTime())
+            .AsNoTracking()
+            .AsAsyncEnumerable()
+            .Select(tick => new RecordedSpotTick(tick.UnderlyingSymbol, tick.Venue, tick.Price, tick.QuotedAt));
+
+    public async Task<PeriodBenchmark> BenchmarkAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+        await context.SpotTicks
+            .Where(tick => tick.UnderlyingSymbol == underlyingSymbol && tick.QuotedAt >= from && tick.QuotedAt < before)
+            .GroupBy(tick => tick.UnderlyingSymbol)
+            .Select(ticks => new PeriodBenchmark(ticks.Average(tick => tick.Price), ticks.Count()))
+            .SingleOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<RecordedTradedSecond>> TradedSecondsAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
     {

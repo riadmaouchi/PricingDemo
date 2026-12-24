@@ -26,6 +26,8 @@ var keycloak = builder.AddKeycloak("keycloak", 8080).WithRealmImport("../../../d
 var realmAuthority = ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing");
 var clientSiteSecret = builder.AddParameter("client-site-secret", "pricing-client-site-development-secret", secret: true);
 
+var backtesterClientSecret = builder.AddParameter("quoting-backtester-client-secret", "quoting-backtester-development-secret", secret: true);
+
 var keycloakDeskRoles = builder.AddContainer("keycloak-desk-roles", "quay.io/keycloak/keycloak", "26.8.3")
     .WithBindMount("../../../deploy/keycloak/reconcile-desk-roles.sh", "/scripts/reconcile-desk-roles.sh", isReadOnly: true)
     .WithEntrypoint("/bin/bash")
@@ -41,6 +43,7 @@ var keycloakDeskRoles = builder.AddContainer("keycloak-desk-roles", "quay.io/key
     .WithEnvironment("CLIENT_SITE_CLIENT_ID", ClientSiteClientId)
     .WithEnvironment("CLIENT_SITE_ORIGIN", ClientSiteOrigin)
     .WithEnvironment("CLIENT_SITE_CLIENT_SECRET", clientSiteSecret)
+    .WithEnvironment("QUOTING_BACKTESTER_CLIENT_SECRET", backtesterClientSecret)
     .WaitFor(keycloak);
 
 var flagd = builder.AddFlagd("flagd").WithBindFileSync("../../../deploy/flagd");
@@ -89,6 +92,15 @@ var marketHistoryRecorder = builder.AddDotnetProject("market-history-recorder", 
     .WithEnvironment(AuthorityVariable, realmAuthority)
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
+
+var quotingBacktester = builder.AddDotnetProject("quoting-backtester", "../../Quoting/Quoting.Backtester/Quoting.Backtester.csproj")
+    .WithEnvironment(AuthorityVariable, realmAuthority)
+    .WithEnvironment("InternalServices__MarketHistoryGrpc", marketHistoryRecorder.GetEndpoint(SecureScheme))
+    .WithEnvironment("ServiceAuthentication__TokenEndpoint", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing/protocol/openid-connect/token"))
+    .WithEnvironment("ServiceAuthentication__ClientId", "quoting-backtester")
+    .WithEnvironment("ServiceAuthentication__ClientSecret", backtesterClientSecret)
+    .WaitFor(keycloak)
+    .WaitForCompletion(keycloakDeskRoles);
 
 var feeder = builder.AddDotnetProject("market-data-feeder", "../../MarketData/MarketData.Feeder/MarketData.Feeder.csproj")
     .WithReplicas(2)
@@ -142,6 +154,7 @@ var gateway = builder.AddDotnetProject("gateway", "../../Gateway/Gateway/Gateway
     .WithReference(positionsApi)
     .WithReference(requestHistoryApi)
     .WithReference(marketNewsApi)
+    .WithReference(quotingBacktester)
     .WithReference(traderAgentApi)
     .WithEnvironment("Gateway__OffersAssistant", isAssistantOffered.ToString())
     .WithEnvironment(AuthorityVariable, realmAuthority)

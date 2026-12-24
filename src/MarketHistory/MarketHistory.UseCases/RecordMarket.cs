@@ -15,6 +15,10 @@ public interface IMarketHistory
 {
     Task<IReadOnlyList<RecordedSpotTick>> SpotTicksAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
 
+    IAsyncEnumerable<RecordedSpotTick> LastSpotTickOfEachSecondAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
+
+    Task<PeriodBenchmark> BenchmarkAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<RecordedOptionQuote>> OptionSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<RecordedTradedSecond>> TradedSecondsAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
@@ -96,8 +100,15 @@ public sealed class RecordMarket(IMarketRecorder recorder)
 
 public sealed class ReadMarketHistory(IMarketHistory history)
 {
-    public async Task<PeriodBenchmark> BenchmarkAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
-        PeriodBenchmark.Of(await SpotTicksAsync(underlyingSymbol, from, before, cancellationToken));
+    public Task<PeriodBenchmark> BenchmarkAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+        HistoryPeriod.RefusalOf(from, before) is { } refusal
+            ? throw new HistoryPeriodRefusedException(refusal)
+            : history.BenchmarkAsync(underlyingSymbol.Trim().ToUpperInvariant(), from, before, cancellationToken);
+
+    public IAsyncEnumerable<RecordedSpotTick> LastSpotTickOfEachSecondAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+        HistoryPeriod.RefusalOf(from, before) is { } refusal
+            ? throw new HistoryPeriodRefusedException(refusal)
+            : history.LastSpotTickOfEachSecondAsync(underlyingSymbol.Trim().ToUpperInvariant(), from, before, cancellationToken);
 
     public Task<IReadOnlyList<RecordedSpotTick>> SpotTicksAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
         HistoryPeriod.RefusalOf(from, before) is { } refusal

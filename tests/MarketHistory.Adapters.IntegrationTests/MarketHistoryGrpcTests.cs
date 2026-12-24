@@ -88,6 +88,35 @@ public sealed class MarketHistoryGrpcTests(MarketHistoryDatabase database)
     }
 
     [Fact]
+    public async Task A_long_replay_reads_only_the_last_tick_of_each_second_whichever_venue_sent_it()
+    {
+        await using var recorder = new RecorderServingReadings(database.ConnectionString);
+        await using (var scope = recorder.Services.CreateAsyncScope())
+        {
+            var record = scope.ServiceProvider.GetRequiredService<RecordMarket>();
+            await record.RecordSpotTickAsync("SECONDCOIN", "kraken", 100, Morning.AddMilliseconds(100), TestContext.Current.CancellationToken);
+            await record.RecordSpotTickAsync("SECONDCOIN", "coinbase", 101, Morning.AddMilliseconds(999), TestContext.Current.CancellationToken);
+            await record.RecordSpotTickAsync("SECONDCOIN", "kraken", 102, Morning.AddSeconds(3), TestContext.Current.CancellationToken);
+            await record.RecordSpotTickAsync("SECONDCOIN", "kraken", 150, Morning.AddMinutes(1), TestContext.Current.CancellationToken);
+            await record.RecordSpotTickAsync("OTHERSECONDCOIN", "kraken", 9, Morning.AddMilliseconds(999.5), TestContext.Current.CancellationToken);
+        }
+
+        var call = HistoryFor(recorder, "market-history.read").StreamSpotTicks(
+            new StreamSpotTicksRequest { UnderlyingSymbol = "secondcoin", From = Timestamp.FromDateTimeOffset(Morning), Before = Timestamp.FromDateTimeOffset(Morning.AddMinutes(1)), OnlyLastOfEachSecond = true },
+            cancellationToken: TestContext.Current.CancellationToken);
+        var ticks = await call.ResponseStream.ReadAllAsync(TestContext.Current.CancellationToken).Select(response => response.Tick).ToArrayAsync(TestContext.Current.CancellationToken);
+
+        ticks.Select(tick => (tick.UnderlyingSymbol, tick.Venue, tick.Price.ToDecimal(), tick.QuotedAt.ToDateTimeOffset())).ShouldBe(
+        [
+            ("SECONDCOIN", "coinbase", 101m, Morning.AddMilliseconds(999)),
+            ("SECONDCOIN", "kraken", 102m, Morning.AddSeconds(3)),
+        ]);
+        (await HistoryFor(recorder, "market-history.read").GetPeriodBenchmarkAsync(
+            new GetPeriodBenchmarkRequest { UnderlyingSymbol = "UNRECORDEDCOIN", From = Timestamp.FromDateTimeOffset(Morning), Before = Timestamp.FromDateTimeOffset(Morning.AddMinutes(1)) },
+            cancellationToken: TestContext.Current.CancellationToken)).ShouldBe(new GetPeriodBenchmarkResponse());
+    }
+
+    [Fact]
     public async Task The_engine_reads_the_traded_seconds_of_a_period_in_time_order()
     {
         await using var recorder = new RecorderServingReadings(database.ConnectionString);

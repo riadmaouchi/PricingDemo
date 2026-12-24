@@ -61,6 +61,14 @@
     "project": "MarketHistory.UseCases.csproj"
   },
   {
+    "testProject": "tests/MarketNews.Tests",
+    "project": "MarketNews.Entities.csproj"
+  },
+  {
+    "testProject": "tests/MarketNews.Tests",
+    "project": "MarketNews.UseCases.csproj"
+  },
+  {
     "testProject": "tests/TraderAgent.UseCases.Tests",
     "project": "TraderAgent.UseCases.csproj"
   },

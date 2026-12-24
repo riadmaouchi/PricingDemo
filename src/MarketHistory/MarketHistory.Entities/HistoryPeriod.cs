@@ -4,6 +4,7 @@ public enum HistoryPeriodRefusal
 {
     EndsBeforeItStarts,
     LongerThanAReading,
+    BucketsOutOfRange,
 }
 
 public readonly record struct HistoryPeriod(DateTimeOffset From, DateTimeOffset Before)

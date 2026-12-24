@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MarketNews\MarketNews.Adapters\MarketNews.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\MarketNews\MarketNews.Entities\MarketNews.Entities.csproj" />
+    <ProjectReference Include="..\..\src\MarketNews\MarketNews.UseCases\MarketNews.UseCases.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="Recorded/*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

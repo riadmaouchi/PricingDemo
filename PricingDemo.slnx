@@ -66,6 +66,12 @@
     <Project Path="tests/MarketHistory.Tests/MarketHistory.Tests.csproj" />
     <Project Path="tests/MarketHistory.Adapters.IntegrationTests/MarketHistory.Adapters.IntegrationTests.csproj" />
   </Folder>
+  <Folder Name="/src/MarketNews/">
+    <Project Path="src/MarketNews/MarketNews.Entities/MarketNews.Entities.csproj" />
+    <Project Path="src/MarketNews/MarketNews.UseCases/MarketNews.UseCases.csproj" />
+    <Project Path="src/MarketNews/MarketNews.Adapters/MarketNews.Adapters.csproj" />
+    <Project Path="tests/MarketNews.Tests/MarketNews.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/RequestHistory/">
     <Project Path="src/RequestHistory/RequestHistory.Entities/RequestHistory.Entities.csproj" />
     <Project Path="src/RequestHistory/RequestHistory.UseCases/RequestHistory.UseCases.csproj" />
@@ -78,8 +84,10 @@
     <Project Path="src/TraderAgent/TraderAgent.Entities/TraderAgent.Entities.csproj" />
     <Project Path="src/TraderAgent/TraderAgent.UseCases/TraderAgent.UseCases.csproj" />
     <Project Path="src/TraderAgent/TraderAgent.Adapters/TraderAgent.Adapters.csproj" />
+    <Project Path="src/TraderAgent/TraderAgent.Api/TraderAgent.Api.csproj" />
     <Project Path="tests/TraderAgent.UseCases.Tests/TraderAgent.UseCases.Tests.csproj" />
     <Project Path="tests/TraderAgent.Adapters.Tests/TraderAgent.Adapters.Tests.csproj" />
+    <Project Path="tests/TraderAgent.Api.Tests/TraderAgent.Api.Tests.csproj" />
   </Folder>
   <Folder Name="/src/" />
   <Folder Name="/src/Gateway/">

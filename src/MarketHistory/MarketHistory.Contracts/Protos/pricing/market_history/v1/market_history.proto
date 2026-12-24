@@ -9,6 +9,7 @@ option csharp_namespace = "MarketHistory.Contracts.Grpc";
 service MarketHistoryService {
   rpc StreamSpotTicks(StreamSpotTicksRequest) returns (stream StreamSpotTicksResponse);
   rpc StreamTradedSeconds(StreamTradedSecondsRequest) returns (stream StreamTradedSecondsResponse);
+  rpc GetVolumeProfile(GetVolumeProfileRequest) returns (GetVolumeProfileResponse);
   rpc GetPeriodBenchmark(GetPeriodBenchmarkRequest) returns (GetPeriodBenchmarkResponse);
 }
 
@@ -48,6 +49,17 @@ message RecordedVenueSecond {
   DecimalValue high = 6;
   DecimalValue volume_weighted_price = 7;
   int32 trade_count = 8;
+}
+
+message GetVolumeProfileRequest {
+  string underlying_symbol = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp before = 3;
+  int32 buckets = 4;
+}
+
+message GetVolumeProfileResponse {
+  repeated DecimalValue volumes = 1;
 }
 
 message GetPeriodBenchmarkRequest {

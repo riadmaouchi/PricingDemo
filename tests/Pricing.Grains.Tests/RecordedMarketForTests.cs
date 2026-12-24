@@ -71,6 +71,14 @@ public sealed class RecordedMarketForTests : MarketHistoryService.MarketHistoryS
         return new AsyncServerStreamingCall<StreamTradedSecondsResponse>(new Replayed<StreamTradedSecondsResponse>(seconds), Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => [], () => { });
     }
 
+    public override AsyncUnaryCall<GetVolumeProfileResponse> GetVolumeProfileAsync(GetVolumeProfileRequest request, CallOptions options) =>
+        request.UnderlyingSymbol switch
+        {
+            UnreachableUnderlying => throw new RpcException(new Status(StatusCode.Unavailable, "The market history is out of reach.")),
+            RecordedUnderlying => Answered(new GetVolumeProfileResponse { Volumes = { Enumerable.Range(0, request.Buckets).Select(bucket => (bucket == 0 ? 3m : 1m).ToDecimalValue()) } }),
+            _ => Answered(new GetVolumeProfileResponse { Volumes = { Enumerable.Repeat(0m.ToDecimalValue(), request.Buckets) } }),
+        };
+
     private sealed class Replayed<T>(IReadOnlyList<T> items) : IAsyncStreamReader<T>
     {
         private int position = -1;
@@ -80,6 +88,6 @@ public sealed class RecordedMarketForTests : MarketHistoryService.MarketHistoryS
         public Task<bool> MoveNext(CancellationToken cancellationToken) => Task.FromResult(++position < items.Count);
     }
 
-    private static AsyncUnaryCall<GetPeriodBenchmarkResponse> Answered(GetPeriodBenchmarkResponse response) =>
+    private static AsyncUnaryCall<TResponse> Answered<TResponse>(TResponse response) =>
         new(Task.FromResult(response), Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => [], () => { });
 }

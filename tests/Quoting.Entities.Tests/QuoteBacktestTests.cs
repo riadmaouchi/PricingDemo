@@ -20,7 +20,7 @@ public sealed class QuoteBacktestTests
         [.. Enumerable.Range(0, seconds + 1).Select(second => Priced(second, fairAt(second), delta))];
 
     private static ReplayedRequest Request(int number, ClientSide side, decimal worstPrice, double seconds = 0, decimal quantity = 1m, QuotedOption? option = null) =>
-        new(new Guid(number, 9, 9, new byte[8]), "client", option ?? Call, side, quantity, worstPrice, Open.AddSeconds(seconds));
+        new(new Guid(number, 9, 9, new byte[8]), "client", QuotedStrategy.OfOneOption(option ?? Call), side, quantity, worstPrice, Open.AddSeconds(seconds));
 
     private static QuoteBacktestReport Run(IReadOnlyList<ReplayedRequest> requests, PricedInstant[] market, QuoteBacktestSettings? settings = null) =>
         QuoteBacktest.Run(requests, new Dictionary<Guid, IReadOnlyList<PricedInstant>> { [Call.OptionId] = market }, settings ?? OneTick);
@@ -32,7 +32,7 @@ public sealed class QuoteBacktestTests
 
         report.Trades.Select(trade => (trade.Trade.Side, trade.Trade.Price, trade.EdgeAgainstTheFair, trade.Trade.ExecutedAt))
             .ShouldBe([(ClientSide.Buy, 1_005m, 5m, Open), (ClientSide.Sell, 995m, 5m, Open)]);
-        report.HitRatio.ShouldBe(1m);
+        (report.HitRatio, report.PartialFills).ShouldBe((1m, 0));
         report.EdgeInDollars.ShouldBe(10m);
         report.MarkOutInDollarsByHorizon.OrderBy(horizon => horizon.Key).Select(horizon => (horizon.Key, horizon.Value)).ShouldBe([(1_000L, 10m), (10_000L, 10m), (60_000L, 10m)]);
     }
@@ -237,6 +237,97 @@ public sealed class QuoteBacktestTests
         first.Trades.Count.ShouldBeGreaterThan(5);
         again.Trades.Select(trade => (trade.Trade.TradeId, trade.Trade.Price, trade.Trade.ExecutedAt)).ShouldBe(first.Trades.Select(trade => (trade.Trade.TradeId, trade.Trade.Price, trade.Trade.ExecutedAt)));
         (again.EdgeInDollars, again.PeakDollarDelta, again.RefusedHits).ShouldBe((first.EdgeInDollars, first.PeakDollarDelta, first.RefusedHits));
+    }
+
+    private static readonly QuotedOption HigherCall = new(new Guid(4, 0, 0, new byte[8]), "BTC", new DateOnly(2026, 12, 25), 64_000, QuotedRight.Call);
+
+    private static readonly QuotedStrategy BullSpread = QuotedStrategy.Of("Bull spread", [new StrategyLeg(Call, 1, ClientSide.Buy), new StrategyLeg(HigherCall, 1, ClientSide.Sell)]);
+
+    private static ReplayedRequest SpreadRequest(ClientSide side, decimal worstPrice, decimal quantity = 1m) => Request(1, side, worstPrice, quantity: quantity) with { Strategy = BullSpread };
+
+    private static QuoteBacktestReport RunSpread(ReplayedRequest request, PricedInstant[] lower, PricedInstant[] higher, QuoteBacktestSettings? settings = null) =>
+        QuoteBacktest.Run([request], new Dictionary<Guid, IReadOnlyList<PricedInstant>> { [Call.OptionId] = lower, [HigherCall.OptionId] = higher }, settings ?? OneTick);
+
+    [Fact]
+    public void A_package_is_quoted_at_one_price_and_measured_against_the_value_of_all_its_legs()
+    {
+        var bought = RunSpread(SpreadRequest(ClientSide.Buy, 610m), Market(90, second => 1_000 + second), Market(90, _ => 400, delta: 0.2));
+        var sold = RunSpread(SpreadRequest(ClientSide.Sell, 590m), Market(90, _ => 1_000), Market(90, _ => 400, delta: 0.2));
+
+        var trade = bought.Trades.ShouldHaveSingleItem();
+        (trade.Trade.Price, trade.EdgeAgainstTheFair).ShouldBe((610m, 10m));
+        trade.MarkOuts.Select(point => (point.HorizonInMilliseconds, point.PackageMid, point.DeskMarkOutPerPackage)).ShouldBe([(1_000L, 601m, 9m), (10_000L, 610m, 0m), (60_000L, 660m, -50m)]);
+        (bought.PeakDollarDelta, bought.PeakVegaPerVolatilityPoint).ShouldBe((18_000m, 0m));
+        sold.Trades.ShouldHaveSingleItem().Trade.Price.ShouldBe(590m);
+    }
+
+    [Fact]
+    public void A_package_waits_for_every_leg_and_its_mark_out_stops_with_the_first_leg_that_ends()
+    {
+        var late = RunSpread(SpreadRequest(ClientSide.Buy, 610m), Market(90, _ => 1_000), [.. Market(90, _ => 400).Skip(5)]);
+        var shorter = RunSpread(SpreadRequest(ClientSide.Buy, 610m), Market(90, _ => 1_000), Market(10, _ => 400));
+        var missing = RunSpread(SpreadRequest(ClientSide.Buy, 610m), Market(90, _ => 1_000), []);
+
+        late.Trades.ShouldHaveSingleItem().Trade.ExecutedAt.ShouldBe(Open.AddSeconds(5));
+        shorter.MarkOutInDollarsByHorizon.Keys.Order().ShouldBe([1_000L, 10_000L]);
+        missing.Trades.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_package_never_follows_a_rule_made_for_the_delta_of_one_option()
+    {
+        var rules = Under(rules: [Rule(3), Rule(6, minimumDelta: 0.1)]);
+
+        RunSpread(SpreadRequest(ClientSide.Buy, 2_000m), Market(90, _ => 1_000), Market(90, _ => 400, delta: 0.2), rules).Trades.ShouldHaveSingleItem().Trade.Price.ShouldBe(630m);
+    }
+
+    [Fact]
+    public void A_client_who_takes_a_part_trades_what_the_limits_allow_and_another_one_nothing()
+    {
+        var limits = Under(new DeskGreekLimits(100_000m, 1_000_000m), rules: Rule(1));
+        var whole = Request(1, ClientSide.Buy, 2_000m, quantity: 10m);
+
+        var refused = Run([whole], Market(90, _ => 1_000), limits);
+        var part = Run([whole with { TakesAPart = true }], Market(90, _ => 1_000), limits);
+
+        (refused.Trades.Count, refused.PartialFills, refused.RiskRefusals[RiskRefusal.NetDeltaTooLarge]).ShouldBe((0, 0, 1));
+        var trade = part.Trades.ShouldHaveSingleItem().Trade;
+        (trade.Quantity, trade.ExecutedAt).ShouldBe((3m, Open.AddMilliseconds(250)));
+        (part.PartialFills, part.PeakDollarDelta, part.RiskRefusals[RiskRefusal.NetDeltaTooLarge]).ShouldBe((1, 90_000m, 1));
+    }
+
+    [Fact]
+    public void The_part_offered_is_the_smallest_every_limit_allows_and_none_is_offered_under_one_step()
+    {
+        var whole = Request(1, ClientSide.Buy, 2_000m, quantity: 10m) with { TakesAPart = true };
+        QuoteBacktestReport WithPremiumOf(decimal maximum) => Run(
+            [whole], Market(90, _ => 1_000), Under(new DeskGreekLimits(100_000m, 1_000_000m), DeskRiskLimits.Default with { MaximumPremiumPerTrade = maximum }, rules: Rule(1)));
+
+        WithPremiumOf(2_500m).Trades.ShouldHaveSingleItem().Trade.Quantity.ShouldBe(2m);
+        WithPremiumOf(5_000m).Trades.ShouldHaveSingleItem().Trade.Quantity.ShouldBe(3m);
+        var none = WithPremiumOf(900m);
+        (none.Trades.Count, none.PartialFills, none.RiskRefusals[RiskRefusal.PremiumTooLarge]).ShouldBe((0, 0, 1));
+    }
+
+    [Fact]
+    public void A_client_beyond_its_open_requests_or_the_largest_quantity_is_refused_at_the_door()
+    {
+        var oneAtATime = Under(riskLimits: DeskRiskLimits.Default with { MaximumOpenStreamsPerClient = 1 }, rules: Rule(1));
+        ReplayedRequest[] requests =
+        [
+            Request(1, ClientSide.Buy, 1m),
+            Request(2, ClientSide.Buy, 1_005m, seconds: 1),
+            Request(3, ClientSide.Buy, 1_005m, seconds: 1) with { ClientId = "another" },
+            Request(4, ClientSide.Buy, 1_005m, seconds: 2) with { ClientId = "another" },
+            Request(5, ClientSide.Buy, 1_005m, seconds: 30),
+        ];
+
+        var report = Run(requests, Market(90, _ => 1_000), oneAtATime);
+        var tooLarge = RunSpread(SpreadRequest(ClientSide.Buy, 1m, 6m), Market(90, _ => 1_000), Market(90, _ => 400), Under(riskLimits: DeskRiskLimits.Default with { MaximumQuantity = 11m }, rules: Rule(1)));
+
+        report.Trades.Select(trade => trade.Trade.RequestId).ShouldBe([requests[2].RequestId, requests[3].RequestId, requests[4].RequestId]);
+        report.RiskRefusals.ShouldBe(new Dictionary<RiskRefusal, int> { [RiskRefusal.TooManyOpenStreams] = 1 });
+        tooLarge.RiskRefusals.ShouldBe(new Dictionary<RiskRefusal, int> { [RiskRefusal.QuantityTooLarge] = 1 });
     }
 
     [Fact]

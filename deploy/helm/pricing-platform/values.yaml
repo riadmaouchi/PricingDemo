@@ -158,6 +158,25 @@ identity:
   keycloakJavaOptions: ""
   databaseStorageSize: 5Gi
   externalAuthority: ""
+  entra:
+    enabled: false
+    secretStore: azure-key-vault
+    desk:
+      tenantId: ""
+      applicationId: ""
+      clientSecretName: entra-desk-client-secret
+    clients:
+      tenantId: ""
+      tenantName: ""
+      applicationId: ""
+      issuer: ""
+      clientSecretName: entra-clients-client-secret
+    pricingEngine:
+      applicationId: ""
+      clientSecretName: entra-pricing-engine-client-secret
+    marketDataFeeder:
+      applicationId: ""
+      clientSecretName: entra-market-data-feeder-client-secret
   realm: pricing
   gatewayClientId: pricing-gateway
   pricingEngineClientId: pricing-engine

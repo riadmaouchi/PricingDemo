@@ -113,6 +113,13 @@ public sealed class MarketHistoryGrpcTests(MarketHistoryDatabase database)
             ("binance", Morning, 1.5m, 99m, 101m, 100.25m, 7),
             ("coinbase", Morning.AddSeconds(5), 0.25m, 101m, 103m, 102.5m, 3),
         ]);
+
+        var profile = new GetVolumeProfileRequest { UnderlyingSymbol = "volumecoin", From = Timestamp.FromDateTimeOffset(Morning), Before = Timestamp.FromDateTimeOffset(Morning.AddMinutes(2)), Buckets = 2 };
+        var volumes = await HistoryFor(recorder, "market-history.read").GetVolumeProfileAsync(profile, cancellationToken: TestContext.Current.CancellationToken);
+        volumes.Volumes.Select(volume => volume.ToDecimal()).ShouldBe([1.75m, 9m]);
+        profile.Buckets = 0;
+        (await Should.ThrowAsync<RpcException>(() => HistoryFor(recorder, "market-history.read").GetVolumeProfileAsync(profile, cancellationToken: TestContext.Current.CancellationToken).ResponseAsync))
+            .StatusCode.ShouldBe(StatusCode.InvalidArgument);
     }
 
     [Fact]

@@ -1,0 +1,151 @@
+{
+ "code": "0",
+ "msg": "",
+ "data": [
+  {
+   "details": [
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to support ZIL crypto migration",
+     "url": "https://www.okx.com/en-eu/help/okx-to-support-zil-crypto-migration",
+     "pTime": "1797330956253",
+     "businessPTime": "1797321600000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to support AERGO crypto migration",
+     "url": "https://www.okx.com/en-eu/help/okx-to-support-aergo-crypto-migration",
+     "pTime": "1784023216123",
+     "businessPTime": "1784016000000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to support OM crypto migration in EEA",
+     "url": "https://www.okx.com/en-eu/help/okx-to-support-om-crypto-migration-in-eea",
+     "pTime": "1771231964418",
+     "businessPTime": "1771232040000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist ULTI, GEAR, VRA, DAO, CXT and ELON in EEA",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-ulti-gear-vra-dao-cxt-and-elon-in-eea",
+     "pTime": "1768897266308",
+     "businessPTime": "1768897500000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to support FXS crypto migration in EEA",
+     "url": "https://www.okx.com/en-eu/help/okx-to-support-fxs-crypto-migration-in-eea",
+     "pTime": "1766561137045",
+     "businessPTime": "1766561220000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist perpetual futures for KITEUSDT",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-perpetual-futures-for-kiteusdt",
+     "pTime": "1765176083705",
+     "businessPTime": "1765173600000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist perpetual futures for PIGGYUSDT",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-perpetual-futures-for-piggyusdt",
+     "pTime": "1765080963922",
+     "businessPTime": "1765080900000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist perpetual futures for LAUNCHCOINUSDT",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-perpetual-futures-for-launchcoinusdt",
+     "pTime": "1761217198186",
+     "businessPTime": "1761217200000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist WBTC, JST, BTT, ERN, GLMR and MOVR spot trading pairs",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-wbtc-jst-btt-ern-glmr-and-movr-spot-trading-pairs",
+     "pTime": "1756713619754",
+     "businessPTime": "1756713600000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist X, BSV, GOG, DIA, BONE and OXT spot trading pairs",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-x-bsv-gog-dia-bone-and-oxt-spot-trading-pairs",
+     "pTime": "1751270403568",
+     "businessPTime": "1751270400000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist ALCX, NULS, MDT, BORA, CTXC, XNO, VENOM, RADAR spot trading pairs",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-alcx-nuls-mdt-bora-ctxc-xno-venom-radar-spot-trading-pairs",
+     "pTime": "1750062603972",
+     "businessPTime": "1750062600000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist ZERO, PRQ, IQ, ARTY, SAMO and USDT/USDC spot trading pairs",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-zero-prq-iq-arty-samo-and-usdt-usdc-spot-trading-pairs",
+     "pTime": "1748412002330",
+     "businessPTime": "1748412000000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist GFT spot trading pairs",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-gft-spot-trading-pairs",
+     "pTime": "1733124551258",
+     "businessPTime": "1733124600000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist LON spot trading pairs",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-lon-spot-trading-pairs",
+     "pTime": "1732176002982",
+     "businessPTime": "1732176000000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist BLOCK, UTK, AST, SIS, WXT, and WIFI spot trading pairs ",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-block-utk-ast-sis-wxt-and-wifi-spot-trading-pairs",
+     "pTime": "1729065623720",
+     "businessPTime": "1729065600000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist DMAIL, JPG, LITH, STC, and REVV spot trading pairs ",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-dmail-jpg-lith-stc-and-revv-spot-trading-pairs",
+     "pTime": "1725609602479",
+     "businessPTime": "1725609600000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist CEL, OMG, SPELL, APM, LHINU, POLS, and DCR spot trading pairs ",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-cel-omg-spell-apm-lhinu-and-pols-spot-trading-pairs",
+     "pTime": "1721203203028",
+     "businessPTime": "1721203200000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist RNDR margin trading pairs and perpetual futures",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-rndr-margin-trading-pairs-and-perpetual-futures",
+     "pTime": "1719820581502",
+     "businessPTime": "1719820800000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist EOS and ETC expiry futures",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-eos-and-etc-expiry-futures",
+     "pTime": "1712131202261",
+     "businessPTime": "1712131200000"
+    },
+    {
+     "annType": "announcements-delistings",
+     "title": "OKX to delist YFII spot trading pairs ",
+     "url": "https://www.okx.com/en-eu/help/okx-to-delist-yfii-spot-trading-pairs",
+     "pTime": "1708588802171",
+     "businessPTime": "1708588800000"
+    }
+   ],
+   "totalPage": "2"
+  }
+ ]
+}

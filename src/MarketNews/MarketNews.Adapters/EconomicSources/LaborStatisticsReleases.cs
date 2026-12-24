@@ -33,7 +33,7 @@ public sealed class LaborStatisticsReleases(HttpClient httpClient, string? fredA
         var events = new List<EconomicEvent>();
         foreach (var (release, kind) in KindByFredRelease)
         {
-            if (await EconomicSourceResponses.ReadOrNothingAsync(() => EventsOfAsync(release, kind, cancellationToken), cancellationToken) is not { Count: > 0 } dates)
+            if (await NewsSourceResponses.ReadOrNothingAsync(() => EventsOfAsync(release, kind, cancellationToken), cancellationToken) is not { Count: > 0 } dates)
             {
                 return null;
             }
@@ -44,7 +44,7 @@ public sealed class LaborStatisticsReleases(HttpClient httpClient, string? fredA
         return events;
     }
 
-    private async Task<IReadOnlyList<EconomicEvent>> EventsOfAsync(int release, EconomicEventKind kind, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<EconomicEvent>?> EventsOfAsync(int release, EconomicEventKind kind, CancellationToken cancellationToken)
     {
         var address = $"fred/release/dates?release_id={release}&include_release_dates_with_no_data=true&sort_order=desc&limit={LatestDatesRead}&file_type=json&api_key={Uri.EscapeDataString(fredApiKey!)}";
         var response = await httpClient.GetFromJsonAsync<FredReleaseDates>(address, cancellationToken);

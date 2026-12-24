@@ -24,7 +24,7 @@ public sealed partial class FederalReserveMeetings(HttpClient httpClient) : IEco
     public IReadOnlyList<EconomicEventKind> Kinds { get; } = [EconomicEventKind.CentralBankDecision, EconomicEventKind.CentralBankPressConference];
 
     public Task<IReadOnlyList<EconomicEvent>?> AnnouncedEventsAsync(CancellationToken cancellationToken) =>
-        EconomicSourceResponses.ReadOrNothingAsync(
+        NewsSourceResponses.ReadOrNothingAsync(
             async () => EventsIn(await httpClient.GetStringAsync("monetarypolicy/fomccalendars.htm", cancellationToken)),
             cancellationToken);
 

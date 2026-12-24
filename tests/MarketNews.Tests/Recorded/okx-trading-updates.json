@@ -1,0 +1,151 @@
+{
+ "code": "0",
+ "msg": "",
+ "data": [
+  {
+   "details": [
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX to Perform Scheduled Maintenance on Nitro Spreads on Dec 15, 2026 (1)",
+     "url": "https://www.okx.com/en-eu/help/okx-to-perform-scheduled-maintenance-on-nitro-spreads-on-dec-15-2026",
+     "pTime": "1797254577398",
+     "businessPTime": "1797225000000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX Lists BTC and ETH Simple Options",
+     "url": "https://www.okx.com/en-eu/help/okx-lists-btc-and-eth-simple-options",
+     "pTime": "1796384770667",
+     "businessPTime": "1796382000000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "Notice on Changes to Reference Prices Displayed for Simple Options Positions",
+     "url": "https://www.okx.com/en-eu/help/notice-on-changes-to-reference-prices-displayed-for-simple-options-positions",
+     "pTime": "1796295867785",
+     "businessPTime": "1796277600000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX to discontinue spot margin trading in Futures mode",
+     "url": "https://www.okx.com/en-eu/help/okx-to-discontinue-spot-margin-trading-in-futures-mode",
+     "pTime": "1793170821953",
+     "businessPTime": "1793170800000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX to Perform Scheduled Maintenance on Nitro Spreads on Oct 27, 2026",
+     "url": "https://www.okx.com/en-eu/help/okx-to-perform-scheduled-maintenance-on-nitro-spreads-on-oct-27-2026",
+     "pTime": "1793017569268",
+     "businessPTime": "1792991400000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX to Perform Scheduled Maintenance on the RFQ System on Oct 22, 2026",
+     "url": "https://www.okx.com/en-eu/help/okx-to-perform-scheduled-maintenance-on-the-rfq-system-on-oct-22-2026",
+     "pTime": "1792582618984",
+     "businessPTime": "1792560000000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX to rename USD/USDⓈ spot trading pairs to USDC trading pairs",
+     "url": "https://www.okx.com/en-eu/help/okx-to-rename-usd-usds-spot-trading-pairs-to-usdc-trading-pairs",
+     "pTime": "1791795611384",
+     "businessPTime": "1791734400000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX to Adjust Initial and Maintenance Margin Calculations for Futures in Hedge Mode",
+     "url": "https://www.okx.com/en-eu/help/okx-to-adjust-initial-and-maintenance-margin-calculations-for-futures-in",
+     "pTime": "1789984814554",
+     "businessPTime": "1789984800000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX to Discontinue Weekly Expiry Dates for Coin-Margined Expiry Futures",
+     "url": "https://www.okx.com/en-eu/help/okx-to-discontinue-weekly-expiry-dates-for-coin-margined-expiry-futures",
+     "pTime": "1787816875137",
+     "businessPTime": "1785137700000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX to Adjust Trading Account Auto Earn+ Rules",
+     "url": "https://www.okx.com/en-eu/help/okx-to-adjust-trading-account-auto-earn-rules",
+     "pTime": "1787563748095",
+     "businessPTime": "1787563800000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX to Perform Scheduled Maintenance on the RFQ System on August 4, 2026",
+     "url": "https://www.okx.com/en-eu/help/okx-to-perform-scheduled-maintenance-on-the-rfq-system-on-august-4-2026",
+     "pTime": "1785475170507",
+     "businessPTime": "1785475200000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": " OKX to Perform Scheduled Maintenance on Nitro Spreads on August 4, 2026",
+     "url": "https://www.okx.com/en-eu/help/okx-to-perform-scheduled-maintenance-on-nitro-spreads-on-august-4-2026",
+     "pTime": "1785474776888",
+     "businessPTime": "1785474600000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX to support long positions in cross-margin mode",
+     "url": "https://www.okx.com/en-eu/help/okx-to-support-long-positions-in-cross-margin-mode",
+     "pTime": "1785208220227",
+     "businessPTime": "1785144000000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "Notice on Upgrade to the Futures Cool-off Period",
+     "url": "https://www.okx.com/en-eu/help/notice-on-upgrade-to-the-futures-cool-off-period",
+     "pTime": "1783047937240",
+     "businessPTime": "1783008000000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX Announcement on Optimizing Order Placement for Order Attached Take-Profit Stop-Loss",
+     "url": "https://www.okx.com/en-eu/help/okx-announcement-on-optimizing-order-placement-for-order-attached-take",
+     "pTime": "1782896852105",
+     "businessPTime": "1782892800000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX Announcement on Optimizing Spot Market Order Execution Rules",
+     "url": "https://www.okx.com/en-eu/help/spot-market-order-partial-matching-adjustment",
+     "pTime": "1782711018759",
+     "businessPTime": "1782662400000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX to adjust trading amount precision for some spot trading pairs",
+     "url": "https://www.okx.com/en-eu/help/okx-to-adjust-trading-amount-precision-for-some-spot-trading-pairs",
+     "pTime": "1781664932058",
+     "businessPTime": "1781665200000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "Important Update: Revision of the Funding Rate Formula for OKX Perpetual Futures",
+     "url": "https://www.okx.com/en-eu/help/important-update-revision-of-the-funding-rate-formula-for-okx-perpetual",
+     "pTime": "1780053795079",
+     "businessPTime": "1780054200000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "OKX to adjust main account borrowing limits of USDT",
+     "url": "https://www.okx.com/en-eu/help/okx-to-adjust-main-account-borrowing-limits-of-usdt",
+     "pTime": "1779850724071",
+     "businessPTime": "1779850800000"
+    },
+    {
+     "annType": "announcements-trading-updates",
+     "title": "Options VIP Trading Volume Calculation Adjustment",
+     "url": "https://www.okx.com/en-eu/help/options-vip-trading-volume-calculation-adjustment",
+     "pTime": "1779282678843",
+     "businessPTime": "1779282720000"
+    }
+   ],
+   "totalPage": "26"
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MarketNews\MarketNews.Api\MarketNews.Api.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Respawn" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\ContainerReadiness\PostgresAcceptsConnections.cs" Link="ContainerReadiness\PostgresAcceptsConnections.cs" />
+  </ItemGroup>
+</Project>

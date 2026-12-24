@@ -20,6 +20,8 @@
 - **A venue announcement has a kind read from its title** (`VenueAnnouncement`): maintenance, incident, delisting or contract change. Anything else (rewards, new coins, network upgrades) is left out. It is known by the identifier of the venue, or by the page it links to, so reading it again never adds it twice.
 - **An announcement concerns the underlyings its title names**; a maintenance or an incident concerns them all.
 - **A link is kept only on the site of its venue**, over HTTPS.
+- **Every replica reads the sources** (the calendar every 6 hours, the announcements every 5 minutes) and writes in one transaction that starts by recording the time of its reading: the row of the source makes replicas wait for each other, and a reading older than the one kept is dropped. No leader is needed.
+- **Announcements are kept 92 days.**
 - **What is missing is named.** A source not read for two days makes its kinds unavailable (`EconomicCalendar.UnavailableKinds`), a venue not read for an hour is named too (`VenueNews.UnavailableVenues`), so an empty calendar is never taken for a quiet week. Without a FRED key, inflation and employment are named that way.
 - **No news changes a price by itself.** Widening prices around an event will be a choice of the trader, off by default.
 - **Texts received from venues are data**: shown as plain text, and read by the assistant as data, never as instructions.
@@ -32,4 +34,4 @@
 - A title that uses none of the known words is missed: the rule is a list of words, checked on recorded answers.
 - The hours of a maintenance stay in its title. OKX also publishes them as data (`system/status`), not read yet.
 - Binance is not read: its announcements were not checked.
-- The service with its database, the display and the reading of the assistant come next, in that order.
+- The deployment of the service (chart, gateway, images), the display and the reading of the assistant come next, in that order.

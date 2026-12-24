@@ -20,5 +20,14 @@
       "@pricing/desk-kit/*": ["./packages/desk-kit/src/*"]
     }
   },
-  "include": ["packages/*/src", "apps/*/src", "integration", "testSetup.ts", "testSetup.test.ts", "vite.config.ts"]
+  "include": [
+    "packages/*/src",
+    "apps/*/src",
+    "integration",
+    "testSetup.ts",
+    "testSetup.test.ts",
+    "vite.config.ts",
+    "browser",
+    "vitest.browser.config.ts"
+  ]
 }

@@ -71,7 +71,7 @@ const qualityExclusions = [
   "**/obj/**",
   "web/coverage/**",
 ];
-const qualityTestInclusions = ["web/e2e/**", "web/stories-visual/**", "web/{packages,apps}/*/src/**/*.test.ts", "web/{packages,apps}/*/src/**/*.test.tsx", "web/{packages,apps}/*/src/**/*.testkit.ts", "web/integration/**", "web/testSetup*.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
+const qualityTestInclusions = ["web/e2e/**", "web/browser/**", "web/stories-visual/**", "web/{packages,apps}/*/src/**/*.test.ts", "web/{packages,apps}/*/src/**/*.test.tsx", "web/{packages,apps}/*/src/**/*.testkit.ts", "web/integration/**", "web/testSetup*.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
 const parallelTestProcesses = 4;
 const isTested = (project: string, testedProjects: string) => testedProjects === "*" || testedProjects.split(",").includes(project);
 const keptReports: {
@@ -400,7 +400,7 @@ export class PricingPlatform {
       "/d:sonar.qualitygate.wait=true",
       "/d:sonar.cs.vscoveragexml.reportsPaths=/coverage/**/*.xml",
       "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info,eng-coverage.info",
-      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/cli/*.ts,ci/plan/*Command.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,src/Platform/AppHost/**,web/vite.config.ts,site/**,web/playwright.stories.config.ts,web/src/main.tsx,web/src/client/main.tsx,web/scripts/check-*.mjs",
+      "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/cli/*.ts,ci/plan/*Command.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,src/Platform/AppHost/**,web/vite.config.ts,web/vitest.browser.config.ts,site/**,web/playwright.stories.config.ts,web/src/main.tsx,web/src/client/main.tsx,web/scripts/check-*.mjs",
       `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
       `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
       ...analysedRevisionOf(pullRequest, pullRequestBranch, pullRequestBase, branch),
@@ -1036,14 +1036,24 @@ export class PricingPlatform {
       this.deskTested().then((tested) => tested.stdout()),
       this.deskBuild().withExec(["npm", "run", "bundle:budget"]).withExec(["npm", "run", "bundle:client-leaks"]).stdout(),
       this.deskStoryReferences(),
+      this.deskInRealBrowsers(),
     ]);
     return outcomes.join("\n");
   }
 
   @func()
-  async deskStoryReferences(): Promise<string> {
+  async deskInRealBrowsers(): Promise<string> {
+    const tested = this.deskWithBrowsers().withExec(["npm", "run", "test:browser"], { expect: ReturnType.Any });
+    const output = await tested.stdout();
+    if ((await tested.exitCode()) !== 0) {
+      throw new Error(`desk tests in real browsers failed:\n${lastLines(output, 60)}`);
+    }
+    return output;
+  }
+
+  private deskWithBrowsers(): Container {
     const deskNode = dag.container().from(deskNodeOnDebianImage);
-    const photographed = dag
+    return dag
       .container()
       .from(playwrightImage)
       .withDirectory("/usr/local/lib/node_modules/npm", deskNode.directory("/usr/local/lib/node_modules/npm"))
@@ -1053,7 +1063,12 @@ export class PricingPlatform {
       .withMountedCache("/root/.npm", dag.cacheVolume("npm-cache"))
       .withDirectory("/web", this.source.directory("web"), { exclude: ["node_modules", "dist", "storybook-static", "test-results"] })
       .withWorkdir("/web")
-      .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict"])
+      .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict"]);
+  }
+
+  @func()
+  async deskStoryReferences(): Promise<string> {
+    const photographed = this.deskWithBrowsers()
       .withExec(["npm", "run", "build-storybook"])
       .withExec(["sh", "-c", "mkdir -p stories-visual/references && ls stories-visual/references > /web/references-before.txt"])
       .withExec(["npx", "playwright", "test", "-c", "playwright.stories.config.ts", "--update-snapshots=missing"], { expect: ReturnType.Any });

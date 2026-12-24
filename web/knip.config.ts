@@ -17,6 +17,7 @@ const config: KnipConfig = {
         "stories-visual/**/*.ts",
         "site-screens/**/*.ts",
         "integration/**/*.test.tsx",
+        "browser/**/*.test.{ts,tsx}",
         "testSetup*.ts",
       ],
       project: [
@@ -27,6 +28,7 @@ const config: KnipConfig = {
         "bench/**/*.ts",
         "load/**/*.ts",
         "integration/**/*.ts{,x}",
+        "browser/**/*.ts{,x}",
         "testSetup*.ts",
       ],
       ignoreDependencies: [/^k6(\/|$)/],

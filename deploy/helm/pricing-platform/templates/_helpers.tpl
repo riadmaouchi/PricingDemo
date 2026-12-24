@@ -105,6 +105,12 @@ app.kubernetes.io/instance: {{ .release }}
   value: {{ $agent.refusalFallbackModel | quote }}
 - name: TraderAgent__DailyTokensPerTrader
   value: {{ $agent.dailyTokensPerTrader | int64 | quote }}
+{{- with .Values.services.marketNewsApi }}
+{{- if include "pricing-platform.serviceEnabled" . }}
+- name: services__market-news-api__http__0
+  value: {{ printf "http://%s:%v" .name .httpPort | quote }}
+{{- end }}
+{{- end }}
 {{- end }}
 
 {{- define "pricing-platform.fredKeySecret" -}}

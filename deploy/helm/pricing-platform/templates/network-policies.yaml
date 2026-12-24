@@ -63,7 +63,7 @@ spec:
   (dict "to" "positions-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-positions-db-pooler-rw" .Release.Name)) "from" (list .Values.services.positionsApi.name) "ports" (list 5432))
   (dict "to" .Values.services.requestHistoryApi.name "from" $gateways "ports" (list .Values.services.requestHistoryApi.httpPort))
   (dict "to" "request-history-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-request-history-db-pooler-rw" .Release.Name)) "from" (list .Values.services.requestHistoryApi.name) "ports" (list 5432))
-  (dict "to" .Values.services.marketNewsApi.name "from" (list .Values.services.gateway.name) "ports" (list .Values.services.marketNewsApi.httpPort))
+  (dict "to" .Values.services.marketNewsApi.name "from" (list .Values.services.gateway.name .Values.services.traderAgentApi.name) "ports" (list .Values.services.marketNewsApi.httpPort))
   (dict "to" "market-news-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-market-news-db-pooler-rw" .Release.Name)) "from" (list .Values.services.marketNewsApi.name) "ports" (list 5432))
   (dict "to" .Values.services.marketHistoryRecorder.name "from" (list .Values.services.pricingSilo.name) "ports" (list .Values.services.marketHistoryRecorder.grpcPort))
   (dict "to" "market-history-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-market-history-db-pooler-rw" .Release.Name)) "from" (list .Values.services.marketHistoryRecorder.name (printf "%s-archive" .Values.services.marketHistoryRecorder.name)) "ports" (list 5432))

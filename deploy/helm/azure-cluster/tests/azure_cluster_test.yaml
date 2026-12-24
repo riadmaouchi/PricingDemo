@@ -1,0 +1,132 @@
+suite: aks cluster
+templates:
+  - templates/cluster.yaml
+  - templates/network.yaml
+  - templates/identities.yaml
+release:
+  name: azure-cluster
+  namespace: pricing-clusters
+set:
+  environment: staging
+  location: francecentral
+  nameSuffix: abc12
+  kubernetesVersion: v1.34.0
+  apiServerAuthorizedRanges: [203.0.113.10/32]
+tests:
+  - it: lets Cluster API create the resource group and leaves it in Azure when it goes
+    template: templates/cluster.yaml
+    documentSelector:
+      path: kind
+      value: AzureASOManagedCluster
+    asserts:
+      - equal:
+          path: spec.resources[0].metadata.name
+          value: pricing-stagi-abc12
+      - equal:
+          path: spec.resources[0].metadata.annotations["serviceoperator.azure.com/reconcile-policy"]
+          value: detach-on-delete
+  - it: runs the network policies of the charts on the Cilium dataplane
+    template: templates/cluster.yaml
+    documentSelector:
+      path: kind
+      value: AzureASOManagedControlPlane
+    asserts:
+      - equal:
+          path: spec.resources[0].spec.networkProfile.networkDataplane
+          value: cilium
+      - equal:
+          path: spec.resources[0].spec.networkProfile.networkPolicy
+          value: cilium
+      - equal:
+          path: spec.resources[0].spec.apiServerAccessProfile.authorizedIPRanges
+          value: [203.0.113.10/32]
+      - equal:
+          path: spec.resources[0].spec.securityProfile.workloadIdentity.enabled
+          value: true
+  - it: spreads every node pool over three zones
+    template: templates/cluster.yaml
+    documentSelector:
+      path: kind
+      value: AzureASOManagedMachinePool
+      matchMany: true
+    asserts:
+      - equal:
+          path: spec.resources[0].spec.availabilityZones
+          value: ["1", "2", "3"]
+  - it: trusts the operator of the platform through the issuer of the cluster
+    template: templates/identities.yaml
+    documentSelector:
+      path: kind
+      value: FederatedIdentityCredential
+    asserts:
+      - equal:
+          path: spec.issuerFromConfig
+          value: { name: pricing-stagi-abc12-oidc-issuer, key: issuer }
+      - equal:
+          path: spec.subject
+          value: system:serviceaccount:azureserviceoperator-system:azureserviceoperator-default
+  - it: keeps a subnet for the link to the premises
+    template: templates/network.yaml
+    documentSelector:
+      path: spec.azureName
+      value: GatewaySubnet
+    asserts:
+      - equal:
+          path: spec.addressPrefix
+          value: 10.40.65.0/27
+---
+suite: variables of the aks cluster
+templates:
+  - templates/cluster.yaml
+release:
+  name: azure-cluster
+  namespace: pricing-clusters
+set:
+  environment: staging
+  location: francecentral
+  nameSuffix: abc12
+  kubernetesVersion: v1.34.0
+  apiServerAuthorizedRanges: [203.0.113.10/32]
+tests:
+  - it: refuses to render without an environment
+    set:
+      environment: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: environment is required
+  - it: refuses to render without a location
+    set:
+      location: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: AZURE_LOCATION
+  - it: refuses to render without a name suffix
+    set:
+      nameSuffix: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: AZURE_NAME_SUFFIX
+  - it: refuses a suffix that would not fit a key vault name
+    set:
+      nameSuffix: too-long-suffix
+    asserts:
+      - failedTemplate:
+          errorPattern: 3 to 6 lower case
+  - it: refuses to guess the Kubernetes version
+    set:
+      kubernetesVersion: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: AZURE_KUBERNETES_VERSION
+  - it: refuses an API server without an address range
+    set:
+      apiServerAuthorizedRanges: []
+    asserts:
+      - failedTemplate:
+          errorPattern: never open to every address
+  - it: refuses an API server open to every address
+    set:
+      apiServerAuthorizedRanges: [0.0.0.0/0]
+    asserts:
+      - failedTemplate:
+          errorPattern: never open to every address

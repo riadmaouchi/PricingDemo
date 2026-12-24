@@ -165,6 +165,15 @@ identity:
   loadTestTraders: 0
 
 postgres:
+  managedServer:
+    host: ""
+    administrator: platform_owner
+    administratorSecret: ""
+    databases: [instruments, positions, pricing-parameters, request-history]
+    clientImage: postgres:18-alpine
+    resources:
+      requests: { cpu: 50m, memory: 64Mi }
+      limits: { memory: 128Mi }
   cloudNativePg:
     enabled: true
     operatorNamespace: cnpg-system
@@ -208,6 +217,7 @@ postgres:
 
 orleansMembership:
   enabled: true
+  connectionSecret: ""
   image: valkey/valkey:8.1
   storageSize: 1Gi
   resources:
@@ -216,6 +226,7 @@ orleansMembership:
 
 deskState:
   enabled: true
+  connectionSecret: ""
   image: valkey/valkey:8.1
   storageSize: 2Gi
   resources:

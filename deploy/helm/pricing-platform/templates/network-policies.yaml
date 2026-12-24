@@ -89,7 +89,7 @@ spec:
 {{- $_ := set $running "redisinsight" .Values.testingTools.enabled }}
 {{- $_ := set $running "keycloak" .Values.identity.deployKeycloak }}
 {{- $_ := set $running "keycloak-desk-roles" .Values.identity.deployKeycloak }}
-{{- $databases := include "pricing-platform.databases" . | fromJsonArray }}
+{{- $databases := include "pricing-platform.clusterDatabases" . | fromJsonArray }}
 {{- $poolersRun := and .Values.postgres.cloudNativePg.enabled .Values.postgres.connectionPooler.enabled }}
 {{- $_ := set $running "instruments-db-pooler" (and $poolersRun (has "instruments" $databases)) }}
 {{- $_ := set $running "pricing-parameters-db-pooler" (and $poolersRun (has "pricing-parameters" $databases)) }}

@@ -47,6 +47,10 @@ repositories:
     url: https://nats-io.github.io/k8s/helm/charts/
   - name: redpanda
     url: https://charts.redpanda.com
+{{- if .Values | get "azureFoundations" false }}
+  - name: aso
+    url: https://raw.githubusercontent.com/Azure/azure-service-operator/main/v2/charts
+{{- end }}
 
 {{- $workstation := .Values | get "lightweight" false }}
 {{- $components := .Values | get "components" dict }}
@@ -319,6 +323,37 @@ releases:
     values:
       - observability/otel-node-agent.yaml
 
+{{- if .Values | get "azureFoundations" false }}
+  - name: azure-service-operator
+    namespace: azureserviceoperator-system
+    chart: aso/azure-service-operator
+    version: 2.23.0
+    needs:
+      - cert-manager/cert-manager
+    values:
+      - azureSubscriptionID: {{ requiredEnv "AZURE_SUBSCRIPTION_ID" | quote }}
+        azureTenantID: {{ requiredEnv "AZURE_TENANT_ID" | quote }}
+        azureClientID: {{ requiredEnv "AZURE_CLIENT_ID" | quote }}
+        useWorkloadIdentityAuth: true
+        crdPattern: resources.azure.com/*;network.azure.com/*;eventhub.azure.com/*;dbforpostgresql.azure.com/*;cache.azure.com/*;keyvault.azure.com/*;managedidentity.azure.com/*;authorization.azure.com/*
+
+  - name: azure-foundations
+    namespace: pricing
+    createNamespace: false
+    chart: ./helm/azure-foundations
+    needs:
+      - azureserviceoperator-system/azure-service-operator
+      - external-secrets/external-secrets
+      - kube-system/cluster-baseline
+    values:
+      - environment: {{ .Environment.Name }}
+        location: {{ requiredEnv "AZURE_LOCATION" | quote }}
+        nameSuffix: {{ requiredEnv "AZURE_NAME_SUFFIX" | quote }}
+        tenantId: {{ requiredEnv "AZURE_TENANT_ID" | quote }}
+        subscriptionId: {{ requiredEnv "AZURE_SUBSCRIPTION_ID" | quote }}
+        clusterOidcIssuer: {{ requiredEnv "AZURE_CLUSTER_OIDC_ISSUER" | quote }}
+{{- end }}
+
   - name: cluster-baseline
     namespace: kube-system
     chart: ./helm/cluster-baseline
@@ -351,6 +386,9 @@ releases:
       - cnpg-system/cloudnative-pg
       {{- end }}
       - kube-system/cluster-baseline
+      {{- if .Values | get "azureFoundations" false }}
+      - pricing/azure-foundations
+      {{- end }}
       {{- if $components | get "monitoring" true }}
       - monitoring/otel-collector
       - monitoring/kube-prometheus-stack
@@ -424,3 +462,25 @@ releases:
           requireSignedImages: {{ .Values.kyverno }}
         observability:
           enabled: {{ $components | get "monitoring" true }}
+      {{- if .Values | get "azureFoundations" false }}
+      {{- $azureName := printf "pricing-%s-%s" (trunc 5 .Environment.Name) (requiredEnv "AZURE_NAME_SUFFIX") }}
+      - messaging:
+          transport: EventHubs
+          eventHubs:
+            connectionStringSecret: azure-event-hubs
+            kafkaEndpoint: {{ $azureName }}.servicebus.windows.net:9093
+            scalerCredentialsSecret: azure-event-hubs-scaler
+        brokers:
+          nats: false
+          redpanda: false
+        orleansMembership:
+          enabled: false
+          connectionSecret: azure-orleans-clustering
+        deskState:
+          enabled: false
+          connectionSecret: azure-desk-state
+        postgres:
+          managedServer:
+            host: {{ $azureName }}.postgres.database.azure.com
+            administratorSecret: azure-postgresql-administrator
+      {{- end }}

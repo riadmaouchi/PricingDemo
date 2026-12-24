@@ -1,0 +1,78 @@
+{{- $name := include "azure-foundations.name" . }}
+apiVersion: eventhub.azure.com/v1api20240101
+kind: Namespace
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $name "root" $ "keptWhenRemoved" true) | nindent 2 }}
+spec:
+  location: {{ include "azure-foundations.location" . }}
+  owner:
+    armId: {{ include "azure-foundations.resourceGroup" $ }}
+  sku:
+    name: Premium
+    tier: Premium
+    capacity: {{ .Values.eventHubs.processingUnits }}
+  zoneRedundant: true
+  kafkaEnabled: true
+  minimumTlsVersion: "1.2"
+  publicNetworkAccess: Disabled
+{{- range $topic := concat .Values.eventHubs.latestValueOnly .Values.eventHubs.durable }}
+---
+apiVersion: eventhub.azure.com/v1api20240101
+kind: NamespacesEventhub
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $topic "root" $ "keptWhenRemoved" true) | nindent 2 }}
+spec:
+  azureName: {{ $topic }}
+  owner:
+    name: {{ $name }}
+  partitionCount: {{ $.Values.eventHubs.partitions }}
+  retentionDescription:
+    {{- if has $topic $.Values.eventHubs.latestValueOnly }}
+    cleanupPolicy: Compact
+    tombstoneRetentionTimeInHours: {{ $.Values.eventHubs.tombstoneRetentionHours }}
+    {{- else }}
+    cleanupPolicy: Delete
+    retentionTimeInHours: {{ $.Values.eventHubs.durableRetentionHours }}
+    {{- end }}
+{{- end }}
+---
+apiVersion: eventhub.azure.com/v1api20240101
+kind: NamespacesAuthorizationRule
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" "platform-services" "root" $) | nindent 2 }}
+spec:
+  owner:
+    name: {{ $name }}
+  rights: [Listen, Send]
+  operatorSpec:
+    secrets:
+      primaryConnectionString:
+        name: azure-event-hubs
+        key: connection-string
+    secretExpressions:
+      - name: azure-event-hubs-scaler
+        key: password
+        value: secret.primaryConnectionString
+      - name: azure-event-hubs-scaler
+        key: username
+        value: '"$ConnectionString"'
+      - name: azure-event-hubs-scaler
+        key: sasl
+        value: '"plaintext"'
+      - name: azure-event-hubs-scaler
+        key: tls
+        value: '"enable"'
+---
+apiVersion: eventhub.azure.com/v1api20240101
+kind: NamespacesAuthorizationRule
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" "on-premises-feeders" "root" $) | nindent 2 }}
+spec:
+  owner:
+    name: {{ $name }}
+  rights: [Send]
+  operatorSpec:
+    secrets:
+      primaryConnectionString:
+        name: azure-event-hubs-on-premises-feeders
+        key: connection-string

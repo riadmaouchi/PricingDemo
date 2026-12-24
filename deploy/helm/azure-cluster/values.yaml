@@ -1,0 +1,33 @@
+environment: ""
+location: ""
+nameSuffix: ""
+kubernetesVersion: ""
+administratorsGroupId: ""
+apiServerAuthorizedRanges: []
+credentialSecret: aso-credential
+
+network:
+  addressSpace: 10.40.0.0/16
+  podAddresses: 10.244.0.0/16
+  serviceAddresses: 10.41.0.0/16
+  dnsServiceAddress: 10.41.0.10
+  subnets:
+    cluster: 10.40.0.0/18
+    privateEndpoints: 10.40.64.0/24
+    GatewaySubnet: 10.40.65.0/27
+
+controlPlaneTier: Standard
+
+nodePools:
+  system:
+    mode: System
+    vmSize: Standard_D2ds_v5
+    minimumNodes: 3
+    maximumNodes: 5
+    taints: ["CriticalAddonsOnly=true:NoSchedule"]
+  trading:
+    mode: User
+    vmSize: Standard_D4ds_v5
+    minimumNodes: 3
+    maximumNodes: 9
+    taints: []

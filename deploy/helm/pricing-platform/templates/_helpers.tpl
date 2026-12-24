@@ -91,10 +91,20 @@ app.kubernetes.io/instance: {{ .release }}
   value: Redis
 - name: Orleans__Clustering__ServiceKey
   value: orleans-clustering
-- name: ConnectionStrings__orleans-clustering
-  value: {{ .Release.Name }}-orleans-membership:6379
-- name: ConnectionStrings__desk-state
-  value: {{ .Release.Name }}-desk-state:6379
+{{ include "pricing-platform.redisConnection" (dict "root" . "connection" "orleans-clustering" "store" "orleans-membership" "secret" .Values.orleansMembership.connectionSecret) }}
+{{ include "pricing-platform.redisConnection" (dict "root" . "connection" "desk-state" "store" "desk-state" "secret" .Values.deskState.connectionSecret) }}
+{{- end }}
+
+{{- define "pricing-platform.redisConnection" -}}
+- name: ConnectionStrings__{{ .connection }}
+{{- if .secret }}
+  valueFrom:
+    secretKeyRef:
+      name: {{ .secret }}
+      key: connection-string
+{{- else }}
+  value: {{ .root.Release.Name }}-{{ .store }}:6379
+{{- end }}
 {{- end }}
 
 {{- define "pricing-platform.identityHost" -}}
@@ -164,6 +174,25 @@ http://{{ .Release.Name }}-keycloak:8080/realms/{{ .Values.identity.realm }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.positionsApi }}{{ $databases = append $databases "positions" }}{{ end }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.requestHistoryApi }}{{ $databases = append $databases "request-history" }}{{ end }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.marketHistoryRecorder }}{{ $databases = append $databases "market-history" }}{{ end }}
+{{- toJson $databases }}
+{{- end }}
+
+{{- define "pricing-platform.managedDatabases" -}}
+{{- $managed := list }}
+{{- if .Values.postgres.managedServer.host }}
+{{- range $database := include "pricing-platform.databases" . | fromJsonArray }}
+{{- if has $database $.Values.postgres.managedServer.databases }}{{ $managed = append $managed $database }}{{ end }}
+{{- end }}
+{{- end }}
+{{- toJson $managed }}
+{{- end }}
+
+{{- define "pricing-platform.clusterDatabases" -}}
+{{- $managed := include "pricing-platform.managedDatabases" . | fromJsonArray }}
+{{- $databases := list }}
+{{- range $database := include "pricing-platform.databases" . | fromJsonArray }}
+{{- if not (has $database $managed) }}{{ $databases = append $databases $database }}{{ end }}
+{{- end }}
 {{- toJson $databases }}
 {{- end }}
 

@@ -261,6 +261,30 @@ Private Link origins exist only in some regions, those with availability zones: 
 
 Both variables exist only once Azure has created the resources, so the first deployment runs without them and Prometheus writes nothing to Azure. The operator then publishes their values in the `monitoring` namespace: `azure-metrics-endpoint` (`endpoint`), `azure-metrics-rule` (`immutable-id`) and `azure-metrics-writer` (`client-id`). Set both and deploy again; one without the other stops the render.
 
+### Sign-in with Entra ID
+
+`entraId: true`, next to `azureFoundations: true`, replaces Keycloak: traders sign in with the company tenant and clients with an Entra External ID tenant of their own. Keycloak, its database and the `identity.` host are no longer deployed. Rendered and checked, never tried on a real tenant.
+
+| Variable | Content |
+|---|---|
+| `AZURE_TENANT_ID` | Company tenant, where the traders and the services are |
+| `ENTRA_DESK_APPLICATION_ID` | Application the gateway signs traders in with; it is also the API the tokens are for |
+| `ENTRA_PRICING_ENGINE_APPLICATION_ID` | Application of the pricing engine, which reads the APIs as itself |
+| `ENTRA_CLIENTS_TENANT_ID`, `ENTRA_CLIENTS_TENANT_NAME` | Tenant of the clients: its id, and the name before `.ciamlogin.com` |
+| `ENTRA_CLIENTS_APPLICATION_ID` | Application the client site signs clients in with |
+| `ENTRA_CLIENTS_ISSUER` | The `issuer` given by `https://<name>.ciamlogin.com/<tenant id>/v2.0/.well-known/openid-configuration`, copied as it is |
+
+The four `ENTRA_CLIENTS_*` variables are needed only with the client site (`components.clientSite`).
+
+What to declare in Entra ID:
+
+1. **Desk application**: access tokens of version 2, the application ID URI `api://<application id>`, the redirect address `https://<public host>/signin-oidc`, and the app roles `client` and `trader` for users. It exposes the scopes `instruments.read`, `instruments.write`, `instruments.import`, `pricing-parameters.read`, `pricing-parameters.write`, `positions.read`, `request-history.read` and `request-history.read-own`.
+2. **Pricing engine application**: the desk application also declares, as app roles for applications, the API permissions the engine needs (`instruments.read`, `pricing-parameters.read`, `market-history.read`), granted to the engine by an administrator.
+3. **Clients application**, in the clients tenant: the same kind of application on the client host, with the app role `client` and the scopes `instruments.read`, `pricing-parameters.read` and `request-history.read-own` only.
+4. **Secrets**, in the Key Vault of the foundations: `entra-desk-client-secret`, `entra-pricing-engine-client-secret`, `entra-clients-client-secret`. External Secrets copies them to the cluster every hour; restart the service after replacing one. The vault answers only inside the private network.
+
+Feeders that share their feeds need an application too: `identity.entra.marketDataFeeder.applicationId`, with its secret in `entra-market-data-feeder-client-secret`.
+
 ## Azure cluster
 
 The `azure-cluster` chart declares what must exist before the platform: resource group, network, AKS cluster (Cluster API Provider Azure, Cilium, three zones, workload identity) and the identity of the operator that then creates the foundations from inside AKS. It is applied from a management cluster with the Azure provider installed (`clusterctl init --infrastructure azure`) and an `aso-credential` Secret in `pricing-clusters`. It has been checked against the provider schemas, never applied.

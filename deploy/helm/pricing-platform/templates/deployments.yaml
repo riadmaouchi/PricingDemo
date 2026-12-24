@@ -151,12 +151,37 @@ spec:
             - name: Kestrel__Endpoints__Grpc__Protocols
               value: Http2
             {{- end }}
+            {{- $entra := $.Values.identity.entra.enabled }}
+            {{- $signsClientsIn := and $entra (not (empty $service.oidcClient)) }}
+            {{- if $signsClientsIn }}
+            - name: Authentication__Authority
+              value: {{ include "pricing-platform.clientDirectoryAuthority" $ | quote }}
+            {{- else }}
             - name: Authentication__Authority
               value: {{ include "pricing-platform.publicAuthority" $ | quote }}
             - name: Authentication__MetadataAddress
               value: {{ printf "%s/.well-known/openid-configuration" (include "pricing-platform.internalAuthority" $) | quote }}
             - name: Authentication__ValidIssuers__0
               value: {{ include "pricing-platform.publicAuthority" $ | quote }}
+            {{- end }}
+            {{- if and $entra (not $service.orleansClient) }}
+            - name: Authentication__Audience
+              value: {{ include "pricing-platform.entraSetting" (dict "root" $ "directory" "desk" "setting" "applicationId") | quote }}
+            {{- if include "pricing-platform.serviceEnabled" $.Values.services.gatewayClient }}
+            - name: Authentication__ClientDirectory__Issuer
+              value: {{ include "pricing-platform.entraSetting" (dict "root" $ "directory" "clients" "setting" "issuer") | quote }}
+            - name: Authentication__ClientDirectory__Authority
+              value: {{ include "pricing-platform.clientDirectoryAuthority" $ | quote }}
+            - name: Authentication__ClientDirectory__Audience
+              value: {{ include "pricing-platform.entraSetting" (dict "root" $ "directory" "clients" "setting" "applicationId") | quote }}
+            {{- end }}
+            {{- end }}
+            {{- if and $entra $service.orleansClient }}
+            - name: Authentication__DeskRolesFrom
+              value: IdentityToken
+            - name: Authentication__ApiScopePrefix
+              value: {{ printf "api://%s/" (include "pricing-platform.entraSetting" (dict "root" $ "directory" (ternary "clients" "desk" $signsClientsIn) "setting" "applicationId")) | quote }}
+            {{- end }}
             {{- if $.Values.flagd.enabled }}
             - name: ConnectionStrings__flagd
               value: http://{{ $.Release.Name }}-flagd:8013
@@ -189,9 +214,13 @@ spec:
             - name: InternalServices__InstrumentsGrpc
               value: dns:///instruments-api-grpc:8081
             - name: ServiceAuthentication__TokenEndpoint
-              value: {{ printf "%s/protocol/openid-connect/token" (include "pricing-platform.internalAuthority" $) | quote }}
+              value: {{ include "pricing-platform.serviceTokenEndpoint" $ | quote }}
+            {{- if $entra }}
+            - name: ServiceAuthentication__Scope
+              value: {{ printf "api://%s/.default" (include "pricing-platform.entraSetting" (dict "root" $ "directory" "desk" "setting" "applicationId")) | quote }}
+            {{- end }}
             - name: ServiceAuthentication__ClientId
-              value: market-data-feeder
+              value: {{ ternary $.Values.identity.entra.marketDataFeeder.applicationId "market-data-feeder" $entra | quote }}
             {{- if and $service.edge $service.edge.enabled }}
             - name: MarketData__Edge__Enabled
               value: "true"
@@ -236,9 +265,13 @@ spec:
               value: {{ printf "dns:///%s-grpc:%v" $.Values.services.marketHistoryRecorder.name $.Values.services.marketHistoryRecorder.grpcPort | quote }}
             {{- end }}
             - name: ServiceAuthentication__TokenEndpoint
-              value: {{ printf "%s/protocol/openid-connect/token" (include "pricing-platform.internalAuthority" $) | quote }}
+              value: {{ include "pricing-platform.serviceTokenEndpoint" $ | quote }}
+            {{- if $entra }}
+            - name: ServiceAuthentication__Scope
+              value: {{ printf "api://%s/.default" (include "pricing-platform.entraSetting" (dict "root" $ "directory" "desk" "setting" "applicationId")) | quote }}
+            {{- end }}
             - name: ServiceAuthentication__ClientId
-              value: {{ $.Values.identity.pricingEngineClientId | quote }}
+              value: {{ ternary $.Values.identity.entra.pricingEngine.applicationId $.Values.identity.pricingEngineClientId $entra | quote }}
             - name: ServiceAuthentication__ClientSecret
               valueFrom:
                 secretKeyRef:
@@ -248,7 +281,7 @@ spec:
             {{- if $service.orleansClient }}
             {{- if $service.oidcClient }}
             - name: Authentication__ClientId
-              value: {{ $service.oidcClient.clientId | quote }}
+              value: {{ ternary $.Values.identity.entra.clients.applicationId $service.oidcClient.clientId $entra | quote }}
             - name: Authentication__ClientSecret
               valueFrom:
                 secretKeyRef:
@@ -256,7 +289,7 @@ spec:
                   key: client-secret
             {{- else }}
             - name: Authentication__ClientId
-              value: {{ $.Values.identity.gatewayClientId | quote }}
+              value: {{ ternary $.Values.identity.entra.desk.applicationId $.Values.identity.gatewayClientId $entra | quote }}
             - name: Authentication__ClientSecret
               valueFrom:
                 secretKeyRef:

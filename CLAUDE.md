@@ -46,7 +46,7 @@ A context reaches another context only through its `Contracts`.
 | TraderAgent | `TraderAgent.Api` | Read-only assistant of one trader over Claude on Microsoft Foundry (decision 0033): the question, its limits, its readings, the answer streamed as server-sent events; off by default, not deployed yet (chart, gateway route and cockpit panel come next) |
 | Desk UI | `web` | React desk showing option chains |
 | Desktop cockpit | `desktop` | Tauri 2 shell around the web cockpit (decision 0056): the desk host it may load, where navigation goes, the commands the page may reach (`shell-rules`); the Tauri application wires them (`app`, `PRICING_DESK_HOST`, `PRICING_SIGN_IN_HOST`) |
-| MarketNews | none yet | Economic calendar of the desk: central bank decisions, inflation, employment, growth and consumer spending, read from free official sources, and announcements of Deribit, OKX and Bybit (decision 0058) |
+| MarketNews | `MarketNews.Api` (not deployed yet) | Economic calendar of the desk: central bank decisions, inflation, employment, growth and consumer spending, read from free official sources, and announcements of Deribit, OKX and Bybit (decision 0058); every replica reads the sources, PostgreSQL schema `market_news`, REST `market-news.read` |
 
 ### Communication
 

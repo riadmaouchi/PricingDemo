@@ -105,7 +105,7 @@ const containerizedServices = [
   { project: "src/Gateway/Gateway", image: "gateway" },
 ];
 
-const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json", "request-history-api.json", "trader-agent-api.json"];
+const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json", "request-history-api.json", "trader-agent-api.json", "market-news-api.json"];
 
 const checkGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "platform", "contracts", "static", "benchmarks", "watches"];
 
@@ -453,7 +453,7 @@ export class PricingPlatform {
   @func()
   migrationsMatchTheModel(compiled?: Container): Promise<string> {
     let workspace = compiled ?? this.compiledWorkspace();
-    for (const adapters of ["src/Instruments/Instruments.Adapters", "src/PricingParameters/PricingParameters.Adapters", "src/Positions/Positions.Adapters", "src/RequestHistory/RequestHistory.Adapters"]) {
+    for (const adapters of ["src/Instruments/Instruments.Adapters", "src/PricingParameters/PricingParameters.Adapters", "src/Positions/Positions.Adapters", "src/RequestHistory/RequestHistory.Adapters", "src/MarketNews/MarketNews.Adapters"]) {
       workspace = workspace.withExec(["dotnet", "ef", "migrations", "has-pending-model-changes", "--project", adapters, "--startup-project", adapters, "--configuration", "Release", "--no-build"]);
     }
     return workspace.stdout();

@@ -8,7 +8,7 @@
     <ProjectReference Include="..\..\src\Gateway\Gateway\Gateway.csproj" />
     <ProjectReference Include="..\..\src\Positions\Positions.Api\Positions.Api.csproj" />
     <ProjectReference Include="..\..\src\MarketHistory\MarketHistory.UseCases\MarketHistory.UseCases.csproj" />
-    <ProjectReference Include="..\..\src\MarketNews\MarketNews.Adapters\MarketNews.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\MarketNews\MarketNews.Api\MarketNews.Api.csproj" />
     <ProjectReference Include="..\..\src\TraderAgent\TraderAgent.Adapters\TraderAgent.Adapters.csproj" />
   </ItemGroup>
   <ItemGroup>

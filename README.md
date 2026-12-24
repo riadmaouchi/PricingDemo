@@ -160,6 +160,7 @@ src/
   Quoting/            Quoting.{Entities,Contracts,Grains}   hosted by Pricing.Silo
   Positions/          Positions.{Entities,UseCases,Adapters,Api}
   RequestHistory/     RequestHistory.{Entities,UseCases,Adapters,Api}   archive of settled requests
+  MarketNews/         MarketNews.{Entities,UseCases,Adapters,Api}   economic calendar and venue announcements
   Gateway/            Gateway (BFF, YARP, SignalR hubs, MCP), deployed twice: cockpit and client audiences
   Messaging/          Messaging abstraction, NATS, Redpanda, Dapr, outbox, transports
   Platform/           AppHost (Aspire), ServiceDefaults, HttpApiConventions, FeatureFlags

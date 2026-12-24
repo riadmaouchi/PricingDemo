@@ -1485,9 +1485,21 @@
         "type": "Project",
         "dependencies": {
           "AngleSharp": "[1.11.3, )",
+          "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
           "MarketNews.UseCases": "[1.0.0, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "NodaTime": "[3.3.7, )"
+        }
+      },
+      "marketnews.api": {
+        "type": "Project",
+        "dependencies": {
+          "DatabaseMigrations": "[1.0.0, )",
+          "HttpApiConventions": "[1.0.0, )",
+          "MarketNews.Adapters": "[1.0.0, )",
+          "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
+          "Scalar.AspNetCore": "[3.5.0, )",
+          "ServiceDefaults": "[1.0.0, )"
         }
       },
       "marketnews.entities": {

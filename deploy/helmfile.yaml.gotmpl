@@ -350,6 +350,7 @@ releases:
         location: {{ requiredEnv "AZURE_LOCATION" | quote }}
         nameSuffix: {{ requiredEnv "AZURE_NAME_SUFFIX" | quote }}
         tenantId: {{ requiredEnv "AZURE_TENANT_ID" | quote }}
+        subscriptionId: {{ requiredEnv "AZURE_SUBSCRIPTION_ID" | quote }}
         clusterOidcIssuer: {{ requiredEnv "AZURE_CLUSTER_OIDC_ISSUER" | quote }}
 {{- end }}
 

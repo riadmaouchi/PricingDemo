@@ -21,7 +21,7 @@ spec:
   azureName: {{ $zone }}
   location: global
   owner:
-    name: {{ $name }}
+    armId: {{ include "azure-foundations.resourceGroup" $ }}
 ---
 apiVersion: network.azure.com/v1api20240601
 kind: PrivateDnsZonesVirtualNetworkLink
@@ -35,9 +35,7 @@ spec:
   registrationEnabled: false
   virtualNetwork:
     reference:
-      group: network.azure.com
-      kind: VirtualNetwork
-      name: {{ $name }}
+      armId: {{ include "azure-foundations.virtualNetwork" $ }}
 {{- end }}
 {{- range $service := $services }}
 {{- $endpoint := printf "%s-%s" $name $service.service }}
@@ -49,12 +47,10 @@ metadata:
 spec:
   location: {{ $location }}
   owner:
-    name: {{ $name }}
+    armId: {{ include "azure-foundations.resourceGroup" $ }}
   subnet:
     reference:
-      group: network.azure.com
-      kind: VirtualNetworksSubnet
-      name: {{ $name }}-private-endpoints
+      armId: {{ include "azure-foundations.virtualNetwork" $ }}/subnets/privateEndpoints
   privateLinkServiceConnections:
     - name: {{ $service.service }}
       groupIds: [{{ $service.groupId }}]

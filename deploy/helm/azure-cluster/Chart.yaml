@@ -1,0 +1,7 @@
+apiVersion: v2
+name: azure-cluster
+description: >-
+  Network and AKS cluster of the pricing platform, declared with Cluster API
+  Provider Azure and applied from the management cluster
+type: application
+version: 0.5.0

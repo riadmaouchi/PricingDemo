@@ -737,19 +737,26 @@ export class PricingPlatform {
   }
 
   @func()
-  async azureFoundationsChecks(): Promise<string> {
-    const chart = this.source.directory("deploy/helm/azure-foundations");
-    const variables = [
-      "environment=staging", "location=francecentral", "nameSuffix=abc12",
-      "tenantId=00000000-0000-0000-0000-000000000000", "clusterOidcIssuer=https://issuer.example.com/",
-    ].flatMap((variable) => ["--set", variable]);
+  async azureChartsChecks(): Promise<string> {
+    const placed = ["environment=staging", "location=francecentral", "nameSuffix=abc12"];
+    const identifier = "00000000-0000-0000-0000-000000000000";
+    const checked = await Promise.all([
+      this.azureChartChecks("azure-cluster", [...placed, "kubernetesVersion=v1.34.0", "apiServerAuthorizedRanges={203.0.113.10/32}"]),
+      this.azureChartChecks("azure-foundations", [...placed, `subscriptionId=${identifier}`, `tenantId=${identifier}`, "clusterOidcIssuer=https://issuer.example.com/"]),
+    ]);
+    return checked.join("\n");
+  }
+
+  private async azureChartChecks(name: string, values: string[]): Promise<string> {
+    const chart = this.source.directory(`deploy/helm/${name}`);
+    const variables = values.flatMap((value) => ["--set", value]);
     const rendered = dag
       .container()
       .from(helmImage)
       .withDirectory("/chart", chart)
       .withWorkdir("/chart")
       .withExec(["helm", "lint", "--strict", ".", ...variables])
-      .withExec(["helm", "template", "azure-foundations", ".", "--namespace", "pricing", ...variables, "--output-dir", "/rendered"])
+      .withExec(["helm", "template", name, ".", "--namespace", "pricing", ...variables, "--output-dir", "/rendered"])
       .directory("/rendered");
     const schemas = dag
       .container()
@@ -1592,7 +1599,7 @@ export class PricingPlatform {
       watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
       platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken)],
-      deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureFoundationsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
+      deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureChartsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
         this.codeFormat(),
         ...(inspectsCode ? [this.codeInspection(mutatedFiles)] : []),

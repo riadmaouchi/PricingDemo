@@ -202,13 +202,13 @@ The Keycloak realm is a ConfigMap without secrets: Keycloak substitutes `${PRICI
 
 ## Azure foundations
 
-The `azure-foundations` chart declares the Azure resources of an environment for Azure Service Operator: network and private endpoints, Event Hubs Premium, PostgreSQL Flexible Server, two Managed Redis (`orleans-clustering`, `desk-state`) and Key Vault. It is off (`azureFoundations: false`) until a subscription exists; it has been rendered and checked against the operator schemas, never applied. The variables below are read from the environment when Helmfile renders; none is a secret, and a missing one stops the render by its name.
+The `azure-foundations` chart declares the Azure resources of an environment for Azure Service Operator: private endpoints, Event Hubs Premium, PostgreSQL Flexible Server, two Managed Redis (`orleans-clustering`, `desk-state`) and Key Vault. It is off (`azureFoundations: false`) until a subscription exists; it has been rendered and checked against the operator schemas, never applied. The variables below are read from the environment when Helmfile renders; none is a secret, and a missing one stops the render by its name.
 
 | Variable | Content |
 |---|---|
 | `AZURE_SUBSCRIPTION_ID` | Subscription that holds the resources |
 | `AZURE_TENANT_ID` | Entra tenant of the subscription |
-| `AZURE_CLIENT_ID` | Client id of the managed identity the operator works with (workload identity, no client secret) |
+| `AZURE_CLIENT_ID` | Client id of the managed identity the operator works with (workload identity, no client secret), created with the cluster |
 | `AZURE_LOCATION` | Region with three availability zones, for example `francecentral` |
 | `AZURE_NAME_SUFFIX` | 3 to 6 lower case letters or digits: Azure names are unique worldwide |
 | `AZURE_CLUSTER_OIDC_ISSUER` | OIDC issuer of the AKS cluster, trusted by the managed identities |
@@ -227,6 +227,23 @@ With `azureFoundations: true`, Helmfile also points the platform at these servic
 | `orleansMembership.connectionSecret`, `deskState.connectionSecret` | `""` | Secret (key `connection-string`) of a Redis outside the cluster; set `enabled: false` with it |
 
 Keys never go through these variables: the operator writes them in the cluster (`azure-event-hubs`, `azure-event-hubs-scaler`, `azure-event-hubs-on-premises-feeders`, `azure-orleans-clustering`, `azure-desk-state`), External Secrets generates the PostgreSQL administrator password once (`azure-postgresql-administrator`), and keys of outside providers are read from Key Vault through the `azure-key-vault` secret store. Resources that hold data carry `reconcile-policy: detach-on-delete`: removing them from git leaves them in Azure.
+
+## Azure cluster
+
+The `azure-cluster` chart declares what must exist before the platform: resource group, network, AKS cluster (Cluster API Provider Azure, Cilium, three zones, workload identity) and the identity of the operator that then creates the foundations from inside AKS. It is applied from a management cluster with the Azure provider installed (`clusterctl init --infrastructure azure`) and an `aso-credential` Secret in `pricing-clusters`. It has been checked against the provider schemas, never applied.
+
+| Variable | Content |
+|---|---|
+| `AZURE_LOCATION`, `AZURE_NAME_SUFFIX` | As for the foundations, with the same values |
+| `AZURE_KUBERNETES_VERSION` | A version AKS offers in the region (`az aks get-versions --location <region>`), written `v1.x.y` |
+| `AZURE_API_SERVER_AUTHORIZED_RANGES` | Address ranges that may reach the API server, separated by commas, the management cluster among them; an empty list and `0.0.0.0/0` are refused |
+| `AZURE_ADMINISTRATORS_GROUP_ID` | Entra group of the cluster administrators, optional |
+
+```bash
+helmfile --file deploy/azure-cluster.helmfile.yaml.gotmpl --environment staging template
+```
+
+Once the cluster runs, two variables of the foundations are read in the management cluster, in the ConfigMaps `<name>-oidc-issuer` (`issuer`, for `AZURE_CLUSTER_OIDC_ISSUER`) and `<name>-platform-operator` (`client-id`, for `AZURE_CLIENT_ID`).
 
 ## Autoscaling
 

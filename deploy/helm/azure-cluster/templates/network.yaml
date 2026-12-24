@@ -1,0 +1,25 @@
+{{- $name := include "azure-cluster.name" . }}
+{{- $location := include "azure-cluster.location" . }}
+apiVersion: network.azure.com/v1api20240301
+kind: VirtualNetwork
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" $name "root" $ "keptWhenRemoved" true) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    name: {{ $name }}
+  addressSpace:
+    addressPrefixes:
+      - {{ .Values.network.addressSpace }}
+{{- range $subnet, $addressPrefix := .Values.network.subnets }}
+---
+apiVersion: network.azure.com/v1api20240301
+kind: VirtualNetworksSubnet
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" (printf "%s-%s" $name (kebabcase $subnet)) "root" $ "keptWhenRemoved" true) | nindent 2 }}
+spec:
+  azureName: {{ $subnet }}
+  owner:
+    name: {{ $name }}
+  addressPrefix: {{ $addressPrefix }}
+{{- end }}

@@ -33,7 +33,7 @@ metadata:
 spec:
   location: {{ include "azure-foundations.location" . }}
   owner:
-    name: {{ $name }}
+    armId: {{ include "azure-foundations.resourceGroup" $ }}
   version: {{ .Values.postgresql.version | quote }}
   administratorLogin: {{ .Values.postgresql.administrator }}
   administratorLoginPassword:

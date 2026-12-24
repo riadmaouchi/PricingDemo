@@ -1,6 +1,5 @@
 suite: azure foundations
 templates:
-  - templates/network.yaml
   - templates/private-endpoints.yaml
   - templates/event-hubs.yaml
   - templates/postgresql.yaml
@@ -13,18 +12,10 @@ set:
   environment: staging
   location: francecentral
   nameSuffix: abc12
+  subscriptionId: 00000000-0000-0000-0000-000000000000
   tenantId: 00000000-0000-0000-0000-000000000000
   clusterOidcIssuer: https://issuer.example.com/
 tests:
-  - it: names every environment apart so staging and production share no resource
-    template: templates/network.yaml
-    documentSelector:
-      path: kind
-      value: ResourceGroup
-    asserts:
-      - equal:
-          path: metadata.name
-          value: pricing-stagi-abc12
   - it: closes Event Hubs to the public network
     template: templates/event-hubs.yaml
     documentSelector:
@@ -33,6 +24,7 @@ tests:
     asserts:
       - equal: { path: spec.publicNetworkAccess, value: Disabled }
       - equal: { path: spec.sku.name, value: Premium }
+      - equal: { path: spec.owner.armId, value: /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/pricing-stagi-abc12 }
       - equal: { path: spec.zoneRedundant, value: true }
   - it: compacts the topics that carry only the latest value
     template: templates/event-hubs.yaml

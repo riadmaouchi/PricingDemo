@@ -1,0 +1,18 @@
+environments:
+  staging: {}
+  production: {}
+---
+helmDefaults:
+  createNamespace: true
+
+releases:
+  - name: azure-cluster
+    namespace: pricing-clusters
+    chart: ./helm/azure-cluster
+    values:
+      - environment: {{ .Environment.Name }}
+        location: {{ requiredEnv "AZURE_LOCATION" | quote }}
+        nameSuffix: {{ requiredEnv "AZURE_NAME_SUFFIX" | quote }}
+        kubernetesVersion: {{ requiredEnv "AZURE_KUBERNETES_VERSION" | quote }}
+        administratorsGroupId: {{ env "AZURE_ADMINISTRATORS_GROUP_ID" | quote }}
+        apiServerAuthorizedRanges: {{ requiredEnv "AZURE_API_SERVER_AUTHORIZED_RANGES" | splitList "," | toJson }}

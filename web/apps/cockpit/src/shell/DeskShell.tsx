@@ -23,6 +23,7 @@ import type { WidgetKind } from "@pricing/desk-kit/workspaces/workspaces";
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Redirect, useLocation } from "wouter";
+import { useAssistantStatus } from "../assistant/useAssistantStatus";
 import { ChainTopLineContext } from "../chains/chainTopLine";
 import { FavouriteTabs } from "../chains/FavouriteTabs";
 import { isFavourite, useFavouriteChains } from "../chains/favouriteChains";
@@ -44,6 +45,9 @@ const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ 
 const ChainWorkspace = lazy(() => import("./ChainWorkspace").then((module) => ({ default: module.ChainWorkspace })));
 const CommandPalette = lazy(() => import("./CommandPalette").then((module) => ({ default: module.CommandPalette })));
 const ShortcutSheet = lazy(() => import("./ShortcutSheet").then((module) => ({ default: module.ShortcutSheet })));
+const DeskAssistant = lazy(() =>
+  import("../assistant/DeskAssistant").then((module) => ({ default: module.DeskAssistant })),
+);
 const SmileWidget = lazy(() => import("../workspaces/SmileWidget").then((module) => ({ default: module.SmileWidget })));
 const WorkspaceHost = lazy(() =>
   import("@pricing/desk-kit/workspaces/WorkspaceHost").then((module) => ({ default: module.WorkspaceHost })),
@@ -141,6 +145,8 @@ export function DeskShell({
   }, [clock, setView]);
   const arrangesPanels = trader.data !== undefined && trader.data !== null && canMakePrices(trader.data);
   const { layout, change: changeLayout } = useDeskLayout(arrangesPanels);
+  const offersAssistant = useAssistantStatus(arrangesPanels) !== null;
+  const sidePanel = layout.sidePanel === "assistant" && !offersAssistant ? "none" : layout.sidePanel;
   const streamedSelection = selection.expiryDate ? selection : null;
   const { board, status } = useOptionChainStream(streamedSelection);
   const now = useNow(1_000);
@@ -189,8 +195,9 @@ export function DeskShell({
       besideTheChain={
         shownView === "chain" && arrangesPanels ? (
           <SidePanelPicker
-            sidePanel={layout.sidePanel}
-            onSidePanel={(sidePanel) => changeLayout({ ...layout, sidePanel })}
+            sidePanel={sidePanel}
+            offersAssistant={offersAssistant}
+            onSidePanel={(chosen) => changeLayout({ ...layout, sidePanel: chosen })}
           />
         ) : null
       }
@@ -283,13 +290,17 @@ export function DeskShell({
             )}
             {shownView === "chain" && (
               <main className="terminal-main">
-                {arrangesPanels && layout.sidePanel !== "none" ? (
+                {arrangesPanels && sidePanel !== "none" ? (
                   <Suspense fallback={<div className="grid-skeleton" />}>
                     <ChainWorkspace
                       board={chainBoard}
                       side={
                         <Suspense fallback={<div className="grid-skeleton" />}>
-                          {fullWidthViewOf(layout.sidePanel, board, selection.underlyingSymbol, openChain)}
+                          {sidePanel === "assistant" ? (
+                            <DeskAssistant />
+                          ) : (
+                            fullWidthViewOf(sidePanel, board, selection.underlyingSymbol, openChain)
+                          )}
                         </Suspense>
                       }
                       sidePanelPercent={layout.sidePanelPercent}

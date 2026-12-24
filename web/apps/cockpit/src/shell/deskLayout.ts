@@ -1,6 +1,6 @@
 import { readFromGateway, replaceOnGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
 
-export const sidePanels = ["none", "sheets", "quoteRequests", "positions"] as const;
+export const sidePanels = ["none", "sheets", "quoteRequests", "positions", "assistant"] as const;
 
 export type SidePanel = (typeof sidePanels)[number];
 

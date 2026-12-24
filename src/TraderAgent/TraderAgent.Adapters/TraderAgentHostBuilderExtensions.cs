@@ -1,0 +1,46 @@
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using StackExchange.Redis;
+using TraderAgent.Adapters.DeskState;
+using TraderAgent.Adapters.Model;
+using TraderAgent.Adapters.Readings;
+using TraderAgent.UseCases;
+
+namespace TraderAgent.Adapters;
+
+public static class TraderAgentHostBuilderExtensions
+{
+    public const string DeskState = "desk-state";
+
+    public static void AddTraderAgent(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddOptions<TraderAgentOptions>()
+            .BindConfiguration(TraderAgentOptions.Section)
+            .ValidateDataAnnotations()
+            .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.FoundryResource), "An enabled trader agent needs TraderAgent:FoundryResource.")
+            .ValidateOnStart();
+        builder.AddKeyedRedisClient(DeskState);
+
+        builder.Services.AddSingleton(services => services.GetRequiredService<IOptions<TraderAgentOptions>>().Value);
+        builder.Services.AddSingleton(services => services.GetRequiredService<TraderAgentOptions>().ToLimits());
+        builder.Services.AddSingleton<TraderAgentMetrics>();
+        builder.Services.AddSingleton<DeskReadings>();
+        builder.Services.AddSingleton<ITraderConversations>(services => new ValkeyTraderConversations(DeskStateOf(services), services.GetRequiredService<TraderAgentOptions>().ConversationRetention));
+        builder.Services.AddSingleton<ITokenLedger>(services => new ValkeyTokenLedger(DeskStateOf(services)));
+        builder.Services.AddSingleton<IAnswersInProgress>(services => new ValkeyAnswersInProgress(DeskStateOf(services)));
+        builder.Services.AddSingleton<IChatClient>(services => FoundryClaude.ChatClientFor(services.GetRequiredService<TraderAgentOptions>(), FoundryClaude.LongAnswersHttpClient()));
+        builder.Services.AddSingleton<IDeskAssistant>(services => new ClaudeDeskAssistant(
+            services.GetRequiredService<IChatClient>(),
+            DeskReadingFunctions.Over(services.GetRequiredService<DeskReadings>()),
+            services.GetRequiredService<TraderAgentOptions>(),
+            services.GetRequiredService<TraderAgentMetrics>(),
+            services.GetRequiredService<TimeProvider>(),
+            services.GetRequiredService<ILogger<ClaudeDeskAssistant>>()));
+        builder.Services.AddSingleton<AnswerTrader>();
+    }
+
+    private static IConnectionMultiplexer DeskStateOf(IServiceProvider services) => services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskState);
+}

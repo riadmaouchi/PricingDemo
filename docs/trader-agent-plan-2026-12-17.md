@@ -76,7 +76,7 @@ Added on 22 December 2026 at the maintainer's request; the ADR of phase 0 record
 - **Policies map onto the stack**: `off` leaves the tool out of the agent; `propose` wraps it in the framework's approval-required function, so the run stops and the cockpit shows the proposal; `bounded` goes through a function middleware that checks the bounds before the call; `auto` calls it. Accepting trades, changing limits and resuming a halted desk have no tool at all.
 - **Threads** are serialised into `desk-state` (30 days), so any replica of the host resumes a conversation: every replica stays active.
 - **Claude options** the abstraction does not model (effort, task budget, prompt caching breakpoints) go through the additional properties of the chat options; phase 1 proves each one reaches the request (a recorded request per option).
-- **Foundry limits**: no server-side refusal fallback (the SDK's client-side handler instead), no code execution or Managed Agents on a deployment hosted on Azure; none is needed by this design.
+- **Foundry limits**: no server-side refusal fallback (the SDK's client-side handler instead, on by default towards `claude-opus-4-8`, which must be deployed in the same resource), no code execution or Managed Agents on a deployment hosted on Azure; none is needed by this design.
 - **Exit**: tools and policies are ours, written against `AIFunction` and `IChatClient`, so the agent layer can be replaced by a plain `IChatClient` loop if the framework, still young, does not hold; its version is pinned.
 
 ### Approval flow
@@ -112,7 +112,7 @@ The agent is event-driven, not polling. The gateway posts desk events into the s
 - a stale or crossed venue;
 - a marks expiry.
 
-A trader can also simply ask in a cockpit chat panel. Each trader has one conversation a day; the host keeps it in `desk-state` and trims older tool results to stay within its budget.
+A trader can also simply ask in a cockpit chat panel. Each trader has one conversation a day; the host keeps it in `desk-state` and only ever adds to it: Claude ties its thinking to the conversation that produced it, so trimming older tool results would have the next question refused, and would lose the cache. The daily token ceiling bounds its cost instead.
 
 ### Safety and control
 
@@ -170,6 +170,8 @@ A model call is not covered by any Claude subscription (Claude, Claude Code): an
 | 3 | Event triggers | Desk events to each trader's agent, conflated and rate-limited | Load test with agents on: quoting latency unchanged | 3 d |
 | 4 | Evaluation and shadow | Replay harness for desk days; eval set and grader; a week of shadow proposals with the token ceiling | Eval report per action; acceptance rate; measured cost per trader per day | 5 d |
 | 5 | Bounded autonomy | Settings opened per trader within the desk ceiling, if the shadow week and the cost justify it | Incident drill handled within target; budget set by the desk | 2 d |
+
+Phase 1 is delivered in slices. Done: the `TraderAgent` context (question, limits, conversations, token ledger, six desk readings, Claude on Foundry), proven against recorded requests, never against a real deployment; its host `TraderAgent.Api`, which streams an answer as server-sent events. Next: the gateway route with its Keycloak scope `trader-agent.ask`, the chart, the cockpit panel.
 
 ## Decisions taken (17 December 2026)
 

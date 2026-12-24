@@ -6,7 +6,7 @@ import { SidePanelPicker } from "./SidePanelPicker";
 describe("side panel", () => {
   it("offers no panel or one of the trader views, and tells which one is chosen", () => {
     const onSidePanel = vi.fn();
-    render(<SidePanelPicker sidePanel="none" onSidePanel={onSidePanel} />);
+    render(<SidePanelPicker sidePanel="none" offersAssistant={false} onSidePanel={onSidePanel} />);
 
     const picker = screen.getByRole("combobox", { name: i18next.t("panels.sidePanel") });
     expect(picker).toHaveValue("none");
@@ -25,9 +25,19 @@ describe("side panel", () => {
     expect(onSidePanel).toHaveBeenCalledWith("sheets");
   });
 
+  it("offers the assistant only while it is on", () => {
+    const onSidePanel = vi.fn();
+    render(<SidePanelPicker sidePanel="none" offersAssistant={true} onSidePanel={onSidePanel} />);
+
+    expect(screen.getByRole("option", { name: i18next.t("panels.assistant") })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "assistant" } });
+
+    expect(onSidePanel).toHaveBeenCalledWith("assistant");
+  });
+
   it("ignores a value that names no panel", () => {
     const onSidePanel = vi.fn();
-    render(<SidePanelPicker sidePanel="positions" onSidePanel={onSidePanel} />);
+    render(<SidePanelPicker sidePanel="positions" offersAssistant={false} onSidePanel={onSidePanel} />);
 
     fireEvent.change(screen.getByRole("combobox", { name: i18next.t("panels.sidePanel") }), {
       target: { value: "nowhere" },

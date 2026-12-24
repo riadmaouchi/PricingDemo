@@ -23,6 +23,9 @@ public static class DeskAudience
             var unknown => throw new InvalidOperationException($"{SettingName} must be Cockpit or Client, not '{unknown}'."),
         };
 
+    public static bool OffersAssistant(IConfiguration configuration) =>
+        Of(configuration) == GatewayAudience.Cockpit && configuration.GetValue<bool>("Gateway:OffersAssistant");
+
     public static IEndpointRouteBuilder MapDeskEndpointsFor(this IEndpointRouteBuilder endpoints, GatewayAudience audience)
     {
         if (audience == GatewayAudience.Client)

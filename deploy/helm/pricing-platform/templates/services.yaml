@@ -43,6 +43,10 @@ metadata:
   namespace: {{ $.Release.Namespace }}
   labels:
     {{- include "pricing-platform.labels" $ | nindent 4 }}
+  {{- if and (eq $key "traderAgentApi") $.Values.traderAgent.azureClientId }}
+  annotations:
+    azure.workload.identity/client-id: {{ $.Values.traderAgent.azureClientId | quote }}
+  {{- end }}
 automountServiceAccountToken: false
 {{- end }}
 {{- end }}

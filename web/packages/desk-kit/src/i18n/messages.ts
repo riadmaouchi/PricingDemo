@@ -17,6 +17,7 @@ const deskMessages = {
   panels: {
     sidePanel: { fr: "Panneau à côté de la chaîne", en: "Panel beside the chain" },
     none: { fr: "Aucun", en: "None" },
+    assistant: { fr: "Assistant", en: "Assistant" },
     resize: { fr: "Redimensionner les panneaux", en: "Resize the panels" },
   },
   topBar: {

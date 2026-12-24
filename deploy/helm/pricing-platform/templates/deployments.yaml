@@ -1,6 +1,9 @@
 {{- range $key, $service := .Values.services }}
 {{- if ne (toString $service.enabled) "false" }}
 {{- $selector := dict "name" $service.name "release" $.Release.Name }}
+{{- $usesMessaging := not (or $service.staticSite $service.withoutMessaging) }}
+{{- $answersTraders := eq $key "traderAgentApi" }}
+{{- $offersAssistant := and (eq $key "gateway") (not (empty (include "pricing-platform.serviceEnabled" $.Values.services.traderAgentApi))) }}
 {{- $sharesFeeds := not (empty (and $service.sharing $service.sharing.enabled)) }}
 {{- $configuration := include "pricing-platform.configurationOf" (dict "root" $ "key" $key "service" $service) | fromJson }}
 ---
@@ -40,7 +43,7 @@ spec:
       {{- include "pricing-platform.selector" $selector | nindent 6 }}
   template:
     metadata:
-      {{- if and (eq $.Values.messaging.transport "Dapr") (not $service.staticSite) (empty $configuration) }}
+      {{- if and (eq $.Values.messaging.transport "Dapr") $usesMessaging (empty $configuration) }}
       annotations:
         dapr.io/enabled: "true"
         dapr.io/app-id: {{ $service.name }}
@@ -50,7 +53,7 @@ spec:
       {{- if not (empty $configuration) }}
       annotations:
         checksum/configuration: {{ toJson $configuration | sha256sum }}
-        {{- if and (eq $.Values.messaging.transport "Dapr") (not $service.staticSite) }}
+        {{- if and (eq $.Values.messaging.transport "Dapr") $usesMessaging }}
         dapr.io/enabled: "true"
         dapr.io/app-id: {{ $service.name }}
         dapr.io/sidecar-seccomp-profile-type: RuntimeDefault
@@ -63,6 +66,9 @@ spec:
         {{- if $service.orleansSilo }}
         orleans/serviceId: pricing-engine
         orleans/clusterId: {{ $.Release.Name }}-pricing
+        {{- end }}
+        {{- if and $answersTraders $.Values.traderAgent.azureClientId }}
+        azure.workload.identity/use: "true"
         {{- end }}
     spec:
       serviceAccountName: {{ $service.name }}
@@ -194,7 +200,18 @@ spec:
               value: http://positions-api:8080
             - name: services__request-history-api__http__0
               value: http://request-history-api:8080
+            {{- if $offersAssistant }}
+            - name: services__trader-agent-api__http__0
+              value: {{ printf "http://%s:%v" $.Values.services.traderAgentApi.name $.Values.services.traderAgentApi.httpPort | quote }}
+            - name: Gateway__OffersAssistant
+              value: "true"
+            {{- end }}
+            {{- if $usesMessaging }}
             {{- include "pricing-platform.messagingEnvironment" (dict "root" $ "client" $service.name) | nindent 12 }}
+            {{- end }}
+            {{- if $answersTraders }}
+            {{- include "pricing-platform.traderAgentEnvironment" $ | nindent 12 }}
+            {{- end }}
             {{- if $service.databaseSecret }}
             - name: ConnectionStrings__{{ $service.connectionName }}
               valueFrom:
@@ -202,7 +219,7 @@ spec:
                   name: {{ include "pricing-platform.databaseSecretName" (dict "root" $ "secretKey" $service.databaseSecret "database" $service.database "purpose" "runtime") }}
                   key: connection-string
             {{- end }}
-            {{- if or $service.orleansSilo $service.orleansClient }}
+            {{- if or $service.orleansSilo $service.orleansClient $answersTraders }}
             {{- include "pricing-platform.orleansEnvironment" $ | nindent 12 }}
             {{- end }}
             {{- if $sharesFeeds }}

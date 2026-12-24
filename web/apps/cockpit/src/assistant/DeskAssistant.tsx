@@ -1,0 +1,118 @@
+import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
+import { SendHorizontalIcon, SquareIcon } from "lucide-react";
+import { type KeyboardEvent, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { longestQuestion } from "./assistantAnswers";
+import type { Exchange } from "./assistantConversation";
+import { useAssistantConversation } from "./useAssistantConversation";
+import { useAssistantStatus } from "./useAssistantStatus";
+import "./DeskAssistant.css";
+
+const knownReadings = [
+  "describe_spot",
+  "describe_venues",
+  "describe_chain_inputs",
+  "describe_requests",
+  "describe_request_pricing",
+  "describe_desk",
+] as const;
+
+function ExchangeShown({ exchange }: Readonly<{ exchange: Exchange }>) {
+  const { t } = useTranslation();
+  const readings = knownReadings.filter((reading) => exchange.readings.includes(reading));
+  return (
+    <li className="assistant-exchange">
+      <p className="assistant-question">{exchange.question}</p>
+      {readings.length > 0 && (
+        <p className="assistant-readings">
+          {t("assistant.read", { readings: readings.map((reading) => t(`assistant.readings.${reading}`)).join(", ") })}
+        </p>
+      )}
+      {exchange.answer !== "" && <p className="assistant-answer">{exchange.answer}</p>}
+      {exchange.ending === null && <p className="assistant-state">{t("assistant.answering")}</p>}
+      {exchange.ending !== null && exchange.ending !== "Answered" && (
+        <p className="assistant-state">{t(`assistant.endings.${exchange.ending}`)}</p>
+      )}
+    </li>
+  );
+}
+
+export function DeskAssistant() {
+  const { t } = useTranslation();
+  const { compactAmount } = useDeskFormatters();
+  const status = useAssistantStatus(true);
+  const { exchanges, ask, stop } = useAssistantConversation();
+  const [typed, setTyped] = useState("");
+  const isAnswering = exchanges.at(-1)?.ending === null;
+  const question = typed.trim();
+
+  const send = () => {
+    if (question === "" || isAnswering) {
+      return;
+    }
+    setTyped("");
+    void ask(question);
+  };
+  const sendOnEnter = (event: KeyboardEvent) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      send();
+    }
+  };
+
+  return (
+    <section className="desk-assistant" aria-label={t("assistant.title")}>
+      <header className="assistant-header">
+        <h2>{t("assistant.title")}</h2>
+        {status !== null && (
+          <span className="assistant-tokens">
+            {t("assistant.tokens", {
+              spent: compactAmount.format(status.tokensSpentToday),
+              ceiling: compactAmount.format(status.dailyTokens),
+            })}
+          </span>
+        )}
+      </header>
+      <div className="assistant-conversation" role="log" aria-busy={isAnswering} aria-label={t("assistant.log")}>
+        {exchanges.length === 0 ? (
+          <p className="assistant-state">{t("assistant.empty")}</p>
+        ) : (
+          <ol>
+            {exchanges.map((exchange) => (
+              <ExchangeShown key={exchange.id} exchange={exchange} />
+            ))}
+          </ol>
+        )}
+      </div>
+      <form
+        className="assistant-ask"
+        onSubmit={(event) => {
+          event.preventDefault();
+          send();
+        }}
+      >
+        <Textarea
+          aria-label={t("assistant.question")}
+          placeholder={t("assistant.placeholder")}
+          maxLength={longestQuestion}
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+          onKeyDown={sendOnEnter}
+        />
+        {isAnswering ? (
+          <Button type="button" variant="outline" size="sm" onClick={stop}>
+            <SquareIcon aria-hidden="true" />
+            {t("assistant.stop")}
+          </Button>
+        ) : (
+          <Button type="submit" size="sm" disabled={question === ""}>
+            <SendHorizontalIcon aria-hidden="true" />
+            {t("assistant.ask")}
+          </Button>
+        )}
+      </form>
+    </section>
+  );
+}

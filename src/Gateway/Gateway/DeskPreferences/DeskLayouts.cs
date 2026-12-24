@@ -16,7 +16,7 @@ public interface IDeskLayoutBook
 
 public static class DeskLayouts
 {
-    public static readonly string[] SidePanels = ["none", "sheets", "quoteRequests", "positions"];
+    public static readonly string[] SidePanels = ["none", "sheets", "quoteRequests", "positions", "assistant"];
     public static readonly DeskLayout Default = new("none", 35);
     public const int NarrowestSidePanelPercent = 20;
     public const int WidestSidePanelPercent = 70;

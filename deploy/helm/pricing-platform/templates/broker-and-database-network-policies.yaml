@@ -1,7 +1,7 @@
 {{- if .Values.networkPolicies.enabled }}
 {{- $messagingClients := list }}
 {{- range $key, $service := .Values.services }}
-{{- if and (include "pricing-platform.serviceEnabled" $service) (ne $service.name $.Values.services.web.name) }}
+{{- if and (include "pricing-platform.serviceEnabled" $service) (not $service.staticSite) (not $service.withoutMessaging) }}
 {{- $messagingClients = append $messagingClients $service.name }}
 {{- if $service.migrateDatabase }}
 {{- $messagingClients = append $messagingClients (printf "%s-migrate-database" $service.name) }}

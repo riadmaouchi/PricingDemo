@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { signedInTraderQueryKey } from "./sessionExpiry";
 
-export type SignedInTrader = { subject: string; displayName: string; deskRoles?: string[] };
+export type SignedInTrader = { subject: string; displayName: string; deskRoles?: string[]; offersAssistant?: boolean };
 
 export function canRequestPrices(user: SignedInTrader | null | undefined): boolean {
   return user?.deskRoles?.includes("client") ?? false;
@@ -9,6 +9,10 @@ export function canRequestPrices(user: SignedInTrader | null | undefined): boole
 
 export function canMakePrices(user: SignedInTrader | null | undefined): boolean {
   return user?.deskRoles?.includes("trader") ?? false;
+}
+
+export function mayAskTheAssistant(user: SignedInTrader | null | undefined): boolean {
+  return canMakePrices(user) && user?.offersAssistant === true;
 }
 
 async function fetchSignedInTrader(): Promise<SignedInTrader | null> {

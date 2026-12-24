@@ -21,7 +21,7 @@ describe("project site", () => {
       documents.map((document) => [document.source, document.route, document.section, document.order]),
       [
         ["docs/architecture.md", "guides/architecture", "guides", 1],
-        ["docs/pitfalls.md", "guides/pitfalls", "guides", 12],
+        ["docs/pitfalls.md", "guides/pitfalls", "guides", 13],
         ["docs/decisions/README.md", "decisions", "decisions", 0],
         ["docs/decisions/0001-keep-argo-cd.md", "decisions/0001-keep-argo-cd", "decisions", 1],
         ["docs/decisions/0047-the-component-kit-lives-in-storybook.md", "decisions/0047-the-component-kit-lives-in-storybook", "decisions", 47],

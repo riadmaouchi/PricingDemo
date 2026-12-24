@@ -31,6 +31,7 @@ public sealed class GatewayAuthenticationOptions
         "pricing-parameters.read", "pricing-parameters.write",
         "positions.read",
         "request-history.read", "request-history.read-own",
+        "trader-agent.ask",
     ];
 
     public static string[] ClientSiteScopes =>

@@ -121,12 +121,13 @@ public static class BackendForFrontendAuthentication
         });
     }
 
-    internal static Results<Ok<SignedInUser>, NoContent> DescribeSignedInUser(HttpContext context) =>
+    internal static Results<Ok<SignedInUser>, NoContent> DescribeSignedInUser(HttpContext context, IConfiguration configuration) =>
         context.User.Identity?.IsAuthenticated == true
             ? TypedResults.Ok(new SignedInUser(
                 context.User.FindFirst("sub")?.Value ?? string.Empty,
                 context.User.FindFirst("name")?.Value ?? context.User.FindFirst("preferred_username")?.Value ?? string.Empty,
-                [.. context.User.FindAll(DeskRoles.ClaimType).Select(claim => claim.Value).Order(StringComparer.Ordinal)]))
+                [.. context.User.FindAll(DeskRoles.ClaimType).Select(claim => claim.Value).Order(StringComparer.Ordinal)],
+                DeskAudience.OffersAssistant(configuration) && context.User.HasClaim(DeskRoles.ClaimType, DeskRoles.Trader)))
             : TypedResults.NoContent();
 
     internal static string SafeLocalReturnUrl(string? returnUrl) =>

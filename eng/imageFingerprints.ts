@@ -14,6 +14,7 @@ export const dotnetImages = [
   { repository: "market-history-recorder", valuesKey: "marketHistoryRecorder", project: "src/MarketHistory/MarketHistory.Recorder" },
   { repository: "market-data-feeder", valuesKey: "marketDataFeeder", project: "src/MarketData/MarketData.Feeder" },
   { repository: "pricing-silo", valuesKey: "pricingSilo", project: "src/Pricing/Pricing.Silo" },
+  { repository: "trader-agent-api", valuesKey: "traderAgentApi", project: "src/TraderAgent/TraderAgent.Api" },
   { repository: "gateway", valuesKey: "gateway", project: "src/Gateway/Gateway" },
 ];
 export const directoryImages = [

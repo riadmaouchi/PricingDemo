@@ -185,6 +185,26 @@
       ]
     },
     {
+      "name": "trader-agent.ask",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "trader-agent-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "trader-agent-api",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
       "name": "request-history.read",
       "protocol": "openid-connect",
       "attributes": {
@@ -282,7 +302,8 @@
         "positions.read",
         "request-history.read",
         "request-history.read-own",
-        "market-history.read"
+        "market-history.read",
+        "trader-agent.ask"
       ],
       "fullScopeAllowed": false
     },

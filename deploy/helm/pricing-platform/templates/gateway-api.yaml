@@ -23,7 +23,9 @@ spec:
   secretName: {{ $tlsSecret }}
   dnsNames:
     - {{ .Values.publicHost | quote }}
+    {{- if .Values.identity.deployKeycloak }}
     - {{ include "pricing-platform.identityHost" . | quote }}
+    {{- end }}
     {{- if include "pricing-platform.serviceEnabled" .Values.services.gatewayClient }}
     - {{ include "pricing-platform.clientSiteHost" . | quote }}
     {{- end }}

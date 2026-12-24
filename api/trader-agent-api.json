@@ -1,0 +1,350 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "Trader agent API",
+    "description": "The desk assistant of a trader: it reads the desk to answer a question, and changes nothing.",
+    "contact": {
+      "name": "Pricing platform team"
+    },
+    "license": {
+      "name": "Proprietary",
+      "identifier": "LicenseRef-Proprietary"
+    },
+    "version": "v1"
+  },
+  "paths": {
+    "/v1/assistant": {
+      "get": {
+        "tags": [
+          "Desk assistant"
+        ],
+        "summary": "Tell whether the desk assistant is on and what the signed-in trader spent of the tokens of the day.",
+        "operationId": "describeAssistant",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantStatusResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "trader-agent.ask"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/assistant/questions": {
+      "post": {
+        "tags": [
+          "Desk assistant"
+        ],
+        "summary": "Ask the desk assistant a question; the answer is streamed as server-sent events: the readings it makes, its text, then how it ended.",
+        "operationId": "askAssistant",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "x-oai-itemSchema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AnswerEventResponse"
+                    },
+                    {
+                      "required": [
+                        "data"
+                      ],
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AnswerEventResponse"
+                        },
+                        "event": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "trader-agent.ask"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnswerEventResponse": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reading": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ending": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tokensSpentToday": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "AssistantStatusResponse": {
+        "required": [
+          "isOn",
+          "tokensSpentToday",
+          "dailyTokens"
+        ],
+        "type": "object",
+        "properties": {
+          "isOn": {
+            "type": "boolean"
+          },
+          "tokensSpentToday": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "dailyTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "QuestionRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "oauth2": {
+        "type": "oauth2",
+        "description": "OAuth 2.0 issued by the platform identity provider.",
+        "flows": {
+          "clientCredentials": {
+            "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
+            "scopes": {
+              "trader-agent.ask": "Ask the desk assistant a question as the signed-in trader; it reads the desk and changes nothing."
+            }
+          },
+          "authorizationCode": {
+            "authorizationUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/auth",
+            "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
+            "scopes": {
+              "trader-agent.ask": "Ask the desk assistant a question as the signed-in trader; it reads the desk and changes nothing."
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Desk assistant"
+    }
+  ]
+}

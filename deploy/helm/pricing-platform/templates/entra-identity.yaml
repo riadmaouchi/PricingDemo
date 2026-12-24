@@ -1,0 +1,41 @@
+{{- if .Values.identity.entra.enabled }}
+{{- if .Values.identity.deployKeycloak }}
+{{- fail "identity.entra.enabled replaces Keycloak: set identity.deployKeycloak to false" }}
+{{- end }}
+{{- $entra := .Values.identity.entra }}
+{{- $services := .Values.services }}
+{{- $secrets := dict (include "pricing-platform.oidcClientsSecretName" .) (dict "pricing-gateway" "desk" "pricing-engine" "pricingEngine") }}
+{{- if include "pricing-platform.serviceEnabled" $services.gatewayClient }}
+{{- $_ := set $secrets (printf "%s-%s" .Release.Name $services.gatewayClient.oidcClient.secretName) (dict "client-secret" "clients") }}
+{{- end }}
+{{- if and (include "pricing-platform.serviceEnabled" $services.marketDataFeeder) $services.marketDataFeeder.sharing.enabled }}
+{{- $_ := set $secrets (printf "%s-market-data-feeder-identity" .Release.Name) (dict "client-secret" "marketDataFeeder") }}
+{{- end }}
+{{- range $secret, $keys := $secrets }}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ $secret }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: SecretStore
+    name: {{ $entra.secretStore }}
+  target:
+    name: {{ $secret }}
+    creationPolicy: Owner
+  data:
+    {{- range $key, $application := $keys }}
+    {{- $_ := include "pricing-platform.entraSetting" (dict "root" $ "directory" $application "setting" "applicationId") }}
+    - secretKey: {{ $key }}
+      remoteRef:
+        key: {{ get (get $entra $application) "clientSecretName" }}
+    {{- end }}
+{{- end }}
+{{- end }}

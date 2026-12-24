@@ -10,6 +10,30 @@ public enum SlicingStrategy
 
 public sealed record VolumeProfile(IReadOnlyList<decimal> Weights)
 {
+    public const int DaysRead = 5;
+    public const int MostBuckets = 288;
+
+    public static readonly TimeSpan BucketLength = TimeSpan.FromMinutes(5);
+
+    public static int BucketsOf(TimeSpan duration) => (int)Math.Clamp(Math.Ceiling(duration / BucketLength), 1, MostBuckets);
+
+    public static IReadOnlyList<(DateTimeOffset From, DateTimeOffset Before)> SamePeriodOfTheDaysBefore(DateTimeOffset startsAt, DateTimeOffset endsAt)
+    {
+        var daysCovered = Math.Max(1, (int)Math.Ceiling((endsAt - startsAt).TotalDays));
+        return [.. Enumerable.Range(daysCovered, DaysRead).Select(day => (startsAt.AddDays(-day), endsAt.AddDays(-day)))];
+    }
+
+    public static VolumeProfile? Summing(IReadOnlyList<IReadOnlyList<decimal>> days)
+    {
+        if (days.Count == 0 || days.Any(day => day.Count != days[0].Count))
+        {
+            return null;
+        }
+
+        var profile = new VolumeProfile([.. Enumerable.Range(0, days[0].Count).Select(bucket => days.Sum(day => day[bucket]))]);
+        return profile.IsUsable ? profile : null;
+    }
+
     public bool IsUsable => Weights.Count > 0 && Weights.All(weight => weight >= 0m) && Weights.Sum() > 0m;
 
     public decimal ShareDoneAt(decimal elapsedShare)

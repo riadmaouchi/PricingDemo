@@ -13,9 +13,11 @@ public sealed class AnswerTrader(
 {
     private static readonly TimeSpan GraceToKeepTheAnswer = TimeSpan.FromSeconds(30);
 
+    public Task<long> TokensSpentTodayAsync(string trader) => ledger.SpentAsync(trader, Today());
+
     public async IAsyncEnumerable<AnswerStep> AskAsync(string trader, TraderQuestion question, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var day = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var day = Today();
         var budget = new QuestionBudget(trader, day, limits, ledger);
         await using var answer = await answersInProgress.TryStartAsync(trader, limits.LongestAnswer + GraceToKeepTheAnswer);
         if (answer is null)
@@ -45,6 +47,8 @@ public sealed class AnswerTrader(
 
         yield return new AnswerEnded(finished.Ending, await budget.SpentTodayAsync());
     }
+
+    private DateOnly Today() => DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
 
     private async IAsyncEnumerable<AnswerStep> WithinTheLongestAnswerAsync(AssistantTurn turn, [EnumeratorCancellation] CancellationToken cancellationToken)
     {

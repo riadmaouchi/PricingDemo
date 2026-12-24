@@ -1,0 +1,95 @@
+suite: sign-in with Entra ID
+release:
+  name: pricing-platform
+  namespace: pricing
+set:
+  identity.deployKeycloak: false
+  identity.entra:
+    enabled: true
+    desk: { tenantId: desk-tenant, applicationId: desk-application }
+    clients: { tenantId: clients-tenant, tenantName: deskclients, applicationId: clients-application, issuer: "https://issuer.example.com/v2.0" }
+    pricingEngine: { applicationId: engine-application }
+    marketDataFeeder: { applicationId: feeder-application }
+  services.gatewayClient.enabled: true
+tests:
+  - it: signs traders in with the company directory and reads their roles from the identity token
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: gateway }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: Authentication__Authority, value: "https://login.microsoftonline.com/desk-tenant/v2.0" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: Authentication__ClientId, value: desk-application } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: Authentication__DeskRolesFrom, value: IdentityToken } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: Authentication__ApiScopePrefix, value: "api://desk-application/" } }
+  - it: signs clients in with their own directory, never the one of the company
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: gateway-client }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: Authentication__Authority, value: "https://deskclients.ciamlogin.com/clients-tenant/v2.0" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: Authentication__ClientId, value: clients-application } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: Authentication__ApiScopePrefix, value: "api://clients-application/" } }
+      - notContains: { path: "spec.template.spec.containers[0].env", any: true, content: { name: Authentication__MetadataAddress } }
+  - it: accepts at the APIs the tokens of both directories, each with its own audience
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: instruments-api }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: Authentication__ValidIssuers__0, value: "https://login.microsoftonline.com/desk-tenant/v2.0" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: Authentication__Audience, value: desk-application } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: Authentication__ClientDirectory__Issuer, value: "https://issuer.example.com/v2.0" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: Authentication__ClientDirectory__Audience, value: clients-application } }
+  - it: trusts no client directory when the client site is off
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: instruments-api }
+    set:
+      services.gatewayClient.enabled: false
+    asserts:
+      - notContains: { path: "spec.template.spec.containers[0].env", any: true, content: { name: Authentication__ClientDirectory__Issuer } }
+  - it: gives the pricing engine a token of its own application for every API permission it was granted
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: pricing-silo }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: ServiceAuthentication__TokenEndpoint, value: "https://login.microsoftonline.com/desk-tenant/oauth2/v2.0/token" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: ServiceAuthentication__ClientId, value: engine-application } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: ServiceAuthentication__Scope, value: "api://desk-application/.default" } }
+  - it: reads the application secrets from the vault and generates none
+    template: templates/entra-identity.yaml
+    documentSelector: { path: metadata.name, value: pricing-platform-oidc-clients }
+    asserts:
+      - equal: { path: spec.secretStoreRef.name, value: azure-key-vault }
+      - contains: { path: spec.data, content: { secretKey: pricing-gateway, remoteRef: { key: entra-desk-client-secret } } }
+      - contains: { path: spec.data, content: { secretKey: pricing-engine, remoteRef: { key: entra-pricing-engine-client-secret } } }
+  - it: reads the secret of the client site only when it runs
+    template: templates/entra-identity.yaml
+    set:
+      services.gatewayClient.enabled: false
+    asserts:
+      - hasDocuments: { count: 1 }
+  - it: reads the secret of the feeders when they share the feeds
+    template: templates/entra-identity.yaml
+    documentSelector: { path: metadata.name, value: pricing-platform-market-data-feeder-identity }
+    set:
+      services.marketDataFeeder.sharing.enabled: true
+    asserts:
+      - equal: { path: "spec.data[0].remoteRef.key", value: entra-market-data-feeder-client-secret }
+  - it: generates no password for an application Entra ID knows
+    templates:
+      - templates/client-site-identity.yaml
+      - templates/keycloak.yaml
+    asserts:
+      - hasDocuments: { count: 0 }
+  - it: asks no certificate for an identity host nobody serves
+    template: templates/gateway-api.yaml
+    documentSelector: { path: kind, value: Certificate }
+    asserts:
+      - notContains: { path: spec.dnsNames, content: identity.pricing.example.com }
+  - it: refuses Keycloak and Entra ID together
+    template: templates/entra-identity.yaml
+    set:
+      identity.deployKeycloak: true
+    asserts:
+      - failedTemplate: { errorPattern: replaces Keycloak }
+  - it: names the setting that is missing
+    template: templates/entra-identity.yaml
+    set:
+      identity.entra.pricingEngine.applicationId: ""
+    asserts:
+      - failedTemplate: { errorPattern: identity.entra.pricingEngine.applicationId is required }

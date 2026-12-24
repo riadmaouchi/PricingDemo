@@ -104,6 +104,7 @@ sequenceDiagram
 | Types | `tsc --noEmit`, `noUnusedLocals`, `noUnusedParameters` | zero error |
 | Dead code | knip (files, exports, dependencies; CSS imports followed) | zero finding |
 | Unit, component and integration tests | Vitest, Testing Library, the whole desk against simulated hubs | all pass |
+| What only a browser does | Vitest in Chromium and WebKit (`web/browser`): the grid drawn and scrolled, the shared worker against a simulated hub, Trusted Types enforced | all pass |
 | Accessibility without layout | axe-core in jsdom on every view | no violation |
 | Theme contrast | `themeContrast.test.ts` computes WCAG ratios from the CSS tokens, including stacked row and cell tints | 4.5:1 |
 | Clock | `clockReads.test.ts`: time read only through `useDeskClock()` | no direct read |

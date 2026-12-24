@@ -6,6 +6,7 @@
       "apps/*/src/**",
       "!packages/desk-kit/src/wire/*.generated.ts",
       "integration/**",
+      "browser/**",
       "e2e/**",
       "site-screens/**",
       "bench/**",

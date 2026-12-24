@@ -2,6 +2,7 @@ using Grpc.Core;
 using MarketHistory.Contracts.Grpc;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Quoting.Entities;
 using Quoting.Grains;
 
 namespace Pricing.Grains.Tests;
@@ -90,6 +91,19 @@ public sealed class RecordedMarketBenchmarksTests
             (Start, RecordedMarketForTests.RecordedTimeWeightedPrice, 0m),
             (Start.AddSeconds(30), RecordedMarketForTests.RecordedTimeWeightedPrice, 0m),
         ]);
+    }
+
+    [Fact]
+    public async Task The_volume_of_a_period_is_read_second_by_second_from_the_history_or_not_at_all()
+    {
+        var history = With(new RecordedMarketForTests());
+
+        (await history.TradedSecondsAsync(RecordedMarketForTests.RecordedUnderlying, Start, Start.AddMinutes(1), TestContext.Current.CancellationToken)).ShouldBe(
+        [
+            new MarketSample(Start, RecordedMarketForTests.RecordedVolumeWeightedPrice, RecordedMarketForTests.RecordedVolumePerSecond),
+            new MarketSample(Start.AddSeconds(30), RecordedMarketForTests.RecordedVolumeWeightedPrice, RecordedMarketForTests.RecordedVolumePerSecond),
+        ]);
+        (await history.TradedSecondsAsync(RecordedMarketForTests.UnreachableUnderlying, Start, Start.AddMinutes(1), TestContext.Current.CancellationToken)).ShouldBeNull();
     }
 
     [Fact]

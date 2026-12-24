@@ -26,6 +26,7 @@ flowchart LR
 | `Gateway.Streaming` | Open trader streams, snapshot and delta messages, option values sent |
 | `Gateway.Desk` | `desk.web_vitals` histogram (LCP, INP, CLS, FCP, TTFB by rating) |
 | `Messaging` | Publications and consumption, `messaging.redeliveries`, `messaging.dead_letters` |
+| `TraderAgent` | `desk.agent.tokens` by trader, model and kind (`input`, `cached-input`, `output`, `unreported-output` for an answer whose end never came) |
 | `Microsoft.Orleans` | Grain activations, messages |
 
 ### Dashboards (folder *Pricing platform*)

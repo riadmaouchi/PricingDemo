@@ -115,16 +115,17 @@ public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues v
             : throw new ArgumentException("Right must be Call or Put.", nameof(right));
 
     [McpServerTool(Name = "backtest_hedge", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Replays a hedge worked over time (TWAP or VWAP) on the recorded spot of an underlying, with the very rules of the live hedge order, and says what it would have filled, its average price, and its slippage in basis points against the arrival price and the time-weighted price of the period. Reads the market history only; nothing is traded.")]
+    [Description("Replays a hedge worked over time (TWAP, VWAP or POV) on the recorded spot and traded volume of an underlying, with the very rules of the live hedge order, and says what it would have filled, its average price, and its slippage in basis points against the arrival price and the time and volume weighted prices of the period. Reads the market history only; nothing is traded.")]
     public Task<HedgeBacktestView> BacktestHedgeAsync(
         [Description("Underlying symbol, for example BTC or ETH.")] string underlying,
         [Description("Buy or Sell.")] string side,
         [Description("Units of the underlying to hedge, for example 2.5.")] decimal units,
-        [Description("Twap or Vwap.")] string strategy,
+        [Description("Twap, Vwap (sliced as a TWAP, like the live order, which has no volume profile yet) or Pov.")] string strategy,
         [Description("Start of the period, ISO 8601 with its offset, for example 2026-12-22T09:00:00Z.")] string startsAt,
         [Description("End of the period, at most 31 days after its start.")] string endsAt,
         [Description("Seconds between two slices, at least 1.")] int sliceSeconds = 60,
-        [Description("Limit price: no fill above it when buying, below it when selling.")] decimal? limitPrice = null) =>
+        [Description("Limit price: no fill above it when buying, below it when selling.")] decimal? limitPrice = null,
+        [Description("With Pov, the share of the traded volume to take, above 0 and at most 0.5: 0.1 is 10 percent.")] decimal participationRate = 0m) =>
         grainFactory.GetGrain<IHedgeBacktestGrain>(0).RunAsync(new HedgeBacktestTerms(
             underlying,
             side,
@@ -133,7 +134,8 @@ public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues v
             InstantOf(startsAt, nameof(startsAt)),
             InstantOf(endsAt, nameof(endsAt)),
             limitPrice,
-            TimeSpan.FromSeconds(sliceSeconds)));
+            TimeSpan.FromSeconds(sliceSeconds),
+            participationRate));
 
     private static DateTimeOffset InstantOf(string text, string name) =>
         DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var instant)

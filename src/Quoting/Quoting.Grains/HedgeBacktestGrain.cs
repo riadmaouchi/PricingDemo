@@ -22,15 +22,16 @@ public sealed class HedgeBacktestGrain(RecordedMarketBenchmarks recordedMarket) 
             throw new ArgumentException($"A slice lasts at least {ShortestSlice.TotalSeconds} second.", nameof(terms));
         }
 
-        var schedule = new SlicingSchedule(strategy, side, terms.Units, terms.StartsAt, terms.EndsAt, terms.LimitPrice, 0m, null);
+        var schedule = new SlicingSchedule(strategy, side, terms.Units, terms.StartsAt, terms.EndsAt, terms.LimitPrice, terms.ParticipationRate, null);
         var underlying = terms.UnderlyingSymbol.Trim().ToUpperInvariant();
         var market = await recordedMarket.SpotSamplesAsync(underlying, terms.StartsAt - HedgeOrder.ClosingWindow, terms.EndsAt + HedgeOrder.ClosingWindow, CancellationToken.None);
+        var tradedSeconds = await recordedMarket.TradedSecondsAsync(underlying, terms.StartsAt - HedgeOrder.TradedVolumeLookBack, terms.EndsAt, CancellationToken.None);
         if (market is null)
         {
             return new HedgeBacktestView("MarketNotRecorded", null, 0, 0m, null, null, null, null, null, []);
         }
 
-        var report = HedgeBacktest.Run(schedule, market, terms.SliceInterval);
+        var report = HedgeBacktest.Run(schedule, market, terms.SliceInterval, tradedSeconds);
         return new HedgeBacktestView(
             report.Refusal?.ToString(),
             report.State?.ToString(),
@@ -41,6 +42,9 @@ public sealed class HedgeBacktestGrain(RecordedMarketBenchmarks recordedMarket) 
             report.PeriodTimeWeightedPrice,
             report.SlippageAgainstArrival,
             report.SlippageAgainstTimeWeightedPrice,
-            [.. report.Remaining.Select(point => new HedgeBacktestRemaining(point.At, point.Units))]);
+            [.. report.Remaining.Select(point => new HedgeBacktestRemaining(point.At, point.Units))],
+            report.PeriodVolumeWeightedPrice,
+            report.SlippageAgainstVolumeWeightedPrice,
+            report.PeriodTradedVolume);
     }
 }

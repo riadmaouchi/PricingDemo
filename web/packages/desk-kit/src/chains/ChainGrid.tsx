@@ -91,10 +91,7 @@ function RequestQuoteCell({ data, side, label, onRequestQuote }: RequestQuoteCel
       type="button"
       className="rfs-cell"
       aria-label={label(data.strike)}
-      onClick={(event) => {
-        event.stopPropagation();
-        onRequestQuote(data.strike, side);
-      }}
+      onClick={() => onRequestQuote(data.strike, side)}
     >
       RFS
     </button>
@@ -422,6 +419,7 @@ export default function ChainGrid({
     }
   }, [selectedStrike]);
   const centredStrikes = useRef<string | null>(null);
+  const areRowsDrawn = useRef(false);
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
   const centreOnTheMoneyOncePerChain = useCallback(() => {
@@ -429,7 +427,13 @@ export default function ChainGrid({
     const shown = rowsRef.current;
     const strikes = shown.map((row) => row.strike).join(",");
     const atTheMoneyIndex = shown.findIndex((row) => row.moneyness === "at-the-money");
-    if (!api || api.isDestroyed() || atTheMoneyIndex < 0 || centredStrikes.current === strikes) {
+    if (
+      !api ||
+      !areRowsDrawn.current ||
+      api.isDestroyed() ||
+      atTheMoneyIndex < 0 ||
+      centredStrikes.current === strikes
+    ) {
       return;
     }
     centredStrikes.current = strikes;
@@ -468,7 +472,7 @@ export default function ChainGrid({
         getRowId={getStrikeRowId}
         rowClassRules={rowClassRules}
         onRowClicked={(event) => {
-          if (event.data) {
+          if (event.data && !isOnAButton(event.event)) {
             onSelectStrike(event.data.strike);
           }
         }}
@@ -477,6 +481,9 @@ export default function ChainGrid({
           if (Object.keys(chosenColumnWidths.current).length === 0) {
             event.api.sizeColumnsToFit();
           }
+        }}
+        onFirstDataRendered={() => {
+          areRowsDrawn.current = true;
           centreOnTheMoneyOncePerChain();
         }}
         onGridSizeChanged={fitToTheBoardUnlessTheTraderChoseWidths}
@@ -489,6 +496,10 @@ export default function ChainGrid({
       />
     </ChainGridToolsContext.Provider>
   );
+}
+
+function isOnAButton(click: Event | null | undefined): boolean {
+  return click?.target instanceof Element && click.target.closest("button") !== null;
 }
 
 function getStrikeRowId(params: { data: StrikeRow }): string {

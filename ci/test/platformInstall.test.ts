@@ -4,7 +4,7 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, it } from "node:test";
-import { clusterReadinessAttempts, installedWithPodReports, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests } from "../src/platformInstall.ts";
+import { clusterReadinessAttempts, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests } from "../src/platformInstall.ts";
 
 function installAgainstAnApiServerReadyAfter(refusals: number): { status: number | null; output: string; calls: string[] } {
   const directory = mkdtempSync(join(tmpdir(), "platform-install-"));
@@ -45,6 +45,25 @@ describe("platform install", () => {
     assert.match(output, /never became ready/);
     assert.equal(calls.length, clusterReadinessAttempts);
     assert.ok(!calls.includes("install"));
+  });
+
+  it("shows the warnings and errors of the container runtime beside the server, whose exit it keeps", () => {
+    const directory = mkdtempSync(join(tmpdir(), "container-runtime-"));
+    const log = join(directory, "containerd", "containerd.log");
+    const lines = ['level=info msg="pulled"', 'level=warning msg="slow"', 'level=error msg="RunPodSandbox failed"'];
+    const server = `sh -c 'printf "%s\\n" ${lines.map((line) => JSON.stringify(line)).join(" ")} >> ${log}; sleep 3; pkill -f ${log}; exit 7'`;
+    try {
+      const run = spawnSync("sh", ["-c", k3sServerWithContainerRuntimeWarnings(log, server)], { encoding: "utf8", timeout: 20_000 });
+
+      assert.deepEqual(run.stdout.trim().split("\n"), ['containerd: level=warning msg="slow"', 'containerd: level=error msg="RunPodSandbox failed"']);
+      assert.equal(run.status, 7);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("starts the server of the cluster on embedded etcd", () => {
+    assert.match(k3sServerWithContainerRuntimeWarnings(), /\nexec k3s server .*--cluster-init$/);
   });
 
   it("reports the pods not ready with the logs and events of the pricing ones", () => {

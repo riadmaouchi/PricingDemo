@@ -119,6 +119,10 @@ if [[ -n "${QUOTING_BACKTESTER_CLIENT_SECRET:-}" ]]; then
   reconcile_service_client quoting-backtester "Quoting backtester" "${QUOTING_BACKTESTER_CLIENT_SECRET}" market-history.read
 fi
 
+if [[ -n "${DESK_MODEL_CONTEXT_CLIENT_SECRET:-}" ]]; then
+  reconcile_service_client desk-model-context "Desk model context" "${DESK_MODEL_CONTEXT_CLIENT_SECRET}" backtests.run
+fi
+
 if [[ -n "${CLIENT_SITE_CLIENT_SECRET:-}" ]]; then
   client_site_id="${CLIENT_SITE_CLIENT_ID:?}"
   client_site_origin="${CLIENT_SITE_ORIGIN:?}"

@@ -26,6 +26,7 @@ var keycloak = builder.AddKeycloak("keycloak", 8080).WithRealmImport("../../../d
 var realmAuthority = ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing");
 var clientSiteSecret = builder.AddParameter("client-site-secret", "pricing-client-site-development-secret", secret: true);
 
+var deskModelContextClientSecret = builder.AddParameter("desk-model-context-client-secret", "desk-model-context-development-secret", secret: true);
 var backtesterClientSecret = builder.AddParameter("quoting-backtester-client-secret", "quoting-backtester-development-secret", secret: true);
 
 var keycloakDeskRoles = builder.AddContainer("keycloak-desk-roles", "quay.io/keycloak/keycloak", "26.8.3")
@@ -44,6 +45,7 @@ var keycloakDeskRoles = builder.AddContainer("keycloak-desk-roles", "quay.io/key
     .WithEnvironment("CLIENT_SITE_ORIGIN", ClientSiteOrigin)
     .WithEnvironment("CLIENT_SITE_CLIENT_SECRET", clientSiteSecret)
     .WithEnvironment("QUOTING_BACKTESTER_CLIENT_SECRET", backtesterClientSecret)
+    .WithEnvironment("DESK_MODEL_CONTEXT_CLIENT_SECRET", deskModelContextClientSecret)
     .WaitFor(keycloak);
 
 var flagd = builder.AddFlagd("flagd").WithBindFileSync("../../../deploy/flagd");
@@ -160,6 +162,9 @@ var gateway = builder.AddDotnetProject("gateway", "../../Gateway/Gateway/Gateway
     .WithEnvironment("Gateway__OffersAssistant", isAssistantOffered.ToString())
     .WithEnvironment(AuthorityVariable, realmAuthority)
     .WithEnvironment("Authentication__ClientSecret", gatewayClientSecret)
+    .WithEnvironment("ServiceAuthentication__TokenEndpoint", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing/protocol/openid-connect/token"))
+    .WithEnvironment("ServiceAuthentication__ClientId", "desk-model-context")
+    .WithEnvironment("ServiceAuthentication__ClientSecret", deskModelContextClientSecret)
     .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")
     .WaitFor(keycloak)
     .WaitForCompletion(keycloakDeskRoles);

@@ -329,6 +329,17 @@ spec:
                   name: {{ include "pricing-platform.oidcClientsSecretName" $ }}
                   key: pricing-engine
             {{- end }}
+            {{- if and (eq $key "gateway") (include "pricing-platform.backtesterRuns" $) (not $entra) }}
+            - name: ServiceAuthentication__TokenEndpoint
+              value: {{ include "pricing-platform.serviceTokenEndpoint" $ | quote }}
+            - name: ServiceAuthentication__ClientId
+              value: desk-model-context
+            - name: ServiceAuthentication__ClientSecret
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-desk-model-context-identity
+                  key: client-secret
+            {{- end }}
             {{- if $service.orleansClient }}
             {{- if $service.oidcClient }}
             - name: Authentication__ClientId

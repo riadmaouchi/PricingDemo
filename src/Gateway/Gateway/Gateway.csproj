@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\Quoting\Quoting.Contracts\Quoting.Contracts.csproj" />
     <ProjectReference Include="..\..\Platform\ServiceDefaults\ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\Platform\HttpApiConventions\HttpApiConventions.csproj" />
+    <ProjectReference Include="..\..\Platform\InternalServices\InternalServices.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Aspire.StackExchange.Redis" />

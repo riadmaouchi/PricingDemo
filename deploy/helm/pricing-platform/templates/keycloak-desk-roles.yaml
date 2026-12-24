@@ -66,6 +66,8 @@ spec:
             {{- if include "pricing-platform.backtesterRuns" . }}
             - name: QUOTING_BACKTESTER_CLIENT_SECRET
               valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-quoting-backtester-identity, key: client-secret } }
+            - name: DESK_MODEL_CONTEXT_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-desk-model-context-identity, key: client-secret } }
             {{- end }}
           resources:
             {{- include "pricing-platform.containerResources" (dict "resources" (dict "requests" (dict "cpu" "50m" "memory" "128Mi") "limits" (dict "memory" "384Mi")) "root" $) | nindent 12 }}

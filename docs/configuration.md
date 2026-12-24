@@ -132,6 +132,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 
 | Key | Default | Effect |
 |---|---|---|
+| `ServiceAuthentication:ClientId`, `ServiceAuthentication:ClientSecret` | `desk-model-context` | Client credentials the MCP tool `backtest_hedge` calls the backtester with (`backtests.run` only); without them the tool fails, the rest of the gateway works |
 | `Authentication:Authority`, `Authentication:ClientId` | realm `pricing`, `pricing-gateway` | OIDC code flow of the BFF |
 | `ReverseProxy:Routes`, `ReverseProxy:Clusters` | `/api/instruments`, `/api/pricing-parameters`, `/api/positions` | YARP routes to the APIs, the user token forwarded |
 | `Gateway:Audience` | `Cockpit` | `Client` maps only the client hubs (request, watch, accept, cancel a stream; stream a chain without desk measures; venues) and no desk assistant: trader methods do not exist on that host (decision 0030); an unknown value stops the gateway |

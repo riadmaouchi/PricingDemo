@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using NSubstitute;
+using TraderAgent.Adapters.Readings;
 using TraderAgent.Entities;
 using TraderAgent.UseCases;
 
@@ -17,6 +18,7 @@ public sealed class TraderAgentCompositionTests
         builder.Configuration.AddInMemoryCollection([new("ConnectionStrings:desk-state", "localhost:1,abortConnect=false"), .. settings.Select(setting => new KeyValuePair<string, string?>($"TraderAgent:{setting.Setting}", setting.Value))]);
         builder.Services.AddSingleton<TimeProvider>(TestClock.Current);
         builder.Services.AddSingleton(Substitute.For<IGrainFactory>());
+        builder.Services.AddSingleton(Substitute.For<ISignedInTrader>());
         builder.AddTraderAgent();
         return builder.Build();
     }

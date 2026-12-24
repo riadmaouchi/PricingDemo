@@ -22,9 +22,9 @@ public sealed class GatewayAuthenticationOptions
 
     private const string RefreshTokenScope = "offline_access";
 
-    private static readonly string[] SignInScopes = ["openid", "profile"];
+    private static string[] SignInScopes => ["openid", "profile"];
 
-    public static readonly string[] DefaultScopes =
+    public static string[] DefaultScopes =>
     [
         "openid", "profile",
         "instruments.read", "instruments.write", "instruments.import",
@@ -33,7 +33,7 @@ public sealed class GatewayAuthenticationOptions
         "request-history.read", "request-history.read-own",
     ];
 
-    public static readonly string[] ClientSiteScopes =
+    public static string[] ClientSiteScopes =>
     [
         "openid", "profile",
         "instruments.read",

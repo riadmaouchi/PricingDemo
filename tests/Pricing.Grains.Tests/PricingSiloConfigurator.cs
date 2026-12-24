@@ -8,6 +8,7 @@ using Pricing.Contracts;
 using Pricing.UseCases;
 using Quoting.Entities;
 using Quoting.Grains;
+using Quoting.UseCases;
 
 namespace Pricing.Grains.Tests;
 
@@ -35,6 +36,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         siloBuilder.Services.AddSingleton<IListedOptionChainCatalog>(ListedChainsForTests.Shared);
         siloBuilder.Services.AddSingleton<IUnderlyingPricingParametersCatalog>(ListedChainsForTests.Shared);
         siloBuilder.Services.AddSingleton<MarketHistory.Contracts.Grpc.MarketHistoryService.MarketHistoryServiceClient>(new RecordedMarketForTests());
+        siloBuilder.Services.AddSingleton<IEconomicEventSchedule>(ScheduledEventsForTests.Shared);
         siloBuilder.Services.AddQuotingGrainServices(new ConfigurationBuilder().Build());
         siloBuilder.AddActivityPropagation();
         siloBuilder.AddMemoryGrainStorage(QuotingStorage.Name);
@@ -62,6 +64,8 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSTIER", MinimumQuantity = 0, HalfSpreadInTicks = 7, SkewInTicks = 1, ClientTier = "Gold" },
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSDELTARULES", MinimumQuantity = 0, HalfSpreadInTicks = 2, SkewInTicks = 0 },
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSDELTARULES", MinimumQuantity = 0, HalfSpreadInTicks = 7, SkewInTicks = 1, MinimumAbsoluteDelta = 0.4, MaximumAbsoluteDelta = 0.7 },
+                new AutoPricingRuleSetting { UnderlyingSymbol = "RFSEVENT", MinimumQuantity = 0, HalfSpreadInTicks = 2, SkewInTicks = 1, EventWideningInTicks = 4 },
+                new AutoPricingRuleSetting { UnderlyingSymbol = "RFSEVENTSPREAD", MinimumQuantity = 0, HalfSpreadInTicks = 2, SkewInTicks = 1, EventWideningInTicks = 4 },
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSINVENTORY", MinimumQuantity = 0, HalfSpreadInTicks = 2, SkewInTicks = 0, MaximumInventorySkewInTicks = 4 },
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSDELTATRADER", MinimumQuantity = 0, HalfSpreadInTicks = 7, SkewInTicks = 1, MinimumAbsoluteDelta = 0.4, MaximumAbsoluteDelta = 0.7 },
             ];

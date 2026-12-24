@@ -34,7 +34,7 @@
      "secret": "${PRICING_ENGINE_CLIENT_SECRET}",
      "standardFlowEnabled": false, "directAccessGrantsEnabled": false, "serviceAccountsEnabled": true, "fullScopeAllowed": false,
      "defaultClientScopes": ["basic"],
-     "optionalClientScopes": ["instruments.read", "pricing-parameters.read", "market-history.read"]}
+     "optionalClientScopes": ["instruments.read", "pricing-parameters.read", "market-history.read", "market-news.read"]}
   ],
   "users": [
     {"username": "service-account-{{ .Values.identity.pricingEngineClientId }}", "enabled": true, "serviceAccountClientId": {{ .Values.identity.pricingEngineClientId | quote }}}

@@ -387,7 +387,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.5.0-dev, )"
         }
       },
       "internalservices": {
@@ -400,10 +400,17 @@
       "marketdata.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.5.0-dev, )"
         }
       },
       "markethistory.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
+      "marketnews.contracts": {
         "type": "Project",
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",
@@ -430,14 +437,14 @@
         "dependencies": {
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
-          "Pricing.Contracts": "[1.0.0, )",
-          "Pricing.UseCases": "[1.0.0, )"
+          "Pricing.Contracts": "[0.5.0-dev, )",
+          "Pricing.UseCases": "[0.5.0-dev, )"
         }
       },
       "pricing.usecases": {
         "type": "Project",
         "dependencies": {
-          "Pricing.Entities": "[1.0.0, )"
+          "Pricing.Entities": "[0.5.0-dev, )"
         }
       },
       "pricingparameters.contracts": {
@@ -445,7 +452,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.5.0-dev, )"
         }
       },
       "Google.Protobuf": {

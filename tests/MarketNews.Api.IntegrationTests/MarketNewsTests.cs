@@ -1,6 +1,11 @@
 using System.Net;
 using System.Net.Http.Headers;
+using Google.Protobuf.WellKnownTypes;
+using Grpc.Core;
+using Grpc.Core.Interceptors;
+using Grpc.Net.Client;
 using MarketNews.Adapters.Persistence;
+using MarketNews.Contracts.Grpc;
 using MarketNews.Entities;
 using MarketNews.UseCases;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,6 +57,52 @@ public sealed class MarketNewsTests(MarketNewsApiFactory factory) : IClassFixtur
 
     private Task<NewsRead?> NewsAsync(string query = "") =>
         TraderWithScopes("market-news.read").GetFromJsonAsync<NewsRead>($"/v1/venue-announcements{query}", TestContext.Current.CancellationToken);
+
+    private EconomicCalendarService.EconomicCalendarServiceClient EngineWithScopes(params string[] scopes)
+    {
+        var channel = GrpcChannel.ForAddress(factory.Server.BaseAddress, new GrpcChannelOptions { HttpHandler = factory.Server.CreateHandler() });
+        var token = TestAccessTokens.IssueFor(scopes);
+        return new EconomicCalendarService.EconomicCalendarServiceClient(channel.Intercept(metadata =>
+        {
+            metadata.Add("Authorization", $"Bearer {token}");
+            return metadata;
+        }));
+    }
+
+    private static ListScheduledEventsRequest Between(DateTimeOffset from, DateTimeOffset before) =>
+        new() { From = Timestamp.FromDateTimeOffset(from), Before = Timestamp.FromDateTimeOffset(before) };
+
+    [Fact]
+    public async Task The_engine_reads_the_events_of_a_period_the_ones_just_over_included()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await WithinAScopeAsync(async services =>
+        {
+            var store = services.GetRequiredService<IEconomicCalendarStore>();
+            await store.ReplaceUpcomingAsync(
+                new SourceReading(AnnouncedNews.Source, Now.AddHours(-2)),
+                [Planned(EconomicEventKind.Inflation, -1d / 24), Planned(EconomicEventKind.CentralBankDecision, 1), Planned(EconomicEventKind.CentralBankDecision, 3)],
+                token);
+        });
+
+        var scheduled = await EngineWithScopes("market-news.read").ListScheduledEventsAsync(Between(Now.AddHours(-2), Now.AddDays(2)), cancellationToken: token);
+
+        scheduled.Events.Select(planned => (planned.Kind, planned.ScheduledAt.ToDateTimeOffset())).ShouldBe([("Inflation", Now.AddHours(-1)), ("CentralBankDecision", Now.AddDays(1))], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task The_engine_is_refused_without_the_scope_or_for_a_period_nobody_can_read()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var engine = EngineWithScopes("market-news.read");
+
+        (await Should.ThrowAsync<RpcException>(async () => await EngineWithScopes("instruments.read").ListScheduledEventsAsync(Between(Now, Now.AddDays(1)), cancellationToken: token)))
+            .StatusCode.ShouldBe(StatusCode.PermissionDenied);
+        foreach (var refused in new[] { new ListScheduledEventsRequest(), Between(Now, Now), Between(Now, Now.AddDays(93)) })
+        {
+            (await Should.ThrowAsync<RpcException>(async () => await engine.ListScheduledEventsAsync(refused, cancellationToken: token))).StatusCode.ShouldBe(StatusCode.InvalidArgument);
+        }
+    }
 
     [Fact]
     public async Task A_moved_release_replaces_the_one_announced_before()

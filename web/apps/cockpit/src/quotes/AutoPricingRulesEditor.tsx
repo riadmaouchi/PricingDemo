@@ -20,6 +20,7 @@ const columns = [
   ["maximumAbsoluteDelta", "autoPricingRules.maximumDelta"],
   ["maximumInventorySkewInTicks", "autoPricingRules.maximumInventorySkew"],
   ["maximumVegaSkewInTicks", "autoPricingRules.maximumVegaSkew"],
+  ["eventWideningInTicks", "autoPricingRules.eventWidening"],
 ] as const;
 
 export function AutoPricingRulesEditor() {

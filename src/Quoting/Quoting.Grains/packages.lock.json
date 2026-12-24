@@ -709,6 +709,13 @@
           "Grpc.Core.Api": "[2.85.0, )"
         }
       },
+      "marketnews.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
       "messaging": {
         "type": "Project",
         "dependencies": {
@@ -724,15 +731,16 @@
       "quoting.adapters": {
         "type": "Project",
         "dependencies": {
-          "InternalServices": "[1.0.0, )",
-          "MarketHistory.Contracts": "[1.0.0, )",
-          "Quoting.UseCases": "[1.0.0, )"
+          "InternalServices": "[0.5.0-dev, )",
+          "MarketHistory.Contracts": "[0.5.0-dev, )",
+          "MarketNews.Contracts": "[0.5.0-dev, )",
+          "Quoting.UseCases": "[0.5.0-dev, )"
         }
       },
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.5.0-dev, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
@@ -742,7 +750,7 @@
       "quoting.usecases": {
         "type": "Project",
         "dependencies": {
-          "Quoting.Entities": "[1.0.0, )"
+          "Quoting.Entities": "[0.5.0-dev, )"
         }
       },
       "Duende.AccessTokenManagement": {

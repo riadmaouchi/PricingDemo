@@ -671,22 +671,30 @@
           "Grpc.Core.Api": "[2.85.0, )"
         }
       },
+      "marketnews.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
       "quoting.adapters": {
         "type": "Project",
         "dependencies": {
-          "InternalServices": "[1.0.0, )",
-          "MarketHistory.Contracts": "[1.0.0, )",
-          "Quoting.UseCases": "[1.0.0, )"
+          "InternalServices": "[0.5.0-dev, )",
+          "MarketHistory.Contracts": "[0.5.0-dev, )",
+          "MarketNews.Contracts": "[0.5.0-dev, )",
+          "Quoting.UseCases": "[0.5.0-dev, )"
         }
       },
       "quoting.backtester": {
         "type": "Project",
         "dependencies": {
-          "HttpApiConventions": "[1.0.0, )",
+          "HttpApiConventions": "[0.5.0-dev, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
-          "Quoting.Adapters": "[1.0.0, )",
+          "Quoting.Adapters": "[0.5.0-dev, )",
           "Scalar.AspNetCore": "[3.5.0, )",
-          "ServiceDefaults": "[1.0.0, )"
+          "ServiceDefaults": "[0.5.0-dev, )"
         }
       },
       "quoting.entities": {
@@ -695,7 +703,7 @@
       "quoting.usecases": {
         "type": "Project",
         "dependencies": {
-          "Quoting.Entities": "[1.0.0, )"
+          "Quoting.Entities": "[0.5.0-dev, )"
         }
       },
       "servicedefaults": {

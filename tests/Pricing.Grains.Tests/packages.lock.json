@@ -8,6 +8,12 @@
         "resolved": "5.6.0",
         "contentHash": "Kcobt3pnOdO0A+6CKiMHZdTEluJpsfxiV20axtZdmfBQnDmiWTKPJADlgAfdTuKNAnVarrkJa0UEGwuOo91muw=="
       },
+      "Microsoft.Extensions.TimeProvider.Testing": {
+        "type": "Direct",
+        "requested": "[11.1.0, )",
+        "resolved": "11.1.0",
+        "contentHash": "MkFvvv18k1EvIai6dwQp3n6QblZL5CI1awwbADbB5qqni6uUxyi+xgodfw4MgGfFDkOQzgZbvMYpZ2Q1Wz5IqQ=="
+      },
       "Microsoft.Orleans.Persistence.Memory": {
         "type": "Direct",
         "requested": "[10.4.2, )",
@@ -962,6 +968,13 @@
           "Grpc.Core.Api": "[2.85.0, )"
         }
       },
+      "marketnews.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
       "messaging": {
         "type": "Project",
         "dependencies": {
@@ -982,28 +995,29 @@
         "dependencies": {
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
-          "Pricing.Contracts": "[1.0.0, )",
-          "Pricing.UseCases": "[1.0.0, )"
+          "Pricing.Contracts": "[0.5.0-dev, )",
+          "Pricing.UseCases": "[0.5.0-dev, )"
         }
       },
       "pricing.usecases": {
         "type": "Project",
         "dependencies": {
-          "Pricing.Entities": "[1.0.0, )"
+          "Pricing.Entities": "[0.5.0-dev, )"
         }
       },
       "quoting.adapters": {
         "type": "Project",
         "dependencies": {
-          "InternalServices": "[1.0.0, )",
-          "MarketHistory.Contracts": "[1.0.0, )",
-          "Quoting.UseCases": "[1.0.0, )"
+          "InternalServices": "[0.5.0-dev, )",
+          "MarketHistory.Contracts": "[0.5.0-dev, )",
+          "MarketNews.Contracts": "[0.5.0-dev, )",
+          "Quoting.UseCases": "[0.5.0-dev, )"
         }
       },
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.5.0-dev, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
@@ -1013,22 +1027,23 @@
       "quoting.grains": {
         "type": "Project",
         "dependencies": {
-          "MarketHistory.Contracts": "[1.0.0, )",
+          "MarketHistory.Contracts": "[0.5.0-dev, )",
+          "MarketNews.Contracts": "[0.5.0-dev, )",
           "Microsoft.Orleans.Journaling": "[10.4.2-alpha.1, )",
           "Microsoft.Orleans.Reminders": "[10.4.2, )",
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
-          "Pricing.Contracts": "[1.0.0, )",
-          "Quoting.Adapters": "[1.0.0, )",
-          "Quoting.Contracts": "[1.0.0, )",
-          "Quoting.Entities": "[1.0.0, )",
+          "Pricing.Contracts": "[0.5.0-dev, )",
+          "Quoting.Adapters": "[0.5.0-dev, )",
+          "Quoting.Contracts": "[0.5.0-dev, )",
+          "Quoting.Entities": "[0.5.0-dev, )",
           "StackExchange.Redis": "[2.13.17, )"
         }
       },
       "quoting.usecases": {
         "type": "Project",
         "dependencies": {
-          "Quoting.Entities": "[1.0.0, )"
+          "Quoting.Entities": "[0.5.0-dev, )"
         }
       },
       "Duende.AccessTokenManagement": {

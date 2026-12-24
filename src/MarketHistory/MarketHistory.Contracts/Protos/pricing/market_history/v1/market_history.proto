@@ -17,6 +17,7 @@ message StreamSpotTicksRequest {
   string underlying_symbol = 1;
   google.protobuf.Timestamp from = 2;
   google.protobuf.Timestamp before = 3;
+  bool only_last_of_each_second = 4;
 }
 
 message StreamSpotTicksResponse {

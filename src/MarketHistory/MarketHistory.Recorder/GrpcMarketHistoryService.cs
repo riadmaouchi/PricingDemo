@@ -9,8 +9,8 @@ public sealed class GrpcMarketHistoryService(ReadMarketHistory reading) : Market
 {
     public override async Task StreamSpotTicks(StreamSpotTicksRequest request, IServerStreamWriter<StreamSpotTicksResponse> responseStream, ServerCallContext context)
     {
-        var ticks = await ReadAsync(() => reading.SpotTicksAsync(request.UnderlyingSymbol, PeriodStart(request.From), PeriodStart(request.Before), context.CancellationToken));
-        foreach (var tick in ticks)
+        var ticks = await ReadAsync(() => SpotTicksOfAsync(request, context.CancellationToken));
+        await foreach (var tick in ticks.WithCancellation(context.CancellationToken))
         {
             await responseStream.WriteAsync(
                 new StreamSpotTicksResponse
@@ -25,6 +25,14 @@ public sealed class GrpcMarketHistoryService(ReadMarketHistory reading) : Market
                 },
                 context.CancellationToken);
         }
+    }
+
+    private async Task<IAsyncEnumerable<Entities.RecordedSpotTick>> SpotTicksOfAsync(StreamSpotTicksRequest request, CancellationToken cancellationToken)
+    {
+        var (from, before) = (PeriodStart(request.From), PeriodStart(request.Before));
+        return request.OnlyLastOfEachSecond
+            ? reading.LastSpotTickOfEachSecondAsync(request.UnderlyingSymbol, from, before, cancellationToken)
+            : (await reading.SpotTicksAsync(request.UnderlyingSymbol, from, before, cancellationToken)).ToAsyncEnumerable();
     }
 
     public override async Task StreamTradedSeconds(StreamTradedSecondsRequest request, IServerStreamWriter<StreamTradedSecondsResponse> responseStream, ServerCallContext context)

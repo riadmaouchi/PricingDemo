@@ -260,10 +260,10 @@
       "quoting.adapters": {
         "type": "Project",
         "dependencies": {
-          "InternalServices": "[0.5.0-dev, )",
-          "MarketHistory.Contracts": "[0.5.0-dev, )",
-          "MarketNews.Contracts": "[0.5.0-dev, )",
-          "Quoting.UseCases": "[0.5.0-dev, )"
+          "InternalServices": "[1.0.0, )",
+          "MarketHistory.Contracts": "[1.0.0, )",
+          "MarketNews.Contracts": "[1.0.0, )",
+          "Quoting.UseCases": "[1.0.0, )"
         }
       },
       "quoting.entities": {
@@ -272,7 +272,7 @@
       "quoting.usecases": {
         "type": "Project",
         "dependencies": {
-          "Quoting.Entities": "[0.5.0-dev, )"
+          "Quoting.Entities": "[1.0.0, )"
         }
       },
       "servicedefaults": {

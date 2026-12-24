@@ -995,29 +995,29 @@
         "dependencies": {
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
-          "Pricing.Contracts": "[0.5.0-dev, )",
-          "Pricing.UseCases": "[0.5.0-dev, )"
+          "Pricing.Contracts": "[1.0.0, )",
+          "Pricing.UseCases": "[1.0.0, )"
         }
       },
       "pricing.usecases": {
         "type": "Project",
         "dependencies": {
-          "Pricing.Entities": "[0.5.0-dev, )"
+          "Pricing.Entities": "[1.0.0, )"
         }
       },
       "quoting.adapters": {
         "type": "Project",
         "dependencies": {
-          "InternalServices": "[0.5.0-dev, )",
-          "MarketHistory.Contracts": "[0.5.0-dev, )",
-          "MarketNews.Contracts": "[0.5.0-dev, )",
-          "Quoting.UseCases": "[0.5.0-dev, )"
+          "InternalServices": "[1.0.0, )",
+          "MarketHistory.Contracts": "[1.0.0, )",
+          "MarketNews.Contracts": "[1.0.0, )",
+          "Quoting.UseCases": "[1.0.0, )"
         }
       },
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[0.5.0-dev, )",
+          "Messaging": "[1.0.0, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
@@ -1027,23 +1027,23 @@
       "quoting.grains": {
         "type": "Project",
         "dependencies": {
-          "MarketHistory.Contracts": "[0.5.0-dev, )",
-          "MarketNews.Contracts": "[0.5.0-dev, )",
+          "MarketHistory.Contracts": "[1.0.0, )",
+          "MarketNews.Contracts": "[1.0.0, )",
           "Microsoft.Orleans.Journaling": "[10.4.2-alpha.1, )",
           "Microsoft.Orleans.Reminders": "[10.4.2, )",
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
-          "Pricing.Contracts": "[0.5.0-dev, )",
-          "Quoting.Adapters": "[0.5.0-dev, )",
-          "Quoting.Contracts": "[0.5.0-dev, )",
-          "Quoting.Entities": "[0.5.0-dev, )",
+          "Pricing.Contracts": "[1.0.0, )",
+          "Quoting.Adapters": "[1.0.0, )",
+          "Quoting.Contracts": "[1.0.0, )",
+          "Quoting.Entities": "[1.0.0, )",
           "StackExchange.Redis": "[2.13.17, )"
         }
       },
       "quoting.usecases": {
         "type": "Project",
         "dependencies": {
-          "Quoting.Entities": "[0.5.0-dev, )"
+          "Quoting.Entities": "[1.0.0, )"
         }
       },
       "Duende.AccessTokenManagement": {

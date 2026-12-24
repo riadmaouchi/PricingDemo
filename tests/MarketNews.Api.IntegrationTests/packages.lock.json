@@ -821,7 +821,7 @@
         "dependencies": {
           "AngleSharp": "[1.11.3, )",
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
-          "MarketNews.UseCases": "[0.5.0-dev, )",
+          "MarketNews.UseCases": "[1.0.0, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "NodaTime": "[3.3.7, )"
         }
@@ -829,15 +829,15 @@
       "marketnews.api": {
         "type": "Project",
         "dependencies": {
-          "DatabaseMigrations": "[0.5.0-dev, )",
+          "DatabaseMigrations": "[1.0.0, )",
           "Grpc.AspNetCore": "[2.85.0, )",
           "Grpc.AspNetCore.HealthChecks": "[2.85.0, )",
-          "HttpApiConventions": "[0.5.0-dev, )",
-          "MarketNews.Adapters": "[0.5.0-dev, )",
-          "MarketNews.Contracts": "[0.5.0-dev, )",
+          "HttpApiConventions": "[1.0.0, )",
+          "MarketNews.Adapters": "[1.0.0, )",
+          "MarketNews.Contracts": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
           "Scalar.AspNetCore": "[3.5.0, )",
-          "ServiceDefaults": "[0.5.0-dev, )"
+          "ServiceDefaults": "[1.0.0, )"
         }
       },
       "marketnews.contracts": {
@@ -853,7 +853,7 @@
       "marketnews.usecases": {
         "type": "Project",
         "dependencies": {
-          "MarketNews.Entities": "[0.5.0-dev, )"
+          "MarketNews.Entities": "[1.0.0, )"
         }
       },
       "servicedefaults": {

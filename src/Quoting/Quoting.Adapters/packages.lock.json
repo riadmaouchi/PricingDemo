@@ -371,7 +371,7 @@
       "quoting.usecases": {
         "type": "Project",
         "dependencies": {
-          "Quoting.Entities": "[0.5.0-dev, )"
+          "Quoting.Entities": "[1.0.0, )"
         }
       },
       "Duende.AccessTokenManagement": {

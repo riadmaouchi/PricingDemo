@@ -10,11 +10,12 @@
 - **An underlying nobody named is a crypto option**, 08:00 UTC, as before.
 - **Time zones come with NodaTime**, as in decision 0058: our images hold no time zone data.
 - **The desk and the client site read a table generated from the same code** (`optionProducts.generated.ts`, checked by `OptionProductsOfTheDeskTests`), as the messages of the gateway are. An expiry stays a date in every message.
-- **Each context reads it through a port of its own** (`IOptionExpirySchedule` in pricing).
+- **Each context reads it through a port of its own** (`IOptionExpirySchedule` in pricing, quoting and positions).
 
 **Consequences.**
 - Prices of crypto options do not change.
 - Adding a product, or changing its hours, is a release of the services that use it. During a rollout two versions may disagree, which only matters for a product being added.
 - One product per underlying: S&P 500 options settled at the open (the monthly ones, at 09:30) are not covered. They need a product on the chain, not only on the underlying.
-- Still at 08:00 UTC and to be moved next: the desk exposure of quoting, the settlement of positions and the simulator of market data.
+- The desk exposure forgets a chain, the positions settle and the simulator quotes at the expiry time of the product. The delivery price still comes from Deribit, which knows nothing of an index: its positions stay open until a settlement price source exists.
+- The replay of recorded requests keeps 08:00, since it replays crypto options only.
 - Still to come before index options can be shown: opening hours and holidays, then the simulated S&P 500 itself.

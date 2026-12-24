@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Pricing.Contracts;
 using Quoting.Adapters;
 using Quoting.Contracts;
+using Quoting.UseCases;
 
 namespace Quoting.Grains;
 
@@ -17,6 +18,7 @@ public static class QuotingGrainsServiceCollectionExtensions
         services.Configure<QuotingGrainOptions>(configuration.GetSection(QuotingGrainOptions.ConfigurationSectionName));
         services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         services.TryAddSingleton<IQuoteRequestJournalRetention, JournalsKeptForever>();
+        services.TryAddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
         services.AddMetrics();
         services.TryAddSingleton<QuotingMetrics>();
         services.TryAddSingleton<IHedgeVenue>(provider => new SimulatedHedgeVenue(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredKeyedService<TimeProvider>(MarketClock.Key)));

@@ -8,7 +8,6 @@ public static class SimulatedOptionMarket
     public const decimal TickSize = 0.5m;
     public const decimal QuotedAmount = 10m;
 
-    private static readonly TimeSpan ExpiryTimeOfDay = TimeSpan.FromHours(8);
     private const double DaysPerYear = 365.0;
     private const decimal HalfSpreadShare = 0.02m;
 
@@ -35,8 +34,7 @@ public static class SimulatedOptionMarket
     public static string VenueSymbolOf(string underlyingSymbol, DateOnly expiry, decimal strike, QuotedOptionRight right) =>
         string.Create(CultureInfo.InvariantCulture, $"SIM-{underlyingSymbol}-{expiry:ddMMMyy}-{strike:0.##}-{(right == QuotedOptionRight.Call ? "C" : "P")}").ToUpperInvariant();
 
-    public static double YearsToExpiry(DateOnly expiry, DateTimeOffset now) =>
-        (new DateTimeOffset(expiry.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero) + ExpiryTimeOfDay - now).TotalDays / DaysPerYear;
+    public static double YearsToExpiry(DateTimeOffset expiresAt, DateTimeOffset now) => (expiresAt - now).TotalDays / DaysPerYear;
 
     public static double BlackPrice(double spot, double strike, double years, double volatility, QuotedOptionRight right)
     {

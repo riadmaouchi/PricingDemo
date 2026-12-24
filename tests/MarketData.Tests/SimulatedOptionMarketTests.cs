@@ -36,8 +36,8 @@ public sealed class SimulatedOptionMarketTests
     [Fact]
     public void Time_to_expiry_runs_to_eight_in_the_morning_of_the_expiry_in_years_of_365_days()
     {
-        SimulatedOptionMarket.YearsToExpiry(new DateOnly(2026, 12, 20), Saturday).ShouldBe(23.0 / 24 / 365, 1e-12);
-        SimulatedOptionMarket.YearsToExpiry(new DateOnly(2026, 12, 19), Saturday).ShouldBe(-1.0 / 24 / 365, 1e-12);
+        SimulatedOptionMarket.YearsToExpiry(new DateTimeOffset(2026, 12, 20, 8, 0, 0, TimeSpan.Zero), Saturday).ShouldBe(23.0 / 24 / 365, 1e-12);
+        SimulatedOptionMarket.YearsToExpiry(new DateTimeOffset(2026, 12, 19, 8, 0, 0, TimeSpan.Zero), Saturday).ShouldBe(-1.0 / 24 / 365, 1e-12);
     }
 
     [Theory]

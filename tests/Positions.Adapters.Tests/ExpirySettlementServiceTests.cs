@@ -50,6 +50,7 @@ public sealed class ExpirySettlementServiceTests
     {
         var services = new ServiceCollection()
             .AddSingleton<IPositionBook>(book)
+            .AddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>()
             .AddSingleton<IDeliveryPrices>(new DeliveredAt(63_000m))
             .AddSingleton<TimeProvider>(new FixedTime(new DateTimeOffset(2026, 12, 26, 9, 0, 0, TimeSpan.Zero)))
             .AddPositionsUseCases()
@@ -67,7 +68,7 @@ public sealed class ExpirySettlementServiceTests
         var settlement = await book.Settled.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
         await service.StopAsync(TestContext.Current.CancellationToken);
 
-        (settlement.TradeId, settlement.Price).ShouldBe((ExpirySettlement.SettlementIdOf(ChristmasCall), 1_000m));
+        (settlement.TradeId, settlement.Price, settlement.ExecutedAt).ShouldBe((ExpirySettlement.SettlementIdOf(ChristmasCall), 1_000m, new DateTimeOffset(2026, 12, 25, 8, 0, 0, TimeSpan.Zero)));
     }
 
     [Fact]

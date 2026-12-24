@@ -2,6 +2,36 @@ namespace Quoting.Entities.Tests;
 
 public sealed class SlicingScheduleTests
 {
+    [Fact]
+    public void A_volume_profile_reads_the_same_hours_of_the_five_days_before_and_never_what_follows_the_start()
+    {
+        var start = new DateTimeOffset(2026, 12, 21, 9, 0, 0, TimeSpan.Zero);
+
+        VolumeProfile.SamePeriodOfTheDaysBefore(start, start.AddHours(2)).ShouldBe(
+            [.. Enumerable.Range(1, 5).Select(day => (start.AddDays(-day), start.AddDays(-day).AddHours(2)))]);
+        VolumeProfile.SamePeriodOfTheDaysBefore(start, start.AddDays(1))[0].ShouldBe((start.AddDays(-1), start));
+        VolumeProfile.SamePeriodOfTheDaysBefore(start, start.AddDays(1).AddTicks(1))[0].Before.ShouldBe(start.AddDays(-1).AddTicks(1));
+    }
+
+    [Fact]
+    public void A_volume_profile_adds_the_days_part_by_part_and_needs_a_volume()
+    {
+        VolumeProfile.Summing([[3m, 1m], [1m, 0m]])!.Weights.ShouldBe([4m, 1m]);
+        VolumeProfile.Summing([]).ShouldBeNull();
+        VolumeProfile.Summing([[], []]).ShouldBeNull();
+        VolumeProfile.Summing([[0m, 0m], [0m, 0m]]).ShouldBeNull();
+        VolumeProfile.Summing([[1m, 1m], [1m]]).ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(5, 1)]
+    [InlineData(6, 2)]
+    [InlineData(1_440, 288)]
+    [InlineData(2_880, 288)]
+    public void A_volume_profile_is_cut_in_parts_of_five_minutes_and_at_most_a_day_of_them(int minutes, int buckets) =>
+        VolumeProfile.BucketsOf(TimeSpan.FromMinutes(minutes)).ShouldBe(buckets);
+
     private static readonly DateTimeOffset Start = new(2026, 12, 22, 14, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset End = Start.AddHours(1);
 

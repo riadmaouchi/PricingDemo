@@ -427,7 +427,8 @@ public sealed record HedgeOrderView(
     [property: Id(7)] IReadOnlyList<DeskHedgeLine> Slices,
     [property: Id(8)] string? Refusal,
     [property: Id(9)] string BenchmarkSource = nameof(HedgeBenchmarkSource.OwnSamples),
-    [property: Id(10)] IReadOnlyList<string>? Actions = null);
+    [property: Id(10)] IReadOnlyList<string>? Actions = null,
+    [property: Id(11)] bool FollowsVolumeProfile = false);
 
 public enum HedgeBenchmarkSource
 {
@@ -556,7 +557,8 @@ public sealed record HedgeBacktestView(
     [property: Id(9)] IReadOnlyList<HedgeBacktestRemaining> Remaining,
     [property: Id(10)] decimal? PeriodVolumeWeightedPrice = null,
     [property: Id(11)] decimal? SlippageAgainstVolumeWeightedPrice = null,
-    [property: Id(12)] decimal PeriodTradedVolume = 0m);
+    [property: Id(12)] decimal PeriodTradedVolume = 0m,
+    [property: Id(13)] bool FollowsVolumeProfile = false);
 
 [Alias("Quoting.IHedgeBacktestGrain")]
 public interface IHedgeBacktestGrain : IGrainWithIntegerKey

@@ -35,7 +35,35 @@ public sealed partial class RecordedMarketBenchmarks(MarketHistoryService.Market
         }
     }
 
-    public async Task<IReadOnlyList<MarketSample>?> SpotSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<MarketSample>?> SpotSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+        SamplesAsync(
+            underlyingSymbol,
+            from,
+            before,
+            recorded => recorded.StreamSpotTicks(
+                new StreamSpotTicksRequest { UnderlyingSymbol = underlyingSymbol, From = Timestamp.FromDateTimeOffset(from), Before = Timestamp.FromDateTimeOffset(before) },
+                cancellationToken: cancellationToken),
+            response => new MarketSample(response.Tick.QuotedAt.ToDateTimeOffset(), response.Tick.Price.ToDecimal(), 0m),
+            cancellationToken);
+
+    public Task<IReadOnlyList<MarketSample>?> TradedSecondsAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+        SamplesAsync(
+            underlyingSymbol,
+            from,
+            before,
+            recorded => recorded.StreamTradedSeconds(
+                new StreamTradedSecondsRequest { UnderlyingSymbol = underlyingSymbol, From = Timestamp.FromDateTimeOffset(from), Before = Timestamp.FromDateTimeOffset(before) },
+                cancellationToken: cancellationToken),
+            response => new MarketSample(response.Second.StartsAt.ToDateTimeOffset(), response.Second.VolumeWeightedPrice.ToDecimal(), response.Second.Volume.ToDecimal()),
+            cancellationToken);
+
+    private async Task<IReadOnlyList<MarketSample>?> SamplesAsync<TResponse>(
+        string underlyingSymbol,
+        DateTimeOffset from,
+        DateTimeOffset before,
+        Func<MarketHistoryService.MarketHistoryServiceClient, AsyncServerStreamingCall<TResponse>> read,
+        Func<TResponse, MarketSample> sampleOf,
+        CancellationToken cancellationToken)
     {
         if (history is null || before <= from || before - from > LongestReading)
         {
@@ -44,14 +72,11 @@ public sealed partial class RecordedMarketBenchmarks(MarketHistoryService.Market
 
         try
         {
-            using var call = history.StreamSpotTicks(
-                new StreamSpotTicksRequest { UnderlyingSymbol = underlyingSymbol, From = Timestamp.FromDateTimeOffset(from), Before = Timestamp.FromDateTimeOffset(before) },
-                cancellationToken: cancellationToken);
+            using var call = read(history);
             var samples = new List<MarketSample>();
             while (await call.ResponseStream.MoveNext(cancellationToken))
             {
-                var tick = call.ResponseStream.Current.Tick;
-                samples.Add(new MarketSample(tick.QuotedAt.ToDateTimeOffset(), tick.Price.ToDecimal(), 0m));
+                samples.Add(sampleOf(call.ResponseStream.Current));
             }
 
             return samples;

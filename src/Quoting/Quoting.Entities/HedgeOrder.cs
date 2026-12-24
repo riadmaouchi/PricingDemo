@@ -36,6 +36,8 @@ public sealed class HedgeOrder(SlicingSchedule schedule, decimal? arrivalPrice)
 
     public static readonly TimeSpan ClosingWindow = TimeSpan.FromMinutes(1);
 
+    public static readonly TimeSpan TradedVolumeLookBack = TimeSpan.FromMinutes(1);
+
     private readonly List<MarketSample> samples = [];
 
     public SlicingSchedule Schedule { get; } = schedule;

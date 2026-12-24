@@ -103,6 +103,11 @@ public sealed class ReadMarketHistory(IMarketHistory history)
         HistoryPeriod.RefusalOf(from, before) is { } refusal
             ? throw new HistoryPeriodRefusedException(refusal)
             : history.SpotTicksAsync(underlyingSymbol.Trim().ToUpperInvariant(), from, before, cancellationToken);
+
+    public Task<IReadOnlyList<RecordedTradedSecond>> TradedSecondsAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+        HistoryPeriod.RefusalOf(from, before) is { } refusal
+            ? throw new HistoryPeriodRefusedException(refusal)
+            : history.TradedSecondsAsync(underlyingSymbol.Trim().ToUpperInvariant(), from, before, cancellationToken);
 }
 
 public sealed class HistoryPeriodRefusedException(HistoryPeriodRefusal refusal)

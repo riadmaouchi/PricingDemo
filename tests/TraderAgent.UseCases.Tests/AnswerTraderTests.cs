@@ -111,14 +111,15 @@ public sealed class AnswerTraderTests
     [Fact]
     public async Task A_trader_who_leaves_stops_the_answer_and_is_free_to_ask_again()
     {
-        using var leaves = new CancellationTokenSource();
+        using var presence = new CancellationTokenSource();
+        Action leave = presence.Cancel;
         assistant.Script = (_, cancellationToken) =>
         {
-            leaves.Cancel();
+            leave();
             return Task.FromCanceled<AnswerStep[]>(cancellationToken);
         };
 
-        await Should.ThrowAsync<OperationCanceledException>(async () => await Answering().AskAsync("ada", Question, leaves.Token).ToListAsync(TestContext.Current.CancellationToken));
+        await Should.ThrowAsync<OperationCanceledException>(async () => await Answering().AskAsync("ada", Question, presence.Token).ToListAsync(TestContext.Current.CancellationToken));
 
         desk.Answering.ShouldBeEmpty();
         desk.Conversations.ShouldBeEmpty();

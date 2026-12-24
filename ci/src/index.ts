@@ -797,7 +797,8 @@ export class PricingPlatform {
       .withEnvVariable("PGHOST", "server")
       .withEnvVariable("PGDATABASE", "instruments")
       .withEnvVariable("OWNER_PASSWORD", "owner")
-      .withEnvVariable("RUNTIME_PASSWORD", "runtime");
+      .withEnvVariable("RUNTIME_PASSWORD", "runtime")
+      .withExec(["sh", "-c", "attempts=0; until pg_isready --quiet; do attempts=$((attempts + 1)); if [ $attempts -ge 60 ]; then pg_isready; exit 1; fi; sleep 1; done"]);
     const createdTwice = psql(psql(client, "platform_owner", "administrator", ...roles), "platform_owner", "administrator", ...roles);
     const migrated = psql(createdTwice, "instruments", "owner", "--command=CREATE SCHEMA IF NOT EXISTS instruments", "--command=CREATE TABLE instruments.listings (id int)");
     const written = psql(migrated, "instruments_runtime", "runtime", "--command=INSERT INTO listings VALUES (1)", "--command=SELECT id FROM listings");

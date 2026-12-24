@@ -10,6 +10,7 @@ set:
     clients: { tenantId: clients-tenant, tenantName: deskclients, applicationId: clients-application, issuer: "https://issuer.example.com/v2.0" }
     pricingEngine: { applicationId: engine-application }
     marketDataFeeder: { applicationId: feeder-application }
+    quotingBacktester: { applicationId: backtester-application }
   services.gatewayClient.enabled: true
 tests:
   - it: signs traders in with the company directory and reads their roles from the identity token
@@ -62,7 +63,7 @@ tests:
     set:
       services.gatewayClient.enabled: false
     asserts:
-      - hasDocuments: { count: 1 }
+      - hasDocuments: { count: 2 }
   - it: reads the secret of the feeders when they share the feeds
     template: templates/entra-identity.yaml
     documentSelector: { path: metadata.name, value: pricing-platform-market-data-feeder-identity }
@@ -70,8 +71,17 @@ tests:
       services.marketDataFeeder.sharing.enabled: true
     asserts:
       - equal: { path: "spec.data[0].remoteRef.key", value: entra-market-data-feeder-client-secret }
+  - it: gives the backtester its own application and secret
+    asserts:
+      - equal: { path: "spec.data[0].remoteRef.key", value: entra-quoting-backtester-client-secret }
+        template: templates/entra-identity.yaml
+        documentSelector: { path: metadata.name, value: pricing-platform-quoting-backtester-identity }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: ServiceAuthentication__ClientId, value: backtester-application } }
+        template: templates/deployments.yaml
+        documentSelector: { path: metadata.name, value: quoting-backtester }
   - it: generates no password for an application Entra ID knows
     templates:
+      - templates/quoting-backtester-identity.yaml
       - templates/client-site-identity.yaml
       - templates/keycloak.yaml
     asserts:

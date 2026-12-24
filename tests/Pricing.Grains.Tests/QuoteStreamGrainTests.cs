@@ -809,6 +809,33 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task Requests_reported_as_soon_as_the_desk_comes_back_make_it_forget_none_of_the_others()
+    {
+        const int restarts = 10;
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSDESKBACK");
+        var opened = await stream.DescribeAsync();
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+
+        for (var restart = 0; restart < restarts; restart++)
+        {
+            var comingBack = desk.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(timeout.Token).AsTask();
+            await Task.WhenAll([comingBack, .. Enumerable.Range(0, 5).Select(_ => desk.RecordAsync(opened with { RequestId = Guid.NewGuid() }))]);
+
+            await foreach (var views in desk.WatchAsync(timeout.Token))
+            {
+                if (views.Any(view => view.RequestId == opened.RequestId))
+                {
+                    break;
+                }
+            }
+        }
+
+        timeout.IsCancellationRequested.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Accepting_the_current_quote_trades_once_and_publishes_the_trade_once()
     {
         var (stream, request) = await OpenOnQuotedChainAsync("RFSTRADE");

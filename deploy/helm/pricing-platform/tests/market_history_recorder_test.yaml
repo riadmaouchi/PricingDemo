@@ -158,7 +158,7 @@ tests:
           content:
             name: InternalServices__MarketHistoryGrpc
             value: dns:///market-history-recorder-grpc:8081
-  - it: lets only the pricing engine call the readings, on the gRPC port
+  - it: lets only the pricing engine and the backtester call the readings, on the gRPC port
     template: templates/network-policies.yaml
     documentSelector:
       path: metadata.name
@@ -170,6 +170,9 @@ tests:
             - podSelector:
                 matchLabels:
                   app.kubernetes.io/name: pricing-silo
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: quoting-backtester
       - equal:
           path: spec.ingress[0].ports
           value:

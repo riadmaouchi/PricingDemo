@@ -555,6 +555,8 @@ releases:
               applicationId: {{ requiredEnv "ENTRA_DESK_APPLICATION_ID" | quote }}
             pricingEngine:
               applicationId: {{ requiredEnv "ENTRA_PRICING_ENGINE_APPLICATION_ID" | quote }}
+            quotingBacktester:
+              applicationId: {{ requiredEnv "ENTRA_QUOTING_BACKTESTER_APPLICATION_ID" | quote }}
             {{- if $components | get "clientSite" false }}
             clients:
               tenantId: {{ requiredEnv "ENTRA_CLIENTS_TENANT_ID" | quote }}

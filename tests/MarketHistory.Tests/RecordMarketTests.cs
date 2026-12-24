@@ -36,8 +36,20 @@ public sealed class RecordMarketTests
             return Task.FromResult(quotes.Count);
         }
 
+        public IAsyncEnumerable<RecordedSpotTick> LastSpotTickOfEachSecondAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+            Between(underlyingSymbol, from, before).GroupBy(tick => RecordedOptionQuote.SecondOf(tick.QuotedAt)).Select(second => second.Last()).ToAsyncEnumerable();
+
+        public Task<PeriodBenchmark> BenchmarkAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
+        {
+            var ticks = Between(underlyingSymbol, from, before).ToArray();
+            return Task.FromResult(new PeriodBenchmark(ticks.Length == 0 ? null : ticks.Average(tick => tick.Price), ticks.Length));
+        }
+
+        private IEnumerable<RecordedSpotTick> Between(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before) =>
+            Ticks.Where(tick => tick.UnderlyingSymbol == underlyingSymbol && tick.QuotedAt >= from && tick.QuotedAt < before);
+
         public Task<IReadOnlyList<RecordedSpotTick>> SpotTicksAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<RecordedSpotTick>>([.. Ticks.Where(tick => tick.UnderlyingSymbol == underlyingSymbol && tick.QuotedAt >= from && tick.QuotedAt < before)]);
+            Task.FromResult<IReadOnlyList<RecordedSpotTick>>([.. Between(underlyingSymbol, from, before)]);
 
         public Task<IReadOnlyList<RecordedOptionQuote>> OptionSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<RecordedOptionQuote>>([.. Quotes.Where(quote => quote.UnderlyingSymbol == underlyingSymbol && quote.SampledAt >= from && quote.SampledAt < before)]);
@@ -165,6 +177,24 @@ public sealed class RecordMarketTests
         (tooLong.Refusal, tooLong.Message).ShouldBe((HistoryPeriodRefusal.LongerThanAReading, "The period is refused: LongerThanAReading."));
         (await read.SpotTicksAsync("BTC", Morning, Morning.Add(HistoryPeriod.LongestReading), TestContext.Current.CancellationToken)).ShouldBeEmpty();
         (await Should.ThrowAsync<HistoryPeriodRefusedException>(() => read.TradedSecondsAsync("BTC", Morning, Morning, TestContext.Current.CancellationToken)))
+            .Refusal.ShouldBe(HistoryPeriodRefusal.EndsBeforeItStarts);
+    }
+
+    [Fact]
+    public async Task The_spot_of_a_period_is_read_once_per_second_within_the_same_limits()
+    {
+        var market = new RecordedMarket();
+        var record = new RecordMarket(market);
+        foreach (var (milliseconds, price) in new[] { (0, 100d), (900, 101d), (1_000, 102d) })
+        {
+            await record.RecordSpotTickAsync("BTC", "kraken", price, Morning.AddMilliseconds(milliseconds), TestContext.Current.CancellationToken);
+        }
+
+        var read = new ReadMarketHistory(market);
+
+        (await read.LastSpotTickOfEachSecondAsync(" btc ", Morning, Morning.AddMinutes(1), TestContext.Current.CancellationToken).Select(tick => tick.Price).ToArrayAsync(TestContext.Current.CancellationToken))
+            .ShouldBe([101m, 102m]);
+        Should.Throw<HistoryPeriodRefusedException>(() => read.LastSpotTickOfEachSecondAsync("BTC", Morning, Morning, TestContext.Current.CancellationToken))
             .Refusal.ShouldBe(HistoryPeriodRefusal.EndsBeforeItStarts);
     }
 

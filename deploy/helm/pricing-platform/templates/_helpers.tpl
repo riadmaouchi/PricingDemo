@@ -312,3 +312,49 @@ scaleDown:
 {{- end }}
 {{- toJson $configuration }}
 {{- end }}
+
+{{- define "pricing-platform.serviceIdentitySecret" -}}
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: {{ .root.Release.Name }}-{{ .service }}-identity
+  namespace: {{ .root.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" .root | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  length: 40
+  digits: 10
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ .root.Release.Name }}-{{ .service }}-identity
+  namespace: {{ .root.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" .root | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: {{ .root.Release.Name }}-{{ .service }}-identity
+    creationPolicy: Owner
+    template:
+      data:
+        client-secret: "{{ "{{ .password }}" }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: {{ .root.Release.Name }}-{{ .service }}-identity
+{{- end }}
+
+{{- define "pricing-platform.backtesterRuns" -}}
+{{- if include "pricing-platform.serviceEnabled" .Values.services.quotingBacktester }}true{{- end }}
+{{- end }}

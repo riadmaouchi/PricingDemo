@@ -1,0 +1,3 @@
+{{- if and (include "pricing-platform.backtesterRuns" .) (not .Values.identity.entra.enabled) }}
+{{ include "pricing-platform.serviceIdentitySecret" (dict "root" . "service" "quoting-backtester") }}
+{{- end }}

@@ -42,7 +42,7 @@ public sealed partial class RecordedMarketBenchmarks(MarketHistoryService.Market
             from,
             before,
             recorded => recorded.StreamSpotTicks(
-                new StreamSpotTicksRequest { UnderlyingSymbol = underlyingSymbol, From = Timestamp.FromDateTimeOffset(from), Before = Timestamp.FromDateTimeOffset(before) },
+                new StreamSpotTicksRequest { UnderlyingSymbol = underlyingSymbol, From = Timestamp.FromDateTimeOffset(from), Before = Timestamp.FromDateTimeOffset(before), OnlyLastOfEachSecond = true },
                 cancellationToken: cancellationToken),
             response => new MarketSample(response.Tick.QuotedAt.ToDateTimeOffset(), response.Tick.Price.ToDecimal(), 0m),
             KeepTheLastOfEachSecond,

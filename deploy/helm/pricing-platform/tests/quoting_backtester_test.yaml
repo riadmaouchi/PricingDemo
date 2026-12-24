@@ -45,6 +45,26 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content: { name: services__quoting-backtester__http__0, value: "http://quoting-backtester:8080" }
+  - it: is called by the desk model context with an identity of its own, on the cockpit gateway only
+    template: templates/deployments.yaml
+    set:
+      services.gatewayClient.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: ServiceAuthentication__ClientId, value: desk-model-context }
+        documentSelector: { path: metadata.name, value: gateway }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ServiceAuthentication__ClientSecret
+            valueFrom: { secretKeyRef: { name: RELEASE-NAME-desk-model-context-identity, key: client-secret } }
+        documentSelector: { path: metadata.name, value: gateway }
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: ServiceAuthentication__ClientId }
+          any: true
+        documentSelector: { path: metadata.name, value: gateway-client }
   - it: is reached by the cockpit gateway only and reaches the history and Keycloak
     template: templates/network-policies.yaml
     set:
@@ -62,12 +82,18 @@ tests:
           path: spec.ingress[0].from
           content: { podSelector: { matchLabels: { app.kubernetes.io/name: quoting-backtester } } }
         documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-keycloak }
-  - it: generates its secret once
+  - it: generates its secret and the one of the desk model context once
     template: templates/quoting-backtester-identity.yaml
-    documentSelector: { path: kind, value: ExternalSecret }
     asserts:
+      - hasDocuments: { count: 4 }
       - equal: { path: metadata.name, value: RELEASE-NAME-quoting-backtester-identity }
+        documentIndex: 1
       - equal: { path: spec.refreshPolicy, value: CreatedOnce }
+        documentIndex: 1
+      - equal: { path: metadata.name, value: RELEASE-NAME-desk-model-context-identity }
+        documentIndex: 3
+      - equal: { path: spec.refreshPolicy, value: CreatedOnce }
+        documentIndex: 3
   - it: has its client created in the realm with that secret
     template: templates/keycloak-desk-roles.yaml
     asserts:
@@ -76,6 +102,11 @@ tests:
           content:
             name: QUOTING_BACKTESTER_CLIENT_SECRET
             valueFrom: { secretKeyRef: { name: RELEASE-NAME-quoting-backtester-identity, key: client-secret } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DESK_MODEL_CONTEXT_CLIENT_SECRET
+            valueFrom: { secretKeyRef: { name: RELEASE-NAME-desk-model-context-identity, key: client-secret } }
   - it: leaves neither secret nor client behind when it is disabled
     set:
       services.quotingBacktester.enabled: false

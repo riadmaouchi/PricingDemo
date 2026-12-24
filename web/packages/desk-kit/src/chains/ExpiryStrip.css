@@ -1,0 +1,9 @@
+.expiry-tab-event {
+  display: inline-block;
+  width: 0.375rem;
+  height: 0.375rem;
+  margin-left: 0.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--warning);
+  vertical-align: middle;
+}

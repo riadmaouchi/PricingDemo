@@ -34,4 +34,4 @@
 - A title that uses none of the known words is missed: the rule is a list of words, checked on recorded answers.
 - The hours of a maintenance stay in its title. OKX also publishes them as data (`system/status`), not read yet.
 - Binance is not read: its announcements were not checked.
-- The service is deployed everywhere and read through the gateway by traders only (`/api/market-news`); the FRED key is optional. The display and the reading of the assistant come next, in that order.
+- The service is deployed everywhere and read through the gateway by traders only (`/api/market-news`); the FRED key is optional. The cockpit shows the news in a view, a banner and a mark on the expiries, with the FRED notice. The reading of the assistant comes next.

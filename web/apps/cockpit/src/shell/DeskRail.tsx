@@ -7,6 +7,7 @@ import {
   LibraryIcon,
   ListOrderedIcon,
   type LucideIcon,
+  NewspaperIcon,
   SlidersHorizontalIcon,
   TableIcon,
 } from "lucide-react";
@@ -24,6 +25,7 @@ const viewIcons: Record<DeskView, LucideIcon> = {
   positions: BriefcaseIcon,
   sheets: FileSpreadsheetIcon,
   parameters: SlidersHorizontalIcon,
+  news: NewspaperIcon,
   markets: ActivityIcon,
   instruments: LibraryIcon,
 };

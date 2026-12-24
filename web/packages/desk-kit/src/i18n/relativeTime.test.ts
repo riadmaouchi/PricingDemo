@@ -1,5 +1,5 @@
-import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
 import { describe, expect, it } from "vitest";
+import { formattersFor } from "./deskLanguage";
 import { relativeTimeOf } from "./relativeTime";
 
 const now = Date.UTC(2026, 11, 20, 12, 0, 0);

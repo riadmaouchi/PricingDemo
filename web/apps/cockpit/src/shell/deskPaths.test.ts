@@ -27,6 +27,7 @@ describe("addresses of the cockpit", () => {
       "/positions",
       "/sheets",
       "/parameters",
+      "/news",
       "/markets",
       "/referential",
     ]);

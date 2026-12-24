@@ -101,6 +101,7 @@ export type DeskFormatters = {
   units: Intl.NumberFormat;
   expiry: Intl.DateTimeFormat;
   time: Intl.DateTimeFormat;
+  appointment: Intl.DateTimeFormat;
 };
 
 export function formattersFor(language: DeskLanguage): DeskFormatters {
@@ -140,6 +141,7 @@ export function formattersFor(language: DeskLanguage): DeskFormatters {
     strike: new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }),
     units: new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }),
     expiry: new Intl.DateTimeFormat(locale, { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" }),
+    appointment: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", hour12: false }),
     time: new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }),
   };
 }

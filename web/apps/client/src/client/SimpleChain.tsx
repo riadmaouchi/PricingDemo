@@ -22,6 +22,12 @@ import {
 import "./SimpleChain.css";
 import { UnderlyingHero } from "./UnderlyingHero";
 
+const ClientParentOrders = lazy(() =>
+  import("./ClientParentOrders").then((module) => ({ default: module.ClientParentOrders })),
+);
+const ParentOrderTicket = lazy(() =>
+  import("./ParentOrderTicket").then((module) => ({ default: module.ParentOrderTicket })),
+);
 const QuoteTicket = lazy(() =>
   import("@pricing/desk-kit/quotes/QuoteTicket").then((module) => ({ default: module.QuoteTicket })),
 );
@@ -239,8 +245,14 @@ export function SimpleChain({
         <TicketSheet>
           <Suspense fallback={null}>
             <QuoteTicket board={board} />
+            <ParentOrderTicket />
           </Suspense>
         </TicketSheet>
+      )}
+      {canRequestPrices && (
+        <Suspense fallback={null}>
+          <ClientParentOrders />
+        </Suspense>
       )}
     </section>
   );

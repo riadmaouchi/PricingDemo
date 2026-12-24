@@ -4,6 +4,42 @@ import i18next from "i18next";
 const clientMessageTree = {
   client: {
     brand: { fr: "Options", en: "Options" },
+    parentOrders: {
+      title: { fr: "Exécuter dans le temps", en: "Work over time" },
+      explain: {
+        fr: "Le desk exécute la quantité par morceaux jusqu'à l'échéance, sans dépasser votre limite.",
+        en: "The desk works the quantity in parts until the deadline, never beyond your limit.",
+      },
+      side: { fr: "Sens", en: "Side" },
+      buy: { fr: "Acheter", en: "Buy" },
+      sell: { fr: "Vendre", en: "Sell" },
+      quantity: { fr: "Quantité", en: "Quantity" },
+      duration: { fr: "Durée (minutes)", en: "Duration (minutes)" },
+      limit: { fr: "Prix limite (facultatif)", en: "Limit price (optional)" },
+      start: { fr: "Lancer l'ordre", en: "Start the order" },
+      started: { fr: "Ordre lancé sur {{minutes}} min", en: "Order started over {{minutes}} min" },
+      invalid: {
+        fr: "Indiquez une quantité, une durée de 1 à 10 080 minutes et un prix limite valide",
+        en: "Give a quantity, a duration of 1 to 10,080 minutes and a valid limit price",
+      },
+      refused: { fr: "Ordre refusé : {{reason}}", en: "Order refused: {{reason}}" },
+      failed: { fr: "L'ordre n'a pas pu être lancé", en: "The order could not be started" },
+      listTitle: { fr: "Vos ordres dans le temps", en: "Your orders over time" },
+      order: {
+        fr: "{{side}} {{quantity}} {{underlying}} {{expiry}} {{strike}} {{right}}",
+        en: "{{side}} {{quantity}} {{underlying}} {{expiry}} {{strike}} {{right}}",
+      },
+      done: { fr: "{{done}} / {{quantity}} exécutés", en: "{{done}} / {{quantity}} done" },
+      average: { fr: "prix moyen {{price}}", en: "average price {{price}}" },
+      state: {
+        Working: { fr: "En cours", en: "Working" },
+        Paused: { fr: "Suspendu par le desk", en: "Paused by the desk" },
+        Done: { fr: "Terminé", en: "Done" },
+        Stopped: { fr: "Arrêté", en: "Stopped" },
+        Expired: { fr: "Échu", en: "Expired" },
+        Refused: { fr: "Refusé", en: "Refused" },
+      },
+    },
     inWords: {
       label: { fr: "Demander un prix en toutes lettres", en: "Ask for a price in words" },
       placeholder: { fr: "achat 10 BTC déc 70k calls", en: "buy 10 BTC Dec 70k calls" },

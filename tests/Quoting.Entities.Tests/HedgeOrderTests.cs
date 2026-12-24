@@ -169,4 +169,19 @@ public sealed class HedgeOrderTests
         order.SliceAt(End + HedgeOrder.ClosingWindow + TimeSpan.FromTicks(1), 61_000m).ShouldBe(0m);
         order.State.ShouldBe(HedgeOrderState.Expired);
     }
+
+    [Fact]
+    public void A_pov_order_past_its_deadline_takes_only_its_share_of_the_last_volume_then_expires_with_what_it_filled()
+    {
+        var order = new HedgeOrder(Twap with { Strategy = SlicingStrategy.Pov, ParticipationRate = 0.1m, LimitPrice = 59_000m }, null);
+
+        order.SliceAt(End.AddSeconds(1), 60_000m).ShouldBe(0m);
+        order.SliceAt(End.AddSeconds(2), 60_000m, venueVolumeSinceLastSlice: 3m).ShouldBe(0.3m);
+        order.SliceAt(End.AddSeconds(3), 58_000m, venueVolumeSinceLastSlice: 3m).ShouldBe(0m);
+        order.SliceAt(End.AddSeconds(4), 60_000m, venueVolumeSinceLastSlice: -3m).ShouldBe(0m);
+        order.SliceAt(End.AddSeconds(5), 60_000m, venueVolumeSinceLastSlice: 1_000m).ShouldBe(2m);
+        order.RecordFill(0.3m, 60_000m);
+        order.SliceAt(End + HedgeOrder.ClosingWindow + TimeSpan.FromTicks(1), 60_000m, venueVolumeSinceLastSlice: 3m).ShouldBe(0m);
+        (order.State, order.Filled).ShouldBe((HedgeOrderState.Expired, 0.3m));
+    }
 }

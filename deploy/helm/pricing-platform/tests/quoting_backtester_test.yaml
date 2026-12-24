@@ -1,0 +1,89 @@
+suite: The backtester reads the recorded market as itself and answers only the cockpit
+templates:
+  - templates/deployments.yaml
+  - templates/network-policies.yaml
+  - templates/quoting-backtester-identity.yaml
+  - templates/keycloak-desk-roles.yaml
+tests:
+  - it: reads the market history with its own identity, without messaging nor the silo
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: quoting-backtester }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: InternalServices__MarketHistoryGrpc, value: "dns:///market-history-recorder-grpc:8081" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: ServiceAuthentication__ClientId, value: quoting-backtester }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ServiceAuthentication__ClientSecret
+            valueFrom: { secretKeyRef: { name: RELEASE-NAME-quoting-backtester-identity, key: client-secret } }
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Messaging__Transport }
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Orleans__ClusterId }
+          any: true
+  - it: names no history when nothing records the market
+    template: templates/deployments.yaml
+    set:
+      services.marketHistoryRecorder.enabled: false
+    documentSelector: { path: metadata.name, value: quoting-backtester }
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: InternalServices__MarketHistoryGrpc }
+          any: true
+  - it: tells the gateway where it answers
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: gateway }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: services__quoting-backtester__http__0, value: "http://quoting-backtester:8080" }
+  - it: is reached by the cockpit gateway only and reaches the history and Keycloak
+    template: templates/network-policies.yaml
+    set:
+      services.gatewayClient.enabled: true
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value: [{ podSelector: { matchLabels: { app.kubernetes.io/name: gateway } } }]
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-quoting-backtester }
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: quoting-backtester } } }
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-market-history-recorder }
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: quoting-backtester } } }
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-keycloak }
+  - it: generates its secret once
+    template: templates/quoting-backtester-identity.yaml
+    documentSelector: { path: kind, value: ExternalSecret }
+    asserts:
+      - equal: { path: metadata.name, value: RELEASE-NAME-quoting-backtester-identity }
+      - equal: { path: spec.refreshPolicy, value: CreatedOnce }
+  - it: has its client created in the realm with that secret
+    template: templates/keycloak-desk-roles.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: QUOTING_BACKTESTER_CLIENT_SECRET
+            valueFrom: { secretKeyRef: { name: RELEASE-NAME-quoting-backtester-identity, key: client-secret } }
+  - it: leaves neither secret nor client behind when it is disabled
+    set:
+      services.quotingBacktester.enabled: false
+    asserts:
+      - hasDocuments: { count: 0 }
+        template: templates/quoting-backtester-identity.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: QUOTING_BACKTESTER_CLIENT_SECRET }
+          any: true
+        template: templates/keycloak-desk-roles.yaml

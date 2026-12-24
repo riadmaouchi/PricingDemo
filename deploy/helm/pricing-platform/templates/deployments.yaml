@@ -204,6 +204,10 @@ spec:
             - name: services__market-news-api__http__0
               value: {{ printf "http://%s:%v" $.Values.services.marketNewsApi.name $.Values.services.marketNewsApi.httpPort | quote }}
             {{- end }}
+            {{- if include "pricing-platform.backtesterRuns" $ }}
+            - name: services__quoting-backtester__http__0
+              value: {{ printf "http://%s:%v" $.Values.services.quotingBacktester.name $.Values.services.quotingBacktester.httpPort | quote }}
+            {{- end }}
             {{- if $offersAssistant }}
             - name: services__trader-agent-api__http__0
               value: {{ printf "http://%s:%v" $.Values.services.traderAgentApi.name $.Values.services.traderAgentApi.httpPort | quote }}
@@ -215,6 +219,25 @@ spec:
             {{- end }}
             {{- if $answersTraders }}
             {{- include "pricing-platform.traderAgentEnvironment" $ | nindent 12 }}
+            {{- end }}
+            {{- if eq $key "quotingBacktester" }}
+            {{- if include "pricing-platform.serviceEnabled" $.Values.services.marketHistoryRecorder }}
+            - name: InternalServices__MarketHistoryGrpc
+              value: {{ printf "dns:///%s-grpc:%v" $.Values.services.marketHistoryRecorder.name $.Values.services.marketHistoryRecorder.grpcPort | quote }}
+            {{- end }}
+            - name: ServiceAuthentication__TokenEndpoint
+              value: {{ include "pricing-platform.serviceTokenEndpoint" $ | quote }}
+            {{- if $entra }}
+            - name: ServiceAuthentication__Scope
+              value: {{ printf "api://%s/.default" (include "pricing-platform.entraSetting" (dict "root" $ "directory" "desk" "setting" "applicationId")) | quote }}
+            {{- end }}
+            - name: ServiceAuthentication__ClientId
+              value: {{ ternary $.Values.identity.entra.quotingBacktester.applicationId "quoting-backtester" $entra | quote }}
+            - name: ServiceAuthentication__ClientSecret
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Release.Name }}-quoting-backtester-identity
+                  key: client-secret
             {{- end }}
             {{- if eq $key "marketNewsApi" }}
             {{- include "pricing-platform.marketNewsEnvironment" $ | nindent 12 }}

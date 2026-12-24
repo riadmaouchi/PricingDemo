@@ -5,7 +5,7 @@
 {{- if include "pricing-platform.serviceEnabled" .Values.services.gatewayClient }}
 {{- $clientSite = printf "%s %s %s" .Values.services.gatewayClient.oidcClient.clientId (include "pricing-platform.clientSiteOrigin" .) .Values.services.gatewayClient.oidcClient.secretName }}
 {{- end }}
-{{- $reconciliationInputs := list (toString $feederSharesFeeds) $keycloakImage .Values.identity.realm .Values.identity.gatewayClientId .Values.identity.pricingEngineClientId (toString .Values.identity.developmentTraderAccount) (toString .Values.identity.loadTestTraders) $clientSite | join "\n" }}
+{{- $reconciliationInputs := list (toString $feederSharesFeeds) $keycloakImage .Values.identity.realm .Values.identity.gatewayClientId .Values.identity.pricingEngineClientId (toString .Values.identity.developmentTraderAccount) (toString .Values.identity.loadTestTraders) $clientSite (printf "backtester %s" (include "pricing-platform.backtesterRuns" .)) | join "\n" }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -62,6 +62,10 @@ spec:
             {{- if $feederSharesFeeds }}
             - name: MARKET_DATA_FEEDER_CLIENT_SECRET
               valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-market-data-feeder-identity, key: client-secret } }
+            {{- end }}
+            {{- if include "pricing-platform.backtesterRuns" . }}
+            - name: QUOTING_BACKTESTER_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-quoting-backtester-identity, key: client-secret } }
             {{- end }}
           resources:
             {{- include "pricing-platform.containerResources" (dict "resources" (dict "requests" (dict "cpu" "50m" "memory" "128Mi") "limits" (dict "memory" "384Mi")) "root" $) | nindent 12 }}

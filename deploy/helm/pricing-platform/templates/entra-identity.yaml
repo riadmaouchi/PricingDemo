@@ -11,6 +11,9 @@
 {{- if and (include "pricing-platform.serviceEnabled" $services.marketDataFeeder) $services.marketDataFeeder.sharing.enabled }}
 {{- $_ := set $secrets (printf "%s-market-data-feeder-identity" .Release.Name) (dict "client-secret" "marketDataFeeder") }}
 {{- end }}
+{{- if include "pricing-platform.backtesterRuns" . }}
+{{- $_ := set $secrets (printf "%s-quoting-backtester-identity" .Release.Name) (dict "client-secret" "quotingBacktester") }}
+{{- end }}
 {{- range $secret, $keys := $secrets }}
 ---
 apiVersion: external-secrets.io/v1

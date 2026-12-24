@@ -47,7 +47,7 @@ keycloak_admin create "client-scopes/${scope_id}/scope-mappings/realm" -r "${rea
 gateway_client="$(keycloak_admin get clients -r "${realm}" -q clientId="${gateway_client_id}" --fields id --format csv --noquotes)"
 keycloak_admin update "clients/${gateway_client}/default-client-scopes/${scope_id}" -r "${realm}" >/dev/null
 
-api_scopes=(positions.read:positions-api request-history.read:request-history-api request-history.read-own:request-history-api market-history.read:market-history-recorder trader-agent.ask:trader-agent-api market-news.read:market-news-api)
+api_scopes=(positions.read:positions-api request-history.read:request-history-api request-history.read-own:request-history-api market-history.read:market-history-recorder trader-agent.ask:trader-agent-api market-news.read:market-news-api backtests.run:quoting-backtester)
 engine_scopes=(market-history.read)
 engine_client="$(keycloak_admin get clients -r "${realm}" -q clientId="${engine_client_id}" --fields id --format csv --noquotes)"
 for api_scope in "${api_scopes[@]}"; do
@@ -94,20 +94,29 @@ if [[ -z "${desk_assistant}" ]]; then
 fi
 keycloak_admin update "clients/${desk_assistant}/default-client-scopes/${model_context_scope_id}" -r "${realm}" >/dev/null
 
-if [[ -n "${MARKET_DATA_FEEDER_CLIENT_SECRET:-}" ]]; then
-  feeder_client="$(keycloak_admin get clients -r "${realm}" -q clientId=market-data-feeder --fields id --format csv --noquotes)"
-  if [[ -z "${feeder_client}" ]]; then
-    feeder_client="$(keycloak_admin create clients -r "${realm}" -s clientId=market-data-feeder -s name="Market data feeder" \
+reconcile_service_client() {
+  local client_id="$1" client_name="$2" client_secret="$3" granted_scope="$4" service_client granted_scope_id
+  service_client="$(keycloak_admin get clients -r "${realm}" -q clientId="${client_id}" --fields id --format csv --noquotes)"
+  if [[ -z "${service_client}" ]]; then
+    service_client="$(keycloak_admin create clients -r "${realm}" -s clientId="${client_id}" -s name="${client_name}" \
       -s publicClient=false -s serviceAccountsEnabled=true -s standardFlowEnabled=false -s directAccessGrantsEnabled=false \
-      -s implicitFlowEnabled=false -s "secret=${MARKET_DATA_FEEDER_CLIENT_SECRET}" -i)"
-    echo "client market-data-feeder created"
+      -s implicitFlowEnabled=false -s "secret=${client_secret}" -i)"
+    echo "client ${client_id} created"
   else
-    keycloak_admin update "clients/${feeder_client}" -r "${realm}" -s "secret=${MARKET_DATA_FEEDER_CLIENT_SECRET}" >/dev/null
+    keycloak_admin update "clients/${service_client}" -r "${realm}" -s "secret=${client_secret}" >/dev/null
   fi
-  instruments_read_scope="$(keycloak_admin get client-scopes -r "${realm}" --fields id,name --format csv --noquotes | grep ',instruments.read$' | cut -d, -f1 || true)"
-  if [[ -n "${instruments_read_scope}" ]]; then
-    keycloak_admin update "clients/${feeder_client}/default-client-scopes/${instruments_read_scope}" -r "${realm}" >/dev/null
+  granted_scope_id="$(keycloak_admin get client-scopes -r "${realm}" --fields id,name --format csv --noquotes | grep ",${granted_scope}$" | cut -d, -f1 || true)"
+  if [[ -n "${granted_scope_id}" ]]; then
+    keycloak_admin update "clients/${service_client}/default-client-scopes/${granted_scope_id}" -r "${realm}" >/dev/null
   fi
+}
+
+if [[ -n "${MARKET_DATA_FEEDER_CLIENT_SECRET:-}" ]]; then
+  reconcile_service_client market-data-feeder "Market data feeder" "${MARKET_DATA_FEEDER_CLIENT_SECRET}" instruments.read
+fi
+
+if [[ -n "${QUOTING_BACKTESTER_CLIENT_SECRET:-}" ]]; then
+  reconcile_service_client quoting-backtester "Quoting backtester" "${QUOTING_BACKTESTER_CLIENT_SECRET}" market-history.read
 fi
 
 if [[ -n "${CLIENT_SITE_CLIENT_SECRET:-}" ]]; then
@@ -126,7 +135,7 @@ if [[ -n "${CLIENT_SITE_CLIENT_SECRET:-}" ]]; then
   for default_scope in $(keycloak_admin get "clients/${gateway_client}/default-client-scopes" -r "${realm}" --fields id --format csv --noquotes); do
     keycloak_admin update "clients/${client_site}/default-client-scopes/${default_scope}" -r "${realm}" >/dev/null
   done
-  for optional_scope in $(keycloak_admin get "clients/${gateway_client}/optional-client-scopes" -r "${realm}" --fields id,name --format csv --noquotes | grep -v -E ',(positions\.read|request-history\.read|trader-agent\.ask|market-news\.read)$' | cut -d, -f1); do
+  for optional_scope in $(keycloak_admin get "clients/${gateway_client}/optional-client-scopes" -r "${realm}" --fields id,name --format csv --noquotes | grep -v -E ',(positions\.read|request-history\.read|trader-agent\.ask|market-news\.read|backtests\.run)$' | cut -d, -f1); do
     keycloak_admin update "clients/${client_site}/optional-client-scopes/${optional_scope}" -r "${realm}" >/dev/null
   done
 fi

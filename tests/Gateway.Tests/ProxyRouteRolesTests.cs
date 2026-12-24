@@ -6,7 +6,7 @@ namespace Gateway.Tests;
 public sealed class ProxyRouteRolesTests
 {
     private static readonly string[] Reads = ["GET", "HEAD"];
-    private static readonly string[] DeskOnlyClusters = ["positions-api", "request-history-api", "trader-agent-api", "market-news-api"];
+    private static readonly string[] DeskOnlyClusters = ["positions-api", "request-history-api", "trader-agent-api", "market-news-api", "quoting-backtester"];
 
     private sealed record ProxyRoute(string ClusterId, string? AuthorizationPolicy, IReadOnlyList<string> Methods);
 
@@ -38,7 +38,7 @@ public sealed class ProxyRouteRolesTests
     }
 
     [Fact]
-    public void The_desk_positions_its_assistant_its_news_and_its_request_history_are_for_traders_only_except_reading_ones_own_requests()
+    public void The_desk_positions_its_assistant_its_news_its_backtests_and_its_request_history_are_for_traders_only_except_reading_ones_own_requests()
     {
         var deskOnly = Routes().Where(route => DeskOnlyClusters.Contains(route.ClusterId)).ToArray();
 

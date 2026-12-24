@@ -527,4 +527,7 @@ releases:
           managedServer:
             host: {{ $azureName }}.postgres.database.azure.com
             administratorSecret: azure-postgresql-administrator
+        services:
+          marketDataFeeder:
+            enabled: {{ not (.Values | get "azurePremisesLink" false) }}
       {{- end }}

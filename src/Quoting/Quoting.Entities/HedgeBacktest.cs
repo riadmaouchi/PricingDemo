@@ -13,15 +13,19 @@ public sealed record HedgeBacktestReport(
     decimal? SlippageAgainstArrival,
     decimal? SlippageAgainstTimeWeightedPrice,
     decimal? SlippageAgainstVolumeWeightedPrice,
-    IReadOnlyList<RemainingHedge> Remaining);
+    IReadOnlyList<RemainingHedge> Remaining,
+    decimal PeriodTradedVolume = 0m);
 
 public static class HedgeBacktest
 {
-    public static HedgeBacktestReport Run(SlicingSchedule schedule, IReadOnlyList<MarketSample> market, TimeSpan sliceInterval)
+    public static readonly TimeSpan TradedSecondDelay = TimeSpan.FromSeconds(3);
+
+    public static HedgeBacktestReport Run(SlicingSchedule schedule, IReadOnlyList<MarketSample> market, TimeSpan sliceInterval, IReadOnlyList<MarketSample>? tradedSeconds = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(sliceInterval, TimeSpan.Zero);
         var inTimeOrder = market.OrderBy(sample => sample.At).ToList();
-        if (HedgeOrder.RefusalOf(schedule, schedule.StartsAt) is { } refusal)
+        var tradedInTimeOrder = (tradedSeconds ?? []).OrderBy(second => second.At).ToList();
+        if (HedgeOrder.RefusalOf(schedule, schedule.StartsAt, IsVolumeFollowed(schedule, tradedInTimeOrder)) is { } refusal)
         {
             return new HedgeBacktestReport(refusal, null, 0m, null, null, null, null, null, null, null, []);
         }
@@ -29,13 +33,22 @@ public static class HedgeBacktest
         var arrivalPrice = PriceAt(inTimeOrder, schedule.StartsAt);
         var order = new HedgeOrder(schedule, arrivalPrice);
         var remaining = new List<RemainingHedge>();
+        var tradedDuringThePeriod = tradedInTimeOrder.Where(second => second.At >= schedule.StartsAt && second.At < schedule.EndsAt).ToList();
+        var secondsSeen = 0;
+        var volumeSinceLastSlice = 0m;
         for (var now = schedule.StartsAt; !order.IsOver && now <= schedule.EndsAt + HedgeOrder.ClosingWindow + sliceInterval; now += sliceInterval)
         {
             var price = PriceAt(inTimeOrder, now);
-            var units = order.SliceAt(now, price);
+            for (; secondsSeen < tradedDuringThePeriod.Count && tradedDuringThePeriod[secondsSeen].At + TradedSecondDelay <= now; secondsSeen++)
+            {
+                volumeSinceLastSlice += tradedDuringThePeriod[secondsSeen].Volume;
+            }
+
+            var units = order.SliceAt(now, price, volumeSinceLastSlice);
             if (units > 0m && price is { } fillPrice)
             {
                 order.RecordFill(units, fillPrice);
+                volumeSinceLastSlice = 0m;
             }
 
             remaining.Add(new RemainingHedge(now, schedule.Units - order.Filled));
@@ -43,7 +56,7 @@ public static class HedgeBacktest
 
         var period = inTimeOrder.Where(sample => sample.At >= schedule.StartsAt && sample.At <= schedule.EndsAt).ToList();
         var timeWeighted = ExecutionBenchmark.TimeWeightedPrice(period);
-        var volumeWeighted = ExecutionBenchmark.VolumeWeightedPrice(period);
+        var volumeWeighted = ExecutionBenchmark.VolumeWeightedPrice(tradedDuringThePeriod);
         return new HedgeBacktestReport(
             null,
             order.State,
@@ -55,8 +68,13 @@ public static class HedgeBacktest
             SlippageAgainst(schedule.Side, order.AveragePrice, arrivalPrice),
             SlippageAgainst(schedule.Side, order.AveragePrice, timeWeighted),
             SlippageAgainst(schedule.Side, order.AveragePrice, volumeWeighted),
-            remaining);
+            remaining,
+            tradedDuringThePeriod.Sum(second => second.Volume));
     }
+
+    private static bool IsVolumeFollowed(SlicingSchedule schedule, List<MarketSample> tradedInTimeOrder) =>
+        schedule.Strategy == SlicingStrategy.Pov
+        && tradedInTimeOrder.Exists(second => second.At >= schedule.StartsAt - HedgeOrder.TradedVolumeLookBack && second.At < schedule.StartsAt);
 
     private static decimal? PriceAt(List<MarketSample> inTimeOrder, DateTimeOffset now) =>
         inTimeOrder.LastOrDefault(sample => sample.At <= now) is { Price: > 0m } quoted ? quoted.Price : null;

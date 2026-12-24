@@ -2,4 +2,8 @@ platformNamespace: pricing
 gatewayClassName: eg
 meshMutualTls: false
 gatewayServiceType: LoadBalancer
+gatewayPrivateLink:
+  name: ""
+  resourceGroup: ""
+  subnet: privateLinkServices
 proxyResources: {}

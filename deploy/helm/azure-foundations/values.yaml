@@ -43,3 +43,15 @@ managedRedis:
 
 keyVault:
   readerServiceAccount: key-vault-reader
+
+frontDoor:
+  enabled: false
+  hosts: {}
+  firewallMode: Prevention
+  requestsPerMinutePerAddress: 6000
+  managedRuleSets:
+    - ruleSetType: Microsoft_DefaultRuleSet
+      ruleSetVersion: "2.1"
+      ruleSetAction: Block
+    - ruleSetType: Microsoft_BotManagerRuleSet
+      ruleSetVersion: "1.1"

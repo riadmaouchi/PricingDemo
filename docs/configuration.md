@@ -138,6 +138,24 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 
 Limits are held per pod, a deliberate approximation ([decision 0005](decisions/0005-rate-limits-per-pod.md)).
 
+## Trader agent
+
+The assistant of [decision 0033](decisions/0033-one-trader-agent-per-trader-in-our-own-host.md). The settings exist; no service hosts them yet, so nothing calls a model.
+
+| Key | Default | Effect |
+|---|---|---|
+| `TraderAgent:Enabled` | `false` | Turns the assistant on; it then needs a Foundry resource |
+| `TraderAgent:FoundryResource` | none | Name of the Microsoft Foundry resource (`https://<name>.services.ai.azure.com`) |
+| `TraderAgent:FoundryApiKey` | none | Key of that resource, from a secret; without one the pod signs in with its Azure identity |
+| `TraderAgent:Model` | `claude-opus-5-5` | Name of the Claude deployment; a deployment hosted on Azure, as decision 0033 requires |
+| `TraderAgent:RefusalFallbackModel` | `claude-opus-4-8` | Deployment that answers when the model declines a question, needed in the same resource; empty turns the fallback off |
+| `TraderAgent:Effort` | `Medium` | `Low`, `Medium`, `High` or `ExtraHigh` |
+| `TraderAgent:MostOutputTokensPerModelCall` | `32000` | Longest output of one model call, thinking included |
+| `TraderAgent:DailyTokensPerTrader` | `500000` | Tokens a trader spends in one UTC day, cached ones included; read before each model call, so the last call may pass it |
+| `TraderAgent:MostModelCallsPerQuestion` | `12` | Model calls one question may take |
+| `TraderAgent:LongestAnswer` | `00:03:00` | An answer is stopped after this time |
+| `TraderAgent:ConversationRetention` | `30.00:00:00` | How long a conversation is kept in `desk-state`, 30 days at most |
+
 ## Feature flags (OpenFeature with flagd)
 
 Flags live in [`deploy/flagd/flagd.json`](../deploy/flagd/flagd.json), mounted into flagd under Aspire and in Kubernetes. They change at runtime without a redeployment.
@@ -248,6 +266,21 @@ Three steps stay manual on the first deployment:
 3. Give the gateway a certificate from a public authority (`clusterIssuer`): Front Door checks its name and refuses a self-signed one. The issuer must prove the domain through DNS, since nothing reaches the cluster over HTTP any more.
 
 Private Link origins exist only in some regions, those with availability zones: check `AZURE_LOCATION` against [the list of Microsoft](https://learn.microsoft.com/en-us/azure/frontdoor/private-link). Routes are never cached, because [Front Door refuses WebSockets on a cached route](https://learn.microsoft.com/en-us/azure/frontdoor/standard-premium/websocket); it also closes a WebSocket idle for five minutes and may cut one after two hours, so the desk reconnects.
+
+### Azure monitoring
+
+`azureMonitoring: true`, next to `azureFoundations: true`, keeps the telemetry in Azure Monitor (chart `azure-monitoring`). Rendered and checked, never applied.
+
+- **Metrics**: Prometheus stays in the cluster, evaluates the alert rules and feeds Grafana as elsewhere, and [writes every sample to an Azure Monitor workspace](https://learn.microsoft.com/en-us/azure/azure-monitor/metrics/prometheus-remote-write) with its own managed identity, which may only publish.
+- **Traces and logs**: the collectors send them to Application Insights, backed by a Log Analytics workspace; Loki and Tempo are not installed, so Grafana shows metrics only and traces are read in the Azure portal.
+
+| Variable or key | Content |
+|---|---|
+| `AZURE_METRICS_INGESTION_URL` | Where Prometheus writes: `<endpoint>/dataCollectionRules/<immutable-id>/streams/Microsoft-PrometheusMetrics/api/v1/write?api-version=2023-04-24` |
+| `AZURE_METRICS_WRITER_CLIENT_ID` | Client id of the managed identity Prometheus writes with |
+| `logRetentionDays`, `dailyLogQuotaGB` | 30 days, 5 GB a day; Azure drops the logs of the day beyond the quota |
+
+Both variables exist only once Azure has created the resources, so the first deployment runs without them and Prometheus writes nothing to Azure. The operator then publishes their values in the `monitoring` namespace: `azure-metrics-endpoint` (`endpoint`), `azure-metrics-rule` (`immutable-id`) and `azure-metrics-writer` (`client-id`). Set both and deploy again; one without the other stops the render.
 
 ## Azure cluster
 

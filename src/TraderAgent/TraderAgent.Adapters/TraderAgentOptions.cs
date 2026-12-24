@@ -1,0 +1,42 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.AI;
+using TraderAgent.Entities;
+using TraderAgent.UseCases;
+
+namespace TraderAgent.Adapters;
+
+public sealed class TraderAgentOptions
+{
+    public const string Section = "TraderAgent";
+
+    public bool Enabled { get; set; }
+
+    public string FoundryResource { get; set; } = "";
+
+    public string? FoundryApiKey { get; set; }
+
+    [Required]
+    public string Model { get; set; } = "claude-opus-5-5";
+
+    public string? RefusalFallbackModel { get; set; } = "claude-opus-4-8";
+
+    [AllowedValues(ReasoningEffort.Low, ReasoningEffort.Medium, ReasoningEffort.High, ReasoningEffort.ExtraHigh)]
+    public ReasoningEffort Effort { get; set; } = ReasoningEffort.Medium;
+
+    [Range(1_024, 128_000)]
+    public int MostOutputTokensPerModelCall { get; set; } = 32_000;
+
+    [Range(1L, long.MaxValue)]
+    public long DailyTokensPerTrader { get; set; } = 500_000;
+
+    [Range(1, 40)]
+    public int MostModelCallsPerQuestion { get; set; } = 12;
+
+    [Range(typeof(TimeSpan), "00:00:10", "00:15:00")]
+    public TimeSpan LongestAnswer { get; set; } = TimeSpan.FromMinutes(3);
+
+    [Range(typeof(TimeSpan), "1.00:00:00", "30.00:00:00")]
+    public TimeSpan ConversationRetention { get; set; } = TimeSpan.FromDays(30);
+
+    public TraderAgentLimits ToLimits() => new(new DailyTokenCeiling(DailyTokensPerTrader), MostModelCallsPerQuestion, LongestAnswer);
+}

@@ -2,7 +2,7 @@
 
 ## Observability
 
-Every service exports logs, traces and metrics over OTLP. Under Aspire they reach the Aspire dashboard. In Kubernetes the OpenTelemetry collector sends them to Prometheus (native OTLP ingestion), Tempo and Loki, and Grafana links the three: from a trace to its logs, from logs to their trace. On the workstation monitoring is off by default and turned on with `mise run platform:monitoring on`, which no longer fits next to the full platform (see the pitfall of 15 December 2026): monitoring chart upgrades are proven by CI and validated on staging; logs and traces stay off there (`logsAndTraces: false`).
+Every service exports logs, traces and metrics over OTLP. Under Aspire they reach the Aspire dashboard. In Kubernetes the OpenTelemetry collector sends them to Prometheus (native OTLP ingestion), Tempo and Loki, and Grafana links the three: from a trace to its logs, from logs to their trace. On the workstation monitoring is off by default and turned on with `mise run platform:monitoring on`, which no longer fits next to the full platform (see the pitfall of 15 December 2026): monitoring chart upgrades are proven by CI and validated on staging; logs and traces stay off there (`logsAndTraces: false`). On Azure, traces and logs go to Application Insights instead of Tempo and Loki, and Prometheus copies its metrics to Azure Monitor ([configuration](configuration.md#azure-monitoring)).
 
 ```mermaid
 flowchart LR
@@ -26,6 +26,7 @@ flowchart LR
 | `Gateway.Streaming` | Open trader streams, snapshot and delta messages, option values sent |
 | `Gateway.Desk` | `desk.web_vitals` histogram (LCP, INP, CLS, FCP, TTFB by rating) |
 | `Messaging` | Publications and consumption, `messaging.redeliveries`, `messaging.dead_letters` |
+| `TraderAgent` | `desk.agent.tokens` by trader, model and kind (`input`, `cached-input`, `output`, `unreported-output` for an answer whose end never came) |
 | `Microsoft.Orleans` | Grain activations, messages |
 
 ### Dashboards (folder *Pricing platform*)

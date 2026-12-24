@@ -5,12 +5,12 @@ const k3sServerCommand =
 
 export const containerRuntimeLog = "/var/lib/rancher/k3s/agent/containerd/containerd.log";
 
-export function k3sServerWithContainerRuntimeWarnings(log = containerRuntimeLog, server = k3sServerCommand): string {
+export function k3sServerWithContainerRuntimeWarnings(log = containerRuntimeLog, server = `exec ${k3sServerCommand}`): string {
   return [
     `mkdir -p "$(dirname ${log})"`,
     `touch ${log}`,
     `(tail -n +1 -F ${log} | awk '/level=(warning|error|fatal)/ { print "containerd: " $0; fflush() }') &`,
-    `exec ${server}`,
+    server,
   ].join("\n");
 }
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { chmodSync, closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, it } from "node:test";
@@ -47,17 +48,26 @@ describe("platform install", () => {
     assert.ok(!calls.includes("install"));
   });
 
-  it("shows the warnings and errors of the container runtime beside the server, whose exit it keeps", () => {
+  it("shows the warnings and errors of the container runtime beside the server, whose exit it keeps", async () => {
     const directory = mkdtempSync(join(tmpdir(), "container-runtime-"));
     const log = join(directory, "containerd", "containerd.log");
-    const lines = ['level=info msg="pulled"', 'level=warning msg="slow"', 'level=error msg="RunPodSandbox failed"'];
-    const server = `sh -c 'printf "%s\\n" ${lines.map((line) => JSON.stringify(line)).join(" ")} >> ${log}; sleep 3; pkill -f ${log}; exit 7'`;
+    const printed = join(directory, "printed");
+    const lines = ["level=info pulled", "level=warning slow", "level=error RunPodSandbox failed"];
+    const server = [
+      `printf '%s\\n' ${lines.map((line) => `'${line}'`).join(" ")} >> ${log}`,
+      `attempt=0; until grep -q RunPodSandbox ${printed} || [ $attempt -ge 100 ]; do attempt=$((attempt + 1)); sleep 0.1; done`,
+      "exit 7",
+    ].join("\n");
+    const output = openSync(printed, "w");
+    const cluster = spawn("sh", ["-c", k3sServerWithContainerRuntimeWarnings(log, server)], { detached: true, stdio: ["ignore", output, "ignore"] });
     try {
-      const run = spawnSync("sh", ["-c", k3sServerWithContainerRuntimeWarnings(log, server)], { encoding: "utf8", timeout: 20_000 });
+      const [status] = await once(cluster, "exit");
 
-      assert.deepEqual(run.stdout.trim().split("\n"), ['containerd: level=warning msg="slow"', 'containerd: level=error msg="RunPodSandbox failed"']);
-      assert.equal(run.status, 7);
+      assert.equal(status, 7);
+      assert.deepEqual(readFileSync(printed, "utf8").trim().split("\n"), ["containerd: level=warning slow", "containerd: level=error RunPodSandbox failed"]);
     } finally {
+      process.kill(-(cluster.pid ?? 0), "SIGKILL");
+      closeSync(output);
       rmSync(directory, { recursive: true, force: true });
     }
   });

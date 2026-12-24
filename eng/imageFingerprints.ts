@@ -16,6 +16,7 @@ export const dotnetImages = [
   { repository: "pricing-silo", valuesKey: "pricingSilo", project: "src/Pricing/Pricing.Silo" },
   { repository: "trader-agent-api", valuesKey: "traderAgentApi", project: "src/TraderAgent/TraderAgent.Api" },
   { repository: "market-news-api", valuesKey: "marketNewsApi", project: "src/MarketNews/MarketNews.Api" },
+  { repository: "quoting-backtester", valuesKey: "quotingBacktester", project: "src/Quoting/Quoting.Backtester" },
   { repository: "gateway", valuesKey: "gateway", project: "src/Gateway/Gateway" },
 ];
 export const directoryImages = [

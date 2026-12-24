@@ -177,6 +177,9 @@ identity:
     marketDataFeeder:
       applicationId: ""
       clientSecretName: entra-market-data-feeder-client-secret
+    quotingBacktester:
+      applicationId: ""
+      clientSecretName: entra-quoting-backtester-client-secret
   realm: pricing
   gatewayClientId: pricing-gateway
   pricingEngineClientId: pricing-engine
@@ -482,6 +485,17 @@ services:
     migrationDatabaseSecret: marketNewsMigrationSecretName
     connectionName: market-news-db
     database: market-news
+    resources:
+      requests: { cpu: 50m, memory: 192Mi }
+      limits: { memory: 384Mi }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 4, cpuUtilization: 70 }
+  quotingBacktester:
+    enabled: true
+    name: quoting-backtester
+    repository: quoting-backtester
+    withoutMessaging: true
+    replicas: 2
+    httpPort: 8080
     resources:
       requests: { cpu: 50m, memory: 192Mi }
       limits: { memory: 384Mi }

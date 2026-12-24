@@ -13,5 +13,6 @@
 
 **Consequences.**
 - `Quoting` gains its use cases (`CompareHedges`) and adapters (`RecordedMarketBenchmarks`, moved out of the grains, which still use it for the benchmark and the volume profile of live orders).
-- The service is not deployed yet. Once it is, the MCP tool reads it and `HedgeBacktestGrain` leaves the silo.
+- The service has its own identity, granted `market-history.read` only; the cockpit reaches it through the gateway (`/api/backtests`, traders only, scope `backtests.run`).
+- The MCP tool will read it, then `HedgeBacktestGrain` leaves the silo.
 - The time weighted price of a period is computed on one sample per second instead of every tick.

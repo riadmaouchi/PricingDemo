@@ -60,3 +60,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0054](0054-the-market-history-is-archived-in-parquet.md) | The market history is archived and replayed in Parquet | Accepted |
 | [0055](0055-venue-trades-are-published-as-traded-volume-per-second.md) | Venue trades are published as traded volume per second | Accepted |
 | [0056](0056-the-desktop-cockpit-is-a-tauri-shell-around-the-web-cockpit.md) | The desktop cockpit is a Tauri shell around the web cockpit | Accepted |
+| [0057](0057-a-recorded-day-is-replayed-through-the-pricing-entities.md) | A recorded day is replayed through the pricing entities, not through the grains | Accepted |

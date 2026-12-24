@@ -24,11 +24,14 @@ describe("quote request hooks", () => {
       "accept",
       "acceptPart",
       "cancel",
+      "describeParentOrders",
       "requestStrategy",
       "requestStream",
+      "startParentOrder",
       "watchStream",
     ]);
     expect(Object.keys(desk.result.current)).toContain("haltQuoting");
     expect(Object.keys(desk.result.current)).not.toContain("requestStream");
+    expect(Object.keys(desk.result.current)).not.toContain("startParentOrder");
   });
 });

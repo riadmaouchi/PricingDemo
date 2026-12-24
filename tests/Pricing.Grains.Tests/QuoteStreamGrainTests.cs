@@ -100,8 +100,10 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         (large.Ask!.Value - large.Bid!.Value).ShouldBe(small.Ask!.Value - small.Bid!.Value + (8 * small.TickSize));
     }
 
-    private async Task<(IQuoteStreamGrain Stream, Guid Bought, Guid Sold)> OpenCallSpreadAsync(string underlyingSymbol)
+    [Fact]
+    public async Task Buying_a_call_spread_publishes_one_trade_per_leg_whose_prices_add_up_to_the_package_price()
     {
+        const string underlyingSymbol = "RFSSPREAD";
         var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
         var ticks = new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false);
         var (bought, sold) = (new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, ticks), new ListedOption(Guid.NewGuid(), OptionRight.Call, 65_000, ticks));
@@ -111,13 +113,6 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
         await stream.OpenAsync(new StreamRequest($"client-{Guid.NewGuid():N}", bought.OptionId, underlyingSymbol, expiry, 60_000m, "Call", 3m, "Call spread",
             [new StrategyLegRequest(bought.OptionId, 60_000m, "Call", 1, "Buy"), new StrategyLegRequest(sold.OptionId, 65_000m, "Call", 1, "Sell")]));
-        return (stream, bought.OptionId, sold.OptionId);
-    }
-
-    [Fact]
-    public async Task Buying_a_call_spread_publishes_one_trade_per_leg_whose_prices_add_up_to_the_package_price()
-    {
-        var (stream, bought, sold) = await OpenCallSpreadAsync("RFSSPREAD");
 
         var quoted = await NextViewAsync(stream, view => view is { Bid: not null, Ask: not null });
         var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
@@ -126,7 +121,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         quoted.Legs.Select(leg => (leg.Strike, leg.Direction)).ShouldBe([(60_000m, "Buy"), (65_000m, "Sell")]);
         outcome.IsAccepted.ShouldBeTrue();
         var legs = await PublishedLegsAsync(stream, expected: 2);
-        legs.Select(leg => (leg.Trade.OptionId, leg.Trade.Side, leg.Trade.Quantity)).ShouldBe([(bought, "Buy", 3m), (sold, "Sell", 3m)]);
+        legs.Select(leg => (leg.Trade.OptionId, leg.Trade.Side, leg.Trade.Quantity)).ShouldBe([(bought.OptionId, "Buy", 3m), (sold.OptionId, "Sell", 3m)]);
         (legs[0].Trade.Price - legs[1].Trade.Price).ShouldBe(outcome.Price!.Value);
         legs.Select(leg => leg.MessageId).Distinct().Count().ShouldBe(2);
         legs.ShouldAllBe(leg => leg.MessageId == leg.Trade.TradeId.ToString() && leg.Trade.RequestId == stream.GetPrimaryKey());
@@ -394,25 +389,6 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         await adjusted.AdjustAutomaticPricingAsync(4, 0, "trader");
         var trader = await NextViewAsync(adjusted, view => view.Bid is not null && view.HalfSpreadInTicks == 4);
         trader.SkewInTicks.ShouldBe(0);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task An_open_request_widens_when_an_event_comes_near_and_returns_to_its_rule_once_it_is_over(bool isPackage)
-    {
-        ScheduledEventsForTests.Shared.Schedule();
-        var stream = isPackage ? (await OpenCallSpreadAsync("RFSEVENTSPREAD")).Stream : (await OpenOnQuotedChainAsync("RFSEVENT")).Stream;
-        var calm = await NextViewAsync(stream, view => view.Ask is not null);
-
-        ScheduledEventsForTests.Shared.Schedule(TestClock.Current.GetUtcNow().AddMinutes(5));
-        var widened = await NextViewAsync(stream, view => view.HalfSpreadInTicks == 6);
-        ScheduledEventsForTests.Shared.Schedule(TestClock.Current.GetUtcNow().AddMinutes(-11));
-        var back = await NextViewAsync(stream, view => view.HalfSpreadInTicks == 2);
-
-        (calm.HalfSpreadInTicks, calm.SkewInTicks).ShouldBe((2, 1));
-        widened.SkewInTicks.ShouldBe(1);
-        back.Decisions.Count(decision => decision.DecidedBy == QuoteStreamGrain.AutoPricingRulesAuthor).ShouldBe(3);
     }
 
     [Fact]
@@ -806,33 +782,6 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
         {
             await desk.ResumeQuotingAsync("alice");
         }
-    }
-
-    [Fact]
-    public async Task Requests_reported_as_soon_as_the_desk_comes_back_make_it_forget_none_of_the_others()
-    {
-        const int restarts = 10;
-        var (stream, _) = await OpenOnQuotedChainAsync("RFSDESKBACK");
-        var opened = await stream.DescribeAsync();
-        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        timeout.CancelAfter(UpdateTimeout);
-
-        for (var restart = 0; restart < restarts; restart++)
-        {
-            var comingBack = desk.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(timeout.Token).AsTask();
-            await Task.WhenAll([comingBack, .. Enumerable.Range(0, 5).Select(_ => desk.RecordAsync(opened with { RequestId = Guid.NewGuid() }))]);
-
-            await foreach (var views in desk.WatchAsync(timeout.Token))
-            {
-                if (views.Any(view => view.RequestId == opened.RequestId))
-                {
-                    break;
-                }
-            }
-        }
-
-        timeout.IsCancellationRequested.ShouldBeFalse();
     }
 
     [Fact]

@@ -61,7 +61,7 @@ public sealed class EconomicEventScheduleTests
         }
     }
 
-    private async Task<ListScheduledEventsRequest> AskedAgainAfterAsync(CalendarAnswering calendar, int number, TimeSpan delay)
+    private async Task AskedAgainAfterAsync(CalendarAnswering calendar, int number, TimeSpan delay)
     {
         var request = calendar.RequestAsync(number);
         while (!request.IsCompleted)
@@ -70,7 +70,7 @@ public sealed class EconomicEventScheduleTests
             await Task.WhenAny(request, Task.Delay(TimeSpan.FromMilliseconds(20), TestClock.Current, TestContext.Current.CancellationToken));
         }
 
-        return await request;
+        await request;
     }
 
     [Fact]

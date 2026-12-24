@@ -1,0 +1,348 @@
+{
+ "retCode": 0,
+ "retMsg": "OK",
+ "result": {
+  "list": [
+   {
+    "title": "Update on the Restoration of BRL Services",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Upgrades"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/update-on-the-restoration-of-brl-services--art9bab9e73e959/",
+    "dateTimestamp": 1797595200000,
+    "startDateTimestamp": 1797595200000,
+    "endDateTimestamp": 0,
+    "publishTime": 1797601671000
+   },
+   {
+    "title": "Bybit to Support MANTRA (MANTRA) Network Upgrade (Dec 24, 2026)",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Upgrades",
+     "Crypto Deposit"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-to-support-mantra-mantra-network-upgrade-dec-24-2026--artaff3ffaef66d/",
+    "dateTimestamp": 1798067485000,
+    "startDateTimestamp": 0,
+    "endDateTimestamp": 0,
+    "publishTime": 1798038841000
+   },
+   {
+    "title": "Crypto Loans Upgrade: Manage Multiple Positions In One Place",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Crypto Loans",
+     "Institutions"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/crypto-loans-upgrade-manage-multiple-positions-in-one-place--artef1bb8a168a0/",
+    "dateTimestamp": 1797984000000,
+    "startDateTimestamp": 1797984000000,
+    "endDateTimestamp": 1798675200000,
+    "publishTime": 1798020000000
+   },
+   {
+    "title": "Bybit to Support Verona (VERONA) v35.0.1 Network Upgrade",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Upgrades",
+     "Crypto Deposit"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-to-support-verona-verona-v35-0-1-network-upgrade--artc9ba2eda88f7/",
+    "dateTimestamp": 1797959474000,
+    "startDateTimestamp": 0,
+    "endDateTimestamp": 0,
+    "publishTime": 1797930709000
+   },
+   {
+    "title": "Risk limit adjustment for selected Perpetual Contracts NVDUSDT(Dec 24, 2026)",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/risk-limit-adjustment-for-selected-perpetual-contracts-nvdusdt-dec-24-2026--arta817572db9a4/",
+    "dateTimestamp": 1797842388000,
+    "startDateTimestamp": 1797842388000,
+    "endDateTimestamp": 1797842388000,
+    "publishTime": 1797842701000
+   },
+   {
+    "title": "Bybit Lite Loan: USDT Borrowing Limit Increased To 10,000 USDT",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Institutions",
+     "Loan"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-lite-loan-usdt-borrowing-limit-increased-to-10-000-usdt--artac0008def97a/",
+    "dateTimestamp": 1797811200000,
+    "startDateTimestamp": 1797811200000,
+    "endDateTimestamp": 1801353600000,
+    "publishTime": 1797952189000
+   },
+   {
+    "title": "Bybit to Support DYDX (DYDX) v9.11.1 Network Upgrade",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Upgrades",
+     "Crypto Deposit"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-to-support-dydx-dydx-v9-11-1-network-upgrade--art520f2fb5ac59/",
+    "dateTimestamp": 1797615174000,
+    "startDateTimestamp": 0,
+    "endDateTimestamp": 0,
+    "publishTime": 1797586819000
+   },
+   {
+    "title": "Bybit to Support Zilliqa (ZIL) v0.24.0 Network Upgrade",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Upgrades",
+     "Crypto Deposit"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-to-support-zilliqa-zil-v0-24-0-network-upgrade--art0d17a5f90f13/",
+    "dateTimestamp": 1797611911000,
+    "startDateTimestamp": 0,
+    "endDateTimestamp": 0,
+    "publishTime": 1797584755000
+   },
+   {
+    "title": "Bybit to Support Injective (INJ) v1.21.1 Network Upgrade",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Upgrades",
+     "Crypto Deposit"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-to-support-injective-inj-v1-21-1-network-upgrade--art81d2af1c5885/",
+    "dateTimestamp": 1797505833000,
+    "startDateTimestamp": 0,
+    "endDateTimestamp": 0,
+    "publishTime": 1797477160000
+   },
+   {
+    "title": "Bybit to Support Zigchain (ZIG) v6.3.0 Network Upgrade",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Upgrades",
+     "Crypto Deposit"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-to-support-zigchain-zig-v6-3-0-network-upgrade--artda897bb6fd5a/",
+    "dateTimestamp": 1797444334000,
+    "startDateTimestamp": 0,
+    "endDateTimestamp": 0,
+    "publishTime": 1797415721000
+   },
+   {
+    "title": "[Important] Updates To XAUT, USDe, and USD1 Collateral Ratios ",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Institutions",
+     "VIP"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/important-updates-to-xaut-usde-and-usd1-collateral-ratios--art52f4cb4f9396/",
+    "dateTimestamp": 1797379200000,
+    "startDateTimestamp": 1797379200000,
+    "endDateTimestamp": 1801353600000,
+    "publishTime": 1797415200000
+   },
+   {
+    "title": "Bybit to Support Arc (ARC) v0.9.0 Network Upgrade",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Upgrades",
+     "Crypto Deposit"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-to-support-arc-arc-v0-9-0-network-upgrade--artf837a4a4af2a/",
+    "dateTimestamp": 1797334200000,
+    "startDateTimestamp": 0,
+    "endDateTimestamp": 0,
+    "publishTime": 1797305932000
+   },
+   {
+    "title": "Changes to Funding Rate Limits for EWYUSDT, EWTUSDT, ARTYSTOCKUSDT Perpetual Contracts",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/changes-to-funding-rate-limits-for-ewyusdt-ewtusdt-artystockusdt-perpetual-contracts--artacbaf6fcd6f3/",
+    "dateTimestamp": 1797275486000,
+    "startDateTimestamp": 0,
+    "endDateTimestamp": 0,
+    "publishTime": 1797261803000
+   },
+   {
+    "title": "Bybit to Support Polygon (POL) v2.13.0 Network Upgrade",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Upgrades",
+     "Crypto Deposit"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-to-support-polygon-pol-v2-13-0-network-upgrade--art67aebcfb0006/",
+    "dateTimestamp": 1797265155000,
+    "startDateTimestamp": 0,
+    "endDateTimestamp": 0,
+    "publishTime": 1797236481000
+   },
+   {
+    "title": "Bybit to Support DYDX (DYDX) v9.10.0 Network Upgrade",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Upgrades",
+     "Crypto Deposit"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-to-support-dydx-dydx-v9-10-0-network-upgrade--art0a6badc1cc07/",
+    "dateTimestamp": 1797261648000,
+    "startDateTimestamp": 0,
+    "endDateTimestamp": 0,
+    "publishTime": 1797232965000
+   },
+   {
+    "title": "Maintenance Update: Temporary Unavailability of BRL-Related Services",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Upgrades"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/indisponibilidade-temporaria-de-servicos-relacionados-ao-brl--artf14eff19ea72/",
+    "dateTimestamp": 1797246000000,
+    "startDateTimestamp": 1797246000000,
+    "endDateTimestamp": 0,
+    "publishTime": 1797259081000
+   },
+   {
+    "title": "Risk limit adjustment for selected Perpetual Contracts EWYUSDT,EWTUSDT...(Dec 14, 2026)",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/risk-limit-adjustment-for-selected-perpetual-contracts-ewyusdt-ewtusdt-dec-14-2026--art1964fed78994/",
+    "dateTimestamp": 1797233955000,
+    "startDateTimestamp": 1797233955000,
+    "endDateTimestamp": 1797233955000,
+    "publishTime": 1797235063000
+   },
+   {
+    "title": "[Important] Margin Trading Position Tier Updates on Dec 18, 2026",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Institutions"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/important-margin-trading-position-tier-updates-on-dec-18-2026--art9c9ed9a0c770/",
+    "dateTimestamp": 1797206400000,
+    "startDateTimestamp": 1797206400000,
+    "endDateTimestamp": 1798675200000,
+    "publishTime": 1797242400000
+   },
+   {
+    "title": "UTA Loans: Borrowing Limits Updated for 18 Coins",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Institutions",
+     "VIP"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/uta-loans-borrowing-limits-updated-for-18-coins--art065b8da8023a/",
+    "dateTimestamp": 1797206400000,
+    "startDateTimestamp": 1797206400000,
+    "endDateTimestamp": 1798675200000,
+    "publishTime": 1797242400000
+   },
+   {
+    "title": "Bybit to Support NEAR Protocol (NEAR) v2.15.0 Network Upgrade",
+    "description": "",
+    "type": {
+     "key": "maintenance_updates",
+     "title": "Maintenance Updates"
+    },
+    "tags": [
+     "Upgrades",
+     "Crypto Deposit"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-to-support-near-protocol-near-v2-15-0-network-upgrade--art3d24fa6e0d04/",
+    "dateTimestamp": 1797206098000,
+    "startDateTimestamp": 0,
+    "endDateTimestamp": 0,
+    "publishTime": 1797177470000
+   }
+  ],
+  "total": 1061
+ },
+ "retExtInfo": {},
+ "time": 1798100889420
+}

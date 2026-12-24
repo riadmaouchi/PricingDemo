@@ -21,7 +21,7 @@ public sealed class EconomicAnalysisReleases(HttpClient httpClient) : IEconomicE
     public IReadOnlyList<EconomicEventKind> Kinds { get; } = [.. KindByRelease.Values];
 
     public Task<IReadOnlyList<EconomicEvent>?> AnnouncedEventsAsync(CancellationToken cancellationToken) =>
-        EconomicSourceResponses.ReadOrNothingAsync(
+        NewsSourceResponses.ReadOrNothingAsync(
             async () => EventsIn(await httpClient.GetStringAsync("API/signup/release_dates.json", cancellationToken)),
             cancellationToken);
 

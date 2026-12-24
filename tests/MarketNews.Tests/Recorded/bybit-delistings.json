@@ -1,0 +1,373 @@
+{
+ "retCode": 0,
+ "retMsg": "OK",
+ "result": {
+  "list": [
+   {
+    "title": "Bybit to Delist 2 Trading Pair(s) on Dec 31, 2026",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Delistings",
+     "Institutions",
+     "VIP"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-to-delist-2-trading-pair-s-on-dec-31-2026--artdd1d1c188a61/",
+    "dateTimestamp": 1798025952000,
+    "startDateTimestamp": 1798025952000,
+    "endDateTimestamp": 1798025952000,
+    "publishTime": 1798099203000
+   },
+   {
+    "title": "Bybit to Delist 2 Token(s) on Dec 31, 2026",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Delistings",
+     "Institutions",
+     "VIP"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-to-delist-2-token-s-on-dec-31-2026--art127f381e87c4/",
+    "dateTimestamp": 1798025677000,
+    "startDateTimestamp": 1798025677000,
+    "endDateTimestamp": 1798025677000,
+    "publishTime": 1798099203000
+   },
+   {
+    "title": "Delisting of FLEXUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-flexusdt-perpetual-contract--art9a2c0214bd41/",
+    "dateTimestamp": 1798019899000,
+    "startDateTimestamp": 1798019899000,
+    "endDateTimestamp": 1798019899000,
+    "publishTime": 1798019954000
+   },
+   {
+    "title": "Delisting of NESAUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-nesausdt-perpetual-contract--artc584263b34e4/",
+    "dateTimestamp": 1797933665000,
+    "startDateTimestamp": 1797933665000,
+    "endDateTimestamp": 1797933665000,
+    "publishTime": 1797933726000
+   },
+   {
+    "title": "Delisting of MOVRUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-movrusdt-perpetual-contract--artb671785622e6/",
+    "dateTimestamp": 1797933663000,
+    "startDateTimestamp": 1797933663000,
+    "endDateTimestamp": 1797933663000,
+    "publishTime": 1797933721000
+   },
+   {
+    "title": "Delisting of HEIUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-heiusdt-perpetual-contract--arte0e94adf41fe/",
+    "dateTimestamp": 1797933653000,
+    "startDateTimestamp": 1797933653000,
+    "endDateTimestamp": 1797933653000,
+    "publishTime": 1797933717000
+   },
+   {
+    "title": "Delisting of BOBAUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-bobausdt-perpetual-contract--art0ef3c035117a/",
+    "dateTimestamp": 1797933649000,
+    "startDateTimestamp": 1797933649000,
+    "endDateTimestamp": 1797933649000,
+    "publishTime": 1797933702000
+   },
+   {
+    "title": "Notice of PNUT Delisting",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Delistings",
+     "Institutions",
+     "VIP"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/notice-of-pnut-delisting--artd7568f75fb51/",
+    "dateTimestamp": 1797552000000,
+    "startDateTimestamp": 1797552000000,
+    "endDateTimestamp": 1801353600000,
+    "publishTime": 1797591600000
+   },
+   {
+    "title": "Delisting of AIOZUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-aiozusdt-perpetual-contract--artad578c8a2a09/",
+    "dateTimestamp": 1797497112000,
+    "startDateTimestamp": 1797497112000,
+    "endDateTimestamp": 1797497112000,
+    "publishTime": 1797497263000
+   },
+   {
+    "title": "Delisting of SOPHUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-sophusdt-perpetual-contract--art3ec4b1438325/",
+    "dateTimestamp": 1797497110000,
+    "startDateTimestamp": 1797497110000,
+    "endDateTimestamp": 1797497110000,
+    "publishTime": 1797497223000
+   },
+   {
+    "title": "Delisting of RESOLVUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-resolvusdt-perpetual-contract--art2320195a7f5b/",
+    "dateTimestamp": 1797497096000,
+    "startDateTimestamp": 1797497096000,
+    "endDateTimestamp": 1797497096000,
+    "publishTime": 1797497217000
+   },
+   {
+    "title": "Delisting of SOSOUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-sosousdt-perpetual-contract--art72bc4f4d1035/",
+    "dateTimestamp": 1797497094000,
+    "startDateTimestamp": 1797497094000,
+    "endDateTimestamp": 1797497094000,
+    "publishTime": 1797497213000
+   },
+   {
+    "title": "Delisting of AEONUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-aeonusdt-perpetual-contract--artcd37e65b4e07/",
+    "dateTimestamp": 1797497092000,
+    "startDateTimestamp": 1797497092000,
+    "endDateTimestamp": 1797497092000,
+    "publishTime": 1797497208000
+   },
+   {
+    "title": "Delisting of LYNUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-lynusdt-perpetual-contract--art04ce647aac67/",
+    "dateTimestamp": 1797427791000,
+    "startDateTimestamp": 1797427791000,
+    "endDateTimestamp": 1797427791000,
+    "publishTime": 1797427824000
+   },
+   {
+    "title": "Delisting of PNUTUSDT, PNUTPERP USDC Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-pnutusdt-perpetual-contract--arteeba965f7836/",
+    "dateTimestamp": 1797411784000,
+    "startDateTimestamp": 1797411784000,
+    "endDateTimestamp": 1797411784000,
+    "publishTime": 1797412277000
+   },
+   {
+    "title": "Discontinuation of H, HNT, RECALL, POPCAT  as Collateral and Lending Asset",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Margin Trading",
+     "Delistings",
+     "VIP",
+     "Institutions",
+     "Bybit Savings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/discontinuation-of-h-hnt-recall-popcat-as-collateral-and-lending-asset--art2450718a2198/",
+    "dateTimestamp": 1797331537000,
+    "startDateTimestamp": 1797331537000,
+    "endDateTimestamp": 1797331537000,
+    "publishTime": 1797332403000
+   },
+   {
+    "title": "Bybit to Delist 4 Token(s) on Dec 23, 2026",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Delistings",
+     "Institutions",
+     "VIP"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/bybit-to-delist-4-token-s-on-dec-23-2026--art4a45e4ca63db/",
+    "dateTimestamp": 1797328332000,
+    "startDateTimestamp": 1797328332000,
+    "endDateTimestamp": 1797328332000,
+    "publishTime": 1797408003000
+   },
+   {
+    "title": "Delisting of PUFFERUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-pufferusdt-perpetual-contract--art2f147b834baa/",
+    "dateTimestamp": 1796806887000,
+    "startDateTimestamp": 1796806887000,
+    "endDateTimestamp": 1796806887000,
+    "publishTime": 1796807051000
+   },
+   {
+    "title": "Delisting of CTCUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-ctcusdt-perpetual-contract--arte6362dea115a/",
+    "dateTimestamp": 1796806885000,
+    "startDateTimestamp": 1796806885000,
+    "endDateTimestamp": 1796806885000,
+    "publishTime": 1796807059000
+   },
+   {
+    "title": "Delisting of GUNUSDT Perpetual Contract",
+    "description": "",
+    "type": {
+     "key": "delistings",
+     "title": "Delistings"
+    },
+    "tags": [
+     "Derivatives",
+     "Institutions",
+     "Delistings"
+    ],
+    "url": "https://announcements.bybit.com/en-US/article/delisting-of-gunusdt-perpetual-contract--art1eddb24994b7/",
+    "dateTimestamp": 1796806884000,
+    "startDateTimestamp": 1796806884000,
+    "endDateTimestamp": 1796806884000,
+    "publishTime": 1796807063000
+   }
+  ],
+  "total": 532
+ },
+ "retExtInfo": {},
+ "time": 1798100889419
+}

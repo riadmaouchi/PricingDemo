@@ -17,7 +17,10 @@
 - **An economic event is a kind, an instant and a source** (`EconomicEvent`), never a text of the source: the desk writes its name in the language of the trader.
 - **Times.** The Federal Reserve decides at 14:00 in Washington on the last day of a meeting and speaks at 14:30; inflation and employment come out at 08:30. The sources do not give these times, so they are written in the code, and converted with NodaTime, which carries the time zones our images do not have.
 - **A source replaces what it announced itself** (`RefreshEconomicCalendar`): a moved date leaves no trace, and any replica may do it. A source that does not answer, or announces nothing ahead, changes nothing.
-- **What is missing is named.** A source not read for two days makes its kinds unavailable (`EconomicCalendar.UnavailableKinds`), so an empty calendar is never taken for a quiet week. Without a FRED key, inflation and employment are named that way.
+- **A venue announcement has a kind read from its title** (`VenueAnnouncement`): maintenance, incident, delisting or contract change. Anything else (rewards, new coins, network upgrades) is left out. It is known by the identifier of the venue, or by the page it links to, so reading it again never adds it twice.
+- **An announcement concerns the underlyings its title names**; a maintenance or an incident concerns them all.
+- **A link is kept only on the site of its venue**, over HTTPS.
+- **What is missing is named.** A source not read for two days makes its kinds unavailable (`EconomicCalendar.UnavailableKinds`), a venue not read for an hour is named too (`VenueNews.UnavailableVenues`), so an empty calendar is never taken for a quiet week. Without a FRED key, inflation and employment are named that way.
 - **No news changes a price by itself.** Widening prices around an event will be a choice of the trader, off by default.
 - **Texts received from venues are data**: shown as plain text, and read by the assistant as data, never as instructions.
 
@@ -26,4 +29,7 @@
 - A meeting about strategy only, such as the one of [26 and 27 October 2027](https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm), gives no decision and is left out.
 - An unscheduled meeting, or a release moved to another hour, is not known in advance.
 - The FRED reading follows its documentation and has not been called with a real key yet. Its terms ask for a notice next to the data, which the news view will show.
-- Venue announcements, the service with its database, the display and the reading of the assistant come next, in that order.
+- A title that uses none of the known words is missed: the rule is a list of words, checked on recorded answers.
+- The hours of a maintenance stay in its title. OKX also publishes them as data (`system/status`), not read yet.
+- Binance is not read: its announcements were not checked.
+- The service with its database, the display and the reading of the assistant come next, in that order.

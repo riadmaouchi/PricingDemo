@@ -47,7 +47,7 @@ keycloak_admin create "client-scopes/${scope_id}/scope-mappings/realm" -r "${rea
 gateway_client="$(keycloak_admin get clients -r "${realm}" -q clientId="${gateway_client_id}" --fields id --format csv --noquotes)"
 keycloak_admin update "clients/${gateway_client}/default-client-scopes/${scope_id}" -r "${realm}" >/dev/null
 
-api_scopes=(positions.read:positions-api request-history.read:request-history-api request-history.read-own:request-history-api market-history.read:market-history-recorder trader-agent.ask:trader-agent-api)
+api_scopes=(positions.read:positions-api request-history.read:request-history-api request-history.read-own:request-history-api market-history.read:market-history-recorder trader-agent.ask:trader-agent-api market-news.read:market-news-api)
 engine_scopes=(market-history.read)
 engine_client="$(keycloak_admin get clients -r "${realm}" -q clientId="${engine_client_id}" --fields id --format csv --noquotes)"
 for api_scope in "${api_scopes[@]}"; do
@@ -126,7 +126,7 @@ if [[ -n "${CLIENT_SITE_CLIENT_SECRET:-}" ]]; then
   for default_scope in $(keycloak_admin get "clients/${gateway_client}/default-client-scopes" -r "${realm}" --fields id --format csv --noquotes); do
     keycloak_admin update "clients/${client_site}/default-client-scopes/${default_scope}" -r "${realm}" >/dev/null
   done
-  for optional_scope in $(keycloak_admin get "clients/${gateway_client}/optional-client-scopes" -r "${realm}" --fields id,name --format csv --noquotes | grep -v -E ',(positions\.read|request-history\.read|trader-agent\.ask)$' | cut -d, -f1); do
+  for optional_scope in $(keycloak_admin get "clients/${gateway_client}/optional-client-scopes" -r "${realm}" --fields id,name --format csv --noquotes | grep -v -E ',(positions\.read|request-history\.read|trader-agent\.ask|market-news\.read)$' | cut -d, -f1); do
     keycloak_admin update "clients/${client_site}/optional-client-scopes/${optional_scope}" -r "${realm}" >/dev/null
   done
 fi

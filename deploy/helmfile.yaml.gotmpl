@@ -539,6 +539,9 @@ releases:
           managedServer:
             host: {{ $azureName }}.postgres.database.azure.com
             administratorSecret: azure-postgresql-administrator
+        marketNews:
+          secretStore: azure-key-vault
+          fredKeyName: {{ env "FRED_KEY_VAULT_SECRET" | default "" | quote }}
         services:
           marketDataFeeder:
             enabled: {{ not (.Values | get "azurePremisesLink" false) }}

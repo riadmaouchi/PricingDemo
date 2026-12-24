@@ -107,6 +107,19 @@ app.kubernetes.io/instance: {{ .release }}
   value: {{ $agent.dailyTokensPerTrader | int64 | quote }}
 {{- end }}
 
+{{- define "pricing-platform.fredKeySecret" -}}
+{{- .Values.marketNews.fredKeySecret | default (printf "%s-market-news-fred" .Release.Name) }}
+{{- end }}
+
+{{- define "pricing-platform.marketNewsEnvironment" -}}
+- name: MarketNews__FredApiKey
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "pricing-platform.fredKeySecret" . }}
+      key: api-key
+      optional: true
+{{- end }}
+
 {{- define "pricing-platform.orleansEnvironment" -}}
 - name: Orleans__ClusterId
   value: {{ .Release.Name }}-pricing
@@ -218,6 +231,7 @@ https://login.microsoftonline.com/{{ include "pricing-platform.entraSetting" (di
 {{- if include "pricing-platform.serviceEnabled" .Values.services.pricingParametersApi }}{{ $databases = append $databases "pricing-parameters" }}{{ end }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.positionsApi }}{{ $databases = append $databases "positions" }}{{ end }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.requestHistoryApi }}{{ $databases = append $databases "request-history" }}{{ end }}
+{{- if include "pricing-platform.serviceEnabled" .Values.services.marketNewsApi }}{{ $databases = append $databases "market-news" }}{{ end }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.marketHistoryRecorder }}{{ $databases = append $databases "market-history" }}{{ end }}
 {{- toJson $databases }}
 {{- end }}

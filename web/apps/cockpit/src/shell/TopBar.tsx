@@ -11,6 +11,7 @@ export type DeskView =
   | "positions"
   | "sheets"
   | "parameters"
+  | "news"
   | "markets"
   | "instruments";
 
@@ -21,6 +22,7 @@ export const allDeskViews: readonly DeskView[] = [
   "positions",
   "sheets",
   "parameters",
+  "news",
   "markets",
   "instruments",
 ];
@@ -31,6 +33,7 @@ export const traderOnlyViews: readonly DeskView[] = [
   "positions",
   "sheets",
   "parameters",
+  "news",
 ];
 
 type TopBarProps = {
@@ -41,29 +44,20 @@ type TopBarProps = {
   chainSlot?: (element: HTMLDivElement | null) => void;
 };
 
-export const deskViewOptions: {
-  view: DeskView;
-  label:
-    | "topBar.chainView"
-    | "topBar.tradesView"
-    | "topBar.quoteRequestsView"
-    | "topBar.positionsView"
-    | "topBar.sheetsView"
-    | "topBar.parametersView"
-    | "topBar.marketsView"
-    | "topBar.referentialView"
-    | "topBar.workspacesView";
-}[] = [
-  { view: "chain", label: "topBar.chainView" },
-  { view: "workspaces", label: "topBar.workspacesView" },
-  { view: "trades", label: "topBar.tradesView" },
-  { view: "quoteRequests", label: "topBar.quoteRequestsView" },
-  { view: "positions", label: "topBar.positionsView" },
-  { view: "sheets", label: "topBar.sheetsView" },
-  { view: "parameters", label: "topBar.parametersView" },
-  { view: "markets", label: "topBar.marketsView" },
-  { view: "instruments", label: "topBar.referentialView" },
-];
+export const deskViewOptions = (
+  [
+    "chain",
+    "workspaces",
+    "trades",
+    "quoteRequests",
+    "positions",
+    "sheets",
+    "parameters",
+    "news",
+    "markets",
+    "instruments",
+  ] as const satisfies readonly DeskView[]
+).map((view) => ({ view, label: `deskViews.${view}` as const }));
 
 export function TopBar({
   traderName,

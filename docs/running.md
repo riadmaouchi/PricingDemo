@@ -108,7 +108,7 @@ The value reaches every service through the AppHost; application code never chan
 
 `mise run dev:simulated` (`--Market:Simulated=true`) runs the platform on a simulated market and reaches no venue: Instruments lists the chains of the simulated venue (`Catalogs:Simulated:Enabled`), the feeders publish its simulated spot and option quotes (`MarketData:Sources` = `Simulated`), and calibration reads fixed volatilities and rate (`MarketSources:Simulated:Enabled`: BTC 55 %, ETH 70 %, rate 4 %). The same day always lists the same BTC and ETH chains, and the simulated spot is a function of the instant: it wanders around 60,000 (BTC) and 3,000 (ETH), typically by a quarter of a percent and within 3 %, so the strike at the money is the same from one run to the next, and the two feeders of a pair publish the same quote for the same instant. End-to-end tests choose the first expiry at least three days ahead (`chooseTheTestExpiry`) instead of a calendar date.
 
-On the workstation cluster, `testingTools.enabled: true` in the values of the environment deploys one read-only pgweb per database (`pgweb-instruments`, `pgweb-pricing-parameters`, `pgweb-positions`, `pgweb-request-history`), connected with the owner secret of its CloudNativePG cluster and admitted by the network policy of that database only; open one with `kubectl -n pricing port-forward svc/pgweb-positions 8081` and `http://localhost:8081`. The same switch deploys RedisInsight with both Valkeys already declared (`orleans-membership`, `desk-state`; `kubectl -n pricing port-forward svc/redisinsight 5540`) and, when the platform runs Redpanda, Redpanda Console on the broker (`svc/redpanda-console 8080`); each is admitted by the network policy of its store only. NATS keeps `nats-box` (`nats.natsBox.enabled`), since every NATS client needs its own user. Off by default, never in staging nor production.
+On the workstation cluster, `testingTools.enabled: true` in the values of the environment deploys one read-only pgweb per database (`pgweb-instruments`, `pgweb-pricing-parameters`, `pgweb-positions`, `pgweb-request-history`, `pgweb-market-news`), connected with the owner secret of its CloudNativePG cluster and admitted by the network policy of that database only; open one with `kubectl -n pricing port-forward svc/pgweb-positions 8081` and `http://localhost:8081`. The same switch deploys RedisInsight with both Valkeys already declared (`orleans-membership`, `desk-state`; `kubectl -n pricing port-forward svc/redisinsight 5540`) and, when the platform runs Redpanda, Redpanda Console on the broker (`svc/redpanda-console 8080`); each is admitted by the network policy of its store only. NATS keeps `nats-box` (`nats.natsBox.enabled`), since every NATS client needs its own user. Off by default, never in staging nor production.
 
 The local desk is served over HTTPS with the Aspire development certificate: Safari refuses `Secure` and `__Host-` cookies on `http://localhost`.
 
@@ -275,6 +275,7 @@ The gateway serves a read-only MCP endpoint at `https://pricing.localtest.me:844
 | OpenAPI Pricing parameters | `api/pricing-parameters-api.json` |
 | OpenAPI Positions | `api/positions-api.json` |
 | OpenAPI Request history | `api/request-history-api.json` |
+| OpenAPI Market news | `api/market-news-api.json` |
 | OpenAPI Trader agent (off by default) | `api/trader-agent-api.json` |
 | gRPC Instruments | `src/Instruments/Instruments.Contracts/Protos/pricing/instruments/v1/` |
 | gRPC Pricing parameters | `src/PricingParameters/PricingParameters.Contracts/Protos/pricing/pricing_parameters/v1/` |
@@ -295,9 +296,10 @@ The gateway serves a read-only MCP endpoint at `https://pricing.localtest.me:844
 | `POST` | `/v1/underlying-pricing-parameters/calibrations` | `pricing-parameters.write` |
 | `GET` | `/v1/positions` | `positions.read` |
 | `GET` | `/v1/requests` | `request-history.read` |
+| `GET` | `/v1/economic-events`, `/v1/venue-announcements` | `market-news.read` |
 | `GET` | `/v1/requests/mine` (a client's own requests, without the desk's decisions) | `request-history.read-own` |
 
-Through the gateway they are reached under `/api/instruments/…`, `/api/pricing-parameters/…`, `/api/positions/…` and `/api/request-history/…` with the session cookie and the `X-CSRF: 1` header; every route that changes something, and positions and request history, require the `trader` desk role, except `/api/request-history/mine`, which a `client` reads.
+Through the gateway they are reached under `/api/instruments/…`, `/api/pricing-parameters/…`, `/api/positions/…`, `/api/request-history/…` and `/api/market-news/…` with the session cookie and the `X-CSRF: 1` header; every route that changes something, and positions, request history and market news, require the `trader` desk role, except `/api/request-history/mine`, which a `client` reads.
 
 ### Hubs
 

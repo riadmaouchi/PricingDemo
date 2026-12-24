@@ -200,6 +200,10 @@ spec:
               value: http://positions-api:8080
             - name: services__request-history-api__http__0
               value: http://request-history-api:8080
+            {{- if include "pricing-platform.serviceEnabled" $.Values.services.marketNewsApi }}
+            - name: services__market-news-api__http__0
+              value: {{ printf "http://%s:%v" $.Values.services.marketNewsApi.name $.Values.services.marketNewsApi.httpPort | quote }}
+            {{- end }}
             {{- if $offersAssistant }}
             - name: services__trader-agent-api__http__0
               value: {{ printf "http://%s:%v" $.Values.services.traderAgentApi.name $.Values.services.traderAgentApi.httpPort | quote }}
@@ -211,6 +215,9 @@ spec:
             {{- end }}
             {{- if $answersTraders }}
             {{- include "pricing-platform.traderAgentEnvironment" $ | nindent 12 }}
+            {{- end }}
+            {{- if eq $key "marketNewsApi" }}
+            {{- include "pricing-platform.marketNewsEnvironment" $ | nindent 12 }}
             {{- end }}
             {{- if $service.databaseSecret }}
             - name: ConnectionStrings__{{ $service.connectionName }}

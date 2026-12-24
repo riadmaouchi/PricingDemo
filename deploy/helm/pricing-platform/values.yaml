@@ -188,7 +188,7 @@ postgres:
     host: ""
     administrator: platform_owner
     administratorSecret: ""
-    databases: [instruments, positions, pricing-parameters, request-history]
+    databases: [instruments, market-news, positions, pricing-parameters, request-history]
     clientImage: postgres:18-alpine
     resources:
       requests: { cpu: 50m, memory: 64Mi }
@@ -226,6 +226,8 @@ postgres:
   positionsMigrationSecretName: ""
   requestHistoryConnectionSecretName: ""
   requestHistoryMigrationSecretName: ""
+  marketNewsConnectionSecretName: ""
+  marketNewsMigrationSecretName: ""
   marketHistoryConnectionSecretName: ""
   marketHistoryMigrationSecretName: ""
   marketHistory:
@@ -468,6 +470,22 @@ services:
       maxReplicas: 4
       cpuUtilization: 70
       backlog: { stream: QUOTING_REQUESTS_SETTLED, topic: quoting.requests-settled, consumer: request-history, messagesPerReplica: 500 }
+  marketNewsApi:
+    enabled: true
+    name: market-news-api
+    repository: market-news-api
+    withoutMessaging: true
+    replicas: 2
+    httpPort: 8080
+    migrateDatabase: true
+    databaseSecret: marketNewsConnectionSecretName
+    migrationDatabaseSecret: marketNewsMigrationSecretName
+    connectionName: market-news-db
+    database: market-news
+    resources:
+      requests: { cpu: 50m, memory: 192Mi }
+      limits: { memory: 384Mi }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 4, cpuUtilization: 70 }
   marketHistoryRecorder:
     enabled: true
     name: market-history-recorder
@@ -590,6 +608,10 @@ traderAgent:
   credentialsSecret: ""
   secretStore: ""
   apiKeyName: foundry-api-key
+marketNews:
+  fredKeySecret: ""
+  secretStore: ""
+  fredKeyName: ""
 quoting:
   traderAbsenceTimeout: "00:02:00"
   traderAbsenceWarning: "00:00:30"

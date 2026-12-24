@@ -14,8 +14,8 @@ describe("sheet of the keyboard shortcuts", () => {
     expect(lines).toEqual([
       [i18next.t("palette.shortcuts.palette"), i18next.t("palette.shortcuts.paletteKeys")],
       [i18next.t("palette.shortcuts.sheet"), "?"],
-      [i18next.t("topBar.chainView"), "G C"],
-      [i18next.t("topBar.positionsView"), "G P"],
+      [i18next.t("deskViews.chain"), "G C"],
+      [i18next.t("deskViews.positions"), "G P"],
     ]);
     expect(within(sheet).getByText(i18next.t("palette.shortcuts.hint"))).toBeInTheDocument();
   });

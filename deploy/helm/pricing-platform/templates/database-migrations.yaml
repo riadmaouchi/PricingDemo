@@ -58,7 +58,9 @@ spec:
             {{- end }}
             - name: ConnectionStrings__{{ $service.connectionName }}
               value: "Host=$(DATABASE_HOST);Port=5432;Database=$(DATABASE_NAME);Username=$(DATABASE_OWNER);Password=$(DATABASE_OWNER_PASSWORD);SSL Mode=Require"
+            {{- if not $service.withoutMessaging }}
             {{- include "pricing-platform.messagingEnvironment" (dict "root" $ "client" $service.name) | nindent 12 }}
+            {{- end }}
             {{- range $name := keys $settings | sortAlpha }}
             - name: {{ $name }}
               value: {{ get $settings $name | toString | quote }}

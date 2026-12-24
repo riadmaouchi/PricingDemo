@@ -1,6 +1,6 @@
 const millisecondsPerDay = 86_400_000;
 
-function expiryCutoffOf(expiryDate: string): number {
+export function expiryCutoffOf(expiryDate: string): number {
   return Date.parse(`${expiryDate}T08:00:00Z`);
 }
 
@@ -43,13 +43,6 @@ export function nearestTradingExpiry(expiries: readonly string[], nowUnixMillise
   return expiries.find((expiryDate) => isStillTrading(expiryDate, nowUnixMilliseconds)) ?? expiries[0];
 }
 
-const frenchExpiryFormatter = new Intl.DateTimeFormat("fr-FR", {
-  day: "2-digit",
-  month: "short",
-  year: "2-digit",
-  timeZone: "UTC",
-});
-
-export function describeExpiry(expiryDate: string, formatter: Intl.DateTimeFormat = frenchExpiryFormatter): string {
+export function describeExpiry(expiryDate: string, formatter: Intl.DateTimeFormat): string {
   return formatter.format(new Date(`${expiryDate}T00:00:00Z`));
 }

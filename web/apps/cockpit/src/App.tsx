@@ -18,6 +18,12 @@ const RiskStrip = lazy(() => import("./quotes/RiskStrip").then((module) => ({ de
 const MarketsView = lazy(() =>
   import("@pricing/desk-kit/desk/MarketsView").then((module) => ({ default: module.MarketsView })),
 );
+const MarketNewsView = lazy(() =>
+  import("./news/MarketNewsView").then((module) => ({ default: module.MarketNewsView })),
+);
+const NextEventBanner = lazy(() =>
+  import("./news/NextEventBanner").then((module) => ({ default: module.NextEventBanner })),
+);
 const DeskParentOrders = lazy(() =>
   import("./quotes/DeskParentOrders").then((module) => ({ default: module.DeskParentOrders })),
 );
@@ -38,6 +44,8 @@ const cockpitViewOf: FullWidthViewOf = (view, board, underlyingSymbol, openChain
       return <PricingSheetView />;
     case "parameters":
       return <ParametersAndMarksView onOpenChain={openChain} />;
+    case "news":
+      return <MarketNewsView underlyingSymbol={underlyingSymbol} />;
     case "markets":
       return <MarketsView underlyingSymbol={underlyingSymbol} />;
     default:
@@ -54,7 +62,12 @@ function firstViewOf(user: SignedInTrader) {
 }
 
 function riskStripOf(user: SignedInTrader) {
-  return canMakePrices(user) ? <RiskStrip /> : null;
+  return canMakePrices(user) ? (
+    <>
+      <NextEventBanner />
+      <RiskStrip />
+    </>
+  ) : null;
 }
 
 function pricingParametersOf(underlyingSymbol: string, expiryDate: string) {

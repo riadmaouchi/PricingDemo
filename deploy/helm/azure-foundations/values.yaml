@@ -33,6 +33,7 @@ postgresql:
   geoRedundantBackup: Disabled
   databases:
     - instruments
+    - market_news
     - positions
     - pricing_parameters
     - request_history

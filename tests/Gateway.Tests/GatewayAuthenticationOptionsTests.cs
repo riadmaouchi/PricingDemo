@@ -18,6 +18,7 @@ public sealed class GatewayAuthenticationOptionsTests
             "positions.read",
             "request-history.read", "request-history.read-own",
             "trader-agent.ask",
+            "market-news.read",
         ]);
     }
 
@@ -31,6 +32,7 @@ public sealed class GatewayAuthenticationOptionsTests
         ScopesMissingFrom(ChartRealm).ShouldBe(["request-history.read-own"]);
         Reconciliation.ShouldContain(" request-history.read-own:request-history-api");
         Reconciliation.ShouldContain(" trader-agent.ask:trader-agent-api");
+        Reconciliation.ShouldContain(" market-news.read:market-news-api");
     }
 
     private static string DevelopmentRealm => File.ReadAllText(Path.Combine(Repository.FullName, "deploy", "keycloak", "pricing-realm.json"));

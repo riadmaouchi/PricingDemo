@@ -21,6 +21,7 @@ services:
   pricingParametersApi: { enabled: false }
   positionsApi: { enabled: false }
   requestHistoryApi: { enabled: false }
+  marketNewsApi: { enabled: false }
   marketHistoryRecorder: { enabled: false }
   pricingSilo: { enabled: false }
   gateway: { enabled: false }

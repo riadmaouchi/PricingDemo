@@ -83,11 +83,11 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
           value: true
-  - it: creates the roles of the four databases of the managed server
+  - it: creates the roles of the five databases of the managed server
     set:
       continuousDelivery.argoCd: true
     asserts:
-      - hasDocuments: { count: 5 }
+      - hasDocuments: { count: 6 }
   - it: creates no role when every database runs in the cluster
     set:
       postgres.managedServer.host: ""

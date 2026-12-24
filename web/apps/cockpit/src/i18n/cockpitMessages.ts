@@ -22,6 +22,8 @@ const cockpitMessageTree = {
       describe_requests: { fr: "les demandes", en: "the requests" },
       describe_request_pricing: { fr: "le prix d'une demande", en: "the pricing of a request" },
       describe_desk: { fr: "l'état du desk", en: "the state of the desk" },
+      describe_economic_calendar: { fr: "le calendrier économique", en: "the economic calendar" },
+      describe_venue_announcements: { fr: "les annonces des plateformes", en: "the announcements of the venues" },
     },
     endings: {
       CutShort: { fr: "La réponse a été coupée avant la fin.", en: "The answer was cut before its end." },

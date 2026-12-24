@@ -164,6 +164,26 @@ tests:
         documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-desk-state }
       - contains: *reached
         documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-keycloak }
+  - it: reads the market news with the token of the trader
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: services__market-news-api__http__0, value: "http://market-news-api:8080" }
+        template: templates/deployments.yaml
+        documentSelector: { path: metadata.name, value: trader-agent-api }
+      - contains: *reached
+        template: templates/network-policies.yaml
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-market-news-api }
+  - it: names no market news while that service is off
+    template: templates/deployments.yaml
+    set:
+      services.marketNewsApi.enabled: false
+    documentSelector: { path: metadata.name, value: trader-agent-api }
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: services__market-news-api__http__0 }
+          any: true
   - it: never reaches the broker
     template: templates/broker-and-database-network-policies.yaml
     documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-nats }

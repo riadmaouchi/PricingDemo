@@ -9,20 +9,20 @@ namespace Pricing.Grains.Tests;
 public sealed class QuoteStreamEventWideningTests(PricingClusterFixture fixture)
 {
     private static readonly TimeSpan UpdateTimeout = TimeSpan.FromSeconds(15);
+    private static readonly ListedOption Lower = CallAt(60_000);
+    private static readonly ListedOption Upper = CallAt(65_000);
 
     private async Task<IQuoteStreamGrain> OpenAsync(string underlyingSymbol, bool isPackage)
     {
         var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
-        var lower = CallAt(60_000);
-        var upper = CallAt(65_000);
-        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, expiry), [lower, upper], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, expiry), [Lower, Upper], OptionChain.DefaultExpiryCutoff));
         ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
         await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, TestClock.Current.GetUtcNow());
         StrategyLegRequest[]? legs = isPackage
-            ? [new StrategyLegRequest(lower.OptionId, 60_000m, "Call", 1, "Buy"), new StrategyLegRequest(upper.OptionId, 65_000m, "Call", 1, "Sell")]
+            ? [new StrategyLegRequest(Lower.OptionId, 60_000m, "Call", 1, "Buy"), new StrategyLegRequest(Upper.OptionId, 65_000m, "Call", 1, "Sell")]
             : null;
         var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
-        await stream.OpenAsync(new StreamRequest($"client-{Guid.NewGuid():N}", lower.OptionId, underlyingSymbol, expiry, 60_000m, "Call", 10m, isPackage ? "Call spread" : null, legs));
+        await stream.OpenAsync(new StreamRequest($"client-{Guid.NewGuid():N}", Lower.OptionId, underlyingSymbol, expiry, 60_000m, "Call", 10m, isPackage ? "Call spread" : null, legs));
         return stream;
     }
 

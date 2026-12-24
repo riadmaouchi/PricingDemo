@@ -788,6 +788,7 @@
           "Azure.Identity": "[1.21.0, )",
           "Microsoft.Agents.AI": "[1.29.0, )",
           "Microsoft.Extensions.AI": "[11.1.0, )",
+          "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Options.DataAnnotations": "[11.0.1, )",
           "Pricing.Contracts": "[1.0.0, )",
           "Quoting.Contracts": "[1.0.0, )",
@@ -889,6 +890,16 @@
         "dependencies": {
           "Microsoft.Extensions.AI.Abstractions": "11.1.0",
           "System.Numerics.Tensors": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.Http": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "SMPPdEXL6vrJIsnK7ZJ2y86MFAWidiUKvEFv12s9YrcYoHtPg+nx9Ud12WUSfsOMPGY778D9hxjsGoX0KKbrig==",
+        "dependencies": {
+          "Microsoft.Extensions.Diagnostics": "11.0.1",
+          "Microsoft.Extensions.Logging": "11.0.1"
         }
       },
       "Microsoft.Extensions.Options.DataAnnotations": {

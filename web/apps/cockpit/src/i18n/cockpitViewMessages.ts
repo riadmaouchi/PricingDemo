@@ -31,6 +31,74 @@ const cockpitViewMessageTree = {
       en: "Rules refused: half spread ≥ 1, skew ≤ 50, deltas between 0 and 1, at most 50 rules",
     },
   },
+  hedgeComparison: {
+    title: { fr: "Comparer des couvertures", en: "Compare hedges" },
+    hint: {
+      fr: "Rejoue une couverture sur le marché enregistré avec les règles des ordres réels. Rien n'est envoyé à une venue.",
+      en: "Replays a hedge on the recorded market with the rules of the live orders. Nothing is sent to a venue.",
+    },
+    side: { fr: "Sens", en: "Side" },
+    buy: { fr: "Achat", en: "Buy" },
+    sell: { fr: "Vente", en: "Sell" },
+    units: { fr: "Quantité", en: "Quantity" },
+    start: { fr: "Début, à votre heure", en: "Start, in your time" },
+    firstShare: { fr: "1re part du volume (%)", en: "1st share of volume (%)" },
+    secondShare: { fr: "2e part du volume (%)", en: "2nd share of volume (%)" },
+    compare: { fr: "Comparer", en: "Compare" },
+    running: { fr: "Rejeu en cours…", en: "Replaying…" },
+    report: { fr: "Couvertures comparées", en: "Compared hedges" },
+    period: {
+      fr: "{{underlying}} : arrivée {{arrival}}, TWAP {{timeWeighted}}, VWAP {{volumeWeighted}}, volume {{volume}}",
+      en: "{{underlying}}: arrival {{arrival}}, TWAP {{timeWeighted}}, VWAP {{volumeWeighted}}, volume {{volume}}",
+    },
+    columns: {
+      setting: { fr: "Réglage", en: "Setting" },
+      filled: { fr: "Exécuté", en: "Filled" },
+      average: { fr: "Prix moyen", en: "Average price" },
+      againstArrival: { fr: "Contre l'arrivée (pb)", en: "Against arrival (bp)" },
+      againstTwap: { fr: "Contre le TWAP (pb)", en: "Against TWAP (bp)" },
+      againstVwap: { fr: "Contre le VWAP (pb)", en: "Against VWAP (bp)" },
+    },
+    signs: {
+      fr: "Un écart positif est un coût pour le desk.",
+      en: "A positive gap is a cost to the desk.",
+    },
+    withoutProfile: { fr: "sans profil de volume, en parts égales", en: "without a volume profile, in equal parts" },
+    notFilled: { fr: "échéance atteinte", en: "deadline reached" },
+    notRecorded: { fr: "Période non enregistrée", en: "Period not recorded" },
+    notRecordedHint: {
+      fr: "L'historique n'a aucune cotation de ce sous-jacent sur cette période.",
+      en: "The history has no quote of this underlying over that period.",
+    },
+    refusals: {
+      VolumeNotAvailable: {
+        fr: "aucun volume enregistré dans la minute précédant le début",
+        en: "no traded volume recorded in the minute before the start",
+      },
+    },
+    problems: {
+      units: { fr: "Indiquez une quantité positive", en: "Give a positive quantity" },
+      duration: { fr: "Indiquez une durée de 1 à 1 440 minutes", en: "Give a duration of 1 to 1,440 minutes" },
+      start: { fr: "Indiquez une date de début", en: "Give a start date" },
+      notOver: {
+        fr: "La période doit être finie depuis une minute",
+        en: "The period must be over since a minute",
+      },
+      limit: { fr: "Indiquez un prix limite valide", en: "Give a valid limit price" },
+      participation: {
+        fr: "La part du volume est comprise entre 0 et 50 %",
+        en: "The share of the volume is between 0 and 50 %",
+      },
+    },
+    failures: {
+      historyUnavailable: {
+        fr: "L'historique de marché ne répond pas",
+        en: "The market history does not answer",
+      },
+      refused: { fr: "Comparaison refusée", en: "Comparison refused" },
+      failed: { fr: "La comparaison a échoué", en: "The comparison failed" },
+    },
+  },
   news: {
     title: { fr: "Actualités", en: "News" },
     next: { fr: "Prochain événement", en: "Next event" },

@@ -34,8 +34,8 @@ public sealed class DeskStateOnValkeyTests
     public async Task Tokens_are_added_in_one_step_per_trader_and_day_and_forgotten_after_two_days()
     {
         var ledger = new ValkeyTokenLedger(valkey);
-        database.ScriptEvaluateAsync(Arg.Any<string>(), Arg.Any<RedisKey[]?>(), Arg.Any<RedisValue[]?>(), Arg.Any<CommandFlags>()).Returns(RedisResult.Create((RedisValue)150));
-        database.StringGetAsync((RedisKey)"desk:agent:tokens:ada:2026-12-24", Arg.Any<CommandFlags>()).Returns((RedisValue)150);
+        database.ScriptEvaluateAsync(Arg.Any<string>(), Arg.Any<RedisKey[]?>(), Arg.Any<RedisValue[]?>(), Arg.Any<CommandFlags>()).Returns(RedisResult.Create(150));
+        database.StringGetAsync((RedisKey)"desk:agent:tokens:ada:2026-12-24", Arg.Any<CommandFlags>()).Returns(150);
 
         (await ledger.SpendAsync("ada", Day, 50)).ShouldBe(150);
 

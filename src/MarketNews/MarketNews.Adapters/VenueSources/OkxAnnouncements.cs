@@ -10,6 +10,7 @@ public sealed class OkxAnnouncements(HttpClient httpClient) : IVenueAnnouncement
 
     public static readonly Uri BaseAddress = new("https://www.okx.com/");
 
+    private static readonly AnnouncementPages Pages = new(VenueName, "okx.com");
     private static readonly string[] Categories = ["announcements-trading-updates", "announcements-delistings"];
 
     public string Venue => VenueName;
@@ -21,20 +22,11 @@ public sealed class OkxAnnouncements(HttpClient httpClient) : IVenueAnnouncement
             cancellationToken);
 
     private static IReadOnlyList<VenueAnnouncement>? AnnouncementsOf(Answer? answer) =>
-        answer?.Pages is [{ Announcements: { } published }, ..]
-            ?
-            [
-                .. published
-                    .Select(announcement => VenueLinks.On("okx.com", announcement.Link) is { } link
-                        ? VenueAnnouncement.Of(VenueName, VenueLinks.PageOf(link), announcement.Title ?? string.Empty, link, DateTimeOffset.FromUnixTimeMilliseconds(announcement.PublishedAt))
-                        : null)
-                    .OfType<VenueAnnouncement>(),
-            ]
-            : null;
+        Pages.AnnouncementsOf((answer?.Listings is [var listing, ..] ? listing.Announcements : null)?.Select(published => new AnnouncementPage(published.Title, published.Link, published.PublishedAt)));
 
-    private sealed record Answer([property: JsonPropertyName("data")] IReadOnlyList<Page>? Pages);
+    private sealed record Answer([property: JsonPropertyName("data")] IReadOnlyList<Listing>? Listings);
 
-    private sealed record Page([property: JsonPropertyName("details")] IReadOnlyList<Published>? Announcements);
+    private sealed record Listing([property: JsonPropertyName("details")] IReadOnlyList<Published>? Announcements);
 
     private sealed record Published(
         [property: JsonPropertyName("title")] string? Title,

@@ -20,7 +20,7 @@ public sealed partial record VenueAnnouncement(string Venue, string SourceId, Ve
     {
         var plainTitle = LeadingSymbols().Replace(title, string.Empty).Trim();
         return KindOf(plainTitle) is { } kind
-            ? new VenueAnnouncement(venue, sourceId, kind, plainTitle.Length > LongestTitle ? plainTitle[..LongestTitle] : plainTitle, link, publishedAt)
+            ? new VenueAnnouncement(venue, sourceId, kind, plainTitle[..Math.Min(plainTitle.Length, LongestTitle)], link, publishedAt)
             : null;
     }
 
@@ -33,12 +33,14 @@ public sealed partial record VenueAnnouncement(string Venue, string SourceId, Ve
         word.StartsWith(underlying, StringComparison.Ordinal)
         && (word.Length == underlying.Length || QuoteCurrencies.Contains(word[underlying.Length..]));
 
-    private static VenueAnnouncementKind? KindOf(string title) =>
-        IncidentTerms().IsMatch(title) ? VenueAnnouncementKind.Incident
-        : DelistingTerms().IsMatch(title) ? VenueAnnouncementKind.Delisting
-        : MaintenanceTerms().IsMatch(title) ? VenueAnnouncementKind.Maintenance
-        : ContractTerms().IsMatch(title) ? VenueAnnouncementKind.ContractChange
-        : null;
+    private static VenueAnnouncementKind? KindOf(string title) => title switch
+    {
+        _ when IncidentTerms().IsMatch(title) => VenueAnnouncementKind.Incident,
+        _ when DelistingTerms().IsMatch(title) => VenueAnnouncementKind.Delisting,
+        _ when MaintenanceTerms().IsMatch(title) => VenueAnnouncementKind.Maintenance,
+        _ when ContractTerms().IsMatch(title) => VenueAnnouncementKind.ContractChange,
+        _ => null,
+    };
 
     [GeneratedRegex(@"^[^\p{L}\p{N}]+")]
     private static partial Regex LeadingSymbols();

@@ -21,7 +21,7 @@ public sealed partial class PollingOptionQuoteSource(
 
     public async IAsyncEnumerable<OptionQuoteUpdate> StreamQuotesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        using var timer = new PeriodicTimer(sourceOptions.Value.PollingInterval, timeProvider);
+        using var timer = new PeriodicTimer(snapshot.OwnPollingInterval ?? sourceOptions.Value.PollingInterval, timeProvider);
         do
         {
             foreach (var update in await ReadQuotesAsync(relayedUnderlyings.CurrentOptionUnderlyings(), cancellationToken))

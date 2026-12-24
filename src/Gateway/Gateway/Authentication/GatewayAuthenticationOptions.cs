@@ -32,6 +32,7 @@ public sealed class GatewayAuthenticationOptions
         "positions.read",
         "request-history.read", "request-history.read-own",
         "trader-agent.ask",
+        "market-news.read",
     ];
 
     public static string[] ClientSiteScopes =>

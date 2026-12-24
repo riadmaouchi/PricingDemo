@@ -18,6 +18,7 @@ public sealed class GatewayAuthenticationOptionsTests
             "positions.read",
             "request-history.read", "request-history.read-own",
             "trader-agent.ask",
+            "market-news.read",
         ]);
     }
 
@@ -38,6 +39,7 @@ public sealed class GatewayAuthenticationOptionsTests
         GatewayAuthenticationOptions.DefaultScopes.Except(["openid", "profile", .. createdByTheReconciliation]).ShouldAllBe(scope => realm.Contains($"\"{scope}\"", StringComparison.Ordinal));
         createdByTheReconciliation.ShouldAllBe(scope => reconciliation.Contains($" {scope}:", StringComparison.Ordinal));
         reconciliation.ShouldContain(" trader-agent.ask:trader-agent-api");
+        reconciliation.ShouldContain(" market-news.read:market-news-api");
     }
 
     [Fact]

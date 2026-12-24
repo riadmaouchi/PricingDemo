@@ -1,0 +1,120 @@
+suite: The market news service owns its database, is read only by the cockpit and works without a FRED key
+templates:
+  - templates/deployments.yaml
+  - templates/postgres.yaml
+  - templates/database-migrations.yaml
+  - templates/network-policies.yaml
+  - templates/broker-and-database-network-policies.yaml
+  - templates/market-news-credentials.yaml
+tests:
+  - it: runs with its own database connection and an optional FRED key
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: market-news-api }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__market-news-db
+            valueFrom: { secretKeyRef: { name: RELEASE-NAME-market-news-db-runtime, key: connection-string } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MarketNews__FredApiKey
+            valueFrom: { secretKeyRef: { name: RELEASE-NAME-market-news-fred, key: api-key, optional: true } }
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Messaging__Transport }
+          any: true
+  - it: gives the FRED key to no other service
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: gateway }
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: MarketNews__FredApiKey }
+          any: true
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: services__market-news-api__http__0, value: "http://market-news-api:8080" }
+  - it: reads the FRED key from the secret an environment names
+    template: templates/deployments.yaml
+    set:
+      marketNews.fredKeySecret: my-fred-key
+    documentSelector: { path: metadata.name, value: market-news-api }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MarketNews__FredApiKey
+            valueFrom: { secretKeyRef: { name: my-fred-key, key: api-key, optional: true } }
+  - it: asks no secret store for the key by default
+    template: templates/market-news-credentials.yaml
+    asserts:
+      - hasDocuments: { count: 0 }
+  - it: reads the key from the secret store when the environment names it
+    template: templates/market-news-credentials.yaml
+    set:
+      marketNews: { secretStore: azure-key-vault, fredKeyName: fred-api-key }
+    asserts:
+      - equal: { path: metadata.name, value: RELEASE-NAME-market-news-fred }
+      - equal: { path: spec.secretStoreRef.name, value: azure-key-vault }
+      - equal: { path: "spec.data[0].remoteRef.key", value: fred-api-key }
+  - it: refuses a key name without the store that holds it
+    template: templates/market-news-credentials.yaml
+    set:
+      marketNews.fredKeyName: fred-api-key
+    asserts:
+      - failedTemplate: { errorMessage: marketNews.secretStore names the store that holds the key of FRED }
+  - it: gives the news their own database cluster
+    template: templates/postgres.yaml
+    documentSelector: { path: metadata.name, value: RELEASE-NAME-market-news-db }
+    asserts:
+      - isKind: { of: Cluster }
+  - it: migrates the news database without the messaging password the service does not have
+    template: templates/database-migrations.yaml
+    documentSelector: { path: metadata.name, value: market-news-api-migrate-database }
+    asserts:
+      - isKind: { of: Job }
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: MESSAGING_PASSWORD }
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Messaging__Transport }
+          any: true
+  - it: still gives its messaging password to the migration of a service that has one
+    template: templates/database-migrations.yaml
+    documentSelector: { path: metadata.name, value: positions-api-migrate-database }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: MESSAGING_PASSWORD }
+          any: true
+  - it: lets only the gateway of the cockpit read the news, and only the service reach its pooler
+    template: templates/network-policies.yaml
+    set:
+      services.gatewayClient.enabled: true
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value: [{ podSelector: { matchLabels: { app.kubernetes.io/name: gateway } } }]
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-market-news-api }
+      - equal:
+          path: spec.ingress[0].from
+          value: [{ podSelector: { matchLabels: { app.kubernetes.io/name: market-news-api } } }]
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-market-news-db-pooler }
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: market-news-api } } }
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-keycloak }
+  - it: lets the service and its migration reach the database
+    template: templates/broker-and-database-network-policies.yaml
+    documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-market-news-db }
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: market-news-api } } }
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: market-news-api-migrate-database } } }

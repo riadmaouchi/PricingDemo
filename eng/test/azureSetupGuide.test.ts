@@ -10,7 +10,7 @@ const templates = [
   ...readdirSync(new URL("deploy/", repository)).filter((file) => file.endsWith(".gotmpl")).map((file) => `deploy/${file}`),
   ...readdirSync(new URL("deploy/observability/", repository)).filter((file) => file.endsWith(".gotmpl")).map((file) => `deploy/observability/${file}`),
 ];
-const variables = new Set(templates.flatMap((file) => [...read(file).matchAll(/\b(?:requiredEnv|env) "((?:AZURE|ENTRA|FOUNDRY)_[A-Z_]+)"/g)].map((match) => match[1] ?? "")));
+const variables = new Set(templates.flatMap((file) => [...read(file).matchAll(/\b(?:requiredEnv|env) "((?:AZURE|ENTRA|FOUNDRY|FRED)_[A-Z_]+)"/g)].map((match) => match[1] ?? "")));
 const values = parse(read("deploy/helm/pricing-platform/values.yaml")) as {
   identity: { entra: Record<string, unknown> };
   traderAgent: { apiKeyName: string; model: string; refusalFallbackModel: string };

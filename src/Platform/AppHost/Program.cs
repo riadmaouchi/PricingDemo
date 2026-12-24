@@ -11,6 +11,7 @@ var instrumentsDatabase = postgres.AddDatabase("instruments-db");
 var pricingParametersDatabase = postgres.AddDatabase("pricing-parameters-db");
 var positionsDatabase = postgres.AddDatabase("positions-db");
 var requestHistoryDatabase = postgres.AddDatabase("request-history-db");
+var marketNewsDatabase = postgres.AddDatabase("market-news-db");
 var marketHistoryDatabase = builder.AddPostgres("market-history-postgres")
     .WithImage("timescale/timescaledb", "2.32.2-pg18")
     .WithDataVolume()
@@ -74,6 +75,15 @@ var requestHistoryApi = builder.AddDotnetProject("request-history-api", "../../R
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
 
+var marketNewsApi = builder.AddDotnetProject("market-news-api", "../../MarketNews/MarketNews.Api/MarketNews.Api.csproj")
+    .WithReference(marketNewsDatabase).WaitFor(marketNewsDatabase)
+    .WithEnvironment(AuthorityVariable, realmAuthority)
+    .WaitFor(keycloak);
+if (builder.Configuration["MarketNews:FredApiKey"] is { Length: > 0 } fredApiKey)
+{
+    marketNewsApi.WithEnvironment("MarketNews__FredApiKey", builder.AddParameter("fred-api-key", fredApiKey, secret: true));
+}
+
 var marketHistoryRecorder = builder.AddDotnetProject("market-history-recorder", "../../MarketHistory/MarketHistory.Recorder/MarketHistory.Recorder.csproj")
     .WithReference(marketHistoryDatabase).WaitFor(marketHistoryDatabase)
     .WithEnvironment(AuthorityVariable, realmAuthority)
@@ -130,6 +140,7 @@ var gateway = builder.AddDotnetProject("gateway", "../../Gateway/Gateway/Gateway
     .WithReference(pricingParametersApi)
     .WithReference(positionsApi)
     .WithReference(requestHistoryApi)
+    .WithReference(marketNewsApi)
     .WithReference(traderAgentApi)
     .WithEnvironment("Gateway__OffersAssistant", isAssistantOffered.ToString())
     .WithEnvironment(AuthorityVariable, realmAuthority)

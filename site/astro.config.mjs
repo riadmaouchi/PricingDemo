@@ -8,6 +8,7 @@ const httpApis = [
   ["pricing-parameters", "Pricing parameters"],
   ["positions", "Positions"],
   ["request-history", "Request history"],
+  ["market-news", "Market news"],
 ];
 
 export default defineConfig({

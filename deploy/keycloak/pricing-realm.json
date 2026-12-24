@@ -205,6 +205,26 @@
       ]
     },
     {
+      "name": "market-news.read",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "market-news-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "market-news-api",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
       "name": "request-history.read",
       "protocol": "openid-connect",
       "attributes": {
@@ -303,7 +323,8 @@
         "request-history.read",
         "request-history.read-own",
         "market-history.read",
-        "trader-agent.ask"
+        "trader-agent.ask",
+        "market-news.read"
       ],
       "fullScopeAllowed": false
     },

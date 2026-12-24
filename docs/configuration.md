@@ -138,6 +138,31 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 
 Limits are held per pod, a deliberate approximation ([decision 0005](decisions/0005-rate-limits-per-pod.md)).
 
+## Market news
+
+Read by `MarketNews.Api` ([decision 0058](decisions/0058-the-desk-follows-the-news-in-a-market-news-context.md)).
+
+| Key | Default | Effect |
+|---|---|---|
+| `MarketNews:FredApiKey` | none | Free key of [FRED](https://fred.stlouisfed.org/docs/api/api_key.html), for the dates of inflation and employment; without it those two are shown as unavailable and the rest works |
+| `MarketNews:CalendarRefreshInterval` | `06:00:00` | How often each replica reads the economic calendar |
+| `MarketNews:AnnouncementsRefreshInterval` | `00:05:00` | How often each replica reads the announcements of the venues |
+
+Where the key goes, never in a file of the repository:
+
+- **Aspire** (`mise run dev`): `dotnet user-secrets set "MarketNews:FredApiKey" "<key>" --project src/Platform/AppHost`.
+- **Kubernetes**: a secret the service reads when it exists, then a restart. `read -rs` keeps the key out of the history of the shell.
+
+  ```bash
+  read -rs FRED_KEY
+  kubectl create secret generic pricing-platform-market-news-fred --namespace pricing --from-literal=api-key="$FRED_KEY"
+  unset FRED_KEY
+  kubectl rollout restart deployment/market-news-api --namespace pricing
+  ```
+
+  `marketNews.fredKeySecret` names another secret, which holds the key under `api-key`.
+- **Azure**: in the Key Vault ([guide](azure-setup.md#5-fill-the-key-vault)), under the name given by `FRED_KEY_VAULT_SECRET`.
+
 ## Trader agent
 
 The assistant of [decision 0033](decisions/0033-one-trader-agent-per-trader-in-our-own-host.md). Read by `TraderAgent.Api`, deployed only where the assistant is turned on ([below](#desk-assistant)).
@@ -313,7 +338,7 @@ The four `ENTRA_CLIENTS_*` variables are needed only with the client site (`comp
 
 What to declare in Entra ID:
 
-1. **Desk application**: access tokens of version 2, the application ID URI `api://<application id>`, the redirect address `https://<public host>/signin-oidc`, and the app roles `client` and `trader` for users. It exposes the scopes `instruments.read`, `instruments.write`, `instruments.import`, `pricing-parameters.read`, `pricing-parameters.write`, `positions.read`, `request-history.read`, `request-history.read-own` and `trader-agent.ask`: a scope missing there refuses every sign-in.
+1. **Desk application**: access tokens of version 2, the application ID URI `api://<application id>`, the redirect address `https://<public host>/signin-oidc`, and the app roles `client` and `trader` for users. It exposes the scopes `instruments.read`, `instruments.write`, `instruments.import`, `pricing-parameters.read`, `pricing-parameters.write`, `positions.read`, `request-history.read`, `request-history.read-own`, `trader-agent.ask` and `market-news.read`: a scope missing there refuses every sign-in.
 2. **Pricing engine application**: the desk application also declares, as app roles for applications, the API permissions the engine needs (`instruments.read`, `pricing-parameters.read`, `market-history.read`), granted to the engine by an administrator.
 3. **Clients application**, in the clients tenant: the same kind of application on the client host, with the app role `client` and the scopes `instruments.read`, `pricing-parameters.read` and `request-history.read-own` only.
 4. **Secrets**, in the Key Vault of the foundations: `entra-desk-client-secret`, `entra-pricing-engine-client-secret`, `entra-clients-client-secret`. External Secrets copies them to the cluster every hour; restart the service after replacing one. The vault answers only inside the private network.

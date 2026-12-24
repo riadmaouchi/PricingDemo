@@ -108,7 +108,7 @@ spec:
         - port: 9644
 {{- end }}
 {{- if .Values.postgres.cloudNativePg.enabled }}
-{{- $owners := dict "instruments" .Values.services.instrumentsApi "pricing-parameters" .Values.services.pricingParametersApi "positions" .Values.services.positionsApi "request-history" .Values.services.requestHistoryApi "market-history" .Values.services.marketHistoryRecorder }}
+{{- $owners := dict "instruments" .Values.services.instrumentsApi "pricing-parameters" .Values.services.pricingParametersApi "positions" .Values.services.positionsApi "request-history" .Values.services.requestHistoryApi "market-news" .Values.services.marketNewsApi "market-history" .Values.services.marketHistoryRecorder }}
 {{- $clusters := list }}
 {{- range $database := include "pricing-platform.clusterDatabases" . | fromJsonArray }}
 {{- $owner := get $owners $database }}

@@ -6,6 +6,8 @@
   "Pricing.Benchmarks.CompositeSpotBenchmarks.ComputeCompositeSpot": 0,
   "Pricing.Benchmarks.CompositeSpotBenchmarks.IgnoreTheSameTickFromTheOtherFeeder": 0,
   "Pricing.Benchmarks.CompositeSpotBenchmarks.RecordVenueQuote": 0,
+  "Pricing.Benchmarks.HedgeBacktestBenchmarks.ReplayATwap(Hours: 1)": 674048,
+  "Pricing.Benchmarks.HedgeBacktestBenchmarks.ReplayATwap(Hours: 24)": 15274926,
   "Pricing.Benchmarks.IntegrationEventSerializationBenchmarks.DeserializeWithGeneratedMessagePackFormatters(QuoteCount: 100)": 31360,
   "Pricing.Benchmarks.IntegrationEventSerializationBenchmarks.DeserializeWithGeneratedMessagePackFormatters(QuoteCount: 300)": 93760,
   "Pricing.Benchmarks.IntegrationEventSerializationBenchmarks.DeserializeWithMessagePack(QuoteCount: 100)": 31365,

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Quoting\Quoting.Backtester\Quoting.Backtester.csproj" />
+    <ProjectReference Include="..\..\src\Quoting\Quoting.UseCases\Quoting.UseCases.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+</Project>

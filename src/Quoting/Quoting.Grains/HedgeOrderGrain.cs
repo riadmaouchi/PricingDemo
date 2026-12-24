@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Pricing.Contracts;
+using Quoting.Adapters;
 using Quoting.Contracts;
 using Quoting.Entities;
 

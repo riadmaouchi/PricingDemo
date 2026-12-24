@@ -107,7 +107,7 @@ const containerizedServices = [
   { project: "src/Gateway/Gateway", image: "gateway" },
 ];
 
-const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json", "request-history-api.json", "trader-agent-api.json", "market-news-api.json"];
+const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json", "request-history-api.json", "trader-agent-api.json", "market-news-api.json", "quoting-backtester.json"];
 
 const checkGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "platform", "contracts", "static", "benchmarks", "watches"];
 

@@ -1,4 +1,5 @@
 using Orleans.Concurrency;
+using Quoting.Adapters;
 using Quoting.Contracts;
 using Quoting.Entities;
 

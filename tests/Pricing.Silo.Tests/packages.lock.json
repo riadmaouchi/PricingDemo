@@ -1130,6 +1130,14 @@
           "Messaging": "[1.0.0, )"
         }
       },
+      "quoting.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "InternalServices": "[1.0.0, )",
+          "MarketHistory.Contracts": "[1.0.0, )",
+          "Quoting.UseCases": "[1.0.0, )"
+        }
+      },
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
@@ -1149,9 +1157,16 @@
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
           "Pricing.Contracts": "[1.0.0, )",
+          "Quoting.Adapters": "[1.0.0, )",
           "Quoting.Contracts": "[1.0.0, )",
           "Quoting.Entities": "[1.0.0, )",
           "StackExchange.Redis": "[2.13.17, )"
+        }
+      },
+      "quoting.usecases": {
+        "type": "Project",
+        "dependencies": {
+          "Quoting.Entities": "[1.0.0, )"
         }
       },
       "servicedefaults": {

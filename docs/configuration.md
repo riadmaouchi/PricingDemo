@@ -120,6 +120,13 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Quoting:MaximumNetVegaPerVolatilityPoint` | `250000` | Largest net vega of the whole desk, in dollars per volatility point (`NetVegaTooLarge`) |
 | `Quoting:SettledStreamRetention` | `00:05:00` | How long a settled request stays visible |
 
+### Backtester (`Quoting.Backtester`)
+
+| Key | Default | Effect |
+|---|---|---|
+| `InternalServices:MarketHistoryGrpc` | none | gRPC address of the market history; without it every comparison answers 503 |
+| `ServiceAuthentication:ClientId`, `ServiceAuthentication:ClientSecret` | `quoting-backtester` | Client credentials used to read the market history (`market-history.read`) |
+
 ## Gateway
 
 | Key | Default | Effect |

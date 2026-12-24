@@ -157,7 +157,7 @@ src/
   PricingParameters/  PricingParameters.{Entities,UseCases,Adapters,Contracts,Api}
   MarketData/         MarketData.{Entities,UseCases,Adapters,Contracts,Feeder}
   Pricing/            Pricing.{Entities,UseCases,Adapters,Contracts,Grains,Silo}
-  Quoting/            Quoting.{Entities,Contracts,Grains}   hosted by Pricing.Silo
+  Quoting/            Quoting.{Entities,UseCases,Contracts,Adapters,Grains}   hosted by Pricing.Silo; Quoting.Backtester replays hedges on the recorded market
   Positions/          Positions.{Entities,UseCases,Adapters,Api}
   RequestHistory/     RequestHistory.{Entities,UseCases,Adapters,Api}   archive of settled requests
   MarketNews/         MarketNews.{Entities,UseCases,Adapters,Api}   economic calendar and venue announcements

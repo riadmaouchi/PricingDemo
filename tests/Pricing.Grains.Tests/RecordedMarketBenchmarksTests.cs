@@ -2,8 +2,8 @@ using Grpc.Core;
 using MarketHistory.Contracts.Grpc;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Quoting.Adapters;
 using Quoting.Entities;
-using Quoting.Grains;
 
 namespace Pricing.Grains.Tests;
 
@@ -119,6 +119,15 @@ public sealed class RecordedMarketBenchmarksTests
         (await history.VolumeProfileAsync(RecordedMarketForTests.RecordedUnderlying, Start, Start.Add(RecordedMarketBenchmarks.LongestReading).AddTicks(1), token)).ShouldBeNull();
         (await With(null).VolumeProfileAsync(RecordedMarketForTests.RecordedUnderlying, Start, Start.AddMinutes(10), token)).ShouldBeNull();
     }
+
+    [Fact]
+    public async Task Only_the_last_spot_of_each_second_is_kept_so_a_busy_day_stays_small() =>
+        (await With(new RecordedMarketForTests()).SpotSamplesAsync(RecordedMarketForTests.BusyUnderlying, Start, Start.AddSeconds(3), TestContext.Current.CancellationToken)).ShouldBe(
+        [
+            new MarketSample(Start.AddMilliseconds(800), 102m, 0m),
+            new MarketSample(Start.AddMilliseconds(1_600), 104m, 0m),
+            new MarketSample(Start.AddMilliseconds(2_800), 107m, 0m),
+        ]);
 
     [Fact]
     public async Task No_spot_is_read_without_a_history_for_an_empty_or_too_long_period_or_from_an_unreachable_history()

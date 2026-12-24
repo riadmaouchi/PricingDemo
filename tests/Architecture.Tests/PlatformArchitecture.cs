@@ -7,7 +7,7 @@ public static class PlatformArchitecture
 {
     public static readonly string[] BoundedContexts = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Quoting", "Positions", "MarketHistory", "MarketNews", "TraderAgent"];
 
-    public static readonly string[] BoundedContextsWithUseCases = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Positions", "MarketHistory", "MarketNews", "TraderAgent"];
+    public static readonly string[] BoundedContextsWithUseCases = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Quoting", "Positions", "MarketHistory", "MarketNews", "TraderAgent"];
 
     public static readonly Assembly[] PlatformAssemblies =
     [
@@ -37,6 +37,9 @@ public static class PlatformArchitecture
             typeof(Quoting.Entities.QuoteStream),
             typeof(Quoting.Contracts.IQuoteStreamGrain),
             typeof(Quoting.Grains.QuoteStreamGrain),
+            typeof(Quoting.UseCases.CompareHedges),
+            typeof(Quoting.Adapters.RecordedMarketBenchmarks),
+            typeof(Quoting.Backtester.BacktesterScopes),
             typeof(Positions.Entities.OptionPosition),
             typeof(Positions.UseCases.BookExecutedTrade),
             typeof(Positions.Adapters.PositionsAdaptersHostBuilderExtensions),

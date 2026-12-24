@@ -49,7 +49,10 @@
   <Folder Name="/src/Quoting/">
     <Project Path="src/Quoting/Quoting.Entities/Quoting.Entities.csproj" />
     <Project Path="src/Quoting/Quoting.Contracts/Quoting.Contracts.csproj" />
+    <Project Path="src/Quoting/Quoting.UseCases/Quoting.UseCases.csproj" />
+    <Project Path="src/Quoting/Quoting.Adapters/Quoting.Adapters.csproj" />
     <Project Path="src/Quoting/Quoting.Grains/Quoting.Grains.csproj" />
+    <Project Path="src/Quoting/Quoting.Backtester/Quoting.Backtester.csproj" />
   </Folder>
   <Folder Name="/src/Positions/">
     <Project Path="src/Positions/Positions.Entities/Positions.Entities.csproj" />
@@ -114,6 +117,7 @@
     <Project Path="tests/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="tests/Gateway.Tests/Gateway.Tests.csproj" />
     <Project Path="tests/Quoting.Entities.Tests/Quoting.Entities.Tests.csproj" />
+    <Project Path="tests/Quoting.Backtester.Tests/Quoting.Backtester.Tests.csproj" />
     <Project Path="tests/Positions.Entities.Tests/Positions.Entities.Tests.csproj" />
     <Project Path="tests/Positions.Adapters.Tests/Positions.Adapters.Tests.csproj" />
     <Project Path="tests/Positions.UseCases.Tests/Positions.UseCases.Tests.csproj" />

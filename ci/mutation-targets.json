@@ -59,5 +59,13 @@
   {
     "testProject": "tests/MarketHistory.Tests",
     "project": "MarketHistory.UseCases.csproj"
+  },
+  {
+    "testProject": "tests/TraderAgent.UseCases.Tests",
+    "project": "TraderAgent.UseCases.csproj"
+  },
+  {
+    "testProject": "tests/TraderAgent.Adapters.Tests",
+    "project": "TraderAgent.Adapters.csproj"
   }
 ]

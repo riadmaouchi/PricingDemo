@@ -50,6 +50,7 @@ public sealed class DeskLayoutTests
     [Theory]
     [InlineData("none", 20, true)]
     [InlineData("positions", 70, true)]
+    [InlineData("assistant", 35, true)]
     [InlineData("quoteRequests", 19, false)]
     [InlineData("sheets", 71, false)]
     [InlineData("chart", 40, false)]

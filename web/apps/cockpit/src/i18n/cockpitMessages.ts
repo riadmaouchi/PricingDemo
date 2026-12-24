@@ -1,6 +1,49 @@
 import { type InOneLanguage, inOneLanguage, type MessageTree } from "@pricing/desk-kit/i18n/messages";
 
 const cockpitMessageTree = {
+  assistant: {
+    title: { fr: "Assistant du desk", en: "Desk assistant" },
+    log: { fr: "Conversation avec l'assistant", en: "Conversation with the assistant" },
+    empty: {
+      fr: "Demandez pourquoi un prix a bougé. L'assistant lit le desk et ne change rien.",
+      en: "Ask why a price moved. The assistant reads the desk and changes nothing.",
+    },
+    question: { fr: "Votre question", en: "Your question" },
+    placeholder: { fr: "Pourquoi le bid a-t-il bougé ?", en: "Why did the bid move?" },
+    ask: { fr: "Demander", en: "Ask" },
+    stop: { fr: "Arrêter", en: "Stop" },
+    answering: { fr: "L'assistant répond…", en: "The assistant is answering…" },
+    tokens: { fr: "{{spent}} / {{ceiling}} tokens aujourd'hui", en: "{{spent}} / {{ceiling}} tokens today" },
+    read: { fr: "A lu : {{readings}}", en: "Read: {{readings}}" },
+    readings: {
+      describe_spot: { fr: "le spot", en: "the spot" },
+      describe_venues: { fr: "les plateformes", en: "the venues" },
+      describe_chain_inputs: { fr: "les entrées de la chaîne", en: "the inputs of the chain" },
+      describe_requests: { fr: "les demandes", en: "the requests" },
+      describe_request_pricing: { fr: "le prix d'une demande", en: "the pricing of a request" },
+      describe_desk: { fr: "l'état du desk", en: "the state of the desk" },
+    },
+    endings: {
+      CutShort: { fr: "La réponse a été coupée avant la fin.", en: "The answer was cut before its end." },
+      DeclinedByTheModel: { fr: "Le modèle a refusé cette question.", en: "The model declined this question." },
+      DailyTokensSpent: {
+        fr: "Votre budget de tokens du jour est épuisé, il repart à zéro à minuit UTC.",
+        en: "Your tokens of the day are spent, they start again at midnight UTC.",
+      },
+      TooManyReadings: {
+        fr: "La question demandait trop de lectures. Posez-en une plus précise.",
+        en: "The question took too many readings. Ask a narrower one.",
+      },
+      TooSlow: { fr: "La réponse a pris trop de temps.", en: "The answer took too long." },
+      AlreadyAnswering: {
+        fr: "Une autre réponse est en cours dans un autre onglet.",
+        en: "Another answer is under way in another tab.",
+      },
+      ModelUnavailable: { fr: "Le modèle ne répond pas.", en: "The model does not answer." },
+      Stopped: { fr: "Réponse arrêtée.", en: "Answer stopped." },
+      Unreachable: { fr: "L'assistant est injoignable.", en: "The assistant cannot be reached." },
+    },
+  },
   parameters: {
     title: { fr: "Paramètres de pricing", en: "Pricing parameters" },
     open: { fr: "Voir les paramètres de pricing", en: "Show the pricing parameters" },

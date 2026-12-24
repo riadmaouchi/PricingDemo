@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\MarketNews.Entities\MarketNews.Entities.csproj" />
+  </ItemGroup>
+</Project>

@@ -5,9 +5,9 @@ namespace Architecture.Tests;
 
 public static class PlatformArchitecture
 {
-    public static readonly string[] BoundedContexts = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Quoting", "Positions", "MarketHistory", "TraderAgent"];
+    public static readonly string[] BoundedContexts = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Quoting", "Positions", "MarketHistory", "MarketNews", "TraderAgent"];
 
-    public static readonly string[] BoundedContextsWithUseCases = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Positions", "MarketHistory", "TraderAgent"];
+    public static readonly string[] BoundedContextsWithUseCases = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Positions", "MarketHistory", "MarketNews", "TraderAgent"];
 
     public static readonly Assembly[] PlatformAssemblies =
     [
@@ -43,6 +43,9 @@ public static class PlatformArchitecture
             typeof(Positions.Api.PositionsApiScopes),
             typeof(MarketHistory.Entities.RecordedSpotTick),
             typeof(MarketHistory.UseCases.RecordMarket),
+            typeof(MarketNews.Entities.EconomicEvent),
+            typeof(MarketNews.UseCases.RefreshEconomicCalendar),
+            typeof(MarketNews.Adapters.EconomicSources.WashingtonTime),
             typeof(TraderAgent.Entities.TraderQuestion),
             typeof(TraderAgent.UseCases.AnswerTrader),
             typeof(TraderAgent.Adapters.TraderAgentHostBuilderExtensions),

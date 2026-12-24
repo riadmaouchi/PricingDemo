@@ -79,6 +79,7 @@ cd web
 npm ci --ignore-scripts --engine-strict
 npm run dev              # Vite, normally started by Aspire
 npm test                 # Vitest: unit, components, desk integration, axe, theme contrast, clock reads
+npm run test:browser     # Vitest in Chromium and WebKit: the chain grid, the shared hub worker, Trusted Types
 npm run lint             # Biome, warnings are errors
 npm run knip             # unused files, exports and dependencies
 npm run build            # tsc then Vite
@@ -123,7 +124,7 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | `azure-charts-checks` | Helm lint, kubeconform and helm-unittest of the Azure cluster, foundations and monitoring charts | yes |
 | `managed-database-roles` | Creates the owner and runtime roles of a managed database twice on a real PostgreSQL, then checks what each may do | yes |
 | `deployment-checks` | `platform:verify` in a container | yes |
-| `web-checks` | Biome, knip, Vitest, build, bundle budget | yes |
+| `web-checks` | Biome, knip, Vitest (jsdom, then `desk-in-real-browsers` in Chromium and WebKit), build, bundle budget | yes |
 | `web-mutation-tests` | Stryker JS, break at 80 | yes |
 | `web-security-headers` | Runs the desk image and checks its security headers | yes |
 | `scan-images` | Trivy on every image | yes |

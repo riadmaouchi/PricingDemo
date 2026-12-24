@@ -5,11 +5,12 @@ public readonly record struct PricedInstant(DateTimeOffset At, OptionPricingInpu
 public sealed record ReplayedRequest(
     Guid RequestId,
     string ClientId,
-    QuotedOption Option,
+    QuotedStrategy Strategy,
     ClientSide Side,
     decimal Quantity,
     decimal WorstPriceAccepted,
-    DateTimeOffset RequestedAt);
+    DateTimeOffset RequestedAt,
+    bool TakesAPart = false);
 
 public sealed record QuoteBacktestSettings(
     AutomaticPricing Pricing,
@@ -37,7 +38,8 @@ public sealed record QuoteBacktestReport(
     IReadOnlyDictionary<long, decimal> MarkOutInDollarsByHorizon,
     decimal PeakDollarDelta,
     decimal PeakVegaPerVolatilityPoint,
-    IReadOnlyDictionary<RiskRefusal, int> RiskRefusals)
+    IReadOnlyDictionary<RiskRefusal, int> RiskRefusals,
+    int PartialFills)
 {
     public decimal? HitRatio => Requests == 0 ? null : (decimal)Trades.Count / Requests;
 }
@@ -56,7 +58,7 @@ public static class QuoteBacktest
         var streams = new PriorityQueue<ReplayedStream, (DateTimeOffset At, int Rank)>();
         foreach (var (rank, request) in requests.OrderBy(request => request.RequestedAt).ThenBy(request => request.RequestId).Index())
         {
-            streams.Enqueue(new ReplayedStream(request, rank, pricedByOption.GetValueOrDefault(request.Option.OptionId, []), settings), (request.RequestedAt, rank));
+            streams.Enqueue(new ReplayedStream(request, rank, pricedByOption, settings), (request.RequestedAt, rank));
         }
 
         while (streams.TryDequeue(out var stream, out var turn))
@@ -79,13 +81,16 @@ public static class QuoteBacktest
                 .ToDictionary(horizon => horizon.Key, horizon => horizon.Sum(point => point.Dollars)),
             desk.PeakDollarDelta,
             desk.PeakVega,
-            desk.RiskRefusals);
+            desk.RiskRefusals,
+            desk.PartialFills);
     }
 
     private readonly record struct HitOnItsWay(long Version, decimal SeenPrice, DateTimeOffset ArrivesAt);
 
     private sealed class ReplayedDesk
     {
+        private readonly List<ReplayedStream> admitted = [];
+
         public DeskExposure Exposure { get; } = new();
 
         public List<BacktestedTrade> Trades { get; } = [];
@@ -94,9 +99,17 @@ public static class QuoteBacktest
 
         public int RefusedHits { get; set; }
 
+        public int PartialFills { get; set; }
+
         public decimal PeakDollarDelta { get; private set; }
 
         public decimal PeakVega { get; private set; }
+
+        public int OpenRequestsOf(string clientId, DateTimeOffset now) => admitted.Count(stream => stream.ClientId == clientId && stream.IsOpenAt(now));
+
+        public void Admit(ReplayedStream stream) => admitted.Add(stream);
+
+        public void Refuse(RiskRefusal refusal) => RiskRefusals[refusal] = RiskRefusals.GetValueOrDefault(refusal) + 1;
 
         public void Book(BacktestedTrade trade, IReadOnlyList<ChainGreeks> greeks)
         {
@@ -113,50 +126,66 @@ public static class QuoteBacktest
     private sealed class ReplayedStream
     {
         private readonly ReplayedRequest request;
-        private readonly PricedInstant[] priced;
+        private readonly PricedInstant[][] pricedByLeg;
         private readonly QuoteBacktestSettings settings;
         private readonly QuoteStream stream;
         private readonly string? clientTier;
         private HitOnItsWay? hit;
         private HeldInventory? inventory;
         private double? deltaOfTheRule;
+        private decimal quantity;
+        private bool isAdmitted;
         private bool isRefusedByRisk;
 
-        public ReplayedStream(ReplayedRequest request, int rank, PricedInstant[] priced, QuoteBacktestSettings settings)
+        public ReplayedStream(ReplayedRequest request, int rank, Dictionary<Guid, PricedInstant[]> pricedByOption, QuoteBacktestSettings settings)
         {
             this.request = request;
-            this.priced = priced;
+            pricedByLeg = [.. request.Strategy.Legs.Select(leg => pricedByOption.GetValueOrDefault(leg.Option.OptionId, []))];
+            quantity = request.Quantity;
             this.settings = settings;
             Rank = rank;
             clientTier = settings.Desk?.Tiers.TierOf(request.ClientId);
             stream = new QuoteStream(
                 request.RequestId,
                 request.ClientId,
-                request.Option,
+                request.Strategy,
                 request.Quantity,
                 request.RequestedAt,
                 settings.StreamLifetime,
                 settings.QuoteValidity,
                 settings.MarketDataTolerance);
             stream.AdjustAutomaticPricing(
-                settings.Desk?.Rules.PricingFor(request.Option.UnderlyingSymbol, request.Quantity, clientTier: clientTier) ?? settings.Pricing,
+                settings.Desk?.Rules.PricingFor(request.Strategy.FirstOption.UnderlyingSymbol, request.Quantity, clientTier: clientTier) ?? settings.Pricing,
                 request.RequestedAt);
         }
 
         public int Rank { get; }
 
+        public string ClientId => request.ClientId;
+
         public bool IsLive => stream.IsOpen && !isRefusedByRisk;
+
+        public bool IsOpenAt(DateTimeOffset now) => IsLive && now < stream.ExpiresAt;
 
         public void AdvanceTo(DateTimeOffset now, ReplayedDesk desk)
         {
-            if (LatestAt(priced, now) is not { } latest)
+            if (!isAdmitted && !IsAdmittedBy(desk, now))
+            {
+                return;
+            }
+
+            if (LegInputsAt(now) is not { } legInputs)
             {
                 stream.ExpireIfOver(now);
                 return;
             }
 
-            ApplyTheRules(latest.Inputs, now, desk.Exposure);
-            stream.Reprice(latest.Inputs, now);
+            if (request.Strategy.IsSingleOption)
+            {
+                ApplyTheRules(legInputs[request.Strategy.FirstOption.OptionId], now, desk.Exposure);
+            }
+
+            stream.Reprice(legInputs, now);
             hit ??= HitOn(stream.CurrentQuote, request, now + settings.ClientReaction);
             if (hit is not { } arrived || now < arrived.ArrivesAt)
             {
@@ -166,18 +195,102 @@ public static class QuoteBacktest
             hit = null;
             if (RiskRefusalAt(now, desk.Exposure) is { } refusal)
             {
-                isRefusedByRisk = true;
-                desk.RiskRefusals[refusal] = desk.RiskRefusals.GetValueOrDefault(refusal) + 1;
+                desk.Refuse(refusal);
+                TakeThePartOffered(desk.Exposure);
                 return;
             }
 
-            if (stream.Accept(arrived.Version, request.Side, arrived.SeenPrice, request.RequestId, now).Trade is { } trade)
+            if (stream.Accept(arrived.Version, request.Side, arrived.SeenPrice, request.RequestId, now, quantity).Trade is { } trade)
             {
-                desk.Book(Measured(trade, latest.Inputs, priced), stream.DeskGreeksOf(trade.Side, trade.Quantity));
+                desk.Book(Measured(trade, legInputs), stream.DeskGreeksOf(trade.Side, trade.Quantity));
+                desk.PartialFills += trade.Quantity < request.Quantity ? 1 : 0;
                 return;
             }
 
             desk.RefusedHits++;
+        }
+
+        private bool IsAdmittedBy(ReplayedDesk desk, DateTimeOffset now)
+        {
+            var contracts = request.Quantity * request.Strategy.Legs.Sum(leg => leg.Ratio);
+            if (settings.Desk?.RiskLimits.RefusalOfRequest(contracts, desk.OpenRequestsOf(request.ClientId, now), isDeskHalted: false) is { } refusal)
+            {
+                desk.Refuse(refusal);
+                isRefusedByRisk = true;
+                return false;
+            }
+
+            desk.Admit(this);
+            isAdmitted = true;
+            return true;
+        }
+
+        private Dictionary<Guid, OptionPricingInputs>? LegInputsAt(DateTimeOffset now)
+        {
+            var legInputs = new Dictionary<Guid, OptionPricingInputs>();
+            foreach (var (leg, priced) in request.Strategy.Legs.Zip(pricedByLeg))
+            {
+                if (LatestAt(priced, now) is not { } latest)
+                {
+                    return null;
+                }
+
+                legInputs[leg.Option.OptionId] = latest.Inputs;
+            }
+
+            return legInputs;
+        }
+
+        private void TakeThePartOffered(DeskExposure exposure)
+        {
+            if (request.TakesAPart
+                && settings.Desk is { } desk
+                && stream.CurrentQuote?.PriceFor(request.Side) is { } price
+                && stream.PartOf(Math.Min(
+                    desk.RiskLimits.AcceptableShareOf(stream.ExposureAt(price)),
+                    exposure.AcceptableShareOf(stream.DeskGreeksOf(request.Side), desk.GreekLimits))) is { } part
+                && part < quantity)
+            {
+                quantity = part;
+                return;
+            }
+
+            isRefusedByRisk = true;
+        }
+
+        private BacktestedTrade Measured(Trade trade, Dictionary<Guid, OptionPricingInputs> legInputs)
+        {
+            var fair = decimal.Round((decimal)request.Strategy.PackageInputs(legInputs).TheoreticalValue, 8);
+            var markOuts = new List<MarkOutPoint>();
+            foreach (var horizon in MarkOutSchedule.Default.Horizons)
+            {
+                var readAt = trade.ExecutedAt + horizon;
+                if (PackageMidAt(readAt) is { } mid)
+                {
+                    markOuts.Add(MarkOut.PointOf(trade, horizon, mid, readAt));
+                }
+            }
+
+            return new BacktestedTrade(trade, trade.Side == ClientSide.Buy ? trade.Price - fair : fair - trade.Price, markOuts);
+        }
+
+        private decimal? PackageMidAt(DateTimeOffset readAt)
+        {
+            if (pricedByLeg.Any(priced => priced[^1].At < readAt) || LegInputsAt(readAt) is not { } legInputs)
+            {
+                return null;
+            }
+
+            var legMids = new Dictionary<Guid, decimal>();
+            foreach (var (optionId, inputs) in legInputs)
+            {
+                if (MarkOut.MidOf(inputs) is { } mid)
+                {
+                    legMids[optionId] = mid;
+                }
+            }
+
+            return MarkOut.PackageMidOf(request.Strategy, legMids);
         }
 
         private void ApplyTheRules(OptionPricingInputs inputs, DateTimeOffset now, DeskExposure exposure)
@@ -191,7 +304,7 @@ public static class QuoteBacktest
             {
                 exposure.ForgetExpiredChains(now);
                 read = new HeldInventory(
-                    exposure.ByUnderlying().FirstOrDefault(underlying => underlying.UnderlyingSymbol == request.Option.UnderlyingSymbol)?.DollarDelta ?? 0m,
+                    exposure.ByUnderlying().FirstOrDefault(underlying => underlying.UnderlyingSymbol == request.Strategy.FirstOption.UnderlyingSymbol)?.DollarDelta ?? 0m,
                     exposure.NetVegaPerVolatilityPoint,
                     now);
                 inventory = read;
@@ -199,7 +312,7 @@ public static class QuoteBacktest
 
             deltaOfTheRule ??= inputs.Conditions.Delta;
             var ruled = desk.Rules.PricingFor(
-                request.Option.UnderlyingSymbol,
+                request.Strategy.FirstOption.UnderlyingSymbol,
                 request.Quantity,
                 Math.Abs(deltaOfTheRule.Value),
                 clientTier,
@@ -224,8 +337,8 @@ public static class QuoteBacktest
             }
 
             exposure.ForgetExpiredChains(now);
-            return desk.RiskLimits.RefusalOfTrade(stream.ExposureAt(price, request.Quantity))
-                ?? exposure.RefusalOf(stream.DeskGreeksOf(request.Side, request.Quantity), desk.GreekLimits);
+            return desk.RiskLimits.RefusalOfTrade(stream.ExposureAt(price, quantity))
+                ?? exposure.RefusalOf(stream.DeskGreeksOf(request.Side, quantity), desk.GreekLimits);
         }
     }
 
@@ -235,22 +348,6 @@ public static class QuoteBacktest
         && (request.Side == ClientSide.Buy ? price <= request.WorstPriceAccepted : price >= request.WorstPriceAccepted)
             ? new HitOnItsWay(executable.Version, price, arrivesAt)
             : null;
-
-    private static BacktestedTrade Measured(Trade trade, OptionPricingInputs inputs, PricedInstant[] priced)
-    {
-        var fair = decimal.Round((decimal)inputs.TheoreticalValue, 8);
-        var markOuts = new List<MarkOutPoint>();
-        foreach (var horizon in MarkOutSchedule.Default.Horizons)
-        {
-            var readAt = trade.ExecutedAt + horizon;
-            if (priced[^1].At >= readAt && LatestAt(priced, readAt) is { } later && MarkOut.MidOf(later.Inputs) is { } mid)
-            {
-                markOuts.Add(MarkOut.PointOf(trade, horizon, mid, readAt));
-            }
-        }
-
-        return new BacktestedTrade(trade, trade.Side == ClientSide.Buy ? trade.Price - fair : fair - trade.Price, markOuts);
-    }
 
     private static PricedInstant? LatestAt(PricedInstant[] inTimeOrder, DateTimeOffset now)
     {

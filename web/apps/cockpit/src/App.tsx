@@ -18,12 +18,20 @@ const RiskStrip = lazy(() => import("./quotes/RiskStrip").then((module) => ({ de
 const MarketsView = lazy(() =>
   import("@pricing/desk-kit/desk/MarketsView").then((module) => ({ default: module.MarketsView })),
 );
+const DeskParentOrders = lazy(() =>
+  import("./quotes/DeskParentOrders").then((module) => ({ default: module.DeskParentOrders })),
+);
 const QuoteBlotter = lazy(() => import("./quotes/QuoteBlotter").then((module) => ({ default: module.QuoteBlotter })));
 
 const cockpitViewOf: FullWidthViewOf = (view, board, underlyingSymbol, openChain) => {
   switch (view) {
     case "quoteRequests":
-      return <QuoteBlotter />;
+      return (
+        <>
+          <DeskParentOrders />
+          <QuoteBlotter />
+        </>
+      );
     case "positions":
       return <DeskPositions board={board} />;
     case "sheets":

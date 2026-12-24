@@ -1,0 +1,45 @@
+.desk-parent-orders {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-1);
+  font-size: var(--type-sm);
+}
+
+.desk-parent-orders h2 {
+  margin: 0;
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.desk-parent-orders ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desk-parent-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.desk-parent-order-terms {
+  font-weight: 600;
+}
+
+.desk-parent-order-progress {
+  width: 6rem;
+}
+
+.desk-parent-order-value {
+  font-family: var(--font-numeric);
+}
+
+.desk-parent-order-state {
+  color: var(--text-muted);
+}

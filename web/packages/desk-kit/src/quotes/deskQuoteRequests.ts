@@ -6,6 +6,7 @@ import type {
   HedgeOrderRequestMessage,
   HedgeOutcomeMessage,
   LegQuoteMessage,
+  ParentOrderMessage,
 } from "../wire/deskWire.generated";
 import { blotterFollowing } from "./blotterChanges";
 import { QuoteRequestClientContext } from "./clientQuoteRequests";
@@ -29,6 +30,10 @@ export interface DeskQuoteRequests {
   setAutoPricingRules(rules: AutoPricingRuleMessage[]): Promise<string | null>;
   setClientTier(clientId: string, tier: string | null): Promise<string | null>;
   hedge(underlyingSymbol: string, side: "Buy" | "Sell", units: string): Promise<HedgeOutcomeMessage>;
+  describeDeskParentOrders(): Promise<ParentOrderMessage[]>;
+  pauseParentOrder(orderId: string): Promise<ParentOrderMessage>;
+  resumeParentOrder(orderId: string): Promise<ParentOrderMessage>;
+  stopParentOrder(orderId: string): Promise<ParentOrderMessage>;
   startHedgeOrder(request: HedgeOrderRequestMessage): Promise<HedgeOrderMessage>;
   pauseHedgeOrder(orderId: string): Promise<HedgeOrderMessage>;
   resumeHedgeOrder(orderId: string): Promise<HedgeOrderMessage>;
@@ -55,6 +60,10 @@ export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
     setAutoPricingRules: (rules) => hub.call("SetAutoPricingRules", rules),
     setClientTier: (clientId, tier) => hub.call("SetClientTier", clientId, tier),
     hedge: (underlyingSymbol, side, units) => hub.call("Hedge", underlyingSymbol, side, units),
+    describeDeskParentOrders: () => hub.call("DescribeDeskParentOrders"),
+    pauseParentOrder: (orderId) => hub.call("PauseParentOrder", orderId),
+    resumeParentOrder: (orderId) => hub.call("ResumeParentOrder", orderId),
+    stopParentOrder: (orderId) => hub.call("StopParentOrder", orderId),
     startHedgeOrder: (request) => hub.call("StartHedgeOrder", request),
     pauseHedgeOrder: (orderId) => hub.call("PauseHedgeOrder", orderId),
     resumeHedgeOrder: (orderId) => hub.call("ResumeHedgeOrder", orderId),

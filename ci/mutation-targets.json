@@ -4,6 +4,14 @@
     "project": "Quoting.Entities.csproj"
   },
   {
+    "testProject": "tests/Quoting.Backtester.Tests",
+    "project": "Quoting.UseCases.csproj"
+  },
+  {
+    "testProject": "tests/Quoting.Backtester.Tests",
+    "project": "Quoting.Backtester.csproj"
+  },
+  {
     "testProject": "tests/Positions.Entities.Tests",
     "project": "Positions.Entities.csproj"
   },

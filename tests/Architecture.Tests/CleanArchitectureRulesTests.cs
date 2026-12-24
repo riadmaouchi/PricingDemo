@@ -5,7 +5,7 @@ namespace Architecture.Tests;
 
 public sealed class CleanArchitectureRulesTests
 {
-    private const string OuterLayers = @"\.(UseCases|Adapters|Api|Grains|Silo|Feeder|Recorder|Contracts)(\.|$)";
+    private const string OuterLayers = @"\.(UseCases|Adapters|Api|Grains|Silo|Feeder|Recorder|Backtester|Contracts)(\.|$)";
     private const string InfrastructureNamespaces = @"^(Microsoft\.EntityFrameworkCore|Orleans|NATS|Confluent|Grpc|Google\.Protobuf|Microsoft\.AspNetCore|OpenFeature|Messaging|Duende|Yarp)(\.|$)";
 
     public static TheoryData<string> BoundedContexts => [.. PlatformArchitecture.BoundedContexts];
@@ -30,7 +30,7 @@ public sealed class CleanArchitectureRulesTests
     [MemberData(nameof(BoundedContextsWithUseCases))]
     public void Use_cases_depend_only_on_entities_and_never_on_adapters_or_hosts(string boundedContext) =>
         Types().That().ResideInNamespaceMatching($@"^{boundedContext}\.UseCases(\.|$)")
-            .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching($@"^{boundedContext}\.(Adapters|Api|Grains|Silo|Feeder|Recorder)(\.|$)"))
+            .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching($@"^{boundedContext}\.(Adapters|Api|Grains|Silo|Feeder|Recorder|Backtester)(\.|$)"))
             .Check(PlatformArchitecture.Loaded);
 
     [Theory]
@@ -46,7 +46,7 @@ public sealed class CleanArchitectureRulesTests
     {
         var otherContextInternals = string.Join('|', PlatformArchitecture.BoundedContexts.Where(other => other != boundedContext));
         Types().That().ResideInNamespaceMatching($@"^{boundedContext}\.")
-            .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching($@"^({otherContextInternals})\.(Entities|UseCases|Adapters|Api|Grains|Silo|Feeder|Recorder)(\.|$)"))
+            .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching($@"^({otherContextInternals})\.(Entities|UseCases|Adapters|Api|Grains|Silo|Feeder|Recorder|Backtester)(\.|$)"))
             .Check(PlatformArchitecture.Loaded);
     }
 

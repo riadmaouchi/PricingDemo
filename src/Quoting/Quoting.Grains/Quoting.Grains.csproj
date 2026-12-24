@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Quoting.Contracts\Quoting.Contracts.csproj" />
+    <ProjectReference Include="..\Quoting.Adapters\Quoting.Adapters.csproj" />
     <ProjectReference Include="..\..\MarketHistory\MarketHistory.Contracts\MarketHistory.Contracts.csproj" />
     <ProjectReference Include="..\Quoting.Entities\Quoting.Entities.csproj" />
     <ProjectReference Include="..\..\Pricing\Pricing.Contracts\Pricing.Contracts.csproj" />

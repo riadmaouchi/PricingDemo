@@ -6,6 +6,7 @@ namespace Pricing.Grains.Tests;
 public sealed class RecordedMarketForTests : MarketHistoryService.MarketHistoryServiceClient
 {
     public const string RecordedUnderlying = "RECORDEDCOIN";
+    public const string BusyUnderlying = "BUSYCOIN";
     public const string UnreachableUnderlying = "UNREACHABLECOIN";
     public const decimal RecordedTimeWeightedPrice = 49_123.5m;
     public const decimal RecordedVolumeWeightedPrice = 49_000m;
@@ -28,13 +29,14 @@ public sealed class RecordedMarketForTests : MarketHistoryService.MarketHistoryS
         }
 
         var ticks = new List<StreamSpotTicksResponse>();
-        if (request.UnderlyingSymbol == RecordedUnderlying)
+        if (request.UnderlyingSymbol is RecordedUnderlying or BusyUnderlying)
         {
-            for (var at = request.From.ToDateTimeOffset(); at < request.Before.ToDateTimeOffset(); at = at.AddSeconds(30))
+            var isBusy = request.UnderlyingSymbol == BusyUnderlying;
+            for (var at = request.From.ToDateTimeOffset(); at < request.Before.ToDateTimeOffset(); at = at.AddMilliseconds(isBusy ? 400 : 30_000))
             {
                 ticks.Add(new StreamSpotTicksResponse
                 {
-                    Tick = new RecordedSpotTick { UnderlyingSymbol = RecordedUnderlying, Venue = "kraken", Price = RecordedTimeWeightedPrice.ToDecimalValue(), QuotedAt = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(at) },
+                    Tick = new RecordedSpotTick { UnderlyingSymbol = request.UnderlyingSymbol, Venue = "kraken", Price = (isBusy ? 100m + ticks.Count : RecordedTimeWeightedPrice).ToDecimalValue(), QuotedAt = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(at) },
                 });
             }
         }

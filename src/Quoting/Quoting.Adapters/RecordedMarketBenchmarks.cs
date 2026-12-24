@@ -3,10 +3,11 @@ using Grpc.Core;
 using MarketHistory.Contracts.Grpc;
 using Microsoft.Extensions.Logging;
 using Quoting.Entities;
+using Quoting.UseCases;
 
-namespace Quoting.Grains;
+namespace Quoting.Adapters;
 
-public sealed partial class RecordedMarketBenchmarks(MarketHistoryService.MarketHistoryServiceClient? history, ILogger<RecordedMarketBenchmarks> logger)
+public sealed partial class RecordedMarketBenchmarks(MarketHistoryService.MarketHistoryServiceClient? history, ILogger<RecordedMarketBenchmarks> logger) : IRecordedMarket
 {
     public static readonly TimeSpan LongestReading = TimeSpan.FromDays(31);
 
@@ -44,6 +45,7 @@ public sealed partial class RecordedMarketBenchmarks(MarketHistoryService.Market
                 new StreamSpotTicksRequest { UnderlyingSymbol = underlyingSymbol, From = Timestamp.FromDateTimeOffset(from), Before = Timestamp.FromDateTimeOffset(before) },
                 cancellationToken: cancellationToken),
             response => new MarketSample(response.Tick.QuotedAt.ToDateTimeOffset(), response.Tick.Price.ToDecimal(), 0m),
+            KeepTheLastOfEachSecond,
             cancellationToken);
 
     public Task<IReadOnlyList<MarketSample>?> TradedSecondsAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
@@ -55,6 +57,7 @@ public sealed partial class RecordedMarketBenchmarks(MarketHistoryService.Market
                 new StreamTradedSecondsRequest { UnderlyingSymbol = underlyingSymbol, From = Timestamp.FromDateTimeOffset(from), Before = Timestamp.FromDateTimeOffset(before) },
                 cancellationToken: cancellationToken),
             response => new MarketSample(response.Second.StartsAt.ToDateTimeOffset(), response.Second.VolumeWeightedPrice.ToDecimal(), response.Second.Volume.ToDecimal()),
+            (seconds, second) => seconds.Add(second),
             cancellationToken);
 
     public async Task<VolumeProfile?> VolumeProfileAsync(string underlyingSymbol, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken)
@@ -97,6 +100,7 @@ public sealed partial class RecordedMarketBenchmarks(MarketHistoryService.Market
         DateTimeOffset before,
         Func<MarketHistoryService.MarketHistoryServiceClient, AsyncServerStreamingCall<TResponse>> read,
         Func<TResponse, MarketSample> sampleOf,
+        Action<List<MarketSample>, MarketSample> keep,
         CancellationToken cancellationToken)
     {
         if (history is null || before <= from || before - from > LongestReading)
@@ -110,7 +114,7 @@ public sealed partial class RecordedMarketBenchmarks(MarketHistoryService.Market
             var samples = new List<MarketSample>();
             while (await call.ResponseStream.MoveNext(cancellationToken))
             {
-                samples.Add(sampleOf(call.ResponseStream.Current));
+                keep(samples, sampleOf(call.ResponseStream.Current));
             }
 
             return samples;
@@ -121,6 +125,19 @@ public sealed partial class RecordedMarketBenchmarks(MarketHistoryService.Market
             return null;
         }
     }
+
+    private static void KeepTheLastOfEachSecond(List<MarketSample> samples, MarketSample sample)
+    {
+        if (samples.Count > 0 && SecondOf(samples[^1]) == SecondOf(sample))
+        {
+            samples[^1] = sample;
+            return;
+        }
+
+        samples.Add(sample);
+    }
+
+    private static long SecondOf(MarketSample sample) => sample.At.UtcTicks / TimeSpan.TicksPerSecond;
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The market history gave no benchmark of {Underlying} ({Status}); the hedge order keeps its own samples")]
     private partial void LogUnanswered(string underlying, StatusCode status);

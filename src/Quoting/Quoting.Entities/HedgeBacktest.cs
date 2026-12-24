@@ -30,7 +30,8 @@ public static class HedgeBacktest
             return new HedgeBacktestReport(refusal, null, 0m, null, null, null, null, null, null, null, []);
         }
 
-        var arrivalPrice = PriceAt(inTimeOrder, schedule.StartsAt);
+        var recordedPrices = new RecordedPrices(inTimeOrder);
+        var arrivalPrice = recordedPrices.At(schedule.StartsAt);
         var order = new HedgeOrder(schedule, arrivalPrice);
         var remaining = new List<RemainingHedge>();
         var tradedDuringThePeriod = tradedInTimeOrder.Where(second => second.At >= schedule.StartsAt && second.At < schedule.EndsAt).ToList();
@@ -38,7 +39,7 @@ public static class HedgeBacktest
         var volumeSinceLastSlice = 0m;
         for (var now = schedule.StartsAt; !order.IsOver && now <= schedule.EndsAt + HedgeOrder.ClosingWindow + sliceInterval; now += sliceInterval)
         {
-            var price = PriceAt(inTimeOrder, now);
+            var price = recordedPrices.At(now);
             for (; secondsSeen < tradedDuringThePeriod.Count && tradedDuringThePeriod[secondsSeen].At + TradedSecondDelay <= now; secondsSeen++)
             {
                 volumeSinceLastSlice += tradedDuringThePeriod[secondsSeen].Volume;
@@ -76,11 +77,23 @@ public static class HedgeBacktest
         schedule.Strategy == SlicingStrategy.Pov
         && tradedInTimeOrder.Exists(second => second.At >= schedule.StartsAt - HedgeOrder.TradedVolumeLookBack && second.At < schedule.StartsAt);
 
-    private static decimal? PriceAt(List<MarketSample> inTimeOrder, DateTimeOffset now) =>
-        inTimeOrder.LastOrDefault(sample => sample.At <= now) is { Price: > 0m } quoted ? quoted.Price : null;
-
     private static decimal? SlippageAgainst(HedgeSide side, decimal? averagePrice, decimal? benchmark) =>
         averagePrice is { } paid && benchmark is { } reference && reference > 0m
             ? ExecutionBenchmark.SlippageInBasisPoints(side, paid, reference)
             : null;
+
+    private sealed class RecordedPrices(List<MarketSample> inTimeOrder)
+    {
+        private int seen;
+
+        public decimal? At(DateTimeOffset now)
+        {
+            while (seen < inTimeOrder.Count && inTimeOrder[seen].At <= now)
+            {
+                seen++;
+            }
+
+            return seen > 0 && inTimeOrder[seen - 1].Price is > 0m and var quoted ? quoted : null;
+        }
+    }
 }

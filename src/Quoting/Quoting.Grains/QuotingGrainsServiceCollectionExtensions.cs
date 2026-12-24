@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Pricing.Contracts;
+using Quoting.Adapters;
 using Quoting.Contracts;
 
 namespace Quoting.Grains;

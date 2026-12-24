@@ -184,6 +184,7 @@ flowchart LR
 | Market data | `MarketData.Feeder` | Venue spot ticks and option chain quotes over WebSocket (REST polling as fallback), conflated and published only when they change; feeder pairs share the instrument feeds through claims in Valkey |
 | Pricing | `Pricing.Silo` | `UnderlyingGrain` arbitrates the A/B feeds and computes the composite spot; `OptionChainGrain` revalues a whole chain, fits the smile and streams theoretical values |
 | Quoting | `Pricing.Silo` (hosted) | `QuoteStreamGrain` streams executable two-way prices for a request, applies last look and publishes trades; `QuoteBlotterGrain` serves the trader blotter, the risk limits and the desk halt |
+| Backtests (not deployed yet) | `Quoting.Backtester` | Replays one hedge under several settings on the recorded market with the code of the live order; stateless, without Orleans nor messaging, so a run never weighs on live quoting (decision 0059) |
 | Positions | `Positions.Api` | Books every executed trade exactly once into desk positions; REST reads |
 | Request history | `RequestHistory.Api` | Archives every settled request for stream with the mark-out of its trade; traders browse every request and the mark-out summed per client and horizon (`/requests/mark-outs`, 31 days at most), a client reads only its own requests |
 | Trader agent (off by default) | `TraderAgent.Api` | Answers one trader at a time from desk readings only, with Claude on Microsoft Foundry, streamed as server-sent events; conversations and the daily token count in `desk-state` (decision 0033) |

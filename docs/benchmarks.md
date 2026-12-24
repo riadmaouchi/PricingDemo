@@ -643,3 +643,14 @@ The glossary, the notification bell and the account menu were the only popovers 
 Every test passes under both. jsdom is steady around 15 s; happy-dom swings from 10 to 18 s, so no gain can be claimed. The desk keeps `jsdom`; measure again on a quiet machine before revisiting.
 
 Views and chains get addresses (`/chain/BTC/2026-12-25`, `/requests`, `/trade/ETH`…) through wouter (3.13, 2.4 KB gzip) and its `regexparam` patterns. React Router 8 was tried first and measured 13 KB gzip at the start of every page for the same use, the machinery of its data routers included, and was dropped. Measured with `npm run build` then `npm run bundle:budget`, 22 December: cockpit 162.3 → 164.7 KB (budget 163 → 167), client sign-in 107.4 KB unchanged, signed-in client 158.5 → 160.1 KB within its 161 KB.
+
+## Replay of a hedge on a recorded period (24 December 2026)
+
+`HedgeBacktestBenchmarks.ReplayATwap`: one spot per second, one slice every 10 seconds, `--job short`, Apple Silicon, same machine at rest.
+
+| Period | Before | After |
+|---|---:|---:|
+| 1 hour | 726 µs, 689 KB | 150 µs, 658 KB |
+| 24 hours | 344 ms, 15.3 MB | 5.1 ms, 14.6 MB |
+
+Each slice searched the whole period for the last price; the replay now moves forward through the prices once.

@@ -531,6 +531,17 @@ services:
         SpotConflationInterval: "00:00:00.100"
         TimeDecayRevaluationInterval: "00:00:01"
         SpotStalenessThreshold: "00:00:05"
+  traderAgentApi:
+    enabled: false
+    name: trader-agent-api
+    repository: trader-agent-api
+    withoutMessaging: true
+    replicas: 2
+    httpPort: 8080
+    resources:
+      requests: { cpu: 50m, memory: 192Mi }
+      limits: { memory: 384Mi }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 4, cpuUtilization: 70 }
   gateway:
     enabled: true
     name: gateway
@@ -570,6 +581,15 @@ services:
       requests: { cpu: 20m, memory: 32Mi }
       limits: { memory: 64Mi }
     autoscaling: { enabled: false }
+traderAgent:
+  foundryResource: ""
+  model: claude-opus-5-5
+  refusalFallbackModel: claude-opus-4-8
+  dailyTokensPerTrader: 500000
+  azureClientId: ""
+  credentialsSecret: ""
+  secretStore: ""
+  apiKeyName: foundry-api-key
 quoting:
   traderAbsenceTimeout: "00:02:00"
   traderAbsenceWarning: "00:00:30"

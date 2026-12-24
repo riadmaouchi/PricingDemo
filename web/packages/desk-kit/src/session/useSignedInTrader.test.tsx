@@ -3,7 +3,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { canMakePrices, canRequestPrices, signInLocation, useSignedInTrader } from "./useSignedInTrader";
+import {
+  canMakePrices,
+  canRequestPrices,
+  mayAskTheAssistant,
+  signInLocation,
+  useSignedInTrader,
+} from "./useSignedInTrader";
 
 function withQueries(children: ReactNode) {
   return (
@@ -29,6 +35,20 @@ describe("the signed-in trader", () => {
       canMakePrices(null),
       canRequestPrices(undefined),
     ]).toEqual([false, false, false]);
+  });
+
+  it("asks the assistant only as a trader the gateway offers it to", () => {
+    const trader = { subject: "s", displayName: "Alice", deskRoles: ["trader"], offersAssistant: true };
+
+    expect(
+      [
+        trader,
+        { ...trader, offersAssistant: false },
+        { subject: "s", displayName: "Alice", deskRoles: ["trader"] },
+        { ...trader, deskRoles: ["client"] },
+        null,
+      ].map(mayAskTheAssistant),
+    ).toEqual([true, false, false, false, false]);
   });
 
   it("signs in through the gateway and comes back where it was", () => {

@@ -1,0 +1,173 @@
+suite: The desk assistant is deployed only when asked for, and reads the desk without reaching the brokers
+templates:
+  - templates/deployments.yaml
+  - templates/services.yaml
+  - templates/trader-agent-credentials.yaml
+  - templates/network-policies.yaml
+  - templates/broker-and-database-network-policies.yaml
+set:
+  services.traderAgentApi.enabled: true
+  traderAgent.foundryResource: desk-models
+  traderAgent.secretStore: azure-key-vault
+tests:
+  - it: is not deployed by default and the gateway does not offer it
+    template: templates/deployments.yaml
+    set:
+      services.traderAgentApi.enabled: false
+    asserts:
+      - containsDocument: { apiVersion: apps/v1, kind: Deployment, name: trader-agent-api, any: true }
+        not: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Gateway__OffersAssistant }
+          any: true
+        documentSelector: { path: metadata.name, value: gateway }
+  - it: needs no secret while it is not deployed
+    template: templates/trader-agent-credentials.yaml
+    set:
+      services.traderAgentApi.enabled: false
+    asserts:
+      - hasDocuments: { count: 0 }
+  - it: is offered by the gateway of the cockpit once deployed
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: gateway }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Gateway__OffersAssistant, value: "true" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: services__trader-agent-api__http__0, value: "http://trader-agent-api:8080" }
+  - it: is never offered by the gateway of the client site
+    template: templates/deployments.yaml
+    set:
+      services.gatewayClient.enabled: true
+    documentSelector: { path: metadata.name, value: gateway-client }
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Gateway__OffersAssistant }
+          any: true
+  - it: asks its Foundry resource with a key from a secret and reaches the silo and the desk state
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: trader-agent-api }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TraderAgent__FoundryResource, value: desk-models }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TraderAgent__FoundryApiKey
+            valueFrom: { secretKeyRef: { name: RELEASE-NAME-trader-agent-foundry, key: api-key } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TraderAgent__DailyTokensPerTrader, value: "500000" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Orleans__Clustering__ServiceKey, value: orleans-clustering }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: ConnectionStrings__desk-state, value: "RELEASE-NAME-desk-state:6379" }
+  - it: gets neither the messaging settings nor the sign-in secret of the gateway
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: trader-agent-api }
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Messaging__Transport }
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: ConnectionStrings__messaging }
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Authentication__ClientSecret }
+          any: true
+  - it: runs without a Dapr sidecar
+    template: templates/deployments.yaml
+    set:
+      messaging.transport: Dapr
+    documentSelector: { path: metadata.name, value: trader-agent-api }
+    asserts:
+      - notExists: { path: 'spec.template.metadata.annotations["dapr.io/enabled"]' }
+  - it: copies the key from the secret store
+    template: templates/trader-agent-credentials.yaml
+    asserts:
+      - equal: { path: metadata.name, value: RELEASE-NAME-trader-agent-foundry }
+      - equal: { path: spec.secretStoreRef.name, value: azure-key-vault }
+      - equal: { path: "spec.data[0]", value: { secretKey: api-key, remoteRef: { key: foundry-api-key } } }
+  - it: reads the key from a secret that exists already
+    set:
+      traderAgent.credentialsSecret: my-foundry
+    asserts:
+      - hasDocuments: { count: 0 }
+        template: templates/trader-agent-credentials.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TraderAgent__FoundryApiKey
+            valueFrom: { secretKeyRef: { name: my-foundry, key: api-key } }
+        template: templates/deployments.yaml
+        documentSelector: { path: metadata.name, value: trader-agent-api }
+  - it: signs in with its Azure identity instead of a key
+    set:
+      traderAgent.azureClientId: 11111111-1111-1111-1111-111111111111
+      traderAgent.secretStore: ""
+    asserts:
+      - hasDocuments: { count: 0 }
+        template: templates/trader-agent-credentials.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TraderAgent__FoundryApiKey }
+          any: true
+        template: templates/deployments.yaml
+        documentSelector: { path: metadata.name, value: trader-agent-api }
+      - equal: { path: 'spec.template.metadata.labels["azure.workload.identity/use"]', value: "true" }
+        template: templates/deployments.yaml
+        documentSelector: { path: metadata.name, value: trader-agent-api }
+      - equal: { path: 'metadata.annotations["azure.workload.identity/client-id"]', value: 11111111-1111-1111-1111-111111111111 }
+        template: templates/services.yaml
+        documentSelector: { path: "$[?(@.kind == 'ServiceAccount')].metadata.name", value: trader-agent-api }
+  - it: refuses to start without a Foundry resource
+    template: templates/deployments.yaml
+    set:
+      traderAgent.foundryResource: ""
+    asserts:
+      - failedTemplate: { errorPattern: traderAgent.foundryResource names the Microsoft Foundry resource }
+  - it: refuses to start without any way to sign in
+    template: templates/trader-agent-credentials.yaml
+    set:
+      traderAgent.secretStore: ""
+    asserts:
+      - failedTemplate: { errorPattern: set secretStore, credentialsSecret or azureClientId }
+  - it: is reached by the gateway of the cockpit only
+    template: templates/network-policies.yaml
+    set:
+      services.gatewayClient.enabled: true
+    documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-trader-agent-api }
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value: [{ podSelector: { matchLabels: { app.kubernetes.io/name: gateway } } }]
+  - it: reaches the silo, the membership, the desk state and the signing keys
+    template: templates/network-policies.yaml
+    asserts:
+      - contains: &reached
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: trader-agent-api } } }
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-pricing-silo }
+      - contains: *reached
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-orleans-membership }
+      - contains: *reached
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-desk-state }
+      - contains: *reached
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-keycloak }
+  - it: never reaches the broker
+    template: templates/broker-and-database-network-policies.yaml
+    documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-nats }
+    asserts:
+      - notContains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: trader-agent-api } } }

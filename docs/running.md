@@ -275,7 +275,7 @@ The gateway serves a read-only MCP endpoint at `https://pricing.localtest.me:844
 | OpenAPI Pricing parameters | `api/pricing-parameters-api.json` |
 | OpenAPI Positions | `api/positions-api.json` |
 | OpenAPI Request history | `api/request-history-api.json` |
-| OpenAPI Trader agent (not deployed yet) | `api/trader-agent-api.json` |
+| OpenAPI Trader agent (off by default) | `api/trader-agent-api.json` |
 | gRPC Instruments | `src/Instruments/Instruments.Contracts/Protos/pricing/instruments/v1/` |
 | gRPC Pricing parameters | `src/PricingParameters/PricingParameters.Contracts/Protos/pricing/pricing_parameters/v1/` |
 | Desk SignalR wire (hubs, methods, messages) | `web/packages/desk-kit/src/wire/deskWire.generated.ts`, generated from the gateway by `tests/Gateway.Tests/DeskWire` |

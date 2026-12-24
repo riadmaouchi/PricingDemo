@@ -12,6 +12,7 @@ import { signOut } from "@pricing/desk-kit/session/signOut";
 import {
   canMakePrices,
   canRequestPrices,
+  mayAskTheAssistant,
   type SignedInTrader,
   useSignedInTrader,
 } from "@pricing/desk-kit/session/useSignedInTrader";
@@ -145,7 +146,7 @@ export function DeskShell({
   }, [clock, setView]);
   const arrangesPanels = trader.data !== undefined && trader.data !== null && canMakePrices(trader.data);
   const { layout, change: changeLayout } = useDeskLayout(arrangesPanels);
-  const offersAssistant = useAssistantStatus(arrangesPanels) !== null;
+  const offersAssistant = useAssistantStatus(mayAskTheAssistant(trader.data)) !== null;
   const sidePanel = layout.sidePanel === "assistant" && !offersAssistant ? "none" : layout.sidePanel;
   const streamedSelection = selection.expiryDate ? selection : null;
   const { board, status } = useOptionChainStream(streamedSelection);

@@ -140,7 +140,7 @@ Limits are held per pod, a deliberate approximation ([decision 0005](decisions/0
 
 ## Trader agent
 
-The assistant of [decision 0033](decisions/0033-one-trader-agent-per-trader-in-our-own-host.md). Read by `TraderAgent.Api`, which no environment deploys yet.
+The assistant of [decision 0033](decisions/0033-one-trader-agent-per-trader-in-our-own-host.md). Read by `TraderAgent.Api`, deployed only where the assistant is turned on ([below](#desk-assistant)).
 
 | Key | Default | Effect |
 |---|---|---|
@@ -189,6 +189,18 @@ Flags live in [`deploy/flagd/flagd.json`](../deploy/flagd/flagd.json), mounted i
 
 Other environment values: `publicHttpsPort` (443), `clusterIssuer`, `imageTag` and `imageTags` (one tag per service on the workstation), `imagePullPolicy`, `dapr`, `harbor`, `argocd`, `databaseBackups.destinationPath`, `databaseBackups.endpointURL`.
 
+### Desk assistant
+
+`components.traderAgent: true` in an environment file deploys the assistant and lets the cockpit offer it to traders. Off everywhere: it costs tokens on the Azure bill, and the data terms of the Foundry deployment are to be confirmed before the first question. Rendered and checked, never tried on a real deployment.
+
+| Variable | Content |
+|---|---|
+| `FOUNDRY_RESOURCE` | Name of the Microsoft Foundry resource, which holds the deployments `claude-opus-5-5` and `claude-opus-4-8` |
+| `FOUNDRY_CLIENT_ID` | Client id of a managed identity allowed to call that resource; the pod then signs in with it and needs no key |
+| `FOUNDRY_CREDENTIALS_SECRET` | Name of a Kubernetes secret holding the key under `api-key`, where there is no Key Vault |
+
+On Azure, without either of the last two, the key is read from the Key Vault of the foundations, under `foundry-api-key`. Models, tokens per trader and day are chart values (`traderAgent.*`). Under Aspire, the assistant is offered once `TraderAgent:FoundryResource` is set, with its key in `TraderAgent:FoundryApiKey` (`dotnet user-secrets`, never a file of the repository).
+
 ### Infrastructure components
 
 Each `components.<name>` value of an environment file installs or removes a piece of infrastructure: `externalSecrets`, `certManager`, `envoyGateway`, `cloudNativePg`, `monitoring` (default on) and `databaseBackups` (default off).
@@ -222,6 +234,8 @@ The chart renders **no secret value**: renders are reproducible and can be compa
 The Keycloak realm is a ConfigMap without secrets: Keycloak substitutes `${PRICING_GATEWAY_CLIENT_SECRET}` and `${PRICING_ENGINE_CLIENT_SECRET}` from its environment. Never use `lookup` or `rand*` in a chart: Argo CD and offline renders do not support `lookup`, so every render would rotate passwords.
 
 ## Azure foundations
+
+**To set Azure up, follow [Setting up Azure](azure-setup.md)**: where each identifier and key goes, step by step. This part describes the settings.
 
 The `azure-foundations` chart declares the Azure resources of an environment for Azure Service Operator: private endpoints, Event Hubs Premium, PostgreSQL Flexible Server, two Managed Redis (`orleans-clustering`, `desk-state`) and Key Vault. It is off (`azureFoundations: false`) until a subscription exists; it has been rendered and checked against the operator schemas, never applied. The variables below are read from the environment when Helmfile renders; none is a secret, and a missing one stops the render by its name.
 
@@ -299,7 +313,7 @@ The four `ENTRA_CLIENTS_*` variables are needed only with the client site (`comp
 
 What to declare in Entra ID:
 
-1. **Desk application**: access tokens of version 2, the application ID URI `api://<application id>`, the redirect address `https://<public host>/signin-oidc`, and the app roles `client` and `trader` for users. It exposes the scopes `instruments.read`, `instruments.write`, `instruments.import`, `pricing-parameters.read`, `pricing-parameters.write`, `positions.read`, `request-history.read` and `request-history.read-own`.
+1. **Desk application**: access tokens of version 2, the application ID URI `api://<application id>`, the redirect address `https://<public host>/signin-oidc`, and the app roles `client` and `trader` for users. It exposes the scopes `instruments.read`, `instruments.write`, `instruments.import`, `pricing-parameters.read`, `pricing-parameters.write`, `positions.read`, `request-history.read`, `request-history.read-own` and `trader-agent.ask`: a scope missing there refuses every sign-in.
 2. **Pricing engine application**: the desk application also declares, as app roles for applications, the API permissions the engine needs (`instruments.read`, `pricing-parameters.read`, `market-history.read`), granted to the engine by an administrator.
 3. **Clients application**, in the clients tenant: the same kind of application on the client host, with the app role `client` and the scopes `instruments.read`, `pricing-parameters.read` and `request-history.read-own` only.
 4. **Secrets**, in the Key Vault of the foundations: `entra-desk-client-secret`, `entra-pricing-engine-client-secret`, `entra-clients-client-secret`. External Secrets copies them to the cluster every hour; restart the service after replacing one. The vault answers only inside the private network.

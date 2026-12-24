@@ -508,6 +508,16 @@ releases:
           requireSignedImages: {{ .Values.kyverno }}
         observability:
           enabled: {{ $components | get "monitoring" true }}
+      {{- if $components | get "traderAgent" false }}
+      - services:
+          traderAgentApi:
+            enabled: true
+        traderAgent:
+          foundryResource: {{ requiredEnv "FOUNDRY_RESOURCE" | quote }}
+          azureClientId: {{ env "FOUNDRY_CLIENT_ID" | default "" | quote }}
+          credentialsSecret: {{ env "FOUNDRY_CREDENTIALS_SECRET" | default "" | quote }}
+          secretStore: {{ ternary "azure-key-vault" "" (.Values | get "azureFoundations" false) | quote }}
+      {{- end }}
       {{- if .Values | get "azureFoundations" false }}
       {{- $azureName := printf "pricing-%s-%s" (trunc 5 .Environment.Name) (requiredEnv "AZURE_NAME_SUFFIX") }}
       - messaging:

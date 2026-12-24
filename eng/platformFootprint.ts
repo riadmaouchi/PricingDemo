@@ -4,7 +4,7 @@ export const memoryGrowth = 1.15;
 export const memorySlackMebibytes = 16;
 export const cpuGrowth = 1.5;
 export const cpuSlackCores = 0.05;
-export const followedContainers = new Set(["market-data-feeder", "pricing-silo", "gateway", "instruments-api", "pricing-parameters-api", "positions-api", "request-history-api", "market-history-recorder", "web"]);
+export const followedContainers = new Set(["market-data-feeder", "pricing-silo", "gateway", "instruments-api", "pricing-parameters-api", "positions-api", "request-history-api", "market-history-recorder", "trader-agent-api", "web"]);
 
 export type Sample = ReadonlyMap<string, { cores: number; mebibytes: number }>;
 export type Footprint = Record<string, { cores: number; mebibytes: number }>;

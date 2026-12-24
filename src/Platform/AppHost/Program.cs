@@ -134,6 +134,7 @@ var traderAgentApi = builder.AddDotnetProject("trader-agent-api", "../../TraderA
     .WithReference(orleans.AsClient())
     .WithReference(deskState)
     .WaitFor(pricingSilo)
+    .WithReference(marketNewsApi)
     .WithEnvironment(AuthorityVariable, realmAuthority)
     .WithEnvironment("TraderAgent__Enabled", isAssistantOffered.ToString())
     .WithEnvironment("TraderAgent__FoundryResource", foundryResource ?? "")

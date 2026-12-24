@@ -17,7 +17,11 @@ export function storyEndOf(request: Pick<OwnRequest, "outcome">): StoryEnd {
 
 export function askAgainOf(request: OwnRequest, nowUnixMilliseconds: number): QuotedOptionRequest | null {
   const [leg, ...others] = request.legs;
-  if (leg === undefined || others.length > 0 || !isStillTrading(leg.expiryDate, nowUnixMilliseconds)) {
+  if (
+    leg === undefined ||
+    others.length > 0 ||
+    !isStillTrading(leg.underlyingSymbol, leg.expiryDate, nowUnixMilliseconds)
+  ) {
     return null;
   }
   return {

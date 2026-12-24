@@ -11,7 +11,7 @@ import {
   useFavouriteChains,
 } from "./favouriteChains";
 
-const lastExpiredDate = "2026-11-27";
+const startOfTheHour = Date.UTC(2026, 10, 28, 7);
 const christmas = { underlyingSymbol: "BTC", expiryDate: "2026-12-25" };
 const march = { underlyingSymbol: "ETH", expiryDate: "2027-03-26" };
 
@@ -30,7 +30,7 @@ describe("favourite chains kept by the gateway", () => {
     window.localStorage.setItem(favouriteChainsStorageKey, JSON.stringify([march]));
     const store = storeHolding([christmas, { underlyingSymbol: "BTC", expiryDate: "2026-11-20" }]);
 
-    const { result } = renderHook(() => useFavouriteChains(lastExpiredDate, store));
+    const { result } = renderHook(() => useFavouriteChains(startOfTheHour, store));
 
     await waitFor(() => expect(result.current.favourites).toEqual([christmas]));
     expect(store.save).not.toHaveBeenCalled();
@@ -41,7 +41,7 @@ describe("favourite chains kept by the gateway", () => {
     window.localStorage.setItem(favouriteChainsStorageKey, JSON.stringify([march]));
     const store = storeHolding([]);
 
-    const { result } = renderHook(() => useFavouriteChains(lastExpiredDate, store));
+    const { result } = renderHook(() => useFavouriteChains(startOfTheHour, store));
 
     await waitFor(() => expect(store.save).toHaveBeenCalledWith([march]));
     expect(result.current.favourites).toEqual([march]);
@@ -49,7 +49,7 @@ describe("favourite chains kept by the gateway", () => {
 
   it("are saved on the gateway at every change", async () => {
     const store = storeHolding([]);
-    const { result } = renderHook(() => useFavouriteChains(lastExpiredDate, store));
+    const { result } = renderHook(() => useFavouriteChains(startOfTheHour, store));
     await waitFor(() => expect(store.read).toHaveBeenCalled());
 
     act(() => result.current.toggle(christmas));
@@ -65,7 +65,7 @@ describe("favourite chains kept by the gateway", () => {
       save: vi.fn(async () => Promise.reject(new Error("offline"))),
     };
 
-    const { result } = renderHook(() => useFavouriteChains(lastExpiredDate, store));
+    const { result } = renderHook(() => useFavouriteChains(startOfTheHour, store));
     await waitFor(() => expect(store.read).toHaveBeenCalled());
     act(() => result.current.toggle(christmas));
 
@@ -117,15 +117,15 @@ describe("favourite chains kept by the gateway", () => {
       ]),
     );
 
-    const { result } = renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding([])));
+    const { result } = renderHook(() => useFavouriteChains(startOfTheHour, storeHolding([])));
 
     expect(result.current.favourites).toEqual([christmas]);
     window.localStorage.setItem(favouriteChainsStorageKey, JSON.stringify({ underlyingSymbol: "BTC" }));
-    expect(renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding([]))).result.current.favourites).toEqual(
+    expect(renderHook(() => useFavouriteChains(startOfTheHour, storeHolding([]))).result.current.favourites).toEqual(
       [],
     );
     window.localStorage.setItem(favouriteChainsStorageKey, "not json");
-    expect(renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding([]))).result.current.favourites).toEqual(
+    expect(renderHook(() => useFavouriteChains(startOfTheHour, storeHolding([]))).result.current.favourites).toEqual(
       [],
     );
   });
@@ -137,10 +137,10 @@ describe("favourite chains kept by the gateway", () => {
     }));
     window.localStorage.setItem(favouriteChainsStorageKey, JSON.stringify(fourteen));
 
-    const local = renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding([])));
+    const local = renderHook(() => useFavouriteChains(startOfTheHour, storeHolding([])));
     expect(local.result.current.favourites).toEqual(fourteen.slice(2));
 
-    const fromGateway = renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding(fourteen)));
+    const fromGateway = renderHook(() => useFavouriteChains(startOfTheHour, storeHolding(fourteen)));
     await waitFor(() => expect(fromGateway.result.current.favourites[0]).toEqual(fourteen[2]));
     expect(fromGateway.result.current.favourites).toHaveLength(12);
   });
@@ -148,7 +148,7 @@ describe("favourite chains kept by the gateway", () => {
   it("save nothing when neither the gateway nor this browser has a favourite", async () => {
     const store = storeHolding([]);
 
-    renderHook(() => useFavouriteChains(lastExpiredDate, store));
+    renderHook(() => useFavouriteChains(startOfTheHour, store));
 
     await waitFor(() => expect(store.read).toHaveBeenCalled());
     await Promise.resolve();
@@ -165,7 +165,7 @@ describe("favourite chains kept by the gateway", () => {
       save: vi.fn(async () => {}),
     } satisfies FavouriteChainStore;
 
-    const { unmount } = renderHook(() => useFavouriteChains(lastExpiredDate, store));
+    const { unmount } = renderHook(() => useFavouriteChains(startOfTheHour, store));
     unmount();
     answer([]);
     await Promise.resolve();
@@ -179,7 +179,7 @@ describe("favourite chains kept by the gateway", () => {
       throw new Error("storage disabled");
     });
     const store = storeHolding([]);
-    const { result } = renderHook(() => useFavouriteChains(lastExpiredDate, store));
+    const { result } = renderHook(() => useFavouriteChains(startOfTheHour, store));
 
     act(() => result.current.toggle(christmas));
 
@@ -207,8 +207,8 @@ describe("favourite chains kept by the gateway", () => {
 
   it("follow a change made in another tab, keeping only valid chains", async () => {
     const [first, second] = twoTabs();
-    const one = renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding([]), first));
-    const other = renderHook(() => useFavouriteChains(lastExpiredDate, storeHolding([]), second));
+    const one = renderHook(() => useFavouriteChains(startOfTheHour, storeHolding([]), first));
+    const other = renderHook(() => useFavouriteChains(startOfTheHour, storeHolding([]), second));
     await waitFor(() => expect(other.result.current.favourites).toEqual([]));
 
     act(() => one.result.current.toggle(christmas));

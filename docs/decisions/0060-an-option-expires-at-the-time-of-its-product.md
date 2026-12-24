@@ -9,11 +9,12 @@
 - **Instruments publishes it** in its contracts (`OptionProducts`). It is a fact about a market that changes about as often as code does, so it is code read in process and not a call: no pricing path waits for it, and it cannot be missing.
 - **An underlying nobody named is a crypto option**, 08:00 UTC, as before.
 - **Time zones come with NodaTime**, as in decision 0058: our images hold no time zone data.
+- **The desk and the client site read a table generated from the same code** (`optionProducts.generated.ts`, checked by `OptionProductsOfTheDeskTests`), as the messages of the gateway are. An expiry stays a date in every message.
 - **Each context reads it through a port of its own** (`IOptionExpirySchedule` in pricing).
 
 **Consequences.**
 - Prices of crypto options do not change.
 - Adding a product, or changing its hours, is a release of the services that use it. During a rollout two versions may disagree, which only matters for a product being added.
 - One product per underlying: S&P 500 options settled at the open (the monthly ones, at 09:30) are not covered. They need a product on the chain, not only on the underlying.
-- Still at 08:00 UTC and to be moved next: the desk exposure of quoting, the settlement of positions, the simulator of market data, the desk and the client site.
+- Still at 08:00 UTC and to be moved next: the desk exposure of quoting, the settlement of positions and the simulator of market data.
 - Still to come before index options can be shown: opening hours and holidays, then the simulated S&P 500 itself.

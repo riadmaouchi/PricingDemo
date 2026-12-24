@@ -16,6 +16,7 @@ const callRight = 0;
 const putRight = 1;
 
 export function laterExpiryOf(
+  underlyingSymbol: string,
   expiries: readonly string[],
   expiryDate: string,
   nowUnixMilliseconds: number,
@@ -23,7 +24,9 @@ export function laterExpiryOf(
   return (
     [...expiries]
       .sort((left, right) => left.localeCompare(right))
-      .find((candidate) => candidate > expiryDate && isStillTrading(candidate, nowUnixMilliseconds)) ?? null
+      .find(
+        (candidate) => candidate > expiryDate && isStillTrading(underlyingSymbol, candidate, nowUnixMilliseconds),
+      ) ?? null
   );
 }
 
@@ -45,7 +48,7 @@ export function useLaterExpiryOption(option: QuotedOptionRequest): LaterExpiryOp
     staleTime: 60_000,
     enabled: isOnAChain,
   });
-  const laterExpiry = laterExpiryOf(expiries.data ?? [], option.expiryDate, clock.now());
+  const laterExpiry = laterExpiryOf(option.underlyingSymbol, expiries.data ?? [], option.expiryDate, clock.now());
   const laterChain = useQuery({
     queryKey: ["option-chain-contracts", option.underlyingSymbol, laterExpiry],
     queryFn: () =>

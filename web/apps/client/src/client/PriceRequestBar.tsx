@@ -43,7 +43,9 @@ export function PriceRequestBar({ onShowChain, readExpiries = listedExpiriesOf }
     staleTime: 60_000,
   });
   const expiryDate =
-    complete?.expiry && expiries.data ? listedExpiryOf(complete.expiry, expiries.data, clock.now()) : null;
+    complete?.expiry && expiries.data
+      ? listedExpiryOf(complete.underlying ?? "", complete.expiry, expiries.data, clock.now())
+      : null;
 
   return (
     <form

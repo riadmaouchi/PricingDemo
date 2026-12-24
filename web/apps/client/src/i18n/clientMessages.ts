@@ -185,12 +185,12 @@ const clientMessageTree = {
       timelinePositions_one: { fr: "{{count}} position", en: "{{count}} position" },
       timelinePositions_other: { fr: "{{count}} positions", en: "{{count}} positions" },
       nearExpiry_one: {
-        fr: "Votre position {{chain}} expire dans {{hours}} h, à 8 h UTC : clôturez-la ou elle sera réglée au prix de livraison.",
-        en: "Your {{chain}} position expires in {{hours}} h, at 08:00 UTC: close it or it is settled at the delivery price.",
+        fr: "Votre position {{chain}} expire dans {{hours}} h, à {{time}} UTC : clôturez-la ou elle sera réglée au prix de livraison.",
+        en: "Your {{chain}} position expires in {{hours}} h, at {{time}} UTC: close it or it is settled at the delivery price.",
       },
       nearExpiry_other: {
-        fr: "Vos {{count}} positions {{chain}} expirent dans {{hours}} h, à 8 h UTC : clôturez-les ou elles seront réglées au prix de livraison.",
-        en: "Your {{count}} {{chain}} positions expire in {{hours}} h, at 08:00 UTC: close them or they are settled at the delivery price.",
+        fr: "Vos {{count}} positions {{chain}} expirent dans {{hours}} h, à {{time}} UTC : clôturez-les ou elles seront réglées au prix de livraison.",
+        en: "Your {{count}} {{chain}} positions expire in {{hours}} h, at {{time}} UTC: close them or they are settled at the delivery price.",
       },
       value: { fr: "Valeur au marché", en: "Market value" },
       profitAndLoss: { fr: "Résultat", en: "Profit and loss" },
@@ -336,8 +336,8 @@ const clientMessageTree = {
         expiry: {
           name: { fr: "Échéance", en: "Expiry" },
           meaning: {
-            fr: "Le jour où l'option prend fin, à 8 h UTC, réglée sur le prix de livraison de Deribit.",
-            en: "The day the option ends, at 08:00 UTC, settled on the Deribit delivery price.",
+            fr: "Le jour où l'option prend fin, à 8 h UTC pour les cryptomonnaies, réglée sur le prix de livraison de Deribit.",
+            en: "The day the option ends, at 08:00 UTC for crypto, settled on the Deribit delivery price.",
           },
         },
         premium: {

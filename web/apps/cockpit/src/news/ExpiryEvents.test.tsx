@@ -28,7 +28,7 @@ describe("events marked on the expiries", () => {
     );
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <ExpiryEvents>
+        <ExpiryEvents underlyingSymbol="BTC">
           {(noteOf) => (
             <ul>
               {trading.map((expiry) => (

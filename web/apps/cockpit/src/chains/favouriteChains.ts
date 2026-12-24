@@ -1,3 +1,4 @@
+import { isStillTrading } from "@pricing/desk-kit/chains/expiryCalendar";
 import type { ChainSelection } from "@pricing/desk-kit/chains/useOptionChainStream";
 import { readFromGateway, replaceOnGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
 import {
@@ -25,8 +26,16 @@ export function toggleFavourite(favourites: ChainSelection[], chain: ChainSelect
   return [...favourites, chain].slice(-maximumFavouriteChains);
 }
 
-export function dropExpiredFavourites(favourites: ChainSelection[], lastExpiredDate: string): ChainSelection[] {
-  return favourites.filter((favourite) => favourite.expiryDate > lastExpiredDate);
+const millisecondsPerHour = 3_600_000;
+
+export function startOfTheHourAt(nowUnixMilliseconds: number): number {
+  return nowUnixMilliseconds - (nowUnixMilliseconds % millisecondsPerHour);
+}
+
+export function dropExpiredFavourites(favourites: ChainSelection[], nowUnixMilliseconds: number): ChainSelection[] {
+  return favourites.filter(({ underlyingSymbol, expiryDate }) =>
+    isStillTrading(underlyingSymbol, expiryDate, nowUnixMilliseconds),
+  );
 }
 
 function isChainSelection(value: unknown): value is ChainSelection {
@@ -68,12 +77,12 @@ const favouritesFromAnotherTab = (value: unknown): ChainSelection[] | null =>
   Array.isArray(value) ? value.filter(isChainSelection).slice(-maximumFavouriteChains) : null;
 
 export function useFavouriteChains(
-  lastExpiredDate: string,
+  startOfTheHour: number,
   store: FavouriteChainStore = gatewayFavouriteChainStore,
   channel: PreferenceChannel = deskPreferenceChannel,
 ) {
   const [favourites, setFavourites] = useState<ChainSelection[]>(() =>
-    dropExpiredFavourites(readStoredFavourites(), lastExpiredDate),
+    dropExpiredFavourites(readStoredFavourites(), startOfTheHour),
   );
   useEffect(() => {
     let isCurrent = true;
@@ -84,10 +93,10 @@ export function useFavouriteChains(
           return;
         }
         if (saved.length > 0) {
-          setFavourites(dropExpiredFavourites(saved, lastExpiredDate).slice(-maximumFavouriteChains));
+          setFavourites(dropExpiredFavourites(saved, startOfTheHour).slice(-maximumFavouriteChains));
           return;
         }
-        const local = dropExpiredFavourites(readStoredFavourites(), lastExpiredDate);
+        const local = dropExpiredFavourites(readStoredFavourites(), startOfTheHour);
         if (local.length > 0) {
           store.save(local).catch(() => {});
         }
@@ -96,7 +105,7 @@ export function useFavouriteChains(
     return () => {
       isCurrent = false;
     };
-  }, [store, lastExpiredDate]);
+  }, [store, startOfTheHour]);
 
   useEffect(() => {
     try {

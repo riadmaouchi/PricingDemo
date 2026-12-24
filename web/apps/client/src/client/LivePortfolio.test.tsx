@@ -220,6 +220,7 @@ describe("live portfolio of a client", () => {
       count: 1,
       chain: chainNameOf("BTC", "2026-12-04", formatters),
       hours: 22,
+      time: "08:00",
     });
     const warnings = screen.getByRole("list", { name: i18next.t("client.portfolio.nearExpiryTitle") });
     expect(

@@ -39,7 +39,7 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
         $"""
         SELECT underlying_symbol, last(venue, quoted_at) AS venue, last(price, quoted_at) AS price, max(quoted_at) AS quoted_at
         FROM {MarketHistoryDatabaseSchema.Name}.{MarketHistoryDatabaseSchema.SpotTicks}
-        WHERE underlying_symbol = @underlying AND quoted_at >= @from AND quoted_at < @before
+        WHERE underlying_symbol = {{0}} AND quoted_at >= {{1}} AND quoted_at < {{2}}
         GROUP BY underlying_symbol, time_bucket(INTERVAL '1 second', quoted_at)
         ORDER BY max(quoted_at)
         """;
@@ -107,9 +107,9 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
         context.SpotTicks
             .FromSqlRaw(
                 LastSpotTickOfEachSecond,
-                new NpgsqlParameter("underlying", underlyingSymbol),
-                new NpgsqlParameter("from", from.ToUniversalTime()),
-                new NpgsqlParameter("before", before.ToUniversalTime()))
+                underlyingSymbol,
+                from.ToUniversalTime(),
+                before.ToUniversalTime())
             .AsNoTracking()
             .AsAsyncEnumerable()
             .Select(tick => new RecordedSpotTick(tick.UnderlyingSymbol, tick.Venue, tick.Price, tick.QuotedAt));

@@ -120,7 +120,7 @@ public sealed class DeskReadingTools(OptionChainFeeds feeds, IUnderlyingVenues v
         [Description("Underlying symbol, for example BTC or ETH.")] string underlying,
         [Description("Buy or Sell.")] string side,
         [Description("Units of the underlying to hedge, for example 2.5.")] decimal units,
-        [Description("Twap, Vwap (sliced as a TWAP, like the live order, which has no volume profile yet) or Pov.")] string strategy,
+        [Description("Twap, Vwap (sliced along the volume recorded at the same hours of the five days before, as a Twap when none was recorded) or Pov.")] string strategy,
         [Description("Start of the period, ISO 8601 with its offset, for example 2026-12-22T09:00:00Z.")] string startsAt,
         [Description("End of the period, at most 31 days after its start.")] string endsAt,
         [Description("Seconds between two slices, at least 1.")] int sliceSeconds = 60,

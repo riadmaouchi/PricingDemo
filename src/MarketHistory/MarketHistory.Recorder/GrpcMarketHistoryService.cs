@@ -51,6 +51,12 @@ public sealed class GrpcMarketHistoryService(ReadMarketHistory reading) : Market
         }
     }
 
+    public override async Task<GetVolumeProfileResponse> GetVolumeProfile(GetVolumeProfileRequest request, ServerCallContext context)
+    {
+        var volumes = await ReadAsync(() => reading.VolumeProfileAsync(request.UnderlyingSymbol, PeriodStart(request.From), PeriodStart(request.Before), request.Buckets, context.CancellationToken));
+        return new GetVolumeProfileResponse { Volumes = { volumes.Select(volume => volume.ToDecimalValue()) } };
+    }
+
     public override async Task<GetPeriodBenchmarkResponse> GetPeriodBenchmark(GetPeriodBenchmarkRequest request, ServerCallContext context)
     {
         var benchmark = await ReadAsync(() => reading.BenchmarkAsync(request.UnderlyingSymbol, PeriodStart(request.From), PeriodStart(request.Before), context.CancellationToken));

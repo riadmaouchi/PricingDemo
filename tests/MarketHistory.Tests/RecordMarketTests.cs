@@ -181,6 +181,31 @@ public sealed class RecordMarketTests
     }
 
     [Fact]
+    public async Task The_volume_profile_of_a_period_sums_what_every_venue_traded_in_each_equal_part_of_it()
+    {
+        var market = new RecordedMarket();
+        var record = new RecordMarket(market);
+        foreach (var (venue, second, volume) in new[] { ("binance", 0, 1d), ("coinbase", 0, 2d), ("binance", 299, 4d), ("binance", 300, 8d), ("binance", 899, 16d), ("binance", 900, 32d) })
+        {
+            await record.RecordTradedSecondAsync("BTC", venue, Morning.AddSeconds(second), volume, 99, 101, 100, 1, TestContext.Current.CancellationToken);
+        }
+
+        var read = new ReadMarketHistory(market);
+
+        (await read.VolumeProfileAsync("btc", Morning, Morning.AddMinutes(15), 3, TestContext.Current.CancellationToken)).ShouldBe([7m, 8m, 16m]);
+        (await read.VolumeProfileAsync("ETH", Morning, Morning.AddMinutes(15), 2, TestContext.Current.CancellationToken)).ShouldBe([0m, 0m]);
+        (await read.VolumeProfileAsync("BTC", Morning, Morning.AddMinutes(15), TradedVolumeProfile.MostBuckets, TestContext.Current.CancellationToken)).Count.ShouldBe(500);
+        foreach (var buckets in new[] { 0, TradedVolumeProfile.MostBuckets + 1 })
+        {
+            (await Should.ThrowAsync<HistoryPeriodRefusedException>(() => read.VolumeProfileAsync("BTC", Morning, Morning.AddMinutes(15), buckets, TestContext.Current.CancellationToken)))
+                .Refusal.ShouldBe(HistoryPeriodRefusal.BucketsOutOfRange);
+        }
+
+        (await Should.ThrowAsync<HistoryPeriodRefusedException>(() => read.VolumeProfileAsync("BTC", Morning, Morning, 1, TestContext.Current.CancellationToken)))
+            .Refusal.ShouldBe(HistoryPeriodRefusal.EndsBeforeItStarts);
+    }
+
+    [Fact]
     public void A_quote_is_sampled_on_the_second_it_falls_in_whatever_its_offset()
     {
         RecordedOptionQuote.SecondOf(Morning.AddMilliseconds(999)).ShouldBe(Morning);

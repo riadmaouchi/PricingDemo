@@ -10,6 +10,8 @@ import { SimpleChain } from "./SimpleChain";
 import { atTheMoneyVolatilityOf } from "./spotHistory";
 
 vi.mock("@pricing/desk-kit/quotes/QuoteTicket", () => ({ QuoteTicket: () => null }));
+vi.mock("./ClientParentOrders", () => ({ ClientParentOrders: () => null }));
+vi.mock("./ParentOrderTicket", () => ({ ParentOrderTicket: () => null }));
 vi.mock("./spotHistory", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./spotHistory")>()),
   describeSpotHistory: async () => ({ SampledAtUnixMilliseconds: [], Prices: [], PriceADayBefore: null, Spot: null }),

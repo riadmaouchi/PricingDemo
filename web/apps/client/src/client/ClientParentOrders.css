@@ -1,0 +1,42 @@
+.client-parent-orders {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.client-parent-orders h2 {
+  margin: 0;
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.client-parent-orders ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.client-parent-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.client-parent-order-terms {
+  font-weight: 600;
+}
+
+.client-parent-order-progress {
+  width: 6rem;
+}
+
+.client-parent-order-value {
+  font-family: var(--font-numeric);
+}
+
+.client-parent-order-state {
+  color: var(--text-muted);
+}

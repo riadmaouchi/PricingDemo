@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { ParentOrderMessage } from "../wire/deskWire.generated";
 import type { DeskQuoteRequests } from "./deskQuoteRequests";
 import { type QuoteRequestHub, type StopWatching, sharedQuoteRequestHub } from "./quoteRequestHub";
 import type { ClientSide, QuoteAcceptanceMessage, QuotedOptionRequest, QuoteStreamMessage } from "./quoteStreams";
@@ -28,12 +29,36 @@ export interface ClientQuoteRequests {
     quantity: string,
   ): Promise<QuoteAcceptanceMessage>;
   cancel(requestId: string): Promise<void>;
+  startParentOrder(
+    option: QuotedOptionRequest,
+    side: ClientSide,
+    quantity: string,
+    quantityStep: string,
+    durationInMinutes: number,
+    limitPrice: string | null,
+  ): Promise<ParentOrderMessage>;
+  describeParentOrders(): Promise<ParentOrderMessage[]>;
 }
 
 export type QuoteRequestClient = ClientQuoteRequests & DeskQuoteRequests;
 
 export function clientQuoteRequestsOver(hub: QuoteRequestHub): ClientQuoteRequests {
   return {
+    startParentOrder: (option, side, quantity, quantityStep, durationInMinutes, limitPrice) =>
+      hub.call(
+        "StartParentOrder",
+        option.optionId,
+        option.underlyingSymbol,
+        option.expiryDate,
+        String(option.strike),
+        option.right,
+        side,
+        quantity,
+        quantityStep,
+        durationInMinutes,
+        limitPrice,
+      ),
+    describeParentOrders: () => hub.call("DescribeParentOrders"),
     requestStream: (option, quantity, hedgesDelta = false) =>
       hub.call(
         "RequestStream",

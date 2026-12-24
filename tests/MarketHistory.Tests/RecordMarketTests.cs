@@ -164,6 +164,20 @@ public sealed class RecordMarketTests
         var tooLong = await Should.ThrowAsync<HistoryPeriodRefusedException>(() => read.BenchmarkAsync("BTC", Morning, Morning.Add(HistoryPeriod.LongestReading).AddTicks(1), TestContext.Current.CancellationToken));
         (tooLong.Refusal, tooLong.Message).ShouldBe((HistoryPeriodRefusal.LongerThanAReading, "The period is refused: LongerThanAReading."));
         (await read.SpotTicksAsync("BTC", Morning, Morning.Add(HistoryPeriod.LongestReading), TestContext.Current.CancellationToken)).ShouldBeEmpty();
+        (await Should.ThrowAsync<HistoryPeriodRefusedException>(() => read.TradedSecondsAsync("BTC", Morning, Morning, TestContext.Current.CancellationToken)))
+            .Refusal.ShouldBe(HistoryPeriodRefusal.EndsBeforeItStarts);
+    }
+
+    [Fact]
+    public async Task The_traded_seconds_of_a_period_are_read_for_its_underlying_whatever_the_case()
+    {
+        var market = new RecordedMarket();
+        var record = new RecordMarket(market);
+        await record.RecordTradedSecondAsync("BTC", "binance", Morning, 2.5, 99, 101, 100, 7, TestContext.Current.CancellationToken);
+        await record.RecordTradedSecondAsync("BTC", "binance", Morning.AddMinutes(1), 1, 99, 101, 100, 1, TestContext.Current.CancellationToken);
+
+        (await new ReadMarketHistory(market).TradedSecondsAsync(" btc ", Morning, Morning.AddMinutes(1), TestContext.Current.CancellationToken))
+            .ShouldBe([new RecordedTradedSecond("BTC", "binance", Morning, 2.5m, 99m, 101m, 100m, 7)]);
     }
 
     [Fact]

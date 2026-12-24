@@ -12,6 +12,7 @@ import { memoryLocation } from "wouter/memory-location";
 import { ClientApp } from "../apps/client/src/client/ClientApp";
 import { App } from "../apps/cockpit/src/App";
 import { deskViewStorageKey } from "../apps/cockpit/src/shell/DeskShell";
+import { loadEveryLazyModuleBeforeTheTests } from "./lazyModules.testkit";
 
 const lazyPanelTimeoutInMilliseconds = 5_000;
 
@@ -210,23 +211,7 @@ function renderDesk() {
   );
 }
 
-beforeAll(async () => {
-  await Promise.all([
-    import("@pricing/desk-kit/realtime/hubBuilders"),
-    import("../apps/cockpit/src/shell/ChainWorkspace"),
-    import("../apps/cockpit/src/chains/OptionInspector"),
-    import("@pricing/desk-kit/quotes/QuoteTicket"),
-    import("../apps/cockpit/src/chains/ChainOpportunities"),
-    import("../apps/cockpit/src/positions/DeskPositions"),
-    import("../apps/cockpit/src/quotes/QuoteBlotter"),
-    import("../apps/cockpit/src/sheets/PricingSheetView"),
-    import("../apps/cockpit/src/parameters/ParametersAndMarksView"),
-    import("../apps/client/src/client/OwnTrades"),
-    import("../apps/cockpit/src/instruments/InstrumentsGrid"),
-    import("../apps/cockpit/src/shell/CommandPalette"),
-    import("@pricing/desk-kit/chains/UnderlyingPicker"),
-  ]);
-});
+loadEveryLazyModuleBeforeTheTests();
 
 describe("pricing desk", () => {
   beforeEach(() => {

@@ -474,6 +474,32 @@ const cockpitViewMessageTree = {
       other: { fr: "Indisponible", en: "Unavailable" },
     },
   },
+  parentOrders: {
+    title: { fr: "Ordres clients dans le temps", en: "Client orders over time" },
+    order: {
+      fr: "{{client}} · {{side}} {{quantity}} {{underlying}} {{expiry}} {{strike}} {{right}}",
+      en: "{{client}} · {{side}} {{quantity}} {{underlying}} {{expiry}} {{strike}} {{right}}",
+    },
+    buy: { fr: "achète", en: "buys" },
+    sell: { fr: "vend", en: "sells" },
+    done: { fr: "{{done}} / {{quantity}} exécutés", en: "{{done}} / {{quantity}} done" },
+    average: { fr: "moyenne {{price}}", en: "average {{price}}" },
+    limit: { fr: "limite {{price}}", en: "limit {{price}}" },
+    state: {
+      Working: { fr: "En cours", en: "Working" },
+      Paused: { fr: "En pause", en: "Paused" },
+      Done: { fr: "Terminé", en: "Done" },
+      Stopped: { fr: "Arrêté", en: "Stopped" },
+      Expired: { fr: "Échu", en: "Expired" },
+      Refused: { fr: "Refusé", en: "Refused" },
+    },
+    action: {
+      Pause: { fr: "Pause", en: "Pause" },
+      Resume: { fr: "Reprendre", en: "Resume" },
+      Stop: { fr: "Arrêter", en: "Stop" },
+    },
+    actionFailed: { fr: "L'ordre n'a pas pu être modifié", en: "The order could not be changed" },
+  },
   hedgeOrders: {
     title: { fr: "Couvertures en cours", en: "Hedge orders" },
     order: {

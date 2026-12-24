@@ -74,6 +74,21 @@ tests:
       - equal:
           path: spec.addressPrefix
           value: 10.40.65.0/27
+  - it: leaves room for the private link service Front Door comes through
+    template: templates/network.yaml
+    documentSelector:
+      path: spec.azureName
+      value: privateLinkServices
+    asserts:
+      - equal: { path: spec.privateLinkServiceNetworkPolicies, value: Disabled }
+  - it: lets the cluster manage the network of its resource group and nothing else
+    template: templates/identities.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-stagi-abc12-cluster-network-contributor
+    asserts:
+      - equal: { path: spec.owner.kind, value: ResourceGroup }
+      - equal: { path: spec.roleDefinitionReference.wellKnownName, value: Network Contributor }
 ---
 suite: variables of the aks cluster
 templates:

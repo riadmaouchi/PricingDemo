@@ -16,7 +16,7 @@ metadata:
   name: {{ .Values.gatewayClassName }}
 spec:
   controllerName: gateway.envoyproxy.io/gatewayclass-controller
-  {{- if or (ne .Values.gatewayServiceType "LoadBalancer") .Values.proxyResources }}
+  {{- if or (ne .Values.gatewayServiceType "LoadBalancer") .Values.proxyResources .Values.gatewayPrivateLink.name }}
   parametersRef:
     group: gateway.envoyproxy.io
     kind: EnvoyProxy
@@ -34,6 +34,17 @@ spec:
     kubernetes:
       envoyService:
         type: {{ .Values.gatewayServiceType }}
+        {{- with .Values.gatewayPrivateLink }}
+        {{- if .name }}
+        annotations:
+          service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+          service.beta.kubernetes.io/azure-pls-create: "true"
+          service.beta.kubernetes.io/azure-pls-name: {{ .name }}
+          service.beta.kubernetes.io/azure-pls-resource-group: {{ required "gatewayPrivateLink.resourceGroup is required" .resourceGroup }}
+          service.beta.kubernetes.io/azure-pls-ip-configuration-subnet: {{ .subnet }}
+          service.beta.kubernetes.io/azure-pls-visibility: "*"
+        {{- end }}
+        {{- end }}
       {{- with .Values.proxyResources }}
       envoyDeployment:
         container:

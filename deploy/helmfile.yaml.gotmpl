@@ -335,7 +335,7 @@ releases:
         azureTenantID: {{ requiredEnv "AZURE_TENANT_ID" | quote }}
         azureClientID: {{ requiredEnv "AZURE_CLIENT_ID" | quote }}
         useWorkloadIdentityAuth: true
-        crdPattern: resources.azure.com/*;network.azure.com/*;eventhub.azure.com/*;dbforpostgresql.azure.com/*;cache.azure.com/*;keyvault.azure.com/*;managedidentity.azure.com/*;authorization.azure.com/*
+        crdPattern: resources.azure.com/*;network.azure.com/*;eventhub.azure.com/*;dbforpostgresql.azure.com/*;cache.azure.com/*;keyvault.azure.com/*;managedidentity.azure.com/*;authorization.azure.com/*;cdn.azure.com/*;network.frontdoor.azure.com/*
 
   - name: azure-foundations
     namespace: pricing
@@ -352,6 +352,14 @@ releases:
         tenantId: {{ requiredEnv "AZURE_TENANT_ID" | quote }}
         subscriptionId: {{ requiredEnv "AZURE_SUBSCRIPTION_ID" | quote }}
         clusterOidcIssuer: {{ requiredEnv "AZURE_CLUSTER_OIDC_ISSUER" | quote }}
+        frontDoor:
+          enabled: {{ .Values | get "azureFrontDoor" false }}
+          hosts:
+            desk: {{ .Values.publicHost }}
+            identity: identity.{{ .Values.publicHost }}
+            {{- if $components | get "clientSite" false }}
+            client: client.{{ .Values.publicHost }}
+            {{- end }}
 {{- end }}
 
   - name: cluster-baseline
@@ -365,6 +373,12 @@ releases:
     values:
       - meshMutualTls: {{ .Values | get "meshMutualTls" false }}
         gatewayServiceType: {{ .Values | get "gatewayServiceType" "LoadBalancer" }}
+        {{- if and (.Values | get "azureFoundations" false) (.Values | get "azureFrontDoor" false) }}
+        {{- $azureName := printf "pricing-%s-%s" (trunc 5 .Environment.Name) (requiredEnv "AZURE_NAME_SUFFIX") }}
+        gatewayPrivateLink:
+          name: {{ $azureName }}
+          resourceGroup: {{ $azureName }}
+        {{- end }}
         {{- if $workstation }}
         proxyResources:
           requests: { cpu: 10m, memory: 48Mi }

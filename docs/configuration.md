@@ -231,6 +231,24 @@ With `azureFoundations: true`, Helmfile also points the platform at these servic
 
 Keys never go through these variables: the operator writes them in the cluster (`azure-event-hubs`, `azure-event-hubs-scaler`, `azure-event-hubs-on-premises-feeders`, `azure-orleans-clustering`, `azure-desk-state`), External Secrets generates the PostgreSQL administrator password once (`azure-postgresql-administrator`), and keys of outside providers are read from Key Vault through the `azure-key-vault` secret store. Resources that hold data carry `reconcile-policy: detach-on-delete`: removing them from git leaves them in Azure.
 
+### Front Door
+
+`azureFrontDoor: true`, next to `azureFoundations: true`, puts Azure Front Door Premium and its firewall before the desk, identity and client hosts and takes the gateway of the cluster off the internet: Envoy gets an internal load balancer behind a Private Link Service, on its own subnet. Rendered and checked, never applied.
+
+| Key (`azure-foundations`) | Default | Effect |
+|---|---|---|
+| `frontDoor.hosts` | from `publicHost` in Helmfile | Hosts served, each with a certificate Azure manages; an empty list is refused |
+| `frontDoor.firewallMode` | `Prevention` | `Detection` logs what the firewall would block without blocking it |
+| `frontDoor.requestsPerMinutePerAddress` | `6000` | Requests of one address beyond which it is blocked; a trading floor often shares one address |
+
+Three steps stay manual on the first deployment:
+
+1. Approve the connection of Front Door on the Private Link Service. The service accepts requests from any subscription, since Front Door connects from one Microsoft owns, and approves none by itself.
+2. Create, for each host, the DNS record that proves its ownership (`_dnsauth.<host>`) and the one that points it to the Front Door endpoint.
+3. Give the gateway a certificate from a public authority (`clusterIssuer`): Front Door checks its name and refuses a self-signed one. The issuer must prove the domain through DNS, since nothing reaches the cluster over HTTP any more.
+
+Private Link origins exist only in some regions, those with availability zones: check `AZURE_LOCATION` against [the list of Microsoft](https://learn.microsoft.com/en-us/azure/frontdoor/private-link). Routes are never cached, because [Front Door refuses WebSockets on a cached route](https://learn.microsoft.com/en-us/azure/frontdoor/standard-premium/websocket); it also closes a WebSocket idle for five minutes and may cut one after two hours, so the desk reconnects.
+
 ## Azure cluster
 
 The `azure-cluster` chart declares what must exist before the platform: resource group, network, AKS cluster (Cluster API Provider Azure, Cilium, three zones, workload identity) and the identity of the operator that then creates the foundations from inside AKS. It is applied from a management cluster with the Azure provider installed (`clusterctl init --infrastructure azure`) and an `aso-credential` Secret in `pricing-clusters`. It has been checked against the provider schemas, never applied.

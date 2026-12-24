@@ -16,7 +16,8 @@ public static class DeskModelContextEndpoint
     {
         var settings = builder.Configuration.GetSection(GatewayAuthenticationOptions.ConfigurationSectionName).Get<GatewayAuthenticationOptions>()
             ?? new GatewayAuthenticationOptions();
-        builder.Services.AddMcpServer().WithHttpTransport(transport => transport.Stateless = true).WithTools<DeskReadingTools>();
+        builder.Services.AddMcpServer().WithHttpTransport(transport => transport.Stateless = true).WithTools<DeskReadingTools>().WithTools<HedgeBacktestTools>();
+        HedgeBacktester.AddTo(builder);
         builder.Services.AddAuthentication()
             .AddJwtBearer(BearerScheme, options =>
             {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { mutatedFileNameOf, mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf, subjectNameOf } from "../src/mutationScope.ts";
+import { mutatedFileNameOf, mutatePatternOf, mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf, subjectNameOf } from "../src/mutationScope.ts";
 
 const gateway = { testProject: "tests/Gateway.Tests", project: "Gateway.csproj" };
 
@@ -71,5 +71,20 @@ describe("mutation sessions", () => {
     assert.deepEqual(mutationScopeOf(grains, "src/Quoting/Quoting.Grains/QuoteBlotterGrain.cs#bad"), { kind: "files", names: ["QuoteBlotterGrain.cs"] });
     assert.equal(mutatedFileNameOf("QuoteBlotterGrain.cs{29..29}"), "QuoteBlotterGrain.cs");
     assert.equal(mutatedFileNameOf("QuoteBlotterGrain.cs"), "QuoteBlotterGrain.cs");
+  });
+
+  it("gives Stryker.NET the characters of the changed lines, since it reads a span as characters and not as lines", () => {
+    const source = "first\nsecond\nthird\nfourth";
+    const mutatedText = (name: string, text: string) => {
+      const [, first, last] = /\{(\d+)\.\.(\d+)\}$/.exec(mutatePatternOf(name, text)) ?? [];
+      return text.replace(/^\uFEFF/, "").slice(Number(first), Number(last));
+    };
+
+    assert.equal(mutatePatternOf("Smile.cs{2..3}", source), "**/Smile.cs{6..19}");
+    assert.equal(mutatedText("Smile.cs{1..1}", source), "first\n");
+    assert.equal(mutatedText("Smile.cs{2..3}", source), "second\nthird\n");
+    assert.equal(mutatedText("Smile.cs{4..4}", source), "fourth");
+    assert.equal(mutatedText("Smile.cs{2..2}", `\uFEFF${source}`), "second\n");
+    assert.equal(mutatePatternOf("Smile.cs", source), "**/Smile.cs");
   });
 });

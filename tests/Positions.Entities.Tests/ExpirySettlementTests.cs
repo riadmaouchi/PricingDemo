@@ -2,6 +2,7 @@ namespace Positions.Entities.Tests;
 
 public sealed class ExpirySettlementTests
 {
+    private static readonly DateTimeOffset ExpiredAt = new(2026, 12, 25, 21, 0, 0, TimeSpan.Zero);
     private static readonly DateOnly Christmas = new(2026, 12, 25);
     private static readonly PositionedOption ChristmasCall = new(Guid.NewGuid(), "BTC", Christmas, 62_000m, OptionRight.Call);
     private static readonly PositionedOption ChristmasPut = ChristmasCall with { OptionId = Guid.NewGuid(), Right = OptionRight.Put };
@@ -23,20 +24,14 @@ public sealed class ExpirySettlementTests
     }
 
     [Fact]
-    public void Settlement_happens_at_eight_in_the_morning_of_the_expiry_in_universal_time()
-    {
-        ExpirySettlement.SettlesAt(Christmas).ShouldBe(new DateTimeOffset(2026, 12, 25, 8, 0, 0, TimeSpan.Zero));
-    }
-
-    [Fact]
     public void A_long_position_is_sold_back_at_intrinsic_value_and_its_profit_is_realized()
     {
         var position = Holding(ChristmasCall, DeskSide.Buy, 2m, 1_000m);
 
-        var settlement = ExpirySettlement.SettlementOf(position, 63_500m);
+        var settlement = ExpirySettlement.SettlementOf(position, 63_500m, ExpiredAt);
         position.Book(settlement);
 
-        (settlement.DeskSide, settlement.Quantity, settlement.Price, settlement.ExecutedAt).ShouldBe((DeskSide.Sell, 2m, 1_500m, ExpirySettlement.SettlesAt(Christmas)));
+        (settlement.DeskSide, settlement.Quantity, settlement.Price, settlement.ExecutedAt).ShouldBe((DeskSide.Sell, 2m, 1_500m, ExpiredAt));
         settlement.Origin.ShouldBe(new TradeOrigin(Guid.Empty, ExpirySettlement.SettledBy, 0));
         (position.IsFlat, position.RealizedProfitAndLoss).ShouldBe((true, 1_000m));
     }
@@ -46,7 +41,7 @@ public sealed class ExpirySettlementTests
     {
         var position = Holding(ChristmasPut, DeskSide.Sell, 3m, 400m);
 
-        var settlement = ExpirySettlement.SettlementOf(position, 64_000m);
+        var settlement = ExpirySettlement.SettlementOf(position, 64_000m, ExpiredAt);
         position.Book(settlement);
 
         (settlement.DeskSide, settlement.Quantity, settlement.Price).ShouldBe((DeskSide.Buy, 3m, 0m));
@@ -59,6 +54,6 @@ public sealed class ExpirySettlementTests
         ExpirySettlement.SettlementIdOf(ChristmasCall).ShouldBe(ExpirySettlement.SettlementIdOf(ChristmasCall with { Strike = 1m }));
         ExpirySettlement.SettlementIdOf(ChristmasCall).ShouldNotBe(ExpirySettlement.SettlementIdOf(ChristmasPut));
         ExpirySettlement.SettlementIdOf(ChristmasCall).ShouldNotBe(ExpirySettlement.SettlementIdOf(ChristmasCall with { ExpiryDate = Christmas.AddDays(7) }));
-        Should.Throw<InvalidOperationException>(() => ExpirySettlement.SettlementOf(new OptionPosition(ChristmasCall), 63_000m));
+        Should.Throw<InvalidOperationException>(() => ExpirySettlement.SettlementOf(new OptionPosition(ChristmasCall), 63_000m, ExpiredAt));
     }
 }

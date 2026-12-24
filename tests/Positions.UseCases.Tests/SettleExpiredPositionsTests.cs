@@ -38,15 +38,22 @@ public sealed class SettleExpiredPositionsTests
         return book;
     }
 
+    private static readonly DateTimeOffset Close = new(2026, 12, 25, 21, 0, 0, TimeSpan.Zero);
+
+    private sealed class ExpiresAtTheClose : IOptionExpirySchedule
+    {
+        public DateTimeOffset ExpiresAt(string underlyingSymbol, DateOnly expiryDate) => new(expiryDate.ToDateTime(TimeOnly.FromDateTime(Close.UtcDateTime)), TimeSpan.Zero);
+    }
+
     private static SettleExpiredPositions SettlementAt(PositionBookForTests book, DeliveryPricesForTests prices, DateTimeOffset now) =>
-        new(book, prices, new BookExecutedTrade(book), new FixedTime(now));
+        new(book, prices, new ExpiresAtTheClose(), new BookExecutedTrade(book), new FixedTime(now));
 
     [Fact]
     public async Task Expired_positions_are_settled_once_the_delivery_price_is_published_and_live_ones_are_kept()
     {
         var book = await BookWithAsync((ChristmasCall, DeskSide.Buy), (NewYearCall, DeskSide.Buy));
         var prices = new DeliveryPricesForTests(new() { ["BTC"] = 63_000m });
-        var afterPublication = ExpirySettlement.SettlesAt(Christmas) + SettleExpiredPositions.DeliveryPricePublicationDelay;
+        var afterPublication = Close + SettleExpiredPositions.DeliveryPricePublicationDelay;
 
         (await SettlementAt(book, prices, afterPublication).SettleAsync(TestContext.Current.CancellationToken)).ShouldBe(1);
 
@@ -61,7 +68,7 @@ public sealed class SettleExpiredPositionsTests
     {
         var book = await BookWithAsync((ChristmasCall, DeskSide.Sell), (ChristmasEtherPut, DeskSide.Buy));
         var prices = new DeliveryPricesForTests(new() { ["BTC"] = 61_000m });
-        var due = ExpirySettlement.SettlesAt(Christmas) + SettleExpiredPositions.DeliveryPricePublicationDelay;
+        var due = Close + SettleExpiredPositions.DeliveryPricePublicationDelay;
 
         (await SettlementAt(book, prices, due - TimeSpan.FromSeconds(1)).SettleAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
         prices.Asked.ShouldBeEmpty();

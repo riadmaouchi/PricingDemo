@@ -112,6 +112,16 @@
           "Grpc.Core.Api": "2.85.0"
         }
       },
+      "MessagePack.Annotations": {
+        "type": "Transitive",
+        "resolved": "3.1.12",
+        "contentHash": "LdI67sY7F3KK+JsrG02+DP1XFkowaZSoyfL2M88hjm1MOOsjf8amBLAJolV+zxoPUZf3uGbKzq1cMQD8PlpSpA=="
+      },
+      "MessagePackAnalyzer": {
+        "type": "Transitive",
+        "resolved": "3.1.12",
+        "contentHash": "iNSNatPh6bafRUbkQKlClExjpPpd8hiZgfZsodGf7bheIlkizGbMzsJ2mPui8jOHRe4Ky9eg5ou/fFzI7CT3fg=="
+      },
       "Microsoft.ApplicationInsights": {
         "type": "Transitive",
         "resolved": "2.23.0",
@@ -454,6 +464,11 @@
         "resolved": "11.0.1",
         "contentHash": "MVSUBJ7eFdHGF0BGKsF7DTIrXdSqAznCPAXZhylozBjZgrQVv+M/5j00elrX1mJSqWR4ybbl6+b2dXJx3s7jLA=="
       },
+      "Microsoft.NET.StringTools": {
+        "type": "Transitive",
+        "resolved": "17.11.4",
+        "contentHash": "mudqUHhNpeqIdJoUx2YDWZO/I9uEDYVowan89R6wsomfnUJQk6HteoQTlNjZDixhT2B4IXMkMtgZtoceIjLRmA=="
+      },
       "Microsoft.OpenApi": {
         "type": "Transitive",
         "resolved": "3.11.0",
@@ -656,6 +671,15 @@
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )"
         }
       },
+      "instruments.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )",
+          "Messaging": "[1.0.0, )",
+          "NodaTime": "[3.3.7, )"
+        }
+      },
       "internalservices": {
         "type": "Project",
         "dependencies": {
@@ -671,9 +695,16 @@
           "Grpc.Core.Api": "[2.85.0, )"
         }
       },
+      "messaging": {
+        "type": "Project",
+        "dependencies": {
+          "MessagePack": "[3.1.12, )"
+        }
+      },
       "quoting.adapters": {
         "type": "Project",
         "dependencies": {
+          "Instruments.Contracts": "[1.0.0, )",
           "InternalServices": "[1.0.0, )",
           "MarketHistory.Contracts": "[1.0.0, )",
           "Quoting.UseCases": "[1.0.0, )"
@@ -744,6 +775,17 @@
         "dependencies": {
           "Grpc.Net.Client": "2.85.0",
           "Microsoft.Extensions.Http": "8.0.1"
+        }
+      },
+      "MessagePack": {
+        "type": "CentralTransitive",
+        "requested": "[3.1.12, )",
+        "resolved": "3.1.12",
+        "contentHash": "m1QEsd59gUj82ji5tEQbZiyjV6y0F7cYfGVhil6pAlNZpyzR7ze9TucMu4lPpi8cZAV8aNl3D9/T9J1HbFz15Q==",
+        "dependencies": {
+          "MessagePack.Annotations": "3.1.12",
+          "MessagePackAnalyzer": "3.1.12",
+          "Microsoft.NET.StringTools": "17.11.4"
         }
       },
       "Microsoft.AspNetCore.Authentication.JwtBearer": {
@@ -826,6 +868,12 @@
           "Microsoft.Extensions.Http": "11.0.1",
           "Microsoft.Extensions.ServiceDiscovery.Abstractions": "11.1.0"
         }
+      },
+      "NodaTime": {
+        "type": "CentralTransitive",
+        "requested": "[3.3.7, )",
+        "resolved": "3.3.7",
+        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
       },
       "OpenTelemetry.Exporter.OpenTelemetryProtocol": {
         "type": "CentralTransitive",

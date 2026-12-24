@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Instruments.Contracts.Products;
 using MarketData.Entities;
 using MarketData.UseCases;
 using Microsoft.Extensions.Options;
@@ -76,9 +77,10 @@ public sealed class SimulatedOptionQuoteSource(
     private static IEnumerable<OptionQuoteUpdate> UpdatesOf(QuotedUnderlying underlying, double spot, IReadOnlyList<DateOnly> expiries, SimulatedOptionQuoteOptions market, DateTimeOffset now)
     {
         var strikes = SimulatedOptionMarket.StrikesAround(underlying.Listing.ReferencePrice, underlying.Listing.StrikeStep, market.LowestStrikeShare, market.HighestStrikeShare);
+        var product = OptionProducts.Of(underlying.Listing.Symbol);
         foreach (var expiry in expiries)
         {
-            var years = SimulatedOptionMarket.YearsToExpiry(expiry, now);
+            var years = SimulatedOptionMarket.YearsToExpiry(product.ExpiresAt(expiry), now);
             if (years <= 0)
             {
                 continue;

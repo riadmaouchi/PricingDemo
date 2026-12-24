@@ -9,18 +9,24 @@ public sealed record DeskGreekLimits(decimal MaximumNetDollarDeltaPerUnderlying,
     public static readonly DeskGreekLimits Default = new(5_000_000m, 250_000m);
 }
 
+public delegate DateTimeOffset OptionExpiry(string underlyingSymbol, DateOnly expiryDate);
+
 public sealed class DeskExposure
 {
-    private static readonly TimeOnly OptionExpiryTime = new(8, 0);
+    private static readonly TimeOnly CryptoExpiryTime = new(8, 0);
+    private readonly OptionExpiry expiresAt;
     private readonly Dictionary<(string UnderlyingSymbol, DateOnly ExpiryDate), (decimal DollarDelta, decimal Vega)> chains = [];
 
-    public DeskExposure(IEnumerable<ChainGreeks>? held = null)
+    public DeskExposure(IEnumerable<ChainGreeks>? held = null, OptionExpiry? expiresAt = null)
     {
+        this.expiresAt = expiresAt ?? CryptoExpiry;
         foreach (var chain in held ?? [])
         {
             Add(chain, 1);
         }
     }
+
+    private static DateTimeOffset CryptoExpiry(string underlyingSymbol, DateOnly expiryDate) => new(expiryDate.ToDateTime(CryptoExpiryTime), TimeSpan.Zero);
 
     public IReadOnlyList<ChainGreeks> HeldChains() =>
         [.. chains.Select(chain => new ChainGreeks(chain.Key.UnderlyingSymbol, chain.Key.ExpiryDate, chain.Value.DollarDelta, chain.Value.Vega))];
@@ -37,7 +43,7 @@ public sealed class DeskExposure
 
     public void ForgetExpiredChains(DateTimeOffset now)
     {
-        foreach (var expired in chains.Keys.Where(chain => now >= new DateTimeOffset(chain.ExpiryDate.ToDateTime(OptionExpiryTime), TimeSpan.Zero)).ToArray())
+        foreach (var expired in chains.Keys.Where(chain => now >= expiresAt(chain.UnderlyingSymbol, chain.ExpiryDate)).ToArray())
         {
             chains.Remove(expired);
         }

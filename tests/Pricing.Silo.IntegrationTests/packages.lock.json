@@ -1340,6 +1340,7 @@
       "quoting.adapters": {
         "type": "Project",
         "dependencies": {
+          "Instruments.Contracts": "[1.0.0, )",
           "InternalServices": "[1.0.0, )",
           "MarketHistory.Contracts": "[1.0.0, )",
           "Quoting.UseCases": "[1.0.0, )"

@@ -107,6 +107,20 @@ public sealed class RecordedMarketBenchmarksTests
     }
 
     [Fact]
+    public async Task The_volume_profile_adds_the_days_the_history_answers_and_is_missing_without_any_volume()
+    {
+        var history = With(new RecordedMarketForTests());
+        var token = TestContext.Current.CancellationToken;
+
+        (await history.VolumeProfileAsync(RecordedMarketForTests.RecordedUnderlying, Start, Start.AddMinutes(10), token))!.Weights.ShouldBe([15m, 5m]);
+        (await history.VolumeProfileAsync("QUIETCOIN", Start, Start.AddMinutes(10), token)).ShouldBeNull();
+        (await history.VolumeProfileAsync(RecordedMarketForTests.UnreachableUnderlying, Start, Start.AddMinutes(10), token)).ShouldBeNull();
+        (await history.VolumeProfileAsync(RecordedMarketForTests.RecordedUnderlying, Start, Start, token)).ShouldBeNull();
+        (await history.VolumeProfileAsync(RecordedMarketForTests.RecordedUnderlying, Start, Start.Add(RecordedMarketBenchmarks.LongestReading).AddTicks(1), token)).ShouldBeNull();
+        (await With(null).VolumeProfileAsync(RecordedMarketForTests.RecordedUnderlying, Start, Start.AddMinutes(10), token)).ShouldBeNull();
+    }
+
+    [Fact]
     public async Task No_spot_is_read_without_a_history_for_an_empty_or_too_long_period_or_from_an_unreachable_history()
     {
         var history = With(new RecordedMarketForTests());

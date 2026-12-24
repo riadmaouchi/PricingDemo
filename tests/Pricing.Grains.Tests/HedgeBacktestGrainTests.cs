@@ -36,6 +36,21 @@ public sealed class HedgeBacktestGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_vwap_is_replayed_along_the_volume_of_the_days_before_and_a_twap_ignores_it()
+    {
+        var grain = fixture.Cluster.GrainFactory.GetGrain<IHedgeBacktestGrain>(0);
+        var twap = TwapOf(RecordedMarketForTests.RecordedUnderlying, 10m, TimeSpan.FromMinutes(5));
+
+        var vwap = await grain.RunAsync(twap with { Strategy = "Vwap" });
+        var even = await grain.RunAsync(twap);
+
+        (vwap.FollowsVolumeProfile, vwap.State, vwap.Filled).ShouldBe((true, "Done", 10m));
+        vwap.Remaining.Select(point => point.Units).ShouldBe([10m, 2.5m, 0m]);
+        even.FollowsVolumeProfile.ShouldBeFalse();
+        even.Remaining.Select(point => point.Units).ShouldBe([10m, 5m, 0m]);
+    }
+
+    [Fact]
     public async Task A_backtest_says_when_the_market_was_not_recorded_and_meets_the_refusals_of_a_live_order()
     {
         var grain = fixture.Cluster.GrainFactory.GetGrain<IHedgeBacktestGrain>(0);

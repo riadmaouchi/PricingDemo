@@ -108,6 +108,11 @@ public sealed class ReadMarketHistory(IMarketHistory history)
         HistoryPeriod.RefusalOf(from, before) is { } refusal
             ? throw new HistoryPeriodRefusedException(refusal)
             : history.TradedSecondsAsync(underlyingSymbol.Trim().ToUpperInvariant(), from, before, cancellationToken);
+
+    public async Task<IReadOnlyList<decimal>> VolumeProfileAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, int buckets, CancellationToken cancellationToken) =>
+        buckets is < 1 or > TradedVolumeProfile.MostBuckets
+            ? throw new HistoryPeriodRefusedException(HistoryPeriodRefusal.BucketsOutOfRange)
+            : TradedVolumeProfile.Of(await TradedSecondsAsync(underlyingSymbol, from, before, cancellationToken), new HistoryPeriod(from, before), buckets);
 }
 
 public sealed class HistoryPeriodRefusedException(HistoryPeriodRefusal refusal)

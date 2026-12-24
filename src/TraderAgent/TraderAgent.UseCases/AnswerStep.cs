@@ -9,6 +9,7 @@ public enum AnswerEnding
     TooManyReadings,
     TooSlow,
     AlreadyAnswering,
+    ModelUnavailable,
 }
 
 public abstract record AnswerStep;

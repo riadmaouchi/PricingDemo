@@ -84,8 +84,10 @@
     <Project Path="src/TraderAgent/TraderAgent.Entities/TraderAgent.Entities.csproj" />
     <Project Path="src/TraderAgent/TraderAgent.UseCases/TraderAgent.UseCases.csproj" />
     <Project Path="src/TraderAgent/TraderAgent.Adapters/TraderAgent.Adapters.csproj" />
+    <Project Path="src/TraderAgent/TraderAgent.Api/TraderAgent.Api.csproj" />
     <Project Path="tests/TraderAgent.UseCases.Tests/TraderAgent.UseCases.Tests.csproj" />
     <Project Path="tests/TraderAgent.Adapters.Tests/TraderAgent.Adapters.Tests.csproj" />
+    <Project Path="tests/TraderAgent.Api.Tests/TraderAgent.Api.Tests.csproj" />
   </Folder>
   <Folder Name="/src/" />
   <Folder Name="/src/Gateway/">

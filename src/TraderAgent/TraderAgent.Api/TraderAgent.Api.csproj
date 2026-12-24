@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IsContainerHost>true</IsContainerHost>
+    <ContainerRepository>pricing/trader-agent-api</ContainerRepository>
+    <OpenApiDocumentsDirectory>$(MSBuildThisFileDirectory)../../../api</OpenApiDocumentsDirectory>
+    <OpenApiGenerateDocumentsOptions>--file-name trader-agent-api --openapi-version OpenApi3_1</OpenApiGenerateDocumentsOptions>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TraderAgent.Adapters\TraderAgent.Adapters.csproj" />
+    <ProjectReference Include="..\..\Platform\ServiceDefaults\ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\Platform\HttpApiConventions\HttpApiConventions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Orleans.Client" />
+    <PackageReference Include="Microsoft.Orleans.Clustering.Redis" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+</Project>

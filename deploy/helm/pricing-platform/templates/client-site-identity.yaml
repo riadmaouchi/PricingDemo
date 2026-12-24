@@ -1,5 +1,5 @@
 {{- $gatewayClient := .Values.services.gatewayClient }}
-{{- if include "pricing-platform.serviceEnabled" $gatewayClient }}
+{{- if and (include "pricing-platform.serviceEnabled" $gatewayClient) (not .Values.identity.entra.enabled) }}
 {{- $name := printf "%s-%s" .Release.Name $gatewayClient.oidcClient.secretName }}
 apiVersion: generators.external-secrets.io/v1alpha1
 kind: Password

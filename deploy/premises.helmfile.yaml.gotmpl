@@ -1,0 +1,28 @@
+environments:
+  staging:
+    values:
+      - environments/staging.yaml
+  production:
+    values:
+      - environments/production.yaml
+---
+helmDefaults:
+  createNamespace: true
+
+releases:
+  - name: pricing-platform
+    namespace: pricing
+    chart: ./helm/pricing-platform
+    values:
+      - helm/pricing-platform/feeders-only-values.yaml
+      - image:
+          registry: {{ .Values.imageRegistry }}
+          tag: {{ .Values.imageTag | quote }}
+        messaging:
+          transport: EventHubs
+          eventHubs:
+            connectionStringSecret: azure-event-hubs-on-premises-feeders
+            kafkaEndpoint: pricing-{{ trunc 5 .Environment.Name }}-{{ requiredEnv "AZURE_NAME_SUFFIX" }}.servicebus.windows.net:9093
+        observability:
+          otlpCollector:
+            host: {{ env "PREMISES_OTLP_HOST" | default "otel-collector-opentelemetry-collector.monitoring" | quote }}

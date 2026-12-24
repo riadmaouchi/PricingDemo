@@ -1,0 +1,86 @@
+{{- if .Values.premisesLink.enabled }}
+{{- $name := include "azure-cluster.name" . }}
+{{- $location := include "azure-cluster.location" . }}
+{{- $tunnels := list "first" "second" }}
+{{- range $tunnel := $tunnels }}
+apiVersion: network.azure.com/v1api20240301
+kind: PublicIPAddress
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" (printf "%s-premises-%s" $name $tunnel) "root" $ "keptWhenRemoved" true) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    name: {{ $name }}
+  sku:
+    name: Standard
+  publicIPAllocationMethod: Static
+  zones: ["1", "2", "3"]
+  operatorSpec:
+    configMapExpressions:
+      - name: {{ $name }}-premises-link
+        key: {{ $tunnel }}-address
+        value: self.status.ipAddress
+---
+{{- end }}
+apiVersion: network.azure.com/v1api20240301
+kind: VirtualNetworkGateway
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" (printf "%s-premises" $name) "root" $) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    name: {{ $name }}
+  gatewayType: Vpn
+  vpnType: RouteBased
+  vpnGatewayGeneration: {{ .Values.premisesLink.gatewayGeneration }}
+  activeActive: true
+  sku:
+    name: {{ .Values.premisesLink.gatewaySku }}
+    tier: {{ .Values.premisesLink.gatewaySku }}
+  ipConfigurations:
+    {{- range $tunnel := $tunnels }}
+    - name: {{ $tunnel }}
+      privateIPAllocationMethod: Dynamic
+      publicIPAddress:
+        reference:
+          group: network.azure.com
+          kind: PublicIPAddress
+          name: {{ $name }}-premises-{{ $tunnel }}
+      subnet:
+        reference:
+          group: network.azure.com
+          kind: VirtualNetworksSubnet
+          name: {{ $name }}-gateway-subnet
+    {{- end }}
+---
+apiVersion: network.azure.com/v1api20220701
+kind: DnsResolver
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" (printf "%s-premises" $name) "root" $) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    name: {{ $name }}
+  virtualNetwork:
+    reference:
+      group: network.azure.com
+      kind: VirtualNetwork
+      name: {{ $name }}
+---
+apiVersion: network.azure.com/v1api20220701
+kind: DnsResolversInboundEndpoint
+metadata:
+  {{- include "azure-cluster.metadata" (dict "name" (printf "%s-premises" $name) "root" $) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    name: {{ $name }}-premises
+  ipConfigurations:
+    - privateIpAllocationMethod: Static
+      privateIpAddress: {{ .Values.premisesLink.dnsResolverAddress }}
+      subnet:
+        reference:
+          group: network.azure.com
+          kind: VirtualNetworksSubnet
+          name: {{ $name }}-dns-resolver
+{{- end }}

@@ -1,0 +1,63 @@
+suite: link to the premises
+templates:
+  - templates/premises-link.yaml
+  - templates/network.yaml
+release:
+  name: azure-cluster
+  namespace: pricing-clusters
+set:
+  environment: staging
+  location: francecentral
+  nameSuffix: abc12
+  premisesLink.enabled: true
+tests:
+  - it: opens no gateway unless the feeders are on premises
+    template: templates/premises-link.yaml
+    set:
+      premisesLink.enabled: false
+    asserts:
+      - hasDocuments: { count: 0 }
+  - it: runs both instances of the gateway at once, each on its own address
+    template: templates/premises-link.yaml
+    documentSelector:
+      path: kind
+      value: VirtualNetworkGateway
+    asserts:
+      - equal: { path: spec.activeActive, value: true }
+      - lengthEqual: { path: spec.ipConfigurations, count: 2 }
+      - equal:
+          path: spec.ipConfigurations[0].publicIPAddress.reference.name
+          value: pricing-stagi-abc12-premises-first
+      - equal:
+          path: spec.ipConfigurations[1].publicIPAddress.reference.name
+          value: pricing-stagi-abc12-premises-second
+      - equal:
+          path: spec.ipConfigurations[0].subnet.reference.name
+          value: pricing-stagi-abc12-gateway-subnet
+  - it: names the subnet of the gateway as the gateway expects it
+    template: templates/network.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-stagi-abc12-gateway-subnet
+    asserts:
+      - equal: { path: spec.azureName, value: GatewaySubnet }
+  - it: answers the names of the private endpoints at an address the premises can forward to
+    template: templates/premises-link.yaml
+    documentSelector:
+      path: kind
+      value: DnsResolversInboundEndpoint
+    asserts:
+      - equal: { path: "spec.ipConfigurations[0].privateIpAddress", value: 10.40.67.4 }
+      - equal:
+          path: spec.ipConfigurations[0].subnet.reference.name
+          value: pricing-stagi-abc12-dns-resolver
+  - it: hands the subnet of the resolver over to it
+    template: templates/network.yaml
+    documentSelector:
+      path: metadata.name
+      value: pricing-stagi-abc12-dns-resolver
+    asserts:
+      - equal: { path: spec.addressPrefix, value: 10.40.67.0/28 }
+      - equal:
+          path: spec.delegations[0].serviceName
+          value: Microsoft.Network/dnsResolvers

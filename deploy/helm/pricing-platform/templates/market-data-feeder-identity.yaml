@@ -1,5 +1,5 @@
 {{- $feeder := .Values.services.marketDataFeeder }}
-{{- if not (empty (and (include "pricing-platform.serviceEnabled" $feeder) $feeder.sharing.enabled)) }}
+{{- if not (empty (and (include "pricing-platform.serviceEnabled" $feeder) $feeder.sharing.enabled (not .Values.identity.entra.enabled))) }}
 apiVersion: generators.external-secrets.io/v1alpha1
 kind: Password
 metadata:

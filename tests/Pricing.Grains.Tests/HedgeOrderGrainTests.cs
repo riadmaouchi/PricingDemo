@@ -100,6 +100,30 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_vwap_order_keeps_the_volume_profile_it_started_with_when_its_grain_moves()
+    {
+        await QuotedAsync(RecordedMarketForTests.RecordedUnderlying, 50_000);
+        var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        var twap = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        var unrecorded = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        var later = TestClock.Current.GetUtcNow().AddHours(1);
+        HedgeOrderTerms NotStartedYet(string underlying, string strategy) => TermsOf(underlying, strategy, 1m, TimeSpan.FromHours(2)) with { StartsAt = later };
+
+        try
+        {
+            (await order.StartAsync(NotStartedYet(RecordedMarketForTests.RecordedUnderlying, "Vwap"))).FollowsVolumeProfile.ShouldBeTrue();
+            (await twap.StartAsync(NotStartedYet(RecordedMarketForTests.RecordedUnderlying, "Twap"))).FollowsVolumeProfile.ShouldBeFalse();
+            (await unrecorded.StartAsync(NotStartedYet("UNRECORDEDCOIN", "Vwap"))).FollowsVolumeProfile.ShouldBeFalse();
+            await order.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+            (await order.DescribeAsync()).FollowsVolumeProfile.ShouldBeTrue();
+        }
+        finally
+        {
+            await Task.WhenAll(new[] { order, twap, unrecorded }.Select(started => started.CancelAsync("alice")));
+        }
+    }
+
+    [Fact]
     public async Task An_order_is_refused_as_pov_without_a_volume_feed_or_past_its_deadline_and_an_unknown_side_is_an_error()
     {
         var pov = await fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid())

@@ -134,6 +134,8 @@ https://{{ include "pricing-platform.identityHost" . }}{{ include "pricing-platf
 {{- define "pricing-platform.publicAuthority" -}}
 {{- if .Values.identity.deployKeycloak -}}
 {{ include "pricing-platform.identityOrigin" . }}/realms/{{ .Values.identity.realm }}
+{{- else if .Values.identity.entra.enabled -}}
+https://login.microsoftonline.com/{{ include "pricing-platform.entraSetting" (dict "root" $ "directory" "desk" "setting" "tenantId") }}/v2.0
 {{- else -}}
 {{ .Values.identity.externalAuthority }}
 {{- end }}
@@ -142,8 +144,26 @@ https://{{ include "pricing-platform.identityHost" . }}{{ include "pricing-platf
 {{- define "pricing-platform.internalAuthority" -}}
 {{- if .Values.identity.deployKeycloak -}}
 http://{{ .Release.Name }}-keycloak:8080/realms/{{ .Values.identity.realm }}
+{{- else if .Values.identity.entra.enabled -}}
+https://login.microsoftonline.com/{{ include "pricing-platform.entraSetting" (dict "root" $ "directory" "desk" "setting" "tenantId") }}/v2.0
 {{- else -}}
 {{ .Values.identity.externalAuthority }}
+{{- end }}
+{{- end }}
+
+{{- define "pricing-platform.entraSetting" -}}
+{{- required (printf "identity.entra.%s.%s is required to sign in with Entra ID" .directory .setting) (get (get .root.Values.identity.entra .directory) .setting) -}}
+{{- end }}
+
+{{- define "pricing-platform.clientDirectoryAuthority" -}}
+https://{{ include "pricing-platform.entraSetting" (dict "root" . "directory" "clients" "setting" "tenantName") }}.ciamlogin.com/{{ include "pricing-platform.entraSetting" (dict "root" . "directory" "clients" "setting" "tenantId") }}/v2.0
+{{- end }}
+
+{{- define "pricing-platform.serviceTokenEndpoint" -}}
+{{- if .Values.identity.entra.enabled -}}
+https://login.microsoftonline.com/{{ include "pricing-platform.entraSetting" (dict "root" . "directory" "desk" "setting" "tenantId") }}/oauth2/v2.0/token
+{{- else -}}
+{{ include "pricing-platform.internalAuthority" . }}/protocol/openid-connect/token
 {{- end }}
 {{- end }}
 

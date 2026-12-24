@@ -73,6 +73,11 @@ const qualityExclusions = [
 ];
 const qualityTestInclusions = ["web/e2e/**", "web/browser/**", "web/stories-visual/**", "web/{packages,apps}/*/src/**/*.test.ts", "web/{packages,apps}/*/src/**/*.test.tsx", "web/{packages,apps}/*/src/**/*.testkit.ts", "web/integration/**", "web/testSetup*.ts", "ci/test/**", "eng/test/**", "tests/TestCalendar/**"];
 const parallelTestProcesses = 4;
+const deskPackagesInstalled = [
+  "sh",
+  "-c",
+  "for attempt in 1 2 3; do npm ci --ignore-scripts --engine-strict && node scripts/check-native-packages.mjs && exit 0; done; exit 1",
+];
 const isTested = (project: string, testedProjects: string) => testedProjects === "*" || testedProjects.split(",").includes(project);
 const keptReports: {
   tests: { name: string; directory: Directory }[];
@@ -1065,7 +1070,7 @@ export class PricingPlatform {
       .withMountedCache("/root/.npm", dag.cacheVolume("npm-cache"))
       .withDirectory("/web", this.source.directory("web"), { exclude: ["node_modules", "dist", "storybook-static", "test-results"] })
       .withWorkdir("/web")
-      .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict"]);
+      .withExec(deskPackagesInstalled);
   }
 
   @func()
@@ -1791,6 +1796,6 @@ export class PricingPlatform {
       .withMountedCache("/root/.npm", dag.cacheVolume("npm-cache"))
       .withDirectory("/web", this.source.directory("web"), { exclude: ["node_modules", "dist"] })
       .withWorkdir("/web")
-      .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict"]);
+      .withExec(deskPackagesInstalled);
   }
 }

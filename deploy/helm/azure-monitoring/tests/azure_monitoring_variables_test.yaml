@@ -1,0 +1,22 @@
+suite: variables of the azure monitoring
+templates:
+  - templates/metrics.yaml
+set:
+  environment: staging
+  location: francecentral
+  nameSuffix: abc12
+  subscriptionId: 00000000-0000-0000-0000-000000000000
+  clusterOidcIssuer: https://issuer.example.com/
+tests:
+  - it: names the missing issuer of the cluster
+    set:
+      clusterOidcIssuer: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: AZURE_CLUSTER_OIDC_ISSUER
+  - it: names the missing subscription
+    set:
+      subscriptionId: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: AZURE_SUBSCRIPTION_ID

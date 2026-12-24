@@ -743,6 +743,7 @@ export class PricingPlatform {
     const checked = await Promise.all([
       this.azureChartChecks("azure-cluster", [...placed, "kubernetesVersion=v1.34.0", "apiServerAuthorizedRanges={203.0.113.10/32}"]),
       this.azureChartChecks("azure-foundations", [...placed, `subscriptionId=${identifier}`, `tenantId=${identifier}`, "clusterOidcIssuer=https://issuer.example.com/", "frontDoor.enabled=true", "frontDoor.hosts.desk=pricing.example.com"]),
+      this.azureChartChecks("azure-monitoring", [...placed, `subscriptionId=${identifier}`, "clusterOidcIssuer=https://issuer.example.com/"]),
     ]);
     return checked.join("\n");
   }

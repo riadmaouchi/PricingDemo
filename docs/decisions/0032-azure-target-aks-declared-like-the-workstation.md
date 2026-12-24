@@ -39,4 +39,5 @@
 - To check on the first cluster: the ambient mesh (`meshMutualTls`) next to the Cilium that AKS manages.
 - Front Door has no health probe, unlike what was planned above: each host has a single origin, so a probe could send its traffic nowhere else and would only add load from every edge location.
 - The identity of the cluster may manage the network of the whole resource group, not only of the virtual network: it creates the Private Link Service there.
-- Not written yet: the Entra ID settings of the charts, the link to the premises and the managed monitoring.
+- Grafana stays in the cluster: Azure Service Operator 2.23 declares no Azure Managed Grafana, and a resource created by hand would escape git. Prometheus stays with it, evaluates the alert rules of the chart unchanged, and writes its samples to the Azure Monitor workspace.
+- Not written yet: the Entra ID settings of the charts and the link to the premises.

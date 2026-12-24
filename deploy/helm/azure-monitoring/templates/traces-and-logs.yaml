@@ -1,0 +1,36 @@
+{{- $name := include "azure-monitoring.name" . }}
+{{- $location := include "azure-monitoring.location" . }}
+apiVersion: operationalinsights.azure.com/v1api20210601
+kind: Workspace
+metadata:
+  {{- include "azure-monitoring.metadata" (dict "name" $name "root" $ "keptWhenRemoved" true) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    armId: {{ include "azure-monitoring.resourceGroup" . }}
+  sku:
+    name: PerGB2018
+  retentionInDays: {{ .Values.logRetentionDays }}
+  workspaceCapping:
+    dailyQuotaGb: {{ .Values.dailyLogQuotaGB }}
+---
+apiVersion: insights.azure.com/v1api20200202
+kind: Component
+metadata:
+  {{- include "azure-monitoring.metadata" (dict "name" $name "root" $) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    armId: {{ include "azure-monitoring.resourceGroup" . }}
+  kind: web
+  Application_Type: web
+  IngestionMode: LogAnalytics
+  workspaceResourceReference:
+    group: operationalinsights.azure.com
+    kind: Workspace
+    name: {{ $name }}
+  operatorSpec:
+    secretExpressions:
+      - name: azure-application-insights
+        key: connection-string
+        value: self.status.ConnectionString

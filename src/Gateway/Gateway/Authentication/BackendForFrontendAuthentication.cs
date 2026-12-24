@@ -36,7 +36,7 @@ public static class BackendForFrontendAuthentication
                 options.ExpireTimeSpan = TimeSpan.FromHours(8);
                 options.Events.OnRedirectToLogin = context => RejectApiCallsInsteadOfRedirecting(context, StatusCodes.Status401Unauthorized);
                 options.Events.OnRedirectToAccessDenied = context => RejectApiCallsInsteadOfRedirecting(context, StatusCodes.Status403Forbidden);
-                options.Events.OnValidatePrincipal = DeskRolesRefresh.RefreshWhenDueAsync;
+                options.Events.OnValidatePrincipal = context => DeskRolesRefresh.RefreshWhenDueAsync(context, settings.DeskRolesFrom);
                 options.Events.OnSigningIn = StartDeskSessionAsync;
             })
             .AddOpenIdConnect(options =>
@@ -54,7 +54,7 @@ public static class BackendForFrontendAuthentication
                 options.ResponseType = "code";
                 options.UsePkce = true;
                 options.SaveTokens = true;
-                options.GetClaimsFromUserInfoEndpoint = true;
+                options.GetClaimsFromUserInfoEndpoint = settings.DeskRolesFrom == DeskRolesSource.UserInfo;
                 options.MapInboundClaims = false;
                 options.Scope.Clear();
                 foreach (var scope in settings.ScopesFor(DeskAudience.Of(builder.Configuration)))
@@ -63,6 +63,10 @@ public static class BackendForFrontendAuthentication
                 }
 
                 options.Events.OnRedirectToIdentityProvider = AnswerDeskCallsInsteadOfSigningIn;
+                if (settings.DeskRolesFrom == DeskRolesSource.IdentityToken)
+                {
+                    options.Events.OnTokenValidated = IdentityTokenDeskRoles.GiveToTheSessionAsync;
+                }
             });
         builder.Services.AddOpenIdConnectAccessTokenManagement();
         builder.Services.AddAuthorizationBuilder().AddDeskRolePolicies();

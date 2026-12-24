@@ -13,4 +13,6 @@ public sealed class ApiSecurityOptions
     public IReadOnlyList<string> ValidIssuers { get; set; } = [];
 
     public bool RequireHttpsMetadata { get; set; } = true;
+
+    public ClientDirectoryOptions ClientDirectory { get; set; } = new();
 }

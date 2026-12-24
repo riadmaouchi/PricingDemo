@@ -10,6 +10,7 @@ public sealed class BybitAnnouncements(HttpClient httpClient) : IVenueAnnounceme
 
     public static readonly Uri BaseAddress = new("https://api.bybit.com/");
 
+    private static readonly AnnouncementPages Pages = new(VenueName, "bybit.com");
     private static readonly string[] Categories = ["maintenance_updates", "delistings"];
 
     public string Venue => VenueName;
@@ -21,16 +22,7 @@ public sealed class BybitAnnouncements(HttpClient httpClient) : IVenueAnnounceme
             cancellationToken);
 
     private static IReadOnlyList<VenueAnnouncement>? AnnouncementsOf(Answer? answer) =>
-        answer?.Result?.Announcements is { } published
-            ?
-            [
-                .. published
-                    .Select(announcement => VenueLinks.On("bybit.com", announcement.Link) is { } link
-                        ? VenueAnnouncement.Of(VenueName, VenueLinks.PageOf(link), announcement.Title ?? string.Empty, link, DateTimeOffset.FromUnixTimeMilliseconds(announcement.PublishedAt))
-                        : null)
-                    .OfType<VenueAnnouncement>(),
-            ]
-            : null;
+        Pages.AnnouncementsOf(answer?.Result?.Announcements?.Select(published => new AnnouncementPage(published.Title, published.Link, published.PublishedAt)));
 
     private sealed record Answer([property: JsonPropertyName("result")] Listing? Result);
 

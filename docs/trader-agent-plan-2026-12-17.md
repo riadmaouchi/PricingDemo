@@ -171,7 +171,7 @@ A model call is not covered by any Claude subscription (Claude, Claude Code): an
 | 4 | Evaluation and shadow | Replay harness for desk days; eval set and grader; a week of shadow proposals with the token ceiling | Eval report per action; acceptance rate; measured cost per trader per day | 5 d |
 | 5 | Bounded autonomy | Settings opened per trader within the desk ceiling, if the shadow week and the cost justify it | Incident drill handled within target; budget set by the desk | 2 d |
 
-Phase 1 is delivered in slices. Done: the `TraderAgent` context (question, limits, conversations, token ledger, six desk readings, Claude on Foundry), proven against recorded requests, never against a real deployment; its host `TraderAgent.Api`, which streams an answer as server-sent events; the cockpit panel, beside the chain; the gateway route with its Keycloak scope `trader-agent.ask` and the chart, off by default (`components.traderAgent`). Left: a first question on a real Foundry deployment, then the end-to-end test.
+Phase 1 is delivered in slices. Done: the `TraderAgent` context (question, limits, conversations, token ledger, six desk readings, the economic calendar and the announcements of the venues read with the token of the trader, Claude on Foundry), proven against recorded requests, never against a real deployment; its host `TraderAgent.Api`, which streams an answer as server-sent events; the cockpit panel, beside the chain; the gateway route with its Keycloak scope `trader-agent.ask` and the chart, off by default (`components.traderAgent`). Left: a first question on a real Foundry deployment, then the end-to-end test.
 
 ## Decisions taken (17 December 2026)
 

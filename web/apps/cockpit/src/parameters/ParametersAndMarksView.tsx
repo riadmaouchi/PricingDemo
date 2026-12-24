@@ -23,6 +23,7 @@ import {
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { AutoPricingRulesEditor } from "../quotes/AutoPricingRulesEditor";
 import { ExpiryHolds } from "./ExpiryHolds";
+import { HedgeComparison } from "./HedgeComparison";
 import {
   allPricingParametersPath,
   allPricingParametersQueryKey,
@@ -274,6 +275,7 @@ export function ParametersAndMarksView({
         </>
       )}
       <AutoPricingRulesEditor />
+      {rows.length > 0 && <HedgeComparison underlyingSymbols={rows.map((row) => row.underlyingSymbol)} />}
     </section>
   );
 }

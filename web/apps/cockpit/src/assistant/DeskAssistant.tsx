@@ -17,6 +17,8 @@ const knownReadings = [
   "describe_requests",
   "describe_request_pricing",
   "describe_desk",
+  "describe_economic_calendar",
+  "describe_venue_announcements",
 ] as const;
 
 function ExchangeShown({ exchange }: Readonly<{ exchange: Exchange }>) {

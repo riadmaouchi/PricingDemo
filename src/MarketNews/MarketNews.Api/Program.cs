@@ -16,6 +16,8 @@ builder.Services.AddConventionalOpenApi(
     "What can move the market: the economic calendar of official sources and the announcements of the venues.",
     MarketNewsApiScopes.All);
 builder.Services.AddProblemDetails();
+builder.Services.AddGrpc();
+builder.Services.AddGrpcHealthChecks();
 if (!BuildTimeDocumentGeneration.IsRunning)
 {
     builder.AddMarketNewsAdapters();
@@ -43,5 +45,9 @@ app.MapDefaultEndpoints();
 app.MapGroup("/v1")
     .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy)
     .MapMarketNewsEndpoints();
+app.MapGrpcService<GrpcEconomicCalendarService>()
+    .RequireScope(MarketNewsApiScopes.Read)
+    .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy);
+app.MapGrpcHealthChecksService().AllowAnonymous();
 
 await app.RunAsync();

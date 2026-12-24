@@ -8,6 +8,12 @@
         "resolved": "5.6.0",
         "contentHash": "Kcobt3pnOdO0A+6CKiMHZdTEluJpsfxiV20axtZdmfBQnDmiWTKPJADlgAfdTuKNAnVarrkJa0UEGwuOo91muw=="
       },
+      "Microsoft.Extensions.TimeProvider.Testing": {
+        "type": "Direct",
+        "requested": "[11.1.0, )",
+        "resolved": "11.1.0",
+        "contentHash": "MkFvvv18k1EvIai6dwQp3n6QblZL5CI1awwbADbB5qqni6uUxyi+xgodfw4MgGfFDkOQzgZbvMYpZ2Q1Wz5IqQ=="
+      },
       "Microsoft.Orleans.Persistence.Memory": {
         "type": "Direct",
         "requested": "[10.4.2, )",
@@ -962,6 +968,13 @@
           "Grpc.Core.Api": "[2.85.0, )"
         }
       },
+      "marketnews.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
       "messaging": {
         "type": "Project",
         "dependencies": {
@@ -997,6 +1010,7 @@
         "dependencies": {
           "InternalServices": "[1.0.0, )",
           "MarketHistory.Contracts": "[1.0.0, )",
+          "MarketNews.Contracts": "[1.0.0, )",
           "Quoting.UseCases": "[1.0.0, )"
         }
       },
@@ -1014,6 +1028,7 @@
         "type": "Project",
         "dependencies": {
           "MarketHistory.Contracts": "[1.0.0, )",
+          "MarketNews.Contracts": "[1.0.0, )",
           "Microsoft.Orleans.Journaling": "[10.4.2-alpha.1, )",
           "Microsoft.Orleans.Reminders": "[10.4.2, )",
           "Microsoft.Orleans.Runtime": "[10.4.2, )",

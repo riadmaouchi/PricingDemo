@@ -187,7 +187,7 @@ flowchart LR
 | Backtests | `Quoting.Backtester` | Replays one hedge under several settings on the recorded market with the code of the live order; stateless, without Orleans nor messaging, so a run never weighs on live quoting (decision 0059) |
 | Positions | `Positions.Api` | Books every executed trade exactly once into desk positions; REST reads |
 | Request history | `RequestHistory.Api` | Archives every settled request for stream with the mark-out of its trade; traders browse every request and the mark-out summed per client and horizon (`/requests/mark-outs`, 31 days at most), a client reads only its own requests |
-| Market news | `MarketNews.Api` | Economic calendar and venue announcements read from free official sources by every replica, kept in PostgreSQL, read by traders only (decision 0058) |
+| Market news | `MarketNews.Api` | Economic calendar and venue announcements read from free official sources by every replica, kept in PostgreSQL, read by traders, and by the pricing engine over gRPC for the calendar (decision 0058) |
 | Trader agent (off by default) | `TraderAgent.Api` | Answers one trader at a time from desk readings only, with Claude on Microsoft Foundry, streamed as server-sent events; conversations and the daily token count in `desk-state` (decision 0033) |
 | Gateway | `Gateway` (`gateway`, `gateway-client`) | OIDC session in a `__Host-` cookie, YARP to the APIs with the user token, SignalR hubs for chains and requests for stream, per-trader rate limits, favourites, pricing sheets, MCP; the audience setting decides what is mapped |
 | Cockpit and client site | `web` (one image) | Two Vite pages on one shell: the trader cockpit and the client site, served by nginx according to the host |

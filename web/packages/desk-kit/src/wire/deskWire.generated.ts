@@ -14,6 +14,7 @@ export type AutoPricingRuleMessage = {
   ClientTier: string | null;
   MaximumInventorySkewInTicks: number;
   MaximumVegaSkewInTicks: number;
+  EventWideningInTicks: number;
 };
 
 export type AutoPricingRulesMessage = {

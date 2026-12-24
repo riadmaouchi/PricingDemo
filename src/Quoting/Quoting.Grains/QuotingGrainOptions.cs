@@ -48,10 +48,16 @@ public sealed class QuotingGrainOptions
 
     public DeskRiskLimits RiskLimits => new(MaximumQuantity, MaximumPremiumPerTrade, MaximumOpenStreamsPerClient, MaximumNotionalPerTrade, MaximumVegaPerVolatilityPointPerTrade);
 
+    public TimeSpan WideningBeforeAnEvent { get; set; } = EconomicEventWindow.Default.Before;
+
+    public TimeSpan WideningAfterAnEvent { get; set; } = EconomicEventWindow.Default.After;
+
+    public EconomicEventWindow EventWindow => new(WideningBeforeAnEvent, WideningAfterAnEvent);
+
     public AutoPricingRuleSetting[] AutoPricingRules { get; set; } = [];
 
     public AutoPricingRules EffectiveAutoPricingRules() =>
-        new([.. AutoPricingRules.Select(rule => new AutoPricingRule(string.IsNullOrWhiteSpace(rule.UnderlyingSymbol) ? null : rule.UnderlyingSymbol.Trim(), rule.MinimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta, string.IsNullOrWhiteSpace(rule.ClientTier) ? null : rule.ClientTier.Trim(), rule.MaximumInventorySkewInTicks, rule.MaximumVegaSkewInTicks))]);
+        new([.. AutoPricingRules.Select(rule => new AutoPricingRule(string.IsNullOrWhiteSpace(rule.UnderlyingSymbol) ? null : rule.UnderlyingSymbol.Trim(), rule.MinimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta, string.IsNullOrWhiteSpace(rule.ClientTier) ? null : rule.ClientTier.Trim(), rule.MaximumInventorySkewInTicks, rule.MaximumVegaSkewInTicks, rule.EventWideningInTicks))]);
 
     public TimeSpan SettledStreamRetention { get; set; } = TimeSpan.FromMinutes(5);
 
@@ -85,4 +91,6 @@ public sealed class AutoPricingRuleSetting
     public int MaximumInventorySkewInTicks { get; set; }
 
     public int MaximumVegaSkewInTicks { get; set; }
+
+    public int EventWideningInTicks { get; set; }
 }

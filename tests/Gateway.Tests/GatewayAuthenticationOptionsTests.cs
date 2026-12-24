@@ -22,25 +22,41 @@ public sealed class GatewayAuthenticationOptionsTests
         ]);
     }
 
-    [Theory]
-    [InlineData("deploy/keycloak/pricing-realm.json")]
-    [InlineData("deploy/helm/pricing-platform/files/pricing-realm.json.tpl", "request-history.read-own")]
-    public void Keycloak_grants_every_scope_the_cockpit_asks_for_at_sign_in(string realmFile, params string[] createdByTheReconciliation)
+    [Fact]
+    public void The_development_realm_grants_every_scope_the_cockpit_asks_for_at_sign_in() =>
+        ScopesMissingFrom(DevelopmentRealm).ShouldBeEmpty();
+
+    [Fact]
+    public void The_realm_of_the_chart_grants_every_scope_but_the_one_the_reconciliation_creates()
     {
-        var repository = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(repository.FullName, "PricingDemo.slnx")))
-        {
-            repository = repository.Parent.ShouldNotBeNull();
-        }
-
-        var realm = File.ReadAllText(Path.Combine(repository.FullName, realmFile));
-        var reconciliation = File.ReadAllText(Path.Combine(repository.FullName, "deploy/keycloak/reconcile-desk-roles.sh"));
-
-        GatewayAuthenticationOptions.DefaultScopes.Except(["openid", "profile", .. createdByTheReconciliation]).ShouldAllBe(scope => realm.Contains($"\"{scope}\"", StringComparison.Ordinal));
-        createdByTheReconciliation.ShouldAllBe(scope => reconciliation.Contains($" {scope}:", StringComparison.Ordinal));
-        reconciliation.ShouldContain(" trader-agent.ask:trader-agent-api");
-        reconciliation.ShouldContain(" market-news.read:market-news-api");
+        ScopesMissingFrom(ChartRealm).ShouldBe(["request-history.read-own"]);
+        Reconciliation.ShouldContain(" request-history.read-own:request-history-api");
+        Reconciliation.ShouldContain(" trader-agent.ask:trader-agent-api");
+        Reconciliation.ShouldContain(" market-news.read:market-news-api");
     }
+
+    private static string DevelopmentRealm => File.ReadAllText(Path.Combine(Repository.FullName, "deploy", "keycloak", "pricing-realm.json"));
+
+    private static string ChartRealm => File.ReadAllText(Path.Combine(Repository.FullName, "deploy", "helm", "pricing-platform", "files", "pricing-realm.json.tpl"));
+
+    private static string Reconciliation => File.ReadAllText(Path.Combine(Repository.FullName, "deploy", "keycloak", "reconcile-desk-roles.sh"));
+
+    private static DirectoryInfo Repository
+    {
+        get
+        {
+            var directory = new DirectoryInfo(AppContext.BaseDirectory);
+            while (!File.Exists(Path.Combine(directory.FullName, "PricingDemo.slnx")))
+            {
+                directory = directory.Parent.ShouldNotBeNull();
+            }
+
+            return directory;
+        }
+    }
+
+    private static string[] ScopesMissingFrom(string realm) =>
+        [.. GatewayAuthenticationOptions.DefaultScopes.Except(["openid", "profile"]).Where(scope => !realm.Contains($"\"{scope}\"", StringComparison.Ordinal))];
 
     [Fact]
     public void Scopes_set_for_an_environment_replace_the_defaults()

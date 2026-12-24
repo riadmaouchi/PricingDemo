@@ -11,8 +11,9 @@ type GridProps = {
   columnDefs: (ColDef<StrikeRow> | ColGroupDef<StrikeRow>)[];
   rowClassRules: RowClassRules<StrikeRow>;
   getRowId: (params: { data: StrikeRow }) => string;
-  onRowClicked: (event: { data?: StrikeRow }) => void;
+  onRowClicked: (event: { data?: StrikeRow; event?: { target: unknown } }) => void;
   onGridReady: (event: { api: GridApiDouble }) => void;
+  onFirstDataRendered: () => void;
   onGridSizeChanged: (event: { api: GridApiDouble }) => void;
   onColumnResized: (event: {
     finished: boolean;
@@ -119,6 +120,19 @@ describe("chain grid", () => {
 
     expect(onSelectStrike).toHaveBeenCalledTimes(1);
     expect(onSelectStrike).toHaveBeenCalledWith(55_000);
+  });
+
+  it("leaves the selection alone when the click is on a button of the row, and selects on its text", () => {
+    const onSelectStrike = vi.fn();
+    render(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={onSelectStrike} />);
+    const cell = document.createElement("div");
+    cell.innerHTML = "<button><span>RFS</span></button><i>55,000</i>";
+
+    grid().onRowClicked({ data: inTheMoneyCall, event: { target: cell.querySelector("span") } });
+    expect(onSelectStrike).not.toHaveBeenCalled();
+
+    grid().onRowClicked({ data: inTheMoneyCall, event: { target: cell.querySelector("i") } });
+    expect(onSelectStrike).toHaveBeenCalledExactlyOnceWith(55_000);
   });
 
   it("draws the forward line above the first strike at or above the forward, and redraws when it moves", () => {
@@ -237,23 +251,19 @@ describe("chain grid", () => {
     expect(getter({ data: { ...atTheMoney, call: quoted as unknown as StrikeRow["call"] } })).not.toBeNull();
   });
 
-  it("asks for a price on the side of the RFS button without selecting the row, and shows none for an unlisted side", () => {
+  it("asks for a price on the side of the RFS button, and shows none for an unlisted side", () => {
     const onRequestQuote = vi.fn();
     const onSelectStrike = vi.fn();
     render(
       <ChainGrid rows={rows} selectedStrike={null} onSelectStrike={onSelectStrike} onRequestQuote={onRequestQuote} />,
     );
     const request = leaf("put-RequestQuote");
-    const clicksReachingTheRow = vi.fn();
-    document.body.addEventListener("click", clicksReachingTheRow);
     const cell = (data: StrikeRow | undefined) =>
       render(createElement(request.cellRenderer, { ...request.cellRendererParams, data }));
 
     cell(atTheMoney);
     fireEvent.click(screen.getByRole("button", { name: /^Demander un prix sur le Put 60\s000 · RFS$/ }));
     expect(onRequestQuote).toHaveBeenCalledWith(60_000, "put");
-    expect(clicksReachingTheRow).not.toHaveBeenCalled();
-    document.body.removeEventListener("click", clicksReachingTheRow);
     expect(screen.getByRole("button", { name: /RFS$/ })).toHaveTextContent("RFS");
 
     cell(inTheMoneyCall);
@@ -274,7 +284,9 @@ describe("chain grid", () => {
     const { rerender } = render(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} />);
     const api = apiDouble();
     grid().onGridReady({ api });
+    expect(api.ensureIndexVisible).not.toHaveBeenCalled();
 
+    grid().onFirstDataRendered();
     expect(api.ensureIndexVisible).toHaveBeenCalledExactlyOnceWith(1, "middle");
 
     rerender(
@@ -296,6 +308,7 @@ describe("chain grid", () => {
     render(<ChainGrid rows={[inTheMoneyCall]} selectedStrike={null} onSelectStrike={vi.fn()} />);
     const api = apiDouble();
     grid().onGridReady({ api });
+    grid().onFirstDataRendered();
 
     expect(api.ensureIndexVisible).not.toHaveBeenCalled();
   });

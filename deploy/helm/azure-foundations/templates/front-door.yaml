@@ -1,0 +1,154 @@
+{{- if .Values.frontDoor.enabled }}
+{{- if empty .Values.frontDoor.hosts }}
+{{- fail "frontDoor.hosts is required: Front Door serves the hosts of the platform and nothing else" }}
+{{- end }}
+{{- $name := include "azure-foundations.name" . }}
+{{- $firewall := $name | replace "-" "" }}
+apiVersion: cdn.azure.com/v1api20230501
+kind: Profile
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $name "root" $) | nindent 2 }}
+spec:
+  location: Global
+  owner:
+    armId: {{ include "azure-foundations.resourceGroup" . }}
+  sku:
+    name: Premium_AzureFrontDoor
+---
+apiVersion: cdn.azure.com/v1api20230501
+kind: AfdEndpoint
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $name "root" $) | nindent 2 }}
+spec:
+  location: Global
+  owner:
+    name: {{ $name }}
+  enabledState: Enabled
+{{- range $site, $host := .Values.frontDoor.hosts }}
+{{- $resource := printf "%s-%s" $name $site }}
+---
+apiVersion: cdn.azure.com/v1api20230501
+kind: AfdCustomDomain
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $resource "root" $) | nindent 2 }}
+spec:
+  owner:
+    name: {{ $name }}
+  hostName: {{ $host }}
+  tlsSettings:
+    certificateType: ManagedCertificate
+    minimumTlsVersion: TLS12
+---
+apiVersion: cdn.azure.com/v1api20230501
+kind: AfdOriginGroup
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $resource "root" $) | nindent 2 }}
+spec:
+  owner:
+    name: {{ $name }}
+  loadBalancingSettings:
+    sampleSize: 4
+    successfulSamplesRequired: 3
+    additionalLatencyInMilliseconds: 50
+  sessionAffinityState: Disabled
+---
+apiVersion: cdn.azure.com/v1api20230501
+kind: AfdOrigin
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $resource "root" $) | nindent 2 }}
+spec:
+  owner:
+    name: {{ $resource }}
+  enabledState: Enabled
+  hostName: {{ $host }}
+  originHostHeader: {{ $host }}
+  httpsPort: 443
+  enforceCertificateNameCheck: true
+  sharedPrivateLinkResource:
+    privateLink:
+      reference:
+        armId: {{ include "azure-foundations.resourceGroup" $ }}/providers/Microsoft.Network/privateLinkServices/{{ $name }}
+    privateLinkLocation: {{ include "azure-foundations.location" $ }}
+    requestMessage: {{ $name }} Front Door
+---
+apiVersion: cdn.azure.com/v1api20230501
+kind: Route
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $resource "root" $) | nindent 2 }}
+spec:
+  owner:
+    name: {{ $name }}
+  enabledState: Enabled
+  customDomains:
+    - reference:
+        group: cdn.azure.com
+        kind: AfdCustomDomain
+        name: {{ $resource }}
+  originGroup:
+    reference:
+      group: cdn.azure.com
+      kind: AfdOriginGroup
+      name: {{ $resource }}
+  patternsToMatch: ["/*"]
+  supportedProtocols: [Http, Https]
+  httpsRedirect: Enabled
+  forwardingProtocol: HttpsOnly
+  linkToDefaultDomain: Disabled
+{{- end }}
+---
+apiVersion: network.frontdoor.azure.com/v1api20220501
+kind: WebApplicationFirewallPolicy
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $firewall "root" $) | nindent 2 }}
+spec:
+  location: Global
+  owner:
+    armId: {{ include "azure-foundations.resourceGroup" . }}
+  sku:
+    name: Premium_AzureFrontDoor
+  policySettings:
+    enabledState: Enabled
+    mode: {{ .Values.frontDoor.firewallMode }}
+    requestBodyCheck: Enabled
+  managedRules:
+    managedRuleSets:
+      {{- toYaml .Values.frontDoor.managedRuleSets | nindent 6 }}
+  customRules:
+    rules:
+      - name: RequestsPerAddress
+        priority: 100
+        enabledState: Enabled
+        ruleType: RateLimitRule
+        rateLimitDurationInMinutes: 1
+        rateLimitThreshold: {{ .Values.frontDoor.requestsPerMinutePerAddress }}
+        matchConditions:
+          - matchVariable: SocketAddr
+            operator: IPMatch
+            matchValue: ["0.0.0.0/0", "::/0"]
+        action: Block
+---
+apiVersion: cdn.azure.com/v1api20230501
+kind: SecurityPolicy
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $name "root" $) | nindent 2 }}
+spec:
+  owner:
+    name: {{ $name }}
+  parameters:
+    webApplicationFirewall:
+      type: WebApplicationFirewall
+      wafPolicy:
+        reference:
+          group: network.frontdoor.azure.com
+          kind: WebApplicationFirewallPolicy
+          name: {{ $firewall }}
+      associations:
+        - domains:
+            {{- range $site, $host := .Values.frontDoor.hosts }}
+            - reference:
+                group: cdn.azure.com
+                kind: AfdCustomDomain
+                name: {{ $name }}-{{ $site }}
+            {{- end }}
+          patternsToMatch: ["/*"]
+{{- end }}

@@ -22,4 +22,7 @@ spec:
   owner:
     name: {{ $name }}
   addressPrefix: {{ $addressPrefix }}
+  {{- if eq $subnet "privateLinkServices" }}
+  privateLinkServiceNetworkPolicies: Disabled
+  {{- end }}
 {{- end }}

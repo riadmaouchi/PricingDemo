@@ -74,6 +74,28 @@ public sealed class BackendForFrontendOptionsTests
     }
 
     [Fact]
+    public async Task An_identity_provider_that_puts_roles_in_the_identity_token_gives_them_to_the_session_at_sign_in()
+    {
+        var openIdConnect = OpenIdConnectOf(ServicesWith(
+            ("Authentication:DeskRolesFrom", "IdentityToken"),
+            ("Authentication:ApiScopePrefix", "api://pricing/")));
+        var context = new DefaultHttpContext
+        {
+            RequestServices = new ServiceCollection().AddSingleton<TimeProvider>(new FakeTimeProvider(SignInTime)).BuildServiceProvider(),
+        };
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "ada"), new Claim("roles", "trader")], "oidc"));
+        var scheme = new AuthenticationScheme(OpenIdConnectDefaults.AuthenticationScheme, null, typeof(OpenIdConnectHandler));
+        var validated = new TokenValidatedContext(context, scheme, openIdConnect, user, new AuthenticationProperties());
+
+        await openIdConnect.Events.OnTokenValidated(validated);
+
+        validated.Principal!.HasClaim(DeskRoles.ClaimType, DeskRoles.Trader).ShouldBeTrue();
+        DeskRolesRefresh.IsDue(validated.Principal, SignInTime.AddMinutes(4)).ShouldBeFalse();
+        openIdConnect.GetClaimsFromUserInfoEndpoint.ShouldBeFalse();
+        openIdConnect.Scope.ShouldContain("api://pricing/positions.read");
+    }
+
+    [Fact]
     public void Metadata_read_inside_the_cluster_still_validates_the_public_issuer()
     {
         var openIdConnect = OpenIdConnectOf(ServicesWith(

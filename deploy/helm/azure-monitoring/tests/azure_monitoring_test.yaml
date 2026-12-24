@@ -1,0 +1,69 @@
+suite: azure monitoring
+templates:
+  - templates/metrics.yaml
+  - templates/traces-and-logs.yaml
+release:
+  name: azure-monitoring
+  namespace: monitoring
+set:
+  environment: staging
+  location: francecentral
+  nameSuffix: abc12
+  subscriptionId: 00000000-0000-0000-0000-000000000000
+  clusterOidcIssuer: https://issuer.example.com/
+tests:
+  - it: forwards the metrics of Prometheus to the workspace
+    template: templates/metrics.yaml
+    documentSelector:
+      path: kind
+      value: DataCollectionRule
+    asserts:
+      - equal:
+          path: spec.dataSources.prometheusForwarder[0].streams
+          value: [Microsoft-PrometheusMetrics]
+      - equal:
+          path: spec.dataFlows[0].destinations
+          value: [workspace]
+      - equal:
+          path: spec.destinations.monitoringAccounts[0].name
+          value: workspace
+      - equal:
+          path: spec.destinations.monitoringAccounts[0].accountResourceReference.name
+          value: pricing-stagi-abc12
+  - it: trusts the service account of Prometheus and no other
+    template: templates/metrics.yaml
+    documentSelector:
+      path: kind
+      value: FederatedIdentityCredential
+    asserts:
+      - equal: { path: spec.subject, value: "system:serviceaccount:monitoring:kube-prometheus-stack-prometheus" }
+      - equal: { path: spec.issuer, value: https://issuer.example.com/ }
+  - it: lets Prometheus publish through this rule and read nothing
+    template: templates/metrics.yaml
+    documentSelector:
+      path: kind
+      value: RoleAssignment
+    asserts:
+      - equal: { path: spec.owner.kind, value: DataCollectionRule }
+      - equal: { path: spec.roleDefinitionReference.wellKnownName, value: Monitoring Metrics Publisher }
+  - it: caps what the logs of a day may cost
+    template: templates/traces-and-logs.yaml
+    documentSelector:
+      path: kind
+      value: Workspace
+    asserts:
+      - equal: { path: spec.workspaceCapping.dailyQuotaGb, value: 5 }
+      - equal: { path: spec.retentionInDays, value: 30 }
+      - equal:
+          path: metadata.annotations["serviceoperator.azure.com/reconcile-policy"]
+          value: detach-on-delete
+  - it: keeps the connection string of the collector in a secret
+    template: templates/traces-and-logs.yaml
+    documentSelector:
+      path: kind
+      value: Component
+    asserts:
+      - equal:
+          path: spec.operatorSpec.secretExpressions[0].name
+          value: azure-application-insights
+      - notExists: { path: spec.operatorSpec.configMaps }

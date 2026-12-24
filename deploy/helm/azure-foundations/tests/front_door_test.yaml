@@ -1,0 +1,70 @@
+suite: front door
+templates:
+  - templates/front-door.yaml
+release:
+  name: azure-foundations
+  namespace: pricing
+set:
+  environment: staging
+  location: francecentral
+  nameSuffix: abc12
+  subscriptionId: 00000000-0000-0000-0000-000000000000
+  frontDoor:
+    enabled: true
+    hosts:
+      desk: pricing.example.com
+      client: client.pricing.example.com
+tests:
+  - it: declares nothing until it is turned on
+    set:
+      frontDoor.enabled: false
+    asserts:
+      - hasDocuments: { count: 0 }
+  - it: refuses to open without a host to serve
+    set:
+      frontDoor.hosts: null
+    asserts:
+      - failedTemplate:
+          errorPattern: frontDoor.hosts is required
+  - it: reaches the cluster only through the private link service of its gateway and checks the certificate
+    documentSelector:
+      path: kind
+      value: AfdOrigin
+      matchMany: true
+    asserts:
+      - equal:
+          path: spec.sharedPrivateLinkResource.privateLink.reference.armId
+          value: /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/pricing-stagi-abc12/providers/Microsoft.Network/privateLinkServices/pricing-stagi-abc12
+      - equal: { path: spec.sharedPrivateLinkResource.privateLinkLocation, value: francecentral }
+      - equal: { path: spec.enforceCertificateNameCheck, value: true }
+  - it: never caches a route, which would refuse the web sockets of the desk
+    documentSelector:
+      path: kind
+      value: Route
+      matchMany: true
+    asserts:
+      - notExists: { path: spec.cacheConfiguration }
+      - equal: { path: spec.httpsRedirect, value: Enabled }
+      - equal: { path: spec.forwardingProtocol, value: HttpsOnly }
+      - equal: { path: spec.linkToDefaultDomain, value: Disabled }
+  - it: blocks attacks and floods
+    documentSelector:
+      path: kind
+      value: WebApplicationFirewallPolicy
+    asserts:
+      - equal: { path: metadata.name, value: pricingstagiabc12 }
+      - equal: { path: spec.policySettings.mode, value: Prevention }
+      - equal:
+          path: spec.managedRules.managedRuleSets[0].ruleSetAction
+          value: Block
+      - equal:
+          path: spec.customRules.rules[0].rateLimitThreshold
+          value: 6000
+  - it: puts every host behind the firewall
+    documentSelector:
+      path: kind
+      value: SecurityPolicy
+    asserts:
+      - lengthEqual:
+          path: spec.parameters.webApplicationFirewall.associations[0].domains
+          count: 2

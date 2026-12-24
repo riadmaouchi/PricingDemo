@@ -31,3 +31,33 @@ tests:
         documentSelector:
           path: kind
           value: EnvoyProxy
+  - it: keeps the gateway off the internet behind a private link service that approves nobody by itself
+    set:
+      gatewayPrivateLink:
+        name: pricing-stagi-abc12
+        resourceGroup: pricing-stagi-abc12
+    documentSelector:
+      path: kind
+      value: EnvoyProxy
+    asserts:
+      - equal:
+          path: spec.provider.kubernetes.envoyService
+          value:
+            type: LoadBalancer
+            annotations:
+              service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+              service.beta.kubernetes.io/azure-pls-create: "true"
+              service.beta.kubernetes.io/azure-pls-name: pricing-stagi-abc12
+              service.beta.kubernetes.io/azure-pls-resource-group: pricing-stagi-abc12
+              service.beta.kubernetes.io/azure-pls-ip-configuration-subnet: privateLinkServices
+              service.beta.kubernetes.io/azure-pls-visibility: "*"
+  - it: makes the gateway class use that proxy
+    set:
+      gatewayPrivateLink:
+        name: pricing-stagi-abc12
+        resourceGroup: pricing-stagi-abc12
+    documentSelector:
+      path: kind
+      value: GatewayClass
+    asserts:
+      - equal: { path: spec.parametersRef.name, value: eg-proxy }

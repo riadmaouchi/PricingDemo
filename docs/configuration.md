@@ -8,6 +8,9 @@ Services read ASP.NET Core configuration (JSON files, environment variables with
 |---|---|---|
 | `Messaging:Transport` | `Nats` | `Nats`, `Redpanda`, `Dapr` or `EventHubs`, for every service of a platform |
 | `Authentication:Authority` | `http://localhost:8080/realms/pricing` | Keycloak realm that issues and validates tokens |
+| `Authentication:ClientDirectory:Issuer`, `:Authority`, `:Audience` (APIs) | `""` | Second directory the APIs accept tokens from, for clients who sign in elsewhere than the desk; all three or none, and its tokens reach only the scopes declared open to clients |
+| `Authentication:DeskRolesFrom` (gateway) | `UserInfo` | Where the desk roles are read at sign-in and every 5 minutes: the user info endpoint (Keycloak, claim `desk_roles`) or, with `IdentityToken`, a renewed identity token (Entra ID, claim `roles`) |
+| `Authentication:ApiScopePrefix` (gateway) | `""` | Put before each API scope asked at sign-in; Entra ID names them `api://<application>/<scope>` |
 | `Authentication:Audience` | per API (`instruments-api`, `pricing-parameters-api`, `positions-api`) | Expected token audience |
 
 ### Messaging transports
@@ -245,6 +248,39 @@ With `azureFoundations: true`, Helmfile also points the platform at these servic
 | `orleansMembership.connectionSecret`, `deskState.connectionSecret` | `""` | Secret (key `connection-string`) of a Redis outside the cluster; set `enabled: false` with it |
 
 Keys never go through these variables: the operator writes them in the cluster (`azure-event-hubs`, `azure-event-hubs-scaler`, `azure-event-hubs-on-premises-feeders`, `azure-orleans-clustering`, `azure-desk-state`), External Secrets generates the PostgreSQL administrator password once (`azure-postgresql-administrator`), and keys of outside providers are read from Key Vault through the `azure-key-vault` secret store. Resources that hold data carry `reconcile-policy: detach-on-delete`: removing them from git leaves them in Azure.
+
+### Front Door
+
+`azureFrontDoor: true`, next to `azureFoundations: true`, puts Azure Front Door Premium and its firewall before the desk, identity and client hosts and takes the gateway of the cluster off the internet: Envoy gets an internal load balancer behind a Private Link Service, on its own subnet. Rendered and checked, never applied.
+
+| Key (`azure-foundations`) | Default | Effect |
+|---|---|---|
+| `frontDoor.hosts` | from `publicHost` in Helmfile | Hosts served, each with a certificate Azure manages; an empty list is refused |
+| `frontDoor.firewallMode` | `Prevention` | `Detection` logs what the firewall would block without blocking it |
+| `frontDoor.requestsPerMinutePerAddress` | `6000` | Requests of one address beyond which it is blocked; a trading floor often shares one address |
+
+Three steps stay manual on the first deployment:
+
+1. Approve the connection of Front Door on the Private Link Service. The service accepts requests from any subscription, since Front Door connects from one Microsoft owns, and approves none by itself.
+2. Create, for each host, the DNS record that proves its ownership (`_dnsauth.<host>`) and the one that points it to the Front Door endpoint.
+3. Give the gateway a certificate from a public authority (`clusterIssuer`): Front Door checks its name and refuses a self-signed one. The issuer must prove the domain through DNS, since nothing reaches the cluster over HTTP any more.
+
+Private Link origins exist only in some regions, those with availability zones: check `AZURE_LOCATION` against [the list of Microsoft](https://learn.microsoft.com/en-us/azure/frontdoor/private-link). Routes are never cached, because [Front Door refuses WebSockets on a cached route](https://learn.microsoft.com/en-us/azure/frontdoor/standard-premium/websocket); it also closes a WebSocket idle for five minutes and may cut one after two hours, so the desk reconnects.
+
+### Azure monitoring
+
+`azureMonitoring: true`, next to `azureFoundations: true`, keeps the telemetry in Azure Monitor (chart `azure-monitoring`). Rendered and checked, never applied.
+
+- **Metrics**: Prometheus stays in the cluster, evaluates the alert rules and feeds Grafana as elsewhere, and [writes every sample to an Azure Monitor workspace](https://learn.microsoft.com/en-us/azure/azure-monitor/metrics/prometheus-remote-write) with its own managed identity, which may only publish.
+- **Traces and logs**: the collectors send them to Application Insights, backed by a Log Analytics workspace; Loki and Tempo are not installed, so Grafana shows metrics only and traces are read in the Azure portal.
+
+| Variable or key | Content |
+|---|---|
+| `AZURE_METRICS_INGESTION_URL` | Where Prometheus writes: `<endpoint>/dataCollectionRules/<immutable-id>/streams/Microsoft-PrometheusMetrics/api/v1/write?api-version=2023-04-24` |
+| `AZURE_METRICS_WRITER_CLIENT_ID` | Client id of the managed identity Prometheus writes with |
+| `logRetentionDays`, `dailyLogQuotaGB` | 30 days, 5 GB a day; Azure drops the logs of the day beyond the quota |
+
+Both variables exist only once Azure has created the resources, so the first deployment runs without them and Prometheus writes nothing to Azure. The operator then publishes their values in the `monitoring` namespace: `azure-metrics-endpoint` (`endpoint`), `azure-metrics-rule` (`immutable-id`) and `azure-metrics-writer` (`client-id`). Set both and deploy again; one without the other stops the render.
 
 ## Azure cluster
 

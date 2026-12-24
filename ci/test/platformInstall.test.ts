@@ -1,8 +1,52 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 import { describe, it } from "node:test";
-import { installedWithPodReports, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests } from "../src/platformInstall.ts";
+import { clusterReadinessAttempts, installedWithPodReports, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests } from "../src/platformInstall.ts";
+
+function installAgainstAnApiServerReadyAfter(refusals: number): { status: number | null; output: string; calls: string[] } {
+  const directory = mkdtempSync(join(tmpdir(), "platform-install-"));
+  const calls = join(directory, "calls");
+  const command = (name: string, body: string) => {
+    writeFileSync(join(directory, name), `#!/bin/sh\n${body}\n`);
+    chmodSync(join(directory, name), 0o755);
+  };
+  writeFileSync(calls, "");
+  command("sleep", '[ "$1" = 2 ] || exec /bin/sleep 1 >/dev/null 2>&1');
+  command("kubectl", `case "$*" in "get --raw /readyz") echo readyz >> "${calls}"; [ "$(grep -c readyz "${calls}")" -gt ${refusals} ];; esac`);
+  command("helmfile", `echo install >> "${calls}"`);
+  try {
+    const run = spawnSync("sh", ["-c", installedWithPodReports(["helmfile", "apply"])], {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${directory}${delimiter}${process.env.PATH}` },
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 30_000,
+    });
+    return { status: run.status, output: run.stdout, calls: readFileSync(calls, "utf8").trim().split("\n") };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
 
 describe("platform install", () => {
+  it("installs only once the API server answers that it is ready", () => {
+    const { status, calls } = installAgainstAnApiServerReadyAfter(3);
+
+    assert.equal(status, 0);
+    assert.deepEqual(calls, ["readyz", "readyz", "readyz", "readyz", "install"]);
+  });
+
+  it("gives up without installing on an API server that never becomes ready", () => {
+    const { status, output, calls } = installAgainstAnApiServerReadyAfter(Number.MAX_SAFE_INTEGER);
+
+    assert.equal(status, 1);
+    assert.match(output, /never became ready/);
+    assert.equal(calls.length, clusterReadinessAttempts);
+    assert.ok(!calls.includes("install"));
+  });
+
   it("reports the pods not ready with the logs and events of the pricing ones", () => {
     const report = podsNotReadyReport();
 

@@ -11,8 +11,10 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Gateway.Tests;
 
@@ -246,5 +248,67 @@ public sealed class DeskRolesRefreshFlowTests
         session.Context.Properties.ExpiresUtc.ShouldBe(Now.AddHours(11));
         session.Context.ShouldRenew.ShouldBeTrue();
         session.Context.Principal!.HasClaim(DeskRoles.ClaimType, "trader").ShouldBeTrue();
+    }
+
+    private static string IdentityTokenOf(string subject, params string[] roles) =>
+        new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Claims = new Dictionary<string, object> { ["sub"] = subject, ["roles"] = roles },
+        });
+
+    private static HttpResponseMessage RenewedWith(string identityToken) =>
+        Answer(HttpStatusCode.OK, $$"""{"access_token":"renewed","refresh_token":"next","id_token":"{{identityToken}}","expires_in":300}""");
+
+    [Fact]
+    public async Task Roles_carried_by_the_identity_token_are_read_from_a_renewed_one_without_asking_user_info()
+    {
+        var session = SessionOf(Now.AddHours(-1), Now.AddMinutes(-10), "trader");
+        session.Keycloak.TokenAnswers.Enqueue(() => RenewedWith(IdentityTokenOf("ada", "client")));
+
+        await DeskRolesRefresh.RefreshWhenDueAsync(session.Context, DeskRolesSource.IdentityToken);
+
+        session.Context.Principal!.FindAll(DeskRoles.ClaimType).Select(claim => claim.Value).ShouldBe(["client"]);
+        session.Context.Properties.GetTokenValue("refresh_token").ShouldBe("next");
+        session.Context.ShouldRenew.ShouldBeTrue();
+        session.Keycloak.Requests.Select(request => request.Uri).ShouldBe([TokenEndpoint]);
+    }
+
+    [Fact]
+    public async Task A_user_whose_refresh_token_is_refused_is_revoked_when_roles_come_from_the_identity_token()
+    {
+        var session = SessionOf(Now.AddHours(-1), Now.AddMinutes(-10), "trader");
+        session.Keycloak.TokenAnswers.Enqueue(() => Answer(HttpStatusCode.BadRequest, """{"error":"invalid_grant"}"""));
+
+        await DeskRolesRefresh.RefreshWhenDueAsync(session.Context, DeskRolesSource.IdentityToken);
+
+        session.Context.Principal.ShouldBeNull();
+        session.Revocations.Revoked.ShouldBe(["ada"]);
+    }
+
+    [Theory]
+    [InlineData(-10, true)]
+    [InlineData(-31, false)]
+    public async Task The_identity_token_of_somebody_else_gives_no_role_and_only_recent_roles_are_kept(int rolesReadMinutesAgo, bool staysSignedIn)
+    {
+        var session = SessionOf(Now.AddHours(-1), Now.AddMinutes(rolesReadMinutesAgo), "client");
+        session.Keycloak.TokenAnswers.Enqueue(() => RenewedWith(IdentityTokenOf("grace", "trader")));
+
+        await DeskRolesRefresh.RefreshWhenDueAsync(session.Context, DeskRolesSource.IdentityToken);
+
+        (session.Context.Principal is not null).ShouldBe(staysSignedIn);
+        session.Context.Properties.GetTokenValue("access_token").ShouldBe("access");
+        session.Context.Principal?.HasClaim(DeskRoles.ClaimType, "trader").ShouldBeFalse();
+        session.Revocations.Revoked.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("not-a-token")]
+    [InlineData("a.b.c")]
+    public void An_unreadable_identity_token_gives_no_answer_about_roles(string? identityToken)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "ada")], "cookie"));
+
+        IdentityTokenDeskRoles.ReadFor(user, identityToken).ShouldBeNull();
     }
 }

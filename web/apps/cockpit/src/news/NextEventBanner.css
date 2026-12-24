@@ -1,0 +1,26 @@
+.next-event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-size: var(--type-sm);
+}
+
+.next-event strong {
+  color: var(--text);
+}
+
+.next-event[data-imminent="true"] {
+  background: var(--warning-soft);
+  color: var(--text);
+}
+
+.next-event-link {
+  margin-left: auto;
+  color: var(--text);
+  text-decoration: underline;
+}

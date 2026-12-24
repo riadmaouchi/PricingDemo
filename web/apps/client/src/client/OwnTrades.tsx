@@ -1,6 +1,7 @@
 import type { ChainSelection } from "@pricing/desk-kit/chains/useOptionChainStream";
 import { readFromGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
+import { relativeTimeOf } from "@pricing/desk-kit/i18n/relativeTime";
 import { rejectionReasonShown } from "@pricing/desk-kit/quotes/quoteStreams";
 import { useQuoteTickets } from "@pricing/desk-kit/quotes/quoteTickets";
 import { useDeskClock } from "@pricing/desk-kit/shell/deskClock";
@@ -12,7 +13,6 @@ import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { LoadingState } from "@/components/kit/LoadingState";
 import { Button } from "@/components/ui/button";
-import { relativeTimeOf } from "../i18n/relativeTime";
 import { csvOf, exportFileNameOf, filteredBy, type OutcomeFilter, outcomeFilters } from "./activityExport";
 import { askAgainOf, storyEndOf } from "./activityStory";
 import { ExecutionQuality } from "./ExecutionQuality";

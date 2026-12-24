@@ -6,6 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { readFromGateway } from "../gateway/gatewayRequests";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { useDeskClock } from "../shell/deskClock";
+import "./ExpiryStrip.css";
 import { ExpiredExpiriesTrigger } from "./ExpiredExpiriesTrigger";
 import {
   describeExpiry,
@@ -29,6 +30,7 @@ type ExpiryStripProps = {
   expiryDate: string;
   onSelect: (expiryDate: string) => void;
   onNearestExpiry?: (expiryDate: string) => void;
+  noteOf?: (expiryDate: string, tradingExpiries: readonly string[]) => string | undefined;
 };
 
 export function ExpiryStrip({
@@ -36,6 +38,7 @@ export function ExpiryStrip({
   expiryDate,
   onSelect,
   onNearestExpiry = onSelect,
+  noteOf,
 }: Readonly<ExpiryStripProps>) {
   const expiries = useQuery({
     queryKey: ["expiries", underlyingSymbol],
@@ -96,17 +99,25 @@ export function ExpiryStrip({
           aria-label={t("expiries.group")}
           className="h-full gap-0.5"
         >
-          {trading.map((expiry) => (
-            <ToggleGroupItem
-              key={expiry}
-              value={expiry}
-              aria-label={describeExpiry(expiry, formatters.expiry)}
-              className="expiry-tab h-full"
-            >
-              <span className="expiry-tab-date">{describeExpiry(expiry, formatters.expiry)}</span>
-              <span className="expiry-tab-countdown">{countdownLabel(t, expiryCountdownOf(expiry, now))}</span>
-            </ToggleGroupItem>
-          ))}
+          {trading.map((expiry) => {
+            const label = describeExpiry(expiry, formatters.expiry);
+            const note = noteOf?.(expiry, trading);
+            return (
+              <ToggleGroupItem
+                key={expiry}
+                value={expiry}
+                aria-label={label}
+                className="expiry-tab h-full"
+                title={note}
+              >
+                <span className="expiry-tab-date">
+                  {label}
+                  {note && <span className="expiry-tab-event" aria-hidden="true" />}
+                </span>
+                <span className="expiry-tab-countdown">{countdownLabel(t, expiryCountdownOf(expiry, now))}</span>
+              </ToggleGroupItem>
+            );
+          })}
         </ToggleGroup>
       )}
     </nav>

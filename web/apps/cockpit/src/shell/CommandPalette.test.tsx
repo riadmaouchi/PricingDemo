@@ -39,11 +39,11 @@ describe("command palette", () => {
     );
     const palette = screen.getByRole("dialog", { name: i18next.t("palette.title") });
     expect(optionTexts(palette)).toEqual([
-      `${i18next.t("topBar.chainView")}G C`,
-      `${i18next.t("topBar.marketsView")}G M`,
+      `${i18next.t("deskViews.chain")}G C`,
+      `${i18next.t("deskViews.markets")}G M`,
     ]);
 
-    fireEvent.click(within(palette).getByRole("option", { name: new RegExp(`^${i18next.t("topBar.marketsView")}`) }));
+    fireEvent.click(within(palette).getByRole("option", { name: new RegExp(`^${i18next.t("deskViews.markets")}`) }));
     expect(onViewChange).toHaveBeenCalledWith("markets");
     expect(onOpenChange).toHaveBeenCalledWith(false);
 
@@ -58,7 +58,7 @@ describe("command palette", () => {
       ),
     );
     expect(
-      screen.getByRole("option", { name: new RegExp(`^${i18next.t("topBar.positionsView")}`) }),
+      screen.getByRole("option", { name: new RegExp(`^${i18next.t("deskViews.positions")}`) }),
     ).toBeInTheDocument();
   });
 

@@ -26,12 +26,13 @@ public sealed class HedgeBacktestGrain(RecordedMarketBenchmarks recordedMarket) 
         var underlying = terms.UnderlyingSymbol.Trim().ToUpperInvariant();
         var market = await recordedMarket.SpotSamplesAsync(underlying, terms.StartsAt - HedgeOrder.ClosingWindow, terms.EndsAt + HedgeOrder.ClosingWindow, CancellationToken.None);
         var tradedSeconds = await recordedMarket.TradedSecondsAsync(underlying, terms.StartsAt - HedgeOrder.TradedVolumeLookBack, terms.EndsAt, CancellationToken.None);
+        var profile = strategy == SlicingStrategy.Vwap ? await recordedMarket.VolumeProfileAsync(underlying, terms.StartsAt, terms.EndsAt, CancellationToken.None) : null;
         if (market is null)
         {
             return new HedgeBacktestView("MarketNotRecorded", null, 0, 0m, null, null, null, null, null, []);
         }
 
-        var report = HedgeBacktest.Run(schedule, market, terms.SliceInterval, tradedSeconds);
+        var report = HedgeBacktest.Run(schedule with { Profile = profile }, market, terms.SliceInterval, tradedSeconds);
         return new HedgeBacktestView(
             report.Refusal?.ToString(),
             report.State?.ToString(),
@@ -45,6 +46,7 @@ public sealed class HedgeBacktestGrain(RecordedMarketBenchmarks recordedMarket) 
             [.. report.Remaining.Select(point => new HedgeBacktestRemaining(point.At, point.Units))],
             report.PeriodVolumeWeightedPrice,
             report.SlippageAgainstVolumeWeightedPrice,
-            report.PeriodTradedVolume);
+            report.PeriodTradedVolume,
+            profile is not null);
     }
 }

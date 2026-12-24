@@ -57,6 +57,40 @@ public sealed partial class RecordedMarketBenchmarks(MarketHistoryService.Market
             response => new MarketSample(response.Second.StartsAt.ToDateTimeOffset(), response.Second.VolumeWeightedPrice.ToDecimal(), response.Second.Volume.ToDecimal()),
             cancellationToken);
 
+    public async Task<VolumeProfile?> VolumeProfileAsync(string underlyingSymbol, DateTimeOffset startsAt, DateTimeOffset endsAt, CancellationToken cancellationToken)
+    {
+        if (history is null || endsAt <= startsAt || endsAt - startsAt > LongestReading)
+        {
+            return null;
+        }
+
+        var buckets = VolumeProfile.BucketsOf(endsAt - startsAt);
+        var days = await Task.WhenAll(VolumeProfile.SamePeriodOfTheDaysBefore(startsAt, endsAt).Select(day => VolumesAsync(history, underlyingSymbol, day.From, day.Before, buckets, cancellationToken)));
+        return VolumeProfile.Summing([.. days.OfType<IReadOnlyList<decimal>>()]);
+    }
+
+    private async Task<IReadOnlyList<decimal>?> VolumesAsync(
+        MarketHistoryService.MarketHistoryServiceClient recorded,
+        string underlyingSymbol,
+        DateTimeOffset from,
+        DateTimeOffset before,
+        int buckets,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var day = await recorded.GetVolumeProfileAsync(
+                new GetVolumeProfileRequest { UnderlyingSymbol = underlyingSymbol, From = Timestamp.FromDateTimeOffset(from), Before = Timestamp.FromDateTimeOffset(before), Buckets = buckets },
+                cancellationToken: cancellationToken);
+            return [.. day.Volumes.Select(volume => volume.ToDecimal())];
+        }
+        catch (RpcException unanswered)
+        {
+            LogUnanswered(underlyingSymbol, unanswered.StatusCode);
+            return null;
+        }
+    }
+
     private async Task<IReadOnlyList<MarketSample>?> SamplesAsync<TResponse>(
         string underlyingSymbol,
         DateTimeOffset from,

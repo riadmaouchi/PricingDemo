@@ -386,7 +386,9 @@ releases:
           enabled: {{ .Values | get "azureFrontDoor" false }}
           hosts:
             desk: {{ .Values.publicHost }}
+            {{- if not (.Values | get "entraId" false) }}
             identity: identity.{{ .Values.publicHost }}
+            {{- end }}
             {{- if $components | get "clientSite" false }}
             client: client.{{ .Values.publicHost }}
             {{- end }}
@@ -527,4 +529,25 @@ releases:
           managedServer:
             host: {{ $azureName }}.postgres.database.azure.com
             administratorSecret: azure-postgresql-administrator
+        services:
+          marketDataFeeder:
+            enabled: {{ not (.Values | get "azurePremisesLink" false) }}
+        {{- if .Values | get "entraId" false }}
+        identity:
+          deployKeycloak: false
+          entra:
+            enabled: true
+            desk:
+              tenantId: {{ requiredEnv "AZURE_TENANT_ID" | quote }}
+              applicationId: {{ requiredEnv "ENTRA_DESK_APPLICATION_ID" | quote }}
+            pricingEngine:
+              applicationId: {{ requiredEnv "ENTRA_PRICING_ENGINE_APPLICATION_ID" | quote }}
+            {{- if $components | get "clientSite" false }}
+            clients:
+              tenantId: {{ requiredEnv "ENTRA_CLIENTS_TENANT_ID" | quote }}
+              tenantName: {{ requiredEnv "ENTRA_CLIENTS_TENANT_NAME" | quote }}
+              applicationId: {{ requiredEnv "ENTRA_CLIENTS_APPLICATION_ID" | quote }}
+              issuer: {{ requiredEnv "ENTRA_CLIENTS_ISSUER" | quote }}
+            {{- end }}
+        {{- end }}
       {{- end }}

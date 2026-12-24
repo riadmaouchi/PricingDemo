@@ -15,4 +15,6 @@ releases:
         nameSuffix: {{ requiredEnv "AZURE_NAME_SUFFIX" | quote }}
         kubernetesVersion: {{ requiredEnv "AZURE_KUBERNETES_VERSION" | quote }}
         administratorsGroupId: {{ env "AZURE_ADMINISTRATORS_GROUP_ID" | quote }}
+        premisesLink:
+          enabled: {{ .Values | get "azurePremisesLink" false }}
         apiServerAuthorizedRanges: {{ requiredEnv "AZURE_API_SERVER_AUTHORIZED_RANGES" | splitList "," | toJson }}

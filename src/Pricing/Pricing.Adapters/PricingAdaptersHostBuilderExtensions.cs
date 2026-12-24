@@ -4,6 +4,7 @@ using Instruments.Contracts.Grpc;
 using InternalServices;
 using MarketData.Contracts;
 using MarketHistory.Contracts.Grpc;
+using MarketNews.Contracts.Grpc;
 using Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,7 +28,7 @@ public static class PricingAdaptersHostBuilderExtensions
         var addresses = builder.Configuration.GetSection(InternalServiceAddresses.ConfigurationSectionName).Get<InternalServiceAddresses>()
             ?? new InternalServiceAddresses();
         builder.Services.AddSingleton(addresses);
-        builder.AddServiceAuthentication(ServiceClientName, addresses.MarketHistoryGrpc is null ? "instruments.read pricing-parameters.read" : "instruments.read pricing-parameters.read market-history.read");
+        builder.AddServiceAuthentication(ServiceClientName, ScopesReaching(addresses));
         builder.Services.AddInternalServiceClient(addresses.InstrumentsGrpc, ServiceClientName,
             callInvoker => new OptionChainCatalogService.OptionChainCatalogServiceClient(callInvoker));
         builder.Services.AddInternalServiceClient(addresses.PricingParametersGrpc, ServiceClientName,
@@ -36,6 +37,12 @@ public static class PricingAdaptersHostBuilderExtensions
         {
             builder.Services.AddInternalServiceClient(marketHistory, ServiceClientName,
                 callInvoker => new MarketHistoryService.MarketHistoryServiceClient(callInvoker));
+        }
+
+        if (addresses.MarketNewsGrpc is { } marketNews)
+        {
+            builder.Services.AddInternalServiceClient(marketNews, ServiceClientName,
+                callInvoker => new EconomicCalendarService.EconomicCalendarServiceClient(callInvoker));
         }
 
         builder.Services.AddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
@@ -58,4 +65,13 @@ public static class PricingAdaptersHostBuilderExtensions
             new Subscription(InstrumentsTopics.OptionChainRevised, PricingConsumerGroup, ConsumptionMode.Competing));
         return builder;
     }
+
+    public static string ScopesReaching(InternalServiceAddresses addresses) =>
+        string.Join(' ', (string[])
+        [
+            "instruments.read",
+            "pricing-parameters.read",
+            .. addresses.MarketHistoryGrpc is null ? (string[])[] : ["market-history.read"],
+            .. addresses.MarketNewsGrpc is null ? (string[])[] : ["market-news.read"],
+        ]);
 }

@@ -379,7 +379,8 @@ public sealed record AutoPricingRuleLine(
     [property: Id(6)] double? MaximumAbsoluteDelta = null,
     [property: Id(7)] string? ClientTier = null,
     [property: Id(8)] int MaximumInventorySkewInTicks = 0,
-    [property: Id(9)] int MaximumVegaSkewInTicks = 0);
+    [property: Id(9)] int MaximumVegaSkewInTicks = 0,
+    [property: Id(10)] int EventWideningInTicks = 0);
 
 [GenerateSerializer]
 [Immutable]

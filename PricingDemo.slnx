@@ -73,6 +73,7 @@
     <Project Path="src/MarketNews/MarketNews.Entities/MarketNews.Entities.csproj" />
     <Project Path="src/MarketNews/MarketNews.UseCases/MarketNews.UseCases.csproj" />
     <Project Path="src/MarketNews/MarketNews.Adapters/MarketNews.Adapters.csproj" />
+    <Project Path="src/MarketNews/MarketNews.Contracts/MarketNews.Contracts.csproj" />
     <Project Path="src/MarketNews/MarketNews.Api/MarketNews.Api.csproj" />
     <Project Path="tests/MarketNews.Tests/MarketNews.Tests.csproj" />
     <Project Path="tests/MarketNews.Api.IntegrationTests/MarketNews.Api.IntegrationTests.csproj" />

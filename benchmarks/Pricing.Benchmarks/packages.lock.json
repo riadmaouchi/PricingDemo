@@ -928,6 +928,13 @@
           "Grpc.Core.Api": "[2.85.0, )"
         }
       },
+      "marketnews.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
       "messaging": {
         "type": "Project",
         "dependencies": {
@@ -964,6 +971,7 @@
           "Instruments.Contracts": "[1.0.0, )",
           "InternalServices": "[1.0.0, )",
           "MarketHistory.Contracts": "[1.0.0, )",
+          "MarketNews.Contracts": "[1.0.0, )",
           "Quoting.UseCases": "[1.0.0, )"
         }
       },
@@ -981,6 +989,7 @@
         "type": "Project",
         "dependencies": {
           "MarketHistory.Contracts": "[1.0.0, )",
+          "MarketNews.Contracts": "[1.0.0, )",
           "Microsoft.Orleans.Journaling": "[10.4.2-alpha.1, )",
           "Microsoft.Orleans.Reminders": "[10.4.2, )",
           "Microsoft.Orleans.Runtime": "[10.4.2, )",

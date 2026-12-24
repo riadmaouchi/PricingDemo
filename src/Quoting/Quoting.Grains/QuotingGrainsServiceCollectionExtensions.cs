@@ -1,4 +1,5 @@
 using MarketHistory.Contracts.Grpc;
+using MarketNews.Contracts.Grpc;
 using Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +16,9 @@ public static class QuotingGrainsServiceCollectionExtensions
 {
     public static IServiceCollection AddQuotingGrainServices(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<QuotingGrainOptions>(configuration.GetSection(QuotingGrainOptions.ConfigurationSectionName));
+        services.AddOptions<QuotingGrainOptions>()
+            .Bind(configuration.GetSection(QuotingGrainOptions.ConfigurationSectionName))
+            .Validate(options => options.EventWindow.IsValid, "Prices widen at most two hours before and two hours after an economic event.");
         services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         services.TryAddSingleton<IQuoteRequestJournalRetention, JournalsKeptForever>();
         services.TryAddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
@@ -26,6 +29,12 @@ public static class QuotingGrainsServiceCollectionExtensions
             provider.GetService<MarketHistoryService.MarketHistoryServiceClient>(),
             provider.GetRequiredService<ILogger<RecordedMarketBenchmarks>>()));
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton(provider => new EconomicEventScheduleOfTheMarketNews(
+            provider.GetService<EconomicCalendarService.EconomicCalendarServiceClient>(),
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<EconomicEventScheduleOfTheMarketNews>>()));
+        services.TryAddSingleton<IEconomicEventSchedule>(provider => provider.GetRequiredService<EconomicEventScheduleOfTheMarketNews>());
+        services.AddHostedService(provider => provider.GetRequiredService<EconomicEventScheduleOfTheMarketNews>());
         services.TryAddKeyedSingleton<TimeProvider>(MarketClock.Key, (provider, _) => provider.GetRequiredService<TimeProvider>());
         return services;
     }

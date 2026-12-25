@@ -81,6 +81,7 @@
   <Folder Name="/src/RequestHistory/">
     <Project Path="src/RequestHistory/RequestHistory.Entities/RequestHistory.Entities.csproj" />
     <Project Path="src/RequestHistory/RequestHistory.UseCases/RequestHistory.UseCases.csproj" />
+    <Project Path="src/RequestHistory/RequestHistory.Contracts/RequestHistory.Contracts.csproj" />
     <Project Path="src/RequestHistory/RequestHistory.Adapters/RequestHistory.Adapters.csproj" />
     <Project Path="src/RequestHistory/RequestHistory.Api/RequestHistory.Api.csproj" />
     <Project Path="tests/RequestHistory.UseCases.Tests/RequestHistory.UseCases.Tests.csproj" />

@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package pricing.request_history.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "RequestHistory.Contracts.Grpc";
+
+service RequestHistoryService {
+  rpc StreamSettledRequests(StreamSettledRequestsRequest) returns (stream StreamSettledRequestsResponse);
+}
+
+message StreamSettledRequestsRequest {
+  string underlying_symbol = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp before = 3;
+}
+
+message StreamSettledRequestsResponse {
+  SettledRequest request = 1;
+}
+
+message SettledRequest {
+  string request_id = 1;
+  string client_id = 2;
+  string strategy_name = 3;
+  repeated SettledLeg legs = 4;
+  DecimalValue quantity = 5;
+  google.protobuf.Timestamp requested_at = 6;
+  google.protobuf.Timestamp settled_at = 7;
+  string outcome = 8;
+  SettledTrade trade = 9;
+}
+
+message SettledLeg {
+  string option_id = 1;
+  string underlying_symbol = 2;
+  string expiry_date = 3;
+  DecimalValue strike = 4;
+  string right = 5;
+  int32 ratio = 6;
+  string direction = 7;
+}
+
+message SettledTrade {
+  string trade_id = 1;
+  string client_side = 2;
+  DecimalValue price = 3;
+}
+
+message DecimalValue {
+  int64 units = 1;
+  int32 nanos = 2;
+}

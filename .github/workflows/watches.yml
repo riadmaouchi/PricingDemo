@@ -64,12 +64,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node ci/budget/stageBudgetCommand.ts
-      - name: Keep one issue telling what the world changed
+      - name: Keep one issue per watch telling what failed
         env:
           GITHUB_TOKEN_FOR_ISSUES: ${{ github.token }}
+          DURATION_REPORT: ${{ steps.budget.outputs.report }}
         run: >-
           dagger call report-watches
-          --watches-passed=${{ steps.watch.outcome == 'success' && steps.budget.outcome == 'success' }}
+          --advisories-passed=${{ steps.watch.outcome == 'success' }}
+          --durations-passed=${{ steps.budget.outcome == 'success' }}
+          --duration-report="$DURATION_REPORT"
           --run-url=${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           --repository=${{ github.repository }}
           --token=env:GITHUB_TOKEN_FOR_ISSUES

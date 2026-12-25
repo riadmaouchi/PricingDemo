@@ -17,6 +17,7 @@ describe("line endings", () => {
   it("leaves images and archives alone, whatever their bytes", () => {
     assert.equal(isBinaryPath("e2e/visual.spec.ts-snapshots/chain.PNG"), true);
     assert.equal(isBinaryPath("deploy/helm/pricing-platform/charts/nats.tgz"), true);
+    assert.equal(isBinaryPath("desktop/app/icons/icon.icns"), true);
     assert.equal(isBinaryPath("eng/workstation-tooling.sh"), false);
     assert.equal(isBinaryPath("deploy/keycloak/Dockerfile"), false);
   });

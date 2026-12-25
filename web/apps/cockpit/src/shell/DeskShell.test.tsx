@@ -5,6 +5,7 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { DeskShell, deskViewStorageKey } from "./DeskShell";
 import { chordLeader, viewShortcutKeys } from "./deskShortcuts";
+import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds } from "./lazyShellViews.testkit";
 import { allDeskViews } from "./TopBar";
 
 const trader = { subject: "ada", displayName: "Ada", deskRoles: ["trader"] };
@@ -41,6 +42,7 @@ const opener = (view: "positions") =>
   screen.queryByRole("button", { name: i18next.t("panelWindow.open", { view: i18next.t(`deskViews.${view}`) }) });
 
 describe("desk shell", () => {
+  beforeAll(loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds);
   beforeEach(() => window.localStorage.clear());
   afterEach(() => vi.unstubAllGlobals());
 

@@ -1,3 +1,4 @@
+import { unitsOf } from "@pricing/desk-kit/chains/contractUnits";
 import { measureOf, type TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
 import type { Portfolio, PortfolioLine } from "./portfolio";
 
@@ -56,6 +57,7 @@ function markOf(line: PortfolioLine, board: TraderBoard | undefined): MarkedLine
   if (mark === null) {
     return unmarked;
   }
+  const units = unitsOf(line.underlyingSymbol, line.netContracts);
   const delta = finite(measureOf(board, "Delta")[index]);
   const gamma = finite(measureOf(board, "Gamma")[index]);
   const theta = finite(measureOf(board, "Theta")[index]);
@@ -64,12 +66,12 @@ function markOf(line: PortfolioLine, board: TraderBoard | undefined): MarkedLine
     ...line,
     mark,
     markSource: bid !== null && ask !== null ? "market" : "theoretical",
-    value: line.netContracts * mark,
-    delta: delta === null ? null : line.netContracts * delta,
-    gamma: gamma === null ? null : line.netContracts * gamma,
-    thetaPerDay: theta === null ? null : (line.netContracts * theta) / daysInAYear,
+    value: units * mark,
+    delta: delta === null ? null : units * delta,
+    gamma: gamma === null ? null : units * gamma,
+    thetaPerDay: theta === null ? null : (units * theta) / daysInAYear,
     spot: finitePositive(board.SpotPrice),
-    vegaPerVolatilityPoint: vega === null ? null : (line.netContracts * vega) / 100,
+    vegaPerVolatilityPoint: vega === null ? null : (units * vega) / 100,
   };
 }
 

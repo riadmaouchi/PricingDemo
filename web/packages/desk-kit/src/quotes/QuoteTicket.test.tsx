@@ -419,6 +419,22 @@ describe("quote ticket", () => {
     );
   });
 
+  it("counts the hundred units of an index contract in the payoff and in the premium of the receipt", async () => {
+    const opened = ticketFor({ ...christmasPut, underlyingSymbol: "SPX", strike: 7_400 });
+    fireEvent.click(requestButton());
+    await waitFor(() => expect(opened.client.watchStream).toHaveBeenCalled());
+    opened.push(quoteStream({ UnderlyingSymbol: "SPX", Ask: "80", Quantity: "2" }));
+
+    const payoff = screen.getByRole("figure", { name: i18next.t("quotes.payoff.title") });
+    expect(payoff.querySelector(".payoff-summary-loss")?.textContent).toBe(formatters.price.format(-16_000));
+
+    opened.push(
+      quoteStream({ UnderlyingSymbol: "SPX", Status: "Accepted", TradeSide: "Buy", TradePrice: "80", Quantity: "2" }),
+    );
+    const premium = await screen.findByText(i18next.t("quotes.receipt.premium"));
+    expect(premium.nextElementSibling?.textContent).toBe(formatters.price.format(16_000));
+  });
+
   it("lists the sell side before the buy side", async () => {
     await streaming();
 

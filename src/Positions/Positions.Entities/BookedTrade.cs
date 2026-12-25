@@ -12,7 +12,7 @@ public enum DeskSide
     Sell,
 }
 
-public sealed record PositionedOption(Guid OptionId, string UnderlyingSymbol, DateOnly ExpiryDate, decimal Strike, OptionRight Right);
+public sealed record PositionedOption(Guid OptionId, string UnderlyingSymbol, DateOnly ExpiryDate, decimal Strike, OptionRight Right, decimal ContractMultiplier = 1m);
 
 public sealed record TradeOrigin(Guid RequestId, string ClientId, long QuoteVersion);
 

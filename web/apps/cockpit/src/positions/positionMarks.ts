@@ -1,3 +1,4 @@
+import { unitsOf } from "@pricing/desk-kit/chains/contractUnits";
 import { isStillTrading } from "@pricing/desk-kit/chains/expiryCalendar";
 import { measureOf, type TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
 
@@ -20,8 +21,12 @@ export function deskPositionsPath(underlyingSymbol?: string): string {
     : "/api/positions/";
 }
 
+function heldUnitsOf(position: DeskPosition): number {
+  return unitsOf(position.underlyingSymbol, position.netQuantity);
+}
+
 export function unrealizedProfitAndLossOf(position: DeskPosition, markPrice: number): number {
-  return Number.isFinite(markPrice) ? position.netQuantity * (markPrice - position.averageOpenPrice) : Number.NaN;
+  return Number.isFinite(markPrice) ? heldUnitsOf(position) * (markPrice - position.averageOpenPrice) : Number.NaN;
 }
 
 export function isExpiredPosition(position: DeskPosition, nowUnixMilliseconds: number): boolean {
@@ -63,11 +68,12 @@ export function deskGreeksOf(positions: readonly DeskPosition[], board: TraderBo
     if (index < 0 || position.netQuantity === 0) {
       continue;
     }
+    const units = heldUnitsOf(position);
     greeks.positionsOnTheChain += 1;
-    greeks.delta += position.netQuantity * (delta?.[index] ?? Number.NaN);
-    greeks.gamma += position.netQuantity * (gamma?.[index] ?? Number.NaN);
-    greeks.vega += position.netQuantity * (vega?.[index] ?? Number.NaN) * vegaPerVolatilityPoint;
-    greeks.theta += position.netQuantity * (theta?.[index] ?? Number.NaN) * thetaPerDay;
+    greeks.delta += units * (delta?.[index] ?? Number.NaN);
+    greeks.gamma += units * (gamma?.[index] ?? Number.NaN);
+    greeks.vega += units * (vega?.[index] ?? Number.NaN) * vegaPerVolatilityPoint;
+    greeks.theta += units * (theta?.[index] ?? Number.NaN) * thetaPerDay;
   }
   return greeks;
 }
@@ -127,7 +133,7 @@ export function positionMarksOf(board: TraderBoard | null, optionId: string): Po
 }
 
 export function marksEffectOf(position: DeskPosition, marks: PositionMarks): number {
-  return position.netQuantity * (marks.deskFair - marks.theoretical);
+  return heldUnitsOf(position) * (marks.deskFair - marks.theoretical);
 }
 
 export type ValuationPoint = {
@@ -199,15 +205,15 @@ export function profitAndLossExplainOf(
     if (!before || !after || position.netQuantity === 0) {
       continue;
     }
-    const quantity = position.netQuantity;
+    const units = heldUnitsOf(position);
     const parts = {
-      delta: quantity * before.delta * spotMove,
-      gamma: quantity * 0.5 * before.gamma * spotMove * spotMove,
-      vega: quantity * before.vega * (after.modelVolatility - before.modelVolatility),
-      theta: quantity * before.theta * yearsElapsed,
-      marks: quantity * (after.deskFair - after.theoretical - (before.deskFair - before.theoretical)),
+      delta: units * before.delta * spotMove,
+      gamma: units * 0.5 * before.gamma * spotMove * spotMove,
+      vega: units * before.vega * (after.modelVolatility - before.modelVolatility),
+      theta: units * before.theta * yearsElapsed,
+      marks: units * (after.deskFair - after.theoretical - (before.deskFair - before.theoretical)),
     };
-    const total = quantity * (after.deskFair - before.deskFair);
+    const total = units * (after.deskFair - before.deskFair);
     if (![...Object.values(parts), total].every(Number.isFinite)) {
       continue;
     }

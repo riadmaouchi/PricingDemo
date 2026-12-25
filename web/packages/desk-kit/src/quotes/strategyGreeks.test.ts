@@ -32,6 +32,15 @@ describe("greeks of a strategy the client is about to buy", () => {
     expect(greeks?.thetaPerDay).toBeCloseTo(-10, 10);
   });
 
+  it("counts a hundred units per index contract", () => {
+    const call = [{ strike: 90_000, right: "Call", ratio: 1, direction: "Buy" }] as const;
+
+    const greeks = strategyGreeksOf(call, { ...board, UnderlyingSymbol: "SPX" }, 2);
+
+    expect(greeks?.delta).toBeCloseTo(120, 8);
+    expect(greeks?.vegaPerPoint).toBeCloseTo(600, 8);
+  });
+
   it("tells a call from a put at the same strike and gives up when a leg is not on the board or has no value", () => {
     const put = strategyGreeksOf([{ strike: 90_000, right: "Put", ratio: 2, direction: "Buy" }], board, 1);
     expect(put?.delta).toBeCloseTo(-0.8, 10);

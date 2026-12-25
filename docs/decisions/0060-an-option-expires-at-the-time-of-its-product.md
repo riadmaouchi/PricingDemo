@@ -24,4 +24,5 @@
 - The calendar knows the rules, not exceptional closures (a day of national mourning, a storm).
 - The desk knows the short days until the end of 2029; the table is generated again after that.
 - The size of a contract belongs to the product too (`ContractMultiplier`: 100 for the index, 1 for crypto). A request keeps it in its journal, and its premium, notional, vega, desk exposure and delta hedge are computed on quantity times that size; the number of contracts itself is unchanged.
-- Simplified for now: the profit and loss of positions and the amounts on the desk still count one unit per contract, and options stop at 16:00, not at 16:15.
+- The results of positions, and every amount and greek the cockpit and the client site compute from a quantity, count the units too (`unitsOf` on the desk, read from `optionProducts.generated.ts`). The mark-out per client of the request history still counts one unit per contract.
+- Simplified for now: options stop at 16:00, not at 16:15.

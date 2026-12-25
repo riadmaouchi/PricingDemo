@@ -41,7 +41,7 @@ public sealed class OptionProductsOfTheDeskTests
     private static string TypeScriptOf(OptionProduct unnamed, IReadOnlyDictionary<string, OptionProduct> named)
     {
         var source = new StringBuilder()
-            .Append("export type OptionProduct = {\n  expiryTime: string;\n  timeZone: string;\n  expiryTimeOnShortDays?: string;\n  shortDays?: readonly string[];\n};\n\n")
+            .Append("export type OptionProduct = {\n  expiryTime: string;\n  timeZone: string;\n  expiryTimeOnShortDays?: string;\n  shortDays?: readonly string[];\n  contractMultiplier?: number;\n};\n\n")
             .Append(CultureInfo.InvariantCulture, $"export const productOfUnnamedUnderlyings: OptionProduct = {LiteralOf(unnamed)};\n\n")
             .Append("export const productsByUnderlying: Readonly<Record<string, OptionProduct>> = {\n");
         foreach (var (underlyingSymbol, product) in named.OrderBy(entry => entry.Key, StringComparer.Ordinal))
@@ -54,7 +54,7 @@ public sealed class OptionProductsOfTheDeskTests
 
     private static string LiteralOf(OptionProduct product)
     {
-        var expiry = string.Create(CultureInfo.InvariantCulture, $"expiryTime: \"{product.ExpiryTime:HH\\:mm}\", timeZone: \"{product.TimeZone}\"");
+        var expiry = string.Create(CultureInfo.InvariantCulture, $"expiryTime: \"{product.ExpiryTime:HH\\:mm}\", timeZone: \"{product.TimeZone}\"{(product.ContractMultiplier == 1m ? "" : string.Create(CultureInfo.InvariantCulture, $", contractMultiplier: {product.ContractMultiplier}"))}");
         if (product.Calendar is not { } calendar)
         {
             return $"{{ {expiry} }}";

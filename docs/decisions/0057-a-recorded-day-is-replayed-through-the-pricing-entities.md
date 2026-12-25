@@ -14,4 +14,4 @@
 - What only the grains do is not covered by a replay: placement, reactivation, message loss. `Pricing.Grains.Tests` covers those.
 - The order of the steps (basis, spot, option quotes, revaluation) is written in the replay; the grains spread it over their timers.
 - Option quotes are replayed at one second, a second later at most than they were live: a backtest reads mark-outs and hit ratios at that precision.
-- The history keeps neither the sizes shown nor the futures price quoted with the options. A replay therefore has no size adjustment, and an expiry without put-call parity is valued at the calibrated carry instead of the futures carry. Recording both comes before the quoting backtests (B2) rely on them.
+- The sizes shown and the futures price quoted with the options are recorded since 23 December 2026 and replayed as they were quoted. A day recorded before has no size adjustment, and its expiries without put-call parity are valued at the calibrated carry instead of the futures carry.

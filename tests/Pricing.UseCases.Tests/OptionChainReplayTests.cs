@@ -137,6 +137,34 @@ public sealed class OptionChainReplayTests
     }
 
     [Fact]
+    public void An_option_quote_revalues_the_chain_as_soon_as_its_second_is_over_and_the_newest_one_is_kept()
+    {
+        var market = Market(
+            [Spot("coinbase", 60_000, 0), Spot("kraken", 60_000, 0)],
+            [Option("deribit", OptionRight.Call, 60_000, 3_020, 3_100, 1.5), Option("deribit", OptionRight.Call, 60_000, 3_010, 3_100, 0.25)]);
+
+        Replay().Replay(market, Open, Open.AddSeconds(3))
+            .Select(sheet => ((sheet.LatestTheoreticalValues!.ValuedAt - Open).TotalSeconds, sheet.LatestMarketQuotes[Array.IndexOf(Strikes, 60_000) * 2].BidPrice))
+            .ShouldBe([(0, double.NaN), (1, double.NaN), (1.25, 3_010), (2.25, 3_010), (2.5, 3_020)]);
+    }
+
+    [Fact]
+    public void Quotes_of_the_same_instant_are_taken_in_the_same_order_however_they_were_read()
+    {
+        ReplayedOptionQuote At(string venue, int venueCode, OptionRight right, double forward) =>
+            new(venue, new VenueOptionTick($"60000-{right}", 60_000, right, new OptionMarketQuote(3_000, 3_100, double.NaN, BidVenue: venueCode, AskVenue: venueCode), Open), new VenueForwardQuote(forward, 60_000, true, Open));
+        ReplayedOptionQuote[] quotes = [At("okx", 2, OptionRight.Put, 60_400), At("okx", 2, OptionRight.Call, 60_300), At("deribit", 1, OptionRight.Put, 60_200), At("deribit", 1, OptionRight.Call, 60_100)];
+
+        foreach (var read in new[] { quotes, [.. quotes.Reverse()] })
+        {
+            var sheet = Replay().Replay(Market([Spot("coinbase", 60_000, 0), Spot("kraken", 60_000, 0)], read), Open, Open.AddSeconds(1.1)).Last();
+
+            sheet.LatestMarketQuotes[Array.IndexOf(Strikes, 60_000) * 2].BidVenue.ShouldBe(1);
+            (sheet.ForwardsByVenue["deribit"].Price, sheet.ForwardsByVenue["okx"].Price).ShouldBe((60_100, 60_300));
+        }
+    }
+
+    [Fact]
     public void Nothing_is_valued_before_a_spot_two_venues_agree_on_nor_after_the_end_of_the_period()
     {
         var market = Market([Spot("coinbase", 60_000, 1), Spot("kraken", 60_000, 1), Spot("coinbase", 61_000, 2)]);
@@ -166,6 +194,23 @@ public sealed class OptionChainReplayTests
 
         quoted.Single(entry => entry.At == TimeSpan.FromSeconds(120)).Venues.ShouldBe(1);
         quoted.Single(entry => entry.At == TimeSpan.FromSeconds(121)).Venues.ShouldBe(0);
+    }
+
+    [Fact]
+    public void An_expiry_without_put_call_parity_is_carried_by_the_futures_recorded_with_its_options()
+    {
+        ReplayedOptionQuote Forwarded(double forward, double seconds) =>
+            Option("deribit", OptionRight.Call, 60_000, 3_000, 3_100, seconds) with { Forward = new VenueForwardQuote(forward, 60_000, true, Open.AddSeconds(seconds)) };
+        VenueSpotQuote[] spot = [Spot("coinbase", 60_000, 0), Spot("kraken", 60_000, 0)];
+
+        var carried = Replay().Replay(Market(spot, [Forwarded(60_900, 0)]), Open, Open.AddSeconds(2)).Last();
+        carried.LatestCarrySource.ShouldBe(ChainPricingInputs.FromFutures);
+        carried.LatestForward.ShouldBe(60_900, 0.5);
+
+        Replay().Replay(Market(spot, [Option("deribit", OptionRight.Call, 60_000, 3_000, 3_100, 0)]), Open, Open.AddSeconds(2)).Last()
+            .LatestCarrySource.ShouldBe(ChainPricingInputs.FromTheParameters);
+        Replay().Replay(Market(spot, [Forwarded(60_900, 0), Forwarded(61_500, 1)]), Open, Open.AddSeconds(3)).Last()
+            .ForwardsByVenue["deribit"].Price.ShouldBe(61_500);
     }
 
     [Fact]

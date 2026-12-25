@@ -8,7 +8,6 @@ public enum DeskAction
     NarrowSpread,
     ResumePrice,
     ShiftVolatility,
-    ChangeDeskMarks,
 }
 
 public enum ActionAutonomy

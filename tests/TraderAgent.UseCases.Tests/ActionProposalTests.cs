@@ -9,7 +9,7 @@ public sealed class ActionProposalTests
     private static readonly ActionProposal Proposal = ActionProposal.Of(
         Guid.Parse("0199a000-0000-7000-8000-000000000001"),
         "alice",
-        new ProposedAction(DeskAction.NarrowSpread, "request-7", 1, BasedOnVersion: 12, "the screen is tighter"),
+        new ProposedAction(DeskAction.NarrowSpread, Guid.Parse("0199a000-0000-7000-8000-000000000007"), 1, 1, BasedOnVersion: 12, "the screen is tighter"),
         Now,
         TimeSpan.FromSeconds(30));
 

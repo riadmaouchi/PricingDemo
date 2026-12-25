@@ -65,3 +65,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0059](0059-backtests-run-in-a-service-of-their-own.md) | Backtests run in a stateless service of their own, not in a replay silo | Proposed |
 | [0060](0060-an-option-expires-at-the-time-of-its-product.md) | An option expires at the time of its product | Accepted |
 | [0061](0061-index-options-are-read-from-alpaca-for-personal-use.md) | Index options are read from Alpaca, for personal use, once a key is given | Accepted |
+| [0062](0062-desk-analysis-groups-with-tanstack-table.md) | The desk groups its analysis with TanStack Table, not Perspective | Accepted |

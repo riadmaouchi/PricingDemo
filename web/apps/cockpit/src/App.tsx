@@ -29,6 +29,9 @@ const NextEventBanner = lazy(() =>
 const DeskParentOrders = lazy(() =>
   import("./quotes/DeskParentOrders").then((module) => ({ default: module.DeskParentOrders })),
 );
+const RequestAnalysis = lazy(() =>
+  import("./analysis/RequestAnalysis").then((module) => ({ default: module.RequestAnalysis })),
+);
 const QuoteBlotter = lazy(() => import("./quotes/QuoteBlotter").then((module) => ({ default: module.QuoteBlotter })));
 
 const cockpitViewOf: FullWidthViewOf = (view, board, underlyingSymbol, openChain) => {
@@ -38,6 +41,7 @@ const cockpitViewOf: FullWidthViewOf = (view, board, underlyingSymbol, openChain
         <>
           <DeskParentOrders />
           <QuoteBlotter />
+          <RequestAnalysis />
         </>
       );
     case "positions":

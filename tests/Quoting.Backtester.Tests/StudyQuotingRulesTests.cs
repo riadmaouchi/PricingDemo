@@ -13,6 +13,8 @@ public sealed class StudyQuotingRulesTests
     private static readonly DateTimeOffset Midnight = new(2026, 12, 21, 0, 0, 0, TimeSpan.Zero);
     private static readonly DateOnly FirstExpiry = new(2027, 1, 1);
 
+    private static readonly QuotedOption Unvalued = new(new Guid(99, 0, 0, new byte[8]), "BTC", FirstExpiry, 90_000, QuotedRight.Call);
+
     private readonly StudiesInMemory studies = new();
     private readonly List<RecordedRequest> archive = [];
     private readonly IRecordedRequests recorded = Substitute.For<IRecordedRequests>();
@@ -26,7 +28,7 @@ public sealed class StudyQuotingRulesTests
         recorded.SettledBetweenAsync("BTC", Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(call => answers ? [.. archive.Where(request => request.RequestedAt >= call.ArgAt<DateTimeOffset>(1) && request.RequestedAt < call.ArgAt<DateTimeOffset>(2))] : null);
         valuations.OfOptionsAsync("BTC", Arg.Any<DateOnly>(), Arg.Any<IReadOnlySet<Guid>>(), Arg.Any<ReplayedPeriod>(), Arg.Any<CancellationToken>())
-            .Returns(call => call.ArgAt<IReadOnlySet<Guid>>(2).ToDictionary(option => option, _ => Flat(call.ArgAt<ReplayedPeriod>(3))));
+            .Returns(call => call.ArgAt<IReadOnlySet<Guid>>(2).Where(option => option != Unvalued.OptionId).ToDictionary(option => option, _ => Flat(call.ArgAt<ReplayedPeriod>(3))));
     }
 
     private static IReadOnlyList<PricedInstant> Flat(ReplayedPeriod period) =>
@@ -110,6 +112,25 @@ public sealed class StudyQuotingRulesTests
     }
 
     [Fact]
+    public async Task What_each_part_of_a_cut_day_could_not_replay_is_added()
+    {
+        foreach (var start in new[] { Midnight.AddMinutes(1), Midnight.AddHours(12).AddMinutes(1) })
+        {
+            Trade(start, expiries: 45);
+            archive.Add(archive[^1] with { RequestId = Guid.NewGuid(), RequestedAt = start.AddHours(3), Trade = null });
+            archive.Add(archive[0] with { RequestId = Guid.NewGuid(), RequestedAt = start.AddHours(4), Strategy = QuotedStrategy.OfOneOption(Unvalued) });
+        }
+
+        var study = Study(Monday, 1);
+        await studies.KeepAsync(study);
+
+        await AdvanceAsync();
+
+        var day = (await studies.DaysOfAsync(study.Id)).ShouldHaveSingleItem();
+        (day.RecordedRequests, day.PartsTooBusyToReplay, day.WithoutATrade, day.WithoutAMarket).ShouldBe((94, 2, 2, 2));
+    }
+
+    [Fact]
     public async Task A_day_another_replica_holds_is_left_to_it()
     {
         var study = Study(Tuesday, 1);
@@ -158,11 +179,11 @@ public sealed class StudyQuotingRulesTests
     public void Two_parts_of_a_day_add_what_they_did_and_keep_the_larger_peaks()
     {
         ReplayedRules morning = new(2, 1, 1, 0, 10m, new Dictionary<long, decimal> { [1_000] = 1m }, 500m, 20m, new Dictionary<RiskRefusal, int> { [RiskRefusal.NetDeltaTooLarge] = 1 });
-        ReplayedRules evening = new(3, 2, 0, 1, -4m, new Dictionary<long, decimal> { [1_000] = 2m, [10_000] = 5m }, 300m, 30m, new Dictionary<RiskRefusal, int> { [RiskRefusal.NetDeltaTooLarge] = 2 });
+        ReplayedRules evening = new(3, 2, 2, 1, -4m, new Dictionary<long, decimal> { [1_000] = 2m, [10_000] = 5m }, 300m, 30m, new Dictionary<RiskRefusal, int> { [RiskRefusal.NetDeltaTooLarge] = 2 });
 
         var day = morning.Plus(evening);
 
-        (day.Requests, day.Trades, day.RefusedHits, day.PartialFills, day.EdgeInDollars, day.PeakDollarDelta, day.PeakVegaPerVolatilityPoint, day.HitRatio).ShouldBe((5, 3, 1, 1, 6m, 500m, 30m, 0.6m));
+        (day.Requests, day.Trades, day.RefusedHits, day.PartialFills, day.EdgeInDollars, day.PeakDollarDelta, day.PeakVegaPerVolatilityPoint, day.HitRatio).ShouldBe((5, 3, 3, 1, 6m, 500m, 30m, 0.6m));
         day.MarkOutInDollarsByHorizon.ShouldBe(new Dictionary<long, decimal> { [1_000] = 3m, [10_000] = 5m }, ignoreOrder: true);
         day.RiskRefusals.ShouldBe(new Dictionary<RiskRefusal, int> { [RiskRefusal.NetDeltaTooLarge] = 3 });
         ReplayedRules.Nothing.HitRatio.ShouldBeNull();

@@ -74,6 +74,14 @@ public sealed class QuotingRulesStudyEndpointsTests
     }
 
     [Fact]
+    public async Task One_finished_day_is_the_shortest_study()
+    {
+        using var yesterday = await AskAsync(Request with { FirstDay = Monday.AddDays(3) });
+
+        yesterday.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+    }
+
+    [Fact]
     public async Task A_study_tells_each_day_and_their_total_without_the_unanswered_ones()
     {
         var study = StudyOf("integration-trader", Friday);

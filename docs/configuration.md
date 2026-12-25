@@ -126,7 +126,10 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | Key | Default | Effect |
 |---|---|---|
 | `InternalServices:MarketHistoryGrpc` | none | gRPC address of the market history; without it every comparison answers 503 |
-| `ServiceAuthentication:ClientId`, `ServiceAuthentication:ClientSecret` | `quoting-backtester` | Client credentials used to read the market history (`market-history.read`) |
+| `InternalServices:RequestHistoryGrpc` | none | gRPC address of the request history; with the market history it turns the comparison of quoting rules on, which answers 503 otherwise |
+| `InternalServices:InstrumentsGrpc`, `InternalServices:PricingParametersGrpc` | service discovery | The chain as it was listed and the current pricing parameters, read to value a recorded chain again |
+| `Pricing:*`, `Quoting:*` | as the silo | Cadence, lifetimes and risk limits of the replayed desk: give the backtester the values of the silo when they are changed |
+| `ServiceAuthentication:ClientId`, `ServiceAuthentication:ClientSecret` | `quoting-backtester` | Client credentials used to read the market history (`market-history.read`) and, to compare quoting rules, `request-history.read`, `instruments.read` and `pricing-parameters.read` |
 
 ## Gateway
 

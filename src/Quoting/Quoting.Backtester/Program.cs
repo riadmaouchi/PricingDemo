@@ -1,4 +1,5 @@
 using HttpApiConventions;
+using Pricing.Adapters.Replay;
 using Quoting.Adapters;
 using Quoting.Backtester;
 using Quoting.UseCases;
@@ -15,7 +16,14 @@ builder.Services.AddConventionalOpenApi(
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddTransient<CompareHedges>();
-builder.AddRecordedMarket();
+builder.Services.AddTransient<CompareQuotingRules>();
+var internalServices = builder.AddRecordedMarket();
+if (RecordedMarketHostBuilderExtensions.CanReplayRequests(internalServices))
+{
+    builder.Services
+        .AddReferenceDataOfTheReplay(internalServices, RecordedMarketHostBuilderExtensions.ServiceClientName)
+        .AddRecordedChainReplay();
+}
 
 var app = builder.Build();
 
@@ -31,6 +39,7 @@ app.UseApiSecurity();
 app.MapDefaultEndpoints();
 app.MapGroup("/v1")
     .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy)
-    .MapHedgeComparisonEndpoints();
+    .MapHedgeComparisonEndpoints()
+    .MapQuotingRulesComparisonEndpoints();
 
 await app.RunAsync();

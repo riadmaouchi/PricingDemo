@@ -23,7 +23,10 @@ public static class PositionsAdaptersHostBuilderExtensions
         builder.Services.AddScoped<IPositionBook, EntityFrameworkPositionBook>();
         builder.Services.TryAddSingleton<PositionsMetrics>();
         builder.Services.AddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
-        builder.Services.AddHttpClient<IDeliveryPrices, DeribitDeliveryPrices>(client => client.BaseAddress = DeribitDeliveryPrices.BaseAddress);
+        builder.Services.AddOptions<FredOptions>().BindConfiguration(FredOptions.SectionName);
+        builder.Services.AddHttpClient<DeribitDeliveryPrices>(client => client.BaseAddress = DeribitDeliveryPrices.BaseAddress);
+        builder.Services.AddHttpClient<FredIndexClosingPrices>(client => client.BaseAddress = FredIndexClosingPrices.BaseAddress);
+        builder.Services.AddTransient<IDeliveryPrices, DeliveryPricesByProduct>();
         builder.Services.AddHostedService<ExpirySettlementService>();
         builder.Services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         builder.Services.AddMessageHandler<TradeExecuted, TradeExecutedHandler>(

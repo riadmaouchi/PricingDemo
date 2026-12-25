@@ -172,7 +172,7 @@ Where the key goes, never in a file of the repository:
   `marketNews.fredKeySecret` names another secret, which holds the key under `api-key`.
 - **Azure**: in the Key Vault ([guide](azure-setup.md#5-fill-the-key-vault)), under the name given by `FRED_KEY_VAULT_SECRET`.
 
-The same key gives the pricing parameters the VIX and the 3-month Treasury rate (`MarketSources:Fred:ApiKey` of `PricingParameters.Api`). Without it the rate is read from the public page of FRED and the S&P 500 has no calibrated volatility. Aspire passes the key to both services.
+The same key gives the pricing parameters the VIX and the 3-month Treasury rate (`MarketSources:Fred:ApiKey` of `PricingParameters.Api`). Without it the rate is read from the public page of FRED and the S&P 500 has no calibrated volatility. It also gives the positions the official close of the S&P 500 (`Settlement:Fred:ApiKey` of `Positions.Api`), at which its expired options settle; without it they stay open, visibly expired. Aspire passes the key to the three services.
 
 ## Index options from Alpaca
 

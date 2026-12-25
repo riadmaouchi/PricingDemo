@@ -18,7 +18,7 @@
 - Prices of crypto options do not change.
 - Adding a product, or changing its hours, is a release of the services that use it. During a rollout two versions may disagree, which only matters for a product being added.
 - One product per underlying: S&P 500 options settled at the open (the monthly ones, at 09:30) are not covered. They need a product on the chain, not only on the underlying.
-- The desk exposure forgets a chain, the positions settle and the simulator quotes at the expiry time of the product. The delivery price still comes from Deribit, which knows nothing of an index: its positions stay open until a settlement price source exists.
+- The desk exposure forgets a chain, the positions settle and the simulator quotes at the expiry time of the product. Deribit knows nothing of an index: a product with an exchange calendar settles at the official close of its index, read from FRED (`SP500`, decision 0035).
 - The replay of recorded requests keeps 08:00, since it replays crypto options only.
 - Outside the session the simulated index sends no quote, so its spot goes stale and requests for stream are refused, as for any market gone silent. The cockpit and the client site then say when the market opens instead of the age of the last spot; the sessions they read are generated from the same calendar (`tradingSessions.generated.ts`) and loaded only for a product that has one. The desk does not say yet that the market is closed rather than broken.
 - The calendar knows the rules, not exceptional closures (a day of national mourning, a storm).

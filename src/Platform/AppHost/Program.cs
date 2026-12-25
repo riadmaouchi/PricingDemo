@@ -89,6 +89,7 @@ if (builder.Configuration["MarketNews:FredApiKey"] is { Length: > 0 } fredApiKey
     var fredKey = builder.AddParameter("fred-api-key", fredApiKey, secret: true);
     marketNewsApi.WithEnvironment("MarketNews__FredApiKey", fredKey);
     pricingParametersApi.WithEnvironment("MarketSources__Fred__ApiKey", fredKey);
+    positionsApi.WithEnvironment("Settlement__Fred__ApiKey", fredKey);
 }
 
 var marketHistoryRecorder = builder.AddDotnetProject("market-history-recorder", "../../MarketHistory/MarketHistory.Recorder/MarketHistory.Recorder.csproj")

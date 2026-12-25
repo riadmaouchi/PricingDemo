@@ -14,6 +14,15 @@ tests:
           content: { name: InternalServices__MarketHistoryGrpc, value: "dns:///market-history-recorder-grpc:8081" }
       - contains:
           path: spec.template.spec.containers[0].env
+          content: { name: InternalServices__RequestHistoryGrpc, value: "dns:///request-history-api-grpc:8081" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: InternalServices__InstrumentsGrpc, value: "dns:///instruments-api-grpc:8081" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: InternalServices__PricingParametersGrpc, value: "dns:///pricing-parameters-api-grpc:8081" }
+      - contains:
+          path: spec.template.spec.containers[0].env
           content: { name: ServiceAuthentication__ClientId, value: quoting-backtester }
       - contains:
           path: spec.template.spec.containers[0].env
@@ -38,6 +47,35 @@ tests:
           path: spec.template.spec.containers[0].env
           content: { name: InternalServices__MarketHistoryGrpc }
           any: true
+  - it: names no request history when none runs, and compares hedges only
+    template: templates/deployments.yaml
+    set:
+      services.requestHistoryApi.enabled: false
+    documentSelector: { path: metadata.name, value: quoting-backtester }
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: InternalServices__RequestHistoryGrpc }
+          any: true
+  - it: reaches the recorded requests, the listed chains and the pricing parameters
+    template: templates/network-policies.yaml
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: quoting-backtester } } }
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-request-history-api }
+      - contains:
+          path: spec.ingress[0].ports
+          content: { port: 8081 }
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-request-history-api }
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: quoting-backtester } } }
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-instruments-api }
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: quoting-backtester } } }
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-pricing-parameters-api }
   - it: tells the gateway where it answers
     template: templates/deployments.yaml
     documentSelector: { path: metadata.name, value: gateway }

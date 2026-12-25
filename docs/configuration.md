@@ -352,7 +352,7 @@ Both variables exist only once Azure has created the resources, so the first dep
 | `AZURE_TENANT_ID` | Company tenant, where the traders and the services are |
 | `ENTRA_DESK_APPLICATION_ID` | Application the gateway signs traders in with; it is also the API the tokens are for |
 | `ENTRA_PRICING_ENGINE_APPLICATION_ID` | Application of the pricing engine, which reads the APIs as itself |
-| `ENTRA_QUOTING_BACKTESTER_APPLICATION_ID` | Application of the backtester, which reads the market history as itself |
+| `ENTRA_QUOTING_BACKTESTER_APPLICATION_ID` | Application of the backtester, which reads the recorded market and requests, the listed chains and the pricing parameters as itself: grant it the app roles `market-history.read`, `request-history.read`, `instruments.read` and `pricing-parameters.read` |
 | `ENTRA_CLIENTS_TENANT_ID`, `ENTRA_CLIENTS_TENANT_NAME` | Tenant of the clients: its id, and the name before `.ciamlogin.com` |
 | `ENTRA_CLIENTS_APPLICATION_ID` | Application the client site signs clients in with |
 | `ENTRA_CLIENTS_ISSUER` | The `issuer` given by `https://<name>.ciamlogin.com/<tenant id>/v2.0/.well-known/openid-configuration`, copied as it is |

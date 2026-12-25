@@ -225,6 +225,12 @@ spec:
             - name: InternalServices__MarketHistoryGrpc
               value: {{ printf "dns:///%s-grpc:%v" $.Values.services.marketHistoryRecorder.name $.Values.services.marketHistoryRecorder.grpcPort | quote }}
             {{- end }}
+            {{- range $variable, $reference := dict "RequestHistoryGrpc" $.Values.services.requestHistoryApi "InstrumentsGrpc" $.Values.services.instrumentsApi "PricingParametersGrpc" $.Values.services.pricingParametersApi }}
+            {{- if include "pricing-platform.serviceEnabled" $reference }}
+            - name: InternalServices__{{ $variable }}
+              value: {{ printf "dns:///%s-grpc:%v" $reference.name $reference.grpcPort | quote }}
+            {{- end }}
+            {{- end }}
             - name: ServiceAuthentication__TokenEndpoint
               value: {{ include "pricing-platform.serviceTokenEndpoint" $ | quote }}
             {{- if $entra }}

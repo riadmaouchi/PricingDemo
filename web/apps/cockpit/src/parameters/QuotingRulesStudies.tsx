@@ -24,7 +24,7 @@ import {
   studiedDaysOf,
   studyFailureOf,
   studyQuotingRules,
-  studyRefreshInMilliseconds,
+  studyRefreshOf,
 } from "./studiedQuotingRules";
 
 function StudiedDayRow({ day }: Readonly<{ day: StudiedDay }>) {
@@ -97,7 +97,7 @@ export function QuotingRulesStudies({ underlyingSymbols }: Readonly<{ underlying
   const studies = useQuery({
     queryKey: quotingRulesStudiesQueryKey,
     queryFn: latestStudies,
-    refetchInterval: ({ state }) => (state.data?.[0]?.isFinished === false ? studyRefreshInMilliseconds : false),
+    refetchInterval: ({ state }) => studyRefreshOf(state.data),
   });
   const latest = studies.data?.[0];
   const ask = useMutation({

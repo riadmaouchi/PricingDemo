@@ -1,6 +1,12 @@
 import { GatewayRequestError } from "@pricing/desk-kit/gateway/gatewayRequests";
 import type { AutoPricingRulesMessage } from "@pricing/desk-kit/wire/deskWire.generated";
-import { firstStudyDraftOf, quotingRulesStudyOf, spreadChangeOf, studyFailureOf } from "./studiedQuotingRules";
+import {
+  firstStudyDraftOf,
+  quotingRulesStudyOf,
+  spreadChangeOf,
+  studyFailureOf,
+  studyRefreshOf,
+} from "./studiedQuotingRules";
 
 const now = Date.UTC(2026, 11, 25, 0, 30);
 
@@ -48,6 +54,13 @@ describe("the study of pricing rules asked by a trader", () => {
   ])("answers %o with %s", (changed, problem) => {
     const study = quotingRulesStudyOf({ ...draft, ...changed }, desk, now);
     expect(typeof study === "string" ? study : null).toBe(problem);
+  });
+
+  it("reads the latest study again every five seconds until it is finished", () => {
+    expect(studyRefreshOf([{ isFinished: false }, { isFinished: true }])).toBe(5_000);
+    expect(studyRefreshOf([{ isFinished: true }, { isFinished: false }])).toBe(false);
+    expect(studyRefreshOf([])).toBe(false);
+    expect(studyRefreshOf(undefined)).toBe(false);
   });
 
   it.each([

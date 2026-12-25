@@ -48,7 +48,7 @@ export type StudyFailure = "unfinished" | "unavailable" | "failed";
 
 export const quotingRulesStudiesPath = "/api/backtests/quoting-rules-studies";
 export const quotingRulesStudiesQueryKey = ["quoting-rules-studies"] as const;
-export const studyRefreshInMilliseconds = 5_000;
+const studyRefreshInMilliseconds = 5_000;
 
 const dayInMilliseconds = 86_400_000;
 const longestStudyInDays = 14;
@@ -92,6 +92,10 @@ export function quotingRulesStudyOf(
     clientTiers: Object.fromEntries(desk.ClientTiers.map((line) => [line.ClientId, line.Tier])),
     settings: asked.settings,
   };
+}
+
+export function studyRefreshOf(studies: readonly Pick<QuotingRulesStudy, "isFinished">[] | undefined): number | false {
+  return studies?.[0]?.isFinished === false ? studyRefreshInMilliseconds : false;
 }
 
 export function spreadChangeOf(rules: readonly ComparedQuotingRule[]): number {

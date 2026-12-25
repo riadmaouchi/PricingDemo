@@ -40,6 +40,21 @@ describe("mutation scope", () => {
     });
     assert.deepEqual(mutationScopeOf(gateway, "src/Gateway/Gateway/Program.cs"), { kind: "nothing" });
   });
+
+  it("never mutates the service registrations of a pull request, unless a test names them", () => {
+    const grains = { testProject: "tests/Pricing.Grains.Tests", project: "Quoting.Grains.csproj" };
+    const registrations = "src/Quoting/Quoting.Grains/QuotingGrainsServiceCollectionExtensions.cs#25-25";
+
+    assert.deepEqual(mutationScopeOf(grains, registrations), { kind: "nothing" });
+    assert.deepEqual(mutationScopeOf(grains, `${registrations},src/Quoting/Quoting.Grains/QuoteStreamGrain.cs#28-28`), {
+      kind: "files",
+      names: ["QuoteStreamGrain.cs{28..28}"],
+    });
+    assert.deepEqual(mutationScopeOf(grains, "tests/Pricing.Grains.Tests/QuotingGrainsServiceCollectionExtensionsTests.cs"), {
+      kind: "files",
+      names: ["QuotingGrainsServiceCollectionExtensions.cs"],
+    });
+  });
 });
 
 describe("mutation sessions", () => {

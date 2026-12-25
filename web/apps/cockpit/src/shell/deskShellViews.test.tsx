@@ -364,7 +364,7 @@ describe("views of the desk shell", () => {
       addContextListener,
       addIntentListener: async () => ({ unsubscribe: async () => {} }),
     } as unknown as DesktopAgent;
-    desk("/positions", { isPanelWindow });
+    await desk("/positions", { isPanelWindow });
 
     await screen.findByText("view positions on BTC");
     await waitFor(() => expect(addContextListener).toHaveBeenCalledTimes(joined));

@@ -66,8 +66,8 @@ describe("CI plan", () => {
   });
 
   it("prints the plan as JSON from the command", () => {
-    const output = execFileSync(process.execPath, [new URL("../plan/ciPlanCommand.ts", import.meta.url).pathname, "changes", "proposed"], { input: "web/apps/cockpit/src/App.tsx\n" });
-    assert.deepEqual(JSON.parse(output.toString()).groups, ["quality", "desk", "desk-mutation", "platform", "static"]);
+    const output = execFileSync(process.execPath, [new URL("../plan/ciPlanCommand.ts", import.meta.url).pathname, "changes", "proposed"], { input: "deploy/helm/pricing-platform/values.yaml\n" });
+    assert.deepEqual(JSON.parse(output.toString()).groups, ["quality", "deployment", "platform", "static"]);
   });
 
   it("inspects code only when C# or its rules change", () => {

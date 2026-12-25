@@ -83,6 +83,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Option chain | All listed options of one underlying for one expiry date (`OptionChainKey`) |
 | Listed option | One contract of a chain: right (call/put) and strike (`ListedOption`) |
 | Option product | What sets the expiry time of the options of an underlying: a local time in a time zone, 08:00 UTC for crypto options, 16:00 in New York for the S&P 500; published by Instruments, read by pricing, quoting and positions through `IOptionExpirySchedule` and by the desk from `optionProducts.generated.ts`, regenerated with `UPDATE_DESK_WIRE=1` as the wire types are (`OptionProduct`, `OptionProducts`, `expiresAt`, decision 0060) |
+| Trading calendar | When the exchange of a product is open: session, holidays, short days closing at 13:00 in New York; crypto products have none and never close (`ITradingCalendar`, `NewYorkStockExchangeCalendar`, `OptionProduct.IsOpenAt`, decision 0060) |
 | Expiry slice | Discount factors and time scaling shared by every option of an expiry (`ExpirySlice`) |
 | Underlying market | Spot, volatility, rate and dividend yield used to value (`UnderlyingMarket`) |
 | Theoretical value | Model price of an option, with its greeks (`OptionValuation`) |

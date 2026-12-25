@@ -309,7 +309,7 @@ scaleDown:
 {{- else if eq .key "marketDataFeeder" }}
 {{- $marketData := $configuration.MarketData | default dict }}
 {{- $_ := set $marketData "Sources" (list "Simulated") }}
-{{- $_ := set $marketData "Symbols" (list "BTC" "ETH") }}
+{{- $_ := set $marketData "Symbols" (list "BTC" "ETH" "SPX") }}
 {{- $_ := set $configuration "MarketData" $marketData }}
 {{- end }}
 {{- end }}

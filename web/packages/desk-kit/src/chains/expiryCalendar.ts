@@ -16,12 +16,13 @@ export function expiresAt(underlyingSymbol: string, expiryDate: string): number 
   if (known !== undefined) {
     return known;
   }
-  const { expiryTime, timeZone } = productsByUnderlying[underlyingSymbol] ?? productOfUnnamedUnderlyings;
+  const product = productsByUnderlying[underlyingSymbol] ?? productOfUnnamedUnderlyings;
+  const expiryTime = product.shortDays?.includes(expiryDate) ? product.expiryTimeOnShortDays : product.expiryTime;
   const localTime = `${expiryDate}T${expiryTime}:00`;
   const asUniversalTime = Date.parse(`${localTime}Z`);
   const instant = Number.isNaN(asUniversalTime)
     ? asUniversalTime
-    : Date.parse(`${localTime}${offsetFromUniversalTimeAt(asUniversalTime, timeZone)}`);
+    : Date.parse(`${localTime}${offsetFromUniversalTimeAt(asUniversalTime, product.timeZone)}`);
   expiryInstants.set(key, instant);
   return instant;
 }

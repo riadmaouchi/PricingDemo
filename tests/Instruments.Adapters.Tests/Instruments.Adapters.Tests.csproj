@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Instruments\Instruments.Adapters\Instruments.Adapters.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="QLNet" />
+  </ItemGroup>
 </Project>

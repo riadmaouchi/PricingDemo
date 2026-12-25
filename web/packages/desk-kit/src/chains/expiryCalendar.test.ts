@@ -83,6 +83,11 @@ describe("the expiry time of a product", () => {
     expect(expiryTimeOf("SPX", "2027-03-19")).toBe("20:00");
   });
 
+  it("is the early close of New York on a short day", () => {
+    expect(expiryTimeOf("SPX", "2026-12-24")).toBe("18:00");
+    expect(expiryTimeOf("BTC", "2026-12-24")).toBe("08:00");
+  });
+
   it("keeps an index expiry trading after the crypto one of the same day", () => {
     const afternoon = Date.UTC(2026, 11, 18, 15);
 

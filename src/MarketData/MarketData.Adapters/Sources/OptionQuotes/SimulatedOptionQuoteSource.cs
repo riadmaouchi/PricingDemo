@@ -23,6 +23,7 @@ public sealed class SimulatedOptionQuoteOptions
     [
         new() { Symbol = "BTC", ReferencePrice = 60_000m, StrikeStep = 1_000m },
         new() { Symbol = "ETH", ReferencePrice = 3_000m, StrikeStep = 50m },
+        new() { Symbol = "SPX", ReferencePrice = 6_800m, StrikeStep = 100m },
     ];
 
     public TimeSpan QuoteInterval { get; set; } = TimeSpan.FromSeconds(1);
@@ -56,7 +57,7 @@ public sealed class SimulatedOptionQuoteSource(
         var quoted = market.EffectiveUnderlyings
             .Select(underlying => (Listing: underlying, Spot: simulation.EffectiveUnderlyings.FirstOrDefault(spot => spot.Symbol == underlying.Symbol)))
             .Where(pair => pair.Spot is not null)
-            .Select(pair => new QuotedUnderlying(pair.Listing, pair.Spot!, simulation.SpotPathOf(pair.Spot!)))
+            .Select(pair => new QuotedUnderlying(pair.Listing, pair.Spot!, simulation.SpotPathOf(pair.Spot!), OptionProducts.Of(pair.Listing.Symbol)))
             .ToList();
         using var timer = new PeriodicTimer(market.QuoteInterval, timeProvider);
         while (await timer.WaitForNextTickAsync(cancellationToken))
@@ -64,7 +65,7 @@ public sealed class SimulatedOptionQuoteSource(
             var now = timeProvider.GetUtcNow();
             var quotedAt = new DateTimeOffset(now.UtcTicks - (now.UtcTicks % market.QuoteInterval.Ticks), TimeSpan.Zero);
             var expiries = SimulatedOptionMarket.ExpiriesAfter(DateOnly.FromDateTime(quotedAt.UtcDateTime), market.WeeklyExpiries, market.MonthlyExpiries);
-            foreach (var underlying in quoted)
+            foreach (var underlying in quoted.Where(underlying => underlying.Product.IsOpenAt(quotedAt)))
             {
                 foreach (var update in UpdatesOf(underlying, underlying.Path.PriceAt(quotedAt), expiries, market, quotedAt))
                 {
@@ -77,10 +78,9 @@ public sealed class SimulatedOptionQuoteSource(
     private static IEnumerable<OptionQuoteUpdate> UpdatesOf(QuotedUnderlying underlying, double spot, IReadOnlyList<DateOnly> expiries, SimulatedOptionQuoteOptions market, DateTimeOffset now)
     {
         var strikes = SimulatedOptionMarket.StrikesAround(underlying.Listing.ReferencePrice, underlying.Listing.StrikeStep, market.LowestStrikeShare, market.HighestStrikeShare);
-        var product = OptionProducts.Of(underlying.Listing.Symbol);
-        foreach (var expiry in expiries)
+        foreach (var expiry in expiries.Select(underlying.Product.LastTradingDayUpTo).Distinct())
         {
-            var years = SimulatedOptionMarket.YearsToExpiry(product.ExpiresAt(expiry), now);
+            var years = SimulatedOptionMarket.YearsToExpiry(underlying.Product.ExpiresAt(expiry), now);
             if (years <= 0)
             {
                 continue;
@@ -98,5 +98,5 @@ public sealed class SimulatedOptionQuoteSource(
         }
     }
 
-    private sealed record QuotedUnderlying(SimulatedOptionUnderlying Listing, SimulatedUnderlying Spot, SimulatedSpotPath Path);
+    private sealed record QuotedUnderlying(SimulatedOptionUnderlying Listing, SimulatedUnderlying Spot, SimulatedSpotPath Path, OptionProduct Product);
 }

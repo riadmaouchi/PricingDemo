@@ -38,8 +38,8 @@ public sealed class SimulatedOptionChainCatalogTests
     {
         var chains = await CatalogOn(new DateTimeOffset(2026, 12, 19, 9, 0, 0, TimeSpan.Zero)).ListAvailableChainsAsync(TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken);
 
-        chains.Select(chain => chain.UnderlyingSymbol).Distinct().ShouldBe(["BTC", "ETH"]);
-        chains.Count.ShouldBe(12);
+        chains.Select(chain => chain.UnderlyingSymbol).Distinct().ShouldBe(["BTC", "ETH", "SPX"]);
+        chains.Count.ShouldBe(18);
         var christmas = chains.First(chain => chain.UnderlyingSymbol == "BTC");
         christmas.ExpiryDate.ShouldBe(new DateOnly(2026, 12, 25));
         christmas.Strikes.First().ShouldBe(30_000m);
@@ -49,6 +49,22 @@ public sealed class SimulatedOptionChainCatalogTests
         var call = christmas.VenueOptions!.First(option => option is { Strike: 60_000m, Right: OptionRight.Call });
         call.Listing.ShouldBe(new VenueListing("simulated", "SIM-BTC-25DEC26-60000-C", "USD", 1m, 0.1m, new TickSizeSchedule(0.5m, [])));
         chains.First(chain => chain.UnderlyingSymbol == "ETH").Strikes.First().ShouldBe(1_500m);
+    }
+
+    [Fact]
+    public async Task An_index_expiry_falling_on_an_exchange_holiday_is_listed_on_the_trading_day_before()
+    {
+        var chains = await CatalogOn(new DateTimeOffset(2026, 12, 19, 9, 0, 0, TimeSpan.Zero)).ListAvailableChainsAsync(TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken);
+
+        chains.Where(chain => chain.UnderlyingSymbol == "SPX").Select(chain => chain.ExpiryDate).ShouldBe(
+        [
+            new DateOnly(2026, 12, 24),
+            new DateOnly(2026, 12, 31),
+            new DateOnly(2027, 1, 8),
+            new DateOnly(2027, 1, 15),
+            new DateOnly(2027, 1, 29),
+            new DateOnly(2027, 2, 26),
+        ]);
     }
 
     [Fact]

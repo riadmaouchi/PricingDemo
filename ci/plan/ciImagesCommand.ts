@@ -40,7 +40,7 @@ function servicesOf(): { image: string; project: string }[] {
   return [...pipeline.matchAll(/\{ project: "([^"]+)", image: "([^"]+)"/g)].map(([, project = "", image = ""]) => ({ project, image }));
 }
 
-const recipeFiles = [...filesReachedFrom([imageRecipeFile], pipelineFilesUnder(pathToFileURL(`${repositoryRoot}/`)))].sort();
+const recipeFiles = [...filesReachedFrom([imageRecipeFile], pipelineFilesUnder(pathToFileURL(`${repositoryRoot}/`)))].sort((left, right) => left.localeCompare(right, "en"));
 const recipe = contentTagOf([...recipeFiles, ...recipeRoots].flatMap(filesUnder), "recipe");
 const shared = sharedDotnetBuildInputs.flatMap(filesUnder);
 const tags = [

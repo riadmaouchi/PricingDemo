@@ -57,7 +57,7 @@ export async function testedWithReport(compiled: Container, project: string, nam
 
 export async function testProjects(pipeline: Pipeline): Promise<string[]> {
   const entries = await pipeline.source.directory("tests").entries();
-  return entries.map((entry) => entry.replace(/\/$/, "")).sort();
+  return entries.map((entry) => entry.replace(/\/$/, "")).sort((left, right) => left.localeCompare(right, "en"));
 }
 
 export async function unitTestProjects(pipeline: Pipeline): Promise<string[]> {

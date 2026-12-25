@@ -322,4 +322,17 @@ The installers carry no paid certificate. On macOS, the first opening is refused
 
 At its first opening the application explains where to write `settings.json`, with the address of the desk and of its sign-in page.
 
+The application updates itself on macOS and Windows when it is closed, once the maintainer has created the update key. It is created once, free, and is not an Apple or Microsoft certificate:
+
+```bash
+cd desktop && npm ci && npm run tauri -- signer generate -w ~/.tauri/pricing-desk.key   # asks for a password
+gh secret set DESKTOP_UPDATE_PRIVATE_KEY < ~/.tauri/pricing-desk.key
+gh secret set DESKTOP_UPDATE_PRIVATE_KEY_PASSWORD
+gh variable set DESKTOP_UPDATE_PUBLIC_KEY < ~/.tauri/pricing-desk.key.pub
+```
+
+Keep the private key and its password somewhere safe: without them the installed applications can no longer be updated. An application installed before the key exists has to be installed again once.
+
+The windows opened from the desk come back at the next start, on the screens they were on. Closing the main window closes the others and remembers them.
+
 To build the installer of your own system: `cd desktop && npm ci && npm run tauri -- build`.

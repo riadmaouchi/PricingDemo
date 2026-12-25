@@ -1,3 +1,6 @@
+mod panels;
+mod updates;
+
 use shell_rules::commands::ShellCommand;
 use shell_rules::desk_host::{DeskHost, Environment};
 use shell_rules::navigation::{Navigation, NavigationRules};
@@ -5,12 +8,12 @@ use shell_rules::settings::{SETTINGS_FILE, SettingsRefusal, ShellSettings};
 use std::io::ErrorKind;
 use std::path::Path;
 use tauri::ipc::CapabilityBuilder;
-use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, RunEvent, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use url::Url;
 
 const DESK_WINDOW: &str = "desk";
 const SETTINGS_HELP_WINDOW: &str = "settings-help";
-const PANEL_WINDOW_PREFIX: &str = "panel-";
+const PANEL_WINDOWS: &str = "panel:*";
 
 const ENVIRONMENT: Environment = if cfg!(debug_assertions) {
     Environment::Development
@@ -27,14 +30,7 @@ fn keep_on_top<R: Runtime>(window: WebviewWindow<R>, on_top: bool) -> Result<(),
 #[tauri::command]
 #[allow(clippy::needless_pass_by_value)]
 fn open_panel_window<R: Runtime>(app: AppHandle<R>, path: String, title: String) -> Result<(), String> {
-    let settings = app.state::<ShellSettings>();
-    let target = settings.desk_host.origin().join(&path).map_err(|error| error.to_string())?;
-    if !settings.desk_host.serves(&target) {
-        return Err("A panel opens on the desk host only.".to_owned());
-    }
-
-    let label = format!("{PANEL_WINDOW_PREFIX}{}", app.webview_windows().len());
-    desk_window(&app, &label, &title, target, &settings).map(|_| ())
+    panels::open(&app, &path, &title)
 }
 
 fn desk_window<R: Runtime>(
@@ -65,7 +61,7 @@ fn desk_capability(desk_host: &DeskHost) -> CapabilityBuilder {
         CapabilityBuilder::new("desk-host")
             .remote(format!("{desk_host}/*"))
             .window(DESK_WINDOW)
-            .window(format!("{PANEL_WINDOW_PREFIX}*")),
+            .window(PANEL_WINDOWS),
         |capability, command| capability.permission(command.permission()),
     )
 }
@@ -90,9 +86,15 @@ fn settings_help_window<R: Runtime>(app: &AppHandle<R>, refusal: SettingsRefusal
 
 pub fn run() {
     let result = tauri::Builder::default()
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_denylist(&[SETTINGS_HELP_WINDOW])
+                .build(),
+        )
         .invoke_handler(tauri::generate_handler![keep_on_top, open_panel_window])
         .setup(|app| {
             let handle = app.handle().clone();
+            updates::look_for_an_update(&handle)?;
             let settings = match settings_in(&app.path().app_config_dir()?) {
                 Ok(settings) => settings,
                 Err(refusal) => {
@@ -101,13 +103,27 @@ pub fn run() {
                 }
             };
             app.add_capability(desk_capability(&settings.desk_host))?;
-            desk_window(&handle, DESK_WINDOW, "Pricing desk", settings.desk_host.origin().clone(), &settings)?;
+            let desk = desk_window(&handle, DESK_WINDOW, "Pricing desk", settings.desk_host.origin().clone(), &settings)?;
             app.manage(settings);
+            panels::restore(&handle)?;
+            desk.on_window_event(move |event| {
+                if matches!(event, WindowEvent::Destroyed) {
+                    handle.exit(0);
+                }
+            });
+            desk.set_focus()?;
             Ok(())
         })
-        .run(tauri::generate_context!());
-    if let Err(error) = result {
-        eprintln!("The desk shell stopped: {error}");
-        std::process::exit(1);
+        .build(tauri::generate_context!());
+    match result {
+        Ok(shell) => shell.run(|app, event| {
+            if matches!(event, RunEvent::Exit) {
+                updates::install_the_downloaded_update(app);
+            }
+        }),
+        Err(error) => {
+            eprintln!("The desk shell stopped: {error}");
+            std::process::exit(1);
+        }
     }
 }

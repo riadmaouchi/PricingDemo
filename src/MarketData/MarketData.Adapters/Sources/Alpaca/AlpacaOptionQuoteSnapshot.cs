@@ -18,7 +18,8 @@ public sealed class AlpacaOptionQuoteSnapshot(IOptions<AlpacaOptions> options) :
         var quotes = new List<OptionQuoteUpdate>();
         foreach (var underlyingSymbol in underlyingSymbols.Where(symbol => OptionProducts.Of(symbol).IsOpenAt(readAt)))
         {
-            foreach (var expiry in OptionProducts.Of(underlyingSymbol).WeeklyExpiriesAfter(DateOnly.FromDateTime(readAt.UtcDateTime), options.Value.WeeklyExpiries))
+            var product = OptionProducts.Of(underlyingSymbol);
+            foreach (var expiry in product.WeeklyExpiriesAfter(DateOnly.FromDateTime(readAt.UtcDateTime), options.Value.WeeklyExpiries))
             {
                 StrikeWindow? window = latestLevels.TryGetValue(underlyingSymbol, out var level) ? StrikeWindow.Around(level, options.Value.StrikeRange) : null;
                 var chain = await AlpacaOptionChains.ReadAsync(httpClient, underlyingSymbol, expiry, window, cancellationToken);
@@ -27,7 +28,7 @@ public sealed class AlpacaOptionQuoteSnapshot(IOptions<AlpacaOptions> options) :
                     latestLevels[underlyingSymbol] = implied.Price;
                 }
 
-                quotes.AddRange(chain);
+                quotes.AddRange(chain.Where(update => product.Follows(update.Quote.Strike)));
             }
         }
 

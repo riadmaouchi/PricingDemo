@@ -2,8 +2,10 @@ using NodaTime;
 
 namespace Instruments.Contracts.Products;
 
-public sealed record OptionProduct(TimeOnly ExpiryTime, string TimeZone, ITradingCalendar? Calendar = null)
+public sealed record OptionProduct(TimeOnly ExpiryTime, string TimeZone, ITradingCalendar? Calendar = null, decimal? FollowedStrikeStep = null)
 {
+    public bool Follows(decimal strike) => FollowedStrikeStep is not { } step || strike % step == 0;
+
     public DateTimeOffset ExpiresAt(DateOnly expiryDate) =>
         LocalDateTime.FromDateTime(expiryDate.ToDateTime(ExpiryTimeOn(expiryDate)))
             .InZoneLeniently(DateTimeZoneProviders.Tzdb[TimeZone])

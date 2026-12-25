@@ -41,6 +41,8 @@ public static class PricingParametersAdaptersHostBuilderExtensions
 
         services.AddHttpClient<DeribitVolatilityIndexSource>(client => client.BaseAddress = DeribitVolatilityIndexSource.BaseAddress);
         services.AddHttpClient<BinanceRealizedVolatilitySource>(client => client.BaseAddress = BinanceRealizedVolatilitySource.BaseAddress);
+        services.Configure<FredOptions>(configuration.GetSection(FredOptions.SectionName));
+        services.AddHttpClient<FredObservations>(client => client.BaseAddress = FredObservations.BaseAddress);
         services.AddTransient<IImpliedVolatilityIndexSource, ImpliedOrRealizedVolatilitySource>();
         services.AddHttpClient<IRiskFreeRateSource, FredTreasuryBillRateSource>(client => client.BaseAddress = FredTreasuryBillRateSource.BaseAddress);
         return services;

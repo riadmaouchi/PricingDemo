@@ -383,10 +383,11 @@ jobs:
         if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' }}
         with:
           node-version: 26.15.0
-      - name: A red main opens an issue at once, a green one closes it
+      - name: A red main or weekly run opens its issue at once, its next green run closes it
         if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          SCHEDULE: ${{ github.event.schedule }}
         run: node ci/cli/redMainCommand.ts ${{ steps.verdict.outcome == 'success' && 'passed' || 'failed' }} "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" "${{ github.sha }}"
 
   desktop:

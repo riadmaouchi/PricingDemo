@@ -1,3 +1,4 @@
+import { expiresAt } from "@pricing/desk-kit/chains/expiryCalendar";
 import type { MarkedLine } from "./portfolioMarks";
 
 export type ExpiryStop = { expiryDate: string; daysLeft: number; positions: number; value: number | null };
@@ -7,7 +8,7 @@ const millisecondsPerDay = 86_400_000;
 export function expiryTimelineOf(lines: readonly MarkedLine[], nowUnixMilliseconds: number): ExpiryStop[] {
   const stops = new Map<string, ExpiryStop>();
   for (const line of lines) {
-    const left = Date.parse(`${line.expiryDate}T08:00:00Z`) - nowUnixMilliseconds;
+    const left = expiresAt(line.underlyingSymbol, line.expiryDate) - nowUnixMilliseconds;
     if (line.isExpired || !(left > 0)) {
       continue;
     }

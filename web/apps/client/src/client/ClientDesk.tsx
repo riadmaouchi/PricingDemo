@@ -16,13 +16,13 @@ import { ClientTradePage } from "./ClientTradePage";
 import { type ClientSection, clientLocationOf, clientPathOf, clientSections } from "./clientPaths";
 import { FirstVisitGuide } from "./FirstVisitGuide";
 import { Glossary } from "./Glossary";
-import { MarketCards } from "./MarketCards";
 import { NotificationCentre } from "./NotificationCentre";
 
 addClientMessages();
 
 const OwnTrades = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnTrades })));
 const OwnPortfolioPage = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnPortfolioPage })));
+const MarketCards = lazy(() => import("./MarketCards").then((module) => ({ default: module.MarketCards })));
 const MarketsView = lazy(() =>
   import("@pricing/desk-kit/desk/MarketsView").then((module) => ({ default: module.MarketsView })),
 );
@@ -115,12 +115,10 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
           </header>
           <main className="client-main">
             {section === "markets" && (
-              <>
+              <Suspense fallback={<div className="grid-skeleton" />}>
                 <MarketCards onOpen={(underlyingSymbol) => showChain({ underlyingSymbol, expiryDate: "" })} />
-                <Suspense fallback={<div className="grid-skeleton" />}>
-                  <MarketsView underlyingSymbol={selection.underlyingSymbol} />
-                </Suspense>
-              </>
+                <MarketsView underlyingSymbol={selection.underlyingSymbol} />
+              </Suspense>
             )}
             {followsAChain && (
               <div className="client-trade-pickers">

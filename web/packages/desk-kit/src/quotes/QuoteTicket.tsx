@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { describeExpiry } from "../chains/expiryCalendar";
 import type { TraderBoard } from "../chains/traderBoard";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
 import { addQuoteMessages } from "../i18n/quoteMessages";
@@ -601,7 +602,7 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
               ? t("quotes.rolling.noLaterExpiry")
               : t(option.rolls.side === "Buy" ? "quotes.rolling.buy" : "quotes.rolling.sell", {
                   contracts: formatters.amount.format(option.rolls.contracts),
-                  expiry: formatters.expiry.format(new Date(`${laterExpiryOption.expiryDate}T08:00:00Z`)),
+                  expiry: describeExpiry(laterExpiryOption.expiryDate, formatters.expiry),
                 })}
           </p>
         )}

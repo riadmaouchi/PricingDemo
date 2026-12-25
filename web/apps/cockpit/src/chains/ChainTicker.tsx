@@ -56,7 +56,7 @@ export function ChainTicker({
       <div className="ticker-instrument">
         <span className="ticker-symbol">{board.UnderlyingSymbol}</span>
         <span className="ticker-expiry">
-          {expiryLabel} · {countdownLabel(t, expiryCountdownOf(board.ExpiryDate, now))}
+          {expiryLabel} · {countdownLabel(t, expiryCountdownOf(board.UnderlyingSymbol, board.ExpiryDate, now))}
         </span>
       </div>
       <Suspense

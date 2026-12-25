@@ -1,4 +1,5 @@
 import "./PositionCard.css";
+import { expiresAt } from "@pricing/desk-kit/chains/expiryCalendar";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { chainNameOf } from "@pricing/desk-kit/i18n/optionNames";
 import { positionPictureOf } from "@pricing/desk-kit/quotes/presetPictures";
@@ -10,8 +11,8 @@ const pictureWidth = 56;
 const pictureHeight = 20;
 const millisecondsPerDay = 86_400_000;
 
-export function daysLeftOf(expiryDate: string, nowUnixMilliseconds: number): number | null {
-  const left = Date.parse(`${expiryDate}T08:00:00Z`) - nowUnixMilliseconds;
+export function daysLeftOf(underlyingSymbol: string, expiryDate: string, nowUnixMilliseconds: number): number | null {
+  const left = expiresAt(underlyingSymbol, expiryDate) - nowUnixMilliseconds;
   return left > 0 ? Math.ceil(left / millisecondsPerDay) : null;
 }
 
@@ -26,7 +27,7 @@ export function PositionCard({ line, now, onClose, onRoll }: Readonly<PositionCa
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const name = `${chainNameOf(line.underlyingSymbol, line.expiryDate, formatters)} ${formatters.strike.format(line.strike)} ${t(`trades.rights.${line.right === "Put" ? "Put" : "Call"}`)}`;
-  const daysLeft = line.isExpired ? null : daysLeftOf(line.expiryDate, now);
+  const daysLeft = line.isExpired ? null : daysLeftOf(line.underlyingSymbol, line.expiryDate, now);
   const path = positionPictureOf(
     line.right === "Put" ? "Put" : "Call",
     line.netContracts > 0 ? "Buy" : "Sell",

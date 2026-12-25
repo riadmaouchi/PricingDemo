@@ -8,6 +8,7 @@ public sealed class SimulatedPriceSourceOptions
     [
         new() { Symbol = "BTC", InitialPrice = 60_000, AnnualVolatility = 0.55 },
         new() { Symbol = "ETH", InitialPrice = 3_000, AnnualVolatility = 0.7 },
+        new() { Symbol = "SPX", InitialPrice = 6_800, AnnualVolatility = 0.16 },
     ];
 
     public TimeSpan QuoteInterval { get; set; } = TimeSpan.FromMilliseconds(50);

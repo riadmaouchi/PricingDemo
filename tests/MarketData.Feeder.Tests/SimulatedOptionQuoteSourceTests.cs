@@ -10,9 +10,9 @@ public sealed class SimulatedOptionQuoteSourceTests
 {
     private static readonly DateTimeOffset Saturday = new(2026, 12, 19, 9, 0, 0, TimeSpan.Zero);
 
-    private static async Task<List<OptionQuoteUpdate>> FirstRoundAsync(SimulatedOptionQuoteOptions market, SimulatedPriceSourceOptions? spots = null)
+    private static async Task<List<OptionQuoteUpdate>> FirstRoundAsync(SimulatedOptionQuoteOptions market, SimulatedPriceSourceOptions? spots = null, DateTimeOffset? from = null)
     {
-        var clock = new FakeTimeProvider(Saturday);
+        var clock = new FakeTimeProvider(from ?? Saturday);
         var source = new SimulatedOptionQuoteSource(Options.Create(spots ?? new SimulatedPriceSourceOptions()), Options.Create(market), clock);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var updates = new List<OptionQuoteUpdate>();
@@ -71,6 +71,21 @@ public sealed class SimulatedOptionQuoteSourceTests
     }
 
     [Fact]
+    public async Task Index_options_are_quoted_while_their_exchange_is_open_on_the_expiries_it_trades()
+    {
+        var market = new SimulatedOptionQuoteOptions { WeeklyExpiries = 2, MonthlyExpiries = 0 };
+
+        var whileClosed = await FirstRoundAsync(market);
+        var whileOpen = await FirstRoundAsync(market, from: new DateTimeOffset(2026, 12, 21, 15, 0, 0, TimeSpan.Zero));
+
+        whileClosed.Select(update => update.UnderlyingSymbol).Distinct().ShouldBe(["BTC", "ETH"]);
+        whileOpen.Where(update => update.UnderlyingSymbol == "SPX").Select(update => update.ExpiryDate).Distinct()
+            .ShouldBe([new DateOnly(2026, 12, 24), new DateOnly(2026, 12, 31)]);
+        whileOpen.Where(update => update.UnderlyingSymbol == "BTC").Select(update => update.ExpiryDate).Distinct()
+            .ShouldBe([new DateOnly(2026, 12, 25), new DateOnly(2027, 1, 1)]);
+    }
+
+    [Fact]
     public async Task An_underlying_without_a_simulated_spot_is_never_quoted()
     {
         var market = new SimulatedOptionQuoteOptions
@@ -98,7 +113,7 @@ public sealed class SimulatedOptionQuoteSourceTests
     {
         var market = new SimulatedOptionQuoteOptions();
 
-        market.EffectiveUnderlyings.Select(underlying => (underlying.Symbol, underlying.ReferencePrice, underlying.StrikeStep)).ShouldBe([("BTC", 60_000m, 1_000m), ("ETH", 3_000m, 50m)]);
+        market.EffectiveUnderlyings.Select(underlying => (underlying.Symbol, underlying.ReferencePrice, underlying.StrikeStep)).ShouldBe([("BTC", 60_000m, 1_000m), ("ETH", 3_000m, 50m), ("SPX", 6_800m, 100m)]);
         (market.WeeklyExpiries, market.MonthlyExpiries, market.LowestStrikeShare, market.HighestStrikeShare, market.QuoteInterval).ShouldBe((4, 2, 0.5m, 1.5m, TimeSpan.FromSeconds(1)));
         new SimulatedOptionQuoteOptions { Underlyings = [new SimulatedOptionUnderlying { Symbol = "SOL" }] }.EffectiveUnderlyings.Single().Symbol.ShouldBe("SOL");
     }

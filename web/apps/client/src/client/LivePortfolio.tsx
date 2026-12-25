@@ -1,3 +1,4 @@
+import { expiryTimeOf } from "@pricing/desk-kit/chains/expiryCalendar";
 import { quoteRequestOf } from "@pricing/desk-kit/chains/quoteRequests";
 import { buildStrikeRows } from "@pricing/desk-kit/chains/strikeRows";
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
@@ -142,6 +143,7 @@ export function LivePortfolio({
       count: chain.positions,
       chain: chainNameOf(chain.underlyingSymbol, chain.expiryDate, formatters),
       hours: chain.hoursLeft,
+      time: expiryTimeOf(chain.underlyingSymbol, chain.expiryDate),
     });
   useEffect(() => {
     for (const chain of nearExpiry) {

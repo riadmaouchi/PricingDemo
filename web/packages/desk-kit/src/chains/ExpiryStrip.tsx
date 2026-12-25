@@ -46,8 +46,8 @@ export function ExpiryStrip({
     staleTime: 60_000,
   });
   const now = useDeskClock().now();
-  const nearestExpiry = nearestTradingExpiry(expiries.data ?? [], now);
-  const { trading, expired } = tradingAndExpired(expiries.data ?? [], now);
+  const nearestExpiry = nearestTradingExpiry(underlyingSymbol, expiries.data ?? [], now);
+  const { trading, expired } = tradingAndExpired(underlyingSymbol, expiries.data ?? [], now);
   const isShowingAnExpiredChain = expired.includes(expiryDate);
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -114,7 +114,9 @@ export function ExpiryStrip({
                   {label}
                   {note && <span className="expiry-tab-event" aria-hidden="true" />}
                 </span>
-                <span className="expiry-tab-countdown">{countdownLabel(t, expiryCountdownOf(expiry, now))}</span>
+                <span className="expiry-tab-countdown">
+                  {countdownLabel(t, expiryCountdownOf(underlyingSymbol, expiry, now))}
+                </span>
               </ToggleGroupItem>
             );
           })}

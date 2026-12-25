@@ -139,7 +139,7 @@ export function VolatilityTermStructure({
                   key={point.YearsToExpiry}
                   underlyingSymbol={underlyingSymbol}
                   point={point}
-                  expiryDate={expiryOfTermPoint(point.YearsToExpiry, comparedAt, expiries.data ?? [])}
+                  expiryDate={expiryOfTermPoint(underlyingSymbol, point.YearsToExpiry, comparedAt, expiries.data ?? [])}
                   readMarks={readMarks}
                   onOpenChain={onOpenChain}
                 />

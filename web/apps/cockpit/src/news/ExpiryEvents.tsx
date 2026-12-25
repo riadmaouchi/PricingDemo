@@ -1,4 +1,4 @@
-import { expiryCutoffOf } from "@pricing/desk-kit/chains/expiryCalendar";
+import { expiresAt } from "@pricing/desk-kit/chains/expiryCalendar";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,9 @@ addCockpitViewMessages();
 
 export type NoteOfExpiry = (expiryDate: string, tradingExpiries: readonly string[]) => string | undefined;
 
-export function ExpiryEvents({ children }: Readonly<{ children: (noteOf: NoteOfExpiry) => ReactNode }>) {
+type ExpiryEventsProps = { underlyingSymbol: string; children: (noteOf: NoteOfExpiry) => ReactNode };
+
+export function ExpiryEvents({ underlyingSymbol, children }: Readonly<ExpiryEventsProps>) {
   const { t } = useTranslation();
   const calendar = useQuery(economicCalendarQuery);
   const events = calendar.data?.events ?? [];
@@ -18,7 +20,7 @@ export function ExpiryEvents({ children }: Readonly<{ children: (noteOf: NoteOfE
       events
         .filter((event) => {
           const at = Date.parse(event.scheduledAt);
-          return tradingExpiries.find((trading) => at < expiryCutoffOf(trading)) === expiryDate;
+          return tradingExpiries.find((trading) => at < expiresAt(underlyingSymbol, trading)) === expiryDate;
         })
         .map((event) => t(`economicEvents.${event.kind}`))
         .join(" · ") || undefined,

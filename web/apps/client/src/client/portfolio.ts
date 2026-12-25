@@ -1,3 +1,4 @@
+import { expiresAt } from "@pricing/desk-kit/chains/expiryCalendar";
 import type { OwnRequest, OwnRequestLeg } from "./OwnTrades";
 
 export type PortfolioLine = Omit<OwnRequestLeg, "ratio" | "direction"> & { netContracts: number; isExpired: boolean };
@@ -51,7 +52,7 @@ const nearExpiryWithinMilliseconds = 24 * 3_600_000;
 export function chainsNearExpiryOf(portfolio: Portfolio, nowUnixMilliseconds: number): ChainNearExpiry[] {
   const chains = new Map<string, ChainNearExpiry>();
   for (const line of portfolio.lines) {
-    const left = Date.parse(`${line.expiryDate}T08:00:00Z`) - nowUnixMilliseconds;
+    const left = expiresAt(line.underlyingSymbol, line.expiryDate) - nowUnixMilliseconds;
     if (line.isExpired || !(left > 0 && left <= nearExpiryWithinMilliseconds)) {
       continue;
     }

@@ -21,6 +21,7 @@ public sealed class SimulatedMarketSourceTests
 
         (await new SimulatedVolatilityIndexSource(options).FindCurrentImpliedVolatilityAsync("BTC", TestContext.Current.CancellationToken)).ShouldBe(0.55);
         (await new SimulatedVolatilityIndexSource(options).FindCurrentImpliedVolatilityAsync("ETH", TestContext.Current.CancellationToken)).ShouldBe(0.7);
+        (await new SimulatedVolatilityIndexSource(options).FindCurrentImpliedVolatilityAsync("SPX", TestContext.Current.CancellationToken)).ShouldBe(0.16);
         (await new SimulatedVolatilityIndexSource(options).FindCurrentImpliedVolatilityAsync("SOL", TestContext.Current.CancellationToken)).ShouldBeNull();
         (await new SimulatedRiskFreeRateSource(options).FindCurrentRiskFreeRateAsync(TestContext.Current.CancellationToken)).ShouldBe(0.04);
 

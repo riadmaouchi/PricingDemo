@@ -39,12 +39,13 @@ export function referentialColumns(
         if (params.value == null) {
           return "";
         }
-        return isStillTrading(params.value, clock.now())
+        return isStillTrading(params.data?.underlyingSymbol ?? "", params.value, clock.now())
           ? params.value
           : `${params.value} · ${t("referential.expired")}`;
       },
       cellClassRules: {
-        "cell-expired": (params) => params.value != null && !isStillTrading(params.value, clock.now()),
+        "cell-expired": (params) =>
+          params.value != null && !isStillTrading(params.data?.underlyingSymbol ?? "", params.value, clock.now()),
       },
     },
     {

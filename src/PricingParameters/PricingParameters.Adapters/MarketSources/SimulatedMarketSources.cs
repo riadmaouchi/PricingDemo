@@ -11,6 +11,7 @@ public sealed class SimulatedMarketSourceOptions
     {
         ["BTC"] = 0.55,
         ["ETH"] = 0.7,
+        ["SPX"] = 0.16,
     };
 
     public bool Enabled { get; set; }

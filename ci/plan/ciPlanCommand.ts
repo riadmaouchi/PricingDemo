@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { benchmarkClassOf, benchmarksCoveringChanges } from "./benchmarkSelection.ts";
-import { changedLinesOf, testsOnlyAddedToOf, withChangedLines } from "./changedLines.ts";
+import { changedLinesOf, deskFilesWithChangedLines, testsOnlyAddedToOf, withChangedLines } from "./changedLines.ts";
 import { planOfCommandLine } from "./ciPlan.ts";
 import { type DotnetProject, referencesOf } from "./testedProjects.ts";
 
@@ -34,5 +34,8 @@ const covering = runsEverything ? [] : benchmarksCoveringChanges(changedFilesTex
 const groups = covering.length > 0 && !planned.groups.includes("benchmarks") ? [...planned.groups, "benchmarks"] : planned.groups;
 const changedLinesFile = process.env.CHANGED_LINES_FILE;
 const changedLines = changedLinesFile !== undefined && existsSync(changedLinesFile) ? readFileSync(changedLinesFile, "utf8") : "";
-const mutatedFiles = withChangedLines(planned.mutatedFiles, changedLinesOf(changedLines), testsOnlyAddedToOf(changedLines));
-console.log(JSON.stringify({ ...planned, mutatedFiles, groups, benchmarkClasses: covering.join(",") }));
+const rangesByFile = changedLinesOf(changedLines);
+const testsOnlyAddedTo = testsOnlyAddedToOf(changedLines);
+const mutatedFiles = withChangedLines(planned.mutatedFiles, rangesByFile, testsOnlyAddedTo);
+const mutatedDeskFiles = deskFilesWithChangedLines(planned.mutatedDeskFiles, changedFilesText.split("\n").map((line) => line.trim()), rangesByFile, testsOnlyAddedTo);
+console.log(JSON.stringify({ ...planned, mutatedFiles, mutatedDeskFiles, groups, benchmarkClasses: covering.join(",") }));

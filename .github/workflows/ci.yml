@@ -81,7 +81,7 @@ jobs:
           if [[ -n "$BASE_REF" && ! "$BASE_REF" =~ ^[A-Za-z0-9._/-]+$ ]]; then echo "not a branch name: $BASE_REF" >&2; exit 1; fi
           scope=changes
           if [[ "$EVENT" == "schedule" || "$EVENT" == "workflow_dispatch" || "$REF" == refs/tags/* || -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]]; then scope=everything; fi
-          if [[ "$EVENT" == "pull_request" || ( "$EVENT" == "workflow_dispatch" && -n "$BASE_REF" ) ]]; then scope=changes; changed=$(git diff --name-only "origin/$BASE_REF...HEAD"); git diff -U0 --no-renames "origin/$BASE_REF...HEAD" -- '*.cs' > "$RUNNER_TEMP/changed-lines.diff"; else changed=$( [[ "$scope" == changes ]] && git diff --name-only "$BEFORE" HEAD || true ); fi
+          if [[ "$EVENT" == "pull_request" || ( "$EVENT" == "workflow_dispatch" && -n "$BASE_REF" ) ]]; then scope=changes; changed=$(git diff --name-only "origin/$BASE_REF...HEAD"); git diff -U0 --no-renames "origin/$BASE_REF...HEAD" -- '*.cs' 'web/*.ts' 'web/*.tsx' > "$RUNNER_TEMP/changed-lines.diff"; else changed=$( [[ "$scope" == changes ]] && git diff --name-only "$BEFORE" HEAD || true ); fi
           if [[ "$EVENT" == "schedule" && "$SCHEDULE" == "0 2 * * 0,2-6" ]]; then scope=nightly; changed=""; fi
           if [[ "$REF" == refs/heads/release-please--* ]]; then scope=release; changed=""; fi
           merged=$([[ "$EVENT" == "push" && "$REF" == refs/heads/main ]] && echo merged || echo proposed)

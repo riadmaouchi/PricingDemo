@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { recipeRoots } from "../src/ciImages.ts";
 import { type CiPlan, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, projectsUnderTest } from "../plan/ciPlan.ts";
 import { checkFilesByGroup, filesReachedFrom, groupsOfPipelineChange, imageRecipeFile } from "../plan/pipelineChecks.ts";
 import { pipelineFilesUnder } from "../plan/pipelineFiles.ts";
@@ -81,5 +82,11 @@ describe("the simulated platform", () => {
       assert.ok(!planOf(path).groups.includes("platform"), path);
     }
     assert.ok(planOf("web/e2e/desk.spec.ts").groups.includes("platform") && planOf("web/apps/cockpit/src/App.tsx").groups.includes("platform"));
+  });
+
+  it("builds the images again when the shared compilation of the services changes", () => {
+    const { groups } = planOf("deploy/base-images/services.proj");
+    assert.ok(groups.includes("images"));
+    assert.ok(recipeRoots.some((root) => "deploy/base-images/services.proj".startsWith(`${root}/`)));
   });
 });

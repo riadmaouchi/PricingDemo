@@ -16,15 +16,24 @@ export function chiseledBaseImage(pipeline: Pipeline, target: string, platform?:
   });
 }
 
+const compiledOnce = containerizedServices.filter((service) => !service.nativeAot);
+
+function servicesCompiledOnce(pipeline: Pipeline): Container {
+  return dotnetWorkspace(pipeline)
+    .withEnvVariable("SERVICE_PROJECTS", compiledOnce.map(({ project }) => `../../${project}/${project.split("/").at(-1)}.csproj`).join(";"))
+    .withExec(["dotnet", "build", "deploy/base-images/services.proj", "--no-restore"]);
+}
+
 export function serviceImages(pipeline: Pipeline): Container[] {
+  const compiled = servicesCompiledOnce(pipeline);
   return containerizedServices.map((service) => {
     const platform = service.nativeAot ? undefined : ("linux/amd64" as Platform);
     const published = dag
       .container(platform ? { platform } : {})
       .import_(
-        (service.nativeAot ? dotnetWorkspace(pipeline, nativeAotSdkImage) : dotnetWorkspace(pipeline))
+        (service.nativeAot ? dotnetWorkspace(pipeline, nativeAotSdkImage) : compiled)
           .withExec([
-            "dotnet", "publish", service.project, "-c", "Release", ...(service.nativeAot ? [] : ["-r", "linux-x64", "--self-contained", "false"]), "-t:PublishContainer",
+            "dotnet", "publish", service.project, "-c", "Release", ...(service.nativeAot ? [] : ["-r", "linux-x64", "--self-contained", "false", "--no-build"]), "-t:PublishContainer",
             `-p:ContainerArchiveOutputPath=/images/${service.image}.tar`, `-p:ContainerRepository=${service.image}`, "-p:OpenApiGenerateDocuments=false",
           ])
           .file(`/images/${service.image}.tar`),

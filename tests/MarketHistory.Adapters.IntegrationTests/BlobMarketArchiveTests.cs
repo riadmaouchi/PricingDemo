@@ -12,7 +12,7 @@ public sealed class BlobMarketArchiveTests : IAsyncLifetime
     private static readonly DateTimeOffset Midnight = new(2026, 12, 21, 0, 0, 0, TimeSpan.Zero);
     private static readonly MarketArchivePath Bitcoin = MarketArchivePath.Of(ArchivedKind.SpotTicks, "BTC", new DateOnly(2026, 12, 21));
 
-    private readonly AzuriteContainer storage = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.9.0")
+    private readonly AzuriteContainer storage = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.38.0")
         .WithCommand("--skipApiVersionCheck")
         .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new BlobStorageAnswers(AzuriteBuilder.BlobPort)))
         .Build();

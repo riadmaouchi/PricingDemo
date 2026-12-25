@@ -25,6 +25,7 @@ public sealed partial class QuoteStreamGrain(
     IOptions<QuotingGrainOptions> options,
     IMessagePublisher publisher,
     IEconomicEventSchedule economicEvents,
+    IContractMultipliers contractMultipliers,
     QuotingMetrics metrics,
     [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
     ILogger<QuoteStreamGrain> logger) : DurableGrain, IQuoteStreamGrain, IRemindable, IDisposable
@@ -76,6 +77,7 @@ public sealed partial class QuoteStreamGrain(
         stream = new QuoteStream(this.GetPrimaryKey(), request.ClientId, request.ToQuotedStrategy(), request.Quantity, timeProvider.GetUtcNow(), settings.StreamLifetime, settings.QuoteValidity, settings.MarketDataTolerance, request.HedgesDelta)
         {
             ClientName = string.IsNullOrWhiteSpace(request.ClientName) ? null : request.ClientName,
+            ContractMultiplier = contractMultipliers.Of(request.UnderlyingSymbol),
         };
         var rulesOfTheDesk = await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeAutoPricingRulesAsync();
         autoPricingRules = QuoteStreamMapping.ToEntity(rulesOfTheDesk);

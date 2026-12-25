@@ -21,6 +21,15 @@ public sealed class QuoteStreamSnapshotTests
     }
 
     [Fact]
+    public void A_restored_stream_keeps_the_size_of_its_contracts()
+    {
+        var index = new QuoteStream(Guid.NewGuid(), "client-1", Call60, 2m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2)) { ContractMultiplier = 100m };
+
+        QuoteStream.Restore(index.Snapshot(), TimeSpan.FromSeconds(2)).ContractMultiplier.ShouldBe(100m);
+        QuoteStream.Restore(StreamOn(Call60).Snapshot(), TimeSpan.FromSeconds(2)).ContractMultiplier.ShouldBe(1m);
+    }
+
+    [Fact]
     public void A_restored_stream_keeps_its_request_pricing_decisions_and_versions_but_no_executable_price()
     {
         var stream = StreamOn(Call60);

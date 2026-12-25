@@ -109,6 +109,17 @@ public sealed class QuotingRulesComparisonEndpointsTests
     }
 
     [Fact]
+    public async Task A_rule_of_the_underlying_comes_before_one_for_every_underlying_as_it_does_live()
+    {
+        QuotingRuleRequest forEveryUnderlying = new(1), forBitcoin = new(4, UnderlyingSymbol: "BTC"), forEther = new(1, UnderlyingSymbol: "ETH");
+
+        using var response = await CompareAsync(Requests(Traded(1)), Request with { Settings = [new([forEveryUnderlying, forBitcoin]), new([forEveryUnderlying, forEther])] });
+
+        var comparison = (await response.Content.ReadFromJsonAsync<QuotingRulesComparisonResponse>(TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        comparison.Settings.Select(setting => setting.Trades).ShouldBe([0, 1]);
+    }
+
+    [Fact]
     public async Task Requests_without_a_market_are_not_counted_as_replayed()
     {
         var beforeTheMarketWasRecorded = Traded(1) with { RequestedAt = Open.AddMinutes(-30) };

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Pricing.Contracts;
-using Quoting.Adapters;
 using Quoting.Contracts;
 using Quoting.Entities;
 using Quoting.Grains;

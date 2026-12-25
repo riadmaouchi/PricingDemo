@@ -701,6 +701,12 @@
             ],
             "format": "int32",
             "default": 0
+          },
+          "underlyingSymbol": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

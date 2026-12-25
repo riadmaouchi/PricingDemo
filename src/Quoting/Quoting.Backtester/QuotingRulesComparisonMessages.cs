@@ -12,10 +12,11 @@ public sealed record QuotingRuleRequest(
     double? MaximumAbsoluteDelta = null,
     string? ClientTier = null,
     int MaximumInventorySkewInTicks = 0,
-    int MaximumVegaSkewInTicks = 0)
+    int MaximumVegaSkewInTicks = 0,
+    string? UnderlyingSymbol = null)
 {
     public AutoPricingRule ToRule() =>
-        new(null, MinimumQuantity, HalfSpreadInTicks, SkewInTicks, MinimumEdgeInTicks, MinimumAbsoluteDelta, MaximumAbsoluteDelta, ClientTier, MaximumInventorySkewInTicks, MaximumVegaSkewInTicks);
+        new(UnderlyingSymbol, MinimumQuantity, HalfSpreadInTicks, SkewInTicks, MinimumEdgeInTicks, MinimumAbsoluteDelta, MaximumAbsoluteDelta, ClientTier, MaximumInventorySkewInTicks, MaximumVegaSkewInTicks);
 }
 
 public sealed record QuotingRulesSettingRequest(IReadOnlyList<QuotingRuleRequest?>? Rules)

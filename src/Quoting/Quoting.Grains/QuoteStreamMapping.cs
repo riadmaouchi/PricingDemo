@@ -1,4 +1,5 @@
 using Pricing.Contracts;
+using Quoting.Adapters;
 using Quoting.Contracts;
 using Quoting.Entities;
 
@@ -49,6 +50,9 @@ public static class QuoteStreamMapping
     public static AutoPricingRules ToEntity(AutoPricingRulesView view) => new([.. view.Rules.Select(ToEntity)]);
 
     public static DeskChainGreeks ToContract(ChainGreeks greeks) => new(greeks.UnderlyingSymbol, greeks.ExpiryDate, greeks.DollarDelta, greeks.VegaPerVolatilityPoint);
+
+    public static OptionPricingInputs ToPricingInputs(this OptionTheoreticalValueLine line, OptionChainTheoreticalValuesUpdate? update = null) =>
+        PricingInputsOfTheoreticalValues.ToPricingInputs(line, update);
 
     private static LegPricingView ToView(this LegPricingTrace trace) =>
         new(

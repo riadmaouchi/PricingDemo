@@ -1,7 +1,7 @@
 import { type Container, dag, type Directory, ReturnType } from "@dagger.io/dagger";
 import { storyReferencesVerdict } from "../storyReferences.js";
 import { deskFilesToRerun, failedDeskTestsOf, flakyLogLines, groupSummary, lastLines } from "../testReports.js";
-import { deskNodeOnDebianImage, parallelTestProcesses, playwrightImage } from "./checkTools.js";
+import { deskNodeOnDebianImage, playwrightImage } from "./checkTools.js";
 import { deskBuild, deskPackagesInstalled, webWorkspace } from "./deskWorkspace.js";
 import { webImage } from "./imageRecipes.js";
 import { nodeImage } from "./imageVersions.js";
@@ -12,8 +12,6 @@ const k6Image = "grafana/k6:2.4.0";
 let deskTestedOnce: Promise<Container> | undefined;
 let writtenStoryReferences: Directory | undefined;
 let storyReferenceDifferences: Directory | undefined;
-const mutationFailureOf = (output: string) =>
-  output.split("\n").filter((line) => /mutation score|breaking threshold/i.test(line)).slice(-2).join("\n") || "desk mutation failed";
 
 export function deskTested(pipeline: Pipeline): Promise<Container> {
   deskTestedOnce ??= deskTestedRerunningFailures(pipeline);
@@ -100,38 +98,21 @@ export async function deskStoryReferences(pipeline: Pipeline): Promise<string> {
   return verdict.message;
 }
 
-export function webMutationTests(pipeline: Pipeline, baseline?: Directory, mutatedFiles = "*"): Directory {
-  return webMutationRun(pipeline, baseline, mutatedFiles, ReturnType.Success).directory("/web/reports");
-}
-
-export function webMutationRun(pipeline: Pipeline, baseline: Directory | undefined, mutatedFiles: string, expect: ReturnType): Container {
-  const workspace = baseline
-    ? webWorkspace(pipeline).withDirectory("/web/reports", baseline, { include: ["stryker-incremental.json"] })
-    : webWorkspace(pipeline);
-  const onlyChangedFiles = mutatedFiles === "*" ? [] : ["--mutate", mutatedFiles, "--ignoreStatic"];
-  return workspace.withExec(["npm", "run", "test:mutation", "--", "--concurrency", `${parallelTestProcesses}`, ...onlyChangedFiles], { expect });
-}
-
-export async function deskChecks(pipeline: Pipeline, baseline: Directory, mutates = true, mutatedFiles = "*"): Promise<Directory> {
+export async function deskChecks(pipeline: Pipeline): Promise<Directory> {
   let reports = dag.directory();
   let passed = true;
   let detail = "";
   try {
-    const checked = await deskCheckedReports(pipeline, baseline, mutates, mutatedFiles);
-    reports = checked.reports;
-    if (checked.mutationFailure) {
-      passed = false;
-      detail = checked.mutationFailure;
-    }
+    await Promise.all([webChecks(pipeline), webSecurityHeaders(pipeline)]);
   } catch (deskError) {
     passed = false;
     detail = deskError instanceof Error ? deskError.message : String(deskError);
-    const testReports = await deskTested(pipeline)
-      .then((tested) => tested.directory("/web/test-reports").sync())
-      .catch(() => undefined);
-    if (testReports) {
-      reports = reports.withDirectory("desk-tests", testReports);
-    }
+  }
+  const testReports = await deskTested(pipeline)
+    .then((tested) => tested.directory("/web/test-reports").sync())
+    .catch(() => undefined);
+  if (testReports) {
+    reports = reports.withDirectory("desk-tests", testReports);
   }
   if (writtenStoryReferences) {
     reports = reports.withDirectory("story-references", writtenStoryReferences);
@@ -140,20 +121,6 @@ export async function deskChecks(pipeline: Pipeline, baseline: Directory, mutate
     reports = reports.withDirectory("story-differences", storyReferenceDifferences);
   }
   return reports.withNewFile("verdict", passed ? "passed" : "failed").withNewFile("summary.md", groupSummary("desk", passed, detail, []));
-}
-
-export async function deskCheckedReports(pipeline: Pipeline, baseline: Directory, mutates: boolean, mutatedFiles: string): Promise<{ reports: Directory; mutationFailure?: string }> {
-  const checked = Promise.all([webChecks(pipeline), webSecurityHeaders(pipeline)]);
-  checked.catch(() => undefined);
-  const testReports = dag.directory().withDirectory("desk-tests", (await deskTested(pipeline)).directory("/web/test-reports"));
-  if (!mutates) {
-    await checked;
-    return { reports: testReports };
-  }
-  const mutation = webMutationRun(pipeline, baseline, mutatedFiles, ReturnType.Any);
-  const [, exitCode] = await Promise.all([checked, mutation.exitCode()]);
-  const reports = mutation.directory("/web/reports").withDirectory("desk-tests", testReports.directory("desk-tests"));
-  return exitCode === 0 ? { reports } : { reports, mutationFailure: mutationFailureOf(await mutation.stdout()) };
 }
 
 export function webSecurityHeaders(pipeline: Pipeline): Promise<string> {

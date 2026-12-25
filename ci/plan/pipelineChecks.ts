@@ -5,6 +5,7 @@ export const checkFilesByGroup: Readonly<Record<string, readonly string[]>> = {
   concurrency: ["concurrency"],
   mutation: ["mutation"],
   desk: ["deskChecks"],
+  "desk-mutation": ["deskMutation"],
   images: ["images"],
   deployment: ["deployment"],
   platform: ["platform"],

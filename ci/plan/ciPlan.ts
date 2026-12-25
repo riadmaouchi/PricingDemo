@@ -2,7 +2,7 @@ import { belongsToThePipeline, changesHowTestsRun, groupsOfPipelineChange, type 
 import { type DotnetProject, everyTestProject, testedProjects } from "./testedProjects.ts";
 
 export const weeklyGroups = ["benchmarks", "time-travel", "stability"];
-export const allGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "platform", "contracts", "static", ...weeklyGroups];
+export const allGroups = ["quality", "concurrency", "mutation", "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", ...weeklyGroups];
 export const pipelineGroups = allGroups.filter((group) => !weeklyGroups.includes(group));
 export const groupsAfterMerge = ["quality", "images"];
 export const nightlyGroups = pipelineGroups.filter((group) => group !== "mutation");
@@ -176,7 +176,10 @@ export function plan(
   const mutatesTheCanary = pipelineGroupsToRun.has("mutation") && mutated.size === 0;
   const readsEveryFile = mutated.size === 0 && (mutatesTheCanary || pipelineGroupsToRun.has("contracts"));
   const changedDeskFiles = deskFilesToMutate(changedFiles, deskFileExists);
-  const mutatedDeskFiles = pipelineGroupsToRun.has("desk") && changedDeskFiles.length === 0 ? [pipelineDeskCanaryFile] : changedDeskFiles;
+  const mutatedDeskFiles = pipelineGroupsToRun.has("desk-mutation") && changedDeskFiles.length === 0 ? [pipelineDeskCanaryFile] : changedDeskFiles;
+  if (mutatedDeskFiles.length > 0) {
+    groups.add("desk-mutation");
+  }
   return {
     groups: inOrder(groups),
     mutatedProjects: mutatesTheCanary ? pipelineCanaryProject : [...mutated].sort(ordinal).join(","),

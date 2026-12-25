@@ -36,7 +36,6 @@ jobs:
       mutated-files: ${{ steps.plan.outputs.mutated-files }}
       inspects-code: ${{ steps.plan.outputs.inspects-code }}
       audits-dependencies: ${{ steps.plan.outputs.audits-dependencies }}
-      mutates-desk: ${{ steps.plan.outputs.mutates-desk }}
       mutated-desk-files: ${{ steps.plan.outputs.mutated-desk-files }}
       tested-projects: ${{ steps.plan.outputs.tested-projects }}
       benchmark-classes: ${{ steps.plan.outputs.benchmark-classes }}
@@ -92,7 +91,6 @@ jobs:
           echo "mutated-files=$(jq -r .mutatedFiles <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "inspects-code=$(jq -r .inspectsCode <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "audits-dependencies=$(jq -r .auditsDependencies <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "mutates-desk=$(jq -r .mutatesDesk <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutated-desk-files=$(jq -r .mutatedDeskFiles <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "tested-projects=$(jq -r .testedProjects <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "benchmark-classes=$(jq -r '.benchmarkClasses // ""' <<<"$result")" >> "$GITHUB_OUTPUT"
@@ -137,7 +135,7 @@ jobs:
       pull-requests: write
       security-events: write
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.groups != '[]' }}
-    timeout-minutes: ${{ matrix.group == 'mutation' && 210 || matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && 90 || matrix.group == 'desk' && github.event.schedule == '0 3 * * 1' && 300 || matrix.group == 'desk' && 180 || matrix.group == 'platform' && 60 || matrix.group == 'benchmarks' && 60 || 45 }}
+    timeout-minutes: ${{ matrix.group == 'mutation' && 210 || matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && 90 || matrix.group == 'desk-mutation' && github.event.schedule == '0 3 * * 1' && 300 || matrix.group == 'desk-mutation' && 180 || matrix.group == 'platform' && 60 || matrix.group == 'benchmarks' && 60 || 45 }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -184,7 +182,7 @@ jobs:
       - name: Dagger engine reading Docker Hub through a mirror
         uses: ./.github/actions/dagger-engine-through-a-mirror
       - name: Check group
-        if: matrix.group != 'desk'
+        if: ${{ !startsWith(matrix.group, 'desk') }}
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         env:
           SONAR_TOKEN: ${{ matrix.group == 'quality' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && secrets.SONAR_TOKEN || '' }}
@@ -200,7 +198,6 @@ jobs:
             --mutated-projects=${{ needs.plan.outputs.mutated-projects }}
             --mutated-files=${{ needs.plan.outputs.mutated-files }}
             --inspects-code=${{ needs.plan.outputs.inspects-code }}
-            --desk-mutation=false
             --audits-dependencies=${{ needs.plan.outputs.audits-dependencies }}
             ${{ matrix.group == 'quality' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && '--quality-token=env:SONAR_TOKEN' || '' }}
             ${{ matrix.group == 'quality' && format('--tested-projects="{0}"', needs.plan.outputs.tested-projects) || '' }}
@@ -212,7 +209,7 @@ jobs:
             ${{ matrix.group == 'benchmarks' && needs.plan.outputs.benchmark-classes != '' && format('--benchmark-classes={0}', needs.plan.outputs.benchmark-classes) || '' }}
             export --path=ci-reports
       - name: Reports of the group
-        if: always() && matrix.group != 'desk'
+        if: always() && !startsWith(matrix.group, 'desk')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reports-${{ matrix.group }}
@@ -220,21 +217,21 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
       - name: Scanner findings in code scanning
-        if: always() && matrix.group != 'desk' && hashFiles('ci-reports/sarif/findings.sarif') != ''
+        if: ${{ always() && !startsWith(matrix.group, 'desk') && hashFiles('ci-reports/sarif/findings.sarif') != '' }}
         continue-on-error: true
         uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: ci-reports/sarif/findings.sarif
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: always() && matrix.group != 'desk' && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
+        if: always() && !startsWith(matrix.group, 'desk') && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
         with:
           node-version: 26.15.0
       - name: Failed tests annotated on their lines
-        if: always() && matrix.group != 'desk' && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
+        if: always() && !startsWith(matrix.group, 'desk') && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
         continue-on-error: true
         run: node ci/cli/failureAnnotations.ts
       - name: Failure of the group told in the pull request, and its recovery
-        if: always() && matrix.group != 'desk' && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
+        if: always() && !startsWith(matrix.group, 'desk') && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -242,13 +239,13 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node ci/cli/pullRequestReport.ts "${{ matrix.group }}" ci-reports
       - name: Verdict of the group
-        if: matrix.group != 'desk'
+        if: ${{ !startsWith(matrix.group, 'desk') }}
         run: |
           cat ci-reports/summary.md >> "$GITHUB_STEP_SUMMARY"
           [[ "$(cat ci-reports/verdict)" == passed ]]
       - name: Desk mutation baseline of this branch, or of main
         id: desk-mutation-baseline
-        if: matrix.group == 'desk' && github.event.schedule != '0 3 * * 1'
+        if: matrix.group == 'desk-mutation' && github.event.schedule != '0 3 * * 1'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .desk-mutation-baseline
@@ -257,7 +254,7 @@ jobs:
             desk-mutation-${{ github.ref_name }}-
             desk-mutation-main-
       - name: Desk mutation baseline following the desk files renamed since it was saved
-        if: matrix.group == 'desk' && steps.desk-mutation-baseline.outputs.cache-matched-key != ''
+        if: matrix.group == 'desk-mutation' && steps.desk-mutation-baseline.outputs.cache-matched-key != ''
         env:
           MATCHED_KEY: ${{ steps.desk-mutation-baseline.outputs.cache-matched-key }}
         run: |
@@ -265,55 +262,61 @@ jobs:
           if [[ -n "$baseline" ]]; then
             git diff --name-status --find-renames "$baseline" HEAD -- web/ | node ci/cli/deskMutationBaselineCommand.ts follow .desk-mutation-baseline/stryker-incremental.json
           fi
-      - name: Desk checks and incremental mutation, in one Dagger session
+      - name: Desk checks
         if: matrix.group == 'desk'
+        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "0.21.12"
+          verb: call
+          args: desk-checks export --path=.desk-reports
+      - name: Desk mutation, incremental from the baseline
+        if: matrix.group == 'desk-mutation'
         run: mkdir -p .desk-mutation-baseline
-      - if: matrix.group == 'desk'
+      - if: matrix.group == 'desk-mutation'
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         with:
           version: "0.21.12"
           verb: call
           args: >-
-            desk-checks
+            desk-mutation
             --baseline=.desk-mutation-baseline
-            --mutates=${{ needs.plan.outputs.mutates-desk }}
             --mutated-files=${{ needs.plan.outputs.mutated-desk-files || '*' }}
-            export --path=.desk-mutation-report
+            export --path=.desk-reports
       - name: Desk test and mutation reports
-        if: always() && matrix.group == 'desk'
+        if: always() && startsWith(matrix.group, 'desk')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: reports-desk
-          path: .desk-mutation-report
+          name: reports-${{ matrix.group }}
+          path: .desk-reports
           include-hidden-files: true
           retention-days: 14
           if-no-files-found: ignore
       - name: Keep the desk mutation baseline
         id: desk-baseline
-        if: matrix.group == 'desk' && needs.plan.outputs.mutates-desk == 'true' && hashFiles('.desk-mutation-report/stryker-incremental.json') != ''
-        run: cp .desk-mutation-report/stryker-incremental.json .desk-mutation-baseline/
-      - if: matrix.group == 'desk' && steps.desk-baseline.outcome == 'success'
+        if: matrix.group == 'desk-mutation' && hashFiles('.desk-reports/stryker-incremental.json') != ''
+        run: cp .desk-reports/stryker-incremental.json .desk-mutation-baseline/
+      - if: matrix.group == 'desk-mutation' && steps.desk-baseline.outcome == 'success'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .desk-mutation-baseline
           key: desk-mutation-${{ github.ref_name }}-${{ github.sha }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: always() && matrix.group == 'desk' && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
+        if: always() && startsWith(matrix.group, 'desk') && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
         with:
           node-version: 26.15.0
       - name: Failure of the desk told in the pull request, and its recovery
-        if: always() && matrix.group == 'desk' && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
+        if: always() && startsWith(matrix.group, 'desk') && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: node ci/cli/pullRequestReport.ts desk .desk-mutation-report
+        run: node ci/cli/pullRequestReport.ts "${{ matrix.group }}" .desk-reports
       - name: Verdict of the desk
-        if: matrix.group == 'desk'
+        if: startsWith(matrix.group, 'desk')
         run: |
-          cat .desk-mutation-report/summary.md >> "$GITHUB_STEP_SUMMARY"
-          [[ "$(cat .desk-mutation-report/verdict)" == passed ]]
+          cat .desk-reports/summary.md >> "$GITHUB_STEP_SUMMARY"
+          [[ "$(cat .desk-reports/verdict)" == passed ]]
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: failure() && github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork
         with:

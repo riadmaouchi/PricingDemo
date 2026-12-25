@@ -40,7 +40,9 @@ describe("the checks a change of the pipeline runs", () => {
   it("prove the mutation and the desk on their canaries, unless the change has code of its own to mutate", () => {
     const mutation = planOf("ci/src/checks/mutation.ts");
     assert.deepEqual([mutation.mutatedProjects, mutation.mutatedFiles, mutation.mutatedDeskFiles, mutation.testedProjects], [pipelineCanaryProject, "*", "", ""]);
-    assert.equal(planOf("ci/src/checks/deskChecks.ts").mutatedDeskFiles, pipelineDeskCanaryFile);
+    const deskMutation = planOf("ci/src/checks/deskMutation.ts");
+    assert.deepEqual([deskMutation.groups, deskMutation.mutatedDeskFiles], [["quality", "desk-mutation", "static"], pipelineDeskCanaryFile]);
+    assert.deepEqual([planOf("ci/src/checks/deskChecks.ts").groups, planOf("ci/src/checks/deskChecks.ts").mutatedDeskFiles], [["quality", "desk", "static"], ""]);
     const withCode = planOf("ci/src/checks/mutation.ts", "src/Quoting/Quoting.Entities/QuoteStream.cs", "web/packages/desk-kit/src/quotes/strategies.ts");
     assert.deepEqual([withCode.mutatedProjects, withCode.mutatedFiles, withCode.mutatedDeskFiles], ["Quoting.Entities", "src/Quoting/Quoting.Entities/QuoteStream.cs", "packages/desk-kit/src/quotes/strategies.ts"]);
   });

@@ -9,7 +9,7 @@ describe("workstation tasks", () => {
   });
 
   it("runs one check group as its GitHub job does, and asks for the group when it is missing", () => {
-    assert.deepEqual(daggerCallOf("check-group", "static"), ["call", "check-group", "--group=static", "--desk-mutation=false"]);
+    assert.deepEqual(daggerCallOf("check-group", "static"), ["call", "check-group", "--group=static"]);
     assert.throws(() => daggerCallOf("check-group", ""), /name the check group/);
     assert.throws(() => daggerCallOf("check-group", undefined), /name the check group/);
   });

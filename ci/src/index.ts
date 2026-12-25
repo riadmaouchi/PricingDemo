@@ -5,7 +5,8 @@ import { concurrencyTests } from "./checks/concurrency.js";
 import { codeFormat, codeInspection, codeInspectionReport, contractingMigrations, openApiBreakingChanges, openApiDocuments, openApiLint, protoBreakingChanges, protoLint } from "./checks/contracts.js";
 import { dependencyAudit, prereleasePackages } from "./checks/dependencies.js";
 import { azureChartsChecks, deploymentChecks, helmLint, helmUnitTests, kubernetesConfigScan, managedDatabaseRoles, serviceObjectiveRules } from "./checks/deployment.js";
-import { deskChecks, deskInRealBrowsers, deskLoad, deskStoryReferences, webChecks, webMutationTests, webSecurityHeaders } from "./checks/deskChecks.js";
+import { deskChecks, deskInRealBrowsers, deskLoad, deskStoryReferences, webChecks, webSecurityHeaders } from "./checks/deskChecks.js";
+import { deskMutation, webMutationTests } from "./checks/deskMutation.js";
 import { deskBuild } from "./checks/deskWorkspace.js";
 import { migrationsMatchTheModel } from "./checks/dotnetTests.js";
 import { compiledWorkspace, dotnetWorkspace } from "./checks/dotnetWorkspace.js";
@@ -24,7 +25,7 @@ import { reportWatches } from "./checks/watches.js";
 import { mergedSarif } from "./sarifReports.js";
 import { groupSummary, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 
-const checkGroups = ["quality", "concurrency", "mutation", "desk", "images", "deployment", "platform", "contracts", "static", "benchmarks", "watches"];
+const checkGroups = ["quality", "concurrency", "mutation", "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", "benchmarks", "watches"];
 
 function acceptedBreakingChange(breaking: unknown): string {
   return `breaking change declared by the title of the change (\`!\`), accepted:\n${breaking instanceof Error ? breaking.message : String(breaking)}`;
@@ -99,7 +100,6 @@ export class PricingPlatform {
     mutatedProjects = "*",
     mutatedFiles = "*",
     inspectsCode = true,
-    deskMutation = true,
     auditsDependencies = true,
     qualityToken?: Secret,
     pullRequest = "",
@@ -118,7 +118,7 @@ export class PricingPlatform {
     let detail: string;
     try {
       detail = await this.checkGroup(
-        group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, deskMutation, auditsDependencies,
+        group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, auditsDependencies,
         qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects, benchmarkClasses,
         ciImages, ciImagesUsername, ciImagesToken,
       );
@@ -368,8 +368,13 @@ export class PricingPlatform {
   }
 
   @func()
-  deskChecks(baseline: Directory, mutates = true, mutatedFiles = "*"): Promise<Directory> {
-    return deskChecks(this.pipeline(), baseline, mutates, mutatedFiles);
+  deskChecks(): Promise<Directory> {
+    return deskChecks(this.pipeline());
+  }
+
+  @func()
+  deskMutation(baseline: Directory, mutatedFiles = "*"): Promise<Directory> {
+    return deskMutation(this.pipeline(), baseline, mutatedFiles);
   }
 
   @func()
@@ -498,7 +503,6 @@ export class PricingPlatform {
     mutatedProjects = "*",
     mutatedFiles = "*",
     inspectsCode = true,
-    deskMutation = true,
     auditsDependencies = true,
     qualityToken?: Secret,
     pullRequest = "",
@@ -528,8 +532,8 @@ export class PricingPlatform {
       desk: () => [
         this.webChecks(),
         this.webSecurityHeaders(),
-        ...(deskMutation ? [this.webMutationTests().entries().then(() => "desk mutation score at least 80")] : []),
       ],
+      "desk-mutation": () => [this.webMutationTests().entries().then(() => "desk mutation score at least 80")],
       watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
       platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken)],

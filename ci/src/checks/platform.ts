@@ -1,6 +1,6 @@
-import { type Container, dag, type Secret, type Service } from "@dagger.io/dagger";
+import { type Container, dag, type File, type Secret, type Service } from "@dagger.io/dagger";
 import { ciImageReferencesOf, reuseSummaryOf } from "../ciImages.js";
-import { installedWithPodReports, k3sServerWithContainerRuntimeWarnings, referenceDataReconciledOnce, smokeTestsWithPlatformReport } from "../platformInstall.js";
+import { helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, referenceDataReconciledOnce, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTestsWithPlatformReport } from "../platformInstall.js";
 import { k3sRegistries, platformImageReference, platformImageRegistry } from "../platformRegistry.js";
 import { deskNodeOnDebianImage, helmfileImage, playwrightImage } from "./checkTools.js";
 import { platformImages } from "./imageRecipes.js";
@@ -59,46 +59,33 @@ export async function simulatedPlatformEndToEndTests(pipeline: Pipeline, ciImage
 
 export async function installedPlatform(pipeline: Pipeline, clusterName: string, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<{ installed: Container; images: string }> {
   const registry = await dag.container().from(registryImage).withExposedPort(5000).asService({ useEntrypoint: true }).start();
-  const images = await pushedPlatformImages(pipeline, registry, ciImages, ciImagesUsername, ciImagesToken);
   const registries = dag.directory().withNewFile("registries.yaml", k3sRegistries()).file("registries.yaml");
   const k3s = dag.k3S(clusterName, { image: k3sImage });
   const serverContainer = k3s.container().withServiceBinding("registry", registry).withMountedFile("/etc/rancher/k3s/registries.yaml", registries);
   const cluster = k3s.withContainer(serverContainer);
-  await serverContainer.asService({ args: ["sh", "-c", k3sServerWithContainerRuntimeWarnings()], insecureRootCapabilities: true, useEntrypoint: true }).start();
-  const installed = await dag
-    .container()
-    .from(helmfileImage)
-    .withFile("/root/.kube/config", cluster.config())
-    .withEnvVariable("KUBECONFIG", "/root/.kube/config")
-    .withDirectory("/deploy", pipeline.source.directory("deploy"))
-    .withWorkdir("/deploy")
-    .withExec([
-      "sh",
-      "-c",
-      installedWithPodReports([
-        "helmfile",
-        "--environment",
-        "local",
-        "--state-values-set",
-        `imageRegistry=${platformImageRegistry}`,
-        "--state-values-set",
-        "imagePullPolicy=IfNotPresent",
-        "--state-values-set",
-        "logsAndTraces=false",
-        "--state-values-set",
-        "chaosExperiments=false",
-        "--state-values-set",
-        "traderAbsenceTimeout=00:00:00",
-        "--state-values-set",
-        "simulatedMarket=true",
-        "apply",
-        "--skip-diff-on-install",
-      ]),
-    ])
+  const [images, infrastructure] = await Promise.all([
+    pushedPlatformImages(pipeline, registry, ciImages, ciImagesUsername, ciImagesToken),
+    installedInfrastructure(pipeline, cluster.config(), serverContainer.asService({ args: ["sh", "-c", k3sServerWithContainerRuntimeWarnings()], insecureRootCapabilities: true, useEntrypoint: true })),
+  ]);
+  const installed = await infrastructure
+    .withExec(["sh", "-c", installedWithPodReports(helmfileApply(releaseThatRunsThePlatformImages, platformImageRegistry))])
     .withExec(["sh", "-c", referenceDataReconciledOnce()])
     .withExec(["helm", "test", "pricing-platform", "--namespace", "pricing", "--timeout", "5m", "--logs"])
     .sync();
   return { installed, images };
+}
+
+async function installedInfrastructure(pipeline: Pipeline, kubeconfig: File, server: Service): Promise<Container> {
+  await server.start();
+  return dag
+    .container()
+    .from(helmfileImage)
+    .withFile("/root/.kube/config", kubeconfig)
+    .withEnvVariable("KUBECONFIG", "/root/.kube/config")
+    .withDirectory("/deploy", pipeline.source.directory("deploy"))
+    .withWorkdir("/deploy")
+    .withExec(["sh", "-c", installedWithPodReports(helmfileApply(releasesThatNeedNoPlatformImage, platformImageRegistry))])
+    .sync();
 }
 
 export async function pushedPlatformImages(pipeline: Pipeline, registry: Service, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {

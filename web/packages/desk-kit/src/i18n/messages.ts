@@ -89,6 +89,7 @@ const deskMessages = {
       en: "Frozen · no valuation for {{seconds}} s",
     },
     fresh: { fr: "{{seconds}} s", en: "{{seconds}} s" },
+    closed: { fr: "Marché fermé · ouvre le {{opening}}", en: "Market closed · opens {{opening}}" },
     options: { fr: "Options", en: "Options" },
     modelVolatility: { fr: "Vol modèle", en: "Model vol" },
     forward: { fr: "Forward", en: "Forward" },

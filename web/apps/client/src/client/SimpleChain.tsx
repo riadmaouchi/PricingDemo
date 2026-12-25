@@ -1,4 +1,5 @@
 import type { ChainSide } from "@pricing/desk-kit/chains/ChainGrid";
+import { MarketHours } from "@pricing/desk-kit/chains/MarketHours";
 import { quoteRequestOf } from "@pricing/desk-kit/chains/quoteRequests";
 import { buildStrikeRows, isBoardFrozenAt, marketMidOf, type StrikeRow } from "@pricing/desk-kit/chains/strikeRows";
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
@@ -134,7 +135,11 @@ export function SimpleChain({
         <h2 className="panel-title">
           {t("client.chain.title", { underlying: board.UnderlyingSymbol })} · {formatters.price.format(board.SpotPrice)}
         </h2>
-        {!isReliable && <output className="panel-hint">{t("client.chain.unreliable")}</output>}
+        {!isReliable && (
+          <MarketHours underlyingSymbol={board.UnderlyingSymbol} now={now} className="panel-hint">
+            <output className="panel-hint">{t("client.chain.unreliable")}</output>
+          </MarketHours>
+        )}
         {isIndicative && <output className="panel-hint">{t("client.chain.indicativeHint")}</output>}
         <UnderlyingHero board={board} rows={rows} now={now} />
         <label className="simple-chain-delta-band">

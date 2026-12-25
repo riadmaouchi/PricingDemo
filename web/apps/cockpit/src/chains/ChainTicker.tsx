@@ -1,5 +1,6 @@
 import { countdownLabel } from "@pricing/desk-kit/chains/ExpiryStrip";
 import { expiryCountdownOf } from "@pricing/desk-kit/chains/expiryCalendar";
+import { MarketHours } from "@pricing/desk-kit/chains/MarketHours";
 import { boardAgeInSeconds, isBoardFrozenAt, spotAgeInSeconds } from "@pricing/desk-kit/chains/strikeRows";
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
@@ -42,6 +43,19 @@ export function ChainTicker({
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const isFrozen = isBoardFrozenAt(board, now);
+  const freshness = (
+    <div
+      className={`ticker-item ${board.IsSpotStale || isFrozen ? "ticker-item--alert" : "ticker-item--ok"}`}
+      {...(isFrozen ? { role: "alert" } : {})}
+    >
+      <span className="ticker-label">{t("board.freshness")}</span>
+      <span className="ticker-value">
+        {isFrozen
+          ? t("board.frozen", { seconds: boardAgeInSeconds(board, now) })
+          : t(board.IsSpotStale ? "board.stale" : "board.fresh", { seconds: spotAgeInSeconds(board, now) })}
+      </span>
+    </div>
+  );
   return (
     <header className="ticker">
       <Button
@@ -76,17 +90,13 @@ export function ChainTicker({
           price={formatters.price.format(board.SpotPrice)}
         />
       </Suspense>
-      <div
-        className={`ticker-item ${board.IsSpotStale || isFrozen ? "ticker-item--alert" : "ticker-item--ok"}`}
-        {...(isFrozen ? { role: "alert" } : {})}
-      >
-        <span className="ticker-label">{t("board.freshness")}</span>
-        <span className="ticker-value">
-          {isFrozen
-            ? t("board.frozen", { seconds: boardAgeInSeconds(board, now) })
-            : t(board.IsSpotStale ? "board.stale" : "board.fresh", { seconds: spotAgeInSeconds(board, now) })}
-        </span>
-      </div>
+      {isFrozen ? (
+        freshness
+      ) : (
+        <MarketHours underlyingSymbol={board.UnderlyingSymbol} now={now} className="ticker-item">
+          {freshness}
+        </MarketHours>
+      )}
       <div className="ticker-item" title={t("board.forwardHelp")}>
         <span className="ticker-label">{t("board.forward")}</span>
         <span className="ticker-value" data-testid="forward">

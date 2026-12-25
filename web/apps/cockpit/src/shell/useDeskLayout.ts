@@ -3,7 +3,7 @@ import {
   type PreferenceChannel,
   usePreferenceFromOtherTabs,
 } from "@pricing/desk-kit/realtime/preferenceChannel";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type DeskLayout,
   type DeskLayoutStore,
@@ -20,6 +20,7 @@ export function useDeskLayout(
   channel: PreferenceChannel = deskPreferenceChannel,
 ) {
   const [layout, setLayout] = useState<DeskLayout>(defaultDeskLayout);
+  const isChangedByTheTrader = useRef(false);
   useEffect(() => {
     if (!isEnabled) {
       return;
@@ -28,7 +29,7 @@ export function useDeskLayout(
     store
       .read()
       .then((read) => {
-        if (isCurrent) {
+        if (isCurrent && !isChangedByTheTrader.current) {
           setLayout(read);
         }
       })
@@ -39,6 +40,7 @@ export function useDeskLayout(
   }, [isEnabled, store]);
   const change = useCallback(
     (next: DeskLayout) => {
+      isChangedByTheTrader.current = true;
       setLayout(next);
       store.save(next).catch(() => {});
       channel.announce(deskLayoutPreference, next);

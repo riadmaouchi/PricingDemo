@@ -18,7 +18,7 @@ import {
 } from "./testReports.js";
 import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "./watchReport.js";
 import { prereleasePackagesOf, prereleaseVerdict, stableReleaseOf } from "./prereleasePackages.js";
-import { isolationConfigFile, type MutationTarget, mutatedFileNameOf, mutatePatternOf, mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf } from "./mutationScope.js";
+import { isolationConfigFile, type MutationTarget, mutatedFileNameOf, mutatePatternOf, mutationScopeOf, mutationSessionsOf, strykerConfigOf, strykerOptionsOf } from "./mutationScope.js";
 import { benchmarkFilterOf } from "./benchmarkFilter.js";
 import { reproducibilityVerdict } from "./reproducibility.js";
 import { explorationStrategyOf } from "./concurrencyExploration.js";
@@ -563,7 +563,7 @@ export class PricingPlatform {
           .withWorkdir(`/workspace/${target.testProject}`)
           .withExec(
             [
-              "dotnet", "stryker", "--project", target.project, ...strykerOptionsOf(target), "--concurrency", String(mutationSessionsPerTarget(parallelTestProcesses, targets.length)),
+              "dotnet", "stryker", "--project", target.project, ...strykerOptionsOf(target), "--concurrency", String(mutationSessionsOf(target, targets, parallelTestProcesses)),
               "--reporter", "html", "--reporter", "json", "--reporter", "progress", "--output", `/mutation/${target.project}`, ...mutatedFilesOf(target.project),
             ],
             { expect: ReturnType.Any },

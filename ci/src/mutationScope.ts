@@ -18,6 +18,8 @@ export function subjectNameOf(testFile: string): string | null {
 
 const pathOf = (entry: string) => entry.split("#")[0] ?? entry;
 
+const isOnlyAddedTo = (entry: string) => entry.split("#")[1] === "only-added-to";
+
 const rangesOf = (entry: string): string[] =>
   (entry.split("#")[1] ?? "")
     .split("+")
@@ -47,7 +49,7 @@ export function mutationScopeOf(target: MutationTarget, files: string): Mutation
   const ofTheProject = changed.filter((file) => file.startsWith("src/") && file.includes(projectFolder));
   const sources = ofTheProject.filter((file) => fileNameOf(pathOf(file)) !== hostComposition);
   const tests = changed.filter((file) => file.startsWith(`${target.testProject}/`));
-  const subjects = tests.flatMap((file) => subjectNameOf(pathOf(file)) ?? []);
+  const subjects = tests.filter((file) => !isOnlyAddedTo(file)).flatMap((file) => subjectNameOf(pathOf(file)) ?? []);
   const wholeFiles = new Set([...subjects, ...sources.filter((file) => rangesOf(file).length === 0).map((file) => fileNameOf(pathOf(file)))]);
   const changedLines = sources
     .filter((file) => !wholeFiles.has(fileNameOf(pathOf(file))))
@@ -59,8 +61,10 @@ export function mutationScopeOf(target: MutationTarget, files: string): Mutation
   return tests.length > 0 || ofTheProject.length > 0 ? { kind: "nothing" } : { kind: "wholeProject" };
 }
 
-export function mutationSessionsPerTarget(processes: number, targets: number): number {
-  return Math.max(2, Math.floor(processes / Math.max(1, targets)));
+export function mutationSessionsOf(target: MutationTarget, targets: readonly MutationTarget[], processes: number): number {
+  const isSlow = (candidate: MutationTarget) => candidate.coverageAnalysis === "perTestInIsolation";
+  const sharing = isSlow(target) ? targets.filter(isSlow) : targets;
+  return Math.max(2, Math.floor(processes / Math.max(1, sharing.length)));
 }
 
 export const isolationConfigFile = "stryker-isolation.json";

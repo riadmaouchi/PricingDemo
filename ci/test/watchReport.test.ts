@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
 import {
+  durationIssueTitle,
   mainRunsOf,
   openIssueTitled,
-  openWatchIssueOf,
   redMainIssueTitle,
   redMainRuns,
   requestsFollowing,
@@ -16,42 +16,55 @@ import {
 
 const runUrl = "https://github.example/runs/7";
 
+const report = "CI groups above their budget this week:\n- static: median 5.1 min over 42 pull request runs, budget 4 min";
+const green = { advisoriesPassed: true, durationsPassed: true, durationReport: "" };
+const slow = { advisoriesPassed: true, durationsPassed: false, durationReport: report };
+const advised = { advisoriesPassed: false, durationsPassed: true, durationReport: "" };
+const opened = [
+  { number: 5, title: watchIssueTitle },
+  { number: 6, title: durationIssueTitle },
+];
+
 describe("watch report", () => {
-  it("opens one issue when the watches fail and none is open", () => {
-    const requests = watchReportRequests(false, undefined, runUrl);
+  it("opens the issue of the watch that failed, and only that one", () => {
+    const [advisory, ...noOther] = watchReportRequests(advised, [], runUrl);
+    const [duration, ...neither] = watchReportRequests(slow, [], runUrl);
 
-    assert.equal(requests.length, 1);
-    assert.deepEqual([requests[0].method, requests[0].path, requests[0].body.title], ["POST", "issues", watchIssueTitle]);
-    assert.ok(requests[0].body.body.startsWith(`The daily watches failed: ${runUrl}`));
+    assert.deepEqual([noOther, neither], [[], []]);
+    assert.deepEqual([advisory?.method, advisory?.path, advisory?.body.title], ["POST", "issues", watchIssueTitle]);
+    assert.ok(advisory?.body.body.startsWith(`The daily watches failed: ${runUrl}`));
+    assert.deepEqual([duration?.method, duration?.path, duration?.body.title], ["POST", "issues", durationIssueTitle]);
+    assert.ok(duration?.body.body.includes(report));
+    assert.doesNotMatch(duration?.body.body ?? "", /advisor|vulnerabilit/i);
   });
 
-  it("comments the open issue instead of opening a second one while the watches keep failing", () => {
-    assert.deepEqual(watchReportRequests(false, 12, runUrl), [
-      { method: "POST", path: "issues/12/comments", body: { body: `Still failing: ${runUrl}` } },
+  it("comments the open issue instead of opening a second one, and closes the one whose watch passes", () => {
+    assert.deepEqual(watchReportRequests(slow, opened, runUrl), [
+      { method: "POST", path: "issues/5/comments", body: { body: `Watches are green again: ${runUrl}` } },
+      { method: "PATCH", path: "issues/5", body: { state: "closed" } },
+      { method: "POST", path: "issues/6/comments", body: { body: `Still above the budget: ${runUrl}\n\n${report}` } },
+    ]);
+    assert.deepEqual(watchReportRequests(advised, opened, runUrl), [
+      { method: "POST", path: "issues/5/comments", body: { body: `Still failing: ${runUrl}` } },
+      { method: "POST", path: "issues/6/comments", body: { body: `Every group is back within its budget: ${runUrl}` } },
+      { method: "PATCH", path: "issues/6", body: { state: "closed" } },
     ]);
   });
 
-  it("says the watches are green again, then closes the issue", () => {
-    assert.deepEqual(watchReportRequests(true, 12, runUrl), [
-      { method: "POST", path: "issues/12/comments", body: { body: `Watches are green again: ${runUrl}` } },
-      { method: "PATCH", path: "issues/12", body: { state: "closed" } },
-    ]);
+  it("does nothing when the watches pass and no issue is open, whatever a pull request is called", () => {
+    assert.deepEqual(watchReportRequests(green, [{ number: 3, title: "Something else" }, { number: 4, title: watchIssueTitle, pull_request: {} }], runUrl), []);
   });
 
-  it("does nothing when the watches pass and no issue is open", () => {
-    assert.deepEqual(watchReportRequests(true, undefined, runUrl), []);
+  it("says that the durations were not measured rather than nothing", () => {
+    assert.match(watchReportRequests({ ...slow, durationReport: "" }, [], runUrl)[0]?.body.body ?? "", /could not be measured/);
   });
 
-  it("finds the watch issue by its title, never a pull request nor another issue", () => {
-    assert.equal(
-      openWatchIssueOf([
-        { number: 3, title: "Something else" },
-        { number: 4, title: watchIssueTitle, pull_request: {} },
-        { number: 5, title: watchIssueTitle },
-      ]),
-      5,
-    );
-    assert.equal(openWatchIssueOf([{ number: 3, title: "Something else" }]), undefined);
+  it("is told by the workflow which watch failed", () => {
+    const workflow = readFileSync(new URL("../../.github/workflows/watches.yml", import.meta.url), "utf8");
+
+    assert.match(workflow, /--advisories-passed=\$\{\{ steps\.watch\.outcome == 'success' \}\}/);
+    assert.match(workflow, /--durations-passed=\$\{\{ steps\.budget\.outcome == 'success' \}\}/);
+    assert.match(workflow, /DURATION_REPORT: \$\{\{ steps\.budget\.outputs\.report \}\}/);
   });
 });
 

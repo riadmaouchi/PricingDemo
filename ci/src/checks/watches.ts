@@ -1,7 +1,7 @@
 import { type Secret } from "@dagger.io/dagger";
-import { type OpenIssue, openWatchIssueOf, watchReportRequests } from "../watchReport.js";
+import { type OpenIssue, watchReportRequests, type WatchOutcomes } from "../watchReport.js";
 
-export async function reportWatches(watchesPassed: boolean, runUrl: string, repository: string, token: Secret): Promise<string> {
+export async function reportWatches(outcomes: WatchOutcomes, runUrl: string, repository: string, token: Secret): Promise<string> {
   const headers = {
     Authorization: `Bearer ${await token.plaintext()}`,
     Accept: "application/vnd.github+json",
@@ -12,7 +12,7 @@ export async function reportWatches(watchesPassed: boolean, runUrl: string, repo
   if (!listed.ok) {
     throw new Error(`Listing the open issues of ${repository} answered ${listed.status}.`);
   }
-  const requests = watchReportRequests(watchesPassed, openWatchIssueOf((await listed.json()) as OpenIssue[]), runUrl);
+  const requests = watchReportRequests(outcomes, (await listed.json()) as OpenIssue[], runUrl);
   for (const request of requests) {
     const answered = await fetch(`${api}/${request.path}`, { method: request.method, headers, body: JSON.stringify(request.body) });
     if (!answered.ok) {

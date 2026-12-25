@@ -570,8 +570,8 @@ export class PricingPlatform {
   }
 
   @func()
-  reportWatches(watchesPassed: boolean, runUrl: string, repository: string, token: Secret): Promise<string> {
-    return reportWatches(watchesPassed, runUrl, repository, token);
+  reportWatches(advisoriesPassed: boolean, durationsPassed: boolean, runUrl: string, repository: string, token: Secret, durationReport = ""): Promise<string> {
+    return reportWatches({ advisoriesPassed, durationsPassed, durationReport }, runUrl, repository, token);
   }
 
   @func()

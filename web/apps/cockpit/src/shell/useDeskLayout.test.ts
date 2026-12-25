@@ -39,6 +39,24 @@ describe("useDeskLayout", () => {
     expect(result.current.layout.sidePanel).toBe("none");
   });
 
+  it("keeps what the trader changed while the saved layout was still being read", async () => {
+    let answer: (saved: DeskLayout) => void = () => {};
+    const slow = {
+      read: () =>
+        new Promise<DeskLayout>((resolve) => {
+          answer = resolve;
+        }),
+      save: vi.fn(async () => {}),
+    };
+    const { result } = renderHook(() => useDeskLayout(true, slow));
+
+    act(() => result.current.change({ sidePanel: "positions", sidePanelPercent: 30 }));
+    await act(async () => answer({ sidePanel: "sheets", sidePanelPercent: 40 }));
+
+    expect(result.current.layout).toEqual({ sidePanel: "positions", sidePanelPercent: 30 });
+    expect(slow.save).toHaveBeenCalledExactlyOnceWith({ sidePanel: "positions", sidePanelPercent: 30 });
+  });
+
   it("tells the other tabs of each change and follows theirs", async () => {
     const [first, second] = twoTabs();
     const store = storeOf({ sidePanel: "sheets", sidePanelPercent: 40 });

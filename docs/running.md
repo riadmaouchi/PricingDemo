@@ -311,3 +311,30 @@ Through the gateway they are reached under `/api/instruments/…`, `/api/pricing
 | `/hubs/quote-requests` | Client: `RequestStream`, `RequestStrategy`, `WatchStream`, `Accept`, `Cancel`. Trader: `WatchBlotter`, `AdjustAutomaticPricing`, `PriceManually`, `ShiftVolatility`, `Pull`, `Resume`, `Reject`, `HaltQuoting`, `ResumeQuoting`, `DescribeDesk` |
 
 The exact signatures are those of `web/packages/desk-kit/src/wire/deskWire.generated.ts`, regenerated from the gateway.
+
+## Desktop cockpit
+
+Each release carries the installers of the desktop cockpit (decision 0056): `dmg` for macOS (Apple silicon and Intel), `-setup.exe` for Windows, `deb` and `rpm` for Linux, with `desktop-checksums.sha256`. Check where a file comes from before opening it:
+
+```bash
+gh attestation verify <installer> --repo riadmaouchi/PricingDemo
+```
+
+The installers carry no paid certificate. On macOS, the first opening is refused: allow the application in System Settings, Privacy and Security. On Windows, SmartScreen asks for a confirmation.
+
+At its first opening the application explains where to write `settings.json`, with the address of the desk and of its sign-in page.
+
+The application updates itself on macOS and Windows when it is closed, once the maintainer has created the update key. It is created once, free, and is not an Apple or Microsoft certificate:
+
+```bash
+cd desktop && npm ci && npm run tauri -- signer generate -w ~/.tauri/pricing-desk.key   # asks for a password
+gh secret set DESKTOP_UPDATE_PRIVATE_KEY < ~/.tauri/pricing-desk.key
+gh secret set DESKTOP_UPDATE_PRIVATE_KEY_PASSWORD
+gh variable set DESKTOP_UPDATE_PUBLIC_KEY < ~/.tauri/pricing-desk.key.pub
+```
+
+Keep the private key and its password somewhere safe: without them the installed applications can no longer be updated. An application installed before the key exists has to be installed again once.
+
+The windows opened from the desk come back at the next start, on the screens they were on. Closing the main window closes the others and remembers them.
+
+To build the installer of your own system: `cd desktop && npm ci && npm run tauri -- build`.

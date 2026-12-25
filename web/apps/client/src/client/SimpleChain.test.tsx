@@ -65,6 +65,9 @@ const strikesShown = () =>
     .map((cell) => cell.textContent);
 
 describe("simple chain of the client", () => {
+  beforeAll(async () => {
+    await import("@pricing/desk-kit/chains/ClosedMarket");
+  });
   it("shows the ten strikes nearest the forward first, then every strike on demand", () => {
     view(boardOf());
 

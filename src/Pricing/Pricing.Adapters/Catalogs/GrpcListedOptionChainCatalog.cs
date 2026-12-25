@@ -9,9 +9,15 @@ public sealed class GrpcListedOptionChainCatalog(
     OptionChainCatalogService.OptionChainCatalogServiceClient client,
     InternalServiceAddresses addresses,
     IOptionExpirySchedule expirySchedule,
-    TimeProvider timeProvider) : IListedOptionChainCatalog
+    TimeProvider timeProvider) : IListedOptionChainCatalog, IPastOptionChainCatalog
 {
-    public async Task<OptionChain?> FindListedChainAsync(OptionChainKey chainKey, CancellationToken cancellationToken)
+    public Task<OptionChain?> FindListedChainAsync(OptionChainKey chainKey, CancellationToken cancellationToken) =>
+        FindChainAsync(chainKey, null, cancellationToken);
+
+    public Task<OptionChain?> FindChainListedAtAsync(OptionChainKey chainKey, DateTimeOffset listedAt, CancellationToken cancellationToken) =>
+        FindChainAsync(chainKey, listedAt, cancellationToken);
+
+    private async Task<OptionChain?> FindChainAsync(OptionChainKey chainKey, DateTimeOffset? listedAt, CancellationToken cancellationToken)
     {
         GetListedOptionChainResponse response;
         try
@@ -35,17 +41,17 @@ public sealed class GrpcListedOptionChainCatalog(
                 Guid.Parse(contract.OptionId),
                 contract.Right == Instruments.Contracts.Grpc.OptionRight.Call ? Entities.OptionRight.Call : Entities.OptionRight.Put,
                 (double)contract.Strike.ToDecimal(),
-                ReferenceTickSchedule(contract)))
+                ReferenceTickSchedule(contract, listedAt)))
             .ToList();
         return new OptionChain(chainKey, listedOptions, expirySchedule.ExpiresAt(chainKey.UnderlyingSymbol, chainKey.ExpiryDate));
     }
 
     private static readonly string[] DollarPremiumCurrencies = ["USD", "USDC", "USDT"];
 
-    public static PremiumTickSchedule? ReferenceTickSchedule(ListedOptionContract contract)
+    public static PremiumTickSchedule? ReferenceTickSchedule(ListedOptionContract contract, DateTimeOffset? listedAt = null)
     {
         var listing = contract.VenueListings
-            .Where(listing => listing.DelistedAt is null && listing.BaseTickSize is not null)
+            .Where(listing => (listing.DelistedAt is null || listing.DelistedAt.ToDateTimeOffset() > listedAt) && listing.BaseTickSize is not null)
             .OrderBy(listing => listing.Venue == "deribit" ? 0 : 1)
             .ThenBy(listing => DollarPremiumCurrencies.Contains(listing.PremiumCurrency) ? 0 : 1)
             .FirstOrDefault();

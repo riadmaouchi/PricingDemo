@@ -169,6 +169,23 @@ public sealed class OptionChainReplayTests
     }
 
     [Fact]
+    public void An_expiry_without_put_call_parity_is_carried_by_the_futures_recorded_with_its_options()
+    {
+        ReplayedOptionQuote Forwarded(double forward, double seconds) =>
+            Option("deribit", OptionRight.Call, 60_000, 3_000, 3_100, seconds) with { Forward = new VenueForwardQuote(forward, 60_000, true, Open.AddSeconds(seconds)) };
+        VenueSpotQuote[] spot = [Spot("coinbase", 60_000, 0), Spot("kraken", 60_000, 0)];
+
+        var carried = Replay().Replay(Market(spot, [Forwarded(60_900, 0)]), Open, Open.AddSeconds(2)).Last();
+        carried.LatestCarrySource.ShouldBe(ChainPricingInputs.FromFutures);
+        carried.LatestForward.ShouldBe(60_900, 0.5);
+
+        Replay().Replay(Market(spot, [Option("deribit", OptionRight.Call, 60_000, 3_000, 3_100, 0)]), Open, Open.AddSeconds(2)).Last()
+            .LatestCarrySource.ShouldBe(ChainPricingInputs.FromTheParameters);
+        Replay().Replay(Market(spot, [Forwarded(60_900, 0), Forwarded(61_500, 1)]), Open, Open.AddSeconds(3)).Last()
+            .ForwardsByVenue["deribit"].Price.ShouldBe(61_500);
+    }
+
+    [Fact]
     public void Tether_venues_are_converted_at_the_basis_read_at_its_refresh_rate()
     {
         var market = Market(

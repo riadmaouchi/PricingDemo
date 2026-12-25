@@ -50,5 +50,7 @@ public sealed class ReferenceTickScheduleTests
         contract.VenueListings.Add(delisted);
 
         GrpcListedOptionChainCatalog.ReferenceTickSchedule(contract).ShouldBeNull();
+        GrpcListedOptionChainCatalog.ReferenceTickSchedule(contract, DateTimeOffset.UnixEpoch).ShouldBeNull();
+        GrpcListedOptionChainCatalog.ReferenceTickSchedule(contract, DateTimeOffset.UnixEpoch.AddSeconds(-1)).ShouldNotBeNull().BaseTickSize.ShouldBe(0.0001);
     }
 }

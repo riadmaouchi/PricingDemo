@@ -2,7 +2,7 @@ using Pricing.Entities;
 
 namespace Pricing.UseCases;
 
-public readonly record struct ReplayedOptionQuote(string Venue, VenueOptionTick Tick);
+public readonly record struct ReplayedOptionQuote(string Venue, VenueOptionTick Tick, VenueForwardQuote? Forward = null);
 
 public sealed record RecordedChainMarket(
     IReadOnlyList<VenueSpotQuote> Spot,
@@ -76,11 +76,14 @@ public sealed class OptionChainReplay(OptionChain chain, UnderlyingPricingParame
                     quotesByVenue[venueQuotes.Key] = venueChain;
                 }
 
-                if (venueChain.Merge(venueQuotes.Select(quote => quote.Tick))
+                var quotesMoved = venueChain.Merge(venueQuotes.Select(quote => quote.Tick));
+                var forwardMoved = venueQuotes.Aggregate(false, (moved, quote) => venueChain.RecordForward(quote.Forward) || moved);
+                if ((quotesMoved || forwardMoved)
                     && sheet.QuoteMarket(
                         venueQuotes.Key,
                         venueChain.LatestQuotedAt,
-                        [.. venueChain.Latest.Select(tick => new VenueOptionQuote(tick.Strike, tick.Right, tick.Quote))]))
+                        [.. venueChain.Latest.Select(tick => new VenueOptionQuote(tick.Strike, tick.Right, tick.Quote))],
+                        venueChain.LatestForward))
                 {
                     revaluation.MarkChanged();
                 }

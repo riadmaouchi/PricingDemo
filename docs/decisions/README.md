@@ -67,3 +67,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0061](0061-index-options-are-read-from-alpaca-for-personal-use.md) | Index options are read from Alpaca, for personal use, once a key is given | Accepted |
 | [0062](0062-desk-analysis-groups-with-tanstack-table.md) | The desk groups its analysis with TanStack Table, not Perspective | Accepted |
 | [0063](0063-perspective-explores-in-an-isolated-frame.md) | Perspective explores freely in an isolated frame | Accepted |
+| [0064](0064-a-backtest-replays-the-chain-in-its-own-process.md) | A backtest replays the chain in its own process, through a port of Pricing | Proposed |

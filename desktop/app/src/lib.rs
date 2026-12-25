@@ -1,3 +1,5 @@
+mod updates;
+
 use shell_rules::commands::ShellCommand;
 use shell_rules::desk_host::{DeskHost, Environment};
 use shell_rules::navigation::{Navigation, NavigationRules};
@@ -5,7 +7,7 @@ use shell_rules::settings::{SETTINGS_FILE, SettingsRefusal, ShellSettings};
 use std::io::ErrorKind;
 use std::path::Path;
 use tauri::ipc::CapabilityBuilder;
-use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, RunEvent, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use url::Url;
 
 const DESK_WINDOW: &str = "desk";
@@ -93,6 +95,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![keep_on_top, open_panel_window])
         .setup(|app| {
             let handle = app.handle().clone();
+            updates::look_for_an_update(&handle)?;
             let settings = match settings_in(&app.path().app_config_dir()?) {
                 Ok(settings) => settings,
                 Err(refusal) => {
@@ -105,9 +108,16 @@ pub fn run() {
             app.manage(settings);
             Ok(())
         })
-        .run(tauri::generate_context!());
-    if let Err(error) = result {
-        eprintln!("The desk shell stopped: {error}");
-        std::process::exit(1);
+        .build(tauri::generate_context!());
+    match result {
+        Ok(shell) => shell.run(|app, event| {
+            if matches!(event, RunEvent::Exit) {
+                updates::install_the_downloaded_update(app);
+            }
+        }),
+        Err(error) => {
+            eprintln!("The desk shell stopped: {error}");
+            std::process::exit(1);
+        }
     }
 }

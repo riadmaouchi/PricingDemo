@@ -244,6 +244,7 @@ export function useChainLayout(
 ) {
   const [layout, setLayout] = useState<ChainLayout>(readStoredChainLayout);
   const isReadFromTheGateway = useRef(false);
+  const changedBeforeTheAnswer = useRef<Partial<ChainLayout>>({});
   useEffect(() => {
     let isCurrent = true;
     store
@@ -257,7 +258,11 @@ export function useChainLayout(
           store.save(readStoredChainLayout()).catch(() => {});
           return;
         }
-        setLayout(saved);
+        const changed = changedBeforeTheAnswer.current;
+        setLayout({ ...saved, ...changed });
+        if (Object.keys(changed).length > 0) {
+          store.save({ ...saved, ...changed }).catch(() => {});
+        }
       })
       .catch(() => {});
     return () => {
@@ -272,11 +277,14 @@ export function useChainLayout(
     }
   }, [layout]);
   const changeLayout = useCallback(
-    (change: (current: ChainLayout) => ChainLayout) =>
+    (change: (current: ChainLayout) => Partial<ChainLayout>) =>
       setLayout((current) => {
-        const next = change(current);
+        const changed = change(current);
+        const next = { ...current, ...changed };
         if (isReadFromTheGateway.current) {
           store.save(next).catch(() => {});
+        } else {
+          changedBeforeTheAnswer.current = { ...changedBeforeTheAnswer.current, ...changed };
         }
         channel.announce(chainLayoutPreference, next);
         return next;
@@ -287,7 +295,6 @@ export function useChainLayout(
   const toggleColumnSet = useCallback(
     (set: OptionalColumnSet) =>
       changeLayout((current) => ({
-        ...current,
         shownColumnSets: current.shownColumnSets.includes(set)
           ? current.shownColumnSets.filter((shown) => shown !== set)
           : [...current.shownColumnSets, set],
@@ -295,24 +302,21 @@ export function useChainLayout(
     [changeLayout],
   );
   const toggleSmile = useCallback(
-    () => changeLayout((current) => ({ ...current, isSmileShown: !current.isSmileShown })),
+    () => changeLayout((current) => ({ isSmileShown: !current.isSmileShown })),
     [changeLayout],
   );
   const toggleInspector = useCallback(
-    () => changeLayout((current) => ({ ...current, isInspectorShown: !current.isInspectorShown })),
+    () => changeLayout((current) => ({ isInspectorShown: !current.isInspectorShown })),
     [changeLayout],
   );
   const recordColumnWidths = useCallback(
     (widths: Record<string, number>) =>
-      changeLayout((current) => ({ ...current, columnWidths: { ...current.columnWidths, ...widths } })),
+      changeLayout((current) => ({ columnWidths: { ...current.columnWidths, ...widths } })),
     [changeLayout],
   );
-  const resetColumnWidths = useCallback(
-    () => changeLayout((current) => ({ ...current, columnWidths: {} })),
-    [changeLayout],
-  );
+  const resetColumnWidths = useCallback(() => changeLayout(() => ({ columnWidths: {} })), [changeLayout]);
   const chooseSignalThreshold = useCallback(
-    (signalThresholdInTicks: number) => changeLayout((current) => ({ ...current, signalThresholdInTicks })),
+    (signalThresholdInTicks: number) => changeLayout(() => ({ signalThresholdInTicks })),
     [changeLayout],
   );
   return {

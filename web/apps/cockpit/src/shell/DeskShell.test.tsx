@@ -5,12 +5,12 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { DeskShell, deskViewStorageKey } from "./DeskShell";
 import { chordLeader, viewShortcutKeys } from "./deskShortcuts";
-import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds } from "./lazyShellViews.testkit";
+import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds, screenSettled } from "./lazyShellViews.testkit";
 import { allDeskViews } from "./TopBar";
 
 const trader = { subject: "ada", displayName: "Ada", deskRoles: ["trader"] };
 
-function shell(path: string, isPanelWindow: boolean) {
+async function shell(path: string, isPanelWindow: boolean) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (address: string) => Response.json(String(address).startsWith("/bff/user") ? trader : [])),
@@ -29,6 +29,7 @@ function shell(path: string, isPanelWindow: boolean) {
       </Router>
     </QueryClientProvider>,
   );
+  await screenSettled();
   return location;
 }
 
@@ -47,7 +48,7 @@ describe("desk shell", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("navigates between the views and offers the one on screen in another window", async () => {
-    shell("/positions", false);
+    await shell("/positions", false);
 
     expect(await screen.findByText("view positions")).toBeInTheDocument();
     expect(navigation()).toBeInTheDocument();
@@ -64,7 +65,7 @@ describe("desk shell", () => {
   });
 
   it("shows one view in a panel window, without navigation nor another window to open", async () => {
-    shell("/positions", true);
+    await shell("/positions", true);
 
     expect(await screen.findByText("view positions")).toBeInTheDocument();
     expect(screen.getByText("risk strip")).toBeInTheDocument();
@@ -74,7 +75,7 @@ describe("desk shell", () => {
 
   it("never lets a panel window change the view the desk opens on, nor leave its view by a shortcut", async () => {
     window.localStorage.setItem(deskViewStorageKey, "sheets");
-    const location = shell("/positions", true);
+    const location = await shell("/positions", true);
     await screen.findByText("view positions");
 
     for (const view of allDeskViews) {

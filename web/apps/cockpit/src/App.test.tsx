@@ -2,7 +2,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import i18next from "i18next";
 import { App } from "./App";
-import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds } from "./shell/lazyShellViews.testkit";
+import {
+  loadTheLazyViewsOfTheShell,
+  longestFirstLoadInMilliseconds,
+  screenSettled,
+} from "./shell/lazyShellViews.testkit";
 
 vi.mock("@pricing/desk-kit/chains/useOptionChainStream", () => ({
   useOptionChainStream: () => ({ board: null, status: "connecting" }),
@@ -35,7 +39,7 @@ vi.mock("./shell/PanelWindowCompanion", () => ({
   ),
 }));
 
-function cockpit(path: string, deskRoles: string[]) {
+async function cockpit(path: string, deskRoles: string[]) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (address: string) =>
@@ -49,6 +53,7 @@ function cockpit(path: string, deskRoles: string[]) {
       <App />
     </QueryClientProvider>,
   );
+  await screenSettled();
 }
 
 const navigation = () => screen.queryByRole("navigation", { name: i18next.t("topBar.navigation") });
@@ -86,7 +91,7 @@ describe("cockpit", () => {
     ["/referential", "instruments"],
     ["/chain/BTC/2027-03-26", "parameters of BTC 2027-03-26"],
   ])("shows at %s its own view, under the risk of the desk", async (path, shown) => {
-    cockpit(path, ["trader"]);
+    await cockpit(path, ["trader"]);
 
     expect(await screen.findByText(shown)).toBeInTheDocument();
     expect(await screen.findByText("risk strip")).toBeInTheDocument();
@@ -95,7 +100,7 @@ describe("cockpit", () => {
   });
 
   it("opens on the requests of the clients for a trader", async () => {
-    cockpit("/", ["trader"]);
+    await cockpit("/", ["trader"]);
 
     expect(await screen.findByText("blotter")).toBeInTheDocument();
     expect(screen.getByText("parent orders")).toBeInTheDocument();
@@ -104,7 +109,7 @@ describe("cockpit", () => {
   });
 
   it("opens on the chain for a reader who makes no price, without the risk nor the views of the traders", async () => {
-    cockpit("/", ["client"]);
+    await cockpit("/", ["client"]);
 
     expect(await screen.findByText("parameters of BTC 2027-03-26")).toBeInTheDocument();
     expect(window.location.pathname).toMatch(/^\/chain/);
@@ -114,7 +119,7 @@ describe("cockpit", () => {
   });
 
   it("shows at a panel address the view alone and reports its trader, not the risk strip", async () => {
-    cockpit("/panel/positions", ["trader"]);
+    await cockpit("/panel/positions", ["trader"]);
 
     expect(await screen.findByText("positions")).toBeInTheDocument();
     expect(await screen.findByText("presence reported")).toBeInTheDocument();
@@ -124,7 +129,7 @@ describe("cockpit", () => {
   });
 
   it("reports no trader from the panel of a reader who makes no price", async () => {
-    cockpit("/panel/markets", ["client"]);
+    await cockpit("/panel/markets", ["client"]);
 
     expect(await screen.findByText("markets")).toBeInTheDocument();
     expect(await screen.findByText("presence not reported")).toBeInTheDocument();

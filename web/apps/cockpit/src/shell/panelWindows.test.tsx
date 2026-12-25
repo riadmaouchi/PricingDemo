@@ -1,9 +1,12 @@
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18next from "i18next";
+import { cockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { PanelWindowOpener } from "./PanelWindowOpener";
+import { panelTitleOf } from "./panelTitle";
 import { panelWindowBaseOf } from "./panelWindowAddress";
 import { openPanelWindow, panelWindowOf } from "./panelWindows";
+import { toastOnDemand } from "./toastOnDemand";
 
 const bitcoin = { underlyingSymbol: "BTC", expiryDate: "2027-03-26" };
 const positions = { path: "/panel/positions", name: "desk-panel-positions", title: "Positions" };
@@ -76,5 +79,24 @@ describe("panel windows", () => {
         title: `BTC · 2027-03-26 · ${chain} · ${i18next.t("brand")}`,
       }),
     );
+  });
+
+  it("names a window without what the view or the chain does not say", () => {
+    const brand = i18next.t("brand");
+
+    expect(panelTitleOf(i18next.t, "positions", bitcoin)).toBe(`${i18next.t("deskViews.positions")} · ${brand}`);
+    expect(panelTitleOf(i18next.t, "chain", { underlyingSymbol: "BTC", expiryDate: "" })).toBe(
+      `BTC · ${i18next.t("deskViews.chain")} · ${brand}`,
+    );
+    expect(panelTitleOf(i18next.t, "chain", null)).toBe(`${i18next.t("deskViews.chain")} · ${brand}`);
+  });
+
+  it("tells the trader when the window could not be opened", async () => {
+    const error = vi.spyOn(toastOnDemand, "error").mockImplementation(() => {});
+    render(<PanelWindowOpener view="news" selection={bitcoin} open={() => Promise.reject(new Error("refused"))} />);
+
+    fireEvent.click(screen.getByRole("button"));
+
+    await waitFor(() => expect(error).toHaveBeenCalledExactlyOnceWith(cockpitViewMessages.fr.panelWindow.refused));
   });
 });

@@ -1,0 +1,350 @@
+import type { SignedInTrader } from "@pricing/desk-kit/session/useSignedInTrader";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import i18next from "i18next";
+import type { ReactNode } from "react";
+import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
+import { DeskShell, deskViewStorageKey } from "./DeskShell";
+import { allDeskViews, type DeskView } from "./TopBar";
+
+const doubles = vi.hoisted(() => ({
+  assistant: null as object | null,
+  signOut: vi.fn(async () => {}),
+  streamed: vi.fn(),
+}));
+
+vi.mock("@pricing/desk-kit/session/signOut", () => ({ signOut: doubles.signOut }));
+vi.mock("../assistant/useAssistantStatus", () => ({
+  useAssistantStatus: (isWanted: boolean) => (isWanted ? doubles.assistant : null),
+}));
+vi.mock("../assistant/DeskAssistant", () => ({ DeskAssistant: () => <p>assistant</p> }));
+vi.mock("../workspaces/SmileWidget", () => ({ SmileWidget: () => <p>smile widget</p> }));
+vi.mock("@pricing/desk-kit/chains/useOptionChainStream", () => ({
+  useOptionChainStream: (selection: object | null) => {
+    doubles.streamed(selection);
+    return { board: { UnderlyingSymbol: "BTC" }, status: "live" };
+  },
+}));
+vi.mock("@pricing/desk-kit/chains/ExpiryStrip", () => ({
+  ExpiryStrip: ({
+    onSelect,
+    onNearestExpiry,
+  }: {
+    onSelect: (expiry: string) => void;
+    onNearestExpiry: (expiry: string) => void;
+  }) => (
+    <>
+      <button type="button" onClick={() => onSelect("2027-06-25")}>
+        choose an expiry
+      </button>
+      <button type="button" onClick={() => onNearestExpiry("2027-01-01")}>
+        nearest expiry
+      </button>
+    </>
+  ),
+}));
+vi.mock("../chains/OptionChainBoard", () => ({
+  OptionChainBoard: ({
+    besideTheChain,
+    onToggleFavourite,
+    isFavourite,
+    pricingParametersOf,
+  }: Record<string, never>) => (
+    <section aria-label="chain board">
+      {besideTheChain as ReactNode}
+      <button type="button" aria-pressed={isFavourite} onClick={onToggleFavourite}>
+        favourite
+      </button>
+      {(pricingParametersOf as undefined | ((underlying: string, expiry: string) => ReactNode))?.("BTC", "2027-03-26")}
+    </section>
+  ),
+}));
+vi.mock("./StatusBar", () => ({
+  StatusBar: ({
+    status,
+    board,
+    onOpenMarkets,
+  }: {
+    status: string;
+    board: object | null;
+    onOpenMarkets: () => void;
+  }) => (
+    <button type="button" onClick={onOpenMarkets}>{`status ${status} ${board ? "with" : "without"} a chain`}</button>
+  ),
+}));
+vi.mock("./ChainWorkspace", () => ({
+  ChainWorkspace: ({
+    board,
+    side,
+    sidePanelPercent,
+    onSidePanelPercent,
+  }: {
+    board: ReactNode;
+    side: ReactNode;
+    sidePanelPercent: number;
+    onSidePanelPercent: (percent: number) => void;
+  }) => (
+    <>
+      {board}
+      <aside>{side}</aside>
+      <button type="button" onClick={() => onSidePanelPercent(55)}>{`side panel at ${sidePanelPercent} %`}</button>
+    </>
+  ),
+}));
+vi.mock("@pricing/desk-kit/workspaces/WorkspaceHost", () => ({
+  WorkspaceHost: ({
+    offeredKinds,
+    renderWidget,
+  }: {
+    offeredKinds: readonly string[];
+    renderWidget: (kind: string) => ReactNode;
+  }) => (
+    <ul>
+      {offeredKinds.map((kind) => (
+        <li key={kind} aria-label={kind}>
+          {renderWidget(kind)}
+        </li>
+      ))}
+    </ul>
+  ),
+}));
+vi.mock("./CommandPalette", () => ({
+  CommandPalette: ({
+    availableViews,
+    onShowShortcuts,
+    onSignOut,
+  }: {
+    availableViews: readonly DeskView[];
+    onShowShortcuts: () => void;
+    onSignOut: () => void;
+  }) => (
+    <div role="dialog" aria-label={`palette of ${availableViews.join(" ")}`}>
+      <button type="button" onClick={onShowShortcuts}>
+        shortcuts
+      </button>
+      <button type="button" onClick={onSignOut}>
+        leave
+      </button>
+    </div>
+  ),
+}));
+
+const trader: SignedInTrader = { subject: "ada", displayName: "Ada", deskRoles: ["trader"], offersAssistant: true };
+const client: SignedInTrader = { subject: "bob", displayName: "Bob", deskRoles: ["client"] };
+const etherChain = { underlyingSymbol: "ETH", expiryDate: "2027-03-26" };
+
+type Shown = {
+  user?: SignedInTrader | null;
+  layout?: object;
+  isPanelWindow?: boolean;
+  views?: readonly DeskView[];
+  firstViewOf?: () => DeskView;
+};
+
+function desk(
+  path: string,
+  { user = trader, layout = {}, isPanelWindow, views = allDeskViews, firstViewOf }: Shown = {},
+) {
+  const saved: object[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (address: string, init?: RequestInit) => {
+      if (address === "/bff/user") {
+        return user === null ? new Response(null, { status: 401 }) : Response.json(user);
+      }
+      if (address === "/bff/desk-layout") {
+        if (init?.method === "PUT") {
+          saved.push(JSON.parse(String(init.body)));
+          return new Response(null, { status: 204 });
+        }
+        return Response.json(layout);
+      }
+      return Response.json([]);
+    }),
+  );
+  const location = memoryLocation({ path, record: true });
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <Router hook={location.hook}>
+        <DeskShell
+          availableViewsOf={() => views}
+          fullWidthViewOf={(view, _board, underlyingSymbol, openChain) => (
+            <button type="button" onClick={() => openChain(etherChain)}>{`view ${view} on ${underlyingSymbol}`}</button>
+          )}
+          pricingParametersOf={(underlyingSymbol, expiryDate) => (
+            <p>{`parameters ${underlyingSymbol} ${expiryDate}`}</p>
+          )}
+          riskStripOf={() => null}
+          {...(isPanelWindow === undefined ? {} : { isPanelWindow })}
+          {...(firstViewOf ? { firstViewOf } : {})}
+        />
+      </Router>
+    </QueryClientProvider>,
+  );
+  return { saved, shownAt: () => location.history?.at(-1) };
+}
+
+const chainBoard = () => screen.findByRole("region", { name: "chain board" });
+const sidePanelPicker = () => screen.queryByRole("combobox", { name: i18next.t("panels.sidePanel") });
+const navigation = () => screen.queryByRole("navigation", { name: i18next.t("topBar.navigation") });
+
+describe("views of the desk shell", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    doubles.assistant = null;
+    doubles.signOut.mockClear();
+    doubles.streamed.mockClear();
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("waits for the session, then offers to sign in when there is none", async () => {
+    desk("/positions", { user: null });
+
+    expect(screen.getByText(i18next.t("signIn.loading"))).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: i18next.t("signIn.action") })).toBeInTheDocument();
+  });
+
+  it("opens the chain first, or the view its trader left, or the first one of the role", async () => {
+    const plain = desk("/");
+    expect(await chainBoard()).toBeInTheDocument();
+    expect(navigation()).toBeInTheDocument();
+    expect(plain.shownAt()).toBe("/chain/BTC");
+  });
+
+  it("opens the first view of the role when nothing was left open", async () => {
+    const { shownAt } = desk("/", { firstViewOf: () => "news" });
+
+    expect(await screen.findByText("view news on BTC")).toBeInTheDocument();
+    expect(shownAt()).toBe("/news");
+  });
+
+  it("opens the view its trader left before the first one of the role", async () => {
+    window.localStorage.setItem(deskViewStorageKey, "sheets");
+    const { shownAt } = desk("/", { firstViewOf: () => "news" });
+
+    expect(await screen.findByText("view sheets on BTC")).toBeInTheDocument();
+    expect(shownAt()).toBe("/sheets");
+  });
+
+  it("goes back to the chain from the address of a view the reader may not open", async () => {
+    const { shownAt } = desk("/positions", { user: client, views: ["chain", "markets"] });
+
+    expect(await chainBoard()).toBeInTheDocument();
+    expect(shownAt()).toBe("/chain/BTC");
+    expect(sidePanelPicker()).toBeNull();
+    expect(vi.mocked(fetch)).not.toHaveBeenCalledWith("/bff/desk-layout", expect.anything());
+  });
+
+  it("opens a chain from another view and opens the desk on it next time", async () => {
+    const { shownAt } = desk("/positions");
+
+    fireEvent.click(await screen.findByText("view positions on BTC"));
+
+    expect(await chainBoard()).toBeInTheDocument();
+    expect(shownAt()).toBe("/chain/ETH/2027-03-26");
+    expect(window.localStorage.getItem(deskViewStorageKey)).toBe("chain");
+    expect(doubles.streamed).toHaveBeenLastCalledWith(etherChain);
+    expect(screen.getByText("status live with a chain")).toBeInTheDocument();
+    expect(screen.getByText("parameters BTC 2027-03-26")).toBeInTheDocument();
+  });
+
+  it("opens a chain in a panel window without changing the view the desk opens on", async () => {
+    window.localStorage.setItem(deskViewStorageKey, "sheets");
+    const { shownAt } = desk("/positions", { isPanelWindow: true });
+
+    fireEvent.click(await screen.findByText("view positions on BTC"));
+
+    expect(await chainBoard()).toBeInTheDocument();
+    expect(shownAt()).toBe("/chain/ETH/2027-03-26");
+    expect(window.localStorage.getItem(deskViewStorageKey)).toBe("sheets");
+  });
+
+  it("follows no chain until an expiry is chosen, and never moves a chosen one to the nearest", async () => {
+    const { shownAt } = desk("/chain/BTC");
+    await chainBoard();
+    expect(screen.getByText("status noChain with a chain")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("favourite"));
+    expect(screen.getByText("favourite")).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(screen.getByText("nearest expiry"));
+    await waitFor(() => expect(shownAt()).toBe("/chain/BTC/2027-01-01"));
+
+    fireEvent.click(screen.getByText("choose an expiry"));
+    await waitFor(() => expect(shownAt()).toBe("/chain/BTC/2027-06-25"));
+
+    fireEvent.click(screen.getByText("nearest expiry"));
+    expect(shownAt()).toBe("/chain/BTC/2027-06-25");
+
+    fireEvent.click(screen.getByText("favourite"));
+    expect(screen.getByText("favourite")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("puts the chosen view beside the chain, keeps its width and takes it away", async () => {
+    const { saved } = desk("/chain/BTC/2027-03-26", { layout: { sidePanel: "positions", sidePanelPercent: 40 } });
+
+    expect(await screen.findByText("view positions on BTC")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("side panel at 40 %"));
+    expect(await screen.findByText("side panel at 55 %")).toBeInTheDocument();
+    expect(saved).toEqual([{ sidePanel: "positions", sidePanelPercent: 55 }]);
+
+    fireEvent.change(sidePanelPicker() as HTMLElement, { target: { value: "none" } });
+
+    await waitFor(() => expect(screen.queryByText("view positions on BTC")).toBeNull());
+    expect(saved.at(-1)).toEqual({ sidePanel: "none", sidePanelPercent: 55 });
+    expect(await chainBoard()).toBeInTheDocument();
+  });
+
+  it("shows the assistant beside the chain only while the desk offers it", async () => {
+    doubles.assistant = {};
+    desk("/chain/BTC/2027-03-26", { layout: { sidePanel: "assistant", sidePanelPercent: 40 } });
+
+    expect(await screen.findByText("assistant")).toBeInTheDocument();
+    expect(sidePanelPicker()).toHaveValue("assistant");
+  });
+
+  it("shows the chain alone when its trader had the assistant and the desk no longer offers it", async () => {
+    desk("/chain/BTC/2027-03-26", { layout: { sidePanel: "assistant", sidePanelPercent: 40 } });
+
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith("/bff/desk-layout", expect.anything()));
+    await act(async () => {});
+    expect(sidePanelPicker()).toHaveValue("none");
+    expect(screen.queryByText(/side panel at/)).toBeNull();
+  });
+
+  it("fills a workspace with the chain, its smile and the views of the desk", async () => {
+    desk("/workspaces");
+
+    expect(await screen.findByRole("listitem", { name: "chain" })).toContainElement(await chainBoard());
+    expect(await screen.findByText("smile widget")).toBeInTheDocument();
+    for (const view of ["sheets", "quoteRequests", "positions", "markets"]) {
+      expect(screen.getByRole("listitem", { name: view })).toHaveTextContent(`view ${view} on BTC`);
+    }
+    expect(screen.queryByText(/view (workspaces|chain|smile)/)).toBeNull();
+    expect(sidePanelPicker()).toBeNull();
+  });
+
+  it("goes from the status bar to the markets", async () => {
+    const { shownAt } = desk("/positions");
+
+    fireEvent.click(await screen.findByText("status noChain without a chain"));
+
+    expect(await screen.findByText("view markets on BTC")).toBeInTheDocument();
+    expect(shownAt()).toBe("/markets");
+  });
+
+  it("opens the palette and the shortcuts from the keyboard, instead of what the browser does with the keys", async () => {
+    desk("/positions", { isPanelWindow: true });
+    await screen.findByText("view positions on BTC");
+
+    expect(fireEvent.keyDown(document, { key: "x" })).toBe(true);
+    expect(fireEvent.keyDown(document, { key: "k", ctrlKey: true })).toBe(false);
+    expect(await screen.findByRole("dialog", { name: "palette of positions" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("leave"));
+    expect(doubles.signOut).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByText("shortcuts"));
+    expect(await screen.findByText(i18next.t("palette.shortcuts.sheet"))).toBeInTheDocument();
+  });
+});

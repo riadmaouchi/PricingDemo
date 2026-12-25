@@ -390,6 +390,15 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
         run: node ci/cli/redMainCommand.ts ${{ steps.verdict.outcome == 'success' && 'passed' || 'failed' }} "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" "${{ github.sha }}"
 
+  desktop:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: checks
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    uses: ./.github/workflows/desktop-installers.yml
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: checks

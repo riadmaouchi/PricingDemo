@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { openIssueTitled, openWatchIssueOf, redMainIssueTitle, redMainRequests, watchIssueTitle, watchReportRequests } from "../src/watchReport.ts";
+import { readFileSync } from "node:fs";
+import {
+  mainRunsOf,
+  openIssueTitled,
+  openWatchIssueOf,
+  redMainIssueTitle,
+  redMainRuns,
+  requestsFollowing,
+  watchIssueTitle,
+  watchReportRequests,
+  weeklyRunIssueTitle,
+  weeklySchedule,
+} from "../src/watchReport.ts";
 
 const runUrl = "https://github.example/runs/7";
 
@@ -47,16 +59,16 @@ describe("red main", () => {
   const run = "https://github.com/o/r/actions/runs/1";
 
   it("opens one issue when main turns red, comments while it stays red, and closes it once green", () => {
-    const [opened] = redMainRequests(false, undefined, run, "abc123");
+    const [opened] = requestsFollowing(redMainRuns(run, "abc123"), false, undefined);
     assert.equal(opened?.path, "issues");
     assert.equal(opened?.body.title, redMainIssueTitle);
     assert.match(opened?.body.body ?? "", /failed at abc123/);
-    assert.deepEqual(redMainRequests(false, 7, run, "def456"), [{ method: "POST", path: "issues/7/comments", body: { body: `Still red at def456: ${run}` } }]);
-    assert.deepEqual(redMainRequests(true, 7, run, "0a1b2c"), [
+    assert.deepEqual(requestsFollowing(redMainRuns(run, "def456"), false, 7), [{ method: "POST", path: "issues/7/comments", body: { body: `Still red at def456: ${run}` } }]);
+    assert.deepEqual(requestsFollowing(redMainRuns(run, "0a1b2c"), true, 7), [
       { method: "POST", path: "issues/7/comments", body: { body: `main is green again at 0a1b2c: ${run}` } },
       { method: "PATCH", path: "issues/7", body: { state: "closed" } },
     ]);
-    assert.deepEqual(redMainRequests(true, undefined, run, "0a1b2c"), []);
+    assert.deepEqual(requestsFollowing(redMainRuns(run, "0a1b2c"), true, undefined), []);
   });
 
   it("finds the open issue by its title, never a pull request", () => {
@@ -65,3 +77,31 @@ describe("red main", () => {
   });
 });
 
+describe("weekly run", () => {
+  const run = "https://github.com/o/r/actions/runs/2";
+
+  it("keeps an issue of its own, which a green push or a green night never closes", () => {
+    const weekly = mainRunsOf(weeklySchedule, run, "abc123");
+    const [opened] = requestsFollowing(weekly, false, undefined);
+
+    assert.equal(opened?.body.title, weeklyRunIssueTitle);
+    assert.match(opened?.body.body ?? "", /weekly run of main failed at abc123: https:.*\n\n.*a year ahead/);
+    for (const other of ["", "0 2 * * 0,2-6"]) {
+      assert.equal(mainRunsOf(other, run, "abc123").title, redMainIssueTitle);
+    }
+    assert.deepEqual(
+      requestsFollowing(weekly, true, 9).map((request) => [request.method, request.path]),
+      [
+        ["POST", "issues/9/comments"],
+        ["PATCH", "issues/9"],
+      ],
+    );
+  });
+
+  it("is recognised by the schedule the workflow really runs it on", () => {
+    const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
+
+    assert.ok(workflow.includes(`- cron: "${weeklySchedule}"`));
+    assert.match(workflow, /SCHEDULE: \$\{\{ github\.event\.schedule \}\}\n\s+run: node ci\/cli\/redMainCommand\.ts/);
+  });
+});

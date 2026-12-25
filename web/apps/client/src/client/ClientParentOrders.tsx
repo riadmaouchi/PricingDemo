@@ -1,3 +1,4 @@
+import { describeExpiry } from "@pricing/desk-kit/chains/expiryCalendar";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { useClientQuoteRequests } from "@pricing/desk-kit/quotes/clientQuoteRequests";
 import type { ParentOrderMessage } from "@pricing/desk-kit/wire/deskWire.generated";
@@ -25,7 +26,7 @@ function ParentOrderLine({ order }: Readonly<{ order: ParentOrderMessage }>) {
           side: t(order.Side === "Buy" ? "client.parentOrders.buy" : "client.parentOrders.sell"),
           quantity: amount(order.Quantity),
           underlying: order.UnderlyingSymbol,
-          expiry: formatters.expiry.format(new Date(`${order.ExpiryDate}T08:00:00Z`)),
+          expiry: describeExpiry(order.ExpiryDate, formatters.expiry),
           strike: formatters.strike.format(Number(order.Strike)),
           right: order.Right,
         })}

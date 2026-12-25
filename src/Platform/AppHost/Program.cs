@@ -110,7 +110,7 @@ var feeder = builder.AddDotnetProject("market-data-feeder", "../../MarketData/Ma
     .WithMessagingTransport(messagingTransport);
 if (isMarketSimulated)
 {
-    feeder.WithEnvironment("MarketData__Sources__0", "Simulated");
+    feeder.WithEnvironment("MarketData__Sources__0", "Simulated").WithEnvironment("MarketData__Symbols__2", "SPX");
 }
 
 var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricing.Silo/Pricing.Silo.csproj")

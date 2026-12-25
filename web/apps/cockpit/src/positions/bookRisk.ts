@@ -42,7 +42,7 @@ export type BookExpiry = {
 export function bookExpiriesOf(positions: readonly DeskPosition[], nowUnixMilliseconds: number): BookExpiry[] {
   const byExpiry = new Map<string, BookExpiry>();
   for (const position of positions) {
-    const countdown = expiryCountdownOf(position.expiryDate, nowUnixMilliseconds);
+    const countdown = expiryCountdownOf(position.underlyingSymbol, position.expiryDate, nowUnixMilliseconds);
     if (position.netQuantity === 0 || countdown.kind === "expired") {
       continue;
     }

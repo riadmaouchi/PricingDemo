@@ -1,9 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using Duende.AccessTokenManagement;
 using Instruments.Contracts.Grpc;
 using InternalServices;
 using MarketData.Adapters.FeedSharing;
 using MarketData.Adapters.Publishing;
 using MarketData.Adapters.Sources;
+using MarketData.Adapters.Sources.Alpaca;
 using MarketData.Adapters.Sources.OptionQuotes;
 using MarketData.Adapters.Sources.Venues;
 using MarketData.Contracts;
@@ -62,11 +64,11 @@ public static class MarketDataAdaptersHostBuilderExtensions
             var delivery = builder.Configuration.GetSection("MarketData:OptionQuotes").Get<OptionQuoteSourceOptions>()?.Delivery ?? OptionQuoteDelivery.RealTime;
             if (delivery == OptionQuoteDelivery.RealTime)
             {
-                builder.Services.AddSingleton<IOptionQuoteSource, DeribitOptionTickerSource>();
+                builder.Services.AddSingleton<IOptionQuoteSource>(FollowingCrypto<DeribitOptionTickerSource>);
             }
             else
             {
-                builder.Services.AddSingleton<IOptionQuoteSource, DeribitOptionQuoteSource>();
+                builder.Services.AddSingleton<IOptionQuoteSource>(FollowingCrypto<DeribitOptionQuoteSource>);
             }
         }
 
@@ -75,21 +77,56 @@ public static class MarketDataAdaptersHostBuilderExtensions
         {
             foreach (var optionVenue in OptionTickerStreamsOf(configuredSources))
             {
-                builder.Services.AddSingleton<IOptionQuoteSource>(provider => ActivatorUtilities.CreateInstance<StreamingOptionQuoteSource>(provider, optionVenue));
+                builder.Services.AddSingleton<IOptionQuoteSource>(provider => ActivatorUtilities.CreateInstance<StreamingOptionQuoteSource>(provider, optionVenue, CryptoUnderlyingsOf(provider)));
             }
         }
         else
         {
             foreach (var optionVenue in OptionQuoteSnapshotsOf(configuredSources))
             {
-                builder.Services.AddSingleton<IOptionQuoteSource>(provider => ActivatorUtilities.CreateInstance<PollingOptionQuoteSource>(provider, optionVenue));
+                builder.Services.AddSingleton<IOptionQuoteSource>(provider => ActivatorUtilities.CreateInstance<PollingOptionQuoteSource>(provider, optionVenue, CryptoUnderlyingsOf(provider)));
             }
+        }
+
+        if (!configuredSources.Contains(nameof(UnderlyingPriceSourceKind.Simulated), StringComparer.OrdinalIgnoreCase))
+        {
+            builder.AddAlpacaIndexOptions();
         }
 
         builder.Services.AddSingleton<IOptionChainQuotesPublisher, MessagingOptionChainQuotesPublisher>();
         builder.Services.AddSingleton<RelayOptionChainQuotes>();
         return builder;
     }
+
+    private static void AddAlpacaIndexOptions(this IHostApplicationBuilder builder)
+    {
+        var section = builder.Configuration.GetSection(AlpacaOptions.SectionName);
+        if (section.Get<AlpacaOptions>() is not { HasKey: true } alpaca)
+        {
+            return;
+        }
+
+        builder.Services.Configure<AlpacaOptions>(section);
+        builder.Services.PostConfigure<MarketDataUnderlyingsOptions>(underlyings => underlyings.Symbols = [.. underlyings.EffectiveSymbols.Union(AlpacaOptionChains.Underlyings)]);
+        builder.Services.AddHttpClient(AlpacaOptionChains.VenueName, client =>
+        {
+            client.BaseAddress = alpaca.BaseAddress;
+            client.DefaultRequestHeaders.Add("APCA-API-KEY-ID", alpaca.ApiKeyId);
+            client.DefaultRequestHeaders.Add("APCA-API-SECRET-KEY", alpaca.ApiSecretKey);
+        }).RedactLoggedHeaders(["APCA-API-KEY-ID", "APCA-API-SECRET-KEY"]);
+        builder.Services.AddSingleton<IUnderlyingPriceSource>(provider =>
+            ActivatorUtilities.CreateInstance<AlpacaIndexPriceSource>(provider, UnderlyingsTradedOnVenue.Alpaca(provider.GetRequiredService<IRelayedUnderlyings>())));
+        builder.Services.AddSingleton<IOptionQuoteSource>(provider => ActivatorUtilities.CreateInstance<PollingOptionQuoteSource>(
+            provider,
+            ActivatorUtilities.CreateInstance<AlpacaOptionQuoteSnapshot>(provider),
+            UnderlyingsTradedOnVenue.Alpaca(provider.GetRequiredService<IRelayedUnderlyings>())));
+    }
+
+    private static UnderlyingsTradedOnVenue CryptoUnderlyingsOf(IServiceProvider provider) =>
+        UnderlyingsTradedOnVenue.Crypto(provider.GetRequiredService<IRelayedUnderlyings>());
+
+    private static TSource FollowingCrypto<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TSource>(IServiceProvider provider) =>
+        ActivatorUtilities.CreateInstance<TSource>(provider, CryptoUnderlyingsOf(provider));
 
     public const string FeedClaimsConnectionName = "market-data-claims";
     private static readonly ClientCredentialsClientName FeederServiceClientName = ClientCredentialsClientName.Parse("market-data-feeder");
@@ -171,8 +208,8 @@ public static class MarketDataAdaptersHostBuilderExtensions
             default:
                 services.AddSingleton<IUnderlyingPriceSource>(provider =>
                     provider.GetRequiredService<IOptions<VenueStreamingOptions>>().Value.Delivery == VenuePriceDelivery.RealTime
-                        ? ActivatorUtilities.CreateInstance<StreamingVenuePriceSource>(provider, CreateVenuePriceStream(sourceKind))
-                        : ActivatorUtilities.CreateInstance<PollingVenuePriceSource>(provider, CreateVenuePriceReader(sourceKind)));
+                        ? ActivatorUtilities.CreateInstance<StreamingVenuePriceSource>(provider, CreateVenuePriceStream(sourceKind), CryptoUnderlyingsOf(provider))
+                        : ActivatorUtilities.CreateInstance<PollingVenuePriceSource>(provider, CreateVenuePriceReader(sourceKind), CryptoUnderlyingsOf(provider)));
                 break;
         }
     }

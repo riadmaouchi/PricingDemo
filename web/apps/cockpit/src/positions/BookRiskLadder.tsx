@@ -1,3 +1,4 @@
+import { describeExpiry } from "@pricing/desk-kit/chains/expiryCalendar";
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
 import { type ChainSelection, useOptionChainStream } from "@pricing/desk-kit/chains/useOptionChainStream";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
@@ -95,7 +96,7 @@ export function BookRiskLadder({ underlyingSymbol, positions, now }: Readonly<Bo
               <th scope="col">{t("positions.ladder.spotMove")}</th>
               {ladder.expiries.map((expiry) => (
                 <th key={expiry} scope="col">
-                  {formatters.expiry.format(new Date(`${expiry}T08:00:00Z`))}
+                  {describeExpiry(expiry, formatters.expiry)}
                 </th>
               ))}
               <th scope="col">{t("positions.ladder.book")}</th>

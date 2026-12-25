@@ -45,6 +45,15 @@ public sealed class SimulatedUnderlyingPriceSourceTests
     }
 
     [Fact]
+    public async Task An_index_is_quoted_from_the_open_of_its_exchange()
+    {
+        var open = new DateTimeOffset(2026, 12, 22, 14, 30, 0, TimeSpan.Zero);
+
+        (await QuotesOfAsync(open.AddSeconds(-30), 40)).ShouldNotContain(quote => quote.UnderlyingSymbol == "SPX");
+        (await QuotesOfAsync(open, 2)).ShouldContain(quote => quote.UnderlyingSymbol == "SPX" && quote.QuotedAt == open + Interval);
+    }
+
+    [Fact]
     public void Each_simulated_underlying_follows_its_own_path_on_the_quote_interval()
     {
         var options = new SimulatedPriceSourceOptions { RandomSeed = 7, QuoteInterval = TimeSpan.FromMilliseconds(100) };

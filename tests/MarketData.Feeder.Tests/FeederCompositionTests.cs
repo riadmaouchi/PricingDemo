@@ -1,4 +1,5 @@
 using MarketData.Adapters;
+using MarketData.Adapters.Sources.Alpaca;
 using MarketData.Adapters.Sources.OptionQuotes;
 using MarketData.Entities;
 using MarketData.UseCases;
@@ -14,7 +15,7 @@ namespace MarketData.Feeder.Tests;
 
 public sealed class FeederCompositionTests
 {
-    private sealed class FeederWithoutBackgroundWork(string optionQuoteDelivery = "RealTime", bool sharesFeeds = false, int replicaOrdinal = 0, bool forwardsAcrossTheLink = false, string? firstSource = null) : WebApplicationFactory<Program>
+    private sealed class FeederWithoutBackgroundWork(string optionQuoteDelivery = "RealTime", bool sharesFeeds = false, int replicaOrdinal = 0, bool forwardsAcrossTheLink = false, string? firstSource = null, bool hasAlpacaKey = false) : WebApplicationFactory<Program>
     {
         public IReadOnlyList<ServiceDescriptor> HostedServices { get; private set; } = [];
 
@@ -34,6 +35,12 @@ public sealed class FeederCompositionTests
             if (firstSource is not null)
             {
                 builder.UseSetting("MarketData:Sources:0", firstSource);
+            }
+
+            if (hasAlpacaKey)
+            {
+                builder.UseSetting("MarketData:Alpaca:ApiKeyId", "composition-key");
+                builder.UseSetting("MarketData:Alpaca:ApiSecretKey", "composition-secret");
             }
 
             builder.UseSetting("MarketData:OptionQuotes:Delivery", optionQuoteDelivery);
@@ -62,6 +69,29 @@ public sealed class FeederCompositionTests
     public void A_simulated_market_runs_alone_even_when_the_configuration_only_replaces_the_first_source()
     {
         using var feeder = new FeederWithoutBackgroundWork(firstSource: "Simulated");
+
+        feeder.Services.GetServices<IOptionQuoteSource>().Select(source => source.Venue).ShouldBe(["simulated"]);
+        feeder.Services.GetServices<IUnderlyingPriceSource>().Count().ShouldBe(1);
+    }
+
+    [Fact]
+    public void An_alpaca_key_adds_the_index_options_and_the_index_to_the_live_market()
+    {
+        using var withoutKey = new FeederWithoutBackgroundWork();
+        using var feeder = new FeederWithoutBackgroundWork(hasAlpacaKey: true);
+
+        feeder.Services.GetServices<IOptionQuoteSource>().Select(source => source.Venue).ShouldBe(["deribit", "binance", "bybit", "okx", "alpaca"], ignoreOrder: true);
+        feeder.Services.GetServices<IUnderlyingPriceSource>().OfType<AlpacaIndexPriceSource>().ShouldHaveSingleItem();
+        feeder.Services.GetRequiredService<IRelayedUnderlyings>().CurrentSpotUnderlyings().ShouldBe([.. withoutKey.Services.GetRequiredService<IRelayedUnderlyings>().CurrentSpotUnderlyings(), "SPX"]);
+        var client = feeder.Services.GetRequiredService<IHttpClientFactory>().CreateClient("alpaca");
+        client.DefaultRequestHeaders.GetValues("APCA-API-KEY-ID").ShouldBe(["composition-key"]);
+        client.DefaultRequestHeaders.GetValues("APCA-API-SECRET-KEY").ShouldBe(["composition-secret"]);
+    }
+
+    [Fact]
+    public void A_simulated_market_never_reads_alpaca_even_with_a_key()
+    {
+        using var feeder = new FeederWithoutBackgroundWork(firstSource: "Simulated", hasAlpacaKey: true);
 
         feeder.Services.GetServices<IOptionQuoteSource>().Select(source => source.Venue).ShouldBe(["simulated"]);
         feeder.Services.GetServices<IUnderlyingPriceSource>().Count().ShouldBe(1);

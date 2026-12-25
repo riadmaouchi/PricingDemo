@@ -972,6 +972,15 @@
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )"
         }
       },
+      "instruments.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )",
+          "Messaging": "[1.0.0, )",
+          "NodaTime": "[3.3.7, )"
+        }
+      },
       "internalservices": {
         "type": "Project",
         "dependencies": {
@@ -1052,6 +1061,12 @@
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "10.0.13",
           "Microsoft.IdentityModel.Protocols.OpenIdConnect": "[8.19.2, 9.0.0)"
         }
+      },
+      "Google.Protobuf": {
+        "type": "CentralTransitive",
+        "requested": "[3.37.0, )",
+        "resolved": "3.37.0",
+        "contentHash": "qyfUWUvKx/W+0PKypLFdM664RTkI8fCQPh3+35UsNTCVMstyhBJMmARhH1SsDLiE0tkovexp10QX6wYIPHarSA=="
       },
       "Grpc.Core.Api": {
         "type": "CentralTransitive",
@@ -1328,6 +1343,12 @@
         "dependencies": {
           "ModelContextProtocol": "[2.4.1]"
         }
+      },
+      "NodaTime": {
+        "type": "CentralTransitive",
+        "requested": "[3.3.7, )",
+        "resolved": "3.3.7",
+        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
       },
       "OpenTelemetry.Exporter.OpenTelemetryProtocol": {
         "type": "CentralTransitive",

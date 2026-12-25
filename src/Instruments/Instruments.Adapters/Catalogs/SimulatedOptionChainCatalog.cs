@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using Instruments.Contracts.Products;
 using Instruments.Entities;
 using Instruments.UseCases;
 using Microsoft.Extensions.Options;
@@ -23,6 +24,7 @@ public sealed class SimulatedOptionCatalogOptions
     [
         new() { Symbol = "BTC", ReferencePrice = 60_000m, StrikeStep = 1_000m },
         new() { Symbol = "ETH", ReferencePrice = 3_000m, StrikeStep = 50m },
+        new() { Symbol = "SPX", ReferencePrice = 6_800m, StrikeStep = 100m },
     ];
 
     public bool Enabled { get; set; }
@@ -53,7 +55,8 @@ public sealed class SimulatedOptionChainCatalog(IOptions<SimulatedOptionCatalogO
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
         foreach (var underlying in catalog.EffectiveUnderlyings)
         {
-            foreach (var expiry in ExpiriesAfter(today, catalog.WeeklyExpiries, catalog.MonthlyExpiries))
+            var product = OptionProducts.Of(underlying.Symbol);
+            foreach (var expiry in ExpiriesAfter(today, catalog.WeeklyExpiries, catalog.MonthlyExpiries).Select(product.LastTradingDayUpTo).Distinct())
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 yield return ChainOf(underlying, expiry, catalog);

@@ -38,8 +38,8 @@ function card(position: MarkedLine, actions: { onClose?: () => void; onRoll?: ()
 
 describe("position card of a client", () => {
   it("counts the days left to 08:00 UTC of the expiry, none once it passed", () => {
-    expect(daysLeftOf("2026-12-25", now)).toBe(5);
-    expect(daysLeftOf("2026-12-20", now)).toBeNull();
+    expect(daysLeftOf("BTC", "2026-12-25", now)).toBe(5);
+    expect(daysLeftOf("BTC", "2026-12-20", now)).toBeNull();
   });
 
   it("names the option, tells the days left and shows a short position with its mark, value and delta", () => {

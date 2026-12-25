@@ -1,5 +1,4 @@
 import { ExpiryStrip } from "@pricing/desk-kit/chains/ExpiryStrip";
-import { lastExpiredDateAt } from "@pricing/desk-kit/chains/expiryCalendar";
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
 import { useChainInTheAddress } from "@pricing/desk-kit/chains/useChainInTheAddress";
 import {
@@ -27,7 +26,7 @@ import { Redirect, useLocation } from "wouter";
 import { useAssistantStatus } from "../assistant/useAssistantStatus";
 import { ChainTopLineContext } from "../chains/chainTopLine";
 import { FavouriteTabs } from "../chains/FavouriteTabs";
-import { isFavourite, useFavouriteChains } from "../chains/favouriteChains";
+import { isFavourite, startOfTheHourAt, useFavouriteChains } from "../chains/favouriteChains";
 import { OptionChainBoard } from "../chains/OptionChainBoard";
 import { useFavouriteSpots } from "../chains/useFavouriteSpots";
 import type { NoteOfExpiry } from "../news/ExpiryEvents";
@@ -153,7 +152,7 @@ export function DeskShell({
   const streamedSelection = selection.expiryDate ? selection : null;
   const { board, status } = useOptionChainStream(streamedSelection);
   const now = useNow(1_000);
-  const { favourites, toggle: toggleFavourite } = useFavouriteChains(lastExpiredDateAt(now));
+  const { favourites, toggle: toggleFavourite } = useFavouriteChains(startOfTheHourAt(now));
   const favouriteSpots = useFavouriteSpots(favourites);
   const openChain = useCallback(
     (chain: ChainSelection) => {
@@ -276,7 +275,7 @@ export function DeskShell({
                 />
                 {arrangesPanels ? (
                   <Suspense fallback={expiryStripWith()}>
-                    <ExpiryEvents>{expiryStripWith}</ExpiryEvents>
+                    <ExpiryEvents underlyingSymbol={selection.underlyingSymbol}>{expiryStripWith}</ExpiryEvents>
                   </Suspense>
                 ) : (
                   expiryStripWith()

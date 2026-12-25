@@ -1,3 +1,4 @@
+import { expiresAt } from "@pricing/desk-kit/chains/expiryCalendar";
 import { invokeOnOptionChainHub, optionChainConnection } from "@pricing/desk-kit/chains/optionChainHub";
 import type * as Wire from "@pricing/desk-kit/wire/deskWire.generated";
 
@@ -43,18 +44,19 @@ export function termCurveOf(
 const millisecondsPerYear = daysPerYear * 24 * 60 * 60 * 1000;
 const halfADayInYears = 0.5 / daysPerYear;
 
-export function yearsToExpiryOf(expiryDate: string, atUnixMilliseconds: number): number {
-  return (Date.parse(`${expiryDate}T08:00:00Z`) - atUnixMilliseconds) / millisecondsPerYear;
+export function yearsToExpiryOf(underlyingSymbol: string, expiryDate: string, atUnixMilliseconds: number): number {
+  return (expiresAt(underlyingSymbol, expiryDate) - atUnixMilliseconds) / millisecondsPerYear;
 }
 
 export function expiryOfTermPoint(
+  underlyingSymbol: string,
   yearsToExpiry: number,
   comparedAtUnixMilliseconds: number,
   expiries: readonly string[],
 ): string | null {
   let nearest: { expiryDate: string; gap: number } | null = null;
   for (const expiryDate of expiries) {
-    const gap = Math.abs(yearsToExpiryOf(expiryDate, comparedAtUnixMilliseconds) - yearsToExpiry);
+    const gap = Math.abs(yearsToExpiryOf(underlyingSymbol, expiryDate, comparedAtUnixMilliseconds) - yearsToExpiry);
     if (gap <= halfADayInYears && (nearest === null || gap < nearest.gap)) {
       nearest = { expiryDate, gap };
     }

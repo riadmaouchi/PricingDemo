@@ -7,8 +7,11 @@
 **Decision.**
 - **The expiry time belongs to the product**, not to the chain nor to the venue: `OptionProduct` holds a local time and a time zone, and gives the instant of any expiry date, listed or not. The forward curve and the unlisted options need dates that no venue lists.
 - **Instruments publishes it** in its contracts (`OptionProducts`). It is a fact about a market that changes about as often as code does, so it is code read in process and not a call: no pricing path waits for it, and it cannot be missing.
+- **A product may have a trading calendar** (`ITradingCalendar`): opening and closing times, holidays, and short days. `NewYorkStockExchangeCalendar` writes the rules of the exchange, checked against QuantLib up to 2059. An option expiring on a short day expires at the early close, 13:00 in New York.
+- **The simulated market trades the S&P 500** (`SPX`) next to BTC and ETH, only while New York is open, on expiries moved to the trading day before when a Friday is a holiday.
 - **An underlying nobody named is a crypto option**, 08:00 UTC, as before.
 - **Time zones come with NodaTime**, as in decision 0058: our images hold no time zone data.
+- **The desk and the client site read a table generated from the same code** (`optionProducts.generated.ts`, checked by `OptionProductsOfTheDeskTests`), as the messages of the gateway are. An expiry stays a date in every message.
 - **Each context reads it through a port of its own** (`IOptionExpirySchedule` in pricing, quoting and positions).
 
 **Consequences.**
@@ -16,5 +19,8 @@
 - Adding a product, or changing its hours, is a release of the services that use it. During a rollout two versions may disagree, which only matters for a product being added.
 - One product per underlying: S&P 500 options settled at the open (the monthly ones, at 09:30) are not covered. They need a product on the chain, not only on the underlying.
 - The desk exposure forgets a chain, the positions settle and the simulator quotes at the expiry time of the product. The delivery price still comes from Deribit, which knows nothing of an index: its positions stay open until a settlement price source exists.
-- Still at 08:00 UTC and to be moved next: the desk and the client site. The replay of recorded requests keeps 08:00, since it replays crypto options only.
-- Still to come before index options can be shown: opening hours and holidays, then the simulated S&P 500 itself.
+- The replay of recorded requests keeps 08:00, since it replays crypto options only.
+- Outside the session the simulated index sends no quote, so its spot goes stale and requests for stream are refused, as for any market gone silent. The desk does not say yet that the market is closed rather than broken.
+- The calendar knows the rules, not exceptional closures (a day of national mourning, a storm).
+- The desk knows the short days until the end of 2029; the table is generated again after that.
+- Simplified for now: one contract is one unit of the index (the real multiplier is 100), and options stop at 16:00, not at 16:15.

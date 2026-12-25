@@ -40,12 +40,14 @@ describe("term structure of the volatility", () => {
     const comparedAt = Date.parse("2026-12-22T10:00:00Z");
     const expiries = ["2026-12-25", "2026-12-26", "2027-01-01"];
 
-    expect(expiryOfTermPoint(yearsToExpiryOf("2026-12-26", comparedAt), comparedAt, expiries)).toBe("2026-12-26");
-    expect(expiryOfTermPoint(yearsToExpiryOf("2027-01-01", comparedAt) + 0.4 / 365, comparedAt, expiries)).toBe(
-      "2027-01-01",
+    expect(expiryOfTermPoint("BTC", yearsToExpiryOf("BTC", "2026-12-26", comparedAt), comparedAt, expiries)).toBe(
+      "2026-12-26",
     );
-    expect(expiryOfTermPoint(yearsToExpiryOf("2026-12-29", comparedAt), comparedAt, expiries)).toBeNull();
-    expect(expiryOfTermPoint(0.1, comparedAt, [])).toBeNull();
+    expect(
+      expiryOfTermPoint("BTC", yearsToExpiryOf("BTC", "2027-01-01", comparedAt) + 0.4 / 365, comparedAt, expiries),
+    ).toBe("2027-01-01");
+    expect(expiryOfTermPoint("BTC", yearsToExpiryOf("BTC", "2026-12-29", comparedAt), comparedAt, expiries)).toBeNull();
+    expect(expiryOfTermPoint("BTC", 0.1, comparedAt, [])).toBeNull();
   });
 
   it("puts the desk at-the-money volatility at the market one shifted by the desk marks in points", () => {

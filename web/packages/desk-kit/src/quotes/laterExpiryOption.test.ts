@@ -14,14 +14,16 @@ describe("the far leg of a calendar", () => {
   const beforeChristmas = Date.UTC(2026, 11, 20);
 
   it("is at the first expiry after the clicked one that still trades", () => {
-    expect(laterExpiryOf(["2027-03-26", "2026-12-25", "2027-01-29", "2026-12-04"], "2026-12-25", beforeChristmas)).toBe(
-      "2027-01-29",
-    );
+    expect(
+      laterExpiryOf("BTC", ["2027-03-26", "2026-12-25", "2027-01-29", "2026-12-04"], "2026-12-25", beforeChristmas),
+    ).toBe("2027-01-29");
   });
 
   it("skips a later expiry whose trading is over and is missing after the last expiry", () => {
-    expect(laterExpiryOf(["2026-12-21", "2027-01-29"], "2026-12-18", Date.UTC(2026, 11, 21, 9))).toBe("2027-01-29");
-    expect(laterExpiryOf(["2026-12-25"], "2026-12-25", beforeChristmas)).toBeNull();
+    expect(laterExpiryOf("BTC", ["2026-12-21", "2027-01-29"], "2026-12-18", Date.UTC(2026, 11, 21, 9))).toBe(
+      "2027-01-29",
+    );
+    expect(laterExpiryOf("BTC", ["2026-12-25"], "2026-12-25", beforeChristmas)).toBeNull();
   });
 
   it("is the same strike and right on the later chain", () => {

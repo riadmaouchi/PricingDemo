@@ -17,6 +17,7 @@ open = "5"
 url = "2.5"
 tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["rustls-tls", "zip"] }
 serde_json = "1"
+tauri-plugin-window-state = "2.5.1"
 
 [lints]
 workspace = true

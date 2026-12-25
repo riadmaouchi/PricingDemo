@@ -54,15 +54,15 @@ public sealed class AlpacaIndexOptionsTests
     public async Task Every_page_of_an_expiry_is_read_with_the_times_of_the_venue_and_empty_sides_left_out()
     {
         var venue = new AnsweringVenue(uri => (HttpStatusCode.OK, uri.Query.Contains("page_token", StringComparison.Ordinal)
-            ? PageOf(null, Snapshot("SPXW261231P07405500", 0, 33.95m), Snapshot("SPX261231P07405000", 1, 2), Snapshot("SPXW261231X07405000", 1, 2))
-            : PageOf("next=", Snapshot("SPXW261231C07300000", 33.65m, 33.95m), "\"SPXW261231C07305000\":{}")));
+            ? PageOf(null, Snapshot("SPXW261231P07425000", 0, 33.95m), Snapshot("SPX261231P07405000", 1, 2), Snapshot("SPXW261231X07405000", 1, 2))
+            : PageOf("next=", Snapshot("SPXW261231C07305000", 1, 2), Snapshot("SPXW261231C07300000", 33.65m, 33.95m), "\"SPXW261231C07350000\":{}")));
 
         var quotes = await SnapshotOf(1).ReadAsync(venue.CreateClient("alpaca"), ["SPX"], InSession, TestContext.Current.CancellationToken);
 
         quotes.Select(quote => quote.Quote).ShouldBe(
         [
             new ListedOptionQuote("SPXW261231C07300000", 7_300m, QuotedOptionRight.Call, 33.65m, 33.95m, null, null, 3, 7, QuotedAt),
-            new ListedOptionQuote("SPXW261231P07405500", 7_405.5m, QuotedOptionRight.Put, null, 33.95m, null, null, null, 7, QuotedAt),
+            new ListedOptionQuote("SPXW261231P07425000", 7_425m, QuotedOptionRight.Put, null, 33.95m, null, null, null, 7, QuotedAt),
         ]);
         quotes.ShouldAllBe(quote => quote.UnderlyingSymbol == "SPX" && quote.Venue == "alpaca" && quote.ExpiryDate == new DateOnly(2026, 12, 31) && quote.QuotedAt == QuotedAt);
         venue.Asked.ShouldBe(

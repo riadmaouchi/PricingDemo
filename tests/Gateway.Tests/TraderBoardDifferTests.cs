@@ -54,7 +54,7 @@ public sealed class TraderBoardDifferTests
         var snapshot = differ.DescribeForTrader(first);
         var delta = differ.DescribeForTrader(UpdateWith(2, 3_000, 2_800, callBidVenue: 0).ToBoard(first.Composition));
 
-        snapshot.VenueNames.ShouldBe(["deribit", "binance", "bybit", "okx"]);
+        snapshot.VenueNames.ShouldBe(["deribit", "binance", "bybit", "okx", "alpaca"]);
         snapshot.MeasureNamed("BidVenue")[0].ShouldBe(2);
         double.IsNaN(snapshot.MeasureNamed("BidVenue")[1]).ShouldBeTrue();
         snapshot.MeasureNamed("AskVenue")[0].ShouldBe(3);

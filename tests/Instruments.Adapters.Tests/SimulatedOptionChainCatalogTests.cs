@@ -108,5 +108,32 @@ public sealed class SimulatedOptionChainCatalogTests
 
         services.GetServices<IOptionChainCatalog>().Select(catalog => catalog.VenueName).ShouldBe(venues);
     }
+
+    [Theory]
+    [InlineData("true", "secret", new[] { "simulated" })]
+    [InlineData("false", "secret", new[] { "deribit", "okx", "bybit", "binance", "alpaca" })]
+    [InlineData("false", "", new[] { "deribit", "okx", "bybit", "binance" })]
+    public void Index_options_are_listed_once_both_parts_of_the_alpaca_key_are_given_and_never_next_to_the_simulated_venue(string simulated, string secret, string[] venues)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            [$"{SimulatedOptionCatalogOptions.SectionName}:Enabled"] = simulated,
+            [$"{AlpacaCatalogOptions.SectionName}:ApiKeyId"] = "key",
+            [$"{AlpacaCatalogOptions.SectionName}:ApiSecretKey"] = secret,
+        }).Build();
+        using var services = new ServiceCollection()
+            .AddSingleton<TimeProvider>(new FixedTime(DateTimeOffset.UnixEpoch))
+            .AddSingleton<OpenFeature.IFeatureClient>(OpenFeature.Api.Instance.GetClient())
+            .AddOptionChainCatalogs(configuration)
+            .BuildServiceProvider();
+
+        services.GetServices<IOptionChainCatalog>().Select(catalog => catalog.VenueName).ShouldBe(venues);
+        if (venues.Contains("alpaca"))
+        {
+            var client = services.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(AlpacaOptionChainCatalog));
+            client.DefaultRequestHeaders.GetValues("APCA-API-KEY-ID").ShouldBe(["key"]);
+            client.DefaultRequestHeaders.GetValues("APCA-API-SECRET-KEY").ShouldBe(["secret"]);
+        }
+    }
 }
 

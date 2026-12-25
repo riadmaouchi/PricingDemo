@@ -172,6 +172,19 @@ Where the key goes, never in a file of the repository:
   `marketNews.fredKeySecret` names another secret, which holds the key under `api-key`.
 - **Azure**: in the Key Vault ([guide](azure-setup.md#5-fill-the-key-vault)), under the name given by `FRED_KEY_VAULT_SECRET`.
 
+The same key gives the pricing parameters the VIX and the 3-month Treasury rate (`MarketSources:Fred:ApiKey` of `PricingParameters.Api`). Without it the rate is read from the public page of FRED and the S&P 500 has no calibrated volatility. Aspire passes the key to both services.
+
+## Index options from Alpaca
+
+Real S&P 500 options for the personal use of the key's owner ([decision 0061](decisions/0061-index-options-are-read-from-alpaca-for-personal-use.md)). Off without a key and on a simulated market. Under Aspire the two secrets reach the feeder and the instruments service; the Helm chart does not carry them.
+
+| Key | Default | Effect |
+|---|---|---|
+| `MarketData:Alpaca:ApiKeyId`, `MarketData:Alpaca:ApiSecretKey` | none | Key of an Alpaca paper account; user secrets of `src/Platform/AppHost` |
+| `MarketData:Alpaca:IndexPollingInterval` | `00:00:02` | How often the level of the index is read |
+| `MarketData:Alpaca:OptionPollingInterval` | `00:00:15` | How often the option quotes are read |
+| `Catalogs:Alpaca:ApiKeyId`, `Catalogs:Alpaca:ApiSecretKey` | none | The same key, for the listing of the contracts by `Instruments.Api` |
+
 ## Trader agent
 
 The assistant of [decision 0033](decisions/0033-one-trader-agent-per-trader-in-our-own-host.md). Read by `TraderAgent.Api`, deployed only where the assistant is turned on ([below](#desk-assistant)).

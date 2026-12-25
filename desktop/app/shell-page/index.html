@@ -4,5 +4,19 @@
     <meta charset="utf-8" />
     <title>Pricing Desk</title>
   </head>
-  <body></body>
+  <body>
+    <h1>Which desk should this application open?</h1>
+    <p>The title of this window says what is missing or refused. Write the addresses of your desk in <code>settings.json</code>:</p>
+    <pre>{
+  "deskHost": "https://pricing.example.com",
+  "signInHost": "https://identity.pricing.example.com"
+}</pre>
+    <p>The file goes in the settings folder of the application:</p>
+    <ul>
+      <li>macOS: <code>~/Library/Application Support/dev.pricingdemo.desk/</code></li>
+      <li>Windows: <code>%APPDATA%\dev.pricingdemo.desk\</code></li>
+      <li>Linux: <code>~/.config/dev.pricingdemo.desk/</code></li>
+    </ul>
+    <p>Then close this window and open the application again.</p>
+  </body>
 </html>

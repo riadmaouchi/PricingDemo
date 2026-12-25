@@ -1,6 +1,7 @@
 suite: The request history service owns its database and is reached only by the gateway
 templates:
   - templates/deployments.yaml
+  - templates/services.yaml
   - templates/postgres.yaml
   - templates/database-migrations.yaml
   - templates/network-policies.yaml
@@ -19,6 +20,18 @@ tests:
               secretKeyRef:
                 name: RELEASE-NAME-request-history-db-runtime
                 key: connection-string
+  - it: serves the settled requests over gRPC on a port of its own, behind a headless service
+    template: templates/services.yaml
+    documentSelector:
+      path: metadata.name
+      value: request-history-api-grpc
+    asserts:
+      - equal:
+          path: spec.clusterIP
+          value: None
+      - equal:
+          path: spec.ports[0].port
+          value: 8081
   - it: gives the request history its own database cluster
     template: templates/postgres.yaml
     documentSelector:

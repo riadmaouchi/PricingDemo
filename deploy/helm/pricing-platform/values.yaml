@@ -459,6 +459,7 @@ services:
     repository: request-history-api
     replicas: 2
     httpPort: 8080
+    grpcPort: 8081
     migrateDatabase: true
     databaseSecret: requestHistoryConnectionSecretName
     migrationDatabaseSecret: requestHistoryMigrationSecretName

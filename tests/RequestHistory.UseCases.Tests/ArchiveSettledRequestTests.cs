@@ -67,6 +67,24 @@ public sealed class ArchiveSettledRequestTests
             [new ArchivedDecision(Now.AddMinutes(-2), "client-1", "Requested", "10"), new ArchivedDecision(Now, "client-1", "Cancelled", "")]);
 
     [Fact]
+    public async Task The_settled_requests_of_one_underlying_are_read_for_a_period_of_at_most_a_month()
+    {
+        var archive = new RequestArchiveForTests();
+        var request = Request();
+        await archive.ArchiveAsync(request, TestContext.Current.CancellationToken);
+        await archive.ArchiveAsync(Request() with { Legs = [request.Legs[0] with { UnderlyingSymbol = "ETH" }] }, TestContext.Current.CancellationToken);
+        await archive.ArchiveAsync(Request() with { SettledAt = Now.AddMinutes(1) }, TestContext.Current.CancellationToken);
+        var reading = new ReadSettledRequests(archive);
+
+        (await reading.OfUnderlyingBetween(" btc ", Now, Now.AddMinutes(1), TestContext.Current.CancellationToken)!.ToArrayAsync(TestContext.Current.CancellationToken))
+            .ShouldHaveSingleItem().ShouldBeSameAs(request);
+        reading.OfUnderlyingBetween("BTC", Now, Now + ReadSettledRequests.LongestPeriod, TestContext.Current.CancellationToken).ShouldNotBeNull();
+        reading.OfUnderlyingBetween("BTC", Now, Now + ReadSettledRequests.LongestPeriod + TimeSpan.FromTicks(1), TestContext.Current.CancellationToken).ShouldBeNull();
+        reading.OfUnderlyingBetween("BTC", Now, Now, TestContext.Current.CancellationToken).ShouldBeNull();
+        reading.OfUnderlyingBetween(" ", Now, Now.AddMinutes(1), TestContext.Current.CancellationToken).ShouldBeNull();
+    }
+
+    [Fact]
     public async Task A_settled_request_is_archived_once_however_often_it_is_delivered()
     {
         var archive = new RequestArchiveForTests();

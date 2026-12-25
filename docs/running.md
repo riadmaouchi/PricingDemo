@@ -298,6 +298,7 @@ The gateway serves a read-only MCP endpoint at `https://pricing.localtest.me:844
 | `POST` | `/v1/underlying-pricing-parameters/calibrations` | `pricing-parameters.write` |
 | `GET` | `/v1/positions` | `positions.read` |
 | `GET` | `/v1/requests` | `request-history.read` |
+| gRPC | `pricing.request_history.v1.RequestHistoryService/StreamSettledRequests` (the settled requests of one underlying over at most 31 days) | `request-history.read` |
 | `GET` | `/v1/economic-events`, `/v1/venue-announcements` | `market-news.read` |
 | `GET` | `/v1/requests/mine` (a client's own requests, without the desk's decisions) | `request-history.read-own` |
 

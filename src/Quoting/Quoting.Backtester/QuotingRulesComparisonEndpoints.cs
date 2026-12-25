@@ -61,14 +61,27 @@ public static class QuotingRulesComparisonEndpoints
 
     private static Dictionary<string, string[]> RefusalsOf(QuotingRulesComparisonRequest request, DateTimeOffset now)
     {
+        var refusals = RefusalsOfRules(request.UnderlyingSymbol, request.ClientReactionMilliseconds, TiersOf(request), request.Settings);
+        if (request.Before <= request.From || request.Before - request.From > LongestPeriod)
+        {
+            refusals["before"] = ["The period lasts at most a day and ends after it starts."];
+        }
+        else if (request.Before > now)
+        {
+            refusals["before"] = ["The period is over."];
+        }
+
+        return refusals;
+    }
+
+    internal static Dictionary<string, string[]> RefusalsOfRules(string? underlyingSymbol, int clientReactionMilliseconds, ClientTiers tiers, IReadOnlyList<QuotingRulesSettingRequest?>? settings)
+    {
         var refusals = new Dictionary<string, string[]>();
-        RefuseWhen(string.IsNullOrWhiteSpace(request.UnderlyingSymbol), "underlyingSymbol", "An underlying is required.");
-        RefuseWhen(request.Before <= request.From || request.Before - request.From > LongestPeriod, "before", "The period lasts at most a day and ends after it starts.");
-        RefuseWhen(request.Before > now, "before", "The period is over.");
-        RefuseWhen(request.ClientReactionMilliseconds is < 0 or > LongestReactionInMilliseconds, "clientReactionMilliseconds", $"clientReactionMilliseconds is between 0 and {LongestReactionInMilliseconds}.");
-        RefuseWhen(!TiersOf(request).IsValid, "clientTiers", "Each client has a tier with a name.");
-        RefuseWhen(request.Settings is not { Count: >= 1 and <= MostSettings }, "settings", $"Between 1 and {MostSettings} settings are compared.");
-        RefuseWhen(request.Settings?.Any(setting => !AreRules(setting)) == true, "settings", "Each setting has at least one rule, within the limits of the automatic pricing rules of the desk.");
+        RefuseWhen(string.IsNullOrWhiteSpace(underlyingSymbol), "underlyingSymbol", "An underlying is required.");
+        RefuseWhen(clientReactionMilliseconds is < 0 or > LongestReactionInMilliseconds, "clientReactionMilliseconds", $"clientReactionMilliseconds is between 0 and {LongestReactionInMilliseconds}.");
+        RefuseWhen(!tiers.IsValid, "clientTiers", "Each client has a tier with a name.");
+        RefuseWhen(settings is not { Count: >= 1 and <= MostSettings }, "settings", $"Between 1 and {MostSettings} settings are compared.");
+        RefuseWhen(settings?.Any(setting => !AreRules(setting)) == true, "settings", "Each setting has at least one rule, within the limits of the automatic pricing rules of the desk.");
         return refusals;
 
         void RefuseWhen(bool isRefused, string field, string reason)

@@ -22,6 +22,7 @@ public static class QuotingGrainsServiceCollectionExtensions
         services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         services.TryAddSingleton<IQuoteRequestJournalRetention, JournalsKeptForever>();
         services.TryAddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
+        services.TryAddSingleton<IContractMultipliers, ListedProductContractMultipliers>();
         services.AddMetrics();
         services.TryAddSingleton<QuotingMetrics>();
         services.TryAddSingleton<IHedgeVenue>(provider => new SimulatedHedgeVenue(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredKeyedService<TimeProvider>(MarketClock.Key)));

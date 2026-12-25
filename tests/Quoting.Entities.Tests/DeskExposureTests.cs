@@ -30,6 +30,17 @@ public sealed class DeskExposureTests
     }
 
     [Fact]
+    public void The_desk_carries_and_hedges_the_units_of_the_contracts_it_trades()
+    {
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", Call60, 3m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2), hedgesDelta: true) { ContractMultiplier = 100m };
+        stream.Reprice(new Dictionary<Guid, OptionPricingInputs> { [Call60.OptionId] = Valued(0.5, 6_000) }, Now);
+
+        stream.DeskGreeksOf(ClientSide.Buy)[0].ShouldBe(new ChainGreeks("BTC", Christmas, -9_000_000m, -18_000m));
+        stream.DeskGreeksOf(ClientSide.Sell)[0].ShouldBe(new ChainGreeks("BTC", Christmas, 9_000_000m, 18_000m));
+        stream.DeltaHedgeOf(ClientSide.Buy, 3m).ShouldBe(new PackageDeltaHedge("BTC", HedgeSide.Sell, 150m, 60_000m));
+    }
+
+    [Fact]
     public void A_spread_nets_its_legs_by_ratio_and_direction_and_a_calendar_keeps_each_expiry_apart()
     {
         var spread = QuotedStrategy.Of("Call spread", [new StrategyLeg(Call60, 1, ClientSide.Buy), new StrategyLeg(Call65, 2, ClientSide.Sell)]);

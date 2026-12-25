@@ -277,6 +277,8 @@ marketArchive:
   enabled: false
   schedule: "30 0 * * *"
   daysToCatchUp: 7
+  blobContainer: ""
+  azureClientId: ""
   storage: 20Gi
   storageClassName: ""
   resources:

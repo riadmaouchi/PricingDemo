@@ -6,5 +6,7 @@ public sealed class MarketArchiveOptions
 
     public string Directory { get; set; } = "";
 
+    public Uri? BlobContainer { get; set; }
+
     public int DaysToCatchUp { get; set; } = 7;
 }

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const binaryExtensions = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".woff", ".woff2", ".ttf", ".pdf", ".zip", ".tgz", ".gz"]);
+const binaryExtensions = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".icns", ".webp", ".woff", ".woff2", ".ttf", ".pdf", ".zip", ".tgz", ".gz"]);
 const directoriesNeverScanned = new Set([".git", "node_modules", "bin", "obj"]);
 
 export function isBinaryPath(path: string): boolean {

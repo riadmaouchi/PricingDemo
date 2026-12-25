@@ -3,6 +3,11 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@pricing/desk-kit": "*"
+    "@pricing/desk-kit": "*",
+    "@tauri-apps/api": "2.13.0"
+  },
+  "devDependencies": {
+    "@finos/fdc3-context": "3.0.1",
+    "@finos/fdc3-standard": "3.0.1"
   }
 }

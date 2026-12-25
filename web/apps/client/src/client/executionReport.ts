@@ -1,4 +1,5 @@
 import type { OwnRequest } from "./OwnTrades";
+import { tradedUnitsOf } from "./portfolio";
 
 export type ExecutionWindow = {
   days: number;
@@ -30,7 +31,7 @@ function savedPerPackageOf(request: OwnRequest): number | null {
 export function executionQualityOf(requests: readonly OwnRequest[], nowUnixMilliseconds: number): ExecutionWindow[] {
   const measured = requests.flatMap((request) => {
     const saved = request.outcome === "Traded" ? savedPerPackageOf(request) : null;
-    return saved === null ? [] : [{ saved, quantity: request.quantity, settledAt: Date.parse(request.settledAt) }];
+    return saved === null ? [] : [{ saved, units: tradedUnitsOf(request), settledAt: Date.parse(request.settledAt) }];
   });
   return executionWindowsInDays.map((days) => {
     const within = measured.filter(
@@ -40,7 +41,7 @@ export function executionQualityOf(requests: readonly OwnRequest[], nowUnixMilli
     return {
       days,
       trades: within.length,
-      savedAgainstMid: within.reduce((total, trade) => total + trade.saved * trade.quantity, 0),
+      savedAgainstMid: within.reduce((total, trade) => total + trade.saved * trade.units, 0),
       atOrBetterThanMid: within.length === 0 ? 0 : within.filter((trade) => trade.saved >= 0).length / within.length,
     };
   });

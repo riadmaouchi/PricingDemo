@@ -1,0 +1,15 @@
+.exploration-frame {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.exploration-frame iframe {
+  width: 100%;
+  height: 32rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.exploration-frame[data-state="opening"] iframe {
+  visibility: hidden;
+}

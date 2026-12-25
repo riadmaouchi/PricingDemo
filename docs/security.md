@@ -51,7 +51,9 @@ TLS at the edge (Gateway API, cert-manager, HTTPS redirect, HSTS), mutual TLS be
 
 ## Desk headers
 
-`web/nginx.conf` repeats in every location (nginx drops server-level `add_header` in a location that declares its own): Content Security Policy (`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `Permissions-Policy`. Dagger `web-security-headers` runs the image and checks them; Playwright fails on any CSP violation.
+`web/nginx.conf` repeats in every location (nginx drops server-level `add_header` in a location that declares its own): Content Security Policy (`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src https://explore.<host>; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, `Permissions-Policy`. Dagger `web-security-headers` runs the image and checks them; Playwright fails on any CSP violation.
+
+The free exploration (Perspective, decision 0063) needs `blob:` scripts and WebAssembly, so it is served on `explore.<host>`, a host without gateway nor session cookie, under a policy of its own: `connect-src 'self'`, `form-action 'none'`, framed by its own desk only. The desk frames that one host and nothing else, and the client site frames nothing.
 
 ## Supply chain
 

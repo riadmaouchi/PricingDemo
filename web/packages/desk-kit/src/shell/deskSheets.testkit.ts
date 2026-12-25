@@ -3,9 +3,12 @@ import { join } from "node:path";
 
 export const deskRoot = process.cwd();
 export const deskKitRoot = join(deskRoot, "packages", "desk-kit", "src");
-export const deskSourceRoots = ["packages/desk-kit/src", "apps/client/src", "apps/cockpit/src"].map((sources) =>
-  join(deskRoot, sources),
-);
+export const deskSourceRoots = [
+  "packages/desk-kit/src",
+  "apps/client/src",
+  "apps/cockpit/src",
+  "apps/exploration/src",
+].map((sources) => join(deskRoot, sources));
 
 export function deskStyleSheetsUnder(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

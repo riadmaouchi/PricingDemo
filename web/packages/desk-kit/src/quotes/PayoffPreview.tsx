@@ -16,18 +16,18 @@ const samples = 64;
 type PayoffPreviewProps = {
   legs: readonly PayoffLeg[];
   premiumPerPackage: number | null;
-  quantity: number;
+  units: number;
 };
 
-export function PayoffPreview({ legs, premiumPerPackage, quantity }: Readonly<PayoffPreviewProps>) {
+export function PayoffPreview({ legs, premiumPerPackage, units }: Readonly<PayoffPreviewProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const clipId = useId();
   const premium = premiumPerPackage ?? 0;
-  const summary = payoffSummaryOf(legs, premium, quantity);
+  const summary = payoffSummaryOf(legs, premium, units);
   const [from, to] = spotRangeOf(legs);
   const spots = Array.from({ length: samples + 1 }, (_, index) => from + ((to - from) * index) / samples);
-  const values = spots.map((spot) => payoffAtExpiry(legs, premium, quantity, spot));
+  const values = spots.map((spot) => payoffAtExpiry(legs, premium, units, spot));
   const [lowest, highest] = [Math.min(0, ...values), Math.max(0, ...values)];
   const span = highest - lowest || 1;
   const x = (spot: number) => ((spot - from) / (to - from)) * width;
@@ -63,7 +63,7 @@ export function PayoffPreview({ legs, premiumPerPackage, quantity }: Readonly<Pa
         <polyline points={line} className="payoff-line" />
       </svg>
       {premiumPerPackage !== null && (
-        <SentenceOfThePayoff sentence={payoffSentenceOf(legs, premiumPerPackage, quantity)} />
+        <SentenceOfThePayoff sentence={payoffSentenceOf(legs, premiumPerPackage, units)} />
       )}
       <dl className="payoff-summary">
         <div>

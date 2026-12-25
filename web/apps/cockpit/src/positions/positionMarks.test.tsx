@@ -95,6 +95,18 @@ describe("desk positions", () => {
     expect(deskGreeksOf(positions, null)).toEqual({ delta: 0, gamma: 0, vega: 0, theta: 0, positionsOnTheChain: 0 });
   });
 
+  it("counts a hundred units per index contract in the unrealized result and the greeks", () => {
+    const [coin, index] = [position(), position({ underlyingSymbol: "SPX" })];
+    const board = boardWithCallWorth(3_000);
+    const [ofTheCoin, ofTheIndex] = [deskGreeksOf([coin], board), deskGreeksOf([index], board)];
+
+    expect(unrealizedProfitAndLossOf(index, 3_000)).toBe(30_000);
+    for (const greek of ["delta", "gamma", "vega", "theta"] as const) {
+      expect(ofTheIndex[greek]).toBeCloseTo(100 * ofTheCoin[greek], 6);
+    }
+    expect(ofTheIndex.positionsOnTheChain).toBe(1);
+  });
+
   it("tells an expired position from one still trading, the morning of its expiry included", () => {
     const christmas = position({ expiryDate: "2026-12-25" });
 

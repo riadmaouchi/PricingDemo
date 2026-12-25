@@ -3,6 +3,7 @@ import { cockpitMessages } from "./cockpitMessages";
 import { cockpitViewMessages } from "./cockpitViewMessages";
 
 const viewGroups = [
+  "panelWindow",
   "parametersView",
   "blotter",
   "positions",
@@ -10,6 +11,7 @@ const viewGroups = [
   "riskStrip",
   "autoPricingRules",
   "news",
+  "requestAnalysis",
   "economicEvents",
 ];
 

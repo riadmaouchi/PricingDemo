@@ -77,6 +77,12 @@ describe("position marks", () => {
       -150,
     );
   });
+
+  it("measures the desk marks of an index position over the hundred units of each contract", () => {
+    const marks = { market: 3_050, theoretical: 3_040, deskFair: 3_090 };
+
+    expect(marksEffectOf(position({ underlyingSymbol: "SPX", netQuantity: -3 }), marks)).toBe(-15_000);
+  });
 });
 
 describe("profit and loss explain", () => {
@@ -137,6 +143,23 @@ describe("profit and loss explain", () => {
     );
     expect(explain.unexplained).toBeCloseTo(0);
     expect(explain.positionsExplained).toBe(1);
+  });
+
+  it("explains an index position over the hundred units of each contract", () => {
+    const reference = point({ call: option() });
+    const current = point(
+      { call: option({ theoretical: 3_500, deskFair: 3_620, modelVolatility: 0.56 }) },
+      61_000,
+      1e9,
+    );
+    const coin = profitAndLossExplainOf([position()], reference, current);
+    const index = profitAndLossExplainOf([position({ underlyingSymbol: "SPX" })], reference, current);
+
+    for (const part of ["delta", "gamma", "vega", "theta", "marks", "unexplained", "total"] as const) {
+      expect(coin[part]).not.toBe(0);
+      expect(index[part]).toBeCloseTo(100 * coin[part], 4);
+    }
+    expect(index.positionsExplained).toBe(1);
   });
 
   it("explains a short position with the opposite sign", () => {

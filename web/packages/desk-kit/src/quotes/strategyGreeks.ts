@@ -1,3 +1,4 @@
+import { unitsOf } from "../chains/contractUnits";
 import { measureOf, type TraderBoard } from "../chains/traderBoard";
 import type { PayoffLeg } from "./payoff";
 
@@ -31,11 +32,11 @@ export function strategyGreeksOf(
       return null;
     }
     const [legDelta, legGamma, legVega, legTheta] = values as [number, number, number, number];
-    const contracts = (leg.direction === "Buy" ? 1 : -1) * leg.ratio * quantity;
-    greeks.delta += contracts * legDelta;
-    greeks.gamma += contracts * legGamma;
-    greeks.vegaPerPoint += contracts * legVega * vegaPerVolatilityPoint;
-    greeks.thetaPerDay += contracts * legTheta * thetaPerDay;
+    const units = (leg.direction === "Buy" ? 1 : -1) * leg.ratio * unitsOf(board.UnderlyingSymbol, quantity);
+    greeks.delta += units * legDelta;
+    greeks.gamma += units * legGamma;
+    greeks.vegaPerPoint += units * legVega * vegaPerVolatilityPoint;
+    greeks.thetaPerDay += units * legTheta * thetaPerDay;
   }
   return greeks;
 }

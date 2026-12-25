@@ -1,0 +1,22 @@
+.request-analysis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--border);
+  font-size: var(--type-sm);
+}
+
+.request-analysis-toggle {
+  justify-self: start;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.request-analysis-toggle::before {
+  content: "▸ ";
+}
+
+.request-analysis-toggle[aria-expanded="true"]::before {
+  content: "▾ ";
+}

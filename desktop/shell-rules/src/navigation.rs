@@ -25,7 +25,7 @@ impl NavigationRules {
 
     #[must_use]
     pub fn of(&self, target: &Url) -> Navigation {
-        if self.desk_host.serves(target) || self.sign_in_origins.contains(&target.origin()) {
+        if self.desk_host.serves(target) || self.desk_host.frames(target) || self.sign_in_origins.contains(&target.origin()) {
             return Navigation::StaysInTheShell;
         }
 
@@ -57,6 +57,10 @@ mod tests {
     fn the_desk_and_its_sign_in_stay_in_the_shell() {
         assert_eq!(
             rules().of(&url("https://desk.pricing.example/positions")),
+            Navigation::StaysInTheShell
+        );
+        assert_eq!(
+            rules().of(&url("https://explore.desk.pricing.example/")),
             Navigation::StaysInTheShell
         );
         assert_eq!(

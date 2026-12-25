@@ -1,3 +1,4 @@
+import { unitsOf } from "@pricing/desk-kit/chains/contractUnits";
 import { expiresAt } from "@pricing/desk-kit/chains/expiryCalendar";
 import type { OwnRequest, OwnRequestLeg } from "./OwnTrades";
 
@@ -7,6 +8,10 @@ export type Portfolio = { lines: PortfolioLine[]; netPremiumPaid: number; trades
 
 const signOfLeg = (request: OwnRequest, leg: OwnRequestLeg) =>
   (request.tradeSide === "Sell" ? -1 : 1) * (leg.direction === "Sell" ? -1 : 1);
+
+export function tradedUnitsOf(request: OwnRequest): number {
+  return unitsOf(request.underlyingSymbol, request.quantity);
+}
 
 export function portfolioOf(requests: readonly OwnRequest[], todayIso: string): Portfolio {
   const traded = requests.filter((request) => request.outcome === "Traded" && request.tradeSide !== null);
@@ -39,7 +44,8 @@ export function portfolioOf(requests: readonly OwnRequest[], todayIso: string): 
         left.right.localeCompare(right.right),
     );
   const netPremiumPaid = traded.reduce(
-    (total, request) => total + (request.tradeSide === "Sell" ? -1 : 1) * (request.tradePrice ?? 0) * request.quantity,
+    (total, request) =>
+      total + (request.tradeSide === "Sell" ? -1 : 1) * (request.tradePrice ?? 0) * tradedUnitsOf(request),
     0,
   );
   return { lines, netPremiumPaid, trades: traded.length };

@@ -1,3 +1,4 @@
+using Instruments.Contracts.Products;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Positions.Entities;
@@ -99,7 +100,7 @@ public sealed class EntityFrameworkPositionBook(PositionsDbContext context) : IP
 
     private static OptionPosition ToPosition(OptionPositionRecord record) =>
         OptionPosition.Restore(
-            new PositionedOption(record.OptionId, record.UnderlyingSymbol, record.ExpiryDate, record.Strike, Enum.Parse<OptionRight>(record.Right)),
+            new PositionedOption(record.OptionId, record.UnderlyingSymbol, record.ExpiryDate, record.Strike, Enum.Parse<OptionRight>(record.Right), OptionProducts.Of(record.UnderlyingSymbol).ContractMultiplier),
             record.NetQuantity,
             record.AverageOpenPrice,
             record.RealizedProfitAndLoss,

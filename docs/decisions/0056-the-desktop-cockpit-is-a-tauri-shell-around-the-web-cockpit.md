@@ -22,4 +22,6 @@ Weighed against: **Electron** (Chromium everywhere, exactly the browser our end-
 **Consequences.**
 - A second language in the repository, limited to `desktop/`; its dependencies are locked (`Cargo.lock`) and audited with the others (OSV-Scanner reads Cargo lock files).
 - The planner gives `desktop/` its own rule; a change there runs the rules crate checks, not the .NET or desk suites.
-- D2 (panels on several screens) and D3 (FDC3) live in this shell; the hub connections stay one per hub whatever the number of windows.
+- A view opens in a window of its own at `/panel/…`, in a browser as in the shell: the same view without the navigation, which reports the presence of its trader, so a trader working in that window alone never lets the desk halt itself.
+- The cockpit page joins the FDC3 agent of the desktop container that runs it (`window.fdc3`), so it works in any such container; our own shell provides no agent, and the page loads nothing of FDC3 without one. Instruments are the only context exchanged: a request for a price or an order is never opened from outside.
+- D2 (panels on several screens) lives in this shell; the hub connections stay one per hub whatever the number of windows.

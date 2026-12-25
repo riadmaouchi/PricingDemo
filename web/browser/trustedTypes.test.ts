@@ -12,7 +12,7 @@ async function frameRequiringTrustedTypes(): Promise<FrameScope> {
 }
 
 function paragraphOf(scope: Window): HTMLParagraphElement {
-  const paragraph = scope.document.querySelector("p");
+  const paragraph = scope.document.querySelector<HTMLParagraphElement>("p");
   if (!paragraph) {
     throw new Error("the frame has no paragraph");
   }

@@ -2,6 +2,12 @@ import { type InOneLanguage, inOneLanguage, type MessageTree } from "@pricing/de
 import i18next from "i18next";
 
 const cockpitViewMessageTree = {
+  panelWindow: {
+    open: { fr: "Ouvrir {{view}} dans une autre fenêtre", en: "Open {{view}} in another window" },
+    refused: { fr: "La fenêtre n'a pas pu s'ouvrir", en: "The window could not be opened" },
+    keepOnTop: { fr: "Garder cette fenêtre au premier plan", en: "Keep this window above the others" },
+    notOnTop: { fr: "La fenêtre n'a pas pu changer de plan", en: "The window could not be kept above the others" },
+  },
   autoPricingRules: {
     title: { fr: "Règles de pricing automatique", en: "Auto-pricing rules" },
     fromConfiguration: { fr: "Règles de la configuration", en: "Rules from the configuration" },
@@ -29,6 +35,53 @@ const cockpitViewMessageTree = {
     refused: {
       fr: "Règles refusées : demi-fourchette ≥ 1, skew ≤ 50, deltas entre 0 et 1, au plus 50 règles",
       en: "Rules refused: half spread ≥ 1, skew ≤ 50, deltas between 0 and 1, at most 50 rules",
+    },
+  },
+  requestAnalysis: {
+    title: { fr: "Analyse des demandes", en: "Request analysis" },
+    groupBy: { fr: "Regrouper par", en: "Group by" },
+    thenBy: { fr: "puis par", en: "then by" },
+    nothing: { fr: "rien", en: "nothing" },
+    period: { fr: "Période", en: "Period" },
+    days_one: { fr: "{{count}} jour", en: "{{count}} day" },
+    days_other: { fr: "{{count}} jours", en: "{{count}} days" },
+    loading: { fr: "Lecture des demandes…", en: "Reading the requests…" },
+    unavailable: { fr: "L'historique des demandes ne répond pas", en: "The request history does not answer" },
+    unavailableHint: { fr: "Nouvel essai dans une minute", en: "Trying again in a minute" },
+    empty: { fr: "Aucune demande terminée sur la période", en: "No request settled over the period" },
+    emptyHint: { fr: "Choisissez une période plus longue", en: "Choose a longer period" },
+    onlyTheLatest: {
+      fr: "Seules les {{count}} demandes les plus récentes sont comptées : choisissez une période plus courte.",
+      en: "Only the latest {{count}} requests are counted: choose a shorter period.",
+    },
+    explore: { fr: "Explorer librement", en: "Explore freely" },
+    settledAt: { fr: "Terminée le", en: "Settled at" },
+    exploration: { fr: "Exploration libre des demandes", en: "Free exploration of the requests" },
+    exploring: { fr: "Ouverture de l'exploration…", en: "Opening the exploration…" },
+    explorationUnavailable: { fr: "L'exploration ne s'ouvre pas", en: "The exploration does not open" },
+    explorationUnavailableHint: {
+      fr: "Vérifiez que cette adresse s'ouvre dans le navigateur : {{address}}",
+      en: "Check that this address opens in the browser: {{address}}",
+    },
+    dimensions: {
+      client: { fr: "Client", en: "Client" },
+      underlying: { fr: "Sous-jacent", en: "Underlying" },
+      expiry: { fr: "Échéance", en: "Expiry" },
+      strategy: { fr: "Stratégie", en: "Strategy" },
+      outcome: { fr: "Issue", en: "Outcome" },
+    },
+    measures: {
+      requests: { fr: "Demandes", en: "Requests" },
+      traded: { fr: "Traitées", en: "Traded" },
+      hitRatio: { fr: "Taux de réussite", en: "Hit ratio" },
+      contracts: { fr: "Contrats traités", en: "Contracts traded" },
+      markOut: { fr: "Résultat après trade ($)", en: "Mark-out ($)" },
+    },
+    outcomes: {
+      Traded: { fr: "Traitée", en: "Traded" },
+      Cancelled: { fr: "Annulée", en: "Cancelled" },
+      Expired: { fr: "Expirée", en: "Expired" },
+      Rejected: { fr: "Refusée", en: "Rejected" },
     },
   },
   hedgeComparison: {

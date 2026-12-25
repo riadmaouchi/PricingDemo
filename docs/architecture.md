@@ -190,7 +190,7 @@ flowchart LR
 | Market news | `MarketNews.Api` | Economic calendar and venue announcements read from free official sources by every replica, kept in PostgreSQL, read by traders, and by the pricing engine over gRPC for the calendar (decision 0058) |
 | Trader agent (off by default) | `TraderAgent.Api` | Answers one trader at a time from desk readings only, with Claude on Microsoft Foundry, streamed as server-sent events; conversations and the daily token count in `desk-state` (decision 0033) |
 | Gateway | `Gateway` (`gateway`, `gateway-client`) | OIDC session in a `__Host-` cookie, YARP to the APIs with the user token, SignalR hubs for chains and requests for stream, per-trader rate limits, favourites, pricing sheets, MCP; the audience setting decides what is mapped |
-| Cockpit and client site | `web` (one image) | Two Vite pages on one shell: the trader cockpit and the client site, served by nginx according to the host |
+| Cockpit and client site | `web` (one image) | Two Vite pages on one shell: the trader cockpit and the client site, served by nginx according to the host; a third page, the free exploration (Perspective), is framed by the cockpit from a host of its own that no gateway serves (decision 0063) |
 
 ## Bounded contexts and clean architecture
 

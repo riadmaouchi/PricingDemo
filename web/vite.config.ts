@@ -20,6 +20,15 @@ const testsReadingTheBrowser = [
 ];
 const deskKit = fileURLToPath(new URL("./packages/desk-kit/src", import.meta.url));
 const proxiedToGateway = { target: gatewayUrl, changeOrigin: false, secure: false, xfwd: true };
+const gatewayPaths = {
+  "/api": proxiedToGateway,
+  "/bff": proxiedToGateway,
+  "/mcp": proxiedToGateway,
+  "/.well-known/oauth-protected-resource": proxiedToGateway,
+  "/signin-oidc": proxiedToGateway,
+  "/signout-callback-oidc": proxiedToGateway,
+  "/hubs": { ...proxiedToGateway, ws: true },
+};
 
 function developmentCertificate() {
   const certificate = process.env.DESK_HTTPS_CERTIFICATE;
@@ -47,24 +56,28 @@ function httpsWithTheDevelopmentCertificate(): { https?: { cert: Buffer; key: Bu
   return certificate ? { https: certificate } : {};
 }
 
-const clientSitePages: Plugin = {
-  name: "client-site-pages",
+const pagesServedOnTheirOwnHost: Record<string, string> = { client: "/client.html", exploration: "/exploration.html" };
+const pageServed = pagesServedOnTheirOwnHost[process.env.DESK_PAGE ?? ""];
+const reachesTheGateway = process.env.DESK_PAGE !== "exploration";
+
+const onePageForEveryAddress = (page: string): Plugin => ({
+  name: "one-page-for-every-address",
   configureServer(server) {
     server.middlewares.use((request, _response, next) => {
       if (request.method === "GET" && request.headers.accept?.includes("text/html")) {
-        request.url = "/client.html";
+        request.url = page;
       }
       next();
     });
   },
-};
+});
 
 export default defineConfig({
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
-    ...(process.env.DESK_PAGE === "client" ? [clientSitePages] : []),
+    ...(pageServed ? [onePageForEveryAddress(pageServed)] : []),
   ],
   define: { __DESK_VERSION__: JSON.stringify(deskVersion) },
   resolve: { alias: { "@pricing/desk-kit": deskKit, "@": deskKit } },
@@ -72,15 +85,7 @@ export default defineConfig({
     port: Number(process.env.DESK_PORT ?? 5173),
     strictPort: true,
     ...httpsWithTheDevelopmentCertificate(),
-    proxy: {
-      "/api": proxiedToGateway,
-      "/bff": proxiedToGateway,
-      "/mcp": proxiedToGateway,
-      "/.well-known/oauth-protected-resource": proxiedToGateway,
-      "/signin-oidc": proxiedToGateway,
-      "/signout-callback-oidc": proxiedToGateway,
-      "/hubs": { ...proxiedToGateway, ws: true },
-    },
+    ...(reachesTheGateway ? { proxy: gatewayPaths } : {}),
   },
   build: {
     target: "es2024",
@@ -90,6 +95,7 @@ export default defineConfig({
       input: {
         cockpit: fileURLToPath(new URL("./index.html", import.meta.url)),
         client: fileURLToPath(new URL("./client.html", import.meta.url)),
+        exploration: fileURLToPath(new URL("./exploration.html", import.meta.url)),
       },
       output: {
         codeSplitting: {

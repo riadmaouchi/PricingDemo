@@ -211,6 +211,17 @@ builder.AddViteApp("web-client", "../../../web")
     .WithReference(gatewayClient)
     .WaitFor(gatewayClient);
 
+builder.AddViteApp("web-exploration", "../../../web")
+    .WithEndpoint("http", endpoint =>
+    {
+        endpoint.UriScheme = SecureScheme;
+        endpoint.Port = ExplorationPort;
+        endpoint.TargetPort = ExplorationPort;
+        endpoint.IsProxied = false;
+    })
+    .WithEnvironment("DESK_PORT", ExplorationPort.ToString(System.Globalization.CultureInfo.InvariantCulture))
+    .WithEnvironment("DESK_PAGE", "exploration");
+
 builder.AddViteApp("web", "../../../web")
     .WithEndpoint("http", endpoint =>
     {
@@ -231,6 +242,7 @@ internal static partial class Program
     private const string ClientSiteClientId = "pricing-client-site";
     private const string SecureScheme = "https";
     private const int ClientSitePort = 5174;
+    private const int ExplorationPort = 5175;
     private const string ClientSiteOrigin = "https://localhost:5174";
     private const int ClientGatewayHttpsPort = 7142;
     private const int ClientGatewayHttpPort = 7143;

@@ -102,6 +102,17 @@ describe("pricing sheet", () => {
     expect(signedQuantityOf(row({ quantity: "x" }))).toBe(0);
   });
 
+  it("counts a hundred units per index contract in every total, however the symbol was typed", () => {
+    const [coin, index] = ["btc", " spx "].map((underlyingSymbol) =>
+      sheetTotalsOf([row({ underlyingSymbol })], [value()]),
+    );
+
+    for (const total of ["premium", "delta", "gamma", "vega", "theta"] as const) {
+      expect(coin?.[total]).not.toBe(0);
+      expect(index?.[total]).toBeCloseTo(100 * (coin?.[total] ?? Number.NaN), 6);
+    }
+  });
+
   it("leaves unavailable rows out of the package", () => {
     const totals = sheetTotalsOf([row()], [value({ Source: "Unavailable", Refusal: "NoSurface" })]);
 

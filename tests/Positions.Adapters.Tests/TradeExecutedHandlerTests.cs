@@ -39,6 +39,13 @@ public sealed class TradeExecutedHandlerTests
     private static TradeExecuted Trade(Guid tradeId) =>
         new(tradeId, Guid.NewGuid(), "client-1", Guid.NewGuid(), "BTC", new DateOnly(2026, 12, 25), 100_000m, "Call", "Buy", 1m, 2_500m, 1, ExecutedAt);
 
+    [Theory]
+    [InlineData("SPX", 100)]
+    [InlineData(" spx ", 100)]
+    [InlineData("BTC", 1)]
+    public void A_trade_is_booked_with_the_size_of_the_contract_of_its_product(string underlyingSymbol, int units) =>
+        TradeExecutedHandler.ToBookedTrade(Trade(Guid.NewGuid()) with { UnderlyingSymbol = underlyingSymbol }).Option.ContractMultiplier.ShouldBe(units);
+
     [Fact]
     public async Task A_booked_trade_records_the_time_since_its_execution_and_a_duplicate_records_nothing()
     {

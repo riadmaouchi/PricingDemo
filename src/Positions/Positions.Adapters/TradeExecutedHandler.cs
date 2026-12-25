@@ -1,3 +1,4 @@
+using Instruments.Contracts.Products;
 using Messaging;
 using Positions.Entities;
 using Positions.UseCases;
@@ -23,7 +24,8 @@ public sealed class TradeExecutedHandler(BookExecutedTrade booking, PositionsMet
                 trade.UnderlyingSymbol.Trim().ToUpperInvariant(),
                 trade.ExpiryDate,
                 trade.Strike,
-                string.Equals(trade.Right, nameof(OptionRight.Put), StringComparison.OrdinalIgnoreCase) ? OptionRight.Put : OptionRight.Call),
+                string.Equals(trade.Right, nameof(OptionRight.Put), StringComparison.OrdinalIgnoreCase) ? OptionRight.Put : OptionRight.Call,
+                OptionProducts.Of(trade.UnderlyingSymbol).ContractMultiplier),
             BookedTrade.DeskSideOpposite(trade.Side),
             trade.Quantity,
             trade.Price,

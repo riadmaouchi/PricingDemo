@@ -5,9 +5,9 @@ namespace Architecture.Tests;
 
 public static class PlatformArchitecture
 {
-    public static readonly string[] BoundedContexts = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Quoting", "Positions", "MarketHistory", "MarketNews", "TraderAgent"];
+    public static readonly string[] BoundedContexts = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Quoting", "Positions", "MarketHistory", "MarketNews", "TraderAgent", "RequestHistory"];
 
-    public static readonly string[] BoundedContextsWithUseCases = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Quoting", "Positions", "MarketHistory", "MarketNews", "TraderAgent"];
+    public static readonly string[] BoundedContextsWithUseCases = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Quoting", "Positions", "MarketHistory", "MarketNews", "TraderAgent", "RequestHistory"];
 
     public static readonly Assembly[] PlatformAssemblies =
     [
@@ -46,13 +46,23 @@ public static class PlatformArchitecture
             typeof(Positions.Api.PositionsApiScopes),
             typeof(MarketHistory.Entities.RecordedSpotTick),
             typeof(MarketHistory.UseCases.RecordMarket),
+            typeof(MarketHistory.Contracts.Grpc.MarketHistoryGrpcValues),
+            typeof(MarketHistory.Adapters.MarketHistoryAdaptersHostBuilderExtensions),
+            typeof(MarketHistory.Recorder.MarketHistoryScopes),
             typeof(MarketNews.Entities.EconomicEvent),
             typeof(MarketNews.UseCases.RefreshEconomicCalendar),
             typeof(MarketNews.Adapters.MarketNewsAdaptersHostBuilderExtensions),
             typeof(MarketNews.Api.MarketNewsApiScopes),
+            typeof(MarketNews.Contracts.Grpc.EconomicCalendarService),
             typeof(TraderAgent.Entities.TraderQuestion),
             typeof(TraderAgent.UseCases.AnswerTrader),
             typeof(TraderAgent.Adapters.TraderAgentHostBuilderExtensions),
+            typeof(TraderAgent.Api.AssistantEndpoints),
+            typeof(RequestHistory.Entities.ArchivedRequest),
+            typeof(RequestHistory.UseCases.ReadSettledRequests),
+            typeof(RequestHistory.Contracts.Grpc.RequestHistoryGrpcValues),
+            typeof(RequestHistory.Adapters.RequestHistoryAdaptersHostBuilderExtensions),
+            typeof(RequestHistory.Api.RequestHistoryApiScopes),
             typeof(Gateway.OptionChainStreaming.OptionChainFeeds),
             typeof(Messaging.IMessageTransport),
             typeof(Messaging.Nats.NatsMessageTransport),

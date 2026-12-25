@@ -11,6 +11,8 @@ using ServiceDefaults;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddApiSecurity(RequestHistoryApiScopes.All);
+builder.Services.AddGrpc();
+builder.Services.AddGrpcHealthChecks();
 builder.Services.AddRequestHistoryUseCases();
 builder.Services.AddConventionalOpenApi(
     "Request history API",
@@ -45,5 +47,9 @@ app.MapDefaultEndpoints();
 app.MapGroup("/v1")
     .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy)
     .MapArchivedRequestEndpoints();
+app.MapGrpcService<GrpcRequestHistoryService>()
+    .RequireScope(RequestHistoryApiScopes.Read)
+    .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy);
+app.MapGrpcHealthChecksService().AllowAnonymous();
 
 await app.RunAsync();

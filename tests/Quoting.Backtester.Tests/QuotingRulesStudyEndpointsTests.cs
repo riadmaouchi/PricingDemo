@@ -64,6 +64,16 @@ public sealed class QuotingRulesStudyEndpointsTests
     }
 
     [Fact]
+    public async Task A_study_repeats_the_rules_it_was_asked_so_they_are_known_after_a_reload()
+    {
+        var rule = new QuotingRuleRequest(4, 1, 2.5m, 3, 0.1, 0.9, "Gold", 5, 6, "BTC");
+
+        using var response = await AskAsync(Request with { Settings = [new([rule])] });
+
+        (await BodyOf<QuotingRulesStudyResponse>(response)).Settings.ShouldHaveSingleItem().Rules.ShouldBe([rule]);
+    }
+
+    [Fact]
     public async Task A_trader_has_one_unfinished_study_at_a_time()
     {
         await studies.KeepAsync(StudyOf("another-trader", Friday));
@@ -96,7 +106,7 @@ public sealed class QuotingRulesStudyEndpointsTests
         var report = await BodyOf<QuotingRulesStudyResponse>(finished);
         report.IsFinished.ShouldBeTrue();
         report.Days.Select(day => (day.Day, day.RecordedRequests, day.WithoutATrade, day.PartsTooBusyToReplay, day.IsUnanswered)).ShouldBe([(Monday, 5, 1, 2, false), (Monday.AddDays(1), 0, 0, 0, true)]);
-        var total = report.Settings.ShouldHaveSingleItem();
+        var total = report.Settings.ShouldHaveSingleItem().Total;
         (total.Trades, total.HitRatio, total.EdgeInDollars).ShouldBe((3, 0.75m, 12m));
     }
 

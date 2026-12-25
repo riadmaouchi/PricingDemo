@@ -29,6 +29,8 @@ public sealed record StudiedDayResponse(
         [.. day.Settings.Select(ComparedQuotingRulesResponse.Of)]);
 }
 
+public sealed record StudiedQuotingRulesResponse(IReadOnlyList<QuotingRuleRequest> Rules, ComparedQuotingRulesResponse Total);
+
 public sealed record QuotingRulesStudyResponse(
     Guid Id,
     string UnderlyingSymbol,
@@ -37,7 +39,7 @@ public sealed record QuotingRulesStudyResponse(
     DateOnly LastDay,
     bool IsFinished,
     IReadOnlyList<StudiedDayResponse> Days,
-    IReadOnlyList<ComparedQuotingRulesResponse> Settings)
+    IReadOnlyList<StudiedQuotingRulesResponse> Settings)
 {
     public static QuotingRulesStudyResponse Of(QuotingRulesStudy study, IReadOnlyList<StudiedDay> days) => new(
         study.Id,
@@ -47,7 +49,7 @@ public sealed record QuotingRulesStudyResponse(
         study.LastDay,
         days.Select(day => day.Day).ToHashSet().IsSupersetOf(study.Days),
         [.. days.Select(StudiedDayResponse.Of)],
-        [.. study.Settings.Select((_, setting) => ComparedQuotingRulesResponse.Of(days
-            .Where(day => !day.IsUnanswered)
-            .Aggregate(ReplayedRules.Nothing, (total, day) => total.Plus(day.Settings[setting]))))]);
+        [.. study.Settings.Select((setting, position) => new StudiedQuotingRulesResponse(
+            [.. setting.Rules.Select(QuotingRuleRequest.Of)],
+            ComparedQuotingRulesResponse.Of(days.Where(day => !day.IsUnanswered).Aggregate(ReplayedRules.Nothing, (total, day) => total.Plus(day.Settings[position])))))]);
 }

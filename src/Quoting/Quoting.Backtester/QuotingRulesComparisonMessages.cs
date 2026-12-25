@@ -17,6 +17,18 @@ public sealed record QuotingRuleRequest(
 {
     public AutoPricingRule ToRule() =>
         new(UnderlyingSymbol, MinimumQuantity, HalfSpreadInTicks, SkewInTicks, MinimumEdgeInTicks, MinimumAbsoluteDelta, MaximumAbsoluteDelta, ClientTier, MaximumInventorySkewInTicks, MaximumVegaSkewInTicks);
+
+    public static QuotingRuleRequest Of(AutoPricingRule rule) => new(
+        rule.HalfSpreadInTicks,
+        rule.SkewInTicks,
+        rule.MinimumQuantity,
+        rule.MinimumEdgeInTicks,
+        rule.MinimumAbsoluteDelta,
+        rule.MaximumAbsoluteDelta,
+        rule.ClientTier,
+        rule.MaximumInventorySkewInTicks,
+        rule.MaximumVegaSkewInTicks,
+        rule.UnderlyingSymbol);
 }
 
 public sealed record QuotingRulesSettingRequest(IReadOnlyList<QuotingRuleRequest?>? Rules)

@@ -1149,7 +1149,7 @@
           "settings": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ComparedQuotingRulesResponse"
+              "$ref": "#/components/schemas/StudiedQuotingRulesResponse"
             }
           }
         }
@@ -1231,6 +1231,24 @@
             "items": {
               "$ref": "#/components/schemas/ComparedQuotingRulesResponse"
             }
+          }
+        }
+      },
+      "StudiedQuotingRulesResponse": {
+        "required": [
+          "rules",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuotingRuleRequest"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/ComparedQuotingRulesResponse"
           }
         }
       }

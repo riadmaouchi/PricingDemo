@@ -43,7 +43,7 @@ describe("CI plan", () => {
   });
 
   it("runs for the desk, the deployment and the documentation only what they can break", () => {
-    assert.deepEqual(planOf(["web/apps/cockpit/src/App.tsx"]), { ...nothing, groups: ["quality", "desk", "platform", "static"], mutatesDesk: true, mutatedDeskFiles: "apps/cockpit/src/App.tsx", builds: true });
+    assert.deepEqual(planOf(["web/apps/cockpit/src/App.tsx"]), { ...nothing, groups: ["quality", "desk", "desk-mutation", "platform", "static"], mutatesDesk: true, mutatedDeskFiles: "apps/cockpit/src/App.tsx", builds: true });
     assert.deepEqual(groupsOf(["web/nginx.conf"]), ["quality", "desk", "images", "platform", "static"]);
     assert.deepEqual(groupsOf(["deploy/helm/pricing-platform/values.yaml"]), ["quality", "deployment", "platform", "static"]);
     assert.ok(groupsOf(["src/Gateway/Gateway/Program.cs"]).includes("platform"));
@@ -60,14 +60,14 @@ describe("CI plan", () => {
   });
 
   it("reads the changed files and the scope from the command line, and plans a merge on main without .NET mutation", () => {
-    assert.deepEqual(planOfCommandLine(["changes", "proposed"], "web/apps/cockpit/src/App.tsx\n\n", readJson).groups, ["quality", "desk", "platform", "static"]);
+    assert.deepEqual(planOfCommandLine(["changes", "proposed"], "web/apps/cockpit/src/App.tsx\n\n", readJson).groups, ["quality", "desk", "desk-mutation", "platform", "static"]);
     assert.ok(!planOfCommandLine(["changes", "merged"], "src/Pricing/Pricing.Entities/OptionChain.cs\n", readJson).groups.includes("mutation"));
     assert.deepEqual(planOfCommandLine(["everything", "merged"], "", readJson).groups, allGroups);
   });
 
   it("prints the plan as JSON from the command", () => {
-    const output = execFileSync(process.execPath, [new URL("../plan/ciPlanCommand.ts", import.meta.url).pathname, "changes", "proposed"], { input: "web/apps/cockpit/src/App.tsx\n" });
-    assert.deepEqual(JSON.parse(output.toString()).groups, ["quality", "desk", "platform", "static"]);
+    const output = execFileSync(process.execPath, [new URL("../plan/ciPlanCommand.ts", import.meta.url).pathname, "changes", "proposed"], { input: "deploy/helm/pricing-platform/values.yaml\n" });
+    assert.deepEqual(JSON.parse(output.toString()).groups, ["quality", "deployment", "platform", "static"]);
   });
 
   it("inspects code only when C# or its rules change", () => {
@@ -169,6 +169,14 @@ describe("CI plan", () => {
     assert.ok(!night.groups.includes("mutation") && !night.groups.includes("benchmarks") && night.groups.includes("platform"));
     assert.equal(night.testedProjects, everyTestProject);
     assert.equal(plan([], true, projects).mutatedDeskFiles, everyProject);
+  });
+
+  it("mutates whole every .NET project changed since the last night, composition files included", () => {
+    const nightAfter = (...changed: string[]) => planOfCommandLine(["nightly", "proposed"], changed.join("\n"), readJson);
+    const night = nightAfter("src/Positions/Positions.Entities/PositionsServiceCollectionExtensions.cs", "tests/Quoting.Entities.Tests/QuoteStreamTests.cs", "docs/domain.md");
+    assert.deepEqual([night.mutatedProjects, night.mutatedFiles], ["Positions.Entities,Quoting.Entities.Tests", everyProject]);
+    assert.deepEqual(night.groups, pipelineGroups);
+    assert.deepEqual(nightAfter("docs/domain.md", "web/apps/cockpit/src/App.tsx").groups, nightlyGroups);
   });
 
   it("checks the release pull request only for what release-please changes in it, its title and the rendered charts", () => {

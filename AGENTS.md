@@ -11,7 +11,7 @@ Option pricing platform built as resilient microservices on .NET 11, Orleans 10,
 - **Performance claims need a benchmark.** Any optimization ships with a BenchmarkDotNet benchmark (`[MemoryDiagnoser]`) and before/after numbers recorded in `docs/benchmarks.md`. Never claim a gain without measuring it.
 - **Tests must be proven.** Run Stryker.NET on the projects you change; the mutation score must not decrease (CI breaks below 80).
 - **Concurrent code needs Coyote.** Any shared mutable state outside an Orleans grain (feeds, caches, conflation boards) gets a systematic concurrency scenario in `tests/Concurrency.Scenarios`, run by `tests/Concurrency.Tests`. Coyote 1.7 controls `Monitor` but not `System.Threading.Lock` nor `ConfigureAwait(ConfigureAwaitOptions)`: use `lock (object)` and try/catch in Coyote-tested types.
-- **Every check runs in Dagger.** A new kind of check becomes a function in `ci/src/index.ts` and is added to `checks`.
+- **Every check runs in Dagger.** A new kind of check becomes a function in its file of `ci/src/checks`, exposed by `ci/src/index.ts`, added to `checks` and to `checkFilesByGroup` (`ci/plan/pipelineChecks.ts`), so that only the changes it concerns run it.
 - **Previews are allowed** when the stable package lags behind .NET 11.
 
 ## Architecture

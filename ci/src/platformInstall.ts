@@ -48,6 +48,31 @@ export function clusterReadyBeforeInstall(): string {
   ].join("\n");
 }
 
+const localPlatformValues = (imageRegistry: string) => [
+  `imageRegistry=${imageRegistry}`,
+  "imagePullPolicy=IfNotPresent",
+  "logsAndTraces=false",
+  "chaosExperiments=false",
+  "traderAbsenceTimeout=00:00:00",
+  "simulatedMarket=true",
+];
+
+export const releasesThatNeedNoPlatformImage = "name!=pricing-platform";
+export const releaseThatRunsThePlatformImages = "name=pricing-platform";
+
+export function helmfileApply(selector: string, imageRegistry: string): string[] {
+  return [
+    "helmfile",
+    "--environment",
+    "local",
+    "--selector",
+    selector,
+    ...localPlatformValues(imageRegistry).flatMap((value) => ["--state-values-set", value]),
+    "apply",
+    "--skip-diff-on-install",
+  ];
+}
+
 export function installedWithPodReports(install: readonly string[]): string {
   return [
     clusterReadyBeforeInstall(),

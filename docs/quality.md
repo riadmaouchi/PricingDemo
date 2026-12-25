@@ -89,7 +89,11 @@ Every optimisation ships with a BenchmarkDotNet benchmark and before and after n
 
 ## CI with Dagger
 
-The CI is one Dagger module ([`ci/src/index.ts`](../ci/src/index.ts)) that runs identically on a workstation and on any runner; the GitHub Actions workflow only calls it. A new kind of check becomes a Dagger function added to `checks`.
+The CI is one Dagger module ([`ci/src/index.ts`](../ci/src/index.ts)) that runs identically on a workstation and on any runner; the GitHub Actions workflow only calls it. A new kind of check becomes a Dagger function added to `checks`: `ci/src/index.ts` holds the entry points and the groups, and each check lives in its own file of `ci/src/checks`.
+
+A pull request runs only the checks its files concern, the pipeline included (`ci/plan/pipelineChecks.ts`). The planner follows the imports of the files of each group (`checkFilesByGroup`): a change of `ci/src/checks/mutation.ts` or of a file it reads runs the mutation, one of the planner or of a command runs only the tests of the pipeline. What every group shares (`ci/src/index.ts`, the versions of the images, `ci.yml`, the Dagger engine) or a file no rule knows still runs every group. Before, any file of `ci/` or `.github/` ran the nine groups: 66 of the 360 commits of the week before 25 December 2026. The simulated platform no longer runs for a test or a story of the desk alone.
+
+Two groups no longer wait for themselves. `platform` installs the cluster and its operators while the images of the platform build, then installs the platform (`helmfileApply`, one selector per step): the operators used to start only once the last image was pushed. The mutation of the desk is a group of its own (`desk-mutation`), next to the desk tests instead of after them on the same runner. The images of the services share one compilation (`deploy/base-images/services.proj`): each service was published on its own, which compiled 63 projects 156 times (check of #594, 25 December 2026) and took about six of the eighteen minutes of `platform`; each image is now made from that build without compiling again, with the same files.
 
 ```mermaid
 flowchart LR
@@ -157,7 +161,7 @@ What is left in the grains is mostly the request and chain grains (`QuoteStreamG
 
 ## Flaky tests looked for every week
 
-The weekly `stability` group (`stabilityTests` in `ci/src/index.ts`) runs every unit and grain test project three times on the same build and compares the TRX reports of the repetitions (`unstableTestsOf`, `stabilityReport` in `ci/src/testReports.ts`): a test that fails in some repetitions only is flaky, one that fails in all of them is broken, and either fails the group with its name, so the watches issue lists it before it fails a pull request. `dagger call stability-tests --repetitions=5` runs it by hand.
+The weekly `stability` group (`stabilityTests` in `ci/src/checks/stability.ts`) runs every unit and grain test project three times on the same build and compares the TRX reports of the repetitions (`unstableTestsOf`, `stabilityReport` in `ci/src/testReports.ts`): a test that fails in some repetitions only is flaky, one that fails in all of them is broken, and either fails the group with its name, so the watches issue lists it before it fails a pull request. `dagger call stability-tests --repetitions=5` runs it by hand.
 
 ## Reproducible builds checked every week
 
@@ -166,6 +170,8 @@ The weekly `stability` group also publishes every service twice from the same co
 The shadcn components vendored in `packages/desk-kit/src/components/ui` are not mutated, like generated code: they are not ours (lint is relaxed there for the same reason). Moving the desk into workspaces (decision 0050) brought their 112 survivors into the score of a pull request for the first time; the decision to leave them out was taken with the maintainer on 23 December 2026.
 
 On a pull request, a changed .NET source is mutated on the lines it changed only (`git diff -U0` against the base, read by `ci/plan/changedLines.ts`, passed to Stryker.NET as `--mutate **/File.cs{first..last}`, the character positions of those lines, `mutatePatternOf`); a source named by a changed test (`FooTests.cs` for `Foo.cs`) or without line information is still mutated whole. A test file that only receives new lines cannot lower the score, so it no longer has its subject mutated whole (`testsOnlyAddedToOf`): on #579, two changed lines of `QuoteStreamGrain` and eleven lines of tests had 306 mutants tested for 40 minutes, 246 of them for the tests. A new test file counts only when no test file disappears, since it may be a renamed one. Grain projects, whose mutants run a test cluster, get every process of the runner when they are the only ones, the other projects ending minutes before them (`mutationSessionsOf`). Touching a grain used to mutate the whole file in isolation (about 140 mutants of `QuoteBlotterGrain` for a one-line change, 12 to 17 minutes); main, the nightly and the weekly runs still mutate every project whole.
+
+What a pull request leaves out is checked the next night: every .NET project changed on `main` since the last night (26 hours, so a late run leaves no gap) is mutated whole, composition files and unchanged lines included (`nightly` in `ci/plan/ciPlan.ts`). A gap in the tests is therefore known within a day rather than at the weekly run; the whole solution, mutated on Monday, took 118 minutes on 21 December 2026, within the 210 of the job.
 
 The desk follows the same rule on a pull request (`deskFilesWithChangedLines`): a changed desk source is mutated on its changed lines (`strategies.ts:35-39`), its test receiving only new lines or not changing at all; a source whose test loses or changes a line, or whose test alone changed, is mutated whole. Stryker JS keeps only the mutants that lie entirely within those lines. The desk group of #580 tested 1,062 mutants for 21 minutes for some thirty changed lines in nine files; by lines, its files hold 221 mutants instead of 1,450. The nightly and weekly runs still mutate the whole desk.
 

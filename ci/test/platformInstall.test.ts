@@ -5,7 +5,7 @@ import { chmodSync, closeSync, mkdtempSync, openSync, readFileSync, rmSync, writ
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, it } from "node:test";
-import { clusterReadinessAttempts, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests } from "../src/platformInstall.ts";
+import { clusterReadinessAttempts, helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests } from "../src/platformInstall.ts";
 
 function installAgainstAnApiServerReadyAfter(refusals: number): { status: number | null; output: string; calls: string[] } {
   const directory = mkdtempSync(join(tmpdir(), "platform-install-"));
@@ -115,3 +115,17 @@ describe("platform install", () => {
   });
 });
 
+
+describe("the two steps of the platform install", () => {
+  it("cover every release once: all but the platform while its images build, then the platform", () => {
+    assert.equal(releasesThatNeedNoPlatformImage.replace("!=", "="), releaseThatRunsThePlatformImages);
+    const helmfile = readFileSync(new URL("../../deploy/helmfile.yaml.gotmpl", import.meta.url), "utf8");
+    assert.ok(helmfile.includes(`- name: ${releaseThatRunsThePlatformImages.replace("name=", "")}\n`));
+  });
+
+  it("read the same values", () => {
+    const valuesOf = (selector: string) => helmfileApply(selector, "registry:5000/pricing").filter((argument) => argument !== selector);
+    assert.deepEqual(valuesOf(releasesThatNeedNoPlatformImage), valuesOf(releaseThatRunsThePlatformImages));
+    assert.ok(valuesOf(releaseThatRunsThePlatformImages).includes("imageRegistry=registry:5000/pricing"));
+  });
+});

@@ -39,4 +39,21 @@ public sealed class OptionProductTests
         Index.LastTradingDayUpTo(new DateOnly(2027, 1, 8)).ShouldBe(new DateOnly(2027, 1, 8));
         OptionProducts.Of("BTC").LastTradingDayUpTo(new DateOnly(2026, 12, 27)).ShouldBe(new DateOnly(2026, 12, 27));
     }
+
+    [Fact]
+    public void The_next_trading_day_of_an_index_skips_holidays_and_weekends()
+    {
+        Index.FirstTradingDayAfter(new DateOnly(2026, 12, 24)).ShouldBe(new DateOnly(2026, 12, 28));
+        Index.FirstTradingDayAfter(new DateOnly(2026, 12, 28)).ShouldBe(new DateOnly(2026, 12, 29));
+        OptionProducts.Of("BTC").FirstTradingDayAfter(new DateOnly(2026, 12, 24)).ShouldBe(new DateOnly(2026, 12, 25));
+    }
+
+    [Fact]
+    public void Weekly_expiries_are_the_last_trading_day_of_each_week_strictly_after_today()
+    {
+        Index.WeeklyExpiriesAfter(new DateOnly(2026, 12, 21), 3).ShouldBe([new DateOnly(2026, 12, 24), new DateOnly(2026, 12, 31), new DateOnly(2027, 1, 8)]);
+        Index.WeeklyExpiriesAfter(new DateOnly(2026, 12, 24), 2).ShouldBe([new DateOnly(2026, 12, 31), new DateOnly(2027, 1, 8)]);
+        Index.WeeklyExpiriesAfter(new DateOnly(2027, 1, 8), 1).ShouldBe([new DateOnly(2027, 1, 15)]);
+        Index.WeeklyExpiriesAfter(new DateOnly(2027, 1, 9), 1).ShouldBe([new DateOnly(2027, 1, 15)]);
+    }
 }

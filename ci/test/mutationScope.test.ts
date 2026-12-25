@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { mutatedFileNameOf, mutatePatternOf, mutationScopeOf, mutationSessionsPerTarget, strykerConfigOf, strykerOptionsOf, subjectNameOf } from "../src/mutationScope.ts";
+import { mutatedFileNameOf, mutatePatternOf, mutationScopeOf, mutationSessionsOf, strykerConfigOf, strykerOptionsOf, subjectNameOf } from "../src/mutationScope.ts";
 
 const gateway = { testProject: "tests/Gateway.Tests", project: "Gateway.csproj" };
 
@@ -40,14 +40,38 @@ describe("mutation scope", () => {
     });
     assert.deepEqual(mutationScopeOf(gateway, "src/Gateway/Gateway/Program.cs"), { kind: "nothing" });
   });
+
+  it("never mutates the service registrations of a pull request, unless a test names them", () => {
+    const grains = { testProject: "tests/Pricing.Grains.Tests", project: "Quoting.Grains.csproj" };
+    const registrations = "src/Quoting/Quoting.Grains/QuotingGrainsServiceCollectionExtensions.cs#25-25";
+
+    assert.deepEqual(mutationScopeOf(grains, registrations), { kind: "nothing" });
+    assert.deepEqual(mutationScopeOf(grains, `${registrations},src/Quoting/Quoting.Grains/QuoteStreamGrain.cs#28-28`), {
+      kind: "files",
+      names: ["QuoteStreamGrain.cs{28..28}"],
+    });
+    assert.deepEqual(mutationScopeOf(grains, "tests/Pricing.Grains.Tests/QuotingGrainsServiceCollectionExtensionsTests.cs"), {
+      kind: "files",
+      names: ["QuotingGrainsServiceCollectionExtensions.cs"],
+    });
+  });
 });
 
 describe("mutation sessions", () => {
   it("gives the runner's processes to the projects mutated together, never fewer than two each", () => {
-    assert.equal(mutationSessionsPerTarget(4, 1), 4);
-    assert.equal(mutationSessionsPerTarget(4, 2), 2);
-    assert.equal(mutationSessionsPerTarget(4, 5), 2);
-    assert.equal(mutationSessionsPerTarget(4, 0), 4);
+    const together = (count: number) => Array.from({ length: count }, () => gateway);
+
+    assert.equal(mutationSessionsOf(gateway, together(1), 4), 4);
+    assert.equal(mutationSessionsOf(gateway, together(2), 4), 2);
+    assert.equal(mutationSessionsOf(gateway, together(5), 4), 2);
+  });
+
+  it("gives every process to the one slow project, the others being over long before it", () => {
+    const grains = { ...gateway, project: "Quoting.Grains.csproj", coverageAnalysis: "perTestInIsolation" as const };
+
+    assert.equal(mutationSessionsOf(grains, [gateway, grains, gateway], 4), 4);
+    assert.equal(mutationSessionsOf(gateway, [gateway, grains, gateway], 4), 2);
+    assert.equal(mutationSessionsOf(grains, [grains, grains], 4), 2);
   });
 
   it("runs the tests on the Microsoft Testing Platform, and per test in isolation through a config file where a target asks", () => {

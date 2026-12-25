@@ -123,6 +123,23 @@ describe("default column widths", () => {
     expect(storedLayout().isSmileShown).toBe(true);
   });
 
+  it("keeps what the user changed while the saved layout was still being read, and the rest as saved", async () => {
+    window.localStorage.setItem(chainLayoutStorageKey, JSON.stringify({ shownColumnSets: ["delta"] }));
+    let answer: (saved: ChainLayout) => void = () => {};
+    const store = {
+      read: vi.fn(() => new Promise<ChainLayout>((resolve) => (answer = resolve))),
+      save: vi.fn(async (_layout: ChainLayout) => {}),
+    } satisfies ChainLayoutStore;
+    const { result } = renderHook(() => useChainLayout(store));
+    const saved: ChainLayout = { ...defaultChainLayout, shownColumnSets: ["greeks"], isSmileShown: false };
+    const chosen = !result.current.layout.isInspectorShown;
+
+    act(() => result.current.toggleInspector());
+    await act(async () => answer({ ...saved, isInspectorShown: !chosen }));
+    expect(result.current.layout).toEqual({ ...saved, isInspectorShown: chosen });
+    expect(store.save).toHaveBeenCalledExactlyOnceWith({ ...saved, isInspectorShown: chosen });
+  });
+
   it("sends the browser copy to the gateway when the user has nothing saved there yet", async () => {
     window.localStorage.setItem(chainLayoutStorageKey, JSON.stringify({ shownColumnSets: ["delta"] }));
     const store = {

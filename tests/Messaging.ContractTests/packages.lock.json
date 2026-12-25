@@ -630,14 +630,6 @@
           "SharpZipLib": "1.4.2"
         }
       },
-      "Testcontainers.Azurite": {
-        "type": "Transitive",
-        "resolved": "4.17.0",
-        "contentHash": "ZdFSaFFyoO/+aBPva37H/yamiFOJhNB8uW806N/EJ50zscwAqN67PbolJJ8EnCA0B11b1r+PDwnIVs+V2rITrw==",
-        "dependencies": {
-          "Testcontainers": "4.17.0"
-        }
-      },
       "xunit.analyzers": {
         "type": "Transitive",
         "resolved": "2.4.0",
@@ -918,6 +910,15 @@
         "contentHash": "+cOZFDBLktHT8V/aUb2SXQVFNP5JrcX/F24TgHcbD2kd4SFcKlBMChYeU/K+Tg3nuL+4HAS7dcR7Y2+tcSnFbQ==",
         "dependencies": {
           "OpenTelemetry": "1.21.0"
+        }
+      },
+      "Testcontainers.Azurite": {
+        "type": "CentralTransitive",
+        "requested": "[4.17.0, )",
+        "resolved": "4.17.0",
+        "contentHash": "ZdFSaFFyoO/+aBPva37H/yamiFOJhNB8uW806N/EJ50zscwAqN67PbolJJ8EnCA0B11b1r+PDwnIVs+V2rITrw==",
+        "dependencies": {
+          "Testcontainers": "4.17.0"
         }
       }
     },

@@ -63,4 +63,11 @@ public sealed class OptionProductTests
         Index.WeeklyExpiriesAfter(new DateOnly(2027, 1, 8), 1).ShouldBe([new DateOnly(2027, 1, 15)]);
         Index.WeeklyExpiriesAfter(new DateOnly(2027, 1, 9), 1).ShouldBe([new DateOnly(2027, 1, 15)]);
     }
+
+    [Fact]
+    public void An_index_contract_is_a_hundred_units_and_a_crypto_contract_one()
+    {
+        Index.ContractMultiplier.ShouldBe(100m);
+        OptionProducts.Of("BTC").ContractMultiplier.ShouldBe(1m);
+    }
 }

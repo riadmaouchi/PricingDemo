@@ -579,6 +579,17 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_contract_of_a_hundred_units_reaches_the_premium_limit_a_hundred_times_sooner()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync(ContractMultipliersForTests.UnderlyingOfAHundredUnitsPerContract, quantity: 5m);
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+        (outcome.IsAccepted, outcome.Rejection).ShouldBe((false, "PremiumTooLarge"));
+    }
+
+    [Fact]
     public async Task A_trade_whose_premium_exceeds_the_desk_limit_is_refused_and_nothing_is_published()
     {
         var (stream, _) = await OpenOnQuotedChainAsync("RFSPREMIUM", quantity: 500m);

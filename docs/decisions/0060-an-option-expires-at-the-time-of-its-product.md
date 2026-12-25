@@ -23,4 +23,5 @@
 - Outside the session the simulated index sends no quote, so its spot goes stale and requests for stream are refused, as for any market gone silent. The desk does not say yet that the market is closed rather than broken.
 - The calendar knows the rules, not exceptional closures (a day of national mourning, a storm).
 - The desk knows the short days until the end of 2029; the table is generated again after that.
-- Simplified for now: one contract is one unit of the index (the real multiplier is 100), and options stop at 16:00, not at 16:15.
+- The size of a contract belongs to the product too (`ContractMultiplier`: 100 for the index, 1 for crypto). A request keeps it in its journal, and its premium, notional, vega, desk exposure and delta hedge are computed on quantity times that size; the number of contracts itself is unchanged.
+- Simplified for now: the profit and loss of positions and the amounts on the desk still count one unit per contract, and options stop at 16:00, not at 16:15.

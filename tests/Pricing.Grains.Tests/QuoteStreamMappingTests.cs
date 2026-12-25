@@ -141,6 +141,19 @@ public sealed class QuoteStreamMappingTests
     }
 
     [Fact]
+    public void A_request_journaled_before_contract_sizes_existed_reads_back_with_contracts_of_one_unit()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        var option = new QuotedOption(Guid.NewGuid(), "BTC", Expiry, 60_000m, QuotedRight.Call);
+        var json = JsonSerializer.Serialize(new QuoteStream(Guid.NewGuid(), "client-1", option, 2m, now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2)).Snapshot(), QuoteStreamJournal.Wire);
+        var journaledEarlier = json.Replace(",\"contractMultiplier\":1", "", StringComparison.Ordinal);
+
+        journaledEarlier.ShouldNotContain("contractMultiplier");
+        journaledEarlier.Length.ShouldBeLessThan(json.Length);
+        JsonSerializer.Deserialize<QuoteStreamSnapshot>(journaledEarlier, QuoteStreamJournal.Wire)!.ContractMultiplier.ShouldBe(1m);
+    }
+
+    [Fact]
     public void A_traded_request_keeps_showing_what_its_trade_was_priced_with()
     {
         var now = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);

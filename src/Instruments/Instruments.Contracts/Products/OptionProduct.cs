@@ -2,7 +2,7 @@ using NodaTime;
 
 namespace Instruments.Contracts.Products;
 
-public sealed record OptionProduct(TimeOnly ExpiryTime, string TimeZone, ITradingCalendar? Calendar = null, decimal? FollowedStrikeStep = null)
+public sealed record OptionProduct(TimeOnly ExpiryTime, string TimeZone, ITradingCalendar? Calendar = null, decimal? FollowedStrikeStep = null, decimal ContractMultiplier = 1m)
 {
     public bool Follows(decimal strike) => FollowedStrikeStep is not { } step || strike % step == 0;
 

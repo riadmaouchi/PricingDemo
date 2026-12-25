@@ -20,6 +20,16 @@ public sealed class TradeExposureTests
     }
 
     [Fact]
+    public void A_contract_of_a_hundred_units_exposes_a_hundred_times_the_money_but_counts_as_one_contract()
+    {
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", Call60, 3m, Now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2)) { ContractMultiplier = 100m };
+        stream.Reprice(Valued(3_600, 6_000), Now);
+
+        stream.ExposureAt(3_605m).ShouldBe(new TradeExposure(3m, 1_081_500m, 1_080_000m, 18_000_000m, 18_000m));
+        stream.ExposureAt(3_605m, 1m).ShouldBe(new TradeExposure(1m, 360_500m, 360_000m, 6_000_000m, 6_000m));
+    }
+
+    [Fact]
     public void A_zero_cost_ratio_spread_exposes_the_gross_premium_and_the_contracts_of_every_leg()
     {
         var spread = QuotedStrategy.Of("Ratio spread", [new StrategyLeg(Call60, 1, ClientSide.Buy), new StrategyLeg(Call65, 2, ClientSide.Sell)]);

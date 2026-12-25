@@ -99,6 +99,7 @@ public sealed class QuoteStream
         RequestId = snapshot.RequestId;
         ClientId = snapshot.ClientId;
         ClientName = snapshot.ClientName;
+        ContractMultiplier = snapshot.ContractMultiplier;
         Strategy = snapshot.Legs.Count == 1 ? QuotedStrategy.OfOneOption(snapshot.Legs[0].Option) : QuotedStrategy.Of(snapshot.StrategyName, snapshot.Legs);
         Quantity = snapshot.Quantity;
         RequestedAt = snapshot.RequestedAt;
@@ -150,13 +151,16 @@ public sealed class QuoteStream
             ClientName,
             HedgesDelta,
             ManualLegQuotes,
-            [.. lastLookHits]);
+            [.. lastLookHits],
+            ContractMultiplier);
 
     public Guid RequestId { get; }
 
     public string ClientId { get; }
 
     public string? ClientName { get; init; }
+
+    public decimal ContractMultiplier { get; init; } = 1m;
 
     public QuotedStrategy Strategy { get; }
 
@@ -579,12 +583,13 @@ public sealed class QuoteStream
         var legs = Strategy.Legs
             .Select(leg => (leg.Ratio, Inputs: lastLegInputs.TryGetValue(leg.Option.OptionId, out var inputs) ? inputs : lastInputs))
             .ToArray();
+        var units = quantity * ContractMultiplier;
         return new TradeExposure(
             quantity * legs.Sum(leg => leg.Ratio),
-            Math.Abs(packagePrice) * quantity,
-            quantity * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.TheoreticalValue))),
-            quantity * legs.Sum(leg => leg.Ratio * AmountOf(leg.Inputs.Conditions.SpotPrice)),
-            quantity * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.Conditions.Vega) / 100)));
+            Math.Abs(packagePrice) * units,
+            units * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.TheoreticalValue))),
+            units * legs.Sum(leg => leg.Ratio * AmountOf(leg.Inputs.Conditions.SpotPrice)),
+            units * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.Conditions.Vega) / 100)));
     }
 
     public IReadOnlyList<ChainGreeks> DeskGreeksOf(ClientSide side) => DeskGreeksOf(side, Quantity);
@@ -607,7 +612,7 @@ public sealed class QuoteStream
 
     private IReadOnlyList<ChainGreeks> DeskOptionGreeksOf(ClientSide side, decimal quantity)
     {
-        var deskSign = side == ClientSide.Buy ? -1 : 1;
+        var deskUnits = (side == ClientSide.Buy ? -1 : 1) * quantity * ContractMultiplier;
         return
         [
             .. Strategy.Legs
@@ -616,8 +621,8 @@ public sealed class QuoteStream
                 .Select(chain => new ChainGreeks(
                     chain.Key.UnderlyingSymbol,
                     chain.Key.ExpiryDate,
-                    chain.Sum(entry => deskSign * entry.leg.Sign * entry.leg.Ratio * quantity * AmountOf(entry.Inputs.Conditions.Delta * entry.Inputs.Conditions.SpotPrice)),
-                    chain.Sum(entry => deskSign * entry.leg.Sign * entry.leg.Ratio * quantity * AmountOf(entry.Inputs.Conditions.Vega / 100)))),
+                    chain.Sum(entry => deskUnits * entry.leg.Sign * entry.leg.Ratio * AmountOf(entry.Inputs.Conditions.Delta * entry.Inputs.Conditions.SpotPrice)),
+                    chain.Sum(entry => deskUnits * entry.leg.Sign * entry.leg.Ratio * AmountOf(entry.Inputs.Conditions.Vega / 100)))),
         ];
     }
 

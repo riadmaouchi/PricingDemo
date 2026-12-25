@@ -32,9 +32,11 @@ describe("favourite chains", () => {
   });
 
   it("forgets chains that have expired", () => {
-    expect(dropExpiredFavourites([bitcoinChristmas, etherDecember], "2026-12-12")).toEqual([bitcoinChristmas]);
-    expect(dropExpiredFavourites([bitcoinChristmas], "2026-12-25")).toEqual([]);
-    expect(dropExpiredFavourites([bitcoinChristmas], "2026-12-24")).toEqual([bitcoinChristmas]);
+    expect(dropExpiredFavourites([bitcoinChristmas, etherDecember], Date.UTC(2026, 11, 13, 7))).toEqual([
+      bitcoinChristmas,
+    ]);
+    expect(dropExpiredFavourites([bitcoinChristmas], Date.UTC(2026, 11, 25, 8))).toEqual([]);
+    expect(dropExpiredFavourites([bitcoinChristmas], Date.UTC(2026, 11, 25, 7))).toEqual([bitcoinChristmas]);
   });
 
   it("opens a favourite with command or control and its position", () => {

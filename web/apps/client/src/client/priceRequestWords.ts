@@ -298,13 +298,14 @@ export function readPriceRequest(text: string): ReadRequest {
 }
 
 export function listedExpiryOf(
+  underlyingSymbol: string,
   expiry: WordsExpiry,
   listedExpiries: readonly string[],
   nowUnixMilliseconds: number,
 ): string | null {
   return (
     listedExpiries
-      .filter((listed) => isStillTrading(listed, nowUnixMilliseconds))
+      .filter((listed) => isStillTrading(underlyingSymbol, listed, nowUnixMilliseconds))
       .filter((listed) => {
         const [year, month, day] = listed.split("-").map(Number);
         return (

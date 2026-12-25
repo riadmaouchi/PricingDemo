@@ -86,7 +86,7 @@ export function CommandPalette({
     staleTime: 60_000,
   });
   const now = useDeskClock().now();
-  const tradingExpiries = tradingAndExpired(expiries.data ?? [], now).trading;
+  const tradingExpiries = tradingAndExpired(underlyingSymbol ?? "", expiries.data ?? [], now).trading;
   const run = (action: () => void) => () => {
     action();
     onOpenChange(false);

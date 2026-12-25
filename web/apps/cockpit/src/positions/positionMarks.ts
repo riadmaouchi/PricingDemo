@@ -25,7 +25,7 @@ export function unrealizedProfitAndLossOf(position: DeskPosition, markPrice: num
 }
 
 export function isExpiredPosition(position: DeskPosition, nowUnixMilliseconds: number): boolean {
-  return !isStillTrading(position.expiryDate, nowUnixMilliseconds);
+  return !isStillTrading(position.underlyingSymbol, position.expiryDate, nowUnixMilliseconds);
 }
 
 function rankOf(position: DeskPosition, nowUnixMilliseconds: number): number {

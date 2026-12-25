@@ -189,18 +189,18 @@ describe("the listed expiry of a request", () => {
   const now = Date.UTC(2026, 11, 22, 10);
 
   it("is the nearest listed expiry of the month asked for, still trading", () => {
-    expect(listedExpiryOf({ month: 12, day: null, year: null }, listed, now)).toBe("2026-12-23");
-    expect(listedExpiryOf({ month: 1, day: null, year: null }, listed, now)).toBe("2027-01-29");
+    expect(listedExpiryOf("BTC", { month: 12, day: null, year: null }, listed, now)).toBe("2026-12-23");
+    expect(listedExpiryOf("BTC", { month: 1, day: null, year: null }, listed, now)).toBe("2027-01-29");
   });
 
   it("follows the day and the year when they are given", () => {
-    expect(listedExpiryOf({ month: 12, day: 26, year: null }, listed, now)).toBe("2026-12-26");
-    expect(listedExpiryOf({ month: 12, day: null, year: 2027 }, listed, now)).toBe("2027-12-31");
-    expect(listedExpiryOf({ month: 12, day: 24, year: null }, listed, now)).toBeNull();
+    expect(listedExpiryOf("BTC", { month: 12, day: 26, year: null }, listed, now)).toBe("2026-12-26");
+    expect(listedExpiryOf("BTC", { month: 12, day: null, year: 2027 }, listed, now)).toBe("2027-12-31");
+    expect(listedExpiryOf("BTC", { month: 12, day: 24, year: null }, listed, now)).toBeNull();
   });
 
   it("never returns an expiry that stopped trading", () => {
-    expect(listedExpiryOf({ month: 12, day: 23, year: 2026 }, listed, Date.UTC(2026, 11, 23, 9))).toBeNull();
+    expect(listedExpiryOf("BTC", { month: 12, day: 23, year: 2026 }, listed, Date.UTC(2026, 11, 23, 9))).toBeNull();
   });
 });
 

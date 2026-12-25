@@ -86,7 +86,7 @@ describe("the simulated platform", () => {
 
   it("builds the images again when the shared compilation of the services changes", () => {
     const { groups } = planOf("deploy/base-images/services.proj");
-    assert.ok(groups.includes("images"));
+    assert.ok(groups.includes("images") && groups.includes("platform"));
     assert.ok(recipeRoots.some((root) => "deploy/base-images/services.proj".startsWith(`${root}/`)));
   });
 });

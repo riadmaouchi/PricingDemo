@@ -23,6 +23,7 @@ const deskFilesNeverMutated = [
 ];
 
 const integrationTestSuffixes = [".IntegrationTests", ".ContractTests"];
+const serviceCompilation = "deploy/base-images/services.proj";
 const analysedCode = ["src/", "tests/", "benchmarks/", "api/", "web/", "ci/", "deploy/", "eng/"];
 const deskImageInputs = new Set(["web/Dockerfile", "web/nginx.conf", "web/package.json", "web/package-lock.json"]);
 const dependencyFiles = new Set(["packages.lock.json", "package-lock.json", "package.json", "Directory.Packages.props", "nuget.config", "dotnet-tools.json", "mise.toml", "mise.lock", "Cargo.toml", "Cargo.lock"]);
@@ -116,6 +117,9 @@ function impactOf(path: string, projects: ProjectsUnderTest): ChangeImpact[] {
   }
   if (path.startsWith("desktop/")) {
     return [{ groups: ["static"] }];
+  }
+  if (path === serviceCompilation) {
+    return [{ groups: ["images", "deployment", "platform", "static"] }];
   }
   if (startsWithAny(path, ["deploy/", "eng/"])) {
     return [{ groups: ["deployment", "static", ...imagesWhenDependencies] }];

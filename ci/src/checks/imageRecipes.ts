@@ -33,7 +33,7 @@ export function serviceImages(pipeline: Pipeline): Container[] {
       .import_(
         (service.nativeAot ? dotnetWorkspace(pipeline, nativeAotSdkImage) : compiled)
           .withExec([
-            "dotnet", "publish", service.project, "-c", "Release", ...(service.nativeAot ? [] : ["-r", "linux-x64", "--self-contained", "false", "--no-build"]), "-t:PublishContainer",
+            "dotnet", "publish", service.project, "-c", "Release", ...(service.nativeAot ? [] : ["-r", "linux-x64", "--self-contained", "false", "--no-build", "-t:InitializeSourceControlInformation"]), "-t:PublishContainer",
             `-p:ContainerArchiveOutputPath=/images/${service.image}.tar`, `-p:ContainerRepository=${service.image}`, "-p:OpenApiGenerateDocuments=false",
           ])
           .file(`/images/${service.image}.tar`),

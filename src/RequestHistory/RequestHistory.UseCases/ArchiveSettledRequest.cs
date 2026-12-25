@@ -51,7 +51,7 @@ public sealed class ExportDecisionAudit(IRequestArchive archive)
     }
 }
 
-public sealed class SummarizeClientMarkOuts(IRequestArchive archive)
+public sealed class SummarizeClientMarkOuts(IRequestArchive archive, IContractMultipliers contractMultipliers)
 {
     public async Task<IReadOnlyList<ClientMarkOut>> SummarizeAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
     {
@@ -61,6 +61,6 @@ public sealed class SummarizeClientMarkOuts(IRequestArchive archive)
             settled.Add(request);
         }
 
-        return ClientMarkOuts.Of(settled);
+        return ClientMarkOuts.Of(settled, contractMultipliers.Of);
     }
 }

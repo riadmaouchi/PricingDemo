@@ -19,6 +19,7 @@ public static class RequestHistoryAdaptersHostBuilderExtensions
             DatabaseConnectionName,
             configureDbContextOptions: options => options.UseNpgsql(RequestHistoryDatabaseSchema.ConfigureNpgsql));
         builder.Services.AddScoped<IRequestArchive, EntityFrameworkRequestArchive>();
+        builder.Services.AddSingleton<IContractMultipliers, ListedProductContractMultipliers>();
         builder.Services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         builder.Services.AddMessageHandler<QuoteRequestSettled, QuoteRequestSettledHandler>(
             new Subscription(QuotingTopics.RequestsSettled, RequestHistoryConsumerGroup, ConsumptionMode.Competing));

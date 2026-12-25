@@ -333,4 +333,6 @@ gh variable set DESKTOP_UPDATE_PUBLIC_KEY < ~/.tauri/pricing-desk.key.pub
 
 Keep the private key and its password somewhere safe: without them the installed applications can no longer be updated. An application installed before the key exists has to be installed again once.
 
+The windows opened from the desk come back at the next start, on the screens they were on. Closing the main window closes the others and remembers them.
+
 To build the installer of your own system: `cd desktop && npm ci && npm run tauri -- build`.

@@ -1,0 +1,8 @@
+<Project>
+  <ItemGroup>
+    <ServiceProject Include="$(SERVICE_PROJECTS)" />
+  </ItemGroup>
+  <Target Name="Build">
+    <MSBuild Projects="@(ServiceProject)" Targets="Build" Properties="Configuration=Release;RuntimeIdentifier=linux-x64;SelfContained=false;OpenApiGenerateDocuments=false" BuildInParallel="true" />
+  </Target>
+</Project>

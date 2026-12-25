@@ -8,7 +8,8 @@
   "mutation": 15,
   "quality": 9,
   "concurrency": 7,
-  "desk": 9,
+  "desk": 7,
+  "desk-mutation": 9,
   "time-travel": 10,
   "benchmarks": 12,
   "stability": 25

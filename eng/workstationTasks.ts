@@ -12,7 +12,7 @@ export function daggerCallOf(task: DaggerTask, choice: string | undefined): stri
   if (choice === undefined || choice === "") {
     throw new Error("name the check group to run, for example mise run ci:group static");
   }
-  return ["call", "check-group", `--group=${choice}`, "--desk-mutation=false"];
+  return ["call", "check-group", `--group=${choice}`];
 }
 
 export function keptAwake(platform: string, command: TaskCommand): TaskCommand {

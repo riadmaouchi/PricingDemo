@@ -1,6 +1,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize, relative } from "node:path";
+import { pathToFileURL } from "node:url";
 import { ciImageReferencesText, contentTagOf, directoryImageRoots, projectClosureOf, type RepositoryFile, recipeRoots, sharedDotnetBuildInputs } from "../src/ciImages.ts";
+import { filesReachedFrom, imageRecipeFile } from "./pipelineChecks.ts";
+import { pipelineFilesUnder } from "./pipelineFiles.ts";
 
 const repositoryRoot = normalize(join(import.meta.dirname, "..", ".."));
 const ignoredDirectories = new Set(["bin", "obj", "node_modules", "dist", "coverage", "reports", "test-results", "playwright-report", ".stryker-tmp", "StrykerOutput"]);
@@ -33,11 +36,12 @@ function referencedDirectoriesOf(directory: string): string[] {
 }
 
 function servicesOf(): { image: string; project: string }[] {
-  const pipeline = readFileSync(join(repositoryRoot, "ci/src/index.ts"), "utf8");
+  const pipeline = readFileSync(join(repositoryRoot, "ci/src/checks/containerizedServices.ts"), "utf8");
   return [...pipeline.matchAll(/\{ project: "([^"]+)", image: "([^"]+)"/g)].map(([, project = "", image = ""]) => ({ project, image }));
 }
 
-const recipe = contentTagOf(recipeRoots.flatMap(filesUnder), "recipe");
+const recipeFiles = [...filesReachedFrom([imageRecipeFile], pipelineFilesUnder(pathToFileURL(`${repositoryRoot}/`)))].sort((left, right) => left.localeCompare(right, "en"));
+const recipe = contentTagOf([...recipeFiles, ...recipeRoots].flatMap(filesUnder), "recipe");
 const shared = sharedDotnetBuildInputs.flatMap(filesUnder);
 const tags = [
   ...servicesOf().map(({ image, project }) => ({

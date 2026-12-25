@@ -4,7 +4,7 @@
 
 **Decision.**
 - After a merge, `main` runs the `build` job, `quality` (every test project, and the Sonar analysis of `main`) and `images` when code changed (`afterMerge`, `groupsAfterMerge`). Two pull requests green alone that break together are still caught at once: by `build` for compilation, by `quality` for tests.
-- Every night but Monday (`0 2 * * 0,2-6`) a `nightly` run checks `main` with every group of a pipeline change except the .NET mutation (`nightlyGroups`): `platform`, `contracts`, `static`, `deployment`, `concurrency`, and the whole desk mutated incrementally, which saves the baseline every pull request restores. Monday keeps the weekly run of everything (3,000 Coyote interleavings, mutation of every project, benchmarks, time travel, stability). A red nightly opens the "main is red" issue like a red push.
+- Every night but Monday (`0 2 * * 0,2-6`) a `nightly` run checks `main` with every group of a pipeline change (`nightlyGroups`), the .NET mutation only for the projects changed since the last night, mutated whole (25 December 2026, once pull requests mutated changed lines only): `platform`, `contracts`, `static`, `deployment`, `concurrency`, and the whole desk mutated incrementally, which saves the baseline every pull request restores. Monday keeps the weekly run of everything (3,000 Coyote interleavings, mutation of every project, benchmarks, time travel, stability). A red nightly opens the "main is red" issue like a red push.
 - The release pull request (branch `release-please--…`) runs `static` and `deployment` only (`releasePullRequest`); the tag it creates still runs everything before anything is published.
 
 **Consequences.**

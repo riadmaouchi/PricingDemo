@@ -10,7 +10,7 @@ export interface CiImageInputs {
   roots: readonly string[];
 }
 
-export const recipeRoots = ["ci/src", "deploy/base-images"];
+export const recipeRoots = ["deploy/base-images"];
 export const sharedDotnetBuildInputs = ["Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "nuget.config", "global.json"];
 export const directoryImageRoots: readonly CiImageInputs[] = [
   { name: "web", roots: ["web"] },

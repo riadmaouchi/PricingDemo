@@ -1,7 +1,7 @@
 apiVersion: v2
 name: azure-monitoring
 description: >-
-  Azure Monitor resources that keep the metrics, traces and logs of the
-  pricing platform, declared for Azure Service Operator
+  Azure Monitor resources that keep the metrics, traces and logs of the pricing
+  platform, declared for Azure Service Operator
 type: application
-version: 0.5.0
+version: 0.6.0

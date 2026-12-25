@@ -17,3 +17,4 @@ deliveredByArgoCd: false
 simulatedMarket: true
 components:
   clientSite: true
+  freeExploration: true

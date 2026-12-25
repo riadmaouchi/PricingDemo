@@ -4,6 +4,7 @@ COPY package.json package-lock.json .npmrc ./
 COPY packages/desk-kit/package.json packages/desk-kit/
 COPY apps/client/package.json apps/client/
 COPY apps/cockpit/package.json apps/cockpit/
+COPY apps/exploration/package.json apps/exploration/
 RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build

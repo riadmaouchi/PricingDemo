@@ -1,0 +1,8 @@
+{
+  "name": "@pricing/exploration",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@pricing/desk-kit": "*"
+  }
+}

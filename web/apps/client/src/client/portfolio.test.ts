@@ -35,6 +35,15 @@ const request = (overrides: Partial<OwnRequest>): OwnRequest => ({
 });
 
 describe("client portfolio", () => {
+  it("pays the premium of the hundred units of each index contract, and still counts contracts", () => {
+    const index = { underlyingSymbol: "SPX", legs: [{ ...leg("c-7400", 7_400, "Call"), underlyingSymbol: "SPX" }] };
+
+    const portfolio = portfolioOf([request({ ...index, quantity: 2, tradePrice: 80 })], "2026-12-18");
+
+    expect(portfolio.netPremiumPaid).toBe(16_000);
+    expect(portfolio.lines.map((line) => line.netContracts)).toEqual([2]);
+  });
+
   it("nets the contracts the client holds per option from its trades, legs and ratios included", () => {
     const portfolio = portfolioOf(
       [

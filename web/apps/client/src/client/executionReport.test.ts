@@ -38,6 +38,12 @@ describe("execution quality of a client", () => {
     expect(month).toEqual({ days: 30, trades: 3, savedAgainstMid: -20 + 5 + 30, atOrBetterThanMid: 2 / 3 });
   });
 
+  it("counts a hundred units per index contract in what the client saved", () => {
+    const [week] = executionQualityOf([traded({ underlyingSymbol: "SPX", tradePrice: 2_999 })], now);
+
+    expect(week?.savedAgainstMid).toBe(200);
+  });
+
   it("leaves out what was not traded, a trade without a screen mid, older trades and trades from the future", () => {
     const windows = executionQualityOf(
       [

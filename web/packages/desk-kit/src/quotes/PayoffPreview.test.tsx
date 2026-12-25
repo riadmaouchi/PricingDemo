@@ -17,7 +17,7 @@ describe("payoff preview of the ticket", () => {
       const previous = i18next.language;
       await i18next.changeLanguage(language);
       const formatters = formattersFor(language);
-      render(<PayoffPreview legs={callSpread} premiumPerPackage={2_000} quantity={1} />);
+      render(<PayoffPreview legs={callSpread} premiumPerPackage={2_000} units={1} />);
 
       const sentence = within(screen.getByRole("figure", { name: i18next.t("quotes.payoff.title") })).getAllByRole(
         "listitem",
@@ -35,7 +35,7 @@ describe("payoff preview of the ticket", () => {
   );
 
   it("tells nothing before the price is known, the shape still drawn", () => {
-    render(<PayoffPreview legs={callSpread} premiumPerPackage={null} quantity={1} />);
+    render(<PayoffPreview legs={callSpread} premiumPerPackage={null} units={1} />);
 
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
     expect(screen.getByRole("img", { name: i18next.t("quotes.payoff.chart") })).toBeInTheDocument();

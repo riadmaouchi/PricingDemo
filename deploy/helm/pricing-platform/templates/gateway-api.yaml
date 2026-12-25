@@ -29,6 +29,9 @@ spec:
     {{- if include "pricing-platform.serviceEnabled" .Values.services.gatewayClient }}
     - {{ include "pricing-platform.clientSiteHost" . | quote }}
     {{- end }}
+    {{- if include "pricing-platform.explorationServed" . }}
+    - {{ include "pricing-platform.explorationHost" . | quote }}
+    {{- end }}
     - {{ printf "grafana.%s" .Values.publicHost | quote }}
   issuerRef:
     {{- if .Values.gatewayApi.tls.selfSigned }}
@@ -155,6 +158,27 @@ spec:
         - name: {{ .Values.services.web.name }}
           port: {{ .Values.services.web.httpPort }}
     {{- end }}
+{{- end }}
+{{- if include "pricing-platform.explorationServed" . }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ .Release.Name }}-exploration
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ .Release.Name }}
+      sectionName: https
+  hostnames: [{{ include "pricing-platform.explorationHost" . | quote }}]
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: / }
+      backendRefs:
+        - name: {{ .Values.services.web.name }}
+          port: {{ .Values.services.web.httpPort }}
 {{- end }}
 {{- if .Values.identity.deployKeycloak }}
 ---

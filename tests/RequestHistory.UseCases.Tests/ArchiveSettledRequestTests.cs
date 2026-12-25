@@ -47,6 +47,11 @@ public sealed class ArchiveSettledRequestTests
         }
     }
 
+    private sealed class ContractMultipliersForTests : IContractMultipliers
+    {
+        public decimal Of(string underlyingSymbol) => underlyingSymbol == "SPX" ? 100m : 1m;
+    }
+
     private static ArchivedRequest Request(RequestOutcome outcome = RequestOutcome.Cancelled) =>
         new(
             Guid.NewGuid(),
@@ -206,12 +211,27 @@ public sealed class ArchiveSettledRequestTests
         await archiving.ArchiveAsync(Request() with { MarkOuts = points }, TestContext.Current.CancellationToken);
         await archiving.ArchiveAsync(Request(RequestOutcome.Traded) with { Trade = trade, SettledAt = Now.AddDays(-40), MarkOuts = points }, TestContext.Current.CancellationToken);
 
-        var summary = await new SummarizeClientMarkOuts(archive).SummarizeAsync(Now.AddDays(-1), Now.AddSeconds(1), TestContext.Current.CancellationToken);
+        var summary = await new SummarizeClientMarkOuts(archive, new ContractMultipliersForTests()).SummarizeAsync(Now.AddDays(-1), Now.AddSeconds(1), TestContext.Current.CancellationToken);
 
         summary.ShouldBe([
             new ClientMarkOut("client-1", 1_000, 2, (15m * 10m) + (15m * 2m)),
             new ClientMarkOut("client-1", 10_000, 1, -5m * 10m),
             new ClientMarkOut("client-2", 10_000, 1, -5m * 10m),
         ]);
+    }
+
+    [Fact]
+    public async Task The_desk_mark_out_of_an_index_trade_counts_the_units_of_each_contract()
+    {
+        var archive = new RequestArchiveForTests();
+        var archiving = new ArchiveSettledRequest(archive);
+        var coin = Request(RequestOutcome.Traded) with { Trade = new ArchivedTrade(Guid.NewGuid(), "Buy", 90m), MarkOuts = [new(1_000, 88m, 2m, Now.AddSeconds(1))] };
+        var index = coin with { RequestId = Guid.NewGuid(), Quantity = 3m, Legs = [coin.Legs[0] with { UnderlyingSymbol = "SPX" }] };
+        await archiving.ArchiveAsync(coin, TestContext.Current.CancellationToken);
+        await archiving.ArchiveAsync(index, TestContext.Current.CancellationToken);
+
+        var summary = await new SummarizeClientMarkOuts(archive, new ContractMultipliersForTests()).SummarizeAsync(Now.AddDays(-1), Now.AddSeconds(1), TestContext.Current.CancellationToken);
+
+        summary.ShouldBe([new ClientMarkOut("client-1", 1_000, 2, (2m * 10m) + (2m * 3m * 100m))]);
     }
 }

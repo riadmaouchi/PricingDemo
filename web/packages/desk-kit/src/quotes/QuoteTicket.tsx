@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { unitsOf } from "../chains/contractUnits";
 import { describeExpiry } from "../chains/expiryCalendar";
 import type { TraderBoard } from "../chains/traderBoard";
 import { useDeskFormatters, useDeskLanguage } from "../i18n/deskLanguage";
@@ -403,7 +404,11 @@ function StreamOutcome({
             </>
           )}
           <dt>{t("quotes.receipt.premium")}</dt>
-          <dd>{formatters.price.format(amountOf(stream.TradePrice) * amountOf(stream.Quantity))}</dd>
+          <dd>
+            {formatters.price.format(
+              amountOf(stream.TradePrice) * unitsOf(stream.UnderlyingSymbol, amountOf(stream.Quantity)),
+            )}
+          </dd>
           {tradedAt !== null && (
             <>
               <dt>{t("quotes.receipt.executedAt")}</dt>
@@ -654,7 +659,7 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
             <PayoffPreview
               legs={payoffLegs}
               premiumPerPackage={stream?.Ask ? amountOf(stream.Ask) : null}
-              quantity={shownQuantity}
+              units={unitsOf(option.underlyingSymbol, shownQuantity)}
             />
             {chainBoard && <StrategySensitivities legs={payoffLegs} board={chainBoard} quantity={shownQuantity} />}
           </>

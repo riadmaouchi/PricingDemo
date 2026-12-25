@@ -1,0 +1,46 @@
+.request-pivot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.request-pivot-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.request-pivot-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-muted);
+}
+
+.request-pivot-choice select {
+  padding: 2px 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--text);
+}
+
+.request-pivot tr[data-level="0"] {
+  font-weight: 600;
+}
+
+.request-pivot tr[data-level="1"] .request-pivot-group {
+  padding-left: 1.5rem;
+}
+
+.request-pivot-sort {
+  cursor: pointer;
+}
+
+.request-pivot-sort[data-sorted="descending"]::after {
+  content: " ↓";
+}
+
+.request-pivot-sort[data-sorted="ascending"]::after {
+  content: " ↑";
+}

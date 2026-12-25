@@ -122,6 +122,19 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
     }
 
     [Fact]
+    public async Task The_mark_out_of_an_index_trade_counts_the_hundred_units_of_each_contract()
+    {
+        var trader = TraderWithScopes("request-history.read");
+        await PublishAsync(Settled("Accepted", clientId: "client-index", underlyingSymbol: "SPX"));
+        await RequestsOnceArchivedAsync(trader, "?clientId=client-index", requests => requests.Length == 1);
+
+        var period = $"settledFrom={Uri.EscapeDataString(SettledAt.AddDays(-1).ToString("O"))}&settledBefore={Uri.EscapeDataString(SettledAt.AddDays(1).ToString("O"))}";
+        var summary = await trader.GetFromJsonAsync<ClientMarkOutRead[]>($"/v1/requests/mark-outs?{period}", TestContext.Current.CancellationToken);
+
+        summary!.Where(line => line.ClientId == "client-index").Select(line => (line.HorizonInMilliseconds, line.DeskMarkOut)).ShouldBe([(1_000L, 10m * 10m * 100m), (60_000L, -20m * 10m * 100m)]);
+    }
+
+    [Fact]
     public async Task A_request_delivered_twice_is_archived_once()
     {
         var trader = TraderWithScopes("request-history.read");

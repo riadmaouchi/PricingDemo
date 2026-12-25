@@ -1130,6 +1130,15 @@
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )"
         }
       },
+      "instruments.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )",
+          "Messaging": "[1.0.0, )",
+          "NodaTime": "[3.3.7, )"
+        }
+      },
       "messaging": {
         "type": "Project",
         "dependencies": {
@@ -1193,6 +1202,7 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
+          "Instruments.Contracts": "[1.0.0, )",
           "Messaging": "[1.0.0, )",
           "Quoting.Contracts": "[1.0.0, )",
           "RequestHistory.UseCases": "[1.0.0, )"
@@ -1508,6 +1518,12 @@
           "NATS.Client.Simplified": "3.4.1",
           "NATS.Extensions.Microsoft.DependencyInjection": "3.4.1"
         }
+      },
+      "NodaTime": {
+        "type": "CentralTransitive",
+        "requested": "[3.3.7, )",
+        "resolved": "3.3.7",
+        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
       },
       "Npgsql.EntityFrameworkCore.PostgreSQL": {
         "type": "CentralTransitive",

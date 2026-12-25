@@ -159,6 +159,14 @@ identity.{{ .Values.publicHost }}
 client.{{ .Values.publicHost }}
 {{- end }}
 
+{{- define "pricing-platform.explorationHost" -}}
+explore.{{ .Values.publicHost }}
+{{- end }}
+
+{{- define "pricing-platform.explorationServed" -}}
+{{- if and .Values.exploration.enabled (include "pricing-platform.serviceEnabled" .Values.services.web) }}true{{ end -}}
+{{- end }}
+
 {{- define "pricing-platform.clientSiteOrigin" -}}
 https://{{ include "pricing-platform.clientSiteHost" . }}{{ include "pricing-platform.portSuffix" . }}
 {{- end }}

@@ -81,6 +81,20 @@ public sealed class PositionBookingTests(PositionsApiFactory factory) : IClassFi
     }
 
     [Fact]
+    public async Task An_index_position_read_back_from_the_database_still_counts_a_hundred_units_per_contract()
+    {
+        var trader = TraderWithScopes("positions.read");
+        var optionId = Guid.NewGuid();
+        await PublishAsync(ClientTrade(optionId, "Buy", 2m, 90m, underlyingSymbol: "SPX"));
+        await PositionOnceBookedAsync(trader, optionId, booked => booked.TradeCount == 1);
+
+        await PublishAsync(ClientTrade(optionId, "Sell", 1m, 80m, underlyingSymbol: "SPX"));
+
+        var position = await PositionOnceBookedAsync(trader, optionId, booked => booked.TradeCount == 2);
+        position.RealizedProfitAndLoss.ShouldBe(1_000m);
+    }
+
+    [Fact]
     public async Task A_trade_delivered_twice_is_booked_once()
     {
         var trader = TraderWithScopes("positions.read");

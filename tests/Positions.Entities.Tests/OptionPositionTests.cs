@@ -54,6 +54,19 @@ public sealed class OptionPositionTests
     }
 
     [Fact]
+    public void The_result_of_a_position_counts_the_units_of_each_contract_but_its_price_and_quantity_do_not()
+    {
+        var position = new OptionPosition(ChristmasCall with { ContractMultiplier = 100m });
+        position.Book(Desk(DeskSide.Sell, 3m, 3_100m));
+
+        position.Book(Desk(DeskSide.Buy, 1m, 2_900m));
+
+        (position.NetQuantity, position.AverageOpenPrice).ShouldBe((-2m, 3_100m));
+        position.RealizedProfitAndLoss.ShouldBe(20_000m);
+        position.UnrealizedProfitAndLossAt(3_000m).ShouldBe(20_000m);
+    }
+
+    [Fact]
     public void Selling_a_long_at_a_loss_realizes_the_loss()
     {
         var position = new OptionPosition(ChristmasCall);

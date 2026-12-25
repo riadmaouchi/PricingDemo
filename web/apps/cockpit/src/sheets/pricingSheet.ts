@@ -1,3 +1,4 @@
+import { unitsOf } from "@pricing/desk-kit/chains/contractUnits";
 import { readFromGateway, replaceOnGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
 import type * as Wire from "@pricing/desk-kit/wire/deskWire.generated";
 
@@ -84,12 +85,12 @@ export function sheetTotalsOf(rows: readonly SheetRow[], values: readonly (Sheet
     if (!value || value.Source === "Unavailable" || !Number.isFinite(value.DeskFairValue)) {
       return;
     }
-    const quantity = signedQuantityOf(row);
-    totals.premium += quantity * value.DeskFairValue;
-    totals.delta += quantity * value.Delta;
-    totals.gamma += quantity * value.Gamma;
-    totals.vega += quantity * value.Vega;
-    totals.theta += quantity * value.Theta;
+    const units = unitsOf(row.underlyingSymbol.trim().toUpperCase(), signedQuantityOf(row));
+    totals.premium += units * value.DeskFairValue;
+    totals.delta += units * value.Delta;
+    totals.gamma += units * value.Gamma;
+    totals.vega += units * value.Vega;
+    totals.theta += units * value.Theta;
     totals.rowsValued += 1;
   });
   return totals;

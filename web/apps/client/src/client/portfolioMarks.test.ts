@@ -65,6 +65,25 @@ describe("valuation of a client portfolio", () => {
     expect(valuation.vegaPerVolatilityPoint).toBeCloseTo(0.4, 10);
   });
 
+  it("values an index position over the hundred units of each contract", () => {
+    const board = boardOf({
+      BidPrice: [80, 1],
+      AskPrice: [90, 2],
+      Delta: [0.5, 0],
+      Gamma: [0.01, 0],
+      Theta: [-365, 0],
+      Vega: [40, 0],
+    });
+    const held = line({ underlyingSymbol: "SPX" });
+
+    const [marked] = portfolioValuationOf(portfolioOf([held], 0), new Map([[chainKeyOf(held), board]])).lines;
+
+    expect([marked?.mark, marked?.value, marked?.delta, marked?.thetaPerDay, marked?.vegaPerVolatilityPoint]).toEqual([
+      85, 17_000, 100, -200, 80,
+    ]);
+    expect(marked?.gamma).toBeCloseTo(2, 10);
+  });
+
   it("falls back to the theoretical value when the market is one-sided, and says so", () => {
     const board = boardOf({ BidPrice: [0, 400], AskPrice: [1_100, 450], TheoreticalValue: [1_040, 430] });
 

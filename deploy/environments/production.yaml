@@ -17,6 +17,7 @@ chaosExperiments: false
 deliveredByArgoCd: true
 components:
   clientSite: true
+  freeExploration: true
   keda: true
   argoRollouts: true
   databaseBackups: true

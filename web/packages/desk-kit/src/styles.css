@@ -317,6 +317,10 @@ body {
   height: 100vh;
 }
 
+.desk-frame > .terminal:only-child {
+  grid-column: 1 / -1;
+}
+
 .terminal {
   display: flex;
   flex-direction: column;

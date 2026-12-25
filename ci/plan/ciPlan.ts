@@ -214,11 +214,12 @@ export function afterMerge(planned: CiPlan, changedFiles: string[]): CiPlan {
   };
 }
 
-export function nightly(): CiPlan {
+export function nightly(changedSinceTheLastNight: string[], projects: ProjectsUnderTest): CiPlan {
+  const mutated = new Set(changedSinceTheLastNight.flatMap((path) => mutationOf(projectOf(path), projects).mutated ?? []));
   return {
-    groups: nightlyGroups,
-    mutatedProjects: "",
-    mutatedFiles: "",
+    groups: inOrder(new Set([...nightlyGroups, ...(mutated.size > 0 ? ["mutation"] : [])])),
+    mutatedProjects: [...mutated].sort(ordinal).join(","),
+    mutatedFiles: mutated.size > 0 ? everyProject : "",
     inspectsCode: true,
     auditsDependencies: true,
     mutatesDesk: true,
@@ -267,14 +268,15 @@ export function planOfCommandLine(
   pipelineFiles: PipelineFiles = new Map(),
 ): CiPlan {
   const [scope, merge] = arguments_;
-  if (scope === "nightly") {
-    return nightly();
-  }
   if (scope === "release") {
     return releasePullRequest();
   }
   const runsEverything = scope === "everything";
   const changed = changedFilesText.split("\n").map((line) => line.trim()).filter((line) => line.length > 0);
-  const planned = plan(changed, runsEverything, projectsUnderTest(readJson("ci/mutation-targets.json") as MutationTarget[], readJson("tests/Concurrency.Tests/rewrite.coyote.json") as CoyoteRewriting), deskFileExists, dotnetProjects, pipelineFiles);
+  const projects = projectsUnderTest(readJson("ci/mutation-targets.json") as MutationTarget[], readJson("tests/Concurrency.Tests/rewrite.coyote.json") as CoyoteRewriting);
+  if (scope === "nightly") {
+    return nightly(changed, projects);
+  }
+  const planned = plan(changed, runsEverything, projects, deskFileExists, dotnetProjects, pipelineFiles);
   return merge === "merged" && !runsEverything ? afterMerge(planned, changed) : planned;
 }

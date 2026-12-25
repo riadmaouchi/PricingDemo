@@ -171,6 +171,14 @@ describe("CI plan", () => {
     assert.equal(plan([], true, projects).mutatedDeskFiles, everyProject);
   });
 
+  it("mutates whole every .NET project changed since the last night, composition files included", () => {
+    const nightAfter = (...changed: string[]) => planOfCommandLine(["nightly", "proposed"], changed.join("\n"), readJson);
+    const night = nightAfter("src/Positions/Positions.Entities/PositionsServiceCollectionExtensions.cs", "tests/Quoting.Entities.Tests/QuoteStreamTests.cs", "docs/domain.md");
+    assert.deepEqual([night.mutatedProjects, night.mutatedFiles], ["Positions.Entities,Quoting.Entities.Tests", everyProject]);
+    assert.deepEqual(night.groups, pipelineGroups);
+    assert.deepEqual(nightAfter("docs/domain.md", "web/apps/cockpit/src/App.tsx").groups, nightlyGroups);
+  });
+
   it("checks the release pull request only for what release-please changes in it, its title and the rendered charts", () => {
     const release = planOfCommandLine(["release", "proposed"], "CHANGELOG.md\n.release-please-manifest.json\ndeploy/helm/pricing-platform/Chart.yaml", readJson);
     assert.deepEqual(release.groups, releaseGroups);

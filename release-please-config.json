@@ -99,6 +99,11 @@
           "type": "json",
           "path": "web/package.json",
           "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "desktop/app/tauri.conf.json",
+          "jsonpath": "$.version"
         }
       ]
     }

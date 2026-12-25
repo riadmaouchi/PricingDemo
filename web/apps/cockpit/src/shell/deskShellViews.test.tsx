@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { DeskShell, deskViewStorageKey } from "./DeskShell";
-import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds } from "./lazyShellViews.testkit";
+import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds, screenSettled } from "./lazyShellViews.testkit";
 import { allDeskViews, type DeskView } from "./TopBar";
 
 const doubles = vi.hoisted(() => ({
@@ -144,7 +144,7 @@ type Shown = {
   firstViewOf?: () => DeskView;
 };
 
-function desk(
+async function desk(
   path: string,
   { user = trader, layout = {}, isPanelWindow, views = allDeskViews, firstViewOf }: Shown = {},
 ) {
@@ -184,6 +184,7 @@ function desk(
       </Router>
     </QueryClientProvider>,
   );
+  await screenSettled();
   return { saved, shownAt: () => location.history?.at(-1) };
 }
 
@@ -202,21 +203,22 @@ describe("views of the desk shell", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("waits for the session, then offers to sign in when there is none", async () => {
-    desk("/positions", { user: null });
+    const opened = desk("/positions", { user: null });
 
     expect(screen.getByText(i18next.t("signIn.loading"))).toBeInTheDocument();
+    await opened;
     expect(await screen.findByRole("link", { name: i18next.t("signIn.action") })).toBeInTheDocument();
   });
 
   it("opens the chain first, or the view its trader left, or the first one of the role", async () => {
-    const plain = desk("/");
+    const plain = await desk("/");
     expect(await chainBoard()).toBeInTheDocument();
     expect(navigation()).toBeInTheDocument();
     expect(plain.shownAt()).toBe("/chain/BTC");
   });
 
   it("opens the first view of the role when nothing was left open", async () => {
-    const { shownAt } = desk("/", { firstViewOf: () => "news" });
+    const { shownAt } = await desk("/", { firstViewOf: () => "news" });
 
     expect(await screen.findByText("view news on BTC")).toBeInTheDocument();
     expect(shownAt()).toBe("/news");
@@ -224,14 +226,14 @@ describe("views of the desk shell", () => {
 
   it("opens the view its trader left before the first one of the role", async () => {
     window.localStorage.setItem(deskViewStorageKey, "sheets");
-    const { shownAt } = desk("/", { firstViewOf: () => "news" });
+    const { shownAt } = await desk("/", { firstViewOf: () => "news" });
 
     expect(await screen.findByText("view sheets on BTC")).toBeInTheDocument();
     expect(shownAt()).toBe("/sheets");
   });
 
   it("goes back to the chain from the address of a view the reader may not open", async () => {
-    const { shownAt } = desk("/positions", { user: client, views: ["chain", "markets"] });
+    const { shownAt } = await desk("/positions", { user: client, views: ["chain", "markets"] });
 
     expect(await chainBoard()).toBeInTheDocument();
     expect(shownAt()).toBe("/chain/BTC");
@@ -240,7 +242,7 @@ describe("views of the desk shell", () => {
   });
 
   it("opens a chain from another view and opens the desk on it next time", async () => {
-    const { shownAt } = desk("/positions");
+    const { shownAt } = await desk("/positions");
 
     fireEvent.click(await screen.findByText("view positions on BTC"));
 
@@ -254,7 +256,7 @@ describe("views of the desk shell", () => {
 
   it("opens a chain in a panel window without changing the view the desk opens on", async () => {
     window.localStorage.setItem(deskViewStorageKey, "sheets");
-    const { shownAt } = desk("/positions", { isPanelWindow: true });
+    const { shownAt } = await desk("/positions", { isPanelWindow: true });
 
     fireEvent.click(await screen.findByText("view positions on BTC"));
 
@@ -264,7 +266,7 @@ describe("views of the desk shell", () => {
   });
 
   it("follows no chain until an expiry is chosen, and never moves a chosen one to the nearest", async () => {
-    const { shownAt } = desk("/chain/BTC");
+    const { shownAt } = await desk("/chain/BTC");
     await chainBoard();
     expect(screen.getByText("status noChain with a chain")).toBeInTheDocument();
     fireEvent.click(screen.getByText("favourite"));
@@ -284,7 +286,7 @@ describe("views of the desk shell", () => {
   });
 
   it("puts the chosen view beside the chain, keeps its width and takes it away", async () => {
-    const { saved } = desk("/chain/BTC/2027-03-26", { layout: { sidePanel: "positions", sidePanelPercent: 40 } });
+    const { saved } = await desk("/chain/BTC/2027-03-26", { layout: { sidePanel: "positions", sidePanelPercent: 40 } });
 
     expect(await screen.findByText("view positions on BTC")).toBeInTheDocument();
     fireEvent.click(screen.getByText("side panel at 40 %"));
@@ -300,14 +302,14 @@ describe("views of the desk shell", () => {
 
   it("shows the assistant beside the chain only while the desk offers it", async () => {
     doubles.assistant = {};
-    desk("/chain/BTC/2027-03-26", { layout: { sidePanel: "assistant", sidePanelPercent: 40 } });
+    await desk("/chain/BTC/2027-03-26", { layout: { sidePanel: "assistant", sidePanelPercent: 40 } });
 
     expect(await screen.findByText("assistant")).toBeInTheDocument();
     expect(sidePanelPicker()).toHaveValue("assistant");
   });
 
   it("shows the chain alone when its trader had the assistant and the desk no longer offers it", async () => {
-    desk("/chain/BTC/2027-03-26", { layout: { sidePanel: "assistant", sidePanelPercent: 40 } });
+    await desk("/chain/BTC/2027-03-26", { layout: { sidePanel: "assistant", sidePanelPercent: 40 } });
 
     await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith("/bff/desk-layout", expect.anything()));
     await act(async () => {});
@@ -316,7 +318,7 @@ describe("views of the desk shell", () => {
   });
 
   it("fills a workspace with the chain, its smile and the views of the desk", async () => {
-    desk("/workspaces");
+    await desk("/workspaces");
 
     expect(await screen.findByRole("listitem", { name: "chain" })).toContainElement(await chainBoard());
     expect(await screen.findByText("smile widget")).toBeInTheDocument();
@@ -328,7 +330,7 @@ describe("views of the desk shell", () => {
   });
 
   it("goes from the status bar to the markets", async () => {
-    const { shownAt } = desk("/positions");
+    const { shownAt } = await desk("/positions");
 
     fireEvent.click(await screen.findByText("status noChain without a chain"));
 
@@ -337,17 +339,19 @@ describe("views of the desk shell", () => {
   });
 
   it("opens the palette and the shortcuts from the keyboard, instead of what the browser does with the keys", async () => {
-    desk("/positions", { isPanelWindow: true });
+    await desk("/positions", { isPanelWindow: true });
     await screen.findByText("view positions on BTC");
 
     expect(fireEvent.keyDown(document, { key: "x" })).toBe(true);
     expect(fireEvent.keyDown(document, { key: "k", ctrlKey: true })).toBe(false);
+    await screenSettled();
     expect(await screen.findByRole("dialog", { name: "palette of positions" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("leave"));
     expect(doubles.signOut).toHaveBeenCalledOnce();
 
     fireEvent.click(screen.getByText("shortcuts"));
+    await screenSettled();
     expect(await screen.findByText(i18next.t("palette.shortcuts.sheet"))).toBeInTheDocument();
   });
 

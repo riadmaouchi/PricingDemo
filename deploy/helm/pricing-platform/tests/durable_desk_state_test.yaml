@@ -31,7 +31,7 @@ tests:
           content:
             name: ConnectionStrings__desk-state
             value: pricing-platform-desk-state:6379
-  - it: lets only the silo and the gateway reach the desk state store
+  - it: lets only the silo, the backtester and the gateway reach the desk state store
     template: templates/network-policies.yaml
     documentSelector:
       path: metadata.name
@@ -43,6 +43,9 @@ tests:
             - podSelector:
                 matchLabels:
                   app.kubernetes.io/name: pricing-silo
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: quoting-backtester
             - podSelector:
                 matchLabels:
                   app.kubernetes.io/name: gateway

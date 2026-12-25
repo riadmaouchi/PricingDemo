@@ -128,6 +128,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `InternalServices:MarketHistoryGrpc` | none | gRPC address of the market history; without it every comparison answers 503 |
 | `InternalServices:RequestHistoryGrpc` | none | gRPC address of the request history; with the market history it turns the comparison of quoting rules on, which answers 503 otherwise |
 | `InternalServices:InstrumentsGrpc`, `InternalServices:PricingParametersGrpc` | service discovery | The chain as it was listed and the current pricing parameters, read to value a recorded chain again |
+| `ConnectionStrings:desk-state` | none | Valkey store keeping the studies of pricing rules over several days; without it, or without a request history, studies answer 503 |
 | `Pricing:*`, `Quoting:*` | as the silo | Cadence, lifetimes and risk limits of the replayed desk: give the backtester the values of the silo when they are changed |
 | `ServiceAuthentication:ClientId`, `ServiceAuthentication:ClientSecret` | `quoting-backtester` | Client credentials used to read the market history (`market-history.read`) and, to compare quoting rules, `request-history.read`, `instruments.read` and `pricing-parameters.read` |
 
@@ -365,7 +366,7 @@ The four `ENTRA_CLIENTS_*` variables are needed only with the client site (`comp
 What to declare in Entra ID:
 
 1. **Desk application**: access tokens of version 2, the application ID URI `api://<application id>`, the redirect address `https://<public host>/signin-oidc`, and the app roles `client` and `trader` for users. It exposes the scopes `instruments.read`, `instruments.write`, `instruments.import`, `pricing-parameters.read`, `pricing-parameters.write`, `positions.read`, `request-history.read`, `request-history.read-own`, `trader-agent.ask`, `market-news.read` and `backtests.run`: a scope missing there refuses every sign-in.
-2. **Pricing engine application**: the desk application also declares, as app roles for applications, the API permissions the engine needs (`instruments.read`, `pricing-parameters.read`, `market-history.read`, `market-news.read`), granted to the engine by an administrator. The **backtester application** is granted `market-history.read` only.
+2. **Pricing engine application**: the desk application also declares, as app roles for applications, the API permissions the engine needs (`instruments.read`, `pricing-parameters.read`, `market-history.read`, `market-news.read`), granted to the engine by an administrator. The **backtester application** is granted `market-history.read`, `request-history.read`, `instruments.read` and `pricing-parameters.read`.
 3. **Clients application**, in the clients tenant: the same kind of application on the client host, with the app role `client` and the scopes `instruments.read`, `pricing-parameters.read` and `request-history.read-own` only.
 4. **Secrets**, in the Key Vault of the foundations: `entra-desk-client-secret`, `entra-pricing-engine-client-secret`, `entra-quoting-backtester-client-secret`, `entra-clients-client-secret`. External Secrets copies them to the cluster every hour; restart the service after replacing one. The vault answers only inside the private network.
 

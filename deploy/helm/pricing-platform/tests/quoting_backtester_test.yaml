@@ -37,6 +37,39 @@ tests:
           path: spec.template.spec.containers[0].env
           content: { name: Orleans__ClusterId }
           any: true
+  - it: keeps its studies in the desk state store, which lets it in
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: ConnectionStrings__desk-state, value: "RELEASE-NAME-desk-state:6379" }
+        template: templates/deployments.yaml
+        documentSelector: { path: metadata.name, value: quoting-backtester }
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: quoting-backtester } } }
+        template: templates/network-policies.yaml
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-desk-state }
+  - it: keeps its studies in a managed store when one is named
+    template: templates/deployments.yaml
+    set:
+      deskState: { enabled: false, connectionSecret: managed-desk-state }
+    documentSelector: { path: metadata.name, value: quoting-backtester }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__desk-state
+            valueFrom: { secretKeyRef: { name: managed-desk-state, key: connection-string } }
+  - it: studies nothing without a desk state store
+    template: templates/deployments.yaml
+    set:
+      deskState.enabled: false
+    documentSelector: { path: metadata.name, value: quoting-backtester }
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: ConnectionStrings__desk-state }
+          any: true
   - it: names no history when nothing records the market
     template: templates/deployments.yaml
     set:

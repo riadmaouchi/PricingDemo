@@ -78,6 +78,19 @@ impl fmt::Display for DeskHost {
     }
 }
 
+impl fmt::Display for DeskHostRefusal {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::Unreadable => "is not a web address",
+            Self::NotHttps => "must start with https",
+            Self::CarriesCredentials => "carries a user or a password",
+            Self::CarriesAPath => "goes beyond the host",
+            Self::IpAddress => "is an IP address, not a name",
+            Self::DevelopmentHost => "is one of a development machine",
+        })
+    }
+}
+
 fn is_development(domain: &str) -> bool {
     DEVELOPMENT_HOSTS
         .iter()

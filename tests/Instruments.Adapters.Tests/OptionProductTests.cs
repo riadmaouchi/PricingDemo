@@ -41,6 +41,13 @@ public sealed class OptionProductTests
     }
 
     [Fact]
+    public void An_index_is_followed_on_the_strikes_of_its_step_and_crypto_on_every_strike()
+    {
+        (Index.Follows(7_425), Index.Follows(7_430), Index.Follows(7_425.5m)).ShouldBe((true, false, false));
+        OptionProducts.Of("BTC").Follows(0.175m).ShouldBeTrue();
+    }
+
+    [Fact]
     public void The_next_trading_day_of_an_index_skips_holidays_and_weekends()
     {
         Index.FirstTradingDayAfter(new DateOnly(2026, 12, 24)).ShouldBe(new DateOnly(2026, 12, 28));

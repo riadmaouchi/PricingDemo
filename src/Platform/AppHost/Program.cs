@@ -86,7 +86,9 @@ var marketNewsApi = builder.AddDotnetProject("market-news-api", "../../MarketNew
     .WaitFor(keycloak);
 if (builder.Configuration["MarketNews:FredApiKey"] is { Length: > 0 } fredApiKey)
 {
-    marketNewsApi.WithEnvironment("MarketNews__FredApiKey", builder.AddParameter("fred-api-key", fredApiKey, secret: true));
+    var fredKey = builder.AddParameter("fred-api-key", fredApiKey, secret: true);
+    marketNewsApi.WithEnvironment("MarketNews__FredApiKey", fredKey);
+    pricingParametersApi.WithEnvironment("MarketSources__Fred__ApiKey", fredKey);
 }
 
 var marketHistoryRecorder = builder.AddDotnetProject("market-history-recorder", "../../MarketHistory/MarketHistory.Recorder/MarketHistory.Recorder.csproj")
@@ -111,6 +113,14 @@ var feeder = builder.AddDotnetProject("market-data-feeder", "../../MarketData/Ma
 if (isMarketSimulated)
 {
     feeder.WithEnvironment("MarketData__Sources__0", "Simulated").WithEnvironment("MarketData__Symbols__2", "SPX");
+}
+
+if (builder.Configuration["MarketData:Alpaca:ApiKeyId"] is { Length: > 0 } alpacaKeyId && builder.Configuration["MarketData:Alpaca:ApiSecretKey"] is { Length: > 0 } alpacaSecretKey)
+{
+    var alpacaKey = builder.AddParameter("alpaca-key-id", alpacaKeyId, secret: true);
+    var alpacaSecret = builder.AddParameter("alpaca-secret-key", alpacaSecretKey, secret: true);
+    feeder.WithEnvironment("MarketData__Alpaca__ApiKeyId", alpacaKey).WithEnvironment("MarketData__Alpaca__ApiSecretKey", alpacaSecret);
+    instrumentsApi.WithEnvironment("Catalogs__Alpaca__ApiKeyId", alpacaKey).WithEnvironment("Catalogs__Alpaca__ApiSecretKey", alpacaSecret);
 }
 
 var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricing.Silo/Pricing.Silo.csproj")

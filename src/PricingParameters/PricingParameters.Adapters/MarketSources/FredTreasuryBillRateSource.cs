@@ -3,7 +3,7 @@ using PricingParameters.UseCases;
 
 namespace PricingParameters.Adapters.MarketSources;
 
-public sealed class FredTreasuryBillRateSource(HttpClient httpClient, TimeProvider timeProvider) : IRiskFreeRateSource
+public sealed class FredTreasuryBillRateSource(HttpClient httpClient, FredObservations publishedObservations, TimeProvider timeProvider) : IRiskFreeRateSource
 {
     public static readonly Uri BaseAddress = new("https://fred.stlouisfed.org/");
     private const string ThreeMonthTreasuryBillSeries = "DGS3MO";
@@ -12,6 +12,11 @@ public sealed class FredTreasuryBillRateSource(HttpClient httpClient, TimeProvid
 
     public async Task<double?> FindCurrentRiskFreeRateAsync(CancellationToken cancellationToken)
     {
+        if (publishedObservations.HasKey)
+        {
+            return await publishedObservations.FindLatestPercentageAsync(ThreeMonthTreasuryBillSeries, cancellationToken);
+        }
+
         var firstObservationDate = (timeProvider.GetUtcNow() - ObservationWindow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var csv = await MarketSourceResponses.ReadOrNothingAsync(
             () => httpClient.GetStringAsync($"graph/fredgraph.csv?id={ThreeMonthTreasuryBillSeries}&cosd={firstObservationDate}", cancellationToken));

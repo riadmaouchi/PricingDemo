@@ -49,6 +49,24 @@ public static class InstrumentsAdaptersHostBuilderExtensions
         services.AddTransient<IOptionChainCatalog>(provider => new VenueCatalogOutageTranslator(provider.GetRequiredService<OkxOptionChainCatalog>()));
         services.AddTransient<IOptionChainCatalog>(provider => new VenueCatalogOutageTranslator(provider.GetRequiredService<BybitOptionChainCatalog>()));
         services.AddTransient<IOptionChainCatalog>(provider => new VenueCatalogOutageTranslator(provider.GetRequiredService<BinanceOptionChainCatalog>()));
+        services.AddAlpacaCatalog(configuration.GetSection(AlpacaCatalogOptions.SectionName));
         return services;
+    }
+
+    private static void AddAlpacaCatalog(this IServiceCollection services, IConfigurationSection section)
+    {
+        if (section.Get<AlpacaCatalogOptions>() is not { HasKey: true } alpaca)
+        {
+            return;
+        }
+
+        services.Configure<AlpacaCatalogOptions>(section);
+        services.AddHttpClient<AlpacaOptionChainCatalog>(client =>
+        {
+            client.BaseAddress = alpaca.BaseAddress;
+            client.DefaultRequestHeaders.Add("APCA-API-KEY-ID", alpaca.ApiKeyId);
+            client.DefaultRequestHeaders.Add("APCA-API-SECRET-KEY", alpaca.ApiSecretKey);
+        }).RedactLoggedHeaders(["APCA-API-KEY-ID", "APCA-API-SECRET-KEY"]);
+        services.AddTransient<IOptionChainCatalog>(provider => new VenueCatalogOutageTranslator(provider.GetRequiredService<AlpacaOptionChainCatalog>()));
     }
 }

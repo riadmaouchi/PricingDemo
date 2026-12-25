@@ -34,4 +34,24 @@ public sealed record OptionProduct(TimeOnly ExpiryTime, string TimeZone, ITradin
 
         return date;
     }
+
+    public DateOnly FirstTradingDayAfter(DateOnly date)
+    {
+        do
+        {
+            date = date.AddDays(1);
+        }
+        while (Calendar is { } calendar && !calendar.IsTradingDay(date));
+
+        return date;
+    }
+
+    public IReadOnlyList<DateOnly> WeeklyExpiriesAfter(DateOnly date, int count)
+    {
+        var daysToFriday = ((int)DayOfWeek.Friday - (int)date.DayOfWeek + 7) % 7;
+        return [.. Enumerable.Range(0, count + 1)
+            .Select(week => LastTradingDayUpTo(date.AddDays(daysToFriday + (7 * week))))
+            .Where(expiry => expiry > date)
+            .Take(count)];
+    }
 }

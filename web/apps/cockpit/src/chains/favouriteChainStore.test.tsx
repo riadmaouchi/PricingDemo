@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { ChainSelection } from "@pricing/desk-kit/chains/useOptionChainStream";
 import { twoTabs } from "@pricing/desk-kit/realtime/preferenceChannel.testkit";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +14,7 @@ import {
 
 const startOfTheHour = Date.UTC(2026, 10, 28, 7);
 const christmas = { underlyingSymbol: "BTC", expiryDate: "2026-12-25" };
+const january = { underlyingSymbol: "BTC", expiryDate: "2027-01-29" };
 const march = { underlyingSymbol: "ETH", expiryDate: "2027-03-26" };
 
 function storeHolding(saved: { underlyingSymbol: string; expiryDate: string }[]) {
@@ -174,6 +176,40 @@ describe("favourite chains kept by the gateway", () => {
     expect(store.save).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { change: "pinned", toggled: march, kept: [christmas, january, march] },
+    { change: "unpinned", toggled: christmas, kept: [january] },
+  ])("keep a chain $change while the saved ones were still being read, and lose none of them", async (example) => {
+    window.localStorage.setItem(favouriteChainsStorageKey, JSON.stringify([christmas]));
+    let answer: (saved: ChainSelection[]) => void = () => {};
+    const store = {
+      read: vi.fn(() => new Promise<ChainSelection[]>((resolve) => (answer = resolve))),
+      save: vi.fn(async () => {}),
+    } satisfies FavouriteChainStore;
+    const { result } = renderHook(() => useFavouriteChains(startOfTheHour, store));
+
+    act(() => result.current.toggle(example.toggled));
+    await act(async () => answer([christmas, january]));
+
+    expect(result.current.favourites).toEqual(example.kept);
+    expect(store.save).toHaveBeenCalledExactlyOnceWith(example.kept);
+  });
+
+  it("are saved once the gateway failed to give them, when the trader changed them meanwhile", async () => {
+    let refuse: (reason: Error) => void = () => {};
+    const store = {
+      read: vi.fn(() => new Promise<ChainSelection[]>((_resolve, reject) => (refuse = reject))),
+      save: vi.fn(async () => {}),
+    } satisfies FavouriteChainStore;
+    const { result } = renderHook(() => useFavouriteChains(startOfTheHour, store));
+
+    act(() => result.current.toggle(christmas));
+    await act(async () => refuse(new Error("offline")));
+
+    expect(result.current.favourites).toEqual([christmas]);
+    expect(store.save).toHaveBeenCalledExactlyOnceWith([christmas]);
+  });
+
   it("keep pinning when this browser refuses to store anything", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("storage disabled");
@@ -184,7 +220,7 @@ describe("favourite chains kept by the gateway", () => {
     act(() => result.current.toggle(christmas));
 
     expect(result.current.favourites).toEqual([christmas]);
-    expect(store.save).toHaveBeenCalledWith([christmas]);
+    await waitFor(() => expect(store.save).toHaveBeenCalledWith([christmas]));
     vi.restoreAllMocks();
   });
 

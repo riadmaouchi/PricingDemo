@@ -6,7 +6,7 @@ import {
   type PreferenceChannel,
   usePreferenceFromOtherTabs,
 } from "@pricing/desk-kit/realtime/preferenceChannel";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export const favouriteChainsStorageKey = "pricing-desk.favourite-chains";
 export const maximumFavouriteChains = 12;
@@ -76,6 +76,17 @@ export const favouriteChainsPreference = "favourite-chains";
 const favouritesFromAnotherTab = (value: unknown): ChainSelection[] | null =>
   Array.isArray(value) ? value.filter(isChainSelection).slice(-maximumFavouriteChains) : null;
 
+function withChangesKept(
+  known: ChainSelection[],
+  current: ChainSelection[],
+  changed: ChainSelection[],
+): ChainSelection[] {
+  return [
+    ...known.filter((chain) => !isFavourite(changed, chain)),
+    ...current.filter((chain) => isFavourite(changed, chain)),
+  ].slice(-maximumFavouriteChains);
+}
+
 export function useFavouriteChains(
   startOfTheHour: number,
   store: FavouriteChainStore = gatewayFavouriteChainStore,
@@ -84,24 +95,27 @@ export function useFavouriteChains(
   const [favourites, setFavourites] = useState<ChainSelection[]>(() =>
     dropExpiredFavourites(readStoredFavourites(), startOfTheHour),
   );
+  const changedBeforeTheAnswer = useRef<ChainSelection[] | null>(null);
   useEffect(() => {
     let isCurrent = true;
-    store
-      .read()
-      .then((saved) => {
-        if (!isCurrent) {
-          return;
+    changedBeforeTheAnswer.current = [];
+    const settle = (saved: ChainSelection[] | null) => {
+      if (!isCurrent) {
+        return;
+      }
+      const changed = changedBeforeTheAnswer.current ?? [];
+      changedBeforeTheAnswer.current = null;
+      setFavourites((current) => {
+        const known = saved?.length ? dropExpiredFavourites(saved, startOfTheHour) : current;
+        const next = withChangesKept(known, current, changed);
+        const isFirstCopy = saved?.length === 0 && next.length > 0;
+        if (changed.length > 0 || isFirstCopy) {
+          store.save(next).catch(() => {});
         }
-        if (saved.length > 0) {
-          setFavourites(dropExpiredFavourites(saved, startOfTheHour).slice(-maximumFavouriteChains));
-          return;
-        }
-        const local = dropExpiredFavourites(readStoredFavourites(), startOfTheHour);
-        if (local.length > 0) {
-          store.save(local).catch(() => {});
-        }
-      })
-      .catch(() => {});
+        return next;
+      });
+    };
+    store.read().then(settle, () => settle(null));
     return () => {
       isCurrent = false;
     };
@@ -119,7 +133,11 @@ export function useFavouriteChains(
     (chain: ChainSelection) =>
       setFavourites((current) => {
         const next = toggleFavourite(current, chain);
-        store.save(next).catch(() => {});
+        if (changedBeforeTheAnswer.current === null) {
+          store.save(next).catch(() => {});
+        } else {
+          changedBeforeTheAnswer.current.push(chain);
+        }
         channel.announce(favouriteChainsPreference, next);
         return next;
       }),

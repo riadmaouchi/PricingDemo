@@ -1,12 +1,15 @@
 use shell_rules::commands::ShellCommand;
 use shell_rules::desk_host::{DeskHost, Environment};
 use shell_rules::navigation::{Navigation, NavigationRules};
-use shell_rules::settings::ShellSettings;
+use shell_rules::settings::{SETTINGS_FILE, SettingsRefusal, ShellSettings};
+use std::io::ErrorKind;
+use std::path::Path;
 use tauri::ipc::CapabilityBuilder;
 use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use url::Url;
 
 const DESK_WINDOW: &str = "desk";
+const SETTINGS_HELP_WINDOW: &str = "settings-help";
 const PANEL_WINDOW_PREFIX: &str = "panel-";
 
 const ENVIRONMENT: Environment = if cfg!(debug_assertions) {
@@ -67,20 +70,37 @@ fn desk_capability(desk_host: &DeskHost) -> CapabilityBuilder {
     )
 }
 
-pub fn run() {
-    let settings = match ShellSettings::read(|name| std::env::var(name).ok(), ENVIRONMENT) {
-        Ok(settings) => settings,
-        Err(refusal) => {
-            eprintln!("The desk shell cannot start: {refusal:?}");
-            std::process::exit(2);
-        }
+fn settings_in(directory: &Path) -> Result<ShellSettings, SettingsRefusal> {
+    let written = match std::fs::read_to_string(directory.join(SETTINGS_FILE)) {
+        Ok(content) => Some(content),
+        Err(error) if error.kind() == ErrorKind::NotFound => None,
+        Err(_) => return Err(SettingsRefusal::UnreadableFile),
     };
+    ShellSettings::read(|name| std::env::var(name).ok(), written.as_deref(), ENVIRONMENT)
+}
 
+fn settings_help_window<R: Runtime>(app: &AppHandle<R>, refusal: SettingsRefusal) -> tauri::Result<()> {
+    eprintln!("The desk shell cannot open the desk: {refusal}");
+    WebviewWindowBuilder::new(app, SETTINGS_HELP_WINDOW, WebviewUrl::App("index.html".into()))
+        .title(format!("Pricing desk: {refusal}"))
+        .inner_size(720.0, 480.0)
+        .build()
+        .map(|_| ())
+}
+
+pub fn run() {
     let result = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![keep_on_top, open_panel_window])
-        .setup(move |app| {
-            app.add_capability(desk_capability(&settings.desk_host))?;
+        .setup(|app| {
             let handle = app.handle().clone();
+            let settings = match settings_in(&app.path().app_config_dir()?) {
+                Ok(settings) => settings,
+                Err(refusal) => {
+                    settings_help_window(&handle, refusal)?;
+                    return Ok(());
+                }
+            };
+            app.add_capability(desk_capability(&settings.desk_host))?;
             desk_window(&handle, DESK_WINDOW, "Pricing desk", settings.desk_host.origin().clone(), &settings)?;
             app.manage(settings);
             Ok(())

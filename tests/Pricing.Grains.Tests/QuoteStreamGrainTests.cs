@@ -396,7 +396,8 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     {
         var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
         var limit = (await desk.DescribeDeskAsync()).MaximumNetDollarDeltaPerUnderlying;
-        (await desk.ReserveExposureAsync([new DeskChainGreeks("RFSINVENTORY", new DateOnly(2026, 12, 25), limit, 0m)])).ShouldBeNull();
+        var nextMonth = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime).AddDays(30);
+        (await desk.ReserveExposureAsync([new DeskChainGreeks("RFSINVENTORY", nextMonth, limit, 0m)])).ShouldBeNull();
         var (leaning, _) = await OpenOnQuotedChainAsync("RFSINVENTORY");
 
         var leaned = await NextViewAsync(leaning, view => view.SkewInTicks == -4);

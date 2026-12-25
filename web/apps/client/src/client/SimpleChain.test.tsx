@@ -110,6 +110,14 @@ describe("simple chain of the client", () => {
     }
   });
 
+  it("tells the client when a closed index opens", async () => {
+    view(boardOf({ UnderlyingSymbol: "SPX", IsSpotStale: true }));
+
+    const opening = formattersFor("fr").appointment.format(Date.UTC(2026, 11, 3, 14, 30));
+    expect(await screen.findByText(i18next.t("board.closed", { opening }))).toHaveClass("panel-hint");
+    expect(screen.queryByText(i18next.t("client.chain.unreliable"))).not.toBeInTheDocument();
+  });
+
   it("shows prices without buttons when the client cannot request them or the market is unreliable", () => {
     view(boardOf({ IsSpotStale: true }));
 

@@ -1,6 +1,7 @@
 use std::fmt;
 use url::{Host, Url};
 
+const DEVELOPMENT_EXPLORATION_PORT: u16 = 5175;
 const DEVELOPMENT_HOSTS: [&str; 2] = ["localhost", "localtest.me"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,6 +53,17 @@ impl DeskHost {
     #[must_use]
     pub fn origin(&self) -> &Url {
         &self.origin
+    }
+
+    #[must_use]
+    pub fn frames(&self, url: &Url) -> bool {
+        let mut exploration = self.origin.clone();
+        let addressed = match self.origin.host_str() {
+            Some("localhost") => exploration.set_port(Some(DEVELOPMENT_EXPLORATION_PORT)).is_ok(),
+            Some(host) => exploration.set_host(Some(&format!("explore.{host}"))).is_ok(),
+            None => false,
+        };
+        addressed && url.origin() == exploration.origin()
     }
 
     #[must_use]
@@ -138,6 +150,23 @@ mod tests {
         }
 
         assert!(DeskHost::parse("https://notlocaltest.me", Environment::Production).is_ok());
+    }
+
+    #[test]
+    fn a_desk_host_frames_its_exploration_page_only() {
+        let host = |address| DeskHost::parse(address, Environment::Development).unwrap_or_else(|_| panic!("{address} should be accepted"));
+        let url = |address: &str| Url::parse(address).unwrap_or_else(|_| panic!("{address} should parse"));
+
+        assert!(host("https://desk.pricing.example:8443").frames(&url("https://explore.desk.pricing.example:8443/")));
+        assert!(host("https://localhost:5173").frames(&url("https://localhost:5175/")));
+        for address in [
+            "https://explore.desk.pricing.example/",
+            "http://explore.desk.pricing.example:8443/",
+            "https://desk.pricing.example:8443/",
+            "https://explore.evil.example:8443/",
+        ] {
+            assert!(!host("https://desk.pricing.example:8443").frames(&url(address)), "{address}");
+        }
     }
 
     #[test]

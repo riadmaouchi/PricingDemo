@@ -39,33 +39,62 @@ if (!asset) {
   process.exit(1);
 }
 const script = await fetch(new URL(asset, deskUrl));
+const explorationHeaders = {
+  "content-security-policy": [
+    "default-src 'none'",
+    "script-src 'self' blob: 'wasm-unsafe-eval'",
+    "connect-src 'self'",
+    "form-action 'none'",
+    "frame-ancestors https://desk.pricing.test:8443",
+  ],
+  "x-content-type-options": ["nosniff"],
+  "referrer-policy": ["no-referrer"],
+  "permissions-policy": ["camera=()"],
+};
 const failures = [
   ...missing(page, pageHeaders).map((failure) => `/ ${failure}`),
   ...missing(script, assetHeaders).map((failure) => `${asset} ${failure}`),
 ];
-const pageAsHost = (host) =>
+const answerAsHost = (host, path = "/") =>
   new Promise((resolve, reject) => {
     const url = new URL("/", deskUrl);
-    request({ hostname: url.hostname, port: url.port, path: "/", headers: { host } }, (response) => {
+    request({ hostname: url.hostname, port: url.port, path, headers: { host } }, (response) => {
       let body = "";
       response.setEncoding("utf8");
       response.on("data", (chunk) => {
         body += chunk;
       });
-      response.on("end", () => resolve(body));
+      response.on("end", () => resolve({ status: response.statusCode, headers: new Headers(response.headers), body }));
     })
       .on("error", reject)
       .end();
   });
-const entryOf = (pageHtml) => /\/assets\/(cockpit|client)-[^"]+\.js/.exec(pageHtml)?.[1];
-const [deskEntry, clientEntry] = await Promise.all([
-  pageAsHost("desk.pricing.test"),
-  pageAsHost("client.pricing.test"),
+const entryOf = (pageHtml) => /\/assets\/(cockpit|client|exploration)-[^"]+\.js/.exec(pageHtml)?.[1];
+const [deskPage, clientPage, explorationPage, otherExplorationPath] = await Promise.all([
+  answerAsHost("desk.pricing.test:8443"),
+  answerAsHost("client.pricing.test:8443"),
+  answerAsHost("explore.desk.pricing.test:8443"),
+  answerAsHost("explore.desk.pricing.test:8443", "/api/positions"),
 ]);
-if (entryOf(deskEntry) !== "cockpit") {
+failures.push(
+  ...missing(deskPage, {
+    "content-security-policy": ["script-src 'self';", "frame-src https://explore.desk.pricing.test:8443;"],
+  }).map((failure) => `the desk host ${failure}`),
+  ...missing(clientPage, { "content-security-policy": ["script-src 'self';", "frame-src 'none';"] }).map(
+    (failure) => `the client host ${failure}`,
+  ),
+  ...missing(explorationPage, explorationHeaders).map((failure) => `the exploration host ${failure}`),
+);
+if (entryOf(explorationPage.body) !== "exploration") {
+  failures.push("the exploration host does not serve the exploration page");
+}
+if (otherExplorationPath.status !== 404) {
+  failures.push("the exploration host answers more than its page and assets");
+}
+if (entryOf(deskPage.body) !== "cockpit") {
   failures.push("the desk host does not serve the cockpit page");
 }
-if (entryOf(clientEntry) !== "client") {
+if (entryOf(clientPage.body) !== "client") {
   failures.push("the client host does not serve the client site page");
 }
 if (failures.length > 0) {

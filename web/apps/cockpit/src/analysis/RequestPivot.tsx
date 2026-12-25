@@ -8,8 +8,11 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { LoadingState } from "@/components/kit/LoadingState";
+import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
+import { ExplorationFrame } from "./ExplorationFrame";
+import { useRequestExploration } from "./requestExploration";
 import { type RequestMeasure, requestColumns, requestMeasures, requestTableFeatures } from "./requestTable";
 import {
   type AnalysedRequest,
@@ -154,6 +157,7 @@ export function RequestPivot() {
   const clock = useDeskClock();
   const [days, setDays] = useState<number>(7);
   const [first, setFirst] = useState<AnalysisDimension>("client");
+  const [isExploring, setIsExploring] = useState(false);
   const [second, setSecond] = useState<AnalysisDimension | "">("underlying");
   const settled = useQuery({
     queryKey: ["settled-requests", days],
@@ -161,6 +165,7 @@ export function RequestPivot() {
     refetchInterval: refreshIntervalInMilliseconds,
   });
   const requests = useMemo(() => (settled.data ?? []).map(analysedRequestOf), [settled.data]);
+  const exploration = useRequestExploration(requests);
   const grouping = second === "" || second === first ? [first] : [first, second];
   const dimensions = analysisDimensions.map((dimension) => ({
     value: dimension as string,
@@ -193,6 +198,15 @@ export function RequestPivot() {
           }))}
           onChoose={(value) => setDays(Number(value))}
         />
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          aria-pressed={isExploring}
+          onClick={() => setIsExploring((explored) => !explored)}
+        >
+          {t("requestAnalysis.explore")}
+        </Button>
       </div>
       {settled.isPending && <LoadingState label={t("requestAnalysis.loading")} />}
       {settled.isError && (
@@ -211,6 +225,7 @@ export function RequestPivot() {
         />
       )}
       {requests.length > 0 && <PivotTable requests={requests} grouping={grouping} />}
+      {isExploring && settled.data && <ExplorationFrame exploration={exploration} />}
       {requests.length >= mostRequestsAnalysed && (
         <p className="panel-hint" role="status">
           {t("requestAnalysis.onlyTheLatest", { count: mostRequestsAnalysed })}

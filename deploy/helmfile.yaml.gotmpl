@@ -392,6 +392,9 @@ releases:
             {{- if $components | get "clientSite" false }}
             client: client.{{ .Values.publicHost }}
             {{- end }}
+            {{- if $components | get "freeExploration" false }}
+            explore: explore.{{ .Values.publicHost }}
+            {{- end }}
 {{- end }}
 
   - name: cluster-baseline
@@ -461,6 +464,8 @@ releases:
           registry: {{ .Values.imageRegistry }}
           tag: {{ .Values.imageTag | quote }}
           pullPolicy: {{ .Values | get "imagePullPolicy" (ternary "Never" "IfNotPresent" (eq .Environment.Name "local")) }}
+        exploration:
+          enabled: {{ $components | get "freeExploration" false }}
         services:
           gatewayClient:
             enabled: {{ $components | get "clientSite" false }}

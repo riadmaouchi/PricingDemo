@@ -8,6 +8,7 @@ export type SettledRequest = {
   underlyingSymbol: string;
   legs: { expiryDate: string }[];
   quantity: number;
+  settledAt: string;
   outcome: "Traded" | "Cancelled" | "Expired" | "Rejected";
   markOuts: { horizonInMilliseconds: number; deskMarkOutPerPackage: number }[];
 };
@@ -19,6 +20,7 @@ export type AnalysedRequest = {
   expiry: string;
   strategy: string;
   outcome: SettledRequest["outcome"];
+  settledAt: string;
   traded: number;
   contracts: number;
   markOut: number | null;
@@ -57,6 +59,7 @@ export function analysedRequestOf(request: SettledRequest): AnalysedRequest {
     expiry: request.legs.map((leg) => leg.expiryDate).toSorted((left, right) => left.localeCompare(right))[0] ?? "",
     strategy: request.strategyName,
     outcome: request.outcome,
+    settledAt: request.settledAt,
     traded: isTraded ? 1 : 0,
     contracts: isTraded ? request.quantity : 0,
     markOut: isTraded ? lastMarkOutOf(request) : null,

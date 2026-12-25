@@ -48,6 +48,15 @@ const cockpitViewMessageTree = {
       fr: "Seules les {{count}} demandes les plus récentes sont comptées : choisissez une période plus courte.",
       en: "Only the latest {{count}} requests are counted: choose a shorter period.",
     },
+    explore: { fr: "Explorer librement", en: "Explore freely" },
+    settledAt: { fr: "Terminée le", en: "Settled at" },
+    exploration: { fr: "Exploration libre des demandes", en: "Free exploration of the requests" },
+    exploring: { fr: "Ouverture de l'exploration…", en: "Opening the exploration…" },
+    explorationUnavailable: { fr: "L'exploration ne s'ouvre pas", en: "The exploration does not open" },
+    explorationUnavailableHint: {
+      fr: "Vérifiez que cette adresse s'ouvre dans le navigateur : {{address}}",
+      en: "Check that this address opens in the browser: {{address}}",
+    },
     dimensions: {
       client: { fr: "Client", en: "Client" },
       underlying: { fr: "Sous-jacent", en: "Underlying" },

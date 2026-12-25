@@ -208,6 +208,8 @@ Kubernetes access: `.local/pricing.kubeconfig`, context `pricing-admin@pricing`,
 
 The client site (decision 0030) is served on `client.<publicHost>` by its own gateway in the environments whose `components.clientSite` is true (the workstation, `local`, staging and production; the DNS record of that host and its place in the certificate come with it): on the workstation `https://client.pricing.localtest.me:8443/client.html`, account `client` / `client`, one replica of the client gateway in the light profile. Under Aspire it is the page `/client.html` of the desk host.
 
+The free exploration (decision 0063) is served on `explore.<publicHost>` by the desk image alone in the environments whose `components.freeExploration` is true, with its DNS record and its place in the certificate. On the workstation open `https://explore.pricing.localtest.me:8443/` once and accept its certificate, otherwise the browser refuses the frame. Under Aspire it is `https://localhost:5175`.
+
 Every view of the cockpit and every section of the client site has its own address (decision 0051): `/chain/BTC/2026-12-25`, `/requests`, `/positions`, `/sheets`, `/parameters`, `/markets`, `/referential`, `/workspaces` on the cockpit; `/trade/BTC/2026-12-25`, `/markets`, `/portfolio`, `/workspaces`, `/activity` on the client site. nginx serves the page of the host on every path, and locally the Vite server of the client site does the same (`DESK_PAGE=client`), so the client site is `https://localhost:5174/`.
 
 ## Mode 3 — An existing cluster

@@ -7,6 +7,7 @@ const settled = (overrides: Partial<SettledRequest> = {}): SettledRequest => ({
   underlyingSymbol: "BTC",
   legs: [{ expiryDate: "2027-03-26" }, { expiryDate: "2027-01-29" }],
   quantity: 3,
+  settledAt: "2026-12-24T15:30:00Z",
   outcome: "Traded",
   markOuts: [
     { horizonInMilliseconds: 10_000, deskMarkOutPerPackage: 30 },
@@ -31,6 +32,7 @@ describe("settled requests to analyse", () => {
       expiry: "2027-01-29",
       strategy: "Call spread",
       outcome: "Traded",
+      settledAt: "2026-12-24T15:30:00Z",
       traded: 1,
       contracts: 3,
       markOut: -60,

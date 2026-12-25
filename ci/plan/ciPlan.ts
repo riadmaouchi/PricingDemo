@@ -10,7 +10,7 @@ export const everyProject = "*";
 export const pipelineCanaryProject = "Positions.Entities";
 export const pipelineDeskCanaryFile = "packages/desk-kit/src/desk/spotIndex.ts";
 
-const deskSourceRoots = ["web/packages/desk-kit/src/", "web/apps/client/src/", "web/apps/cockpit/src/"];
+const deskSourceRoots = ["web/packages/desk-kit/src/", "web/apps/client/src/", "web/apps/cockpit/src/", "web/apps/exploration/src/"];
 const deskFilesNeverMutated = [
   /\.test\.tsx?$/,
   /\.generated\.ts$/,

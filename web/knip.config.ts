@@ -42,6 +42,9 @@ const config: KnipConfig = {
     "apps/cockpit": {
       project: ["src/**/*.{ts,tsx,css}"],
     },
+    "apps/exploration": {
+      project: ["src/**/*.{ts,tsx,css}"],
+    },
   },
   ignoreExportsUsedInFile: true,
   ignoreIssues: { "packages/desk-kit/src/components/ui/**": ["exports", "types"] },

@@ -22,6 +22,7 @@ function settled(clientId: string, underlyingSymbol: string, overrides: Partial<
     underlyingSymbol,
     legs: [{ expiryDate: "2027-01-29" }],
     quantity: 2,
+    settledAt: "2026-12-24T15:30:00Z",
     outcome: "Traded",
     markOuts: [{ horizonInMilliseconds: 60_000, deskMarkOutPerPackage: 5 }],
     ...overrides,
@@ -104,7 +105,7 @@ describe("analysis of the settled requests", () => {
     expect(rowLevels()).toEqual(["0", "1", "1", "0", "1"]);
     expect(screen.getByRole("columnheader", { name: "Client › Sous-jacent" })).toBeInTheDocument();
     expect(screen.queryByText(i18next.t("requestAnalysis.empty"))).toBeNull();
-    expect(screen.queryByText(i18next.t("requestAnalysis.loading"))).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
     const [btcMarkOut, ethMarkOut] = [price(10), price(-40)].map((amount) =>
       screen.getAllByRole("cell").find((cell) => spaced(cell.textContent ?? "") === amount),
     );
@@ -164,6 +165,22 @@ describe("analysis of the settled requests", () => {
         (Date.now() - Date.parse(new URL(path, "https://desk").searchParams.get("settledFrom") ?? "")) / 86_400_000,
     );
     expect(days.map(Math.round)).toEqual([7, 30]);
+  });
+
+  it("opens the free exploration beside the table when the trader asks, and closes it", async () => {
+    answering(history);
+    opened();
+    await screen.findByRole("table");
+    const explore = screen.getByRole("button", { name: i18next.t("requestAnalysis.explore") });
+    expect(screen.queryByTitle(i18next.t("requestAnalysis.exploration"))).toBeNull();
+
+    fireEvent.click(explore);
+    expect(explore).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTitle(i18next.t("requestAnalysis.exploration"))).toBeInTheDocument();
+    expect(screen.getByRole("table")).toBeInTheDocument();
+
+    fireEvent.click(explore);
+    expect(screen.queryByTitle(i18next.t("requestAnalysis.exploration"))).toBeNull();
   });
 
   it("says when nothing settled, when the history does not answer, and when it only counts the latest requests", async () => {

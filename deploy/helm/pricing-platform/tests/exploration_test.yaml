@@ -1,0 +1,56 @@
+suite: Free exploration page served on its own host (decision 0063)
+templates:
+  - templates/gateway-api.yaml
+set:
+  publicHost: pricing.test
+  image.registry: registry.example.com/pricing
+  image.tag: build-1
+  gatewayApi.tls.selfSigned: true
+tests:
+  - it: serves no exploration host until it is enabled
+    documentSelector:
+      path: kind
+      value: Certificate
+    asserts:
+      - notContains:
+          path: spec.dnsNames
+          content: explore.pricing.test
+  - it: lists the exploration host in the certificate of the public gateway
+    set:
+      exploration.enabled: true
+    documentSelector:
+      path: kind
+      value: Certificate
+    asserts:
+      - contains:
+          path: spec.dnsNames
+          content: explore.pricing.test
+  - it: routes the exploration host to the static pages and to no gateway
+    set:
+      exploration.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-exploration
+    asserts:
+      - equal:
+          path: spec.hostnames
+          value: [explore.pricing.test]
+      - lengthEqual:
+          path: spec.rules
+          count: 1
+      - equal:
+          path: spec.rules[0].backendRefs
+          value:
+            - name: web
+              port: 8080
+  - it: serves no exploration host without the desk
+    set:
+      exploration.enabled: true
+      services.web.enabled: false
+    documentSelector:
+      path: kind
+      value: Certificate
+    asserts:
+      - notContains:
+          path: spec.dnsNames
+          content: explore.pricing.test

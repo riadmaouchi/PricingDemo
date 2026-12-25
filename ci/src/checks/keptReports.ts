@@ -1,0 +1,9 @@
+import { type Directory, type File } from "@dagger.io/dagger";
+import { type FlakyTests } from "../testReports.js";
+
+export const keptReports: {
+  tests: { name: string; directory: Directory }[];
+  others: { name: string; directory: Directory }[];
+  sarif: { name: string; file: File }[];
+  flaky: FlakyTests[];
+} = { tests: [], others: [], sarif: [], flaky: [] };

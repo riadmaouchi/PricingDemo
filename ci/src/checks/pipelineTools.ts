@@ -1,0 +1,34 @@
+import { type Container, dag, type Directory } from "@dagger.io/dagger";
+import { nodeImage } from "./imageVersions.js";
+import type { Pipeline } from "./pipeline.js";
+
+export function engWithDependencies(pipeline: Pipeline): Directory {
+  return dag
+    .container()
+    .from(nodeImage)
+    .withDirectory("/eng", pipeline.source.directory("eng"), { include: ["*.ts", "test/**", "package.json", "package-lock.json", ".npmrc"] })
+    .withWorkdir("/eng")
+    .withExec(["npm", "ci", "--ignore-scripts", "--engine-strict", "--no-audit"])
+    .withExec(["npm", "audit", "signatures"])
+    .directory("/eng");
+}
+
+export function engWorkspace(pipeline: Pipeline): Container {
+  return dag
+    .container()
+    .from(nodeImage)
+    .withDirectory("/workspace/eng", engWithDependencies(pipeline))
+    .withDirectory("/workspace/deploy", pipeline.source.directory("deploy"))
+    .withFile("/workspace/docs/azure-setup.md", pipeline.source.file("docs/azure-setup.md"))
+    .withWorkdir("/workspace");
+}
+
+export function ciModuleWorkspace(pipeline: Pipeline): Container {
+  return dag
+    .container()
+    .from(nodeImage)
+    .withDirectory("/workspace/ci", pipeline.source.directory("ci"), { include: ["src", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
+    .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", pipeline.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
+    .withDirectory("/workspace/.github/workflows", pipeline.source.directory(".github/workflows"))
+    .withWorkdir("/workspace/ci");
+}

@@ -89,7 +89,9 @@ Every optimisation ships with a BenchmarkDotNet benchmark and before and after n
 
 ## CI with Dagger
 
-The CI is one Dagger module ([`ci/src/index.ts`](../ci/src/index.ts)) that runs identically on a workstation and on any runner; the GitHub Actions workflow only calls it. A new kind of check becomes a Dagger function added to `checks`.
+The CI is one Dagger module ([`ci/src/index.ts`](../ci/src/index.ts)) that runs identically on a workstation and on any runner; the GitHub Actions workflow only calls it. A new kind of check becomes a Dagger function added to `checks`: `ci/src/index.ts` holds the entry points and the groups, and each check lives in its own file of `ci/src/checks`.
+
+A pull request runs only the checks its files concern, the pipeline included (`ci/plan/pipelineChecks.ts`). The planner follows the imports of the files of each group (`checkFilesByGroup`): a change of `ci/src/checks/mutation.ts` or of a file it reads runs the mutation, one of the planner or of a command runs only the tests of the pipeline. What every group shares (`ci/src/index.ts`, the versions of the images, `ci.yml`, the Dagger engine) or a file no rule knows still runs every group. Before, any file of `ci/` or `.github/` ran the nine groups: 66 of the 360 commits of the week before 25 December 2026. The simulated platform no longer runs for a test or a story of the desk alone.
 
 ```mermaid
 flowchart LR
@@ -157,7 +159,7 @@ What is left in the grains is mostly the request and chain grains (`QuoteStreamG
 
 ## Flaky tests looked for every week
 
-The weekly `stability` group (`stabilityTests` in `ci/src/index.ts`) runs every unit and grain test project three times on the same build and compares the TRX reports of the repetitions (`unstableTestsOf`, `stabilityReport` in `ci/src/testReports.ts`): a test that fails in some repetitions only is flaky, one that fails in all of them is broken, and either fails the group with its name, so the watches issue lists it before it fails a pull request. `dagger call stability-tests --repetitions=5` runs it by hand.
+The weekly `stability` group (`stabilityTests` in `ci/src/checks/stability.ts`) runs every unit and grain test project three times on the same build and compares the TRX reports of the repetitions (`unstableTestsOf`, `stabilityReport` in `ci/src/testReports.ts`): a test that fails in some repetitions only is flaky, one that fails in all of them is broken, and either fails the group with its name, so the watches issue lists it before it fails a pull request. `dagger call stability-tests --repetitions=5` runs it by hand.
 
 ## Reproducible builds checked every week
 

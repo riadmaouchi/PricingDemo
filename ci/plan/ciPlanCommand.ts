@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { benchmarkClassOf, benchmarksCoveringChanges } from "./benchmarkSelection.ts";
 import { changedLinesOf, deskFilesWithChangedLines, testsOnlyAddedToOf, withChangedLines } from "./changedLines.ts";
 import { planOfCommandLine } from "./ciPlan.ts";
+import { pipelineFilesUnder } from "./pipelineFiles.ts";
 import { type DotnetProject, referencesOf } from "./testedProjects.ts";
 
 const repositoryRoot = new URL("../../", import.meta.url);
@@ -22,6 +23,7 @@ const planned = planOfCommandLine(
   (path) => JSON.parse(readFileSync(new URL(path, repositoryRoot), "utf8")),
   (path) => existsSync(new URL(`web/${path}`, repositoryRoot)),
   dotnetProjects,
+  pipelineFilesUnder(repositoryRoot),
 );
 const benchmarkDirectory = new URL("benchmarks/Pricing.Benchmarks/", repositoryRoot);
 const benchmarkClasses = existsSync(benchmarkDirectory)

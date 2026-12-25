@@ -1,3 +1,4 @@
+import type { DesktopAgent } from "@finos/fdc3-standard";
 import type { SignedInTrader } from "@pricing/desk-kit/session/useSignedInTrader";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -190,6 +191,9 @@ const sidePanelPicker = () => screen.queryByRole("combobox", { name: i18next.t("
 const navigation = () => screen.queryByRole("navigation", { name: i18next.t("topBar.navigation") });
 
 describe("views of the desk shell", () => {
+  beforeAll(async () => {
+    await Promise.all([import("./ShortcutSheet"), import("./PanelWindowOpener"), import("../interop/DeskInterop")]);
+  });
   beforeEach(() => {
     window.localStorage.clear();
     doubles.assistant = null;
@@ -346,5 +350,21 @@ describe("views of the desk shell", () => {
 
     fireEvent.click(screen.getByText("shortcuts"));
     expect(await screen.findByText(i18next.t("palette.shortcuts.sheet"))).toBeInTheDocument();
+  });
+
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])("joins the desktop agent from the desk window only (panel window: %s)", async (isPanelWindow, joined) => {
+    const addContextListener = vi.fn(async () => ({ unsubscribe: async () => {} }));
+    window.fdc3 = {
+      addContextListener,
+      addIntentListener: async () => ({ unsubscribe: async () => {} }),
+    } as unknown as DesktopAgent;
+    desk("/positions", { isPanelWindow });
+
+    await screen.findByText("view positions on BTC");
+    await waitFor(() => expect(addContextListener).toHaveBeenCalledTimes(joined));
+    delete window.fdc3;
   });
 });

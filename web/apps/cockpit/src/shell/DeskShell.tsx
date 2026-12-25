@@ -29,6 +29,7 @@ import { FavouriteTabs } from "../chains/FavouriteTabs";
 import { isFavourite, startOfTheHourAt, useFavouriteChains } from "../chains/favouriteChains";
 import { OptionChainBoard } from "../chains/OptionChainBoard";
 import { useFavouriteSpots } from "../chains/useFavouriteSpots";
+import { useDesktopAgent } from "../interop/useDesktopAgent";
 import type { NoteOfExpiry } from "../news/ExpiryEvents";
 import { ChainTabs } from "./ChainTabs";
 import { DeskRail } from "./DeskRail";
@@ -53,6 +54,7 @@ const DeskAssistant = lazy(() =>
   import("../assistant/DeskAssistant").then((module) => ({ default: module.DeskAssistant })),
 );
 const ExpiryEvents = lazy(() => import("../news/ExpiryEvents").then((module) => ({ default: module.ExpiryEvents })));
+const DeskInterop = lazy(() => import("../interop/DeskInterop").then((module) => ({ default: module.DeskInterop })));
 const SmileWidget = lazy(() => import("../workspaces/SmileWidget").then((module) => ({ default: module.SmileWidget })));
 const WorkspaceHost = lazy(() =>
   import("@pricing/desk-kit/workspaces/WorkspaceHost").then((module) => ({ default: module.WorkspaceHost })),
@@ -130,6 +132,7 @@ export function DeskShell({
     },
     [navigate, selection, isPanelWindow],
   );
+  const desktopAgent = useDesktopAgent();
   const clock = useDeskClock();
   const shortcutViews = useRef<readonly DeskView[]>([]);
   useEffect(() => {
@@ -234,6 +237,16 @@ export function DeskShell({
       <ChainTopLineContext.Provider value={chainTopLine}>
         <div className="desk-frame">
           {!isPanelWindow && <DeskRail view={shownView} availableViews={availableViews} onViewChange={setView} />}
+          {!isPanelWindow && desktopAgent !== null && (
+            <Suspense fallback={null}>
+              <DeskInterop
+                agent={desktopAgent}
+                underlyingSymbol={selection.underlyingSymbol}
+                onInstrument={setSelection}
+                onOpenChain={openChain}
+              />
+            </Suspense>
+          )}
           <div className="terminal">
             {isPaletteOpen && (
               <Suspense fallback={null}>

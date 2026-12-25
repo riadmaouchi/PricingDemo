@@ -73,6 +73,9 @@ const rowLevels = () =>
 const choose = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe("analysis of the settled requests", () => {
+  beforeAll(async () => {
+    await import("./RequestPivot");
+  });
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();

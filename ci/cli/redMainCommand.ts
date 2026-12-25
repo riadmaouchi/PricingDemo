@@ -1,6 +1,7 @@
-import { type OpenIssue, openIssueTitled, redMainIssueTitle, redMainRequests } from "../src/watchReport.ts";
+import { mainRunsOf, type OpenIssue, openIssueTitled, requestsFollowing } from "../src/watchReport.ts";
 
 const [result = "", runUrl = "", commit = ""] = process.argv.slice(2);
+const runs = mainRunsOf(process.env.SCHEDULE ?? "", runUrl, commit);
 const repository = process.env.GITHUB_REPOSITORY;
 const headers = {
   Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
@@ -12,7 +13,7 @@ const listed = await fetch(`${api}/issues?state=open&per_page=100`, { headers })
 if (!listed.ok) {
   throw new Error(`Listing the open issues answered ${listed.status}.`);
 }
-const requests = redMainRequests(result === "passed", openIssueTitled((await listed.json()) as OpenIssue[], redMainIssueTitle), runUrl, commit);
+const requests = requestsFollowing(runs, result === "passed", openIssueTitled((await listed.json()) as OpenIssue[], runs.title));
 for (const request of requests) {
   const answered = await fetch(`${api}/${request.path}`, { method: request.method, headers, body: JSON.stringify(request.body) });
   if (!answered.ok) {

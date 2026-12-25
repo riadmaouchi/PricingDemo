@@ -33,8 +33,8 @@ public sealed class OptionChainReplay(OptionChain chain, UnderlyingPricingParame
         var spot = new CompositeSpot(cadence.VenueSpotStaleness);
         var stablecoin = new CompositeSpot(cadence.VenueSpotStaleness);
         var quotesByVenue = new SortedDictionary<string, VenueChainQuotes>(StringComparer.Ordinal);
-        var spotTicks = new RecordedSequence<VenueSpotQuote>(market.Spot.OrderBy(tick => tick.QuotedAt).ThenBy(tick => tick.Venue, StringComparer.Ordinal), tick => tick.QuotedAt);
-        var stablecoinTicks = new RecordedSequence<VenueSpotQuote>(market.Stablecoin.OrderBy(tick => tick.QuotedAt).ThenBy(tick => tick.Venue, StringComparer.Ordinal), tick => tick.QuotedAt);
+        var spotTicks = new RecordedSequence<VenueSpotQuote>(market.Spot.OrderBy(tick => tick.QuotedAt), tick => tick.QuotedAt);
+        var stablecoinTicks = new RecordedSequence<VenueSpotQuote>(market.Stablecoin.OrderBy(tick => tick.QuotedAt), tick => tick.QuotedAt);
         var optionQuotes = new RecordedSequence<ReplayedOptionQuote>(
             market.Options.OrderBy(quote => quote.Tick.QuotedAt).ThenBy(quote => quote.Venue, StringComparer.Ordinal).ThenBy(quote => quote.Tick.VenueSymbol, StringComparer.Ordinal),
             quote => quote.Tick.QuotedAt + OptionSampleLength);
@@ -76,17 +76,18 @@ public sealed class OptionChainReplay(OptionChain chain, UnderlyingPricingParame
                     quotesByVenue[venueQuotes.Key] = venueChain;
                 }
 
-                var quotesMoved = venueChain.Merge(venueQuotes.Select(quote => quote.Tick));
-                var forwardMoved = venueQuotes.Aggregate(false, (moved, quote) => venueChain.RecordForward(quote.Forward) || moved);
-                if ((quotesMoved || forwardMoved)
-                    && sheet.QuoteMarket(
-                        venueQuotes.Key,
-                        venueChain.LatestQuotedAt,
-                        [.. venueChain.Latest.Select(tick => new VenueOptionQuote(tick.Strike, tick.Right, tick.Quote))],
-                        venueChain.LatestForward))
+                venueChain.Merge(venueQuotes.Select(quote => quote.Tick));
+                foreach (var quote in venueQuotes)
                 {
-                    revaluation.MarkChanged();
+                    venueChain.RecordForward(quote.Forward);
                 }
+
+                sheet.QuoteMarket(
+                    venueQuotes.Key,
+                    venueChain.LatestQuotedAt,
+                    [.. venueChain.Latest.Select(tick => new VenueOptionQuote(tick.Strike, tick.Right, tick.Quote))],
+                    venueChain.LatestForward);
+                revaluation.MarkChanged();
             }
 
             if (!revaluation.IsDueAt(now))

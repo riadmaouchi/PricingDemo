@@ -34,7 +34,11 @@ vi.mock("./ChainOpportunities", () => ({
 vi.mock("./OptionInspector", () => ({ OptionInspector: capture("inspector") }));
 vi.mock("@pricing/desk-kit/quotes/QuoteTicket", () => ({ QuoteTicket: capture("quote-ticket") }));
 
-await Promise.all([import("./SpotIndexMenu"), import("./PricingParametersMenu")]);
+await Promise.all([
+  import("@pricing/desk-kit/chains/ClosedMarket"),
+  import("./SpotIndexMenu"),
+  import("./PricingParametersMenu"),
+]);
 const { OptionChainBoard } = await import("./OptionChainBoard");
 
 const formatters = formattersFor("fr");
@@ -229,6 +233,20 @@ describe("option chain board", () => {
     expect(frozen).toHaveTextContent(i18next.t("board.frozen", { seconds: 61 }));
     expect(frozen).toHaveClass("ticker-item--alert");
     expect(screen.queryByText(i18next.t("board.stale", { seconds: 4 }))).not.toBeInTheDocument();
+  });
+
+  it("says when a closed index opens instead of calling its last spot stale", async () => {
+    boardView({ board: boardOf({ UnderlyingSymbol: "SPX", IsSpotStale: true }) });
+
+    const opening = formatters.appointment.format(Date.UTC(2026, 11, 3, 14, 30));
+    expect(await screen.findByText(i18next.t("board.closed", { opening }))).toHaveClass("ticker-item");
+    expect(screen.queryByText(i18next.t("board.stale", { seconds: 4 }))).not.toBeInTheDocument();
+  });
+
+  it("still warns that the board of a closed index is frozen", () => {
+    boardView({ board: boardOf({ UnderlyingSymbol: "SPX", ValuedAtUnixMilliseconds: now - 61_000 }) });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(i18next.t("board.frozen", { seconds: 61 }));
   });
 
   it("marks the chain as a favourite or not and toggles it", () => {

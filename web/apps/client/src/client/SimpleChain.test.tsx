@@ -65,6 +65,9 @@ const strikesShown = () =>
     .map((cell) => cell.textContent);
 
 describe("simple chain of the client", () => {
+  beforeAll(async () => {
+    await import("@pricing/desk-kit/chains/ClosedMarket");
+  });
   it("shows the ten strikes nearest the forward first, then every strike on demand", () => {
     view(boardOf());
 
@@ -108,6 +111,14 @@ describe("simple chain of the client", () => {
     for (const button of priceButtons) {
       expect(button.getAttribute("aria-label")?.startsWith(button.textContent ?? "")).toBe(true);
     }
+  });
+
+  it("tells the client when a closed index opens", async () => {
+    view(boardOf({ UnderlyingSymbol: "SPX", IsSpotStale: true }));
+
+    const opening = formattersFor("fr").appointment.format(Date.UTC(2026, 11, 3, 14, 30));
+    expect(await screen.findByText(i18next.t("board.closed", { opening }))).toHaveClass("panel-hint");
+    expect(screen.queryByText(i18next.t("client.chain.unreliable"))).not.toBeInTheDocument();
   });
 
   it("shows prices without buttons when the client cannot request them or the market is unreliable", () => {

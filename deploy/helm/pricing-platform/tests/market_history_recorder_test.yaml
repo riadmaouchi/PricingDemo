@@ -204,6 +204,7 @@ tests:
     template: templates/database-migrations.yaml
     set:
       continuousDelivery.argoCd: true
+      image.tag: 0.5.0
     documentSelector:
       path: spec.template.metadata.labels["app.kubernetes.io/name"]
       value: market-history-recorder-migrate-database
@@ -215,6 +216,7 @@ tests:
     template: templates/database-migrations.yaml
     set:
       continuousDelivery.argoCd: true
+      image.tag: 0.5.0
       services.marketHistoryRecorder.migrationSettings.MarketHistory__RetentionInDays: 30
     documentSelector:
       path: spec.template.metadata.labels["app.kubernetes.io/name"]
@@ -227,6 +229,7 @@ tests:
     template: templates/database-migrations.yaml
     set:
       continuousDelivery.argoCd: true
+      image.tag: 0.5.0
     documentSelector:
       path: spec.template.metadata.labels["app.kubernetes.io/name"]
       value: request-history-api-migrate-database

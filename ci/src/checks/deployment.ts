@@ -11,6 +11,7 @@ const prometheusImage = "prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b134
 const managedDatabaseImage = "postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5";
 const customResourceSchemas = "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json";
 const helmUnitTestImage = "helmunittest/helm-unittest:4.3.2-1.3.0";
+const neverReleasedVersion = "99.0.0";
 
 export function helmLint(pipeline: Pipeline): Promise<string> {
   const chart = pipeline.source.directory("deploy/helm/pricing-platform");
@@ -66,6 +67,7 @@ export function helmUnitTests(pipeline: Pipeline): Promise<string> {
     .from(helmUnitTestImage)
     .withDirectory("/apps", chartWithDependencies(pipeline.source.directory("deploy/helm/pricing-platform")).directory("/chart"), { owner: "1000:1000" })
     .withWorkdir("/apps")
+    .withExec(["sed", "-i", `s/^appVersion: .*/appVersion: ${neverReleasedVersion}/`, "Chart.yaml"])
     .withExec(["helm", "unittest", "--strict", "-f", "tests/*_test.yaml", "."])
     .stdout();
 }

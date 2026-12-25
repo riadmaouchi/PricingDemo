@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { DeskShell, deskViewStorageKey } from "./DeskShell";
+import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds } from "./lazyShellViews.testkit";
 import { allDeskViews, type DeskView } from "./TopBar";
 
 const doubles = vi.hoisted(() => ({
@@ -191,9 +192,7 @@ const sidePanelPicker = () => screen.queryByRole("combobox", { name: i18next.t("
 const navigation = () => screen.queryByRole("navigation", { name: i18next.t("topBar.navigation") });
 
 describe("views of the desk shell", () => {
-  beforeAll(async () => {
-    await Promise.all([import("./ShortcutSheet"), import("./PanelWindowOpener"), import("../interop/DeskInterop")]);
-  });
+  beforeAll(loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds);
   beforeEach(() => {
     window.localStorage.clear();
     doubles.assistant = null;

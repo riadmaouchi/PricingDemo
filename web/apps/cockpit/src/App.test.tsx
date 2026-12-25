@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import i18next from "i18next";
 import { App } from "./App";
+import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds } from "./shell/lazyShellViews.testkit";
 
 vi.mock("@pricing/desk-kit/chains/useOptionChainStream", () => ({
   useOptionChainStream: () => ({ board: null, status: "connecting" }),
@@ -53,6 +54,24 @@ function cockpit(path: string, deskRoles: string[]) {
 const navigation = () => screen.queryByRole("navigation", { name: i18next.t("topBar.navigation") });
 
 describe("cockpit", () => {
+  beforeAll(async () => {
+    await Promise.all([
+      loadTheLazyViewsOfTheShell(),
+      import("@pricing/desk-kit/desk/MarketsView"),
+      import("./analysis/RequestAnalysis"),
+      import("./chains/PricingParametersPanel"),
+      import("./instruments/InstrumentsBrowser"),
+      import("./news/MarketNewsView"),
+      import("./news/NextEventBanner"),
+      import("./parameters/ParametersAndMarksView"),
+      import("./positions/DeskPositions"),
+      import("./quotes/DeskParentOrders"),
+      import("./quotes/QuoteBlotter"),
+      import("./quotes/RiskStrip"),
+      import("./sheets/PricingSheetView"),
+      import("./shell/PanelWindowCompanion"),
+    ]);
+  }, longestFirstLoadInMilliseconds);
   afterEach(() => {
     vi.unstubAllGlobals();
     window.history.replaceState(null, "", "/");

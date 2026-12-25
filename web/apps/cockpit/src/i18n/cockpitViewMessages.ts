@@ -2,6 +2,10 @@ import { type InOneLanguage, inOneLanguage, type MessageTree } from "@pricing/de
 import i18next from "i18next";
 
 const cockpitViewMessageTree = {
+  panelWindow: {
+    open: { fr: "Ouvrir {{view}} dans une autre fenêtre", en: "Open {{view}} in another window" },
+    refused: { fr: "La fenêtre n'a pas pu s'ouvrir", en: "The window could not be opened" },
+  },
   autoPricingRules: {
     title: { fr: "Règles de pricing automatique", en: "Auto-pricing rules" },
     fromConfiguration: { fr: "Règles de la configuration", en: "Rules from the configuration" },

@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@pricing/desk-kit": "*"
+    "@pricing/desk-kit": "*",
+    "@tauri-apps/api": "2.13.0"
   }
 }

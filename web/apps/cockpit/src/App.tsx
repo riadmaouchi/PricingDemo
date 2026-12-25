@@ -1,7 +1,8 @@
 import { canMakePrices, type SignedInTrader } from "@pricing/desk-kit/session/useSignedInTrader";
-import { lazy } from "react";
-import { PricingParametersPanel } from "./chains/PricingParametersPanel";
+import { lazy, Suspense } from "react";
+import { Router } from "wouter";
 import { DeskShell, type FullWidthViewOf } from "./shell/DeskShell";
+import { panelWindowBaseOf } from "./shell/panelWindowAddress";
 import { allDeskViews, traderOnlyViews } from "./shell/TopBar";
 
 const DeskPositions = lazy(() =>
@@ -13,8 +14,14 @@ const InstrumentsBrowser = lazy(() =>
 const ParametersAndMarksView = lazy(() =>
   import("./parameters/ParametersAndMarksView").then((module) => ({ default: module.ParametersAndMarksView })),
 );
+const PricingParametersPanel = lazy(() =>
+  import("./chains/PricingParametersPanel").then((module) => ({ default: module.PricingParametersPanel })),
+);
 const PricingSheetView = lazy(() =>
   import("./sheets/PricingSheetView").then((module) => ({ default: module.PricingSheetView })),
+);
+const PanelWindowCompanion = lazy(() =>
+  import("./shell/PanelWindowCompanion").then((module) => ({ default: module.PanelWindowCompanion })),
 );
 const RiskStrip = lazy(() => import("./quotes/RiskStrip").then((module) => ({ default: module.RiskStrip })));
 const MarketsView = lazy(() =>
@@ -76,18 +83,31 @@ function riskStripOf(user: SignedInTrader) {
   ) : null;
 }
 
+function companionOf(user: SignedInTrader) {
+  return <PanelWindowCompanion reportsPresence={canMakePrices(user)} />;
+}
+
 function pricingParametersOf(underlyingSymbol: string, expiryDate: string) {
-  return <PricingParametersPanel underlyingSymbol={underlyingSymbol} expiryDate={expiryDate} />;
+  return (
+    <Suspense fallback={<div className="grid-skeleton" />}>
+      <PricingParametersPanel underlyingSymbol={underlyingSymbol} expiryDate={expiryDate} />
+    </Suspense>
+  );
 }
 
 export function App() {
+  const windowBase = panelWindowBaseOf(window.location.pathname);
+  const isPanelWindow = windowBase !== "";
   return (
-    <DeskShell
-      availableViewsOf={viewsOf}
-      firstViewOf={firstViewOf}
-      fullWidthViewOf={cockpitViewOf}
-      pricingParametersOf={pricingParametersOf}
-      riskStripOf={riskStripOf}
-    />
+    <Router base={windowBase}>
+      <DeskShell
+        availableViewsOf={viewsOf}
+        firstViewOf={firstViewOf}
+        fullWidthViewOf={cockpitViewOf}
+        pricingParametersOf={pricingParametersOf}
+        riskStripOf={isPanelWindow ? companionOf : riskStripOf}
+        isPanelWindow={isPanelWindow}
+      />
+    </Router>
   );
 }

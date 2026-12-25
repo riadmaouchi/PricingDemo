@@ -45,6 +45,9 @@ const UnderlyingPicker = lazy(() =>
 const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
 const ChainWorkspace = lazy(() => import("./ChainWorkspace").then((module) => ({ default: module.ChainWorkspace })));
 const CommandPalette = lazy(() => import("./CommandPalette").then((module) => ({ default: module.CommandPalette })));
+const PanelWindowOpener = lazy(() =>
+  import("./PanelWindowOpener").then((module) => ({ default: module.PanelWindowOpener })),
+);
 const ShortcutSheet = lazy(() => import("./ShortcutSheet").then((module) => ({ default: module.ShortcutSheet })));
 const DeskAssistant = lazy(() =>
   import("../assistant/DeskAssistant").then((module) => ({ default: module.DeskAssistant })),
@@ -97,6 +100,7 @@ type DeskShellProps = {
   fullWidthViewOf: FullWidthViewOf;
   pricingParametersOf?: (underlyingSymbol: string, expiryDate: string) => ReactNode;
   riskStripOf: (user: SignedInTrader) => ReactNode;
+  isPanelWindow?: boolean;
 };
 
 export function DeskShell({
@@ -105,6 +109,7 @@ export function DeskShell({
   fullWidthViewOf,
   pricingParametersOf,
   riskStripOf,
+  isPanelWindow = false,
 }: Readonly<DeskShellProps>) {
   const { t } = useTranslation();
   const trader = useSignedInTrader();
@@ -118,10 +123,12 @@ export function DeskShell({
   const chainTopLine = useMemo(() => ({ slot: chainSlot }), [chainSlot]);
   const setView = useCallback(
     (next: DeskView) => {
-      rememberView(next);
+      if (!isPanelWindow) {
+        rememberView(next);
+      }
       navigate(deskPathOf(next, selection));
     },
-    [navigate, selection],
+    [navigate, selection, isPanelWindow],
   );
   const clock = useDeskClock();
   const shortcutViews = useRef<readonly DeskView[]>([]);
@@ -157,10 +164,12 @@ export function DeskShell({
   const openChain = useCallback(
     (chain: ChainSelection) => {
       setSelection(chain);
-      rememberView("chain");
+      if (!isPanelWindow) {
+        rememberView("chain");
+      }
       navigate(deskPathOf("chain", chain));
     },
-    [navigate],
+    [navigate, isPanelWindow],
   );
   const selectExpiry = useCallback((expiryDate: string) => setSelection((current) => ({ ...current, expiryDate })), []);
   const openNearestExpiryUnlessChosen = useCallback(
@@ -178,9 +187,10 @@ export function DeskShell({
 
   const shownStatus: ShownStreamStatus = streamedSelection ? status : "noChain";
   const availableViews = availableViewsOf(trader.data);
-  shortcutViews.current = availableViews;
   const view = viewOfTheAddress ?? rememberedView() ?? firstViewOf(trader.data);
   const shownView = availableViews.includes(view) ? view : "chain";
+  const reachableViews = isPanelWindow ? [shownView] : availableViews;
+  shortcutViews.current = reachableViews;
   if (viewOfTheAddress !== shownView) {
     return <Redirect to={deskPathOf(shownView, selection)} replace />;
   }
@@ -223,14 +233,14 @@ export function DeskShell({
     <QuoteTicketsProvider>
       <ChainTopLineContext.Provider value={chainTopLine}>
         <div className="desk-frame">
-          <DeskRail view={shownView} availableViews={availableViews} onViewChange={setView} />
+          {!isPanelWindow && <DeskRail view={shownView} availableViews={availableViews} onViewChange={setView} />}
           <div className="terminal">
             {isPaletteOpen && (
               <Suspense fallback={null}>
                 <CommandPalette
                   isOpen={isPaletteOpen}
                   onOpenChange={setIsPaletteOpen}
-                  availableViews={availableViews}
+                  availableViews={reachableViews}
                   onViewChange={setView}
                   favourites={favourites}
                   onChainChange={setSelection}
@@ -245,7 +255,7 @@ export function DeskShell({
                 <ShortcutSheet
                   isOpen={areShortcutsShown}
                   onOpenChange={setAreShortcutsShown}
-                  availableViews={availableViews}
+                  availableViews={reachableViews}
                 />
               </Suspense>
             )}
@@ -254,6 +264,13 @@ export function DeskShell({
               themePreference={preference}
               onThemeChange={setPreference}
               chainSlot={setChainSlot}
+              windowOpener={
+                isPanelWindow ? null : (
+                  <Suspense fallback={null}>
+                    <PanelWindowOpener view={shownView} selection={selection} />
+                  </Suspense>
+                )
+              }
               instrumentPicker={
                 <Suspense fallback={<span className="client-picker-placeholder">{selection.underlyingSymbol}</span>}>
                   <UnderlyingPicker

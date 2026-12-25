@@ -13,6 +13,7 @@ export async function loadTheLazyViewsOfTheShell(): Promise<void> {
     import("../workspaces/SmileWidget"),
     import("./ChainWorkspace"),
     import("./CommandPalette"),
+    import("./KeepOnTopButton"),
     import("./PanelWindowOpener"),
     import("./ShortcutSheet"),
   ]);

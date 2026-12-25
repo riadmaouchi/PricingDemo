@@ -42,6 +42,8 @@ const navigation = () => screen.queryByRole("navigation", { name: i18next.t("top
 const opener = (view: "positions") =>
   screen.queryByRole("button", { name: i18next.t("panelWindow.open", { view: i18next.t(`deskViews.${view}`) }) });
 
+vi.mock("./KeepOnTopButton", () => ({ KeepOnTopButton: () => <p>keep on top</p> }));
+
 describe("desk shell", () => {
   beforeAll(loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds);
   beforeEach(() => window.localStorage.clear());
@@ -53,6 +55,7 @@ describe("desk shell", () => {
     expect(await screen.findByText("view positions")).toBeInTheDocument();
     expect(navigation()).toBeInTheDocument();
     await waitFor(() => expect(opener("positions")).toBeInTheDocument());
+    expect(screen.queryByText("keep on top")).toBeNull();
 
     fireEvent.click(screen.getByRole("radio", { name: i18next.t("deskViews.sheets") }));
 
@@ -71,6 +74,7 @@ describe("desk shell", () => {
     expect(screen.getByText("risk strip")).toBeInTheDocument();
     expect(navigation()).toBeNull();
     expect(opener("positions")).toBeNull();
+    expect(screen.getByText("keep on top")).toBeInTheDocument();
   });
 
   it("never lets a panel window change the view the desk opens on, nor leave its view by a shortcut", async () => {

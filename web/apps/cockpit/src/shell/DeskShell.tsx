@@ -46,6 +46,7 @@ const UnderlyingPicker = lazy(() =>
 const Toaster = lazy(() => import("@/components/ui/sonner").then((module) => ({ default: module.Toaster })));
 const ChainWorkspace = lazy(() => import("./ChainWorkspace").then((module) => ({ default: module.ChainWorkspace })));
 const CommandPalette = lazy(() => import("./CommandPalette").then((module) => ({ default: module.CommandPalette })));
+const KeepOnTopButton = lazy(() => import("./KeepOnTopButton").then((module) => ({ default: module.KeepOnTopButton })));
 const PanelWindowOpener = lazy(() =>
   import("./PanelWindowOpener").then((module) => ({ default: module.PanelWindowOpener })),
 );
@@ -278,11 +279,9 @@ export function DeskShell({
               onThemeChange={setPreference}
               chainSlot={setChainSlot}
               windowOpener={
-                isPanelWindow ? null : (
-                  <Suspense fallback={null}>
-                    <PanelWindowOpener view={shownView} selection={selection} />
-                  </Suspense>
-                )
+                <Suspense fallback={null}>
+                  {isPanelWindow ? <KeepOnTopButton /> : <PanelWindowOpener view={shownView} selection={selection} />}
+                </Suspense>
               }
               instrumentPicker={
                 <Suspense fallback={<span className="client-picker-placeholder">{selection.underlyingSymbol}</span>}>

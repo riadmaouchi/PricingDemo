@@ -5,6 +5,8 @@ const cockpitViewMessageTree = {
   panelWindow: {
     open: { fr: "Ouvrir {{view}} dans une autre fenêtre", en: "Open {{view}} in another window" },
     refused: { fr: "La fenêtre n'a pas pu s'ouvrir", en: "The window could not be opened" },
+    keepOnTop: { fr: "Garder cette fenêtre au premier plan", en: "Keep this window above the others" },
+    notOnTop: { fr: "La fenêtre n'a pas pu changer de plan", en: "The window could not be kept above the others" },
   },
   autoPricingRules: {
     title: { fr: "Règles de pricing automatique", en: "Auto-pricing rules" },

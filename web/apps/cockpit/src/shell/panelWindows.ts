@@ -24,3 +24,18 @@ export async function openPanelWindow(panel: PanelWindow, runsInTheDesktopCockpi
   }
   opened.focus();
 }
+
+const keptOnTopKey = "pricing-window-kept-on-top";
+
+export function isWindowKeptOnTop(): boolean {
+  return window.sessionStorage.getItem(keptOnTopKey) !== null;
+}
+
+export async function keepWindowOnTop(isOnTop: boolean): Promise<void> {
+  await invoke("keep_on_top", { onTop: isOnTop });
+  if (isOnTop) {
+    window.sessionStorage.setItem(keptOnTopKey, "yes");
+  } else {
+    window.sessionStorage.removeItem(keptOnTopKey);
+  }
+}

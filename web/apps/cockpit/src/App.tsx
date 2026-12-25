@@ -1,12 +1,14 @@
 import { canMakePrices, type SignedInTrader } from "@pricing/desk-kit/session/useSignedInTrader";
 import { lazy } from "react";
 import { PricingParametersPanel } from "./chains/PricingParametersPanel";
-import { InstrumentsBrowser } from "./instruments/InstrumentsBrowser";
 import { DeskShell, type FullWidthViewOf } from "./shell/DeskShell";
 import { allDeskViews, traderOnlyViews } from "./shell/TopBar";
 
 const DeskPositions = lazy(() =>
   import("./positions/DeskPositions").then((module) => ({ default: module.DeskPositions })),
+);
+const InstrumentsBrowser = lazy(() =>
+  import("./instruments/InstrumentsBrowser").then((module) => ({ default: module.InstrumentsBrowser })),
 );
 const ParametersAndMarksView = lazy(() =>
   import("./parameters/ParametersAndMarksView").then((module) => ({ default: module.ParametersAndMarksView })),

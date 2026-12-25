@@ -10,6 +10,18 @@ function offsetFromUniversalTimeAt(instant: number, timeZone: string): string {
   return offset?.replace("GMT", "") || "Z";
 }
 
+export function instantOf(localDate: string, localTime: string, timeZone: string): number {
+  const local = `${localDate}T${localTime}:00`;
+  const asUniversalTime = Date.parse(`${local}Z`);
+  return Number.isNaN(asUniversalTime)
+    ? asUniversalTime
+    : Date.parse(`${local}${offsetFromUniversalTimeAt(asUniversalTime, timeZone)}`);
+}
+
+export function hasTradingHours(underlyingSymbol: string): boolean {
+  return productsByUnderlying[underlyingSymbol]?.shortDays !== undefined;
+}
+
 export function expiresAt(underlyingSymbol: string, expiryDate: string): number {
   const key = `${underlyingSymbol}|${expiryDate}`;
   const known = expiryInstants.get(key);
@@ -17,12 +29,9 @@ export function expiresAt(underlyingSymbol: string, expiryDate: string): number 
     return known;
   }
   const product = productsByUnderlying[underlyingSymbol] ?? productOfUnnamedUnderlyings;
-  const expiryTime = product.shortDays?.includes(expiryDate) ? product.expiryTimeOnShortDays : product.expiryTime;
-  const localTime = `${expiryDate}T${expiryTime}:00`;
-  const asUniversalTime = Date.parse(`${localTime}Z`);
-  const instant = Number.isNaN(asUniversalTime)
-    ? asUniversalTime
-    : Date.parse(`${localTime}${offsetFromUniversalTimeAt(asUniversalTime, product.timeZone)}`);
+  const isShortDay = product.shortDays?.includes(expiryDate);
+  const expiryTime = (isShortDay && product.expiryTimeOnShortDays) || product.expiryTime;
+  const instant = instantOf(expiryDate, expiryTime, product.timeZone);
   expiryInstants.set(key, instant);
   return instant;
 }

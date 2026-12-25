@@ -20,7 +20,7 @@
 - One product per underlying: S&P 500 options settled at the open (the monthly ones, at 09:30) are not covered. They need a product on the chain, not only on the underlying.
 - The desk exposure forgets a chain, the positions settle and the simulator quotes at the expiry time of the product. Deribit knows nothing of an index: a product with an exchange calendar settles at the official close of its index, read from FRED (`SP500`, decision 0035).
 - The replay of recorded requests keeps 08:00, since it replays crypto options only.
-- Outside the session the simulated index sends no quote, so its spot goes stale and requests for stream are refused, as for any market gone silent. The desk does not say yet that the market is closed rather than broken.
+- Outside the session the simulated index sends no quote, so its spot goes stale and requests for stream are refused, as for any market gone silent. The cockpit and the client site then say when the market opens instead of the age of the last spot; the sessions they read are generated from the same calendar (`tradingSessions.generated.ts`) and loaded only for a product that has one. The desk does not say yet that the market is closed rather than broken.
 - The calendar knows the rules, not exceptional closures (a day of national mourning, a storm).
 - The desk knows the short days until the end of 2029; the table is generated again after that.
 - The size of a contract belongs to the product too (`ContractMultiplier`: 100 for the index, 1 for crypto). A request keeps it in its journal, and its premium, notional, vega, desk exposure and delta hedge are computed on quantity times that size; the number of contracts itself is unchanged.

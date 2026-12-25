@@ -16,6 +16,9 @@ public sealed class ArchiveFinishedMarketDaysTests
     {
         public List<(DateTimeOffset From, DateTimeOffset Before)> DaysAsked { get; } = [];
 
+        public IAsyncEnumerable<RecordedOptionQuote> OptionChainSamplesAsync(string underlyingSymbol, DateOnly expiryDate, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public IAsyncEnumerable<RecordedSpotTick> LastSpotTickOfEachSecondAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 

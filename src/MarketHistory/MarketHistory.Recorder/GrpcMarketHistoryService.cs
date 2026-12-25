@@ -1,3 +1,4 @@
+using System.Globalization;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using MarketHistory.Contracts.Grpc;
@@ -59,6 +60,46 @@ public sealed class GrpcMarketHistoryService(ReadMarketHistory reading) : Market
         }
     }
 
+    public override async Task StreamOptionChainQuotes(StreamOptionChainQuotesRequest request, IServerStreamWriter<StreamOptionChainQuotesResponse> responseStream, ServerCallContext context)
+    {
+        var samples = await ReadAsync(() => Task.FromResult(reading.OptionChainSamplesAsync(
+            request.UnderlyingSymbol,
+            ExpiryDateOf(request.ExpiryDate),
+            PeriodStart(request.From),
+            PeriodStart(request.Before),
+            context.CancellationToken)));
+        await foreach (var sample in samples.WithCancellation(context.CancellationToken))
+        {
+            await responseStream.WriteAsync(new StreamOptionChainQuotesResponse { Sample = SampleOf(sample) }, context.CancellationToken);
+        }
+    }
+
+    private static RecordedOptionSample SampleOf(Entities.RecordedOptionQuote quote)
+    {
+        var sample = new RecordedOptionSample
+        {
+            Venue = quote.Venue,
+            VenueSymbol = quote.VenueSymbol,
+            Strike = quote.Strike.ToDecimalValue(),
+            Right = quote.Right,
+            BidPrice = quote.BidPrice?.ToDecimalValue(),
+            AskPrice = quote.AskPrice?.ToDecimalValue(),
+            MarkPrice = quote.MarkPrice?.ToDecimalValue(),
+            SampledAt = Timestamp.FromDateTimeOffset(quote.SampledAt),
+            BidAmount = quote.BidAmount?.ToDecimalValue(),
+            AskAmount = quote.AskAmount?.ToDecimalValue(),
+            Forward = quote.Forward is { } forward
+                ? new RecordedForwardPrice { Price = forward.Price.ToDecimalValue(), IndexPrice = forward.IndexPrice.ToDecimalValue(), IsFuturesPrice = forward.IsFuturesPrice }
+                : null,
+        };
+        if (quote.MarkImpliedVolatility is { } volatility)
+        {
+            sample.MarkImpliedVolatility = volatility;
+        }
+
+        return sample;
+    }
+
     public override async Task<GetVolumeProfileResponse> GetVolumeProfile(GetVolumeProfileRequest request, ServerCallContext context)
     {
         var volumes = await ReadAsync(() => reading.VolumeProfileAsync(request.UnderlyingSymbol, PeriodStart(request.From), PeriodStart(request.Before), request.Buckets, context.CancellationToken));
@@ -70,6 +111,11 @@ public sealed class GrpcMarketHistoryService(ReadMarketHistory reading) : Market
         var benchmark = await ReadAsync(() => reading.BenchmarkAsync(request.UnderlyingSymbol, PeriodStart(request.From), PeriodStart(request.Before), context.CancellationToken));
         return new GetPeriodBenchmarkResponse { TimeWeightedPrice = benchmark.TimeWeightedPrice?.ToDecimalValue(), Ticks = benchmark.Ticks };
     }
+
+    private static DateOnly ExpiryDateOf(string expiryDate) =>
+        DateOnly.TryParseExact(expiryDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var expiry)
+            ? expiry
+            : throw new RpcException(new Status(StatusCode.InvalidArgument, "The expiry date is required, written yyyy-MM-dd."));
 
     private static DateTimeOffset PeriodStart(Timestamp? instant) =>
         instant?.ToDateTimeOffset() ?? throw new RpcException(new Status(StatusCode.InvalidArgument, "Both ends of the period are required."));

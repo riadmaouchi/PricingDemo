@@ -54,6 +54,9 @@ public sealed class RecordMarketTests
         public Task<IReadOnlyList<RecordedOptionQuote>> OptionSamplesAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<RecordedOptionQuote>>([.. Quotes.Where(quote => quote.UnderlyingSymbol == underlyingSymbol && quote.SampledAt >= from && quote.SampledAt < before)]);
 
+        public IAsyncEnumerable<RecordedOptionQuote> OptionChainSamplesAsync(string underlyingSymbol, DateOnly expiryDate, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+            Quotes.Where(quote => quote.UnderlyingSymbol == underlyingSymbol && quote.ExpiryDate == expiryDate && quote.SampledAt >= from && quote.SampledAt < before).ToAsyncEnumerable();
+
         public Task<IReadOnlyList<RecordedTradedSecond>> TradedSecondsAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<RecordedTradedSecond>>([.. TradedSeconds.Where(second => second.UnderlyingSymbol == underlyingSymbol && second.StartsAt >= from && second.StartsAt < before)]);
 
@@ -195,6 +198,23 @@ public sealed class RecordMarketTests
         (await read.LastSpotTickOfEachSecondAsync(" btc ", Morning, Morning.AddMinutes(1), TestContext.Current.CancellationToken).Select(tick => tick.Price).ToArrayAsync(TestContext.Current.CancellationToken))
             .ShouldBe([101m, 102m]);
         Should.Throw<HistoryPeriodRefusedException>(() => read.LastSpotTickOfEachSecondAsync("BTC", Morning, Morning, TestContext.Current.CancellationToken))
+            .Refusal.ShouldBe(HistoryPeriodRefusal.EndsBeforeItStarts);
+    }
+
+    [Fact]
+    public async Task The_quotes_of_one_option_chain_are_read_within_the_same_limits()
+    {
+        var market = new RecordedMarket();
+        var record = new RecordMarket(market);
+        var christmas = new DateOnly(2026, 12, 25);
+        OptionQuoteLine line = new("BTC-A", 100m, "Call", 1m, 2m, null, null, Morning);
+        await record.RecordOptionChainAsync("BTC", christmas, "deribit", Morning, [line], null, TestContext.Current.CancellationToken);
+        await record.RecordOptionChainAsync("BTC", christmas.AddDays(7), "deribit", Morning, [line with { VenueSymbol = "BTC-B" }], null, TestContext.Current.CancellationToken);
+        var read = new ReadMarketHistory(market);
+
+        (await read.OptionChainSamplesAsync(" btc ", christmas, Morning, Morning.AddMinutes(1), TestContext.Current.CancellationToken).Select(sample => sample.VenueSymbol).ToArrayAsync(TestContext.Current.CancellationToken))
+            .ShouldBe(["BTC-A"]);
+        Should.Throw<HistoryPeriodRefusedException>(() => read.OptionChainSamplesAsync("BTC", christmas, Morning, Morning, TestContext.Current.CancellationToken))
             .Refusal.ShouldBe(HistoryPeriodRefusal.EndsBeforeItStarts);
     }
 

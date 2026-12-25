@@ -152,6 +152,63 @@ public sealed class MarketHistoryGrpcTests(MarketHistoryDatabase database)
     }
 
     [Fact]
+    public async Task A_replay_reads_the_quotes_of_one_option_chain_in_time_venue_and_symbol_order_with_what_was_missing_left_out()
+    {
+        var expiry = new DateOnly(2027, 1, 29);
+        await using var recorder = new RecorderServingReadings(database.ConnectionString);
+        await using (var scope = recorder.Services.CreateAsyncScope())
+        {
+            var record = scope.ServiceProvider.GetRequiredService<RecordMarket>();
+            OptionQuoteLine full = new("CHAINCOIN-A", 100.5m, "Call", 0.05m, 0.06m, 0.055m, 0.6, Morning, 12.5m, 3m);
+            OptionQuoteLine bidOnly = new("CHAINCOIN-B", 100.5m, "Put", 0.04m, null, null, null, Morning);
+            await record.RecordOptionChainAsync("CHAINCOIN", expiry, "okx", Morning, [bidOnly, bidOnly with { VenueSymbol = "CHAINCOIN-C" }], null, TestContext.Current.CancellationToken);
+            await record.RecordOptionChainAsync("CHAINCOIN", expiry, "deribit", Morning, [full, full with { QuotedAt = Morning.AddSeconds(1) }, full with { QuotedAt = Morning.AddMinutes(1) }], new Entities.RecordedForward(101.75m, 101.5m, true), TestContext.Current.CancellationToken);
+            await record.RecordOptionChainAsync("CHAINCOIN", expiry.AddDays(7), "deribit", Morning, [full with { VenueSymbol = "CHAINCOIN-LATER" }], null, TestContext.Current.CancellationToken);
+        }
+
+        var history = HistoryFor(recorder, "market-history.read");
+        var chain = new StreamOptionChainQuotesRequest { UnderlyingSymbol = "chaincoin", ExpiryDate = "2027-01-29", From = Timestamp.FromDateTimeOffset(Morning), Before = Timestamp.FromDateTimeOffset(Morning.AddMinutes(1)) };
+        var samples = await history.StreamOptionChainQuotes(chain, cancellationToken: TestContext.Current.CancellationToken)
+            .ResponseStream.ReadAllAsync(TestContext.Current.CancellationToken).Select(response => response.Sample).ToArrayAsync(TestContext.Current.CancellationToken);
+
+        samples.Select(sample => (sample.Venue, sample.VenueSymbol, sample.SampledAt.ToDateTimeOffset())).ShouldBe(
+        [
+            ("deribit", "CHAINCOIN-A", Morning),
+            ("okx", "CHAINCOIN-B", Morning),
+            ("okx", "CHAINCOIN-C", Morning),
+            ("deribit", "CHAINCOIN-A", Morning.AddSeconds(1)),
+        ]);
+        samples[0].ShouldBe(new RecordedOptionSample
+        {
+            Venue = "deribit",
+            VenueSymbol = "CHAINCOIN-A",
+            Strike = 100.5m.ToDecimalValue(),
+            Right = "Call",
+            BidPrice = 0.05m.ToDecimalValue(),
+            AskPrice = 0.06m.ToDecimalValue(),
+            MarkPrice = 0.055m.ToDecimalValue(),
+            MarkImpliedVolatility = 0.6,
+            SampledAt = Timestamp.FromDateTimeOffset(Morning),
+            BidAmount = 12.5m.ToDecimalValue(),
+            AskAmount = 3m.ToDecimalValue(),
+            Forward = new RecordedForwardPrice { Price = 101.75m.ToDecimalValue(), IndexPrice = 101.5m.ToDecimalValue(), IsFuturesPrice = true },
+        });
+        samples[1].ShouldBe(new RecordedOptionSample
+        {
+            Venue = "okx",
+            VenueSymbol = "CHAINCOIN-B",
+            Strike = 100.5m.ToDecimalValue(),
+            Right = "Put",
+            BidPrice = 0.04m.ToDecimalValue(),
+            SampledAt = Timestamp.FromDateTimeOffset(Morning),
+        });
+
+        chain.ExpiryDate = "29/01/2027";
+        (await Should.ThrowAsync<RpcException>(async () => await history.StreamOptionChainQuotes(chain, cancellationToken: TestContext.Current.CancellationToken).ResponseStream.MoveNext(TestContext.Current.CancellationToken)))
+            .StatusCode.ShouldBe(StatusCode.InvalidArgument);
+    }
+
+    [Fact]
     public async Task A_reading_needs_its_scope_and_a_period_of_at_most_a_month()
     {
         await using var recorder = new RecorderServingReadings(database.ConnectionString);

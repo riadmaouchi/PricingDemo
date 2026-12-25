@@ -9,6 +9,7 @@ option csharp_namespace = "MarketHistory.Contracts.Grpc";
 service MarketHistoryService {
   rpc StreamSpotTicks(StreamSpotTicksRequest) returns (stream StreamSpotTicksResponse);
   rpc StreamTradedSeconds(StreamTradedSecondsRequest) returns (stream StreamTradedSecondsResponse);
+  rpc StreamOptionChainQuotes(StreamOptionChainQuotesRequest) returns (stream StreamOptionChainQuotesResponse);
   rpc GetVolumeProfile(GetVolumeProfileRequest) returns (GetVolumeProfileResponse);
   rpc GetPeriodBenchmark(GetPeriodBenchmarkRequest) returns (GetPeriodBenchmarkResponse);
 }
@@ -50,6 +51,38 @@ message RecordedVenueSecond {
   DecimalValue high = 6;
   DecimalValue volume_weighted_price = 7;
   int32 trade_count = 8;
+}
+
+message StreamOptionChainQuotesRequest {
+  string underlying_symbol = 1;
+  string expiry_date = 2;
+  google.protobuf.Timestamp from = 3;
+  google.protobuf.Timestamp before = 4;
+}
+
+message StreamOptionChainQuotesResponse {
+  RecordedOptionSample sample = 1;
+}
+
+message RecordedOptionSample {
+  string venue = 1;
+  string venue_symbol = 2;
+  DecimalValue strike = 3;
+  string right = 4;
+  DecimalValue bid_price = 5;
+  DecimalValue ask_price = 6;
+  DecimalValue mark_price = 7;
+  optional double mark_implied_volatility = 8;
+  google.protobuf.Timestamp sampled_at = 9;
+  DecimalValue bid_amount = 10;
+  DecimalValue ask_amount = 11;
+  RecordedForwardPrice forward = 12;
+}
+
+message RecordedForwardPrice {
+  DecimalValue price = 1;
+  DecimalValue index_price = 2;
+  bool is_futures_price = 3;
 }
 
 message GetVolumeProfileRequest {

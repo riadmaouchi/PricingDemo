@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using Orleans.Concurrency;
 using Orleans.Journaling;
 using Pricing.Contracts;
+using Quoting.Adapters;
 using Quoting.Contracts;
 using Quoting.Entities;
 using Quoting.UseCases;

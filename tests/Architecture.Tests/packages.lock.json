@@ -1766,7 +1766,9 @@
           "InternalServices": "[1.0.0, )",
           "MarketHistory.Contracts": "[1.0.0, )",
           "MarketNews.Contracts": "[1.0.0, )",
-          "Quoting.UseCases": "[1.0.0, )"
+          "Pricing.Contracts": "[1.0.0, )",
+          "Quoting.UseCases": "[1.0.0, )",
+          "RequestHistory.Contracts": "[1.0.0, )"
         }
       },
       "quoting.backtester": {
@@ -1774,6 +1776,7 @@
         "dependencies": {
           "HttpApiConventions": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
+          "Pricing.Adapters": "[1.0.0, )",
           "Quoting.Adapters": "[1.0.0, )",
           "Scalar.AspNetCore": "[3.5.0, )",
           "ServiceDefaults": "[1.0.0, )"

@@ -22,7 +22,7 @@ export function changedLinesOf(unifiedDiff: string): Map<string, LineRange[]> {
   return lines;
 }
 
-const isTest = (path: string) => path.startsWith("tests/") && path.endsWith(".cs");
+const isTest = (path: string) => (path.startsWith("tests/") && path.endsWith(".cs")) || (path.startsWith("web/") && /\.test\.tsx?$/.test(path));
 
 export function testsOnlyAddedToOf(unifiedDiff: string): Set<string> {
   const onlyAddedTo = new Set<string>();
@@ -78,6 +78,26 @@ export function withChangedLines(
       }
       const ranges = path.startsWith("src/") ? changedLines.get(path) : undefined;
       return ranges === undefined || ranges.length === 0 ? path : `${path}#${ranges.map((range) => `${range.first}-${range.last}`).join("+")}`;
+    })
+    .join(",");
+}
+
+export function deskFilesWithChangedLines(
+  mutatedDeskFiles: string,
+  changedFiles: readonly string[],
+  changedLines: ReadonlyMap<string, LineRange[]>,
+  testsOnlyAddedTo: ReadonlySet<string>,
+): string {
+  if (mutatedDeskFiles === "*" || mutatedDeskFiles === "") {
+    return mutatedDeskFiles;
+  }
+  return mutatedDeskFiles
+    .split(",")
+    .flatMap((file) => {
+      const ranges = changedLines.get(`web/${file}`) ?? [];
+      const testOfFile = [".test.ts", ".test.tsx"].map((ending) => `web/${file.replace(/\.tsx?$/, "")}${ending}`).find((path) => changedFiles.includes(path));
+      const retestsTheWholeFile = ranges.length === 0 || (testOfFile !== undefined && !testsOnlyAddedTo.has(testOfFile));
+      return retestsTheWholeFile ? [file] : ranges.map(({ first, last }) => `${file}:${first}-${last}`);
     })
     .join(",");
 }

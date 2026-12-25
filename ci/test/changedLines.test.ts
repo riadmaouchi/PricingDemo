@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { changedLinesOf, testsOnlyAddedToOf, withChangedLines } from "../plan/changedLines.ts";
+import { changedLinesOf, deskFilesWithChangedLines, testsOnlyAddedToOf, withChangedLines } from "../plan/changedLines.ts";
 import { mutationScopeOf } from "../src/mutationScope.ts";
 
 const diff = [
@@ -93,5 +93,39 @@ describe("tests a pull request only adds to", () => {
       mutationScopeOf(grains, withChangedLines("tests/Pricing.Grains.Tests/QuoteStreamGrainTests.cs", changedLinesOf(testAlone), testsOnlyAddedToOf(testAlone))),
       { kind: "nothing" },
     );
+  });
+});
+
+describe("the desk files a pull request mutates", () => {
+  const strategies = "packages/desk-kit/src/quotes/strategies.ts";
+  const changeOf = (path: string, hunk: string, before = `a/${path}`) => `diff --git a/${path} b/${path}\n--- ${before}\n+++ b/${path}\n${hunk}\n`;
+  const sourceChange = changeOf(`web/${strategies}`, "@@ -4 +4,2 @@\n@@ -20,0 +22 @@");
+  const mutated = (diff: string, changedFiles: string[], files = strategies) => deskFilesWithChangedLines(files, changedFiles, changedLinesOf(diff), testsOnlyAddedToOf(diff));
+
+  it("are mutated on their changed lines only", () => {
+    assert.equal(mutated(sourceChange, [`web/${strategies}`]), `${strategies}:4-5,${strategies}:22-22`);
+  });
+
+  it("stay on their changed lines when their test only receives new lines", () => {
+    const test = "web/packages/desk-kit/src/quotes/strategies.test.ts";
+    assert.equal(mutated(sourceChange + changeOf(test, "@@ -9,0 +10,3 @@"), [`web/${strategies}`, test]), `${strategies}:4-5,${strategies}:22-22`);
+  });
+
+  it("are mutated whole when a line of their test changes or goes away, or when the test is deleted", () => {
+    const test = "web/packages/desk-kit/src/quotes/strategies.test.tsx";
+    const deleted = `diff --git a/${test} b/${test}\n--- a/${test}\n+++ /dev/null\n@@ -1,9 +0,0 @@\n`;
+    assert.equal(mutated(sourceChange + changeOf(test, "@@ -9 +9 @@"), [`web/${strategies}`, test]), strategies);
+    assert.equal(mutated(sourceChange + deleted, [`web/${strategies}`, test]), strategies);
+  });
+
+  it("are mutated whole when only their test changes, or when no line of them is known", () => {
+    const test = "web/packages/desk-kit/src/quotes/strategies.test.ts";
+    assert.equal(mutated(changeOf(test, "@@ -9 +9 @@"), [test]), strategies);
+    assert.equal(mutated("", [`web/${strategies}`]), strategies);
+  });
+
+  it("keep the whole desk and an empty scope as they are", () => {
+    assert.equal(mutated(sourceChange, [], "*"), "*");
+    assert.equal(mutated(sourceChange, [], ""), "");
   });
 });

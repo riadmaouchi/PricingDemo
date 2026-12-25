@@ -126,7 +126,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | Setting | Default | Effect |
 |---|---|---|
 | `MarketHistory:Archive:Directory` | none | Directory the finished days are written into, a volume of the chart (`marketArchive.storage`) |
-| `MarketHistory:Archive:BlobContainer` | none | Address of the Azure Blob container written instead, `https://<account>.blob.core.windows.net/<container>` (chart: `marketArchive.blobContainer`); the identity of the job (`marketArchive.azureClientId`) needs the role *Storage Blob Data Contributor* on it and a federated credential for the service account `market-history-recorder-archive`. A directory and a container are never both set |
+| `MarketHistory:Archive:BlobContainer` | none | Address of the Azure Blob container written instead, `https://<account>.blob.core.windows.net/<container>` (chart: `marketArchive.blobContainer`); the identity of the job (`marketArchive.azureClientId`, or `marketArchive.azureClientIdSecret` for the secret, key `client-id`, the Azure operator writes; the `azure-foundations` chart declares all of it) needs the role *Storage Blob Data Contributor* on it and a federated credential for the service account `market-history-recorder-archive`. A directory and a container are never both set |
 | `MarketHistory:Archive:DaysToCatchUp` | `7` | Finished days looked at each night; a day already archived is not written again |
 
 ### Backtester (`Quoting.Backtester`)
@@ -292,7 +292,7 @@ The Keycloak realm is a ConfigMap without secrets: Keycloak substitutes `${PRICI
 
 **To set Azure up, follow [Setting up Azure](azure-setup.md)**: where each identifier and key goes, step by step. This part describes the settings.
 
-The `azure-foundations` chart declares the Azure resources of an environment for Azure Service Operator: private endpoints, Event Hubs Premium, PostgreSQL Flexible Server, two Managed Redis (`orleans-clustering`, `desk-state`) and Key Vault. It is off (`azureFoundations: false`) until a subscription exists; it has been rendered and checked against the operator schemas, never applied. The variables below are read from the environment when Helmfile renders; none is a secret, and a missing one stops the render by its name.
+The `azure-foundations` chart declares the Azure resources of an environment for Azure Service Operator: private endpoints, Event Hubs Premium, PostgreSQL Flexible Server, two Managed Redis (`orleans-clustering`, `desk-state`), Key Vault and the storage account of the market archive. It is off (`azureFoundations: false`) until a subscription exists; it has been rendered and checked against the operator schemas, never applied. The variables below are read from the environment when Helmfile renders; none is a secret, and a missing one stops the render by its name.
 
 | Variable | Content |
 |---|---|
@@ -307,7 +307,7 @@ The `azure-foundations` chart declares the Azure resources of an environment for
 cd deploy && helmfile --environment staging --state-values-set azureFoundations=true --selector name=azure-foundations template
 ```
 
-With `azureFoundations: true`, Helmfile also points the platform at these services: Event Hubs as the transport, no NATS, no Valkey in the cluster, and four databases on the managed server. The market history and Keycloak keep their CloudNativePG clusters.
+With `azureFoundations: true`, Helmfile also points the platform at these services: Event Hubs as the transport, no NATS, no Valkey in the cluster, and four databases on the managed server. The market history and Keycloak keep their CloudNativePG clusters; the finished market days are archived every night in the container `market-archive` of a storage account without key nor public access, which only the archive job may write.
 
 | Key | Default | Effect |
 |---|---|---|

@@ -84,6 +84,36 @@ public sealed class CompareQuotingRulesTests
         compared.Reports.ShouldHaveSingleItem().Requests.ShouldBe(0);
     }
 
+    [Theory]
+    [InlineData(-1, 1)]
+    [InlineData(0, 0)]
+    [InlineData(181, 0)]
+    [InlineData(182, 1)]
+    public async Task A_request_needs_a_value_within_its_own_period(int valuedAtSecond, int withoutAMarket)
+    {
+        var inputs = new OptionPricingInputs(1_000, 5m, ScreenMarket.None, new PricingConditions(0.5, 40, 60_000, 60_000, 1, "Smile", null, ValuedAt: Open, Delta: 0.5));
+
+        (await CompareAsync(Recorded(Request(1, 1_005m)), ValuedOnly(new Dictionary<Guid, IReadOnlyList<PricedInstant>> { [Call.OptionId] = [new PricedInstant(Open.AddSeconds(valuedAtSecond), inputs)] }), Comparison(1)))
+            .ShouldNotBeNull().WithoutAMarket.ShouldBe(withoutAMarket);
+    }
+
+    [Fact]
+    public async Task A_package_needs_a_value_for_each_of_its_legs()
+    {
+        var inputs = new OptionPricingInputs(1_000, 5m, ScreenMarket.None, new PricingConditions(0.5, 40, 60_000, 60_000, 1, "Smile", null, ValuedAt: Open, Delta: 0.5));
+        var calendar = QuotedStrategy.Of("Calendar", [new StrategyLeg(LaterCall, 1, ClientSide.Buy), new StrategyLeg(Call, 1, ClientSide.Sell)]);
+
+        (await CompareAsync(Recorded(Request(1, 100m, 0, calendar)), ValuedOnly(new Dictionary<Guid, IReadOnlyList<PricedInstant>> { [Call.OptionId] = [new PricedInstant(Open, inputs)] }), Comparison(1)))
+            .ShouldNotBeNull().WithoutAMarket.ShouldBe(1);
+    }
+
+    private static IRecordedValuations ValuedOnly(IReadOnlyDictionary<Guid, IReadOnlyList<PricedInstant>> valued)
+    {
+        var valuations = Substitute.For<IRecordedValuations>();
+        valuations.OfOptionsAsync(default!, default, default!, default, TestContext.Current.CancellationToken).ReturnsForAnyArgs(valued);
+        return valuations;
+    }
+
     [Fact]
     public async Task More_market_than_one_answer_can_replay_is_refused_before_it_is_read()
     {

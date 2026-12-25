@@ -61,26 +61,27 @@ public sealed class QuotingRulesComparisonEndpointsTests
         comparison.Settings[0].RiskRefusals.ShouldBeEmpty();
     }
 
-    public static TheoryData<string, string> Refused => new()
+    public static TheoryData<string, string, string> Refused => new()
     {
-        { "underlyingSymbol", """{ "underlyingSymbol": " " }""" },
-        { "before", """{ "before": "2026-12-22T09:00:01Z" }""" },
-        { "before", """{ "before": "2026-12-21T09:00:00Z" }""" },
-        { "before", """{ "from": "2199-12-21T09:00:00Z", "before": "2199-12-21T10:00:00Z" }""" },
-        { "clientReactionMilliseconds", """{ "clientReactionMilliseconds": 10001 }""" },
-        { "clientReactionMilliseconds", """{ "clientReactionMilliseconds": -1 }""" },
-        { "clientTiers", """{ "clientTiers": { "client": " " } }""" },
-        { "settings", """{ "settings": [] }""" },
-        { "settings", """{ "settings": null }""" },
-        { "settings", """{ "settings": [null] }""" },
-        { "settings", """{ "settings": [{ "rules": [] }] }""" },
-        { "settings", """{ "settings": [{ "rules": [null] }] }""" },
-        { "settings", """{ "settings": [{ "rules": [{ "halfSpreadInTicks": -1 }] }] }""" },
+        { "underlyingSymbol", "An underlying is required.", """{ "underlyingSymbol": " " }""" },
+        { "before", "The period lasts at most a day and ends after it starts.", """{ "before": "2026-12-22T09:00:01Z" }""" },
+        { "before", "The period lasts at most a day and ends after it starts.", """{ "before": "2026-12-21T09:00:00Z" }""" },
+        { "before", "The period is over.", """{ "from": "2199-12-21T09:00:00Z", "before": "2199-12-21T10:00:00Z" }""" },
+        { "clientReactionMilliseconds", "clientReactionMilliseconds is between 0 and 10000.", """{ "clientReactionMilliseconds": 10001 }""" },
+        { "clientReactionMilliseconds", "clientReactionMilliseconds is between 0 and 10000.", """{ "clientReactionMilliseconds": -1 }""" },
+        { "clientTiers", "Each client has a tier with a name.", """{ "clientTiers": { "client": " " } }""" },
+        { "settings", "Between 1 and 4 settings are compared.", """{ "settings": [] }""" },
+        { "settings", "Between 1 and 4 settings are compared.", """{ "settings": null }""" },
+        { "settings", "Between 1 and 4 settings are compared.", """{ "settings": [{ "rules": [{ "halfSpreadInTicks": 1 }] }, { "rules": [{ "halfSpreadInTicks": 1 }] }, { "rules": [{ "halfSpreadInTicks": 1 }] }, { "rules": [{ "halfSpreadInTicks": 1 }] }, { "rules": [{ "halfSpreadInTicks": 1 }] }] }""" },
+        { "settings", "Each setting has at least one rule, within the limits of the automatic pricing rules of the desk.", """{ "settings": [null] }""" },
+        { "settings", "Each setting has at least one rule, within the limits of the automatic pricing rules of the desk.", """{ "settings": [{ "rules": [] }] }""" },
+        { "settings", "Each setting has at least one rule, within the limits of the automatic pricing rules of the desk.", """{ "settings": [{ "rules": [null] }] }""" },
+        { "settings", "Each setting has at least one rule, within the limits of the automatic pricing rules of the desk.", """{ "settings": [{ "rules": [{ "halfSpreadInTicks": 1 }] }, { "rules": [{ "halfSpreadInTicks": -1 }] }] }""" },
     };
 
     [Theory]
     [MemberData(nameof(Refused))]
-    public async Task A_request_that_cannot_be_replayed_is_refused_by_the_name_of_its_field(string field, string changes)
+    public async Task A_request_that_cannot_be_replayed_is_refused_by_the_name_of_its_field(string field, string reason, string changes)
     {
         var body = JsonSerializer.SerializeToNode(Request, JsonSerializerOptions.Web)!.AsObject();
         foreach (var (name, value) in System.Text.Json.Nodes.JsonNode.Parse(changes)!.AsObject())
@@ -92,7 +93,30 @@ public sealed class QuotingRulesComparisonEndpointsTests
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        problem.RootElement.GetProperty("errors").EnumerateObject().Select(error => error.Name).ShouldBe([field]);
+        problem.RootElement.GetProperty("errors").EnumerateObject().Select(error => (error.Name, error.Value[0].GetString())).ShouldBe([(field, reason)]);
+    }
+
+    [Fact]
+    public async Task The_longest_period_the_slowest_client_and_the_most_settings_are_accepted()
+    {
+        var requests = Substitute.For<IRecordedRequests>();
+        requests.SettledBetweenAsync("BTC", Open, Open.AddDays(1), Arg.Any<CancellationToken>()).Returns([]);
+        var setting = Request.Settings![0];
+
+        using var response = await CompareAsync(requests, Request with { Before = Open.AddDays(1), ClientReactionMilliseconds = 10_000, Settings = [setting, setting, setting, setting] });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Requests_without_a_market_are_not_counted_as_replayed()
+    {
+        var beforeTheMarketWasRecorded = Traded(1) with { RequestedAt = Open.AddMinutes(-30) };
+
+        using var response = await CompareAsync(Requests(beforeTheMarketWasRecorded, Traded(2)), Request);
+
+        var comparison = (await response.Content.ReadFromJsonAsync<QuotingRulesComparisonResponse>(TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        (comparison.RecordedRequests, comparison.WithoutAMarket, comparison.ReplayedRequests).ShouldBe((2, 1, 1));
     }
 
     [Fact]
@@ -101,7 +125,7 @@ public sealed class QuotingRulesComparisonEndpointsTests
         using var response = await CompareAsync(Requests([.. Enumerable.Range(0, 60).Select(number => Traded(number, number * 200))]), Request);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("hours of market; at most 2 are replayed at once.");
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("\"before\":[\"The requests of this period need 3 hours of market; at most 2 are replayed at once.\"]");
     }
 
     [Fact]
@@ -110,6 +134,7 @@ public sealed class QuotingRulesComparisonEndpointsTests
         using var response = await CompareAsync(Requests(null), Request);
 
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("The recorded requests or their market do not answer");
     }
 
     [Fact]

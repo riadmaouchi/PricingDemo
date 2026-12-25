@@ -170,23 +170,32 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
             .ThenBy(quote => quote.Venue)
             .ThenBy(quote => quote.VenueSymbol)
             .ToListAsync(cancellationToken);
-        return
-        [
-            .. records.Select(quote => new RecordedOptionQuote(
-                quote.UnderlyingSymbol,
-                quote.ExpiryDate,
-                quote.Venue,
-                quote.VenueSymbol,
-                quote.Strike,
-                quote.Right,
-                quote.BidPrice,
-                quote.AskPrice,
-                quote.MarkPrice,
-                quote.MarkImpliedVolatility,
-                quote.SampledAt,
-                quote.BidAmount,
-                quote.AskAmount,
-                RecordedForward.Of(quote.ForwardPrice, quote.ForwardIndexPrice, quote.IsForwardFuturesPrice is true))),
-        ];
+        return [.. records.Select(SampleOf)];
     }
+
+    public IAsyncEnumerable<RecordedOptionQuote> OptionChainSamplesAsync(string underlyingSymbol, DateOnly expiryDate, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+        context.OptionQuotes.AsNoTracking()
+            .Where(quote => quote.UnderlyingSymbol == underlyingSymbol && quote.ExpiryDate == expiryDate && quote.SampledAt >= from && quote.SampledAt < before)
+            .OrderBy(quote => quote.SampledAt)
+            .ThenBy(quote => quote.Venue)
+            .ThenBy(quote => quote.VenueSymbol)
+            .AsAsyncEnumerable()
+            .Select(SampleOf);
+
+    private static RecordedOptionQuote SampleOf(OptionQuoteRecord quote) =>
+        new(
+            quote.UnderlyingSymbol,
+            quote.ExpiryDate,
+            quote.Venue,
+            quote.VenueSymbol,
+            quote.Strike,
+            quote.Right,
+            quote.BidPrice,
+            quote.AskPrice,
+            quote.MarkPrice,
+            quote.MarkImpliedVolatility,
+            quote.SampledAt,
+            quote.BidAmount,
+            quote.AskAmount,
+            RecordedForward.Of(quote.ForwardPrice, quote.ForwardIndexPrice, quote.IsForwardFuturesPrice is true));
 }

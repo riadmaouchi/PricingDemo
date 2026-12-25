@@ -1,0 +1,120 @@
+name: desktop installers
+
+on:
+  pull_request:
+    paths:
+      - desktop/**
+      - ci/cli/desktopStartsCommand.ts
+      - .github/workflows/desktop-installers.yml
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-installers-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  installer:
+    name: installer (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: macos
+            runner: macos-15
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+            build: --target universal-apple-darwin --bundles app,dmg
+            application: desktop/target/universal-apple-darwin/release/pricing-desk
+          - system: windows
+            runner: windows-2025
+            targets: x86_64-pc-windows-msvc
+            build: --bundles nsis
+            application: desktop/target/release/pricing-desk.exe
+          - system: linux
+            runner: ubuntu-24.04
+            targets: x86_64-unknown-linux-gnu
+            build: --bundles deb,rpm
+            application: desktop/target/release/pricing-desk
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+      - name: Rust of the desktop shell
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+          for target in $TARGETS; do rustup target add "$target"; done
+      - name: System web view of Linux
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev rpm xvfb
+      - name: Installer
+        working-directory: desktop
+        env:
+          BUILD: ${{ matrix.build }}
+        run: |
+          npm ci --ignore-scripts --engine-strict
+          read -ra options <<< "$BUILD"
+          npm run tauri -- build "${options[@]}" -- --locked
+      - name: The application starts and asks for its desk address
+        env:
+          APPLICATION: ${{ matrix.application }}
+        run: |
+          start=(node ci/cli/desktopStartsCommand.ts "$APPLICATION")
+          if [[ "$RUNNER_OS" == "Linux" ]]; then start=(xvfb-run --auto-servernum "${start[@]}"); fi
+          "${start[@]}"
+      - name: Installers of this system gathered
+        run: |
+          mkdir installers
+          find desktop/target -path '*/release/bundle/*' -type f \( -name '*.dmg' -o -name '*-setup.exe' -o -name '*.deb' -o -name '*.rpm' \) -exec cp {} installers/ \;
+          for installer in installers/*; do
+            name=$(basename "$installer" | tr ' ' '-')
+            if [[ "$(basename "$installer")" != "$name" ]]; then mv "$installer" "installers/$name"; fi
+          done
+          ls -l installers
+          test -n "$(ls installers)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.system }}
+          path: installers
+          if-no-files-found: error
+          retention-days: 7
+
+  published:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: installer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: installers
+      - name: Checksums of the installers
+        working-directory: installers
+        run: sha256sum -- * > desktop-checksums.sha256
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: installers/*
+      - name: Installers attached to the release that release-please created
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$GITHUB_REF_NAME" installers/* --clobber

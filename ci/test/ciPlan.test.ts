@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { everyTestProject } from "../plan/testedProjects.ts";
-import { afterMerge, allGroups, buildsCode, deskFilesToMutate, everyProject, nightlyGroups, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, planOfCommandLine, projectsUnderTest, releaseGroups } from "../plan/ciPlan.ts";
+import { afterMerge, allGroups, buildsCode, deskFilesToMutate, everyProject, nightly, nightlyGroups, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, planOfCommandLine, projectsUnderTest, releaseGroups } from "../plan/ciPlan.ts";
 
 const repositoryRoot = new URL("../../", import.meta.url);
 const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, repositoryRoot), "utf8"));
@@ -13,6 +13,18 @@ const groupsOf = (changed: string[]) => planOf(changed).groups;
 const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, auditsDependencies: false, mutatesDesk: false, mutatedDeskFiles: "", testedProjects: "", builds: false };
 
 describe("CI plan", () => {
+  it("mutates no project of a pull request for its configuration alone, the nightly run does", () => {
+    for (const path of ["src/Gateway/Gateway/appsettings.json", "src/Gateway/Gateway/appsettings.Development.json"]) {
+      const configured = planOf([path]);
+      assert.equal(configured.mutatedProjects, "");
+      assert.ok(!configured.groups.includes("mutation"));
+      assert.ok(configured.groups.includes("quality"));
+      assert.equal(nightly([path], projects).mutatedProjects, "Gateway");
+    }
+    assert.equal(planOf(["src/Gateway/Gateway/appsettings.json", "src/Quoting/Quoting.UseCases/StudyQuotingRules.cs"]).mutatedProjects, "Quoting.UseCases");
+    assert.equal(planOf(["src/Gateway/Gateway/Gateway.csproj"]).mutatedProjects, "Gateway");
+  });
+
   it("runs everything on a schedule and every group but the benchmarks for a change of the pipeline", () => {
     assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: "*", builds: true });
     assert.deepEqual(groupsOf(["ci/src/index.ts"]), pipelineGroups);

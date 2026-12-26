@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using Azure.Storage.Blobs;
 using DotNet.Testcontainers.Builders;
 using MarketHistory.Adapters.Archive;
@@ -22,11 +24,17 @@ public sealed class BlobMarketArchiveTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         await storage.StartAsync(TestContext.Current.CancellationToken);
-        container = new BlobContainerClient(storage.GetConnectionString(), "market-archive");
+        container = new BlobContainerClient(await ByAddressAsync(storage.GetConnectionString(), storage.Hostname), "market-archive");
         await container.CreateAsync(cancellationToken: TestContext.Current.CancellationToken);
     }
 
     public ValueTask DisposeAsync() => storage.DisposeAsync();
+
+    private static async Task<string> ByAddressAsync(string connectionString, string hostname)
+    {
+        var addresses = await Dns.GetHostAddressesAsync(hostname, AddressFamily.InterNetwork, TestContext.Current.CancellationToken);
+        return connectionString.Replace($"//{hostname}:", $"//{addresses[0]}:", StringComparison.Ordinal);
+    }
 
     private async Task<IReadOnlyList<ArchivedSpotTick>> ReadAsync(MarketArchivePath path)
     {

@@ -184,7 +184,7 @@ flowchart LR
 | Market data | `MarketData.Feeder` | Venue spot ticks and option chain quotes over WebSocket (REST polling as fallback), conflated and published only when they change; feeder pairs share the instrument feeds through claims in Valkey |
 | Pricing | `Pricing.Silo` | `UnderlyingGrain` arbitrates the A/B feeds and computes the composite spot; `OptionChainGrain` revalues a whole chain, fits the smile and streams theoretical values |
 | Quoting | `Pricing.Silo` (hosted) | `QuoteStreamGrain` streams executable two-way prices for a request, applies last look and publishes trades; `QuoteBlotterGrain` serves the trader blotter, the risk limits and the desk halt |
-| Backtests | `Quoting.Backtester` | Replays one hedge under several settings on the recorded market with the code of the live order; stateless, without Orleans nor messaging, so a run never weighs on live quoting (decision 0059) |
+| Backtests | `Quoting.Backtester` | Replays one hedge, or the traded requests of a day, under several settings on the recorded market with the code of the live desk; several days of pricing rules are studied in the background, each replica claiming a day, with the report kept in `desk-state` (decision 0065); no Orleans nor messaging, so a run never weighs on live quoting (decision 0059) |
 | Positions | `Positions.Api` | Books every executed trade exactly once into desk positions; REST reads |
 | Request history | `RequestHistory.Api` | Archives every settled request for stream with the mark-out of its trade; traders browse every request and the mark-out summed per client and horizon (`/requests/mark-outs`, 31 days at most), a client reads only its own requests |
 | Market news | `MarketNews.Api` | Economic calendar and venue announcements read from free official sources by every replica, kept in PostgreSQL, read by traders, and by the pricing engine over gRPC for the calendar (decision 0058) |
@@ -399,7 +399,7 @@ Proven by `Gateway.IntegrationTests` (two gateways on one Valkey), `TwoApiPodsTe
 | PostgreSQL, schema `market_news` | MarketNews | Economic events, venue announcements (92 days) and the last reading of each source |
 | PostgreSQL, schema `request_history` | RequestHistory | Settled requests for stream, their legs and outcome |
 | Valkey `orleans-clustering` | Silo, feeders | Orleans membership, feed claims of the feeder pairs (rebuilt in seconds) |
-| Valkey `desk-state` (append-only file and snapshots) | Silo, gateways | `quoting` and `desk` grain storage, request journals; Data Protection key ring, revoked sessions, favourite chains and pricing sheets per trader |
+| Valkey `desk-state` (append-only file and snapshots) | Silo, gateways, backtester | `quoting` and `desk` grain storage, request journals; Data Protection key ring, revoked sessions, favourite chains and pricing sheets per trader; studies of pricing rules, thirty days |
 
 Each service owns its database and schema; nothing lives in `public`. Migrations run once per release with the owner role (Helm hook or Argo CD job); pods use a DML-only role.
 

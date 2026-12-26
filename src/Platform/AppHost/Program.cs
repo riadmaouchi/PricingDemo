@@ -107,6 +107,7 @@ var quotingBacktester = builder.AddDotnetProject("quoting-backtester", "../../Qu
     .WithEnvironment("ServiceAuthentication__TokenEndpoint", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing/protocol/openid-connect/token"))
     .WithEnvironment("ServiceAuthentication__ClientId", "quoting-backtester")
     .WithEnvironment("ServiceAuthentication__ClientSecret", backtesterClientSecret)
+    .WithReference(deskState)
     .WaitFor(keycloak)
     .WaitForCompletion(keycloakDeskRoles);
 

@@ -8,4 +8,7 @@
     <ProjectReference Include="..\..\RequestHistory\RequestHistory.Contracts\RequestHistory.Contracts.csproj" />
     <ProjectReference Include="..\..\Platform\InternalServices\InternalServices.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.StackExchange.Redis" />
+  </ItemGroup>
 </Project>

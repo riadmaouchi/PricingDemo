@@ -2,13 +2,12 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deploymentProblems, installedReleases, manifestsOf, type Release } from "./deploymentChecks.ts";
+import { deploymentProblems, installedReleases, manifestsOf, schemaLocationsIn, type Release } from "./deploymentChecks.ts";
 import { deploymentEnvironmentNamed, deploymentEnvironments, differingFiles } from "./deploymentRender.ts";
 import { renderDeployment } from "./renderDeploymentCommand.ts";
 import { installedTool } from "./installedTools.ts";
 
 const kubernetesVersion = "1.37.0";
-const crdSchemas = "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json";
 const environments = process.argv.length > 2 ? process.argv.slice(2).map(deploymentEnvironmentNamed) : Object.values(deploymentEnvironments);
 const announce = (step: string) => console.log(`\n\u001b[1;34m▶ ${step}\u001b[0m`);
 const filesOf = (directory: string) =>
@@ -34,7 +33,7 @@ for (const environment of environments) {
 
   announce(`Schemas of ${environment} (kubeconform, Kubernetes ${kubernetesVersion})`);
   try {
-    execFileSync(installedTool("kubeconform"), ["-strict", "-summary", "-ignore-missing-schemas", "-ignore-filename-pattern", "releases[.]json", "-kubernetes-version", kubernetesVersion, "-schema-location", "default", "-schema-location", crdSchemas, rendered], { stdio: "inherit" });
+    execFileSync(installedTool("kubeconform"), ["-strict", "-summary", "-ignore-missing-schemas", "-ignore-filename-pattern", "releases[.]json", "-kubernetes-version", kubernetesVersion, ...schemaLocationsIn(process.env.KUBERNETES_SCHEMAS), rendered], { stdio: "inherit" });
   } catch {
     failures++;
   }

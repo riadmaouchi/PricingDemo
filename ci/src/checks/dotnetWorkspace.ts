@@ -9,6 +9,7 @@ export function dotnetWorkspace(pipeline: Pipeline, sdkImage = dotnetSdkImage, p
     .withEnvVariable("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
     .withEnvVariable("DOTNET_NOLOGO", "1")
     .withEnvVariable("DOTNET_ROLL_FORWARD", "Major")
+    .withEnvVariable("OTEL_SDK_DISABLED", "true")
     .withEnvVariable("NuGetAudit", pipeline.auditsPackagesOnRestore ? "true" : "false")
     .withMountedCache("/root/.nuget/packages", dag.cacheVolume(sdkImage === dotnetSdkImage ? "nuget-packages" : "nuget-packages-native-aot"))
     .withDirectory("/workspace", pipeline.source)

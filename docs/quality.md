@@ -56,6 +56,10 @@ The daily `watches` report adds the runner minutes of every CI job of the last s
 
 When a group fails on a pull request, `ci/cli/failureAnnotations.ts` reads the TRX reports it exported and writes one GitHub annotation per failed .NET test, on the first line of our code in its stack trace (`src/`, `tests/` or `benchmarks/`), with the assertion message; GitHub shows them in the run and on the lines of the "Files changed" tab. Compile errors already fail the `build` job first.
 
+## One issue per watch
+
+The daily `watches` workflow follows two things that no change causes, each with an issue of its own that closes itself once its watch passes: the advisories and image vulnerabilities, and the duration of each check group over the week against `ci/stage-budget.json` (the issue lists the groups above their budget). They shared one issue until 25 December 2026, which blamed an advisory while the checks were only slow (`watchReportRequests` in `ci/src/watchReport.ts`).
+
 ## Flaky tests named every day
 
 The daily `watches` workflow lists the CI jobs of the week that failed and then passed on a rerun of the same run, reads the log of each failed attempt and names the tests that failed there (desk Vitest, .NET Microsoft Testing Platform and Node test runner formats, `failedTestsOf` in `ci/budget/pipelineHealth.ts`), ranked by the attempts they failed, in the job summary and the watches issue. A test named there is fixed at its cause (on 17 December, a view loaded on demand that came too late under coverage) or quarantined, never retried silently.

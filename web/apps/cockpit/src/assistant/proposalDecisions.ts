@@ -1,3 +1,5 @@
+import type { ActionSetting } from "./chosenSettings";
+
 export type ProposedAction =
   "PullPrice" | "ResumePrice" | "WidenSpread" | "NarrowSpread" | "ShiftVolatility" | "HaltDesk";
 
@@ -19,6 +21,7 @@ export type AssistantProposal = {
 export type AssistantActionsRead = {
   isSwitchedOff: boolean;
   offeredActions: string[];
+  settings: ActionSetting[];
   proposals: AssistantProposal[];
 };
 

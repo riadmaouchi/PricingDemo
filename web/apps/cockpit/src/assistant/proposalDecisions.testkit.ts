@@ -1,3 +1,4 @@
+import type { ActionSetting } from "./chosenSettings";
 import type { AssistantProposal } from "./proposalDecisions";
 
 export function proposal(overrides: Partial<AssistantProposal> = {}): AssistantProposal {
@@ -13,4 +14,8 @@ export function proposal(overrides: Partial<AssistantProposal> = {}): AssistantP
     expiresAt: "2026-12-03T10:00:30Z",
     ...overrides,
   };
+}
+
+export function actionSetting(overrides: Partial<ActionSetting> = {}): ActionSetting {
+  return { action: "PullPrice", autonomy: "Propose", bound: 0, mostAutonomy: "Auto", mostBound: 0, ...overrides };
 }

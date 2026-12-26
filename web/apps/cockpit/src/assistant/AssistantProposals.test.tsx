@@ -7,13 +7,19 @@ import i18next from "i18next";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DeskAssistant } from "./DeskAssistant";
 import type { AssistantActionsRead } from "./proposalDecisions";
-import { proposal } from "./proposalDecisions.testkit";
+import { actionSetting, proposal } from "./proposalDecisions.testkit";
 
 const now = Date.parse("2026-12-03T10:00:00Z");
 const actionsPath = "/api/trader-agent/assistant/actions";
 
 function assistantOffering(read: Partial<AssistantActionsRead>, answerToDecisions = () => Response.json({})) {
-  const actions = { isSwitchedOff: false, offeredActions: ["PullPrice"], proposals: [], ...read };
+  const actions = {
+    isSwitchedOff: false,
+    offeredActions: ["PullPrice"],
+    settings: [actionSetting()],
+    proposals: [],
+    ...read,
+  };
   let reads = 0;
   const sent: { path: string; method: string; body: unknown }[] = [];
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
@@ -48,7 +54,7 @@ describe("AssistantProposals", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("shows nothing while the desk offers no action", async () => {
-    assistantOffering({ offeredActions: [], proposals: [proposal()] });
+    assistantOffering({ offeredActions: [], settings: [], proposals: [proposal()] });
 
     expect(await screen.findByText(/500/)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: i18next.t("assistant.proposals.title") })).not.toBeInTheDocument();

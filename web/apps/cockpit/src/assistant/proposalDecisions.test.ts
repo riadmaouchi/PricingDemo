@@ -26,7 +26,12 @@ describe("assistant proposals", () => {
   });
 
   it("reads the proposals often only while one waits or an answer may bring one", () => {
-    const offered = { isSwitchedOff: false, offeredActions: ["PullPrice"], proposals: [proposal({ status: "Done" })] };
+    const offered = {
+      isSwitchedOff: false,
+      offeredActions: ["PullPrice"],
+      settings: [],
+      proposals: [proposal({ status: "Done" })],
+    };
 
     expect(nextReadIn(offered, false)).toBe(15_000);
     expect(nextReadIn(offered, true)).toBe(2_000);

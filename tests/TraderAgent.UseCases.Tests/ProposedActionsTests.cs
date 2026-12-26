@@ -202,6 +202,16 @@ public sealed class ProposedActionsTests
     }
 
     [Fact]
+    public async Task An_approval_of_a_request_the_desk_no_longer_holds_runs_nothing()
+    {
+        var gone = ActionProposal.Of(Guid.NewGuid(), "sub-alice", new ProposedAction(DeskAction.PullPrice, Guid.NewGuid(), null, 0, 1, "why"), time.GetUtcNow(), TimeSpan.FromSeconds(30));
+        await desk.KeepAsync(gone);
+
+        (await Deciding().ApproveAsync(Alice, gone.Id))!.Proposal!.Status.ShouldBe(ProposalStatus.OutOfDate);
+        desk.Ran.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task A_rejected_proposal_never_runs_and_nobody_decides_for_another()
     {
         var proposal = await ProposedPullAsync();

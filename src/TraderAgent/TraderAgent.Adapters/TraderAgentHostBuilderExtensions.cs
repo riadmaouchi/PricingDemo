@@ -35,7 +35,9 @@ public static class TraderAgentHostBuilderExtensions
         builder.Services.AddSingleton<ITraderConversations>(services => new ValkeyTraderConversations(DeskStateOf(services), services.GetRequiredService<TraderAgentOptions>().ConversationRetention));
         builder.Services.AddSingleton<ITokenLedger>(services => new ValkeyTokenLedger(DeskStateOf(services)));
         builder.Services.AddSingleton<IAnswersInProgress>(services => new ValkeyAnswersInProgress(DeskStateOf(services)));
-        builder.Services.AddSingleton<IActionProposals>(services => new ValkeyActionProposals(DeskStateOf(services), services.GetRequiredService<TraderAgentOptions>().ConversationRetention));
+        builder.Services.AddSingleton<IActionProposals>(services => new MeasuredActionProposals(
+            new ValkeyActionProposals(DeskStateOf(services), services.GetRequiredService<TraderAgentOptions>().ConversationRetention),
+            services.GetRequiredService<TraderAgentMetrics>()));
         builder.Services.AddSingleton<IAgentSwitch>(services => new ValkeyAgentSwitch(DeskStateOf(services)));
         builder.Services.AddSingleton<IAgentSettings>(services => new ValkeyAgentSettings(DeskStateOf(services)));
         builder.Services.AddSingleton<TraderPolicies>();

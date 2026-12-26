@@ -62,6 +62,18 @@ spec:
       automountServiceAccountToken: false
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      initContainers:
+        - name: database-answers
+          image: {{ include "pricing-platform.image" (dict "root" $ "service" (dict "repository" .Values.identity.keycloakRepository "imageTag" .Values.identity.keycloakImageTag)) }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["bash", "-c", "until (exec 3<>/dev/tcp/$KC_DB_URL_HOST/5432) 2>/dev/null; do sleep 1; done"]
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          env:
+            - name: KC_DB_URL_HOST
+              value: {{ .Release.Name }}-keycloak-db-rw
+          resources:
+            {{- include "pricing-platform.containerResources" (dict "resources" .Values.identity.keycloakResources "root" $) | nindent 12 }}
       containers:
         - name: keycloak
           image: {{ include "pricing-platform.image" (dict "root" $ "service" (dict "repository" .Values.identity.keycloakRepository "imageTag" .Values.identity.keycloakImageTag)) }}

@@ -48,7 +48,7 @@ tests:
     asserts:
       - isKind:
           of: Job
-  - it: lets only the gateway call the request history API, and only the API reach its pooler
+  - it: lets only the gateway and the backtester call the request history API, and only the API reach its pooler
     template: templates/network-policies.yaml
     asserts:
       - equal:
@@ -57,6 +57,9 @@ tests:
             - podSelector:
                 matchLabels:
                   app.kubernetes.io/name: gateway
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: quoting-backtester
         documentSelector:
           path: metadata.name
           value: RELEASE-NAME-allow-to-request-history-api

@@ -1,11 +1,12 @@
 using System.ComponentModel;
+using TraderAgent.Adapters.Model;
 using TraderAgent.Adapters.Readings;
 using TraderAgent.Entities;
 using TraderAgent.UseCases;
 
 namespace TraderAgent.Adapters.Actions;
 
-public sealed class AssistantActions(ProposeAction proposing, AssistedTrader trader) : IDisposable
+public sealed class AssistantActions(ProposeAction proposing, AssistedTrader trader, TraderAgentMetrics metrics) : IDisposable
 {
     public const string ProposePull = "propose_pull";
     public const string ProposeResume = "propose_resume";
@@ -31,12 +32,12 @@ public sealed class AssistantActions(ProposeAction proposing, AssistedTrader tra
     [DisplayName(ProposePull)]
     [Description("Propose to withdraw the price of a request: its client cannot trade until it is resumed.")]
     public Task<string> PullAsync([Description(RequestIdentifier)] string requestId, [Description(Reason)] string why) =>
-        AnswerAsync(() => proposing.PullAsync(trader, RequestOf(requestId), why));
+        AnswerAsync(ProposePull, () => proposing.PullAsync(trader, RequestOf(requestId), why));
 
     [DisplayName(ProposeResume)]
     [Description("Propose to quote again a request whose price was withdrawn.")]
     public Task<string> ResumeAsync([Description(RequestIdentifier)] string requestId, [Description(Reason)] string why) =>
-        AnswerAsync(() => proposing.ResumeAsync(trader, RequestOf(requestId), why));
+        AnswerAsync(ProposeResume, () => proposing.ResumeAsync(trader, RequestOf(requestId), why));
 
     [DisplayName(ProposeHalfSpread)]
     [Description("Propose the half spread of a request priced automatically, in ticks of its option; the skew is kept.")]
@@ -44,7 +45,7 @@ public sealed class AssistantActions(ProposeAction proposing, AssistedTrader tra
         [Description(RequestIdentifier)] string requestId,
         [Description("New half spread in ticks, at least 1: the whole value, not the change.")] int halfSpreadInTicks,
         [Description(Reason)] string why) =>
-        AnswerAsync(() => proposing.SetHalfSpreadAsync(trader, RequestOf(requestId), halfSpreadInTicks, why));
+        AnswerAsync(ProposeHalfSpread, () => proposing.SetHalfSpreadAsync(trader, RequestOf(requestId), halfSpreadInTicks, why));
 
     [DisplayName(ProposeVolatilityShift)]
     [Description("Propose the volatility shift of one request, in volatility points around the desk volatility.")]
@@ -52,15 +53,24 @@ public sealed class AssistantActions(ProposeAction proposing, AssistedTrader tra
         [Description(RequestIdentifier)] string requestId,
         [Description("New shift in volatility points, 0 for none: the whole value, not the change.")] decimal volatilityPoints,
         [Description(Reason)] string why) =>
-        AnswerAsync(() => proposing.ShiftVolatilityAsync(trader, RequestOf(requestId), volatilityPoints, why));
+        AnswerAsync(ProposeVolatilityShift, () => proposing.ShiftVolatilityAsync(trader, RequestOf(requestId), volatilityPoints, why));
 
     [DisplayName(ProposeDeskHalt)]
     [Description("Propose to halt the whole desk: every open price is withdrawn and new requests are refused until a trader resumes it. Only for a failure that makes prices unsafe.")]
-    public Task<string> HaltTheDeskAsync([Description(Reason)] string why) => AnswerAsync(() => proposing.HaltTheDeskAsync(trader, why));
+    public Task<string> HaltTheDeskAsync([Description(Reason)] string why) => AnswerAsync(ProposeDeskHalt, () => proposing.HaltTheDeskAsync(trader, why));
 
     public void Dispose() => actions.Dispose();
 
-    private async Task<string> AnswerAsync(Func<Task<ActionAnswer>> propose) => ToldToTheModel((await actions.TakeInTurnAsync(propose)).Kind);
+    private async Task<string> AnswerAsync(string tool, Func<Task<ActionAnswer>> propose)
+    {
+        var answer = await actions.TakeInTurnAsync(propose);
+        if (answer.Proposal is null)
+        {
+            metrics.CountRefusal(tool, answer.Kind);
+        }
+
+        return ToldToTheModel(answer.Kind);
+    }
 
     private static string ToldToTheModel(ActionAnswerKind kind) => kind switch
     {

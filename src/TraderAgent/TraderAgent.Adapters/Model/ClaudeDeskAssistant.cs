@@ -26,7 +26,7 @@ public sealed partial class ClaudeDeskAssistant(
 {
     public async IAsyncEnumerable<AnswerStep> AnswerAsync(AssistantTurn turn, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        using var actions = new AssistantActions(proposing, turn.Trader);
+        using var actions = new AssistantActions(proposing, turn.Trader, metrics);
         var policy = await policies.OfAsync(turn.Trader.Id);
         IReadOnlyList<AIFunction> proposals = [.. DeskReadingFunctions.Over(actions).Where(action => AssistantActions.IsOffered(action.Name, policy))];
         IReadOnlyList<AIFunction> tools = [.. readings, .. proposals];

@@ -8,7 +8,7 @@ using TraderAgent.UseCases;
 
 namespace TraderAgent.Adapters.Tests;
 
-public sealed class AssistantActionsTests
+public sealed class AssistantActionsTests : IDisposable
 {
     private static readonly Guid Request = Guid.Parse("0199a000-0000-7000-8000-000000000007");
     private static readonly AssistedTrader Ada = new("ada", "Ada");
@@ -16,6 +16,7 @@ public sealed class AssistantActionsTests
     private readonly IDeskControls desk = Substitute.For<IDeskControls>();
     private readonly IActionProposals proposals = Substitute.For<IActionProposals>();
     private readonly IAgentSwitch agentSwitch = Substitute.For<IAgentSwitch>();
+    private readonly CountedMeasurements measurements = new();
     private readonly FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 28, 15, 0, 0, TimeSpan.Zero));
 
     public AssistantActionsTests()
@@ -25,13 +26,15 @@ public sealed class AssistantActionsTests
         desk.RunAsync(Arg.Any<ProposedAction>(), Arg.Any<string>()).Returns(true);
     }
 
+    public void Dispose() => measurements.Dispose();
+
     private AssistantActions Actions(ActionAutonomy autonomy = ActionAutonomy.Propose)
     {
         var everyAction = Enum.GetValues<DeskAction>().ToDictionary(action => action, _ => new ActionSetting(autonomy));
         var rules = new AgentActionRules(everyAction, TimeSpan.FromSeconds(30), 10, TimeSpan.FromSeconds(10));
         var settings = Substitute.For<IAgentSettings>();
         settings.ReadAsync("ada").Returns(new AgentSettingsRevision(time.GetUtcNow(), "Ada", everyAction));
-        return new AssistantActions(new ProposeAction(desk, proposals, agentSwitch, new TraderPolicies(settings, rules, time), rules, time), Ada);
+        return new AssistantActions(new ProposeAction(desk, proposals, agentSwitch, new TraderPolicies(settings, rules, time), rules, time), Ada, measurements.Metrics);
     }
 
     [Fact]
@@ -78,6 +81,28 @@ public sealed class AssistantActionsTests
         using var actions = Actions();
 
         (await actions.SetHalfSpreadAsync(Request.ToString(), 5, "")).ShouldContain("Do not try again");
+    }
+
+    [Fact]
+    public async Task A_refusal_counts_by_tool_and_reason_and_a_proposal_shown_is_no_refusal()
+    {
+        using var proposing = Actions();
+        using var closed = Actions(ActionAutonomy.Off);
+
+        await proposing.PullAsync(Request.ToString(), "");
+        await proposing.PullAsync(Guid.NewGuid().ToString(), "");
+        await proposing.ResumeAsync(Guid.NewGuid().ToString(), "");
+        await proposing.SetHalfSpreadAsync(Request.ToString(), 3, "");
+        await closed.ShiftVolatilityAsync(Request.ToString(), 1, "");
+        await closed.HaltTheDeskAsync("");
+
+        measurements.Counted.ShouldBe([
+            "desk.agent.refusals 1 tool=propose_pull reason=UnknownRequest",
+            "desk.agent.refusals 1 tool=propose_resume reason=UnknownRequest",
+            "desk.agent.refusals 1 tool=propose_half_spread reason=ChangesNothing",
+            "desk.agent.refusals 1 tool=propose_volatility_shift reason=ActionTurnedOff",
+            "desk.agent.refusals 1 tool=propose_desk_halt reason=ActionTurnedOff",
+        ]);
     }
 
     [Fact]

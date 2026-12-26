@@ -122,7 +122,7 @@ A trader can also simply ask in a cockpit chat panel. Each trader has one conver
 - **Audit**:
   - every proposal, approval, refusal and outcome is a decision with both authors;
   - each conversation is kept in `desk-state` for 30 days and linked from the decisions it led to;
-  - meter `desk.agent.actions` by class and outcome;
+  - meters `desk.agent.actions` by action and outcome, and `desk.agent.refusals` by tool and reason;
   - alerts on refused calls and on a kill-switch use.
 - **Prompt injection**: tool results and client text are data. The system prompt says so. More importantly, the policy and the guards do not depend on the model behaving: a fooled agent can still only propose.
 - **Data**: nothing is stored at Anthropic. Prompts are processed by the Foundry deployment hosted on Azure, and conversations stay in `desk-state`, where they expire after 30 days.

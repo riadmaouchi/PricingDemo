@@ -23,12 +23,14 @@ public sealed class ClaudeDeskAssistantTests : IDisposable
     private readonly IUnderlyingGrain bitcoin = Substitute.For<IUnderlyingGrain>();
     private readonly IDeskControls controls = Substitute.For<IDeskControls>();
     private readonly IActionProposals proposals = Substitute.For<IActionProposals>();
+    private readonly IAgentSettings settings = Substitute.For<IAgentSettings>();
     private readonly TraderAgentOptions options = new() { FoundryResource = "desk-models", FoundryApiKey = "key-of-the-tests", RefusalFallbackModel = null };
 
     public ClaudeDeskAssistantTests()
     {
         http = new HttpClient(foundry);
         proposals.LatestAsync("ada").Returns([]);
+        settings.ReadAsync("ada").Returns((AgentSettingsRevision?)null);
         bitcoin.DescribeCompositeSpotAsync().Returns(new CompositeSpotReading(46_800, Now));
         bitcoin.DescribeSpotHistoryAsync().Returns(new SpotHistoryReading([Now.AddHours(-1)], [47_000], 46_000));
     }
@@ -45,10 +47,12 @@ public sealed class ClaudeDeskAssistantTests : IDisposable
         var grains = Substitute.For<IGrainFactory>();
         grains.GetGrain<IUnderlyingGrain>("BTC").Returns(bitcoin);
         var time = new FakeTimeProvider(Now);
+        var policies = new TraderPolicies(settings, options.ToActionRules(), time);
         var assistant = new ClaudeDeskAssistant(
             FoundryClaude.ChatClientFor(options, http),
             DeskReadingFunctions.Over(new DeskReadings(grains, time), new MarketNewsReadings(Substitute.For<IHttpClientFactory>(), Substitute.For<ISignedInTrader>())),
-            new ProposeAction(controls, proposals, Substitute.For<IAgentSwitch>(), options.ToActionRules(), time),
+            new ProposeAction(controls, proposals, Substitute.For<IAgentSwitch>(), policies, options.ToActionRules(), time),
+            policies,
             options,
             new TraderAgentMetrics(metering.GetRequiredService<IMeterFactory>()),
             time,

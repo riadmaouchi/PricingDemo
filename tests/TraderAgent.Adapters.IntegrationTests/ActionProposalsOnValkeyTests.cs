@@ -4,6 +4,7 @@ using StackExchange.Redis;
 using Testcontainers.Redis;
 using TraderAgent.Adapters.DeskState;
 using TraderAgent.Entities;
+using TraderAgent.UseCases;
 
 namespace TraderAgent.Adapters.IntegrationTests;
 
@@ -56,6 +57,25 @@ public sealed class ActionProposalsOnValkeyTests : IAsyncLifetime
         }
 
         (await proposals.LatestAsync("ada")).ShouldBe(kept.Reverse().Take(ValkeyActionProposals.LatestShown));
+    }
+
+    [Fact]
+    public async Task The_latest_settings_of_a_trader_are_read_back_whole_and_the_older_revisions_are_bounded()
+    {
+        await using var valkey = await ConnectAsync();
+        var settings = new ValkeyAgentSettings(valkey);
+        (await settings.ReadAsync("ada")).ShouldBeNull();
+
+        for (var bound = 0; bound < ValkeyAgentSettings.RevisionsKept + 2; bound++)
+        {
+            await settings.KeepAsync("ada", new AgentSettingsRevision(Now.AddSeconds(bound), "Ada", new Dictionary<DeskAction, ActionSetting> { [DeskAction.WidenSpread] = new(ActionAutonomy.Bounded, bound) }));
+        }
+
+        var latest = (await settings.ReadAsync("ada")).ShouldNotBeNull();
+        (latest.ChosenAt, latest.ChosenBy).ShouldBe((Now.AddSeconds(ValkeyAgentSettings.RevisionsKept + 1), "Ada"));
+        latest.Settings.ShouldHaveSingleItem().ShouldBe(KeyValuePair.Create(DeskAction.WidenSpread, new ActionSetting(ActionAutonomy.Bounded, ValkeyAgentSettings.RevisionsKept + 1)));
+        (await valkey.GetDatabase().ListLengthAsync(ValkeyAgentSettings.KeyOf("ada"))).ShouldBe(ValkeyAgentSettings.RevisionsKept);
+        (await settings.ReadAsync("grace")).ShouldBeNull();
     }
 
     [Fact]

@@ -32,9 +32,29 @@ public sealed record ProposalResponse(
 
 public sealed record DecisionResponse(string Outcome, ProposalResponse? Proposal);
 
-public sealed record AssistantActionsResponse(bool IsSwitchedOff, IReadOnlyList<string> OfferedActions, IReadOnlyList<ProposalResponse> Proposals);
+public sealed record ActionSettingResponse(string Action, string Autonomy, decimal Bound, string MostAutonomy, decimal MostBound)
+{
+    public static ActionSettingResponse Of(DeskAction action, AgentPolicy policy)
+    {
+        var (setting, ceiling) = (policy.SettingOf(action), policy.CeilingOf(action));
+        return new ActionSettingResponse(action.ToString(), setting.Autonomy.ToString(), setting.Bound, ceiling.Autonomy.ToString(), ceiling.Bound);
+    }
+}
+
+public sealed record AssistantActionsResponse(bool IsSwitchedOff, IReadOnlyList<string> OfferedActions, IReadOnlyList<ActionSettingResponse> Settings, IReadOnlyList<ProposalResponse> Proposals);
 
 public sealed record AssistantSwitchRequest(bool IsSwitchedOff);
+
+public sealed record ActionSettingRequest(string? Action, string? Autonomy, decimal Bound = 0)
+{
+    public KeyValuePair<DeskAction, ActionSetting>? Chosen() =>
+        Enum.GetValues<DeskAction>().Cast<DeskAction?>().SingleOrDefault(known => known.ToString() == Action) is { } action
+        && Enum.GetValues<ActionAutonomy>().Cast<ActionAutonomy?>().SingleOrDefault(known => known.ToString() == Autonomy) is { } autonomy
+            ? KeyValuePair.Create(action, new ActionSetting(autonomy, Bound))
+            : null;
+}
+
+public sealed record AssistantSettingsRequest(IReadOnlyList<ActionSettingRequest?>? Settings);
 
 public static class ProposalEndpoints
 {
@@ -47,6 +67,9 @@ public static class ProposalEndpoints
         actions.MapPut("/switch", SwitchAsync)
             .WithName("switchAssistantActions")
             .WithSummary("Switch every action of the assistant off at once for the signed-in trader, or on again; it still answers questions.");
+        actions.MapPut("/settings", ChooseAsync)
+            .WithName("chooseAssistantSettings")
+            .WithSummary("Choose what the assistant may do for the signed-in trader, never beyond what the desk allows; an action left out goes back to being proposed.");
         actions.MapPost("/{proposalId:guid}/approval", ApproveAsync)
             .WithName("approveAssistantProposal")
             .WithSummary("Approve a proposal: it runs once, unless it expired or the request changed since it was proposed.");
@@ -56,13 +79,39 @@ public static class ProposalEndpoints
         return endpoints;
     }
 
-    private static async Task<Results<Ok<AssistantActionsResponse>, ForbidHttpResult>> DescribeAsync(ClaimsPrincipal user, DecideProposal deciding, ProposeAction proposing, IAgentSwitch agentSwitch) =>
-        AssistantEndpoints.TraderOf(user) is { } trader
-            ? TypedResults.Ok(new AssistantActionsResponse(
-                await agentSwitch.IsOffAsync(trader.Id),
-                [.. proposing.Policy.OfferedActions.Select(action => action.ToString())],
-                [.. (await deciding.LatestAsync(trader.Id)).Select(ProposalResponse.Of)]))
-            : TypedResults.Forbid();
+    private static async Task<Results<Ok<AssistantActionsResponse>, ForbidHttpResult>> DescribeAsync(ClaimsPrincipal user, DecideProposal deciding, TraderPolicies policies, IAgentSwitch agentSwitch)
+    {
+        if (AssistantEndpoints.TraderOf(user) is not { } trader)
+        {
+            return TypedResults.Forbid();
+        }
+
+        var policy = await policies.OfAsync(trader.Id);
+        return TypedResults.Ok(new AssistantActionsResponse(
+            await agentSwitch.IsOffAsync(trader.Id),
+            [.. policy.OfferedActions.Select(action => action.ToString())],
+            [.. policy.OpenedByTheDesk.Select(action => ActionSettingResponse.Of(action, policy))],
+            [.. (await deciding.LatestAsync(trader.Id)).Select(ProposalResponse.Of)]));
+    }
+
+    private static async Task<Results<NoContent, ValidationProblem, ForbidHttpResult>> ChooseAsync(AssistantSettingsRequest request, ClaimsPrincipal user, TraderPolicies policies)
+    {
+        if (AssistantEndpoints.TraderOf(user) is not { } trader)
+        {
+            return TypedResults.Forbid();
+        }
+
+        KeyValuePair<DeskAction, ActionSetting>?[] chosen = [.. (request.Settings ?? []).Select(setting => setting?.Chosen())];
+        if (request.Settings is null || chosen.Contains(null) || chosen.DistinctBy(setting => setting?.Key).Count() != chosen.Length)
+        {
+            return Refused("Each setting names a different action and an autonomy: Off, Propose, Bounded or Auto.");
+        }
+
+        var beyondTheDesk = await policies.ChooseAsync(trader, chosen.OfType<KeyValuePair<DeskAction, ActionSetting>>().ToDictionary());
+        return beyondTheDesk.Count == 0 ? TypedResults.NoContent() : Refused($"Beyond what the desk allows: {string.Join(", ", beyondTheDesk)}.");
+    }
+
+    private static ValidationProblem Refused(string why) => TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["settings"] = [why] });
 
     private static async Task<Results<NoContent, ForbidHttpResult>> SwitchAsync(AssistantSwitchRequest request, ClaimsPrincipal user, IAgentSwitch agentSwitch)
     {

@@ -25,10 +25,14 @@ public sealed class AssistantActionsTests
         desk.RunAsync(Arg.Any<ProposedAction>(), Arg.Any<string>()).Returns(true);
     }
 
-    private AssistantActions Actions(ActionAutonomy autonomy = ActionAutonomy.Propose) =>
-        new(
-            new ProposeAction(desk, proposals, agentSwitch, new AgentActionRules(Enum.GetValues<DeskAction>().ToDictionary(action => action, _ => new ActionSetting(autonomy)), TimeSpan.FromSeconds(30), 10, TimeSpan.FromSeconds(10)), time),
-            Ada);
+    private AssistantActions Actions(ActionAutonomy autonomy = ActionAutonomy.Propose)
+    {
+        var everyAction = Enum.GetValues<DeskAction>().ToDictionary(action => action, _ => new ActionSetting(autonomy));
+        var rules = new AgentActionRules(everyAction, TimeSpan.FromSeconds(30), 10, TimeSpan.FromSeconds(10));
+        var settings = Substitute.For<IAgentSettings>();
+        settings.ReadAsync("ada").Returns(new AgentSettingsRevision(time.GetUtcNow(), "Ada", everyAction));
+        return new AssistantActions(new ProposeAction(desk, proposals, agentSwitch, new TraderPolicies(settings, rules, time), rules, time), Ada);
+    }
 
     [Fact]
     public async Task Each_tool_proposes_its_own_action()

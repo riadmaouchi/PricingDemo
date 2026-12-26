@@ -2,7 +2,7 @@ using TraderAgent.Entities;
 
 namespace TraderAgent.UseCases;
 
-public sealed class DecideProposal(IDeskControls desk, IActionProposals proposals, IAgentSwitch agentSwitch, ProposeAction proposing, TimeProvider timeProvider)
+public sealed class DecideProposal(IDeskControls desk, IActionProposals proposals, IAgentSwitch agentSwitch, TraderPolicies policies, TimeProvider timeProvider)
 {
     public async Task<IReadOnlyList<ActionProposal>> LatestAsync(string trader)
     {
@@ -18,7 +18,7 @@ public sealed class DecideProposal(IDeskControls desk, IActionProposals proposal
         }
 
         var condition = new DeskCondition(await agentSwitch.IsOffAsync(trader.Id), await desk.IsDeskHaltedAsync());
-        if (ProposeAction.RefusalOf(proposing.Policy.RulingOn(held.Proposed.Action, held.Proposed.Size, condition)) is { } refusal)
+        if (ProposeAction.RefusalOf((await policies.OfAsync(trader.Id)).RulingOn(held.Proposed.Action, held.Proposed.Size, condition)) is { } refusal)
         {
             return new ActionAnswer(refusal, held.At(timeProvider.GetUtcNow()));
         }

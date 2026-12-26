@@ -10,10 +10,16 @@ public sealed class ProposedActionsTests
     private readonly DeskInMemory desk = new();
     private readonly FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 28, 15, 0, 0, TimeSpan.Zero));
 
-    private ProposeAction Proposing(ActionAutonomy autonomy = ActionAutonomy.Propose, decimal bound = 0) =>
-        new(desk, desk, desk, new AgentActionRules(Enum.GetValues<DeskAction>().ToDictionary(action => action, _ => new ActionSetting(autonomy, bound)), TimeSpan.FromSeconds(30), MostActionsPerMinute: 3, PauseBetweenActionsOnARequest: TimeSpan.FromSeconds(10)), time);
+    private static Dictionary<DeskAction, ActionSetting> EveryActionAt(ActionAutonomy autonomy) => Enum.GetValues<DeskAction>().ToDictionary(action => action, _ => new ActionSetting(autonomy));
 
-    private DecideProposal Deciding(ProposeAction? proposing = null) => new(desk, desk, desk, proposing ?? Proposing(), time);
+    private static AgentActionRules RulesOf(ActionAutonomy autonomy) =>
+        new(EveryActionAt(autonomy), TimeSpan.FromSeconds(30), MostActionsPerMinute: 3, PauseBetweenActionsOnARequest: TimeSpan.FromSeconds(10));
+
+    private TraderPolicies Policies(ActionAutonomy autonomy) => new(desk, RulesOf(autonomy), time);
+
+    private ProposeAction Proposing(ActionAutonomy autonomy = ActionAutonomy.Propose) => new(desk, desk, desk, Policies(autonomy), RulesOf(autonomy), time);
+
+    private DecideProposal Deciding(ActionAutonomy autonomy = ActionAutonomy.Propose) => new(desk, desk, desk, Policies(autonomy), time);
 
     private async Task<ActionProposal> ProposedPullAsync() => (await Proposing().PullAsync(Alice, DeskInMemory.Request, "venue down")).Proposal.ShouldNotBeNull();
 
@@ -70,6 +76,8 @@ public sealed class ProposedActionsTests
     [Fact]
     public async Task An_action_left_to_the_assistant_runs_at_once_signed_by_both_and_stays_in_the_history()
     {
+        desk.Chosen["sub-alice"] = new AgentSettingsRevision(time.GetUtcNow(), "alice", EveryActionAt(ActionAutonomy.Auto));
+
         var answer = await Proposing(ActionAutonomy.Auto).HaltTheDeskAsync(Alice, new string('a', 600));
 
         answer.Kind.ShouldBe(ActionAnswerKind.Done);
@@ -80,6 +88,27 @@ public sealed class ProposedActionsTests
 
         desk.Refuses = true;
         (await Proposing(ActionAutonomy.Auto).HaltTheDeskAsync(Alice, "")).Kind.ShouldBe(ActionAnswerKind.RefusedByTheDesk);
+    }
+
+    [Fact]
+    public async Task The_assistant_never_acts_alone_for_a_trader_who_has_not_chosen_it()
+    {
+        desk.Chosen["sub-bob"] = new AgentSettingsRevision(time.GetUtcNow(), "bob", EveryActionAt(ActionAutonomy.Auto));
+
+        (await Proposing(ActionAutonomy.Auto).HaltTheDeskAsync(Alice, "")).Kind.ShouldBe(ActionAnswerKind.WaitsForTheTrader);
+
+        desk.Ran.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task An_action_the_trader_closes_stops_the_proposals_already_shown()
+    {
+        var proposal = await ProposedPullAsync();
+        desk.Chosen["sub-alice"] = new AgentSettingsRevision(time.GetUtcNow(), "alice", EveryActionAt(ActionAutonomy.Off));
+
+        (await Deciding().ApproveAsync(Alice, proposal.Id))!.Kind.ShouldBe(ActionAnswerKind.ActionTurnedOff);
+
+        desk.Ran.ShouldBeEmpty();
     }
 
     [Fact]

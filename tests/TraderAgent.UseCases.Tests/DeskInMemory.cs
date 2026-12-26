@@ -2,7 +2,7 @@ using TraderAgent.Entities;
 
 namespace TraderAgent.UseCases.Tests;
 
-internal sealed class DeskInMemory : IDeskControls, IActionProposals, IAgentSwitch
+internal sealed class DeskInMemory : IDeskControls, IActionProposals, IAgentSwitch, IAgentSettings
 {
     public static readonly Guid Request = Guid.Parse("0199a000-0000-7000-8000-000000000007");
 
@@ -15,6 +15,8 @@ internal sealed class DeskInMemory : IDeskControls, IActionProposals, IAgentSwit
     public bool Refuses { get; set; }
 
     public bool AnotherReplicaDecidesFirst { get; set; }
+
+    public Dictionary<string, AgentSettingsRevision> Chosen { get; } = [];
 
     public HashSet<string> SwitchedOff { get; } = [];
 
@@ -56,6 +58,14 @@ internal sealed class DeskInMemory : IDeskControls, IActionProposals, IAgentSwit
 
         proposals[key] = next;
         return Task.FromResult(true);
+    }
+
+    public Task<AgentSettingsRevision?> ReadAsync(string trader) => Task.FromResult(Chosen.GetValueOrDefault(trader));
+
+    public Task KeepAsync(string trader, AgentSettingsRevision revision)
+    {
+        Chosen[trader] = revision;
+        return Task.CompletedTask;
     }
 
     public Task<bool> IsOffAsync(string trader) => Task.FromResult(SwitchedOff.Contains(trader));

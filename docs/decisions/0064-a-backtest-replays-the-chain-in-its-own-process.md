@@ -14,4 +14,7 @@
 - The backtester carries the Orleans assemblies that `Pricing.Adapters` references; it starts no silo and no client.
 - The pricing parameters are those of today, not of the period: their revisions are not published. They matter where the smile or the carry of the market is missing.
 - The desk marks of the period are not published either: a replay values at the volatility of the market.
+- Only traded requests are replayed: they alone say the side and a price the client accepted. The others are counted. A tighter setting therefore never shows the trades it would have won, only the edge it would have given up.
+- The desk of a replay starts flat, whatever it held then.
+- At most two hours of market are valued for one answer, read ten minutes at a time to bound the memory; several days need a job and a kept report.
 - The cadence is the one configured for the silo (`Pricing` section), with the same defaults.

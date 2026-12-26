@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Quoting.Adapters\Quoting.Adapters.csproj" />
+    <ProjectReference Include="..\..\Pricing\Pricing.Adapters\Pricing.Adapters.csproj" />
     <ProjectReference Include="..\..\Platform\ServiceDefaults\ServiceDefaults.csproj" />
     <ProjectReference Include="..\..\Platform\HttpApiConventions\HttpApiConventions.csproj" />
   </ItemGroup>

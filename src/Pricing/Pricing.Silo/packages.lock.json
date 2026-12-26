@@ -819,7 +819,9 @@
           "InternalServices": "[1.0.0, )",
           "MarketHistory.Contracts": "[1.0.0, )",
           "MarketNews.Contracts": "[1.0.0, )",
-          "Quoting.UseCases": "[1.0.0, )"
+          "Pricing.Contracts": "[1.0.0, )",
+          "Quoting.UseCases": "[1.0.0, )",
+          "RequestHistory.Contracts": "[1.0.0, )"
         }
       },
       "quoting.contracts": {
@@ -852,6 +854,13 @@
         "type": "Project",
         "dependencies": {
           "Quoting.Entities": "[1.0.0, )"
+        }
+      },
+      "requesthistory.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
         }
       },
       "servicedefaults": {

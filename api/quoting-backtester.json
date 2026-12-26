@@ -88,6 +88,82 @@
           }
         ]
       }
+    },
+    "/v1/quoting-rules-comparisons": {
+      "post": {
+        "tags": [
+          "Quoting backtests"
+        ],
+        "summary": "Replay the traded requests of a recorded period of at most a day under up to four sets of automatic pricing rules, with the code of the live request, and compare what each would have traded and earned. Requests that ended without a trade say no price and are only counted. Nothing is traded and nothing is kept.",
+        "operationId": "compareQuotingRules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuotingRulesComparisonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotingRulesComparisonResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "backtests.run"
+            ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -182,6 +258,96 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RemainingHedgeResponse"
+            }
+          }
+        }
+      },
+      "ComparedQuotingRulesResponse": {
+        "required": [
+          "trades",
+          "hitRatio",
+          "refusedHits",
+          "partialFills",
+          "edgeInDollars",
+          "markOuts",
+          "peakDollarDelta",
+          "peakVegaPerVolatilityPoint",
+          "riskRefusals"
+        ],
+        "type": "object",
+        "properties": {
+          "trades": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "hitRatio": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "refusedHits": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "partialFills": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "edgeInDollars": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "markOuts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HorizonMarkOutResponse"
+            }
+          },
+          "peakDollarDelta": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "peakVegaPerVolatilityPoint": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "riskRefusals": {
+            "type": "object",
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
             }
           }
         }
@@ -343,6 +509,31 @@
           }
         }
       },
+      "HorizonMarkOutResponse": {
+        "required": [
+          "horizonInMilliseconds",
+          "dollars"
+        ],
+        "type": "object",
+        "properties": {
+          "horizonInMilliseconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "dollars": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "HttpValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -428,6 +619,220 @@
           }
         }
       },
+      "QuotingRuleRequest": {
+        "required": [
+          "halfSpreadInTicks"
+        ],
+        "type": "object",
+        "properties": {
+          "halfSpreadInTicks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "skewInTicks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "minimumQuantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double",
+            "default": 0
+          },
+          "minimumEdgeInTicks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "minimumAbsoluteDelta": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "maximumAbsoluteDelta": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "clientTier": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maximumInventorySkewInTicks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "maximumVegaSkewInTicks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "underlyingSymbol": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "QuotingRulesComparisonRequest": {
+        "required": [
+          "underlyingSymbol",
+          "from",
+          "before",
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "underlyingSymbol": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "before": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "settings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/QuotingRulesSettingRequest"
+            }
+          },
+          "clientTiers": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "clientReactionMilliseconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 500
+          }
+        }
+      },
+      "QuotingRulesComparisonResponse": {
+        "required": [
+          "underlyingSymbol",
+          "recordedRequests",
+          "withoutATrade",
+          "withoutAMarket",
+          "replayedRequests",
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "underlyingSymbol": {
+            "type": "string"
+          },
+          "recordedRequests": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "withoutATrade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "withoutAMarket": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "replayedRequests": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComparedQuotingRulesResponse"
+            }
+          }
+        }
+      },
+      "QuotingRulesSettingRequest": {
+        "required": [
+          "rules"
+        ],
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/QuotingRuleRequest"
+            }
+          }
+        }
+      },
       "RemainingHedgeResponse": {
         "required": [
           "at",
@@ -475,6 +880,9 @@
   "tags": [
     {
       "name": "Hedge backtests"
+    },
+    {
+      "name": "Quoting backtests"
     }
   ]
 }

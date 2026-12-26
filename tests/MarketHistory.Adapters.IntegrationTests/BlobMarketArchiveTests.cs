@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using Azure.Storage.Blobs;
 using DotNet.Testcontainers.Builders;
 using MarketHistory.Adapters.Archive;
@@ -12,7 +14,7 @@ public sealed class BlobMarketArchiveTests : IAsyncLifetime
     private static readonly DateTimeOffset Midnight = new(2026, 12, 21, 0, 0, 0, TimeSpan.Zero);
     private static readonly MarketArchivePath Bitcoin = MarketArchivePath.Of(ArchivedKind.SpotTicks, "BTC", new DateOnly(2026, 12, 21));
 
-    private readonly AzuriteContainer storage = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.9.0")
+    private readonly AzuriteContainer storage = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.38.0")
         .WithCommand("--skipApiVersionCheck")
         .WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new BlobStorageAnswers(AzuriteBuilder.BlobPort)))
         .Build();
@@ -22,11 +24,17 @@ public sealed class BlobMarketArchiveTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         await storage.StartAsync(TestContext.Current.CancellationToken);
-        container = new BlobContainerClient(storage.GetConnectionString(), "market-archive");
+        container = new BlobContainerClient(await ByAddressAsync(storage.GetConnectionString(), storage.Hostname), "market-archive");
         await container.CreateAsync(cancellationToken: TestContext.Current.CancellationToken);
     }
 
     public ValueTask DisposeAsync() => storage.DisposeAsync();
+
+    private static async Task<string> ByAddressAsync(string connectionString, string hostname)
+    {
+        var addresses = await Dns.GetHostAddressesAsync(hostname, AddressFamily.InterNetwork, TestContext.Current.CancellationToken);
+        return connectionString.Replace($"//{hostname}:", $"//{addresses[0]}:", StringComparison.Ordinal);
+    }
 
     private async Task<IReadOnlyList<ArchivedSpotTick>> ReadAsync(MarketArchivePath path)
     {

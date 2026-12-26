@@ -2,15 +2,15 @@ import { useDeskFormatters, useDeskLanguage } from "@pricing/desk-kit/i18n/deskL
 import { useDeskClock } from "@pricing/desk-kit/shell/deskClock";
 import { useMutation } from "@tanstack/react-query";
 import { HistoryIcon } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { LoadingState } from "@/components/kit/LoadingState";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ComparedUnderlying, ComparisonField } from "./ComparisonFields";
 import {
   type ComparedHedge,
   compareHedges,
@@ -20,24 +20,8 @@ import {
   type HedgeComparisonDraft,
   type HedgeComparison as HedgeComparisonReport,
 } from "./hedgeComparisons";
-import "./HedgeComparison.css";
 
 type DraftChange = Partial<HedgeComparisonDraft>;
-
-function DraftField({
-  label,
-  value,
-  type = "text",
-  onChange,
-}: Readonly<{ label: string; value: string; type?: "text" | "datetime-local"; onChange: (value: string) => void }>) {
-  const id = useId();
-  return (
-    <div className="hedge-comparison-field">
-      <label htmlFor={id}>{label}</label>
-      <Input id={id} type={type} value={value} onChange={(event) => onChange(event.target.value)} />
-    </div>
-  );
-}
 
 function ComparedHedgeRow({ hedge }: Readonly<{ hedge: ComparedHedge }>) {
   const { t } = useTranslation();
@@ -60,12 +44,12 @@ function ComparedHedgeRow({ hedge }: Readonly<{ hedge: ComparedHedge }>) {
       <TableCell>
         {setting}
         {hedge.strategy === "Vwap" && !hedge.followsVolumeProfile && (
-          <span className="hedge-comparison-note"> {t("hedgeComparison.withoutProfile")}</span>
+          <span className="comparison-note"> {t("hedgeComparison.withoutProfile")}</span>
         )}
       </TableCell>
       <TableCell>
         {formatters.units.format(hedge.filled)}
-        {hedge.state === "Expired" && <span className="hedge-comparison-note"> {t("hedgeComparison.notFilled")}</span>}
+        {hedge.state === "Expired" && <span className="comparison-note"> {t("hedgeComparison.notFilled")}</span>}
       </TableCell>
       <TableCell>{hedge.averagePrice === null ? "—" : formatters.price.format(hedge.averagePrice)}</TableCell>
       <TableCell>{basisPoints(hedge.slippageAgainstArrival)}</TableCell>
@@ -90,7 +74,7 @@ function ComparisonReport({ report }: Readonly<{ report: HedgeComparisonReport }
   }
   return (
     <>
-      <p className="hedge-comparison-period">
+      <p className="comparison-period">
         {t("hedgeComparison.period", {
           arrival: price(report.arrivalPrice),
           timeWeighted: price(report.periodTimeWeightedPrice),
@@ -115,7 +99,7 @@ function ComparisonReport({ report }: Readonly<{ report: HedgeComparisonReport }
           ))}
         </TableBody>
       </Table>
-      <p className="hedge-comparison-note">{t("hedgeComparison.signs")}</p>
+      <p className="comparison-note">{t("hedgeComparison.signs")}</p>
     </>
   );
 }
@@ -124,7 +108,6 @@ export function HedgeComparison({ underlyingSymbols }: Readonly<{ underlyingSymb
   const { t } = useTranslation();
   const { language } = useDeskLanguage();
   const clock = useDeskClock();
-  const underlyingId = useId();
   const [draft, setDraft] = useState(() => firstDraftOf(underlyingSymbols[0] ?? "", clock.now()));
   const comparison = useMutation({
     mutationFn: compareHedges,
@@ -141,23 +124,15 @@ export function HedgeComparison({ underlyingSymbols }: Readonly<{ underlyingSymb
     comparison.mutate(request);
   };
   return (
-    <section className="hedge-comparison" aria-label={t("hedgeComparison.title")}>
+    <section className="comparison" aria-label={t("hedgeComparison.title")}>
       <h3 className="provider-section-title">{t("hedgeComparison.title")}</h3>
       <p className="panel-hint">{t("hedgeComparison.hint")}</p>
-      <form className="hedge-comparison-form" onSubmit={compare}>
-        <div className="hedge-comparison-field">
-          <label htmlFor={underlyingId}>{t("parametersView.underlying")}</label>
-          <select
-            id={underlyingId}
-            className="hedge-comparison-underlying"
-            value={draft.underlyingSymbol}
-            onChange={(event) => change({ underlyingSymbol: event.target.value })}
-          >
-            {underlyingSymbols.map((symbol) => (
-              <option key={symbol}>{symbol}</option>
-            ))}
-          </select>
-        </div>
+      <form className="comparison-form" onSubmit={compare}>
+        <ComparedUnderlying
+          underlyingSymbols={underlyingSymbols}
+          value={draft.underlyingSymbol}
+          onChange={(underlyingSymbol) => change({ underlyingSymbol })}
+        />
         <ToggleGroup
           type="single"
           value={draft.side}
@@ -171,29 +146,33 @@ export function HedgeComparison({ underlyingSymbols }: Readonly<{ underlyingSymb
           <ToggleGroupItem value="Buy">{t("hedgeComparison.buy")}</ToggleGroupItem>
           <ToggleGroupItem value="Sell">{t("hedgeComparison.sell")}</ToggleGroupItem>
         </ToggleGroup>
-        <DraftField label={t("hedgeComparison.units")} value={draft.units} onChange={(units) => change({ units })} />
-        <DraftField
+        <ComparisonField
+          label={t("hedgeComparison.units")}
+          value={draft.units}
+          onChange={(units) => change({ units })}
+        />
+        <ComparisonField
           label={t("hedgeComparison.start")}
           type="datetime-local"
           value={draft.startsAt}
           onChange={(startsAt) => change({ startsAt })}
         />
-        <DraftField
+        <ComparisonField
           label={t("riskStrip.hedgeDuration")}
           value={draft.durationInMinutes}
           onChange={(durationInMinutes) => change({ durationInMinutes })}
         />
-        <DraftField
+        <ComparisonField
           label={t("riskStrip.hedgeLimit")}
           value={draft.limitPrice}
           onChange={(limitPrice) => change({ limitPrice })}
         />
-        <DraftField
+        <ComparisonField
           label={t("hedgeComparison.firstShare")}
           value={draft.participations[0] ?? ""}
           onChange={(share) => change({ participations: [share, draft.participations[1] ?? ""] })}
         />
-        <DraftField
+        <ComparisonField
           label={t("hedgeComparison.secondShare")}
           value={draft.participations[1] ?? ""}
           onChange={(share) => change({ participations: [draft.participations[0] ?? "", share] })}

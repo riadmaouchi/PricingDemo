@@ -32,6 +32,7 @@ import {
   bySymbol,
   isOnTheMarket,
 } from "./marketReturn";
+import { QuotingRulesComparison } from "./QuotingRulesComparison";
 import { VolatilityTermStructure } from "./VolatilityTermStructure";
 
 addCockpitViewMessages();
@@ -275,7 +276,12 @@ export function ParametersAndMarksView({
         </>
       )}
       <AutoPricingRulesEditor />
-      {rows.length > 0 && <HedgeComparison underlyingSymbols={rows.map((row) => row.underlyingSymbol)} />}
+      {rows.length > 0 && (
+        <>
+          <QuotingRulesComparison underlyingSymbols={rows.map((row) => row.underlyingSymbol)} />
+          <HedgeComparison underlyingSymbols={rows.map((row) => row.underlyingSymbol)} />
+        </>
+      )}
     </section>
   );
 }

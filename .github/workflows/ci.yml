@@ -285,6 +285,7 @@ jobs:
             desk-mutation
             --baseline=.desk-mutation-baseline
             --mutated-files=${{ needs.plan.outputs.mutated-desk-files || '*' }}
+            --longest-minutes=${{ github.event.schedule == '0 3 * * 1' && 280 || 160 }}
             export --path=.desk-reports
       - name: Desk test and mutation reports
         if: always() && startsWith(matrix.group, 'desk')

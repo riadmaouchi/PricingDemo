@@ -1,5 +1,7 @@
 export const watchIssueTitle = "Watches: an advisory or an image vulnerability needs attention";
 
+export const durationIssueTitle = "Watches: the checks take longer than their budget";
+
 export const weeklySchedule = "0 3 * * 1";
 
 export type GitHubRequest = { method: "POST" | "PATCH"; path: string; body: Record<string, string> };
@@ -10,10 +12,6 @@ export const redMainIssueTitle = "main is red: a merged change broke a check";
 
 export function openIssueTitled(openIssues: OpenIssue[], title: string): number | undefined {
   return openIssues.find((issue) => issue.title === title && issue.pull_request === undefined)?.number;
-}
-
-export function openWatchIssueOf(openIssues: OpenIssue[]): number | undefined {
-  return openIssueTitled(openIssues, watchIssueTitle);
 }
 
 export const weeklyRunIssueTitle = "The weekly run failed: a check no change runs is red";
@@ -63,8 +61,8 @@ export function mainRunsOf(schedule: string, runUrl: string, commit: string): Fo
   return schedule === weeklySchedule ? weeklyRuns(runUrl, commit) : redMainRuns(runUrl, commit);
 }
 
-export function watchReportRequests(watchesPassed: boolean, openIssue: number | undefined, runUrl: string): GitHubRequest[] {
-  const watches: FollowedRuns = {
+export function advisoryWatch(runUrl: string): FollowedRuns {
+  return {
     title: watchIssueTitle,
     opening: [
       `The daily watches failed: ${runUrl}`,
@@ -73,5 +71,27 @@ export function watchReportRequests(watchesPassed: boolean, openIssue: number | 
     stillFailing: `Still failing: ${runUrl}`,
     passingAgain: `Watches are green again: ${runUrl}`,
   };
-  return requestsFollowing(watches, watchesPassed, openIssue);
+}
+
+export function durationWatch(runUrl: string, report: string): FollowedRuns {
+  const measured = report === "" ? "The durations could not be measured; read the log of the run." : report;
+  return {
+    title: durationIssueTitle,
+    opening: [
+      `The checks of the week took longer than their budget: ${runUrl}`,
+      measured,
+      "Make the slow group faster; its budget in ci/stage-budget.json is only raised on purpose. This issue closes itself once every group is back within its budget.",
+    ],
+    stillFailing: `Still above the budget: ${runUrl}\n\n${measured}`,
+    passingAgain: `Every group is back within its budget: ${runUrl}`,
+  };
+}
+
+export type WatchOutcomes = { advisoriesPassed: boolean; durationsPassed: boolean; durationReport: string };
+
+export function watchReportRequests(outcomes: WatchOutcomes, openIssues: OpenIssue[], runUrl: string): GitHubRequest[] {
+  return [
+    ...requestsFollowing(advisoryWatch(runUrl), outcomes.advisoriesPassed, openIssueTitled(openIssues, watchIssueTitle)),
+    ...requestsFollowing(durationWatch(runUrl, outcomes.durationReport), outcomes.durationsPassed, openIssueTitled(openIssues, durationIssueTitle)),
+  ];
 }

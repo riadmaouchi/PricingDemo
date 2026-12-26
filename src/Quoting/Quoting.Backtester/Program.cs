@@ -1,6 +1,7 @@
 using HttpApiConventions;
 using Pricing.Adapters.Replay;
 using Quoting.Adapters;
+using Quoting.Adapters.Studies;
 using Quoting.Backtester;
 using Quoting.UseCases;
 using Scalar.AspNetCore;
@@ -23,6 +24,7 @@ if (RecordedMarketHostBuilderExtensions.CanReplayRequests(internalServices))
     builder.Services
         .AddReferenceDataOfTheReplay(internalServices, RecordedMarketHostBuilderExtensions.ServiceClientName)
         .AddRecordedChainReplay();
+    builder.AddQuotingRulesStudies();
 }
 
 var app = builder.Build();
@@ -40,6 +42,7 @@ app.MapDefaultEndpoints();
 app.MapGroup("/v1")
     .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy)
     .MapHedgeComparisonEndpoints()
-    .MapQuotingRulesComparisonEndpoints();
+    .MapQuotingRulesComparisonEndpoints()
+    .MapQuotingRulesStudyEndpoints();
 
 await app.RunAsync();

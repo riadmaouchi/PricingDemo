@@ -1,3 +1,5 @@
+using Azure.Identity;
+using Azure.Storage.Blobs;
 using MarketHistory.UseCases;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -16,19 +18,25 @@ public static partial class MarketArchiveCommand
     {
         builder.Services.AddOptions<MarketArchiveOptions>()
             .BindConfiguration(MarketArchiveOptions.SectionName)
-            .Validate(options => options.DaysToCatchUp >= 1, "MarketHistory:Archive:DaysToCatchUp catches up at least one day.");
-        builder.Services.AddSingleton<IMarketArchive>(services => new FileSystemMarketArchive(services.GetRequiredService<IOptions<MarketArchiveOptions>>().Value.Directory));
+            .Validate(options => options.DaysToCatchUp >= 1, "MarketHistory:Archive:DaysToCatchUp catches up at least one day.")
+            .Validate(options => options.BlobContainer is null || string.IsNullOrWhiteSpace(options.Directory), "MarketHistory:Archive names a directory or a blob container, never both.");
+        builder.Services.AddSingleton(services => ArchiveOf(services.GetRequiredService<IOptions<MarketArchiveOptions>>().Value));
         builder.Services.AddScoped<ExportMarketDay>();
         builder.Services.AddScoped<ArchiveFinishedMarketDays>();
         return builder;
     }
 
+    public static IMarketArchive ArchiveOf(MarketArchiveOptions options) =>
+        options.BlobContainer is { } container
+            ? new BlobMarketArchive(new BlobContainerClient(container, new DefaultAzureCredential()))
+            : new FileSystemMarketArchive(options.Directory);
+
     public static async Task<IReadOnlyList<DayExportOutcome>> ArchiveFinishedMarketDaysAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {
         var options = services.GetRequiredService<IOptions<MarketArchiveOptions>>().Value;
-        if (string.IsNullOrWhiteSpace(options.Directory))
+        if (options.BlobContainer is null && string.IsNullOrWhiteSpace(options.Directory))
         {
-            throw new InvalidOperationException("MarketHistory:Archive:Directory names no directory to archive into.");
+            throw new InvalidOperationException("MarketHistory:Archive names neither a directory nor a blob container to archive into.");
         }
 
         await using var scope = services.CreateAsyncScope();

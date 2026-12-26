@@ -95,7 +95,8 @@ fi
 keycloak_admin update "clients/${desk_assistant}/default-client-scopes/${model_context_scope_id}" -r "${realm}" >/dev/null
 
 reconcile_service_client() {
-  local client_id="$1" client_name="$2" client_secret="$3" granted_scope="$4" service_client granted_scope_id
+  local client_id="$1" client_name="$2" client_secret="$3" service_client granted_scope granted_scope_id
+  shift 3
   service_client="$(keycloak_admin get clients -r "${realm}" -q clientId="${client_id}" --fields id --format csv --noquotes)"
   if [[ -z "${service_client}" ]]; then
     service_client="$(keycloak_admin create clients -r "${realm}" -s clientId="${client_id}" -s name="${client_name}" \
@@ -105,10 +106,12 @@ reconcile_service_client() {
   else
     keycloak_admin update "clients/${service_client}" -r "${realm}" -s "secret=${client_secret}" >/dev/null
   fi
-  granted_scope_id="$(keycloak_admin get client-scopes -r "${realm}" --fields id,name --format csv --noquotes | grep ",${granted_scope}$" | cut -d, -f1 || true)"
-  if [[ -n "${granted_scope_id}" ]]; then
-    keycloak_admin update "clients/${service_client}/default-client-scopes/${granted_scope_id}" -r "${realm}" >/dev/null
-  fi
+  for granted_scope in "$@"; do
+    granted_scope_id="$(keycloak_admin get client-scopes -r "${realm}" --fields id,name --format csv --noquotes | grep ",${granted_scope}$" | cut -d, -f1 || true)"
+    if [[ -n "${granted_scope_id}" ]]; then
+      keycloak_admin update "clients/${service_client}/default-client-scopes/${granted_scope_id}" -r "${realm}" >/dev/null
+    fi
+  done
 }
 
 if [[ -n "${MARKET_DATA_FEEDER_CLIENT_SECRET:-}" ]]; then
@@ -116,7 +119,8 @@ if [[ -n "${MARKET_DATA_FEEDER_CLIENT_SECRET:-}" ]]; then
 fi
 
 if [[ -n "${QUOTING_BACKTESTER_CLIENT_SECRET:-}" ]]; then
-  reconcile_service_client quoting-backtester "Quoting backtester" "${QUOTING_BACKTESTER_CLIENT_SECRET}" market-history.read
+  reconcile_service_client quoting-backtester "Quoting backtester" "${QUOTING_BACKTESTER_CLIENT_SECRET}" \
+    market-history.read request-history.read instruments.read pricing-parameters.read
 fi
 
 if [[ -n "${DESK_MODEL_CONTEXT_CLIENT_SECRET:-}" ]]; then

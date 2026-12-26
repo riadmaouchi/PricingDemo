@@ -164,6 +164,226 @@
           }
         ]
       }
+    },
+    "/v1/quoting-rules-studies": {
+      "post": {
+        "tags": [
+          "Quoting backtests"
+        ],
+        "summary": "Ask for the traded requests of up to fourteen finished days to be replayed under up to four sets of automatic pricing rules. The days are replayed in the background, one trader having one unfinished study at a time, and the report is kept thirty days. Nothing is traded.",
+        "operationId": "studyQuotingRules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuotingRulesStudyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotingRulesStudyResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "backtests.run"
+            ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Quoting backtests"
+        ],
+        "summary": "The latest studies the signed-in trader asked for, newest first, with the days replayed so far.",
+        "operationId": "listQuotingRulesStudies",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/QuotingRulesStudyResponse"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "backtests.run"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/quoting-rules-studies/{studyId}": {
+      "get": {
+        "tags": [
+          "Quoting backtests"
+        ],
+        "summary": "One study of the signed-in trader: each day replayed so far and their total.",
+        "operationId": "readQuotingRulesStudy",
+        "parameters": [
+          {
+            "name": "studyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotingRulesStudyResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "backtests.run"
+            ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -833,6 +1053,107 @@
           }
         }
       },
+      "QuotingRulesStudyRequest": {
+        "required": [
+          "underlyingSymbol",
+          "firstDay",
+          "lastDay",
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "underlyingSymbol": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "firstDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "settings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/QuotingRulesSettingRequest"
+            }
+          },
+          "clientTiers": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "clientReactionMilliseconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 500
+          }
+        }
+      },
+      "QuotingRulesStudyResponse": {
+        "required": [
+          "id",
+          "underlyingSymbol",
+          "askedAt",
+          "firstDay",
+          "lastDay",
+          "isFinished",
+          "days",
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "underlyingSymbol": {
+            "type": "string"
+          },
+          "askedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "firstDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "isFinished": {
+            "type": "boolean"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudiedDayResponse"
+            }
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StudiedQuotingRulesResponse"
+            }
+          }
+        }
+      },
       "RemainingHedgeResponse": {
         "required": [
           "at",
@@ -851,6 +1172,83 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "StudiedDayResponse": {
+        "required": [
+          "day",
+          "recordedRequests",
+          "withoutATrade",
+          "withoutAMarket",
+          "partsTooBusyToReplay",
+          "isUnanswered",
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "recordedRequests": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "withoutATrade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "withoutAMarket": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "partsTooBusyToReplay": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isUnanswered": {
+            "type": "boolean"
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComparedQuotingRulesResponse"
+            }
+          }
+        }
+      },
+      "StudiedQuotingRulesResponse": {
+        "required": [
+          "rules",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuotingRuleRequest"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/ComparedQuotingRulesResponse"
           }
         }
       }

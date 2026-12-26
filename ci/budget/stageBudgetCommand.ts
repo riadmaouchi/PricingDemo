@@ -70,9 +70,13 @@ const health = [healthReport(unstable, failuresOnMain(attempts), runUrlOf), flak
 const budget = JSON.parse(readFileSync(new URL("../stage-budget.json", import.meta.url), "utf8"));
 const overBudget = groupsOverBudget(jobs, budget);
 const unbudgeted = unbudgetedGroups(jobs, budget, ["plan", ...allGroups]);
-const report = `${budgetReport(overBudget, unbudgeted)}\n\n${runnerMinutesReport(runnerMinutesByGroup(everyJobOfTheWeek))}\n\n${health}`;
+const durations = budgetReport(overBudget, unbudgeted);
+const report = `${durations}\n\n${runnerMinutesReport(runnerMinutesByGroup(everyJobOfTheWeek))}\n\n${health}`;
 console.log(report);
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report}\n`);
+}
+if (process.env.GITHUB_OUTPUT) {
+  appendFileSync(process.env.GITHUB_OUTPUT, `report<<END_OF_DURATIONS\n${durations}\nEND_OF_DURATIONS\n`);
 }
 process.exitCode = overBudget.length + unbudgeted.length === 0 ? 0 : 1;

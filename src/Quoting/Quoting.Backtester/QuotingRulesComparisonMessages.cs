@@ -17,6 +17,18 @@ public sealed record QuotingRuleRequest(
 {
     public AutoPricingRule ToRule() =>
         new(UnderlyingSymbol, MinimumQuantity, HalfSpreadInTicks, SkewInTicks, MinimumEdgeInTicks, MinimumAbsoluteDelta, MaximumAbsoluteDelta, ClientTier, MaximumInventorySkewInTicks, MaximumVegaSkewInTicks);
+
+    public static QuotingRuleRequest Of(AutoPricingRule rule) => new(
+        rule.HalfSpreadInTicks,
+        rule.SkewInTicks,
+        rule.MinimumQuantity,
+        rule.MinimumEdgeInTicks,
+        rule.MinimumAbsoluteDelta,
+        rule.MaximumAbsoluteDelta,
+        rule.ClientTier,
+        rule.MaximumInventorySkewInTicks,
+        rule.MaximumVegaSkewInTicks,
+        rule.UnderlyingSymbol);
 }
 
 public sealed record QuotingRulesSettingRequest(IReadOnlyList<QuotingRuleRequest?>? Rules)
@@ -48,16 +60,16 @@ public sealed record ComparedQuotingRulesResponse(
     decimal PeakVegaPerVolatilityPoint,
     IReadOnlyDictionary<string, int> RiskRefusals)
 {
-    public static ComparedQuotingRulesResponse Of(QuoteBacktestReport report) => new(
-        report.Trades.Count,
-        report.HitRatio,
-        report.RefusedHits,
-        report.PartialFills,
-        report.EdgeInDollars,
-        [.. report.MarkOutInDollarsByHorizon.OrderBy(horizon => horizon.Key).Select(horizon => new HorizonMarkOutResponse(horizon.Key, horizon.Value))],
-        report.PeakDollarDelta,
-        report.PeakVegaPerVolatilityPoint,
-        report.RiskRefusals.ToDictionary(refusal => refusal.Key.ToString(), refusal => refusal.Value));
+    public static ComparedQuotingRulesResponse Of(ReplayedRules replayed) => new(
+        replayed.Trades,
+        replayed.HitRatio,
+        replayed.RefusedHits,
+        replayed.PartialFills,
+        replayed.EdgeInDollars,
+        [.. replayed.MarkOutInDollarsByHorizon.OrderBy(horizon => horizon.Key).Select(horizon => new HorizonMarkOutResponse(horizon.Key, horizon.Value))],
+        replayed.PeakDollarDelta,
+        replayed.PeakVegaPerVolatilityPoint,
+        replayed.RiskRefusals.ToDictionary(refusal => refusal.Key.ToString(), refusal => refusal.Value));
 }
 
 public sealed record QuotingRulesComparisonResponse(
@@ -74,5 +86,5 @@ public sealed record QuotingRulesComparisonResponse(
         comparison.WithoutATrade,
         comparison.WithoutAMarket,
         comparison.RecordedRequests - comparison.WithoutATrade - comparison.WithoutAMarket,
-        [.. comparison.Reports.Select(ComparedQuotingRulesResponse.Of)]);
+        [.. comparison.Reports.Select(report => ComparedQuotingRulesResponse.Of(ReplayedRules.Of(report)))]);
 }

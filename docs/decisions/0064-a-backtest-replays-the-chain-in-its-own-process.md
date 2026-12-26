@@ -16,5 +16,5 @@
 - The desk marks of the period are not published either: a replay values at the volatility of the market.
 - Only traded requests are replayed: they alone say the side and a price the client accepted. The others are counted. A tighter setting therefore never shows the trades it would have won, only the edge it would have given up.
 - The desk of a replay starts flat, whatever it held then.
-- At most two hours of market are valued for one answer, read ten minutes at a time to bound the memory; several days need a job and a kept report.
+- At most two hours of market are valued for one answer, read ten minutes at a time to bound the memory; several days are studied in the background (decision 0065).
 - The cadence is the one configured for the silo (`Pricing` section), with the same defaults.

@@ -68,3 +68,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0062](0062-desk-analysis-groups-with-tanstack-table.md) | The desk groups its analysis with TanStack Table, not Perspective | Accepted |
 | [0063](0063-perspective-explores-in-an-isolated-frame.md) | Perspective explores freely in an isolated frame | Accepted |
 | [0064](0064-a-backtest-replays-the-chain-in-its-own-process.md) | A backtest replays the chain in its own process, through a port of Pricing | Proposed |
+| [0065](0065-several-days-of-pricing-rules-are-studied-in-the-background.md) | Several days of pricing rules are studied in the background, a day at a time | Proposed |

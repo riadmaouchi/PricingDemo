@@ -18,11 +18,9 @@ public enum ActionAnswerKind
 
 public sealed record ActionAnswer(ActionAnswerKind Kind, ActionProposal? Proposal = null);
 
-public sealed class ProposeAction(IDeskControls desk, IActionProposals proposals, IAgentSwitch agentSwitch, AgentActionRules rules, TimeProvider timeProvider)
+public sealed class ProposeAction(IDeskControls desk, IActionProposals proposals, IAgentSwitch agentSwitch, TraderPolicies policies, AgentActionRules rules, TimeProvider timeProvider)
 {
     public const int MostCharactersOfAReason = 500;
-
-    public AgentPolicy Policy { get; } = new(rules.DeskCeiling, rules.DeskCeiling);
 
     public Task<ActionAnswer> HaltTheDeskAsync(AssistedTrader trader, string why) =>
         DecideAsync(trader, new ProposedAction(DeskAction.HaltDesk, null, null, 0, 0, Shortened(why)));
@@ -60,7 +58,7 @@ public sealed class ProposeAction(IDeskControls desk, IActionProposals proposals
     private async Task<ActionAnswer> DecideAsync(AssistedTrader trader, ProposedAction action)
     {
         var condition = new DeskCondition(await agentSwitch.IsOffAsync(trader.Id), await desk.IsDeskHaltedAsync());
-        var ruling = Policy.RulingOn(action.Action, action.Size, condition);
+        var ruling = (await policies.OfAsync(trader.Id)).RulingOn(action.Action, action.Size, condition);
         if (RefusalOf(ruling) is { } refusal)
         {
             return new ActionAnswer(refusal);

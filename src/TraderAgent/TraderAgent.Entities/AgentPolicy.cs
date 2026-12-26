@@ -21,13 +21,21 @@ public sealed class AgentPolicy(IReadOnlyDictionary<DeskAction, ActionSetting> d
 {
     public IReadOnlyList<DeskAction> OfferedActions => [.. Enum.GetValues<DeskAction>().Where(action => SettingOf(action).Autonomy != ActionAutonomy.Off)];
 
-    public ActionSetting SettingOf(DeskAction action)
+    public IReadOnlyList<DeskAction> OpenedByTheDesk => [.. Enum.GetValues<DeskAction>().Where(action => CeilingOf(action).Autonomy != ActionAutonomy.Off)];
+
+    public ActionSetting CeilingOf(DeskAction action)
     {
         var ceiling = deskCeiling.GetValueOrDefault(action);
-        return traderSettings.GetValueOrDefault(action, ceiling)
-            .Within(ceiling)
-            .Within(ceiling with { Autonomy = action.MostAutonomy() });
+        return ceiling.Within(ceiling with { Autonomy = action.MostAutonomy() });
     }
+
+    public ActionSetting SettingOf(DeskAction action)
+    {
+        var ceiling = CeilingOf(action);
+        return traderSettings.GetValueOrDefault(action, ceiling with { Autonomy = ActionAutonomy.Propose }).Within(ceiling);
+    }
+
+    public bool Allows(DeskAction action, ActionSetting chosen) => chosen.Bound >= 0 && chosen == chosen.Within(CeilingOf(action));
 
     public ActionRuling RulingOn(DeskAction action, decimal size, DeskCondition desk)
     {

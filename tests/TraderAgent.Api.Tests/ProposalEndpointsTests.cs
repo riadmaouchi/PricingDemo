@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using NSubstitute;
 using TraderAgent.Entities;
+using TraderAgent.UseCases;
 
 namespace TraderAgent.Api.Tests;
 
@@ -37,7 +38,9 @@ public sealed class ProposalEndpointsTests
 
         var described = (await client.GetFromJsonAsync<AssistantActionsResponse>(Actions, TestContext.Current.CancellationToken)).ShouldNotBeNull();
 
-        (described.IsSwitchedOff, described.OfferedActions.ShouldHaveSingleItem()).ShouldBe((true, "PullPrice"));
+        described.IsSwitchedOff.ShouldBeTrue();
+        described.OfferedActions.ShouldBe(["PullPrice", "WidenSpread"]);
+        described.Settings.ShouldBe([new ActionSettingResponse("PullPrice", "Propose", 0, "Propose", 0), new ActionSettingResponse("WidenSpread", "Propose", 2, "Bounded", 2)]);
         described.Proposals.ShouldHaveSingleItem().ShouldBe(new ProposalResponse(proposal.Id, "PullPrice", Request, null, "Deribit is silent", "Waiting", false, proposal.ProposedAt, proposal.ExpiresAt));
     }
 
@@ -80,6 +83,40 @@ public sealed class ProposalEndpointsTests
         using var response = await client.PostAsync($"{Actions}/{Guid.NewGuid()}/{decision}", null, TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task The_trader_chooses_what_the_assistant_may_do()
+    {
+        await using var api = new TraderAgentApiFactory(isOn: true);
+        using var client = ClientOf(api);
+
+        using var response = await client.PutAsJsonAsync($"{Actions}/settings", new AssistantSettingsRequest([new("PullPrice", "Off"), new("WidenSpread", "Bounded", 1)]), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var kept = (AgentSettingsRevision)api.Settings.ReceivedCalls().Single(call => call.GetMethodInfo().Name == nameof(IAgentSettings.KeepAsync)).GetArguments()[1]!;
+        kept.Settings.ShouldBe(new Dictionary<DeskAction, ActionSetting> { [DeskAction.PullPrice] = new(ActionAutonomy.Off), [DeskAction.WidenSpread] = new(ActionAutonomy.Bounded, 1) }, ignoreOrder: true);
+    }
+
+    [Theory]
+    [InlineData("""{"settings":[{"action":"WidenSpread","autonomy":"Bounded","bound":3}]}""", "Beyond what the desk allows: WidenSpread.")]
+    [InlineData("""{"settings":[{"action":"PullPrice","autonomy":"Sometimes"}]}""", "Each setting names")]
+    [InlineData("""{"settings":[{"action":"SellEverything","autonomy":"Off"}]}""", "Each setting names")]
+    [InlineData("""{"settings":[{"action":"PullPrice","autonomy":"Off"},{"action":"PullPrice","autonomy":"Propose"}]}""", "Each setting names")]
+    [InlineData("""{"settings":[{"action":"0","autonomy":"0"}]}""", "Each setting names")]
+    [InlineData("""{"settings":[null]}""", "Each setting names")]
+    [InlineData("{}", "Each setting names")]
+    public async Task A_setting_the_desk_does_not_allow_or_understand_is_refused(string body, string why)
+    {
+        await using var api = new TraderAgentApiFactory(isOn: true);
+        using var client = ClientOf(api);
+        using var content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+
+        using var response = await client.PutAsync($"{Actions}/settings", content, TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain(why);
+        await api.Settings.DidNotReceive().KeepAsync(Arg.Any<string>(), Arg.Any<AgentSettingsRevision>());
     }
 
     [Fact]

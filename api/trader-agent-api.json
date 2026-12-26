@@ -251,6 +251,65 @@
         ]
       }
     },
+    "/v1/assistant/actions/settings": {
+      "put": {
+        "tags": [
+          "Actions of the desk assistant"
+        ],
+        "summary": "Choose what the assistant may do for the signed-in trader, never beyond what the desk allows; an action left out goes back to being proposed.",
+        "operationId": "chooseAssistantSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantSettingsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "trader-agent.ask"
+            ]
+          }
+        ]
+      }
+    },
     "/v1/assistant/actions/{proposalId}/approval": {
       "post": {
         "tags": [
@@ -374,6 +433,73 @@
   },
   "components": {
     "schemas": {
+      "ActionSettingRequest": {
+        "required": [
+          "action",
+          "autonomy"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "autonomy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bound": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double",
+            "default": 0
+          }
+        }
+      },
+      "ActionSettingResponse": {
+        "required": [
+          "action",
+          "autonomy",
+          "bound",
+          "mostAutonomy",
+          "mostBound"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "autonomy": {
+            "type": "string"
+          },
+          "bound": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "mostAutonomy": {
+            "type": "string"
+          },
+          "mostBound": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "AnswerEventResponse": {
         "type": "object",
         "properties": {
@@ -410,6 +536,7 @@
         "required": [
           "isSwitchedOff",
           "offeredActions",
+          "settings",
           "proposals"
         ],
         "type": "object",
@@ -423,10 +550,33 @@
               "type": "string"
             }
           },
+          "settings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionSettingResponse"
+            }
+          },
           "proposals": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProposalResponse"
+            }
+          }
+        }
+      },
+      "AssistantSettingsRequest": {
+        "required": [
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "settings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ActionSettingRequest"
             }
           }
         }

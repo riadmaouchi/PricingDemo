@@ -50,10 +50,12 @@ public sealed class TraderAgentCompositionTests
         using var untouched = HostWith();
         using var opened = HostWith(("Actions:PullPrice:Autonomy", "Auto"), ("Actions:WidenSpread:Autonomy", "Bounded"), ("Actions:WidenSpread:Bound", "2"));
 
-        untouched.Services.GetRequiredService<ProposeAction>().Policy.OfferedActions.ShouldBeEmpty();
-        var policy = opened.Services.GetRequiredService<ProposeAction>().Policy;
+        untouched.Services.GetRequiredService<AgentActionRules>().DeskCeiling.Values.ShouldAllBe(setting => setting.Autonomy == ActionAutonomy.Off);
+        var ceiling = opened.Services.GetRequiredService<AgentActionRules>().DeskCeiling;
+        var policy = new AgentPolicy(ceiling, ceiling);
         policy.OfferedActions.ShouldBe([DeskAction.PullPrice, DeskAction.WidenSpread]);
-        policy.SettingOf(DeskAction.WidenSpread).ShouldBe(new ActionSetting(ActionAutonomy.Bounded, 2));
+        policy.CeilingOf(DeskAction.WidenSpread).ShouldBe(new ActionSetting(ActionAutonomy.Bounded, 2));
+        opened.Services.GetRequiredService<ProposeAction>().ShouldNotBeNull();
         opened.Services.GetRequiredService<DecideProposal>().ShouldNotBeNull();
     }
 

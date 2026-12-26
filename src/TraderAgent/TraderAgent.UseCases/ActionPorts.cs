@@ -31,4 +31,13 @@ public interface IAgentSwitch
     Task SwitchAsync(string trader, bool isOff);
 }
 
+public sealed record AgentSettingsRevision(DateTimeOffset ChosenAt, string ChosenBy, IReadOnlyDictionary<DeskAction, ActionSetting> Settings);
+
+public interface IAgentSettings
+{
+    Task<AgentSettingsRevision?> ReadAsync(string trader);
+
+    Task KeepAsync(string trader, AgentSettingsRevision revision);
+}
+
 public sealed record AgentActionRules(IReadOnlyDictionary<DeskAction, ActionSetting> DeskCeiling, TimeSpan ApprovalTimeout, int MostActionsPerMinute, TimeSpan PauseBetweenActionsOnARequest);

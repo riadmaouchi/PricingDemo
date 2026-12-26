@@ -18,6 +18,7 @@ public sealed partial class ClaudeDeskAssistant(
     IChatClient model,
     IReadOnlyList<AIFunction> readings,
     ProposeAction proposing,
+    TraderPolicies policies,
     TraderAgentOptions options,
     TraderAgentMetrics metrics,
     TimeProvider timeProvider,
@@ -26,7 +27,8 @@ public sealed partial class ClaudeDeskAssistant(
     public async IAsyncEnumerable<AnswerStep> AnswerAsync(AssistantTurn turn, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using var actions = new AssistantActions(proposing, turn.Trader);
-        IReadOnlyList<AIFunction> proposals = [.. DeskReadingFunctions.Over(actions).Where(action => AssistantActions.IsOffered(action.Name, proposing.Policy))];
+        var policy = await policies.OfAsync(turn.Trader.Id);
+        IReadOnlyList<AIFunction> proposals = [.. DeskReadingFunctions.Over(actions).Where(action => AssistantActions.IsOffered(action.Name, policy))];
         IReadOnlyList<AIFunction> tools = [.. readings, .. proposals];
         var instructions = AssistantInstructions.For(proposals.Count > 0);
         var agentRevision = RevisionOf(options.Model, instructions, tools);

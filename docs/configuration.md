@@ -212,7 +212,7 @@ The assistant of [decision 0033](decisions/0033-one-trader-agent-per-trader-in-o
 | `TraderAgent:DailyTokensPerTrader` | `500000` | Tokens a trader spends in one UTC day, cached ones included; read before each model call, so the last call may pass it |
 | `TraderAgent:MostModelCallsPerQuestion` | `12` | Model calls one question may take |
 | `TraderAgent:LongestAnswer` | `00:03:00` | An answer is stopped after this time |
-| `TraderAgent:Actions:<action>:Autonomy` | `Off` | What the assistant may do at most with `PullPrice`, `ResumePrice`, `WidenSpread`, `NarrowSpread`, `ShiftVolatility` or `HaltDesk`: `Off`, `Propose` (the trader approves each one), `Bounded` (alone up to the bound, proposed beyond) or `Auto`; an action has a ceiling of its own that no setting raises. Chart value `traderAgent.actions` |
+| `TraderAgent:Actions:<action>:Autonomy` | `Off` | What the assistant may do at most with `PullPrice`, `ResumePrice`, `WidenSpread`, `NarrowSpread`, `ShiftVolatility` or `HaltDesk`: `Off`, `Propose` (the trader approves each one), `Bounded` (alone up to the bound, proposed beyond) or `Auto`; an action has a ceiling of its own that no setting raises. This is the most a trader may choose (`PUT /v1/assistant/actions/settings`): until a trader chooses, an action the desk opened is only proposed. Chart value `traderAgent.actions` |
 | `TraderAgent:Actions:<action>:Bound` | `0` | Largest change made alone under `Bounded`: ticks of half spread, or volatility points |
 | `TraderAgent:ApprovalTimeout` | `00:00:30` | A proposal the trader has not decided on by then expires |
 | `TraderAgent:MostActionsPerMinute` | `10` | Actions proposed or run for one trader in a minute; withdrawing a price and halting the desk never wait |

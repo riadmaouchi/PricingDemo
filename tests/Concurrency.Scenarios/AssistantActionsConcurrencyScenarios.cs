@@ -11,7 +11,7 @@ public static class AssistantActionsConcurrencyScenarios
     private static readonly AssistedTrader Ada = new("ada", "Ada");
     private static readonly Guid Request = Guid.Parse("0199a000-0000-7000-8000-000000000007");
 
-    private sealed class Desk : IDeskControls, IActionProposals, IAgentSwitch
+    private sealed class Desk : IDeskControls, IActionProposals, IAgentSwitch, IAgentSettings
     {
         private readonly object gate = new();
         private readonly List<ActionProposal> kept = [];
@@ -88,10 +88,16 @@ public static class AssistantActionsConcurrencyScenarios
         public Task<bool> IsOffAsync(string trader) => Task.FromResult(false);
 
         public Task SwitchAsync(string trader, bool isOff) => Task.CompletedTask;
+
+        public Task<AgentSettingsRevision?> ReadAsync(string trader) => Task.FromResult<AgentSettingsRevision?>(null);
+
+        public Task KeepAsync(string trader, AgentSettingsRevision revision) => Task.CompletedTask;
     }
 
-    private static ProposeAction ProposingOn(Desk desk, TimeProvider time) =>
-        new(desk, desk, desk, new AgentActionRules(Enum.GetValues<DeskAction>().ToDictionary(action => action, _ => new ActionSetting(ActionAutonomy.Propose)), TimeSpan.FromSeconds(30), 10, TimeSpan.FromSeconds(10)), time);
+    private static readonly AgentActionRules Rules =
+        new(Enum.GetValues<DeskAction>().ToDictionary(action => action, _ => new ActionSetting(ActionAutonomy.Propose)), TimeSpan.FromSeconds(30), 10, TimeSpan.FromSeconds(10));
+
+    private static ProposeAction ProposingOn(Desk desk, TimeProvider time) => new(desk, desk, desk, new TraderPolicies(desk, Rules, time), Rules, time);
 
     public static async Task ActionsAskedAtOnceOnOneRequestKeepOneProposal()
     {
@@ -111,7 +117,7 @@ public static class AssistantActionsConcurrencyScenarios
         var time = new FakeTimeProvider();
         var proposing = ProposingOn(desk, time);
         var proposal = (await proposing.PullAsync(Ada, Request, "")).Proposal!;
-        DecideProposal Replica() => new(desk, desk, desk, proposing, time);
+        DecideProposal Replica() => new(desk, desk, desk, new TraderPolicies(desk, Rules, time), time);
 
         IEnumerable<Task> decisions =
         [

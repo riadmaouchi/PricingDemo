@@ -121,6 +121,14 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Quoting:MaximumNetVegaPerVolatilityPoint` | `250000` | Largest net vega of the whole desk, in dollars per volatility point (`NetVegaTooLarge`) |
 | `Quoting:SettledStreamRetention` | `00:05:00` | How long a settled request stays visible |
 
+### Market archive (`MarketHistory.Recorder --archive-market-days`)
+
+| Setting | Default | Effect |
+|---|---|---|
+| `MarketHistory:Archive:Directory` | none | Directory the finished days are written into, a volume of the chart (`marketArchive.storage`) |
+| `MarketHistory:Archive:BlobContainer` | none | Address of the Azure Blob container written instead, `https://<account>.blob.core.windows.net/<container>` (chart: `marketArchive.blobContainer`); the identity of the job (`marketArchive.azureClientId`) needs the role *Storage Blob Data Contributor* on it and a federated credential for the service account `market-history-recorder-archive`. A directory and a container are never both set |
+| `MarketHistory:Archive:DaysToCatchUp` | `7` | Finished days looked at each night; a day already archived is not written again |
+
 ### Backtester (`Quoting.Backtester`)
 
 | Key | Default | Effect |

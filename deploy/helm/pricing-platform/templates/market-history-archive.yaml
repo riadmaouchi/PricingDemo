@@ -1,6 +1,19 @@
 {{- if and .Values.marketArchive.enabled (include "pricing-platform.serviceEnabled" .Values.services.marketHistoryRecorder) }}
 {{- $service := .Values.services.marketHistoryRecorder }}
+{{- $blobContainer := .Values.marketArchive.blobContainer }}
 ---
+{{- if $blobContainer }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $service.name }}-archive
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+  annotations:
+    azure.workload.identity/client-id: {{ required "marketArchive.azureClientId names the identity that writes marketArchive.blobContainer" .Values.marketArchive.azureClientId | quote }}
+automountServiceAccountToken: false
+{{- else }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -16,6 +29,7 @@ spec:
   resources:
     requests:
       storage: {{ .Values.marketArchive.storage }}
+{{- end }}
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -40,8 +54,14 @@ spec:
           labels:
             app.kubernetes.io/name: {{ $service.name }}-archive
             app.kubernetes.io/part-of: pricing-platform
+            {{- if $blobContainer }}
+            azure.workload.identity/use: "true"
+            {{- end }}
         spec:
           restartPolicy: Never
+          {{- if $blobContainer }}
+          serviceAccountName: {{ $service.name }}-archive
+          {{- end }}
           automountServiceAccountToken: false
           securityContext:
             {{- toYaml .Values.podSecurityContext | nindent 12 }}
@@ -59,22 +79,31 @@ spec:
                     secretKeyRef:
                       name: {{ include "pricing-platform.databaseSecretName" (dict "root" . "secretKey" $service.databaseSecret "database" $service.database "purpose" "runtime") }}
                       key: connection-string
+                {{- if $blobContainer }}
+                - name: MarketHistory__Archive__BlobContainer
+                  value: {{ $blobContainer | quote }}
+                {{- else }}
                 - name: MarketHistory__Archive__Directory
                   value: /archive
+                {{- end }}
                 - name: MarketHistory__Archive__DaysToCatchUp
                   value: {{ .Values.marketArchive.daysToCatchUp | quote }}
                 {{- include "pricing-platform.messagingEnvironment" (dict "root" . "client" $service.name) | nindent 16 }}
               volumeMounts:
+                {{- if not $blobContainer }}
                 - name: archive
                   mountPath: /archive
+                {{- end }}
                 - name: tmp
                   mountPath: /tmp
               resources:
                 {{- include "pricing-platform.containerResources" (dict "resources" .Values.marketArchive.resources "root" .) | nindent 16 }}
           volumes:
+            {{- if not $blobContainer }}
             - name: archive
               persistentVolumeClaim:
                 claimName: {{ $service.name }}-archive
+            {{- end }}
             - name: tmp
               emptyDir: {}
 {{- end }}

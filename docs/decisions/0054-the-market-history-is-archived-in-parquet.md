@@ -15,7 +15,8 @@
 
 **Consequences.**
 - The job comes first with a volume of its own (`marketArchive`, off by default, `FileSystemMarketArchive` writing to `/archive`): it catches up the last 7 finished days every night, far inside the 400 days the history keeps. The bucket replaces the volume behind `IMarketArchive` without changing the job.
+- **The bucket is an Azure Blob container** (`BlobMarketArchive`, `marketArchive.blobContainer`), since the shared environments run on Azure, written with the identity of the job (`marketArchive.azureClientId`, workload identity, no key anywhere). A day is written to a temporary file first and uploaded whole: writing straight into the blob would commit half a day when the export is interrupted. The volume stays for a cluster without Azure; an S3 bucket would be one more implementation of the port, written when an environment needs it.
 - The traded seconds of the venues are archived beside the ticks and the samples (`kind=traded-volume`, decision 0055); the job exports every kind the archive knows, so a new kind is never left out.
-- One more job, a bucket per environment (MinIO or the workstation object store locally), credentials from External Secrets, network policies, helm-unittest cases.
+- One more job, a bucket per shared environment, network policies, helm-unittest cases.
 - The export runs before the retention drops a day: its schedule and the retention are read together, and the export of a day is checked before the day may be dropped.
 - Fixtures add binary files to the repository; a recorded day is kept small (one underlying, a few hours) and reviewed like any test data.

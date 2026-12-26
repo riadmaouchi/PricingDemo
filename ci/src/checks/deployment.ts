@@ -2,6 +2,7 @@ import { type Container, dag, ReturnType } from "@dagger.io/dagger";
 import { chartWithDependencies } from "./charts.js";
 import { helmfileImage, helmImage, trivyImage } from "./checkTools.js";
 import { nodeImage } from "./imageVersions.js";
+import { chartKubernetesVersion, fetchedSchemas, schemaLocations, schemasPath } from "./kubernetesSchemas.js";
 import type { Pipeline } from "./pipeline.js";
 import { engWithDependencies } from "./pipelineTools.js";
 import { scannedWithFindings } from "./scanners.js";
@@ -9,7 +10,6 @@ import { scannedWithFindings } from "./scanners.js";
 const kubeconformImage = "ghcr.io/yannh/kubeconform:v0.8.0";
 const prometheusImage = "prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c";
 const managedDatabaseImage = "postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5";
-const customResourceSchemas = "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json";
 const helmUnitTestImage = "helmunittest/helm-unittest:4.3.2-1.3.0";
 const neverReleasedVersion = "99.0.0";
 
@@ -25,8 +25,9 @@ export function helmLint(pipeline: Pipeline): Promise<string> {
   return dag
     .container()
     .from(kubeconformImage)
+    .withMountedDirectory(schemasPath, fetchedSchemas())
     .withDirectory("/rendered", rendered)
-    .withExec(["/kubeconform", "-strict", "-summary", "-ignore-missing-schemas", "-kubernetes-version", "1.34.0", "/rendered"])
+    .withExec(["/kubeconform", "-strict", "-summary", "-ignore-missing-schemas", "-kubernetes-version", chartKubernetesVersion, ...schemaLocations, "/rendered"])
     .stdout();
 }
 
@@ -43,6 +44,8 @@ export function deploymentChecks(pipeline: Pipeline): Promise<string> {
     .withEnvVariable("HELMFILE_CACHE_HOME", "/var/cache/deployment-checks/helmfile")
     .withDirectory("/workspace/deploy", pipeline.source.directory("deploy"))
     .withDirectory("/workspace/eng", engWithDependencies(pipeline))
+    .withMountedDirectory(schemasPath, fetchedSchemas())
+    .withEnvVariable("KUBERNETES_SCHEMAS", schemasPath)
     .withWorkdir("/workspace")
     .withExec(["node", "eng/verifyDeploymentCommand.ts"])
     .stdout();
@@ -97,8 +100,9 @@ export async function azureChartChecks(pipeline: Pipeline, name: string, values:
   const schemas = dag
     .container()
     .from(kubeconformImage)
+    .withMountedDirectory(schemasPath, fetchedSchemas())
     .withDirectory("/rendered", rendered)
-    .withExec(["/kubeconform", "-strict", "-summary", "-ignore-missing-schemas", "-schema-location", "default", "-schema-location", customResourceSchemas, "/rendered"])
+    .withExec(["/kubeconform", "-strict", "-summary", "-ignore-missing-schemas", "-kubernetes-version", chartKubernetesVersion, ...schemaLocations, "/rendered"])
     .stdout();
   const unitTests = dag
     .container()

@@ -266,3 +266,11 @@ export function deploymentProblems(resources: readonly Manifest[], releases: rea
   }
   return findings.problems;
 }
+
+const publishedCustomResourceSchemas = "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main";
+
+export function schemaLocationsIn(directory: string | undefined): string[] {
+  const kubernetes = directory ? `${directory}/kubernetes/{{.NormalizedKubernetesVersion}}-standalone{{.StrictSuffix}}/{{.ResourceKind}}{{.KindSuffix}}.json` : "default";
+  const customResources = directory ? `${directory}/custom-resources` : publishedCustomResourceSchemas;
+  return ["-schema-location", kubernetes, "-schema-location", `${customResources}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json`];
+}

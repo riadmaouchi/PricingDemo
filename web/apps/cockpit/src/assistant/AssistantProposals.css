@@ -1,0 +1,65 @@
+.assistant-proposals {
+  flex: none;
+  max-height: 50%;
+  padding: 0.5rem 0.75rem;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+}
+
+.assistant-proposals header {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.assistant-proposals h3 {
+  margin: 0;
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+
+.assistant-proposals ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assistant-proposals p {
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.assistant-proposals-waiting li {
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.assistant-proposal-request,
+.assistant-proposal-time,
+.assistant-proposals-settled {
+  color: var(--text-muted);
+  font-size: var(--type-2xs);
+}
+
+.assistant-proposal-decision {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.assistant-proposal-time {
+  margin-left: auto;
+  font-family: var(--font-numeric);
+}
+
+.assistant-proposals-settled li {
+  margin-top: 0.25rem;
+}
+
+.assistant-proposals-failure {
+  color: var(--negative);
+}

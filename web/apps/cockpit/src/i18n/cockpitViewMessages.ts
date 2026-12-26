@@ -84,6 +84,57 @@ const cockpitViewMessageTree = {
       Rejected: { fr: "Refusée", en: "Rejected" },
     },
   },
+  quotingRulesComparison: {
+    title: { fr: "Comparer des règles de prix", en: "Compare pricing rules" },
+    hint: {
+      fr: "Rejoue les demandes traitées de la période avec les règles en place, puis avec un demi-spread changé. Rien n'est envoyé à un client.",
+      en: "Replays the traded requests of the period with the rules in force, then with another half spread. Nothing is sent to a client.",
+    },
+    duration: { fr: "Durée (heures)", en: "Duration (hours)" },
+    change: { fr: "{{index}}e écart de demi-spread (ticks)", en: "Half spread change {{index}} (ticks)" },
+    report: { fr: "Règles comparées", en: "Compared rules" },
+    inForce: { fr: "Règles en place", en: "Rules in force" },
+    spreadChange: { fr: "{{change}} tick(s)", en: "{{change}} tick(s)" },
+    counted: {
+      fr: "{{recorded}} demandes enregistrées, {{replayed}} rejouées ; {{untraded}} sans trade, {{unquoted}} sans marché enregistré",
+      en: "{{recorded}} recorded requests, {{replayed}} replayed; {{untraded}} without a trade, {{unquoted}} without a recorded market",
+    },
+    nothingToReplay: { fr: "Aucune demande à rejouer", en: "No request to replay" },
+    limits: {
+      fr: "Une demande sans trade ne dit aucun prix : un spread plus serré ne montre donc pas les trades qu'il aurait gagnés. Le desk rejoué part sans position, avec les paramètres de pricing d'aujourd'hui.",
+      en: "A request without a trade says no price, so a tighter spread does not show the trades it would have won. The replayed desk starts flat, with today's pricing parameters.",
+    },
+    columns: {
+      setting: { fr: "Demi-spread", en: "Half spread" },
+      trades: { fr: "Trades", en: "Trades" },
+      hitRatio: { fr: "Taux de réussite", en: "Hit ratio" },
+      edge: { fr: "Marge ($)", en: "Edge ($)" },
+      markOut: { fr: "Mark-out à 60 s ($)", en: "Mark-out at 60 s ($)" },
+      refused: { fr: "Refusés (limites)", en: "Refused (limits)" },
+      partial: { fr: "Partiels", en: "Partial fills" },
+      peakDelta: { fr: "Delta maximal ($)", en: "Peak delta ($)" },
+    },
+    problems: {
+      duration: { fr: "Indiquez une durée de 1 à 24 heures", en: "Give a duration of 1 to 24 hours" },
+      start: { fr: "Indiquez une date de début", en: "Give a start date" },
+      notOver: { fr: "La période doit être finie depuis une minute", en: "The period must be over since a minute" },
+      spreadChange: {
+        fr: "Un écart est un nombre entier de ticks qui laisse au moins un tick à chaque demi-spread",
+        en: "A change is a whole number of ticks that leaves every half spread at one tick or more",
+      },
+    },
+    failures: {
+      historyUnavailable: {
+        fr: "L'historique des demandes ou du marché ne répond pas",
+        en: "The history of the requests or of the market does not answer",
+      },
+      refused: {
+        fr: "Trop de marché à rejouer en une fois : raccourcissez la période",
+        en: "Too much market to replay at once: shorten the period",
+      },
+      failed: { fr: "La comparaison a échoué", en: "The comparison failed" },
+    },
+  },
   hedgeComparison: {
     title: { fr: "Comparer des couvertures", en: "Compare hedges" },
     hint: {

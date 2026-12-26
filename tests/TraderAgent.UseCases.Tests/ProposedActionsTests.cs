@@ -108,6 +108,17 @@ public sealed class ProposedActionsTests
     }
 
     [Fact]
+    public async Task An_approval_arriving_while_the_first_one_runs_does_not_run_the_action_again()
+    {
+        var proposal = await ProposedPullAsync();
+        await desk.KeepAsync(proposal.ApprovedBy("sub-alice", 12, time.GetUtcNow()));
+
+        (await Deciding().ApproveAsync(Alice, proposal.Id))!.Kind.ShouldBe(ActionAnswerKind.NotPossibleNow);
+
+        desk.Ran.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task An_approval_another_replica_overtook_runs_nothing()
     {
         var proposal = await ProposedPullAsync();

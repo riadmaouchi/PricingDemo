@@ -16,7 +16,7 @@ public sealed class AssistantActions(ProposeAction proposing, AssistedTrader tra
     private const string RequestIdentifier = "Identifier of the request, as describe_requests gives it.";
     private const string Reason = "Why, in one or two sentences with the figures that support it: the trader reads it before deciding.";
 
-    private readonly SemaphoreSlim oneActionAtATime = new(1, 1);
+    private readonly ActionsOfATurn actions = new();
 
     public static bool IsOffered(string name, AgentPolicy policy) => name switch
     {
@@ -58,20 +58,9 @@ public sealed class AssistantActions(ProposeAction proposing, AssistedTrader tra
     [Description("Propose to halt the whole desk: every open price is withdrawn and new requests are refused until a trader resumes it. Only for a failure that makes prices unsafe.")]
     public Task<string> HaltTheDeskAsync([Description(Reason)] string why) => AnswerAsync(() => proposing.HaltTheDeskAsync(trader, why));
 
-    public void Dispose() => oneActionAtATime.Dispose();
+    public void Dispose() => actions.Dispose();
 
-    private async Task<string> AnswerAsync(Func<Task<ActionAnswer>> propose)
-    {
-        await oneActionAtATime.WaitAsync();
-        try
-        {
-            return ToldToTheModel((await propose()).Kind);
-        }
-        finally
-        {
-            oneActionAtATime.Release();
-        }
-    }
+    private async Task<string> AnswerAsync(Func<Task<ActionAnswer>> propose) => ToldToTheModel((await actions.TakeInTurnAsync(propose)).Kind);
 
     private static string ToldToTheModel(ActionAnswerKind kind) => kind switch
     {

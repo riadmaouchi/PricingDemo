@@ -24,7 +24,7 @@ public sealed class DecideProposal(IDeskControls desk, IActionProposals proposal
         }
 
         var decided = held.ApprovedBy(trader.Id, await CurrentVersionAsync(held.Proposed), timeProvider.GetUtcNow());
-        return decided.Status == ProposalStatus.Approved && await proposals.ReplaceAsync(held, decided)
+        return decided != held && decided.Status == ProposalStatus.Approved && await proposals.ReplaceAsync(held, decided)
             ? AnswerOf(await proposals.RunOnTheDeskAsync(desk, decided, trader.AsAuthor))
             : AnswerOf(await SettledAsync(held, decided));
     }

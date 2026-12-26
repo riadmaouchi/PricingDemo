@@ -51,4 +51,12 @@ public sealed class ConcurrencyScenariosTests
     [Fact]
     public void A_failed_delivery_is_reported_and_the_next_value_of_the_key_still_arrives_under_every_explored_interleaving() =>
         SystematicConcurrencyTesting.ExploreInterleavings(LatestValuePerKeyConcurrencyScenarios.AFailedDeliveryIsReportedAndTheNextValueOfTheKeyStillArrives);
+
+    [Fact]
+    public void Actions_the_model_asks_for_at_once_respect_the_pause_of_a_request_under_every_explored_interleaving() =>
+        SystematicConcurrencyTesting.ExploreInterleavings(AssistantActionsConcurrencyScenarios.ActionsAskedAtOnceOnOneRequestKeepOneProposal);
+
+    [Fact]
+    public void A_proposal_decided_by_several_replicas_at_once_runs_once_at_most_under_every_explored_interleaving() =>
+        SystematicConcurrencyTesting.ExploreInterleavings(AssistantActionsConcurrencyScenarios.ReplicasDecidingAtOnceRunAProposalOnceAtMost);
 }

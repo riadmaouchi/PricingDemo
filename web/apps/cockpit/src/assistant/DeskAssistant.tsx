@@ -92,7 +92,7 @@ export function DeskAssistant() {
           </ol>
         )}
       </div>
-      {offersActions && <AssistantProposals actions={actions} />}
+      {actions.settings.length > 0 && <AssistantProposals actions={actions} />}
       <form
         className="assistant-ask"
         onSubmit={(event) => {

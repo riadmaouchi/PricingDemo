@@ -1,5 +1,6 @@
 import { readFromGateway, replaceOnGateway, submitToGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { SentSetting } from "./chosenSettings";
 import { type AssistantActionsRead, nextReadIn } from "./proposalDecisions";
 import { assistantPath } from "./useAssistantStatus";
 
@@ -26,15 +27,23 @@ export function useAssistantActions(isAnswering: boolean) {
     mutationFn: (isSwitchedOff: boolean) => replaceOnGateway(`${actionsPath}/switch`, { isSwitchedOff }),
     onSettled: readAgain,
   });
+  const choosing = useMutation({
+    mutationFn: (settings: SentSetting[]) => replaceOnGateway(`${actionsPath}/settings`, { settings }),
+    onSettled: readAgain,
+  });
 
   return {
     offered: read.data?.offeredActions ?? [],
     isSwitchedOff: read.data?.isSwitchedOff ?? false,
+    settings: read.data?.settings ?? [],
     proposals: read.data?.proposals ?? [],
     isDeciding: decision.isPending,
     hasFailed: decision.isError || switching.isError,
     approve: (id: string) => decision.mutate({ id, decided: "approval" }),
     reject: (id: string) => decision.mutate({ id, decided: "rejection" }),
+    isChoosing: choosing.isPending,
+    hasRefusedSettings: choosing.isError,
+    choose: (settings: SentSetting[], onChosen: () => void) => choosing.mutate(settings, { onSuccess: onChosen }),
     switchActions: (isSwitchedOff: boolean) => switching.mutate(isSwitchedOff),
   };
 }

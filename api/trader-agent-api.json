@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Trader agent API",
-    "description": "The desk assistant of a trader: it reads the desk to answer a question, and changes nothing.",
+    "description": "The desk assistant of a trader: it reads the desk to answer a question and proposes actions the trader approves or rejects.",
     "contact": {
       "name": "Pricing platform team"
     },
@@ -155,6 +155,221 @@
           }
         ]
       }
+    },
+    "/v1/assistant/actions": {
+      "get": {
+        "tags": [
+          "Actions of the desk assistant"
+        ],
+        "summary": "Tell which actions the assistant may propose, whether the trader switched them off, and its latest proposals, newest first.",
+        "operationId": "describeAssistantActions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantActionsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "trader-agent.ask"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/assistant/actions/switch": {
+      "put": {
+        "tags": [
+          "Actions of the desk assistant"
+        ],
+        "summary": "Switch every action of the assistant off at once for the signed-in trader, or on again; it still answers questions.",
+        "operationId": "switchAssistantActions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantSwitchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "trader-agent.ask"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/assistant/actions/{proposalId}/approval": {
+      "post": {
+        "tags": [
+          "Actions of the desk assistant"
+        ],
+        "summary": "Approve a proposal: it runs once, unless it expired or the request changed since it was proposed.",
+        "operationId": "approveAssistantProposal",
+        "parameters": [
+          {
+            "name": "proposalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "trader-agent.ask"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/assistant/actions/{proposalId}/rejection": {
+      "post": {
+        "tags": [
+          "Actions of the desk assistant"
+        ],
+        "summary": "Reject a proposal: it never runs.",
+        "operationId": "rejectAssistantProposal",
+        "parameters": [
+          {
+            "name": "proposalId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "trader-agent.ask"
+            ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -191,6 +406,31 @@
           }
         }
       },
+      "AssistantActionsResponse": {
+        "required": [
+          "isSwitchedOff",
+          "offeredActions",
+          "proposals"
+        ],
+        "type": "object",
+        "properties": {
+          "isSwitchedOff": {
+            "type": "boolean"
+          },
+          "offeredActions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "proposals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProposalResponse"
+            }
+          }
+        }
+      },
       "AssistantStatusResponse": {
         "required": [
           "isOn",
@@ -217,6 +457,39 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "AssistantSwitchRequest": {
+        "required": [
+          "isSwitchedOff"
+        ],
+        "type": "object",
+        "properties": {
+          "isSwitchedOff": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DecisionResponse": {
+        "required": [
+          "outcome",
+          "proposal"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string"
+          },
+          "proposal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProposalResponse"
+              }
+            ]
           }
         }
       },
@@ -305,6 +578,62 @@
           }
         }
       },
+      "ProposalResponse": {
+        "required": [
+          "id",
+          "action",
+          "requestId",
+          "value",
+          "why",
+          "status",
+          "ranAlone",
+          "proposedAt",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "why": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "ranAlone": {
+            "type": "boolean"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "QuestionRequest": {
         "required": [
           "text"
@@ -328,14 +657,14 @@
           "clientCredentials": {
             "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
             "scopes": {
-              "trader-agent.ask": "Ask the desk assistant a question as the signed-in trader; it reads the desk and changes nothing."
+              "trader-agent.ask": "Ask the desk assistant a question as the signed-in trader; and decide on the actions it proposes."
             }
           },
           "authorizationCode": {
             "authorizationUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/auth",
             "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
             "scopes": {
-              "trader-agent.ask": "Ask the desk assistant a question as the signed-in trader; it reads the desk and changes nothing."
+              "trader-agent.ask": "Ask the desk assistant a question as the signed-in trader; and decide on the actions it proposes."
             }
           }
         }
@@ -343,6 +672,9 @@
     }
   },
   "tags": [
+    {
+      "name": "Actions of the desk assistant"
+    },
     {
       "name": "Desk assistant"
     }

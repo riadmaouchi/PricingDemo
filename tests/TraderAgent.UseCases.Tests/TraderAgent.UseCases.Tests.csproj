@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="..\..\src\TraderAgent\TraderAgent.Entities\TraderAgent.Entities.csproj" />
     <ProjectReference Include="..\..\src\TraderAgent\TraderAgent.UseCases\TraderAgent.UseCases.csproj" />
   </ItemGroup>
   <ItemGroup>

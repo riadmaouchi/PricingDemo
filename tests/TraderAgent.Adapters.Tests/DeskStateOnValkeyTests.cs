@@ -49,6 +49,20 @@ public sealed class DeskStateOnValkeyTests
     }
 
     [Fact]
+    public async Task The_assistant_is_switched_off_for_one_trader_until_switched_on_again()
+    {
+        var agentSwitch = new ValkeyAgentSwitch(valkey);
+        database.KeyExistsAsync((RedisKey)"desk:agent:switched-off:ada", Arg.Any<CommandFlags>()).Returns(true);
+
+        (await agentSwitch.IsOffAsync("ada")).ShouldBeTrue();
+        (await agentSwitch.IsOffAsync("grace")).ShouldBeFalse();
+        await agentSwitch.SwitchAsync("ada", isOff: true);
+        ((RedisKey)SingleCallOf(nameof(IDatabase.StringSetAsync))[0]!).ToString().ShouldBe("desk:agent:switched-off:ada");
+        await agentSwitch.SwitchAsync("ada", isOff: false);
+        await database.Received(1).KeyDeleteAsync((RedisKey)"desk:agent:switched-off:ada", Arg.Any<CommandFlags>());
+    }
+
+    [Fact]
     public async Task One_replica_answers_a_trader_at_a_time_and_frees_only_its_own_answer()
     {
         var answers = new ValkeyAnswersInProgress(valkey);

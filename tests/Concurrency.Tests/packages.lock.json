@@ -970,7 +970,8 @@
           "MarketData.UseCases": "[1.0.0, )",
           "Messaging": "[1.0.0, )",
           "Microsoft.Coyote": "[1.7.11, )",
-          "Microsoft.Extensions.TimeProvider.Testing": "[11.1.0, )"
+          "Microsoft.Extensions.TimeProvider.Testing": "[11.1.0, )",
+          "TraderAgent.UseCases": "[1.0.0, )"
         }
       },
       "gateway": {
@@ -1047,6 +1048,15 @@
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.Http": "[1.21.0, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )"
+        }
+      },
+      "traderagent.entities": {
+        "type": "Project"
+      },
+      "traderagent.usecases": {
+        "type": "Project",
+        "dependencies": {
+          "TraderAgent.Entities": "[1.0.0, )"
         }
       },
       "Aspire.StackExchange.Redis": {

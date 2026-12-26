@@ -15,18 +15,18 @@ public sealed class AnswerTrader(
 
     public Task<long> TokensSpentTodayAsync(string trader) => ledger.SpentAsync(trader, Today());
 
-    public async IAsyncEnumerable<AnswerStep> AskAsync(string trader, TraderQuestion question, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<AnswerStep> AskAsync(AssistedTrader trader, TraderQuestion question, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var day = Today();
-        var budget = new QuestionBudget(trader, day, limits, ledger);
-        await using var answer = await answersInProgress.TryStartAsync(trader, limits.LongestAnswer + GraceToKeepTheAnswer);
+        var budget = new QuestionBudget(trader.Id, day, limits, ledger);
+        await using var answer = await answersInProgress.TryStartAsync(trader.Id, limits.LongestAnswer + GraceToKeepTheAnswer);
         if (answer is null)
         {
             yield return new AnswerEnded(AnswerEnding.AlreadyAnswering, await budget.SpentTodayAsync());
             yield break;
         }
 
-        var turn = new AssistantTurn(trader, question, await conversations.ReadAsync(trader, day), budget);
+        var turn = new AssistantTurn(trader, question, await conversations.ReadAsync(trader.Id, day), budget);
         var finished = new AssistantFinished(AnswerEnding.CutShort, null);
         await foreach (var step in WithinTheLongestAnswerAsync(turn, cancellationToken))
         {
@@ -42,7 +42,7 @@ public sealed class AnswerTrader(
 
         if (finished is { Ending: AnswerEnding.Answered, Conversation: { } conversation })
         {
-            await conversations.KeepAsync(trader, day, conversation);
+            await conversations.KeepAsync(trader.Id, day, conversation);
         }
 
         yield return new AnswerEnded(finished.Ending, await budget.SpentTodayAsync());

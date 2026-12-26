@@ -21,11 +21,14 @@ public sealed class ClaudeDeskAssistantTests : IDisposable
     private readonly ServiceProvider metering = new ServiceCollection().AddMetrics().BuildServiceProvider();
     private readonly LedgerInMemory ledger = new();
     private readonly IUnderlyingGrain bitcoin = Substitute.For<IUnderlyingGrain>();
+    private readonly IDeskControls controls = Substitute.For<IDeskControls>();
+    private readonly IActionProposals proposals = Substitute.For<IActionProposals>();
     private readonly TraderAgentOptions options = new() { FoundryResource = "desk-models", FoundryApiKey = "key-of-the-tests", RefusalFallbackModel = null };
 
     public ClaudeDeskAssistantTests()
     {
         http = new HttpClient(foundry);
+        proposals.LatestAsync("ada").Returns([]);
         bitcoin.DescribeCompositeSpotAsync().Returns(new CompositeSpotReading(46_800, Now));
         bitcoin.DescribeSpotHistoryAsync().Returns(new SpotHistoryReading([Now.AddHours(-1)], [47_000], 46_000));
     }
@@ -45,12 +48,13 @@ public sealed class ClaudeDeskAssistantTests : IDisposable
         var assistant = new ClaudeDeskAssistant(
             FoundryClaude.ChatClientFor(options, http),
             DeskReadingFunctions.Over(new DeskReadings(grains, time), new MarketNewsReadings(Substitute.For<IHttpClientFactory>(), Substitute.For<ISignedInTrader>())),
+            new ProposeAction(controls, proposals, Substitute.For<IAgentSwitch>(), options.ToActionRules(), time),
             options,
             new TraderAgentMetrics(metering.GetRequiredService<IMeterFactory>()),
             time,
             NullLogger<ClaudeDeskAssistant>.Instance);
         var limits = options.ToLimits() with { DailyTokens = new DailyTokenCeiling(dailyTokens) };
-        var turn = new AssistantTurn("ada", TraderQuestion.From(question)!, conversation, new QuestionBudget("ada", new DateOnly(2026, 12, 24), limits, ledger));
+        var turn = new AssistantTurn(new AssistedTrader("ada", "Ada"), TraderQuestion.From(question)!, conversation, new QuestionBudget("ada", new DateOnly(2026, 12, 24), limits, ledger));
         return await assistant.AnswerAsync(turn, cancellationToken ?? TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken);
     }
 
@@ -96,6 +100,26 @@ public sealed class ClaudeDeskAssistantTests : IDisposable
         var tools = foundry.Calls.ShouldHaveSingleItem().Body.GetProperty("tools").EnumerateArray().ToArray();
         tools.Select(tool => tool.GetProperty("name").GetString()).ShouldBe(["describe_chain_inputs", "describe_desk", "describe_economic_calendar", "describe_request_pricing", "describe_requests", "describe_spot", "describe_venue_announcements", "describe_venues"]);
         tools.ShouldAllBe(tool => tool.GetProperty("strict").GetBoolean() && !tool.GetProperty("input_schema").GetProperty("additionalProperties").GetBoolean());
+    }
+
+    [Fact]
+    public async Task The_model_is_offered_the_actions_the_desk_opened_and_a_proposal_changes_nothing()
+    {
+        var request = Guid.Parse("0199a000-0000-7000-8000-000000000007");
+        options.Actions[DeskAction.PullPrice] = new ActionSettingOptions { Autonomy = ActionAutonomy.Propose };
+        options.Actions[DeskAction.NarrowSpread] = new ActionSettingOptions { Autonomy = ActionAutonomy.Propose };
+        controls.DescribeRequestAsync(request).Returns(new ControlledRequest(4, true, 3, 0, true, false, true));
+        foundry.Reads("propose_pull", $$"""{"requestId":"{{request}}","why":"Deribit is silent"}""").Writes("I proposed to pull it.");
+
+        await AskAsync("anything unsafe?");
+
+        var first = foundry.Calls[0].Body;
+        first.GetProperty("tools").EnumerateArray().Select(tool => tool.GetProperty("name").GetString()!).Where(name => name.StartsWith("propose_", StringComparison.Ordinal)).ShouldBe(["propose_half_spread", "propose_pull"]);
+        first.GetProperty("tools").EnumerateArray().ShouldAllBe(tool => tool.GetProperty("strict").GetBoolean());
+        first.GetProperty("system").GetRawText().ShouldContain("A proposal changes nothing until the trader approves it");
+        ReadingsReturnedIn(foundry.Calls[1]).ShouldHaveSingleItem().ShouldContain("Shown to the trader");
+        await proposals.Received(1).KeepAsync(Arg.Is<ActionProposal>(proposal => proposal.Trader == "ada" && proposal.Proposed.Why == "Deribit is silent" && proposal.Status == ProposalStatus.Waiting));
+        await controls.DidNotReceive().RunAsync(Arg.Any<ProposedAction>(), Arg.Any<string>());
     }
 
     [Fact]

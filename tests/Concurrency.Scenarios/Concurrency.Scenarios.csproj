@@ -7,6 +7,7 @@
     <ProjectReference Include="..\..\src\MarketData\MarketData.UseCases\MarketData.UseCases.csproj" />
     <ProjectReference Include="..\..\src\Messaging\Messaging\Messaging.csproj" />
     <ProjectReference Include="..\..\src\Gateway\Gateway\Gateway.csproj" />
+    <ProjectReference Include="..\..\src\TraderAgent\TraderAgent.UseCases\TraderAgent.UseCases.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Coyote" />

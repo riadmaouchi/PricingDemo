@@ -48,6 +48,32 @@ tests:
           path: spec.template.spec.containers[0].env
           content: { name: Gateway__OffersAssistant }
           any: true
+  - it: proposes no action until the desk opens one
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: trader-agent-api }
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TraderAgent__Actions__PullPrice__Autonomy }
+          any: true
+  - it: proposes the actions the desk opens, within their bound
+    template: templates/deployments.yaml
+    set:
+      traderAgent.actions:
+        PullPrice: { autonomy: Propose }
+        WidenSpread: { autonomy: Bounded, bound: 2 }
+    documentSelector: { path: metadata.name, value: trader-agent-api }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TraderAgent__Actions__PullPrice__Autonomy, value: Propose }
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TraderAgent__Actions__PullPrice__Bound }
+          any: true
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TraderAgent__Actions__WidenSpread__Bound, value: "2" }
   - it: asks its Foundry resource with a key from a secret and reaches the silo and the desk state
     template: templates/deployments.yaml
     documentSelector: { path: metadata.name, value: trader-agent-api }

@@ -8,6 +8,7 @@ using Anthropic.Models.Beta.Messages;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
+using TraderAgent.Adapters.Actions;
 using TraderAgent.Adapters.Readings;
 using TraderAgent.UseCases;
 
@@ -16,18 +17,22 @@ namespace TraderAgent.Adapters.Model;
 public sealed partial class ClaudeDeskAssistant(
     IChatClient model,
     IReadOnlyList<AIFunction> readings,
+    ProposeAction proposing,
     TraderAgentOptions options,
     TraderAgentMetrics metrics,
     TimeProvider timeProvider,
     ILogger<ClaudeDeskAssistant> logger) : IDeskAssistant
 {
-    private readonly string agentRevision = RevisionOf(options.Model, readings);
-
     public async IAsyncEnumerable<AnswerStep> AnswerAsync(AssistantTurn turn, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        using var actions = new AssistantActions(proposing, turn.Trader);
+        IReadOnlyList<AIFunction> proposals = [.. DeskReadingFunctions.Over(actions).Where(action => AssistantActions.IsOffered(action.Name, proposing.Policy))];
+        IReadOnlyList<AIFunction> tools = [.. readings, .. proposals];
+        var instructions = AssistantInstructions.For(proposals.Count > 0);
+        var agentRevision = RevisionOf(options.Model, instructions, tools);
         using var budgeted = new BudgetedChatClient(model, turn, options.Model, options.MostOutputTokensPerModelCall, metrics);
         using var invoking = new FunctionInvokingChatClient(budgeted) { FunctionInvoker = ReadTheDeskAsync, AllowConcurrentInvocation = true };
-        var agent = invoking.AsAIAgent(AgentOptions());
+        var agent = invoking.AsAIAgent(AgentOptions(instructions, tools));
         var session = KeptConversation.SessionOf(turn.Conversation, agentRevision) is { } kept
             ? await agent.DeserializeSessionAsync(kept, cancellationToken: cancellationToken)
             : await agent.CreateSessionAsync(cancellationToken);
@@ -77,14 +82,14 @@ public sealed partial class ClaudeDeskAssistant(
     private ChatMessage AskedNow(AssistantTurn turn) =>
         new(ChatRole.User, string.Create(CultureInfo.InvariantCulture, $"[{timeProvider.GetUtcNow():yyyy-MM-ddTHH:mm:ssZ}] {turn.Question.Text}"));
 
-    private ChatClientAgentOptions AgentOptions() =>
+    private ChatClientAgentOptions AgentOptions(string instructions, IReadOnlyList<AIFunction> tools) =>
         new()
         {
             Name = "desk-assistant",
             ChatOptions = new ChatOptions
             {
-                Instructions = AssistantInstructions.Text,
-                Tools = [.. readings],
+                Instructions = instructions,
+                Tools = [.. tools],
                 Reasoning = new ReasoningOptions { Effort = options.Effort },
                 RawRepresentationFactory = _ => new MessageCreateParams
                 {
@@ -129,10 +134,10 @@ public sealed partial class ClaudeDeskAssistant(
         : finish == ChatFinishReason.ContentFilter ? AnswerEnding.DeclinedByTheModel
         : AnswerEnding.CutShort;
 
-    private static string RevisionOf(string model, IReadOnlyList<AIFunction> readings)
+    private static string RevisionOf(string model, string instructions, IReadOnlyList<AIFunction> tools)
     {
-        var definition = new StringBuilder(model).Append('\n').Append(AssistantInstructions.Text);
-        foreach (var reading in readings)
+        var definition = new StringBuilder(model).Append('\n').Append(instructions);
+        foreach (var reading in tools)
         {
             definition.Append('\n').Append(reading.Name).Append('\n').Append(reading.Description).Append('\n').Append(JsonSerializer.Serialize(reading.JsonSchema));
         }

@@ -843,6 +843,15 @@
           "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )"
         }
       },
+      "traderagent.entities": {
+        "type": "Project"
+      },
+      "traderagent.usecases": {
+        "type": "Project",
+        "dependencies": {
+          "TraderAgent.Entities": "[1.0.0, )"
+        }
+      },
       "Aspire.StackExchange.Redis": {
         "type": "CentralTransitive",
         "requested": "[17.0.1, )",

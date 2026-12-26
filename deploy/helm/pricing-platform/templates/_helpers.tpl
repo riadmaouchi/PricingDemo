@@ -105,6 +105,14 @@ app.kubernetes.io/instance: {{ .release }}
   value: {{ $agent.refusalFallbackModel | quote }}
 - name: TraderAgent__DailyTokensPerTrader
   value: {{ $agent.dailyTokensPerTrader | int64 | quote }}
+{{- range $action, $setting := $agent.actions }}
+- name: TraderAgent__Actions__{{ $action }}__Autonomy
+  value: {{ $setting.autonomy | quote }}
+{{- if hasKey $setting "bound" }}
+- name: TraderAgent__Actions__{{ $action }}__Bound
+  value: {{ $setting.bound | quote }}
+{{- end }}
+{{- end }}
 {{- with .Values.services.marketNewsApi }}
 {{- if include "pricing-platform.serviceEnabled" . }}
 - name: services__market-news-api__http__0

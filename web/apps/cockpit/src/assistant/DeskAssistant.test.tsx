@@ -13,6 +13,9 @@ function assistantOnGateway(
   const sent: Sent[] = [];
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     sent.push({ path, init });
+    if (path.endsWith("/actions")) {
+      return new Response(null, { status: 404 });
+    }
     return init?.method === "POST"
       ? answer(init.signal)
       : Response.json({ isOn, tokensSpentToday: 0, dailyTokens: 500_000 });

@@ -279,6 +279,7 @@ marketArchive:
   daysToCatchUp: 7
   blobContainer: ""
   azureClientId: ""
+  azureClientIdSecret: ""
   storage: 20Gi
   storageClassName: ""
   resources:

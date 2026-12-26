@@ -45,6 +45,13 @@ managedRedis:
 keyVault:
   readerServiceAccount: key-vault-reader
 
+marketArchive:
+  container: market-archive
+  writerServiceAccount: market-history-recorder-archive
+  sku: Standard_ZRS
+  accessTier: Cool
+  deletedDaysKept: 30
+
 frontDoor:
   enabled: false
   hosts: {}

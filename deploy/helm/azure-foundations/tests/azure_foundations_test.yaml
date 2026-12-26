@@ -5,6 +5,7 @@ templates:
   - templates/postgresql.yaml
   - templates/managed-redis.yaml
   - templates/key-vault.yaml
+  - templates/market-archive.yaml
 release:
   name: azure-foundations
   namespace: pricing
@@ -96,4 +97,41 @@ tests:
   - it: gives every managed service a private endpoint
     template: templates/private-endpoints.yaml
     asserts:
-      - hasDocuments: { count: 18 }
+      - hasDocuments: { count: 22 }
+  - it: keeps the market archive in an account without key nor public access, kept when it leaves the repository
+    template: templates/market-archive.yaml
+    documentSelector:
+      path: kind
+      value: StorageAccount
+    asserts:
+      - equal: { path: metadata.name, value: pricingstagiabc12 }
+      - equal: { path: spec.allowSharedKeyAccess, value: false }
+      - equal: { path: spec.allowBlobPublicAccess, value: false }
+      - equal: { path: spec.publicNetworkAccess, value: Disabled }
+      - equal: { path: spec.sku.name, value: Standard_ZRS }
+      - equal:
+          path: metadata.annotations["serviceoperator.azure.com/reconcile-policy"]
+          value: detach-on-delete
+  - it: keeps an archived day thirty days after someone deletes it
+    template: templates/market-archive.yaml
+    documentSelector:
+      path: kind
+      value: StorageAccountsBlobService
+    asserts:
+      - equal: { path: spec.deleteRetentionPolicy, value: { enabled: true, days: 30 } }
+      - equal: { path: spec.containerDeleteRetentionPolicy, value: { enabled: true, days: 30 } }
+  - it: lets only the archive job write the container
+    template: templates/market-archive.yaml
+    documentSelector:
+      path: kind
+      value: FederatedIdentityCredential
+    asserts:
+      - equal: { path: spec.subject, value: "system:serviceaccount:pricing:market-history-recorder-archive" }
+  - it: grants the archive job that container and nothing else of the account
+    template: templates/market-archive.yaml
+    documentSelector:
+      path: kind
+      value: RoleAssignment
+    asserts:
+      - equal: { path: spec.roleDefinitionReference.wellKnownName, value: Storage Blob Data Contributor }
+      - equal: { path: spec.owner, value: { group: storage.azure.com, kind: StorageAccountsBlobServicesContainer, name: market-archive } }

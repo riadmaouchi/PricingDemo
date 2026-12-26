@@ -6,6 +6,7 @@
   (dict "service" "orleans-clustering" "zone" "privatelink.redis.azure.net" "groupId" "redisEnterprise" "group" "cache.azure.com" "kind" "RedisEnterprise" "resource" (printf "%s-orleans-clustering" $name))
   (dict "service" "desk-state" "zone" "privatelink.redis.azure.net" "groupId" "redisEnterprise" "group" "cache.azure.com" "kind" "RedisEnterprise" "resource" (printf "%s-desk-state" $name))
   (dict "service" "key-vault" "zone" "privatelink.vaultcore.azure.net" "groupId" "vault" "group" "keyvault.azure.com" "kind" "Vault" "resource" $name)
+  (dict "service" "market-archive" "zone" "privatelink.blob.core.windows.net" "groupId" "blob" "group" "storage.azure.com" "kind" "StorageAccount" "resource" (include "azure-foundations.storageAccount" .))
 }}
 {{- $zones := list }}
 {{- range $services }}

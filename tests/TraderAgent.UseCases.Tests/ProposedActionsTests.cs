@@ -11,7 +11,7 @@ public sealed class ProposedActionsTests
     private readonly FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 28, 15, 0, 0, TimeSpan.Zero));
 
     private ProposeAction Proposing(ActionAutonomy autonomy = ActionAutonomy.Propose, decimal bound = 0) =>
-        new(desk, desk, desk, new AgentActionRules(Enum.GetValues<DeskAction>().ToDictionary(action => action, _ => new ActionSetting(autonomy, bound)), TimeSpan.FromSeconds(30)), time);
+        new(desk, desk, desk, new AgentActionRules(Enum.GetValues<DeskAction>().ToDictionary(action => action, _ => new ActionSetting(autonomy, bound)), TimeSpan.FromSeconds(30), MostActionsPerMinute: 3, PauseBetweenActionsOnARequest: TimeSpan.FromSeconds(10)), time);
 
     private DecideProposal Deciding(ProposeAction? proposing = null) => new(desk, desk, desk, proposing ?? Proposing(), time);
 
@@ -172,5 +172,31 @@ public sealed class ProposedActionsTests
         (await Deciding().RejectAsync("sub-alice", proposal.Id))!.Status.ShouldBe(ProposalStatus.Rejected);
         (await Deciding().ApproveAsync(Alice, proposal.Id))!.Kind.ShouldBe(ActionAnswerKind.NotPossibleNow);
         desk.Ran.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_request_is_left_alone_for_a_while_after_an_action_but_pulling_it_never_waits()
+    {
+        await Proposing().SetHalfSpreadAsync(Alice, DeskInMemory.Request, 5, "");
+
+        time.Advance(TimeSpan.FromSeconds(9.9));
+        (await Proposing().ShiftVolatilityAsync(Alice, DeskInMemory.Request, 2, "")).ShouldBe(new ActionAnswer(ActionAnswerKind.TooManyActions));
+        (await Proposing().PullAsync(Alice, DeskInMemory.Request, "")).Kind.ShouldBe(ActionAnswerKind.WaitsForTheTrader);
+        time.Advance(TimeSpan.FromSeconds(10));
+        (await Proposing().ShiftVolatilityAsync(Alice, DeskInMemory.Request, 2, "")).Kind.ShouldBe(ActionAnswerKind.WaitsForTheTrader);
+    }
+
+    [Fact]
+    public async Task A_trader_is_shown_so_many_actions_a_minute()
+    {
+        for (var halt = 0; halt < 3; halt++)
+        {
+            (await Proposing().HaltTheDeskAsync(Alice, "")).Kind.ShouldBe(ActionAnswerKind.WaitsForTheTrader);
+        }
+
+        (await Proposing().SetHalfSpreadAsync(Alice, DeskInMemory.Request, 5, "")).Kind.ShouldBe(ActionAnswerKind.TooManyActions);
+        (await Proposing().SetHalfSpreadAsync(new AssistedTrader("sub-bob", "bob"), DeskInMemory.Request, 5, "")).Kind.ShouldBe(ActionAnswerKind.WaitsForTheTrader);
+        time.Advance(TimeSpan.FromMinutes(1));
+        (await Proposing().SetHalfSpreadAsync(Alice, DeskInMemory.Request, 5, "")).Kind.ShouldBe(ActionAnswerKind.WaitsForTheTrader);
     }
 }

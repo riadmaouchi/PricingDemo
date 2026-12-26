@@ -33,7 +33,7 @@ public static class AssistantEndpoints
 
     private static async Task<Results<Ok<AssistantStatusResponse>, ForbidHttpResult>> DescribeAsync(ClaimsPrincipal user, AnswerTrader answering, TraderAgentOptions options) =>
         TraderOf(user) is { } trader
-            ? TypedResults.Ok(new AssistantStatusResponse(options.Enabled, options.Enabled ? await answering.TokensSpentTodayAsync(trader) : 0, options.DailyTokensPerTrader))
+            ? TypedResults.Ok(new AssistantStatusResponse(options.Enabled, options.Enabled ? await answering.TokensSpentTodayAsync(trader.Id) : 0, options.DailyTokensPerTrader))
             : TypedResults.Forbid();
 
     private static Results<ServerSentEventsResult<AnswerEventResponse>, ValidationProblem, ForbidHttpResult, ProblemHttpResult> Ask(
@@ -83,5 +83,8 @@ public static class AssistantEndpoints
         }
     }
 
-    private static string? TraderOf(ClaimsPrincipal user) => user.FindFirst("sub")?.Value is { Length: > 0 } trader ? trader : null;
+    internal static AssistedTrader? TraderOf(ClaimsPrincipal user) =>
+        user.FindFirst("sub")?.Value is { Length: > 0 } trader
+            ? new AssistedTrader(trader, user.FindFirst("preferred_username")?.Value is { Length: > 0 } name ? name : trader)
+            : null;
 }

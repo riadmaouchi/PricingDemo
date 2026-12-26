@@ -18,7 +18,7 @@ public sealed class AnswerTraderTests
         new(assistant, desk, desk, desk, new TraderAgentLimits(new DailyTokenCeiling(dailyTokens), modelCalls, TimeSpan.FromMinutes(3)), time);
 
     private static Task<List<AnswerStep>> AskAsync(AnswerTrader answering, string trader = "ada") =>
-        answering.AskAsync(trader, Question, TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken).AsTask();
+        answering.AskAsync(new AssistedTrader(trader, trader), Question, TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken).AsTask();
 
     [Fact]
     public async Task The_answer_is_streamed_then_the_conversation_is_kept_for_the_day()
@@ -119,7 +119,7 @@ public sealed class AnswerTraderTests
             return Task.FromCanceled<AnswerStep[]>(cancellationToken);
         };
 
-        await Should.ThrowAsync<OperationCanceledException>(async () => await Answering().AskAsync("ada", Question, presence.Token).ToListAsync(TestContext.Current.CancellationToken));
+        await Should.ThrowAsync<OperationCanceledException>(async () => await Answering().AskAsync(new AssistedTrader("ada", "ada"), Question, presence.Token).ToListAsync(TestContext.Current.CancellationToken));
 
         desk.Answering.ShouldBeEmpty();
         desk.Conversations.ShouldBeEmpty();

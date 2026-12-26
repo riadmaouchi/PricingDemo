@@ -2,7 +2,7 @@ using TraderAgent.Entities;
 
 namespace TraderAgent.UseCases;
 
-public sealed record AssistantTurn(string Trader, TraderQuestion Question, string? Conversation, QuestionBudget Budget);
+public sealed record AssistantTurn(AssistedTrader Trader, TraderQuestion Question, string? Conversation, QuestionBudget Budget);
 
 public interface IDeskAssistant
 {

@@ -201,6 +201,11 @@ The assistant of [decision 0033](decisions/0033-one-trader-agent-per-trader-in-o
 | `TraderAgent:DailyTokensPerTrader` | `500000` | Tokens a trader spends in one UTC day, cached ones included; read before each model call, so the last call may pass it |
 | `TraderAgent:MostModelCallsPerQuestion` | `12` | Model calls one question may take |
 | `TraderAgent:LongestAnswer` | `00:03:00` | An answer is stopped after this time |
+| `TraderAgent:Actions:<action>:Autonomy` | `Off` | What the assistant may do at most with `PullPrice`, `ResumePrice`, `WidenSpread`, `NarrowSpread`, `ShiftVolatility` or `HaltDesk`: `Off`, `Propose` (the trader approves each one), `Bounded` (alone up to the bound, proposed beyond) or `Auto`; an action has a ceiling of its own that no setting raises. Chart value `traderAgent.actions` |
+| `TraderAgent:Actions:<action>:Bound` | `0` | Largest change made alone under `Bounded`: ticks of half spread, or volatility points |
+| `TraderAgent:ApprovalTimeout` | `00:00:30` | A proposal the trader has not decided on by then expires |
+| `TraderAgent:MostActionsPerMinute` | `10` | Actions proposed or run for one trader in a minute; withdrawing a price and halting the desk never wait |
+| `TraderAgent:PauseBetweenActionsOnARequest` | `00:00:10` | The assistant leaves a request alone for this long after an action on it |
 | `TraderAgent:ConversationRetention` | `30.00:00:00` | How long a conversation is kept in `desk-state`, 30 days at most |
 
 ## Feature flags (OpenFeature with flagd)

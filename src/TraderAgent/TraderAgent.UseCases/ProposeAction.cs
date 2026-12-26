@@ -13,14 +13,10 @@ public enum ActionAnswerKind
     NotPossibleNow,
     ChangesNothing,
     RefusedByTheDesk,
+    TooManyActions,
 }
 
 public sealed record ActionAnswer(ActionAnswerKind Kind, ActionProposal? Proposal = null);
-
-public sealed record AssistedTrader(string Id, string Name)
-{
-    public string AsAuthor => $"{Name} (assistant)";
-}
 
 public sealed class ProposeAction(IDeskControls desk, IActionProposals proposals, IAgentSwitch agentSwitch, AgentActionRules rules, TimeProvider timeProvider)
 {
@@ -70,6 +66,11 @@ public sealed class ProposeAction(IDeskControls desk, IActionProposals proposals
             return new ActionAnswer(refusal);
         }
 
+        if (action.Action.CanWait() && await IsTooFastAsync(trader.Id, action.RequestId))
+        {
+            return new ActionAnswer(ActionAnswerKind.TooManyActions);
+        }
+
         var proposal = ActionProposal.Of(Guid.CreateVersion7(timeProvider.GetUtcNow()), trader.Id, action, timeProvider.GetUtcNow(), rules.ApprovalTimeout);
         if (ruling == ActionRuling.WaitsForTheTrader)
         {
@@ -81,6 +82,14 @@ public sealed class ProposeAction(IDeskControls desk, IActionProposals proposals
         await proposals.KeepAsync(running);
         var ran = await proposals.RunOnTheDeskAsync(desk, running, trader.AsAuthor);
         return new ActionAnswer(ran.Status == ProposalStatus.Done ? ActionAnswerKind.Done : ActionAnswerKind.RefusedByTheDesk, ran);
+    }
+
+    private async Task<bool> IsTooFastAsync(string trader, Guid? requestId)
+    {
+        var now = timeProvider.GetUtcNow();
+        var latest = await proposals.LatestAsync(trader);
+        return latest.Count(proposal => now - proposal.ProposedAt < TimeSpan.FromMinutes(1)) >= rules.MostActionsPerMinute
+            || (requestId is not null && latest.Any(proposal => proposal.Proposed.RequestId == requestId && now - proposal.ProposedAt < rules.PauseBetweenActionsOnARequest));
     }
 
     public static ActionAnswerKind? RefusalOf(ActionRuling ruling) => ruling switch

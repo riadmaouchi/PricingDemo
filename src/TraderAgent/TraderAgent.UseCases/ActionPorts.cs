@@ -31,4 +31,4 @@ public interface IAgentSwitch
     Task SwitchAsync(string trader, bool isOff);
 }
 
-public sealed record AgentActionRules(IReadOnlyDictionary<DeskAction, ActionSetting> DeskCeiling, TimeSpan ApprovalTimeout);
+public sealed record AgentActionRules(IReadOnlyDictionary<DeskAction, ActionSetting> DeskCeiling, TimeSpan ApprovalTimeout, int MostActionsPerMinute, TimeSpan PauseBetweenActionsOnARequest);

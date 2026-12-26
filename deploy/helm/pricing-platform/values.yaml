@@ -622,6 +622,7 @@ traderAgent:
   model: claude-opus-5-5
   refusalFallbackModel: claude-opus-4-8
   dailyTokensPerTrader: 500000
+  actions: {}
   azureClientId: ""
   credentialsSecret: ""
   secretStore: ""

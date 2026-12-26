@@ -18,6 +18,12 @@ public sealed class TraderAgentApiFactory(bool isOn) : WebApplicationFactory<Pro
 
     public ITokenLedger Ledger { get; } = Substitute.For<ITokenLedger>();
 
+    public IActionProposals Proposals { get; } = Substitute.For<IActionProposals>();
+
+    public IAgentSwitch AgentSwitch { get; } = Substitute.For<IAgentSwitch>();
+
+    public IDeskControls Desk { get; } = Substitute.For<IDeskControls>();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
@@ -30,6 +36,7 @@ public sealed class TraderAgentApiFactory(bool isOn) : WebApplicationFactory<Pro
         builder.UseSetting("Authentication:Authority", TestAccessTokens.Issuer);
         builder.UseSetting("TraderAgent:Enabled", isOn.ToString());
         builder.UseSetting("TraderAgent:FoundryResource", isOn ? "desk-models" : "");
+        builder.UseSetting("TraderAgent:Actions:PullPrice:Autonomy", "Propose");
         builder.ConfigureTestServices(services =>
         {
             foreach (var clusterConnection in services.Where(ConnectsToTheCluster).ToArray())
@@ -46,6 +53,9 @@ public sealed class TraderAgentApiFactory(bool isOn) : WebApplicationFactory<Pro
             services.AddSingleton(conversations);
             services.AddSingleton(answers);
             services.AddSingleton(Ledger);
+            services.AddSingleton(Proposals);
+            services.AddSingleton(AgentSwitch);
+            services.AddSingleton(Desk);
             if (isOn)
             {
                 services.AddSingleton(Assistant);

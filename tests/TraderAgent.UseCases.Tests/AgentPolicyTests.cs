@@ -6,7 +6,7 @@ public sealed class AgentPolicyTests
 {
     private static readonly DeskCondition OpenDesk = new(IsAgentSwitchedOff: false, IsDeskHalted: false);
 
-    private static readonly Dictionary<DeskAction, ActionSetting> NothingChosen = [];
+    private static readonly IReadOnlyDictionary<DeskAction, ActionSetting> NothingChosen = new Dictionary<DeskAction, ActionSetting>();
 
     private static Dictionary<DeskAction, ActionSetting> EveryActionAt(ActionAutonomy autonomy, decimal bound = 0) =>
         Enum.GetValues<DeskAction>().ToDictionary(action => action, _ => new ActionSetting(autonomy, bound));

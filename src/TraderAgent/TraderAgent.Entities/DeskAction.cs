@@ -20,6 +20,8 @@ public enum ActionAutonomy
 
 public static class DeskActionLimits
 {
+    public static bool CanWait(this DeskAction action) => action is not (DeskAction.PullPrice or DeskAction.HaltDesk);
+
     public static ActionAutonomy MostAutonomy(this DeskAction action) => action switch
     {
         DeskAction.PullPrice or DeskAction.HaltDesk => ActionAutonomy.Auto,

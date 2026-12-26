@@ -50,7 +50,7 @@ public sealed class AssistantEndpointsTests
             ("text", new AnswerEventResponse(Text: "BTC is\nat 46,800.")),
             ("ended", new AnswerEventResponse(Ending: "Answered", TokensSpentToday: 1_130)),
         ]);
-        asked.ShouldNotBeNull().Trader.ShouldBe("ada");
+        asked.ShouldNotBeNull().Trader.ShouldBe(new AssistedTrader("ada", "ada"));
         asked.Question.ShouldBe(TraderQuestion.From("where is bitcoin?"));
     }
 

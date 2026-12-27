@@ -1,3 +1,4 @@
+using System.Globalization;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using PricingParameters.Contracts.Grpc;
@@ -5,7 +6,7 @@ using PricingParameters.UseCases;
 
 namespace PricingParameters.Api;
 
-public sealed class GrpcUnderlyingPricingParametersService(BrowseUnderlyingPricingParameters browse) : UnderlyingPricingParametersService.UnderlyingPricingParametersServiceBase
+public sealed class GrpcUnderlyingPricingParametersService(BrowseUnderlyingPricingParameters browse, ReadDailyMarkets dailyMarkets) : UnderlyingPricingParametersService.UnderlyingPricingParametersServiceBase
 {
     public override async Task<GetUnderlyingPricingParametersResponse> GetUnderlyingPricingParameters(
         GetUnderlyingPricingParametersRequest request,
@@ -28,9 +29,22 @@ public sealed class GrpcUnderlyingPricingParametersService(BrowseUnderlyingPrici
         return new GetUnderlyingPricingParametersResponse { Parameters = described };
     }
 
+    public override async Task<ListDailyMarketsResponse> ListDailyMarkets(ListDailyMarketsRequest request, ServerCallContext context)
+    {
+        var days = await dailyMarkets.ListAsync(request.UnderlyingSymbol, context.CancellationToken);
+        var response = new ListDailyMarketsResponse();
+        response.Days.AddRange(days.Select(day => new Contracts.Grpc.DailyMarket
+        {
+            Day = day.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Price = day.Price,
+            ImpliedVolatility = day.ImpliedVolatility,
+        }));
+        return response;
+    }
+
     private static ExpiryPricingHold ExpiryPricingHoldOf(Entities.ExpiryPricingHold hold)
     {
-        var described = new ExpiryPricingHold { ExpiryDate = hold.ExpiryDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) };
+        var described = new ExpiryPricingHold { ExpiryDate = hold.ExpiryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) };
         if (hold.Volatility is { } volatility)
         {
             described.Volatility = volatility;

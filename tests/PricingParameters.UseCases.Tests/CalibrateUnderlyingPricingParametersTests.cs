@@ -52,6 +52,7 @@ public sealed class CalibrateUnderlyingPricingParametersTests
                 (typeof(HoldExpiryPricingParameters), ServiceLifetime.Scoped),
                 (typeof(BrowseUnderlyingPricingParameters), ServiceLifetime.Scoped),
                 (typeof(CalibrateUnderlyingPricingParameters), ServiceLifetime.Scoped),
+                (typeof(ReadDailyMarkets), ServiceLifetime.Scoped),
             ],
             ignoreOrder: true);
     }

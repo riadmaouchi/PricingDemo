@@ -46,5 +46,22 @@ public sealed class SimulatedMarketSourceTests
 
         services.GetRequiredService<IImpliedVolatilityIndexSource>().ShouldBeOfType(volatility);
         services.GetRequiredService<IRiskFreeRateSource>().ShouldBeOfType(rate);
+        services.GetRequiredService<IDailyMarketSource>().ShouldBeOfType(simulated == "true" ? typeof(SimulatedDailyMarketSource) : typeof(DeribitDailyMarketSource));
+    }
+
+    [Fact]
+    public async Task The_simulated_history_is_the_same_on_every_replica_and_moves_like_its_volatility()
+    {
+        var options = Options.Create(new SimulatedMarketSourceOptions { Enabled = true });
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        var days = await new SimulatedDailyMarketSource(options, new FixedTime()).ListFinishedDaysAsync("BTC", cancellationToken);
+
+        (days.Count, days[0].Day, days[^1].Day).ShouldBe((1_000, new DateOnly(2024, 3, 24), new DateOnly(2026, 12, 18)));
+        (await new SimulatedDailyMarketSource(options, new FixedTime()).ListFinishedDaysAsync("BTC", cancellationToken)).ShouldBe(days);
+        BinanceRealizedVolatilitySource.AnnualizedVolatilityOfDailyCloses([.. days.Select(day => day.Price)]).ShouldNotBeNull().ShouldBe(0.55, 0.05);
+        days.Zip(days.Skip(1)).ShouldAllBe(pair => pair.Second.Price < pair.First.Price == pair.Second.ImpliedVolatility > 0.55);
+        (await new SimulatedDailyMarketSource(options, new FixedTime()).ListFinishedDaysAsync("ETH", cancellationToken))[0].Price.ShouldNotBe(days[0].Price);
+        (await new SimulatedDailyMarketSource(options, new FixedTime()).ListFinishedDaysAsync("SOL", cancellationToken)).ShouldBeEmpty();
     }
 }

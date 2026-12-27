@@ -27,6 +27,25 @@ describe("assistant conversation", () => {
     ]);
   });
 
+  it("opens an exchange of its own for what the desk told", () => {
+    const [asked, told] = after(
+      { kind: "asked", question: "why?" },
+      { kind: "ended", ending: "Answered", tokensSpentToday: 10 },
+      { kind: "seen", events: ["VenueWentSilent"] },
+      { kind: "text", text: "Deribit is silent." },
+    );
+
+    expect(asked).not.toHaveProperty("events");
+    expect(told).toEqual({
+      id: 1,
+      question: "",
+      events: ["VenueWentSilent"],
+      readings: [],
+      answer: "Deribit is silent.",
+      ending: null,
+    });
+  });
+
   it("changes only the exchange under way", () => {
     const [first, second] = after(
       { kind: "asked", question: "one" },

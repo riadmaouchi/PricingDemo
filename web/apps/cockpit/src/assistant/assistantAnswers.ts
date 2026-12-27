@@ -17,7 +17,12 @@ export const answerEndings = [
 
 export type AnswerEnding = (typeof answerEndings)[number];
 
+export const deskEventKinds = ["ExposureNearItsLimit", "VenueWentSilent", "RequestOpened"] as const;
+
+export type DeskEventKind = (typeof deskEventKinds)[number];
+
 export type AnswerEvent =
+  | { kind: "seen"; events: readonly DeskEventKind[] }
   | { kind: "text"; text: string }
   | { kind: "reading"; reading: string }
   | { kind: "ended"; ending: AnswerEnding; tokensSpentToday: number };
@@ -27,11 +32,14 @@ type AnswerEventWire = {
   reading?: string | null;
   ending?: string | null;
   tokensSpentToday?: number | null;
+  events?: readonly { kind: string }[] | null;
 };
 
 function answerEventOf(kind: string | undefined, data: string): AnswerEvent | null {
   const wire = JSON.parse(data) as AnswerEventWire;
   switch (kind) {
+    case "seen":
+      return { kind, events: deskEventKinds.filter((known) => wire.events?.some((event) => event.kind === known)) };
     case "text":
       return { kind, text: wire.text ?? "" };
     case "reading":
@@ -47,17 +55,30 @@ function answerEventOf(kind: string | undefined, data: string): AnswerEvent | nu
   }
 }
 
-export async function askAssistant(
-  question: string,
+type AnswerFollowing = (onEvent: (event: AnswerEvent) => void, signal: AbortSignal) => Promise<void>;
+
+export const answerTo =
+  (question: string): AnswerFollowing =>
+  (onEvent, signal) =>
+    followAnswer("questions", { text: question }, onEvent, signal);
+
+export const lookAtTheDesk =
+  (language: string): AnswerFollowing =>
+  (onEvent, signal) =>
+    followAnswer("looks", { language }, onEvent, signal);
+
+async function followAnswer(
+  asked: "questions" | "looks",
+  body: object,
   onEvent: (event: AnswerEvent) => void,
   signal: AbortSignal,
 ): Promise<void> {
-  const path = `${assistantPath}/questions`;
+  const path = `${assistantPath}/${asked}`;
   const response = await fetch(path, {
     method: "POST",
     headers: { ...antiForgeryHeaders, "Content-Type": "application/json", Accept: "text/event-stream" },
     credentials: "same-origin",
-    body: JSON.stringify({ text: question }),
+    body: JSON.stringify(body),
     signal,
   });
   if (!response.ok || response.body === null) {

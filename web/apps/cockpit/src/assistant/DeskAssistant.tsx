@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AssistantProposals } from "./AssistantProposals";
 import { longestQuestion } from "./assistantAnswers";
 import type { Exchange } from "./assistantConversation";
+import { DeskWatch } from "./DeskWatch";
 import { useAssistantActions } from "./useAssistantActions";
 import { useAssistantConversation } from "./useAssistantConversation";
 import { useAssistantStatus } from "./useAssistantStatus";
@@ -29,7 +30,11 @@ function ExchangeShown({ exchange }: Readonly<{ exchange: Exchange }>) {
   const readings = knownReadings.filter((reading) => exchange.readings.includes(reading));
   return (
     <li className="assistant-exchange">
-      <p className="assistant-question">{exchange.question}</p>
+      <p className="assistant-question">
+        {exchange.events === undefined
+          ? exchange.question
+          : exchange.events.map((event) => t(`assistant.watch.events.${event}`)).join(" · ")}
+      </p>
       {readings.length > 0 && (
         <p className="assistant-readings">
           {t("assistant.read", { readings: readings.map((reading) => t(`assistant.readings.${reading}`)).join(", ") })}
@@ -48,7 +53,7 @@ export function DeskAssistant() {
   const { t } = useTranslation();
   const { compactAmount } = useDeskFormatters();
   const status = useAssistantStatus(true);
-  const { exchanges, ask, stop } = useAssistantConversation();
+  const { exchanges, ask, look, stop } = useAssistantConversation();
   const [typed, setTyped] = useState("");
   const isAnswering = exchanges.at(-1)?.ending === null;
   const actions = useAssistantActions(isAnswering);
@@ -73,6 +78,13 @@ export function DeskAssistant() {
     <section className="desk-assistant" aria-label={t("assistant.title")}>
       <header className="assistant-header">
         <h2>{t("assistant.title")}</h2>
+        {status !== null && status.secondsBetweenLooks !== undefined && status.secondsBetweenLooks > 0 && (
+          <DeskWatch
+            look={look}
+            secondsBetweenLooks={status.secondsBetweenLooks}
+            hasTokensLeft={status.tokensSpentToday < status.dailyTokens}
+          />
+        )}
         {status !== null && (
           <span className="assistant-tokens">
             {t("assistant.tokens", {

@@ -1,10 +1,11 @@
-import type { AnswerEnding, AnswerEvent } from "./assistantAnswers";
+import type { AnswerEnding, AnswerEvent, DeskEventKind } from "./assistantAnswers";
 
 export type ExchangeEnding = AnswerEnding | "Stopped" | "Unreachable";
 
 export type Exchange = {
   id: number;
   question: string;
+  events?: readonly DeskEventKind[];
   readings: readonly string[];
   answer: string;
   ending: ExchangeEnding | null;
@@ -24,6 +25,11 @@ export function conversationAfter(exchanges: readonly Exchange[], change: Conver
       return [
         ...exchanges,
         { id: exchanges.length, question: change.question, readings: [], answer: "", ending: null },
+      ];
+    case "seen":
+      return [
+        ...exchanges,
+        { id: exchanges.length, question: "", events: change.events, readings: [], answer: "", ending: null },
       ];
     case "text":
       return changeLast(exchanges, (last) => ({ ...last, answer: last.answer + change.text }));

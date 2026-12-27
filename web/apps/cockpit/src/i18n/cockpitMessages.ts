@@ -77,6 +77,18 @@ const cockpitMessageTree = {
         HaltDesk: { fr: "Arrêter tout le desk", en: "Halt the whole desk" },
       },
     },
+    watch: {
+      label: { fr: "Me prévenir", en: "Tell me" },
+      explained: {
+        fr: "L'assistant regarde le desk tant que vous êtes présent et vous écrit s'il se passe quelque chose. Chaque message consomme vos tokens du jour.",
+        en: "The assistant watches the desk while you are present and writes when something happens. Each message spends your tokens of the day.",
+      },
+      events: {
+        ExposureNearItsLimit: { fr: "Exposition proche de sa limite", en: "Exposure near its limit" },
+        VenueWentSilent: { fr: "Plateforme silencieuse", en: "Venue gone silent" },
+        RequestOpened: { fr: "Nouvelle demande de prix", en: "New request for stream" },
+      },
+    },
     question: { fr: "Votre question", en: "Your question" },
     placeholder: { fr: "Pourquoi le bid a-t-il bougé ?", en: "Why did the bid move?" },
     ask: { fr: "Demander", en: "Ask" },

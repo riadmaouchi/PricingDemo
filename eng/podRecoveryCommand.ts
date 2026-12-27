@@ -31,9 +31,12 @@ function watchedChain(cookie: string, expiry: string, seconds: number): Promise<
 }
 
 const session = new DeskHttpSession();
+const expiriesOnceTheDeskAnswers = () =>
+  session.call("--fail", "--retry", "60", "--retry-delay", "1", "--retry-all-errors", "--max-time", "5", "-H", "X-CSRF: 1", `${deskUrl}/api/instruments/underlyings/${underlyingSymbol}/expiries`);
+
 try {
   output(process.execPath, [join(repositoryRoot, "eng", "smokeTestLocalCommand.ts")], { env: { DESK_URL: deskUrl, COOKIE_JAR: session.cookieJar } });
-  const expiries: unknown = JSON.parse(session.call("-H", "X-CSRF: 1", `${deskUrl}/api/instruments/underlyings/${underlyingSymbol}/expiries`) || "null");
+  const expiries: unknown = JSON.parse(expiriesOnceTheDeskAnswers() || "null");
   const threeDaysAhead = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
   const expiry = nearestExpiryOf(expiries, threeDaysAhead);
   if (expiry === undefined) {
@@ -47,6 +50,7 @@ try {
     if (lost === undefined) {
       throw new Error(`no running pod of ${failure.name} (${failure.selector})`);
     }
+    expiriesOnceTheDeskAnswers();
     announce(`Losing ${failure.name}: ${lost}, one of ${pods.length}`);
     const watching = watchedChain(cookie, expiry, secondsBeforeTheFailure + failure.toleratedGapSeconds + secondsAfterTheTolerance);
     await pause(secondsBeforeTheFailure);

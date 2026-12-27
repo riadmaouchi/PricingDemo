@@ -151,7 +151,7 @@ async function applyClusterDefinition(file: string): Promise<void> {
 }
 
 function renderChoices() {
-  return { environment: "workstation", monitoringOn: choiceOf("monitoring") === "on", profilingOn: choiceOf("profiling") === "on" };
+  return { environment: "workstation", monitoringOn: choiceOf("monitoring") === "on", profilingOn: choiceOf("profiling") === "on", assistantOn: choiceOf("assistant") === "on" };
 }
 
 async function declarePlatformApplications(): Promise<void> {
@@ -413,7 +413,7 @@ export async function deliverWorkstationPlatform(): Promise<void> {
   const publishedRevision = output("oras", ["resolve", "--plain-http", `localhost:${registryHostPort}/pricing/platform-deployment:${artifactTag}`]);
 
   if (delivery === "update") {
-    stage(`Argo CD applications declared for the releases installed now (monitoring ${choiceOf("monitoring") || "off"}, profiling ${choiceOf("profiling") || "off"})`);
+    stage(`Argo CD applications declared for the releases installed now (monitoring ${choiceOf("monitoring") || "off"}, profiling ${choiceOf("profiling") || "off"}, assistant ${choiceOf("assistant") || "off"})`);
     await declarePlatformApplications();
   }
 

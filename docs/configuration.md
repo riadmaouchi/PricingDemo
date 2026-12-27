@@ -270,7 +270,7 @@ Other environment values: `publicHttpsPort` (443), `clusterIssuer`, `imageTag` a
 | `FOUNDRY_CLIENT_ID` | Client id of a managed identity allowed to call that resource; the pod then signs in with it and needs no key |
 | `FOUNDRY_CREDENTIALS_SECRET` | Name of a Kubernetes secret holding the key under `api-key`, where there is no Key Vault |
 
-On Azure, without either of the last two, the key is read from the Key Vault of the foundations, under `foundry-api-key`. Models, tokens per trader and day are chart values (`traderAgent.*`). Under Aspire, the assistant is offered once `TraderAgent:FoundryResource` is set, with its key in `TraderAgent:FoundryApiKey` (`dotnet user-secrets`, never a file of the repository). `mise run dev:assistant` offers it over a simulated model instead, with every action open to the settings of the trader; the platform installed in CI does the same (`simulatedAssistant` of the Helmfile).
+On Azure, without either of the last two, the key is read from the Key Vault of the foundations, under `foundry-api-key`. Models, tokens per trader and day are chart values (`traderAgent.*`). Under Aspire, the assistant is offered once `TraderAgent:FoundryResource` is set, with its key in `TraderAgent:FoundryApiKey` (`dotnet user-secrets`, never a file of the repository). `mise run dev:assistant` offers it over a simulated model instead, with every action open to the settings of the trader; the platform installed in CI does the same, and lets the assistant watch the desk (`simulatedAssistant` of the Helmfile); on the workstation, `mise run platform:assistant on`.
 
 ### Infrastructure components
 

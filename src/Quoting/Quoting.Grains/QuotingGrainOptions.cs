@@ -28,6 +28,12 @@ public sealed class QuotingGrainOptions
 
     public TimeSpan ParentOrderChildInterval { get; set; } = TimeSpan.FromSeconds(1);
 
+    public TimeSpan StressMeasureInterval { get; set; } = TimeSpan.FromSeconds(10);
+
+    public TimeSpan StressReadTimeout { get; set; } = TimeSpan.FromSeconds(5);
+
+    public TimeSpan StressSmileWait { get; set; } = TimeSpan.FromSeconds(1);
+
     public AbsenceWatch AbsenceWatch => new(TraderAbsenceTimeout, TraderAbsenceWarning);
 
     public decimal MaximumQuantity { get; set; } = 1_000m;

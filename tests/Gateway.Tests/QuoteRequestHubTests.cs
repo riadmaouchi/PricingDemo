@@ -665,6 +665,32 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public async Task The_trader_reads_what_the_desk_would_lose_in_each_move_of_the_market()
+    {
+        var stress = Substitute.For<IDeskStressGrain>();
+        grainFactory.GetGrain<IDeskStressGrain>(IDeskStressGrain.Desk, Arg.Any<string?>()).Returns(stress);
+        stress.MeasureAsync().Returns(new DeskStressView(
+            DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000),
+            [-10, 10],
+            [0],
+            [new UnderlyingStressView("BTC", [-1_250.5m, 300m], [new DateOnly(2026, 12, 25)], 0)],
+            [-1_250.5m, 300m],
+            null));
+
+        var message = await HubSignedInAs("trader-1", "alice").DescribeDeskStress();
+
+        message.MeasuredAtUnixMilliseconds.ShouldBe(1_800_000_000_000);
+        message.SpotMovesInPercent.ShouldBe([-10, 10]);
+        message.VolatilityMovesInPoints.ShouldBe([0]);
+        message.DeskProfitAndLoss.ShouldBe([-1_250.5, 300]);
+        var bitcoin = message.Underlyings.ShouldHaveSingleItem();
+        bitcoin.UnderlyingSymbol.ShouldBe("BTC");
+        bitcoin.ProfitAndLoss.ShouldBe([-1_250.5, 300]);
+        bitcoin.EstimatedExpiries.ShouldBe(["2026-12-25"]);
+        (bitcoin.WorstMove, message.WorstMove).ShouldBe((0, null));
+    }
+
+    [Fact]
     public async Task A_client_starts_a_parent_order_now_for_its_duration_in_its_own_name_and_never_sees_the_desk_actions()
     {
         var order = Substitute.For<IClientParentOrderGrain>();

@@ -60,6 +60,9 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.HedgeSliceInterval = TimeSpan.FromMilliseconds(100);
             options.ParentOrderChildInterval = TimeSpan.FromMilliseconds(100);
             options.TraderAbsenceTimeout = TimeSpan.Zero;
+            options.StressMeasureInterval = TimeSpan.FromMilliseconds(50);
+            options.StressReadTimeout = TimeSpan.FromMilliseconds(1_500);
+            options.StressSmileWait = TimeSpan.FromMilliseconds(200);
             options.AutoPricingRules =
             [
                 new AutoPricingRuleSetting { UnderlyingSymbol = "RFSAUTORULES", MinimumQuantity = 0, HalfSpreadInTicks = 3, SkewInTicks = -1 },

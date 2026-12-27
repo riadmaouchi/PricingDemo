@@ -79,6 +79,15 @@ export type DeskQuotingMessage = {
   Hedges: DeskHedgeMessage[] | null;
 };
 
+export type DeskStressMessage = {
+  MeasuredAtUnixMilliseconds: number;
+  SpotMovesInPercent: number[];
+  VolatilityMovesInPoints: number[];
+  Underlyings: UnderlyingStressMessage[];
+  DeskProfitAndLoss: number[];
+  WorstMove: number | null;
+};
+
 export type DeskVolatilityMarksChangeMessage = {
   IsAccepted: boolean;
   Rejection: string | null;
@@ -355,6 +364,13 @@ export type TraderBoardMessage = {
 
 export type TraderBoardMessageKind = "Snapshot" | "Delta";
 
+export type UnderlyingStressMessage = {
+  UnderlyingSymbol: string;
+  ProfitAndLoss: number[];
+  EstimatedExpiries: string[];
+  WorstMove: number | null;
+};
+
 export type VenueHealthMessage = {
   Venue: string;
   SpotPrice: number;
@@ -414,6 +430,7 @@ export type QuoteRequestHubInvocations = {
   DescribeAutoPricingRules: () => AutoPricingRulesMessage;
   DescribeDesk: () => DeskQuotingMessage;
   DescribeDeskParentOrders: () => ParentOrderMessage[];
+  DescribeDeskStress: () => DeskStressMessage;
   DescribeHedgeOrders: () => HedgeOrderMessage[];
   DescribeParentOrders: () => ParentOrderMessage[];
   HaltQuoting: (reason: string) => number;

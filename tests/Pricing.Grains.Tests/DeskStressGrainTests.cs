@@ -1,0 +1,119 @@
+using Pricing.Contracts;
+using Pricing.Entities;
+using Quoting.Contracts;
+using Quoting.Entities;
+
+namespace Pricing.Grains.Tests;
+
+[Collection(PricingClusterCollection.Name)]
+public sealed class DeskStressGrainTests(PricingClusterFixture fixture)
+{
+    private static readonly TimeSpan MeasureTimeout = TimeSpan.FromSeconds(20);
+    private static readonly DateOnly Expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
+
+    private IQuoteBlotterGrain Desk => fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+
+    private static ListedOption ListCall(string underlyingSymbol)
+    {
+        var call = new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false));
+        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, Expiry), [call], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
+        return call;
+    }
+
+    private async Task<(DeskStressView Desk, UnderlyingStressView Underlying)> MeasuredAsync(string underlyingSymbol, Func<UnderlyingStressView, bool> isExpected)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(MeasureTimeout);
+        while (true)
+        {
+            var view = await fixture.Cluster.GrainFactory.GetGrain<IDeskStressGrain>(IDeskStressGrain.Desk).MeasureAsync();
+            if (view.Underlyings.FirstOrDefault(underlying => underlying.UnderlyingSymbol == underlyingSymbol) is { } measured && isExpected(measured))
+            {
+                return (view, measured);
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token);
+        }
+    }
+
+    private static decimal ProfitAndLossAt(DeskStressView desk, UnderlyingStressView underlying, double spotMove, double volatilityMove) =>
+        underlying.ProfitAndLoss[(Array.IndexOf(desk.VolatilityMovesInPoints, volatilityMove) * desk.SpotMovesInPercent.Length) + Array.IndexOf(desk.SpotMovesInPercent, spotMove)];
+
+    [Fact]
+    public async Task A_short_call_and_its_hedge_are_revalued_by_the_engine_after_each_move()
+    {
+        const string underlyingSymbol = "STRESSED";
+        var call = ListCall(underlyingSymbol);
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, TestClock.Current.GetUtcNow());
+        DeskChainGreeks[] trade =
+        [
+            new(underlyingSymbol, Expiry, -300_000m, -700m, [new DeskHeldUnits(call.OptionId, -10m)]),
+            new(underlyingSymbol, DateOnly.MaxValue, 300_000m, 0m, [new DeskHeldUnits(HeldUnits.Underlying, 5m)]),
+        ];
+        (await Desk.ReserveExposureAsync(trade)).ShouldBeNull();
+        try
+        {
+            var (desk, measured) = await MeasuredAsync(underlyingSymbol, underlying => underlying.EstimatedExpiries.Length == 0);
+
+            ProfitAndLossAt(desk, measured, 0, 0).ShouldBe(0m);
+            var crash = ProfitAndLossAt(desk, measured, -30, 0);
+            var rally = ProfitAndLossAt(desk, measured, 30, 0);
+            crash.ShouldBeInRange(-90_000m, 0m);
+            rally.ShouldBeInRange(-90_000m, -40_000m);
+            ProfitAndLossAt(desk, measured, 0, 25).ShouldBeInRange(-20_000m, -10_000m);
+            ProfitAndLossAt(desk, measured, 0, -10).ShouldBeGreaterThan(0m);
+            desk.DeskProfitAndLoss.Length.ShouldBe(desk.SpotMovesInPercent.Length * desk.VolatilityMovesInPoints.Length);
+        }
+        finally
+        {
+            await Desk.ReleaseExposureAsync(trade);
+        }
+    }
+
+    [Fact]
+    public async Task A_chain_whose_units_are_unknown_or_that_no_venue_prices_is_estimated_from_its_greeks()
+    {
+        const string underlyingSymbol = "STRESSUNPRICED";
+        var call = ListCall(underlyingSymbol);
+        var later = Expiry.AddDays(30);
+        DeskChainGreeks[] trade =
+        [
+            new(underlyingSymbol, Expiry, 10_000m, 100m, [new DeskHeldUnits(call.OptionId, 1m)]),
+            new(underlyingSymbol, later, 20_000m, 10m),
+        ];
+        (await Desk.ReserveExposureAsync(trade)).ShouldBeNull();
+        try
+        {
+            var (desk, measured) = await MeasuredAsync(underlyingSymbol, underlying => underlying.EstimatedExpiries.Length == 2);
+
+            measured.EstimatedExpiries.ShouldBe([Expiry, later]);
+            ProfitAndLossAt(desk, measured, -30, 25).ShouldBe(-6_250m);
+            measured.WorstMove.ShouldBe(0);
+            measured.ProfitAndLoss[0].ShouldBe(measured.ProfitAndLoss.Min());
+        }
+        finally
+        {
+            await Desk.ReleaseExposureAsync(trade);
+        }
+    }
+
+    [Fact]
+    public async Task The_desk_describes_the_units_it_holds_until_they_are_released()
+    {
+        const string underlyingSymbol = "STRESSHELD";
+        var optionId = Guid.NewGuid();
+        DeskChainGreeks[] trade = [new(underlyingSymbol, Expiry, 1_000m, 1m, [new DeskHeldUnits(optionId, 2m)])];
+        (await Desk.ReserveExposureAsync(trade)).ShouldBeNull();
+        (await Desk.ReserveExposureAsync(trade)).ShouldBeNull();
+
+        var held = (await Desk.DescribeHoldingsAsync()).Single(chain => chain.UnderlyingSymbol == underlyingSymbol);
+        (held.ExpiryDate, held.DollarDelta, held.VegaPerVolatilityPoint).ShouldBe((Expiry, 2_000m, 2m));
+        held.HeldUnits.ShouldBe([new DeskHeldUnits(optionId, 4m)]);
+
+        await Desk.ReleaseExposureAsync(trade);
+        await Desk.ReleaseExposureAsync(trade);
+
+        (await Desk.DescribeHoldingsAsync()).ShouldNotContain(chain => chain.UnderlyingSymbol == underlyingSymbol);
+    }
+}

@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { BookRiskLadder } from "./BookRiskLadder";
 import { bookExpiriesOf, waterfallOf } from "./bookRisk";
+import { DeskStressPanel } from "./DeskStressPanel";
 import "./ProfitAndLossParts.css";
 import {
   type DeskPosition,
@@ -261,6 +262,7 @@ export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>
           </p>
         )}
       </header>
+      <DeskStressPanel />
       {positions.isError && (
         <EmptyState
           tone="error"

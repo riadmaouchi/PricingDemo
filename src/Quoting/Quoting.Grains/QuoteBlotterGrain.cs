@@ -29,6 +29,7 @@ public sealed partial class QuoteBlotterGrain(
     private readonly HashSet<Guid> requestsToReload = [];
     private QuotingDesk desk = new();
     private DeskExposure exposure = new();
+    private DeskBook book = new(expirySchedule.ExpiresAt);
     private long sequence;
     private TaskCompletionSource changed = NewSignal();
     private TraderPresence presence = new(DateTimeOffset.MinValue);
@@ -38,6 +39,8 @@ public sealed partial class QuoteBlotterGrain(
         desk = new QuotingDesk(record.State.HaltOrNone());
         followed.FollowDeskHalt(desk.IsHalted);
         exposure = new DeskExposure(record.State.HeldGreeks.Select(QuoteStreamMapping.ToEntity), expirySchedule.ExpiresAt);
+        book = new DeskBook(expirySchedule.ExpiresAt);
+        BookHoldings(record.State.HeldGreeks);
         requestsToReload.UnionWith(record.State.FollowedRequests);
         var overdueCheck = options.Value.OverdueRequestCheckInterval;
         if (requestsToReload.Count > 0)
@@ -141,7 +144,7 @@ public sealed partial class QuoteBlotterGrain(
         record.State.HaltedAt = desk.Halt?.At;
         record.State.HaltedBy = desk.Halt?.DecidedBy;
         record.State.HaltReason = desk.Halt?.Reason;
-        record.State.HeldGreeks = [.. exposure.HeldChains().Select(QuoteStreamMapping.ToContract)];
+        record.State.HeldGreeks = [.. HeldChains()];
         await record.WriteStateAsync();
     }
 
@@ -380,6 +383,7 @@ public sealed partial class QuoteBlotterGrain(
 
         var hedge = new DeskHedge(hedgeId, underlying, hedgeSide, units, fill.Price, fill.Venue, fill.ExecutedAt, decidedBy);
         exposure.Book([hedge.Greeks]);
+        book.Book(hedge.UnderlyingSymbol, DeskHedge.HeldWithoutExpiry, hedge.Holdings.Units);
         var line = new DeskHedgeLine(hedge.HedgeId, hedge.UnderlyingSymbol, hedge.Side.ToString(), hedge.Units, hedge.Price, hedge.Venue, hedge.ExecutedAt, hedge.DecidedBy);
         record.State.Hedges = [line, .. (record.State.Hedges ?? []).Take(DeskHedge.KeptHedges - 1)];
         await PersistAsync();
@@ -447,8 +451,32 @@ public sealed partial class QuoteBlotterGrain(
         }
 
         exposure.Book(greeks);
+        BookHoldings(trade);
         await PersistAsync();
         return null;
+    }
+
+    public Task<IReadOnlyList<DeskChainGreeks>> DescribeHoldingsAsync()
+    {
+        exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
+        book.ForgetExpiredChains(timeProvider.GetUtcNow());
+        return Task.FromResult<IReadOnlyList<DeskChainGreeks>>([.. HeldChains()]);
+    }
+
+    private IEnumerable<DeskChainGreeks> HeldChains()
+    {
+        var greeks = exposure.HeldChains().ToDictionary(chain => (chain.UnderlyingSymbol, chain.ExpiryDate));
+        return greeks.Keys.Union(book.OpenChains).Select(chain => QuoteStreamMapping.ToContract(
+            greeks.GetValueOrDefault(chain) ?? new ChainGreeks(chain.UnderlyingSymbol, chain.ExpiryDate, 0m, 0m),
+            book.UnitsHeldOn(chain.UnderlyingSymbol, chain.ExpiryDate)));
+    }
+
+    private void BookHoldings(IEnumerable<DeskChainGreeks> chains)
+    {
+        foreach (var chain in chains)
+        {
+            book.Book(chain.UnderlyingSymbol, chain.ExpiryDate, QuoteStreamMapping.ToHeldUnits(chain));
+        }
     }
 
     public Task<decimal> AcceptableExposureShareAsync(IReadOnlyList<DeskChainGreeks> trade)
@@ -460,6 +488,11 @@ public sealed partial class QuoteBlotterGrain(
     public async Task ReleaseExposureAsync(IReadOnlyList<DeskChainGreeks> trade)
     {
         exposure.Release(trade.Select(QuoteStreamMapping.ToEntity).ToArray());
+        foreach (var chain in trade)
+        {
+            book.Release(chain.UnderlyingSymbol, chain.ExpiryDate, QuoteStreamMapping.ToHeldUnits(chain));
+        }
+
         await PersistAsync();
     }
 

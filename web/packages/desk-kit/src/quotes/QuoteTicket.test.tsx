@@ -103,6 +103,7 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
     resumeHedgeOrder: vi.fn(async () => Promise.reject(new Error("no hedge order in this view"))),
     cancelHedgeOrder: vi.fn(async () => Promise.reject(new Error("no hedge order in this view"))),
     describeHedgeOrders: vi.fn(async () => []),
+    describeDeskStress: vi.fn(),
   } satisfies QuoteRequestClient;
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

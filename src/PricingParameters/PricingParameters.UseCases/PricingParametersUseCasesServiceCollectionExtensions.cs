@@ -10,6 +10,7 @@ public static class PricingParametersUseCasesServiceCollectionExtensions
         services.AddScoped<HoldExpiryPricingParameters>();
         services.AddScoped<BrowseUnderlyingPricingParameters>();
         services.AddScoped<CalibrateUnderlyingPricingParameters>();
+        services.AddScoped<ReadDailyMarkets>();
         return services;
     }
 }

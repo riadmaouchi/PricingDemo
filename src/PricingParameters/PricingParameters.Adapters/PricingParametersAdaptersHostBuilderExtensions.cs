@@ -36,10 +36,12 @@ public static class PricingParametersAdaptersHostBuilderExtensions
         {
             services.AddTransient<IImpliedVolatilityIndexSource, SimulatedVolatilityIndexSource>();
             services.AddTransient<IRiskFreeRateSource, SimulatedRiskFreeRateSource>();
+            services.AddTransient<IDailyMarketSource, SimulatedDailyMarketSource>();
             return services;
         }
 
         services.AddHttpClient<DeribitVolatilityIndexSource>(client => client.BaseAddress = DeribitVolatilityIndexSource.BaseAddress);
+        services.AddHttpClient<IDailyMarketSource, DeribitDailyMarketSource>(client => client.BaseAddress = DeribitVolatilityIndexSource.BaseAddress);
         services.AddHttpClient<BinanceRealizedVolatilitySource>(client => client.BaseAddress = BinanceRealizedVolatilitySource.BaseAddress);
         services.Configure<FredOptions>(configuration.GetSection(FredOptions.SectionName));
         services.AddHttpClient<FredObservations>(client => client.BaseAddress = FredObservations.BaseAddress);

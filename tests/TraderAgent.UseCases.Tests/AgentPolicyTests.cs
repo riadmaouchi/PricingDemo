@@ -27,6 +27,7 @@ public sealed class AgentPolicyTests
     [InlineData(DeskAction.NarrowSpread, ActionAutonomy.Propose)]
     [InlineData(DeskAction.ResumePrice, ActionAutonomy.Propose)]
     [InlineData(DeskAction.ShiftVolatility, ActionAutonomy.Propose)]
+    [InlineData(DeskAction.ChangeDeskMarks, ActionAutonomy.Propose)]
     public void Whatever_the_desk_opens_an_action_that_adds_risk_always_waits_for_the_trader(DeskAction action, ActionAutonomy most) =>
         new AgentPolicy(EveryActionAt(ActionAutonomy.Auto, 2), EveryActionAt(ActionAutonomy.Auto, 5)).SettingOf(action).ShouldBe(new ActionSetting(most, 2));
 

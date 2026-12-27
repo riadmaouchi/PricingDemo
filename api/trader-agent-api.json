@@ -781,6 +781,50 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "marks": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProposedMarksResponse"
+              }
+            ]
+          }
+        }
+      },
+      "ProposedMarksResponse": {
+        "required": [
+          "underlyingSymbol",
+          "expiryDate",
+          "atTheMoneyShift",
+          "skewShift"
+        ],
+        "type": "object",
+        "properties": {
+          "underlyingSymbol": {
+            "type": "string"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "atTheMoneyShift": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "skewShift": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },

@@ -37,6 +37,10 @@ const cockpitMessageTree = {
           en: "Narrow the half spread to {{value}} ticks",
         },
         ShiftVolatility: { fr: "Décaler la volatilité de {{value}} pt", en: "Shift the volatility by {{value}} pt" },
+        ChangeDeskMarks: {
+          fr: "Marques {{chain}} : ATM {{atTheMoney}} pt, skew {{skew}} pt",
+          en: "Marks {{chain}}: ATM {{atTheMoney}} pt, skew {{skew}} pt",
+        },
         HaltDesk: { fr: "Arrêter tout le desk", en: "Halt the whole desk" },
       },
       statuses: {
@@ -69,6 +73,7 @@ const cockpitMessageTree = {
         WidenSpread: { fr: "Élargir un demi-spread", en: "Widen a half spread" },
         NarrowSpread: { fr: "Resserrer un demi-spread", en: "Narrow a half spread" },
         ShiftVolatility: { fr: "Décaler une volatilité", en: "Shift a volatility" },
+        ChangeDeskMarks: { fr: "Changer les marques d'une échéance", en: "Change the marks of an expiry" },
         HaltDesk: { fr: "Arrêter tout le desk", en: "Halt the whole desk" },
       },
     },
@@ -86,6 +91,7 @@ const cockpitMessageTree = {
       describe_requests: { fr: "les demandes", en: "the requests" },
       describe_request_pricing: { fr: "le prix d'une demande", en: "the pricing of a request" },
       describe_desk: { fr: "l'état du desk", en: "the state of the desk" },
+      describe_desk_marks: { fr: "les marques du desk", en: "the desk marks" },
       describe_economic_calendar: { fr: "le calendrier économique", en: "the economic calendar" },
       describe_venue_announcements: { fr: "les annonces des plateformes", en: "the announcements of the venues" },
     },

@@ -35,6 +35,8 @@ public static class AssistantActionsConcurrencyScenarios
             return new ControlledRequest(12, true, 3, 0, CanBePulled: true, CanBeResumed: false, CanBePriced: true);
         }
 
+        public Task<HeldMarks?> DescribeMarksAsync(string underlyingSymbol, DateOnly expiryDate) => Task.FromResult<HeldMarks?>(null);
+
         public Task<bool> IsDeskHaltedAsync() => Task.FromResult(false);
 
         public async Task<bool> RunAsync(ProposedAction action, string decidedBy)

@@ -65,7 +65,7 @@ public sealed class AssistantActionsTests : IDisposable
         (await closed.HaltTheDeskAsync("")).ShouldContain("does not let the assistant");
         (await proposing.PullAsync(Guid.NewGuid().ToString(), "")).ShouldContain("no such request");
         (await proposing.SetHalfSpreadAsync(Request.ToString(), 0, "")).ShouldContain("present state");
-        (await proposing.SetHalfSpreadAsync(Request.ToString(), 3, "")).ShouldContain("already priced that way");
+        (await proposing.SetHalfSpreadAsync(Request.ToString(), 3, "")).ShouldContain("already that way");
         desk.RunAsync(Arg.Any<ProposedAction>(), Arg.Any<string>()).Returns(false);
         (await alone.HaltTheDeskAsync("")).ShouldBe("Refused by the desk.");
         desk.IsDeskHaltedAsync().Returns(true);
@@ -106,6 +106,20 @@ public sealed class AssistantActionsTests : IDisposable
     }
 
     [Fact]
+    public async Task Marks_are_proposed_for_the_chain_the_model_names()
+    {
+        desk.DescribeMarksAsync("BTC", new DateOnly(2027, 1, 29)).Returns(new HeldMarks(4, 0, 0));
+        using var actions = Actions();
+
+        (await actions.ChangeMarksAsync(" btc ", "2027-01-29", 1.5m, -0.5m, "why")).ShouldContain("Nothing has changed yet");
+        (await actions.ChangeMarksAsync("DOGE", "2027-01-29", 1, 0, "why")).ShouldContain("values no such expiry");
+        (await Should.ThrowAsync<ReadingUnavailableException>(() => actions.ChangeMarksAsync("BTC", "29 January", 1, 0, ""))).Message.ShouldContain("yyyy-MM-dd");
+
+        await proposals.Received(1).KeepAsync(Arg.Is<ActionProposal>(proposal => proposal.Proposed.Marks == new ProposedMarks("BTC", new DateOnly(2027, 1, 29), 1.5m, -0.5m)));
+        measurements.Counted.ShouldBe(["desk.agent.refusals 1 tool=propose_desk_marks reason=UnknownChain"]);
+    }
+
+    [Fact]
     public async Task An_identifier_that_is_not_one_is_explained_to_the_model()
     {
         using var actions = Actions();
@@ -119,6 +133,7 @@ public sealed class AssistantActionsTests : IDisposable
     [InlineData(DeskAction.WidenSpread, "propose_half_spread")]
     [InlineData(DeskAction.NarrowSpread, "propose_half_spread")]
     [InlineData(DeskAction.ShiftVolatility, "propose_volatility_shift")]
+    [InlineData(DeskAction.ChangeDeskMarks, "propose_desk_marks")]
     [InlineData(DeskAction.HaltDesk, "propose_desk_halt")]
     public void Opening_one_action_offers_its_tool_only(DeskAction opened, string tool)
     {

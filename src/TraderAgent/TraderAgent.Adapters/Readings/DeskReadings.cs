@@ -44,6 +44,13 @@ public sealed class DeskReadings(IGrainFactory grainFactory, TimeProvider timePr
             : ChainInputsReading.Of(SymbolOf(underlyingSymbol), expiry, inputs);
     }
 
+    [DisplayName("describe_desk_marks")]
+    [Description("The desk marks of one expiry: how far the volatility of the desk is from the market smile, at the money and in skew, in volatility points, and their latest changes with their time, author and reason, newest first. Both at 0 means the desk follows the market.")]
+    public async Task<DeskMarksReading> DescribeDeskMarksAsync(
+        [Description("Underlying symbol, for example BTC or ETH.")] string underlyingSymbol,
+        [Description("Expiry date formatted yyyy-MM-dd.")] string expiryDate) =>
+        DeskMarksReading.Of(SymbolOf(underlyingSymbol), await grainFactory.GetGrain<IDeskVolatilityMarksGrain>(SymbolOf(underlyingSymbol)).DescribeAsync(ExpiryOf(expiryDate)));
+
     [DisplayName("describe_requests")]
     [Description("The requests for stream on the desk blotter, open ones first: identifier, option or strategy, quantity, status, and the bid and ask the client sees. At most 100.")]
     public async Task<IReadOnlyList<RequestLine>> DescribeRequestsAsync(CancellationToken cancellationToken)
@@ -98,9 +105,9 @@ public sealed class DeskReadings(IGrainFactory grainFactory, TimeProvider timePr
 
     private IUnderlyingGrain UnderlyingOf(string underlyingSymbol) => grainFactory.GetGrain<IUnderlyingGrain>(SymbolOf(underlyingSymbol));
 
-    private static string SymbolOf(string underlyingSymbol) => underlyingSymbol.Trim().ToUpperInvariant();
+    internal static string SymbolOf(string underlyingSymbol) => underlyingSymbol.Trim().ToUpperInvariant();
 
-    private static DateOnly ExpiryOf(string expiryDate) =>
+    internal static DateOnly ExpiryOf(string expiryDate) =>
         DateOnly.TryParseExact(expiryDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var expiry)
             ? expiry
             : throw new ReadingUnavailableException("The expiry date must be formatted as yyyy-MM-dd.");

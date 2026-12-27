@@ -40,8 +40,9 @@ public sealed class DecideProposal(IDeskControls desk, IActionProposals proposal
             : await proposals.ReadAsync(held.Trader, held.Id) ?? held;
 
     private async Task<long> CurrentVersionAsync(ProposedAction action) =>
-        action.RequestId is not { } requestId ? action.BasedOnVersion
-        : (await desk.DescribeRequestAsync(requestId))?.Version ?? -1;
+        action.Marks is { } marks ? (await desk.DescribeMarksAsync(marks.UnderlyingSymbol, marks.ExpiryDate))?.Version ?? -1
+        : action.RequestId is { } requestId ? (await desk.DescribeRequestAsync(requestId))?.Version ?? -1
+        : action.BasedOnVersion;
 
     private static ActionAnswer AnswerOf(ActionProposal proposal) =>
         new(proposal.Status == ProposalStatus.Done ? ActionAnswerKind.Done : proposal.Status == ProposalStatus.RefusedByTheDesk ? ActionAnswerKind.RefusedByTheDesk : ActionAnswerKind.NotPossibleNow, proposal);

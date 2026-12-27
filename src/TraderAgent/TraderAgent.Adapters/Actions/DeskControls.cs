@@ -1,3 +1,4 @@
+using Pricing.Contracts;
 using Quoting.Contracts;
 using TraderAgent.Entities;
 using TraderAgent.UseCases;
@@ -6,6 +7,8 @@ namespace TraderAgent.Adapters.Actions;
 
 public sealed class DeskControls(IGrainFactory grainFactory) : IDeskControls
 {
+    public const int LongestReasonOfAMarksChange = 200;
+
     private const string Automatic = "Automatic";
     private const string Pull = "Pull";
     private const string Resume = "Resume";
@@ -32,12 +35,28 @@ public sealed class DeskControls(IGrainFactory grainFactory) : IDeskControls
         }
     }
 
+    public async Task<HeldMarks?> DescribeMarksAsync(string underlyingSymbol, DateOnly expiryDate)
+    {
+        if (await grainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For(underlyingSymbol, expiryDate)).DescribePricingInputsAsync() is null)
+        {
+            return null;
+        }
+
+        var marks = await MarksOf(underlyingSymbol).DescribeAsync(expiryDate);
+        return new HeldMarks(marks.Version, PointsOf(marks.AtTheMoneyShift), PointsOf(marks.SkewShift));
+    }
+
     public async Task<bool> IsDeskHaltedAsync() => (await Desk.DescribeDeskAsync()).IsHalted;
 
     public async Task<bool> RunAsync(ProposedAction action, string decidedBy)
     {
         try
         {
+            if (action.Marks is { } marks)
+            {
+                return await ChangeMarksAsync(marks, action, decidedBy);
+            }
+
             await RunOnTheGrainsAsync(action, decidedBy);
             return true;
         }
@@ -57,10 +76,21 @@ public sealed class DeskControls(IGrainFactory grainFactory) : IDeskControls
         _ => throw new InvalidOperationException($"{action.Action} names no request or no value."),
     };
 
+    private async Task<bool> ChangeMarksAsync(ProposedMarks marks, ProposedAction action, string decidedBy)
+    {
+        var why = action.Why.Length <= LongestReasonOfAMarksChange ? action.Why : action.Why[..LongestReasonOfAMarksChange];
+        var change = await MarksOf(marks.UnderlyingSymbol).ChangeAsync(marks.ExpiryDate, (double)marks.AtTheMoneyShift, (double)marks.SkewShift, action.BasedOnVersion, decidedBy, why);
+        return change.IsAccepted;
+    }
+
+    private static decimal PointsOf(double shift) => Math.Round((decimal)shift, 9);
+
     private static async Task SetHalfSpreadAsync(IQuoteStreamGrain request, int ticks, string decidedBy) =>
         await request.AdjustAutomaticPricingAsync(ticks, (await request.DescribeAsync()).SkewInTicks, decidedBy);
 
     private IQuoteStreamGrain Request(Guid requestId) => grainFactory.GetGrain<IQuoteStreamGrain>(requestId);
+
+    private IDeskVolatilityMarksGrain MarksOf(string underlyingSymbol) => grainFactory.GetGrain<IDeskVolatilityMarksGrain>(underlyingSymbol);
 
     private IQuoteBlotterGrain Desk => grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
 }

@@ -44,7 +44,25 @@ public sealed class TraderAgentCompositionTests
         Should.Throw<OptionsValidationException>(() => withoutResource.Services.GetRequiredService<TraderAgentOptions>()).Message.ShouldContain("TraderAgent:FoundryResource");
     }
 
+    [Fact]
+    public void The_assistant_proposes_nothing_until_the_desk_opens_an_action()
+    {
+        using var untouched = HostWith();
+        using var opened = HostWith(("Actions:PullPrice:Autonomy", "Auto"), ("Actions:WidenSpread:Autonomy", "Bounded"), ("Actions:WidenSpread:Bound", "2"));
+
+        untouched.Services.GetRequiredService<AgentActionRules>().DeskCeiling.Values.ShouldAllBe(setting => setting.Autonomy == ActionAutonomy.Off);
+        var ceiling = opened.Services.GetRequiredService<AgentActionRules>().DeskCeiling;
+        var policy = new AgentPolicy(ceiling, ceiling);
+        policy.OfferedActions.ShouldBe([DeskAction.PullPrice, DeskAction.WidenSpread]);
+        policy.CeilingOf(DeskAction.WidenSpread).ShouldBe(new ActionSetting(ActionAutonomy.Bounded, 2));
+        opened.Services.GetRequiredService<ProposeAction>().ShouldNotBeNull();
+        opened.Services.GetRequiredService<DecideProposal>().ShouldNotBeNull();
+    }
+
     [Theory]
+    [InlineData("ApprovalTimeout", "00:00:04")]
+    [InlineData("MostActionsPerMinute", "0")]
+    [InlineData("PauseBetweenActionsOnARequest", "00:10:01")]
     [InlineData("DailyTokensPerTrader", "0")]
     [InlineData("MostModelCallsPerQuestion", "41")]
     [InlineData("MostOutputTokensPerModelCall", "128001")]

@@ -78,6 +78,10 @@
   },
   {
     "testProject": "tests/TraderAgent.UseCases.Tests",
+    "project": "TraderAgent.Entities.csproj"
+  },
+  {
+    "testProject": "tests/TraderAgent.UseCases.Tests",
     "project": "TraderAgent.UseCases.csproj"
   },
   {

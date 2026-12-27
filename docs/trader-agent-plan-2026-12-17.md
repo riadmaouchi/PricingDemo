@@ -122,7 +122,7 @@ A trader can also simply ask in a cockpit chat panel. Each trader has one conver
 - **Audit**:
   - every proposal, approval, refusal and outcome is a decision with both authors;
   - each conversation is kept in `desk-state` for 30 days and linked from the decisions it led to;
-  - meter `desk.agent.actions` by class and outcome;
+  - meters `desk.agent.actions` by action and outcome, and `desk.agent.refusals` by tool and reason;
   - alerts on refused calls and on a kill-switch use.
 - **Prompt injection**: tool results and client text are data. The system prompt says so. More importantly, the policy and the guards do not depend on the model behaving: a fooled agent can still only propose.
 - **Data**: nothing is stored at Anthropic. Prompts are processed by the Foundry deployment hosted on Azure, and conversations stay in `desk-state`, where they expire after 30 days.
@@ -172,6 +172,8 @@ A model call is not covered by any Claude subscription (Claude, Claude Code): an
 | 5 | Bounded autonomy | Settings opened per trader within the desk ceiling, if the shadow week and the cost justify it | Incident drill handled within target; budget set by the desk | 2 d |
 
 Phase 1 is delivered in slices. Done: the `TraderAgent` context (question, limits, conversations, token ledger, six desk readings, the economic calendar and the announcements of the venues read with the token of the trader, Claude on Foundry), proven against recorded requests, never against a real deployment; its host `TraderAgent.Api`, which streams an answer as server-sent events; the cockpit panel, beside the chain; the gateway route with its Keycloak scope `trader-agent.ask` and the chart, off by default (`components.traderAgent`). Left: a first question on a real Foundry deployment, then the end-to-end test.
+
+Phase 2, delivered in slices. Done: the action policy (desk ceiling, bounds, kill switch, halt), the proposals kept in `desk-state` and settled once whatever the number of replicas, their approval against the decisions the request held when they were made (two Coyote scenarios: actions asked at once, replicas deciding at once; the second found an approval running twice before it shipped), the rate limits, the five action tools offered to the model only when the desk opens them (`TraderAgent:Actions`, all `Off`), and the endpoints under `/v1/assistant/actions` that list, approve and reject the proposals and switch the actions off. The version of a request is the number of its decisions, since its quote version changes with every tick; an action on the desk is signed `<trader> (assistant)`. The proposal cards are in the cockpit panel. Each trader has settings of their own under the desk ceiling (`TraderPolicies`, `PUT /v1/assistant/actions/settings`): one beyond the ceiling is refused, each change is a revision with its author, and an action nobody chose is only proposed, so the assistant never acts alone without the trader asking for it. They are chosen in the assistant panel (`AssistantSettings`). Left: the proposed marks, the meter `desk.agent.actions` and the end-to-end test.
 
 ## Decisions taken (17 December 2026)
 

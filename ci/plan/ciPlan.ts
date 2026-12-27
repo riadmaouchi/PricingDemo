@@ -90,6 +90,8 @@ function ordinal(left: string, right: string): number {
 
 const isIntegrationTestProject = (project: string | undefined) => project !== undefined && integrationTestSuffixes.some((suffix) => project.endsWith(suffix));
 
+const isHostConfiguration = (path: string) => /^appsettings(\.\w+)?\.json$/.test(nameOf(path));
+
 function mutationOf(project: string | undefined, projects: ProjectsUnderTest): ChangeImpact {
   return project !== undefined && projects.mutated.has(project) ? { groups: ["mutation"], mutated: project } : { groups: [] };
 }
@@ -110,7 +112,7 @@ function impactOf(path: string, projects: ProjectsUnderTest): ChangeImpact[] {
     return [{ groups: ["quality", "contracts", "static"] }, mutationOf(project, projects)];
   }
   if (startsWithAny(path, dotnetSources)) {
-    return [{ groups: ["quality", "contracts", "static", ...imagesWhenDependencies] }, mutationOf(project, projects)];
+    return [{ groups: ["quality", "contracts", "static", ...imagesWhenDependencies] }, ...(isHostConfiguration(path) ? [] : [mutationOf(project, projects)])];
   }
   if (path.startsWith("web/")) {
     return [{ groups: ["desk", "static", ...(deskImageInputs.has(path) ? ["images"] : [])] }];

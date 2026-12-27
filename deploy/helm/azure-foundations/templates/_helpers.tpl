@@ -7,6 +7,10 @@
 {{- printf "pricing-%s-%s" (trunc 5 $environment) $suffix -}}
 {{- end -}}
 
+{{- define "azure-foundations.storageAccount" -}}
+{{ include "azure-foundations.name" . | replace "-" "" }}
+{{- end -}}
+
 {{- define "azure-foundations.location" -}}
 {{- required "location is required (AZURE_LOCATION)" .Values.location -}}
 {{- end -}}

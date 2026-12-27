@@ -1,5 +1,4 @@
 import { useDeskFormatters, useDeskLanguage } from "@pricing/desk-kit/i18n/deskLanguage";
-import { chainNameOf, optionNameOf } from "@pricing/desk-kit/i18n/optionNames";
 import { addQuoteMessages } from "@pricing/desk-kit/i18n/quoteMessages";
 import {
   alertArrivals,
@@ -48,7 +47,6 @@ import {
   titleWithUnseen,
   urgencyOf,
 } from "@pricing/desk-kit/quotes/requestInbox";
-import { describeLegs } from "@pricing/desk-kit/quotes/strategies";
 import { reasonOf } from "@pricing/desk-kit/quotes/useTicker";
 import { useNow } from "@pricing/desk-kit/shell/useNow";
 import { BanIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon } from "lucide-react";
@@ -73,6 +71,7 @@ import { InventorySkew } from "./InventorySkew";
 import { forgetInboxFocus, useInboxFocus } from "./inboxFocus";
 import { LastLookPanel } from "./LastLookPanel";
 import { LegQuotes } from "./LegQuotes";
+import { OptionDescription } from "./OptionDescription";
 import { PriceScale } from "./PriceScale";
 import { priceShortcuts, shortcutPricesOf } from "./priceShortcuts";
 import { RequestExposure } from "./RequestExposure";
@@ -254,37 +253,6 @@ function DecisionHistory({ stream }: Readonly<{ stream: QuoteStreamMessage }>) {
         </Button>
       )}
     </section>
-  );
-}
-
-function OptionDescription({ stream }: { stream: QuoteStreamMessage }) {
-  const formatters = useDeskFormatters();
-  return isStrategy(stream) ? (
-    <>
-      {chainNameOf(stream.UnderlyingSymbol, stream.ExpiryDate, formatters)} {stream.StrategyName}{" "}
-      <span className="blotter-legs">
-        {describeLegs(
-          stream.Legs.map((leg) => ({
-            strike: leg.Strike,
-            right: leg.Right,
-            ratio: leg.Ratio,
-            direction: leg.Direction,
-            expiryDate: leg.ExpiryDate,
-          })),
-          (strike) => formatters.strike.format(strike),
-        )}
-      </span>
-    </>
-  ) : (
-    optionNameOf(
-      {
-        underlyingSymbol: stream.UnderlyingSymbol,
-        expiryDate: stream.ExpiryDate,
-        strike: amountOf(stream.Strike),
-        right: stream.Right,
-      },
-      formatters,
-    )
   );
 }
 

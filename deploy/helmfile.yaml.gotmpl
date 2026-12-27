@@ -351,7 +351,7 @@ releases:
         azureTenantID: {{ requiredEnv "AZURE_TENANT_ID" | quote }}
         azureClientID: {{ requiredEnv "AZURE_CLIENT_ID" | quote }}
         useWorkloadIdentityAuth: true
-        crdPattern: resources.azure.com/*;network.azure.com/*;eventhub.azure.com/*;dbforpostgresql.azure.com/*;cache.azure.com/*;keyvault.azure.com/*;managedidentity.azure.com/*;authorization.azure.com/*;cdn.azure.com/*;network.frontdoor.azure.com/*;monitor.azure.com/*;insights.azure.com/*;operationalinsights.azure.com/*
+        crdPattern: resources.azure.com/*;network.azure.com/*;eventhub.azure.com/*;dbforpostgresql.azure.com/*;cache.azure.com/*;keyvault.azure.com/*;managedidentity.azure.com/*;authorization.azure.com/*;cdn.azure.com/*;network.frontdoor.azure.com/*;monitor.azure.com/*;insights.azure.com/*;operationalinsights.azure.com/*;storage.azure.com/*
 
   {{- if $azureMonitoring }}
   - name: azure-monitoring
@@ -544,6 +544,10 @@ releases:
           managedServer:
             host: {{ $azureName }}.postgres.database.azure.com
             administratorSecret: azure-postgresql-administrator
+        marketArchive:
+          enabled: true
+          blobContainer: https://{{ $azureName | replace "-" "" }}.blob.core.windows.net/market-archive
+          azureClientIdSecret: market-history-recorder-archive-identity
         marketNews:
           secretStore: azure-key-vault
           fredKeyName: {{ env "FRED_KEY_VAULT_SECRET" | default "" | quote }}

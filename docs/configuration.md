@@ -126,7 +126,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | Setting | Default | Effect |
 |---|---|---|
 | `MarketHistory:Archive:Directory` | none | Directory the finished days are written into, a volume of the chart (`marketArchive.storage`) |
-| `MarketHistory:Archive:BlobContainer` | none | Address of the Azure Blob container written instead, `https://<account>.blob.core.windows.net/<container>` (chart: `marketArchive.blobContainer`); the identity of the job (`marketArchive.azureClientId`) needs the role *Storage Blob Data Contributor* on it and a federated credential for the service account `market-history-recorder-archive`. A directory and a container are never both set |
+| `MarketHistory:Archive:BlobContainer` | none | Address of the Azure Blob container written instead, `https://<account>.blob.core.windows.net/<container>` (chart: `marketArchive.blobContainer`); the identity of the job (`marketArchive.azureClientId`, or `marketArchive.azureClientIdSecret` for the secret, key `client-id`, the Azure operator writes; the `azure-foundations` chart declares all of it) needs the role *Storage Blob Data Contributor* on it and a federated credential for the service account `market-history-recorder-archive`. A directory and a container are never both set |
 | `MarketHistory:Archive:DaysToCatchUp` | `7` | Finished days looked at each night; a day already archived is not written again |
 
 ### Backtester (`Quoting.Backtester`)
@@ -213,6 +213,11 @@ The assistant of [decision 0033](decisions/0033-one-trader-agent-per-trader-in-o
 | `TraderAgent:DailyTokensPerTrader` | `500000` | Tokens a trader spends in one UTC day, cached ones included; read before each model call, so the last call may pass it |
 | `TraderAgent:MostModelCallsPerQuestion` | `12` | Model calls one question may take |
 | `TraderAgent:LongestAnswer` | `00:03:00` | An answer is stopped after this time |
+| `TraderAgent:Actions:<action>:Autonomy` | `Off` | What the assistant may do at most with `PullPrice`, `ResumePrice`, `WidenSpread`, `NarrowSpread`, `ShiftVolatility` or `HaltDesk`: `Off`, `Propose` (the trader approves each one), `Bounded` (alone up to the bound, proposed beyond) or `Auto`; an action has a ceiling of its own that no setting raises. This is the most a trader may choose (`PUT /v1/assistant/actions/settings`): until a trader chooses, an action the desk opened is only proposed. Chart value `traderAgent.actions` |
+| `TraderAgent:Actions:<action>:Bound` | `0` | Largest change made alone under `Bounded`: ticks of half spread, or volatility points |
+| `TraderAgent:ApprovalTimeout` | `00:00:30` | A proposal the trader has not decided on by then expires |
+| `TraderAgent:MostActionsPerMinute` | `10` | Actions proposed or run for one trader in a minute; withdrawing a price and halting the desk never wait |
+| `TraderAgent:PauseBetweenActionsOnARequest` | `00:00:10` | The assistant leaves a request alone for this long after an action on it |
 | `TraderAgent:ConversationRetention` | `30.00:00:00` | How long a conversation is kept in `desk-state`, 30 days at most |
 
 ## Feature flags (OpenFeature with flagd)
@@ -296,7 +301,7 @@ The Keycloak realm is a ConfigMap without secrets: Keycloak substitutes `${PRICI
 
 **To set Azure up, follow [Setting up Azure](azure-setup.md)**: where each identifier and key goes, step by step. This part describes the settings.
 
-The `azure-foundations` chart declares the Azure resources of an environment for Azure Service Operator: private endpoints, Event Hubs Premium, PostgreSQL Flexible Server, two Managed Redis (`orleans-clustering`, `desk-state`) and Key Vault. It is off (`azureFoundations: false`) until a subscription exists; it has been rendered and checked against the operator schemas, never applied. The variables below are read from the environment when Helmfile renders; none is a secret, and a missing one stops the render by its name.
+The `azure-foundations` chart declares the Azure resources of an environment for Azure Service Operator: private endpoints, Event Hubs Premium, PostgreSQL Flexible Server, two Managed Redis (`orleans-clustering`, `desk-state`), Key Vault and the storage account of the market archive. It is off (`azureFoundations: false`) until a subscription exists; it has been rendered and checked against the operator schemas, never applied. The variables below are read from the environment when Helmfile renders; none is a secret, and a missing one stops the render by its name.
 
 | Variable | Content |
 |---|---|
@@ -311,7 +316,7 @@ The `azure-foundations` chart declares the Azure resources of an environment for
 cd deploy && helmfile --environment staging --state-values-set azureFoundations=true --selector name=azure-foundations template
 ```
 
-With `azureFoundations: true`, Helmfile also points the platform at these services: Event Hubs as the transport, no NATS, no Valkey in the cluster, and four databases on the managed server. The market history and Keycloak keep their CloudNativePG clusters.
+With `azureFoundations: true`, Helmfile also points the platform at these services: Event Hubs as the transport, no NATS, no Valkey in the cluster, and four databases on the managed server. The market history and Keycloak keep their CloudNativePG clusters; the finished market days are archived every night in the container `market-archive` of a storage account without key nor public access, which only the archive job may write.
 
 | Key | Default | Effect |
 |---|---|---|

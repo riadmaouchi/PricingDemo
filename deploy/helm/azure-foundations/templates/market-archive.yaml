@@ -1,0 +1,95 @@
+{{- $name := include "azure-foundations.name" . }}
+{{- $account := include "azure-foundations.storageAccount" . }}
+{{- $location := include "azure-foundations.location" . }}
+{{- $container := .Values.marketArchive.container }}
+{{- $writer := .Values.marketArchive.writerServiceAccount }}
+apiVersion: storage.azure.com/v1api20230101
+kind: StorageAccount
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $account "root" $ "keptWhenRemoved" true) | nindent 2 }}
+spec:
+  location: {{ $location }}
+  owner:
+    armId: {{ include "azure-foundations.resourceGroup" $ }}
+  kind: StorageV2
+  sku:
+    name: {{ .Values.marketArchive.sku }}
+  accessTier: {{ .Values.marketArchive.accessTier }}
+  allowBlobPublicAccess: false
+  allowSharedKeyAccess: false
+  allowCrossTenantReplication: false
+  defaultToOAuthAuthentication: true
+  minimumTlsVersion: TLS1_2
+  supportsHttpsTrafficOnly: true
+  publicNetworkAccess: Disabled
+---
+apiVersion: storage.azure.com/v1api20230101
+kind: StorageAccountsBlobService
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $account "root" $ "keptWhenRemoved" true) | nindent 2 }}
+spec:
+  owner:
+    name: {{ $account }}
+  deleteRetentionPolicy:
+    enabled: true
+    days: {{ .Values.marketArchive.deletedDaysKept }}
+  containerDeleteRetentionPolicy:
+    enabled: true
+    days: {{ .Values.marketArchive.deletedDaysKept }}
+---
+apiVersion: storage.azure.com/v1api20230101
+kind: StorageAccountsBlobServicesContainer
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $container "root" $ "keptWhenRemoved" true) | nindent 2 }}
+spec:
+  azureName: {{ $container }}
+  owner:
+    name: {{ $account }}
+  publicAccess: None
+---
+apiVersion: managedidentity.azure.com/v1api20230131
+kind: UserAssignedIdentity
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $writer "root" $) | nindent 2 }}
+spec:
+  azureName: {{ $name }}-{{ $writer }}
+  location: {{ $location }}
+  owner:
+    armId: {{ include "azure-foundations.resourceGroup" $ }}
+  operatorSpec:
+    configMaps:
+      principalId:
+        name: {{ $writer }}-identity
+        key: principal-id
+    secrets:
+      clientId:
+        name: {{ $writer }}-identity
+        key: client-id
+---
+apiVersion: managedidentity.azure.com/v1api20230131
+kind: FederatedIdentityCredential
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $writer "root" $) | nindent 2 }}
+spec:
+  owner:
+    name: {{ $writer }}
+  issuer: {{ required "clusterOidcIssuer is required (AZURE_CLUSTER_OIDC_ISSUER)" .Values.clusterOidcIssuer | quote }}
+  subject: system:serviceaccount:{{ .Release.Namespace }}:{{ $writer }}
+  audiences:
+    - api://AzureADTokenExchange
+---
+apiVersion: authorization.azure.com/v20220401
+kind: RoleAssignment
+metadata:
+  {{- include "azure-foundations.metadata" (dict "name" $writer "root" $) | nindent 2 }}
+spec:
+  owner:
+    group: storage.azure.com
+    kind: StorageAccountsBlobServicesContainer
+    name: {{ $container }}
+  principalType: ServicePrincipal
+  principalIdFromConfig:
+    name: {{ $writer }}-identity
+    key: principal-id
+  roleDefinitionReference:
+    wellKnownName: Storage Blob Data Contributor

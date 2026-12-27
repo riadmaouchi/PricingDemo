@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
+using TraderAgent.Adapters.Actions;
 using TraderAgent.Adapters.DeskState;
 using TraderAgent.Adapters.Model;
 using TraderAgent.Adapters.Readings;
@@ -26,6 +27,7 @@ public static class TraderAgentHostBuilderExtensions
 
         builder.Services.AddSingleton(services => services.GetRequiredService<IOptions<TraderAgentOptions>>().Value);
         builder.Services.AddSingleton(services => services.GetRequiredService<TraderAgentOptions>().ToLimits());
+        builder.Services.AddSingleton(services => services.GetRequiredService<TraderAgentOptions>().ToActionRules());
         builder.Services.AddSingleton<TraderAgentMetrics>();
         builder.Services.AddSingleton<DeskReadings>();
         builder.Services.AddHttpClient(MarketNewsReadings.Service, client => client.BaseAddress = new Uri("https+http://market-news-api"));
@@ -33,10 +35,21 @@ public static class TraderAgentHostBuilderExtensions
         builder.Services.AddSingleton<ITraderConversations>(services => new ValkeyTraderConversations(DeskStateOf(services), services.GetRequiredService<TraderAgentOptions>().ConversationRetention));
         builder.Services.AddSingleton<ITokenLedger>(services => new ValkeyTokenLedger(DeskStateOf(services)));
         builder.Services.AddSingleton<IAnswersInProgress>(services => new ValkeyAnswersInProgress(DeskStateOf(services)));
+        builder.Services.AddSingleton<IActionProposals>(services => new MeasuredActionProposals(
+            new ValkeyActionProposals(DeskStateOf(services), services.GetRequiredService<TraderAgentOptions>().ConversationRetention),
+            services.GetRequiredService<TraderAgentMetrics>()));
+        builder.Services.AddSingleton<IAgentSwitch>(services => new ValkeyAgentSwitch(DeskStateOf(services)));
+        builder.Services.AddSingleton<IAgentSettings>(services => new ValkeyAgentSettings(DeskStateOf(services)));
+        builder.Services.AddSingleton<TraderPolicies>();
+        builder.Services.AddSingleton<IDeskControls, DeskControls>();
+        builder.Services.AddSingleton<ProposeAction>();
+        builder.Services.AddSingleton<DecideProposal>();
         builder.Services.AddSingleton<IChatClient>(services => FoundryClaude.ChatClientFor(services.GetRequiredService<TraderAgentOptions>(), FoundryClaude.LongAnswersHttpClient()));
         builder.Services.AddSingleton<IDeskAssistant>(services => new ClaudeDeskAssistant(
             services.GetRequiredService<IChatClient>(),
             DeskReadingFunctions.Over(services.GetRequiredService<DeskReadings>(), services.GetRequiredService<MarketNewsReadings>()),
+            services.GetRequiredService<ProposeAction>(),
+            services.GetRequiredService<TraderPolicies>(),
             services.GetRequiredService<TraderAgentOptions>(),
             services.GetRequiredService<TraderAgentMetrics>(),
             services.GetRequiredService<TimeProvider>(),

@@ -6,6 +6,7 @@ import {
   checkEveryNamespacedResourceNamesItsNamespace,
   checkNetworkPoliciesSelectRealPods,
   checkPodsRespectPodSecurity,
+  schemaLocationsIn,
   DeploymentFindings,
   deploymentProblems,
   installedReleases,
@@ -135,6 +136,24 @@ describe("deployment checks", () => {
     assert.deepEqual(deploymentProblems(resources, releases, { environment: "local", deliveredByArgoCd: false, clusterPodSecurity: "privileged", namespacesCreatedOutside: [] }), []);
     assert.deepEqual(deploymentProblems(resources, releases, { environment: "staging", deliveredByArgoCd: true, clusterPodSecurity: "baseline", namespacesCreatedOutside: ["argocd"] }), [
       "[staging] ConfigMap -/loose has no namespace: a multi-namespace Argo CD application cannot place it",
+    ]);
+  });
+});
+
+describe("the schemas of the manifests", () => {
+  it("are read from the directory fetched once when there is one", () => {
+    const locations = schemaLocationsIn("/schemas").filter((argument) => argument !== "-schema-location");
+
+    assert.equal(locations.length, 2);
+    assert.ok(locations.every((location) => location.startsWith("/schemas/")));
+  });
+
+  it("are read where they are published on a workstation", () => {
+    assert.deepEqual(schemaLocationsIn(undefined), [
+      "-schema-location",
+      "default",
+      "-schema-location",
+      "https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json",
     ]);
   });
 });

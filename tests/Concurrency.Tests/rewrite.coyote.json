@@ -5,6 +5,8 @@
     "MarketData.Entities.dll",
     "MarketData.UseCases.dll",
     "Messaging.dll",
-    "Gateway.dll"
+    "Gateway.dll",
+    "TraderAgent.Entities.dll",
+    "TraderAgent.UseCases.dll"
   ]
 }

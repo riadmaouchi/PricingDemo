@@ -68,8 +68,8 @@ public sealed class BudgetedChatClient(IChatClient model, AssistantTurn turn, st
 
     private async Task ChargeAsync(UsageDetails usage, long unreportedOutput)
     {
-        metrics.Count(turn.Trader, modelName, usage);
-        metrics.CountUnreported(turn.Trader, modelName, unreportedOutput);
+        metrics.Count(turn.Trader.Id, modelName, usage);
+        metrics.CountUnreported(turn.Trader.Id, modelName, unreportedOutput);
         await turn.Budget.SpendAsync((usage.InputTokenCount ?? 0) + (usage.OutputTokenCount ?? 0) + unreportedOutput);
     }
 }

@@ -119,4 +119,14 @@ tests:
     set:
       marketArchive: { enabled: true, blobContainer: "https://pricing.blob.core.windows.net/market-archive" }
     asserts:
-      - failedTemplate: { errorPattern: "marketArchive.azureClientId names the identity" }
+      - failedTemplate: { errorPattern: "marketArchive.azureClientId or azureClientIdSecret names the identity" }
+  - it: reads the client id of an identity the Azure operator created from its secret
+    set:
+      marketArchive: { enabled: true, blobContainer: "https://pricing.blob.core.windows.net/market-archive", azureClientIdSecret: market-history-recorder-archive-identity }
+    asserts:
+      - notExists: { path: metadata.annotations }
+        documentIndex: 0
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content: { name: AZURE_CLIENT_ID, valueFrom: { secretKeyRef: { name: market-history-recorder-archive-identity, key: client-id } } }
+        documentIndex: 1

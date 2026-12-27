@@ -4,8 +4,10 @@ import { type KeyboardEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { AssistantProposals } from "./AssistantProposals";
 import { longestQuestion } from "./assistantAnswers";
 import type { Exchange } from "./assistantConversation";
+import { useAssistantActions } from "./useAssistantActions";
 import { useAssistantConversation } from "./useAssistantConversation";
 import { useAssistantStatus } from "./useAssistantStatus";
 import "./DeskAssistant.css";
@@ -48,6 +50,8 @@ export function DeskAssistant() {
   const { exchanges, ask, stop } = useAssistantConversation();
   const [typed, setTyped] = useState("");
   const isAnswering = exchanges.at(-1)?.ending === null;
+  const actions = useAssistantActions(isAnswering);
+  const offersActions = actions.offered.length > 0;
   const question = typed.trim();
 
   const send = () => {
@@ -79,7 +83,7 @@ export function DeskAssistant() {
       </header>
       <div className="assistant-conversation" role="log" aria-busy={isAnswering} aria-label={t("assistant.log")}>
         {exchanges.length === 0 ? (
-          <p className="assistant-state">{t("assistant.empty")}</p>
+          <p className="assistant-state">{t(offersActions ? "assistant.emptyWithActions" : "assistant.empty")}</p>
         ) : (
           <ol>
             {exchanges.map((exchange) => (
@@ -88,6 +92,7 @@ export function DeskAssistant() {
           </ol>
         )}
       </div>
+      {actions.settings.length > 0 && <AssistantProposals actions={actions} />}
       <form
         className="assistant-ask"
         onSubmit={(event) => {

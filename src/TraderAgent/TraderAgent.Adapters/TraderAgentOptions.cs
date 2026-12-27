@@ -38,5 +38,26 @@ public sealed class TraderAgentOptions
     [Range(typeof(TimeSpan), "1.00:00:00", "30.00:00:00")]
     public TimeSpan ConversationRetention { get; set; } = TimeSpan.FromDays(30);
 
+    public Dictionary<DeskAction, ActionSettingOptions> Actions { get; } = [];
+
+    [Range(typeof(TimeSpan), "00:00:05", "00:05:00")]
+    public TimeSpan ApprovalTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    [Range(1, 60)]
+    public int MostActionsPerMinute { get; set; } = 10;
+
+    [Range(typeof(TimeSpan), "00:00:00", "00:10:00")]
+    public TimeSpan PauseBetweenActionsOnARequest { get; set; } = TimeSpan.FromSeconds(10);
+
+    public AgentActionRules ToActionRules() =>
+        new(Actions.ToDictionary(action => action.Key, action => new ActionSetting(action.Value.Autonomy, action.Value.Bound)), ApprovalTimeout, MostActionsPerMinute, PauseBetweenActionsOnARequest);
+
     public TraderAgentLimits ToLimits() => new(new DailyTokenCeiling(DailyTokensPerTrader), MostModelCallsPerQuestion, LongestAnswer);
+}
+
+public sealed class ActionSettingOptions
+{
+    public ActionAutonomy Autonomy { get; set; }
+
+    public decimal Bound { get; set; }
 }

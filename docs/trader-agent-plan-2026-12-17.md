@@ -144,6 +144,8 @@ A trader can also simply ask in a cockpit chat panel. Each trader has one conver
 - Autonomy for a class is turned on only when its eval score holds over a week of shadow running, where the agent proposes and the trader decides.
 - Prompts, effort and models change only through the eval (hill-climbing on a train split, a held-out test split as the headline).
 
+First slice done: `tests/TraderAgent.Evaluation.Tests` asks the assistant 14 questions, each on a recorded instant of the desk, with the instructions, the tool definitions and the action rules of production; code grades what it read, the figures it gave and what it proposed. Six situations are held out: tune on the other eight, judge on those six. Every situation carries a good answer the grader must accept and a bad one it must catch, which CI checks for free with a scripted model. No real model was asked yet. Left: situations taken from recorded desk days, the time to a pull when a venue breaks, a halt proposed for a failure, and the shadow week.
+
 ## Cost
 
 A model call is not covered by any Claude subscription (Claude, Claude Code): an application calling a model pays per token, here through the Azure bill of the Foundry deployment. There is no way to run this agent at no cost on a hosted Claude model. What the plan does instead:

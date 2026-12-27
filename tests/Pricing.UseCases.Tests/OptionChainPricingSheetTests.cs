@@ -716,4 +716,146 @@ public sealed class OptionChainPricingSheetTests
         sheet.LatestDeskFairValues[8].ShouldBeGreaterThan(sheet.LatestValuations[8].TheoreticalValue);
         SheetWithOneCallAndOnePut(CalibratedParameters).LatestDeskFairValues.IsEmpty.ShouldBeTrue();
     }
+
+    private static readonly string[] Venues = ["deribit", "binance", "bybit", "okx"];
+    private static readonly PremiumTickSchedule FiveDollarTicks = new(5, [], IsQuotedInUnderlying: false);
+
+    private static OptionChainPricingSheet SheetAroundTheMoney()
+    {
+        var sheet = new OptionChainPricingSheet(
+            new OptionChain(
+                ChristmasChain,
+                [
+                    .. new double[] { 55_000, 58_000, 62_000, 65_000 }.SelectMany(strike => new[]
+                    {
+                        new ListedOption(Guid.NewGuid(), OptionRight.Call, strike, FiveDollarTicks),
+                        new ListedOption(Guid.NewGuid(), OptionRight.Put, strike, FiveDollarTicks),
+                    }),
+                ],
+                OptionChain.DefaultExpiryCutoff),
+            CalibratedParameters with { ForcesVolatility = true, ForcesCarry = true },
+            StalenessThreshold);
+        sheet.QuoteSpot(new SpotQuote(60_000, Now));
+        sheet.Revalue(Now).ShouldNotBeNull();
+        return sheet;
+    }
+
+    private static double ValueOf(OptionChainPricingSheet sheet, double strike, OptionRight right) =>
+        sheet.LatestValuations[IndexOf(sheet, strike, right)].TheoreticalValue;
+
+    private static int IndexOf(OptionChainPricingSheet sheet, double strike, OptionRight right) =>
+        Enumerable.Range(0, sheet.Chain.Count).Single(index => sheet.Chain.Strikes[index].CompareTo(strike) == 0 && sheet.Chain.Rights[index] == right);
+
+    private static VenueOptionQuote Around(OptionChainPricingSheet sheet, double strike, OptionRight right, double bidGap, double askGap, int venue = 0) =>
+        new(strike, right, new OptionMarketQuote(ValueOf(sheet, strike, right) + bidGap, ValueOf(sheet, strike, right) + askGap, double.NaN, 2, 3, venue, venue));
+
+    [Fact]
+    public void Out_of_the_money_edges_beyond_the_threshold_are_told_the_best_one_first()
+    {
+        var sheet = SheetAroundTheMoney();
+        sheet.QuoteMarket("deribit", Now,
+        [
+            Around(sheet, 62_000, OptionRight.Call, -40, -20),
+            Around(sheet, 65_000, OptionRight.Call, -20, -9),
+            Around(sheet, 55_000, OptionRight.Put, 30, 60),
+            Around(sheet, 58_000, OptionRight.Call, -400, -300),
+            Around(sheet, 62_000, OptionRight.Put, -400, -300),
+        ]);
+        sheet.Revalue(Now).ShouldNotBeNull();
+
+        var opportunities = sheet.OpportunitiesAt(Now, 2, Venues);
+
+        opportunities.CrossedMarkets.ShouldBeEmpty();
+        opportunities.Edges.Select(opportunity => (opportunity.Strike, opportunity.Right, opportunity.Edge.Action, Math.Round(opportunity.Edge.InTicks, 6)))
+            .ShouldBe([(55_000, OptionRight.Put, EdgeAction.Sell, 6), (62_000, OptionRight.Call, EdgeAction.Buy, 4)]);
+        opportunities.Edges[0].OptionId.ShouldBe(sheet.Chain.OptionIds[IndexOf(sheet, 55_000, OptionRight.Put)]);
+        opportunities.Edges[0].FairValue.ShouldBe(ValueOf(sheet, 55_000, OptionRight.Put));
+        sheet.OpportunitiesAt(Now, 1, Venues).Edges.Count.ShouldBe(3);
+    }
+
+    [Fact]
+    public void Edges_are_measured_against_the_desk_fair_price_once_the_desk_marks_the_expiry()
+    {
+        var sheet = SheetAroundTheMoney();
+        sheet.QuoteMarket("deribit", Now, [Around(sheet, 62_000, OptionRight.Call, -10, 10)]);
+        sheet.ApplyDeskMarks(new DeskVolatilityMarks(5, 0), 1).ShouldBeTrue();
+        sheet.Revalue(Now).ShouldNotBeNull();
+
+        var edge = sheet.OpportunitiesAt(Now, 2, Venues).Edges.ShouldHaveSingleItem();
+
+        edge.FairValue.ShouldBe(sheet.LatestDeskFairValues[IndexOf(sheet, 62_000, OptionRight.Call)]);
+        edge.Edge.InDollars.ShouldBe(edge.FairValue - ValueOf(sheet, 62_000, OptionRight.Call) - 10, 1e-6);
+    }
+
+    [Fact]
+    public void Crossed_markets_are_told_only_when_the_gap_pays_the_fees_of_both_venues()
+    {
+        var sheet = SheetAroundTheMoney();
+        sheet.QuoteMarket("bybit", Now,
+        [
+            Around(sheet, 55_000, OptionRight.Call, 100, 200, 2), Around(sheet, 62_000, OptionRight.Call, 200, 300, 2), Around(sheet, 65_000, OptionRight.Call, 10, 300, 2),
+        ]);
+        sheet.QuoteMarket("okx", Now,
+        [
+            Around(sheet, 55_000, OptionRight.Call, -200, 0, 3), Around(sheet, 62_000, OptionRight.Call, -200, 0, 3), Around(sheet, 65_000, OptionRight.Call, -200, 0, 3),
+        ]);
+        sheet.Revalue(Now).ShouldNotBeNull();
+
+        var opportunities = sheet.OpportunitiesAt(Now, 2, Venues);
+
+        opportunities.Edges.ShouldBeEmpty();
+        opportunities.CrossedMarkets.Select(opportunity => (opportunity.Strike, opportunity.Right, opportunity.Market.BuyVenue, opportunity.Market.SellVenue))
+            .ShouldBe([(62_000, OptionRight.Call, 3, 2), (55_000, OptionRight.Call, 3, 2)]);
+        opportunities.CrossedMarkets[0].OptionId.ShouldBe(sheet.Chain.OptionIds[IndexOf(sheet, 62_000, OptionRight.Call)]);
+        opportunities.CrossedMarkets[0].Market.FeesInDollars.ShouldBe(36, 1e-9);
+    }
+
+    [Fact]
+    public void The_fee_of_a_crossed_market_is_the_one_of_the_venue_that_quotes_it()
+    {
+        var sheet = SheetAroundTheMoney();
+        sheet.QuoteMarket("bybit", Now, [new VenueOptionQuote(65_000, OptionRight.Call, new OptionMarketQuote(100, 110, double.NaN, 1, 1, 2, 2))]);
+        sheet.QuoteMarket("okx", Now, [new VenueOptionQuote(65_000, OptionRight.Call, new OptionMarketQuote(10, 20, double.NaN, 1, 1, 3, 3))]);
+        sheet.Revalue(Now).ShouldNotBeNull();
+
+        sheet.OpportunitiesAt(Now, 2, Venues).CrossedMarkets.ShouldHaveSingleItem().Market.FeesInDollars.ShouldBe((20 * 0.07) + (100 * 0.125), 1e-9);
+    }
+
+    [Fact]
+    public void Nothing_is_told_before_the_first_revaluation_on_a_stale_spot_nor_after_the_expiry()
+    {
+        var unvalued = SheetWithOneCallAndOnePut(CalibratedParameters);
+        unvalued.OpportunitiesAt(Now, 0, Venues).ShouldBeSameAs(ChainOpportunities.None);
+
+        var sheet = SheetAroundTheMoney();
+        sheet.QuoteMarket("deribit", Now, [Around(sheet, 62_000, OptionRight.Call, -40, -20)]);
+        sheet.Revalue(Now).ShouldNotBeNull();
+        sheet.OpportunitiesAt(Now + StalenessThreshold, 2, Venues).Edges.ShouldHaveSingleItem();
+        sheet.OpportunitiesAt(Now + StalenessThreshold + TimeSpan.FromTicks(1), 2, Venues).ShouldBeSameAs(ChainOpportunities.None);
+
+        var expiry = sheet.Chain.ExpiresAt;
+        sheet.QuoteSpot(new SpotQuote(60_000, expiry));
+        sheet.Revalue(expiry).ShouldNotBeNull();
+        sheet.OpportunitiesAt(expiry, 0, Venues).ShouldBeSameAs(ChainOpportunities.None);
+    }
+
+    [Fact]
+    public void No_more_than_five_of_each_kind_are_told()
+    {
+        double[] strikes = [61_000, 62_000, 63_000, 64_000, 65_000, 66_000];
+        var sheet = new OptionChainPricingSheet(
+            new OptionChain(ChristmasChain, [.. strikes.Select(strike => new ListedOption(Guid.NewGuid(), OptionRight.Call, strike, FiveDollarTicks))], OptionChain.DefaultExpiryCutoff),
+            CalibratedParameters with { ForcesVolatility = true, ForcesCarry = true },
+            StalenessThreshold);
+        sheet.QuoteSpot(new SpotQuote(60_000, Now));
+        sheet.Revalue(Now).ShouldNotBeNull();
+        sheet.QuoteMarket("deribit", Now, [.. strikes.Select((strike, index) => Around(sheet, strike, OptionRight.Call, -200, -20 - (5 * index)))]);
+        sheet.Revalue(Now).ShouldNotBeNull();
+
+        sheet.OpportunitiesAt(Now, 2, Venues).Edges.Select(opportunity => opportunity.Strike).ShouldBe([66_000, 65_000, 64_000, 63_000, 62_000]);
+
+        sheet.QuoteMarket("bybit", Now, [.. strikes.Select((strike, index) => Around(sheet, strike, OptionRight.Call, 100 + (5 * index), 400, 2))]);
+        sheet.Revalue(Now).ShouldNotBeNull();
+        sheet.OpportunitiesAt(Now, 2, Venues).CrossedMarkets.Select(opportunity => opportunity.Strike).ShouldBe([66_000, 65_000, 64_000, 63_000, 62_000]);
+    }
 }

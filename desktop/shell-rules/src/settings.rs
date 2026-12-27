@@ -1,4 +1,5 @@
 use crate::desk_host::{DeskHost, DeskHostRefusal, Environment};
+use crate::shortcut::{ShortcutTakesAPlainKey, ShowDeskShortcut};
 use serde::Deserialize;
 use std::fmt;
 
@@ -12,6 +13,7 @@ pub const DEVELOPMENT_SIGN_IN_HOST: &str = "https://identity.pricing.localtest.m
 pub struct ShellSettings {
     pub desk_host: DeskHost,
     pub sign_in_hosts: Vec<DeskHost>,
+    pub show_desk_shortcut: Option<ShowDeskShortcut>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,6 +22,7 @@ pub enum SettingsRefusal {
     UnreadableFile,
     DeskHost(DeskHostRefusal),
     SignInHost(DeskHostRefusal),
+    Shortcut(ShortcutTakesAPlainKey),
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -27,6 +30,7 @@ pub enum SettingsRefusal {
 struct WrittenSettings {
     desk_host: Option<String>,
     sign_in_host: Option<String>,
+    show_desk_shortcut: Option<String>,
 }
 
 impl ShellSettings {
@@ -39,6 +43,7 @@ impl ShellSettings {
             .map(|content| serde_json::from_str(content).map_err(|_| SettingsRefusal::UnreadableFile))
             .transpose()?
             .unwrap_or_default();
+        let show_desk_shortcut = ShowDeskShortcut::chosen(written.show_desk_shortcut.as_deref()).map_err(SettingsRefusal::Shortcut)?;
         let configured = |variable, in_the_file: Option<String>, in_development: &str| {
             stated(lookup(variable))
                 .or_else(|| stated(in_the_file))
@@ -54,7 +59,11 @@ impl ShellSettings {
             .transpose()?
             .into_iter()
             .collect();
-        Ok(Self { desk_host, sign_in_hosts })
+        Ok(Self {
+            desk_host,
+            sign_in_hosts,
+            show_desk_shortcut,
+        })
     }
 }
 
@@ -69,6 +78,7 @@ impl fmt::Display for SettingsRefusal {
             Self::UnreadableFile => write!(formatter, "{SETTINGS_FILE} cannot be read"),
             Self::DeskHost(refusal) => write!(formatter, "the desk address {refusal}"),
             Self::SignInHost(refusal) => write!(formatter, "the sign-in address {refusal}"),
+            Self::Shortcut(refusal) => write!(formatter, "the shortcut that shows the desk {refusal}"),
         }
     }
 }
@@ -225,6 +235,23 @@ mod tests {
     }
 
     #[test]
+    fn the_shortcut_that_shows_the_desk_is_chosen_in_the_settings_file() {
+        let shortcut_of = |line: &str| {
+            let content = format!(r#"{{ "deskHost": "https://desk.pricing.example"{line} }}"#);
+            ShellSettings::read(lookup(&[]), Some(&content), Environment::Production)
+                .map(|settings| settings.show_desk_shortcut.map(|shortcut| shortcut.keys().to_owned()))
+        };
+
+        assert_eq!(shortcut_of(""), Ok(Some("CommandOrControl+Shift+D".to_owned())));
+        assert_eq!(shortcut_of(r#", "showDeskShortcut": "Alt+F9""#), Ok(Some("Alt+F9".to_owned())));
+        assert_eq!(shortcut_of(r#", "showDeskShortcut": """#), Ok(None));
+        assert_eq!(
+            shortcut_of(r#", "showDeskShortcut": "D""#),
+            Err(SettingsRefusal::Shortcut(ShortcutTakesAPlainKey))
+        );
+    }
+
+    #[test]
     fn a_refusal_tells_the_trader_what_to_correct() {
         let told = [
             (SettingsRefusal::NoDeskHost, "no desk address is set"),
@@ -252,6 +279,10 @@ mod tests {
             (
                 SettingsRefusal::DeskHost(DeskHostRefusal::DevelopmentHost),
                 "the desk address is one of a development machine",
+            ),
+            (
+                SettingsRefusal::Shortcut(ShortcutTakesAPlainKey),
+                "the shortcut that shows the desk must hold Command, Control or Alt, or every application would lose that key",
             ),
         ];
         for (refusal, text) in told {

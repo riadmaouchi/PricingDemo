@@ -16,5 +16,13 @@
     "allowImportingTsExtensions": true,
     "types": ["k6"]
   },
-  "include": ["deskTraders.ts", "deskHub.ts", "deskSession.ts", "messagePack.ts", "k6Console.d.ts"]
+  "include": [
+    "deskTraders.ts",
+    "deskBacktests.ts",
+    "deskPhases.ts",
+    "deskHub.ts",
+    "deskSession.ts",
+    "messagePack.ts",
+    "k6Console.d.ts"
+  ]
 }

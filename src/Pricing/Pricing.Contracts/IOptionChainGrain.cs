@@ -35,6 +35,10 @@ public interface IOptionChainGrain : IGrainWithStringKey
     Task<PricingInputsReading?> DescribePricingInputsAsync();
 
     [AlwaysInterleave]
+    [Alias("DescribeOpportunities")]
+    Task<ChainOpportunitiesReading> DescribeOpportunitiesAsync(double edgeThresholdInTicks);
+
+    [AlwaysInterleave]
     [Alias("ValueWithVolatilityShift")]
     Task<IReadOnlyList<ShiftedTheoreticalValue>> ValueWithVolatilityShiftAsync(IReadOnlyList<Guid> optionIds, double shiftInVolatilityPoints);
 }

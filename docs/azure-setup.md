@@ -192,6 +192,19 @@ az identity show --resource-group "$NAME" --name "$NAME-trader-agent" --query cl
 
 Without a Key Vault (another cluster, a test), create the secret by hand and name it in `FOUNDRY_CREDENTIALS_SECRET`; its key is `api-key`.
 
+### Ask the evaluation questions first
+
+Before a trader sees the assistant, ask the deployment the 14 questions of `tests/TraderAgent.Evaluation.Tests`. **This is billed.** It never runs in CI nor with the other tests, and refuses to start without the most tokens it may spend; it starts no call beyond that number, the last one started may go over it.
+
+```bash
+export TRADER_AGENT_EVALUATION_RESOURCE=<name of the Foundry resource>
+export TRADER_AGENT_EVALUATION_MOST_TOKENS=<most tokens to spend>
+export TRADER_AGENT_EVALUATION_REPORT=$PWD/.local/assistant-evaluation.md
+dotnet test tests/TraderAgent.Evaluation.Tests -- --explicit only
+```
+
+`TRADER_AGENT_EVALUATION_API_KEY` signs in with a key instead of your Azure identity, `TRADER_AGENT_EVALUATION_MODEL` names another deployment, and `TRADER_AGENT_EVALUATION_ANSWERS_PER_SITUATION` repeats each question, since a model does not answer twice the same way. The report gives the share of each quality met, the situations held out apart, the tokens per answer and what each wrong answer missed. The run fails only when the model did not answer or the tokens ran out: a missed expectation is a result to read.
+
 ## 7. Check, then deploy
 
 Render first: nothing is sent to Azure, and any missing variable is named.

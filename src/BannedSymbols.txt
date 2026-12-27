@@ -19,3 +19,4 @@ M:System.Threading.Thread.Sleep(System.Int32);Never block a thread to wait
 M:System.Threading.Thread.Sleep(System.TimeSpan);Never block a thread to wait
 T:System.Threading.Lock;Coyote does not control System.Threading.Lock: lock a private readonly object
 T:System.Threading.Timer;Schedule with TimeProvider.CreateTimer
+M:System.ComponentModel.DataAnnotations.RangeAttribute.#ctor(System.Type,System.String,System.String);Its bounds are converted on first use without a lock, so two hosts validating at once fail. Use DurationRange, or Range with numbers.

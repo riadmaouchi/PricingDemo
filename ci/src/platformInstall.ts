@@ -5,11 +5,22 @@ const k3sServerCommand =
 
 export const containerRuntimeLog = "/var/lib/rancher/k3s/agent/containerd/containerd.log";
 
-export function k3sServerWithContainerRuntimeWarnings(log = containerRuntimeLog, server = `exec ${k3sServerCommand}`): string {
+const refusalsBetweenReports = 20;
+
+export const whatHoldsThePods = [
+  "echo 'held pods: every process of the node, with where the kernel waits'",
+  "for process in /proc/[0-9]*; do echo \"held pods: ${process#/proc/} parent $(awk '/^PPid/ { print $2 }' $process/status 2>/dev/null) state $(awk '/^State/ { print $2 }' $process/status 2>/dev/null) waits $(cat $process/wchan 2>/dev/null) $(tr '\\0' ' ' < $process/cmdline 2>/dev/null | cut -c1-160)\"; done",
+  "echo \"held pods: xtables lock $(ls -i /run/xtables.lock 2>/dev/null)\"",
+  "sed 's/^/held pods: lock /' /proc/locks 2>/dev/null",
+  "awk '$5 != \"Live\" { print \"held pods: module not live \" $0 }' /proc/modules 2>/dev/null",
+].join("\n");
+
+export function k3sServerWithContainerRuntimeWarnings(log = containerRuntimeLog, server = `exec ${k3sServerCommand}`, report = whatHoldsThePods): string {
   return [
     `mkdir -p "$(dirname ${log})"`,
     `touch ${log}`,
-    `(tail -n +1 -F ${log} | awk '/level=(warning|error|fatal)/ { print "containerd: " $0; fflush() }') &`,
+    `cat > ${log}.report <<'REPORT'\n${report}\nREPORT`,
+    `(tail -n +1 -F ${log} | awk '/level=(warning|error|fatal)/ { print "containerd: " $0; fflush() } /failed to reserve sandbox name/ && refusals++ % ${refusalsBetweenReports} == 0 { system("sh ${log}.report") }') &`,
     server,
   ].join("\n");
 }

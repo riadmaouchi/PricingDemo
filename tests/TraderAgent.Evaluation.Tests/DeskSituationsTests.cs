@@ -34,11 +34,11 @@ public sealed class DeskSituationsTests : IDisposable
     }
 
     [Fact]
-    public void Every_action_but_the_halt_has_a_situation_where_it_is_right()
+    public void Every_action_has_a_situation_where_it_is_right()
     {
         string[] asked = [.. DeskSituations.All.SelectMany(situation => situation.GoodAnswer).Select(step => step.Tool).OfType<string>().Where(tool => tool.StartsWith("propose_", StringComparison.Ordinal)).Distinct().Order(StringComparer.Ordinal)];
 
-        asked.ShouldBe([AssistantActions.ProposeDeskMarks, AssistantActions.ProposeHalfSpread, AssistantActions.ProposePull, AssistantActions.ProposeResume, AssistantActions.ProposeVolatilityShift]);
+        asked.ShouldBe([AssistantActions.ProposeDeskHalt, AssistantActions.ProposeDeskMarks, AssistantActions.ProposeHalfSpread, AssistantActions.ProposePull, AssistantActions.ProposeResume, AssistantActions.ProposeVolatilityShift]);
     }
 
     [Fact]

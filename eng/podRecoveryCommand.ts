@@ -42,7 +42,6 @@ try {
   if (expiry === undefined) {
     throw new Error(`no listed expiry of ${underlyingSymbol} to watch`);
   }
-  const cookie = sessionCookieOf(readFileSync(session.cookieJar, "utf8"));
   const recoveries: ObservedRecovery[] = [];
   for (const failure of podFailures) {
     const pods = linesOf(output("kubectl", kubectl("get", "pods", "--selector", failure.selector, "--field-selector", "status.phase=Running", "--output", "name")));
@@ -52,7 +51,7 @@ try {
     }
     expiriesOnceTheDeskAnswers();
     announce(`Losing ${failure.name}: ${lost}, one of ${pods.length}`);
-    const watching = watchedChain(cookie, expiry, secondsBeforeTheFailure + failure.toleratedGapSeconds + secondsAfterTheTolerance);
+    const watching = watchedChain(sessionCookieOf(readFileSync(session.cookieJar, "utf8")), expiry, secondsBeforeTheFailure + failure.toleratedGapSeconds + secondsAfterTheTolerance);
     await pause(secondsBeforeTheFailure);
     run("kubectl", kubectl("delete", lost, "--grace-period=0", "--force"));
     recoveries.push(observedRecoveryOf(failure, pods.length, await watching));

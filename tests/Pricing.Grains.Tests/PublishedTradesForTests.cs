@@ -17,6 +17,7 @@ public sealed class PublishedTradesForTests : IMessagePublisher
     private readonly ConcurrentDictionary<Guid, TimeSpan> slowFor = new();
     private readonly ConcurrentDictionary<Guid, int> publishing = new();
     private readonly ConcurrentDictionary<Guid, int> mostConcurrentPublications = new();
+    private readonly ConcurrentDictionary<Guid, int> attempts = new();
 
     public void MakeUnreachableFor(Guid requestId) => unreachableFor[requestId] = true;
 
@@ -42,6 +43,8 @@ public sealed class PublishedTradesForTests : IMessagePublisher
             held.TrySetResult();
         }
     }
+
+    public int AttemptsFor(Guid requestId) => attempts.GetValueOrDefault(requestId);
 
     public int MostConcurrentPublicationsFor(Guid requestId) => mostConcurrentPublications.GetValueOrDefault(requestId);
 
@@ -71,6 +74,7 @@ public sealed class PublishedTradesForTests : IMessagePublisher
             return;
         }
 
+        attempts.AddOrUpdate(trade.RequestId, 1, (_, count) => count + 1);
         var concurrent = publishing.AddOrUpdate(trade.RequestId, 1, (_, count) => count + 1);
         mostConcurrentPublications.AddOrUpdate(trade.RequestId, concurrent, (_, most) => Math.Max(most, concurrent));
         try

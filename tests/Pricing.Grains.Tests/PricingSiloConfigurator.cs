@@ -44,6 +44,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         siloBuilder.AddMemoryGrainStorage(QuotingStorage.Name);
         siloBuilder.AddMemoryGrainStorage(DeskStorage.Name);
         siloBuilder.UseInMemoryReminderService();
+        ReminderOutagesForTests.Decorate(siloBuilder.Services);
         siloBuilder.Services.Configure<ReminderOptions>(options => options.MinimumReminderPeriod = TimeSpan.FromSeconds(1));
         siloBuilder.AddQuoteStreamJournal().AddJournalStorage(ProviderConstants.DEFAULT_STORAGE_PROVIDER_NAME, _ => JournalSharedBySilos);
         siloBuilder.Services.Configure<QuotingGrainOptions>(options =>

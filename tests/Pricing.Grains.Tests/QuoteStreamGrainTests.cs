@@ -714,7 +714,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
 
     [Theory]
     [InlineData(10)]
-    [InlineData((int)Quoting.Entities.QuoteStream.MaximumVolatilityShift)]
+    [InlineData((int)QuoteStream.MaximumVolatilityShift)]
     public async Task A_shifted_request_is_quoted_at_the_value_the_engine_computes_at_the_shifted_volatility(int points)
     {
         var underlyingSymbol = $"RFSEXACTSHIFT{points}";

@@ -121,6 +121,6 @@ public sealed record DeskStress(StressGrid Grid, IReadOnlyList<StressedUnderlyin
             changes = [.. option.ValuesAfterEachMove.Select(value => value - option.Value)];
         }
 
-        return changes is not null && changes.All(double.IsFinite) ? changes : null;
+        return changes;
     }
 }

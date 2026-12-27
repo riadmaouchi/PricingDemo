@@ -40,8 +40,8 @@ public sealed partial class DeskStressGrain(
         StressedChain[] chains = [.. held.Select(QuoteStreamMapping.ToStressedChain)];
         var values = await Task.WhenAll(chains.Select(ValuesUnderStressAsync));
         var spots = await SpotsOfAsync(chains);
-        var options = values.SelectMany(chain => chain).ToDictionary(option => option.OptionId, option => new OptionUnderStress(option.TheoreticalValue, option.ValuesAfterEachMove));
-        var stress = DeskStress.Of(Grid, chains, options, spots);
+        var stressedOptions = values.SelectMany(chain => chain).ToDictionary(option => option.OptionId, option => new OptionUnderStress(option.TheoreticalValue, option.ValuesAfterEachMove));
+        var stress = DeskStress.Of(Grid, chains, stressedOptions, spots);
         latest = new DeskStressView(
             timeProvider.GetUtcNow(),
             [.. Grid.SpotMovesInPercent],
@@ -49,18 +49,18 @@ public sealed partial class DeskStressGrain(
             [.. stress.Underlyings.Select(underlying => new UnderlyingStressView(underlying.UnderlyingSymbol, [.. underlying.ProfitAndLoss], [.. underlying.EstimatedExpiries], DeskStress.WorstMoveOf(underlying.ProfitAndLoss)))],
             [.. stress.DeskProfitAndLoss],
             DeskStress.WorstMoveOf(stress.DeskProfitAndLoss),
-            [.. ShocksOf(chains, options, spots)]);
+            [.. ShocksOf(chains, stressedOptions, spots)]);
         return latest;
     }
 
-    private static IEnumerable<UnitShockLine> ShocksOf(StressedChain[] chains, Dictionary<Guid, OptionUnderStress> options, Dictionary<string, double> spots)
+    private static IEnumerable<UnitShockLine> ShocksOf(StressedChain[] chains, Dictionary<Guid, OptionUnderStress> stressedOptions, Dictionary<string, double> spots)
     {
         var moves = Grid.Moves;
         foreach (var chain in chains)
         {
             foreach (var held in chain.Units ?? [])
             {
-                if (DeskStress.ChangesOf(held, chain.Greeks.UnderlyingSymbol, moves, options, spots) is { } changes)
+                if (DeskStress.ChangesOf(held, chain.Greeks.UnderlyingSymbol, moves, stressedOptions, spots) is { } changes)
                 {
                     yield return new UnitShockLine(chain.Greeks.UnderlyingSymbol, held.InstrumentId, [.. changes]);
                 }

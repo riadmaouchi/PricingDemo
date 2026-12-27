@@ -7,6 +7,7 @@ namespace TraderAgent.UseCases.Tests;
 public sealed class WatchDeskTests
 {
     private static readonly AssistedTrader Ada = new("ada", "Ada");
+    private static readonly TraderFocus Focus = new([], 2);
     private static readonly DeskEvent Opened = new(DeskEventKind.RequestOpened, "r1", "A client opened r1.");
     private static readonly DeskEvent Silent = new(DeskEventKind.VenueWentSilent, "BTC:Deribit", "Deribit is silent.");
     private static readonly DeskEvent Exposed = new(DeskEventKind.ExposureNearItsLimit, "vega", "The net vega is 4,100.");
@@ -20,7 +21,7 @@ public sealed class WatchDeskTests
         desk.Sight = holding is null ? null : new DeskSight(holding);
         var nothing = new NothingKept(() => isAlreadyAnswering);
         var answering = new AnswerTrader(assistant, nothing, nothing, nothing, new TraderAgentLimits(new DailyTokenCeiling(1_000), 3, TimeSpan.FromMinutes(3)), new FakeTimeProvider());
-        return new WatchDesk(desk, desk, desk, answering).LookAsync(Ada, "French", TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken).AsTask();
+        return new WatchDesk(desk, desk, desk, answering).LookAsync(Ada, Focus, "French", TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken).AsTask();
     }
 
     [Fact]
@@ -124,7 +125,11 @@ public sealed class WatchDeskTests
 
         public HashSet<string> Told { get; } = [];
 
-        public Task<DeskSight?> LookAsync(CancellationToken cancellationToken) => Task.FromResult(Sight);
+        public Task<DeskSight?> LookAsync(TraderFocus focus, CancellationToken cancellationToken)
+        {
+            focus.ShouldBeSameAs(Focus);
+            return Task.FromResult(Sight);
+        }
 
         public Task<DeskSight?> ReadAsync(string trader) => Task.FromResult(Kept.GetValueOrDefault(trader));
 

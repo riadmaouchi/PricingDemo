@@ -1,3 +1,4 @@
+import type { ChainSelection } from "@pricing/desk-kit/chains/useOptionChainStream";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { SendHorizontalIcon, SquareIcon } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
@@ -49,7 +50,9 @@ function ExchangeShown({ exchange }: Readonly<{ exchange: Exchange }>) {
   );
 }
 
-export function DeskAssistant() {
+const noChain: readonly ChainSelection[] = [];
+
+export function DeskAssistant({ chains = noChain }: Readonly<{ chains?: readonly ChainSelection[] }>) {
   const { t } = useTranslation();
   const { compactAmount } = useDeskFormatters();
   const status = useAssistantStatus(true);
@@ -81,6 +84,7 @@ export function DeskAssistant() {
         {status !== null && status.secondsBetweenLooks !== undefined && status.secondsBetweenLooks > 0 && (
           <DeskWatch
             look={look}
+            chains={chains}
             secondsBetweenLooks={status.secondsBetweenLooks}
             hasTokensLeft={status.tokensSpentToday < status.dailyTokens}
           />

@@ -165,6 +165,7 @@ export function DeskShell({
   const now = useNow(1_000);
   const { favourites, toggle: toggleFavourite } = useFavouriteChains(startOfTheHourAt(now));
   const favouriteSpots = useFavouriteSpots(favourites);
+  const followedChains = streamedSelection === null ? favourites : [streamedSelection, ...favourites];
   const openChain = useCallback(
     (chain: ChainSelection) => {
       setSelection(chain);
@@ -338,7 +339,7 @@ export function DeskShell({
                       side={
                         <Suspense fallback={<div className="grid-skeleton" />}>
                           {sidePanel === "assistant" ? (
-                            <DeskAssistant />
+                            <DeskAssistant chains={followedChains} />
                           ) : (
                             fullWidthViewOf(sidePanel, board, selection.underlyingSymbol, openChain)
                           )}

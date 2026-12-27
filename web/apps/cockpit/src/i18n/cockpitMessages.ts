@@ -88,6 +88,8 @@ const cockpitMessageTree = {
         VenueWentSilent: { fr: "Plateforme silencieuse", en: "Venue gone silent" },
         RequestOpened: { fr: "Nouvelle demande de prix", en: "New request for stream" },
         DeskMarksAboutToEnd: { fr: "Marks bientôt rendues au marché", en: "Desk marks about to end" },
+        VenuesCrossed: { fr: "Marché croisé entre plateformes", en: "Venues crossed" },
+        EdgeBeyondTheThreshold: { fr: "Edge au-delà de votre seuil", en: "Edge beyond your threshold" },
       },
     },
     question: { fr: "Votre question", en: "Your question" },

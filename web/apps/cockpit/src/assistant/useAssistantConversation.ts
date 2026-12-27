@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useReducer, useRef } from "react";
-import { type AnswerEvent, answerTo, lookAtTheDesk } from "./assistantAnswers";
+import { type AnswerEvent, answerTo, lookAtTheDesk, type TraderFocus } from "./assistantAnswers";
 import { conversationAfter } from "./assistantConversation";
 import { type AssistantStatus, assistantStatusKey } from "./useAssistantStatus";
 
@@ -53,7 +53,7 @@ export function useAssistantConversation() {
   );
 
   const look = useCallback(
-    async (language: string) => {
+    async (focus: TraderFocus) => {
       if (answering.current !== null || looking.current !== null) {
         return;
       }
@@ -61,7 +61,7 @@ export function useAssistantConversation() {
       looking.current = stop;
       const hasSeen = () => answering.current === stop;
       try {
-        await lookAtTheDesk(language)((event) => {
+        await lookAtTheDesk(focus)((event) => {
           if (event.kind === "seen") {
             looking.current = null;
             answering.current = stop;

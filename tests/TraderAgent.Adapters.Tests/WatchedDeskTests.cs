@@ -46,7 +46,7 @@ public sealed class WatchedDeskTests
             Request, "client-7", Guid.NewGuid(), "BTC", new DateOnly(2027, 1, 29), 50_000.00m, "Call", 2.50m, status, "Automatic", 1, 3, 1_200, 1_210, 9,
             Now.AddSeconds(2), 1_205.5, 5, Now.AddMinutes(5), null, null, 0, 1, 1_195, 1_215, null, [], strategy, [], 0.5, []);
 
-    private async Task<IReadOnlyList<DeskEvent>> EventsAsync() => (await desk.LookAsync(TestContext.Current.CancellationToken)).ShouldNotBeNull().Holding;
+    private async Task<IReadOnlyList<DeskEvent>> EventsAsync(params FollowedChain[] followed) => (await desk.LookAsync(new TraderFocus([.. followed], 5), TestContext.Current.CancellationToken)).ShouldNotBeNull().Holding;
 
     [Fact]
     public async Task A_calm_desk_holds_no_event() => (await EventsAsync()).ShouldBeEmpty();
@@ -118,6 +118,48 @@ public sealed class WatchedDeskTests
     {
         blotter.WatchAsync(Arg.Any<CancellationToken>()).Returns(_ => throw new ReadingUnavailableException("The blotter did not answer in time."));
 
-        (await desk.LookAsync(TestContext.Current.CancellationToken)).ShouldBeNull();
+        (await desk.LookAsync(new TraderFocus([], 5), TestContext.Current.CancellationToken)).ShouldBeNull();
+    }
+
+    private static readonly FollowedChain January = new("BTC", new DateOnly(2027, 1, 29));
+
+    private void Offers(FollowedChain chain, EdgeReading[] edges, CrossedMarketReading[] crossedMarkets)
+    {
+        var grain = Substitute.For<IOptionChainGrain>();
+        grain.DescribeOpportunitiesAsync(5).Returns(new ChainOpportunitiesReading(edges, crossedMarkets));
+        grains.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For(chain.UnderlyingSymbol, chain.ExpiryDate)).Returns(grain);
+    }
+
+    [Theory]
+    [InlineData(true, "buy")]
+    [InlineData(false, "sell")]
+    public async Task Only_the_best_opportunity_of_each_kind_is_told_for_a_followed_chain(bool isToBuy, string action)
+    {
+        Offers(
+            January,
+            [
+                new EdgeReading(Guid.NewGuid(), 65_000, OptionRightCode.Call, isToBuy, 520, 3, 551.25, 31.25, 6.25),
+                new EdgeReading(Guid.NewGuid(), 66_000, OptionRightCode.Call, true, 420, 3, 447, 27, 5.4),
+            ],
+            [
+                new CrossedMarketReading(Guid.NewGuid(), 55_000, OptionRightCode.Put, "okx", 800, "bybit", 900, 2, 36, 64),
+                new CrossedMarketReading(Guid.NewGuid(), 54_000, OptionRightCode.Put, "okx", 700, "bybit", 750, 2, 36, 14),
+            ]);
+
+        var sight = (await desk.LookAsync(new TraderFocus([January], 5), TestContext.Current.CancellationToken)).ShouldNotBeNull();
+
+        sight.Chains.ShouldBe(["BTC:2027-01-29"]);
+        sight.Holding.ShouldBe([
+            new(DeskEventKind.VenuesCrossed, "BTC:2027-01-29", "Two venues cross on BTC 2027-01-29 55000 Put: bought at 800 on okx and sold at 900 on bybit, it leaves 64 dollars per unit after fees."),
+            new(DeskEventKind.EdgeBeyondTheThreshold, "BTC:2027-01-29", $"The best edge on BTC 2027-01-29 is to {action} the 65000 Call at 520, 6.3 ticks from the desk fair price of 551.25; the trader asked to hear from 5 ticks."),
+        ]);
+    }
+
+    [Fact]
+    public async Task A_followed_chain_without_opportunity_tells_nothing()
+    {
+        Offers(January, [], []);
+
+        (await EventsAsync(January)).ShouldBeEmpty();
     }
 }

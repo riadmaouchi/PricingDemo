@@ -1,6 +1,6 @@
 namespace Quoting.Entities;
 
-public sealed record HedgingOption(Guid OptionId, DateOnly ExpiryDate, IReadOnlyList<double> ChangesPerUnit, double CostPerUnit, decimal UnitStep, decimal MostUnitsBought, decimal UnitsHeld = 0m);
+public sealed record HedgingOption(Guid OptionId, DateOnly ExpiryDate, IReadOnlyList<double> ChangesPerUnit, double CostPerUnit, decimal UnitStep, decimal MostUnitsBought, decimal MostUnitsSold = 0m);
 
 public sealed record StressHedge(HedgingOption? Option, decimal OptionUnits, decimal UnderlyingUnits, decimal WorstLoss, decimal Cost)
 {
@@ -23,7 +23,7 @@ public sealed class StressHedging(StressGrid grid, IReadOnlyList<decimal> profit
 
     public StressHedge With(HedgingOption option)
     {
-        var least = -(double)Math.Max(0m, option.UnitsHeld);
+        var least = -(double)option.MostUnitsSold;
         var most = (double)option.MostUnitsBought;
         for (var narrowing = 0; narrowing < Narrowings; narrowing++)
         {
@@ -40,7 +40,7 @@ public sealed class StressHedging(StressGrid grid, IReadOnlyList<decimal> profit
 
         var steps = Math.Floor((decimal)((least + most) / 2) / option.UnitStep);
         return new[] { steps * option.UnitStep, (steps + 1) * option.UnitStep }
-            .Select(units => Math.Clamp(units, -Math.Max(0m, option.UnitsHeld), option.MostUnitsBought))
+            .Select(units => Math.Clamp(units, -option.MostUnitsSold, option.MostUnitsBought))
             .Append(0m)
             .Select(units => Best(option, units))
             .MinBy(hedge => hedge.WorstLossAndCost)!;

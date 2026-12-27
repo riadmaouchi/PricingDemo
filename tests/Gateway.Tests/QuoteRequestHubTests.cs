@@ -691,6 +691,29 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public async Task The_trader_is_proposed_the_hedges_that_reduce_the_worst_loss_of_an_underlying()
+    {
+        var stress = Substitute.For<IDeskStressGrain>();
+        grainFactory.GetGrain<IDeskStressGrain>(IDeskStressGrain.Desk, Arg.Any<string?>()).Returns(stress);
+        var option = new HedgingOptionLine(Guid.NewGuid(), new DateOnly(2026, 12, 25), 72_000m, "Call");
+        stress.ProposeHedgesAsync("BTC").Returns(new StressHedgesView(
+            "BTC",
+            DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000),
+            90_000.5m,
+            new StressHedgeLine(null, 0m, -1.5m, 80_000m, 0m),
+            new StressHedgeLine(null, 0m, 2.25m, 70_000m, 0m),
+            [new StressHedgeLine(option, 12m, 0.5m, 20_000m, 600.25m)]));
+
+        var message = (await HubSignedInAs("trader-1", "alice").ProposeStressHedges(" btc ")).ShouldNotBeNull();
+
+        (message.UnderlyingSymbol, message.MeasuredAtUnixMilliseconds, message.WorstLoss).ShouldBe(("BTC", 1_800_000_000_000, 90_000.5));
+        message.DeltaOnly.ShouldBe(new StressHedgeMessage(null, 0, -1.5, 80_000, 0));
+        message.UnderlyingOnly.ShouldBe(new StressHedgeMessage(null, 0, 2.25, 70_000, 0));
+        message.WithAnOption.ShouldBe([new StressHedgeMessage(new HedgingOptionMessage(option.OptionId.ToString(), "2026-12-25", 72_000, "Call"), 12, 0.5, 20_000, 600.25)]);
+        (await HubSignedInAs("trader-1", "alice").ProposeStressHedges("ETH")).ShouldBeNull();
+    }
+
+    [Fact]
     public async Task A_client_starts_a_parent_order_now_for_its_duration_in_its_own_name_and_never_sees_the_desk_actions()
     {
         var order = Substitute.For<IClientParentOrderGrain>();

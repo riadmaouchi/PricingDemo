@@ -8,8 +8,8 @@ public sealed class StressHedgingTests
     private static readonly DateOnly Expiry = new(2027, 1, 29);
     private static readonly StressGrid Grid = new([-20, 0, 20], [0]);
 
-    private static HedgingOption Straddle(double cost = 1, decimal step = 1m, decimal most = 100m, decimal held = 0m) =>
-        new(Guid.NewGuid(), Expiry, [150, 0, 150], cost, step, most, held);
+    private static HedgingOption Straddle(double cost = 1, decimal step = 1m, decimal most = 100m, decimal sold = 0m) =>
+        new(Guid.NewGuid(), Expiry, [150, 0, 150], cost, step, most, sold);
 
     [Fact]
     public void A_loss_on_one_side_only_is_hedged_by_the_underlying_alone()
@@ -67,9 +67,8 @@ public sealed class StressHedgingTests
         var losingWhenCalm = Straddle() with { ChangesPerUnit = [0, -100, 0] };
 
         losingOnTheCalm.With(losingWhenCalm).OptionUnits.ShouldBe(0m);
-        losingOnTheCalm.With(losingWhenCalm with { UnitsHeld = 3m }).OptionUnits.ShouldBe(-3m);
-        losingOnTheCalm.With(losingWhenCalm with { UnitsHeld = 30m }).OptionUnits.ShouldBe(-9m);
-        losingOnTheCalm.With(losingWhenCalm with { UnitsHeld = -3m }).OptionUnits.ShouldBe(0m);
+        losingOnTheCalm.With(losingWhenCalm with { MostUnitsSold = 3m }).OptionUnits.ShouldBe(-3m);
+        losingOnTheCalm.With(losingWhenCalm with { MostUnitsSold = 30m }).OptionUnits.ShouldBe(-9m);
     }
 
     [Fact]
@@ -94,7 +93,7 @@ public sealed class StressHedgingTests
     public bool No_quantity_of_the_option_does_better(short fall, short calm, short rise, byte units)
     {
         var hedging = new StressHedging(Grid, [fall, calm, rise], Spot);
-        var exactly = Straddle(most: units, held: 0m) with { UnitStep = Math.Max(1m, units), CostPerUnit = 0 };
+        var exactly = Straddle(most: units) with { UnitStep = Math.Max(1m, units), CostPerUnit = 0 };
 
         return hedging.With(Straddle(most: 255m)).WorstLossAndCost <= hedging.With(exactly).WorstLoss + units + 0.01m;
     }

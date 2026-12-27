@@ -109,14 +109,24 @@ public sealed class ReferenceMarket : IPastOptionChainCatalog, IUnderlyingPricin
         }
     }
 
-    private static double FairAt(int step, OptionRight right, DateTimeOffset at, double[] spotBySecond)
+    public decimal SpotOf(DateTimeOffset at) => (decimal)SpotAt(at);
+
+    public double FairOf(int step, OptionRight right, DateTimeOffset at) => FairAt(step, right, at, spotBySecond);
+
+    public double DeltaOf(int step, OptionRight right, DateTimeOffset at) =>
+        (FairAt(step, right, at, spotBySecond, spotFactor: 1.0001) - FairAt(step, right, at, spotBySecond, spotFactor: 0.9999)) / (0.0002 * SpotAt(at));
+
+    public double[] ChangesOf(int step, OptionRight right, DateTimeOffset at, StressGrid grid) =>
+        [.. grid.Moves.Select(move => FairAt(step, right, at, spotBySecond, 1 + (move.SpotMoveInPercent / 100), move.VolatilityMoveInPoints / 100) - FairOf(step, right, at))];
+
+    private static double FairAt(int step, OptionRight right, DateTimeOffset at, double[] spotBySecond, double spotFactor = 1, double volatilityShift = 0)
     {
         var years = YearsToExpiry(at);
         return QuantLib.blackFormula(
             right == OptionRight.Call ? QuantLibRight.Call : QuantLibRight.Put,
             StrikeOf(step),
-            ForwardAt(at, spotBySecond),
-            VolatilityAt(step, at) * Math.Sqrt(years),
+            ForwardAt(at, spotBySecond) * spotFactor,
+            Math.Max(0.01, VolatilityAt(step, at) + volatilityShift) * Math.Sqrt(years),
             Math.Exp(-Rate * years));
     }
 

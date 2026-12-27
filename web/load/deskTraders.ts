@@ -3,7 +3,7 @@ import { Counter, Rate, Trend } from "k6/metrics";
 import type { Options } from "k6/options";
 import { setTimeout } from "k6/timers";
 import { DeskHub } from "./deskHub.ts";
-import { phaseOf } from "./deskPhases.ts";
+import { phaseOf, thresholdsPerPhase } from "./deskPhases.ts";
 import { type DeskSession, listedExpiriesOf, signIn } from "./deskSession.ts";
 import { describedValue, type PackedValue } from "./messagePack.ts";
 
@@ -44,17 +44,8 @@ const accepted = new Rate("desk_rfs_accepted");
 const requestsForStream = new Counter("desk_rfs_requests");
 const failures = new Counter("desk_failures");
 
-function thresholdsOf(metric: string, threshold: string): Record<string, string[]> {
-  const phases = runsBacktests ? ["quiet", "backtests"] : [];
-  return Object.fromEntries(
-    [metric, ...phases.map((phase) => `${metric}{phase:${phase}}`)].map((name) => [name, [threshold]]),
-  );
-}
-
-function phaseNow(): { phase: string } {
-  const elapsedSeconds = (Date.now() - exec.scenario.startTime) / 1000;
-  return { phase: phaseOf(elapsedSeconds, { rampSeconds, holdSeconds, runsBacktests }) };
-}
+const schedule = { rampSeconds, holdSeconds, runsBacktests };
+const phaseNow = () => ({ phase: phaseOf((Date.now() - exec.scenario.startTime) / 1000, schedule) });
 
 export const options: Options = {
   insecureSkipTLSVerify: true,
@@ -78,10 +69,10 @@ export const options: Options = {
     desk_board_messages: ["count>0"],
     desk_sign_in_duration: [`p(95)<${budget.signInMillisecondsP95}`],
     desk_board_first_snapshot: [`p(95)<${budget.firstSnapshotMillisecondsP95}`],
-    ...thresholdsOf("desk_board_update_gap", `p(99)<${budget.boardUpdateGapMillisecondsP99}`),
+    ...thresholdsPerPhase("desk_board_update_gap", `p(99)<${budget.boardUpdateGapMillisecondsP99}`, schedule),
     desk_board_message_bytes: [`p(95)<=${budget.boardMessageBytesP95}`],
-    ...thresholdsOf("desk_rfs_first_quote", `p(95)<${budget.firstQuoteMillisecondsP95}`),
-    ...thresholdsOf("desk_rfs_acceptance", `p(95)<${budget.acceptanceMillisecondsP95}`),
+    ...thresholdsPerPhase("desk_rfs_first_quote", `p(95)<${budget.firstQuoteMillisecondsP95}`, schedule),
+    ...thresholdsPerPhase("desk_rfs_acceptance", `p(95)<${budget.acceptanceMillisecondsP95}`, schedule),
     desk_rfs_accepted: [`rate>=${budget.minimumAcceptedRate}`],
   },
 };

@@ -140,6 +140,10 @@ run = "node eng/openWorkstationPlatformCommand.ts"
 description = "k6: distinct traders sign in, stream chains and request prices on the deployed desk (default 50 held 120 s); fails above web/load/load-budget.json"
 run = "node eng/keptAwakeCommand.ts node eng/loadTestDeskCommand.ts {{arg(name='traders', default='50')}} {{arg(name='seconds', default='120')}}"
 
+[tasks."desk:load-backtests"]
+description = "The same load, a trader running one backtest after another during its second half: the prices of the clients stay within the same budget, and both halves are compared (default 50 held 240 s)"
+run = "node eng/keptAwakeCommand.ts node eng/loadTestDeskCommand.ts {{arg(name='traders', default='50')}} {{arg(name='seconds', default='240')}} --with-backtests"
+
 [tasks."site:dev"]
 description = "Open the project site (Astro Starlight) on port 4321 with the docs of the working tree; test reports put in test-reports/ fill the rules and quality pages"
 dir = "site"

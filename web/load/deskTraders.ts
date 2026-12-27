@@ -3,6 +3,7 @@ import { Counter, Rate, Trend } from "k6/metrics";
 import type { Options } from "k6/options";
 import { setTimeout } from "k6/timers";
 import { DeskHub } from "./deskHub.ts";
+import { phaseOf } from "./deskPhases.ts";
 import { type DeskSession, listedExpiriesOf, signIn } from "./deskSession.ts";
 import { describedValue, type PackedValue } from "./messagePack.ts";
 
@@ -28,6 +29,7 @@ const sessionSeconds = Number(__ENV.SESSION_SECONDS ?? "90");
 const chainsPerTrader = Number(__ENV.CHAINS_PER_TRADER ?? "3");
 const clientEvery = Number(__ENV.CLIENT_EVERY ?? "4");
 const requestEverySeconds = Number(__ENV.REQUEST_EVERY_SECONDS ?? "10");
+const runsBacktests = __ENV.RUNS_BACKTESTS === "1";
 const underlyingSymbol = __ENV.UNDERLYING ?? "BTC";
 
 const signInDuration = new Trend("desk_sign_in_duration", true);
@@ -42,9 +44,22 @@ const accepted = new Rate("desk_rfs_accepted");
 const requestsForStream = new Counter("desk_rfs_requests");
 const failures = new Counter("desk_failures");
 
+function thresholdsOf(metric: string, threshold: string): Record<string, string[]> {
+  const phases = runsBacktests ? ["quiet", "backtests"] : [];
+  return Object.fromEntries(
+    [metric, ...phases.map((phase) => `${metric}{phase:${phase}}`)].map((name) => [name, [threshold]]),
+  );
+}
+
+function phaseNow(): { phase: string } {
+  const elapsedSeconds = (Date.now() - exec.scenario.startTime) / 1000;
+  return { phase: phaseOf(elapsedSeconds, { rampSeconds, holdSeconds, runsBacktests }) };
+}
+
 export const options: Options = {
   insecureSkipTLSVerify: true,
   noCookiesReset: true,
+  summaryTrendStats: ["avg", "min", "med", "max", "p(90)", "p(95)", "p(99)"],
   scenarios: {
     traders: {
       executor: "ramping-vus",
@@ -63,10 +78,10 @@ export const options: Options = {
     desk_board_messages: ["count>0"],
     desk_sign_in_duration: [`p(95)<${budget.signInMillisecondsP95}`],
     desk_board_first_snapshot: [`p(95)<${budget.firstSnapshotMillisecondsP95}`],
-    desk_board_update_gap: [`p(99)<${budget.boardUpdateGapMillisecondsP99}`],
+    ...thresholdsOf("desk_board_update_gap", `p(99)<${budget.boardUpdateGapMillisecondsP99}`),
     desk_board_message_bytes: [`p(95)<=${budget.boardMessageBytesP95}`],
-    desk_rfs_first_quote: [`p(95)<${budget.firstQuoteMillisecondsP95}`],
-    desk_rfs_acceptance: [`p(95)<${budget.acceptanceMillisecondsP95}`],
+    ...thresholdsOf("desk_rfs_first_quote", `p(95)<${budget.firstQuoteMillisecondsP95}`),
+    ...thresholdsOf("desk_rfs_acceptance", `p(95)<${budget.acceptanceMillisecondsP95}`),
     desk_rfs_accepted: [`rate>=${budget.minimumAcceptedRate}`],
   },
 };
@@ -119,7 +134,7 @@ function watchChain(hub: DeskHub, expiryDate: string, boards: Map<string, Board>
       if (lastAt === null) {
         firstSnapshot.add(now - subscribedAt);
       } else {
-        boardUpdateGap.add(now - lastAt);
+        boardUpdateGap.add(now - lastAt, phaseNow());
       }
       lastAt = now;
       boardMessages.add(1);
@@ -165,7 +180,7 @@ function requestForStream(hub: DeskHub, expiryDate: string, board: Board, hits: 
             return;
           }
           isPriced = true;
-          firstQuote.add(Date.now() - requestedAt);
+          firstQuote.add(Date.now() - requestedAt, phaseNow());
           if (!hits) {
             hub.invoke("Cancel", [requestId], (cancelError) => cancelError && fail(`cancel: ${cancelError}`));
             return;
@@ -179,7 +194,7 @@ function requestForStream(hub: DeskHub, expiryDate: string, board: Board, hits: 
                 fail(`accept: ${acceptError}`);
                 return;
               }
-              acceptance.add(Date.now() - hitAt);
+              acceptance.add(Date.now() - hitAt, phaseNow());
               const isAccepted = (outcome as Board).IsAccepted === true;
               accepted.add(isAccepted);
               if (!isAccepted) {

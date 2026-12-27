@@ -17,8 +17,9 @@ public sealed class DaprSidecarsFixture : IAsyncLifetime
 {
     private const string DaprImage = "daprio/daprd:1.19.1";
     private const int SidecarCount = 3;
-    private const int DaprGrpcPort = 50001;
     private const int DaprHttpPort = 3500;
+    private const int DaprGrpcPort = 3501;
+    private const int DaprInternalGrpcPort = 3502;
 
     private readonly INetwork network = new NetworkBuilder().Build();
     private readonly List<IContainer> sidecars = [];
@@ -74,6 +75,7 @@ public sealed class DaprSidecarsFixture : IAsyncLifetime
             .WithCommand(
                 "./daprd", "--app-id", "contract-tests", "--resources-path", "/components",
                 "--dapr-grpc-port", DaprGrpcPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                "--dapr-internal-grpc-port", DaprInternalGrpcPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 "--dapr-http-port", DaprHttpPort.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 "--log-level", "warn", "--enable-metrics=false")
             .WithPortBinding(DaprGrpcPort, assignRandomHostPort: true)

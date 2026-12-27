@@ -87,6 +87,7 @@ const cockpitMessageTree = {
         ExposureNearItsLimit: { fr: "Exposition proche de sa limite", en: "Exposure near its limit" },
         VenueWentSilent: { fr: "Plateforme silencieuse", en: "Venue gone silent" },
         RequestOpened: { fr: "Nouvelle demande de prix", en: "New request for stream" },
+        DeskMarksAboutToEnd: { fr: "Marks bientôt rendues au marché", en: "Desk marks about to end" },
       },
     },
     question: { fr: "Votre question", en: "Your question" },

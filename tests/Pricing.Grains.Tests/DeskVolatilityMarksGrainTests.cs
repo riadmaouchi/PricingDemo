@@ -28,6 +28,23 @@ public sealed class DeskVolatilityMarksGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task The_marks_held_are_listed_with_the_time_they_go_back_to_the_market_but_not_the_neutral_ones()
+    {
+        var marks = fixture.Cluster.GrainFactory.GetGrain<IDeskVolatilityMarksGrain>("MARKSHELD");
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime).AddDays(98);
+        (await marks.DescribeHeldAsync()).ShouldBeEmpty();
+        await marks.ChangeAsync(expiry.AddDays(7), 1, 0, 0, "alice");
+        var held = await marks.ChangeAsync(expiry, 2, -1, 0, "bob");
+        await marks.ChangeAsync(expiry.AddDays(14), 1, 0, 0, "alice");
+        await marks.ChangeAsync(expiry.AddDays(14), 0, 0, 1, "alice");
+
+        var listed = await marks.DescribeHeldAsync();
+
+        listed.Select(line => line.ExpiryDate).ShouldBe([expiry, expiry.AddDays(7)]);
+        listed[0].ShouldBe(new HeldDeskMarks(expiry, 2, -1, 1, "bob", held.View.Revisions[0].ChangedAt + PricingSiloConfigurator.MarksLifetime));
+    }
+
+    [Fact]
     public async Task The_desk_fair_of_a_watched_chain_moves_with_the_marks()
     {
         var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime).AddDays(40);

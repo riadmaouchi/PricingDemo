@@ -4,16 +4,17 @@ using TraderAgent.UseCases;
 
 namespace TraderAgent.Adapters.Readings;
 
-public sealed class WatchedDesk(DeskReadings readings, TraderAgentOptions options) : IWatchedDesk
+public sealed class WatchedDesk(DeskReadings readings, TraderAgentOptions options, TimeProvider timeProvider) : IWatchedDesk
 {
     public async Task<DeskSight?> LookAsync(CancellationToken cancellationToken)
     {
         var desk = readings.DescribeDeskAsync();
         var requests = readings.DescribeRequestsAsync(cancellationToken);
         var venues = Task.WhenAll(options.EffectiveWatchedUnderlyings.Select(SilentVenuesOfAsync));
+        var marks = Task.WhenAll(options.EffectiveWatchedUnderlyings.Select(MarksAboutToEndOfAsync));
         try
         {
-            await Task.WhenAll(desk, requests, venues);
+            await Task.WhenAll(desk, requests, venues, marks);
         }
         catch (ReadingUnavailableException)
         {
@@ -24,6 +25,7 @@ public sealed class WatchedDesk(DeskReadings readings, TraderAgentOptions option
             .. ExposuresNearTheirLimit(await desk),
             .. (await venues).SelectMany(silent => silent),
             .. (await requests).Where(request => request.Status == "Streaming").Select(OpenedRequest),
+            .. (await marks).SelectMany(ending => ending),
         ]);
     }
 
@@ -55,6 +57,14 @@ public sealed class WatchedDesk(DeskReadings readings, TraderAgentOptions option
             DeskEventKind.VenueWentSilent,
             $"{underlyingSymbol}:{venue.Venue}",
             string.Create(CultureInfo.InvariantCulture, $"{venue.Venue} no longer sends a fresh {underlyingSymbol} spot, its last one is of {venue.SpotQuotedAt:yyyy-MM-ddTHH:mm:ssZ}.")));
+
+    private async Task<IEnumerable<DeskEvent>> MarksAboutToEndOfAsync(string underlyingSymbol) =>
+        (await readings.DescribeHeldMarksAsync(underlyingSymbol))
+        .Where(held => held.BackToTheMarketAt - timeProvider.GetUtcNow() <= options.NoticeBeforeMarksEnd)
+        .Select(held => new DeskEvent(
+            DeskEventKind.DeskMarksAboutToEnd,
+            string.Create(CultureInfo.InvariantCulture, $"{underlyingSymbol}:{held.ExpiryDate:yyyy-MM-dd}:{held.Version}"),
+            string.Create(CultureInfo.InvariantCulture, $"The desk marks of {underlyingSymbol} {held.ExpiryDate:yyyy-MM-dd} ({held.AtTheMoneyShift:0.##} points at the money, {held.SkewShift:0.##} in skew) go back to the market at {held.BackToTheMarketAt:yyyy-MM-ddTHH:mm:ssZ} unless a trader sets them again.")));
 
     private static DeskEvent OpenedRequest(RequestLine request) =>
         new(

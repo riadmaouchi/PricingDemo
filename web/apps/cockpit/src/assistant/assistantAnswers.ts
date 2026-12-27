@@ -17,7 +17,12 @@ export const answerEndings = [
 
 export type AnswerEnding = (typeof answerEndings)[number];
 
-export const deskEventKinds = ["ExposureNearItsLimit", "VenueWentSilent", "RequestOpened"] as const;
+export const deskEventKinds = [
+  "ExposureNearItsLimit",
+  "VenueWentSilent",
+  "RequestOpened",
+  "DeskMarksAboutToEnd",
+] as const;
 
 export type DeskEventKind = (typeof deskEventKinds)[number];
 

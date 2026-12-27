@@ -29,6 +29,17 @@ public sealed record DeskVolatilityMarksChange(
     [property: Id(1)] string? Rejection,
     [property: Id(2)] DeskVolatilityMarksView View);
 
+[GenerateSerializer]
+[Immutable]
+[Alias("Pricing.HeldDeskMarks")]
+public sealed record HeldDeskMarks(
+    [property: Id(0)] DateOnly ExpiryDate,
+    [property: Id(1)] double AtTheMoneyShift,
+    [property: Id(2)] double SkewShift,
+    [property: Id(3)] long Version,
+    [property: Id(4)] string ChangedBy,
+    [property: Id(5)] DateTimeOffset BackToTheMarketAt);
+
 [Alias("Pricing.IDeskVolatilityMarksGrain")]
 public interface IDeskVolatilityMarksGrain : IGrainWithStringKey
 {
@@ -39,6 +50,10 @@ public interface IDeskVolatilityMarksGrain : IGrainWithStringKey
     [Orleans.Concurrency.AlwaysInterleave]
     [Alias("Describe")]
     Task<DeskVolatilityMarksView> DescribeAsync(DateOnly expiryDate);
+
+    [Orleans.Concurrency.AlwaysInterleave]
+    [Alias("DescribeHeld")]
+    Task<HeldDeskMarks[]> DescribeHeldAsync();
 
     [Alias("Change")]
     Task<DeskVolatilityMarksChange> ChangeAsync(DateOnly expiryDate, double atTheMoneyShift, double skewShift, long expectedVersion, string changedBy, string? reason = null);

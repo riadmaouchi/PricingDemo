@@ -56,6 +56,15 @@ public sealed partial class DeskVolatilityMarksGrain(
 
     public Task<DeskVolatilityMarksView> DescribeAsync(DateOnly expiryDate) => Task.FromResult(ViewOf(expiryDate));
 
+    public Task<HeldDeskMarks[]> DescribeHeldAsync() => Task.FromResult(HeldMarks().OrderBy(held => held.ExpiryDate).ToArray());
+
+    private IEnumerable<HeldDeskMarks> HeldMarks() =>
+        from marked in record.State.RevisionsByExpiry
+        where marked.Value.Count > 0
+        let latest = marked.Value[0]
+        where !new DeskVolatilityMarks(latest.AtTheMoneyShift, latest.SkewShift).IsNeutral
+        select new HeldDeskMarks(marked.Key, latest.AtTheMoneyShift, latest.SkewShift, latest.Version, latest.ChangedBy, latest.ChangedAt + options.Value.MarksLifetime);
+
     public async Task<DeskVolatilityMarksChange> ChangeAsync(DateOnly expiryDate, double atTheMoneyShift, double skewShift, long expectedVersion, string changedBy, string? reason = null)
     {
         var marks = new DeskVolatilityMarks(atTheMoneyShift, skewShift);
@@ -126,10 +135,8 @@ public sealed partial class DeskVolatilityMarksGrain(
     {
         expiryTimer?.Dispose();
         expiryTimer = null;
-        var lifetime = options.Value.MarksLifetime;
-        var nextExpiry = record.State.RevisionsByExpiry.Values
-            .Where(revisions => revisions is [var latest, ..] && !new DeskVolatilityMarks(latest.AtTheMoneyShift, latest.SkewShift).IsNeutral)
-            .Select(revisions => revisions[0].ChangedAt + lifetime)
+        var nextExpiry = HeldMarks()
+            .Select(held => held.BackToTheMarketAt)
             .DefaultIfEmpty(DateTimeOffset.MaxValue)
             .Min();
         if (nextExpiry == DateTimeOffset.MaxValue)

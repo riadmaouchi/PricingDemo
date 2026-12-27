@@ -63,6 +63,9 @@ public sealed class TraderAgentOptions
     [Range(typeof(decimal), "0.1", "1", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
     public decimal WatchedShareOfALimit { get; set; } = 0.8m;
 
+    [Range(typeof(TimeSpan), "00:05:00", "12:00:00")]
+    public TimeSpan NoticeBeforeMarksEnd { get; set; } = TimeSpan.FromMinutes(30);
+
     [Range(1, 240)]
     public int MostEventAnswersPerHour { get; set; } = 20;
 

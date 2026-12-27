@@ -62,8 +62,8 @@ public sealed class TraderAgentCompositionTests
         using var opened = HostWith(("WatchesTheDesk", "true"), ("WatchedUnderlyings:0", "SOL"));
 
         var defaults = untouched.Services.GetRequiredService<TraderAgentOptions>();
-        (defaults.WatchesTheDesk, defaults.LookInterval, defaults.WatchedShareOfALimit, defaults.MostEventAnswersPerHour, defaults.PauseBetweenEventsOnASubject)
-            .ShouldBe((false, TimeSpan.FromSeconds(15), 0.8m, 20, TimeSpan.FromMinutes(15)));
+        (defaults.WatchesTheDesk, defaults.LookInterval, defaults.WatchedShareOfALimit, defaults.MostEventAnswersPerHour, defaults.PauseBetweenEventsOnASubject, defaults.NoticeBeforeMarksEnd)
+            .ShouldBe((false, TimeSpan.FromSeconds(15), 0.8m, 20, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(30)));
         defaults.EffectiveWatchedUnderlyings.ShouldBe(["BTC", "ETH"]);
         opened.Services.GetRequiredService<TraderAgentOptions>().EffectiveWatchedUnderlyings.ShouldBe(["SOL"]);
         opened.Services.GetRequiredService<WatchDesk>().ShouldNotBeNull();

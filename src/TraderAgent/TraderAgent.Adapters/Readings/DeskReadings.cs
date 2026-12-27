@@ -51,6 +51,9 @@ public sealed class DeskReadings(IGrainFactory grainFactory, TimeProvider timePr
         [Description("Expiry date formatted yyyy-MM-dd.")] string expiryDate) =>
         DeskMarksReading.Of(SymbolOf(underlyingSymbol), await grainFactory.GetGrain<IDeskVolatilityMarksGrain>(SymbolOf(underlyingSymbol)).DescribeAsync(ExpiryOf(expiryDate)));
 
+    public Task<HeldDeskMarks[]> DescribeHeldMarksAsync(string underlyingSymbol) =>
+        grainFactory.GetGrain<IDeskVolatilityMarksGrain>(SymbolOf(underlyingSymbol)).DescribeHeldAsync();
+
     [DisplayName("describe_requests")]
     [Description("The requests for stream on the desk blotter, open ones first: identifier, option or strategy, quantity, status, and the bid and ask the client sees. At most 100.")]
     public async Task<IReadOnlyList<RequestLine>> DescribeRequestsAsync(CancellationToken cancellationToken)

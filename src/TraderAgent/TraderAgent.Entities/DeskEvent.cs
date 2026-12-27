@@ -5,6 +5,7 @@ public enum DeskEventKind
     ExposureNearItsLimit,
     VenueWentSilent,
     RequestOpened,
+    DeskMarksAboutToEnd,
 }
 
 public sealed record DeskEvent(DeskEventKind Kind, string Subject, string Told)

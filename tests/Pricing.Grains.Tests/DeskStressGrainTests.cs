@@ -64,6 +64,12 @@ public sealed class DeskStressGrainTests(PricingClusterFixture fixture)
             ProfitAndLossAt(desk, measured, 0, 25).ShouldBeInRange(-20_000m, -10_000m);
             ProfitAndLossAt(desk, measured, 0, -10).ShouldBeGreaterThan(0m);
             desk.DeskProfitAndLoss.Length.ShouldBe(desk.SpotMovesInPercent.Length * desk.VolatilityMovesInPoints.Length);
+
+            var shocks = desk.Shocks.ShouldNotBeNull().Where(shock => shock.UnderlyingSymbol == underlyingSymbol).ToDictionary(shock => shock.InstrumentId, shock => shock.ChangesAfterEachMove);
+            shocks.Keys.ShouldBe([call.OptionId, HeldUnits.Underlying], ignoreOrder: true);
+            var fallOfThirtyPercent = (Array.IndexOf(desk.VolatilityMovesInPoints, 0) * desk.SpotMovesInPercent.Length) + Array.IndexOf(desk.SpotMovesInPercent, -30);
+            shocks[HeldUnits.Underlying][fallOfThirtyPercent].ShouldBe(-18_000, 1e-6);
+            crash.ShouldBe((-10m * (decimal)shocks[call.OptionId][fallOfThirtyPercent]) - 90_000m, 0.01m);
         }
         finally
         {
@@ -95,6 +101,22 @@ public sealed class DeskStressGrainTests(PricingClusterFixture fixture)
         finally
         {
             await Desk.ReleaseExposureAsync(trade);
+        }
+    }
+
+    [Fact]
+    public async Task A_measure_serves_everyone_until_it_is_old_and_is_then_taken_again()
+    {
+        var stress = fixture.Cluster.GrainFactory.GetGrain<IDeskStressGrain>("measured-apart");
+        var first = await stress.MeasureAsync();
+        var readTogether = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => stress.MeasureAsync()));
+        readTogether.Select(view => view.MeasuredAt).Distinct().Count().ShouldBeLessThan(5);
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(MeasureTimeout);
+        while ((await stress.MeasureAsync()).MeasuredAt == first.MeasuredAt)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(10), timeout.Token);
         }
     }
 

@@ -9,7 +9,7 @@ import { type ObservedRecovery, observedRecoveryOf, podFailures, recoveryProblem
 
 const underlyingSymbol = "BTC";
 const secondsBeforeTheFailure = 10;
-const secondsAfterTheTolerance = 20;
+const secondsAfterTheTolerance = 40;
 const deskUrl = process.env.DESK_URL;
 const kubeContext = process.env.KUBE_CONTEXT;
 if (!deskUrl || !kubeContext) {

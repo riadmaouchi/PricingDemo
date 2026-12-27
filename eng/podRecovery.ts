@@ -13,12 +13,12 @@ export interface ObservedRecovery {
 }
 
 export const podFailures: readonly PodFailure[] = [
-  { name: "a pricing silo", selector: "app.kubernetes.io/name=pricing-silo", toleratedGapSeconds: 90 },
-  { name: "a gateway", selector: "app.kubernetes.io/name=gateway", toleratedGapSeconds: 60 },
-  { name: "a market data feeder", selector: "app.kubernetes.io/name=market-data-feeder", toleratedGapSeconds: 60 },
-  { name: "the messaging broker", selector: "app.kubernetes.io/name=nats", toleratedGapSeconds: 60 },
-  { name: "the store of the desk state", selector: "app.kubernetes.io/name=desk-state", toleratedGapSeconds: 60 },
-  { name: "the instruments database", selector: "cnpg.io/cluster=pricing-platform-instruments-db,cnpg.io/podRole=instance", toleratedGapSeconds: 15 },
+  { name: "a pricing silo", selector: "app.kubernetes.io/name=pricing-silo", toleratedGapSeconds: 60 },
+  { name: "a gateway", selector: "app.kubernetes.io/name=gateway", toleratedGapSeconds: 15 },
+  { name: "a market data feeder", selector: "app.kubernetes.io/name=market-data-feeder", toleratedGapSeconds: 10 },
+  { name: "the messaging broker", selector: "app.kubernetes.io/name=nats", toleratedGapSeconds: 20 },
+  { name: "the store of the desk state", selector: "app.kubernetes.io/name=desk-state", toleratedGapSeconds: 10 },
+  { name: "the instruments database", selector: "cnpg.io/cluster=pricing-platform-instruments-db,cnpg.io/podRole=instance", toleratedGapSeconds: 10 },
 ];
 
 export function observedRecoveryOf(failure: PodFailure, replicas: number, watchOutput: string): ObservedRecovery {

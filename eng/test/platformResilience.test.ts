@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { experimentDocument, gapsOf, podUsageLines, sessionCookieOf, streamVerdict } from "../platformResilience.ts";
+import { experimentDocument, gapsOf, podUsageLines, sessionCookieOf, startedWithin, streamVerdict } from "../platformResilience.ts";
 
 describe("platform resilience tools", () => {
   it("sends the desk session cookies of a curl cookie jar, never those of the identity provider", () => {
@@ -34,5 +34,30 @@ describe("platform resilience tools", () => {
     assert.deepEqual(streamVerdict(true, { longestGapSeconds: 16, silenceAtEndSeconds: 1 }, 15), { exitCode: 2, problem: "theoretical values interrupted for more than 15 s" });
     assert.deepEqual(streamVerdict(true, lively, 15), { exitCode: 0 });
     assert.deepEqual(streamVerdict(true, { longestGapSeconds: 99, silenceAtEndSeconds: 99 }, undefined), { exitCode: 0 });
+  });
+});
+
+describe("reaching the desk", () => {
+  const refusing = (refusals: number) => {
+    const calls = { count: 0 };
+    const start = async () => {
+      calls.count += 1;
+      if (calls.count <= refusals) {
+        throw new Error(`refused ${calls.count}`);
+      }
+    };
+    return { calls, start };
+  };
+
+  it("tries again while the desk refuses the connection, and stops once it is open", async () => {
+    const { calls, start } = refusing(2);
+    await startedWithin(start, 5, 0);
+    assert.equal(calls.count, 3);
+  });
+
+  it("gives up with the last refusal", async () => {
+    const { calls, start } = refusing(9);
+    await assert.rejects(startedWithin(start, 3, 0), /refused 3/);
+    assert.equal(calls.count, 3);
   });
 });

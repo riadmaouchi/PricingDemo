@@ -18,7 +18,7 @@ export const podFailures: readonly PodFailure[] = [
   { name: "a market data feeder", selector: "app.kubernetes.io/name=market-data-feeder", toleratedGapSeconds: 60 },
   { name: "the messaging broker", selector: "app.kubernetes.io/name=nats", toleratedGapSeconds: 60 },
   { name: "the store of the desk state", selector: "app.kubernetes.io/name=desk-state", toleratedGapSeconds: 60 },
-  { name: "the instruments database", selector: "cnpg.io/cluster=pricing-platform-instruments-db", toleratedGapSeconds: 15 },
+  { name: "the instruments database", selector: "cnpg.io/cluster=pricing-platform-instruments-db,cnpg.io/podRole=instance", toleratedGapSeconds: 15 },
 ];
 
 export function observedRecoveryOf(failure: PodFailure, replicas: number, watchOutput: string): ObservedRecovery {

@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { setTimeout as waitFor } from "node:timers/promises";
-import { gapsOf, streamVerdict } from "./platformResilience.ts";
+import { gapsOf, startedWithin, streamVerdict } from "./platformResilience.ts";
 
 const require = createRequire(new URL("../web/package.json", import.meta.url));
 const { HubConnectionBuilder, HttpTransportType, LogLevel } = require("@microsoft/signalr");
@@ -22,6 +22,7 @@ const connection = new HubConnectionBuilder()
   .configureLogging(LogLevel.Warning)
   .build();
 
+const attemptsToReachTheDesk = 15;
 const startedAt = Date.now();
 const received = { Snapshot: 0, Delta: 0 };
 let lastMessage: BoardMessage | undefined;
@@ -51,7 +52,7 @@ connection.onreconnected(() => {
   reconnections += 1;
   subscribe();
 });
-await connection.start();
+await startedWithin(() => connection.start(), attemptsToReachTheDesk);
 subscribe();
 await waitFor(Number(durationSeconds) * 1000);
 subscription?.dispose();

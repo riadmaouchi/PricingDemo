@@ -1,3 +1,4 @@
+import { setTimeout as waitFor } from "node:timers/promises";
 export function sessionCookieOf(cookieJar: string): string {
   return cookieJar
     .split("\n")
@@ -52,4 +53,17 @@ export function streamVerdict(receivedAnything: boolean, gaps: { longestGapSecon
     return { exitCode: 2, problem: `theoretical values interrupted for more than ${maximumGapSeconds} s` };
   }
   return { exitCode: 0 };
+}
+
+export async function startedWithin(start: () => Promise<void>, attempts: number, pauseMilliseconds = 1_000): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await start();
+    } catch (refusal) {
+      if (attempt >= attempts) {
+        throw refusal;
+      }
+      await waitFor(pauseMilliseconds);
+    }
+  }
 }

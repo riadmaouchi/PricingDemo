@@ -264,7 +264,7 @@ Flags live in [`deploy/flagd/flagd.json`](../deploy/flagd/flagd.json), mounted i
 | `components.monitoring` | `true` | `false` (on demand) | `true` | `true` |
 | `components.databaseBackups` | `false` | `false` | `true` | `true` |
 
-Other environment values: `publicHttpsPort` (443), `clusterIssuer`, `imageTag` and `imageTags` (one tag per service on the workstation), `imagePullPolicy`, `dapr`, `harbor`, `argocd`, `databaseBackups.destinationPath`, `databaseBackups.endpointURL`.
+Other environment values: `publicHttpsPort` (443), `clusterIssuer`, `imageTag` and `imageTags` (one tag per service on the workstation), `imagePullPolicy`, `dapr`, `harbor`, `argocd`, `databaseBackups.destinationPath`, `databaseBackups.endpointURL`, `databaseBackups.archiveSuffix`, `databaseBackups.restore`, `databaseBackups.restoreFromArchiveSuffix` (see [running.md](running.md#restore-the-databases-from-their-backups)).
 
 ### Desk assistant
 
@@ -291,7 +291,7 @@ Every component has an `enabled` switch and takes its resources from values; dis
 | `services.<service>.enabled` | `instrumentsApi`, `pricingParametersApi`, `positionsApi`, `marketDataFeeder`, `pricingSilo`, `gateway`, `web` |
 | `messaging.transport`, `brokers.nats`, `brokers.redpanda` | Transport and the brokers the chart deploys |
 | `identity.deployKeycloak`, `identity.keycloakReplicas`, `identity.developmentTraderAccount` | Keycloak and the development accounts |
-| `postgres.cloudNativePg.enabled`, `postgres.connectionPooler.enabled`, `postgres.backup`, `postgres.recovery.fromBackup` | Databases, PgBouncer poolers, backups and recovery |
+| `postgres.cloudNativePg.enabled`, `postgres.connectionPooler.enabled`, `postgres.backup`, `postgres.recovery` | Databases, PgBouncer poolers, backups and recovery |
 | `orleansMembership.enabled`, `flagd.enabled`, `referenceData.enabled` | Valkey for Orleans, flagd, reconciliation CronJobs |
 | `networkPolicies.enabled`, `smokeTests.enabled`, `observability.enabled`, `gatewayApi.enabled` | Default-deny policies, `helm test`, telemetry, Gateway API routes |
 

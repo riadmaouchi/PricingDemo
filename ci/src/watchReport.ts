@@ -50,7 +50,7 @@ export function weeklyRuns(runUrl: string, commit: string): FollowedRuns {
     title: weeklyRunIssueTitle,
     opening: [
       `The weekly run of main failed at ${commit}: ${runUrl}`,
-      "It runs what no change runs: the unit tests a year ahead, each suite three times, the recovery after losing a pod, the whole mutation. A test that fails a year ahead will fail for everyone on its date. A green push does not run these checks, so only the next green weekly run closes this issue.",
+      "It runs what no change runs: the unit tests a year ahead, each suite three times, the recovery after losing a pod, the databases restored from their backups, the whole mutation. A test that fails a year ahead will fail for everyone on its date. A green push does not run these checks, so only the next green weekly run closes this issue.",
     ],
     stillFailing: `The weekly run still fails at ${commit}: ${runUrl}`,
     passingAgain: `The weekly run passes again at ${commit}: ${runUrl}`,

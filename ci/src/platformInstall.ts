@@ -72,14 +72,14 @@ const localPlatformValues = (imageRegistry: string) => [
 export const releasesThatNeedNoPlatformImage = "name!=pricing-platform";
 export const releaseThatRunsThePlatformImages = "name=pricing-platform";
 
-export function helmfileApply(selector: string, imageRegistry: string): string[] {
+export function helmfileApply(selector: string, imageRegistry: string, moreValues: readonly string[] = []): string[] {
   return [
     "helmfile",
     "--environment",
     "local",
     "--selector",
     selector,
-    ...localPlatformValues(imageRegistry).flatMap((value) => ["--state-values-set", value]),
+    ...[...localPlatformValues(imageRegistry), ...moreValues].flatMap((value) => ["--state-values-set", value]),
     "apply",
     "--skip-diff-on-install",
   ];

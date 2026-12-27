@@ -69,26 +69,9 @@ spec:
         inherit: true
         passwordSecret:
           name: {{ $.Release.Name }}-{{ $database }}-db-runtime
-  {{- if $.Values.postgres.backup.enabled }}
-  plugins:
-    - name: barman-cloud.cloudnative-pg.io
-      isWALArchiver: true
-      parameters:
-        barmanObjectName: {{ $.Release.Name }}-{{ $database }}-db-backups
-  {{- end }}
+  {{- include "pricing-platform.databaseArchive" (dict "root" $ "database" $database) | nindent 2 }}
   {{- if $.Values.postgres.recovery.fromBackup }}
-  bootstrap:
-    recovery:
-      source: {{ $database }}-db-backup
-      database: {{ $owner }}
-      owner: {{ $owner }}
-  externalClusters:
-    - name: {{ $database }}-db-backup
-      plugin:
-        name: barman-cloud.cloudnative-pg.io
-        parameters:
-          barmanObjectName: {{ $.Release.Name }}-{{ $database }}-db-backups
-          serverName: {{ $.Values.postgres.recovery.sourceServerName | default (printf "%s-%s-db" $.Release.Name $database) }}
+  {{- include "pricing-platform.databaseRecovery" (dict "root" $ "database" $database "owner" $owner) | nindent 2 }}
   {{- else }}
   bootstrap:
     initdb:

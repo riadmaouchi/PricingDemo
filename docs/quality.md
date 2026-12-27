@@ -36,6 +36,12 @@ The weekly `recovery` group installs the platform on the simulated market with o
 
 The silo took 5.6 to 18.3 s over four runs. The figure is the silence of the stream: while the broker is away the desk still receives values computed on the last market it knows. Two silos, as in the shared environments, are not measured here.
 
+### Restore of the databases
+
+The same weekly group then proves the backups (`eng/databaseRestoreCommand.ts`). The platform archives its databases to an S3 server inside the cluster; the services stop, every database is restored from its archive in a second namespace, and each table is compared with the original by its number of rows and a digest of their content, read with the role of the service. The restored databases must then be backed up in turn. Nothing is deleted: the originals stay beside. On 27 December 2026 seven databases, Keycloak included, and about a million rows came back identical in 80 s.
+
+`positions` and `request-history` are empty on that platform, where nobody trades: only their tables are proven. An S3 server of the cluster stands for the object storage of the shared environments, whose credentials and permissions are not proven here.
+
 ## Quality gates
 
 | Gate | Rule | Enforced by |

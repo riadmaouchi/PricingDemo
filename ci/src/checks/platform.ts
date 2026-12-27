@@ -1,5 +1,6 @@
 import { type Container, dag, type File, type Secret, type Service } from "@dagger.io/dagger";
 import { ciImageReferencesOf, reuseSummaryOf } from "../ciImages.js";
+import { backupStoreInstalled, backupStoreManifest, platformValuesWithBackups, restoredDatabasesManifest, restoredDatabasesRendered, restoreWithDatabaseReport } from "../databaseBackupStore.js";
 import { helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, referenceDataReconciledOnce, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTestsWithPlatformReport, throughTheEdge } from "../platformInstall.js";
 import { k3sRegistries, platformImageReference, platformImageRegistry } from "../platformRegistry.js";
 import { deskNodeOnDebianImage, helmfileImage, playwrightImage } from "./checkTools.js";
@@ -26,13 +27,17 @@ export async function simulatedPlatformEndToEndTests(pipeline: Pipeline, ciImage
   return `${images}\n${tested}`;
 }
 
-export async function recoveryAfterLosingAPodTests(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {
-  const { installed, images } = await installedPlatform(pipeline, "pricing-recovery", ciImages, ciImagesUsername, ciImagesToken);
+export async function recoveryAndRestoreTests(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {
+  const { installed, images } = await installedPlatform(pipeline, "pricing-recovery", ciImages, ciImagesUsername, ciImagesToken, true);
   const recovered = await traderBrowserOf(pipeline, installed)
     .withDirectory("/eng", pipeline.source.directory("eng"), { exclude: ["node_modules"] })
     .withExec(["sh", "-c", throughTheEdge(smokeTestsWithPlatformReport(`${calibratedByATrader} && KUBE_CONTEXT=$(kubectl config current-context) node /eng/podRecoveryCommand.ts`))])
-    .stdout();
-  return `${images}\n${recovered}`;
+    .sync();
+  const restored = recovered
+    .withFile(restoredDatabasesManifest, installed.file(restoredDatabasesManifest))
+    .withEnvVariable("RESTORED_DATABASES_MANIFEST", restoredDatabasesManifest)
+    .withExec(["sh", "-c", restoreWithDatabaseReport("KUBE_CONTEXT=$(kubectl config current-context) node /eng/databaseRestoreCommand.ts")]);
+  return [images, await recovered.stdout(), await restored.stdout()].join("\n");
 }
 
 function traderBrowserOf(pipeline: Pipeline, installed: Container): Container {
@@ -58,7 +63,8 @@ function traderBrowserOf(pipeline: Pipeline, installed: Container): Container {
     .withEnvVariable("CI", "true");
 }
 
-export async function installedPlatform(pipeline: Pipeline, clusterName: string, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<{ installed: Container; images: string }> {
+export async function installedPlatform(pipeline: Pipeline, clusterName: string, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret, backsUpDatabases = false): Promise<{ installed: Container; images: string }> {
+  const moreValues = backsUpDatabases ? platformValuesWithBackups : [];
   const registry = await dag.container().from(registryImage).withExposedPort(5000).asService({ useEntrypoint: true }).start();
   const registries = dag.directory().withNewFile("registries.yaml", k3sRegistries()).file("registries.yaml");
   const k3s = dag.k3S(clusterName, { image: k3sImage });
@@ -66,17 +72,25 @@ export async function installedPlatform(pipeline: Pipeline, clusterName: string,
   const cluster = k3s.withContainer(serverContainer);
   const [images, infrastructure] = await Promise.all([
     pushedPlatformImages(pipeline, registry, ciImages, ciImagesUsername, ciImagesToken),
-    installedInfrastructure(pipeline, cluster.config(), serverContainer.asService({ args: ["sh", "-c", k3sServerWithContainerRuntimeWarnings()], insecureRootCapabilities: true, useEntrypoint: true })),
+    installedInfrastructure(pipeline, cluster.config(), serverContainer.asService({ args: ["sh", "-c", k3sServerWithContainerRuntimeWarnings()], insecureRootCapabilities: true, useEntrypoint: true }), moreValues),
   ]);
-  const installed = await infrastructure
-    .withExec(["sh", "-c", installedWithPodReports(helmfileApply(releaseThatRunsThePlatformImages, platformImageRegistry))])
+  const installed = await (backsUpDatabases ? withBackupStore(infrastructure) : infrastructure)
+    .withExec(["sh", "-c", installedWithPodReports(helmfileApply(releaseThatRunsThePlatformImages, platformImageRegistry, moreValues))])
     .withExec(["sh", "-c", referenceDataReconciledOnce()])
     .withExec(["helm", "test", "pricing-platform", "--namespace", "pricing", "--timeout", "5m", "--logs"])
     .sync();
   return { installed, images };
 }
 
-async function installedInfrastructure(pipeline: Pipeline, kubeconfig: File, server: Service): Promise<Container> {
+function withBackupStore(infrastructure: Container): Container {
+  const manifest = "/backup-store.json";
+  return infrastructure
+    .withNewFile(manifest, backupStoreManifest())
+    .withExec(["sh", "-c", backupStoreInstalled(manifest)])
+    .withExec(["sh", "-c", restoredDatabasesRendered(platformImageRegistry, simulatedPlatformImageTag)]);
+}
+
+async function installedInfrastructure(pipeline: Pipeline, kubeconfig: File, server: Service, moreValues: readonly string[]): Promise<Container> {
   await server.start();
   return dag
     .container()
@@ -85,7 +99,7 @@ async function installedInfrastructure(pipeline: Pipeline, kubeconfig: File, ser
     .withEnvVariable("KUBECONFIG", "/root/.kube/config")
     .withDirectory("/deploy", pipeline.source.directory("deploy"))
     .withWorkdir("/deploy")
-    .withExec(["sh", "-c", installedWithPodReports(helmfileApply(releasesThatNeedNoPlatformImage, platformImageRegistry))])
+    .withExec(["sh", "-c", installedWithPodReports(helmfileApply(releasesThatNeedNoPlatformImage, platformImageRegistry, moreValues))])
     .sync();
 }
 

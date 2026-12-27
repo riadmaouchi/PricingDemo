@@ -256,6 +256,12 @@ describe("quote request client", () => {
     expect(hub.invocations).toEqual([{ method: "DescribeDeskStress", args: [] }]);
   });
 
+  it("asks its hub method for the hedges of an underlying", async () => {
+    expect(await signalRQuoteRequestClient().proposeStressHedges("BTC")).toBe("ProposeStressHedges answered");
+
+    expect(hub.invocations).toEqual([{ method: "ProposeStressHedges", args: ["BTC"] }]);
+  });
+
   it("sends the parent orders of the client to their hub methods", async () => {
     const client = signalRQuoteRequestClient();
     const option = {

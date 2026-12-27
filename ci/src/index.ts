@@ -15,7 +15,7 @@ import { buildImages, scanImages, serviceImagesStart } from "./checks/images.js"
 import { keptReports } from "./checks/keptReports.js";
 import { mutationTests } from "./checks/mutation.js";
 import type { Pipeline } from "./checks/pipeline.js";
-import { helmInstallTest, recoveryAfterLosingAPodTests, simulatedPlatformEndToEndTests } from "./checks/platform.js";
+import { helmInstallTest, recoveryAndRestoreTests, simulatedPlatformEndToEndTests } from "./checks/platform.js";
 import { everyTest, grainTests, integrationTests, qualityAnalysis } from "./checks/quality.js";
 import { provenancePredicates, publish, publishCiImages, publishHelmCharts, publishSignedImages, softwareBillsOfMaterials, vexDocuments, vulnerabilityReports } from "./checks/release.js";
 import { projectSite } from "./checks/site.js";
@@ -288,8 +288,8 @@ export class PricingPlatform {
   }
 
   @func()
-  recoveryAfterLosingAPodTests(ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {
-    return recoveryAfterLosingAPodTests(this.pipeline(), ciImages, ciImagesUsername, ciImagesToken);
+  recoveryAndRestoreTests(ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {
+    return recoveryAndRestoreTests(this.pipeline(), ciImages, ciImagesUsername, ciImagesToken);
   }
 
   @func()
@@ -547,7 +547,7 @@ export class PricingPlatform {
       watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
       platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken)],
-      recovery: () => [this.recoveryAfterLosingAPodTests(ciImages, ciImagesUsername, ciImagesToken)],
+      recovery: () => [this.recoveryAndRestoreTests(ciImages, ciImagesUsername, ciImagesToken)],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureChartsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
         this.codeFormat(),

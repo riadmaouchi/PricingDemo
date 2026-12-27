@@ -126,7 +126,11 @@ public sealed class DeskStressGrainTests(PricingClusterFixture fixture)
             (await watcher.MoveNextAsync()).ShouldBeTrue();
         }
 
-        DeskChainGreeks[] trade = [new(underlyingSymbol, Expiry, -300_000m, -700m, [new DeskHeldUnits(sold.OptionId, -10m)])];
+        DeskChainGreeks[] trade =
+        [
+            new(underlyingSymbol, Expiry, -300_000m, -700m, [new DeskHeldUnits(sold.OptionId, -10m)]),
+            new(underlyingSymbol, DateOnly.MaxValue, 60_000m, 0m, [new DeskHeldUnits(HeldUnits.Underlying, 1m)]),
+        ];
         (await Desk.ReserveExposureAsync(trade)).ShouldBeNull();
         try
         {
@@ -134,7 +138,7 @@ public sealed class DeskStressGrainTests(PricingClusterFixture fixture)
 
             var hedges = (await fixture.Cluster.GrainFactory.GetGrain<IDeskStressGrain>(IDeskStressGrain.Desk).ProposeHedgesAsync(underlyingSymbol)).ShouldNotBeNull();
 
-            hedges.DeltaOnly.UnderlyingUnits.ShouldBe(5m);
+            hedges.DeltaOnly.UnderlyingUnits.ShouldBe(4m);
             hedges.UnderlyingOnly.WorstLoss.ShouldBeLessThan(hedges.DeltaOnly.WorstLoss);
             hedges.UnderlyingOnly.WorstLoss.ShouldBeLessThan(hedges.WorstLoss);
             var withTheCall = hedges.WithAnOption.ShouldHaveSingleItem();

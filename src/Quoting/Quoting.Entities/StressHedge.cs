@@ -1,6 +1,39 @@
 namespace Quoting.Entities;
 
-public sealed record HedgingOption(Guid OptionId, DateOnly ExpiryDate, IReadOnlyList<double> ChangesPerUnit, double CostPerUnit, decimal UnitStep, decimal MostUnitsBought, decimal MostUnitsSold = 0m);
+public sealed record OptionOnTheScreen(Guid OptionId, double Strike, double Bid, double Ask, double BidContracts, double AskContracts)
+{
+    private const double LargestSizeRead = 1_000_000;
+
+    public decimal WholeBidContracts => WholeContractsOf(BidContracts);
+
+    public decimal WholeAskContracts => WholeContractsOf(AskContracts);
+
+    public static IEnumerable<OptionOnTheScreen> ClosestTo(double spot, IEnumerable<OptionOnTheScreen> options, int most) =>
+        options
+            .Where(option => option.Bid > 0 && option.Ask >= option.Bid)
+            .OrderBy(option => Math.Abs(Math.Log(option.Strike / spot)))
+            .Take(most);
+
+    private static decimal WholeContractsOf(double shown) => shown > 0 ? Math.Floor((decimal)Math.Min(shown, LargestSizeRead)) : 0m;
+}
+
+public sealed record HedgingOption(Guid OptionId, DateOnly ExpiryDate, IReadOnlyList<double> ChangesPerUnit, double CostPerUnit, decimal UnitStep, decimal MostUnitsBought, decimal MostUnitsSold = 0m)
+{
+    public static HedgingOption? Of(OptionOnTheScreen quoted, DateOnly expiryDate, double value, IReadOnlyList<double> valuesAfterEachMove, decimal multiplier, decimal unitsHeld)
+    {
+        double[] changes = [.. valuesAfterEachMove.Select(after => after - value)];
+        return Array.TrueForAll(changes, double.IsFinite)
+            ? new HedgingOption(
+                quoted.OptionId,
+                expiryDate,
+                changes,
+                (quoted.Ask - quoted.Bid) / 2,
+                multiplier,
+                quoted.WholeAskContracts * multiplier,
+                Math.Clamp(unitsHeld, 0m, quoted.WholeBidContracts * multiplier))
+            : null;
+    }
+}
 
 public sealed record StressHedge(HedgingOption? Option, decimal OptionUnits, decimal UnderlyingUnits, decimal WorstLoss, decimal Cost)
 {

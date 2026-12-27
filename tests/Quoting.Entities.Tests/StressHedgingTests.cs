@@ -137,6 +137,46 @@ public sealed class StressHedgingTests
         (hedge.OptionUnits, hedge.Cost, hedge.WorstLoss, hedge.WorstLossAndCost).ShouldBe((10m, 1_490m, 0m, 1_490m));
     }
 
+    [Fact]
+    public void Only_two_way_quotes_are_kept_the_closest_to_the_spot_first()
+    {
+        OptionOnTheScreen Quoted(double strike, double bid = 10, double ask = 12) => new(Guid.NewGuid(), strike, bid, ask, 1, 1);
+        OptionOnTheScreen[] options = [Quoted(1_600), Quoted(700), Quoted(1_300, bid: 10, ask: 10), Quoted(1_000, bid: 0), Quoted(1_010, bid: double.NaN), Quoted(990, bid: 12, ask: 11), Quoted(1_020, ask: double.NaN)];
+
+        OptionOnTheScreen.ClosestTo(Spot, options, 5).Select(option => option.Strike).ShouldBe([1_300, 700, 1_600]);
+        OptionOnTheScreen.ClosestTo(Spot, options, 1).Select(option => option.Strike).ShouldBe([1_300]);
+    }
+
+    [Theory]
+    [InlineData(8.9, 8)]
+    [InlineData(1, 1)]
+    [InlineData(0.9, 0)]
+    [InlineData(-3, 0)]
+    [InlineData(double.NaN, 0)]
+    [InlineData(double.PositiveInfinity, 1_000_000)]
+    public void The_size_shown_is_read_in_whole_contracts(double shown, int contracts)
+    {
+        var quoted = new OptionOnTheScreen(Guid.NewGuid(), 1_000, 10, 12, shown, 0);
+
+        quoted.WholeBidContracts.ShouldBe(contracts);
+        (quoted with { AskContracts = shown }).WholeAskContracts.ShouldBe(contracts);
+    }
+
+    [Theory]
+    [InlineData(500, 200)]
+    [InlineData(150, 150)]
+    [InlineData(-500, 0)]
+    public void An_option_is_sold_within_what_the_desk_holds_and_the_market_bids_for(int unitsHeld, int mostSold)
+    {
+        var quoted = new OptionOnTheScreen(Guid.NewGuid(), 1_000, 10, 13, 2.5, 4.5);
+
+        var option = HedgingOption.Of(quoted, Expiry, 11, [5, 11, 31], 100m, unitsHeld).ShouldNotBeNull();
+
+        option.ChangesPerUnit.ShouldBe([-6, 0, 20]);
+        (option.OptionId, option.ExpiryDate, option.CostPerUnit, option.UnitStep, option.MostUnitsBought, option.MostUnitsSold).ShouldBe((quoted.OptionId, Expiry, 1.5, 100m, 400m, mostSold));
+        HedgingOption.Of(quoted, Expiry, 11, [5, double.NaN, 31], 100m, unitsHeld).ShouldBeNull();
+    }
+
     private static decimal LossWith(decimal[] held, StressGrid grid, double units) =>
         Math.Max(0m, held.Zip(grid.Moves, (amount, move) => -(amount + (decimal)(units * Spot * move.SpotMoveInPercent / 100))).Max());
 }

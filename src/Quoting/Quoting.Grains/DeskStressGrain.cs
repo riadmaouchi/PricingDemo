@@ -76,33 +76,20 @@ public sealed partial class DeskStressGrain(
                 return [];
             }
 
-            var quoted = Enumerable.Range(0, update.Values.OptionCount)
-                .Select(update.Values.LineAt)
-                .Where(line => line.BidPrice > 0 && line.AskPrice >= line.BidPrice)
-                .OrderBy(line => Math.Abs(Math.Log(line.Strike / spot)))
-                .Take(options.Value.StressHedgeOptionsPerChain)
-                .ToDictionary(line => line.OptionId);
+            var lines = Enumerable.Range(0, update.Values.OptionCount).Select(update.Values.LineAt).ToDictionary(line => line.OptionId);
+            var quoted = OptionOnTheScreen
+                .ClosestTo(spot, lines.Values.Select(line => new OptionOnTheScreen(line.OptionId, line.Strike, line.BidPrice, line.AskPrice, line.BidAmount, line.AskAmount)), options.Value.StressHedgeOptionsPerChain)
+                .ToDictionary(option => option.OptionId);
             return
             [
-                .. from option in await optionChain.ValueUnderStressAsync([.. quoted.Keys], QuoteStreamMapping.StressMoves)
-                   let line = quoted[option.OptionId]
-                   let changes = option.ValuesAfterEachMove.Select(value => value - option.TheoreticalValue).ToArray()
-                   where Array.TrueForAll(changes, double.IsFinite)
-                   select (
-                       new HedgingOption(
-                           option.OptionId,
-                           expiryDate,
-                           changes,
-                           (line.AskPrice - line.BidPrice) / 2,
-                           multiplier,
-                           WholeContractsOf(line.AskAmount) * multiplier,
-                           Math.Min(WholeContractsOf(line.BidAmount) * multiplier, Math.Max(0m, unitsHeld.GetValueOrDefault(option.OptionId)))),
-                       new HedgingOptionLine(option.OptionId, expiryDate, (decimal)line.Strike, line.Right.ToString())),
+                .. from stressed in await optionChain.ValueUnderStressAsync([.. quoted.Keys], QuoteStreamMapping.StressMoves)
+                   let line = lines[stressed.OptionId]
+                   let option = HedgingOption.Of(quoted[stressed.OptionId], expiryDate, stressed.TheoreticalValue, stressed.ValuesAfterEachMove, multiplier, unitsHeld.GetValueOrDefault(stressed.OptionId))
+                   where option is not null
+                   select (option, new HedgingOptionLine(line.OptionId, expiryDate, (decimal)line.Strike, line.Right.ToString())),
             ];
         });
     }
-
-    private static decimal WholeContractsOf(double shown) => shown is >= 1 and < 1_000_000 ? Math.Floor((decimal)shown) : 0m;
 
     private async Task<DeskStressView> MeasureNowAsync()
     {

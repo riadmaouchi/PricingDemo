@@ -56,14 +56,15 @@ public sealed record DeskStress(StressGrid Grid, IReadOnlyList<StressedUnderlyin
                 .. chains
                     .GroupBy(chain => chain.Greeks.UnderlyingSymbol, StringComparer.Ordinal)
                     .OrderBy(underlying => underlying.Key, StringComparer.Ordinal)
-                    .Select(underlying => UnderlyingOf(underlying.Key, [.. underlying.Select(chain => (chain, RevaluedOf(chain, moves, changesOf)))], moves)),
+                    .Select(underlying => ProfitAndLossOf(underlying.Key, [.. underlying], moves, changesOf)),
             ]);
     }
 
-    private static StressedUnderlying UnderlyingOf(string underlyingSymbol, (StressedChain Chain, decimal[]? Revalued)[] chains, IReadOnlyList<MarketMove> moves)
+    public static StressedUnderlying ProfitAndLossOf(string underlyingSymbol, IReadOnlyList<StressedChain> chains, IReadOnlyList<MarketMove> moves, ChangesPerUnit changesOf)
     {
+        (StressedChain Chain, decimal[]? Revalued)[] revaluedChains = [.. chains.Select(chain => (chain, RevaluedOf(chain, moves, changesOf)))];
         var profitAndLoss = new decimal[moves.Count];
-        foreach (var (chain, revalued) in chains)
+        foreach (var (chain, revalued) in revaluedChains)
         {
             for (var move = 0; move < moves.Count; move++)
             {
@@ -74,7 +75,7 @@ public sealed record DeskStress(StressGrid Grid, IReadOnlyList<StressedUnderlyin
         return new StressedUnderlying(
             underlyingSymbol,
             [.. profitAndLoss.Select(amount => decimal.Round(amount, 2))],
-            [.. chains.Where(chain => chain.Revalued is null).Select(chain => chain.Chain.Greeks.ExpiryDate).Order()]);
+            [.. revaluedChains.Where(chain => chain.Revalued is null).Select(chain => chain.Chain.Greeks.ExpiryDate).Order()]);
     }
 
     private static decimal EstimateOf(ChainGreeks greeks, MarketMove move) =>

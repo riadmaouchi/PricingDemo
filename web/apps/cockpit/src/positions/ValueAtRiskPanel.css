@@ -1,0 +1,63 @@
+.value-at-risk {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.value-at-risk-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+
+.value-at-risk-figures dt {
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.value-at-risk-figures dd {
+  margin: 0;
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.value-at-risk-left-out {
+  margin: 0;
+  font-weight: 600;
+}
+
+.value-at-risk-days {
+  border-collapse: collapse;
+  font-family: var(--font-numeric);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.value-at-risk-days caption {
+  padding-bottom: 0.25rem;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.value-at-risk-days th,
+.value-at-risk-days td {
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+
+.value-at-risk-days th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.value-at-risk-days th:first-child {
+  text-align: left;
+}
+
+.value-at-risk-days td {
+  color: var(--negative);
+}

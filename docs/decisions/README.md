@@ -72,3 +72,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0066](0066-the-desk-is-revalued-under-market-shocks.md) | The desk is revalued under market shocks, not only measured by its greeks | Accepted |
 | [0067](0067-the-desk-limits-its-worst-stress-loss.md) | The desk refuses a trade that takes its worst stress loss beyond a limit | Accepted |
 | [0068](0068-the-desk-is-proposed-the-hedge-that-reduces-its-worst-loss.md) | The desk is proposed the hedge that reduces its worst stress loss the most | Accepted |
+| [0069](0069-the-value-at-risk-replays-the-days-the-market-had.md) | The value at risk replays the days the market really had | Accepted |

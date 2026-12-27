@@ -95,6 +95,7 @@ function fakeClient() {
     cancelHedgeOrder: vi.fn(async () => Promise.reject(new Error("no hedge order in this view"))),
     describeHedgeOrders: vi.fn(async () => []),
     describeDeskStress: vi.fn(),
+    describeValueAtRisk: vi.fn(),
     proposeStressHedges: vi.fn(),
   } satisfies QuoteRequestClient;
   return {

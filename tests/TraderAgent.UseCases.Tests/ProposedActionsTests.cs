@@ -88,6 +88,15 @@ public sealed class ProposedActionsTests
     }
 
     [Fact]
+    public void Marks_are_of_the_same_chain_only_for_one_underlying_and_one_expiry()
+    {
+        MarksOf(1, 0).AreOfTheSameChainAs(MarksOf(2, 3)).ShouldBeTrue();
+        MarksOf(1, 0).AreOfTheSameChainAs(MarksOf(1, 0, "ETH")).ShouldBeFalse();
+        MarksOf(1, 0).AreOfTheSameChainAs(MarksOf(1, 0, day: 30)).ShouldBeFalse();
+        MarksOf(1, 0).AreOfTheSameChainAs(null).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Marks_are_approved_only_while_nobody_changed_them_since_the_proposal()
     {
         var first = (await Proposing().ChangeMarksAsync(Alice, MarksOf(1, 0), "")).Proposal.ShouldNotBeNull();

@@ -140,4 +140,11 @@ public sealed class DeskStressTests
         stream.DeskHoldingsOf(ClientSide.Sell, 2m)[0].Units.ShouldBe([new HeldUnits(Call, 200m)]);
         stream.DeskGreeksOf(ClientSide.Buy, 2m).Select(chain => (chain.UnderlyingSymbol, chain.ExpiryDate)).ShouldBe(holdings.Select(chain => (chain.UnderlyingSymbol, chain.ExpiryDate)));
     }
+
+    [Fact]
+    public void The_desk_is_stressed_up_to_thirty_percent_either_way_and_more_on_a_rise_of_volatility()
+    {
+        StressGrid.Default.SpotMovesInPercent.ShouldBe([-30, -20, -10, -5, 0, 5, 10, 20, 30]);
+        StressGrid.Default.VolatilityMovesInPoints.ShouldBe([-10, 0, 10, 25]);
+    }
 }

@@ -1,3 +1,7 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.Extensions.Options;
 using PricingParameters.UseCases;
 
@@ -40,7 +44,8 @@ public sealed class SimulatedDailyMarketSource(IOptions<SimulatedMarketSourceOpt
     private const double FirstPrice = 100;
     private const double DaysPerYear = 365;
     private const double VolatilityGainedPerPriceLost = 1.5;
-    private const int UniformDrawsPerDay = 12;
+    private const int DigestBitsBeyondADouble = 11;
+    private const double DistinctUniforms = 1UL << 53;
 
     public Task<IReadOnlyList<DailyMarket>> ListFinishedDaysAsync(string underlyingSymbol, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<DailyMarket>>(options.Value.EffectiveVolatilities.TryGetValue(underlyingSymbol, out var volatility) ? DaysOf(underlyingSymbol, volatility) : []);
@@ -62,7 +67,10 @@ public sealed class SimulatedDailyMarketSource(IOptions<SimulatedMarketSourceOpt
 
     private static double StandardMoveOf(string underlyingSymbol, DateOnly day)
     {
-        var random = new Random(underlyingSymbol.Aggregate(day.DayNumber, (seed, letter) => unchecked((seed * 31) + letter)));
-        return Enumerable.Range(0, UniformDrawsPerDay).Sum(_ => random.NextDouble()) - (UniformDrawsPerDay / 2.0);
+        var digest = SHA256.HashData(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{underlyingSymbol} {day:yyyy-MM-dd}")));
+        var radius = Math.Sqrt(-2 * Math.Log(1 - UniformIn(digest.AsSpan(0, sizeof(ulong)))));
+        return radius * Math.Cos(2 * Math.PI * UniformIn(digest.AsSpan(sizeof(ulong), sizeof(ulong))));
     }
+
+    private static double UniformIn(ReadOnlySpan<byte> digest) => (BinaryPrimitives.ReadUInt64BigEndian(digest) >> DigestBitsBeyondADouble) / DistinctUniforms;
 }

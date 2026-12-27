@@ -8,6 +8,8 @@ import type { DeskPosition } from "./positionMarks";
 
 vi.mock("@pricing/desk-kit/chains/useOptionChainStream", () => ({ useOptionChainStream: () => ({ board: null }) }));
 
+vi.mock("./DeskStressPanel", () => ({ DeskStressPanel: () => null }));
+
 const { DeskPositions } = await import("./DeskPositions");
 
 const formatters = formattersFor("fr");

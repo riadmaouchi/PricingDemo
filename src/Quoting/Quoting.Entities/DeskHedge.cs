@@ -21,6 +21,8 @@ public sealed record DeskHedge(Guid HedgeId, string UnderlyingSymbol, HedgeSide 
 
     public ChainGreeks Greeks => new(UnderlyingSymbol, HeldWithoutExpiry, DollarDelta, 0m);
 
+    public ChainHoldings Holdings => new(UnderlyingSymbol, HeldWithoutExpiry, [new HeldUnits(HeldUnits.Underlying, (Side == HedgeSide.Buy ? 1 : -1) * Units)]);
+
     public static HedgeRefusal? RefusalOf(decimal units) => units > 0 ? null : HedgeRefusal.NothingToHedge;
 }
 
@@ -29,6 +31,8 @@ public sealed record PackageDeltaHedge(string UnderlyingSymbol, HedgeSide Side, 
     public decimal ClientDollarDelta => (Side == HedgeSide.Buy ? 1 : -1) * Units * Price;
 
     public ChainGreeks DeskGreeks => new(UnderlyingSymbol, DeskHedge.HeldWithoutExpiry, -ClientDollarDelta, 0m);
+
+    public ChainHoldings DeskHoldings => new(UnderlyingSymbol, DeskHedge.HeldWithoutExpiry, [new HeldUnits(HeldUnits.Underlying, (Side == HedgeSide.Buy ? -1 : 1) * Units)]);
 
     public static PackageDeltaHedge? Cancelling(string underlyingSymbol, decimal clientOptionDollarDelta, double spotPrice)
     {

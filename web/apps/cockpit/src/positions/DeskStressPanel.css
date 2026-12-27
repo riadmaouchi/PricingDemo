@@ -1,0 +1,63 @@
+.desk-stress {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.desk-stress-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.desk-stress-worst {
+  font-weight: 600;
+}
+
+.desk-stress-worst[data-losing="true"] {
+  color: var(--negative);
+}
+
+.desk-stress-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-numeric);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.desk-stress-table caption {
+  padding-bottom: 0.25rem;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.desk-stress-table th,
+.desk-stress-table td {
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+
+.desk-stress-table th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.desk-stress-table td[data-sign="positive"] {
+  color: var(--positive);
+}
+
+.desk-stress-table td[data-sign="negative"] {
+  color: var(--negative);
+}
+
+.desk-stress-table td[data-worst="true"] {
+  outline: 1px solid var(--negative);
+  outline-offset: -1px;
+  font-weight: 600;
+}

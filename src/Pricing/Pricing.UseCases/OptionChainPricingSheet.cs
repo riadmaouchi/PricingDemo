@@ -307,7 +307,9 @@ public sealed class OptionChainPricingSheet
         VenueTakerFee TakerFeeOf(int venue) => VenueTakerFee.Of(venueNames.ElementAtOrDefault(venue));
     }
 
-    public double? ValueWithVolatilityShift(Guid optionId, double shiftInVolatilityPoints)
+    public double? ValueWithVolatilityShift(Guid optionId, double shiftInVolatilityPoints) => ValueAfterMove(optionId, 0, shiftInVolatilityPoints);
+
+    public double? ValueAfterMove(Guid optionId, double spotMoveInPercent, double volatilityMoveInPoints)
     {
         var index = Chain.IndexOf(optionId);
         if (LatestTheoreticalValues is null || LatestMarket is not { } market || index < 0 || !double.IsFinite(deskVolatilities[index]))
@@ -315,7 +317,8 @@ public sealed class OptionChainPricingSheet
             return null;
         }
 
-        return Chain.ValueAtVolatility(market, LatestYearsToExpiry, index, deskVolatilities[index] + (shiftInVolatilityPoints / 100));
+        var movedMarket = market with { Spot = market.Spot * (1 + (spotMoveInPercent / 100)) };
+        return Chain.ValueAtVolatility(movedMarket, LatestYearsToExpiry, index, deskVolatilities[index] + (volatilityMoveInPoints / 100));
     }
 
     public OptionChainTheoreticalValues? Revalue(DateTimeOffset valuationTime)

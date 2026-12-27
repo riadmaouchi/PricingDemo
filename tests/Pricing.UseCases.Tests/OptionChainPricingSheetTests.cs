@@ -689,6 +689,25 @@ public sealed class OptionChainPricingSheetTests
         sheet.ValueWithVolatilityShift(Guid.NewGuid(), 10).ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData(-30, 0)]
+    [InlineData(10, 25)]
+    public void Values_an_option_after_a_move_of_the_spot_and_of_its_own_volatility(double spotMove, double volatilityMove)
+    {
+        var sheet = SheetWithOneCallAndOnePut(CalibratedParameters);
+        var call = sheet.Chain.OptionIds[0];
+        sheet.ValueAfterMove(call, spotMove, volatilityMove).ShouldBeNull();
+        sheet.QuoteSpot(new SpotQuote(60_000, Now));
+        sheet.Revalue(Now);
+
+        var moved = sheet.LatestMarket!.Value with { Spot = 60_000 * (1 + (spotMove / 100)), Volatility = 0.55 + (volatilityMove / 100) };
+        var expected = BlackScholesModel.Value(ExpirySlice.ForTimeToExpiry(moved, sheet.LatestYearsToExpiry), OptionRight.Call, 60_000).TheoreticalValue;
+
+        sheet.ValueAfterMove(call, spotMove, volatilityMove).ShouldNotBeNull().ShouldBe(expected, 1e-9);
+        sheet.ValueAfterMove(call, 0, 0).ShouldNotBeNull().ShouldBe(sheet.LatestDeskFairValues[0], 1e-9);
+        sheet.ValueAfterMove(Guid.NewGuid(), spotMove, volatilityMove).ShouldBeNull();
+    }
+
     [Fact]
     public void A_shift_far_below_the_desk_volatility_values_at_the_lowest_volatility()
     {

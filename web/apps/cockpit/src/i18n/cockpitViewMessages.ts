@@ -586,6 +586,36 @@ const cockpitViewMessageTree = {
     },
   },
   positions: {
+    stress: {
+      title: { fr: "Scénarios de crise", en: "Stress scenarios" },
+      hint: {
+        fr: "Chaque option est recalculée par le moteur après le choc, couvertures comprises. Les sous-jacents bougent ensemble.",
+        en: "The engine revalues every option after the move, hedges included. The underlyings move together.",
+      },
+      waiting: { fr: "Calcul des scénarios de crise…", en: "Measuring the stress scenarios…" },
+      unavailable: {
+        fr: "Scénarios de crise indisponibles pour le moment.",
+        en: "Stress scenarios are unavailable for now.",
+      },
+      nothingHeld: { fr: "Le desk ne porte aucun risque.", en: "The desk holds no risk." },
+      scope: { fr: "Périmètre", en: "Scope" },
+      desk: { fr: "Desk", en: "Desk" },
+      worst: {
+        fr: "Pire perte : {{loss}} USD, spot {{spot}}, volatilité {{volatility}} pts",
+        en: "Worst loss: {{loss}} USD, spot {{spot}}, volatility {{volatility}} pts",
+      },
+      noLoss: { fr: "Aucun de ces scénarios ne fait perdre d'argent.", en: "None of these scenarios loses money." },
+      grid: {
+        fr: "Résultat en dollars selon le mouvement du spot et de la volatilité",
+        en: "Profit and loss in dollars by spot and volatility move",
+      },
+      volatilityMove: { fr: "Vol {{move}} pts", en: "Vol {{move}} pts" },
+      estimated: {
+        fr: "Estimé d'après les grecques, moins précis : {{chains}}",
+        en: "Estimated from the greeks, less precise: {{chains}}",
+      },
+      hedge: { fr: "couverture {{underlying}}", en: "{{underlying}} hedge" },
+    },
     ladder: {
       title: { fr: "Échelle de risque du book {{underlying}}", en: "{{underlying}} book risk ladder" },
       waiting: { fr: "En attente des chaînes du book…", en: "Waiting for the chains of the book…" },

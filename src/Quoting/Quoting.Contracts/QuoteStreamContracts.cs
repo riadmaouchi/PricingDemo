@@ -236,7 +236,8 @@ public sealed record DeskChainGreeks(
     [property: Id(0)] string UnderlyingSymbol,
     [property: Id(1)] DateOnly ExpiryDate,
     [property: Id(2)] decimal DollarDelta,
-    [property: Id(3)] decimal VegaPerVolatilityPoint);
+    [property: Id(3)] decimal VegaPerVolatilityPoint,
+    [property: Id(4)] DeskHeldUnits[]? HeldUnits = null);
 
 [Alias("Quoting.IQuoteStreamGrain")]
 public interface IQuoteStreamGrain : IGrainWithGuidKey
@@ -321,6 +322,10 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
 
     [Alias("AcceptableExposureShare")]
     Task<decimal> AcceptableExposureShareAsync(IReadOnlyList<DeskChainGreeks> trade);
+
+    [Orleans.Concurrency.AlwaysInterleave]
+    [Alias("DescribeHoldings")]
+    Task<IReadOnlyList<DeskChainGreeks>> DescribeHoldingsAsync();
 
     [Alias("Hedge")]
     Task<HedgeOutcome> HedgeAsync(string underlyingSymbol, string side, decimal units, string decidedBy);

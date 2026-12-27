@@ -167,6 +167,21 @@ public sealed class OptionChainGrain(
         return Task.FromResult(values);
     }
 
+    public Task<IReadOnlyList<StressedTheoreticalValue>> ValueUnderStressAsync(IReadOnlyList<Guid> optionIds, IReadOnlyList<MarketMoveLine> moves)
+    {
+        IReadOnlyList<StressedTheoreticalValue> values =
+        [
+            .. optionIds
+                .Select(optionId => (optionId, Value: pricingSheet?.ValueAfterMove(optionId, 0, 0)))
+                .Where(entry => entry.Value is not null)
+                .Select(entry => new StressedTheoreticalValue(
+                    entry.optionId,
+                    entry.Value!.Value,
+                    [.. moves.Select(move => pricingSheet!.ValueAfterMove(entry.optionId, move.SpotMoveInPercent, move.VolatilityMoveInPoints) ?? double.NaN)])),
+        ];
+        return Task.FromResult(values);
+    }
+
     public Task ApplyPricingParametersAsync(UnderlyingPricingParametersUpdate pricingParameters)
     {
         pricingSheet?.ApplyPricingParameters(pricingParameters.ToPricingParameters().ForExpiry(chainKey.ExpiryDate));

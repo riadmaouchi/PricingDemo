@@ -5,7 +5,7 @@ import { chmodSync, closeSync, mkdtempSync, openSync, readFileSync, rmSync, writ
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, it } from "node:test";
-import { clusterReadinessAttempts, helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests, whatHoldsThePods } from "../src/platformInstall.ts";
+import { clusterReadinessAttempts, helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTestsWithPlatformReport, throughTheEdge, workloadsReportedAfterFailedSmokeTests, whatHoldsThePods } from "../src/platformInstall.ts";
 
 function installAgainstAnApiServerReadyAfter(refusals: number): { status: number | null; output: string; calls: string[] } {
   const directory = mkdtempSync(join(tmpdir(), "platform-install-"));
@@ -100,6 +100,18 @@ describe("platform install", () => {
 
     assert.equal(stderr, "");
     assert.equal(status, 0);
+  });
+
+  it("opens the edge again whenever its tunnel ends, then runs the tests", () => {
+    const directory = mkdtempSync(join(tmpdir(), "edge-"));
+    const opened = join(directory, "opened");
+    writeFileSync(join(directory, "kubectl"), `#!/bin/sh\ncase "$*" in *jsonpath*) printf edge;; *port-forward*) echo opened >> ${opened}; exit 1;; esac\n`, { mode: 0o755 });
+    writeFileSync(join(directory, "node"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+
+    const run = spawnSync("sh", ["-c", throughTheEdge(`until [ "$(wc -l < ${opened} 2>/dev/null || echo 0)" -ge 3 ]; do sleep 0.1; done; echo tested; kill $!`)], { env: { ...process.env, PATH: `${directory}:${process.env.PATH}` }, encoding: "utf8", timeout: 10_000 });
+
+    assert.equal(run.stdout, "tested\n");
+    rmSync(directory, { recursive: true, force: true });
   });
 
   it("starts the server of the cluster on embedded etcd", () => {

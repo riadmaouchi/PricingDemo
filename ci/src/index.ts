@@ -15,7 +15,7 @@ import { buildImages, scanImages, serviceImagesStart } from "./checks/images.js"
 import { keptReports } from "./checks/keptReports.js";
 import { mutationTests } from "./checks/mutation.js";
 import type { Pipeline } from "./checks/pipeline.js";
-import { helmInstallTest, simulatedPlatformEndToEndTests } from "./checks/platform.js";
+import { helmInstallTest, recoveryAfterLosingAPodTests, simulatedPlatformEndToEndTests } from "./checks/platform.js";
 import { everyTest, grainTests, integrationTests, qualityAnalysis } from "./checks/quality.js";
 import { provenancePredicates, publish, publishCiImages, publishHelmCharts, publishSignedImages, softwareBillsOfMaterials, vexDocuments, vulnerabilityReports } from "./checks/release.js";
 import { projectSite } from "./checks/site.js";
@@ -25,7 +25,7 @@ import { reportWatches } from "./checks/watches.js";
 import { mergedSarif } from "./sarifReports.js";
 import { groupSummary, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 
-const checkGroups = ["quality", "concurrency", "mutation", "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", "benchmarks", "watches"];
+const checkGroups = ["quality", "concurrency", "mutation", "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", "benchmarks", "time-travel", "stability", "recovery", "watches"];
 
 function acceptedBreakingChange(breaking: unknown): string {
   return `breaking change declared by the title of the change (\`!\`), accepted:\n${breaking instanceof Error ? breaking.message : String(breaking)}`;
@@ -288,6 +288,11 @@ export class PricingPlatform {
   }
 
   @func()
+  recoveryAfterLosingAPodTests(ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {
+    return recoveryAfterLosingAPodTests(this.pipeline(), ciImages, ciImagesUsername, ciImagesToken);
+  }
+
+  @func()
   publishCiImages(ciImages: string, username: string, token: Secret): Promise<string> {
     return publishCiImages(this.pipeline(), ciImages, username, token);
   }
@@ -542,6 +547,7 @@ export class PricingPlatform {
       watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
       platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken)],
+      recovery: () => [this.recoveryAfterLosingAPodTests(ciImages, ciImagesUsername, ciImagesToken)],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureChartsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
         this.codeFormat(),

@@ -221,6 +221,7 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content: { name: services__market-news-api__http__0, value: "http://market-news-api:8080" }
+          count: 1
         template: templates/deployments.yaml
         documentSelector: { path: metadata.name, value: trader-agent-api }
       - contains: *reached

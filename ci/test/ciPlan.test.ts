@@ -10,7 +10,7 @@ const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, reposit
 const projects = projectsUnderTest(readJson("ci/mutation-targets.json"), readJson("tests/Concurrency.Tests/rewrite.coyote.json"));
 const planOf = (changed: string[]) => plan(changed, false, projects);
 const groupsOf = (changed: string[]) => planOf(changed).groups;
-const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, auditsDependencies: false, mutatesDesk: false, mutatedDeskFiles: "", testedProjects: "", builds: false };
+const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, auditsDependencies: false, checksDesktopShell: false, mutatesDesk: false, mutatedDeskFiles: "", testedProjects: "", builds: false };
 
 describe("CI plan", () => {
   it("mutates no project of a pull request for its configuration alone, the nightly run does", () => {
@@ -26,7 +26,7 @@ describe("CI plan", () => {
   });
 
   it("runs everything on a schedule and every group but the benchmarks for a change of the pipeline", () => {
-    assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: "*", builds: true });
+    assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: "*", builds: true });
     assert.deepEqual(groupsOf(["ci/src/index.ts"]), pipelineGroups);
     assert.ok(!pipelineGroups.includes("benchmarks") && allGroups.includes("benchmarks"));
     assert.ok(!pipelineGroups.includes("time-travel") && allGroups.includes("time-travel"));
@@ -40,6 +40,7 @@ describe("CI plan", () => {
       mutatedFiles: "src/Pricing/Pricing.Entities/OptionChain.cs,tests/Pricing.Entities.Tests/OptionChainTests.cs",
       inspectsCode: true,
       auditsDependencies: false,
+      checksDesktopShell: false,
       mutatesDesk: false,
       mutatedDeskFiles: "",
       testedProjects: "*",
@@ -67,8 +68,16 @@ describe("CI plan", () => {
   });
 
   it("checks the desktop shell in the static group and audits its locked crates", () => {
-    assert.deepEqual(planOf(["desktop/shell-rules/src/desk_host.rs"]), { ...nothing, groups: ["static"] });
-    assert.deepEqual(planOf(["desktop/Cargo.lock"]), { ...nothing, groups: ["static"], auditsDependencies: true });
+    assert.deepEqual(planOf(["desktop/shell-rules/src/desk_host.rs"]), { ...nothing, groups: ["static"], checksDesktopShell: true });
+    assert.deepEqual(planOf(["desktop/Cargo.lock"]), { ...nothing, groups: ["static"], auditsDependencies: true, checksDesktopShell: true });
+  });
+
+  it("leaves the desktop shell to the changes that can break it, the night and the release pull request", () => {
+    assert.equal(planOf(["web/apps/cockpit/src/main.tsx", "src/Gateway/Gateway/Program.cs", "docs/running.md"]).checksDesktopShell, false);
+    assert.equal(planOf(["docs/running.md", "desktop/app/tauri.conf.json"]).checksDesktopShell, true);
+    assert.equal(nightly([], projects).checksDesktopShell, true);
+    assert.equal(planOfCommandLine(["release", "proposed"], "", readJson).checksDesktopShell, true);
+    assert.equal(planOf(["ci/src/index.ts"]).checksDesktopShell, true);
   });
 
   it("reads the changed files and the scope from the command line, and plans a merge on main without .NET mutation", () => {

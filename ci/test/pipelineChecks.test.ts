@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { recipeRoots } from "../src/ciImages.ts";
 import { type CiPlan, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, projectsUnderTest } from "../plan/ciPlan.ts";
-import { checkFilesByGroup, filesReachedFrom, groupsOfPipelineChange, imageRecipeFile } from "../plan/pipelineChecks.ts";
+import { checkFilesByGroup, desktopShellCheckFile, filesReachedFrom, groupsOfPipelineChange, imageRecipeFile } from "../plan/pipelineChecks.ts";
 import { pipelineFilesUnder } from "../plan/pipelineFiles.ts";
 import { readFileSync } from "node:fs";
 
@@ -53,6 +53,12 @@ describe("the checks a change of the pipeline runs", () => {
     const contracts = planOf("ci/src/codeInspection.ts");
     assert.deepEqual([contracts.inspectsCode, contracts.mutatedFiles, contracts.mutatedProjects], [true, "*", ""]);
     assert.ok(planOf(imageRecipeFile).auditsDependencies);
+  });
+
+  it("compile the desktop shell when its check changes, not when another one does", () => {
+    assert.equal(planOf(desktopShellCheckFile).checksDesktopShell, true);
+    assert.equal(planOf("ci/src/checks/mutation.ts").checksDesktopShell, false);
+    assert.match(files.get(desktopShellCheckFile) ?? "", /export function desktopShell\(/);
   });
 });
 

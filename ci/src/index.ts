@@ -113,6 +113,7 @@ export class PricingPlatform {
     ciImages = "",
     ciImagesUsername = "",
     ciImagesToken?: Secret,
+    checksDesktopShell = true,
   ): Promise<Directory> {
     let passed = true;
     let detail: string;
@@ -120,7 +121,7 @@ export class PricingPlatform {
       detail = await this.checkGroup(
         group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, auditsDependencies,
         qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects, benchmarkClasses,
-        ciImages, ciImagesUsername, ciImagesToken,
+        ciImages, ciImagesUsername, ciImagesToken, checksDesktopShell,
       );
     } catch (groupError) {
       passed = false;
@@ -516,6 +517,7 @@ export class PricingPlatform {
     ciImages = "",
     ciImagesUsername = "",
     ciImagesToken?: Secret,
+    checksDesktopShell = true,
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
     const checksOf: Record<string, () => Promise<string>[]> = {
@@ -555,7 +557,7 @@ export class PricingPlatform {
         this.staticAnalysis(),
         ...(auditsDependencies ? [this.dependencyAudit()] : []),
         this.engToolTests(),
-        this.desktopShell(),
+        ...(checksDesktopShell ? [this.desktopShell()] : []),
         this.ciModuleTests(),
         this.projectSite(),
         this.workstationToolingScript(),

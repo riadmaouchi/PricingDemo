@@ -13,6 +13,7 @@ export const checkFilesByGroup: Readonly<Record<string, readonly string[]>> = {
   static: ["statics", "site", "dependencies"],
 };
 
+export const desktopShellCheckFile = "ci/src/checks/statics.ts";
 export const imageRecipeFile = "ci/src/checks/imageRecipes.ts";
 
 function resolved(directory: string, relativePath: string): string {
@@ -56,6 +57,8 @@ export const belongsToThePipeline = (path: string) => path.startsWith(".github/"
 const checkFilesOf = (group: string) => (checkFilesByGroup[group] ?? []).map((name) => `ci/src/checks/${name}.ts`);
 
 export const changesHowTestsRun = (path: string, files: PipelineFiles) => filesReachedFrom(checkFilesOf("quality"), files).has(path);
+
+export const changesTheDesktopCheck = (path: string, files: PipelineFiles) => filesReachedFrom([desktopShellCheckFile], files).has(path);
 
 export function groupsOfPipelineChange(path: string, files: PipelineFiles): "every group" | string[] {
   const groups = Object.keys(checkFilesByGroup).filter((group) => filesReachedFrom(checkFilesOf(group), files).has(path));

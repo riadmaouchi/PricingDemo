@@ -74,13 +74,13 @@ public sealed class DeskBookTests
         var expiry = new DateOnly(2027, 1, 29);
         var expiresAt = new DateTimeOffset(2027, 1, 29, 8, 0, 0, TimeSpan.Zero);
         var option = new HeldUnits(Guid.NewGuid(), 1m);
-        var book = new DeskBook((_, _) => expiresAt);
-        book.Book("BTC", expiry, null);
-        book.UnitsHeldOn("BTC", expiry).ShouldBeNull();
+        var expiringBook = new DeskBook((_, _) => expiresAt);
+        expiringBook.Book("BTC", expiry, null);
+        expiringBook.UnitsHeldOn("BTC", expiry).ShouldBeNull();
 
-        book.ForgetExpiredChains(expiresAt);
-        book.Book("BTC", expiry, [option]);
+        expiringBook.ForgetExpiredChains(expiresAt);
+        expiringBook.Book("BTC", expiry, [option]);
 
-        book.UnitsHeldOn("BTC", expiry).ShouldBe([option]);
+        expiringBook.UnitsHeldOn("BTC", expiry).ShouldBe([option]);
     }
 }

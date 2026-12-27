@@ -8,6 +8,7 @@ option csharp_namespace = "PricingParameters.Contracts.Grpc";
 
 service UnderlyingPricingParametersService {
   rpc GetUnderlyingPricingParameters(GetUnderlyingPricingParametersRequest) returns (GetUnderlyingPricingParametersResponse);
+  rpc ListDailyMarkets(ListDailyMarketsRequest) returns (ListDailyMarketsResponse);
 }
 
 message GetUnderlyingPricingParametersRequest {
@@ -16,6 +17,20 @@ message GetUnderlyingPricingParametersRequest {
 
 message GetUnderlyingPricingParametersResponse {
   UnderlyingPricingParameters parameters = 1;
+}
+
+message ListDailyMarketsRequest {
+  string underlying_symbol = 1;
+}
+
+message ListDailyMarketsResponse {
+  repeated DailyMarket days = 1;
+}
+
+message DailyMarket {
+  string day = 1;
+  double price = 2;
+  double implied_volatility = 3;
 }
 
 message UnderlyingPricingParameters {

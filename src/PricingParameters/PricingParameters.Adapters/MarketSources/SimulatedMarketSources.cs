@@ -33,3 +33,36 @@ public sealed class SimulatedRiskFreeRateSource(IOptions<SimulatedMarketSourceOp
 {
     public Task<double?> FindCurrentRiskFreeRateAsync(CancellationToken cancellationToken) => Task.FromResult<double?>(options.Value.RiskFreeRate);
 }
+
+public sealed class SimulatedDailyMarketSource(IOptions<SimulatedMarketSourceOptions> options, TimeProvider timeProvider) : IDailyMarketSource
+{
+    public const int DaysSimulated = 1_000;
+    private const double FirstPrice = 100;
+    private const double DaysPerYear = 365;
+    private const double VolatilityGainedPerPriceLost = 1.5;
+    private const int UniformDrawsPerDay = 12;
+
+    public Task<IReadOnlyList<DailyMarket>> ListFinishedDaysAsync(string underlyingSymbol, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<DailyMarket>>(options.Value.EffectiveVolatilities.TryGetValue(underlyingSymbol, out var volatility) ? DaysOf(underlyingSymbol, volatility) : []);
+
+    private DailyMarket[] DaysOf(string underlyingSymbol, double volatility)
+    {
+        var firstDay = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime).AddDays(-DaysSimulated);
+        var price = FirstPrice;
+        return
+        [
+            .. Enumerable.Range(0, DaysSimulated).Select(firstDay.AddDays).Select(day =>
+            {
+                var change = volatility / Math.Sqrt(DaysPerYear) * StandardMoveOf(underlyingSymbol, day);
+                price *= Math.Exp(change);
+                return new DailyMarket(day, price, volatility * Math.Exp(-VolatilityGainedPerPriceLost * change));
+            }),
+        ];
+    }
+
+    private static double StandardMoveOf(string underlyingSymbol, DateOnly day)
+    {
+        var random = new Random(underlyingSymbol.Aggregate(day.DayNumber, (seed, letter) => unchecked((seed * 31) + letter)));
+        return Enumerable.Range(0, UniformDrawsPerDay).Sum(_ => random.NextDouble()) - (UniformDrawsPerDay / 2.0);
+    }
+}

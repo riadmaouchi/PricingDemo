@@ -36,7 +36,7 @@ A context reaches another context only through its `Contracts`.
 | Context | Host | Responsibility |
 |---|---|---|
 | Instruments | `Instruments.Api` | Listed option chains; import from Deribit, OKX, Bybit, Binance |
-| PricingParameters | `PricingParameters.Api` | Versioned volatility, rates, dividends; calibration from Deribit DVOL and FRED |
+| PricingParameters | `PricingParameters.Api` | Versioned volatility, rates, dividends; calibration from Deribit DVOL and FRED; daily price and volatility index of the last 1,000 days read from Deribit (gRPC `ListDailyMarkets`, bitcoin and ether) |
 | MarketData | `MarketData.Feeder` | Venue spot ticks (WebSocket, venue timestamps) and option chain quotes (WebSocket tickers of Deribit, Binance, Bybit and OKX, per-option venue timestamps), conflated and published when they change; every replica is active (A/B feeds) |
 | Pricing | `Pricing.Silo` | Orleans grains: `UnderlyingGrain` arbitrates the A/B venue feeds and computes the composite spot, `OptionChainGrain` revalues a whole chain and streams theoretical values |
 | Quoting | `Pricing.Silo` (hosted) | Requests for stream: `QuoteStreamGrain` streams executable two-way prices from the theoretical value, last-look acceptance, durable `TradeExecuted`; `QuoteBlotterGrain` for the trader |

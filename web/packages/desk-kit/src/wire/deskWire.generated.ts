@@ -36,6 +36,11 @@ export type ClientTierMessage = {
   Tier: string;
 };
 
+export type DayOfLossMessage = {
+  Day: string;
+  ProfitAndLoss: number;
+};
+
 export type DeltaHedgeMessage = {
   Side: string;
   Units: string;
@@ -158,6 +163,16 @@ export type HedgingOptionMessage = {
   ExpiryDate: string;
   Strike: number;
   Right: string;
+};
+
+export type HistoricalLossesMessage = {
+  Days: number;
+  FirstDay: string;
+  LastDay: string;
+  At95Percent: number;
+  At99Percent: number;
+  ExpectedShortfall: number;
+  WorstDays: DayOfLossMessage[];
 };
 
 export type LastLookHitMessage = {
@@ -397,6 +412,14 @@ export type UnderlyingStressMessage = {
   WorstMove: number | null;
 };
 
+export type ValueAtRiskMessage = {
+  MeasuredAtUnixMilliseconds: number;
+  Losses: HistoricalLossesMessage | null;
+  CoveredUnderlyings: string[];
+  UnderlyingsWithoutHistory: string[];
+  EstimatedUnderlyings: string[];
+};
+
 export type VenueHealthMessage = {
   Venue: string;
   SpotPrice: number;
@@ -459,6 +482,7 @@ export type QuoteRequestHubInvocations = {
   DescribeDeskStress: () => DeskStressMessage;
   DescribeHedgeOrders: () => HedgeOrderMessage[];
   DescribeParentOrders: () => ParentOrderMessage[];
+  DescribeValueAtRisk: () => ValueAtRiskMessage;
   HaltQuoting: (reason: string) => number;
   Hedge: (underlyingSymbol: string, side: string, units: string) => HedgeOutcomeMessage;
   PauseHedgeOrder: (orderId: string) => HedgeOrderMessage;

@@ -9,6 +9,7 @@
     <ProjectReference Include="..\..\MarketNews\MarketNews.Contracts\MarketNews.Contracts.csproj" />
     <ProjectReference Include="..\Quoting.Entities\Quoting.Entities.csproj" />
     <ProjectReference Include="..\..\Pricing\Pricing.Contracts\Pricing.Contracts.csproj" />
+    <ProjectReference Include="..\..\PricingParameters\PricingParameters.Contracts\PricingParameters.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Orleans.Sdk" />

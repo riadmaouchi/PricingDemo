@@ -45,6 +45,7 @@ public sealed class QuotingGrainServicesTests
         services.GetRequiredService<QuotingMetrics>().ShouldNotBeNull();
         services.GetRequiredService<IHedgeVenue>().ShouldBeOfType<SimulatedHedgeVenue>();
         services.GetRequiredService<RecordedMarketBenchmarks>().ShouldNotBeNull();
+        services.GetRequiredService<IMarketDayHistory>().ShouldBeOfType<MarketDaysOfThePricingParameters>();
         services.GetRequiredKeyedService<TimeProvider>(MarketClock.Key).ShouldBeSameAs(services.GetRequiredService<TimeProvider>());
     }
 

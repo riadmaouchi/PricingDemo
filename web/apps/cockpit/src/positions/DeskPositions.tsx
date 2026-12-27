@@ -31,6 +31,7 @@ import {
   type ValuationPoint,
   valuationPointOf,
 } from "./positionMarks";
+import { ValueAtRiskPanel } from "./ValueAtRiskPanel";
 import { WhatIfPanel } from "./WhatIfPanel";
 
 addCockpitViewMessages();
@@ -262,6 +263,7 @@ export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>
           </p>
         )}
       </header>
+      <ValueAtRiskPanel />
       <DeskStressPanel />
       {positions.isError && (
         <EmptyState

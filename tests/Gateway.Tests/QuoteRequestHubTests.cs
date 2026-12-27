@@ -691,6 +691,31 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public async Task The_trader_reads_the_value_at_risk_and_the_underlyings_it_leaves_out()
+    {
+        var stress = Substitute.For<IDeskStressGrain>();
+        grainFactory.GetGrain<IDeskStressGrain>(IDeskStressGrain.Desk, Arg.Any<string?>()).Returns(stress);
+        var measuredAt = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
+        var losses = new HistoricalLosses(999, new DateOnly(2024, 4, 3), new DateOnly(2026, 12, 26), 1_000.5m, 2_000.25m, 3_000m, [new DayOfLossLine(new DateOnly(2026, 12, 4), -4_000.75m)]);
+        stress.MeasureValueAtRiskAsync().Returns(
+            new ValueAtRiskView(measuredAt, losses, ["BTC", "ETH"], ["SOL"], ["ETH"]),
+            new ValueAtRiskView(measuredAt, null, [], ["SOL"], []));
+
+        var message = await HubSignedInAs("trader-1", "alice").DescribeValueAtRisk();
+
+        message.MeasuredAtUnixMilliseconds.ShouldBe(1_800_000_000_000);
+        (message.CoveredUnderlyings, message.UnderlyingsWithoutHistory, message.EstimatedUnderlyings).ShouldSatisfyAllConditions(
+            named => named.CoveredUnderlyings.ShouldBe(["BTC", "ETH"]),
+            named => named.UnderlyingsWithoutHistory.ShouldBe(["SOL"]),
+            named => named.EstimatedUnderlyings.ShouldBe(["ETH"]));
+        var read = message.Losses.ShouldNotBeNull();
+        (read.Days, read.FirstDay, read.LastDay).ShouldBe((999, "2024-04-03", "2026-12-26"));
+        (read.At95Percent, read.At99Percent, read.ExpectedShortfall).ShouldBe((1_000.5, 2_000.25, 3_000));
+        read.WorstDays.ShouldBe([new DayOfLossMessage("2026-12-04", -4_000.75)]);
+        (await HubSignedInAs("trader-1", "alice").DescribeValueAtRisk()).Losses.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task The_trader_is_proposed_the_hedges_that_reduce_the_worst_loss_of_an_underlying()
     {
         var stress = Substitute.For<IDeskStressGrain>();

@@ -19,6 +19,7 @@ import {
 } from "./positionMarks";
 
 vi.mock("./DeskStressPanel", () => ({ DeskStressPanel: () => null }));
+vi.mock("./ValueAtRiskPanel", () => ({ ValueAtRiskPanel: () => null }));
 
 function position(overrides: Partial<DeskPosition> = {}): DeskPosition {
   return {

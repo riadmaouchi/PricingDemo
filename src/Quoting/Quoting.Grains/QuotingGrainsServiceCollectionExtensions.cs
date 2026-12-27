@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Pricing.Contracts;
+using PricingParameters.Contracts.Grpc;
 using Quoting.Adapters;
 using Quoting.Contracts;
 using Quoting.UseCases;
@@ -30,6 +31,10 @@ public static class QuotingGrainsServiceCollectionExtensions
             provider.GetService<MarketHistoryService.MarketHistoryServiceClient>(),
             provider.GetRequiredService<ILogger<RecordedMarketBenchmarks>>()));
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IMarketDayHistory>(provider => new MarketDaysOfThePricingParameters(
+            provider.GetService<UnderlyingPricingParametersService.UnderlyingPricingParametersServiceClient>(),
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<MarketDaysOfThePricingParameters>>()));
         services.TryAddSingleton(provider => new EconomicEventScheduleOfTheMarketNews(
             provider.GetService<EconomicCalendarService.EconomicCalendarServiceClient>(),
             provider.GetRequiredService<TimeProvider>(),

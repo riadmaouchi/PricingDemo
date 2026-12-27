@@ -250,6 +250,12 @@ describe("quote request client", () => {
     ]);
   });
 
+  it("reads the value at risk of the desk from its hub method", async () => {
+    expect(await signalRQuoteRequestClient().describeValueAtRisk()).toBe("DescribeValueAtRisk answered");
+
+    expect(hub.invocations).toEqual([{ method: "DescribeValueAtRisk", args: [] }]);
+  });
+
   it("reads the stress of the desk from its hub method", async () => {
     expect(await signalRQuoteRequestClient().describeDeskStress()).toBe("DescribeDeskStress answered");
 

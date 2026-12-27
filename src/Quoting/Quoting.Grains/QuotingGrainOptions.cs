@@ -30,6 +30,10 @@ public sealed class QuotingGrainOptions
 
     public TimeSpan StressMeasureInterval { get; set; } = TimeSpan.FromSeconds(10);
 
+    public TimeSpan ValueAtRiskMeasureInterval { get; set; } = TimeSpan.FromMinutes(1);
+
+    public TimeSpan MarketDaysRefreshInterval { get; set; } = TimeSpan.FromHours(1);
+
     public TimeSpan StressReadTimeout { get; set; } = TimeSpan.FromSeconds(5);
 
     public TimeSpan StressSmileWait { get; set; } = TimeSpan.FromSeconds(1);

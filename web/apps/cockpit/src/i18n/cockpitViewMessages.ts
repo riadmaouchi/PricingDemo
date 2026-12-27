@@ -586,6 +586,41 @@ const cockpitViewMessageTree = {
     },
   },
   positions: {
+    valueAtRisk: {
+      title: { fr: "Perte potentielle sur un jour", en: "One-day value at risk" },
+      hint: {
+        fr: "Le book d'aujourd'hui, revalorisé par le moteur sur chaque jour passé de spot et de volatilité.",
+        en: "Today's book, revalued by the engine on each past day of spot and volatility.",
+      },
+      waiting: { fr: "Calcul de la perte potentielle…", en: "Measuring the value at risk…" },
+      unavailable: {
+        fr: "Perte potentielle indisponible pour le moment.",
+        en: "The value at risk is unavailable for now.",
+      },
+      nothingHeld: { fr: "Le desk ne porte aucun risque.", en: "The desk holds no risk." },
+      notMeasured: {
+        fr: "Pas assez de jours d'historique pour mesurer la perte potentielle.",
+        en: "Too few days of history to measure the value at risk.",
+      },
+      ninetyFive: { fr: "Dépassée 1 jour sur 20", en: "Exceeded 1 day in 20" },
+      ninetyNine: { fr: "Dépassée 1 jour sur 100", en: "Exceeded 1 day in 100" },
+      shortfall: { fr: "Perte moyenne des 1 % pires jours", en: "Average loss over the worst 1% of days" },
+      worstDays: { fr: "Jours qui coûteraient le plus au book", en: "Days that would cost the book the most" },
+      day: { fr: "Jour", en: "Day" },
+      profitAndLoss: { fr: "Résultat (USD)", en: "Profit and loss (USD)" },
+      period: {
+        fr: "{{underlyings}} : {{days}} jours, du {{first}} au {{last}}.",
+        en: "{{underlyings}}: {{days}} days, from {{first}} to {{last}}.",
+      },
+      withoutHistory: {
+        fr: "Non compté, faute d'historique : {{underlyings}}",
+        en: "Left out, for want of a history: {{underlyings}}",
+      },
+      estimated: {
+        fr: "Estimé d'après les grecques, moins précis : {{underlyings}}",
+        en: "Estimated from the greeks, less precise: {{underlyings}}",
+      },
+    },
     stress: {
       title: { fr: "Scénarios de crise", en: "Stress scenarios" },
       hint: {

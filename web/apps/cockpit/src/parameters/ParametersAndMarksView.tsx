@@ -33,6 +33,7 @@ import {
   isOnTheMarket,
 } from "./marketReturn";
 import { QuotingRulesComparison } from "./QuotingRulesComparison";
+import { QuotingRulesStudies } from "./QuotingRulesStudies";
 import { VolatilityTermStructure } from "./VolatilityTermStructure";
 
 addCockpitViewMessages();
@@ -279,6 +280,7 @@ export function ParametersAndMarksView({
       {rows.length > 0 && (
         <>
           <QuotingRulesComparison underlyingSymbols={rows.map((row) => row.underlyingSymbol)} />
+          <QuotingRulesStudies underlyingSymbols={rows.map((row) => row.underlyingSymbol)} />
           <HedgeComparison underlyingSymbols={rows.map((row) => row.underlyingSymbol)} />
         </>
       )}

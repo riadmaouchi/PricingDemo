@@ -115,6 +115,29 @@ function wholeNumberOf(typed: string): number | null {
   return /^[+-]?\d+$/.test(trimmed) ? Number(trimmed) : null;
 }
 
+export function settingsUnderSpreadChanges(
+  underlyingSymbol: string,
+  rulesOfTheDesk: readonly AutoPricingRuleMessage[],
+  typedChanges: readonly string[],
+): { spreadChanges: number[]; settings: { rules: ComparedQuotingRule[] }[] } | null {
+  const rules = rulesInForceFor(underlyingSymbol, rulesOfTheDesk);
+  const changes = typedChanges.filter((typed) => typed.trim() !== "").map(wholeNumberOf);
+  const narrowest = Math.min(...rules.map((rule) => rule.halfSpreadInTicks));
+  const readable = changes.filter(
+    (change) => change !== null && narrowest + change >= narrowestHalfSpreadInTicks,
+  ) as number[];
+  if (readable.length < changes.length) {
+    return null;
+  }
+  const spreadChanges = [...new Set([0, ...readable])];
+  return {
+    spreadChanges,
+    settings: spreadChanges.map((change) => ({
+      rules: rules.map((rule) => ({ ...rule, halfSpreadInTicks: rule.halfSpreadInTicks + change })),
+    })),
+  };
+}
+
 export function quotingRulesComparisonOf(
   draft: QuotingRulesComparisonDraft,
   desk: AutoPricingRulesMessage,
@@ -132,26 +155,18 @@ export function quotingRulesComparisonOf(
   if (before > now - minuteInMilliseconds) {
     return "notOver";
   }
-  const rules = rulesInForceFor(draft.underlyingSymbol, desk.Rules);
-  const changes = draft.spreadChanges.filter((typed) => typed.trim() !== "").map(wholeNumberOf);
-  const narrowest = Math.min(...rules.map((rule) => rule.halfSpreadInTicks));
-  const readable = changes.filter(
-    (change) => change !== null && narrowest + change >= narrowestHalfSpreadInTicks,
-  ) as number[];
-  if (readable.length < changes.length) {
+  const asked = settingsUnderSpreadChanges(draft.underlyingSymbol, desk.Rules, draft.spreadChanges);
+  if (asked === null) {
     return "spreadChange";
   }
-  const spreadChanges = [...new Set([0, ...readable])];
   return {
-    spreadChanges,
+    spreadChanges: asked.spreadChanges,
     request: {
       underlyingSymbol: draft.underlyingSymbol,
       from: new Date(from).toISOString(),
       before: new Date(before).toISOString(),
       clientTiers: Object.fromEntries(desk.ClientTiers.map((line) => [line.ClientId, line.Tier])),
-      settings: spreadChanges.map((change) => ({
-        rules: rules.map((rule) => ({ ...rule, halfSpreadInTicks: rule.halfSpreadInTicks + change })),
-      })),
+      settings: asked.settings,
     },
   };
 }

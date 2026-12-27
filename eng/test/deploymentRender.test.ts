@@ -2,19 +2,20 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { deploymentEnvironmentNamed, differingFiles, releaseListArguments, stateValueArguments, templateArguments, withCertificatesIssuedByCertManager } from "../deploymentRender.ts";
 
-const workstation = { environment: "workstation", monitoringOn: true, profilingOn: true };
+const workstation = { environment: "workstation", monitoringOn: true, profilingOn: true, assistantOn: true };
 
 describe("deployment rendering", () => {
   it("passes the delivered image tags and the workstation choices as state values", () => {
     assert.deepEqual(stateValueArguments({ ...workstation, imageTag: "c-1", imageTagsFile: "/tags.yaml" }), [
       "--state-values-set", "imageTag=c-1", "--state-values-file", "/tags.yaml", "--state-values-set", "components.monitoring=true", "--state-values-set", "components.profiling=true",
+      "--state-values-set", "simulatedAssistant=true",
     ]);
     assert.deepEqual(stateValueArguments({ ...workstation, environment: "staging" }), []);
-    assert.deepEqual(stateValueArguments({ ...workstation, monitoringOn: false, profilingOn: false }), []);
+    assert.deepEqual(stateValueArguments({ ...workstation, monitoringOn: false, profilingOn: false, assistantOn: false }), []);
   });
 
   it("lists the releases and renders one directory per release with the API versions the charts need", () => {
-    const choices = { environment: "local", monitoringOn: false, profilingOn: false };
+    const choices = { environment: "local", monitoringOn: false, profilingOn: false, assistantOn: false };
 
     assert.deepEqual(releaseListArguments(choices), ["--environment", "local", "list", "--output", "json"]);
     const template = templateArguments(choices, "/out");

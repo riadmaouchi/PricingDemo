@@ -86,6 +86,9 @@ tests:
       - equal:
           path: spec.groups[2].rules[2].expr
           value: sum by (action) (increase(desk_agent_actions_total{alone="true"}[10m])) > 0
+      - equal:
+          path: spec.groups[2].rules[3].expr
+          value: sum(increase(desk_agent_switched_off_total[10m])) > 0
   - it: ships the service objectives of the money path with their burn-rate alerts
     set:
       observability.enabled: true

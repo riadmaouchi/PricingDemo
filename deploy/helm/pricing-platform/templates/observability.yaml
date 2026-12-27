@@ -80,6 +80,11 @@ spec:
           labels: { severity: info }
           annotations:
             summary: "The assistant ran {{ "{{ $labels.action }}" }} without waiting for a trader, within the autonomy that trader chose"
+        - alert: AssistantSwitchedOffByATrader
+          expr: sum(increase(desk_agent_switched_off_total[10m])) > 0
+          labels: { severity: warning }
+          annotations:
+            summary: "A trader stopped every action of the assistant; ask them what it did, and read its last proposals"
     - name: pricing-platform.services
       rules:
         - alert: ServiceErrorRateHigh

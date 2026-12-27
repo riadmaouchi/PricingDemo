@@ -19,6 +19,7 @@
   "include": [
     "deskTraders.ts",
     "deskBacktests.ts",
+    "deskAssistant.ts",
     "deskPhases.ts",
     "deskHub.ts",
     "deskSession.ts",

@@ -1,8 +1,8 @@
-export type LoadPhase = "ramping" | "quiet" | "backtests";
+export type LoadPhase = "ramping" | "quiet" | "accompanied";
 
-export type LoadSchedule = { rampSeconds: number; holdSeconds: number; runsBacktests: boolean };
+export type LoadSchedule = { rampSeconds: number; holdSeconds: number; isAccompanied: boolean };
 
-export function backtestsStartAfterSeconds({ rampSeconds, holdSeconds }: LoadSchedule): number {
+export function companyStartsAfterSeconds({ rampSeconds, holdSeconds }: LoadSchedule): number {
   return rampSeconds + holdSeconds / 2;
 }
 
@@ -10,15 +10,15 @@ export function phaseOf(elapsedSeconds: number, schedule: LoadSchedule): LoadPha
   if (elapsedSeconds < schedule.rampSeconds) {
     return "ramping";
   }
-  return schedule.runsBacktests && elapsedSeconds >= backtestsStartAfterSeconds(schedule) ? "backtests" : "quiet";
+  return schedule.isAccompanied && elapsedSeconds >= companyStartsAfterSeconds(schedule) ? "accompanied" : "quiet";
 }
 
 export function thresholdsPerPhase(
   metric: string,
   threshold: string,
-  { runsBacktests }: LoadSchedule,
+  { isAccompanied }: LoadSchedule,
 ): Record<string, string[]> {
-  const compared: LoadPhase[] = runsBacktests ? ["quiet", "backtests"] : [];
+  const compared: LoadPhase[] = isAccompanied ? ["quiet", "accompanied"] : [];
   return Object.fromEntries(
     [metric, ...compared.map((phase) => `${metric}{phase:${phase}}`)].map((name) => [name, [threshold]]),
   );

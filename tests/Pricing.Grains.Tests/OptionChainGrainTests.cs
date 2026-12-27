@@ -274,6 +274,40 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_watched_chain_tells_its_edges_and_its_crossed_markets_with_their_venues()
+    {
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
+        var ticks = new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false);
+        var (cheap, crossed) = (new ListedOption(Guid.NewGuid(), OptionRight.Call, 65_000, ticks), new ListedOption(Guid.NewGuid(), OptionRight.Put, 55_000, ticks));
+        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey("OPPORTUNE", expiry), [cheap, crossed], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.Define("OPPORTUNE", InitialParameters);
+        var chain = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For("OPPORTUNE", expiry));
+        var unwatched = await chain.DescribeOpportunitiesAsync(2);
+        await using var watcher = chain.WatchTheoreticalValuesAsync(TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        var quotedAt = TestClock.Current.GetUtcNow();
+        var quoted = NextUpdateMatchingAsync(watcher, update => update.SpotPrice == 60_000 && BidOf(update, cheap.OptionId) == 10 && BidOf(update, crossed.OptionId) == 900);
+
+        await chain.QuoteSpotAsync(60_000, quotedAt);
+        await chain.QuoteMarketAsync(new OptionChainMarketQuotes("okx", quotedAt, [new OptionMarketQuoteLine(55_000, OptionRightCode.Put, 700, 800, 0.5, 4, 4, quotedAt, "OPPORTUNE-PUT-55000")]));
+        await chain.QuoteMarketAsync(new OptionChainMarketQuotes(
+            "bybit",
+            quotedAt,
+            [
+                new OptionMarketQuoteLine(65_000, OptionRightCode.Call, 10, 20, 0.5, 2, 3, quotedAt, "OPPORTUNE-CALL-65000"),
+                new OptionMarketQuoteLine(55_000, OptionRightCode.Put, 900, 1_000, 0.5, 2, 2, quotedAt, "OPPORTUNE-PUT-55000"),
+            ]));
+        await quoted;
+        var opportunities = await chain.DescribeOpportunitiesAsync(2);
+
+        (unwatched.Edges.Length, unwatched.CrossedMarkets.Length).ShouldBe((0, 0));
+        var edge = opportunities.Edges.ShouldHaveSingleItem();
+        (edge.OptionId, edge.Strike, edge.Right, edge.IsToBuy, edge.Price, edge.Amount).ShouldBe((cheap.OptionId, 65_000, OptionRightCode.Call, true, 20, 3));
+        edge.EdgeInDollars.ShouldBe(edge.FairValue - 20, 1e-9);
+        edge.EdgeInTicks.ShouldBe(edge.EdgeInDollars / 5, 1e-9);
+        opportunities.CrossedMarkets.ShouldBe([new CrossedMarketReading(crossed.OptionId, 55_000, OptionRightCode.Put, "okx", 800, "bybit", 900, 2, 36, 64)]);
+    }
+
+    [Fact]
     public async Task A_chain_activated_after_the_desk_marked_its_expiry_is_valued_with_those_marks()
     {
         var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));

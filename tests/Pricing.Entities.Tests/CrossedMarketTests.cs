@@ -54,4 +54,31 @@ public sealed class CrossedMarketTests
         double.IsPositiveInfinity(new OptionMarketQuote(0, 100, 0.5).Spread).ShouldBeTrue();
         new OptionMarketQuote(90, 100, 0.5).IsTwoWay.ShouldBeTrue();
     }
+
+    private static VenueTakerFee FeeOf(int venue) => VenueTakerFee.Of(venue == Okx ? "okx" : "bybit");
+
+    [Fact]
+    public void A_crossed_market_earns_its_gap_less_the_taker_fee_of_each_venue()
+    {
+        var crossed = CrossedMarket.Of(new OptionMarketQuote(30_180, 100, 0.5, 2, 5, Bybit, Okx), 60_000, FeeOf).ShouldNotBeNull();
+
+        (crossed.BuyVenue, crossed.BuyPrice, crossed.SellVenue, crossed.SellPrice, crossed.Amount).ShouldBe((Okx, 100, Bybit, 30_180, 2));
+        crossed.FeesInDollars.ShouldBe(7 + 18, 1e-9);
+        crossed.NetInDollars.ShouldBe(30_080 - 25, 1e-9);
+    }
+
+    [Theory]
+    [InlineData(0, 5, 5)]
+    [InlineData(2, double.NaN, 2)]
+    [InlineData(double.NaN, 0, double.NaN)]
+    public void The_amount_of_a_crossed_market_is_the_smaller_one_shown(double bidAmount, double askAmount, double amount) =>
+        CrossedMarket.Of(new OptionMarketQuote(110, 100, 0.5, bidAmount, askAmount), 60_000, FeeOf).ShouldNotBeNull().Amount.ShouldBe(amount);
+
+    [Theory]
+    [InlineData(100, 110, 60_000)]
+    [InlineData(100, 100, 60_000)]
+    [InlineData(110, 100, 0)]
+    [InlineData(110, 100, double.NaN)]
+    public void Nothing_is_crossed_on_an_ordinary_market_or_without_a_spot(double bid, double ask, double spot) =>
+        CrossedMarket.Of(new OptionMarketQuote(bid, ask, 0.5), spot, FeeOf).ShouldBeNull();
 }

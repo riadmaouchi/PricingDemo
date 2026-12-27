@@ -57,7 +57,11 @@ export function useOptionChainStream(
             complete: () => setStatus("disconnected"),
           });
         })
-        .catch(() => setStatus("disconnected"));
+        .catch(() => {
+          if (isWatched) {
+            setStatus("disconnected");
+          }
+        });
     };
 
     const stopListening = [

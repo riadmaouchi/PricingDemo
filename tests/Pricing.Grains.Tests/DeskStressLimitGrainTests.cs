@@ -6,8 +6,12 @@ using Quoting.Entities;
 namespace Pricing.Grains.Tests;
 
 [Collection(PricingClusterCollection.Name)]
-public sealed class DeskStressLimitGrainTests(PricingClusterFixture fixture)
+public sealed class DeskStressLimitGrainTests(PricingClusterFixture fixture) : IAsyncLifetime
 {
+    public async ValueTask InitializeAsync() => await fixture.FlattenTheDeskAsync();
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
     private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(20);
     private static readonly DateOnly Expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
 

@@ -214,6 +214,32 @@ public sealed class DeskStressGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task The_desk_holds_its_hedges_and_options_after_a_restart_but_no_expired_option()
+    {
+        const string underlyingSymbol = "STRESSRESTARTED";
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>("restarted-apart");
+        var (held, expired) = (Guid.NewGuid(), Guid.NewGuid());
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, TestClock.Current.GetUtcNow());
+        (await desk.HedgeAsync(underlyingSymbol, "Buy", 2m, "ada")).IsExecuted.ShouldBeTrue();
+        (await desk.ReserveExposureAsync(
+        [
+            new(underlyingSymbol, Expiry, 1_000m, 1m, [new DeskHeldUnits(held, 3m)]),
+            new(underlyingSymbol, Expiry.AddDays(-60), 1_000m, 1m, [new DeskHeldUnits(expired, 4m)]),
+        ])).ShouldBeNull();
+
+        await HoldsTheHedgeAndTheOptionAsync();
+        await desk.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+        await HoldsTheHedgeAndTheOptionAsync();
+
+        async Task HoldsTheHedgeAndTheOptionAsync()
+        {
+            var holdings = await desk.DescribeHoldingsAsync();
+            holdings.Select(chain => chain.ExpiryDate).ShouldBe([Expiry, DateOnly.MaxValue], ignoreOrder: true);
+            holdings.SelectMany(chain => chain.HeldUnits ?? []).ShouldBe([new DeskHeldUnits(held, 3m), new DeskHeldUnits(HeldUnits.Underlying, 2m)], ignoreOrder: true);
+        }
+    }
+
+    [Fact]
     public async Task The_desk_describes_the_units_it_holds_until_they_are_released()
     {
         const string underlyingSymbol = "STRESSHELD";

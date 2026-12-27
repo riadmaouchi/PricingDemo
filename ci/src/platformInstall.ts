@@ -5,11 +5,22 @@ const k3sServerCommand =
 
 export const containerRuntimeLog = "/var/lib/rancher/k3s/agent/containerd/containerd.log";
 
-export function k3sServerWithContainerRuntimeWarnings(log = containerRuntimeLog, server = `exec ${k3sServerCommand}`): string {
+const refusalsBetweenReports = 20;
+
+export const whatHoldsThePods = [
+  "echo 'held pods: every process of the node, with where the kernel waits'",
+  "for process in /proc/[0-9]*; do echo \"held pods: ${process#/proc/} parent $(awk '/^PPid/ { print $2 }' $process/status 2>/dev/null) state $(awk '/^State/ { print $2 }' $process/status 2>/dev/null) waits $(cat $process/wchan 2>/dev/null) $(tr '\\0' ' ' < $process/cmdline 2>/dev/null | cut -c1-160)\"; done",
+  "echo \"held pods: xtables lock $(ls -i /run/xtables.lock 2>/dev/null)\"",
+  "sed 's/^/held pods: lock /' /proc/locks 2>/dev/null",
+  "awk '$5 != \"Live\" { print \"held pods: module not live \" $0 }' /proc/modules 2>/dev/null",
+].join("\n");
+
+export function k3sServerWithContainerRuntimeWarnings(log = containerRuntimeLog, server = `exec ${k3sServerCommand}`, report = whatHoldsThePods): string {
   return [
     `mkdir -p "$(dirname ${log})"`,
     `touch ${log}`,
-    `(tail -n +1 -F ${log} | awk '/level=(warning|error|fatal)/ { print "containerd: " $0; fflush() }') &`,
+    `cat > ${log}.report <<'REPORT'\n${report}\nREPORT`,
+    `(tail -n +1 -F ${log} | awk '/level=(warning|error|fatal)/ { print "containerd: " $0; fflush() } /failed to reserve sandbox name/ && refusals++ % ${refusalsBetweenReports} == 0 { system("sh ${log}.report") }') &`,
     server,
   ].join("\n");
 }
@@ -101,6 +112,17 @@ export function smokeTestsWithPlatformReport(smokeTests: string): string {
     `for context in test-results/*/error-context.md; do echo "=== $context"; head -60 "$context"; done`,
     `for workload in ${workloadsReportedAfterFailedSmokeTests.join(" ")}; do echo "=== pricing/$workload"; kubectl --namespace pricing logs "$workload" --all-containers --tail=60 2>&1; done`,
     "exit 1",
+  ].join("\n");
+}
+
+export function throughTheEdge(tests: string): string {
+  return [
+    "set -e",
+    "edge=$(kubectl -n envoy-gateway-system get service -l gateway.envoyproxy.io/owning-gateway-name -o jsonpath='{.items[0].metadata.name}')",
+    "while true; do kubectl -n envoy-gateway-system port-forward service/$edge 443:443 >>/tmp/edge.log 2>&1 || true; sleep 0.2; done &",
+    "attempts=0",
+    "until node -e \"require('net').connect(443, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))\"; do attempts=$((attempts + 1)); if [ $attempts -ge 90 ]; then cat /tmp/edge.log; exit 1; fi; sleep 1; done",
+    tests,
   ].join("\n");
 }
 

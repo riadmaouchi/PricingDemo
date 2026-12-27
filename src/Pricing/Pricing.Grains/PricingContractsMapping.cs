@@ -33,6 +33,38 @@ public static class PricingContractsMapping
             inputs.DiscountFactor,
             inputs.FuturesVenues);
 
+    public static ChainOpportunitiesReading ToReading(this ChainOpportunities opportunities) =>
+        new(
+            [
+                .. opportunities.Edges.Select(opportunity => new EdgeReading(
+                    opportunity.OptionId,
+                    opportunity.Strike,
+                    CodeOf(opportunity.Right),
+                    opportunity.Edge.Action == EdgeAction.Buy,
+                    opportunity.Edge.Price,
+                    opportunity.Edge.Amount,
+                    opportunity.FairValue,
+                    opportunity.Edge.InDollars,
+                    opportunity.Edge.InTicks)),
+            ],
+            [
+                .. opportunities.CrossedMarkets.Select(opportunity => new CrossedMarketReading(
+                    opportunity.OptionId,
+                    opportunity.Strike,
+                    CodeOf(opportunity.Right),
+                    VenueNameOf(opportunity.Market.BuyVenue),
+                    opportunity.Market.BuyPrice,
+                    VenueNameOf(opportunity.Market.SellVenue),
+                    opportunity.Market.SellPrice,
+                    opportunity.Market.Amount,
+                    opportunity.Market.FeesInDollars,
+                    opportunity.Market.NetInDollars)),
+            ]);
+
+    private static OptionRightCode CodeOf(OptionRight right) => right == OptionRight.Call ? OptionRightCode.Call : OptionRightCode.Put;
+
+    private static string VenueNameOf(int venue) => OptionMarketVenues.Names.ElementAtOrDefault(venue) ?? "unknown";
+
     public static OptionChainTheoreticalValuesUpdate ToUpdate(this OptionChainPricingSheet sheet, OptionChainTheoreticalValues values)
     {
         var valuations = sheet.LatestValuations;
@@ -66,7 +98,7 @@ public static class PricingContractsMapping
             var valuation = valuations[index];
             var marketQuote = marketQuotes[index];
             var implied = impliedVolatilities[index];
-            codes[index] = rights[index] == OptionRight.Call ? OptionRightCode.Call : OptionRightCode.Put;
+            codes[index] = CodeOf(rights[index]);
             theoreticalValues[index] = valuation.TheoreticalValue;
             deltas[index] = valuation.Delta;
             gammas[index] = valuation.Gamma;
@@ -147,7 +179,7 @@ public static class PricingContractsMapping
     public static OptionChainMarketQuotes ToMarketQuotes(this VenueChainQuotes chainQuotes, string venue) =>
         new(venue, chainQuotes.LatestQuotedAt, [.. chainQuotes.Latest.Select(tick => new OptionMarketQuoteLine(
             tick.Strike,
-            tick.Right == OptionRight.Call ? OptionRightCode.Call : OptionRightCode.Put,
+            CodeOf(tick.Right),
             tick.Quote.BidPrice,
             tick.Quote.AskPrice,
             tick.Quote.MarkImpliedVolatility,

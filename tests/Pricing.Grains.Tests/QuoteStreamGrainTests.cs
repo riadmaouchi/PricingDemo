@@ -9,8 +9,12 @@ using Quoting.Grains;
 namespace Pricing.Grains.Tests;
 
 [Collection(PricingClusterCollection.Name)]
-public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
+public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyncLifetime
 {
+    public async ValueTask InitializeAsync() => await fixture.FlattenTheDeskAsync();
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
     private static readonly TimeSpan UpdateTimeout = TimeSpan.FromSeconds(15);
 
     private async Task<(IQuoteStreamGrain Stream, StreamRequest Request)> OpenOnQuotedChainAsync(string underlyingSymbol, decimal quantity = 10m)

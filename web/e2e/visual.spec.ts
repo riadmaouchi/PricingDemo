@@ -26,6 +26,7 @@ function volatileRegions(page: Page) {
     page.locator(".request-detail"),
     page.locator(".desk-positions-header"),
     page.locator(".desk-greeks"),
+    page.locator(".value-at-risk-figures"),
     page.locator(".panel-hint"),
     page.locator("[role='status']"),
   ];

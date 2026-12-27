@@ -2,7 +2,7 @@ import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
 import type { ValueAtRiskMessage } from "@pricing/desk-kit/wire/deskWire.generated";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import i18next from "i18next";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { ValueAtRiskPanel } from "./ValueAtRiskPanel";
@@ -35,13 +35,15 @@ const measured: ValueAtRiskMessage = {
 };
 
 function renderRisk(describeValueAtRisk: () => Promise<ValueAtRiskMessage>) {
+  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={queries}>
       <QuoteRequestClientContext.Provider value={{ describeValueAtRisk } as unknown as QuoteRequestClient}>
         <ValueAtRiskPanel />
       </QuoteRequestClientContext.Provider>
     </QueryClientProvider>,
   );
+  return queries;
 }
 
 describe("value at risk of the desk", () => {
@@ -118,6 +120,32 @@ describe("value at risk of the desk", () => {
     expect(await screen.findByText(text("nothingHeld"))).toBeInTheDocument();
     expect(screen.queryByText(text("waiting"))).toBeNull();
     expect(screen.queryByText(text("notMeasured"))).toBeNull();
+  });
+
+  it("follows a book that changes from one measure to the next", async () => {
+    const measures = [
+      measured,
+      measured,
+      {
+        ...measured,
+        Losses: { ...losses, At95Percent: 7, Days: 500, WorstDays: [{ Day: "2026-03-01", ProfitAndLoss: -9 }] },
+        CoveredUnderlyings: ["BTC"],
+        UnderlyingsWithoutHistory: ["XRP"],
+        EstimatedUnderlyings: ["BTC"],
+      },
+    ];
+    const queries = renderRisk(async () => measures.shift() ?? measured);
+    await screen.findByText(text("withoutHistory", { underlyings: "SOL, SPX" }));
+    const measureAgain = () => act(() => queries.invalidateQueries({ queryKey: ["desk-value-at-risk"] }));
+
+    await measureAgain();
+    expect(screen.getByText(text("estimated", { underlyings: "ETH" }))).toBeInTheDocument();
+    await measureAgain();
+
+    expect(await screen.findByText(text("withoutHistory", { underlyings: "XRP" }))).toBeInTheDocument();
+    expect(screen.getByText(text("estimated", { underlyings: "BTC" }))).toBeInTheDocument();
+    expect(screen.getByText("7 USD")).toBeInTheDocument();
+    expect(screen.getByRole("rowheader")).toHaveTextContent(dayOf("2026-03-01"));
   });
 
   it("says when the value at risk cannot be read", async () => {

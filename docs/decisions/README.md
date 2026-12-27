@@ -70,3 +70,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0064](0064-a-backtest-replays-the-chain-in-its-own-process.md) | A backtest replays the chain in its own process, through a port of Pricing | Proposed |
 | [0065](0065-several-days-of-pricing-rules-are-studied-in-the-background.md) | Several days of pricing rules are studied in the background, a day at a time | Proposed |
 | [0066](0066-the-desk-is-revalued-under-market-shocks.md) | The desk is revalued under market shocks, not only measured by its greeks | Accepted |
+| [0067](0067-the-desk-limits-its-worst-stress-loss.md) | The desk refuses a trade that takes its worst stress loss beyond a limit | Accepted |

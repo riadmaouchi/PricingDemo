@@ -4,7 +4,7 @@ import { amountOf } from "@pricing/desk-kit/quotes/quoteStreams";
 export type LimitLevel = "comfortable" | "close" | "beyond";
 
 export type LimitUsage = {
-  label: string;
+  label: "delta" | "netVega" | "stressLoss";
   underlyingSymbol: string | null;
   held: number;
   limit: number;
@@ -32,7 +32,7 @@ export function limitUsagesOf(desk: DeskQuotingMessage): LimitUsage[] {
   const deltas = desk.Exposure.map((underlying) => {
     const held = amountOf(underlying.DollarDelta);
     return {
-      label: "delta",
+      label: "delta" as const,
       underlyingSymbol: underlying.UnderlyingSymbol,
       held,
       limit: deltaLimit,
@@ -40,9 +40,18 @@ export function limitUsagesOf(desk: DeskQuotingMessage): LimitUsage[] {
     };
   }).sort((first, second) => second.share - first.share);
   const vega = amountOf(desk.NetVegaPerVolatilityPoint);
+  const stressLoss = amountOf(desk.WorstStressLoss);
+  const stressLossLimit = amountOf(desk.MaximumStressLoss);
   return [
     ...deltas,
     { label: "netVega", underlyingSymbol: null, held: vega, limit: vegaLimit, ...limitUsageOf(vega, vegaLimit) },
+    {
+      label: "stressLoss",
+      underlyingSymbol: null,
+      held: stressLoss,
+      limit: stressLossLimit,
+      ...limitUsageOf(stressLoss, stressLossLimit),
+    },
   ];
 }
 

@@ -90,7 +90,7 @@ public sealed record DeskStress(StressGrid Grid, IReadOnlyList<StressedUnderlyin
         var profitAndLoss = new decimal[moves.Count];
         foreach (var held in units)
         {
-            if (changesOf(chain.Greeks.UnderlyingSymbol, held) is not { } changes || changes.Count != moves.Count)
+            if (changesOf(chain.Greeks.UnderlyingSymbol, held) is not { } changes || changes.Count != moves.Count || !changes.All(double.IsFinite))
             {
                 return null;
             }
@@ -104,7 +104,7 @@ public sealed record DeskStress(StressGrid Grid, IReadOnlyList<StressedUnderlyin
         return profitAndLoss;
     }
 
-    private static double[]? ChangesOf(
+    public static IReadOnlyList<double>? ChangesOf(
         HeldUnits held,
         string underlyingSymbol,
         IReadOnlyList<MarketMove> moves,

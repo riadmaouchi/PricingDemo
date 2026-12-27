@@ -14,6 +14,8 @@ const desk: DeskQuotingMessage = {
   NetVegaPerVolatilityPoint: "-260000",
   MaximumNetDollarDeltaPerUnderlying: "5000000",
   MaximumNetVegaPerVolatilityPoint: "250000",
+  WorstStressLoss: "4200000",
+  MaximumStressLoss: "5000000",
   AbsenceHaltAtUnixMilliseconds: null,
   Hedges: null,
 };
@@ -26,22 +28,24 @@ describe("risk strip", () => {
     expect(limitUsageOf(10, 0)).toEqual({ share: 0, level: "comfortable" });
   });
 
-  it("lists the underlyings closest to their delta limit first, then the net vega", () => {
+  it("lists the underlyings closest to their delta limit first, then the net vega and the worst stress loss", () => {
     const usages = limitUsagesOf(desk);
 
     expect(usages.map((usage) => [usage.underlyingSymbol, usage.level])).toEqual([
       ["BTC", "close"],
       ["ETH", "comfortable"],
       [null, "beyond"],
+      [null, "close"],
     ]);
     expect(usages[0]).toMatchObject({ held: -4_500_000, limit: 5_000_000, share: 0.9 });
     expect(usages[2]).toMatchObject({ label: "netVega", held: -260_000, limit: 250_000 });
+    expect(usages[3]).toMatchObject({ label: "stressLoss", held: 4_200_000, limit: 5_000_000, share: 0.84 });
   });
 });
 
 describe("limits that rise", () => {
   const usage = (underlyingSymbol: string | null, level: "comfortable" | "close" | "beyond") => ({
-    label: underlyingSymbol === null ? "netVega" : "delta",
+    label: underlyingSymbol === null ? ("netVega" as const) : ("delta" as const),
     underlyingSymbol,
     held: 0,
     limit: 1,

@@ -15,4 +15,4 @@
 - The worst loss is the worst of this grid, not a bound: a move beyond 30 %, or a smile that changes shape, can cost more.
 - An estimated chain has no gamma, so its loss is understated for a desk short of options. The cockpit names these chains.
 - There is no probability attached to a move. A value at risk needs recorded history and comes later.
-- The worst loss is shown and limits nothing yet; the limit is a decision of its own.
+- The worst loss is shown here; its limit is decision 0067.

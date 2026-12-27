@@ -29,6 +29,7 @@ interface Selector {
 }
 interface Container {
   name?: string;
+  env?: { name: string }[];
   securityContext?: { privileged?: boolean; capabilities?: { add?: string[] } };
   ports?: { hostPort?: number }[];
 }
@@ -160,6 +161,19 @@ export function checkPodsRespectPodSecurity(resources: readonly Manifest[], priv
   }
 }
 
+export function checkNoEnvironmentVariableIsRepeated(resources: readonly Manifest[], findings: DeploymentFindings): void {
+  for (const resource of resources) {
+    const spec = podTemplateOf(resource)?.spec;
+    for (const container of [...(spec?.initContainers ?? []), ...(spec?.containers ?? [])]) {
+      const names = (container.env ?? []).map((variable) => variable.name);
+      const repeated = [...new Set(names.filter((name, position) => names.indexOf(name) !== position))];
+      if (repeated.length > 0) {
+        findings.report(`${describe(resource)} repeats ${repeated.join(", ")} on ${container.name}: a server-side apply refuses it and the release is rolled back`);
+      }
+    }
+  }
+}
+
 function operatorManagedPodLabels(resource: Manifest): Labels[] {
   const name = resource.metadata?.name ?? "";
   const spec = resource.spec ?? {};
@@ -259,6 +273,7 @@ export function deploymentProblems(resources: readonly Manifest[], releases: rea
   const findings = new DeploymentFindings(options.environment);
   checkPodsRespectPodSecurity(resources, privilegedNamespacesOf(releases), options.clusterPodSecurity, findings);
   checkNetworkPoliciesSelectRealPods(resources, findings);
+  checkNoEnvironmentVariableIsRepeated(resources, findings);
   if (options.deliveredByArgoCd) {
     checkEveryNamespacedResourceNamesItsNamespace(resources, findings);
     checkEveryNamespaceExists(resources, new Set([...releases.map((release) => release.namespace), ...options.namespacesCreatedOutside]), findings);

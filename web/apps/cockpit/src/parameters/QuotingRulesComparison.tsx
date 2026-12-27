@@ -1,4 +1,3 @@
-import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { useDeskQuoteRequests } from "@pricing/desk-kit/quotes/deskQuoteRequests";
 import { useDeskClock } from "@pricing/desk-kit/shell/deskClock";
 import { useMutation } from "@tanstack/react-query";
@@ -9,46 +8,16 @@ import { toast } from "sonner";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { LoadingState } from "@/components/kit/LoadingState";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ComparedUnderlying, ComparisonField } from "./ComparisonFields";
+import { ComparedRulesTable } from "./ComparedRulesTable";
+import { ComparedUnderlying, ComparisonField, SpreadChangeFields } from "./ComparisonFields";
 import { comparisonFailureOf } from "./hedgeComparisons";
 import {
-  type ComparedQuotingRules,
   compareQuotingRules,
   firstQuotingRulesDraftOf,
   type QuotingRulesComparisonDraft,
   type QuotingRulesComparison as QuotingRulesReport,
   quotingRulesComparisonOf,
 } from "./quotingRulesComparisons";
-
-const followedHorizonInMilliseconds = 60_000;
-
-const columns = ["setting", "trades", "hitRatio", "edge", "markOut", "refused", "partial", "peakDelta"] as const;
-
-function ComparedRulesRow({
-  spreadChange,
-  compared,
-}: Readonly<{ spreadChange: number; compared: ComparedQuotingRules }>) {
-  const { t } = useTranslation();
-  const formatters = useDeskFormatters();
-  const markOut = compared.markOuts.find((line) => line.horizonInMilliseconds === followedHorizonInMilliseconds);
-  return (
-    <TableRow>
-      <TableCell>
-        {spreadChange === 0
-          ? t("quotingRulesComparison.inForce")
-          : t("quotingRulesComparison.spreadChange", { change: formatters.ticks.format(spreadChange) })}
-      </TableCell>
-      <TableCell>{compared.trades}</TableCell>
-      <TableCell>{compared.hitRatio === null ? "—" : formatters.percent.format(compared.hitRatio)}</TableCell>
-      <TableCell>{formatters.amount.format(compared.edgeInDollars)}</TableCell>
-      <TableCell>{markOut === undefined ? "—" : formatters.amount.format(markOut.dollars)}</TableCell>
-      <TableCell>{compared.refusedHits}</TableCell>
-      <TableCell>{compared.partialFills}</TableCell>
-      <TableCell>{formatters.compactAmount.format(compared.peakDollarDelta)}</TableCell>
-    </TableRow>
-  );
-}
 
 function QuotingRulesReportTable({
   report,
@@ -69,21 +38,10 @@ function QuotingRulesReportTable({
   return (
     <>
       <p className="comparison-period">{counted}</p>
-      <Table className="desk-table text-xs" aria-label={t("quotingRulesComparison.report")}>
-        <TableHeader>
-          <TableRow>
-            {columns.map((column) => (
-              <TableHead key={column}>{t(`quotingRulesComparison.columns.${column}`)}</TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {report.settings.map((compared, index) => {
-            const spreadChange = spreadChanges[index] ?? 0;
-            return <ComparedRulesRow key={spreadChange} spreadChange={spreadChange} compared={compared} />;
-          })}
-        </TableBody>
-      </Table>
+      <ComparedRulesTable
+        label={t("quotingRulesComparison.report")}
+        spreads={report.settings.map((compared, index) => ({ spreadChange: spreadChanges[index] ?? 0, compared }))}
+      />
       <p className="comparison-note">{t("quotingRulesComparison.limits")}</p>
     </>
   );
@@ -134,19 +92,10 @@ export function QuotingRulesComparison({ underlyingSymbols }: Readonly<{ underly
           value={draft.durationInHours}
           onChange={(durationInHours) => change({ durationInHours })}
         />
-        {draft.spreadChanges.map((typed, position) => {
-          const label = t("quotingRulesComparison.change", { index: position + 1 });
-          return (
-            <ComparisonField
-              key={label}
-              label={label}
-              value={typed}
-              onChange={(value) =>
-                change({ spreadChanges: draft.spreadChanges.map((held, index) => (index === position ? value : held)) })
-              }
-            />
-          );
-        })}
+        <SpreadChangeFields
+          spreadChanges={draft.spreadChanges}
+          onChange={(spreadChanges) => change({ spreadChanges })}
+        />
         <Button type="submit" size="sm" disabled={comparison.isPending}>
           {t("hedgeComparison.compare")}
         </Button>

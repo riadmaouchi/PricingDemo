@@ -50,6 +50,7 @@ export class PricingPlatform {
         ".vs",
         ".local",
         ".contract-baseline",
+        ".inspection-cache",
         "artifacts",
         "web/dist",
         "web/coverage",
@@ -114,6 +115,7 @@ export class PricingPlatform {
     ciImagesUsername = "",
     ciImagesToken?: Secret,
     checksDesktopShell = true,
+    inspectionCache?: Directory,
   ): Promise<Directory> {
     let passed = true;
     let detail: string;
@@ -121,7 +123,7 @@ export class PricingPlatform {
       detail = await this.checkGroup(
         group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, auditsDependencies,
         qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects, benchmarkClasses,
-        ciImages, ciImagesUsername, ciImagesToken, checksDesktopShell,
+        ciImages, ciImagesUsername, ciImagesToken, checksDesktopShell, inspectionCache,
       );
     } catch (groupError) {
       passed = false;
@@ -216,8 +218,8 @@ export class PricingPlatform {
   }
 
   @func()
-  codeInspection(files = "*"): Promise<string> {
-    return codeInspection(this.pipeline(), files);
+  codeInspection(files = "*", cacheOfTheNight?: Directory): Promise<string> {
+    return codeInspection(this.pipeline(), files, cacheOfTheNight);
   }
 
   @func()
@@ -518,6 +520,7 @@ export class PricingPlatform {
     ciImagesUsername = "",
     ciImagesToken?: Secret,
     checksDesktopShell = true,
+    inspectionCache?: Directory,
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
     const checksOf: Record<string, () => Promise<string>[]> = {
@@ -542,7 +545,7 @@ export class PricingPlatform {
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureChartsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
         this.codeFormat(),
-        ...(inspectsCode ? [this.codeInspection(mutatedFiles)] : []),
+        ...(inspectsCode ? [this.codeInspection(mutatedFiles, inspectionCache)] : []),
         this.openApiLint(),
         this.protoLint(),
         ...(contractBaseline

@@ -1,4 +1,4 @@
-import { dag, type Directory, type File } from "@dagger.io/dagger";
+import { type Container, dag, type Directory, type File } from "@dagger.io/dagger";
 import { findingsByFile, generatedSources, inspectedFilesOf, verdictOf } from "../codeInspection.js";
 import { compiledWorkspace, dotnetWorkspace } from "./dotnetWorkspace.js";
 import { nodeImage } from "./imageVersions.js";
@@ -17,20 +17,31 @@ export function codeFormat(pipeline: Pipeline): Promise<string> {
     .stdout();
 }
 
-export function codeInspectionReport(pipeline: Pipeline, files = "*"): File {
+const inspectionCache = "/inspection-cache";
+const inspectionReport = "/workspace/inspection.sarif";
+
+function inspectedWorkspace(pipeline: Pipeline, files: string, cacheOfTheNight = dag.directory()): Container {
   const inspected = inspectedFilesOf(files);
   return compiledWorkspace(pipeline)
+    .withDirectory(inspectionCache, cacheOfTheNight)
     .withExec([
       "dotnet", "jb", "inspectcode", "PricingDemo.slnx", "--no-build", "--properties:Configuration=Release", "--severity=WARNING", "--format=Sarif",
-      "--output=/workspace/inspection.sarif", `--exclude=${generatedSources.join(";")}`, ...(inspected ? [`--include=${inspected.join(";")}`] : []),
-    ])
-    .file("/workspace/inspection.sarif");
+      `--output=${inspectionReport}`, `--caches-home=${inspectionCache}`, `--exclude=${generatedSources.join(";")}`, ...(inspected ? [`--include=${inspected.join(";")}`] : []),
+    ]);
 }
 
-export async function codeInspection(pipeline: Pipeline, files = "*"): Promise<string> {
-  const inspection = codeInspectionReport(pipeline, files);
+export function codeInspectionReport(pipeline: Pipeline, files = "*"): File {
+  return inspectedWorkspace(pipeline, files).file(inspectionReport);
+}
+
+export async function codeInspection(pipeline: Pipeline, files = "*", cacheOfTheNight?: Directory): Promise<string> {
+  const workspace = inspectedWorkspace(pipeline, files, cacheOfTheNight);
+  const inspection = workspace.file(inspectionReport);
   keptReports.sarif.push({ name: "inspectcode", file: inspection });
   const report = JSON.parse(await inspection.contents());
+  if (!cacheOfTheNight) {
+    keptReports.others.push({ name: "inspection-cache", directory: workspace.directory(inspectionCache) });
+  }
   const baseline = JSON.parse(await pipeline.source.file("eng/code-inspection-baseline.json").contents());
   const verdict = verdictOf(baseline, findingsByFile(report), inspectedFilesOf(files));
   if (!verdict.passed) {

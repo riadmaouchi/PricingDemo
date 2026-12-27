@@ -1,3 +1,4 @@
+use crate::access::bring_forward;
 use crate::desk_window;
 use shell_rules::open_panels::{OPEN_PANELS_FILE, OpenPanels, Panel, PanelRefusal};
 use shell_rules::settings::ShellSettings;
@@ -30,10 +31,7 @@ impl RememberedPanels {
 pub fn open<R: Runtime>(app: &AppHandle<R>, path: &str, title: &str) -> Result<(), String> {
     let panel = Panel::new(path, title).map_err(|refusal| refusal.to_string())?;
     if let Some(window) = app.get_webview_window(&panel.window_label()) {
-        return window
-            .unminimize()
-            .and_then(|()| window.set_focus())
-            .map_err(|error| error.to_string());
+        return bring_forward(&window).map_err(|error| error.to_string());
     }
     let remembered = app.state::<RememberedPanels>();
     {

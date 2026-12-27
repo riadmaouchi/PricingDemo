@@ -338,6 +338,10 @@ gh variable set DESKTOP_UPDATE_PUBLIC_KEY < ~/.tauri/pricing-desk.key.pub
 
 Keep the private key and its password somewhere safe: without them the installed applications can no longer be updated. An application installed before the key exists has to be installed again once.
 
+From any application, Cmd+Shift+D (Ctrl+Shift+D on Windows and on Linux under X11) brings the desk and its windows to the front. Another shortcut goes in `settings.json` as `"showDeskShortcut": "Alt+F9"`, and an empty text turns it off. It must hold Command, Control or Alt, otherwise the application says so instead of opening the desk; a shortcut already taken by another application does nothing, and the desk opens without it.
+
+On macOS and Windows an icon stays in the menu bar or the notification area while the desk is open: show the desk, open it at login (off until you tick it), quit.
+
 The windows opened from the desk come back at the next start, on the screens they were on. Closing the main window closes the others and remembers them.
 
 To build the installer of your own system: `cd desktop && npm ci && npm run tauri -- build`.

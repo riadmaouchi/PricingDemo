@@ -14,6 +14,7 @@ export interface RenderChoices {
   imageTagsFile?: string | undefined;
   monitoringOn: boolean;
   profilingOn: boolean;
+  assistantOn: boolean;
 }
 
 export const renderedApiVersions = ["monitoring.coreos.com/v1", "gateway.networking.k8s.io/v1", "postgresql.cnpg.io/v1", "external-secrets.io/v1"];
@@ -25,6 +26,7 @@ export function stateValueArguments(choices: RenderChoices): string[] {
     ...(choices.imageTagsFile ? ["--state-values-file", choices.imageTagsFile] : []),
     ...(onWorkstation && choices.monitoringOn ? ["--state-values-set", "components.monitoring=true"] : []),
     ...(onWorkstation && choices.profilingOn ? ["--state-values-set", "components.profiling=true"] : []),
+    ...(onWorkstation && choices.assistantOn ? ["--state-values-set", "simulatedAssistant=true"] : []),
   ];
 }
 

@@ -29,7 +29,7 @@ const sessionSeconds = Number(__ENV.SESSION_SECONDS ?? "90");
 const chainsPerTrader = Number(__ENV.CHAINS_PER_TRADER ?? "3");
 const clientEvery = Number(__ENV.CLIENT_EVERY ?? "4");
 const requestEverySeconds = Number(__ENV.REQUEST_EVERY_SECONDS ?? "10");
-const runsBacktests = __ENV.RUNS_BACKTESTS === "1";
+const isAccompanied = __ENV.IS_ACCOMPANIED === "1";
 const underlyingSymbol = __ENV.UNDERLYING ?? "BTC";
 
 const signInDuration = new Trend("desk_sign_in_duration", true);
@@ -44,7 +44,7 @@ const accepted = new Rate("desk_rfs_accepted");
 const requestsForStream = new Counter("desk_rfs_requests");
 const failures = new Counter("desk_failures");
 
-const schedule = { rampSeconds, holdSeconds, runsBacktests };
+const schedule = { rampSeconds, holdSeconds, isAccompanied };
 const phaseNow = () => ({ phase: phaseOf((Date.now() - exec.scenario.startTime) / 1000, schedule) });
 
 export const options: Options = {

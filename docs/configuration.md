@@ -219,7 +219,7 @@ The assistant of [decision 0033](decisions/0033-one-trader-agent-per-trader-in-o
 | `TraderAgent:ApprovalTimeout` | `00:00:30` | A proposal the trader has not decided on by then expires |
 | `TraderAgent:MostActionsPerMinute` | `10` | Actions proposed or run for one trader in a minute; withdrawing a price and halting the desk never wait |
 | `TraderAgent:PauseBetweenActionsOnARequest` | `00:00:10` | The assistant leaves a request alone for this long after an action on it |
-| `TraderAgent:WatchesTheDesk` | `false` | Lets the assistant speak first: while a trader has the assistant open, it compares the desk with its last look and is told what is new (an exposure near its limit, a venue gone silent, a request opened). Each such answer spends tokens of the trader's daily ceiling |
+| `TraderAgent:WatchesTheDesk` | `false` | Lets the assistant speak first: while a trader who ticked "Tell me" is present with the assistant open, it compares the desk with its last look and is told what is new (an exposure near its limit, a venue gone silent, a request opened). Each such answer spends tokens of the trader's daily ceiling |
 | `TraderAgent:LookInterval` | `00:00:15` | How often the cockpit asks for a look; a look that finds nothing new calls no model |
 | `TraderAgent:WatchedUnderlyings` | BTC, ETH | Underlyings whose venues are watched |
 | `TraderAgent:WatchedShareOfALimit` | `0.8` | Share of an exposure limit from which it is told |

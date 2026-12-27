@@ -10,7 +10,10 @@ export function isTraderPresent(lastInteraction: number, now: number, isVisible:
   return isVisible && now - lastInteraction <= recentInteractionInMilliseconds;
 }
 
-export function useTraderPresence(report: () => Promise<void>) {
+export function useTraderPresence(
+  report: () => Promise<void>,
+  intervalInMilliseconds = presenceReportIntervalInMilliseconds,
+) {
   const clock = useDeskClock();
   const lastInteraction = useRef(clock.now());
   useEffect(() => {
@@ -26,12 +29,12 @@ export function useTraderPresence(report: () => Promise<void>) {
       }
     };
     reportWhenPresent();
-    const timer = window.setInterval(reportWhenPresent, presenceReportIntervalInMilliseconds);
+    const timer = window.setInterval(reportWhenPresent, intervalInMilliseconds);
     return () => {
       window.clearInterval(timer);
       for (const interaction of interactions) {
         window.removeEventListener(interaction, interacted);
       }
     };
-  }, [clock, report]);
+  }, [clock, report, intervalInMilliseconds]);
 }

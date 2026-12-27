@@ -284,6 +284,42 @@ https://login.microsoftonline.com/{{ include "pricing-platform.entraSetting" (di
 {{- toJson $databases }}
 {{- end }}
 
+{{- define "pricing-platform.backedUpDatabases" -}}
+{{- $databases := include "pricing-platform.clusterDatabases" . | fromJsonArray }}
+{{- if .Values.identity.deployKeycloak }}{{ $databases = append $databases "keycloak" }}{{ end }}
+{{- toJson $databases }}
+{{- end }}
+
+{{- define "pricing-platform.databaseArchive" -}}
+{{- $postgres := .root.Values.postgres }}
+{{- if and $postgres.recovery.fromBackup $postgres.backup.enabled (eq $postgres.backup.archiveSuffix $postgres.recovery.fromArchiveSuffix) }}
+{{- fail "postgres.backup.archiveSuffix must change when databases are restored: a restored database never archives over the backups it comes from (for example -restored-2027-01-15)" }}
+{{- end }}
+{{- if $postgres.backup.enabled -}}
+plugins:
+  - name: barman-cloud.cloudnative-pg.io
+    isWALArchiver: true
+    parameters:
+      barmanObjectName: {{ .root.Release.Name }}-{{ .database }}-db-backups
+      serverName: {{ .root.Release.Name }}-{{ .database }}-db{{ $postgres.backup.archiveSuffix }}
+{{- end }}
+{{- end }}
+
+{{- define "pricing-platform.databaseRecovery" -}}
+bootstrap:
+  recovery:
+    source: {{ .database }}-db-backup
+    database: {{ .owner }}
+    owner: {{ .owner }}
+externalClusters:
+  - name: {{ .database }}-db-backup
+    plugin:
+      name: barman-cloud.cloudnative-pg.io
+      parameters:
+        barmanObjectName: {{ .root.Release.Name }}-{{ .database }}-db-backups
+        serverName: {{ .root.Release.Name }}-{{ .database }}-db{{ .root.Values.postgres.recovery.fromArchiveSuffix }}
+{{- end }}
+
 {{- define "pricing-platform.isStatefulSet" -}}
 {{- if not (empty (and .service.sharing .service.sharing.enabled)) }}true{{- end }}
 {{- end }}

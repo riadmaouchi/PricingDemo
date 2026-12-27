@@ -1,0 +1,34 @@
+{{- if .Values.identity.deployKeycloak }}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ .Release.Name }}-keycloak-db
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  instances: {{ .Values.postgres.cloudNativePg.instances }}
+  enablePDB: true
+  monitoring:
+    enablePodMonitor: {{ .Values.observability.enabled }}
+  storage:
+    size: {{ .Values.identity.databaseStorageSize }}
+  {{- with .Values.postgres.cloudNativePg.resources }}
+  resources:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.postgres.cloudNativePg.parameters }}
+  postgresql:
+    parameters:
+      {{- toYaml . | nindent 6 }}
+  {{- end }}
+  {{- include "pricing-platform.databaseArchive" (dict "root" $ "database" "keycloak") | nindent 2 }}
+  {{- if .Values.postgres.recovery.fromBackup }}
+  {{- include "pricing-platform.databaseRecovery" (dict "root" $ "database" "keycloak" "owner" "keycloak") | nindent 2 }}
+  {{- else }}
+  bootstrap:
+    initdb:
+      database: keycloak
+      owner: keycloak
+  {{- end }}
+{{- end }}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { clusterOf, contentOf, contentQueryOf, databaseOfCluster, isArchived, type RestoredDatabase, restoreProblemsOf, restoreReport, sameContent, tablesQueryOf } from "../databaseRestore.ts";
+import { clusterOf, contentOf, contentQueryOf, databaseOfCluster, isArchived, ownerOf, readerOf, type RestoredDatabase, restoreProblemsOf, restoreReport, sameContent, tablesQueryOf } from "../databaseRestore.ts";
 
 const chains = { table: "instruments.option_chains", rows: 12, digest: "42" };
 const migrations = { table: 'instruments."__EFMigrationsHistory"', rows: 9, digest: "7" };
@@ -11,6 +11,12 @@ describe("restore of the databases from their backups", () => {
     assert.equal(clusterOf("market-history"), "pricing-platform-market-history-db");
     assert.equal(databaseOfCluster("pricing-platform-market-history-db"), "market-history");
     assert.match(tablesQueryOf("market-history"), /schemaname = 'market_history'/);
+    assert.deepEqual([ownerOf("market-history"), readerOf("market-history")], ["market_history", "market_history_runtime"]);
+  });
+
+  it("reads the accounts of Keycloak where Keycloak keeps them", () => {
+    assert.match(tablesQueryOf("keycloak"), /schemaname = 'public'/);
+    assert.equal(readerOf("keycloak"), "keycloak");
   });
 
   it("reads every table in one answer", () => {

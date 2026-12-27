@@ -94,7 +94,7 @@ export function restoredDatabasesRendered(imageRegistry: string, imageTag: strin
     "postgres.backup.archiveSuffix=-restored",
     "postgres.recovery.fromBackup=true",
   ];
-  const templates = ["cluster-generated-secrets", "database-backups", "postgres"];
+  const templates = ["cluster-generated-secrets", "database-backups", "keycloak-database", "postgres"];
   const render = [
     `helm template pricing-platform ./helm/pricing-platform --namespace ${restoredNamespace}`,
     "--values environments/lightweight-platform-values.yaml",

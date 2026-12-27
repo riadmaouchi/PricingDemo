@@ -2,6 +2,7 @@ suite: database backups
 templates:
   - templates/database-backups.yaml
   - templates/postgres.yaml
+  - templates/keycloak-database.yaml
 release:
   name: pricing-platform
   namespace: pricing
@@ -143,3 +144,41 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: a restored database never archives over the backups it comes from
+
+  - it: backs up the accounts and roles kept by Keycloak like any other database
+    set:
+      postgres.backup.enabled: true
+      postgres.backup.destinationPath: s3://pricing-database-backups/production
+    asserts:
+      - equal:
+          path: spec.configuration.destinationPath
+          value: s3://pricing-database-backups/production/keycloak
+        template: templates/database-backups.yaml
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-keycloak-db-backups
+      - equal:
+          path: spec.plugins[0].parameters.serverName
+          value: pricing-platform-keycloak-db
+        template: templates/keycloak-database.yaml
+      - equal:
+          path: spec.bootstrap.initdb.database
+          value: keycloak
+        template: templates/keycloak-database.yaml
+
+  - it: restores the accounts and roles of Keycloak with the other databases
+    template: templates/keycloak-database.yaml
+    set:
+      postgres.backup.enabled: true
+      postgres.backup.destinationPath: s3://pricing-database-backups/production
+      postgres.backup.archiveSuffix: -restored
+      postgres.recovery.fromBackup: true
+    asserts:
+      - isNull:
+          path: spec.bootstrap.initdb
+      - equal:
+          path: spec.externalClusters[0].plugin.parameters.serverName
+          value: pricing-platform-keycloak-db
+      - equal:
+          path: spec.plugins[0].parameters.serverName
+          value: pricing-platform-keycloak-db-restored

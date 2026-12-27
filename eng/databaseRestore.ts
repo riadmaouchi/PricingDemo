@@ -10,13 +10,15 @@ export interface RestoredDatabase {
   readonly restored: readonly TableContent[];
 }
 
-export const databasesHoldingDataOnceThePlatformRuns: readonly string[] = ["instruments", "pricing-parameters", "market-history"];
+export const databasesHoldingDataOnceThePlatformRuns: readonly string[] = ["instruments", "pricing-parameters", "market-history", "keycloak"];
 
 export const migrationHistoryTable = "__EFMigrationsHistory";
 
 export const clusterOf = (database: string) => `pricing-platform-${database}-db`;
 export const databaseOfCluster = (cluster: string) => cluster.replace(/^pricing-platform-/, "").replace(/-db$/, "");
-export const schemaOf = (database: string) => database.replaceAll("-", "_");
+export const ownerOf = (database: string) => database.replaceAll("-", "_");
+const schemaOf = (database: string) => (database === "keycloak" ? "public" : ownerOf(database));
+export const readerOf = (database: string) => (database === "keycloak" ? "keycloak" : `${ownerOf(database)}_runtime`);
 
 export const tablesQueryOf = (database: string) =>
   `select format('%I.%I', schemaname, tablename) from pg_tables where schemaname = '${schemaOf(database)}' order by tablename`;

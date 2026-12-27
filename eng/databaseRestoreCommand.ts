@@ -1,4 +1,4 @@
-import { clusterOf, contentOf, contentQueryOf, databaseOfCluster, isArchived, type RestoredDatabase, restoreProblemsOf, restoreReport, sameContent, schemaOf, type TableContent, tablesQueryOf } from "./databaseRestore.ts";
+import { clusterOf, contentOf, contentQueryOf, databaseOfCluster, isArchived, ownerOf, type RestoredDatabase, readerOf, restoreProblemsOf, restoreReport, sameContent, type TableContent, tablesQueryOf } from "./databaseRestore.ts";
 import { announce, linesOf, output, outputOrNothing, pause, run } from "./externalCommands.ts";
 
 const kubeContext = process.env.KUBE_CONTEXT;
@@ -16,12 +16,12 @@ const kubectl = (namespace: string, ...args: string[]) => ["--context", kubeCont
 
 function answerOf(namespace: string, database: string, ...statements: string[]): string {
   const primary = output("kubectl", kubectl(namespace, "get", "pods", "--selector", `cnpg.io/cluster=${clusterOf(database)},cnpg.io/instanceRole=primary`, "--output", "name"));
-  return output("kubectl", kubectl(namespace, "exec", primary, "--container", "postgres", "--", "psql", "--username", "postgres", "--dbname", schemaOf(database), "--no-align", "--tuples-only", "--quiet", "--set", "ON_ERROR_STOP=1", ...statements.flatMap((statement) => ["--command", statement])));
+  return output("kubectl", kubectl(namespace, "exec", primary, "--container", "postgres", "--", "psql", "--username", "postgres", "--dbname", ownerOf(database), "--no-align", "--tuples-only", "--quiet", "--set", "ON_ERROR_STOP=1", ...statements.flatMap((statement) => ["--command", statement])));
 }
 
 function contentReadByTheService(namespace: string, database: string): TableContent[] {
   const tables = linesOf(answerOf(namespace, database, tablesQueryOf(database)));
-  return tables.length === 0 ? [] : contentOf(answerOf(namespace, database, `set role ${schemaOf(database)}_runtime`, contentQueryOf(tables)));
+  return tables.length === 0 ? [] : contentOf(answerOf(namespace, database, `set role ${readerOf(database)}`, contentQueryOf(tables)));
 }
 
 async function until(what: string, reached: () => boolean): Promise<void> {

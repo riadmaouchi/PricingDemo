@@ -7,6 +7,9 @@ public interface IDeskStressGrain : IGrainWithStringKey
 
     [Alias("Measure")]
     Task<DeskStressView> MeasureAsync();
+
+    [Alias("ProposeHedges")]
+    Task<StressHedgesView?> ProposeHedgesAsync(string underlyingSymbol);
 }
 
 [GenerateSerializer]
@@ -45,3 +48,33 @@ public sealed record UnitShockLine(
     [property: Id(0)] string UnderlyingSymbol,
     [property: Id(1)] Guid InstrumentId,
     [property: Id(2)] double[] ChangesAfterEachMove);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.StressHedgeLine")]
+public sealed record StressHedgeLine(
+    [property: Id(0)] HedgingOptionLine? Option,
+    [property: Id(1)] decimal OptionContracts,
+    [property: Id(2)] decimal UnderlyingUnits,
+    [property: Id(3)] decimal WorstLoss,
+    [property: Id(4)] decimal Cost);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.HedgingOptionLine")]
+public sealed record HedgingOptionLine(
+    [property: Id(0)] Guid OptionId,
+    [property: Id(1)] DateOnly ExpiryDate,
+    [property: Id(2)] decimal Strike,
+    [property: Id(3)] string Right);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.StressHedgesView")]
+public sealed record StressHedgesView(
+    [property: Id(0)] string UnderlyingSymbol,
+    [property: Id(1)] DateTimeOffset MeasuredAt,
+    [property: Id(2)] decimal WorstLoss,
+    [property: Id(3)] StressHedgeLine DeltaOnly,
+    [property: Id(4)] StressHedgeLine UnderlyingOnly,
+    [property: Id(5)] StressHedgeLine[] WithAnOption);

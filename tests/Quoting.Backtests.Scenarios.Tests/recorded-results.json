@@ -1,4 +1,12 @@
 {
+  "hedge of a strangle sold before the shock, an option, profit and loss": -5174.260817,
+  "hedge of a strangle sold before the shock, an option, worst loss": 53988.14,
+  "hedge of a strangle sold before the shock, none, profit and loss": -10949.147557,
+  "hedge of a strangle sold before the shock, none, worst loss": 125086.36,
+  "hedge of a strangle sold before the shock, the delta, profit and loss": -11775.860384,
+  "hedge of a strangle sold before the shock, the delta, worst loss": 118424.97,
+  "hedge of a strangle sold before the shock, the underlying, profit and loss": -11525.604198,
+  "hedge of a strangle sold before the shock, the underlying, worst loss": 113314.44,
   "hedge, Pov, average price": 59391.771549,
   "hedge, Pov, filled": 16.97219,
   "hedge, Pov, slippage against the arrival": -103.185824,

@@ -108,9 +108,14 @@ public sealed class DeskStressGrainTests(PricingClusterFixture fixture)
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(MeasureTimeout);
-        while ((await stress.MeasureAsync()).MeasuredAt == first.MeasuredAt)
+        var (latest, wasServedAgain, wasTakenAgain) = (first.MeasuredAt, false, false);
+        while (!wasTakenAgain)
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(10), timeout.Token);
+            var measuredAt = (await stress.MeasureAsync()).MeasuredAt;
+            wasTakenAgain = wasServedAgain && measuredAt != latest;
+            wasServedAgain |= measuredAt == latest;
+            latest = measuredAt;
+            await Task.Delay(TimeSpan.FromMilliseconds(1), timeout.Token);
         }
     }
 

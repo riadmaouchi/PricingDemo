@@ -21,6 +21,21 @@
 
 Rules for tests: never `Thread.Sleep` nor a fixed delay to wait for a condition (wait for the condition with a timeout), always pass `TestContext.Current.CancellationToken`, read the test count of a run and not only its exit status.
 
+### Recovery after losing a pod
+
+The weekly `recovery` group installs the platform on the simulated market with one replica of each service, kills one pod at a time without warning and reads how long the trader watching a chain received nothing. The chain must end on a fresh spot. First complete run, 27 December 2026:
+
+| Lost | Pods before | Longest time without a price | Tolerated |
+|---|---:|---:|---:|
+| Pricing silo | 1 | 18.3 s | 60 s |
+| Gateway | 1 | 1.5 s | 15 s |
+| Market data feeder | 2 | 0.3 s | 10 s |
+| Messaging broker | 1 | 1 s | 20 s |
+| Store of the desk state | 1 | 0.3 s | 10 s |
+| Instruments database | 1 | 0.3 s | 10 s |
+
+The silo took 5.6 to 18.3 s over four runs. The figure is the silence of the stream: while the broker is away the desk still receives values computed on the last market it knows. Two silos, as in the shared environments, are not measured here.
+
 ## Quality gates
 
 | Gate | Rule | Enforced by |

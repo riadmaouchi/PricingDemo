@@ -187,6 +187,12 @@ jobs:
         run: docker load --quiet --input "$RUNNER_TEMP/dagger-engine-image.tar"
       - name: Dagger engine reading Docker Hub through a mirror
         uses: ./.github/actions/dagger-engine-through-a-mirror
+      - name: Network modules of the kernel, loaded before the cluster of the platform asks for them
+        if: matrix.group == 'platform'
+        run: |
+          for module in overlay br_netfilter vxlan nf_tables nft_compat nft_chain_nat nft_ct nft_masq nfnetlink_log nf_log_syslog nf_conntrack_netlink ip_tables ip6_tables iptable_filter iptable_nat iptable_mangle ip6table_filter ip6table_nat ip6table_mangle ip_set ip_set_hash_ip ip_set_hash_net ip_set_list_set xt_set xt_comment xt_mark xt_conntrack xt_addrtype xt_multiport xt_tcpudp xt_limit xt_NFLOG xt_statistic xt_recent xt_nat xt_MASQUERADE xt_physdev xt_nfacct ipt_REJECT ip6t_REJECT; do
+            sudo timeout 30 modprobe "$module" || echo "not loaded: $module"
+          done
       - name: Check group
         if: ${{ !startsWith(matrix.group, 'desk') }}
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1

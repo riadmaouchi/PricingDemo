@@ -12,5 +12,6 @@
   "desk-mutation": 9,
   "time-travel": 10,
   "benchmarks": 12,
-  "stability": 25
+  "stability": 25,
+  "recovery": 45
 }

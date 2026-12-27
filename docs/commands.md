@@ -159,6 +159,7 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | `deployLocalCommand.ts`, `destroyLocalCommand.ts` | Deployment on an existing cluster |
 | `smokeTestLocalCommand.ts`, `watchOptionChainCommand.ts` | Smoke test and live chain watcher |
 | `loadTestDeskCommand.ts` | Desk load test: k6 (`web/load`) plus CPU and memory of the gateway and the silo |
+| `podRecoveryCommand.ts` | Loses each part of a platform in turn and measures how long a trader sees no price; it kills pods, so `DESK_URL` and `KUBE_CONTEXT` are always given |
 | `chaosTestCommand.ts` | Chaos experiments against a deployed desk (`CHAOS_EXPIRY`, `CHAOS_UNDERLYING`) |
 | `cleanCodeCommand.ts` | Automatic fixes; the inspection ratchet is `mise run code:inspect` (`ci/src/codeInspection.ts`) |
 | `benchmarkBudgetCommand.ts` | Allocation budget |

@@ -115,6 +115,17 @@ export function smokeTestsWithPlatformReport(smokeTests: string): string {
   ].join("\n");
 }
 
+export function throughTheEdge(tests: string): string {
+  return [
+    "set -e",
+    "edge=$(kubectl -n envoy-gateway-system get service -l gateway.envoyproxy.io/owning-gateway-name -o jsonpath='{.items[0].metadata.name}')",
+    "kubectl -n envoy-gateway-system port-forward service/$edge 443:443 >/tmp/edge.log 2>&1 &",
+    "attempts=0",
+    "until node -e \"require('net').connect(443, '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))\"; do attempts=$((attempts + 1)); if [ $attempts -ge 90 ]; then cat /tmp/edge.log; exit 1; fi; sleep 1; done",
+    tests,
+  ].join("\n");
+}
+
 export const referenceDataJob = "reference-data-reconciled-once";
 
 export function referenceDataReconciledOnce(): string {

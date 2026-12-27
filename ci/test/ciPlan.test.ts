@@ -31,6 +31,7 @@ describe("CI plan", () => {
     assert.ok(!pipelineGroups.includes("benchmarks") && allGroups.includes("benchmarks"));
     assert.ok(!pipelineGroups.includes("time-travel") && allGroups.includes("time-travel"));
     assert.ok(!pipelineGroups.includes("stability") && allGroups.includes("stability"));
+    assert.ok(!pipelineGroups.includes("recovery") && allGroups.includes("recovery"));
   });
 
   it("mutates only a changed project and its test project", () => {

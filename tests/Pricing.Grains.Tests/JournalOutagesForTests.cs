@@ -7,13 +7,16 @@ namespace Pricing.Grains.Tests;
 public sealed class JournalOutagesForTests(IJournalStorageProvider journals) : IJournalStorageProvider
 {
     private readonly ConcurrentDictionary<Guid, bool> unwritable = new();
-    private readonly ConcurrentDictionary<Guid, HeldWrites> held = new();
+    private readonly ConcurrentDictionary<Guid, HeldStore> held = new();
+    private readonly ConcurrentDictionary<Guid, bool> failingOnce = new();
 
     public void MakeUnwritableFor(Guid requestId) => unwritable[requestId] = true;
 
     public void MakeWritableFor(Guid requestId) => unwritable.TryRemove(requestId, out _);
 
-    public HeldWrites HoldWritesOf(Guid requestId) => held[requestId] = new HeldWrites();
+    public void FailTheNextWriteOf(Guid requestId) => failingOnce[requestId] = true;
+
+    public HeldStore HoldWritesOf(Guid requestId) => held[requestId] = new HeldStore();
 
     private async ValueTask WriteAsync(string journal, Func<ValueTask> write)
     {
@@ -22,7 +25,7 @@ public sealed class JournalOutagesForTests(IJournalStorageProvider journals) : I
             await writes.PassAsync();
         }
 
-        if (IsUnwritable(journal))
+        if (IsUnwritable(journal) || failingOnce.Keys.Any(requestId => IsOf(journal, requestId) && failingOnce.TryRemove(requestId, out _)))
         {
             throw new IOException("The journal store is unreachable.");
         }
@@ -37,22 +40,6 @@ public sealed class JournalOutagesForTests(IJournalStorageProvider journals) : I
 
     private static bool IsOf(string journal, Guid requestId) =>
         journal.Contains(requestId.ToString("N"), StringComparison.OrdinalIgnoreCase) || journal.Contains(requestId.ToString(), StringComparison.OrdinalIgnoreCase);
-
-    public sealed class HeldWrites
-    {
-        private readonly TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private readonly TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public Task Started => started.Task;
-
-        public void Release() => released.TrySetResult();
-
-        internal Task PassAsync()
-        {
-            started.TrySetResult();
-            return released.Task;
-        }
-    }
 
     private sealed class Journal(IJournalStorage journal, string name, JournalOutagesForTests outages) : IJournalStorage
     {

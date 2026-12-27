@@ -201,6 +201,12 @@ public sealed partial class QuoteStreamGrain(
             return new AcceptanceOutcome(false, exposureRefusal, null, null, current.PartOf(await blotter.AcceptableExposureShareAsync(wholeRequest)));
         }
 
+        if (!await IsRemindedOfItsLegsAsync())
+        {
+            await blotter.ReleaseExposureAsync(deskGreeks);
+            return new AcceptanceOutcome(false, TradeNotRecorded, null, null);
+        }
+
         var acceptance = current.Accept(quoteVersion, clientSide, seenPrice, Guid.CreateVersion7(), timeProvider.GetUtcNow(), traded);
         if (acceptance.Trade is not { } trade)
         {
@@ -214,17 +220,10 @@ public sealed partial class QuoteStreamGrain(
         tradeTraceContext = Activity.Current?.Context;
         try
         {
-            await RemindUntilTheLegsArePublishedAsync();
             await PersistIfChangedAsync();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            LeaveTheRequestToItsJournal();
-            if (IsJournaled(trade))
-            {
-                return new AcceptanceOutcome(true, null, trade.TradeId, trade.Price);
-            }
-
             await blotter.ReleaseExposureAsync(deskGreeks);
             return new AcceptanceOutcome(false, TradeNotRecorded, null, null);
         }
@@ -694,6 +693,20 @@ public sealed partial class QuoteStreamGrain(
     private Task<IGrainReminder> RemindUntilTheLegsArePublishedAsync() =>
         this.RegisterOrUpdateReminder(UnpublishedLegsReminder, options.Value.UnpublishedLegsRetry, options.Value.UnpublishedLegsRetry, CancellationToken.None);
 
+    private async Task<bool> IsRemindedOfItsLegsAsync()
+    {
+        try
+        {
+            await RemindUntilTheLegsArePublishedAsync();
+            return true;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogReminderRefused(exception, stream!.RequestId);
+            return false;
+        }
+    }
+
     private async Task StopRemindingAsync()
     {
         try
@@ -721,12 +734,6 @@ public sealed partial class QuoteStreamGrain(
         (current.Decisions.Count, current.Status, current.Snapshot().LastPublishedVersion, unpublishedFills.Count, settledAt.HasValue, historyArchived, markOuts.Count);
 
     private bool IsJournaled(Trade trade) => journaledTrade?.TradeId == trade.TradeId;
-
-    private void LeaveTheRequestToItsJournal()
-    {
-        journalBehind = true;
-        DeactivateOnIdle();
-    }
 
     private async Task PersistIfChangedAsync()
     {
@@ -760,7 +767,8 @@ public sealed partial class QuoteStreamGrain(
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             LogJournalBehind(exception, current.RequestId);
-            LeaveTheRequestToItsJournal();
+            journalBehind = true;
+            DeactivateOnIdle();
             throw;
         }
 
@@ -833,6 +841,9 @@ public sealed partial class QuoteStreamGrain(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Journal of stream {RequestId} could not be written, deactivating so it reloads from what the journal holds")]
     private partial void LogJournalBehind(Exception exception, Guid requestId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The reminder of stream {RequestId} could not be registered, so its trade is refused")]
+    private partial void LogReminderRefused(Exception exception, Guid requestId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Trade {TradeId} not published yet, retrying")]
     private partial void LogTradePublicationDeferred(Exception exception, Guid tradeId);

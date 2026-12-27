@@ -480,8 +480,44 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
 
         (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, QuoteStreamGrain.TradeNotRecorded, null));
         (await HeldByTheDeskAsync("RFSJOURNALDOWN")).ShouldBe((0m, 0m));
-        var reloaded = await NextViewOnceReloadedAsync(stream, view => view.Status != "Accepted");
+        var reloaded = await NextViewOnceReloadedAsync(stream, view => view.Decisions.Any(decision => decision.Kind == "Restored"));
         reloaded.Status.ShouldNotBe("Accepted");
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_second_hit_in_progress_never_records_the_trade_the_journal_missed()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSJOURNALMISSED");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        var reminder = ReminderOutagesForTests.HoldTheNextOf(stream.GetGrainId());
+        var secondHit = stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+        await reminder.Started.WaitAsync(UpdateTimeout, TestContext.Current.CancellationToken);
+        PricingSiloConfigurator.JournalSharedBySilos.FailTheNextWriteOf(stream.GetPrimaryKey());
+
+        var missed = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+        reminder.Release();
+
+        missed.Rejection.ShouldBe(QuoteStreamGrain.TradeNotRecorded);
+        await Should.ThrowAsync<IOException>(secondHit);
+        var reloaded = await NextViewOnceReloadedAsync(stream, view => view.Decisions.Any(decision => decision.Kind == "Restored"));
+        reloaded.Status.ShouldNotBe("Accepted");
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+        (await HeldByTheDeskAsync("RFSJOURNALMISSED")).ShouldBe((0m, 0m));
+    }
+
+    [Fact]
+    public async Task A_trade_nobody_could_be_reminded_of_is_refused_and_the_request_keeps_streaming()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSREMINDERDOWN");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        ReminderOutagesForTests.Refuse(stream.GetGrainId());
+
+        var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+        (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, QuoteStreamGrain.TradeNotRecorded, null));
+        (await HeldByTheDeskAsync("RFSREMINDERDOWN")).ShouldBe((0m, 0m));
+        (await stream.DescribeAsync()).Status.ShouldBe("Streaming");
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
     }
 

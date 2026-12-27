@@ -106,8 +106,7 @@ export function RiskStrip({
     const warnings = risen.map((usage) => ({
       requestId: `limit-${limitKeyOf(usage)}`,
       text: t(usage.level === "beyond" ? "riskStrip.limitBeyond" : "riskStrip.limitClose", {
-        limit:
-          t(`riskStrip.${usage.label}`, { underlying: usage.underlyingSymbol }),
+        limit: t(`riskStrip.${usage.label}`, { underlying: usage.underlyingSymbol }),
       }),
     }));
     for (const warning of warnings) {

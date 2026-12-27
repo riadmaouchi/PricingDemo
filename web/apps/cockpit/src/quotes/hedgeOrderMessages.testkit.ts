@@ -21,6 +21,7 @@ export function hedgeOrderOf(overrides: Partial<HedgeOrderMessage> = {}): HedgeO
     Actions: ["Pause", "Cancel"],
     ParticipationRate: null,
     ShownSize: null,
+    FollowsVolumeProfile: false,
     ...overrides,
   };
 }

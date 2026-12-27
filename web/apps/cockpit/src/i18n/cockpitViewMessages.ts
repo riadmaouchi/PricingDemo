@@ -777,6 +777,7 @@ const cockpitViewMessageTree = {
     sell: { fr: "Vente", en: "Sell" },
     shown: { fr: "({{shown}} affichés)", en: "({{shown}} shown)" },
     participation: { fr: "à {{rate}} du volume", en: "at {{rate}} of the volume" },
+    withoutProfile: { fr: "sans profil de volume, en parts égales", en: "without a volume profile, in equal parts" },
     filled: { fr: "{{filled}} / {{units}} exécutés", en: "{{filled}} / {{units}} filled" },
     average: { fr: "moyenne {{price}}", en: "average {{price}}" },
     slippage: { fr: "{{basisPoints}} pb contre le TWAP", en: "{{basisPoints}} bp against the TWAP" },

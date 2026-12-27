@@ -32,7 +32,8 @@ public sealed record HedgeOrderMessage(
     string? Refusal,
     string[] Actions,
     string? ParticipationRate,
-    string? ShownSize)
+    string? ShownSize,
+    bool FollowsVolumeProfile)
 {
     public static HedgeOrderMessage Of(HedgeOrderView view) =>
         new(
@@ -54,7 +55,8 @@ public sealed record HedgeOrderMessage(
             view.Refusal,
             [.. view.Actions ?? []],
             view.Terms is { ParticipationRate: > 0m and var rate } ? WireOf(rate) : null,
-            OptionalWireOf(view.Terms?.ShownSize));
+            OptionalWireOf(view.Terms?.ShownSize),
+            view.FollowsVolumeProfile);
 
     private static string WireOf(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
 

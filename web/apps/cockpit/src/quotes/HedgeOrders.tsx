@@ -44,6 +44,7 @@ function HedgeOrderLine({
         {order.ParticipationRate === null
           ? null
           : ` ${t("hedgeOrders.participation", { rate: formatters.percent.format(Number(order.ParticipationRate)) })}`}
+        {order.Strategy === "Vwap" && !order.FollowsVolumeProfile && ` ${t("hedgeOrders.withoutProfile")}`}
       </span>
       <meter className="hedge-order-progress" min={0} max={1} value={filledShareOf(order)} aria-label={filled} />
       <span className="hedge-order-value">{filled}</span>

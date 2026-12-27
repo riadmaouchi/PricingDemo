@@ -135,6 +135,52 @@ const cockpitViewMessageTree = {
       failed: { fr: "La comparaison a échoué", en: "The comparison failed" },
     },
   },
+  quotingRulesStudy: {
+    title: { fr: "Étudier des règles de prix sur plusieurs jours", en: "Study pricing rules over several days" },
+    hint: {
+      fr: "Rejoue en tâche de fond les demandes traitées de 1 à 14 jours finis (UTC). Vous pouvez quitter la page : le rapport est gardé 30 jours.",
+      en: "Replays in the background the traded requests of 1 to 14 finished days (UTC). You can leave the page: the report is kept 30 days.",
+    },
+    firstDay: { fr: "Premier jour", en: "First day" },
+    lastDay: { fr: "Dernier jour", en: "Last day" },
+    study: { fr: "Étudier", en: "Study" },
+    latest: {
+      fr: "{{underlying}} du {{first}} au {{last}} : {{studied}} jour(s) sur {{days}}",
+      en: "{{underlying}} from {{first}} to {{last}}: {{studied}} of {{days}} day(s)",
+    },
+    underWay: { fr: "Étude en cours…", en: "Study under way…" },
+    total: { fr: "Total de l'étude", en: "Total of the study" },
+    byDay: { fr: "Marge de chaque jour ($)", en: "Edge of each day ($)" },
+    day: { fr: "Jour", en: "Day" },
+    replayed: { fr: "Rejouées", en: "Replayed" },
+    unanswered: { fr: "sans réponse de l'historique", en: "no answer from the history" },
+    tooBusy: {
+      fr: "{{parts}} partie(s) trop chargée(s) non rejouée(s)",
+      en: "{{parts}} part(s) too busy to replay",
+    },
+    limits: {
+      fr: "Le desk rejoué repart sans position chaque jour. Un spread plus serré ne montre pas les trades qu'il aurait gagnés.",
+      en: "The replayed desk starts flat each day. A tighter spread does not show the trades it would have won.",
+    },
+    unavailable: { fr: "Les études ne sont pas disponibles", en: "Studies are not available" },
+    unavailableHint: {
+      fr: "Elles demandent l'historique des demandes et le stockage du desk.",
+      en: "They need the history of the requests and the store of the desk.",
+    },
+    problems: {
+      days: { fr: "Choisissez de 1 à 14 jours", en: "Choose 1 to 14 days" },
+      notOver: { fr: "Le dernier jour doit être fini (UTC)", en: "The last day must be over (UTC)" },
+      spreadChange: {
+        fr: "Un écart est un nombre entier de ticks qui laisse au moins un tick à chaque demi-spread",
+        en: "A change is a whole number of ticks that leaves every half spread at one tick or more",
+      },
+    },
+    failures: {
+      unfinished: { fr: "Votre étude précédente n'est pas finie", en: "Your previous study is not finished" },
+      unavailable: { fr: "Les études ne sont pas disponibles", en: "Studies are not available" },
+      failed: { fr: "L'étude n'a pas été lancée", en: "The study was not started" },
+    },
+  },
   hedgeComparison: {
     title: { fr: "Comparer des couvertures", en: "Compare hedges" },
     hint: {

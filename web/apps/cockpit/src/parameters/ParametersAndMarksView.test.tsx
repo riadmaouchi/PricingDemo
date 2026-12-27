@@ -70,6 +70,9 @@ function gateway(responses: { put?: number } = {}) {
       if (method === "PUT") {
         return new Response(null, { status: responses.put ?? 204 });
       }
+      if (path === "/api/backtests/quoting-rules-studies") {
+        return new Response("[]");
+      }
       if (path.endsWith("/expiries")) {
         return new Response(JSON.stringify(["2026-12-25", "2027-01-29"]), { status: 200 });
       }

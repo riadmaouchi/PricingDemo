@@ -52,6 +52,16 @@ public static class QuoteStreamMapping
 
     public static readonly MarketMoveLine[] StressMoves = [.. StressGrid.Default.Moves.Select(move => new MarketMoveLine(move.SpotMoveInPercent, move.VolatilityMoveInPoints))];
 
+    public static HistoricalLosses ToLosses(ValueAtRisk measured, IReadOnlyList<DateOnly> days) =>
+        new(
+            measured.Days,
+            days[0],
+            days[^1],
+            measured.At95Percent,
+            measured.At99Percent,
+            measured.ExpectedShortfall,
+            [.. measured.WorstDays.Select(day => new DayOfLossLine(day.Day, day.ProfitAndLoss))]);
+
     public static StressedChain ToStressedChain(DeskChainGreeks chain) => new(ToEntity(chain), ToHeldUnits(chain));
 
     public static AutoPricingRule ToEntity(AutoPricingRuleLine line) =>

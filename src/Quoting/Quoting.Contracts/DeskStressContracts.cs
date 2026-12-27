@@ -10,6 +10,9 @@ public interface IDeskStressGrain : IGrainWithStringKey
 
     [Alias("ProposeHedges")]
     Task<StressHedgesView?> ProposeHedgesAsync(string underlyingSymbol);
+
+    [Alias("MeasureValueAtRisk")]
+    Task<ValueAtRiskView> MeasureValueAtRiskAsync();
 }
 
 [GenerateSerializer]

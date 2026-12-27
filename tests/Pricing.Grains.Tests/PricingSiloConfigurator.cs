@@ -38,6 +38,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         siloBuilder.Services.AddSingleton<IUnderlyingPricingParametersCatalog>(ListedChainsForTests.Shared);
         siloBuilder.Services.AddSingleton<MarketHistory.Contracts.Grpc.MarketHistoryService.MarketHistoryServiceClient>(new RecordedMarketForTests());
         siloBuilder.Services.AddSingleton<IEconomicEventSchedule>(ScheduledEventsForTests.Shared);
+        siloBuilder.Services.AddSingleton<IMarketDayHistory>(MarketDaysForTests.Shared);
         siloBuilder.Services.AddSingleton<IContractMultipliers, ContractMultipliersForTests>();
         siloBuilder.Services.AddQuotingGrainServices(new ConfigurationBuilder().Build());
         siloBuilder.AddActivityPropagation();
@@ -61,6 +62,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.ParentOrderChildInterval = TimeSpan.FromMilliseconds(100);
             options.TraderAbsenceTimeout = TimeSpan.Zero;
             options.StressMeasureInterval = TimeSpan.FromMilliseconds(50);
+            options.ValueAtRiskMeasureInterval = TimeSpan.FromMilliseconds(50);
             options.StressReadTimeout = TimeSpan.FromMilliseconds(1_500);
             options.StressSmileWait = TimeSpan.FromMilliseconds(200);
             options.AutoPricingRules =

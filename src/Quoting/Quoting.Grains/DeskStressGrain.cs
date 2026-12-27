@@ -14,12 +14,17 @@ public sealed partial class DeskStressGrain(
     [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
     IOptions<QuotingGrainOptions> options,
     IContractMultipliers contractMultipliers,
+    IMarketDayHistory marketDays,
     ILogger<DeskStressGrain> logger) : Grain, IDeskStressGrain
 {
+    private const int OptionsValuedInOneCall = 20;
     private static readonly StressGrid Grid = StressGrid.Default;
 
     private DeskStressView? latest;
     private Task<DeskStressView>? measuring;
+    private ValueAtRiskView? latestValueAtRisk;
+    private Task<ValueAtRiskView>? measuringValueAtRisk;
+    private readonly Dictionary<string, (DateTimeOffset ReadAt, IReadOnlyList<MarketDayMove> Moves)> movesByUnderlying = new(StringComparer.Ordinal);
 
     public Task<DeskStressView> MeasureAsync()
     {
@@ -34,6 +39,21 @@ public sealed partial class DeskStressGrain(
         }
 
         return measuring;
+    }
+
+    public Task<ValueAtRiskView> MeasureValueAtRiskAsync()
+    {
+        if (latestValueAtRisk is { } known && timeProvider.GetUtcNow() - known.MeasuredAt < options.Value.ValueAtRiskMeasureInterval)
+        {
+            return Task.FromResult(known);
+        }
+
+        if (measuringValueAtRisk is not { IsCompleted: false })
+        {
+            measuringValueAtRisk = MeasureValueAtRiskNowAsync();
+        }
+
+        return measuringValueAtRisk;
     }
 
     public async Task<StressHedgesView?> ProposeHedgesAsync(string underlyingSymbol)
@@ -95,7 +115,7 @@ public sealed partial class DeskStressGrain(
     {
         var held = await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeHoldingsAsync();
         StressedChain[] chains = [.. held.Select(QuoteStreamMapping.ToStressedChain)];
-        var values = await Task.WhenAll(chains.Select(ValuesUnderStressAsync));
+        var values = await Task.WhenAll(chains.Select(chain => ValuesAfterAsync(chain, QuoteStreamMapping.StressMoves)));
         var spots = await SpotsOfAsync(chains);
         var stressedOptions = values.SelectMany(chain => chain).ToDictionary(option => option.OptionId, option => new OptionUnderStress(option.TheoreticalValue, option.ValuesAfterEachMove));
         var stress = DeskStress.Of(Grid, chains, stressedOptions, spots);
@@ -108,6 +128,60 @@ public sealed partial class DeskStressGrain(
             DeskStress.WorstMoveOf(stress.DeskProfitAndLoss),
             [.. ShocksOf(chains, stressedOptions, spots)]);
         return latest;
+    }
+
+    private async Task<ValueAtRiskView> MeasureValueAtRiskNowAsync()
+    {
+        var held = await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeHoldingsAsync();
+        var chainsByUnderlying = held.Select(QuoteStreamMapping.ToStressedChain).ToLookup(chain => chain.Greeks.UnderlyingSymbol, StringComparer.Ordinal);
+        string[] underlyings = [.. chainsByUnderlying.Select(underlying => underlying.Key).Order(StringComparer.Ordinal)];
+        var histories = (await Task.WhenAll(underlyings.Select(async underlyingSymbol => (Symbol: underlyingSymbol, Moves: await DailyMovesOfAsync(underlyingSymbol))))).ToLookup(history => history.Moves.Count >= ValueAtRisk.FewestDays);
+        var covered = histories[true].ToArray();
+        var days = MarketHistoryMoves.DaysKnownForAll(covered.Select(history => history.Moves));
+        var revalued = days.Count < ValueAtRisk.FewestDays
+            ? []
+            : await Task.WhenAll(covered.Select(history => ProfitAndLossOverAsync(history.Symbol, [.. chainsByUnderlying[history.Symbol]], MovesOn(days, history.Moves))));
+        var measured = ValueAtRisk.Of(days, [.. revalued.Select(underlying => underlying.ProfitAndLoss)]);
+        latestValueAtRisk = new ValueAtRiskView(
+            timeProvider.GetUtcNow(),
+            measured is null ? null : QuoteStreamMapping.ToLosses(measured, days),
+            [.. covered.Select(history => history.Symbol)],
+            [.. histories[false].Select(history => history.Symbol)],
+            [.. revalued.Where(underlying => underlying.EstimatedExpiries.Count > 0).Select(underlying => underlying.UnderlyingSymbol)]);
+        return latestValueAtRisk;
+    }
+
+    private async Task<StressedUnderlying> ProfitAndLossOverAsync(string underlyingSymbol, StressedChain[] chains, IReadOnlyList<MarketMove> moves)
+    {
+        var spots = await SpotsOfAsync(chains);
+        MarketMoveLine[] lines = [.. moves.Select(move => new MarketMoveLine(move.SpotMoveInPercent, move.VolatilityMoveInPoints))];
+        var values = await Task.WhenAll(chains.Select(chain => ValuesAfterAsync(chain, lines)));
+        var options = values.SelectMany(chain => chain).ToDictionary(option => option.OptionId, option => new OptionUnderStress(option.TheoreticalValue, option.ValuesAfterEachMove));
+        return DeskStress.ProfitAndLossOf(underlyingSymbol, chains, moves, (symbol, held) => DeskStress.ChangesOf(held, symbol, moves, options, spots));
+    }
+
+    private static IReadOnlyList<MarketMove> MovesOn(IReadOnlyList<DateOnly> days, IReadOnlyList<MarketDayMove> moves)
+    {
+        var moveByDay = moves.ToDictionary(move => move.Day, move => move.Move);
+        return [.. days.Select(day => moveByDay[day])];
+    }
+
+    private async Task<IReadOnlyList<MarketDayMove>> DailyMovesOfAsync(string underlyingSymbol)
+    {
+        var now = timeProvider.GetUtcNow();
+        if (movesByUnderlying.TryGetValue(underlyingSymbol, out var known) && now - known.ReadAt < options.Value.MarketDaysRefreshInterval)
+        {
+            return known.Moves;
+        }
+
+        var moves = MarketHistoryMoves.DayByDay(await marketDays.FinishedDaysOfAsync(underlyingSymbol));
+        if (moves.Count == 0)
+        {
+            return known.Moves ?? [];
+        }
+
+        movesByUnderlying[underlyingSymbol] = (now, moves);
+        return moves;
     }
 
     private static IEnumerable<UnitShockLine> ShocksOf(StressedChain[] chains, Dictionary<Guid, OptionUnderStress> stressedOptions, Dictionary<string, double> spots)
@@ -139,7 +213,7 @@ public sealed partial class DeskStressGrain(
         return spots;
     }
 
-    private async Task<IReadOnlyList<StressedTheoreticalValue>> ValuesUnderStressAsync(StressedChain chain)
+    private async Task<IReadOnlyList<StressedTheoreticalValue>> ValuesAfterAsync(StressedChain chain, MarketMoveLine[] moves)
     {
         Guid[] optionIds = [.. (chain.Units ?? []).Where(unit => !unit.IsTheUnderlying).Select(unit => unit.InstrumentId)];
         if (optionIds.Length == 0)
@@ -147,7 +221,16 @@ public sealed partial class DeskStressGrain(
             return [];
         }
 
-        return await WhileValuedAsync(chain, optionIds, (_, optionChain) => optionChain.ValueUnderStressAsync(optionIds, QuoteStreamMapping.StressMoves));
+        return await WhileValuedAsync<StressedTheoreticalValue>(chain, optionIds, async (_, optionChain) =>
+        {
+            var values = new List<StressedTheoreticalValue>(optionIds.Length);
+            foreach (var valuedTogether in optionIds.Chunk(OptionsValuedInOneCall))
+            {
+                values.AddRange(await optionChain.ValueUnderStressAsync(valuedTogether, moves));
+            }
+
+            return values;
+        });
     }
 
     private async Task<IReadOnlyList<T>> WhileValuedAsync<T>(StressedChain chain, Guid[] optionIds, Func<OptionChainTheoreticalValuesUpdate, IOptionChainGrain, Task<IReadOnlyList<T>>> read)

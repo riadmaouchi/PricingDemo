@@ -1,4 +1,5 @@
 import { setTimeout as waitFor } from "node:timers/promises";
+
 export function sessionCookieOf(cookieJar: string): string {
   return cookieJar
     .split("\n")

@@ -96,6 +96,7 @@
     <Project Path="tests/TraderAgent.Adapters.IntegrationTests/TraderAgent.Adapters.IntegrationTests.csproj" />
     <Project Path="tests/TraderAgent.Adapters.Tests/TraderAgent.Adapters.Tests.csproj" />
     <Project Path="tests/TraderAgent.Api.Tests/TraderAgent.Api.Tests.csproj" />
+    <Project Path="tests/TraderAgent.Evaluation.Tests/TraderAgent.Evaluation.Tests.csproj" />
   </Folder>
   <Folder Name="/src/" />
   <Folder Name="/src/Gateway/">

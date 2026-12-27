@@ -9,6 +9,7 @@ internal sealed class CountedMeasurements : IDisposable
     private readonly ServiceProvider metering = new ServiceCollection().AddMetrics().BuildServiceProvider();
     private readonly MeterListener listener = new();
     private readonly List<string> counted = [];
+    private readonly Dictionary<string, long> observed = [];
 
     public CountedMeasurements()
     {
@@ -21,7 +22,15 @@ internal sealed class CountedMeasurements : IDisposable
             }
         };
         listener.SetMeasurementEventCallback<long>((instrument, count, tags, _) =>
-            counted.Add($"{instrument.Name} {count} {string.Join(' ', tags.ToArray().Select(tag => $"{tag.Key}={tag.Value}"))}"));
+        {
+            if (instrument.IsObservable)
+            {
+                observed[instrument.Name] = count;
+                return;
+            }
+
+            counted.Add($"{instrument.Name} {count} {string.Join(' ', tags.ToArray().Select(tag => $"{tag.Key}={tag.Value}"))}");
+        });
         listener.Start();
         Metrics = new TraderAgentMetrics(meterFactory);
     }
@@ -29,6 +38,12 @@ internal sealed class CountedMeasurements : IDisposable
     public TraderAgentMetrics Metrics { get; }
 
     public IReadOnlyList<string> Counted => counted;
+
+    public long Observed(string instrument)
+    {
+        listener.RecordObservableInstruments();
+        return observed[instrument];
+    }
 
     public void Dispose()
     {

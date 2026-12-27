@@ -14,6 +14,7 @@
 | Concurrency | `Concurrency.Tests` with `Concurrency.Scenarios` | Microsoft Coyote systematic exploration, strict |
 | Desk | `web` | Vitest, Testing Library, axe-core, Stryker JS, Playwright in Chromium and WebKit |
 | Charts | `deploy/helm/pricing-platform/tests`, `deploy/helm/azure-foundations/tests`, `deploy/helm/azure-cluster/tests` | helm-unittest, kubeconform, Trivy configuration scan, `helm test` |
+| Assistant | `TraderAgent.Evaluation.Tests` | Recorded instants of the desk, graded in code; a scripted model in CI, the billed one only on an explicit run ([how](azure-setup.md#ask-the-evaluation-questions-first)) |
 | Performance | `benchmarks/Pricing.Benchmarks` | BenchmarkDotNet with `MemoryDiagnoser`, allocation budget |
 
 Rules for tests: never `Thread.Sleep` nor a fixed delay to wait for a condition (wait for the condition with a timeout), always pass `TestContext.Current.CancellationToken`, read the test count of a run and not only its exit status.

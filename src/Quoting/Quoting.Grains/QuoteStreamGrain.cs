@@ -43,6 +43,7 @@ public sealed partial class QuoteStreamGrain(
     private long recordedViewSequence;
     private TaskCompletionSource viewChanged = NewSignal();
     private Trade? unpublishedTrade;
+    private Trade? journaledTrade;
     private Queue<LegFill> unpublishedFills = new();
     private Task? tradePublication;
     private bool journalBehind;
@@ -108,6 +109,7 @@ public sealed partial class QuoteStreamGrain(
         var unpublished = (journaledUnpublishedLegs.Value ?? []).ToHashSet();
         unpublishedFills = new Queue<LegFill>(stream.LegFills.Where(fill => unpublished.Contains(fill.LegTradeId)));
         unpublishedTrade = unpublishedFills.Count > 0 ? stream.Trade : null;
+        journaledTrade = stream.Trade;
         persistedShape = ShapeOf(stream);
         LogRestored(stream.RequestId, stream.Status.ToString(), unpublishedFills.Count);
         if (unpublishedTrade is not null)
@@ -199,6 +201,12 @@ public sealed partial class QuoteStreamGrain(
             return new AcceptanceOutcome(false, exposureRefusal, null, null, current.PartOf(await blotter.AcceptableExposureShareAsync(wholeRequest)));
         }
 
+        if (!await IsRemindedOfItsLegsAsync())
+        {
+            await blotter.ReleaseExposureAsync(deskGreeks);
+            return new AcceptanceOutcome(false, TradeNotRecorded, null, null);
+        }
+
         var acceptance = current.Accept(quoteVersion, clientSide, seenPrice, Guid.CreateVersion7(), timeProvider.GetUtcNow(), traded);
         if (acceptance.Trade is not { } trade)
         {
@@ -212,7 +220,6 @@ public sealed partial class QuoteStreamGrain(
         tradeTraceContext = Activity.Current?.Context;
         try
         {
-            await RemindUntilTheLegsArePublishedAsync();
             await PersistIfChangedAsync();
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -640,7 +647,7 @@ public sealed partial class QuoteStreamGrain(
 
     private async Task PublishUnpublishedFillsAsync()
     {
-        if (journalBehind || unpublishedTrade is not { } trade)
+        if (journalBehind || unpublishedTrade is not { } trade || !IsJournaled(trade))
         {
             return;
         }
@@ -686,6 +693,20 @@ public sealed partial class QuoteStreamGrain(
     private Task<IGrainReminder> RemindUntilTheLegsArePublishedAsync() =>
         this.RegisterOrUpdateReminder(UnpublishedLegsReminder, options.Value.UnpublishedLegsRetry, options.Value.UnpublishedLegsRetry, CancellationToken.None);
 
+    private async Task<bool> IsRemindedOfItsLegsAsync()
+    {
+        try
+        {
+            await RemindUntilTheLegsArePublishedAsync();
+            return true;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogReminderRefused(exception, stream!.RequestId);
+            return false;
+        }
+    }
+
     private async Task StopRemindingAsync()
     {
         try
@@ -712,12 +733,21 @@ public sealed partial class QuoteStreamGrain(
     private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived, int MarkOuts) ShapeOf(QuoteStream current) =>
         (current.Decisions.Count, current.Status, current.Snapshot().LastPublishedVersion, unpublishedFills.Count, settledAt.HasValue, historyArchived, markOuts.Count);
 
+    private bool IsJournaled(Trade trade) => journaledTrade?.TradeId == trade.TradeId;
+
     private async Task PersistIfChangedAsync()
     {
         if (stream is not { } current || persistedShape == ShapeOf(current))
         {
             return;
         }
+
+        if (journalBehind)
+        {
+            throw new IOException($"The request {current.RequestId} is being reloaded from its journal, which missed a change.");
+        }
+
+        var (writtenShape, writtenTrade) = (ShapeOf(current), current.Trade);
 
         var snapshot = current.Snapshot();
         journaledRequest.Value = snapshot with { Decisions = [] };
@@ -736,13 +766,14 @@ public sealed partial class QuoteStreamGrain(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            journalBehind = true;
             LogJournalBehind(exception, current.RequestId);
+            journalBehind = true;
             DeactivateOnIdle();
             throw;
         }
 
-        persistedShape = ShapeOf(current);
+        persistedShape = writtenShape;
+        journaledTrade = writtenTrade;
         if (historyArchived)
         {
             await KeepTheArchivedJournalForItsRetentionAsync();
@@ -810,6 +841,9 @@ public sealed partial class QuoteStreamGrain(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Journal of stream {RequestId} could not be written, deactivating so it reloads from what the journal holds")]
     private partial void LogJournalBehind(Exception exception, Guid requestId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The reminder of stream {RequestId} could not be registered, so its trade is refused")]
+    private partial void LogReminderRefused(Exception exception, Guid requestId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Trade {TradeId} not published yet, retrying")]
     private partial void LogTradePublicationDeferred(Exception exception, Guid tradeId);

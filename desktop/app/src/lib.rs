@@ -1,3 +1,4 @@
+mod access;
 mod panels;
 mod updates;
 
@@ -104,6 +105,10 @@ pub fn run() {
             };
             app.add_capability(desk_capability(&settings.desk_host))?;
             let desk = desk_window(&handle, DESK_WINDOW, "Pricing desk", settings.desk_host.origin().clone(), &settings)?;
+            if let Some(shortcut) = &settings.show_desk_shortcut {
+                access::show_the_desk_with(&handle, shortcut);
+            }
+            access::offer_the_tray(&handle)?;
             app.manage(settings);
             panels::restore(&handle)?;
             desk.on_window_event(move |event| {

@@ -80,6 +80,14 @@ public sealed class PricingEngineMetricsTests : IDisposable
     }
 
     [Fact]
+    public void A_model_outside_the_bid_ask_is_recorded_in_volatility_points()
+    {
+        metrics.RecordModelAgainstTheMarket("BTC", "smiles valuing today", 0.0025);
+
+        measurements.ShouldBe([("pricing.model.outside_spread", "{volatility_point}", "Root mean square distance of a volatility model outside the bid-ask of the venues, by model", 0.25, "underlying=BTC,model=smiles valuing today")]);
+    }
+
+    [Fact]
     public void Desk_marks_changes_and_watchers_are_counted_by_underlying()
     {
         metrics.RecordDeskMarksChange("ETH", "large");

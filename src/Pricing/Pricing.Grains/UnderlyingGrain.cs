@@ -135,6 +135,11 @@ public sealed partial class UnderlyingGrain(
             comparison.SmilesVolatilityError,
             comparison.CalendarArbitragesBetweenSmiles,
             comparison.StaticArbitragesOfTheSurface);
+        foreach (var candidate in comparison.Candidates)
+        {
+            metrics.RecordModelAgainstTheMarket(underlying, candidate.Model, candidate.OutsideTheSpread);
+        }
+
         if (now - lastSurfaceLoggedAt >= TimeSpan.FromMinutes(1))
         {
             lastSurfaceLoggedAt = now;

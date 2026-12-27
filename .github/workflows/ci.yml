@@ -166,6 +166,14 @@ jobs:
           base=$(git merge-base HEAD "$([[ -n "$TARGET_BRANCH" ]] && echo "origin/$TARGET_BRANCH" || echo "HEAD~1")")
           mkdir -p .contract-baseline
           git archive "$base" api buf.yaml $(git ls-tree -r --name-only "$base" | grep -E '\.proto$|/Persistence/Migrations/[^/]+\.cs$' | xargs -r dirname | sort -u) | tar -x -C .contract-baseline
+      - name: Inspection cache of the last night, for the solution-wide analysis
+        id: inspection-cache
+        if: matrix.group == 'contracts' && github.event_name == 'pull_request' && needs.plan.outputs.inspects-code == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .inspection-cache
+          key: inspection-${{ hashFiles('dotnet-tools.json') }}-${{ github.sha }}
+          restore-keys: inspection-${{ hashFiles('dotnet-tools.json') }}-
       - name: Breaking change declared by the title of the change
         if: matrix.group == 'contracts'
         env:
@@ -211,10 +219,21 @@ jobs:
             ${{ matrix.group == 'quality' && github.event_name == 'pull_request' && format('--pull-request={0} --pull-request-branch={1} --pull-request-base={2}', github.event.pull_request.number, github.head_ref, github.base_ref) || '' }}
             ${{ matrix.group == 'quality' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && '--branch=main' || '' }}
             ${{ matrix.group == 'contracts' && '--contract-baseline=.contract-baseline --breaking-change-declared=${BREAKING_CHANGE_DECLARED}' || '' }}
+            ${{ steps.inspection-cache.outputs.cache-matched-key != '' && '--inspection-cache=.inspection-cache' || '' }}
             ${{ matrix.group == 'platform' && !github.event.pull_request.head.repo.fork && format('--ci-images={0} --ci-images-username=github-actions --ci-images-token=env:CI_IMAGES_TOKEN', needs.plan.outputs.ci-images) || '' }}
             ${{ matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && '--exploration-iterations=3000' || '' }}
             ${{ matrix.group == 'benchmarks' && needs.plan.outputs.benchmark-classes != '' && format('--benchmark-classes={0}', needs.plan.outputs.benchmark-classes) || '' }}
             export --path=ci-reports
+      - name: Inspection cache apart from the reports
+        id: inspected-from-nothing
+        if: always() && hashFiles('ci-reports/inspection-cache/**') != ''
+        run: rm -rf .inspection-cache && mv ci-reports/inspection-cache .inspection-cache
+      - name: Inspection cache of the night, for the pull requests of the day
+        if: github.ref == 'refs/heads/main' && steps.inspected-from-nothing.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .inspection-cache
+          key: inspection-${{ hashFiles('dotnet-tools.json') }}-${{ github.sha }}
       - name: Reports of the group
         if: always() && !startsWith(matrix.group, 'desk')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

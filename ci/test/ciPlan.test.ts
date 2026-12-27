@@ -286,6 +286,18 @@ describe("artifacts of the workflows", () => {
     assert.deepEqual(uploadsOfHiddenPaths.filter((upload) => !upload.includesHiddenFiles), []);
   });
 
+  it("inspects main from nothing every night, and gives its cache to the pull requests only", () => {
+    const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
+    const steps = workflow.split(/\n\s+- (?=name:|uses:|if:)/).filter((step) => /\n\s+path: \.inspection-cache/.test(step));
+
+    assert.equal(steps.length, 2);
+    assert.match(steps[0], /cache\/restore@/);
+    assert.match(steps[0], /github\.event_name == 'pull_request'/);
+    assert.match(steps[1], /cache\/save@/);
+    assert.match(steps[1], /github\.ref == 'refs\/heads\/main'/);
+    assert.ok(nightly([], projects).groups.includes("contracts"));
+  });
+
   it("compares the contracts of a change with the commit it started from, not with what its target became", () => {
     const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
 

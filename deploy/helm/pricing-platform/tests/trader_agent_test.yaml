@@ -56,6 +56,27 @@ tests:
           path: spec.template.spec.containers[0].env
           content: { name: TraderAgent__Actions__PullPrice__Autonomy }
           any: true
+  - it: watches the desk only once the desk opens it
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: trader-agent-api }
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TraderAgent__WatchesTheDesk }
+          any: true
+  - it: watches the underlyings the desk names
+    template: templates/deployments.yaml
+    set:
+      traderAgent.watchesTheDesk: true
+      traderAgent.watchedUnderlyings: [BTC, SPX]
+    documentSelector: { path: metadata.name, value: trader-agent-api }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TraderAgent__WatchesTheDesk, value: "true" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TraderAgent__WatchedUnderlyings__1, value: SPX }
   - it: proposes the actions the desk opens, within their bound
     template: templates/deployments.yaml
     set:

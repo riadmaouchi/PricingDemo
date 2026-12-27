@@ -110,6 +110,14 @@ app.kubernetes.io/instance: {{ .release }}
   value: {{ $agent.refusalFallbackModel | quote }}
 - name: TraderAgent__DailyTokensPerTrader
   value: {{ $agent.dailyTokensPerTrader | int64 | quote }}
+{{- if $agent.watchesTheDesk }}
+- name: TraderAgent__WatchesTheDesk
+  value: "true"
+{{- range $position, $underlying := $agent.watchedUnderlyings }}
+- name: TraderAgent__WatchedUnderlyings__{{ $position }}
+  value: {{ $underlying | quote }}
+{{- end }}
+{{- end }}
 {{- range $action, $setting := $agent.actions }}
 - name: TraderAgent__Actions__{{ $action }}__Autonomy
   value: {{ $setting.autonomy | quote }}

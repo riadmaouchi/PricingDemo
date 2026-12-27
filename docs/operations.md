@@ -26,7 +26,7 @@ flowchart LR
 | `Gateway.Streaming` | Open trader streams, snapshot and delta messages, option values sent |
 | `Gateway.Desk` | `desk.web_vitals` histogram (LCP, INP, CLS, FCP, TTFB by rating) |
 | `Messaging` | Publications and consumption, `messaging.redeliveries`, `messaging.dead_letters` |
-| `TraderAgent` | `desk.agent.tokens` by trader, model and kind (`input`, `cached-input`, `output`, `unreported-output` for an answer whose end never came), `desk.agent.actions` by action, outcome (`Waiting` when shown, then how it ended) and whether it ran alone, `desk.agent.refusals` by tool and reason for what the agent asked and was refused before any proposal. A proposal nobody answered has no ending: the gap between `Waiting` and the other outcomes that did not run alone |
+| `TraderAgent` | `desk.agent.tokens` by trader, model and kind (`input`, `cached-input`, `output`, `unreported-output` for an answer whose end never came), `desk.agent.actions` by action, outcome (`Waiting` when shown, then how it ended) and whether it ran alone, `desk.agent.refusals` by tool and reason for what the agent asked and was refused before any proposal, `desk.agent.events` by kind for what it was told without being asked. A proposal nobody answered has no ending: the gap between `Waiting` and the other outcomes that did not run alone |
 | `Microsoft.Orleans` | Grain activations, messages |
 
 ### Dashboards (folder *Pricing platform*)

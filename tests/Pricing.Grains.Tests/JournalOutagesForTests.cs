@@ -7,23 +7,47 @@ namespace Pricing.Grains.Tests;
 public sealed class JournalOutagesForTests(IJournalStorageProvider journals) : IJournalStorageProvider
 {
     private readonly ConcurrentDictionary<Guid, bool> unwritable = new();
+    private readonly ConcurrentDictionary<Guid, HeldStore> held = new();
+    private readonly ConcurrentDictionary<Guid, bool> failingOnce = new();
 
     public void MakeUnwritableFor(Guid requestId) => unwritable[requestId] = true;
 
     public void MakeWritableFor(Guid requestId) => unwritable.TryRemove(requestId, out _);
 
+    public void FailTheNextWriteOf(Guid requestId) => failingOnce[requestId] = true;
+
+    public HeldStore HoldWritesOf(Guid requestId) => held[requestId] = new HeldStore();
+
+    private async ValueTask WriteAsync(string journal, Func<ValueTask> write)
+    {
+        if (held.FirstOrDefault(request => IsOf(journal, request.Key)).Value is { } writes)
+        {
+            await writes.PassAsync();
+        }
+
+        if (IsUnwritable(journal) || failingOnce.Keys.Any(requestId => IsOf(journal, requestId) && failingOnce.TryRemove(requestId, out _)))
+        {
+            throw new IOException("The journal store is unreachable.");
+        }
+
+        await write();
+    }
+
     public IJournalStorage CreateStorage(JournalId journalId) => new Journal(journals.CreateStorage(journalId), journalId.ToString(), this);
 
     private bool IsUnwritable(string journal) =>
-        unwritable.Keys.Any(requestId => journal.Contains(requestId.ToString("N"), StringComparison.OrdinalIgnoreCase) || journal.Contains(requestId.ToString(), StringComparison.OrdinalIgnoreCase));
+        unwritable.Keys.Any(requestId => IsOf(journal, requestId));
+
+    private static bool IsOf(string journal, Guid requestId) =>
+        journal.Contains(requestId.ToString("N"), StringComparison.OrdinalIgnoreCase) || journal.Contains(requestId.ToString(), StringComparison.OrdinalIgnoreCase);
 
     private sealed class Journal(IJournalStorage journal, string name, JournalOutagesForTests outages) : IJournalStorage
     {
         public ValueTask AppendAsync(ReadOnlySequence<byte> value, CancellationToken cancellationToken) =>
-            outages.IsUnwritable(name) ? ValueTask.FromException(new IOException("The journal store is unreachable.")) : journal.AppendAsync(value, cancellationToken);
+            outages.WriteAsync(name, () => journal.AppendAsync(value, cancellationToken));
 
         public ValueTask ReplaceAsync(ReadOnlySequence<byte> value, CancellationToken cancellationToken) =>
-            outages.IsUnwritable(name) ? ValueTask.FromException(new IOException("The journal store is unreachable.")) : journal.ReplaceAsync(value, cancellationToken);
+            outages.WriteAsync(name, () => journal.ReplaceAsync(value, cancellationToken));
 
         public bool IsCompactionRequested => journal.IsCompactionRequested;
 

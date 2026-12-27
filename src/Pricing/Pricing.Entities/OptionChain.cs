@@ -81,6 +81,9 @@ public sealed class OptionChain
         return BlackScholesModel.Value(slice.WithVolatility(Math.Max(volatility, DeskVolatilityMarks.LowestDeskVolatility)), rights[index], strikes[index]).TheoreticalValue;
     }
 
+    public static bool IsOutOfTheMoney(OptionRight right, double strike, double forward) =>
+        right == OptionRight.Call ? strike >= forward : strike < forward;
+
     public int IndexOf(Guid optionId) => Array.IndexOf(optionIds, optionId);
 
     public void RevalueInto(UnderlyingMarket market, DateTimeOffset valuationTime, Span<OptionValuation> destination) =>
@@ -132,7 +135,7 @@ public sealed class OptionChain
         var count = 0;
         for (var index = 0; index < optionIds.Length; index++)
         {
-            var isOutOfTheMoney = rights[index] == OptionRight.Call ? strikes[index] >= forward : strikes[index] < forward;
+            var isOutOfTheMoney = IsOutOfTheMoney(rights[index], strikes[index], forward);
             var implied = impliedVolatilities[index];
             if (!isOutOfTheMoney || !(quotes[index].MidPrice > 0) || !(implied.Mid > 0))
             {

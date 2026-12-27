@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { OptionDescription } from "../quotes/OptionDescription";
+import { AssistantReview } from "./AssistantReview";
 import { AssistantSettings } from "./AssistantSettings";
 import { type AssistantProposal, isWaiting, proposalsAt, secondsLeft } from "./proposalDecisions";
 import type { AssistantActions } from "./useAssistantActions";
@@ -116,6 +117,7 @@ export function AssistantProposals({ actions }: Readonly<{ actions: AssistantAct
         </ul>
       )}
       <AssistantSettings actions={actions} />
+      <AssistantReview />
     </section>
   );
 }

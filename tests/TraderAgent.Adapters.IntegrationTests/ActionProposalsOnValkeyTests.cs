@@ -46,7 +46,7 @@ public sealed class ActionProposalsOnValkeyTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_latest_proposals_come_newest_first_and_the_oldest_leave_the_list()
+    public async Task The_latest_proposals_come_newest_first_and_the_history_goes_further_back()
     {
         await using var valkey = await ConnectAsync();
         var proposals = new ValkeyActionProposals(valkey, TimeSpan.FromDays(1));
@@ -57,6 +57,7 @@ public sealed class ActionProposalsOnValkeyTests : IAsyncLifetime
         }
 
         (await proposals.LatestAsync("ada")).ShouldBe(kept.Reverse().Take(ValkeyActionProposals.LatestShown));
+        (await proposals.SinceAsync("ada", kept[1].ProposedAt)).ShouldBe(kept.Skip(1));
     }
 
     [Fact]

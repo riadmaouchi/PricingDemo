@@ -6,9 +6,10 @@ using TraderAgent.UseCases;
 
 namespace TraderAgent.Adapters.DeskState;
 
-public sealed class ValkeyActionProposals(IConnectionMultiplexer valkey, TimeSpan retention) : IActionProposals
+public sealed class ValkeyActionProposals(IConnectionMultiplexer valkey, TimeSpan retention) : IActionProposals, IProposalHistory
 {
     public const int LatestShown = 50;
+    public const int MostListed = 5_000;
 
     private static readonly JsonSerializerOptions Written = new() { Converters = { new JsonStringEnumConverter() } };
 
@@ -22,7 +23,7 @@ public sealed class ValkeyActionProposals(IConnectionMultiplexer valkey, TimeSpa
         var transaction = valkey.GetDatabase().CreateTransaction();
         _ = transaction.StringSetAsync(KeyOf(proposal.Trader, proposal.Id), JsonOf(proposal), retention);
         _ = transaction.SortedSetAddAsync(latest, proposal.Id.ToString("N"), proposal.ProposedAt.ToUnixTimeMilliseconds());
-        _ = transaction.SortedSetRemoveRangeByRankAsync(latest, 0, -LatestShown - 1);
+        _ = transaction.SortedSetRemoveRangeByRankAsync(latest, 0, -MostListed - 1);
         _ = transaction.KeyExpireAsync(latest, retention);
         await transaction.ExecuteAsync();
     }
@@ -32,9 +33,13 @@ public sealed class ValkeyActionProposals(IConnectionMultiplexer valkey, TimeSpa
     public async Task<IReadOnlyList<ActionProposal>> LatestAsync(string trader)
     {
         var database = valkey.GetDatabase();
-        var ids = await database.SortedSetRangeByRankAsync(LatestKeyOf(trader), 0, LatestShown - 1, Order.Descending);
-        var held = await database.StringGetAsync([.. ids.Select(id => KeyOf(trader, Guid.ParseExact(id.ToString(), "N")))]);
-        return [.. held.Select(ProposalOf).OfType<ActionProposal>()];
+        return await HeldAsync(database, trader, await database.SortedSetRangeByRankAsync(LatestKeyOf(trader), 0, LatestShown - 1, Order.Descending));
+    }
+
+    public async Task<IReadOnlyList<ActionProposal>> SinceAsync(string trader, DateTimeOffset since)
+    {
+        var database = valkey.GetDatabase();
+        return await HeldAsync(database, trader, await database.SortedSetRangeByScoreAsync(LatestKeyOf(trader), since.ToUnixTimeMilliseconds()));
     }
 
     public async Task<bool> ReplaceAsync(ActionProposal held, ActionProposal next)
@@ -44,6 +49,12 @@ public sealed class ValkeyActionProposals(IConnectionMultiplexer valkey, TimeSpa
         transaction.AddCondition(Condition.StringEqual(key, JsonOf(held)));
         _ = transaction.StringSetAsync(key, JsonOf(next), retention);
         return await transaction.ExecuteAsync();
+    }
+
+    private static async Task<IReadOnlyList<ActionProposal>> HeldAsync(IDatabase database, string trader, RedisValue[] ids)
+    {
+        var held = await database.StringGetAsync([.. ids.Select(id => KeyOf(trader, Guid.ParseExact(id.ToString(), "N")))]);
+        return [.. held.Select(ProposalOf).OfType<ActionProposal>()];
     }
 
     private static string JsonOf(ActionProposal proposal) => JsonSerializer.Serialize(proposal, Written);

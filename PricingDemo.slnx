@@ -111,6 +111,7 @@
     <Project Path="tests/PricingParameters.Api.Tests/PricingParameters.Api.Tests.csproj" />
     <Project Path="tests/PricingParameters.UseCases.Tests/PricingParameters.UseCases.Tests.csproj" />
     <Project Path="tests/MarketData.Scenarios.Tests/MarketData.Scenarios.Tests.csproj" />
+    <Project Path="tests/Quoting.Backtests.Scenarios.Tests/Quoting.Backtests.Scenarios.Tests.csproj" />
     <Project Path="tests/MarketData.Tests/MarketData.Tests.csproj" />
     <Project Path="tests/MarketData.Feeder.Tests/MarketData.Feeder.Tests.csproj" />
     <Project Path="tests/Pricing.Grains.Tests/Pricing.Grains.Tests.csproj" />

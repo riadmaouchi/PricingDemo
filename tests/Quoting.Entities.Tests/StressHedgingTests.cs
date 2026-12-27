@@ -102,7 +102,7 @@ public sealed class StressHedgingTests
     public bool The_underlying_does_as_well_as_an_exhaustive_search(short[] amounts)
     {
         var grid = new StressGrid([-20, -10, 0, 10, 20], [0, 10]);
-        decimal[] held = [.. Enumerable.Range(0, 10).Select(move => amounts.Length == 0 ? 0m : (decimal)amounts[move % amounts.Length] * (1 + (move / 5)))];
+        decimal[] held = [.. Enumerable.Range(0, 10).Select(move => amounts.Length == 0 ? 0m : (decimal)amounts[move % amounts.Length] * (move < 5 ? 1 : 2))];
         var hedge = new StressHedging(grid, held, Spot).WithTheUnderlyingOnly();
         var smallest = Enumerable.Range(-8_000, 16_001).Min(tenths => LossWith(held, grid, tenths / 10d));
 

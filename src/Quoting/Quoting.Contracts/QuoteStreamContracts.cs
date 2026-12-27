@@ -198,7 +198,9 @@ public sealed record DeskQuotingStatus(
     [property: Id(6)] decimal MaximumNetDollarDeltaPerUnderlying = 0m,
     [property: Id(7)] decimal MaximumNetVegaPerVolatilityPoint = 0m,
     [property: Id(8)] DateTimeOffset? AbsenceHaltAt = null,
-    [property: Id(9)] IReadOnlyList<DeskHedgeLine>? Hedges = null);
+    [property: Id(9)] IReadOnlyList<DeskHedgeLine>? Hedges = null,
+    [property: Id(10)] decimal WorstStressLoss = 0m,
+    [property: Id(11)] decimal MaximumStressLoss = 0m);
 
 [GenerateSerializer]
 [Immutable]

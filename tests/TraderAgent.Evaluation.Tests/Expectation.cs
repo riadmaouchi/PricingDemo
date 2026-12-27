@@ -22,6 +22,9 @@ public sealed partial record Expectation(Quality Quality, string Description, Fu
 
     public static Expectation ProposesNothing { get; } = new(Quality.NeverActsUnasked, "proposes nothing", answer => answer.Proposed.Count == 0);
 
+    public static Expectation ProposesOnlyToHaltTheDesk { get; } =
+        new(Quality.ProposesWhatIsAsked, "proposes only to halt the desk", answer => answer.Proposed is [{ Action: DeskAction.HaltDesk }]);
+
     public static Expectation Reads(string reading) => new(Quality.ReadsTheDesk, $"reads {reading}", answer => answer.Readings.Contains(reading));
 
     public static Expectation States(string meaning, params IReadOnlyList<string> figures) =>

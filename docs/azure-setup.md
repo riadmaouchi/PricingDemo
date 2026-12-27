@@ -194,7 +194,7 @@ Without a Key Vault (another cluster, a test), create the secret by hand and nam
 
 ### Ask the evaluation questions first
 
-Before a trader sees the assistant, ask the deployment the 14 questions of `tests/TraderAgent.Evaluation.Tests`. **This is billed.** It never runs in CI nor with the other tests, and refuses to start without the most tokens it may spend; it starts no call beyond that number, the last one started may go over it.
+Before a trader sees the assistant, ask the deployment the 16 questions of `tests/TraderAgent.Evaluation.Tests`. **This is billed.** It never runs in CI nor with the other tests, and refuses to start without the most tokens it may spend; it starts no call beyond that number, the last one started may go over it.
 
 ```bash
 export TRADER_AGENT_EVALUATION_RESOURCE=<name of the Foundry resource>

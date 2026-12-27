@@ -178,7 +178,7 @@ public sealed partial class QuoteStreamGrain(
             {
                 var values = await GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For(chain.UnderlyingSymbol, chain.ExpiryDate))
                     .ValueUnderStressAsync(optionIds, QuoteStreamMapping.StressMoves)
-                    .WaitAsync(options.Value.TradeStressTimeout, timeProvider);
+                    .WaitAsync(options.Value.TradeStressTimeout, timeProvider, CancellationToken.None);
                 foreach (var option in values)
                 {
                     changesPerUnit[option.OptionId] = [.. option.ValuesAfterEachMove.Select(value => value - option.TheoreticalValue)];

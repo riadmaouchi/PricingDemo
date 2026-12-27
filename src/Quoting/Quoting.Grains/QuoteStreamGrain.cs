@@ -43,6 +43,7 @@ public sealed partial class QuoteStreamGrain(
     private long recordedViewSequence;
     private TaskCompletionSource viewChanged = NewSignal();
     private Trade? unpublishedTrade;
+    private Trade? journaledTrade;
     private Queue<LegFill> unpublishedFills = new();
     private Task? tradePublication;
     private bool journalBehind;
@@ -108,6 +109,7 @@ public sealed partial class QuoteStreamGrain(
         var unpublished = (journaledUnpublishedLegs.Value ?? []).ToHashSet();
         unpublishedFills = new Queue<LegFill>(stream.LegFills.Where(fill => unpublished.Contains(fill.LegTradeId)));
         unpublishedTrade = unpublishedFills.Count > 0 ? stream.Trade : null;
+        journaledTrade = stream.Trade;
         persistedShape = ShapeOf(stream);
         LogRestored(stream.RequestId, stream.Status.ToString(), unpublishedFills.Count);
         if (unpublishedTrade is not null)
@@ -217,6 +219,12 @@ public sealed partial class QuoteStreamGrain(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
+            LeaveTheRequestToItsJournal();
+            if (IsJournaled(trade))
+            {
+                return new AcceptanceOutcome(true, null, trade.TradeId, trade.Price);
+            }
+
             await blotter.ReleaseExposureAsync(deskGreeks);
             return new AcceptanceOutcome(false, TradeNotRecorded, null, null);
         }
@@ -640,7 +648,7 @@ public sealed partial class QuoteStreamGrain(
 
     private async Task PublishUnpublishedFillsAsync()
     {
-        if (journalBehind || unpublishedTrade is not { } trade)
+        if (journalBehind || unpublishedTrade is not { } trade || !IsJournaled(trade))
         {
             return;
         }
@@ -712,12 +720,27 @@ public sealed partial class QuoteStreamGrain(
     private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived, int MarkOuts) ShapeOf(QuoteStream current) =>
         (current.Decisions.Count, current.Status, current.Snapshot().LastPublishedVersion, unpublishedFills.Count, settledAt.HasValue, historyArchived, markOuts.Count);
 
+    private bool IsJournaled(Trade trade) => journaledTrade?.TradeId == trade.TradeId;
+
+    private void LeaveTheRequestToItsJournal()
+    {
+        journalBehind = true;
+        DeactivateOnIdle();
+    }
+
     private async Task PersistIfChangedAsync()
     {
         if (stream is not { } current || persistedShape == ShapeOf(current))
         {
             return;
         }
+
+        if (journalBehind)
+        {
+            throw new IOException($"The request {current.RequestId} is being reloaded from its journal, which missed a change.");
+        }
+
+        var (writtenShape, writtenTrade) = (ShapeOf(current), current.Trade);
 
         var snapshot = current.Snapshot();
         journaledRequest.Value = snapshot with { Decisions = [] };
@@ -736,13 +759,13 @@ public sealed partial class QuoteStreamGrain(
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            journalBehind = true;
             LogJournalBehind(exception, current.RequestId);
-            DeactivateOnIdle();
+            LeaveTheRequestToItsJournal();
             throw;
         }
 
-        persistedShape = ShapeOf(current);
+        persistedShape = writtenShape;
+        journaledTrade = writtenTrade;
         if (historyArchived)
         {
             await KeepTheArchivedJournalForItsRetentionAsync();

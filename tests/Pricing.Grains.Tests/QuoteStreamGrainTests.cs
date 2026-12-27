@@ -486,6 +486,39 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_trade_still_being_journaled_is_not_published_by_the_refresh_of_its_request()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSJOURNALSLOW");
+        var (another, _) = await OpenOnQuotedChainAsync("RFSJOURNALMEANWHILE");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        var quotedMeanwhile = await NextViewAsync(another, view => view.Ask is not null);
+        var writes = PricingSiloConfigurator.JournalSharedBySilos.HoldWritesOf(stream.GetPrimaryKey());
+
+        var accepting = stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+        await writes.Started.WaitAsync(UpdateTimeout, TestContext.Current.CancellationToken);
+        PublishedTradesForTests.Shared.MakeUnreachableFor(another.GetPrimaryKey());
+        (await another.AcceptAsync(quotedMeanwhile.QuoteVersion, "Buy", null)).IsAccepted.ShouldBeTrue();
+        await RefreshedAsync(another, times: 5);
+
+        PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+        PublishedTradesForTests.Shared.MakeReachableFor(another.GetPrimaryKey());
+        writes.Release();
+        var outcome = await accepting;
+        outcome.IsAccepted.ShouldBeTrue();
+        (await PublishedLegsAsync(stream, expected: 1)).ShouldHaveSingleItem().Trade.TradeId.ShouldBe(outcome.TradeId!.Value);
+    }
+
+    private static async Task RefreshedAsync(IQuoteStreamGrain streamWithoutBroker, int times)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        while (PublishedTradesForTests.Shared.AttemptsFor(streamWithoutBroker.GetPrimaryKey()) < times)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
+        }
+    }
+
+    [Fact]
     public async Task A_calendar_spread_is_valued_from_both_chains_and_books_each_leg_on_its_own_expiry()
     {
         const string underlyingSymbol = "RFSCALENDAR";

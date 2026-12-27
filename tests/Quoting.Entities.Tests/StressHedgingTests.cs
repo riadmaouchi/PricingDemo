@@ -98,4 +98,46 @@ public sealed class StressHedgingTests
 
         return hedging.With(Straddle(most: 255m)).WorstLossAndCost <= hedging.With(exactly).WorstLoss + units + 0.01m;
     }
+
+    [Property]
+    public bool The_underlying_does_as_well_as_an_exhaustive_search(short[] amounts)
+    {
+        var grid = new StressGrid([-20, -10, 0, 10, 20], [0, 10]);
+        decimal[] held = [.. Enumerable.Range(0, 10).Select(move => amounts.Length == 0 ? 0m : (decimal)amounts[move % amounts.Length] * (1 + (move / 5)))];
+        var hedge = new StressHedging(grid, held, Spot).WithTheUnderlyingOnly();
+        var smallest = Enumerable.Range(-8_000, 16_001).Min(tenths => LossWith(held, grid, tenths / 10d));
+
+        return hedge.WorstLoss <= smallest + 0.02m && hedge.WorstLoss >= smallest - 10.02m;
+    }
+
+    [Fact]
+    public void The_smallest_trade_that_reaches_the_smallest_loss_is_chosen()
+    {
+        new StressHedging(Grid, [-500m, -300m, 900m], Spot).WithTheUnderlyingOnly().ShouldBe(new StressHedge(null, 0m, -1m, 300m, 0m));
+        new StressHedging(Grid, [900m, -300m, -500m], Spot).WithTheUnderlyingOnly().ShouldBe(new StressHedge(null, 0m, 1m, 300m, 0m));
+        new StressHedging(Grid, [-100m, -300m, -200m], Spot).WithTheUnderlyingOnly().ShouldBe(new StressHedge(null, 0m, 0m, 300m, 0m));
+    }
+
+    [Fact]
+    public void Buying_stops_once_one_more_unit_costs_more_than_it_protects()
+    {
+        var hedging = new StressHedging(new StressGrid([-20, 0, 20], [0, 10]), [-1_500m, 0m, -1_500m, -1_250m, 0m, -1_250m], Spot);
+        var protectingLess = Straddle(cost: 120) with { ChangesPerUnit = [150, 0, 150, 100, 0, 100] };
+
+        hedging.With(protectingLess).ShouldBe(new StressHedge(protectingLess, 5m, 0m, 750m, 600m));
+        new StressHedging(Grid, [-1_500m, 0m, -1_500m], Spot).With(Straddle(cost: 149, step: 4m)).OptionUnits.ShouldBe(8m);
+    }
+
+    [Fact]
+    public void Several_units_are_paid_several_times()
+    {
+        var hedging = new StressHedging(Grid, [-1_500m, 0m, -1_500m], Spot);
+
+        var hedge = hedging.With(Straddle(cost: 149));
+
+        (hedge.OptionUnits, hedge.Cost, hedge.WorstLoss, hedge.WorstLossAndCost).ShouldBe((10m, 1_490m, 0m, 1_490m));
+    }
+
+    private static decimal LossWith(decimal[] held, StressGrid grid, double units) =>
+        Math.Max(0m, held.Zip(grid.Moves, (amount, move) => -(amount + (decimal)(units * Spot * move.SpotMoveInPercent / 100))).Max());
 }

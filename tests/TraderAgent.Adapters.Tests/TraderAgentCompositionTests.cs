@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using NSubstitute;
+using TraderAgent.Adapters.Model;
 using TraderAgent.Adapters.Readings;
 using TraderAgent.Entities;
 using TraderAgent.UseCases;
@@ -42,6 +43,16 @@ public sealed class TraderAgentCompositionTests
 
         untouched.Services.GetRequiredService<TraderAgentOptions>().Enabled.ShouldBeFalse();
         Should.Throw<OptionsValidationException>(() => withoutResource.Services.GetRequiredService<TraderAgentOptions>()).Message.ShouldContain("TraderAgent:FoundryResource");
+    }
+
+    [Fact]
+    public void A_simulated_model_needs_no_foundry_resource_and_never_stands_beside_one()
+    {
+        using var simulated = HostWith(("Enabled", "true"), ("SimulatesTheModel", "true"));
+        using var both = HostWith(("Enabled", "true"), ("SimulatesTheModel", "true"), ("FoundryResource", "desk-models"));
+
+        simulated.Services.GetRequiredService<IChatClient>().ShouldBeOfType<SimulatedModel>();
+        Should.Throw<OptionsValidationException>(() => both.Services.GetRequiredService<TraderAgentOptions>()).Message.ShouldContain("never both");
     }
 
     [Fact]

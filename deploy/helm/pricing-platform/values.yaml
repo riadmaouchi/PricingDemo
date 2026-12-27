@@ -621,6 +621,7 @@ services:
 exploration:
   enabled: false
 traderAgent:
+  simulatesTheModel: false
   foundryResource: ""
   model: claude-opus-5-5
   refusalFallbackModel: claude-opus-4-8

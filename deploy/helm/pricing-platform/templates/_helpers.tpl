@@ -90,6 +90,10 @@ app.kubernetes.io/instance: {{ .release }}
 {{- $agent := .Values.traderAgent }}
 - name: TraderAgent__Enabled
   value: "true"
+{{- if $agent.simulatesTheModel }}
+- name: TraderAgent__SimulatesTheModel
+  value: "true"
+{{- else }}
 - name: TraderAgent__FoundryResource
   value: {{ required "traderAgent.foundryResource names the Microsoft Foundry resource the assistant asks" $agent.foundryResource | quote }}
 {{- if not $agent.azureClientId }}
@@ -98,6 +102,7 @@ app.kubernetes.io/instance: {{ .release }}
     secretKeyRef:
       name: {{ include "pricing-platform.traderAgentCredentialsSecret" . }}
       key: api-key
+{{- end }}
 {{- end }}
 - name: TraderAgent__Model
   value: {{ $agent.model | quote }}

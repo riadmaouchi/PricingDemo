@@ -147,7 +147,8 @@ var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricin
     .WithMessagingTransport(messagingTransport);
 
 var foundryResource = builder.Configuration["TraderAgent:FoundryResource"];
-var isAssistantOffered = !string.IsNullOrWhiteSpace(foundryResource);
+var isAssistantSimulated = bool.TryParse(builder.Configuration["TraderAgent:SimulatesTheModel"], out var simulatesTheModel) && simulatesTheModel;
+var isAssistantOffered = isAssistantSimulated || !string.IsNullOrWhiteSpace(foundryResource);
 var traderAgentApi = builder.AddDotnetProject("trader-agent-api", "../../TraderAgent/TraderAgent.Api/TraderAgent.Api.csproj")
     .WithReference(orleans.AsClient())
     .WithReference(deskState)
@@ -155,8 +156,17 @@ var traderAgentApi = builder.AddDotnetProject("trader-agent-api", "../../TraderA
     .WithReference(marketNewsApi)
     .WithEnvironment(AuthorityVariable, realmAuthority)
     .WithEnvironment("TraderAgent__Enabled", isAssistantOffered.ToString())
-    .WithEnvironment("TraderAgent__FoundryResource", foundryResource ?? "")
+    .WithEnvironment("TraderAgent__SimulatesTheModel", isAssistantSimulated.ToString())
+    .WithEnvironment("TraderAgent__FoundryResource", isAssistantSimulated ? "" : foundryResource ?? "")
     .WaitFor(keycloak);
+if (isAssistantSimulated)
+{
+    foreach (var action in (string[])["PullPrice", "ResumePrice", "WidenSpread", "NarrowSpread", "ShiftVolatility", "ChangeDeskMarks", "HaltDesk"])
+    {
+        traderAgentApi.WithEnvironment($"TraderAgent__Actions__{action}__Autonomy", "Auto").WithEnvironment($"TraderAgent__Actions__{action}__Bound", "2");
+    }
+}
+
 if (builder.Configuration["TraderAgent:FoundryApiKey"] is { Length: > 0 } foundryApiKey)
 {
     traderAgentApi.WithEnvironment("TraderAgent__FoundryApiKey", builder.AddParameter("foundry-api-key", foundryApiKey, secret: true));

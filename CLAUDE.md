@@ -187,6 +187,7 @@ mise run dev
 mise run desk:stories   # the component kit in Storybook, every component in each state and theme, on http://localhost:6006
 mise run site:dev       # the project site (Astro Starlight) with the docs of the working tree, on http://localhost:4321/PricingDemo/
 mise run dev:simulated
+mise run dev:assistant   # the desk assistant over a simulated model: no key, no billed call
 mise run dev:tools
 mise run platform:stop
 mise run platform:start

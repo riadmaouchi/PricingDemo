@@ -203,7 +203,8 @@ The assistant of [decision 0033](decisions/0033-one-trader-agent-per-trader-in-o
 
 | Key | Default | Effect |
 |---|---|---|
-| `TraderAgent:Enabled` | `false` | Turns the assistant on; it then needs a Foundry resource |
+| `TraderAgent:Enabled` | `false` | Turns the assistant on; it then needs a Foundry resource, or a simulated model |
+| `TraderAgent:SimulatesTheModel` | `false` | Answers without any model, for tests and to try the assistant: a question names a tool and its arguments (`describe_spot {"underlyingSymbol":"BTC"}`), the desk is really read and the actions really proposed. Refused beside a Foundry resource |
 | `TraderAgent:FoundryResource` | none | Name of the Microsoft Foundry resource (`https://<name>.services.ai.azure.com`) |
 | `TraderAgent:FoundryApiKey` | none | Key of that resource, from a secret; without one the pod signs in with its Azure identity |
 | `TraderAgent:Model` | `claude-opus-5-5` | Name of the Claude deployment; a deployment hosted on Azure, as decision 0033 requires |
@@ -263,7 +264,7 @@ Other environment values: `publicHttpsPort` (443), `clusterIssuer`, `imageTag` a
 | `FOUNDRY_CLIENT_ID` | Client id of a managed identity allowed to call that resource; the pod then signs in with it and needs no key |
 | `FOUNDRY_CREDENTIALS_SECRET` | Name of a Kubernetes secret holding the key under `api-key`, where there is no Key Vault |
 
-On Azure, without either of the last two, the key is read from the Key Vault of the foundations, under `foundry-api-key`. Models, tokens per trader and day are chart values (`traderAgent.*`). Under Aspire, the assistant is offered once `TraderAgent:FoundryResource` is set, with its key in `TraderAgent:FoundryApiKey` (`dotnet user-secrets`, never a file of the repository).
+On Azure, without either of the last two, the key is read from the Key Vault of the foundations, under `foundry-api-key`. Models, tokens per trader and day are chart values (`traderAgent.*`). Under Aspire, the assistant is offered once `TraderAgent:FoundryResource` is set, with its key in `TraderAgent:FoundryApiKey` (`dotnet user-secrets`, never a file of the repository). `mise run dev:assistant` offers it over a simulated model instead, with every action open to the settings of the trader; the platform installed in CI does the same (`simulatedAssistant` of the Helmfile).
 
 ### Infrastructure components
 

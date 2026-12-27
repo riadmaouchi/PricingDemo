@@ -6,6 +6,8 @@ using TraderAgent.UseCases;
 
 namespace TraderAgent.Api;
 
+public sealed record ProposedMarksResponse(string UnderlyingSymbol, DateOnly ExpiryDate, decimal AtTheMoneyShift, decimal SkewShift);
+
 public sealed record ProposalResponse(
     Guid Id,
     string Action,
@@ -15,7 +17,8 @@ public sealed record ProposalResponse(
     string Status,
     bool RanAlone,
     DateTimeOffset ProposedAt,
-    DateTimeOffset ExpiresAt)
+    DateTimeOffset ExpiresAt,
+    ProposedMarksResponse? Marks = null)
 {
     public static ProposalResponse Of(ActionProposal proposal) =>
         new(
@@ -27,7 +30,8 @@ public sealed record ProposalResponse(
             proposal.Status.ToString(),
             proposal.RanAlone,
             proposal.ProposedAt,
-            proposal.ExpiresAt);
+            proposal.ExpiresAt,
+            proposal.Proposed.Marks is { } marks ? new ProposedMarksResponse(marks.UnderlyingSymbol, marks.ExpiryDate, marks.AtTheMoneyShift, marks.SkewShift) : null);
 }
 
 public sealed record DecisionResponse(string Outcome, ProposalResponse? Proposal);

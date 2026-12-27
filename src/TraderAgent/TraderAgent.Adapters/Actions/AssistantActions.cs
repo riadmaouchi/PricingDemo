@@ -12,6 +12,7 @@ public sealed class AssistantActions(ProposeAction proposing, AssistedTrader tra
     public const string ProposeResume = "propose_resume";
     public const string ProposeHalfSpread = "propose_half_spread";
     public const string ProposeVolatilityShift = "propose_volatility_shift";
+    public const string ProposeDeskMarks = "propose_desk_marks";
     public const string ProposeDeskHalt = "propose_desk_halt";
 
     private const string RequestIdentifier = "Identifier of the request, as describe_requests gives it.";
@@ -25,6 +26,7 @@ public sealed class AssistantActions(ProposeAction proposing, AssistedTrader tra
         ProposeResume => policy.OfferedActions.Contains(DeskAction.ResumePrice),
         ProposeHalfSpread => policy.OfferedActions.Contains(DeskAction.WidenSpread) || policy.OfferedActions.Contains(DeskAction.NarrowSpread),
         ProposeVolatilityShift => policy.OfferedActions.Contains(DeskAction.ShiftVolatility),
+        ProposeDeskMarks => policy.OfferedActions.Contains(DeskAction.ChangeDeskMarks),
         ProposeDeskHalt => policy.OfferedActions.Contains(DeskAction.HaltDesk),
         _ => false,
     };
@@ -55,6 +57,16 @@ public sealed class AssistantActions(ProposeAction proposing, AssistedTrader tra
         [Description(Reason)] string why) =>
         AnswerAsync(ProposeVolatilityShift, () => proposing.ShiftVolatilityAsync(trader, RequestOf(requestId), volatilityPoints, why));
 
+    [DisplayName(ProposeDeskMarks)]
+    [Description("Propose the desk marks of one expiry: how far the volatility of the desk is from the market smile, in volatility points. They move the fair price of every option and request of that expiry, for the whole desk, for at most 24 hours. The desk refuses a large change made at once: move in steps of a few points. 0 and 0 go back to the market.")]
+    public Task<string> ChangeMarksAsync(
+        [Description("Underlying symbol, for example BTC or ETH.")] string underlyingSymbol,
+        [Description("Expiry date formatted yyyy-MM-dd.")] string expiryDate,
+        [Description("New at-the-money shift in volatility points, between -30 and 30: the whole value, not the change.")] decimal atTheMoneyShift,
+        [Description("New skew shift in volatility points, between -20 and 20: the whole value, not the change.")] decimal skewShift,
+        [Description(Reason)] string why) =>
+        AnswerAsync(ProposeDeskMarks, () => proposing.ChangeMarksAsync(trader, new ProposedMarks(DeskReadings.SymbolOf(underlyingSymbol), DeskReadings.ExpiryOf(expiryDate), atTheMoneyShift, skewShift), why));
+
     [DisplayName(ProposeDeskHalt)]
     [Description("Propose to halt the whole desk: every open price is withdrawn and new requests are refused until a trader resumes it. Only for a failure that makes prices unsafe.")]
     public Task<string> HaltTheDeskAsync([Description(Reason)] string why) => AnswerAsync(ProposeDeskHalt, () => proposing.HaltTheDeskAsync(trader, why));
@@ -80,8 +92,9 @@ public sealed class AssistantActions(ProposeAction proposing, AssistedTrader tra
         ActionAnswerKind.ActionTurnedOff => "Refused: the desk does not let the assistant do this.",
         ActionAnswerKind.DeskHalted => "Refused: the desk is halted, only a trader resumes it.",
         ActionAnswerKind.UnknownRequest => "Refused: the desk holds no such request.",
+        ActionAnswerKind.UnknownChain => "Refused: the desk values no such expiry.",
         ActionAnswerKind.NotPossibleNow => "Refused: the request does not allow it in its present state.",
-        ActionAnswerKind.ChangesNothing => "Refused: the request is already priced that way.",
+        ActionAnswerKind.ChangesNothing => "Refused: it is already that way.",
         ActionAnswerKind.TooManyActions => "Refused: too many actions in a short time. Do not try again in this answer.",
         _ => "Refused by the desk.",
     };

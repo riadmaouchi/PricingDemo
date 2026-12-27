@@ -60,6 +60,16 @@ public sealed class ActionProposalsOnValkeyTests
         (await proposals.LatestAsync("ada")).ShouldBe([Proposal]);
     }
 
+    [Fact]
+    public async Task Proposed_marks_are_read_back_as_they_were_proposed()
+    {
+        var marking = Proposal with { Proposed = new ProposedAction(DeskAction.ChangeDeskMarks, null, null, 1.5m, 4, "the smile lags", new ProposedMarks("BTC", new DateOnly(2027, 1, 29), 1.50m, -0.5m)) };
+        await proposals.KeepAsync(marking);
+        database.StringGetAsync(ValkeyActionProposals.KeyOf("ada", marking.Id), Arg.Any<CommandFlags>()).Returns((RedisValue)InTheTransaction(nameof(ITransaction.StringSetAsync))[1]!);
+
+        (await proposals.ReadAsync("ada", marking.Id)).ShouldBe(marking);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

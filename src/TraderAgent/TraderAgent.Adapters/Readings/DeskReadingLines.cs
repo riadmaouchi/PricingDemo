@@ -13,6 +13,19 @@ public sealed record VenueReading(string Venue, double? SpotPrice, DateTimeOffse
         new(line.Venue, Finite.OrNothing(line.SpotPrice), line.SpotQuotedAt, line.IsSpotFresh, line.OptionsQuotedAt, line.QuotedExpiries, line.AreOptionsFresh);
 }
 
+public sealed record DeskMarksChangeLine(DateTimeOffset ChangedAt, string ChangedBy, double AtTheMoneyShift, double SkewShift, string? Reason);
+
+public sealed record DeskMarksReading(string UnderlyingSymbol, DateOnly ExpiryDate, double AtTheMoneyShift, double SkewShift, IReadOnlyList<DeskMarksChangeLine> LatestChanges)
+{
+    public static DeskMarksReading Of(string underlyingSymbol, DeskVolatilityMarksView marks) =>
+        new(
+            underlyingSymbol,
+            marks.ExpiryDate,
+            marks.AtTheMoneyShift,
+            marks.SkewShift,
+            [.. marks.Revisions.Select(revision => new DeskMarksChangeLine(revision.ChangedAt, revision.ChangedBy, revision.AtTheMoneyShift, revision.SkewShift, revision.Reason))]);
+}
+
 public sealed record ChainInputsReading(
     string UnderlyingSymbol,
     DateOnly ExpiryDate,

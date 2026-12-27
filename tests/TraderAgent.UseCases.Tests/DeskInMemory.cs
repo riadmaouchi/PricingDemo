@@ -10,6 +10,8 @@ internal sealed class DeskInMemory : IDeskControls, IActionProposals, IAgentSwit
 
     public ControlledRequest Situation { get; set; } = new(12, IsPricedAutomatically: true, HalfSpreadInTicks: 3, VolatilityShiftInPoints: 0.5, CanBePulled: true, CanBeResumed: false, CanBePriced: true);
 
+    public HeldMarks Marks { get; set; } = new(4, 0.5m, -1);
+
     public bool IsHalted { get; set; }
 
     public bool Refuses { get; set; }
@@ -23,6 +25,8 @@ internal sealed class DeskInMemory : IDeskControls, IActionProposals, IAgentSwit
     public List<(ProposedAction Action, string Author)> Ran { get; } = [];
 
     public Task<ControlledRequest?> DescribeRequestAsync(Guid requestId) => Task.FromResult(requestId == Request ? Situation : null);
+
+    public Task<HeldMarks?> DescribeMarksAsync(string underlyingSymbol, DateOnly expiryDate) => Task.FromResult(underlyingSymbol == "BTC" ? Marks : null);
 
     public Task<bool> IsDeskHaltedAsync() => Task.FromResult(IsHalted);
 

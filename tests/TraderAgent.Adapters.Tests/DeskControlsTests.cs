@@ -1,5 +1,6 @@
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using Pricing.Contracts;
 using Quoting.Contracts;
 using TraderAgent.Adapters.Actions;
 using TraderAgent.Entities;
@@ -11,11 +12,14 @@ public sealed class DeskControlsTests
 {
     private const string Author = "ada (assistant)";
 
+    private static readonly DateOnly Expiry = new(2027, 1, 29);
     private static readonly Guid Id = Guid.Parse("0199a000-0000-7000-8000-000000000007");
     private static readonly DateTimeOffset Now = new(2026, 12, 28, 15, 0, 0, TimeSpan.Zero);
 
     private readonly IQuoteStreamGrain request = Substitute.For<IQuoteStreamGrain>();
     private readonly IQuoteBlotterGrain blotter = Substitute.For<IQuoteBlotterGrain>();
+    private readonly IOptionChainGrain chain = Substitute.For<IOptionChainGrain>();
+    private readonly IDeskVolatilityMarksGrain marks = Substitute.For<IDeskVolatilityMarksGrain>();
     private readonly DeskControls controls;
 
     public DeskControlsTests()
@@ -23,6 +27,8 @@ public sealed class DeskControlsTests
         var grains = Substitute.For<IGrainFactory>();
         grains.GetGrain<IQuoteStreamGrain>(Id).Returns(request);
         grains.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).Returns(blotter);
+        grains.GetGrain<IOptionChainGrain>("BTC|2027-01-29").Returns(chain);
+        grains.GetGrain<IDeskVolatilityMarksGrain>("BTC").Returns(marks);
         request.DescribeAsync().Returns(View("Automatic", "Pull", "AdjustAutomaticPricing"));
         controls = new DeskControls(grains);
     }
@@ -74,6 +80,30 @@ public sealed class DeskControlsTests
 
         (await RunAsync(DeskAction.PullPrice)).ShouldBeFalse();
         (await RunAsync(DeskAction.WidenSpread)).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Marks_are_described_only_for_a_chain_the_desk_values()
+    {
+        marks.DescribeAsync(Expiry).Returns(new DeskVolatilityMarksView(Expiry, 0.1, -1.5, 7, []));
+        (await controls.DescribeMarksAsync("BTC", Expiry)).ShouldBeNull();
+
+        chain.DescribePricingInputsAsync().Returns(new PricingInputsReading(12, 0.6, 0.04, 0.01, true, false, 46_800, 0.1, 47_100, "Smile", 14, 0.55, "Parity", 5, 0.05, double.NaN, 0.995));
+        (await controls.DescribeMarksAsync("BTC", Expiry)).ShouldBe(new HeldMarks(7, 0.1m, -1.5m));
+    }
+
+    [Theory]
+    [InlineData(3, 3, true)]
+    [InlineData(200, 200, true)]
+    [InlineData(201, 200, false)]
+    public async Task Marks_change_on_the_version_read_with_a_reason_the_desk_keeps(int typed, int kept, bool isAccepted)
+    {
+        var view = new DeskVolatilityMarksView(Expiry, 0, 0, 7, []);
+        marks.ChangeAsync(default, default, default, default, default!).ReturnsForAnyArgs(new DeskVolatilityMarksChange(isAccepted, null, view));
+
+        (await controls.RunAsync(new ProposedAction(DeskAction.ChangeDeskMarks, null, null, 1, 7, new string('w', typed), new ProposedMarks("BTC", Expiry, 1.5m, -0.5m)), Author)).ShouldBe(isAccepted);
+
+        await marks.Received(1).ChangeAsync(Expiry, 1.5, -0.5, 7, Author, new string('w', kept));
     }
 
     [Fact]

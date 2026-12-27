@@ -52,6 +52,54 @@ public sealed class ProposedActionsTests
         shift.ShouldBe(new ProposedAction(DeskAction.ShiftVolatility, DeskInMemory.Request, -1.5m, 2, 12, ""));
     }
 
+    private static ProposedMarks MarksOf(decimal atTheMoneyShift, decimal skewShift, string underlyingSymbol = "BTC", int day = 29) => new(underlyingSymbol, new DateOnly(2027, 1, day), atTheMoneyShift, skewShift);
+
+    [Theory]
+    [InlineData(2, -1, 1.5)]
+    [InlineData(0.5, 2, 3)]
+    [InlineData(-1, -2, 1.5)]
+    public async Task A_change_of_marks_is_measured_by_its_largest_move_from_the_marks_in_force(double atTheMoneyShift, double skewShift, double size)
+    {
+        var marks = MarksOf((decimal)atTheMoneyShift, (decimal)skewShift);
+
+        var answer = await Proposing(ActionAutonomy.Auto).ChangeMarksAsync(Alice, marks, "the smile lags");
+
+        answer.Kind.ShouldBe(ActionAnswerKind.WaitsForTheTrader);
+        answer.Proposal.ShouldNotBeNull().Proposed.ShouldBe(new ProposedAction(DeskAction.ChangeDeskMarks, null, null, (decimal)size, 4, "the smile lags", marks));
+        desk.Ran.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Marks_already_in_force_or_of_a_chain_the_desk_does_not_value_are_never_proposed()
+    {
+        (await Proposing().ChangeMarksAsync(Alice, MarksOf(0.5m, -1), "")).ShouldBe(new ActionAnswer(ActionAnswerKind.ChangesNothing));
+        (await Proposing().ChangeMarksAsync(Alice, MarksOf(1, 1, "DOGE"), "")).ShouldBe(new ActionAnswer(ActionAnswerKind.UnknownChain));
+    }
+
+    [Fact]
+    public async Task The_marks_of_one_expiry_are_proposed_again_only_after_a_pause_another_expiry_at_once()
+    {
+        await Proposing().ChangeMarksAsync(Alice, MarksOf(1, 0), "");
+
+        (await Proposing().ChangeMarksAsync(Alice, MarksOf(2, 0), "")).Kind.ShouldBe(ActionAnswerKind.TooManyActions);
+        (await Proposing().ChangeMarksAsync(Alice, MarksOf(2, 0, day: 30), "")).Kind.ShouldBe(ActionAnswerKind.WaitsForTheTrader);
+        time.Advance(TimeSpan.FromSeconds(10));
+        (await Proposing().ChangeMarksAsync(Alice, MarksOf(2, 0), "")).Kind.ShouldBe(ActionAnswerKind.WaitsForTheTrader);
+    }
+
+    [Fact]
+    public async Task Marks_are_approved_only_while_nobody_changed_them_since_the_proposal()
+    {
+        var first = (await Proposing().ChangeMarksAsync(Alice, MarksOf(1, 0), "")).Proposal.ShouldNotBeNull();
+        var second = (await Proposing().ChangeMarksAsync(Alice, MarksOf(1, 0, day: 30), "")).Proposal.ShouldNotBeNull();
+
+        (await Deciding().ApproveAsync(Alice, first.Id))!.Kind.ShouldBe(ActionAnswerKind.Done);
+        desk.Ran.ShouldHaveSingleItem().ShouldBe((first.Proposed, "alice (assistant)"));
+        desk.Marks = desk.Marks with { Version = 5 };
+        (await Deciding().ApproveAsync(Alice, second.Id))!.Proposal!.Status.ShouldBe(ProposalStatus.OutOfDate);
+        desk.Ran.Count.ShouldBe(1);
+    }
+
     [Fact]
     public async Task What_the_request_does_not_allow_now_is_never_proposed()
     {

@@ -21,10 +21,15 @@ function useRequestsOfTheDesk(isNeeded: boolean): readonly QuoteStreamMessage[] 
 
 function useActionName() {
   const { t } = useTranslation();
-  const { ticks, amount } = useDeskFormatters();
-  return ({ action, value }: AssistantProposal) =>
+  const { ticks, amount, expiry, volatilityPoints } = useDeskFormatters();
+  return ({ action, value, marks }: AssistantProposal) =>
     t(`assistant.proposals.actions.${action}`, {
       value: (action === "ShiftVolatility" ? ticks : amount).format(value ?? 0),
+      ...(marks && {
+        chain: `${marks.underlyingSymbol} ${expiry.format(new Date(`${marks.expiryDate}T00:00:00Z`))}`,
+        atTheMoney: volatilityPoints.format(marks.atTheMoneyShift),
+        skew: volatilityPoints.format(marks.skewShift),
+      }),
     });
 }
 

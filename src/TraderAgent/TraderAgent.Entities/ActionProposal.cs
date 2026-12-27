@@ -1,6 +1,14 @@
 namespace TraderAgent.Entities;
 
-public sealed record ProposedAction(DeskAction Action, Guid? RequestId, decimal? Value, decimal Size, long BasedOnVersion, string Why);
+public sealed record ProposedMarks(string UnderlyingSymbol, DateOnly ExpiryDate, decimal AtTheMoneyShift, decimal SkewShift)
+{
+    public bool AreOfTheSameChainAs(ProposedMarks? other) => other is not null && other.UnderlyingSymbol == UnderlyingSymbol && other.ExpiryDate == ExpiryDate;
+}
+
+public sealed record ProposedAction(DeskAction Action, Guid? RequestId, decimal? Value, decimal Size, long BasedOnVersion, string Why, ProposedMarks? Marks = null)
+{
+    public bool ConcernsTheSameAs(ProposedAction other) => (RequestId is not null && other.RequestId == RequestId) || Marks?.AreOfTheSameChainAs(other.Marks) == true;
+}
 
 public enum ProposalStatus
 {

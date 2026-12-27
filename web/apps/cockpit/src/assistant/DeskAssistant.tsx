@@ -19,6 +19,7 @@ const knownReadings = [
   "describe_requests",
   "describe_request_pricing",
   "describe_desk",
+  "describe_desk_marks",
   "describe_economic_calendar",
   "describe_venue_announcements",
 ] as const;

@@ -4,9 +4,13 @@ namespace TraderAgent.UseCases;
 
 public sealed record ControlledRequest(long Version, bool IsPricedAutomatically, int HalfSpreadInTicks, double VolatilityShiftInPoints, bool CanBePulled, bool CanBeResumed, bool CanBePriced);
 
+public sealed record HeldMarks(long Version, decimal AtTheMoneyShift, decimal SkewShift);
+
 public interface IDeskControls
 {
     Task<ControlledRequest?> DescribeRequestAsync(Guid requestId);
+
+    Task<HeldMarks?> DescribeMarksAsync(string underlyingSymbol, DateOnly expiryDate);
 
     Task<bool> IsDeskHaltedAsync();
 

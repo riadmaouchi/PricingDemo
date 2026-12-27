@@ -58,6 +58,19 @@ public sealed class DeskReadingsTests
     }
 
     [Fact]
+    public async Task The_desk_marks_of_an_expiry_are_read_with_their_latest_changes()
+    {
+        var marks = Substitute.For<IDeskVolatilityMarksGrain>();
+        grains.GetGrain<IDeskVolatilityMarksGrain>("BTC").Returns(marks);
+        marks.DescribeAsync(Expiry).Returns(new DeskVolatilityMarksView(Expiry, 1.5, -0.5, 7, [new DeskVolatilityMarksRevision(7, 1.5, -0.5, "ada", Now, "the smile lags")]));
+
+        var reading = await readings.DescribeDeskMarksAsync(" btc ", "2027-01-29");
+
+        (reading.UnderlyingSymbol, reading.ExpiryDate, reading.AtTheMoneyShift, reading.SkewShift).ShouldBe(("BTC", Expiry, 1.5, -0.5));
+        reading.LatestChanges.ShouldBe([new DeskMarksChangeLine(Now, "ada", 1.5, -0.5, "the smile lags")]);
+    }
+
+    [Fact]
     public async Task The_inputs_of_a_chain_are_read_from_that_chain()
     {
         var chain = Substitute.For<IOptionChainGrain>();

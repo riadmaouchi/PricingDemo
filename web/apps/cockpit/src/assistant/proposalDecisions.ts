@@ -1,10 +1,17 @@
 import type { ActionSetting } from "./chosenSettings";
 
 export type ProposedAction =
-  "PullPrice" | "ResumePrice" | "WidenSpread" | "NarrowSpread" | "ShiftVolatility" | "HaltDesk";
+  "PullPrice" | "ResumePrice" | "WidenSpread" | "NarrowSpread" | "ShiftVolatility" | "ChangeDeskMarks" | "HaltDesk";
 
 export type ProposalStatus =
   "Waiting" | "Approved" | "Rejected" | "Expired" | "OutOfDate" | "Done" | "RefusedByTheDesk";
+
+export type ProposedMarks = {
+  underlyingSymbol: string;
+  expiryDate: string;
+  atTheMoneyShift: number;
+  skewShift: number;
+};
 
 export type AssistantProposal = {
   id: string;
@@ -16,6 +23,7 @@ export type AssistantProposal = {
   ranAlone: boolean;
   proposedAt: string;
   expiresAt: string;
+  marks: ProposedMarks | null;
 };
 
 export type AssistantActionsRead = {

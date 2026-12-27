@@ -45,6 +45,19 @@ public sealed class ProposalEndpointsTests
     }
 
     [Fact]
+    public async Task Proposed_marks_name_their_expiry_and_both_shifts()
+    {
+        await using var api = new TraderAgentApiFactory(isOn: true);
+        var marks = new ProposedMarks("BTC", new DateOnly(2027, 1, 29), 1.5m, -0.5m);
+        api.Proposals.LatestAsync("ada").Returns([ActionProposal.Of(Guid.CreateVersion7(), "ada", new ProposedAction(DeskAction.ChangeDeskMarks, null, null, 1.5m, 4, "the smile lags", marks), TestClock.Current.GetUtcNow(), TimeSpan.FromMinutes(5))]);
+        using var client = ClientOf(api);
+
+        var described = (await client.GetFromJsonAsync<AssistantActionsResponse>(Actions, TestContext.Current.CancellationToken)).ShouldNotBeNull();
+
+        described.Proposals.ShouldHaveSingleItem().Marks.ShouldBe(new ProposedMarksResponse("BTC", new DateOnly(2027, 1, 29), 1.5m, -0.5m));
+    }
+
+    [Fact]
     public async Task An_approval_answers_with_what_became_of_the_proposal()
     {
         await using var api = new TraderAgentApiFactory(isOn: true);

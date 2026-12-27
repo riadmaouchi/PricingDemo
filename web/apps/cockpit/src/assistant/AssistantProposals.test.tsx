@@ -125,6 +125,17 @@ describe("AssistantProposals", () => {
     expect(watchBlotter).toHaveBeenCalledTimes(1);
   });
 
+  it("tells the expiry and both shifts of proposed marks, which concern no request", async () => {
+    const marks = { underlyingSymbol: "BTC", expiryDate: "2026-12-25", atTheMoneyShift: 1.5, skewShift: -0.5 };
+    assistantOffering({ proposals: [proposal({ action: "ChangeDeskMarks", requestId: null, marks })] });
+
+    const card = await within(await proposals()).findByRole("listitem");
+    expect(card).toHaveTextContent(
+      /BTC 25 d.c\.? 26 : ATM \+1,5 pt, skew [-−]0,5 pt|BTC Dec 25, 26: ATM \+1\.5 pt, skew [-−]0\.5 pt/,
+    );
+    expect(card.querySelector(".assistant-proposal-request")).toBeNull();
+  });
+
   it("names a request no longer in the inbox by its id, and none for the whole desk", async () => {
     assistantOffering({
       proposals: [

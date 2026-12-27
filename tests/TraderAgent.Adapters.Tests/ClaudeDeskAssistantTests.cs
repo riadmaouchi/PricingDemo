@@ -102,7 +102,7 @@ public sealed class ClaudeDeskAssistantTests : IDisposable
         await AskAsync("hello");
 
         var tools = foundry.Calls.ShouldHaveSingleItem().Body.GetProperty("tools").EnumerateArray().ToArray();
-        tools.Select(tool => tool.GetProperty("name").GetString()).ShouldBe(["describe_chain_inputs", "describe_desk", "describe_economic_calendar", "describe_request_pricing", "describe_requests", "describe_spot", "describe_venue_announcements", "describe_venues"]);
+        tools.Select(tool => tool.GetProperty("name").GetString()).ShouldBe(["describe_chain_inputs", "describe_desk", "describe_desk_marks", "describe_economic_calendar", "describe_request_pricing", "describe_requests", "describe_spot", "describe_venue_announcements", "describe_venues"]);
         tools.ShouldAllBe(tool => tool.GetProperty("strict").GetBoolean() && !tool.GetProperty("input_schema").GetProperty("additionalProperties").GetBoolean());
     }
 

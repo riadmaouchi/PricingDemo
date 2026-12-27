@@ -12,6 +12,7 @@ export function proposal(overrides: Partial<AssistantProposal> = {}): AssistantP
     ranAlone: false,
     proposedAt: "2026-12-03T10:00:00Z",
     expiresAt: "2026-12-03T10:00:30Z",
+    marks: null,
     ...overrides,
   };
 }

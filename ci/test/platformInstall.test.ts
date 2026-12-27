@@ -5,7 +5,7 @@ import { chmodSync, closeSync, mkdtempSync, openSync, readFileSync, rmSync, writ
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, it } from "node:test";
-import { clusterReadinessAttempts, helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests } from "../src/platformInstall.ts";
+import { clusterReadinessAttempts, helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTestsWithPlatformReport, workloadsReportedAfterFailedSmokeTests, whatHoldsThePods } from "../src/platformInstall.ts";
 
 function installAgainstAnApiServerReadyAfter(refusals: number): { status: number | null; output: string; calls: string[] } {
   const directory = mkdtempSync(join(tmpdir(), "platform-install-"));
@@ -70,6 +70,36 @@ describe("platform install", () => {
       closeSync(output);
       rmSync(directory, { recursive: true, force: true });
     }
+  });
+
+  it("tells what holds the pods when their sandbox stays reserved, once for many refusals", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "held-pods-"));
+    const log = join(directory, "containerd.log");
+    const printed = join(directory, "printed");
+    const refusal = "level=error failed to reserve sandbox name";
+    const server = [
+      `printf '%s\\n' '${refusal}' '${refusal}' '${refusal}' 'level=error last' >> ${log}`,
+      `attempt=0; until grep -q last ${printed} || [ $attempt -ge 100 ]; do attempt=$((attempt + 1)); sleep 0.1; done`,
+    ].join("\n");
+    const output = openSync(printed, "w");
+    const cluster = spawn("sh", ["-c", k3sServerWithContainerRuntimeWarnings(log, server, "echo 'held by iptables'")], { detached: true, stdio: ["ignore", output, "ignore"] });
+    try {
+      await once(cluster, "exit");
+
+      const refused = `containerd: ${refusal}`;
+      assert.deepEqual(readFileSync(printed, "utf8").trim().split("\n"), [refused, "held by iptables", refused, refused, "containerd: level=error last"]);
+    } finally {
+      process.kill(-(cluster.pid ?? 0), "SIGKILL");
+      closeSync(output);
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("reports on the processes and locks of the node with a script a shell can read", () => {
+    const { status, stderr } = spawnSync("sh", ["-n"], { input: whatHoldsThePods, encoding: "utf8" });
+
+    assert.equal(stderr, "");
+    assert.equal(status, 0);
   });
 
   it("starts the server of the cluster on embedded etcd", () => {

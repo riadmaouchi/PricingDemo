@@ -122,6 +122,7 @@ export type HedgeOrderMessage = {
   Actions: string[];
   ParticipationRate: string | null;
   ShownSize: string | null;
+  FollowsVolumeProfile: boolean;
 };
 
 export type HedgeOrderRequestMessage = {

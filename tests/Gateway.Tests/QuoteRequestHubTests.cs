@@ -645,7 +645,7 @@ public sealed class QuoteRequestHubTests
         var terms = new HedgeOrderTerms("ETH", "Buy", 10m, "Twap", clock.GetUtcNow(), clock.GetUtcNow().AddHours(1), null, "alice");
         foreach (var (orderId, view) in new[]
         {
-            (newest, HedgeOrderViewOf(terms, "Working", ["Pause", "Cancel"]) with { OrderId = newest, Filled = 2.5m, AveragePrice = 3_001.25m, ArrivalPrice = 3_000m, TimeWeightedPrice = 3_000.5m, Slices = [new DeskHedgeLine(Guid.NewGuid(), "ETH", "Buy", 2.5m, 3_001.25m, "simulated", DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000), "alice")] }),
+            (newest, HedgeOrderViewOf(terms, "Working", ["Pause", "Cancel"]) with { OrderId = newest, Filled = 2.5m, AveragePrice = 3_001.25m, ArrivalPrice = 3_000m, TimeWeightedPrice = 3_000.5m, FollowsVolumeProfile = true, Slices = [new DeskHedgeLine(Guid.NewGuid(), "ETH", "Buy", 2.5m, 3_001.25m, "simulated", DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000), "alice")] }),
             (unknown, new HedgeOrderView(unknown, null, "Working", 0m, null, null, null, [], null)),
             (oldest, HedgeOrderViewOf(terms, "Done", []) with { OrderId = oldest }),
         })
@@ -661,6 +661,7 @@ public sealed class QuoteRequestHubTests
         (orders[0].Filled, orders[0].AveragePrice, orders[0].ArrivalPrice, orders[0].TimeWeightedPrice, orders[0].SliceCount).ShouldBe(("2.5", "3001.25", "3000", "3000.5", 1));
         (orders[0].Strategy, orders[0].Side, orders[0].BenchmarkSource, orders[0].LimitPrice).ShouldBe(("Twap", "Buy", "OwnSamples", null));
         orders[0].ParticipationRate.ShouldBeNull();
+        orders.Select(order => order.FollowsVolumeProfile).ShouldBe([true, false]);
     }
 
     [Fact]

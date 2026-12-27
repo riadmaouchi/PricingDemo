@@ -68,6 +68,21 @@ describe("HedgeOrders", () => {
     expect(done).toHaveTextContent(i18next.t("hedgeOrders.state.Done"));
   });
 
+  it("tells the trader that a VWAP order found no volume profile and works in equal parts", async () => {
+    renderOrders([
+      hedgeOrderOf({ OrderId: "even", Strategy: "Vwap" }),
+      hedgeOrderOf({ OrderId: "profiled", Strategy: "Vwap", FollowsVolumeProfile: true }),
+      hedgeOrderOf({ OrderId: "twap" }),
+    ]);
+
+    const list = await screen.findByRole("list", { name: i18next.t("hedgeOrders.title") });
+    const note = i18next.t("hedgeOrders.withoutProfile");
+    expect(note).not.toBe("hedgeOrders.withoutProfile");
+    expect(orderLine(list, "even")).toHaveTextContent(note);
+    expect(orderLine(list, "profiled")).not.toHaveTextContent(note);
+    expect(orderLine(list, "twap")).not.toHaveTextContent(note);
+  });
+
   it("names the side, units, underlying and algorithm of each order and tells its fill, average and slippage", async () => {
     renderOrders([
       hedgeOrderOf({
@@ -82,6 +97,7 @@ describe("HedgeOrders", () => {
         OrderId: "sold-well",
         Side: "Sell",
         Strategy: "Vwap",
+        FollowsVolumeProfile: true,
         AveragePrice: "50050",
         TimeWeightedPrice: "50000",
       }),

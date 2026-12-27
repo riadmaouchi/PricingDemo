@@ -15,6 +15,7 @@
 | Desk | `web` | Vitest, Testing Library, axe-core, Stryker JS, Playwright in Chromium and WebKit |
 | Charts | `deploy/helm/pricing-platform/tests`, `deploy/helm/azure-foundations/tests`, `deploy/helm/azure-cluster/tests` | helm-unittest, kubeconform, Trivy configuration scan, `helm test` |
 | Assistant | `TraderAgent.Evaluation.Tests` | Recorded instants of the desk, graded in code; a scripted model in CI, the billed one only on an explicit run ([how](azure-setup.md#ask-the-evaluation-questions-first)) |
+| Backtest results | `Quoting.Backtests.Scenarios.Tests` | Ten minutes of a generated bitcoin market (a shock, wider spreads, a silence), priced by QuantLib so that a mistake in our model cannot move the market with it, go through the code of the backtests: chain replay, 60 requests under four pricing rules, a TWAP, a VWAP and a POV hedge. Every figure is compared with `recorded-results.json`. A difference says that a result changed, not that it is worse: when it is meant, record it again (`UPDATE_BACKTEST_RESULTS=1 dotnet test tests/Quoting.Backtests.Scenarios.Tests`) and explain it in the same pull request |
 | Performance | `benchmarks/Pricing.Benchmarks` | BenchmarkDotNet with `MemoryDiagnoser`, allocation budget |
 
 Rules for tests: never `Thread.Sleep` nor a fixed delay to wait for a condition (wait for the condition with a timeout), always pass `TestContext.Current.CancellationToken`, read the test count of a run and not only its exit status.

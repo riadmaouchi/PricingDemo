@@ -37,12 +37,13 @@ flowchart LR
 | Pricing engine | Revaluations per second, p99 duration, spot age, watched chains, Orleans activations and messages |
 | Market data | Quotes and failures per venue, composite contributors, publications |
 | Trader streaming | Open streams, snapshot and delta messages, values sent, share of deltas |
+| Trader assistant | Tokens per trader and kind, share of the input read from the cache, proposals accepted, actions by outcome, run without approval, or refused |
 
 A new dashboard is one JSON file in `deploy/helm/pricing-platform/files/dashboards`, delivered in the `pricing-platform-dashboards` ConfigMap.
 
 ### Alerts (`PrometheusRule`)
 
-Stale spot, composite spot resting on one venue, silent venue, error rate above 2 %, pod above 90 % of its memory limit, pod restarts.
+Stale spot, composite spot resting on one venue, silent venue, error rate above 2 %, pod above 90 % of its memory limit, pod restarts. For the assistant: a trader above 80 % of a day of tokens over 24 hours, an action refused more than five times in 15 minutes, an action run without approval.
 
 ### Service objectives of the money path
 

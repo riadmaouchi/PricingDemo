@@ -28,6 +28,8 @@ tests:
           path: data["pricing-engine.json"]
       - exists:
           path: data["trader-streaming.json"]
+      - exists:
+          path: data["trader-assistant.json"]
 
   - it: renders no dashboard when the platform is not observed
     set:
@@ -64,6 +66,26 @@ tests:
       - equal:
           path: spec.groups[1].rules[2].expr
           value: sum by (underlying) (increase(pricing_parameters_trader_changes_total{kind="large"}[10m])) > 0
+  - it: alerts on what the assistant spends against the ceiling of a trader, is refused and runs alone
+    set:
+      observability.enabled: true
+      traderAgent.dailyTokensPerTrader: 2000000
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-alerts
+    asserts:
+      - equal:
+          path: spec.groups[2].name
+          value: pricing-platform.assistant
+      - equal:
+          path: spec.groups[2].rules[0].expr
+          value: sum by (trader) (increase(desk_agent_tokens_total[24h])) > 1600000
+      - equal:
+          path: spec.groups[2].rules[1].expr
+          value: sum by (tool, reason) (increase(desk_agent_refusals_total[15m])) > 5
+      - equal:
+          path: spec.groups[2].rules[2].expr
+          value: sum by (action) (increase(desk_agent_actions_total{alone="true"}[10m])) > 0
   - it: ships the service objectives of the money path with their burn-rate alerts
     set:
       observability.enabled: true

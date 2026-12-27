@@ -195,7 +195,7 @@ public sealed partial class QuoteStreamGrain(
             return new AcceptanceOutcome(false, DeskHalted, null, null);
         }
 
-        var deskGreeks = current.DeskGreeksOf(clientSide, traded).Select(QuoteStreamMapping.ToContract).ToArray();
+        var deskGreeks = QuoteStreamMapping.DeskTradeOf(current, clientSide, traded);
         if (await blotter.ReserveExposureAsync(deskGreeks) is { } exposureRefusal)
         {
             return new AcceptanceOutcome(false, exposureRefusal, null, null, current.PartOf(await blotter.AcceptableExposureShareAsync(wholeRequest)));

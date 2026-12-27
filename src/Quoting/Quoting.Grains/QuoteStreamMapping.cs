@@ -38,6 +38,15 @@ public static class QuoteStreamMapping
 
     public static ChainGreeks ToEntity(DeskChainGreeks greeks) => new(greeks.UnderlyingSymbol, greeks.ExpiryDate, greeks.DollarDelta, greeks.VegaPerVolatilityPoint);
 
+    public static IReadOnlyList<HeldUnits>? ToHeldUnits(DeskChainGreeks chain) =>
+        chain.HeldUnits is { } held ? [.. held.Select(unit => new HeldUnits(unit.InstrumentId, unit.Units))] : null;
+
+    public static DeskChainGreeks ToContract(ChainGreeks greeks, IReadOnlyList<HeldUnits>? heldUnits) =>
+        ToContract(greeks) with { HeldUnits = heldUnits is null ? null : [.. heldUnits.Select(unit => new DeskHeldUnits(unit.InstrumentId, unit.Units))] };
+
+    public static DeskChainGreeks[] DeskTradeOf(QuoteStream stream, ClientSide side, decimal quantity) =>
+        [.. stream.DeskGreeksOf(side, quantity).Zip(stream.DeskHoldingsOf(side, quantity), (greeks, holdings) => ToContract(greeks, holdings.Units))];
+
     public static AutoPricingRule ToEntity(AutoPricingRuleLine line) =>
         new(string.IsNullOrWhiteSpace(line.UnderlyingSymbol) ? null : line.UnderlyingSymbol.Trim(), line.MinimumQuantity, line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta, string.IsNullOrWhiteSpace(line.ClientTier) ? null : line.ClientTier.Trim(), line.MaximumInventorySkewInTicks, line.MaximumVegaSkewInTicks, line.EventWideningInTicks);
 

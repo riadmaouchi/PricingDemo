@@ -250,6 +250,12 @@ describe("quote request client", () => {
     ]);
   });
 
+  it("reads the stress of the desk from its hub method", async () => {
+    expect(await signalRQuoteRequestClient().describeDeskStress()).toBe("DescribeDeskStress answered");
+
+    expect(hub.invocations).toEqual([{ method: "DescribeDeskStress", args: [] }]);
+  });
+
   it("sends the parent orders of the client to their hub methods", async () => {
     const client = signalRQuoteRequestClient();
     const option = {

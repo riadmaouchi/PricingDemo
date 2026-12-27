@@ -2,6 +2,7 @@ import { useContext } from "react";
 import type {
   AutoPricingRuleMessage,
   AutoPricingRulesMessage,
+  DeskStressMessage,
   HedgeOrderMessage,
   HedgeOrderRequestMessage,
   HedgeOutcomeMessage,
@@ -39,6 +40,7 @@ export interface DeskQuoteRequests {
   resumeHedgeOrder(orderId: string): Promise<HedgeOrderMessage>;
   cancelHedgeOrder(orderId: string): Promise<HedgeOrderMessage>;
   describeHedgeOrders(): Promise<HedgeOrderMessage[]>;
+  describeDeskStress(): Promise<DeskStressMessage>;
 }
 
 export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
@@ -69,6 +71,7 @@ export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
     resumeHedgeOrder: (orderId) => hub.call("ResumeHedgeOrder", orderId),
     cancelHedgeOrder: (orderId) => hub.call("CancelHedgeOrder", orderId),
     describeHedgeOrders: () => hub.call("DescribeHedgeOrders"),
+    describeDeskStress: () => hub.call("DescribeDeskStress"),
   };
 }
 

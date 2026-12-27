@@ -600,6 +600,20 @@ public sealed class QuoteStream
         return DeltaHedgeOf(options) is { } hedge ? [.. options, hedge.DeskGreeks] : options;
     }
 
+    public IReadOnlyList<ChainHoldings> DeskHoldingsOf(ClientSide side, decimal quantity)
+    {
+        var deskUnits = DeskUnitsOf(side, quantity);
+        ChainHoldings[] options =
+        [
+            .. Strategy.Legs
+                .GroupBy(leg => (leg.Option.UnderlyingSymbol, leg.Option.ExpiryDate))
+                .Select(chain => new ChainHoldings(chain.Key.UnderlyingSymbol, chain.Key.ExpiryDate, [.. chain.Select(leg => new HeldUnits(leg.Option.OptionId, deskUnits * leg.Sign * leg.Ratio))])),
+        ];
+        return DeltaHedgeOf(side, quantity) is { } hedge ? [.. options, hedge.DeskHoldings] : options;
+    }
+
+    private decimal DeskUnitsOf(ClientSide side, decimal quantity) => (side == ClientSide.Buy ? -1 : 1) * quantity * ContractMultiplier;
+
     public PackageDeltaHedge? DeltaHedgeOf(ClientSide side, decimal quantity) => DeltaHedgeOf(DeskOptionGreeksOf(side, quantity));
 
     private PackageDeltaHedge? DeltaHedgeOf(IReadOnlyList<ChainGreeks> deskOptionGreeks) =>
@@ -612,7 +626,7 @@ public sealed class QuoteStream
 
     private IReadOnlyList<ChainGreeks> DeskOptionGreeksOf(ClientSide side, decimal quantity)
     {
-        var deskUnits = (side == ClientSide.Buy ? -1 : 1) * quantity * ContractMultiplier;
+        var deskUnits = DeskUnitsOf(side, quantity);
         return
         [
             .. Strategy.Legs

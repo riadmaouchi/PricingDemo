@@ -18,6 +18,8 @@ import {
   unrealizedProfitAndLossOf,
 } from "./positionMarks";
 
+vi.mock("./DeskStressPanel", () => ({ DeskStressPanel: () => null }));
+
 function position(overrides: Partial<DeskPosition> = {}): DeskPosition {
   return {
     optionId: "call-62000",

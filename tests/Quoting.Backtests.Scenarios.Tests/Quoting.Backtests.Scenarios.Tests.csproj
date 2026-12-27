@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MarketData\MarketData.Entities\MarketData.Entities.csproj" />
+    <ProjectReference Include="..\..\src\Pricing\Pricing.Adapters\Pricing.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Quoting\Quoting.Adapters\Quoting.Adapters.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="QLNet" />
+  </ItemGroup>
+</Project>

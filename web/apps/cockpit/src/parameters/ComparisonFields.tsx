@@ -8,7 +8,12 @@ export function ComparisonField({
   value,
   type = "text",
   onChange,
-}: Readonly<{ label: string; value: string; type?: "text" | "datetime-local"; onChange: (value: string) => void }>) {
+}: Readonly<{
+  label: string;
+  value: string;
+  type?: "text" | "date" | "datetime-local";
+  onChange: (value: string) => void;
+}>) {
   const id = useId();
   return (
     <div className="comparison-field">
@@ -40,4 +45,22 @@ export function ComparedUnderlying({
       </select>
     </div>
   );
+}
+
+export function SpreadChangeFields({
+  spreadChanges,
+  onChange,
+}: Readonly<{ spreadChanges: readonly string[]; onChange: (spreadChanges: string[]) => void }>) {
+  const { t } = useTranslation();
+  return spreadChanges.map((typed, position) => {
+    const label = t("quotingRulesComparison.change", { index: position + 1 });
+    return (
+      <ComparisonField
+        key={label}
+        label={label}
+        value={typed}
+        onChange={(value) => onChange(spreadChanges.map((held, index) => (index === position ? value : held)))}
+      />
+    );
+  });
 }

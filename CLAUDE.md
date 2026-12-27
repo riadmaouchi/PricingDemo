@@ -194,6 +194,7 @@ mise run platform:start
 mise run desk:e2e
 DESK_URL=https://pricing.localtest.me:8443 mise run desk:e2e
 mise run desk:load 50 120
+mise run desk:load-backtests 50 240   # the same load beside backtests run without a pause
 mise run platform:verify
 mise run platform:check-delivery
 mise run workstation:clean

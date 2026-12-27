@@ -1,5 +1,6 @@
 import { type Container, dag, type Directory, ReturnType } from "@dagger.io/dagger";
 import { deskMutationCommand, deskMutationFailure } from "../deskMutationOutcome.js";
+import { withAnExitCodeDaggerKeeps } from "../exitCodes.js";
 import { groupSummary } from "../testReports.js";
 import { parallelTestProcesses } from "./checkTools.js";
 import { webWorkspace } from "./deskWorkspace.js";
@@ -16,7 +17,7 @@ export function webMutationRun(pipeline: Pipeline, baseline: Directory | undefin
     ? webWorkspace(pipeline).withDirectory("/web/reports", baseline, { include: ["stryker-incremental.json"] })
     : webWorkspace(pipeline);
   const onlyChangedFiles = mutatedFiles === "*" ? [] : ["--mutate", mutatedFiles, "--ignoreStatic"];
-  return workspace.withExec(deskMutationCommand(longestMinutes, parallelTestProcesses, onlyChangedFiles), { expect });
+  return workspace.withExec(withAnExitCodeDaggerKeeps(deskMutationCommand(longestMinutes, parallelTestProcesses, onlyChangedFiles)), { expect });
 }
 
 export async function deskMutation(pipeline: Pipeline, baseline: Directory, mutatedFiles = "*", longestMinutes = longestMutationInMinutes): Promise<Directory> {

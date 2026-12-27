@@ -39,7 +39,7 @@ test("the assistant reads the spot of the desk and tells what it read", { tag: "
 
   const conversation = assistant.getByRole("log");
   await expect(conversation).toContainText("A lu : le spot", { timeout: 30_000 });
-  await expect(conversation).toContainText(/The desk answered: .*compositeSpot\W+\d/i);
+  await expect(conversation).toContainText(/The desk answered: \{\s*"underlyingSymbol": "BTC",\s*"compositeSpot": \d/);
 });
 
 test("the assistant proposes to withdraw a price, which stays until the trader approves", {

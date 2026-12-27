@@ -126,12 +126,6 @@ app.kubernetes.io/instance: {{ .release }}
   value: {{ $setting.bound | quote }}
 {{- end }}
 {{- end }}
-{{- with .Values.services.marketNewsApi }}
-{{- if include "pricing-platform.serviceEnabled" . }}
-- name: services__market-news-api__http__0
-  value: {{ printf "http://%s:%v" .name .httpPort | quote }}
-{{- end }}
-{{- end }}
 {{- end }}
 
 {{- define "pricing-platform.fredKeySecret" -}}

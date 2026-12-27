@@ -11,6 +11,8 @@ public sealed class TraderAgentOptions
 
     public bool Enabled { get; set; }
 
+    public bool SimulatesTheModel { get; set; }
+
     public string FoundryResource { get; set; } = "";
 
     public string? FoundryApiKey { get; set; }

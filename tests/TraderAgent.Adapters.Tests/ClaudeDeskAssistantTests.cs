@@ -49,7 +49,7 @@ public sealed class ClaudeDeskAssistantTests : IDisposable
         var time = new FakeTimeProvider(Now);
         var policies = new TraderPolicies(settings, options.ToActionRules(), time);
         var assistant = new ClaudeDeskAssistant(
-            FoundryClaude.ChatClientFor(options, http),
+            options.SimulatesTheModel ? new SimulatedModel() : FoundryClaude.ChatClientFor(options, http),
             DeskReadingFunctions.Over(new DeskReadings(grains, time), new MarketNewsReadings(Substitute.For<IHttpClientFactory>(), Substitute.For<ISignedInTrader>())),
             new ProposeAction(controls, proposals, Substitute.For<IAgentSwitch>(), policies, options.ToActionRules(), time),
             policies,
@@ -73,6 +73,20 @@ public sealed class ClaudeDeskAssistantTests : IDisposable
         steps[^1].ShouldBeOfType<AssistantFinished>().Ending.ShouldBe(AnswerEnding.Answered);
         foundry.Calls.Count.ShouldBe(2);
         ReadingsReturnedIn(foundry.Calls[1]).ShouldHaveSingleItem().ShouldContain("46800");
+    }
+
+    [Fact]
+    public async Task A_simulated_model_reads_the_desk_as_the_question_says_and_spends_nothing()
+    {
+        options.SimulatesTheModel = true;
+
+        var steps = await AskAsync("""describe_spot {"underlyingSymbol":"btc"}""");
+
+        steps[0].ShouldBe(new DeskRead("describe_spot"));
+        steps[1].ShouldBeOfType<AnswerText>().Text.ShouldContain("46800");
+        steps[^1].ShouldBeOfType<AssistantFinished>().Ending.ShouldBe(AnswerEnding.Answered);
+        foundry.Calls.ShouldBeEmpty();
+        ledger.Spent.ShouldBe(0);
     }
 
     [Fact]

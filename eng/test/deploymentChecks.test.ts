@@ -5,6 +5,7 @@ import {
   checkEveryNamespaceExists,
   checkEveryNamespacedResourceNamesItsNamespace,
   checkNetworkPoliciesSelectRealPods,
+  checkNoEnvironmentVariableIsRepeated,
   checkPodsRespectPodSecurity,
   schemaLocationsIn,
   DeploymentFindings,
@@ -59,6 +60,17 @@ describe("deployment checks", () => {
 
     assert.equal(problems.length, 1);
     assert.match(problems[0] ?? "", /source that does not exist/);
+  });
+
+  it("reports a variable written twice in a container, which a server-side apply refuses", () => {
+    const address = { name: "services__market-news-api__http__0", value: "http://market-news-api:8080" };
+    const once = deployment("gateway", "pricing", {}, { containers: [{ name: "gateway", env: [address] }], initContainers: [{ name: "wait", env: [address] }] });
+    const twice = deployment("trader-agent-api", "pricing", {}, { containers: [{ name: "trader-agent-api", env: [address, { name: "TraderAgent__Enabled", value: "true" }, address] }] });
+
+    const problems = deploymentProblems([once, twice], [], { environment: "test", deliveredByArgoCd: false, clusterPodSecurity: "privileged", namespacesCreatedOutside: [] });
+
+    assert.deepEqual(problems, problemsOf((findings) => checkNoEnvironmentVariableIsRepeated([twice], findings)));
+    assert.match(problems[0] ?? "", /trader-agent-api repeats services__market-news-api__http__0 on trader-agent-api/);
   });
 
   it("matches selector expressions as Kubernetes does", () => {

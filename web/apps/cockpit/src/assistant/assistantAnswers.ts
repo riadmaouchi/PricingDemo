@@ -1,3 +1,4 @@
+import type { ChainSelection } from "@pricing/desk-kit/chains/useOptionChainStream";
 import { antiForgeryHeaders, GatewayRequestError } from "@pricing/desk-kit/gateway/gatewayRequests";
 import { EventSourceParserStream } from "eventsource-parser/stream";
 import { assistantPath } from "./useAssistantStatus";
@@ -22,6 +23,8 @@ export const deskEventKinds = [
   "VenueWentSilent",
   "RequestOpened",
   "DeskMarksAboutToEnd",
+  "VenuesCrossed",
+  "EdgeBeyondTheThreshold",
 ] as const;
 
 export type DeskEventKind = (typeof deskEventKinds)[number];
@@ -67,10 +70,16 @@ export const answerTo =
   (onEvent, signal) =>
     followAnswer("questions", { text: question }, onEvent, signal);
 
+export type TraderFocus = {
+  language: string;
+  chains: readonly ChainSelection[];
+  signalThresholdInTicks: number;
+};
+
 export const lookAtTheDesk =
-  (language: string): AnswerFollowing =>
+  (focus: TraderFocus): AnswerFollowing =>
   (onEvent, signal) =>
-    followAnswer("looks", { language }, onEvent, signal);
+    followAnswer("looks", focus, onEvent, signal);
 
 async function followAnswer(
   asked: "questions" | "looks",

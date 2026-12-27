@@ -53,7 +53,7 @@ public static class AssistantEndpoints
         CancellationToken cancellationToken) =>
         TraderOf(user) is not { } trader ? TypedResults.Forbid()
         : !WatchesTheDesk(options) ? TypedResults.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "The desk assistant does not watch the desk")
-        : TypedResults.ServerSentEvents(EventsOf(watching.LookAsync(trader, request.Language == "fr" ? "French" : "English", cancellationToken), cancellationToken));
+        : TypedResults.ServerSentEvents(EventsOf(watching.LookAsync(trader, request.ToFocus(), request.Language == "fr" ? "French" : "English", cancellationToken), cancellationToken));
 
     private static Results<ServerSentEventsResult<AnswerEventResponse>, ValidationProblem, ForbidHttpResult, ProblemHttpResult> Ask(
         QuestionRequest request,

@@ -76,7 +76,8 @@ public sealed class AssistantEndpointsTests
     {
         await using var api = new TraderAgentApiFactory(isOn: true, watchesTheDesk: true);
         DeskEvent silent = new(DeskEventKind.VenueWentSilent, "BTC:Deribit", "Deribit is silent.");
-        api.WatchedDesk.LookAsync(Arg.Any<CancellationToken>()).Returns(new DeskSight([silent]));
+        TraderFocus? focus = null;
+        api.WatchedDesk.LookAsync(Arg.Do<TraderFocus>(asked => focus = asked), Arg.Any<CancellationToken>()).Returns(new DeskSight([silent]));
         api.Sights.ReadAsync("ada").Returns(new DeskSight([]));
         api.EventsTold.TakeAsync("ada", Arg.Any<IReadOnlyList<DeskEvent>>()).Returns([silent]);
         AssistantTurn? asked = null;
@@ -84,13 +85,35 @@ public sealed class AssistantEndpointsTests
             .Returns(Steps(new AnswerText("Two venues are left."), new AssistantFinished(AnswerEnding.Answered, "kept")));
         using var client = ClientOf(api, AskScope);
 
-        using var response = await client.PostAsJsonAsync("/v1/assistant/looks", new { language }, TestContext.Current.CancellationToken);
+        using var response = await client.PostAsJsonAsync(
+            "/v1/assistant/looks",
+            new
+            {
+                language,
+                chains = new[] { new { underlyingSymbol = " btc ", expiryDate = "2027-01-29" }, new { underlyingSymbol = "BTC", expiryDate = "2027-01-29" }, new { underlyingSymbol = " ", expiryDate = "2027-01-29" }, null },
+                signalThresholdInTicks = 5,
+            },
+            TestContext.Current.CancellationToken);
 
         await using var body = await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken);
         var events = await SseParser.Create(body, (_, data) => JsonSerializer.Deserialize<AnswerEventResponse>(data, JsonSerializerOptions.Web)!).EnumerateAsync(TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken);
         events.Select(item => item.EventType).ShouldBe(["seen", "text", "ended"]);
         events[0].Data.Events.ShouldBe([new DeskEventResponse("VenueWentSilent", "Deribit is silent.")]);
         asked.ShouldNotBeNull().Question.Text.ShouldEndWith(instruction);
+        focus.ShouldNotBeNull().EdgeThresholdInTicks.ShouldBe(5);
+        focus.Chains.ShouldBe([new FollowedChain("BTC", new DateOnly(2027, 1, 29))]);
+    }
+
+    [Fact]
+    public void A_look_follows_at_most_the_open_chain_and_twelve_favourites()
+    {
+        var first = new DateOnly(2027, 1, 1);
+
+        var focus = new LookRequest("fr", [.. Enumerable.Range(0, 20).Select(day => new FollowedChainRequest("BTC", first.AddDays(day)))]).ToFocus();
+
+        focus.Chains.ShouldBe([.. Enumerable.Range(0, 13).Select(day => new FollowedChain("BTC", first.AddDays(day)))]);
+        focus.EdgeThresholdInTicks.ShouldBe(2);
+        new LookRequest("fr").ToFocus().Chains.ShouldBeEmpty();
     }
 
     [Fact]

@@ -6,7 +6,7 @@ namespace TraderAgent.UseCases;
 
 public interface IWatchedDesk
 {
-    Task<DeskSight?> LookAsync(CancellationToken cancellationToken);
+    Task<DeskSight?> LookAsync(TraderFocus focus, CancellationToken cancellationToken);
 }
 
 public interface IDeskSights
@@ -29,9 +29,9 @@ public sealed class WatchDesk(IWatchedDesk desk, IDeskSights sights, IDeskEvents
 {
     public const int MostEventsDetailed = 10;
 
-    public async IAsyncEnumerable<AnswerStep> LookAsync(AssistedTrader trader, string language, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<AnswerStep> LookAsync(AssistedTrader trader, TraderFocus focus, string language, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        if (await desk.LookAsync(cancellationToken) is not { } now)
+        if (await desk.LookAsync(focus, cancellationToken) is not { } now)
         {
             yield break;
         }

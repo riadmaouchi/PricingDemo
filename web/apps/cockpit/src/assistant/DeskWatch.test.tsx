@@ -1,9 +1,10 @@
+import { chainLayoutStorageKey, defaultChainLayout } from "@pricing/desk-kit/chains/chainLayout";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DeskAssistant } from "./DeskAssistant";
-import { deskWatchStorageKey } from "./DeskWatch";
+import { DeskWatch, deskWatchStorageKey } from "./DeskWatch";
 
 type Answering = (signal: AbortSignal | null | undefined) => Response | Promise<Response>;
 
@@ -14,12 +15,17 @@ const answered =
 
 const streamed = (text: string) => new Response(text, { headers: { "Content-Type": "text/event-stream" } });
 
+const january = { underlyingSymbol: "BTC", expiryDate: "2027-01-29" };
+
 const neverAnswering: Answering = (signal) =>
   new Promise<Response>((_, reject) => {
     signal?.addEventListener("abort", () => reject(signal.reason));
   });
 
-function assistantWatching(look: Answering, { secondsBetweenLooks = 15, tokensSpentToday = 0 } = {}) {
+function assistantWatching(
+  look: Answering,
+  { secondsBetweenLooks = 15, tokensSpentToday = 0, chains = [january] } = {},
+) {
   const sent: { path: string; body: unknown; signal: AbortSignal | null | undefined }[] = [];
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     if (path.endsWith("/actions")) {
@@ -33,7 +39,7 @@ function assistantWatching(look: Answering, { secondsBetweenLooks = 15, tokensSp
   });
   const { unmount } = render(
     <QueryClientProvider client={new QueryClient()}>
-      <DeskAssistant />
+      <DeskAssistant chains={chains} />
     </QueryClientProvider>,
   );
   return { unmount, sent, looks: () => sent.filter(({ path }) => path === "/api/trader-agent/assistant/looks") };
@@ -50,8 +56,17 @@ function ask(question: string) {
 }
 
 describe("the assistant watching the desk", () => {
-  beforeEach(() => window.localStorage.removeItem(deskWatchStorageKey));
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => {
+    window.localStorage.removeItem(deskWatchStorageKey);
+    window.localStorage.setItem(
+      chainLayoutStorageKey,
+      JSON.stringify({ ...defaultChainLayout, signalThresholdInTicks: 5 }),
+    );
+  });
+  afterEach(() => {
+    window.localStorage.removeItem(chainLayoutStorageKey);
+    vi.unstubAllGlobals();
+  });
 
   it("looks at nothing until the trader asks to be told, and keeps that choice", async () => {
     const gateway = assistantWatching(() => streamed(""));
@@ -60,7 +75,11 @@ describe("the assistant watching the desk", () => {
 
     fireEvent.click(await watch());
     await waitFor(() => expect(gateway.looks()).toHaveLength(1));
-    expect(gateway.looks()[0]?.body).toEqual({ language: i18next.language });
+    expect(gateway.looks()[0]?.body).toEqual({
+      language: i18next.language,
+      chains: [january],
+      signalThresholdInTicks: 5,
+    });
     gateway.unmount();
 
     const reopened = assistantWatching(() => streamed(""));
@@ -68,6 +87,25 @@ describe("the assistant watching the desk", () => {
     await waitFor(() => expect(reopened.looks()).toHaveLength(1));
     fireEvent.click(await watch());
     expect(window.localStorage.getItem(deskWatchStorageKey)).toBe("off");
+  });
+
+  it("follows the trader to another chain at the next look, without looking at once", async () => {
+    const clock = vi.spyOn(window, "setInterval");
+    const look = vi.fn().mockResolvedValue(undefined);
+    const march = { underlyingSymbol: "ETH", expiryDate: "2027-03-26" };
+    const watching = (chains: (typeof january)[]) => (
+      <DeskWatch look={look} chains={chains} secondsBetweenLooks={15} hasTokensLeft />
+    );
+    window.localStorage.setItem(deskWatchStorageKey, "on");
+    const { rerender } = render(watching([january]));
+    const lookAgain = clock.mock.calls.find(([, milliseconds]) => milliseconds === 15_000)?.[0] as () => void;
+
+    rerender(watching([march, january]));
+    expect(look).toHaveBeenCalledTimes(1);
+    act(lookAgain);
+
+    expect(look.mock.calls.map(([focus]) => focus.chains)).toEqual([[january], [march, january]]);
+    clock.mockRestore();
   });
 
   it("tells what happened, then what the assistant says of it", async () => {

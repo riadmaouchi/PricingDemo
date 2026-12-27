@@ -6,13 +6,13 @@ const comparedMeasures = [
   { metric: "desk_board_update_gap", percentile: "p(99)", told: "board update gap p99" },
 ] as const;
 
-export function quotingBesideBacktests({ metrics }: LoadSummary): string[] {
+export function quotingBeside(company: string, { metrics }: LoadSummary): string[] {
   const measuredIn = (metric: string, phase: string, percentile: string): string => {
     const milliseconds = metrics[`${metric}{phase:${phase}}`]?.[percentile];
     return typeof milliseconds === "number" ? `${Math.round(milliseconds)} ms` : "not measured";
   };
   return comparedMeasures.map(
     ({ metric, percentile, told }) =>
-      `${told}: ${measuredIn(metric, "quiet", percentile)} without a backtest, ${measuredIn(metric, "backtests", percentile)} beside them`,
+      `${told}: ${measuredIn(metric, "quiet", percentile)} without them, ${measuredIn(metric, "accompanied", percentile)} beside ${company}`,
   );
 }

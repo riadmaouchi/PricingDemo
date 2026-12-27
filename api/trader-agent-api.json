@@ -763,6 +763,25 @@
           }
         }
       },
+      "FollowedChainRequest": {
+        "required": [
+          "underlyingSymbol",
+          "expiryDate"
+        ],
+        "type": "object",
+        "properties": {
+          "underlyingSymbol": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "HttpValidationProblemDetails": {
         "type": "object",
         "properties": {
@@ -821,6 +840,24 @@
               "null",
               "string"
             ]
+          },
+          "chains": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FollowedChainRequest"
+            }
+          },
+          "signalThresholdInTicks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double",
+            "default": 2
           }
         }
       },

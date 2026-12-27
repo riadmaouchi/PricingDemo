@@ -90,6 +90,10 @@ app.kubernetes.io/instance: {{ .release }}
 {{- $agent := .Values.traderAgent }}
 - name: TraderAgent__Enabled
   value: "true"
+{{- if $agent.simulatesTheModel }}
+- name: TraderAgent__SimulatesTheModel
+  value: "true"
+{{- else }}
 - name: TraderAgent__FoundryResource
   value: {{ required "traderAgent.foundryResource names the Microsoft Foundry resource the assistant asks" $agent.foundryResource | quote }}
 {{- if not $agent.azureClientId }}
@@ -98,6 +102,7 @@ app.kubernetes.io/instance: {{ .release }}
     secretKeyRef:
       name: {{ include "pricing-platform.traderAgentCredentialsSecret" . }}
       key: api-key
+{{- end }}
 {{- end }}
 - name: TraderAgent__Model
   value: {{ $agent.model | quote }}
@@ -111,12 +116,6 @@ app.kubernetes.io/instance: {{ .release }}
 {{- if hasKey $setting "bound" }}
 - name: TraderAgent__Actions__{{ $action }}__Bound
   value: {{ $setting.bound | quote }}
-{{- end }}
-{{- end }}
-{{- with .Values.services.marketNewsApi }}
-{{- if include "pricing-platform.serviceEnabled" . }}
-- name: services__market-news-api__http__0
-  value: {{ printf "http://%s:%v" .name .httpPort | quote }}
 {{- end }}
 {{- end }}
 {{- end }}

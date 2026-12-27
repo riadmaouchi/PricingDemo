@@ -21,7 +21,7 @@ public static class TraderAgentHostBuilderExtensions
         builder.Services.AddOptions<TraderAgentOptions>()
             .BindConfiguration(TraderAgentOptions.Section)
             .ValidateDataAnnotations()
-            .Validate(options => !options.Enabled || !string.IsNullOrWhiteSpace(options.FoundryResource), "An enabled trader agent needs TraderAgent:FoundryResource.")
+            .Validate(options => !options.Enabled || options.SimulatesTheModel != !string.IsNullOrWhiteSpace(options.FoundryResource), "An enabled trader agent needs either TraderAgent:FoundryResource or TraderAgent:SimulatesTheModel, never both.")
             .ValidateOnStart();
         builder.AddKeyedRedisClient(DeskState);
 
@@ -44,7 +44,9 @@ public static class TraderAgentHostBuilderExtensions
         builder.Services.AddSingleton<IDeskControls, DeskControls>();
         builder.Services.AddSingleton<ProposeAction>();
         builder.Services.AddSingleton<DecideProposal>();
-        builder.Services.AddSingleton<IChatClient>(services => FoundryClaude.ChatClientFor(services.GetRequiredService<TraderAgentOptions>(), FoundryClaude.LongAnswersHttpClient()));
+        builder.Services.AddSingleton<IChatClient>(services => services.GetRequiredService<TraderAgentOptions>() is { SimulatesTheModel: false } options
+            ? FoundryClaude.ChatClientFor(options, FoundryClaude.LongAnswersHttpClient())
+            : new SimulatedModel());
         builder.Services.AddSingleton<IDeskAssistant>(services => new ClaudeDeskAssistant(
             services.GetRequiredService<IChatClient>(),
             DeskReadingFunctions.Over(services.GetRequiredService<DeskReadings>(), services.GetRequiredService<MarketNewsReadings>()),

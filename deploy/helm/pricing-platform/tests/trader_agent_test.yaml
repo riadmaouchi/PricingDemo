@@ -162,6 +162,32 @@ tests:
       traderAgent.foundryResource: ""
     asserts:
       - failedTemplate: { errorPattern: traderAgent.foundryResource names the Microsoft Foundry resource }
+  - it: simulates its model without any Foundry resource nor key
+    template: templates/deployments.yaml
+    set:
+      traderAgent.simulatesTheModel: true
+      traderAgent.foundryResource: ""
+      traderAgent.secretStore: ""
+    documentSelector: { path: metadata.name, value: trader-agent-api }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TraderAgent__SimulatesTheModel, value: "true" }
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TraderAgent__FoundryResource }
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TraderAgent__FoundryApiKey }
+          any: true
+  - it: reads no key of Foundry over a simulated model
+    template: templates/trader-agent-credentials.yaml
+    set:
+      traderAgent.simulatesTheModel: true
+      traderAgent.secretStore: ""
+    asserts:
+      - hasDocuments: { count: 0 }
   - it: refuses to start without any way to sign in
     template: templates/trader-agent-credentials.yaml
     set:
@@ -195,6 +221,7 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content: { name: services__market-news-api__http__0, value: "http://market-news-api:8080" }
+          count: 1
         template: templates/deployments.yaml
         documentSelector: { path: metadata.name, value: trader-agent-api }
       - contains: *reached

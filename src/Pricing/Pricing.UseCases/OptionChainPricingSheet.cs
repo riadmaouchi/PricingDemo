@@ -275,6 +275,38 @@ public sealed class OptionChainPricingSheet
             LatestFuturesCarry?.Venues ?? 0);
     }
 
+    public ChainOpportunities OpportunitiesAt(DateTimeOffset now, double edgeThresholdInTicks, IReadOnlyList<string> venueNames)
+    {
+        if (LatestTheoreticalValues is not { } values || now - values.Spot.QuotedAt > spotStalenessThreshold || Chain.HasExpiredAt(now))
+        {
+            return ChainOpportunities.None;
+        }
+
+        var edges = new List<EdgeOpportunity>();
+        var crossedMarkets = new List<CrossedOpportunity>();
+        for (var index = 0; index < Chain.Count; index++)
+        {
+            var (optionId, strike, right) = (Chain.OptionIds[index], Chain.Strikes[index], Chain.Rights[index]);
+            if (CrossedMarket.Of(marketQuotes[index], values.Spot.Price, TakerFeeOf) is { NetInDollars: > 0 } crossed)
+            {
+                crossedMarkets.Add(new CrossedOpportunity(optionId, strike, right, crossed));
+            }
+
+            if (OptionChain.IsOutOfTheMoney(right, strike, LatestForward)
+                && OptionEdge.BestOf(marketQuotes[index], deskFairValues[index], tickSizes[index]) is { } edge
+                && edge.ReachesThreshold(edgeThresholdInTicks))
+            {
+                edges.Add(new EdgeOpportunity(optionId, strike, right, deskFairValues[index], edge));
+            }
+        }
+
+        return new ChainOpportunities(
+            [.. edges.OrderByDescending(opportunity => opportunity.Edge.InTicks).Take(ChainOpportunities.MostOfEachKind)],
+            [.. crossedMarkets.OrderByDescending(opportunity => opportunity.Market.NetInDollars).Take(ChainOpportunities.MostOfEachKind)]);
+
+        VenueTakerFee TakerFeeOf(int venue) => VenueTakerFee.Of(venueNames.ElementAtOrDefault(venue));
+    }
+
     public double? ValueWithVolatilityShift(Guid optionId, double shiftInVolatilityPoints)
     {
         var index = Chain.IndexOf(optionId);

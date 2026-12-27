@@ -513,7 +513,16 @@ releases:
           requireSignedImages: {{ .Values.kyverno }}
         observability:
           enabled: {{ $components | get "monitoring" true }}
-      {{- if $components | get "traderAgent" false }}
+      {{- if .Values | get "simulatedAssistant" false }}
+      - services:
+          traderAgentApi:
+            enabled: true
+        traderAgent:
+          simulatesTheModel: true
+          actions:
+            PullPrice: { autonomy: Propose }
+            ChangeDeskMarks: { autonomy: Propose }
+      {{- else if $components | get "traderAgent" false }}
       - services:
           traderAgentApi:
             enabled: true

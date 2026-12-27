@@ -35,6 +35,7 @@ describe("backups of the platform installed in CI", () => {
   it("restores beside the platform, into an archive of its own", () => {
     const command = restoredDatabasesRendered("registry:5000/pricing", "local");
 
+    assert.match(command, /^helm dependency build .* && helm template /);
     assert.ok(command.includes("--namespace pricing-restored") && command.includes("postgres.recovery.fromBackup=true") && command.includes("postgres.backup.archiveSuffix=-restored"));
   });
 });

@@ -95,13 +95,14 @@ export function restoredDatabasesRendered(imageRegistry: string, imageTag: strin
     "postgres.recovery.fromBackup=true",
   ];
   const templates = ["cluster-generated-secrets", "database-backups", "postgres"];
-  return [
+  const render = [
     `helm template pricing-platform ./helm/pricing-platform --namespace ${restoredNamespace}`,
     "--values environments/lightweight-platform-values.yaml",
     ...values.map((value) => `--set ${value}`),
     ...templates.map((template) => `--show-only templates/${template}.yaml`),
     `> ${restoredDatabasesManifest}`,
   ].join(" ");
+  return `helm dependency build ./helm/pricing-platform && ${render}`;
 }
 
 export function restoreWithDatabaseReport(restore: string): string {

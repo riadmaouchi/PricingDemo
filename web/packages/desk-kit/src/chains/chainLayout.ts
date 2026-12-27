@@ -225,7 +225,7 @@ export const gatewayChainLayoutStore: ChainLayoutStore = {
   save: (layout) => replaceOnGateway(chainLayoutPath, layout),
 };
 
-function readStoredChainLayout(): ChainLayout {
+export function readStoredChainLayout(): ChainLayout {
   try {
     return readChainLayout(window.localStorage.getItem(chainLayoutStorageKey));
   } catch {

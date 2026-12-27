@@ -88,6 +88,7 @@ tests:
             isWALArchiver: true
             parameters:
               barmanObjectName: pricing-platform-positions-db-backups
+              serverName: pricing-platform-positions-db
       - isNotNull:
           path: spec.bootstrap.initdb
 
@@ -96,6 +97,7 @@ tests:
     set:
       postgres.backup.enabled: true
       postgres.backup.destinationPath: s3://pricing-database-backups/production
+      postgres.backup.archiveSuffix: -restored
       postgres.recovery.fromBackup: true
     documentSelector:
       path: metadata.name
@@ -109,3 +111,35 @@ tests:
       - equal:
           path: spec.externalClusters[0].plugin.parameters.serverName
           value: pricing-platform-positions-db
+      - equal:
+          path: spec.plugins[0].parameters.serverName
+          value: pricing-platform-positions-db-restored
+
+  - it: restores a database that was itself restored from the archive it wrote since
+    template: templates/postgres.yaml
+    set:
+      postgres.backup.enabled: true
+      postgres.backup.destinationPath: s3://pricing-database-backups/production
+      postgres.backup.archiveSuffix: -third
+      postgres.recovery.fromBackup: true
+      postgres.recovery.fromArchiveSuffix: -second
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-positions-db
+    asserts:
+      - equal:
+          path: spec.externalClusters[0].plugin.parameters.serverName
+          value: pricing-platform-positions-db-second
+      - equal:
+          path: spec.plugins[0].parameters.serverName
+          value: pricing-platform-positions-db-third
+
+  - it: refuses to restore a database that would archive over the backups it comes from
+    template: templates/postgres.yaml
+    set:
+      postgres.backup.enabled: true
+      postgres.backup.destinationPath: s3://pricing-database-backups/production
+      postgres.recovery.fromBackup: true
+    asserts:
+      - failedTemplate:
+          errorPattern: a restored database never archives over the backups it comes from

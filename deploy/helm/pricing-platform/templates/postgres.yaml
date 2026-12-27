@@ -3,6 +3,12 @@
 {{- $owner := $database | replace "-" "_" }}
 {{- $runtimeRole := printf "%s_runtime" $owner }}
 {{- $timescale := eq $database "market-history" }}
+{{- $clusterName := printf "%s-%s-db" $.Release.Name $database }}
+{{- $archiveName := printf "%s%s" $clusterName $.Values.postgres.backup.archiveSuffix }}
+{{- $restoredArchive := printf "%s%s" $clusterName $.Values.postgres.recovery.fromArchiveSuffix }}
+{{- if and $.Values.postgres.recovery.fromBackup $.Values.postgres.backup.enabled (eq $archiveName $restoredArchive) }}
+{{- fail "postgres.backup.archiveSuffix must change when databases are restored: a restored database never archives over the backups it comes from (for example -restored-2027-01-15)" }}
+{{- end }}
 {{- if $timescale }}
 ---
 apiVersion: postgresql.cnpg.io/v1
@@ -75,6 +81,7 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: {{ $.Release.Name }}-{{ $database }}-db-backups
+        serverName: {{ $archiveName }}
   {{- end }}
   {{- if $.Values.postgres.recovery.fromBackup }}
   bootstrap:
@@ -88,7 +95,7 @@ spec:
         name: barman-cloud.cloudnative-pg.io
         parameters:
           barmanObjectName: {{ $.Release.Name }}-{{ $database }}-db-backups
-          serverName: {{ $.Values.postgres.recovery.sourceServerName | default (printf "%s-%s-db" $.Release.Name $database) }}
+          serverName: {{ $restoredArchive }}
   {{- else }}
   bootstrap:
     initdb:

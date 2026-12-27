@@ -34,42 +34,42 @@ public sealed class TraderAgentOptions
     [Range(1, 40)]
     public int MostModelCallsPerQuestion { get; set; } = 12;
 
-    [Range(typeof(TimeSpan), "00:00:10", "00:15:00")]
+    [DurationRange("00:00:10", "00:15:00")]
     public TimeSpan LongestAnswer { get; set; } = TimeSpan.FromMinutes(3);
 
-    [Range(typeof(TimeSpan), "1.00:00:00", "30.00:00:00")]
+    [DurationRange("1.00:00:00", "30.00:00:00")]
     public TimeSpan ConversationRetention { get; set; } = TimeSpan.FromDays(30);
 
     public Dictionary<DeskAction, ActionSettingOptions> Actions { get; } = [];
 
-    [Range(typeof(TimeSpan), "00:00:05", "00:05:00")]
+    [DurationRange("00:00:05", "00:05:00")]
     public TimeSpan ApprovalTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
     [Range(1, 60)]
     public int MostActionsPerMinute { get; set; } = 10;
 
-    [Range(typeof(TimeSpan), "00:00:00", "00:10:00")]
+    [DurationRange("00:00:00", "00:10:00")]
     public TimeSpan PauseBetweenActionsOnARequest { get; set; } = TimeSpan.FromSeconds(10);
 
     public bool WatchesTheDesk { get; set; }
 
-    [Range(typeof(TimeSpan), "00:00:05", "00:05:00")]
+    [DurationRange("00:00:05", "00:05:00")]
     public TimeSpan LookInterval { get; set; } = TimeSpan.FromSeconds(15);
 
     public string[] WatchedUnderlyings { get; set; } = [];
 
     public IReadOnlyList<string> EffectiveWatchedUnderlyings => WatchedUnderlyings.Length > 0 ? WatchedUnderlyings : ["BTC", "ETH"];
 
-    [Range(typeof(decimal), "0.1", "1", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
+    [Range(0.1, 1.0)]
     public decimal WatchedShareOfALimit { get; set; } = 0.8m;
 
-    [Range(typeof(TimeSpan), "00:05:00", "12:00:00")]
+    [DurationRange("00:05:00", "12:00:00")]
     public TimeSpan NoticeBeforeMarksEnd { get; set; } = TimeSpan.FromMinutes(30);
 
     [Range(1, 240)]
     public int MostEventAnswersPerHour { get; set; } = 20;
 
-    [Range(typeof(TimeSpan), "00:01:00", "12:00:00")]
+    [DurationRange("00:01:00", "12:00:00")]
     public TimeSpan PauseBetweenEventsOnASubject { get; set; } = TimeSpan.FromMinutes(15);
 
     public AgentActionRules ToActionRules() =>

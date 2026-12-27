@@ -3,13 +3,18 @@ using Orleans.TestingHost;
 using Pricing.Contracts;
 using Pricing.Entities;
 using Quoting.Contracts;
+using Quoting.Entities;
 using Quoting.Grains;
 
 namespace Pricing.Grains.Tests;
 
 [Collection(PricingClusterCollection.Name)]
-public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
+public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyncLifetime
 {
+    public async ValueTask InitializeAsync() => await fixture.FlattenTheDeskAsync();
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
     private static readonly TimeSpan UpdateTimeout = TimeSpan.FromSeconds(15);
 
     private async Task<(IQuoteStreamGrain Stream, StreamRequest Request)> OpenOnQuotedChainAsync(string underlyingSymbol, decimal quantity = 10m)
@@ -626,6 +631,64 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_trade_taking_the_worst_stress_loss_of_the_desk_beyond_its_limit_is_refused()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var limits = await desk.DescribeDeskAsync();
+        limits.MaximumStressLoss.ShouldBe(5_000_000m);
+        var losingInEveryMove = new double[StressGrid.Default.Moves.Count];
+        Array.Fill(losingInEveryMove, -1d);
+        var units = limits.MaximumStressLoss - 10m - limits.WorstStressLoss;
+        var heldElsewhere = new[] { new DeskChainGreeks("RFSSTRESSHELD", DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(90)), 0m, 0m, [new DeskHeldUnits(Guid.NewGuid(), units, losingInEveryMove)]) };
+        (await desk.ReserveExposureAsync(heldElsewhere)).ShouldBeNull();
+        try
+        {
+            var (stream, _) = await OpenOnQuotedChainAsync("RFSSTRESS");
+            var quoted = await NextViewAsync(stream, view => view is { Bid: not null, Ask: not null });
+
+            var refused = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+            (refused.IsAccepted, refused.Rejection, refused.TradeId).ShouldBe((false, "StressLossTooLarge", null));
+            PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
+        }
+        finally
+        {
+            await desk.ReleaseExposureAsync(heldElsewhere);
+        }
+
+        (await desk.DescribeDeskAsync()).WorstStressLoss.ShouldBeLessThan(limits.MaximumStressLoss - 10m);
+    }
+
+    [Theory]
+    [InlineData(1.1, null)]
+    [InlineData(0.93, "StressLossTooLarge")]
+    public async Task A_trade_is_measured_by_the_engine_against_the_loss_left_to_the_desk(double shareOfTheLossLeft, string? rejection)
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var (stream, request) = await OpenOnQuotedChainAsync(rejection is null ? "RFSSTRESSROOM" : "RFSSTRESSSHORT");
+        var quoted = await NextViewAsync(stream, view => view is { Bid: not null, Ask: not null });
+        var chain = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For(request.UnderlyingSymbol, request.ExpiryDate));
+        var revalued = (await chain.ValueUnderStressAsync([request.OptionId], QuoteStreamMapping.StressMoves)).ShouldHaveSingleItem();
+        var lossOfTheTrade = request.Quantity * (decimal)(revalued.ValuesAfterEachMove.Max() - revalued.TheoreticalValue);
+        var limits = await desk.DescribeDeskAsync();
+        var losingInEveryMove = new double[StressGrid.Default.Moves.Count];
+        Array.Fill(losingInEveryMove, -1d);
+        var units = limits.MaximumStressLoss - limits.WorstStressLoss - (lossOfTheTrade * (decimal)shareOfTheLossLeft);
+        DeskChainGreeks[] heldElsewhere = [new("RFSSTRESSLEFT", request.ExpiryDate, 0m, 0m, [new DeskHeldUnits(Guid.NewGuid(), units, losingInEveryMove)])];
+        (await desk.ReserveExposureAsync(heldElsewhere)).ShouldBeNull();
+        try
+        {
+            var answer = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
+
+            (answer.IsAccepted, answer.Rejection).ShouldBe((rejection is null, rejection));
+        }
+        finally
+        {
+            await desk.ReleaseExposureAsync(heldElsewhere);
+        }
+    }
+
+    [Fact]
     public async Task A_trader_hedges_the_desk_delta_on_the_simulated_venue_at_the_composite_spot()
     {
         var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
@@ -684,7 +747,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture)
 
     [Theory]
     [InlineData(10)]
-    [InlineData((int)Quoting.Entities.QuoteStream.MaximumVolatilityShift)]
+    [InlineData((int)QuoteStream.MaximumVolatilityShift)]
     public async Task A_shifted_request_is_quoted_at_the_value_the_engine_computes_at_the_shifted_volatility(int points)
     {
         var underlyingSymbol = $"RFSEXACTSHIFT{points}";

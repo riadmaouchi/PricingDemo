@@ -30,6 +30,7 @@ public sealed partial class QuoteBlotterGrain(
     private QuotingDesk desk = new();
     private DeskExposure exposure = new();
     private DeskBook book = new(expirySchedule.ExpiresAt);
+    private readonly UnitShocks shocks = new();
     private long sequence;
     private TaskCompletionSource changed = NewSignal();
     private TraderPresence presence = new(DateTimeOffset.MinValue);
@@ -49,6 +50,7 @@ public sealed partial class QuoteBlotterGrain(
         }
 
         this.RegisterGrainTimer(RefreshOverdueRequestsAsync, overdueCheck, overdueCheck);
+        this.RegisterGrainTimer(LearnShocksOfTheDeskAsync, options.Value.StressMeasureInterval, options.Value.StressMeasureInterval);
         presence = new TraderPresence(timeProvider.GetUtcNow());
         if (options.Value.AbsenceWatch.IsOn)
         {
@@ -298,9 +300,11 @@ public sealed partial class QuoteBlotterGrain(
         var limits = options.Value.GreekLimits;
         var watch = options.Value.AbsenceWatch;
         var absenceHaltAt = watch.Warns(presence.LastPresence, timeProvider.GetUtcNow()) ? watch.HaltAt(presence.LastPresence) : null;
-        return Task.FromResult(desk.Halt is { } halt
+        var worstLoss = StressLossLimit.WorstLossOf(ProfitAndLossUnderStress(HeldChains()));
+        var status = desk.Halt is { } halt
             ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, null, record.State.Hedges)
-            : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, absenceHaltAt, record.State.Hedges));
+            : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, absenceHaltAt, record.State.Hedges);
+        return Task.FromResult(status with { WorstStressLoss = worstLoss, MaximumStressLoss = options.Value.MaximumStressLoss });
     }
 
     public async Task FollowHedgeOrderAsync(Guid orderId)
@@ -444,7 +448,10 @@ public sealed partial class QuoteBlotterGrain(
     {
         var greeks = trade.Select(QuoteStreamMapping.ToEntity).ToArray();
         exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
-        if (exposure.RefusalOf(greeks, options.Value.GreekLimits) is { } refusal)
+        LearnShocksOf(trade);
+        var refused = exposure.RefusalOf(greeks, options.Value.GreekLimits)
+            ?? options.Value.StressLossLimit.RefusalOf(ProfitAndLossUnderStress(HeldChains()), ProfitAndLossUnderStress(trade));
+        if (refused is { } refusal)
         {
             LogExposureRefused(refusal.ToString());
             return refusal.ToString();
@@ -482,8 +489,54 @@ public sealed partial class QuoteBlotterGrain(
     public Task<decimal> AcceptableExposureShareAsync(IReadOnlyList<DeskChainGreeks> trade)
     {
         exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
-        return Task.FromResult(exposure.AcceptableShareOf([.. trade.Select(QuoteStreamMapping.ToEntity)], options.Value.GreekLimits));
+        LearnShocksOf(trade);
+        return Task.FromResult(Math.Min(
+            exposure.AcceptableShareOf([.. trade.Select(QuoteStreamMapping.ToEntity)], options.Value.GreekLimits),
+            options.Value.StressLossLimit.AcceptableShareOf(ProfitAndLossUnderStress(HeldChains()), ProfitAndLossUnderStress(trade))));
     }
+
+    private IReadOnlyList<decimal> ProfitAndLossUnderStress(IEnumerable<DeskChainGreeks> chains) =>
+        DeskStress.Of(StressGrid.Default, [.. chains.Select(QuoteStreamMapping.ToStressedChain)], shocks.ChangesOf).DeskProfitAndLoss;
+
+    private void LearnShocksOf(IEnumerable<DeskChainGreeks> trade)
+    {
+        foreach (var chain in trade)
+        {
+            foreach (var unit in chain.HeldUnits ?? [])
+            {
+                if (unit.ChangesAfterEachMove is { } changes)
+                {
+                    shocks.Learn(chain.UnderlyingSymbol, unit.InstrumentId, changes);
+                }
+            }
+        }
+    }
+
+    private async Task LearnShocksOfTheDeskAsync(CancellationToken cancellationToken)
+    {
+        exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
+        book.ForgetExpiredChains(timeProvider.GetUtcNow());
+        try
+        {
+            if (HeldChains().Any())
+            {
+                var measured = await GrainFactory.GetGrain<IDeskStressGrain>(IDeskStressGrain.Desk).MeasureAsync();
+                foreach (var shock in measured.Shocks ?? [])
+                {
+                    shocks.Learn(shock.UnderlyingSymbol, shock.InstrumentId, shock.ChangesAfterEachMove);
+                }
+            }
+
+            shocks.KeepOnly(HeldChains().SelectMany(chain => (chain.HeldUnits ?? []).Select(unit => (chain.UnderlyingSymbol, unit.InstrumentId))));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogStressNotMeasured(exception);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The stress of the desk could not be measured; its worst loss is read from the last measure")]
+    private partial void LogStressNotMeasured(Exception exception);
 
     public async Task ReleaseExposureAsync(IReadOnlyList<DeskChainGreeks> trade)
     {

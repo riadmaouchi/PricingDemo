@@ -163,6 +163,39 @@ public sealed partial class QuoteStreamGrain(
     public Task<AcceptanceOutcome> AcceptPartAsync(long quoteVersion, string side, decimal? seenPrice, decimal quantity) =>
         AcceptQuantityAsync(quoteVersion, side, seenPrice, quantity);
 
+    private async Task<IReadOnlyDictionary<Guid, double[]>> ChangesPerUnitAsync(QuoteStream current, ClientSide side)
+    {
+        var changesPerUnit = new Dictionary<Guid, double[]>();
+        foreach (var chain in current.DeskHoldingsOf(side, current.Quantity))
+        {
+            Guid[] optionIds = [.. chain.Units.Where(unit => !unit.IsTheUnderlying).Select(unit => unit.InstrumentId)];
+            if (optionIds.Length == 0)
+            {
+                continue;
+            }
+
+            try
+            {
+                var values = await GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For(chain.UnderlyingSymbol, chain.ExpiryDate))
+                    .ValueUnderStressAsync(optionIds, QuoteStreamMapping.StressMoves)
+                    .WaitAsync(options.Value.TradeStressTimeout, timeProvider, CancellationToken.None);
+                foreach (var option in values)
+                {
+                    changesPerUnit[option.OptionId] = [.. option.ValuesAfterEachMove.Select(value => value - option.TheoreticalValue)];
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                LogTradeNotRevalued(exception, current.RequestId, chain.UnderlyingSymbol, chain.ExpiryDate);
+            }
+        }
+
+        return changesPerUnit;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Request {RequestId}: the options on {Underlying} {Expiry} could not be revalued under stress; their loss is estimated from their greeks")]
+    private partial void LogTradeNotRevalued(Exception exception, Guid requestId, string underlying, DateOnly expiry);
+
     private async Task<AcceptanceOutcome> AcceptQuantityAsync(long quoteVersion, string side, decimal? seenPrice, decimal? quantity)
     {
         var current = OpenStream();
@@ -183,7 +216,8 @@ public sealed partial class QuoteStreamGrain(
         }
 
         var blotter = GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
-        var wholeRequest = current.DeskGreeksOf(clientSide).Select(QuoteStreamMapping.ToContract).ToArray();
+        var changesPerUnit = await ChangesPerUnitAsync(current, clientSide);
+        var wholeRequest = QuoteStreamMapping.DeskTradeOf(current, clientSide, current.Quantity, changesPerUnit);
         if (current.CurrentQuote?.PriceFor(clientSide) is { } price && options.Value.RiskLimits.RefusalOfTrade(current.ExposureAt(price, traded)) is { } refusal)
         {
             var share = Math.Min(options.Value.RiskLimits.AcceptableShareOf(current.ExposureAt(price)), await blotter.AcceptableExposureShareAsync(wholeRequest));
@@ -195,7 +229,7 @@ public sealed partial class QuoteStreamGrain(
             return new AcceptanceOutcome(false, DeskHalted, null, null);
         }
 
-        var deskGreeks = QuoteStreamMapping.DeskTradeOf(current, clientSide, traded);
+        var deskGreeks = QuoteStreamMapping.DeskTradeOf(current, clientSide, traded, changesPerUnit);
         if (await blotter.ReserveExposureAsync(deskGreeks) is { } exposureRefusal)
         {
             return new AcceptanceOutcome(false, exposureRefusal, null, null, current.PartOf(await blotter.AcceptableExposureShareAsync(wholeRequest)));

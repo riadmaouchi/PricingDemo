@@ -64,6 +64,12 @@ public sealed class DeskStressGrainTests(PricingClusterFixture fixture)
             ProfitAndLossAt(desk, measured, 0, 25).ShouldBeInRange(-20_000m, -10_000m);
             ProfitAndLossAt(desk, measured, 0, -10).ShouldBeGreaterThan(0m);
             desk.DeskProfitAndLoss.Length.ShouldBe(desk.SpotMovesInPercent.Length * desk.VolatilityMovesInPoints.Length);
+
+            var shocks = desk.Shocks.ShouldNotBeNull().Where(shock => shock.UnderlyingSymbol == underlyingSymbol).ToDictionary(shock => shock.InstrumentId, shock => shock.ChangesAfterEachMove);
+            shocks.Keys.ShouldBe([call.OptionId, HeldUnits.Underlying], ignoreOrder: true);
+            var fallOfThirtyPercent = (Array.IndexOf(desk.VolatilityMovesInPoints, 0) * desk.SpotMovesInPercent.Length) + Array.IndexOf(desk.SpotMovesInPercent, -30);
+            shocks[HeldUnits.Underlying][fallOfThirtyPercent].ShouldBe(-18_000, 1e-6);
+            crash.ShouldBe((-10m * (decimal)shocks[call.OptionId][fallOfThirtyPercent]) - 90_000m, 0.01m);
         }
         finally
         {

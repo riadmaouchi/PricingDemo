@@ -18,6 +18,8 @@ function deskOf(overrides: Partial<DeskQuotingMessage>): DeskQuotingMessage {
     NetVegaPerVolatilityPoint: "0",
     MaximumNetDollarDeltaPerUnderlying: "5000000",
     MaximumNetVegaPerVolatilityPoint: "250000",
+    WorstStressLoss: "0",
+    MaximumStressLoss: "5000000",
     AbsenceHaltAtUnixMilliseconds: null,
     Hedges: null,
     ...overrides,
@@ -63,18 +65,23 @@ function renderStrip(desk: DeskQuotingMessage, spots: VenueHealthMessage[] = [])
 }
 
 describe("RiskStrip", () => {
-  it("shows each underlying delta and the net vega against their limits, the closest first", async () => {
+  it("shows each underlying delta, the net vega and the worst stress loss against their limits", async () => {
     renderStrip(
       deskOf({
         Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "-4500000", VegaPerVolatilityPoint: "-200" }],
         NetVegaPerVolatilityPoint: "-1000",
+        WorstStressLoss: "5500000",
       }),
     );
 
     const strip = await screen.findByRole("region", { name: i18next.t("riskStrip.title") });
     const limits = within(strip).getAllByRole("listitem");
-    expect(limits.map((limit) => limit.dataset.level)).toEqual(["close", "comfortable"]);
-    expect(limits[0]).toHaveTextContent(/BTC/);
+    expect(limits.map((limit) => limit.dataset.level)).toEqual(["close", "comfortable", "beyond"]);
+    expect(limits.map((limit) => limit.querySelector(".risk-strip-name")?.textContent)).toEqual([
+      i18next.t("riskStrip.delta", { underlying: "BTC" }),
+      i18next.t("riskStrip.netVega"),
+      i18next.t("riskStrip.stressLoss"),
+    ]);
     expect(limits[0]).toHaveTextContent(/90/);
     expect(within(strip).getByRole("status")).toHaveTextContent(i18next.t("riskStrip.quoting"));
     expect(within(limits[0] as HTMLElement).getByRole("meter")).toHaveAttribute("value", "0.9");

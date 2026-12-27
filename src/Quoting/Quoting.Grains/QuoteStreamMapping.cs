@@ -44,8 +44,15 @@ public static class QuoteStreamMapping
     public static DeskChainGreeks ToContract(ChainGreeks greeks, IReadOnlyList<HeldUnits>? heldUnits) =>
         ToContract(greeks) with { HeldUnits = heldUnits is null ? null : [.. heldUnits.Select(unit => new DeskHeldUnits(unit.InstrumentId, unit.Units))] };
 
-    public static DeskChainGreeks[] DeskTradeOf(QuoteStream stream, ClientSide side, decimal quantity) =>
-        [.. stream.DeskGreeksOf(side, quantity).Zip(stream.DeskHoldingsOf(side, quantity), (greeks, holdings) => ToContract(greeks, holdings.Units))];
+    public static DeskChainGreeks[] DeskTradeOf(QuoteStream stream, ClientSide side, decimal quantity, IReadOnlyDictionary<Guid, double[]>? changesPerUnit = null) =>
+        [.. stream.DeskGreeksOf(side, quantity).Zip(stream.DeskHoldingsOf(side, quantity), (greeks, holdings) => WithChanges(ToContract(greeks, holdings.Units), changesPerUnit))];
+
+    private static DeskChainGreeks WithChanges(DeskChainGreeks chain, IReadOnlyDictionary<Guid, double[]>? changesPerUnit) =>
+        chain with { HeldUnits = [.. (chain.HeldUnits ?? []).Select(unit => unit with { ChangesAfterEachMove = changesPerUnit?.GetValueOrDefault(unit.InstrumentId) })] };
+
+    public static readonly MarketMoveLine[] StressMoves = [.. StressGrid.Default.Moves.Select(move => new MarketMoveLine(move.SpotMoveInPercent, move.VolatilityMoveInPoints))];
+
+    public static StressedChain ToStressedChain(DeskChainGreeks chain) => new(ToEntity(chain), ToHeldUnits(chain));
 
     public static AutoPricingRule ToEntity(AutoPricingRuleLine line) =>
         new(string.IsNullOrWhiteSpace(line.UnderlyingSymbol) ? null : line.UnderlyingSymbol.Trim(), line.MinimumQuantity, line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta, string.IsNullOrWhiteSpace(line.ClientTier) ? null : line.ClientTier.Trim(), line.MaximumInventorySkewInTicks, line.MaximumVegaSkewInTicks, line.EventWideningInTicks);

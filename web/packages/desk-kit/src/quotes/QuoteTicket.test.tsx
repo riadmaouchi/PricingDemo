@@ -78,6 +78,8 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
       NetVegaPerVolatilityPoint: "0",
       MaximumNetDollarDeltaPerUnderlying: "5000000",
       MaximumNetVegaPerVolatilityPoint: "250000",
+      WorstStressLoss: "0",
+      MaximumStressLoss: "5000000",
       AbsenceHaltAtUnixMilliseconds: null,
       Hedges: null,
     })),

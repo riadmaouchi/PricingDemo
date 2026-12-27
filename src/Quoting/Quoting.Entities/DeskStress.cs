@@ -12,6 +12,8 @@ public sealed record StressGrid(IReadOnlyList<double> SpotMovesInPercent, IReadO
 
 public sealed record OptionUnderStress(double Value, IReadOnlyList<double> ValuesAfterEachMove);
 
+public delegate IReadOnlyList<double>? ChangesPerUnit(string underlyingSymbol, HeldUnits held);
+
 public sealed record StressedChain(ChainGreeks Greeks, IReadOnlyList<HeldUnits>? Units);
 
 public sealed record StressedUnderlying(string UnderlyingSymbol, IReadOnlyList<decimal> ProfitAndLoss, IReadOnlyList<DateOnly> EstimatedExpiries);
@@ -42,13 +44,19 @@ public sealed record DeskStress(StressGrid Grid, IReadOnlyList<StressedUnderlyin
         IReadOnlyDictionary<string, double> spots)
     {
         var moves = grid.Moves;
+        return Of(grid, chains, (underlyingSymbol, held) => ChangesOf(held, underlyingSymbol, moves, options, spots));
+    }
+
+    public static DeskStress Of(StressGrid grid, IReadOnlyList<StressedChain> chains, ChangesPerUnit changesOf)
+    {
+        var moves = grid.Moves;
         return new DeskStress(
             grid,
             [
                 .. chains
                     .GroupBy(chain => chain.Greeks.UnderlyingSymbol, StringComparer.Ordinal)
                     .OrderBy(underlying => underlying.Key, StringComparer.Ordinal)
-                    .Select(underlying => UnderlyingOf(underlying.Key, [.. underlying.Select(chain => (chain, RevaluedOf(chain, moves, options, spots)))], moves)),
+                    .Select(underlying => UnderlyingOf(underlying.Key, [.. underlying.Select(chain => (chain, RevaluedOf(chain, moves, changesOf)))], moves)),
             ]);
     }
 
@@ -72,11 +80,7 @@ public sealed record DeskStress(StressGrid Grid, IReadOnlyList<StressedUnderlyin
     private static decimal EstimateOf(ChainGreeks greeks, MarketMove move) =>
         (greeks.DollarDelta * (decimal)move.SpotMoveInPercent / 100) + (greeks.VegaPerVolatilityPoint * (decimal)move.VolatilityMoveInPoints);
 
-    private static decimal[]? RevaluedOf(
-        StressedChain chain,
-        IReadOnlyList<MarketMove> moves,
-        IReadOnlyDictionary<Guid, OptionUnderStress> options,
-        IReadOnlyDictionary<string, double> spots)
+    private static decimal[]? RevaluedOf(StressedChain chain, IReadOnlyList<MarketMove> moves, ChangesPerUnit changesOf)
     {
         if (chain.Units is not { } units)
         {
@@ -86,7 +90,7 @@ public sealed record DeskStress(StressGrid Grid, IReadOnlyList<StressedUnderlyin
         var profitAndLoss = new decimal[moves.Count];
         foreach (var held in units)
         {
-            if (ChangesOf(held, chain.Greeks.UnderlyingSymbol, moves, options, spots) is not { } changes)
+            if (changesOf(chain.Greeks.UnderlyingSymbol, held) is not { } changes || changes.Count != moves.Count || !changes.All(double.IsFinite))
             {
                 return null;
             }
@@ -100,7 +104,7 @@ public sealed record DeskStress(StressGrid Grid, IReadOnlyList<StressedUnderlyin
         return profitAndLoss;
     }
 
-    private static double[]? ChangesOf(
+    public static IReadOnlyList<double>? ChangesOf(
         HeldUnits held,
         string underlyingSymbol,
         IReadOnlyList<MarketMove> moves,
@@ -117,6 +121,6 @@ public sealed record DeskStress(StressGrid Grid, IReadOnlyList<StressedUnderlyin
             changes = [.. option.ValuesAfterEachMove.Select(value => value - option.Value)];
         }
 
-        return changes is not null && changes.All(double.IsFinite) ? changes : null;
+        return changes;
     }
 }

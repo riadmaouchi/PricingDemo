@@ -106,10 +106,7 @@ export function RiskStrip({
     const warnings = risen.map((usage) => ({
       requestId: `limit-${limitKeyOf(usage)}`,
       text: t(usage.level === "beyond" ? "riskStrip.limitBeyond" : "riskStrip.limitClose", {
-        limit:
-          usage.underlyingSymbol === null
-            ? t("riskStrip.netVega")
-            : t("riskStrip.delta", { underlying: usage.underlyingSymbol }),
+        limit: t(`riskStrip.${usage.label}`, { underlying: usage.underlyingSymbol }),
       }),
     }));
     for (const warning of warnings) {
@@ -172,9 +169,7 @@ export function RiskStrip({
         {limitUsagesOf(desk).map((usage) => (
           <li key={usage.underlyingSymbol ?? usage.label} className="risk-strip-limit" data-level={usage.level}>
             <span className="risk-strip-name">
-              {usage.underlyingSymbol === null
-                ? t("riskStrip.netVega")
-                : t("riskStrip.delta", { underlying: usage.underlyingSymbol })}
+              {t(`riskStrip.${usage.label}`, { underlying: usage.underlyingSymbol })}
             </span>
             <meter
               className="risk-strip-meter"

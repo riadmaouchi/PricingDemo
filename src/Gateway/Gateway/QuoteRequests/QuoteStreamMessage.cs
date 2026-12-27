@@ -152,7 +152,9 @@ public sealed record DeskQuotingMessage(
     string MaximumNetDollarDeltaPerUnderlying,
     string MaximumNetVegaPerVolatilityPoint,
     long? AbsenceHaltAtUnixMilliseconds = null,
-    DeskHedgeMessage[]? Hedges = null)
+    DeskHedgeMessage[]? Hedges = null,
+    string WorstStressLoss = "0",
+    string MaximumStressLoss = "0")
 {
     public static DeskQuotingMessage Of(DeskQuotingStatus status) =>
         new(
@@ -165,7 +167,9 @@ public sealed record DeskQuotingMessage(
             Invariant(status.MaximumNetDollarDeltaPerUnderlying),
             Invariant(status.MaximumNetVegaPerVolatilityPoint),
             status.AbsenceHaltAt?.ToUnixTimeMilliseconds(),
-            [.. (status.Hedges ?? []).Select(DeskHedgeMessage.Of)]);
+            [.. (status.Hedges ?? []).Select(DeskHedgeMessage.Of)],
+            Invariant(status.WorstStressLoss),
+            Invariant(status.MaximumStressLoss));
 
     private static string Invariant(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
 }

@@ -505,6 +505,10 @@ releases:
             enabled: {{ $components | get "databaseBackups" false }}
             destinationPath: {{ .Values | get "databaseBackups.destinationPath" "" | quote }}
             endpointURL: {{ .Values | get "databaseBackups.endpointURL" "" | quote }}
+            archiveSuffix: {{ .Values | get "databaseBackups.archiveSuffix" "" | quote }}
+          recovery:
+            fromBackup: {{ .Values | get "databaseBackups.restore" false }}
+            fromArchiveSuffix: {{ .Values | get "databaseBackups.restoreFromArchiveSuffix" "" | quote }}
         gatewayApi:
           tls:
             selfSigned: {{ .Values.selfSignedTls }}

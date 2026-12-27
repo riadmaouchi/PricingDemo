@@ -237,6 +237,17 @@ Argo CD renders the same Helmfile through a config management plugin. The `Appli
 
 ---
 
+### Restore the databases from their backups
+
+Staging and production archive every change of every database, Keycloak included, and take a full copy each night (`components.databaseBackups`). To create the databases again from those backups:
+
+1. In the environment file, set `databaseBackups.restore: true` and a new `databaseBackups.archiveSuffix` (for example `-restored-2027-01-15`). The chart refuses a restore without a new suffix: a restored database never writes over the backups it comes from.
+2. Deploy on a cluster whose databases do not exist yet. The setting only applies to a database being created; it changes nothing in one that exists.
+3. When the databases were already restored once, also set `databaseBackups.restoreFromArchiveSuffix` to the suffix used that time.
+4. Keep `archiveSuffix` afterwards: it names the archive in use.
+
+The backups do not hold the secrets generated inside the cluster. On a new cluster, carry over the OIDC client secrets, otherwise the restored Keycloak expects the previous ones for the gateway. A change made less than a few minutes before the loss may not have been archived yet.
+
 ## First session
 
 1. Open the desk and sign in with `trader` / `trader`.

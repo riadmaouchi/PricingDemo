@@ -3,6 +3,7 @@ templates:
   - templates/deployments.yaml
   - templates/postgres.yaml
   - templates/keycloak.yaml
+  - templates/keycloak-database.yaml
   - templates/orleans.yaml
   - templates/feature-flags.yaml
   - templates/database-migrations.yaml
@@ -92,7 +93,6 @@ tests:
         limits: { memory: 192Mi }
       identity.databaseStorageSize: 1Gi
       identity.keycloakJavaOptions: "-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
-    template: templates/keycloak.yaml
     asserts:
       - equal:
           path: spec.storage.size
@@ -100,24 +100,28 @@ tests:
         documentSelector:
           path: kind
           value: Cluster
+        template: templates/keycloak-database.yaml
       - equal:
           path: spec.resources.limits.memory
           value: 192Mi
         documentSelector:
           path: kind
           value: Cluster
+        template: templates/keycloak-database.yaml
       - matchRegex:
           path: spec.template.spec.containers[0].env[?(@.name == "JAVA_OPTS_APPEND")].value
           pattern: -XX:MaxRAMPercentage=70 -XX:\+UseSerialGC$
         documentSelector:
           path: kind
           value: Deployment
+        template: templates/keycloak.yaml
       - matchRegex:
           path: spec.template.spec.containers[0].env[?(@.name == "JAVA_OPTS_APPEND")].value
           pattern: ^-Djgroups\.dns\.query=pricing-platform-keycloak-discovery
         documentSelector:
           path: kind
           value: Deployment
+        template: templates/keycloak.yaml
   - it: sizes the membership store, flagd and the jobs from the values
     set:
       orleansMembership.resources: { limits: { memory: 48Mi } }

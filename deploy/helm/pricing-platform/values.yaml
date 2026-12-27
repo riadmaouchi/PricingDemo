@@ -211,9 +211,10 @@ postgres:
     credentialsSecret: pricing-platform-database-backup-credentials
     retentionPolicy: 30d
     schedule: "0 0 2 * * *"
+    archiveSuffix: ""
   recovery:
     fromBackup: false
-    sourceServerName: ""
+    fromArchiveSuffix: ""
   connectionPooler:
     enabled: true
     instances: 2

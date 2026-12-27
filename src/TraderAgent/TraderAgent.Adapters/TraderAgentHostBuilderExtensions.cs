@@ -35,10 +35,14 @@ public static class TraderAgentHostBuilderExtensions
         builder.Services.AddHttpClient(MarketNewsReadings.Service, client => client.BaseAddress = new Uri("https+http://market-news-api"));
         builder.Services.AddSingleton<MarketNewsReadings>();
         builder.Services.AddSingleton<ITraderConversations>(services => new ValkeyTraderConversations(DeskStateOf(services), services.GetRequiredService<TraderAgentOptions>().ConversationRetention));
-        builder.Services.AddSingleton<ITokenLedger>(services => new ValkeyTokenLedger(DeskStateOf(services)));
+        builder.Services.AddSingleton(services => new ValkeyTokenLedger(DeskStateOf(services)));
+        builder.Services.AddSingleton<ITokenLedger>(services => services.GetRequiredService<ValkeyTokenLedger>());
+        builder.Services.AddSingleton<ITokenHistory>(services => services.GetRequiredService<ValkeyTokenLedger>());
         builder.Services.AddSingleton<IAnswersInProgress>(services => new ValkeyAnswersInProgress(DeskStateOf(services)));
+        builder.Services.AddSingleton(services => new ValkeyActionProposals(DeskStateOf(services), services.GetRequiredService<TraderAgentOptions>().ConversationRetention));
+        builder.Services.AddSingleton<IProposalHistory>(services => services.GetRequiredService<ValkeyActionProposals>());
         builder.Services.AddSingleton<IActionProposals>(services => new MeasuredActionProposals(
-            new ValkeyActionProposals(DeskStateOf(services), services.GetRequiredService<TraderAgentOptions>().ConversationRetention),
+            services.GetRequiredService<ValkeyActionProposals>(),
             services.GetRequiredService<TraderAgentMetrics>()));
         builder.Services.AddSingleton<IAgentSwitch>(services => new MeasuredAgentSwitch(new ValkeyAgentSwitch(DeskStateOf(services)), services.GetRequiredService<TraderAgentMetrics>()));
         builder.Services.AddSingleton<IAgentSettings>(services => new ValkeyAgentSettings(DeskStateOf(services)));
@@ -46,6 +50,7 @@ public static class TraderAgentHostBuilderExtensions
         builder.Services.AddSingleton<IDeskControls, DeskControls>();
         builder.Services.AddSingleton<ProposeAction>();
         builder.Services.AddSingleton<DecideProposal>();
+        builder.Services.AddSingleton<ReviewAssistant>();
         builder.Services.AddSingleton<IChatClient>(services => services.GetRequiredService<TraderAgentOptions>() is { SimulatesTheModel: false } options
             ? FoundryClaude.ChatClientFor(options, FoundryClaude.LongAnswersHttpClient())
             : new SimulatedModel());

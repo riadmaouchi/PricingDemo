@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using NSubstitute;
+using TraderAgent.Adapters.DeskState;
 using TraderAgent.Adapters.Model;
 using TraderAgent.Adapters.Readings;
 using TraderAgent.Entities;
@@ -53,6 +54,16 @@ public sealed class TraderAgentCompositionTests
 
         simulated.Services.GetRequiredService<IChatClient>().ShouldBeOfType<SimulatedModel>();
         Should.Throw<OptionsValidationException>(() => both.Services.GetRequiredService<TraderAgentOptions>()).Message.ShouldContain("never both");
+    }
+
+    [Fact]
+    public void The_review_of_the_assistant_reads_the_proposals_and_tokens_kept_while_it_answers()
+    {
+        using var host = HostWith();
+
+        host.Services.GetRequiredService<ReviewAssistant>().ShouldNotBeNull();
+        host.Services.GetRequiredService<ITokenHistory>().ShouldBeSameAs(host.Services.GetRequiredService<ITokenLedger>());
+        host.Services.GetRequiredService<IProposalHistory>().ShouldBeOfType<ValkeyActionProposals>();
     }
 
     [Fact]

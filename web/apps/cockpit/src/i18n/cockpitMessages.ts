@@ -77,6 +77,17 @@ const cockpitMessageTree = {
         HaltDesk: { fr: "Arrêter tout le desk", en: "Halt the whole desk" },
       },
     },
+    review: {
+      title: { fr: "Bilan des 7 derniers jours", en: "Review of the last 7 days" },
+      tokens: { fr: "{{tokens}} tokens consommés", en: "{{tokens}} tokens spent" },
+      nothingProposed: { fr: "L'assistant n'a rien proposé.", en: "The assistant proposed nothing." },
+      accepted: { fr: "{{accepted}} acceptées sur {{proposed}}", en: "{{accepted}} accepted of {{proposed}}" },
+      rejected: { fr: "{{number}} refusées", en: "{{number}} rejected" },
+      unanswered: { fr: "{{number}} sans réponse", en: "{{number}} unanswered" },
+      outOfDate: { fr: "{{number}} périmées", en: "{{number}} out of date" },
+      ranAlone: { fr: "{{number}} faites seules", en: "{{number}} done alone" },
+      unreadable: { fr: "Le bilan ne peut pas être lu.", en: "The review cannot be read." },
+    },
     watch: {
       label: { fr: "Me prévenir", en: "Tell me" },
       explained: {

@@ -1,6 +1,7 @@
 using NSubstitute;
 using StackExchange.Redis;
 using TraderAgent.Adapters.DeskState;
+using TraderAgent.Entities;
 
 namespace TraderAgent.Adapters.Tests;
 
@@ -31,7 +32,7 @@ public sealed class DeskStateOnValkeyTests
     }
 
     [Fact]
-    public async Task Tokens_are_added_in_one_step_per_trader_and_day_and_forgotten_after_two_days()
+    public async Task Tokens_are_added_in_one_step_per_trader_and_day_and_kept_for_the_longest_review()
     {
         var ledger = new ValkeyTokenLedger(valkey);
         database.ScriptEvaluateAsync(Arg.Any<string>(), Arg.Any<RedisKey[]?>(), Arg.Any<RedisValue[]?>(), Arg.Any<CommandFlags>()).Returns(RedisResult.Create(150));
@@ -43,9 +44,19 @@ public sealed class DeskStateOnValkeyTests
         ((string)script[0]!).ShouldContain("INCRBY");
         ((string)script[0]!).ShouldContain("EXPIRE");
         ((RedisKey[])script[1]!).ShouldBe([(RedisKey)"desk:agent:tokens:ada:2026-12-24"]);
-        ((RedisValue[])script[2]!).ShouldBe([50, 172_800]);
+        ((RedisValue[])script[2]!).ShouldBe([50, 2_678_400]);
         (await ledger.SpentAsync("ada", Day)).ShouldBe(150);
         (await ledger.SpentAsync("grace", Day)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task The_tokens_of_each_day_are_read_together_and_a_day_without_any_is_zero()
+    {
+        database.StringGetAsync(
+            Arg.Is<RedisKey[]>(keys => keys.SequenceEqual(new RedisKey[] { "desk:agent:tokens:ada:2026-12-23", "desk:agent:tokens:ada:2026-12-24" })),
+            Arg.Any<CommandFlags>()).Returns([RedisValue.Null, 150]);
+
+        (await new ValkeyTokenLedger(valkey).SpentOnAsync("ada", [Day.AddDays(-1), Day])).ShouldBe([new DayOfTokens(Day.AddDays(-1), 0), new DayOfTokens(Day, 150)]);
     }
 
     [Fact]

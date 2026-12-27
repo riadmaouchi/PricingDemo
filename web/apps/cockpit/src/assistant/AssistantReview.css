@@ -1,0 +1,28 @@
+.assistant-review {
+  margin-top: 0.5rem;
+  font-size: var(--type-xs);
+}
+
+.assistant-review summary {
+  cursor: pointer;
+}
+
+.assistant-review p {
+  margin: 0.5rem 0;
+}
+
+.assistant-review li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  justify-content: space-between;
+  margin: 0.25rem 0;
+}
+
+.assistant-review li span {
+  font-family: var(--font-numeric);
+}
+
+.assistant-review [role="alert"] {
+  color: var(--negative);
+}

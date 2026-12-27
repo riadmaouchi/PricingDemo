@@ -289,6 +289,77 @@
         ]
       }
     },
+    "/v1/assistant/actions/review": {
+      "get": {
+        "tags": [
+          "Actions of the desk assistant"
+        ],
+        "summary": "Tell what the signed-in trader did with the proposals of the assistant and the tokens it spent each day, over at most 30 days, today included.",
+        "operationId": "reviewAssistant",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 7
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantReviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "trader-agent.ask"
+            ]
+          }
+        ]
+      }
+    },
     "/v1/assistant/actions/switch": {
       "put": {
         "tags": [
@@ -520,6 +591,71 @@
   },
   "components": {
     "schemas": {
+      "ActionReviewResponse": {
+        "required": [
+          "action",
+          "proposed",
+          "accepted",
+          "rejected",
+          "unanswered",
+          "outOfDate",
+          "ranAlone"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "proposed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "accepted": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rejected": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "unanswered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "outOfDate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ranAlone": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "ActionSettingRequest": {
         "required": [
           "action",
@@ -660,6 +796,27 @@
           }
         }
       },
+      "AssistantReviewResponse": {
+        "required": [
+          "tokens",
+          "actions"
+        ],
+        "type": "object",
+        "properties": {
+          "tokens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayOfTokensResponse"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActionReviewResponse"
+            }
+          }
+        }
+      },
       "AssistantSettingsRequest": {
         "required": [
           "settings"
@@ -723,6 +880,27 @@
         "properties": {
           "isSwitchedOff": {
             "type": "boolean"
+          }
+        }
+      },
+      "DayOfTokensResponse": {
+        "required": [
+          "day",
+          "tokens"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "tokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },

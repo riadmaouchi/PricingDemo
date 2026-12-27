@@ -82,7 +82,7 @@ cd web
 npm ci --ignore-scripts --engine-strict
 npm run dev              # Vite, normally started by Aspire
 npm test                 # Vitest: unit, components, desk integration, axe, theme contrast, clock reads
-npm run test:browser     # Vitest in Chromium and WebKit: the chain grid, the shared hub worker, Trusted Types
+npm run test:browser     # Vitest in Chromium and WebKit: the chain grid, the referential, the settings of the assistant, the shared hub worker, Trusted Types
 npm run lint             # Biome, warnings are errors
 npm run knip             # unused files, exports and dependencies
 npm run build            # tsc then Vite

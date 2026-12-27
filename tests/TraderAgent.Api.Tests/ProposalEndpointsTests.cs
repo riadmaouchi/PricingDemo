@@ -58,6 +58,37 @@ public sealed class ProposalEndpointsTests
     }
 
     [Fact]
+    public async Task The_trader_reviews_a_week_of_proposals_and_tokens_unless_another_length_is_asked()
+    {
+        await using var api = new TraderAgentApiFactory(isOn: true);
+        var pulled = Held(api) with { Status = ProposalStatus.Done };
+        api.ProposalHistory.SinceAsync("ada", Arg.Any<DateTimeOffset>()).Returns([pulled]);
+        api.TokenHistory.SpentOnAsync("ada", Arg.Any<IReadOnlyList<DateOnly>>()).Returns(call => [.. call.Arg<IReadOnlyList<DateOnly>>().Select(day => new DayOfTokens(day, 1_200))]);
+        using var client = ClientOf(api);
+
+        var week = (await client.GetFromJsonAsync<AssistantReviewResponse>($"{Actions}/review", TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        var month = (await client.GetFromJsonAsync<AssistantReviewResponse>($"{Actions}/review?days=30", TestContext.Current.CancellationToken)).ShouldNotBeNull();
+
+        week.Actions.ShouldBe([new ActionReviewResponse("PullPrice", 1, 1, 0, 0, 0, 0)]);
+        (week.Tokens.Count, month.Tokens.Count).ShouldBe((7, 30));
+        week.Tokens.ShouldAllBe(day => day.Tokens == 1_200);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(31)]
+    public async Task A_review_beyond_what_is_kept_is_refused(int days)
+    {
+        await using var api = new TraderAgentApiFactory(isOn: true);
+        using var client = ClientOf(api);
+
+        using var response = await client.GetAsync($"{Actions}/review?days={days}", TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        await api.ProposalHistory.DidNotReceiveWithAnyArgs().SinceAsync(default!, default);
+    }
+
+    [Fact]
     public async Task An_approval_answers_with_what_became_of_the_proposal()
     {
         await using var api = new TraderAgentApiFactory(isOn: true);

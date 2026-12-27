@@ -60,6 +60,16 @@ public sealed record ActionSettingRequest(string? Action, string? Autonomy, deci
 
 public sealed record AssistantSettingsRequest(IReadOnlyList<ActionSettingRequest?>? Settings);
 
+public sealed record ActionReviewResponse(string Action, int Proposed, int Accepted, int Rejected, int Unanswered, int OutOfDate, int RanAlone)
+{
+    public static ActionReviewResponse Of(ActionReview review) =>
+        new(review.Action.ToString(), review.Proposed, review.Accepted, review.Rejected, review.Unanswered, review.OutOfDate, review.RanAlone);
+}
+
+public sealed record DayOfTokensResponse(DateOnly Day, long Tokens);
+
+public sealed record AssistantReviewResponse(IReadOnlyList<DayOfTokensResponse> Tokens, IReadOnlyList<ActionReviewResponse> Actions);
+
 public static class ProposalEndpoints
 {
     public static IEndpointRouteBuilder MapProposalEndpoints(this IEndpointRouteBuilder endpoints)
@@ -68,6 +78,9 @@ public static class ProposalEndpoints
         actions.MapGet("/", DescribeAsync)
             .WithName("describeAssistantActions")
             .WithSummary("Tell which actions the assistant may propose, whether the trader switched them off, and its latest proposals, newest first.");
+        actions.MapGet("/review", ReviewAsync)
+            .WithName("reviewAssistant")
+            .WithSummary("Tell what the signed-in trader did with the proposals of the assistant and the tokens it spent each day, over at most 30 days, today included.");
         actions.MapPut("/switch", SwitchAsync)
             .WithName("switchAssistantActions")
             .WithSummary("Switch every action of the assistant off at once for the signed-in trader, or on again; it still answers questions.");
@@ -96,6 +109,24 @@ public static class ProposalEndpoints
             [.. policy.OfferedActions.Select(action => action.ToString())],
             [.. policy.OpenedByTheDesk.Select(action => ActionSettingResponse.Of(action, policy))],
             [.. (await deciding.LatestAsync(trader.Id)).Select(ProposalResponse.Of)]));
+    }
+
+    private static async Task<Results<Ok<AssistantReviewResponse>, ValidationProblem, ForbidHttpResult>> ReviewAsync(ClaimsPrincipal user, ReviewAssistant reviewing, int days = 7)
+    {
+        if (AssistantEndpoints.TraderOf(user) is not { } trader)
+        {
+            return TypedResults.Forbid();
+        }
+
+        if (days is < 1 or > ReviewAssistant.MostDays)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["days"] = [$"A review covers 1 to {ReviewAssistant.MostDays} days."] });
+        }
+
+        var review = await reviewing.OfAsync(trader.Id, days);
+        return TypedResults.Ok(new AssistantReviewResponse(
+            [.. review.Tokens.Select(spent => new DayOfTokensResponse(spent.Day, spent.Tokens))],
+            [.. review.Actions.Select(ActionReviewResponse.Of)]));
     }
 
     private static async Task<Results<NoContent, ValidationProblem, ForbidHttpResult>> ChooseAsync(AssistantSettingsRequest request, ClaimsPrincipal user, TraderPolicies policies)

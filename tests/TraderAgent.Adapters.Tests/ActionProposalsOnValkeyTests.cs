@@ -41,7 +41,7 @@ public sealed class ActionProposalsOnValkeyTests
         var listed = InTheTransaction(nameof(ITransaction.SortedSetAddAsync));
         ((RedisKey)listed[0]!, (RedisValue)listed[1]!, (double)listed[2]!).ShouldBe((LatestKey, (RedisValue)Proposal.Id.ToString("N"), Proposal.ProposedAt.ToUnixTimeMilliseconds()));
         var forgotten = InTheTransaction(nameof(ITransaction.SortedSetRemoveRangeByRankAsync));
-        ((RedisKey)forgotten[0]!, (long)forgotten[1]!, (long)forgotten[2]!).ShouldBe((LatestKey, 0, -51));
+        ((RedisKey)forgotten[0]!, (long)forgotten[1]!, (long)forgotten[2]!).ShouldBe((LatestKey, 0, -5_001));
         ((RedisKey)InTheTransaction(nameof(ITransaction.KeyExpireAsync))[0]!).ShouldBe(LatestKey);
         await transaction.Received(1).ExecuteAsync(Arg.Any<CommandFlags>());
     }
@@ -58,6 +58,20 @@ public sealed class ActionProposalsOnValkeyTests
             Arg.Any<CommandFlags>()).Returns([RedisValue.Null, json]);
 
         (await proposals.LatestAsync("ada")).ShouldBe([Proposal]);
+    }
+
+    [Fact]
+    public async Task The_history_reads_every_proposal_since_an_instant()
+    {
+        await proposals.KeepAsync(Proposal);
+        var json = (RedisValue)InTheTransaction(nameof(ITransaction.StringSetAsync))[1]!;
+        var since = Proposal.ProposedAt.AddDays(-6);
+        database.SortedSetRangeByScoreAsync(LatestKey, since.ToUnixTimeMilliseconds()).Returns([Proposal.Id.ToString("N")]);
+        database.StringGetAsync(
+            Arg.Is<RedisKey[]>(keys => keys.SequenceEqual(new[] { ValkeyActionProposals.KeyOf("ada", Proposal.Id) })),
+            Arg.Any<CommandFlags>()).Returns([json]);
+
+        (await proposals.SinceAsync("ada", since)).ShouldBe([Proposal]);
     }
 
     [Fact]

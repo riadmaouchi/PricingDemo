@@ -20,6 +20,10 @@ public sealed class TraderAgentApiFactory(bool isOn, bool watchesTheDesk = false
 
     public IActionProposals Proposals { get; } = Substitute.For<IActionProposals>();
 
+    public IProposalHistory ProposalHistory { get; } = Substitute.For<IProposalHistory>();
+
+    public ITokenHistory TokenHistory { get; } = Substitute.For<ITokenHistory>();
+
     public IAgentSwitch AgentSwitch { get; } = Substitute.For<IAgentSwitch>();
 
     public IAgentSettings Settings { get; } = Substitute.For<IAgentSettings>();
@@ -66,6 +70,8 @@ public sealed class TraderAgentApiFactory(bool isOn, bool watchesTheDesk = false
             services.AddSingleton(answers);
             services.AddSingleton(Ledger);
             services.AddSingleton(Proposals);
+            services.AddSingleton(ProposalHistory);
+            services.AddSingleton(TokenHistory);
             services.AddSingleton(AgentSwitch);
             services.AddSingleton(Settings);
             services.AddSingleton(Desk);

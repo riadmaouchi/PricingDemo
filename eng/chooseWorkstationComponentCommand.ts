@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { deliverWithStageTimings } from "./createWorkstationPlatformCommand.ts";
 import { stateDirectory } from "./externalCommands.ts";
 
-const components: Readonly<Record<string, { file: string; description: string }>> = { monitoring: { file: "monitoring", description: "Workstation monitoring" }, profiling: { file: "profiling", description: "Continuous profiling" } };
+const components: Readonly<Record<string, { file: string; description: string }>> = { monitoring: { file: "monitoring", description: "Workstation monitoring" }, profiling: { file: "profiling", description: "Continuous profiling" }, assistant: { file: "assistant", description: "Desk assistant over a simulated model" } };
 const [component = "", choice = ""] = process.argv.slice(2);
 const chosen = components[component];
 if (chosen === undefined || (choice !== "on" && choice !== "off")) {

@@ -519,6 +519,8 @@ releases:
             enabled: true
         traderAgent:
           simulatesTheModel: true
+          watchesTheDesk: true
+          watchedUnderlyings: [BTC, ETH]
           actions:
             PullPrice: { autonomy: Propose }
             ChangeDeskMarks: { autonomy: Propose }

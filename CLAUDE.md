@@ -194,6 +194,8 @@ mise run platform:start
 mise run desk:e2e
 DESK_URL=https://pricing.localtest.me:8443 mise run desk:e2e
 mise run desk:load 50 120
+mise run desk:load-backtests 50 240   # the same load beside backtests run without a pause
+mise run desk:load-assistant 50 240   # the same load beside ten traders using the assistant, its model simulated
 mise run platform:verify
 mise run platform:check-delivery
 mise run workstation:clean
@@ -201,6 +203,7 @@ mise run platform:create
 mise run platform:update
 mise run platform:monitoring on|off
 mise run platform:profiling on|off
+mise run platform:assistant on|off   # the desk assistant over a simulated model
 mise run ci:integration [Project.IntegrationTests]
 mise run ci:group static|contracts|dotnet|mutation|desk|integration|images|benchmarks|watches
 mise run code:inspect [--record]

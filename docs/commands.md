@@ -19,6 +19,7 @@ Commands run from the repository root unless stated otherwise. Tools come from `
 | `mise run platform:clock` | Resynchronise the machine clock when it drifted (the machine freezes while the Mac sleeps) |
 | `mise run platform:monitoring on\|off` | Turn Prometheus, Grafana and the OpenTelemetry collector on or off, then deliver |
 | `mise run platform:profiling on\|off` | Turn continuous profiling on or off (Pyroscope server, profiler attached to every JIT .NET service), then deliver |
+| `mise run platform:assistant on\|off` | Turn the desk assistant over a simulated model on or off, watching the desk; no key and no billed call; then deliver |
 | `PRICING_ALLOW_UNCOMMITTED=1 mise run platform:update` | Deliver a working tree that has uncommitted changes; without it, every delivering task refuses and lists them |
 | `mise run platform:hubble on\|off\|observe\|ui` | Cilium Hubble on demand: Cluster API renders the Cilium values again from the `pricing.platform/hubble` label of the cluster; `observe` follows the flows of the `pricing` namespace (extra `hubble observe` flags allowed), `ui` serves the Hubble UI on http://localhost:12000 |
 | `mise run platform:resize` | Give the machine `PRICING_MACHINE_MEMORY_MB` (12288 by default), restarting the platform |
@@ -28,6 +29,8 @@ Commands run from the repository root unless stated otherwise. Tools come from `
 | `mise run desk:e2e` | Playwright end-to-end tests of the deployed desk (`DESK_URL=…` to target the workstation or Aspire) |
 | `mise run platform:footprint [--record]` | CPU and memory at rest of each platform container for a minute, failing above `deploy/footprint-budget.json` (+15 % + 16 MiB, CPU ×1.5 + 0.05 core); `--record` writes a new budget |
 | `mise run desk:load [traders] [seconds]` | k6 load test of the deployed desk: distinct traders (`load-trader-001`…`200`) sign in, stream chains and request prices, ramped over 60 s then held (50 for 120 s by default); fails above `web/load/load-budget.json` |
+| `mise run desk:load-backtests [traders] [seconds]` | The same load, one more trader (`load-trader-200`) running one backtest after another during its second half; the prices of the clients stay within the same budget in both halves, which are printed side by side (50 for 240 s by default, at most 199) |
+| `mise run desk:load-assistant [traders] [seconds]` | The same load, ten more traders (`load-trader-191`…`200`) using the assistant during its second half: a look at the desk then a question, at the pace of the cockpit; refused unless the model of the platform is simulated (50 for 240 s by default, at most 190) |
 | `mise run ci:integration [Project]` | Container-backed test projects in Dagger against a Docker engine started inside Dagger, as CI does |
 | `mise run code:inspect [--record]` | InspectCode (the engine of Rider) over the solution, failing when a rule exceeds `eng/code-inspection-baseline.json`; `--record` lowers the baseline |
 | `mise run code:clean` | `dotnet format`, Biome and knip fixes, then `code:inspect` |

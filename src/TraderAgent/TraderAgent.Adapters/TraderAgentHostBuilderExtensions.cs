@@ -44,7 +44,7 @@ public static class TraderAgentHostBuilderExtensions
         builder.Services.AddSingleton<IActionProposals>(services => new MeasuredActionProposals(
             services.GetRequiredService<ValkeyActionProposals>(),
             services.GetRequiredService<TraderAgentMetrics>()));
-        builder.Services.AddSingleton<IAgentSwitch>(services => new ValkeyAgentSwitch(DeskStateOf(services)));
+        builder.Services.AddSingleton<IAgentSwitch>(services => new MeasuredAgentSwitch(new ValkeyAgentSwitch(DeskStateOf(services)), services.GetRequiredService<TraderAgentMetrics>()));
         builder.Services.AddSingleton<IAgentSettings>(services => new ValkeyAgentSettings(DeskStateOf(services)));
         builder.Services.AddSingleton<TraderPolicies>();
         builder.Services.AddSingleton<IDeskControls, DeskControls>();

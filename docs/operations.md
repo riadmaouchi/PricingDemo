@@ -26,7 +26,7 @@ flowchart LR
 | `Gateway.Streaming` | Open trader streams, snapshot and delta messages, option values sent |
 | `Gateway.Desk` | `desk.web_vitals` histogram (LCP, INP, CLS, FCP, TTFB by rating) |
 | `Messaging` | Publications and consumption, `messaging.redeliveries`, `messaging.dead_letters` |
-| `TraderAgent` | `desk.agent.tokens` by trader, model and kind (`input`, `cached-input`, `output`, `unreported-output` for an answer whose end never came), `desk.agent.actions` by action, outcome (`Waiting` when shown, then how it ended) and whether it ran alone, `desk.agent.refusals` by tool and reason for what the agent asked and was refused before any proposal, `desk.agent.events` by kind for what it was told without being asked. A proposal nobody answered has no ending: the gap between `Waiting` and the other outcomes that did not run alone |
+| `TraderAgent` | `desk.agent.tokens` by trader, model and kind (`input`, `cached-input`, `output`, `unreported-output` for an answer whose end never came), `desk.agent.actions` by action, outcome (`Waiting` when shown, then how it ended) and whether it ran alone, `desk.agent.refusals` by tool and reason for what the agent asked and was refused before any proposal, `desk.agent.events` by kind for what it was told without being asked, `desk.agent.switched-off` for the times a trader stopped every action of the agent. A proposal nobody answered has no ending: the gap between `Waiting` and the other outcomes that did not run alone |
 | `Microsoft.Orleans` | Grain activations, messages |
 
 ### Dashboards (folder *Pricing platform*)
@@ -37,12 +37,13 @@ flowchart LR
 | Pricing engine | Revaluations per second, p99 duration, spot age, watched chains, Orleans activations and messages |
 | Market data | Quotes and failures per venue, composite contributors, publications |
 | Trader streaming | Open streams, snapshot and delta messages, values sent, share of deltas |
+| Trader assistant | Tokens per trader and kind, share of the input read from the cache, proposals accepted, actions by outcome, run without approval, or refused |
 
 A new dashboard is one JSON file in `deploy/helm/pricing-platform/files/dashboards`, delivered in the `pricing-platform-dashboards` ConfigMap.
 
 ### Alerts (`PrometheusRule`)
 
-Stale spot, composite spot resting on one venue, silent venue, error rate above 2 %, pod above 90 % of its memory limit, pod restarts.
+Stale spot, composite spot resting on one venue, silent venue, error rate above 2 %, pod above 90 % of its memory limit, pod restarts. For the assistant: a trader above 80 % of a day of tokens over 24 hours, an action refused more than five times in 15 minutes, an action run without approval, a trader who stopped its actions.
 
 ### Service objectives of the money path
 

@@ -62,6 +62,29 @@ spec:
           labels: { severity: info }
           annotations:
             summary: "A trader moved the pricing parameters of {{ "{{ $labels.underlying }}" }} beyond the reason threshold; read the reason in the parameters revisions"
+    - name: pricing-platform.assistant
+      rules:
+        - alert: AssistantNearsTheDailyTokensOfATrader
+          expr: sum by (trader) (increase(desk_agent_tokens_total[24h])) > {{ mulf 0.8 .Values.traderAgent.dailyTokensPerTrader | int64 }}
+          for: 5m
+          labels: { severity: info }
+          annotations:
+            summary: "The assistant of trader {{ "{{ $labels.trader }}" }} spent more than 80 % of a day of tokens over the last 24 hours"
+        - alert: AssistantActionsAreRefused
+          expr: sum by (tool, reason) (increase(desk_agent_refusals_total[15m])) > 5
+          labels: { severity: warning }
+          annotations:
+            summary: "The assistant keeps asking for {{ "{{ $labels.tool }}" }} and is refused ({{ "{{ $labels.reason }}" }}); read its conversation"
+        - alert: AssistantActsWithoutApproval
+          expr: sum by (action) (increase(desk_agent_actions_total{alone="true"}[10m])) > 0
+          labels: { severity: info }
+          annotations:
+            summary: "The assistant ran {{ "{{ $labels.action }}" }} without waiting for a trader, within the autonomy that trader chose"
+        - alert: AssistantSwitchedOffByATrader
+          expr: sum(increase(desk_agent_switched_off_total[10m])) > 0
+          labels: { severity: warning }
+          annotations:
+            summary: "A trader stopped every action of the assistant; ask them what it did, and read its last proposals"
     - name: pricing-platform.services
       rules:
         - alert: ServiceErrorRateHigh

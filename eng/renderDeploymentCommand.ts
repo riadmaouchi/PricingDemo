@@ -16,6 +16,7 @@ export function renderDeployment(environment: string, outputDirectory = join(rep
     imageTagsFile: process.env.PRICING_IMAGE_TAGS_FILE,
     monitoringOn: choiceOf("monitoring") === "on",
     profilingOn: choiceOf("profiling") === "on",
+    assistantOn: choiceOf("assistant") === "on",
   };
   const deploy = join(repositoryRoot, "deploy");
   writeFileSync(join(outputDirectory, "releases.json"), execFileSync(installedTool("helmfile"), releaseListArguments(choices), { cwd: deploy, stdio: ["ignore", "pipe", "inherit"] }));

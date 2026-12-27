@@ -10,6 +10,8 @@ const config: KnipConfig = {
         "e2e/**/*.ts",
         "bench/**/*.ts",
         "load/deskTraders.ts",
+        "load/deskBacktests.ts",
+        "load/deskAssistant.ts",
         "load/*.test.ts",
         "playwright.bench.config.ts",
         "playwright.stories.config.ts",

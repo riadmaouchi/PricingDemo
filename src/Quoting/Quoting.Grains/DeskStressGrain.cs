@@ -5,6 +5,7 @@ using Orleans.Concurrency;
 using Pricing.Contracts;
 using Quoting.Contracts;
 using Quoting.Entities;
+using Quoting.UseCases;
 
 namespace Quoting.Grains;
 
@@ -12,6 +13,7 @@ namespace Quoting.Grains;
 public sealed partial class DeskStressGrain(
     [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
     IOptions<QuotingGrainOptions> options,
+    IContractMultipliers contractMultipliers,
     ILogger<DeskStressGrain> logger) : Grain, IDeskStressGrain
 {
     private static readonly StressGrid Grid = StressGrid.Default;
@@ -32,6 +34,61 @@ public sealed partial class DeskStressGrain(
         }
 
         return measuring;
+    }
+
+    public async Task<StressHedgesView?> ProposeHedgesAsync(string underlyingSymbol)
+    {
+        var measuringNow = MeasureAsync();
+        var readingSpot = GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).DescribeCompositeSpotAsync();
+        var held = await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeHoldingsAsync();
+        StressedChain[] chains = [.. held.Where(chain => chain.UnderlyingSymbol == underlyingSymbol).Select(QuoteStreamMapping.ToStressedChain)];
+        var stress = await measuringNow;
+        if (await readingSpot is not { } spot || stress.Underlyings.FirstOrDefault(underlying => underlying.UnderlyingSymbol == underlyingSymbol) is not { } measured)
+        {
+            return null;
+        }
+
+        var multiplier = contractMultipliers.Of(underlyingSymbol);
+        var candidates = (await Task.WhenAll(chains.Where(HoldsOptions).Select(chain => HedgingOptionsOfAsync(chain, spot.Price, multiplier)))).SelectMany(chain => chain).ToDictionary(candidate => candidate.Option.OptionId);
+        var hedging = new StressHedging(Grid, measured.ProfitAndLoss, spot.Price);
+        return new StressHedgesView(
+            underlyingSymbol,
+            stress.MeasuredAt,
+            hedging.None.WorstLoss,
+            LineOf(hedging.WithTheDeltaOnly(chains.Sum(chain => chain.Greeks.DollarDelta))),
+            LineOf(hedging.WithTheUnderlyingOnly()),
+            [.. hedging.Ranked(candidates.Values.Select(candidate => candidate.Option), options.Value.StressHedgesProposed).Select(LineOf)]);
+
+        StressHedgeLine LineOf(StressHedge hedge) =>
+            new(hedge.Option is { } option ? candidates[option.OptionId].Line : null, hedge.OptionUnits / multiplier, hedge.UnderlyingUnits, hedge.WorstLoss, hedge.Cost);
+    }
+
+    private static bool HoldsOptions(StressedChain chain) => chain.Units is { } units && units.Any(unit => !unit.IsTheUnderlying);
+
+    private Task<IReadOnlyList<(HedgingOption Option, HedgingOptionLine Line)>> HedgingOptionsOfAsync(StressedChain chain, double spot, decimal multiplier)
+    {
+        var expiryDate = chain.Greeks.ExpiryDate;
+        var unitsHeld = (chain.Units ?? []).ToDictionary(unit => unit.InstrumentId, unit => unit.Units);
+        return WhileValuedAsync<(HedgingOption Option, HedgingOptionLine Line)>(chain, [], async (update, optionChain) =>
+        {
+            if (update.IsExpired)
+            {
+                return [];
+            }
+
+            var lines = Enumerable.Range(0, update.Values.OptionCount).Select(update.Values.LineAt).ToDictionary(line => line.OptionId);
+            var quoted = OptionOnTheScreen
+                .ClosestTo(spot, lines.Values.Select(line => new OptionOnTheScreen(line.OptionId, line.Strike, line.BidPrice, line.AskPrice, line.BidAmount, line.AskAmount)), options.Value.StressHedgeOptionsPerChain)
+                .ToDictionary(option => option.OptionId);
+            return
+            [
+                .. from stressed in await optionChain.ValueUnderStressAsync([.. quoted.Keys], QuoteStreamMapping.StressMoves)
+                   let line = lines[stressed.OptionId]
+                   let option = HedgingOption.Of(quoted[stressed.OptionId], expiryDate, stressed.TheoreticalValue, stressed.ValuesAfterEachMove, multiplier, unitsHeld.GetValueOrDefault(stressed.OptionId))
+                   where option is not null
+                   select (option, new HedgingOptionLine(line.OptionId, expiryDate, (decimal)line.Strike, line.Right.ToString())),
+            ];
+        });
     }
 
     private async Task<DeskStressView> MeasureNowAsync()
@@ -90,16 +147,22 @@ public sealed partial class DeskStressGrain(
             return [];
         }
 
+        return await WhileValuedAsync(chain, optionIds, (_, optionChain) => optionChain.ValueUnderStressAsync(optionIds, QuoteStreamMapping.StressMoves));
+    }
+
+    private async Task<IReadOnlyList<T>> WhileValuedAsync<T>(StressedChain chain, Guid[] optionIds, Func<OptionChainTheoreticalValuesUpdate, IOptionChainGrain, Task<IReadOnlyList<T>>> read)
+    {
         var optionChain = GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For(chain.Greeks.UnderlyingSymbol, chain.Greeks.ExpiryDate));
         var openedAt = timeProvider.GetTimestamp();
         using var reading = new CancellationTokenSource(options.Value.StressReadTimeout, timeProvider);
+        var updates = optionIds.Length == 0 ? optionChain.WatchTheoreticalValuesAsync(reading.Token) : optionChain.WatchOptionsAsync(optionIds, reading.Token);
         try
         {
-            await foreach (var update in optionChain.WatchOptionsAsync(optionIds, reading.Token))
+            await foreach (var update in updates)
             {
                 if (update.VolatilitySource != QuoteStream.VolatilityFromTheCalibration || timeProvider.GetElapsedTime(openedAt) >= options.Value.StressSmileWait)
                 {
-                    return await optionChain.ValueUnderStressAsync(optionIds, QuoteStreamMapping.StressMoves);
+                    return await read(update, optionChain);
                 }
             }
         }

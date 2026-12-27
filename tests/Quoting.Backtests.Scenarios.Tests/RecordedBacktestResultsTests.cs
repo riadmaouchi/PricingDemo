@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
 using Pricing.Adapters.Replay;
 using Pricing.Contracts;
+using Pricing.Entities;
 using Pricing.Grains;
 using Pricing.UseCases;
 using Quoting.Adapters;
@@ -55,6 +56,17 @@ public sealed class RecordedBacktestResultsTests
         QuotingRules.ShouldContain(setting => results.GetValueOrDefault($"quoting, {setting.Name}, {outcome}") > 0, $"no request of the reference market ends with {outcome}");
     }
 
+    [Fact]
+    public async Task The_hedge_of_the_worst_loss_leaves_less_to_lose_than_the_delta_hedge_and_loses_less_in_the_shock()
+    {
+        var results = await ResultsAsync();
+
+        const string sold = "hedge of a strangle sold before the shock";
+        results[$"{sold}, the underlying, worst loss"].ShouldBeLessThanOrEqualTo(results[$"{sold}, the delta, worst loss"]);
+        results[$"{sold}, an option, worst loss"].ShouldBeLessThan(results[$"{sold}, the underlying, worst loss"] / 2);
+        results[$"{sold}, an option, profit and loss"].ShouldBeGreaterThan(results[$"{sold}, the delta, profit and loss"]);
+    }
+
     private static IEnumerable<string> DifferencesBetween(Dictionary<string, double> recorded, SortedDictionary<string, double> results) =>
         recorded.Keys.Union(results.Keys).Order(StringComparer.Ordinal)
             .Where(name => !recorded.TryGetValue(name, out var was) || !results.TryGetValue(name, out var now) || Math.Abs(was - now) > RelativeTolerance * Math.Max(1, Math.Abs(was)))
@@ -70,6 +82,7 @@ public sealed class RecordedBacktestResultsTests
         await AddValuationsAsync(replay, results);
         await AddQuotingAsync(replay, results);
         await AddHedgesAsync(results);
+        AddHedgesOfTheWorstLoss(results);
         return results;
     }
 
@@ -159,6 +172,41 @@ public sealed class RecordedBacktestResultsTests
             results[$"{setting}, slippage against the time-weighted price"] = Rounded(hedge.Report.SlippageAgainstTimeWeightedPrice.ShouldNotBeNull());
             results[$"{setting}, slippage against the volume-weighted price"] = Rounded(hedge.Report.SlippageAgainstVolumeWeightedPrice.ShouldNotBeNull());
         }
+    }
+
+    private void AddHedgesOfTheWorstLoss(SortedDictionary<string, double> results)
+    {
+        const decimal sold = 10m;
+        const int callStep = 7;
+        const int putStep = 3;
+        var grid = StressGrid.Default;
+        var (before, after) = (ReferenceMarket.Open, ReferenceMarket.Open.AddMinutes(5));
+        var (call, put) = (market.ChangesOf(callStep, OptionRight.Call, before, grid), market.ChangesOf(putStep, OptionRight.Put, before, grid));
+        var spot = market.SpotOf(before);
+        var hedging = new StressHedging(grid, [.. call.Zip(put, (ofTheCall, ofThePut) => -sold * (decimal)(ofTheCall + ofThePut))], (double)spot);
+        var dollarDelta = -sold * spot * (decimal)(market.DeltaOf(callStep, OptionRight.Call, before) + market.DeltaOf(putStep, OptionRight.Put, before));
+        var optionsOnTheScreen = Enumerable.Range(0, 11).SelectMany(step => new[] { (Step: step, Right: OptionRight.Call), (Step: step, Right: OptionRight.Put) })
+            .ToDictionary(option => new Guid(option.Step, (short)option.Right, 7, new byte[8]));
+        var candidates = optionsOnTheScreen.Select(option => new HedgingOption(option.Key, ReferenceMarket.Expiry, market.ChangesOf(option.Value.Step, option.Value.Right, before, grid), 10, 1m, 10m));
+
+        foreach (var (name, hedge) in new[]
+        {
+            ("none", hedging.None),
+            ("the delta", hedging.WithTheDeltaOnly(dollarDelta)),
+            ("the underlying", hedging.WithTheUnderlyingOnly()),
+            ("an option", hedging.Ranked(candidates, 1).Single()),
+        })
+        {
+            var setting = $"hedge of a strangle sold before the shock, {name}";
+            results[$"{setting}, worst loss"] = Rounded(hedge.WorstLoss);
+            results[$"{setting}, profit and loss"] = Rounded(
+                (-sold * (MadeBy(callStep, OptionRight.Call) + MadeBy(putStep, OptionRight.Put)))
+                + (hedge.Option is { } option ? hedge.OptionUnits * MadeBy(optionsOnTheScreen[option.OptionId].Step, optionsOnTheScreen[option.OptionId].Right) : 0m)
+                + (hedge.UnderlyingUnits * (market.SpotOf(after) - spot))
+                - hedge.Cost);
+        }
+
+        decimal MadeBy(int step, OptionRight right) => (decimal)(market.FairOf(step, right, after) - market.FairOf(step, right, before));
     }
 
     private static double Rounded(double result) => Math.Round(result, 6);

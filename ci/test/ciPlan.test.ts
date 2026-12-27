@@ -179,6 +179,18 @@ describe("CI plan", () => {
     assert.ok(messagesOnly.groups.includes("desk") && !messagesOnly.mutatesDesk);
   });
 
+  it("leaves an unchanged desk source alone when its test only receives new lines, and still runs the desk tests", () => {
+    const test = "web/packages/desk-kit/src/quotes/strategies.test.ts";
+    const source = "web/packages/desk-kit/src/quotes/strategies.ts";
+    const planned = (changedFiles: string[], onlyAddedTo: string[]) => plan(changedFiles, false, projects, () => true, [], new Map(), new Set(onlyAddedTo));
+
+    const testAlone = planned([test], [test]);
+    assert.ok(testAlone.groups.includes("desk") && !testAlone.groups.includes("desk-mutation") && !testAlone.mutatesDesk);
+    assert.equal(planned([test], []).mutatedDeskFiles, "packages/desk-kit/src/quotes/strategies.ts");
+    assert.equal(planned([test, source], [test]).mutatedDeskFiles, "packages/desk-kit/src/quotes/strategies.ts");
+    assert.equal(planned([test, ".github/workflows/ci.yml"], [test]).mutatedDeskFiles, pipelineDeskCanaryFile);
+  });
+
   it("mutates one canary desk file for a change of the pipeline, and the desk files it also changes", () => {
     assert.equal(planOf(["ci/src/index.ts"]).mutatedDeskFiles, pipelineDeskCanaryFile);
     assert.equal(planOf([".github/workflows/ci.yml", "web/packages/desk-kit/src/quotes/strategies.ts"]).mutatedDeskFiles, "packages/desk-kit/src/quotes/strategies.ts");

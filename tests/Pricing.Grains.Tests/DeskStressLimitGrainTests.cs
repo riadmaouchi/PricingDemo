@@ -1,0 +1,95 @@
+using Pricing.Contracts;
+using Pricing.Entities;
+using Quoting.Contracts;
+using Quoting.Entities;
+
+namespace Pricing.Grains.Tests;
+
+[Collection(PricingClusterCollection.Name)]
+public sealed class DeskStressLimitGrainTests(PricingClusterFixture fixture) : IAsyncLifetime
+{
+    public async ValueTask InitializeAsync() => await fixture.FlattenTheDeskAsync();
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(20);
+    private static readonly DateOnly Expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
+
+    private IQuoteBlotterGrain Desk => fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+
+    private static async Task<decimal> WorstLossOnceAsync(Func<decimal, bool> isExpected, Func<Task<decimal>> read)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(LongestWait);
+        while (true)
+        {
+            var worstLoss = await read();
+            if (isExpected(worstLoss))
+            {
+                return worstLoss;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
+        }
+    }
+
+    private async Task<decimal> WorstLossAsync() => (await Desk.DescribeDeskAsync()).WorstStressLoss;
+
+    private static DeskChainGreeks LosingEverywhere(string underlyingSymbol, decimal units, double changePerUnit, decimal dollarDelta = 0m)
+    {
+        var changes = new double[StressGrid.Default.Moves.Count];
+        Array.Fill(changes, changePerUnit);
+        return new DeskChainGreeks(underlyingSymbol, Expiry, dollarDelta, 0m, [new DeskHeldUnits(Guid.NewGuid(), units, changes)]);
+    }
+
+    [Fact]
+    public async Task The_worst_loss_of_the_desk_follows_what_the_engine_measures_and_forgets_what_the_desk_no_longer_holds()
+    {
+        const string underlyingSymbol = "STRESSLEARNT";
+        var call = new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false));
+        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, Expiry), [call], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, TestClock.Current.GetUtcNow());
+        var before = await WorstLossAsync();
+        DeskChainGreeks[] soldWithoutGreeks = [new(underlyingSymbol, Expiry, 0m, 0m, [new DeskHeldUnits(call.OptionId, -10m)])];
+        (await Desk.ReserveExposureAsync(soldWithoutGreeks)).ShouldBeNull();
+        try
+        {
+            (await WorstLossOnceAsync(loss => loss > before + 100_000m, WorstLossAsync)).ShouldBeLessThan(before + 200_000m);
+        }
+        finally
+        {
+            await Desk.ReleaseExposureAsync(soldWithoutGreeks);
+        }
+
+        await WorstLossOnceAsync(loss => loss <= before, async () =>
+        {
+            await Desk.ReserveExposureAsync(soldWithoutGreeks);
+            var worstLoss = await WorstLossAsync();
+            await Desk.ReleaseExposureAsync(soldWithoutGreeks);
+            return worstLoss;
+        });
+    }
+
+    [Fact]
+    public async Task A_trade_twice_too_large_for_the_worst_loss_is_refused_and_offered_in_half()
+    {
+        var desk = await Desk.DescribeDeskAsync();
+        var trade = new[] { LosingEverywhere("STRESSHALVED", 2 * (desk.MaximumStressLoss - desk.WorstStressLoss), -1) };
+
+        (await Desk.AcceptableExposureShareAsync(trade)).ShouldBeInRange(0.45m, 0.55m);
+        (await Desk.ReserveExposureAsync(trade)).ShouldBe("StressLossTooLarge");
+
+        (await Desk.DescribeHoldingsAsync()).ShouldNotContain(chain => chain.UnderlyingSymbol == "STRESSHALVED");
+    }
+
+    [Fact]
+    public async Task A_trade_that_loses_nothing_is_still_refused_beyond_the_delta_limit()
+    {
+        var limit = DeskGreekLimits.Default.MaximumNetDollarDeltaPerUnderlying;
+        var trade = new[] { LosingEverywhere("STRESSDELTA", 1m, 0, 4 * limit) };
+
+        (await Desk.ReserveExposureAsync(trade)).ShouldBe("NetDeltaTooLarge");
+        (await Desk.AcceptableExposureShareAsync(trade)).ShouldBe(0.25m);
+    }
+}

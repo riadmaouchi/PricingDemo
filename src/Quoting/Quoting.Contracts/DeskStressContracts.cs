@@ -14,7 +14,8 @@ public interface IDeskStressGrain : IGrainWithStringKey
 [Alias("Quoting.DeskHeldUnits")]
 public sealed record DeskHeldUnits(
     [property: Id(0)] Guid InstrumentId,
-    [property: Id(1)] decimal Units);
+    [property: Id(1)] decimal Units,
+    [property: Id(2)] double[]? ChangesAfterEachMove = null);
 
 [GenerateSerializer]
 [Immutable]
@@ -34,4 +35,13 @@ public sealed record DeskStressView(
     [property: Id(2)] double[] VolatilityMovesInPoints,
     [property: Id(3)] UnderlyingStressView[] Underlyings,
     [property: Id(4)] decimal[] DeskProfitAndLoss,
-    [property: Id(5)] int? WorstMove);
+    [property: Id(5)] int? WorstMove,
+    [property: Id(6)] UnitShockLine[]? Shocks = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.UnitShockLine")]
+public sealed record UnitShockLine(
+    [property: Id(0)] string UnderlyingSymbol,
+    [property: Id(1)] Guid InstrumentId,
+    [property: Id(2)] double[] ChangesAfterEachMove);

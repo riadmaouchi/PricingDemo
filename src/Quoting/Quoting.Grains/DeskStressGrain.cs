@@ -15,7 +15,6 @@ public sealed partial class DeskStressGrain(
     ILogger<DeskStressGrain> logger) : Grain, IDeskStressGrain
 {
     private static readonly StressGrid Grid = StressGrid.Default;
-    private static readonly MarketMoveLine[] Moves = [.. Grid.Moves.Select(move => new MarketMoveLine(move.SpotMoveInPercent, move.VolatilityMoveInPoints))];
 
     private DeskStressView? latest;
     private Task<DeskStressView>? measuring;
@@ -38,22 +37,35 @@ public sealed partial class DeskStressGrain(
     private async Task<DeskStressView> MeasureNowAsync()
     {
         var held = await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeHoldingsAsync();
-        StressedChain[] chains = [.. held.Select(chain => new StressedChain(QuoteStreamMapping.ToEntity(chain), QuoteStreamMapping.ToHeldUnits(chain)))];
+        StressedChain[] chains = [.. held.Select(QuoteStreamMapping.ToStressedChain)];
         var values = await Task.WhenAll(chains.Select(ValuesUnderStressAsync));
         var spots = await SpotsOfAsync(chains);
-        var stress = DeskStress.Of(
-            Grid,
-            chains,
-            values.SelectMany(chain => chain).ToDictionary(option => option.OptionId, option => new OptionUnderStress(option.TheoreticalValue, option.ValuesAfterEachMove)),
-            spots);
+        var stressedOptions = values.SelectMany(chain => chain).ToDictionary(option => option.OptionId, option => new OptionUnderStress(option.TheoreticalValue, option.ValuesAfterEachMove));
+        var stress = DeskStress.Of(Grid, chains, stressedOptions, spots);
         latest = new DeskStressView(
             timeProvider.GetUtcNow(),
             [.. Grid.SpotMovesInPercent],
             [.. Grid.VolatilityMovesInPoints],
             [.. stress.Underlyings.Select(underlying => new UnderlyingStressView(underlying.UnderlyingSymbol, [.. underlying.ProfitAndLoss], [.. underlying.EstimatedExpiries], DeskStress.WorstMoveOf(underlying.ProfitAndLoss)))],
             [.. stress.DeskProfitAndLoss],
-            DeskStress.WorstMoveOf(stress.DeskProfitAndLoss));
+            DeskStress.WorstMoveOf(stress.DeskProfitAndLoss),
+            [.. ShocksOf(chains, stressedOptions, spots)]);
         return latest;
+    }
+
+    private static IEnumerable<UnitShockLine> ShocksOf(StressedChain[] chains, Dictionary<Guid, OptionUnderStress> stressedOptions, Dictionary<string, double> spots)
+    {
+        var moves = Grid.Moves;
+        foreach (var chain in chains)
+        {
+            foreach (var held in chain.Units ?? [])
+            {
+                if (DeskStress.ChangesOf(held, chain.Greeks.UnderlyingSymbol, moves, stressedOptions, spots) is { } changes)
+                {
+                    yield return new UnitShockLine(chain.Greeks.UnderlyingSymbol, held.InstrumentId, [.. changes]);
+                }
+            }
+        }
     }
 
     private async Task<Dictionary<string, double>> SpotsOfAsync(StressedChain[] chains)
@@ -87,7 +99,7 @@ public sealed partial class DeskStressGrain(
             {
                 if (update.VolatilitySource != QuoteStream.VolatilityFromTheCalibration || timeProvider.GetElapsedTime(openedAt) >= options.Value.StressSmileWait)
                 {
-                    return await optionChain.ValueUnderStressAsync(optionIds, Moves);
+                    return await optionChain.ValueUnderStressAsync(optionIds, QuoteStreamMapping.StressMoves);
                 }
             }
         }

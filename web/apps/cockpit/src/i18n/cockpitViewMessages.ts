@@ -841,6 +841,7 @@ const cockpitViewMessageTree = {
     imHere: { fr: "Je suis là", en: "I am here" },
     delta: { fr: "Delta {{underlying}}", en: "{{underlying}} delta" },
     netVega: { fr: "Vega net", en: "Net vega" },
+    stressLoss: { fr: "Pire perte en crise", en: "Worst stress loss" },
     usage: {
       fr: "{{held}} $ sur {{limit}} $ ({{percent}})",
       en: "{{held}} USD of {{limit}} USD ({{percent}})",

@@ -10,6 +10,7 @@ public enum RiskRefusal
     VegaTooLarge,
     NetDeltaTooLarge,
     NetVegaTooLarge,
+    StressLossTooLarge,
 }
 
 public readonly record struct TradeExposure(decimal Contracts, decimal NetPremium, decimal GrossPremium, decimal UnderlyingNotional, decimal VegaPerVolatilityPoint);

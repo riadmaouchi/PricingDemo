@@ -77,6 +77,8 @@ export type DeskQuotingMessage = {
   MaximumNetVegaPerVolatilityPoint: string;
   AbsenceHaltAtUnixMilliseconds: number | null;
   Hedges: DeskHedgeMessage[] | null;
+  WorstStressLoss: string;
+  MaximumStressLoss: string;
 };
 
 export type DeskStressMessage = {

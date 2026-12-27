@@ -17,6 +17,10 @@ const dotnetProjects: DotnetProject[] = ["src", "tests", "benchmarks"]
     }),
 );
 const changedFilesText = readFileSync(0, "utf8");
+const changedLinesFile = process.env.CHANGED_LINES_FILE;
+const changedLines = changedLinesFile !== undefined && existsSync(changedLinesFile) ? readFileSync(changedLinesFile, "utf8") : "";
+const rangesByFile = changedLinesOf(changedLines);
+const testsOnlyAddedTo = testsOnlyAddedToOf(changedLines);
 const planned = planOfCommandLine(
   process.argv.slice(2),
   changedFilesText,
@@ -24,6 +28,7 @@ const planned = planOfCommandLine(
   (path) => existsSync(new URL(`web/${path}`, repositoryRoot)),
   dotnetProjects,
   pipelineFilesUnder(repositoryRoot),
+  testsOnlyAddedTo,
 );
 const benchmarkDirectory = new URL("benchmarks/Pricing.Benchmarks/", repositoryRoot);
 const benchmarkClasses = existsSync(benchmarkDirectory)
@@ -34,10 +39,6 @@ const benchmarkClasses = existsSync(benchmarkDirectory)
 const runsEverything = ["everything", "nightly", "release"].includes(process.argv[2] ?? "");
 const covering = runsEverything ? [] : benchmarksCoveringChanges(changedFilesText.split("\n").map((line) => line.trim()), benchmarkClasses);
 const groups = covering.length > 0 && !planned.groups.includes("benchmarks") ? [...planned.groups, "benchmarks"] : planned.groups;
-const changedLinesFile = process.env.CHANGED_LINES_FILE;
-const changedLines = changedLinesFile !== undefined && existsSync(changedLinesFile) ? readFileSync(changedLinesFile, "utf8") : "";
-const rangesByFile = changedLinesOf(changedLines);
-const testsOnlyAddedTo = testsOnlyAddedToOf(changedLines);
 const mutatedFiles = withChangedLines(planned.mutatedFiles, rangesByFile, testsOnlyAddedTo);
 const mutatedDeskFiles = deskFilesWithChangedLines(planned.mutatedDeskFiles, changedFilesText.split("\n").map((line) => line.trim()), rangesByFile, testsOnlyAddedTo);
 console.log(JSON.stringify({ ...planned, mutatedFiles, mutatedDeskFiles, groups, benchmarkClasses: covering.join(",") }));

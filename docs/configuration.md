@@ -119,6 +119,9 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Quoting:MaximumVegaPerVolatilityPointPerTrade` | `100000` | Largest vega of one trade, in dollars per volatility point |
 | `Quoting:MaximumNetDollarDeltaPerUnderlying` | `5000000` | Largest net dollar delta the desk holds on one underlying; a trade taking it further is refused (`NetDeltaTooLarge`), one reducing it never |
 | `Quoting:MaximumNetVegaPerVolatilityPoint` | `250000` | Largest net vega of the whole desk, in dollars per volatility point (`NetVegaTooLarge`) |
+| `Quoting:MaximumStressLoss` | `5000000` | Largest loss of the whole desk, in dollars, over its stress scenarios; a trade taking it further is refused (`StressLossTooLarge`), one that does not deepen it never (decision 0067) |
+| `Quoting:StressMeasureInterval` | `00:00:10` | How often the desk is revalued under stress |
+| `Quoting:TradeStressTimeout` | `00:00:00.500` | How long a hit waits for the engine to value its options under stress before estimating them from their greeks |
 | `Quoting:SettledStreamRetention` | `00:05:00` | How long a settled request stays visible |
 
 ### Market archive (`MarketHistory.Recorder --archive-market-days`)

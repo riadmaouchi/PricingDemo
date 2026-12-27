@@ -63,6 +63,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.TraderAbsenceTimeout = TimeSpan.Zero;
             options.StressMeasureInterval = TimeSpan.FromMilliseconds(50);
             options.ValueAtRiskMeasureInterval = TimeSpan.FromMilliseconds(50);
+            options.MarketDaysRefreshInterval = TimeSpan.FromSeconds(1);
             options.StressReadTimeout = TimeSpan.FromMilliseconds(1_500);
             options.StressSmileWait = TimeSpan.FromMilliseconds(200);
             options.AutoPricingRules =

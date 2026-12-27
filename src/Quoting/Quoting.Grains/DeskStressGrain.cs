@@ -138,9 +138,7 @@ public sealed partial class DeskStressGrain(
         var histories = (await Task.WhenAll(underlyings.Select(async underlyingSymbol => (Symbol: underlyingSymbol, Moves: await DailyMovesOfAsync(underlyingSymbol))))).ToLookup(history => history.Moves.Count >= ValueAtRisk.FewestDays);
         var covered = histories[true].ToArray();
         var days = MarketHistoryMoves.DaysKnownForAll(covered.Select(history => history.Moves));
-        var revalued = days.Count < ValueAtRisk.FewestDays
-            ? []
-            : await Task.WhenAll(covered.Select(history => ProfitAndLossOverAsync(history.Symbol, [.. chainsByUnderlying[history.Symbol]], MovesOn(days, history.Moves))));
+        var revalued = await Task.WhenAll(covered.Select(history => ProfitAndLossOverAsync(history.Symbol, [.. chainsByUnderlying[history.Symbol]], MovesOn(days, history.Moves))));
         var measured = ValueAtRisk.Of(days, [.. revalued.Select(underlying => underlying.ProfitAndLoss)]);
         latestValueAtRisk = new ValueAtRiskView(
             timeProvider.GetUtcNow(),
@@ -156,8 +154,8 @@ public sealed partial class DeskStressGrain(
         var spots = await SpotsOfAsync(chains);
         MarketMoveLine[] lines = [.. moves.Select(move => new MarketMoveLine(move.SpotMoveInPercent, move.VolatilityMoveInPoints))];
         var values = await Task.WhenAll(chains.Select(chain => ValuesAfterAsync(chain, lines)));
-        var options = values.SelectMany(chain => chain).ToDictionary(option => option.OptionId, option => new OptionUnderStress(option.TheoreticalValue, option.ValuesAfterEachMove));
-        return DeskStress.ProfitAndLossOf(underlyingSymbol, chains, moves, (symbol, held) => DeskStress.ChangesOf(held, symbol, moves, options, spots));
+        var revaluedOptions = values.SelectMany(chain => chain).ToDictionary(option => option.OptionId, option => new OptionUnderStress(option.TheoreticalValue, option.ValuesAfterEachMove));
+        return DeskStress.ProfitAndLossOf(underlyingSymbol, chains, moves, (symbol, held) => DeskStress.ChangesOf(held, symbol, moves, revaluedOptions, spots));
     }
 
     private static IReadOnlyList<MarketMove> MovesOn(IReadOnlyList<DateOnly> days, IReadOnlyList<MarketDayMove> moves)

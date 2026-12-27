@@ -58,9 +58,36 @@ public sealed class ValueAtRiskGrainTests(PricingClusterFixture fixture)
             (losses.At95Percent, losses.At99Percent, losses.ExpectedShortfall).ShouldBe((0m, 6_000m, 14_000m));
             losses.WorstDays.ShouldBe([new DayOfLossLine(FirstDay.AddDays(1), -24_000m), new DayOfLossLine(FirstDay.AddDays(2), -12_000m), new DayOfLossLine(FirstDay.AddDays(3), -6_000m)]);
 
-            await MeasuredAsync(measured => measured.MeasuredAt > view.MeasuredAt);
-            MarketDaysForTests.Shared.ReadingsOf(underlyingSymbol).ShouldBe(1);
-            MarketDaysForTests.Shared.ReadingsOf(withoutHistory).ShouldBeGreaterThan(1);
+            await MeasuredAsync(_ => MarketDaysForTests.Shared.ReadingsOf(withoutHistory) >= 5);
+            MarketDaysForTests.Shared.ReadingsOf(underlyingSymbol).ShouldBeLessThan(MarketDaysForTests.Shared.ReadingsOf(withoutHistory));
+
+            MarketDaysForTests.Shared.Record(underlyingSymbol, FirstDay, [.. ThreeFallsAmongQuietDays, -30]);
+            (await MeasuredAsync(measured => measured.Losses?.Days == 301)).Losses.ShouldNotBeNull().WorstDays[0].ShouldBe(new DayOfLossLine(FirstDay.AddDays(301), -36_000m));
+        }
+        finally
+        {
+            await Desk.ReleaseExposureAsync(trade);
+        }
+    }
+
+    [Fact]
+    public async Task Two_underlyings_that_fall_on_the_same_day_lose_together_and_are_named_in_order()
+    {
+        const string first = "VARALPHA";
+        const string second = "VARBETA";
+        await fixture.FlattenTheDeskAsync();
+        MarketDaysForTests.Shared.Record(first, FirstDay, [-10, 0, .. Enumerable.Repeat(0d, 298)]);
+        MarketDaysForTests.Shared.Record(second, FirstDay, [-20, -5, .. Enumerable.Repeat(0d, 298)]);
+        await QuoteSpotAsync(first);
+        await QuoteSpotAsync(second);
+        DeskChainGreeks[] trade = [.. ((string[])[second, first]).Select(symbol => new DeskChainGreeks(symbol, DateOnly.MaxValue, 60_000m, 0m, [new DeskHeldUnits(HeldUnits.Underlying, 1m)]))];
+        (await Desk.ReserveExposureAsync(trade)).ShouldBeNull();
+        try
+        {
+            var view = await MeasuredAsync(measured => measured.CoveredUnderlyings.Contains(first) && measured.CoveredUnderlyings.Contains(second) && measured.EstimatedUnderlyings.Length == 0);
+
+            view.CoveredUnderlyings.ShouldBe([first, second]);
+            view.Losses.ShouldNotBeNull().WorstDays.ShouldBe([new DayOfLossLine(FirstDay.AddDays(1), -18_000m), new DayOfLossLine(FirstDay.AddDays(2), -3_000m)]);
         }
         finally
         {

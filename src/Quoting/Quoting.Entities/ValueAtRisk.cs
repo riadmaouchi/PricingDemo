@@ -22,8 +22,7 @@ public sealed record ValueAtRisk(int Days, decimal At95Percent, decimal At99Perc
         [
             .. days
                 .Select((day, index) => new DayOfLoss(day, profitAndLossByUnderlying.Sum(underlying => underlying[index])))
-                .OrderBy(day => day.ProfitAndLoss)
-                .ThenBy(day => day.Day),
+                .OrderBy(day => day.ProfitAndLoss),
         ];
         var beyond99Percent = DaysBeyond(days.Count, 1);
         return new ValueAtRisk(

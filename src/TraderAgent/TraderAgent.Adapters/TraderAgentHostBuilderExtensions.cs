@@ -16,6 +16,8 @@ public static class TraderAgentHostBuilderExtensions
 {
     public const string DeskState = "desk-state";
 
+    private const int LooksASightIsKeptFor = 4;
+
     public static void AddTraderAgent(this IHostApplicationBuilder builder)
     {
         builder.Services.AddOptions<TraderAgentOptions>()
@@ -57,6 +59,15 @@ public static class TraderAgentHostBuilderExtensions
             services.GetRequiredService<TimeProvider>(),
             services.GetRequiredService<ILogger<ClaudeDeskAssistant>>()));
         builder.Services.AddSingleton<AnswerTrader>();
+        builder.Services.AddSingleton<IWatchedDesk, WatchedDesk>();
+        builder.Services.AddSingleton<IDeskSights>(services => new ValkeyDeskSights(DeskStateOf(services), services.GetRequiredService<TraderAgentOptions>().LookInterval * LooksASightIsKeptFor));
+        builder.Services.AddSingleton<IDeskEventsTold>(services => new ValkeyDeskEventsTold(
+            DeskStateOf(services),
+            services.GetRequiredService<TraderAgentOptions>().MostEventAnswersPerHour,
+            services.GetRequiredService<TraderAgentOptions>().PauseBetweenEventsOnASubject,
+            services.GetRequiredService<TraderAgentMetrics>(),
+            services.GetRequiredService<TimeProvider>()));
+        builder.Services.AddSingleton<WatchDesk>();
     }
 
     private static IConnectionMultiplexer DeskStateOf(IServiceProvider services) => services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskState);

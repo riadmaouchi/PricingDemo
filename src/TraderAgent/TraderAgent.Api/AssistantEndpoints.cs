@@ -14,6 +14,7 @@ public static class AssistantEndpoints
     public const string TextEvent = "text";
     public const string ReadingEvent = "reading";
     public const string EndedEvent = "ended";
+    public const string SeenEvent = "seen";
 
     public static IEndpointRouteBuilder MapAssistantEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -28,13 +29,31 @@ public static class AssistantEndpoints
             .Produces<AnswerEventResponse>(StatusCodes.Status200OK, "text/event-stream")
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .RequireScope(TraderAgentApiScopes.Ask);
+        assistant.MapPost("/looks", Look)
+            .WithName("lookAtTheDesk")
+            .WithSummary("Have the assistant compare the desk with its last look for the signed-in trader; when something new deserves it, the events then the answer are streamed as server-sent events, otherwise the stream is empty.")
+            .Produces<AnswerEventResponse>(StatusCodes.Status200OK, "text/event-stream")
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .RequireScope(TraderAgentApiScopes.Ask);
         return endpoints;
     }
 
     private static async Task<Results<Ok<AssistantStatusResponse>, ForbidHttpResult>> DescribeAsync(ClaimsPrincipal user, AnswerTrader answering, TraderAgentOptions options) =>
         TraderOf(user) is { } trader
-            ? TypedResults.Ok(new AssistantStatusResponse(options.Enabled, options.Enabled ? await answering.TokensSpentTodayAsync(trader.Id) : 0, options.DailyTokensPerTrader))
+            ? TypedResults.Ok(new AssistantStatusResponse(options.Enabled, options.Enabled ? await answering.TokensSpentTodayAsync(trader.Id) : 0, options.DailyTokensPerTrader, WatchesTheDesk(options) ? (int)options.LookInterval.TotalSeconds : 0))
             : TypedResults.Forbid();
+
+    private static bool WatchesTheDesk(TraderAgentOptions options) => options is { Enabled: true, WatchesTheDesk: true };
+
+    private static Results<ServerSentEventsResult<AnswerEventResponse>, ForbidHttpResult, ProblemHttpResult> Look(
+        LookRequest request,
+        ClaimsPrincipal user,
+        WatchDesk watching,
+        TraderAgentOptions options,
+        CancellationToken cancellationToken) =>
+        TraderOf(user) is not { } trader ? TypedResults.Forbid()
+        : !WatchesTheDesk(options) ? TypedResults.Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "The desk assistant does not watch the desk")
+        : TypedResults.ServerSentEvents(EventsOf(watching.LookAsync(trader, request.Language == "fr" ? "French" : "English", cancellationToken), cancellationToken));
 
     private static Results<ServerSentEventsResult<AnswerEventResponse>, ValidationProblem, ForbidHttpResult, ProblemHttpResult> Ask(
         QuestionRequest request,
@@ -70,6 +89,9 @@ public static class AssistantEndpoints
         {
             switch (step)
             {
+                case DeskEventsSeen seen:
+                    yield return new SseItem<AnswerEventResponse>(new AnswerEventResponse(Events: [.. seen.Events.Select(happened => new DeskEventResponse(happened.Kind.ToString(), happened.Told))]), SeenEvent);
+                    break;
                 case AnswerText written:
                     yield return new SseItem<AnswerEventResponse>(new AnswerEventResponse(Text: written.Text), TextEvent);
                     break;

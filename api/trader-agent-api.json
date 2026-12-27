@@ -156,6 +156,93 @@
         ]
       }
     },
+    "/v1/assistant/looks": {
+      "post": {
+        "tags": [
+          "Desk assistant"
+        ],
+        "summary": "Have the assistant compare the desk with its last look for the signed-in trader; when something new deserves it, the events then the answer are streamed as server-sent events, otherwise the stream is empty.",
+        "operationId": "lookAtTheDesk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "x-oai-itemSchema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AnswerEventResponse"
+                    },
+                    {
+                      "required": [
+                        "data"
+                      ],
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AnswerEventResponse"
+                        },
+                        "event": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "trader-agent.ask"
+            ]
+          }
+        ]
+      }
+    },
     "/v1/assistant/actions": {
       "get": {
         "tags": [
@@ -529,6 +616,15 @@
               "string"
             ],
             "format": "int64"
+          },
+          "events": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DeskEventResponse"
+            }
           }
         }
       },
@@ -607,6 +703,15 @@
               "string"
             ],
             "format": "int64"
+          },
+          "secondsBetweenLooks": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -640,6 +745,21 @@
                 "$ref": "#/components/schemas/ProposalResponse"
               }
             ]
+          }
+        }
+      },
+      "DeskEventResponse": {
+        "required": [
+          "kind",
+          "told"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "told": {
+            "type": "string"
           }
         }
       },
@@ -687,6 +807,20 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "LookRequest": {
+        "required": [
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

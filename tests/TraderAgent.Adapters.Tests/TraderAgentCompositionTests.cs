@@ -56,6 +56,20 @@ public sealed class TraderAgentCompositionTests
     }
 
     [Fact]
+    public void The_assistant_watches_nothing_until_the_desk_opens_it()
+    {
+        using var untouched = HostWith();
+        using var opened = HostWith(("WatchesTheDesk", "true"), ("WatchedUnderlyings:0", "SOL"));
+
+        var defaults = untouched.Services.GetRequiredService<TraderAgentOptions>();
+        (defaults.WatchesTheDesk, defaults.LookInterval, defaults.WatchedShareOfALimit, defaults.MostEventAnswersPerHour, defaults.PauseBetweenEventsOnASubject)
+            .ShouldBe((false, TimeSpan.FromSeconds(15), 0.8m, 20, TimeSpan.FromMinutes(15)));
+        defaults.EffectiveWatchedUnderlyings.ShouldBe(["BTC", "ETH"]);
+        opened.Services.GetRequiredService<TraderAgentOptions>().EffectiveWatchedUnderlyings.ShouldBe(["SOL"]);
+        opened.Services.GetRequiredService<WatchDesk>().ShouldNotBeNull();
+    }
+
+    [Fact]
     public void The_assistant_proposes_nothing_until_the_desk_opens_an_action()
     {
         using var untouched = HostWith();

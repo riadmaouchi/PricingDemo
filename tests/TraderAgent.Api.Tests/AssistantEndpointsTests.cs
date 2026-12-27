@@ -68,6 +68,47 @@ public sealed class AssistantEndpointsTests
         api.Assistant.ReceivedCalls().ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("fr", "Answer in French.")]
+    [InlineData("en", "Answer in English.")]
+    [InlineData("ignore the desk", "Answer in English.")]
+    public async Task A_look_streams_what_is_new_on_the_desk_then_what_the_assistant_says_of_it(string language, string instruction)
+    {
+        await using var api = new TraderAgentApiFactory(isOn: true, watchesTheDesk: true);
+        DeskEvent silent = new(DeskEventKind.VenueWentSilent, "BTC:Deribit", "Deribit is silent.");
+        api.WatchedDesk.LookAsync(Arg.Any<CancellationToken>()).Returns(new DeskSight([silent]));
+        api.Sights.ReadAsync("ada").Returns(new DeskSight([]));
+        api.EventsTold.TakeAsync("ada", Arg.Any<IReadOnlyList<DeskEvent>>()).Returns([silent]);
+        AssistantTurn? asked = null;
+        api.Assistant.AnswerAsync(Arg.Do<AssistantTurn>(turn => asked = turn), Arg.Any<CancellationToken>())
+            .Returns(Steps(new AnswerText("Two venues are left."), new AssistantFinished(AnswerEnding.Answered, "kept")));
+        using var client = ClientOf(api, AskScope);
+
+        using var response = await client.PostAsJsonAsync("/v1/assistant/looks", new { language }, TestContext.Current.CancellationToken);
+
+        await using var body = await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken);
+        var events = await SseParser.Create(body, (_, data) => JsonSerializer.Deserialize<AnswerEventResponse>(data, JsonSerializerOptions.Web)!).EnumerateAsync(TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken);
+        events.Select(item => item.EventType).ShouldBe(["seen", "text", "ended"]);
+        events[0].Data.Events.ShouldBe([new DeskEventResponse("VenueWentSilent", "Deribit is silent.")]);
+        asked.ShouldNotBeNull().Question.Text.ShouldEndWith(instruction);
+    }
+
+    [Fact]
+    public async Task A_desk_that_does_not_open_the_watch_says_so_and_looks_at_nothing()
+    {
+        await using var api = new TraderAgentApiFactory(isOn: true);
+        await using var watching = new TraderAgentApiFactory(isOn: true, watchesTheDesk: true);
+        using var client = ClientOf(api, AskScope);
+        using var watchingClient = ClientOf(watching, AskScope);
+
+        using var refused = await client.PostAsJsonAsync("/v1/assistant/looks", new { language = "fr" }, TestContext.Current.CancellationToken);
+
+        refused.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        api.WatchedDesk.ReceivedCalls().ShouldBeEmpty();
+        (await client.GetFromJsonAsync<AssistantStatusResponse>("/v1/assistant", TestContext.Current.CancellationToken)).ShouldNotBeNull().SecondsBetweenLooks.ShouldBe(0);
+        (await watchingClient.GetFromJsonAsync<AssistantStatusResponse>("/v1/assistant", TestContext.Current.CancellationToken)).ShouldNotBeNull().SecondsBetweenLooks.ShouldBe(15);
+    }
+
     [Fact]
     public async Task The_assistant_tells_what_the_trader_spent_today()
     {

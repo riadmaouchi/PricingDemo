@@ -15,16 +15,19 @@ public sealed class WatchedDeskTests
     private readonly IGrainFactory grains = Substitute.For<IGrainFactory>();
     private readonly IQuoteBlotterGrain blotter = Substitute.For<IQuoteBlotterGrain>();
     private readonly IUnderlyingGrain bitcoin = Substitute.For<IUnderlyingGrain>();
+    private readonly IDeskVolatilityMarksGrain bitcoinMarks = Substitute.For<IDeskVolatilityMarksGrain>();
     private readonly WatchedDesk desk;
 
     public WatchedDeskTests()
     {
         grains.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).Returns(blotter);
         grains.GetGrain<IUnderlyingGrain>("BTC").Returns(bitcoin);
+        grains.GetGrain<IDeskVolatilityMarksGrain>("BTC").Returns(bitcoinMarks);
         bitcoin.DescribeVenuesAsync().Returns([]);
+        bitcoinMarks.DescribeHeldAsync().Returns([]);
         Holds([], vega: 0);
         Shows();
-        desk = new WatchedDesk(new DeskReadings(grains, new FakeTimeProvider(Now)), new TraderAgentOptions { WatchedUnderlyings = ["BTC"] });
+        desk = new WatchedDesk(new DeskReadings(grains, new FakeTimeProvider(Now)), new TraderAgentOptions { WatchedUnderlyings = ["BTC"] }, new FakeTimeProvider(Now));
     }
 
     private void Holds(DeskUnderlyingExposure[] exposure, decimal vega, decimal mostDelta = 1_000_000, decimal mostVega = 5_000) =>
@@ -95,6 +98,19 @@ public sealed class WatchedDeskTests
         Shows(RequestIn("Pulled"));
 
         (await EventsAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Desk_marks_are_told_half_an_hour_before_they_go_back_to_the_market()
+    {
+        bitcoinMarks.DescribeHeldAsync().Returns([
+            new HeldDeskMarks(new DateOnly(2027, 1, 29), 1.5, -0.25, 4, "ada", Now.AddMinutes(30)),
+            new HeldDeskMarks(new DateOnly(2027, 3, 26), 2, 0, 1, "ada", Now.AddMinutes(30).AddTicks(1)),
+        ]);
+
+        (await EventsAsync()).ShouldBe([
+            new(DeskEventKind.DeskMarksAboutToEnd, "BTC:2027-01-29:4", "The desk marks of BTC 2027-01-29 (1.5 points at the money, -0.25 in skew) go back to the market at 2026-12-28T15:30:00Z unless a trader sets them again."),
+        ]);
     }
 
     [Fact]

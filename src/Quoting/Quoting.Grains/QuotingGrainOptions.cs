@@ -50,6 +50,10 @@ public sealed class QuotingGrainOptions
 
     public decimal MaximumNetVegaPerVolatilityPoint { get; set; } = DeskGreekLimits.Default.MaximumNetVegaPerVolatilityPoint;
 
+    public int StressHedgeOptionsPerChain { get; set; } = 40;
+
+    public int StressHedgesProposed { get; set; } = 5;
+
     public decimal MaximumStressLoss { get; set; } = StressLossLimit.Default.MaximumLoss;
 
     public StressLossLimit StressLossLimit => new(MaximumStressLoss);

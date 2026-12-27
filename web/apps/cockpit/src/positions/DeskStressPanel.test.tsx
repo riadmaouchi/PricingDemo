@@ -47,6 +47,21 @@ const worstLoss = (loss: number, spot: string, volatility: string) =>
   i18next.t("positions.stress.worst", { loss: formatters.amount.format(loss), spot, volatility });
 
 describe("stress scenarios of the desk", () => {
+  it("offers a hedge for one losing underlying at a time, never for the desk nor without a loss", async () => {
+    renderStress(async () => measured);
+    const offerFor = (underlying: string) =>
+      screen.queryByRole("button", { name: i18next.t("positions.stress.hedges.propose", { underlying }) });
+    fireEvent.click(await screen.findByRole("button", { name: "BTC" }));
+    expect(offerFor("BTC")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "ETH" }));
+    expect(offerFor("BTC")).toBeNull();
+    expect(offerFor("ETH")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("positions.stress.desk") }));
+    expect(offerFor("BTC")).toBeNull();
+  });
+
   it("shows the worst loss of the desk and every move of the market", async () => {
     renderStress(async () => measured);
 

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { estimatedChainsOf, type StressMove, stressScopeOf } from "./deskStress";
+import { StressHedgesPanel } from "./StressHedgesPanel";
 import "./DeskStressPanel.css";
 
 const stressRefreshInMilliseconds = 15_000;
@@ -91,6 +92,9 @@ function StressGrid({ stress }: Readonly<{ stress: DeskStressMessage }>) {
               .join(", "),
           })}
         </p>
+      )}
+      {underlyingSymbol !== null && worst !== null && (
+        <StressHedgesPanel key={underlyingSymbol} underlyingSymbol={underlyingSymbol} />
       )}
     </>
   );

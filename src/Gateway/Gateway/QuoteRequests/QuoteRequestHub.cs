@@ -144,6 +144,10 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
         DeskStressMessage.Of(await Grains.GetGrain<IDeskStressGrain>(IDeskStressGrain.Desk).MeasureAsync());
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<StressHedgesMessage?> ProposeStressHedges(string underlyingSymbol) =>
+        await Grains.GetGrain<IDeskStressGrain>(IDeskStressGrain.Desk).ProposeHedgesAsync(underlyingSymbol.Trim().ToUpperInvariant()) is { } hedges ? StressHedgesMessage.Of(hedges) : null;
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
     public async Task<ParentOrderMessage[]> DescribeDeskParentOrders()
     {
         var followed = await Desk.DescribeParentOrdersAsync();

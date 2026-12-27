@@ -153,6 +153,13 @@ export type HedgeOutcomeMessage = {
   Hedge: DeskHedgeMessage | null;
 };
 
+export type HedgingOptionMessage = {
+  OptionId: string;
+  ExpiryDate: string;
+  Strike: number;
+  Right: string;
+};
+
 export type LastLookHitMessage = {
   AtUnixMilliseconds: number;
   Side: string;
@@ -343,6 +350,23 @@ export type StrategyLegMessage = {
   ExpiryDate: string | null;
 };
 
+export type StressHedgeMessage = {
+  Option: HedgingOptionMessage | null;
+  OptionContracts: number;
+  UnderlyingUnits: number;
+  WorstLoss: number;
+  Cost: number;
+};
+
+export type StressHedgesMessage = {
+  UnderlyingSymbol: string;
+  MeasuredAtUnixMilliseconds: number;
+  WorstLoss: number;
+  DeltaOnly: StressHedgeMessage;
+  UnderlyingOnly: StressHedgeMessage;
+  WithAnOption: StressHedgeMessage[];
+};
+
 export type TraderBoardMessage = {
   Kind: TraderBoardMessageKind;
   Sequence: number;
@@ -441,6 +465,7 @@ export type QuoteRequestHubInvocations = {
   PauseParentOrder: (orderId: string) => ParentOrderMessage;
   PriceByLeg: (requestId: string, legs: LegQuoteMessage[]) => void;
   PriceManually: (requestId: string, bid: string | null, ask: string | null) => void;
+  ProposeStressHedges: (underlyingSymbol: string) => StressHedgesMessage | null;
   Pull: (requestId: string) => void;
   Reject: (requestId: string, reason: string) => void;
   ReportPresence: () => void;

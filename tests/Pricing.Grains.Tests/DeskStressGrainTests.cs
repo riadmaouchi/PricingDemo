@@ -105,6 +105,94 @@ public sealed class DeskStressGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task A_short_call_is_hedged_by_the_quoted_call_that_leaves_the_smallest_loss()
+    {
+        const string underlyingSymbol = "STRESSHEDGED";
+        var sold = new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false));
+        var quoted = new ListedOption(Guid.NewGuid(), OptionRight.Call, 66_000, new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false));
+        var unquoted = new ListedOption(Guid.NewGuid(), OptionRight.Call, 63_000, new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false));
+        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, Expiry), [sold, unquoted, quoted], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
+        var now = TestClock.Current.GetUtcNow();
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, now);
+        var chain = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For(underlyingSymbol, Expiry));
+        using var watching = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        watching.CancelAfter(MeasureTimeout);
+        await using var watcher = chain.WatchTheoreticalValuesAsync(watching.Token).GetAsyncEnumerator(watching.Token);
+        (await watcher.MoveNextAsync()).ShouldBeTrue();
+        await chain.QuoteMarketAsync(new OptionChainMarketQuotes("deribit", now, [new OptionMarketQuoteLine(66_000, OptionRightCode.Call, 1_500, 1_520, 0.55, 8.5, 8.5, now, "C66")]));
+        while (watcher.Current.Values.LineAt(watcher.Current.Values.IndexOf(quoted.OptionId)).BidAmount is not 8.5)
+        {
+            (await watcher.MoveNextAsync()).ShouldBeTrue();
+        }
+
+        DeskChainGreeks[] trade =
+        [
+            new(underlyingSymbol, Expiry, -300_000m, -700m, [new DeskHeldUnits(sold.OptionId, -10m)]),
+            new(underlyingSymbol, DateOnly.MaxValue, 60_000m, 0m, [new DeskHeldUnits(HeldUnits.Underlying, 1m)]),
+        ];
+        (await Desk.ReserveExposureAsync(trade)).ShouldBeNull();
+        try
+        {
+            await MeasuredAsync(underlyingSymbol, underlying => underlying.EstimatedExpiries.Length == 0);
+
+            var hedges = (await fixture.Cluster.GrainFactory.GetGrain<IDeskStressGrain>(IDeskStressGrain.Desk).ProposeHedgesAsync(underlyingSymbol)).ShouldNotBeNull();
+
+            hedges.DeltaOnly.UnderlyingUnits.ShouldBe(4m);
+            hedges.UnderlyingOnly.WorstLoss.ShouldBeLessThan(hedges.DeltaOnly.WorstLoss);
+            hedges.UnderlyingOnly.WorstLoss.ShouldBeLessThan(hedges.WorstLoss);
+            var withTheCall = hedges.WithAnOption.ShouldHaveSingleItem();
+            withTheCall.Option.ShouldBe(new HedgingOptionLine(quoted.OptionId, Expiry, 66_000m, "Call"));
+            (withTheCall.OptionContracts, withTheCall.Cost).ShouldBe((8m, 80m));
+            (withTheCall.WorstLoss + withTheCall.Cost).ShouldBeLessThan(hedges.UnderlyingOnly.WorstLoss);
+        }
+        finally
+        {
+            await Desk.ReleaseExposureAsync(trade);
+        }
+    }
+
+    [Fact]
+    public async Task Calls_the_desk_holds_are_sold_up_to_what_the_market_bids_for()
+    {
+        const string underlyingSymbol = "STRESSRESOLD";
+        var held = ListCall(underlyingSymbol);
+        var now = TestClock.Current.GetUtcNow();
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).QuoteVenueSpotAsync("binance", 60_000, now);
+        var chain = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For(underlyingSymbol, Expiry));
+        using var watching = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        watching.CancelAfter(MeasureTimeout);
+        await using var watcher = chain.WatchTheoreticalValuesAsync(watching.Token).GetAsyncEnumerator(watching.Token);
+        (await watcher.MoveNextAsync()).ShouldBeTrue();
+        await chain.QuoteMarketAsync(new OptionChainMarketQuotes("deribit", now, [new OptionMarketQuoteLine(60_000, OptionRightCode.Call, 3_800, 3_820, 0.55, 8.5, 8.5, now, "C60")]));
+        while (watcher.Current.Values.LineAt(watcher.Current.Values.IndexOf(held.OptionId)).BidAmount is not 8.5)
+        {
+            (await watcher.MoveNextAsync()).ShouldBeTrue();
+        }
+
+        DeskChainGreeks[] trade = [new(underlyingSymbol, Expiry, 360_000m, 700m, [new DeskHeldUnits(held.OptionId, 10m), new DeskHeldUnits(HeldUnits.Underlying, 1m)])];
+        (await Desk.ReserveExposureAsync(trade)).ShouldBeNull();
+        try
+        {
+            await MeasuredAsync(underlyingSymbol, underlying => underlying.EstimatedExpiries.Length == 0);
+            var hedges = (await fixture.Cluster.GrainFactory.GetGrain<IDeskStressGrain>(IDeskStressGrain.Desk).ProposeHedgesAsync(underlyingSymbol)).ShouldNotBeNull();
+
+            var resold = hedges.WithAnOption.ShouldHaveSingleItem();
+            resold.Option.ShouldNotBeNull().OptionId.ShouldBe(held.OptionId);
+            resold.OptionContracts.ShouldBe(-8m);
+            resold.WorstLoss.ShouldBeLessThan(hedges.UnderlyingOnly.WorstLoss);
+        }
+        finally
+        {
+            await Desk.ReleaseExposureAsync(trade);
+        }
+    }
+
+    [Fact]
+    public async Task Nothing_is_proposed_for_an_underlying_the_desk_does_not_hold() =>
+        (await fixture.Cluster.GrainFactory.GetGrain<IDeskStressGrain>(IDeskStressGrain.Desk).ProposeHedgesAsync("STRESSUNHELD")).ShouldBeNull();
+
+    [Fact]
     public async Task A_measure_serves_everyone_until_it_is_old_and_is_then_taken_again()
     {
         var stress = fixture.Cluster.GrainFactory.GetGrain<IDeskStressGrain>("measured-apart");

@@ -16,7 +16,7 @@ public sealed record StablecoinPeg(string Token, string ReferenceCurrency, doubl
 
     public const double LostDeviation = StablecoinBasis.MaximumDepeg;
 
-    public static IReadOnlyList<(string Token, string ReferenceCurrency)> Followed { get; } = [("USDC", Dollar), ("USDT", Dollar), ("EURC", "EUR")];
+    public static IReadOnlyList<(string Token, string ReferenceCurrency)> Followed => [("USDC", Dollar), ("USDT", Dollar), ("EURC", "EUR")];
 
     public double? Deviation => PriceInReference - 1;
 

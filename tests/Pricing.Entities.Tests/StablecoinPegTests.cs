@@ -26,6 +26,10 @@ public sealed class StablecoinPegTests
     }
 
     [Fact]
+    public void The_dollar_and_euro_stablecoins_are_followed_against_their_own_currency() =>
+        StablecoinPeg.Followed.ShouldBe([("USDC", "USD"), ("USDT", "USD"), ("EURC", "EUR")]);
+
+    [Fact]
     public void A_euro_stablecoin_is_measured_against_the_euro_and_dated_by_the_older_of_the_two_quotes()
     {
         var peg = StablecoinPeg.Of("EURC", "EUR", new SpotQuote(1.0664, Now), new SpotQuote(1.0664, Now.AddSeconds(-20)));

@@ -1917,6 +1917,7 @@
           "InternalServices": "[1.0.0, )",
           "Messaging": "[1.0.0, )",
           "Positions.Contracts": "[1.0.0, )",
+          "Pricing.Contracts": "[1.0.0, )",
           "Quoting.Contracts": "[1.0.0, )",
           "TokenLedger.UseCases": "[1.0.0, )"
         }
@@ -1924,10 +1925,13 @@
       "tokenledger.api": {
         "type": "Project",
         "dependencies": {
+          "Aspire.StackExchange.Redis": "[17.0.1, )",
           "DatabaseMigrations": "[1.0.0, )",
           "HttpApiConventions": "[1.0.0, )",
           "Messaging.Transports": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
+          "Microsoft.Orleans.Client": "[10.4.2, )",
+          "Microsoft.Orleans.Clustering.Redis": "[10.4.2, )",
           "Scalar.AspNetCore": "[3.5.0, )",
           "ServiceDefaults": "[1.0.0, )",
           "TokenLedger.Adapters": "[1.0.0, )"

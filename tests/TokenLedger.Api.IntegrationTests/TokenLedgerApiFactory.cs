@@ -13,6 +13,7 @@ using Respawn;
 using Testcontainers.Nats;
 using Testcontainers.PostgreSql;
 using TokenLedger.Adapters.Persistence;
+using TokenLedger.UseCases;
 
 namespace TokenLedger.Api.IntegrationTests;
 
@@ -21,6 +22,8 @@ public sealed class TokenLedgerApiFactory : WebApplicationFactory<Program>, IAsy
     private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:18").WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new PostgresAcceptsConnections())).Build();
     private readonly NatsContainer nats = new NatsBuilder("nats:2.15.3").WithCommand("--jetstream").Build();
     private Respawner? respawner;
+
+    public ReferencePegForTests ReferencePeg { get; } = new();
 
     public PositionsForTests Positions { get; } = new();
 
@@ -64,6 +67,7 @@ public sealed class TokenLedgerApiFactory : WebApplicationFactory<Program>, IAsy
         builder.UseSetting("InternalServices:PositionsGrpc", "https://positions-api");
         builder.ConfigureTestServices(services =>
         {
+            services.AddSingleton<IReferencePeg>(ReferencePeg);
             services.AddSingleton(new DeliveryPriceService.DeliveryPriceServiceClient(Positions));
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {

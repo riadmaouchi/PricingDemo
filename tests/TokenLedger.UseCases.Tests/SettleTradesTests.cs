@@ -8,12 +8,13 @@ public sealed class SettleTradesTests
     private static readonly DateTimeOffset Now = new(2026, 12, 28, 10, 0, 0, TimeSpan.Zero);
 
     private readonly TradeSettlementsForTests settlements = new();
+    private readonly ReferencePegForTests peg = new();
     private readonly SettleTrades settleTrades;
     private readonly BrowseSettlements browseSettlements;
 
     public SettleTradesTests()
     {
-        settleTrades = new SettleTrades(settlements, new FakeTimeProvider(Now));
+        settleTrades = new SettleTrades(settlements, new ReadSettlementOpening(peg), new FakeTimeProvider(Now));
         browseSettlements = new BrowseSettlements(settlements);
     }
 
@@ -82,4 +83,36 @@ public sealed class SettleTradesTests
     [Fact]
     public async Task The_options_of_an_account_are_those_delivered_to_it() =>
         (await browseSettlements.ListHoldingsAsync("client-1", TestContext.Current.CancellationToken)).ShouldBe([TradeSettlementsForTests.Held]);
+
+    [Fact]
+    public async Task Nothing_is_settled_while_the_reference_stablecoin_has_lost_its_peg()
+    {
+        peg.Status = PegStatus.Lost;
+        var trade = Trade();
+        settlements.Payable.Add(trade.TradeId);
+
+        (await settleTrades.SettleAsync(trade, TestContext.Current.CancellationToken)).ShouldBe(SettlementOutcome.HeldBack);
+        (await settleTrades.SettleWhatCanNowBePaidAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
+
+        settlements.Registered.ShouldBe([trade]);
+        settlements.Tried.ShouldBeEmpty();
+
+        peg.Status = PegStatus.Held;
+        (await settleTrades.SettleWhatCanNowBePaidAsync(TestContext.Current.CancellationToken)).ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(PegStatus.Unknown, true)]
+    [InlineData(PegStatus.Held, true)]
+    [InlineData(PegStatus.Strained, true)]
+    [InlineData(PegStatus.Lost, false)]
+    public async Task Only_a_lost_peg_closes_the_settlement(PegStatus status, bool isOpen)
+    {
+        peg.Status = status;
+
+        var opening = await new ReadSettlementOpening(peg).ReadAsync(TestContext.Current.CancellationToken);
+
+        opening.ShouldBe(new SettlementOpening("USDC", status));
+        opening.IsOpen.ShouldBe(isOpen);
+    }
 }

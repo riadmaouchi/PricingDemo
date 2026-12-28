@@ -13,8 +13,11 @@
     <ProjectReference Include="..\..\Platform\DatabaseMigrations\DatabaseMigrations.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Aspire.StackExchange.Redis" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Orleans.Client" />
+    <PackageReference Include="Microsoft.Orleans.Clustering.Redis" />
     <PackageReference Include="Scalar.AspNetCore" />
   </ItemGroup>
 </Project>

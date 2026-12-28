@@ -23,7 +23,7 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
 
     private static readonly ClientCredentialsClientName ServiceClientName = ClientCredentialsClientName.Parse("token-ledger");
 
-    public static IHostApplicationBuilder AddTokenLedgerAdapters(this IHostApplicationBuilder builder)
+    public static IHostApplicationBuilder AddTokenLedgerAdapters(this IHostApplicationBuilder builder, bool readsTheDesk)
     {
         builder.AddNpgsqlDbContext<TokenLedgerDbContext>(
             DatabaseConnectionName,
@@ -32,6 +32,15 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
         builder.Services.AddScoped<ITradeSettlements, EntityFrameworkTradeSettlements>();
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddHostedService<AwaitingSettlementsService>();
+        if (readsTheDesk)
+        {
+            builder.Services.AddSingleton<IReferencePeg, ReferencePegOfTheDesk>();
+        }
+        else
+        {
+            builder.Services.AddSingleton<IReferencePeg, NoReferencePeg>();
+        }
+
         builder.AddResultsAtExpiry();
         builder.Services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         builder.Services.AddMessageHandler<TradeExecuted, TradeExecutedHandler>(

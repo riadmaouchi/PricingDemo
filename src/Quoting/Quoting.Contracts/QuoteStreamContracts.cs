@@ -406,7 +406,7 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
     Task<HedgeOutcome> HedgeSliceAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, string decidedBy, decimal? limitPrice = null);
 
     [Alias("BookRestingFill")]
-    Task<HedgeOutcome> BookRestingFillAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, decimal price, string decidedBy);
+    Task<HedgeOutcome> BookRestingFillAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, decimal price, string decidedBy, IReadOnlyList<HedgeVenueShare>? shares = null);
 
     [Alias("FollowHedgeOrder")]
     Task FollowHedgeOrderAsync(Guid orderId);

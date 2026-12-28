@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Options;
 using Pricing.Contracts;
+using Quoting.Adapters.OrderBooks;
 using Quoting.Contracts;
 using Quoting.Entities;
 using Quoting.Grains;
@@ -52,6 +54,22 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
         hedge.Fees.ShouldBe(200.06m);
         hedge.Shares.ShouldBe([new HedgeVenueShare("Bitstamp", 2m, 50_020m, 100.04m), new HedgeVenueShare("Kraken", 1m, 50_010m, 100.02m)]);
         (await Desk.DescribeDeskAsync()).Hedges.ShouldNotBeNull().Single(line => line.HedgeId == hedge.HedgeId).Fees.ShouldBe(200.06m);
+    }
+
+    [Fact]
+    public async Task A_simulated_market_shows_the_books_of_every_venue_around_its_spot_and_the_refusal_of_the_one_told_to()
+    {
+        await QuotedAsync("SIMBOOKCOIN", 50_000);
+        var books = new SimulatedVenueOrderBooks(fixture.Cluster.GrainFactory, Options.Create(new HedgeOrderBooksOptions { Simulated = true }));
+        var entry = new SimulatedOrderEntry(new DollarOrderBooks(fixture.Cluster.GrainFactory, books), "OKX");
+        ChildOrder OrderTo(string venue) => new(Guid.NewGuid(), venue, 0.2m, 50_005m, 0.001m, TestClock.Current.GetUtcNow());
+
+        (await books.ReadAsync("SIMBOOKCOIN")).Select(book => (book.Venue, book.TakerFee, book.Asks[0].Price)).ShouldBe(
+            [("Kraken", 0.008m, 50_005m), ("Coinbase", 0.006m, 50_005m), ("Bitstamp", 0.004m, 50_005m), ("OKX", 0.001m, 50_005m), ("Binance", 0.001m, 50_005m), ("Bybit", 0.001m, 50_005m)], ignoreOrder: true);
+        (await books.ReadAsync("SIMBOOKCOIN", "Bybit")).ShouldHaveSingleItem().Venue.ShouldBe("Bybit");
+        (await books.ReadAsync("NEVERQUOTEDCOIN")).ShouldBeEmpty();
+        (await entry.SendAsync("SIMBOOKCOIN", HedgeSide.Buy, OrderTo("OKX"))).ShouldBe(new ChildOrderReport(0m, 0m, SimulatedOrderEntry.VenueUnavailable));
+        (await entry.SendAsync("SIMBOOKCOIN", HedgeSide.Buy, OrderTo("Binance"))).ShouldBe(new ChildOrderReport(0.2m, 50_005m));
     }
 
     [Fact]

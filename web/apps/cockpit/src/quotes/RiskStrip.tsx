@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { PersonalAlerts } from "../alerts/PersonalAlerts";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useTraderPresence } from "../shell/traderPresence";
 import { deltaHedgeOf, hedgeUnitsOf } from "./deltaHedge";
@@ -206,6 +207,7 @@ export function RiskStrip({
       ))}
       <HedgeOrders />
       <span className="risk-strip-switch">
+        <PersonalAlerts />{" "}
         {desk.IsHalted ? (
           <Button type="button" size="sm" onClick={resume}>
             {t("blotter.resumeQuoting")}

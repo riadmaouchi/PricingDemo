@@ -1,0 +1,46 @@
+.personal-alerts {
+  display: grid;
+  gap: 0.5rem;
+  width: 20rem;
+}
+
+.personal-alerts-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.personal-alerts-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.personal-alerts-list li > :first-child {
+  flex: 1;
+}
+
+.personal-alerts-list [data-reached="true"] > :first-child {
+  color: var(--text-muted);
+}
+
+.personal-alerts-form {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.personal-alerts-form select {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: transparent;
+}
+
+.personal-alerts-form button {
+  grid-column: 2;
+  justify-self: start;
+}

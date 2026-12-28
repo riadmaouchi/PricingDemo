@@ -17,7 +17,7 @@ public sealed class ReadAccountStatement(
 
     public async Task<AccountStatement> ReadAsync(string accountId, CancellationToken cancellationToken) =>
         new(
-            await ledger.FindAccountAsync(accountId, cancellationToken) ?? new TokenAccount(accountId, 0m, 0m),
+            await ledger.FindAccountAsync(accountId, cancellationToken) ?? new TokenAccount(accountId),
             await margins.MeasureAsync(accountId, cancellationToken),
             await marginCalls.ListAsync(accountId, openOnly: true, 1, cancellationToken) is [var call, ..] ? call : null,
             await opening.ReadAsync(cancellationToken),

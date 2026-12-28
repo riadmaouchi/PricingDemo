@@ -6,6 +6,7 @@ using Orleans.Providers;
 using Orleans.TestingHost;
 using Pricing.Contracts;
 using Pricing.UseCases;
+using Quoting.Adapters.OrderBooks;
 using Quoting.Entities;
 using Quoting.Grains;
 using Quoting.UseCases;
@@ -42,6 +43,8 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         siloBuilder.Services.AddSingleton<IMarketDayHistory>(MarketDaysForTests.Shared);
         siloBuilder.Services.AddSingleton<IContractMultipliers, ContractMultipliersForTests>();
         siloBuilder.Services.AddSingleton<IVenueOrderBooks>(OrderBooksForTests.Shared);
+        siloBuilder.Services.AddSingleton<IVenueOrderEntry>(provider => new OrderEntryForTests(new SimulatedOrderEntry(provider.GetRequiredService<DollarOrderBooks>())));
+        siloBuilder.Services.Configure<HedgeOrderBooksOptions>(books => books.Enabled = true);
         siloBuilder.Services.AddQuotingGrainServices(new ConfigurationBuilder().Build());
         siloBuilder.AddActivityPropagation();
         siloBuilder.AddMemoryGrainStorage(QuotingStorage.Name);
@@ -57,6 +60,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.MaximumPremiumPerTrade = 1_000_000m;
             options.MaximumOpenStreamsPerClient = 3;
             options.OverdueRequestCheckInterval = TimeSpan.FromMilliseconds(100);
+            options.AwaitedHedgeRetry = TimeSpan.FromMilliseconds(100);
             options.UnpublishedLegsRetry = TimeSpan.FromSeconds(1);
             options.DecisionLogRetry = TimeSpan.FromMilliseconds(100);
             options.MarkOut = new MarkOutSchedule([TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(300)], TimeSpan.FromSeconds(5));

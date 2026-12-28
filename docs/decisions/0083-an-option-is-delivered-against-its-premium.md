@@ -19,4 +19,4 @@
 - The legs of a package settle one by one. A client whose tokens cover the net premium but not the bought leg receives the sold leg first, then the tokens of that sale pay the other.
 - A trade that nobody ever funds waits for ever. Nothing cancels it; the trader sees it in `/v1/settlements?awaitingOnly=true`.
 - The first start of the ledger reads the trades the broker still holds, so trades older than the ledger wait for a payment too.
-- The result at expiry is decision 0084. The check of the peg comes next.
+- The result at expiry is decision 0084. The check of the peg is decision 0085.

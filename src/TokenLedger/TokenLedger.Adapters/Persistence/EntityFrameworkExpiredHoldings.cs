@@ -38,12 +38,22 @@ public sealed class EntityFrameworkExpiredHoldings(TokenLedgerDbContext context)
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            await context.LockAccountsAsync([result.Client, TradeSettlement.DeskAccount], cancellationToken);
+            var accounts = await context.LockAccountsAsync([result.Client, TradeSettlement.DeskAccount], cancellationToken);
             var held = await context.Holdings.AsNoTracking()
                 .Where(holding => holding.AccountId == result.Client && holding.OptionId == result.Option.OptionId)
                 .Select(holding => holding.Quantity)
                 .SingleAsync(cancellationToken);
-            if (held != result.Quantity || (!result.IsWorthless && (await context.RecordInTheTransactionAsync(result.PaymentAt(now), cancellationToken)).Refusal is not null))
+            if (held != result.Quantity)
+            {
+                return false;
+            }
+
+            if (result.PledgeUsedAt(accounts.Single(account => account.AccountId == result.Payer).ToAccount(), now) is { } released)
+            {
+                await context.RecordInTheTransactionAsync(released, cancellationToken, pledgeToKeep: 0m);
+            }
+
+            if (!result.IsWorthless && (await context.RecordInTheTransactionAsync(result.PaymentAt(now), cancellationToken)).Refusal is not null)
             {
                 return false;
             }

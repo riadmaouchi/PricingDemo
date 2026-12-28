@@ -18,7 +18,7 @@ public sealed class OrderBooksForTests : IVenueOrderBooks
 
     public void Answer(string underlyingSymbol, Task<IReadOnlyList<VenueOrderBook>> books) => booksByUnderlying[underlyingSymbol] = books;
 
-    public Task<IReadOnlyList<VenueOrderBook>> ReadAsync(string underlyingSymbol)
+    public Task<IReadOnlyList<VenueOrderBook>> ReadAsync(string underlyingSymbol, string? venue = null)
     {
         readings.AddOrUpdate(underlyingSymbol, 1, (_, count) => count + 1);
         return booksByUnderlying.GetValueOrDefault(underlyingSymbol) ?? Task.FromResult<IReadOnlyList<VenueOrderBook>>([]);

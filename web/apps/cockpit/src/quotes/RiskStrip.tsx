@@ -65,6 +65,8 @@ function HedgeProposal({ underlyingSymbol, dollarDelta, readVenueHealth, onHedge
               },
         );
         onHedged();
+      } else if (outcome.Refusal === "AwaitingVenue") {
+        toast.warning(t("riskStrip.hedgeAwaited"));
       } else {
         toast.error(t("riskStrip.hedgeRefused"));
       }

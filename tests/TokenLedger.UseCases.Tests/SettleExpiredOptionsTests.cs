@@ -11,13 +11,14 @@ public sealed class SettleExpiredOptionsTests
 
     private readonly ExpiredHoldingsForTests holdings = new();
     private readonly DeliveryPricesForTests deliveryPrices = new();
+    private readonly ReferencePegForTests peg = new();
     private readonly FakeTimeProvider time = new(PriceExpected);
 
     private static OptionHolding Holding(string client, decimal quantity, string underlying = "BTC", decimal strike = 62_000m) =>
         new(client, new DeliveredOption(Guid.NewGuid(), underlying, Christmas, strike, "Call"), quantity);
 
     private Task<int> SettleAsync() =>
-        new SettleExpiredOptions(holdings, deliveryPrices, new OptionTermsForTests(), time).SettleAsync(TestContext.Current.CancellationToken);
+        new SettleExpiredOptions(holdings, deliveryPrices, new OptionTermsForTests(), new ReadSettlementOpening(peg), time).SettleAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task Every_client_is_settled_at_the_same_delivery_price_asked_once()
@@ -40,7 +41,7 @@ public sealed class SettleExpiredOptionsTests
         deliveryPrices.Published[BitcoinAtChristmas] = 63_000m;
         var early = new FakeTimeProvider(PriceExpected.AddTicks(-1));
 
-        (await new SettleExpiredOptions(holdings, deliveryPrices, new OptionTermsForTests(), early).SettleAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
+        (await new SettleExpiredOptions(holdings, deliveryPrices, new OptionTermsForTests(), new ReadSettlementOpening(peg), early).SettleAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
 
         deliveryPrices.Asked.ShouldBeEmpty();
     }
@@ -79,5 +80,17 @@ public sealed class SettleExpiredOptionsTests
         (await SettleAsync()).ShouldBe(1);
 
         holdings.Closed.ShouldHaveSingleItem().Result.Client.ShouldBe("client-2");
+    }
+
+    [Fact]
+    public async Task No_result_is_paid_while_the_reference_stablecoin_has_lost_its_peg()
+    {
+        holdings.Held.Add(Holding("client-1", 1m));
+        deliveryPrices.Published[BitcoinAtChristmas] = 63_000m;
+        peg.Status = PegStatus.Lost;
+
+        (await SettleAsync()).ShouldBe(0);
+
+        holdings.Closed.ShouldBeEmpty();
     }
 }

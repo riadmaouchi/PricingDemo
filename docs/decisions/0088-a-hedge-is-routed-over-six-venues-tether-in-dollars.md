@@ -9,7 +9,7 @@
 - The books of OKX (400 levels), Binance (1,000) and Bybit (1,000) are read next to the three others, under the same rules: each on its own, left out when it fails, is late or is more than 2 % from the composite spot.
 - A book says the currency it is quoted in (`VenueOrderBook.QuoteCurrency`). Every price of a book in tether is multiplied by the price of a tether in dollars before the levels compete, so the price, the fees, the exposure and the limit of an order stay in dollars.
 - That price is the peg the desk already watches (decision 0081). A venue is set aside when the peg is lost (beyond 0.5 %) or unknown: a hedge never assumes that a tether is a dollar.
-- The default taker fee of the three venues is 0.10 %, the one of their lowest tier, to be replaced by the desk's own in `Quoting:HedgeOrderBooks:TakerFees`. Bybit publishes it on its help page; for OKX and Binance it was read from secondary sources only.
+- The default taker fee of the three venues is 0.10 %, the one of their lowest tier, to be replaced by the desk's own in `Quoting:HedgeOrderBooks:TakerFees`. Binance and Bybit publish it on their own pages; for OKX it was read from secondary sources only.
 
 **Consequences.**
 

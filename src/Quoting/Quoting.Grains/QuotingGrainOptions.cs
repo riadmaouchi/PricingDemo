@@ -26,6 +26,8 @@ public sealed class QuotingGrainOptions
 
     public TimeSpan HedgeSliceInterval { get; set; } = TimeSpan.FromSeconds(10);
 
+    public TimeSpan AwaitedHedgeRetry { get; set; } = TimeSpan.FromSeconds(5);
+
     public TimeSpan ParentOrderChildInterval { get; set; } = TimeSpan.FromSeconds(1);
 
     public TimeSpan StressMeasureInterval { get; set; } = TimeSpan.FromSeconds(10);

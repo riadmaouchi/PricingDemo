@@ -16,6 +16,8 @@ public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> 
 
     public DbSet<DeliveryPriceRecord> DeliveryPrices => Set<DeliveryPriceRecord>();
 
+    public DbSet<MarginCallRecord> MarginCalls => Set<MarginCallRecord>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(TokenLedgerDatabaseSchema.Name);
@@ -25,11 +27,13 @@ public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> 
             {
                 table.HasCheckConstraint("ck_token_accounts_balance", "balance >= 0");
                 table.HasCheckConstraint("ck_token_accounts_dollars_awaiting_issuance", "dollars_awaiting_issuance >= 0");
+                table.HasCheckConstraint("ck_token_accounts_pledged", "pledged >= 0");
             });
             entity.HasKey(account => account.AccountId);
             entity.Property(account => account.AccountId).HasColumnName("account_id").HasMaxLength(200);
             entity.Property(account => account.Balance).HasColumnName("balance").HasPrecision(28, 6);
             entity.Property(account => account.DollarsAwaitingIssuance).HasColumnName("dollars_awaiting_issuance").HasPrecision(28, 6);
+            entity.Property(account => account.Pledged).HasColumnName("pledged").HasPrecision(28, 6).HasDefaultValue(0m);
         });
         modelBuilder.Entity<TokenReserveRecord>(entity =>
         {
@@ -104,6 +108,18 @@ public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> 
             entity.Property(delivery => delivery.UnderlyingSymbol).HasColumnName("underlying_symbol").HasMaxLength(32);
             entity.Property(delivery => delivery.ExpiryDate).HasColumnName("expiry_date");
             entity.Property(delivery => delivery.Price).HasColumnName("price").HasPrecision(28, 10);
+        });
+        modelBuilder.Entity<MarginCallRecord>(entity =>
+        {
+            entity.ToTable("margin_calls", table => table.HasCheckConstraint("ck_margin_calls_tokens_missing", "tokens_missing > 0"));
+            entity.HasKey(call => call.CallId);
+            entity.Property(call => call.CallId).HasColumnName("call_id").UseIdentityAlwaysColumn();
+            entity.Property(call => call.AccountId).HasColumnName("account_id").HasMaxLength(200);
+            entity.Property(call => call.TokensMissing).HasColumnName("tokens_missing").HasPrecision(28, 6);
+            entity.Property(call => call.CalledAt).HasColumnName("called_at");
+            entity.Property(call => call.MetAt).HasColumnName("met_at");
+            entity.HasIndex(call => call.AccountId).IsUnique().HasFilter("met_at IS NULL").HasDatabaseName("ix_margin_calls_open");
+            entity.HasIndex(call => new { call.AccountId, call.CalledAt });
         });
     }
 }

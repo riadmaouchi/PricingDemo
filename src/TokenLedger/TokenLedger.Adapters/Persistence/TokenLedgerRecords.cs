@@ -7,6 +7,8 @@ public sealed class TokenAccountRecord
     public decimal Balance { get; set; }
 
     public decimal DollarsAwaitingIssuance { get; set; }
+
+    public decimal Pledged { get; set; }
 }
 
 public sealed class TokenReserveRecord
@@ -92,4 +94,17 @@ public sealed class DeliveryPriceRecord
     public DateOnly ExpiryDate { get; set; }
 
     public decimal Price { get; set; }
+}
+
+public sealed class MarginCallRecord
+{
+    public long CallId { get; set; }
+
+    public string AccountId { get; set; } = string.Empty;
+
+    public decimal TokensMissing { get; set; }
+
+    public DateTimeOffset CalledAt { get; set; }
+
+    public DateTimeOffset? MetAt { get; set; }
 }

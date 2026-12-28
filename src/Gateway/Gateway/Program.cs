@@ -75,6 +75,7 @@ app.MapChainLayoutEndpoints();
 app.MapSeenGuideEndpoints();
 app.MapWorkspaceEndpoints();
 app.MapWebVitalEndpoints();
+app.MapScreenDelayEndpoints();
 app.MapDeskEndpointsFor(DeskAudience.Of(app.Configuration));
 app.MapReverseProxy(proxy => proxy.Use(UserAccessTokenForwarding.EndSessionWithoutUserAccessTokenAsync)).RequireAuthorization();
 

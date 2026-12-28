@@ -39,6 +39,7 @@ import { SidePanelPicker } from "./SidePanelPicker";
 import { StatusBar } from "./StatusBar";
 import { type DeskView, TopBar } from "./TopBar";
 import { useDeskLayout } from "./useDeskLayout";
+import { useScreenDelays } from "./useScreenDelays";
 
 const UnderlyingPicker = lazy(() =>
   import("@pricing/desk-kit/chains/UnderlyingPicker").then((module) => ({ default: module.UnderlyingPicker })),
@@ -162,6 +163,7 @@ export function DeskShell({
   const sidePanel = layout.sidePanel === "assistant" && !offersAssistant ? "none" : layout.sidePanel;
   const streamedSelection = selection.expiryDate ? selection : null;
   const { board, status } = useOptionChainStream(streamedSelection);
+  useScreenDelays(board);
   const now = useNow(1_000);
   const { favourites, toggle: toggleFavourite } = useFavouriteChains(startOfTheHourAt(now));
   const favouriteSpots = useFavouriteSpots(favourites);

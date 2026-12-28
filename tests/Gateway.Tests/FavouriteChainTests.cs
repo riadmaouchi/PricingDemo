@@ -85,6 +85,8 @@ public sealed class FavouriteChainTests
     [InlineData("/bff/chain-layout", true)]
     [InlineData("/bff/workspaces", true)]
     [InlineData("/bff/web-vitals", true)]
+    [InlineData("/bff/screen-delays", true)]
+    [InlineData("/bff/clock", true)]
     [InlineData("/bff/login", false)]
     [InlineData("/", false)]
     public void Calls_made_by_the_desk_are_answered_instead_of_redirected_to_sign_in(string path, bool isCalledByTheDesk) =>

@@ -620,6 +620,19 @@ const cockpitViewMessageTree = {
         fr: "Estimé d'après les grecques, moins précis : {{underlyings}}",
         en: "Estimated from the greeks, less precise: {{underlyings}}",
       },
+      crises: {
+        title: {
+          fr: "Si une crise passée revenait d'un coup ({{underlyings}})",
+          en: "If a past crisis came back at once ({{underlyings}})",
+        },
+        crisis: { fr: "Crise", en: "Crisis" },
+        period: { fr: "Période", en: "Period" },
+        names: {
+          CrashOfMay2021: { fr: "Krach de mai 2021", en: "Crash of May 2021" },
+          LendersOfJune2022: { fr: "Faillites des prêteurs, juin 2022", en: "Lender failures, June 2022" },
+          ExchangeFailureOfNovember2022: { fr: "Faillite de FTX, novembre 2022", en: "FTX failure, November 2022" },
+        },
+      },
     },
     stress: {
       title: { fr: "Scénarios de crise", en: "Stress scenarios" },

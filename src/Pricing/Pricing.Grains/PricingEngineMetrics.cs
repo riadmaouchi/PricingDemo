@@ -18,6 +18,7 @@ public sealed class PricingEngineMetrics
     private readonly Histogram<double> volatilityError;
     private readonly Histogram<int> calendarArbitrages;
     private readonly Counter<long> deskMarksChanges;
+    private readonly Histogram<double> modelOutsideTheSpread;
 
     public PricingEngineMetrics(IMeterFactory meterFactory)
     {
@@ -30,6 +31,7 @@ public sealed class PricingEngineMetrics
         chainWatchers = meter.CreateUpDownCounter<long>("pricing.chain.watchers", "{watcher}", "Gateways watching an option chain");
         surfaceCalibrationDuration = meter.CreateHistogram<double>("pricing.surface.calibration.duration", "s", "Time to calibrate the volatility surface of an underlying");
         volatilityError = meter.CreateHistogram<double>("pricing.surface.volatility_error", "1", "Root mean square gap between model and market implied volatilities, by model");
+        modelOutsideTheSpread = meter.CreateHistogram<double>("pricing.model.outside_spread", "{volatility_point}", "Root mean square distance of a volatility model outside the bid-ask of the venues, by model");
         deskMarksChanges = meter.CreateCounter<long>("pricing.desk_marks.changes", "{change}", "Desk volatility marks changes, by kind: small, large or expired");
         calendarArbitrages = meter.CreateHistogram<int>("pricing.surface.calendar_arbitrages", "{breach}", "Calendar arbitrages on the moneyness grid, by model");
     }
@@ -60,6 +62,9 @@ public sealed class PricingEngineMetrics
         calendarArbitrages.Record(surfaceArbitrages, underlying, surface);
         calendarArbitrages.Record(smileArbitrages, underlying, smiles);
     }
+
+    public void RecordModelAgainstTheMarket(string underlyingSymbol, string model, double volatilityOutsideTheSpread) =>
+        modelOutsideTheSpread.Record(volatilityOutsideTheSpread * 100, new KeyValuePair<string, object?>(UnderlyingTag, underlyingSymbol), new KeyValuePair<string, object?>("model", model));
 
     public void RecordDeskMarksChange(string underlyingSymbol, string kind) =>
         deskMarksChanges.Add(1, new KeyValuePair<string, object?>(UnderlyingTag, underlyingSymbol), new KeyValuePair<string, object?>("kind", kind));

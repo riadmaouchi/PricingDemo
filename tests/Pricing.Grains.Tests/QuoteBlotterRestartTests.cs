@@ -41,6 +41,78 @@ public sealed class QuoteBlotterRestartTests(PricingClusterFixture fixture)
         }
     }
 
+    [Fact]
+    public async Task A_halt_then_its_end_outlive_a_restart_of_the_desk()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        try
+        {
+            await desk.HaltQuotingAsync("venue outage", "alice");
+            await RestartAsync(desk);
+
+            var halted = await desk.DescribeDeskAsync();
+            halted.IsHalted.ShouldBeTrue();
+            halted.HaltedBy.ShouldBe("alice");
+            (await desk.AdmitAsync($"client-{Guid.NewGuid():N}", 1m)).ShouldBe("DeskHalted");
+        }
+        finally
+        {
+            await desk.ResumeQuotingAsync("alice");
+        }
+
+        await RestartAsync(desk);
+        (await desk.IsQuotingHaltedAsync()).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task A_hedge_booked_before_a_restart_is_kept_and_never_booked_twice()
+    {
+        const string hedged = "HEDGEDBEFORERESTART";
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        await fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(hedged).QuoteVenueSpotAsync("binance", 100, TestClock.Current.GetUtcNow());
+        var hedgeId = Guid.NewGuid();
+        var booked = await desk.HedgeSliceAsync(hedgeId, hedged, "Buy", 3m, "alice");
+        booked.IsExecuted.ShouldBeTrue();
+
+        await RestartAsync(desk);
+
+        (await desk.HedgeSliceAsync(hedgeId, hedged, "Buy", 3m, "alice")).Hedge.ShouldBe(booked.Hedge);
+        var status = await desk.DescribeDeskAsync();
+        status.Hedges.ShouldNotBeNull().Count(line => line.HedgeId == hedgeId).ShouldBe(1);
+        status.Exposure.ShouldNotBeNull().Single(exposure => exposure.UnderlyingSymbol == hedged).DollarDelta.ShouldBe(300m);
+    }
+
+    [Fact]
+    public async Task The_tiers_of_the_clients_outlive_a_restart_in_the_order_of_their_names()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var suffix = Guid.NewGuid().ToString("N");
+        string[] clients = [$"zoe-{suffix}", $"ada-{suffix}"];
+        try
+        {
+            foreach (var client in clients)
+            {
+                (await desk.SetClientTierAsync(client, "Gold", "alice")).ShouldBeNull();
+            }
+
+            await RestartAsync(desk);
+
+            (await desk.DescribeAutoPricingRulesAsync()).ClientTiers.ShouldNotBeNull()
+                .Where(line => clients.Contains(line.ClientId))
+                .ShouldBe([new ClientTierLine(clients[1], "Gold"), new ClientTierLine(clients[0], "Gold")]);
+        }
+        finally
+        {
+            foreach (var client in clients)
+            {
+                await desk.SetClientTierAsync(client, null, "test");
+            }
+        }
+    }
+
+    private static async Task RestartAsync(IQuoteBlotterGrain desk) =>
+        await desk.Cast<Orleans.Core.Internal.IGrainManagementExtension>().DeactivateOnIdle(TestContext.Current.CancellationToken);
+
     private static async Task<bool> ShowsAsync(IQuoteBlotterGrain desk, Guid requestId, CancellationToken cancellationToken)
     {
         await foreach (var views in desk.WatchAsync(cancellationToken))

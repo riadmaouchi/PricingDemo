@@ -36,6 +36,13 @@ export type ClientTierMessage = {
   Tier: string;
 };
 
+export type CrisisMessage = {
+  Name: string;
+  FirstDay: string;
+  LastDay: string;
+  ProfitAndLoss: number;
+};
+
 export type DayOfLossMessage = {
   Day: string;
   ProfitAndLoss: number;
@@ -365,6 +372,11 @@ export type QuoteStreamMessage = {
   Actions: string[] | null;
 };
 
+export type ReplayedCrisesMessage = {
+  Underlyings: string[];
+  Lines: CrisisMessage[];
+};
+
 export type SpotHistoryMessage = {
   SampledAtUnixMilliseconds: number[];
   Prices: number[];
@@ -434,6 +446,7 @@ export type ValueAtRiskMessage = {
   CoveredUnderlyings: string[];
   UnderlyingsWithoutHistory: string[];
   EstimatedUnderlyings: string[];
+  Crises: ReplayedCrisesMessage | null;
 };
 
 export type VenueHealthMessage = {

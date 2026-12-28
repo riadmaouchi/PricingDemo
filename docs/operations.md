@@ -45,6 +45,8 @@ A new dashboard is one JSON file in `deploy/helm/pricing-platform/files/dashboar
 
 Stale spot, composite spot resting on one venue, silent venue, error rate above 2 %, pod above 90 % of its memory limit, pod restarts. For the assistant: a trader above 80 % of a day of tokens over 24 hours, an action refused more than five times in 15 minutes, an action run without approval, a trader who stopped its actions.
 
+**Prices against the market.** Every five seconds the engine measures how far the smile fitted on each expiry sits outside the bid-ask of the venues, in volatility points, and the same for the shadow surface (`pricing.model.outside_spread`). The average of the hour and of the day are recorded per underlying (`files/alerts/model-against-the-market.yaml`, unit-tested with `promtool`, two panels of the *Pricing engine* dashboard). `SmilesDriftFromTheMarket` warns when the hour is above half a point and twice the day before, or above one point whatever the day before; the smiles were measured at 0.22 points on 2 December 2026 (decision 0016). The smile is read before its correction strike by strike, so prices sit closer to the market than this figure; it is the drift that matters.
+
 ### Service objectives of the money path
 
 Three objectives over 30 days, in `files/alerts/service-objectives.yaml` (the `<release>-service-objectives` rule):

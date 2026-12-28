@@ -138,14 +138,20 @@ public sealed partial class DeskStressGrain(
         var histories = (await Task.WhenAll(underlyings.Select(async underlyingSymbol => (Symbol: underlyingSymbol, Moves: await DailyMovesOfAsync(underlyingSymbol))))).ToLookup(history => history.Moves.Count >= ValueAtRisk.FewestDays);
         var covered = histories[true].ToArray();
         var days = MarketHistoryMoves.DaysKnownForAll(covered.Select(history => history.Moves));
-        var revalued = await Task.WhenAll(covered.Select(history => ProfitAndLossOverAsync(history.Symbol, [.. chainsByUnderlying[history.Symbol]], MovesOn(days, history.Moves))));
-        var measured = ValueAtRisk.Of(days, [.. revalued.Select(underlying => underlying.ProfitAndLoss)]);
+        var movesByCovered = covered.ToDictionary(history => history.Symbol, history => MovesOn(days, history.Moves), StringComparer.Ordinal);
+        string[] livedCrises = [.. underlyings.Where(underlyingSymbol => PastCrises.MovesOf(underlyingSymbol).Count > 0)];
+        var revalued = await Task.WhenAll(movesByCovered.Keys.Union(livedCrises).Select(underlyingSymbol =>
+            ProfitAndLossOverAsync(underlyingSymbol, [.. chainsByUnderlying[underlyingSymbol]], [.. PastCrises.MovesOf(underlyingSymbol), .. movesByCovered.GetValueOrDefault(underlyingSymbol) ?? []])));
+        var profitAndLossByUnderlying = revalued.ToDictionary(underlying => underlying.UnderlyingSymbol, underlying => underlying.ProfitAndLoss, StringComparer.Ordinal);
+        var measured = ValueAtRisk.Of(days, [.. movesByCovered.Keys.Select(underlyingSymbol => (IReadOnlyList<decimal>)[.. profitAndLossByUnderlying[underlyingSymbol].Skip(PastCrises.MovesOf(underlyingSymbol).Count)])]);
+        var crises = PastCrises.ReplayedOn([.. livedCrises.Select(underlyingSymbol => profitAndLossByUnderlying[underlyingSymbol])]);
         latestValueAtRisk = new ValueAtRiskView(
             timeProvider.GetUtcNow(),
             measured is null ? null : QuoteStreamMapping.ToLosses(measured, days),
             [.. covered.Select(history => history.Symbol)],
             [.. histories[false].Select(history => history.Symbol)],
-            [.. revalued.Where(underlying => underlying.EstimatedExpiries.Count > 0).Select(underlying => underlying.UnderlyingSymbol)]);
+            [.. revalued.Where(underlying => underlying.EstimatedExpiries.Count > 0).Select(underlying => underlying.UnderlyingSymbol)],
+            crises.Count == 0 ? null : QuoteStreamMapping.ToReplayedCrises(livedCrises, crises));
         return latestValueAtRisk;
     }
 

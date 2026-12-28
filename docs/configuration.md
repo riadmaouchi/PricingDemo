@@ -124,7 +124,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Quoting:NearExpiryLossToWarnAt` | `100000` | Loss, in dollars, once the delta is hedged and the spot has moved 5 %, against which that expiry is shown; nothing is refused |
 | `Quoting:MaximumStressLoss` | `5000000` | Largest loss of the whole desk, in dollars, over its stress scenarios; a trade taking it further is refused (`StressLossTooLarge`), one that does not deepen it never (decision 0067) |
 | `Quoting:StressMeasureInterval` | `00:00:10` | How often the desk is revalued under stress |
-| `Quoting:ValueAtRiskMeasureInterval` | `00:01:00` | How often the value at risk is measured again, when a trader looks at it (decision 0069) |
+| `Quoting:ValueAtRiskMeasureInterval` | `00:01:00` | How often the value at risk is measured again, when a trader looks at it, past crises included (decisions 0069 and 0070) |
 | `Quoting:MarketDaysRefreshInterval` | `01:00:00` | How often the daily history of an underlying is read again for the value at risk |
 | `Quoting:StressHedgeOptionsPerChain` | `40` | How many options closest to the spot are tried per expiry to reduce the worst loss (decision 0068) |
 | `Quoting:StressHedgesProposed` | `5` | How many hedges with an option are proposed |

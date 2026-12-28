@@ -114,6 +114,16 @@ metadata:
     {{- include "pricing-platform.labels" . | nindent 4 }}
 spec:
   {{- .Files.Get "files/alerts/service-objectives.yaml" | nindent 2 }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}-model-against-the-market
+  namespace: {{ .Values.observability.namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  {{- .Files.Get "files/alerts/model-against-the-market.yaml" | nindent 2 }}
 {{- if .Values.gatewayApi.enabled }}
 ---
 apiVersion: gateway.networking.k8s.io/v1

@@ -33,17 +33,26 @@ RUN groupadd --gid=1654 app \
     && grep '^\(root\|app\):' /etc/group > /rootfs/etc/group
 
 RUN echo "Ubuntu archive state: $UBUNTU_ARCHIVE_STATE" \
-    && mkdir --parents /rootfs/var/lib/dpkg/ \
-    && chisel-wrapper --generate-dpkg-status /rootfs/var/lib/dpkg/status -- \
-        --release ubuntu-26.04 --ignore=unstable --root /rootfs \
-            base-files_base \
-            base-files_chisel \
-            base-files_release-info \
-            ca-certificates_data \
-            libc6_libs \
-            libgcc-s1_libs \
-            libssl3t64_libs \
-            libstdc++6_libs
+    && attempt=1 \
+    && until rm -rf /chiselled \
+        && mkdir --parents /chiselled/var/lib/dpkg \
+        && chisel-wrapper --generate-dpkg-status /chiselled/var/lib/dpkg/status -- \
+            --release ubuntu-26.04 --ignore=unstable --root /chiselled \
+                base-files_base \
+                base-files_chisel \
+                base-files_release-info \
+                ca-certificates_data \
+                libc6_libs \
+                libgcc-s1_libs \
+                libssl3t64_libs \
+                libstdc++6_libs; \
+    do \
+        if [ "$attempt" -ge 5 ]; then exit 1; fi; \
+        echo "the Ubuntu archive did not answer attempt $attempt, asked again in $((attempt * 15)) s" >&2; \
+        sleep "$((attempt * 15))"; \
+        attempt=$((attempt + 1)); \
+    done \
+    && cp --archive /chiselled/. /rootfs/
 
 FROM buildpack-deps:resolute-curl@sha256:67639ca52d052e9bae8cd9688295d33c11e9ce42c80d1058383da6efa3a70a3b AS aspnet-runtime
 

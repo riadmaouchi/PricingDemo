@@ -184,6 +184,9 @@ describe("quote request client", () => {
     await client.reject("request-1", "too large");
     expect(await client.haltQuoting("venue outage")).toBe(3);
     await client.resumeQuoting();
+    expect(await client.askLimitRaise("NetVega", "400000", "client block")).toBe("AskLimitRaise answered");
+    await client.approveLimitRaise("raise-1");
+    await client.endLimitRaise("raise-1");
     await client.describeDesk();
 
     expect(hub.invocations).toEqual([
@@ -218,6 +221,9 @@ describe("quote request client", () => {
       { method: "Reject", args: ["request-1", "too large"] },
       { method: "HaltQuoting", args: ["venue outage"] },
       { method: "ResumeQuoting", args: [] },
+      { method: "AskLimitRaise", args: ["NetVega", "400000", "client block"] },
+      { method: "ApproveLimitRaise", args: ["raise-1"] },
+      { method: "EndLimitRaise", args: ["raise-1"] },
       { method: "DescribeDesk", args: [] },
     ]);
   });

@@ -462,6 +462,31 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public async Task A_raise_of_a_limit_is_asked_approved_and_ended_as_the_signed_in_trader_and_only_another_one_may_approve_it()
+    {
+        var desk = Substitute.For<IQuoteBlotterGrain>();
+        grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
+        var askedAt = new DateTimeOffset(2026, 12, 28, 15, 0, 0, TimeSpan.Zero);
+        var waiting = new DeskLimitRaise(RequestId, "NetVega", 250_000m, 400_000.5m, "client block", "sub-1", "alice", askedAt, askedAt.AddHours(9));
+        var approved = waiting with { Limit = "StressLoss", ApprovedById = "sub-2", ApprovedBy = "bob", ApprovedAt = askedAt };
+        desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(false, null, null, null, LimitRaises: [waiting, approved]));
+        desk.AskLimitRaiseAsync("NetVega", 400_000.5m, "client block", "sub-1", "alice").Returns("AlreadyAsked");
+        desk.ApproveLimitRaiseAsync(RequestId, "sub-1", "alice").Returns("SameTrader");
+        desk.EndLimitRaiseAsync(RequestId, "alice").Returns("NoLongerAsked");
+        var alice = HubSignedInAs("sub-1", "alice");
+
+        (await alice.AskLimitRaise("NetVega", "400000.5", "client block")).ShouldBe("AlreadyAsked");
+        (await alice.ApproveLimitRaise(RequestId)).ShouldBe("SameTrader");
+        (await alice.EndLimitRaise(RequestId)).ShouldBe("NoLongerAsked");
+        await Should.ThrowAsync<HubException>(() => alice.AskLimitRaise("NetVega", "a lot", "client block"));
+
+        var shown = (await alice.DescribeDesk()).LimitRaises.ShouldNotBeNull();
+        shown[0].ShouldBe(new DeskLimitRaiseMessage(RequestId.ToString(), "NetVega", "250000", "400000.5", "client block", "alice", askedAt.ToUnixTimeMilliseconds(), askedAt.AddHours(9).ToUnixTimeMilliseconds(), null, false));
+        (shown[1].ApprovedBy, shown[1].MayApprove).ShouldBe(("bob", false));
+        (await HubSignedInAs("sub-2", "alice").DescribeDesk()).LimitRaises.ShouldNotBeNull().Select(raise => raise.MayApprove).ShouldBe([true, false]);
+    }
+
+    [Fact]
     public async Task A_trader_reports_presence_in_their_own_name_and_reads_when_an_absent_desk_would_halt()
     {
         var desk = Substitute.For<IQuoteBlotterGrain>();
@@ -548,6 +573,9 @@ public sealed class QuoteRequestHubTests
     [InlineData(nameof(QuoteRequestHub.DescribeAutoPricingRules), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.SetAutoPricingRules), DeskRoles.TraderPolicy)]
     [InlineData(nameof(QuoteRequestHub.DescribeDesk), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.AskLimitRaise), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.ApproveLimitRaise), DeskRoles.TraderPolicy)]
+    [InlineData(nameof(QuoteRequestHub.EndLimitRaise), DeskRoles.TraderPolicy)]
     public void Each_hub_method_requires_the_desk_role_of_its_user(string method, string policy) =>
         typeof(QuoteRequestHub).GetMethod(method)!.GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)
             .Cast<AuthorizeAttribute>().ShouldHaveSingleItem().Policy.ShouldBe(policy);

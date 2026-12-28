@@ -31,6 +31,7 @@ const desk: DeskQuotingMessage = {
   MaximumNetVegaPerVolatilityPoint: "150000",
   AbsenceHaltAtUnixMilliseconds: null,
   LiftedHalts: [],
+  LimitRaises: [],
   Hedges: null,
   WorstStressLoss: "0",
   MaximumStressLoss: "1000000",

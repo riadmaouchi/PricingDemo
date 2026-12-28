@@ -74,6 +74,7 @@ What a trader can set over the market, where it is recorded and how the chain go
 | Request volatility shift ([decision 0020](decisions/0020-quotes-carry-their-pricing-and-a-volatility-shift.md)) | The blotter, `ShiftVolatility` | A decision of the request, the desk parameters untouched | Shift back to 0, or let the request settle |
 | Manual price, pull, rejection | The blotter | Decisions of the request with their author, archived by RequestHistory once settled | Back to automatic pricing, **Resume** |
 | Desk halt | The blotter, `HaltQuoting` with a reason | The desk grain in `desk-state` | `ResumeQuoting` accepts new requests again; the prices the halt pulled stay pulled until resumed one by one |
+| Raise of a limit | The risk strip: one trader asks with a reason, another approves | The desk grain in `desk-state` | It ends by itself at midnight UTC; any trader ends it earlier with **End** |
 
 Every decision of the settled requests is exported for an audit as CSV: `GET /v1/requests/decisions?settledFrom=…&settledBefore=…` on RequestHistory (`/api/request-history/requests/decisions` through the gateway, desk scope `request-history.read`), at most 31 days per call, oldest first, read from the database as a stream. One line per decision (time, author, kind, detail) and a last `Settled` line per request with its outcome, trade or rejection reason; a cell starting like a formula (`=`, `+`, `-`, `@`, tab) is prefixed with a quote so a spreadsheet never runs it (`DecisionAudit`).
 

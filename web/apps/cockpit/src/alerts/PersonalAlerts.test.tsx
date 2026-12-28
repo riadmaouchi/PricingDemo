@@ -1,5 +1,6 @@
 import type { BrowserAlerts } from "@pricing/desk-kit/quotes/browserAlerts";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
+import type { DeskQuotingMessage } from "@pricing/desk-kit/wire/deskWire.generated";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18next from "i18next";
@@ -19,13 +20,21 @@ const waiting: PersonalAlert = {
 
 const stored = () => JSON.parse(window.localStorage.getItem(personalAlertsStorageKey) ?? "[]") as PersonalAlert[];
 
-const desk = {
-  Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "4000000" }],
+const desk: DeskQuotingMessage = {
+  IsHalted: false,
+  HaltedAtUnixMilliseconds: null,
+  HaltedBy: null,
+  Reason: null,
+  Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "4000000", VegaPerVolatilityPoint: "0" }],
+  NetVegaPerVolatilityPoint: "0",
   MaximumNetDollarDeltaPerUnderlying: "5000000",
   MaximumNetVegaPerVolatilityPoint: "150000",
-  NetVegaPerVolatilityPoint: "0",
+  AbsenceHaltAtUnixMilliseconds: null,
+  Hedges: null,
   WorstStressLoss: "0",
   MaximumStressLoss: "1000000",
+  LargestExpiryVega: null,
+  MaximumNetVegaPerExpiry: "150000",
 };
 
 function shown(readMarket: (symbol: string) => Promise<MarketReading>, describeDesk = async () => desk) {

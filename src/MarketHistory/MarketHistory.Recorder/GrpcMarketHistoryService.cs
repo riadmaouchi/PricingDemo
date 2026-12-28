@@ -100,6 +100,16 @@ public sealed class GrpcMarketHistoryService(ReadMarketHistory reading) : Market
         return sample;
     }
 
+    public override async Task<ListOptionMidsResponse> ListOptionMids(ListOptionMidsRequest request, ServerCallContext context)
+    {
+        var at = request.At?.ToDateTimeOffset() ?? throw new RpcException(new Status(StatusCode.InvalidArgument, "The instant of the prices is required."));
+        var mids = await reading.OptionMidsAsync(request.UnderlyingSymbol, ExpiryDateOf(request.ExpiryDate), at, context.CancellationToken);
+        return new ListOptionMidsResponse
+        {
+            Mids = { mids.Select(mid => new RecordedOptionMid { Strike = mid.Strike.ToDecimalValue(), Right = mid.Right, Price = mid.Price.ToDecimalValue(), Venues = mid.Venues }) },
+        };
+    }
+
     public override async Task<GetVolumeProfileResponse> GetVolumeProfile(GetVolumeProfileRequest request, ServerCallContext context)
     {
         var volumes = await ReadAsync(() => reading.VolumeProfileAsync(request.UnderlyingSymbol, PeriodStart(request.From), PeriodStart(request.Before), request.Buckets, context.CancellationToken));

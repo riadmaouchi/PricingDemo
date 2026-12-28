@@ -23,6 +23,8 @@ public interface IMarketHistory
 
     IAsyncEnumerable<RecordedOptionQuote> OptionChainSamplesAsync(string underlyingSymbol, DateOnly expiryDate, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<RecordedOptionQuote>> LatestOptionQuotesAsync(string underlyingSymbol, DateOnly expiryDate, DateTimeOffset after, DateTimeOffset until, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<RecordedTradedSecond>> TradedSecondsAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<string>> UnderlyingsRecordedAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
@@ -121,6 +123,9 @@ public sealed class ReadMarketHistory(IMarketHistory history)
         HistoryPeriod.RefusalOf(from, before) is { } refusal
             ? throw new HistoryPeriodRefusedException(refusal)
             : history.OptionChainSamplesAsync(underlyingSymbol.Trim().ToUpperInvariant(), expiryDate, from, before, cancellationToken);
+
+    public async Task<IReadOnlyList<OptionMid>> OptionMidsAsync(string underlyingSymbol, DateOnly expiryDate, DateTimeOffset at, CancellationToken cancellationToken) =>
+        OptionMid.Of(await history.LatestOptionQuotesAsync(underlyingSymbol.Trim().ToUpperInvariant(), expiryDate, at - OptionMid.OldestQuote, at, cancellationToken));
 
     public Task<IReadOnlyList<RecordedTradedSecond>> TradedSecondsAsync(string underlyingSymbol, DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
         HistoryPeriod.RefusalOf(from, before) is { } refusal

@@ -10,6 +10,7 @@ service MarketHistoryService {
   rpc StreamSpotTicks(StreamSpotTicksRequest) returns (stream StreamSpotTicksResponse);
   rpc StreamTradedSeconds(StreamTradedSecondsRequest) returns (stream StreamTradedSecondsResponse);
   rpc StreamOptionChainQuotes(StreamOptionChainQuotesRequest) returns (stream StreamOptionChainQuotesResponse);
+  rpc ListOptionMids(ListOptionMidsRequest) returns (ListOptionMidsResponse);
   rpc GetVolumeProfile(GetVolumeProfileRequest) returns (GetVolumeProfileResponse);
   rpc GetPeriodBenchmark(GetPeriodBenchmarkRequest) returns (GetPeriodBenchmarkResponse);
 }
@@ -83,6 +84,23 @@ message RecordedForwardPrice {
   DecimalValue price = 1;
   DecimalValue index_price = 2;
   bool is_futures_price = 3;
+}
+
+message ListOptionMidsRequest {
+  string underlying_symbol = 1;
+  string expiry_date = 2;
+  google.protobuf.Timestamp at = 3;
+}
+
+message ListOptionMidsResponse {
+  repeated RecordedOptionMid mids = 1;
+}
+
+message RecordedOptionMid {
+  DecimalValue strike = 1;
+  string right = 2;
+  DecimalValue price = 3;
+  int32 venues = 4;
 }
 
 message GetVolumeProfileRequest {

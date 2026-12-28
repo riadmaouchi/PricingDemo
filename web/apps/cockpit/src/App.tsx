@@ -30,6 +30,9 @@ const MarketsView = lazy(() =>
 const MarketNewsView = lazy(() =>
   import("./news/MarketNewsView").then((module) => ({ default: module.MarketNewsView })),
 );
+const TokenLedgerView = lazy(() =>
+  import("./tokens/TokenLedgerView").then((module) => ({ default: module.TokenLedgerView })),
+);
 const NextEventBanner = lazy(() =>
   import("./news/NextEventBanner").then((module) => ({ default: module.NextEventBanner })),
 );
@@ -57,6 +60,8 @@ const cockpitViewOf: FullWidthViewOf = (view, board, underlyingSymbol, openChain
       return <PricingSheetView />;
     case "parameters":
       return <ParametersAndMarksView onOpenChain={openChain} />;
+    case "tokens":
+      return <TokenLedgerView />;
     case "news":
       return <MarketNewsView underlyingSymbol={underlyingSymbol} />;
     case "markets":

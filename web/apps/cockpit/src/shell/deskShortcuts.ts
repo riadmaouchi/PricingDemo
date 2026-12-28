@@ -8,6 +8,7 @@ export const viewShortcutKeys: Record<DeskView, string> = {
   positions: "p",
   sheets: "s",
   parameters: "v",
+  tokens: "k",
   news: "n",
   markets: "m",
   instruments: "i",

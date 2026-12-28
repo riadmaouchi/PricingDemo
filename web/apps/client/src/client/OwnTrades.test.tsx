@@ -7,6 +7,8 @@ import i18next from "i18next";
 import { deskTestInstant } from "../../../../testSetup";
 import { OwnPortfolioPage, type OwnRequest, OwnTrades, ownRequestsPath } from "./OwnTrades";
 
+vi.mock("./OwnTokenAccount", () => ({ OwnTokenAccount: () => <p>own token account</p> }));
+
 const formatters = formattersFor("fr");
 
 const traded: OwnRequest = {
@@ -238,6 +240,7 @@ describe("own trades of a client", () => {
 
     expect(await screen.findByRole("region", { name: i18next.t("trades.portfolio.title") })).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: i18next.t("client.activity.timeline") })).toBeNull();
+    expect(screen.getByText("own token account")).toBeInTheDocument();
     unmount();
 
     render(

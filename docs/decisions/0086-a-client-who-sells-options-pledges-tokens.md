@@ -20,4 +20,4 @@
 - An overdue call is shown, and nothing else happens: no option is closed, and the client may still trade.
 - The premium is paid to the client before any pledge is asked: the margin is not checked before the trade.
 - A trade that waits for its payment is not in the margin yet, since its option is not delivered.
-- Clients do not pledge by themselves yet: traders do it for them, until the screens of the next step.
+- Clients follow their margin on their portfolio page but do not pledge by themselves: traders do it for them.

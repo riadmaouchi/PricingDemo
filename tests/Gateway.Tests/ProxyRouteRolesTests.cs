@@ -38,14 +38,16 @@ public sealed class ProxyRouteRolesTests
     }
 
     [Fact]
-    public void The_desk_positions_its_assistant_its_news_its_backtests_and_its_request_history_are_for_traders_only_except_reading_ones_own_requests()
+    public void The_desk_positions_its_assistant_its_news_its_backtests_and_its_request_history_are_for_traders_only_except_reading_ones_own_requests_and_token_account()
     {
         var deskOnly = Routes().Where(route => DeskOnlyClusters.Contains(route.ClusterId)).ToArray();
 
         deskOnly.ShouldNotBeEmpty();
         deskOnly.Where(route => route.AuthorizationPolicy != DeskRoles.TraderPolicy)
-            .ShouldHaveSingleItem()
-            .ShouldBe(new ProxyRoute("request-history-api", DeskRoles.ClientPolicy, ["GET"]), new ProxyRouteComparer());
+            .ShouldBe(
+                [new ProxyRoute("token-ledger-api", DeskRoles.ClientPolicy, ["GET"]), new ProxyRoute("request-history-api", DeskRoles.ClientPolicy, ["GET"])],
+                new ProxyRouteComparer(),
+                ignoreOrder: true);
     }
 
     private sealed class ProxyRouteComparer : IEqualityComparer<ProxyRoute>

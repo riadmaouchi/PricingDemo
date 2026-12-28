@@ -56,11 +56,15 @@ internal sealed class MarginsForTests
 
     public OptionStressForTests Stress { get; } = new();
 
+    public MarginCallsForTests Calls { get; } = new();
+
     public ReferencePegForTests Peg { get; } = new();
 
     public FakeTimeProvider Time { get; } = new(SundayNight);
 
     public MeasureMargins Measure => new(Ledger, Settlements, ExpiredHoldings, Stress, new OptionTermsForTests(), Peg, Time);
+
+    public ReadAccountStatement Statement => new(new BrowseTokenLedger(Ledger), new BrowseSettlements(Settlements), new BrowseMarginCalls(Calls), Measure, new ReadSettlementOpening(Peg));
 
     public DeliveredOption Holds(string client, decimal quantity, decimal? worth = null, string underlying = "BTC", DateOnly? expiry = null)
     {

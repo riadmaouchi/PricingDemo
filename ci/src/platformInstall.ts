@@ -116,6 +116,8 @@ export function smokeTestsWithPlatformReport(smokeTests: string): string {
   ].join("\n");
 }
 
+export const recordingsOfTheScenarios = "test-results";
+
 export function smokeTestPassesOf(pullRequest: string): number {
   return pullRequest ? 1 : 2;
 }
@@ -125,9 +127,9 @@ export function smokeTests(passes: number): string {
 }
 
 export function scenariosAfterTheSmokeTests(pullRequest: string, changedScenarios: string): string | null {
-  const played = "npx playwright test --project chromium --retries 0 --reporter list";
+  const played = "KUBE_CONTEXT=$(kubectl config current-context) FILMS_THE_SCENARIOS=1 npx playwright test --project chromium --retries 0 --reporter list";
   if (!pullRequest) {
-    return `${played} --grep @nightly`;
+    return `${played} --grep @nightly && ${played} --grep @outage`;
   }
   const files = changedScenarios.split(",").filter((name) => /^[A-Za-z]+$/.test(name)).map((name) => `e2e/${name}.spec.ts`);
   return files.length === 0 ? null : `${played} --grep-invert '@smoke|@calibration' --pass-with-no-tests ${files.join(" ")}`;

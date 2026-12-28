@@ -116,6 +116,7 @@ export class PricingPlatform {
     ciImagesToken?: Secret,
     checksDesktopShell = true,
     inspectionCache?: Directory,
+    formattedFiles = "*",
   ): Promise<Directory> {
     let passed = true;
     let detail: string;
@@ -123,7 +124,7 @@ export class PricingPlatform {
       detail = await this.checkGroup(
         group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, auditsDependencies,
         qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects, benchmarkClasses,
-        ciImages, ciImagesUsername, ciImagesToken, checksDesktopShell, inspectionCache,
+        ciImages, ciImagesUsername, ciImagesToken, checksDesktopShell, inspectionCache, formattedFiles,
       );
     } catch (groupError) {
       passed = false;
@@ -208,8 +209,8 @@ export class PricingPlatform {
   }
 
   @func()
-  codeFormat(): Promise<string> {
-    return codeFormat(this.pipeline());
+  codeFormat(files = "*"): Promise<string> {
+    return codeFormat(this.pipeline(), files);
   }
 
   @func()
@@ -531,6 +532,7 @@ export class PricingPlatform {
     ciImagesToken?: Secret,
     checksDesktopShell = true,
     inspectionCache?: Directory,
+    formattedFiles = "*",
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
     const checksOf: Record<string, () => Promise<string>[]> = {
@@ -555,7 +557,7 @@ export class PricingPlatform {
       recovery: () => [this.recoveryAndRestoreTests(ciImages, ciImagesUsername, ciImagesToken)],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureChartsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
-        this.codeFormat(),
+        this.codeFormat(formattedFiles),
         ...(inspectsCode ? [this.codeInspection(mutatedFiles, inspectionCache)] : []),
         this.openApiLint(),
         this.protoLint(),

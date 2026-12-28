@@ -26,3 +26,9 @@ tests:
       - notMatchRegex:
           path: data["nats.conf"]
           pattern: '"desk\.>"'
+      - matchRegex:
+          path: data["nats.conf"]
+          pattern: '"desk\.decisions-taken",[^}]*\}[^}]*\}[^}]*\}[^}]*"user": "pricing-parameters-api"'
+      - matchRegex:
+          path: data["nats.conf"]
+          pattern: '"desk\.decisions-taken",[^}]*\}[^}]*\}[^}]*\}[^}]*"user": "pricing-silo"'

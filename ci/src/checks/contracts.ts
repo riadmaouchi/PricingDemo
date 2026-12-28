@@ -10,10 +10,11 @@ const oasdiffImage = "tufin/oasdiff:v1.44.0";
 const bufImage = "bufbuild/buf:1.76.0";
 const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json", "request-history-api.json", "trader-agent-api.json", "market-news-api.json", "quoting-backtester.json", "client-api.json"];
 
-export function codeFormat(pipeline: Pipeline): Promise<string> {
+export function codeFormat(pipeline: Pipeline, files = "*"): Promise<string> {
+  const formatted = inspectedFilesOf(files);
   return dotnetWorkspace(pipeline)
-    .withExec(["dotnet", "format", "PricingDemo.slnx", "--verify-no-changes", "--no-restore"])
-    .withExec(["echo", "dotnet format: whitespace, style, import order and analyzers as committed"])
+    .withExec(["dotnet", "format", "PricingDemo.slnx", "--verify-no-changes", "--no-restore", ...(formatted ? ["--include", ...formatted] : [])])
+    .withExec(["echo", `dotnet format: whitespace, style, import order and analyzers as committed in ${formatted ? `${formatted.length} changed file(s)` : "the whole solution"}`])
     .stdout();
 }
 

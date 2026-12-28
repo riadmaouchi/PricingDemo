@@ -186,6 +186,7 @@ flowchart LR
 | Quoting | `Pricing.Silo` (hosted) | `QuoteStreamGrain` streams executable two-way prices for a request, applies last look and publishes trades; `QuoteBlotterGrain` serves the trader blotter, the risk limits and the desk halt |
 | Backtests | `Quoting.Backtester` | Replays one hedge, or the traded requests of a day, under several settings on the recorded market with the code of the live desk; several days of pricing rules are studied in the background, each replica claiming a day, with the report kept in `desk-state` (decision 0065); no Orleans nor messaging, so a run never weighs on live quoting (decision 0059) |
 | Positions | `Positions.Api` | Books every executed trade exactly once into desk positions; REST reads of the positions and of the result of the desk over a period (`/positions/result`), priced with the recorded mids of the market history, read with the token of the trader who asks (decision 0076) |
+| Token ledger | `TokenLedger.Api` | Accounts of the simulated dollar token of the desk: deposits, issuances, transfers, redemptions and the audit of the reserve; not deployed yet ([decision 0082](decisions/0082-a-ledger-of-a-simulated-dollar-token.md)) |
 | Request history | `RequestHistory.Api` | Archives every settled request for stream with the mark-out of its trade; traders browse every request and the mark-out summed per client and horizon (`/requests/mark-outs`, 31 days at most), a client reads only its own requests |
 | Market news | `MarketNews.Api` | Economic calendar and venue announcements read from free official sources by every replica, kept in PostgreSQL, read by traders, and by the pricing engine over gRPC for the calendar (decision 0058) |
 | Trader agent (off by default) | `TraderAgent.Api` | Answers one trader at a time from desk readings only, with Claude on Microsoft Foundry, streamed as server-sent events; conversations and the daily token count in `desk-state` (decision 0033) |
@@ -386,6 +387,7 @@ No component relies on leader election, active/standby or sticky sessions.
 | Gateways (`gateway`, `gateway-client`) | The session lives in the cookie, encrypted by a key ring shared in Valkey; the desk opens SignalR WebSockets without negotiation, so any pod of an audience serves any request |
 | APIs | The outbox is dispatched by every pod (`FOR UPDATE SKIP LOCKED`); a resend already stored by the broker is a success; a concurrent listing on two pods answers 201 and 409 |
 | Positions | Competing consumer, idempotent by trade id, optimistic versioning |
+| Token ledger | Accounts locked in one order, then the reserve, in one transaction per movement; a movement is recorded once by its identifier |
 | Silo | Orleans places each grain once in the cluster; grain state that must survive is in Valkey |
 
 Proven by `Gateway.IntegrationTests` (two gateways on one Valkey), `TwoApiPodsTests` (two APIs on one database and broker), `Pricing.Grains.Tests` (two interleaved feeders, silo failure) and the transport contract (resend of a durable message).
@@ -397,6 +399,7 @@ Proven by `Gateway.IntegrationTests` (two gateways on one Valkey), `TwoApiPodsTe
 | PostgreSQL, schema `instruments` | Instruments | Option contracts, venue listings, outbox |
 | PostgreSQL, schema `pricing_parameters` | PricingParameters | Versioned parameters, outbox |
 | PostgreSQL, schema `positions` | Positions | Positions, booked trade ids |
+| PostgreSQL, schema `token_ledger` | Token ledger | Token accounts, movements, reserve |
 | PostgreSQL, schema `market_news` | MarketNews | Economic events, venue announcements (92 days) and the last reading of each source |
 | PostgreSQL, schema `request_history` | RequestHistory | Settled requests for stream, their legs and outcome |
 | Valkey `orleans-clustering` | Silo, feeders | Orleans membership, feed claims of the feeder pairs (rebuilt in seconds) |

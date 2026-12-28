@@ -54,6 +54,12 @@
     <Project Path="src/Quoting/Quoting.Grains/Quoting.Grains.csproj" />
     <Project Path="src/Quoting/Quoting.Backtester/Quoting.Backtester.csproj" />
   </Folder>
+  <Folder Name="/src/TokenLedger/">
+    <Project Path="src/TokenLedger/TokenLedger.Entities/TokenLedger.Entities.csproj" />
+    <Project Path="src/TokenLedger/TokenLedger.UseCases/TokenLedger.UseCases.csproj" />
+    <Project Path="src/TokenLedger/TokenLedger.Adapters/TokenLedger.Adapters.csproj" />
+    <Project Path="src/TokenLedger/TokenLedger.Api/TokenLedger.Api.csproj" />
+  </Folder>
   <Folder Name="/src/Positions/">
     <Project Path="src/Positions/Positions.Entities/Positions.Entities.csproj" />
     <Project Path="src/Positions/Positions.UseCases/Positions.UseCases.csproj" />
@@ -123,6 +129,9 @@
     <Project Path="tests/Gateway.Tests/Gateway.Tests.csproj" />
     <Project Path="tests/Quoting.Entities.Tests/Quoting.Entities.Tests.csproj" />
     <Project Path="tests/Quoting.Backtester.Tests/Quoting.Backtester.Tests.csproj" />
+    <Project Path="tests/TokenLedger.Entities.Tests/TokenLedger.Entities.Tests.csproj" />
+    <Project Path="tests/TokenLedger.UseCases.Tests/TokenLedger.UseCases.Tests.csproj" />
+    <Project Path="tests/TokenLedger.Api.IntegrationTests/TokenLedger.Api.IntegrationTests.csproj" />
     <Project Path="tests/Positions.Entities.Tests/Positions.Entities.Tests.csproj" />
     <Project Path="tests/Positions.Adapters.Tests/Positions.Adapters.Tests.csproj" />
     <Project Path="tests/Positions.UseCases.Tests/Positions.UseCases.Tests.csproj" />

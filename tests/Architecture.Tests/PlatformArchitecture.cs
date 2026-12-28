@@ -5,9 +5,9 @@ namespace Architecture.Tests;
 
 public static class PlatformArchitecture
 {
-    public static readonly string[] BoundedContexts = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Quoting", "Positions", "MarketHistory", "MarketNews", "TraderAgent", "RequestHistory"];
+    public static readonly string[] BoundedContexts = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Quoting", "Positions", "TokenLedger", "MarketHistory", "MarketNews", "TraderAgent", "RequestHistory"];
 
-    public static readonly string[] BoundedContextsWithUseCases = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Quoting", "Positions", "MarketHistory", "MarketNews", "TraderAgent", "RequestHistory"];
+    public static readonly string[] BoundedContextsWithUseCases = ["Instruments", "PricingParameters", "MarketData", "Pricing", "Quoting", "Positions", "TokenLedger", "MarketHistory", "MarketNews", "TraderAgent", "RequestHistory"];
 
     public static readonly Assembly[] PlatformAssemblies =
     [
@@ -40,6 +40,10 @@ public static class PlatformArchitecture
             typeof(Quoting.UseCases.CompareHedges),
             typeof(Quoting.Adapters.RecordedMarketBenchmarks),
             typeof(Quoting.Backtester.BacktesterScopes),
+            typeof(TokenLedger.Entities.TokenMovement),
+            typeof(TokenLedger.UseCases.ITokenLedger),
+            typeof(TokenLedger.Adapters.TokenLedgerAdaptersHostBuilderExtensions),
+            typeof(TokenLedger.Api.TokenLedgerApiScopes),
             typeof(Positions.Entities.OptionPosition),
             typeof(Positions.UseCases.BookExecutedTrade),
             typeof(Positions.Adapters.PositionsAdaptersHostBuilderExtensions),

@@ -1,0 +1,8 @@
+using Microsoft.Extensions.DependencyInjection;
+
+namespace TokenLedger.UseCases;
+
+public static class TokenLedgerUseCasesServiceCollectionExtensions
+{
+    public static IServiceCollection AddTokenLedgerUseCases(this IServiceCollection services) => services.AddScoped<MoveTokens>().AddScoped<BrowseTokenLedger>();
+}

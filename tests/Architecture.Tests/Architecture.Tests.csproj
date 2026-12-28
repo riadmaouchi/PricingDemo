@@ -7,6 +7,7 @@
     <ProjectReference Include="..\..\src\Pricing\Pricing.Silo\Pricing.Silo.csproj" />
     <ProjectReference Include="..\..\src\Gateway\Gateway\Gateway.csproj" />
     <ProjectReference Include="..\..\src\Positions\Positions.Api\Positions.Api.csproj" />
+    <ProjectReference Include="..\..\src\TokenLedger\TokenLedger.Api\TokenLedger.Api.csproj" />
     <ProjectReference Include="..\..\src\MarketHistory\MarketHistory.Recorder\MarketHistory.Recorder.csproj" />
     <ProjectReference Include="..\..\src\RequestHistory\RequestHistory.Api\RequestHistory.Api.csproj" />
     <ProjectReference Include="..\..\src\MarketNews\MarketNews.Api\MarketNews.Api.csproj" />

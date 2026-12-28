@@ -1,0 +1,53 @@
+using Microsoft.Extensions.Time.Testing;
+using TokenLedger.Entities;
+
+namespace TokenLedger.UseCases.Tests;
+
+public sealed class MoveTokensTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 28, 19, 0, 0, TimeSpan.Zero);
+
+    private readonly TokenLedgerForTests ledger = new();
+    private readonly MoveTokens move;
+
+    public MoveTokensTests() => move = new MoveTokens(ledger, new FakeTimeProvider(Now));
+
+    [Fact]
+    public async Task Each_movement_reaches_the_ledger_with_its_author_and_its_instant()
+    {
+        var movementId = Guid.NewGuid();
+
+        await move.DepositAsync(movementId, "client-1", 3m, "alice", TestContext.Current.CancellationToken);
+        await move.IssueAsync(movementId, "client-1", 2m, "alice", TestContext.Current.CancellationToken);
+        await move.TransferAsync(movementId, "client-1", "desk", 1m, "alice", "premium", TestContext.Current.CancellationToken);
+        await move.RedeemAsync(movementId, "desk", 1m, "alice", TestContext.Current.CancellationToken);
+
+        ledger.Asked.ShouldBe(
+        [
+            TokenMovement.Deposit(movementId, "client-1", 3m, new MovementOrigin("alice", Now)),
+            TokenMovement.Issuance(movementId, "client-1", 2m, new MovementOrigin("alice", Now)),
+            TokenMovement.Transfer(movementId, "client-1", "desk", 1m, new MovementOrigin("alice", Now, "premium")),
+            TokenMovement.Redemption(movementId, "desk", 1m, new MovementOrigin("alice", Now)),
+        ]);
+    }
+
+    [Fact]
+    public async Task An_amount_that_is_not_one_never_reaches_the_ledger()
+    {
+        var outcome = await move.DepositAsync(Guid.NewGuid(), "client-1", 0m, "alice", TestContext.Current.CancellationToken);
+
+        outcome.ShouldBe(MovementOutcome.Refused(MovementRefusal.InvalidAmount));
+        ledger.Asked.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void A_movement_asked_again_is_answered_as_recorded_and_another_under_its_identifier_is_refused()
+    {
+        var recorded = TokenMovement.Deposit(Guid.NewGuid(), "client-1", 3m, new MovementOrigin("alice", Now));
+
+        MovementOutcome.Repeated(TokenMovement.Deposit(recorded.MovementId, "client-1", 3m, new MovementOrigin("bob", Now.AddHours(1))), recorded)
+            .ShouldBe(new MovementOutcome(recorded, null, WasAlreadyRecorded: true));
+        MovementOutcome.Repeated(TokenMovement.Deposit(recorded.MovementId, "client-1", 4m, recorded.Origin), recorded)
+            .ShouldBe(MovementOutcome.Refused(MovementRefusal.MovementIdAlreadyUsed));
+    }
+}

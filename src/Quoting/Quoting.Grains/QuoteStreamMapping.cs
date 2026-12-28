@@ -62,6 +62,9 @@ public static class QuoteStreamMapping
             measured.ExpectedShortfall,
             [.. measured.WorstDays.Select(day => new DayOfLossLine(day.Day, day.ProfitAndLoss))]);
 
+    public static ReplayedCrises ToReplayedCrises(IEnumerable<string> underlyings, IReadOnlyList<CrisisProfitAndLoss> replayed) =>
+        new([.. underlyings], [.. replayed.Select(crisis => new CrisisLine(crisis.Crisis.Name, crisis.Crisis.FirstDay, crisis.Crisis.LastDay, crisis.ProfitAndLoss))]);
+
     public static StressedChain ToStressedChain(DeskChainGreeks chain) => new(ToEntity(chain), ToHeldUnits(chain));
 
     public static AutoPricingRule ToEntity(AutoPricingRuleLine line) =>

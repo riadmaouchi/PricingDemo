@@ -122,6 +122,39 @@ public sealed class ValueAtRiskGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task The_past_crises_are_replayed_on_the_book_even_without_a_history_and_leave_its_worst_days_alone()
+    {
+        const string withoutCrisis = "VARNOCRISIS";
+        await fixture.FlattenTheDeskAsync();
+        MarketDaysForTests.Shared.Record("ETH", FirstDay, ThreeFallsAmongQuietDays);
+        await QuoteSpotAsync("BTC");
+        await QuoteSpotAsync("ETH");
+        await QuoteSpotAsync(withoutCrisis);
+        DeskChainGreeks[] trade = [.. ((string[])["ETH", "BTC", withoutCrisis]).Select(symbol => new DeskChainGreeks(symbol, DateOnly.MaxValue, 60_000m, 0m, [new DeskHeldUnits(HeldUnits.Underlying, 1m)]))];
+        (await Desk.ReserveExposureAsync(trade)).ShouldBeNull();
+        try
+        {
+            var view = await MeasuredAsync(measured => measured.Crises?.Underlyings.Length == 2 && measured.CoveredUnderlyings.Contains("ETH") && measured.EstimatedUnderlyings.Length == 0);
+
+            view.UnderlyingsWithoutHistory.ShouldBe(["BTC", withoutCrisis]);
+            view.Losses.ShouldNotBeNull().WorstDays[0].ShouldBe(new DayOfLossLine(FirstDay.AddDays(1), -12_000m));
+            var crises = view.Crises.ShouldNotBeNull();
+            crises.Underlyings.ShouldBe(["BTC", "ETH"]);
+            crises.Lines.Select(line => (line.Name, line.FirstDay, line.LastDay)).ShouldBe(((int[])[1, 0, 2]).Select(index => (PastCrises.All[index].Name, PastCrises.All[index].FirstDay, PastCrises.All[index].LastDay)));
+            foreach (var line in crises.Lines)
+            {
+                var crisis = PastCrises.All.Select(known => known.Name).ToList().IndexOf(line.Name);
+                line.ProfitAndLoss.ShouldBe((decimal)(600 * (PastCrises.MovesOf("BTC")[crisis].SpotMoveInPercent + PastCrises.MovesOf("ETH")[crisis].SpotMoveInPercent)), 0.02m);
+            }
+        }
+        finally
+        {
+            await Desk.ReleaseExposureAsync(trade);
+            MarketDaysForTests.Shared.Record("ETH", FirstDay, []);
+        }
+    }
+
+    [Fact]
     public async Task Too_short_a_history_measures_nothing()
     {
         const string underlyingSymbol = "VARSHORT";
@@ -136,6 +169,7 @@ public sealed class ValueAtRiskGrainTests(PricingClusterFixture fixture)
 
             view.CoveredUnderlyings.ShouldNotContain(underlyingSymbol);
             view.Losses.ShouldBeNull();
+            view.Crises.ShouldBeNull();
         }
         finally
         {

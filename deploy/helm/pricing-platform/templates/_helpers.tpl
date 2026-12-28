@@ -51,7 +51,8 @@ app.kubernetes.io/instance: {{ .release }}
 {{- define "pricing-platform.messagingEnvironment" -}}
 {{- $root := .root }}
 {{- $client := .client }}
-{{- $authenticated := and (eq $root.Values.messaging.transport "Nats") $root.Values.brokers.nats (not $root.Values.messaging.natsUrl) $root.Values.messaging.natsAuthentication.enabled (has $client $root.Values.messaging.natsAuthentication.clients) }}
+{{- $ownsItsSecret := has $client $root.Values.messaging.natsAuthentication.clientsWithTheirOwnSecret }}
+{{- $authenticated := and (eq $root.Values.messaging.transport "Nats") $root.Values.brokers.nats (not $root.Values.messaging.natsUrl) $root.Values.messaging.natsAuthentication.enabled (or $ownsItsSecret (has $client $root.Values.messaging.natsAuthentication.clients)) }}
 - name: Messaging__Transport
   value: {{ $root.Values.messaging.transport | quote }}
 {{- if eq $root.Values.messaging.transport "EventHubs" }}
@@ -68,7 +69,7 @@ app.kubernetes.io/instance: {{ .release }}
 - name: MESSAGING_PASSWORD
   valueFrom:
     secretKeyRef:
-      name: {{ $root.Values.messaging.natsAuthentication.credentialsSecret }}
+      name: {{ $root.Values.messaging.natsAuthentication.credentialsSecret }}{{ if $ownsItsSecret }}-{{ $client }}{{ end }}
       key: {{ $client }}
 - name: ConnectionStrings__messaging
   value: {{ printf "nats://%s:$(MESSAGING_PASSWORD)@%s-nats:4222" $client $root.Release.Name | quote }}

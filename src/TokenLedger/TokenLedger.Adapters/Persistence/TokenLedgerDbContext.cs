@@ -10,6 +10,10 @@ public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> 
 
     public DbSet<TokenMovementRecord> Movements => Set<TokenMovementRecord>();
 
+    public DbSet<TradeSettlementRecord> Settlements => Set<TradeSettlementRecord>();
+
+    public DbSet<OptionHoldingRecord> Holdings => Set<OptionHoldingRecord>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(TokenLedgerDatabaseSchema.Name);
@@ -52,6 +56,43 @@ public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> 
             entity.Property(movement => movement.Reference).HasColumnName("reference").HasMaxLength(200);
             entity.HasIndex(movement => new { movement.FromAccount, movement.Sequence });
             entity.HasIndex(movement => new { movement.ToAccount, movement.Sequence });
+        });
+
+        modelBuilder.Entity<TradeSettlementRecord>(entity =>
+        {
+            entity.ToTable("trade_settlements", table =>
+            {
+                table.HasCheckConstraint("ck_trade_settlements_premium", "premium >= 0");
+                table.HasCheckConstraint("ck_trade_settlements_quantity", "quantity > 0");
+            });
+            entity.HasKey(settlement => settlement.TradeId);
+            entity.Property(settlement => settlement.TradeId).HasColumnName("trade_id").ValueGeneratedNever();
+            entity.Property(settlement => settlement.Buyer).HasColumnName("buyer").HasMaxLength(200);
+            entity.Property(settlement => settlement.Seller).HasColumnName("seller").HasMaxLength(200);
+            entity.Property(settlement => settlement.OptionId).HasColumnName("option_id");
+            entity.Property(settlement => settlement.UnderlyingSymbol).HasColumnName("underlying_symbol").HasMaxLength(32);
+            entity.Property(settlement => settlement.ExpiryDate).HasColumnName("expiry_date");
+            entity.Property(settlement => settlement.Strike).HasColumnName("strike").HasPrecision(28, 10);
+            entity.Property(settlement => settlement.OptionRight).HasColumnName("option_right").HasMaxLength(8);
+            entity.Property(settlement => settlement.Quantity).HasColumnName("quantity").HasPrecision(28, 10);
+            entity.Property(settlement => settlement.Premium).HasColumnName("premium").HasPrecision(28, 6);
+            entity.Property(settlement => settlement.TradedAt).HasColumnName("traded_at");
+            entity.Property(settlement => settlement.SettledAt).HasColumnName("settled_at");
+            entity.HasIndex(settlement => settlement.TradedAt).HasFilter("settled_at IS NULL").HasDatabaseName("ix_trade_settlements_awaiting");
+            entity.HasIndex(settlement => new { settlement.Buyer, settlement.TradedAt });
+            entity.HasIndex(settlement => new { settlement.Seller, settlement.TradedAt });
+        });
+        modelBuilder.Entity<OptionHoldingRecord>(entity =>
+        {
+            entity.ToTable("option_holdings");
+            entity.HasKey(holding => new { holding.AccountId, holding.OptionId });
+            entity.Property(holding => holding.AccountId).HasColumnName("account_id").HasMaxLength(200);
+            entity.Property(holding => holding.OptionId).HasColumnName("option_id");
+            entity.Property(holding => holding.UnderlyingSymbol).HasColumnName("underlying_symbol").HasMaxLength(32);
+            entity.Property(holding => holding.ExpiryDate).HasColumnName("expiry_date");
+            entity.Property(holding => holding.Strike).HasColumnName("strike").HasPrecision(28, 10);
+            entity.Property(holding => holding.OptionRight).HasColumnName("option_right").HasMaxLength(8);
+            entity.Property(holding => holding.Quantity).HasColumnName("quantity").HasPrecision(28, 10);
         });
     }
 }

@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Npgsql;
 using Respawn;
+using Testcontainers.Nats;
 using Testcontainers.PostgreSql;
 using TokenLedger.Adapters.Persistence;
 
@@ -17,13 +18,14 @@ namespace TokenLedger.Api.IntegrationTests;
 public sealed class TokenLedgerApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:18").WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new PostgresAcceptsConnections())).Build();
+    private readonly NatsContainer nats = new NatsBuilder("nats:2.15.3").WithCommand("--jetstream").Build();
     private Respawner? respawner;
 
     public string DatabaseConnectionString => postgres.GetConnectionString();
 
     public async ValueTask InitializeAsync()
     {
-        await postgres.StartAsync();
+        await Task.WhenAll(postgres.StartAsync(), nats.StartAsync());
         _ = Services;
         await using var connection = new NpgsqlConnection(DatabaseConnectionString);
         await connection.OpenAsync();
@@ -45,13 +47,15 @@ public sealed class TokenLedgerApiFactory : WebApplicationFactory<Program>, IAsy
     public new async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        await postgres.DisposeAsync();
+        await Task.WhenAll(postgres.DisposeAsync().AsTask(), nats.DisposeAsync().AsTask());
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:token-ledger-db", postgres.GetConnectionString());
+        builder.UseSetting("ConnectionStrings:messaging", nats.GetConnectionString());
+        builder.UseSetting("Messaging:Transport", "Nats");
         builder.UseSetting("Authentication:Authority", TestAccessTokens.Issuer);
         builder.UseSetting("Authentication:Audience", TestAccessTokens.Audience);
         builder.ConfigureTestServices(services =>

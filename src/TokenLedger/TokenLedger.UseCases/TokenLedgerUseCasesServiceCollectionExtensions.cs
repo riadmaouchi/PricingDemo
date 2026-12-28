@@ -4,5 +4,6 @@ namespace TokenLedger.UseCases;
 
 public static class TokenLedgerUseCasesServiceCollectionExtensions
 {
-    public static IServiceCollection AddTokenLedgerUseCases(this IServiceCollection services) => services.AddScoped<MoveTokens>().AddScoped<BrowseTokenLedger>();
+    public static IServiceCollection AddTokenLedgerUseCases(this IServiceCollection services) =>
+        services.AddScoped<MoveTokens>().AddScoped<BrowseTokenLedger>().AddScoped<SettleTrades>().AddScoped<BrowseSettlements>();
 }

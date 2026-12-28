@@ -1,12 +1,13 @@
-suite: The token ledger owns its database and is reached by the cockpit only
+suite: The token ledger owns its database, is reached by the cockpit only and settles the trades it reads
 templates:
   - templates/deployments.yaml
   - templates/postgres.yaml
   - templates/database-migrations.yaml
   - templates/network-policies.yaml
   - templates/broker-and-database-network-policies.yaml
+  - templates/cluster-generated-secrets.yaml
 tests:
-  - it: runs with its own database connection and no messaging
+  - it: runs with its own database connection and its own messaging password
     template: templates/deployments.yaml
     documentSelector: { path: metadata.name, value: token-ledger-api }
     asserts:
@@ -15,10 +16,28 @@ tests:
           content:
             name: ConnectionStrings__token-ledger-db
             valueFrom: { secretKeyRef: { name: RELEASE-NAME-token-ledger-db-runtime, key: connection-string } }
-      - notContains:
+      - contains:
           path: spec.template.spec.containers[0].env
-          content: { name: Messaging__Transport }
-          any: true
+          content:
+            name: MESSAGING_PASSWORD
+            valueFrom: { secretKeyRef: { name: messaging-credentials-token-ledger-api, key: token-ledger-api } }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__messaging
+            value: nats://token-ledger-api:$(MESSAGING_PASSWORD)@RELEASE-NAME-nats:4222
+  - it: generates that password in a secret of its own, since the first secret of the clients is never written again
+    template: templates/cluster-generated-secrets.yaml
+    documentSelector: { path: metadata.name, value: messaging-credentials-token-ledger-api }
+    asserts:
+      - isKind: { of: ExternalSecret }
+      - equal: { path: spec.refreshPolicy, value: CreatedOnce }
+      - equal: { path: "spec.dataFrom[0].sourceRef.generatorRef.name", value: RELEASE-NAME-messaging-password-token-ledger-api }
+  - it: leaves the first secret of the clients as it was generated
+    template: templates/cluster-generated-secrets.yaml
+    documentSelector: { path: metadata.name, value: RELEASE-NAME-messaging-passwords }
+    asserts:
+      - notContains: { path: spec.secretKeys, content: token-ledger-api }
   - it: is known to the gateway
     template: templates/deployments.yaml
     documentSelector: { path: metadata.name, value: gateway }
@@ -41,15 +60,11 @@ tests:
     documentSelector: { path: metadata.name, value: RELEASE-NAME-token-ledger-db }
     asserts:
       - isKind: { of: Cluster }
-  - it: migrates its database without a messaging password
+  - it: migrates its database
     template: templates/database-migrations.yaml
     documentSelector: { path: metadata.name, value: token-ledger-api-migrate-database }
     asserts:
       - isKind: { of: Job }
-      - notContains:
-          path: spec.template.spec.containers[0].env
-          content: { name: MESSAGING_PASSWORD }
-          any: true
   - it: lets only the gateway of the cockpit move tokens, and only the service reach its pooler
     template: templates/network-policies.yaml
     set:

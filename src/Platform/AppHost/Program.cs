@@ -82,7 +82,8 @@ var requestHistoryApi = builder.AddDotnetProject("request-history-api", "../../R
 var tokenLedgerApi = builder.AddDotnetProject("token-ledger-api", "../../TokenLedger/TokenLedger.Api/TokenLedger.Api.csproj")
     .WithReference(tokenLedgerDatabase).WaitFor(tokenLedgerDatabase)
     .WithEnvironment(AuthorityVariable, realmAuthority)
-    .WaitFor(keycloak);
+    .WaitFor(keycloak)
+    .WithMessagingTransport(messagingTransport);
 
 var marketNewsApi = builder.AddDotnetProject("market-news-api", "../../MarketNews/MarketNews.Api/MarketNews.Api.csproj")
     .WithReference(marketNewsDatabase).WaitFor(marketNewsDatabase)

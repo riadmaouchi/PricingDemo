@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Token ledger API",
-    "description": "Accounts of the simulated dollar token of the desk: deposits, issuances, transfers, redemptions and the audit of the reserve. No real money is involved.",
+    "description": "Accounts of the simulated dollar token of the desk: deposits, issuances, transfers, redemptions, the audit of the reserve and the settlement of the trades, delivery against payment. No real money is involved.",
     "contact": {
       "name": "Pricing platform team"
     },
@@ -537,6 +537,144 @@
           }
         ]
       }
+    },
+    "/v1/settlements": {
+      "get": {
+        "tags": [
+          "Settlements"
+        ],
+        "summary": "List the latest trades and whether they are settled, newest first, at most 200. A trade without a settlement time waits for the tokens of its buyer.",
+        "operationId": "listSettlements",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "awaitingOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TradeSettlementResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "token-ledger.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/accounts/{accountId}/options": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "List the options delivered to an account against their payment, negative when the account sold them.",
+        "operationId": "listDeliveredOptions",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OptionHoldingResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "token-ledger.read"
+            ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -608,6 +746,49 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "OptionHoldingResponse": {
+        "required": [
+          "optionId",
+          "underlyingSymbol",
+          "expiryDate",
+          "strike",
+          "right",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "optionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "underlyingSymbol": {
+            "type": "string"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "strike": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "right": {
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -798,6 +979,84 @@
           }
         }
       },
+      "TradeSettlementResponse": {
+        "required": [
+          "tradeId",
+          "buyer",
+          "seller",
+          "optionId",
+          "underlyingSymbol",
+          "expiryDate",
+          "strike",
+          "right",
+          "quantity",
+          "premium",
+          "tradedAt",
+          "settledAt"
+        ],
+        "type": "object",
+        "properties": {
+          "tradeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "buyer": {
+            "type": "string"
+          },
+          "seller": {
+            "type": "string"
+          },
+          "optionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "underlyingSymbol": {
+            "type": "string"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "strike": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "right": {
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "premium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "tradedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "settledAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "TransferRequest": {
         "required": [
           "fromAccount",
@@ -868,6 +1127,9 @@
     },
     {
       "name": "Reserve"
+    },
+    {
+      "name": "Settlements"
     }
   ]
 }

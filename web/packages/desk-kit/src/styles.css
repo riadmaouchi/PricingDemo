@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/inter";
 
 @custom-variant dark (&:is([data-theme="terminal"] *, [data-theme="night"] *));
 
@@ -35,12 +35,13 @@
   --palette-midnight-400: #8293b1;
   --palette-midnight-420: #8493ad;
   --palette-midnight-100: #dbe4f3;
-  --palette-gold-300: #fcd535;
+  --palette-mint-300: #4de3c0;
+  --palette-mint-400: #00d1a0;
+  --palette-mint-700: #00705a;
+  --palette-mint-800: #005a48;
   --palette-gold-400: #f0b90b;
   --palette-gold-500: #c99400;
-  --palette-gold-600: #a57900;
   --palette-gold-700: #825f00;
-  --palette-blue-300: #7ea4ff;
   --palette-blue-400: #5b8cff;
   --palette-green-400: #0ecb81;
   --palette-jade-400: #27c48f;
@@ -48,6 +49,8 @@
   --palette-red-400: #f8697b;
   --palette-coral-400: #ff5d6c;
   --palette-red-700: #bd2c44;
+  --palette-mint-400-a07: rgba(0, 209, 160, 0.07);
+  --palette-mint-700-a07: rgba(0, 112, 90, 0.07);
   --palette-gold-400-a04: rgba(240, 185, 11, 0.04);
   --palette-gold-400-a07: rgba(240, 185, 11, 0.07);
   --palette-gold-400-a12: rgba(240, 185, 11, 0.12);
@@ -97,10 +100,11 @@
   --text-muted: var(--palette-graphite-400);
   --text-subtle: var(--palette-graphite-420);
   --text-disabled: var(--palette-graphite-500);
-  --brand: var(--palette-gold-400);
-  --brand-strong: var(--palette-gold-300);
-  --brand-contrast: var(--palette-graphite-950);
-  --brand-soft: var(--palette-gold-400-a07);
+  --brand: var(--palette-mint-400);
+  --brand-strong: var(--palette-mint-300);
+  --brand-contrast: var(--palette-midnight-900);
+  --brand-soft: var(--palette-mint-400-a07);
+  --model-curve: var(--palette-gold-400);
   --positive: var(--palette-green-400);
   --positive-soft: var(--palette-green-400-a10);
   --negative: var(--palette-red-400);
@@ -115,7 +119,7 @@
   --shadow: 0 8px 24px var(--palette-black-a45);
   --shadow-raised: 0 1px 2px var(--palette-black-a35);
   color-scheme: dark;
-  --brand-ink: var(--palette-gold-400);
+  --brand-ink: var(--palette-mint-400);
 }
 
 :root[data-theme="night"] {
@@ -130,10 +134,11 @@
   --text-muted: var(--palette-midnight-420);
   --text-subtle: var(--palette-midnight-400);
   --text-disabled: var(--palette-midnight-500);
-  --brand: var(--palette-blue-400);
-  --brand-strong: var(--palette-blue-300);
+  --brand: var(--palette-mint-400);
+  --brand-strong: var(--palette-mint-300);
   --brand-contrast: var(--palette-midnight-950);
-  --brand-soft: var(--palette-blue-400-a09);
+  --brand-soft: var(--palette-mint-400-a07);
+  --model-curve: var(--palette-blue-400);
   --positive: var(--palette-jade-400);
   --positive-soft: var(--palette-jade-400-a16);
   --negative: var(--palette-coral-400);
@@ -144,7 +149,7 @@
   --at-the-money: var(--palette-amber-400-a09);
   --value-flash: var(--palette-blue-400-a09);
   color-scheme: dark;
-  --brand-ink: var(--palette-blue-400);
+  --brand-ink: var(--palette-mint-400);
 }
 
 :root[data-theme="day"] {
@@ -159,10 +164,11 @@
   --text-muted: var(--palette-paper-620);
   --text-subtle: var(--palette-paper-600);
   --text-disabled: var(--palette-paper-500);
-  --brand: var(--palette-gold-500);
-  --brand-strong: var(--palette-gold-600);
-  --brand-contrast: var(--palette-graphite-850);
-  --brand-soft: var(--palette-gold-500-a10);
+  --brand: var(--palette-mint-700);
+  --brand-strong: var(--palette-mint-800);
+  --brand-contrast: var(--palette-white);
+  --brand-soft: var(--palette-mint-700-a07);
+  --model-curve: var(--palette-gold-500);
   --positive: var(--palette-green-700);
   --positive-soft: var(--palette-green-500-a10);
   --negative: var(--palette-red-700);
@@ -177,7 +183,7 @@
   --shadow: 0 8px 24px var(--palette-black-a12);
   --shadow-raised: 0 1px 2px var(--palette-black-a08);
   color-scheme: light;
-  --brand-ink: var(--palette-gold-700);
+  --brand-ink: var(--palette-mint-700);
 }
 
 :root {
@@ -215,7 +221,7 @@
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: "Geist Variable", sans-serif;
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
   --font-mono: var(--font-numeric);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -376,34 +382,21 @@ body {
   gap: 0.5rem;
   font-weight: 650;
   font-size: var(--type-lg);
-  letter-spacing: -0.01em;
+  letter-spacing: 0.12em;
   white-space: nowrap;
 }
 
 .brand-mark {
-  display: inline-grid;
-  place-items: center;
+  flex: none;
   width: 24px;
   height: 24px;
-  border-radius: var(--radius);
-  background: linear-gradient(
-    135deg,
-    var(--brand-strong),
-    var(--brand) 55%,
-    color-mix(in srgb, var(--brand) 60%, var(--positive))
-  );
-  color: var(--brand-contrast);
-  font-size: var(--type-2xs);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--brand) 40%, transparent),
-    0 4px 14px color-mix(in srgb, var(--brand) 30%, transparent);
+  background: var(--brand);
+  mask: url("./shell/brand-mark.svg") center / contain no-repeat;
 }
 
 .brand-mark--large {
   width: 56px;
   height: 56px;
-  border-radius: var(--radius-sheet);
-  font-size: var(--type-2xl);
 }
 
 @media (max-width: 1750px) {
@@ -980,7 +973,7 @@ body {
   color: var(--text);
   font-size: var(--type-2xl);
   font-weight: 650;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.12em;
 }
 
 .primary-button {
@@ -3054,8 +3047,9 @@ fieldset.request-stepper {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-weight: 700;
+  font-weight: 650;
   font-size: var(--type-lg);
+  letter-spacing: 0.12em;
 }
 
 .client-nav {

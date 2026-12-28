@@ -1,8 +1,13 @@
 <div align="center">
 
-# Pricing Platform
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="branding/logo-dark.svg">
+  <img alt="MINT" src="branding/logo-light.svg" width="420">
+</picture>
 
-**Real-time crypto option pricing, quoting and risk — built as resilient, active-active microservices.**
+### Precision meets markets.
+
+**Institutional-grade options pricing and trading platform.**
 
 [![CI](https://github.com/riadmaouchi/PricingDemo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/riadmaouchi/PricingDemo/actions/workflows/ci.yml)
 [![Watches](https://github.com/riadmaouchi/PricingDemo/actions/workflows/watches.yml/badge.svg?branch=main)](https://github.com/riadmaouchi/PricingDemo/actions/workflows/watches.yml)
@@ -27,41 +32,60 @@
 
 ---
 
-## What it does
+## What is MINT?
 
-A reference data service consolidates the listed option chains of four venues, pricing parameters are calibrated on market sources, a composite spot index is fed by seven venues, and an Orleans valuation engine revalues whole chains and fits a volatility smile on every change. Clients request streams of executable two-way prices on their own site; traders price them from a cockpit around the desk's own view of volatility; trades are booked into desk positions and every settled request is archived. Two Backend-for-Frontend gateways serve the two front doors, each sending only what its audience may see.
+MINT prices listed crypto options in real time, streams executable quotes to clients and gives traders one cockpit to run the risk. It consolidates the option chains of four venues and the spot of seven, revalues whole chains when the market moves, and books every trade into the desk positions.
+
+Clients ask for prices on their own site; traders price them from a cockpit built around the desk's own view of volatility. Two gateways serve these two front doors, and each sends only what its audience may see.
+
+The repository is named `PricingDemo`; MINT is the product.
+
+## Platform capabilities
 
 | | |
 |---|---|
-| **Pricing** | Black-Scholes per strike with greeks, SVI smile per expiry, eSSVI surface free of static arbitrage, market carry from put-call parity and venue futures |
-| **Trading** | Requests for stream with last look, multi-leg strategies and calendars, desk volatility marks and desk fair price, risk limits and a desk halt, pricing trace on every quote, pricing sheets per trader |
-| **Resilience** | Every replica active (no leader election), A/B feeds deduplicated on venue timestamps, transactional outbox, conflation at every stage, explicit degradation |
+| **[Pricing engine](#pricing-engine)** | Theoretical values, greeks, smiles and a volatility surface, per strike and per expiry |
+| **[Market data](#market-data)** | Venue feeds over WebSocket, a composite spot, a recorded market history |
+| **[Trading and quoting](#trading-and-quoting)** | Requests for stream, strategies, last look, orders worked over time |
+| **[Risk management](#risk-management)** | Desk limits, stress scenarios, value at risk, a halt of the desk |
+| **Two applications** | Trader Cockpit and client site, in French and English, in three themes; a desktop shell for the cockpit |
+| **Resilience** | Every replica active with no leader election, A/B feeds deduplicated on venue timestamps, transactional outbox, conflation at every stage, explicit degradation |
 | **Messaging** | One abstraction over NATS JetStream, Redpanda, Dapr and Azure Event Hubs, proven by one contract test suite |
 
-## Engineering at a glance
+## Pricing engine
 
-| | |
-|---|---|
-| **Backend** | .NET 11, Orleans 10, ASP.NET Core, EF Core, gRPC, SignalR (MessagePack), YARP |
-| **Data** | PostgreSQL (CloudNativePG), Valkey |
-| **Front ends** | Trader cockpit and client site, two pages of one React 19 app: Vite, shadcn/ui, AG Grid, uPlot, TanStack Query |
-| **Identity** | Keycloak (OIDC), BFF cookie session, roles per hub method |
-| **Run modes** | Aspire for daily work, Kubernetes on the workstation (Cluster API + Argo CD on Podman), any cluster with Helmfile, GitOps environments |
-| **CI** | One Dagger module, identical on a laptop and on any runner; pull requests run only what their change can break |
+- Black-Scholes value and greeks for every strike, checked in the tests against QuantLib (through QLNet).
+- An SVI smile per expiry fitted on market implied volatilities, and an eSSVI surface free of static arbitrage computed beside it.
+- Forward and discount factor read from put-call parity, or from venue futures when parity is missing.
+- Desk volatility marks per underlying and expiry: the desk fair price is the market smile shifted by the trader's view.
+- A pricing trace on every quote: volatility, forward, spot and parameters it was made with.
 
-| Quality gate | How it is enforced |
-|---|---|
-| Architecture | Clean architecture per bounded context, checked by ArchUnitNET |
-| Tests | Over 2,000 rules proved by tests, [published every night](https://riadmaouchi.github.io/PricingDemo/rules/) (examples, FsCheck properties, Orleans test cluster, Testcontainers), Vitest and Playwright for the desk |
-| Mutation | Stryker.NET and Stryker JS: the score of a changed project never decreases and breaks below 80 %, or below the measured floor of a newly mutated project until its tests reach 80 |
-| Concurrency | Coyote systematic exploration of every lock and shared collection |
-| Performance | BenchmarkDotNet allocation budgets, render and bundle budgets for the desk |
-| Code quality | SonarCloud with coverage, InspectCode with zero tolerated finding, Roslyn analyzers, Biome, knip |
-| Supply chain | Locked restores, SBOM, SLSA provenance, OpenVEX, keyless cosign signatures, daily advisory watches |
+## Market data
+
+- Option chains of Deribit, OKX, Bybit and Binance; spot from these four and Coinbase, Kraken and Bitstamp.
+- A composite spot: the median of the fresh venues that agree, with tether prices converted to dollars.
+- Reference data reconciled with what the venues list; a delisted option is kept, never deleted.
+- Every venue spot tick and a sample of each option recorded in TimescaleDB, for execution benchmarks and backtests.
+
+## Trading and quoting
+
+- Requests for stream with continuously refreshed two-way prices, last look, and partial fills offered when a limit refuses the full size.
+- Multi-leg strategies and calendars, quoted as one price and booked leg by leg.
+- Automatic pricing rules by client tier, with an inventory lean and a size adjustment.
+- Client parent orders worked over a duration, and desk hedges worked as TWAP, VWAP or POV. Hedges fill on a simulated venue: no order is sent to an exchange.
+- Mark-outs after each trade, and an archive of every settled request.
+
+## Risk management
+
+- Limits on trade size, premium, notional and vega, and on the desk's net delta and vega; a trade that reduces the exposure is never refused.
+- The desk book revalued under market shocks, a limit on the worst stress loss, and the hedge that reduces it the most.
+- Value at risk replayed on the days the market really had, and past crises replayed on today's book.
+- A halt that pulls every open price, by hand or when no trader is present.
+- Positions booked exactly once from executed trades, with profit and loss explained, and settled at expiry.
 
 ---
 
-## Architecture at a glance
+## Architecture
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, sans-serif", "fontSize": "15px", "lineColor": "#64748b", "edgeLabelBackground": "#ffffff"}}}%%
@@ -92,7 +116,20 @@ From a venue tick to a trader screen in one line; the two front doors, the conta
 
 ---
 
-## Quick start
+## Technology stack
+
+| | |
+|---|---|
+| **Backend** | .NET 11, Orleans 10, ASP.NET Core, EF Core, gRPC, SignalR (MessagePack), YARP |
+| **Data** | PostgreSQL (CloudNativePG), TimescaleDB, Valkey |
+| **Front ends** | Trader cockpit and client site, two pages of one React 19 app: Vite, shadcn/ui, AG Grid, uPlot, TanStack Query; Tauri 2 for the desktop shell |
+| **Identity** | Keycloak (OIDC), BFF cookie session, roles per hub method |
+| **Run modes** | Aspire for daily work, Kubernetes on the workstation (Cluster API + Argo CD on Podman), any cluster with Helmfile, GitOps environments |
+| **CI** | One Dagger module, identical on a laptop and on any runner; pull requests run only what their change can break |
+
+---
+
+## Getting started
 
 Install and check the workstation tools once (idempotent, versions pinned by `mise.toml` and `mise.lock`):
 
@@ -109,12 +146,58 @@ Then pick a run mode:
 | Aspire, Redpanda | `dotnet run --project src/Platform/AppHost -- --Messaging:Transport=Redpanda` | Work on the Kafka-compatible transport |
 | Aspire, Dapr | `dotnet run --project src/Platform/AppHost -- --Messaging:Transport=Dapr` | Work on the Dapr transport (needs `dapr init --slim`) |
 | Kubernetes on the workstation | `mise run platform:create`, then `mise run platform:open` | Validate a real deployment: Cluster API, Argo CD, CloudNativePG, Envoy Gateway |
-| An existing cluster | `eng/deploy-local.sh` | Docker Desktop, OrbStack or any kubeconfig context |
+| An existing cluster | `node eng/deployLocalCommand.ts` | Docker Desktop, OrbStack or any kubeconfig context |
 | GitOps environments | Argo CD `ApplicationSet` over the same Helmfile | Staging and production |
 
 Sign in to the desk with `trader` / `trader`, click **Synchronize** then **Calibrate** in the Markets view on a fresh database, and pick an underlying.
 
 Every mode, with its prerequisites, URLs and verification steps, is described in [docs/running.md](docs/running.md).
+
+---
+
+## Development
+
+| Quality gate | How it is enforced |
+|---|---|
+| Architecture | Clean architecture per bounded context, checked by ArchUnitNET |
+| Tests | Over 2,000 rules proved by tests, [published every night](https://riadmaouchi.github.io/PricingDemo/rules/) (examples, FsCheck properties, Orleans test cluster, Testcontainers), Vitest and Playwright for the desk |
+| Mutation | Stryker.NET and Stryker JS: the score of a changed project never decreases and breaks below 80 %, or below the measured floor of a newly mutated project until its tests reach 80 |
+| Concurrency | Coyote systematic exploration of every lock and shared collection |
+| Performance | BenchmarkDotNet allocation budgets, render and bundle budgets for the desk |
+| Code quality | SonarCloud with coverage, InspectCode with zero tolerated finding, Roslyn analyzers, Biome, knip |
+| Supply chain | Locked restores, SBOM, SLSA provenance, OpenVEX, keyless cosign signatures, daily advisory watches |
+
+### Repository layout
+
+```
+src/
+  Instruments/        Instruments.{Entities,UseCases,Adapters,Contracts,Api}
+  PricingParameters/  PricingParameters.{Entities,UseCases,Adapters,Contracts,Api}
+  MarketData/         MarketData.{Entities,UseCases,Adapters,Contracts,Feeder}
+  Pricing/            Pricing.{Entities,UseCases,Adapters,Contracts,Grains,Silo}
+  Quoting/            Quoting.{Entities,UseCases,Contracts,Adapters,Grains}   hosted by Pricing.Silo; Quoting.Backtester replays hedges on the recorded market
+  Positions/          Positions.{Entities,UseCases,Adapters,Api}
+  RequestHistory/     RequestHistory.{Entities,UseCases,Adapters,Api}   archive of settled requests
+  MarketNews/         MarketNews.{Entities,UseCases,Adapters,Api}   economic calendar and venue announcements
+  Gateway/            Gateway (BFF, YARP, SignalR hubs, MCP), deployed twice: cockpit and client audiences
+  Messaging/          Messaging abstraction, NATS, Redpanda, Dapr, outbox, transports
+  Platform/           AppHost (Aspire), ServiceDefaults, HttpApiConventions, FeatureFlags
+web/                  Trader cockpit and client site (React, Vite), Playwright end-to-end tests
+desktop/              Desktop shell around the trader cockpit (Tauri 2)
+tests/                Unit, property, Orleans, contract, integration, architecture, Coyote tests
+benchmarks/           BenchmarkDotNet benchmarks and the allocation budget
+api/                  OpenAPI 3.1 documents generated at build
+deploy/               Helmfile, Helm chart, environments, Cluster API, Keycloak image, flagd
+ci/                   Dagger module (TypeScript)
+eng/                  Engineering scripts behind the mise tasks
+docs/                 This documentation
+site/                 Documentation site (Astro Starlight)
+branding/             MINT logo, colours and guidelines
+```
+
+### Contributing
+
+The non-negotiable rules are in [CLAUDE.md](CLAUDE.md): no comments in code (names carry intent), business vocabulary, clean architecture enforced by tests, benchmarks for every optimisation, mutation score never decreasing, Coyote scenarios for shared state, time read through `TimeProvider`, every check in Dagger, every replica active.
 
 ---
 
@@ -146,38 +229,8 @@ Every mode, with its prerequisites, URLs and verification steps, is described in
 | [Capacity](docs/capacity.md) | How many instruments the platform takes, projected from measured footprints |
 | [Decisions](docs/decisions/README.md) | Architecture decision records |
 | [Pitfalls](docs/pitfalls.md) | Failures already met on this platform and the rule that prevents each one |
+| [Brand guidelines](branding/brand-guidelines.md) | The MINT logo and its variants, [colours](branding/colors.md), typography, what not to do |
 | [CLAUDE.md](CLAUDE.md) | Contribution rules: naming, tests, performance, concurrency, security |
-
----
-
-## Repository layout
-
-```
-src/
-  Instruments/        Instruments.{Entities,UseCases,Adapters,Contracts,Api}
-  PricingParameters/  PricingParameters.{Entities,UseCases,Adapters,Contracts,Api}
-  MarketData/         MarketData.{Entities,UseCases,Adapters,Contracts,Feeder}
-  Pricing/            Pricing.{Entities,UseCases,Adapters,Contracts,Grains,Silo}
-  Quoting/            Quoting.{Entities,UseCases,Contracts,Adapters,Grains}   hosted by Pricing.Silo; Quoting.Backtester replays hedges on the recorded market
-  Positions/          Positions.{Entities,UseCases,Adapters,Api}
-  RequestHistory/     RequestHistory.{Entities,UseCases,Adapters,Api}   archive of settled requests
-  MarketNews/         MarketNews.{Entities,UseCases,Adapters,Api}   economic calendar and venue announcements
-  Gateway/            Gateway (BFF, YARP, SignalR hubs, MCP), deployed twice: cockpit and client audiences
-  Messaging/          Messaging abstraction, NATS, Redpanda, Dapr, outbox, transports
-  Platform/           AppHost (Aspire), ServiceDefaults, HttpApiConventions, FeatureFlags
-web/                  Trader cockpit and client site (React, Vite), Playwright end-to-end tests
-tests/                Unit, property, Orleans, contract, integration, architecture, Coyote tests
-benchmarks/           BenchmarkDotNet benchmarks and the allocation budget
-api/                  OpenAPI 3.1 documents generated at build
-deploy/               Helmfile, Helm chart, environments, Cluster API, Keycloak image, flagd
-ci/                   Dagger module (TypeScript)
-eng/                  Engineering scripts behind the mise tasks
-docs/                 This documentation
-```
-
-## Contributing
-
-The non-negotiable rules are in [CLAUDE.md](CLAUDE.md): no comments in code (names carry intent), business vocabulary, clean architecture enforced by tests, benchmarks for every optimisation, mutation score never decreasing, Coyote scenarios for shared state, time read through `TimeProvider`, every check in Dagger, every replica active.
 
 ## License
 

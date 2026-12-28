@@ -1,48 +1,54 @@
 :root {
-  --sl-color-accent-low: #3a2f08;
-  --sl-color-accent: #f0b90b;
-  --sl-color-accent-high: #fcd535;
-  --sl-color-white: #f5f6f8;
-  --sl-color-gray-1: #eaecef;
-  --sl-color-gray-2: #c4c9d1;
-  --sl-color-gray-3: #919aa6;
-  --sl-color-gray-4: #5e6673;
-  --sl-color-gray-5: #2b3139;
-  --sl-color-gray-6: #1e2329;
-  --sl-color-black: #0b0e11;
-  --sl-color-bg-nav: #0b0e11;
-  --sl-color-bg-sidebar: #0b0e11;
+  --mint: #00d1a0;
+  --mint-dark: #008f73;
+  --mint-ink: #00705a;
+  --midnight: #0b1220;
+  --surface: #151f30;
+  --slate: #8995a7;
+  --cloud: #f7f9f8;
+  --white: #ffffff;
+  --sl-color-accent-low: #06382f;
+  --sl-color-accent: var(--mint);
+  --sl-color-accent-high: var(--mint);
+  --sl-color-white: var(--white);
+  --sl-color-gray-1: #e8ecf1;
+  --sl-color-gray-2: #c2cad6;
+  --sl-color-gray-3: var(--slate);
+  --sl-color-gray-4: #56637a;
+  --sl-color-gray-5: #26334a;
+  --sl-color-gray-6: var(--surface);
+  --sl-color-black: var(--midnight);
+  --sl-color-bg-nav: var(--midnight);
+  --sl-color-bg-sidebar: var(--midnight);
   --sl-font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --sl-font-mono: "JetBrains Mono", "SF Mono", ui-monospace, "Cascadia Mono", monospace;
   --site-positive: #0ecb81;
   --site-negative: #f8697b;
-  --site-card: #161a1e;
-  --site-card-border: #2b3139;
-  --site-glow: radial-gradient(60% 80% at 15% 0%, rgb(240 185 11 / 22%), transparent 60%),
-    radial-gradient(50% 70% at 95% 10%, rgb(14 203 129 / 14%), transparent 60%);
+  --site-card: var(--surface);
+  --site-card-border: #26334a;
+  --site-glow: radial-gradient(60% 80% at 15% 0%, rgb(0 209 160 / 14%), transparent 60%);
 }
 
 :root[data-theme="light"] {
-  --sl-color-accent-low: #fff3c4;
-  --sl-color-accent: #a57900;
-  --sl-color-accent-high: #5c4400;
-  --sl-color-white: #1e2329;
-  --sl-color-gray-1: #2b3139;
-  --sl-color-gray-2: #474d57;
-  --sl-color-gray-3: #5e6673;
-  --sl-color-gray-4: #929aa5;
-  --sl-color-gray-5: #d5d9df;
-  --sl-color-gray-6: #eef0f3;
-  --sl-color-gray-7: #f7f8fa;
-  --sl-color-black: #ffffff;
-  --sl-color-bg-nav: #ffffff;
-  --sl-color-bg-sidebar: #f7f8fa;
+  --sl-color-accent-low: #cdf5ea;
+  --sl-color-accent: var(--mint-ink);
+  --sl-color-accent-high: #004a3b;
+  --sl-color-white: var(--midnight);
+  --sl-color-gray-1: var(--surface);
+  --sl-color-gray-2: #36435a;
+  --sl-color-gray-3: #56637a;
+  --sl-color-gray-4: var(--slate);
+  --sl-color-gray-5: #d3dae3;
+  --sl-color-gray-6: #edf1f3;
+  --sl-color-gray-7: var(--cloud);
+  --sl-color-black: var(--white);
+  --sl-color-bg-nav: var(--white);
+  --sl-color-bg-sidebar: var(--cloud);
   --site-positive: #02764e;
   --site-negative: #bd2c44;
-  --site-card: #ffffff;
-  --site-card-border: #e3e6ea;
-  --site-glow: radial-gradient(60% 80% at 15% 0%, rgb(240 185 11 / 18%), transparent 60%),
-    radial-gradient(50% 70% at 95% 10%, rgb(2 118 78 / 10%), transparent 60%);
+  --site-card: var(--white);
+  --site-card-border: #dfe5ea;
+  --site-glow: radial-gradient(60% 80% at 15% 0%, rgb(0 143 115 / 10%), transparent 60%);
 }
 
 .hero {
@@ -61,6 +67,11 @@
 
 .hero h1 {
   letter-spacing: -0.03em;
+}
+
+.site-title img {
+  height: 2rem;
+  width: auto;
 }
 
 .sl-markdown-content table {

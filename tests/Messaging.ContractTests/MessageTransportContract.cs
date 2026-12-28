@@ -154,14 +154,14 @@ public abstract class MessageTransportContract : IAsyncDisposable
             }
         }, giveUp);
 
-        while (!received.Task.IsCompleted)
+        while (!subscriber.IsCompleted)
         {
             await publisher.SendAsync(new OutgoingMessage(topic, "BTC:2026-12-25", Guid.NewGuid().ToString(), Encoding.UTF8.GetBytes("chain"), businessHeaders), timeout.Token);
             await Task.Delay(TimeSpan.FromMilliseconds(250), timeout.Token);
         }
 
-        var headers = await received.Task;
         await subscriber;
+        var headers = await received.Task;
         foreach (var (name, value) in businessHeaders)
         {
             headers.ShouldContainKeyAndValue(name, value);

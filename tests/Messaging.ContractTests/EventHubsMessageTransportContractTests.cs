@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Confluent.Kafka;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Networks;
 using Messaging.EventHubs;
@@ -13,6 +14,10 @@ public sealed class EventHubsFixture : IAsyncLifetime
 {
     private const int KafkaPort = 9092;
     private const string AzuriteAlias = "azurite";
+    private const string ReadinessEventHub = "contract.readiness";
+
+    private static readonly TimeSpan ReadinessTimeout = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan ReadinessAttempt = TimeSpan.FromSeconds(15);
 
     private readonly INetwork network;
     private readonly AzuriteContainer azurite;
@@ -24,7 +29,7 @@ public sealed class EventHubsFixture : IAsyncLifetime
         network = new NetworkBuilder().Build();
         azurite = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.38.0").WithNetwork(network).WithNetworkAliases(AzuriteAlias).Build();
         var namespaceConfiguration = unusedEventHubs.Aggregate(
-            EventHubsServiceConfiguration.Create(),
+            EventHubsServiceConfiguration.Create().WithEntity(ReadinessEventHub, 1),
             (configuration, eventHub) => configuration.WithEntity(eventHub, 3));
         container = new EventHubsBuilder("mcr.microsoft.com/azure-messaging/eventhubs-emulator:2.2.1")
             .WithAcceptLicenseAgreement(true)
@@ -41,7 +46,45 @@ public sealed class EventHubsFixture : IAsyncLifetime
     public string NextUnusedEventHub() =>
         unusedEventHubs.TryDequeue(out var eventHub) ? eventHub : throw new InvalidOperationException("Every declared event hub is already used by a contract test.");
 
-    public async ValueTask InitializeAsync() => await container.StartAsync();
+    public async ValueTask InitializeAsync()
+    {
+        await container.StartAsync();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(ReadinessTimeout);
+        while (!await DeliversAsync(timeout.Token))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(500), timeout.Token);
+        }
+    }
+
+    public KafkaProtocolMessageTransport ConnectAs(string instanceId)
+    {
+        var options = new KafkaProtocolOptions { InstanceId = instanceId, RedeliveryDelay = TimeSpan.FromMilliseconds(100) };
+        EventHubsNamespace.ConnectThroughKafka(options, ConnectionString, KafkaEndpoint);
+        return new KafkaProtocolMessageTransport(Options.Create(options), TestClock.Current);
+    }
+
+    private async Task<bool> DeliversAsync(CancellationToken cancellationToken)
+    {
+        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        attempt.CancelAfter(ReadinessAttempt);
+        var topic = new Topic(ReadinessEventHub, DeliveryGuarantee.Durable);
+        try
+        {
+            using var transport = ConnectAs("readiness");
+            await transport.SendAsync(new OutgoingMessage(topic, "ready", Guid.NewGuid().ToString(), ReadOnlyMemory<byte>.Empty, new Dictionary<string, string>()), attempt.Token);
+            await foreach (var _ in transport.ReceiveAsync(new Subscription(topic, $"readiness-{Guid.NewGuid():N}", ConsumptionMode.Competing), attempt.Token))
+            {
+                return true;
+            }
+
+            return false;
+        }
+        catch (Exception exception) when (exception is KafkaException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -59,10 +102,5 @@ public sealed class EventHubsMessageTransportContractTests(EventHubsFixture fixt
 
     protected override Topic NewLatestValueTopic() => new(fixture.NextUnusedEventHub(), DeliveryGuarantee.LatestValueOnly);
 
-    protected override IMessageTransport CreateTransport(string instanceId)
-    {
-        var options = new KafkaProtocolOptions { InstanceId = instanceId, RedeliveryDelay = TimeSpan.FromMilliseconds(100) };
-        EventHubsNamespace.ConnectThroughKafka(options, fixture.ConnectionString, fixture.KafkaEndpoint);
-        return new KafkaProtocolMessageTransport(Options.Create(options), TestClock.Current);
-    }
+    protected override IMessageTransport CreateTransport(string instanceId) => fixture.ConnectAs(instanceId);
 }

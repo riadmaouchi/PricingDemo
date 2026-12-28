@@ -31,6 +31,7 @@ public sealed class DeskIdentityReconciliationTests : IDisposable
         ["CLIENT_SITE_CLIENT_SECRET"] = "client-site-secret",
         ["MARKET_DATA_FEEDER_CLIENT_SECRET"] = "feeder-secret",
         ["QUOTING_BACKTESTER_CLIENT_SECRET"] = "backtester-secret",
+        ["TOKEN_LEDGER_CLIENT_SECRET"] = "token-ledger-secret",
         ["DESK_MODEL_CONTEXT_CLIENT_SECRET"] = "model-context-secret",
     };
 
@@ -109,6 +110,8 @@ public sealed class DeskIdentityReconciliationTests : IDisposable
         keycloak.ScopesOfClients[$"desk-model-context {Default}"].ShouldBe(["backtests.run"]);
         SecretOf("market-data-feeder").ShouldBe("feeder-secret");
         SecretOf("quoting-backtester").ShouldBe("backtester-secret");
+        keycloak.ScopesOfClients[$"token-ledger {Default}"].ShouldBe(["positions.read"]);
+        SecretOf("token-ledger").ShouldBe("token-ledger-secret");
         SecretOf("desk-model-context").ShouldBe("model-context-secret");
         var feeder = keycloak.Entry("clients", "clientId", "market-data-feeder").ShouldNotBeNull();
         feeder["serviceAccountsEnabled"]!.GetValue<bool>().ShouldBeTrue();

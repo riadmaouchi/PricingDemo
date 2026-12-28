@@ -42,6 +42,7 @@ AZURE_CLUSTER_OIDC_ISSUER=
 ENTRA_DESK_APPLICATION_ID=
 ENTRA_PRICING_ENGINE_APPLICATION_ID=
 ENTRA_QUOTING_BACKTESTER_APPLICATION_ID=
+ENTRA_TOKEN_LEDGER_APPLICATION_ID=
 ENTRA_CLIENTS_TENANT_ID=
 ENTRA_CLIENTS_TENANT_NAME=
 ENTRA_CLIENTS_APPLICATION_ID=
@@ -130,6 +131,7 @@ Give the traders the app role `trader`, and a client the app role `client`: some
 | `entra-desk-client-secret` | Client secret of the desk application | `entraId` |
 | `entra-pricing-engine-client-secret` | Client secret of the pricing engine application | `entraId` |
 | `entra-quoting-backtester-client-secret` | Client secret of the backtester application | `entraId` |
+| `entra-token-ledger-client-secret` | Client secret of the token ledger application | `entraId` |
 | `entra-clients-client-secret` | Client secret of the clients application | `entraId` with the client site |
 | `entra-market-data-feeder-client-secret` | Client secret of the feeder application | `entraId` with feeders that share their feeds |
 | `foundry-api-key` | Key of the Foundry resource | `components.traderAgent` without a managed identity |
@@ -236,6 +238,7 @@ kubectl get configmap azure-metrics-endpoint azure-metrics-rule azure-metrics-wr
 | `entra-desk-client-secret` | `pricing-platform-oidc-clients` | `gateway` |
 | `entra-pricing-engine-client-secret` | `pricing-platform-oidc-clients` | `pricing-silo` |
 | `entra-quoting-backtester-client-secret` | `pricing-platform-quoting-backtester-identity` | `quoting-backtester` |
+| `entra-token-ledger-client-secret` | `pricing-platform-token-ledger-identity` | `token-ledger-api` |
 | `entra-clients-client-secret` | `pricing-platform-client-site-identity` | `gateway-client` |
 | `entra-market-data-feeder-client-secret` | `pricing-platform-market-data-feeder-identity` | `market-data-feeder` (a StatefulSet) |
 | `foundry-api-key` | `pricing-platform-trader-agent-foundry` | `trader-agent-api` |

@@ -14,6 +14,8 @@ public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> 
 
     public DbSet<OptionHoldingRecord> Holdings => Set<OptionHoldingRecord>();
 
+    public DbSet<DeliveryPriceRecord> DeliveryPrices => Set<DeliveryPriceRecord>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(TokenLedgerDatabaseSchema.Name);
@@ -86,6 +88,7 @@ public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> 
         {
             entity.ToTable("option_holdings");
             entity.HasKey(holding => new { holding.AccountId, holding.OptionId });
+            entity.HasIndex(holding => holding.ExpiryDate).HasFilter("quantity <> 0").HasDatabaseName("ix_option_holdings_open");
             entity.Property(holding => holding.AccountId).HasColumnName("account_id").HasMaxLength(200);
             entity.Property(holding => holding.OptionId).HasColumnName("option_id");
             entity.Property(holding => holding.UnderlyingSymbol).HasColumnName("underlying_symbol").HasMaxLength(32);
@@ -93,6 +96,14 @@ public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> 
             entity.Property(holding => holding.Strike).HasColumnName("strike").HasPrecision(28, 10);
             entity.Property(holding => holding.OptionRight).HasColumnName("option_right").HasMaxLength(8);
             entity.Property(holding => holding.Quantity).HasColumnName("quantity").HasPrecision(28, 10);
+        });
+        modelBuilder.Entity<DeliveryPriceRecord>(entity =>
+        {
+            entity.ToTable("delivery_prices", table => table.HasCheckConstraint("ck_delivery_prices_price", "price > 0"));
+            entity.HasKey(delivery => new { delivery.UnderlyingSymbol, delivery.ExpiryDate });
+            entity.Property(delivery => delivery.UnderlyingSymbol).HasColumnName("underlying_symbol").HasMaxLength(32);
+            entity.Property(delivery => delivery.ExpiryDate).HasColumnName("expiry_date");
+            entity.Property(delivery => delivery.Price).HasColumnName("price").HasPrecision(28, 10);
         });
     }
 }

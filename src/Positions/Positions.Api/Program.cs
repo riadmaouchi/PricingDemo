@@ -17,6 +17,8 @@ builder.Services.AddConventionalOpenApi(
     "Positions the desk holds from the trades its clients executed on requests for stream.",
     PositionsApiScopes.All);
 builder.Services.AddProblemDetails();
+builder.Services.AddGrpc();
+builder.Services.AddGrpcHealthChecks();
 if (!BuildTimeDocumentGeneration.IsRunning)
 {
     builder.AddMessagingTransport();
@@ -46,5 +48,9 @@ app.MapDefaultEndpoints();
 app.MapGroup("/v1")
     .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy)
     .MapOptionPositionEndpoints();
+app.MapGrpcService<GrpcDeliveryPriceService>()
+    .RequireScope(PositionsApiScopes.Read)
+    .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy);
+app.MapGrpcHealthChecksService().AllowAnonymous();
 
 await app.RunAsync();

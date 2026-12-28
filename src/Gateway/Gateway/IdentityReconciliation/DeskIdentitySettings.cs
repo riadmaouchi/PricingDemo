@@ -43,6 +43,7 @@ public sealed record DeskIdentitySettings
         [
             .. ServiceOf(configuration, "MARKET_DATA_FEEDER_CLIENT_SECRET", "market-data-feeder", "Market data feeder", "instruments.read"),
             .. ServiceOf(configuration, "QUOTING_BACKTESTER_CLIENT_SECRET", "quoting-backtester", "Quoting backtester", "market-history.read", "request-history.read", "instruments.read", "pricing-parameters.read"),
+            .. ServiceOf(configuration, "TOKEN_LEDGER_CLIENT_SECRET", "token-ledger", "Token ledger", "positions.read"),
             .. ServiceOf(configuration, "DESK_MODEL_CONTEXT_CLIENT_SECRET", "desk-model-context", "Desk model context", "backtests.run"),
         ],
     };

@@ -5,7 +5,7 @@
 {{- if include "pricing-platform.serviceEnabled" .Values.services.gatewayClient }}
 {{- $clientSite = printf "%s %s %s" .Values.services.gatewayClient.oidcClient.clientId (include "pricing-platform.clientSiteOrigin" .) .Values.services.gatewayClient.oidcClient.secretName }}
 {{- end }}
-{{- $reconciliationInputs := list (toString $feederSharesFeeds) $gatewayImage .Values.identity.realm .Values.identity.gatewayClientId .Values.identity.pricingEngineClientId (toString .Values.identity.developmentTraderAccount) (toString .Values.identity.loadTestTraders) $clientSite (printf "backtester %s" (include "pricing-platform.backtesterRuns" .)) | join "\n" }}
+{{- $reconciliationInputs := list (toString $feederSharesFeeds) $gatewayImage .Values.identity.realm .Values.identity.gatewayClientId .Values.identity.pricingEngineClientId (toString .Values.identity.developmentTraderAccount) (toString .Values.identity.loadTestTraders) $clientSite (printf "backtester %s" (include "pricing-platform.backtesterRuns" .)) (printf "token ledger %s" (include "pricing-platform.ledgerSettlesExpiries" .)) | join "\n" }}
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -68,6 +68,10 @@ spec:
               valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-quoting-backtester-identity, key: client-secret } }
             - name: DESK_MODEL_CONTEXT_CLIENT_SECRET
               valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-desk-model-context-identity, key: client-secret } }
+            {{- end }}
+            {{- if include "pricing-platform.ledgerSettlesExpiries" . }}
+            - name: TOKEN_LEDGER_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: {{ .Release.Name }}-token-ledger-identity, key: client-secret } }
             {{- end }}
           resources:
             {{- include "pricing-platform.containerResources" (dict "resources" (dict "requests" (dict "cpu" "50m" "memory" "128Mi") "limits" (dict "memory" "384Mi")) "root" $) | nindent 12 }}

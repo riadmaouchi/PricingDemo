@@ -1666,12 +1666,22 @@
         "type": "Project",
         "dependencies": {
           "DatabaseMigrations": "[1.0.0, )",
+          "Grpc.AspNetCore": "[2.85.0, )",
+          "Grpc.AspNetCore.HealthChecks": "[2.85.0, )",
           "HttpApiConventions": "[1.0.0, )",
           "Messaging.Transports": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
           "Positions.Adapters": "[1.0.0, )",
+          "Positions.Contracts": "[1.0.0, )",
           "Scalar.AspNetCore": "[3.5.0, )",
           "ServiceDefaults": "[1.0.0, )"
+        }
+      },
+      "positions.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
         }
       },
       "positions.entities": {
@@ -1902,8 +1912,11 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
+          "Grpc.Net.ClientFactory": "[2.85.0, )",
           "Instruments.Contracts": "[1.0.0, )",
+          "InternalServices": "[1.0.0, )",
           "Messaging": "[1.0.0, )",
+          "Positions.Contracts": "[1.0.0, )",
           "Quoting.Contracts": "[1.0.0, )",
           "TokenLedger.UseCases": "[1.0.0, )"
         }

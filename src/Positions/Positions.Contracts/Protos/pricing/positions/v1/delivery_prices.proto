@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package pricing.positions.v1;
+
+option csharp_namespace = "Positions.Contracts.Grpc";
+
+service DeliveryPriceService {
+  rpc FindDeliveryPrice(FindDeliveryPriceRequest) returns (FindDeliveryPriceResponse);
+}
+
+message FindDeliveryPriceRequest {
+  string underlying_symbol = 1;
+  string expiry_date = 2;
+}
+
+message FindDeliveryPriceResponse {
+  optional string price = 1;
+}

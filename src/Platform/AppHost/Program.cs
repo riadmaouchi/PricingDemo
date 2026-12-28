@@ -29,6 +29,7 @@ var clientSiteSecret = builder.AddParameter("client-site-secret", "pricing-clien
 
 var deskModelContextClientSecret = builder.AddParameter("desk-model-context-client-secret", "desk-model-context-development-secret", secret: true);
 var backtesterClientSecret = builder.AddParameter("quoting-backtester-client-secret", "quoting-backtester-development-secret", secret: true);
+var tokenLedgerClientSecret = builder.AddParameter("token-ledger-client-secret", "token-ledger-development-secret", secret: true);
 
 var keycloakDeskRoles = builder.AddDotnetProject("keycloak-desk-roles", "../../Gateway/Gateway/Gateway.csproj", options => options.ExcludeLaunchProfile = true)
     .WithArgs("--reconcile-desk-identity")
@@ -44,6 +45,7 @@ var keycloakDeskRoles = builder.AddDotnetProject("keycloak-desk-roles", "../../G
     .WithEnvironment("CLIENT_SITE_ORIGIN", ClientSiteOrigin)
     .WithEnvironment("CLIENT_SITE_CLIENT_SECRET", clientSiteSecret)
     .WithEnvironment("QUOTING_BACKTESTER_CLIENT_SECRET", backtesterClientSecret)
+    .WithEnvironment("TOKEN_LEDGER_CLIENT_SECRET", tokenLedgerClientSecret)
     .WithEnvironment("DESK_MODEL_CONTEXT_CLIENT_SECRET", deskModelContextClientSecret)
     .WaitFor(keycloak);
 
@@ -82,7 +84,12 @@ var requestHistoryApi = builder.AddDotnetProject("request-history-api", "../../R
 var tokenLedgerApi = builder.AddDotnetProject("token-ledger-api", "../../TokenLedger/TokenLedger.Api/TokenLedger.Api.csproj")
     .WithReference(tokenLedgerDatabase).WaitFor(tokenLedgerDatabase)
     .WithEnvironment(AuthorityVariable, realmAuthority)
+    .WithEnvironment("InternalServices__PositionsGrpc", positionsApi.GetEndpoint(SecureScheme))
+    .WithEnvironment("ServiceAuthentication__TokenEndpoint", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing/protocol/openid-connect/token"))
+    .WithEnvironment("ServiceAuthentication__ClientId", "token-ledger")
+    .WithEnvironment("ServiceAuthentication__ClientSecret", tokenLedgerClientSecret)
     .WaitFor(keycloak)
+    .WaitForCompletion(keycloakDeskRoles)
     .WithMessagingTransport(messagingTransport);
 
 var marketNewsApi = builder.AddDotnetProject("market-news-api", "../../MarketNews/MarketNews.Api/MarketNews.Api.csproj")

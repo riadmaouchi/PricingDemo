@@ -79,4 +79,18 @@ public sealed class SettleExpiredPositionsTests
         (await book.FindAsync(ChristmasCall.OptionId, TestContext.Current.CancellationToken))!.IsFlat.ShouldBeTrue();
         (await book.FindAsync(ChristmasEtherPut.OptionId, TestContext.Current.CancellationToken))!.NetQuantity.ShouldBe(1m);
     }
+
+    [Fact]
+    public async Task The_delivery_price_is_read_only_once_the_option_has_expired()
+    {
+        var prices = new DeliveryPricesForTests(new Dictionary<string, decimal> { ["BTC"] = 63_000m });
+
+        (await ReadAtAsync(prices, Close.AddTicks(-1))).ShouldBeNull();
+        prices.Asked.ShouldBeEmpty();
+        (await ReadAtAsync(prices, Close)).ShouldBe(63_000m);
+        prices.Asked.ShouldBe([("BTC", Christmas)]);
+    }
+
+    private static Task<decimal?> ReadAtAsync(DeliveryPricesForTests prices, DateTimeOffset now) =>
+        new ReadDeliveryPrice(prices, new ExpiresAtTheClose(), new FixedTime(now)).FindAsync("BTC", Christmas, TestContext.Current.CancellationToken);
 }

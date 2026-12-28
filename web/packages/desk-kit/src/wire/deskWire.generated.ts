@@ -277,6 +277,28 @@ export type OptionChainComposition = {
   Strikes: number[];
 };
 
+export type OptionRouteMessage = {
+  Quantity: string;
+  QuantityWithoutVenue: string;
+  AveragePrice: number | null;
+  FeesInDollars: number;
+  Shares: OptionRouteShareMessage[];
+};
+
+export type OptionRouteShareMessage = {
+  Venue: string;
+  Quantity: string;
+  Price: number;
+  FeesInDollars: number;
+  PremiumCurrencies: string[];
+};
+
+export type OptionRoutingMessage = {
+  Route: OptionRouteMessage;
+  BestSingleVenue: OptionRouteMessage | null;
+  SavedInDollars: number | null;
+};
+
 export type ParentOrderMessage = {
   OrderId: string;
   ClientId: string;
@@ -524,6 +546,13 @@ export type OptionChainHubInvocations = {
   ) => DeskVolatilityMarksChangeMessage;
   DescribeAtTheMoneyTermStructure: (underlyingSymbol: string) => AtTheMoneyTermPointMessage[];
   DescribeDeskVolatilityMarks: (underlyingSymbol: string, expiryDate: string) => DeskVolatilityMarksMessage;
+  DescribeOptionRoute: (
+    underlyingSymbol: string,
+    expiryDate: string,
+    optionId: string,
+    isToBuy: boolean,
+    quantity: string,
+  ) => OptionRoutingMessage | null;
   DescribePricingInputs: (underlyingSymbol: string, expiryDate: string) => PricingInputsMessage | null;
   DescribeSpotHistory: (underlyingSymbol: string) => SpotHistoryMessage;
   DescribeStablecoinPegs: () => StablecoinPegMessage[];

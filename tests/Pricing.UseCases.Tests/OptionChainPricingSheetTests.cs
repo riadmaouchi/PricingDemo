@@ -912,6 +912,9 @@ public sealed class OptionChainPricingSheetTests
         toBuy.BestSingleVenue.ShouldBeNull();
         toSell.Route.Shares.ShouldHaveSingleItem().Venue.ShouldBe("deribit");
         toSell.BestSingleVenue.ShouldNotBeNull().CostInDollars.ShouldBe(-932, 1e-9);
+        (toBuy.SavedInDollars, toSell.SavedInDollars).ShouldBe((null, 0));
+        new OptionRouting(toSell.Route with { QuantityWithoutVenue = 1m }, toSell.BestSingleVenue).SavedInDollars.ShouldBeNull();
+        new OptionRouting(toSell.Route, toBuy.Route).SavedInDollars.ShouldNotBeNull().ShouldBe(toBuy.Route.CostInDollars + 932, 1e-9);
     }
 
     [Fact]

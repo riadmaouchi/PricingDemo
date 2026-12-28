@@ -5,7 +5,8 @@ namespace Pricing.Contracts;
 [Alias("Pricing.OptionRoutingReading")]
 public sealed record OptionRoutingReading(
     [property: Id(0)] OptionRouteReading Route,
-    [property: Id(1)] OptionRouteReading? BestSingleVenue);
+    [property: Id(1)] OptionRouteReading? BestSingleVenue,
+    [property: Id(2)] double? SavedInDollars);
 
 [GenerateSerializer]
 [Immutable]

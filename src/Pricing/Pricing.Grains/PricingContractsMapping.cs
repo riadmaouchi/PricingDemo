@@ -34,7 +34,7 @@ public static class PricingContractsMapping
             inputs.FuturesVenues);
 
     public static OptionRoutingReading ToReading(this OptionRouting routing) =>
-        new(ToReading(routing.Route), routing.BestSingleVenue is { } best ? ToReading(best) : null);
+        new(ToReading(routing.Route), routing.BestSingleVenue is { } best ? ToReading(best) : null, routing.SavedInDollars);
 
     private static OptionRouteReading ToReading(OptionRoute route) =>
         new(

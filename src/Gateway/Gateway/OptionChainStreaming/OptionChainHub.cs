@@ -1,6 +1,8 @@
 using Gateway.Authentication;
 using Gateway.PricingSheets;
+using Gateway.QuoteRequests;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Options;
 
 namespace Gateway.OptionChainStreaming;
@@ -29,6 +31,18 @@ public sealed class OptionChainHub(
     [Authorize(Policy = DeskRoles.TraderPolicy)]
     public async Task<StablecoinPegMessage[]> DescribeStablecoinPegs() =>
         [.. (await Venues.DescribeStablecoinPegsAsync()).Select(StablecoinPegMessage.Of)];
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<OptionRoutingMessage?> DescribeOptionRoute(string underlyingSymbol, string expiryDate, string optionId, bool isToBuy, string quantity)
+    {
+        if (!Guid.TryParse(optionId, out var routedOption) || !QuoteStreamMessages.TryParseAmount(quantity, out var routedQuantity) || routedQuantity <= 0m)
+        {
+            throw new HubException("An option and a positive quantity are needed to describe a route.");
+        }
+
+        var routing = await Venues.DescribeOptionRouteAsync(underlyingSymbol, ExpiryOf(expiryDate), routedOption, isToBuy, routedQuantity);
+        return routing is null ? null : OptionRoutingMessage.Of(routing);
+    }
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
     public async Task<DeskVolatilityMarksMessage> DescribeDeskVolatilityMarks(string underlyingSymbol, string expiryDate) =>

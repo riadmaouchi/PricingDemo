@@ -30,6 +30,7 @@ const deskState: { status: DeskQuotingMessage } = {
     NearExpiryLossToWarnAt: "100000",
     AbsenceHaltAtUnixMilliseconds: null,
     LiftedHalts: [],
+    LimitRaises: [],
     Hedges: null,
   },
 };
@@ -76,6 +77,9 @@ function fakeClient() {
     requestStrategy: vi.fn(async () => quoteStream({ StrategyName: "Call spread" })),
     haltQuoting: vi.fn(async () => 2),
     resumeQuoting: vi.fn(async () => {}),
+    askLimitRaise: vi.fn(async () => null),
+    approveLimitRaise: vi.fn(async () => null),
+    endLimitRaise: vi.fn(async () => null),
     describeDesk: vi.fn(async () => deskState.status),
     reportPresence: vi.fn(async () => {}),
     describeAutoPricingRules: vi.fn(async () => ({
@@ -477,6 +481,7 @@ describe("trader blotter", () => {
       NearExpiryLossToWarnAt: "100000",
       AbsenceHaltAtUnixMilliseconds: null,
       LiftedHalts: [],
+      LimitRaises: [],
       Hedges: null,
     };
   });
@@ -501,6 +506,7 @@ describe("trader blotter", () => {
         NearExpiryLossToWarnAt: "100000",
         AbsenceHaltAtUnixMilliseconds: null,
         LiftedHalts: [],
+        LimitRaises: [],
         Hedges: null,
       };
       return 2;
@@ -523,6 +529,7 @@ describe("trader blotter", () => {
         NearExpiryLossToWarnAt: "100000",
         AbsenceHaltAtUnixMilliseconds: null,
         LiftedHalts: [],
+        LimitRaises: [],
         Hedges: null,
       };
     });
@@ -624,6 +631,7 @@ describe("trader blotter", () => {
       NearExpiryLossToWarnAt: "100000",
       AbsenceHaltAtUnixMilliseconds: null,
       LiftedHalts: [],
+      LimitRaises: [],
       Hedges: null,
     };
     const { client } = fakeClient();

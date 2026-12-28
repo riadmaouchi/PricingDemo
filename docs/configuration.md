@@ -118,7 +118,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Quoting:MaximumOpenStreamsPerClient` | `10` | Open requests per client |
 | `Quoting:MaximumNotionalPerTrade` | `50000000` | Largest underlying notional of one trade, in dollars |
 | `Quoting:MaximumVegaPerVolatilityPointPerTrade` | `100000` | Largest vega of one trade, in dollars per volatility point |
-| `Quoting:MaximumNetDollarDeltaPerUnderlying` | `5000000` | Largest net dollar delta the desk holds on one underlying; a trade taking it further is refused (`NetDeltaTooLarge`), one reducing it never |
+| `Quoting:MaximumNetDollarDeltaPerUnderlying` | `5000000` | Largest net dollar delta the desk holds on one underlying; a trade taking it further is refused (`NetDeltaTooLarge`), one reducing it never; two traders can raise it, like the other limits of the desk, to at most twice this value until midnight UTC (decision 0079) |
 | `Quoting:MaximumNetVegaPerVolatilityPoint` | `250000` | Largest net vega of the whole desk, in dollars per volatility point (`NetVegaTooLarge`) |
 | `Quoting:MaximumNetVegaPerExpiry` | `150000` | Largest net vega on one expiry of one underlying, in dollars per volatility point; a trade taking it further is refused (`ExpiryVegaTooLarge`), one reducing it never (decision 0071) |
 | `Quoting:NearExpiryHorizon` | `2.00:00:00` | How long before its expiry the risk strip watches what an expiry loses on a move of the spot (decision 0072) |

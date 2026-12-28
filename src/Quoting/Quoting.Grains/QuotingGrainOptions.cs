@@ -74,6 +74,8 @@ public sealed class QuotingGrainOptions
 
     public DeskGreekLimits GreekLimits => new(MaximumNetDollarDeltaPerUnderlying, MaximumNetVegaPerVolatilityPoint, MaximumNetVegaPerExpiry);
 
+    public DeskLimits DeskLimits => new(GreekLimits, StressLossLimit);
+
     public DeskRiskLimits RiskLimits => new(MaximumQuantity, MaximumPremiumPerTrade, MaximumOpenStreamsPerClient, MaximumNotionalPerTrade, MaximumVegaPerVolatilityPointPerTrade);
 
     public TimeSpan WideningBeforeAnEvent { get; set; } = EconomicEventWindow.Default.Before;

@@ -1037,6 +1037,51 @@ const cockpitViewMessageTree = {
       en: "{{token}} has lost its peg: {{deviation}} against {{currency}}",
     },
   },
+  limitRaise: {
+    ask: { fr: "Relever une limite", en: "Raise a limit" },
+    explanation: {
+      fr: "Un autre trader doit l'approuver. La limite revient seule à sa valeur habituelle à minuit UTC.",
+      en: "Another trader has to approve it. The limit goes back to its usual value by itself at midnight UTC.",
+    },
+    limit: { fr: "Limite", en: "Limit" },
+    limits: {
+      NetDollarDeltaPerUnderlying: { fr: "Delta", en: "Delta" },
+      NetVega: { fr: "Vega net", en: "Net vega" },
+      NetVegaPerExpiry: { fr: "Vega par échéance", en: "Vega per expiry" },
+      StressLoss: { fr: "Perte en crise", en: "Stress loss" },
+    },
+    amount: { fr: "Nouvelle limite ($)", en: "New limit (USD)" },
+    reason: { fr: "Raison", en: "Reason" },
+    send: { fr: "Demander", en: "Ask" },
+    asked: { fr: "Demande envoyée : un autre trader doit l'approuver", en: "Asked: another trader has to approve it" },
+    failed: { fr: "La demande n'a pas abouti, réessayez", en: "This did not go through, try again" },
+    open: { fr: "Limites relevées", en: "Raised limits" },
+    waiting: {
+      fr: "{{limit}} : {{askedBy}} demande {{raised}} $ au lieu de {{usual}} $ ({{reason}})",
+      en: "{{limit}}: {{askedBy}} asks for {{raised}} USD instead of {{usual}} USD ({{reason}})",
+    },
+    approved: {
+      fr: "{{limit}} : {{raised}} $ au lieu de {{usual}} $ jusqu'à minuit UTC, approuvé par {{approvedBy}}",
+      en: "{{limit}}: {{raised}} USD instead of {{usual}} USD until midnight UTC, approved by {{approvedBy}}",
+    },
+    approve: { fr: "Approuver", en: "Approve" },
+    decline: { fr: "Refuser", en: "Decline" },
+    end: { fr: "Mettre fin", en: "End" },
+    refusals: {
+      ReasonMissing: { fr: "Donnez une raison", en: "Give a reason" },
+      NotAboveTheLimit: {
+        fr: "Le montant doit dépasser la limite habituelle",
+        en: "The amount must be above the usual limit",
+      },
+      TooHigh: {
+        fr: "Une limite est relevée au plus au double de sa valeur habituelle",
+        en: "A limit is raised to at most twice its usual value",
+      },
+      AlreadyAsked: { fr: "Cette limite a déjà une demande ou un relèvement", en: "This limit already has a raise" },
+      NoLongerAsked: { fr: "Cette demande n'est plus ouverte", en: "This raise is no longer open" },
+      SameTrader: { fr: "Un autre trader doit approuver", en: "Another trader has to approve" },
+    },
+  },
   riskStrip: {
     title: { fr: "Risque du desk", en: "Desk risk" },
     quoting: { fr: "Cotation ouverte", en: "Quoting" },

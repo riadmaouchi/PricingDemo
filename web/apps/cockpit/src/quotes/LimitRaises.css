@@ -1,0 +1,21 @@
+.limit-raises {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.limit-raise {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--warning);
+}
+
+.limit-raise-form {
+  display: grid;
+  gap: 0.5rem;
+  width: 24rem;
+}

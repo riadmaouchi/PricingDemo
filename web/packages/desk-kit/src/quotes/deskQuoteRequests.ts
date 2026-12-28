@@ -28,6 +28,9 @@ export interface DeskQuoteRequests {
   haltQuoting(reason: string): Promise<number>;
   resumeQuoting(): Promise<void>;
   describeDesk(): Promise<DeskQuotingMessage>;
+  askLimitRaise(limit: string, raisedTo: string, reason: string): Promise<string | null>;
+  approveLimitRaise(raiseId: string): Promise<string | null>;
+  endLimitRaise(raiseId: string): Promise<string | null>;
   reportPresence(): Promise<void>;
   describeAutoPricingRules(): Promise<AutoPricingRulesMessage>;
   setAutoPricingRules(rules: AutoPricingRuleMessage[]): Promise<string | null>;
@@ -61,6 +64,9 @@ export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
     haltQuoting: (reason) => hub.call("HaltQuoting", reason),
     resumeQuoting: () => hub.call("ResumeQuoting"),
     describeDesk: () => hub.call("DescribeDesk"),
+    askLimitRaise: (limit, raisedTo, reason) => hub.call("AskLimitRaise", limit, raisedTo, reason),
+    approveLimitRaise: (raiseId) => hub.call("ApproveLimitRaise", raiseId),
+    endLimitRaise: (raiseId) => hub.call("EndLimitRaise", raiseId),
     reportPresence: () => hub.call("ReportPresence"),
     describeAutoPricingRules: () => hub.call("DescribeAutoPricingRules"),
     setAutoPricingRules: (rules) => hub.call("SetAutoPricingRules", rules),

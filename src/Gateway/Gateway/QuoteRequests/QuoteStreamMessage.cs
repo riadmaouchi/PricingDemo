@@ -163,9 +163,10 @@ public sealed record DeskQuotingMessage(
     string MaximumNetVegaPerExpiry = "0",
     DeskNearExpiryLossMessage? LargestNearExpiryLoss = null,
     string NearExpiryLossToWarnAt = "0",
-    DeskLiftedHaltMessage[]? LiftedHalts = null)
+    DeskLiftedHaltMessage[]? LiftedHalts = null,
+    DeskLimitRaiseMessage[]? LimitRaises = null)
 {
-    public static DeskQuotingMessage Of(DeskQuotingStatus status) =>
+    public static DeskQuotingMessage Of(DeskQuotingStatus status, string traderId) =>
         new(
             status.IsHalted,
             status.HaltedAt?.ToUnixTimeMilliseconds(),
@@ -185,11 +186,38 @@ public sealed record DeskQuotingMessage(
             Invariant(status.MaximumNetVegaPerExpiry),
             status.LargestNearExpiryLoss is { } near ? new DeskNearExpiryLossMessage(near.UnderlyingSymbol, DayOf(near.ExpiryDate), Invariant(near.Loss)) : null,
             Invariant(status.NearExpiryLossToWarnAt),
-            [.. (status.LiftedHalts ?? []).Select(DeskLiftedHaltMessage.Of)]);
+            [.. (status.LiftedHalts ?? []).Select(DeskLiftedHaltMessage.Of)],
+            [.. (status.LimitRaises ?? []).Select(raise => DeskLimitRaiseMessage.Of(raise, traderId))]);
 
     private static string DayOf(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static string Invariant(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
+}
+
+public sealed record DeskLimitRaiseMessage(
+    string RaiseId,
+    string Limit,
+    string UsualLimit,
+    string RaisedTo,
+    string Reason,
+    string AskedBy,
+    long AskedAtUnixMilliseconds,
+    long EndsAtUnixMilliseconds,
+    string? ApprovedBy,
+    bool MayApprove)
+{
+    public static DeskLimitRaiseMessage Of(DeskLimitRaise raise, string traderId) =>
+        new(
+            raise.RaiseId.ToString(),
+            raise.Limit,
+            raise.UsualLimit.ToString(CultureInfo.InvariantCulture),
+            raise.RaisedTo.ToString(CultureInfo.InvariantCulture),
+            raise.Reason,
+            raise.AskedBy,
+            raise.AskedAt.ToUnixTimeMilliseconds(),
+            raise.EndsAt.ToUnixTimeMilliseconds(),
+            raise.ApprovedBy,
+            raise.ApprovedBy is null && !string.Equals(raise.AskedById, traderId, StringComparison.Ordinal));
 }
 
 public sealed record DeskLiftedHaltMessage(long HaltedAtUnixMilliseconds, string HaltedBy, string Reason, long LiftedAtUnixMilliseconds, string LiftedBy)

@@ -4,7 +4,7 @@ RUN apk add --no-cache curl \
       artifact_path="$1"; \
       target_file="$2"; \
       for repository in https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2; do \
-        curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-max-time 120 -o "$target_file" "$repository/$artifact_path" && return 0; \
+        curl -fsSL --proto '=https' --tlsv1.2 --retry 3 --retry-all-errors --retry-max-time 120 -o "$target_file" "$repository/$artifact_path" && return 0; \
       done; \
       return 1; \
     } \

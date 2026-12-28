@@ -31,6 +31,7 @@ public sealed partial class QuoteBlotterGrain(
     private DeskExposure exposure = new();
     private DeskBook book = new(expirySchedule.ExpiresAt);
     private readonly UnitShocks shocks = new();
+    private Task learningShocks = Task.CompletedTask;
     private long sequence;
     private TaskCompletionSource changed = NewSignal();
     private TraderPresence presence = new(DateTimeOffset.MinValue);
@@ -50,7 +51,7 @@ public sealed partial class QuoteBlotterGrain(
         }
 
         this.RegisterGrainTimer(RefreshOverdueRequestsAsync, overdueCheck, overdueCheck);
-        this.RegisterGrainTimer(LearnShocksOfTheDeskAsync, options.Value.StressMeasureInterval, options.Value.StressMeasureInterval);
+        this.RegisterGrainTimer(StartLearningShocksOfTheDeskAsync, options.Value.StressMeasureInterval, options.Value.StressMeasureInterval);
         presence = new TraderPresence(timeProvider.GetUtcNow());
         if (options.Value.AbsenceWatch.IsOn)
         {
@@ -518,7 +519,17 @@ public sealed partial class QuoteBlotterGrain(
         }
     }
 
-    private async Task LearnShocksOfTheDeskAsync(CancellationToken cancellationToken)
+    private Task StartLearningShocksOfTheDeskAsync(CancellationToken cancellationToken)
+    {
+        if (learningShocks.IsCompleted)
+        {
+            learningShocks = LearnShocksOfTheDeskAsync();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task LearnShocksOfTheDeskAsync()
     {
         exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
         book.ForgetExpiredChains(timeProvider.GetUtcNow());
@@ -535,7 +546,7 @@ public sealed partial class QuoteBlotterGrain(
 
             shocks.KeepOnly(HeldChains().SelectMany(chain => (chain.HeldUnits ?? []).Select(unit => (chain.UnderlyingSymbol, unit.InstrumentId))));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             LogStressNotMeasured(exception);
         }

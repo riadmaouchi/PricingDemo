@@ -25,6 +25,7 @@ const gatewayPaths = {
   "/api": proxiedToGateway,
   "/bff": proxiedToGateway,
   "/mcp": proxiedToGateway,
+  "/v1": proxiedToGateway,
   "/.well-known/oauth-protected-resource": proxiedToGateway,
   "/signin-oidc": proxiedToGateway,
   "/signout-callback-oidc": proxiedToGateway,

@@ -608,6 +608,8 @@ services:
     configuration:
       Gateway:
         Audience: Client
+      ClientSite:
+        OffersApi: false
   web:
     enabled: true
     name: web

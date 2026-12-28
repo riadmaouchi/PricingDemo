@@ -9,4 +9,5 @@ simulatedMarket: false
 components:
   monitoring: false
   clientSite: true
+  clientApi: true
   freeExploration: true

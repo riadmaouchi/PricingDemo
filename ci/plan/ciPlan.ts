@@ -42,7 +42,6 @@ export interface CiPlan {
   mutatedProjects: string;
   mutatedFiles: string;
   inspectsCode: boolean;
-  inspectsFromTheCache: boolean;
   formattedFiles: string;
   auditsDependencies: boolean;
   checksDesktopShell: boolean;
@@ -143,8 +142,6 @@ export function deskFilesToMutate(changedFiles: string[], deskFileExists: (path:
 const inspectsCodeFor = (path: string) =>
   [".cs", ".csproj", ".editorconfig"].some((extension) => path.endsWith(extension)) || sharedDotnetInputs.has(path) || path === "eng/code-inspection-baseline.json";
 
-const listsTheProjects = (path: string) => path === "PricingDemo.slnx";
-
 const setsFormattingRules = (path: string) => path.endsWith(".editorconfig") || sharedDotnetInputs.has(path);
 
 export function filesToFormat(changedFiles: string[]): string {
@@ -162,7 +159,7 @@ export function plan(
   testsOnlyAddedTo: ReadonlySet<string> = new Set(),
 ): CiPlan {
   if (runsEverything) {
-    return { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, inspectsFromTheCache: true, formattedFiles: everyProject, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: everyTestProject, builds: true };
+    return { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, formattedFiles: everyProject, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: everyTestProject, builds: true };
   }
   const pipelineImpacts = changedFiles.filter(belongsToThePipeline).map((path) => groupsOfPipelineChange(path, pipelineFiles));
   if (pipelineImpacts.includes("every group")) {
@@ -172,7 +169,6 @@ export function plan(
       mutatedProjects: pipelineCanaryProject,
       mutatedFiles: everyProject,
       inspectsCode: true,
-      inspectsFromTheCache: !changedFiles.some(listsTheProjects),
       formattedFiles: everyProject,
       auditsDependencies: true,
       checksDesktopShell: true,
@@ -210,7 +206,6 @@ export function plan(
     auditsDependencies: changedFiles.some(changesDependencies) || pipelineGroupsToRun.has("images"),
     checksDesktopShell: changedFiles.some((path) => path.startsWith("desktop/") || changesTheDesktopCheck(path, pipelineFiles)),
     inspectsCode: changedFiles.some(inspectsCodeFor) || pipelineGroupsToRun.has("contracts"),
-    inspectsFromTheCache: !changedFiles.some(listsTheProjects),
     formattedFiles: pipelineGroupsToRun.has("contracts") ? everyProject : filesToFormat(changedFiles),
     mutatesDesk: mutatedDeskFiles.length > 0,
     mutatedDeskFiles: mutatedDeskFiles.join(","),
@@ -243,7 +238,6 @@ export function nightly(changedSinceTheLastNight: string[], projects: ProjectsUn
     mutatedProjects: [...mutated].sort(ordinal).join(","),
     mutatedFiles: mutated.size > 0 ? everyProject : "",
     inspectsCode: true,
-    inspectsFromTheCache: true,
     formattedFiles: everyProject,
     auditsDependencies: true,
     checksDesktopShell: true,
@@ -260,7 +254,6 @@ export function releasePullRequest(): CiPlan {
     mutatedProjects: "",
     mutatedFiles: "",
     inspectsCode: false,
-    inspectsFromTheCache: true,
     formattedFiles: everyProject,
     auditsDependencies: false,
     checksDesktopShell: true,

@@ -110,11 +110,13 @@ export const workloadsReportedAfterFailedSmokeTests = [
 export function smokeTestsWithPlatformReport(smokeTests: string): string {
   return [
     `if ${smokeTests}; then exit 0; fi`,
-    `for context in test-results/*/error-context.md; do echo "=== $context"; head -60 "$context"; done`,
+    `for context in test-results/*/error-context.md; do echo "=== $context"; head -400 "$context"; done`,
     `for workload in ${workloadsReportedAfterFailedSmokeTests.join(" ")}; do echo "=== pricing/$workload"; kubectl --namespace pricing logs "$workload" --all-containers --tail=60 2>&1; done`,
     "exit 1",
   ].join("\n");
 }
+
+export const recordingsOfTheScenarios = "test-results";
 
 export function smokeTestPassesOf(pullRequest: string): number {
   return pullRequest ? 1 : 2;

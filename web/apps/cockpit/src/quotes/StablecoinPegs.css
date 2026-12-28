@@ -1,0 +1,37 @@
+.stablecoin-pegs summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.stablecoin-pegs[data-status="Strained"] summary {
+  color: var(--warning);
+}
+
+.stablecoin-pegs[data-status="Lost"] summary {
+  color: var(--negative);
+  font-weight: 600;
+}
+
+.stablecoin-pegs table {
+  margin-top: 0.25rem;
+  border-collapse: collapse;
+  font-size: var(--type-sm);
+}
+
+.stablecoin-pegs th,
+.stablecoin-pegs td {
+  padding: 0.25rem 0.75rem;
+  text-align: right;
+  font-family: var(--font-numeric);
+  font-weight: 400;
+}
+
+.stablecoin-pegs th:first-child,
+.stablecoin-pegs td:last-child,
+.stablecoin-pegs th:last-child {
+  text-align: left;
+}
+
+.stablecoin-pegs thead th {
+  color: var(--text-muted);
+}

@@ -97,6 +97,22 @@ public sealed class OptionChainHubTests
     }
 
     [Fact]
+    public async Task The_cockpit_reads_the_pegs_of_the_stablecoins()
+    {
+        venues.DescribeStablecoinPegsAsync().Returns(
+        [
+            new StablecoinPegReading("USDC", "USD", 0.996, -0.004, DateTimeOffset.UnixEpoch.AddSeconds(2), "Strained"),
+            new StablecoinPegReading("EURC", "EUR", null, null, null, "Unknown"),
+        ]);
+
+        (await CockpitHub(SignedInWith(DeskRoles.Trader)).DescribeStablecoinPegs()).ShouldBe(
+        [
+            new StablecoinPegMessage("USDC", "USD", 0.996, -0.004, 2_000, "Strained"),
+            new StablecoinPegMessage("EURC", "EUR", null, null, null, "Unknown"),
+        ]);
+    }
+
+    [Fact]
     public async Task The_cockpit_reads_the_term_structure_of_the_at_the_money_volatility_with_the_25_delta_risk_reversal_and_butterfly()
     {
         var comparedAt = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);

@@ -27,6 +27,10 @@ public sealed class OptionChainHub(
         VolatilityTermStructureMessage.Of(await Venues.DescribeVolatilitySurfaceAsync(underlyingSymbol));
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<StablecoinPegMessage[]> DescribeStablecoinPegs() =>
+        [.. (await Venues.DescribeStablecoinPegsAsync()).Select(StablecoinPegMessage.Of)];
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
     public async Task<DeskVolatilityMarksMessage> DescribeDeskVolatilityMarks(string underlyingSymbol, string expiryDate) =>
         DeskVolatilityMarksMessage.Of(await deskMarks.DescribeAsync(underlyingSymbol, ExpiryOf(expiryDate)));
 

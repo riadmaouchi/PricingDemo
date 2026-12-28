@@ -14,7 +14,7 @@
 
 **Consequences.**
 
-- A client who owes a result without having the tokens keeps the expired option, visible in `/v1/accounts/{accountId}/options`, until the tokens are there. Nothing forces the payment yet: the margin (next step of the plan) is what covers it.
+- A client who owes a result without having the tokens keeps the expired option, visible in `/v1/accounts/{accountId}/options`, until the tokens are there. The tokens the client pledged pay it when they are enough (decision 0086).
 - The same is true of the desk: it must hold tokens before it can pay its clients.
 - A trade paid after the expiry of its option is delivered, then its result is paid at the next round.
 - Without `InternalServices:PositionsGrpc`, or where the positions service does not run, no result is paid.

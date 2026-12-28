@@ -12,7 +12,7 @@ namespace TokenLedger.Adapters.Persistence.Migrations;
 [DbContext(typeof(TokenLedgerDbContext))]
 partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261228184609_ExpiryResults";
+    public override string LastMigrationId => "20261228194631_ClientMargins";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -45,6 +45,49 @@ partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("delivery_prices", "token_ledger", t =>
                     {
                         t.HasCheckConstraint("ck_delivery_prices_price", "price > 0");
+                    });
+            });
+
+        modelBuilder.Entity("TokenLedger.Adapters.Persistence.MarginCallRecord", b =>
+            {
+                var callId = b.Property<long>("CallId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint")
+                    .HasColumnName("call_id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(callId);
+
+                b.Property<string>("AccountId")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("account_id");
+
+                b.Property<DateTimeOffset>("CalledAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("called_at");
+
+                b.Property<DateTimeOffset?>("MetAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("met_at");
+
+                b.Property<decimal>("TokensMissing")
+                    .HasPrecision(28, 6)
+                    .HasColumnType("numeric(28,6)")
+                    .HasColumnName("tokens_missing");
+
+                b.HasKey("CallId");
+
+                b.HasIndex("AccountId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_margin_calls_open")
+                    .HasFilter("met_at IS NULL");
+
+                b.HasIndex("AccountId", "CalledAt");
+
+                b.ToTable("margin_calls", "token_ledger", t =>
+                    {
+                        t.HasCheckConstraint("ck_margin_calls_tokens_missing", "tokens_missing > 0");
                     });
             });
 
@@ -111,6 +154,13 @@ partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(28,6)")
                     .HasColumnName("dollars_awaiting_issuance");
 
+                b.Property<decimal>("Pledged")
+                    .ValueGeneratedOnAdd()
+                    .HasPrecision(28, 6)
+                    .HasColumnType("numeric(28,6)")
+                    .HasDefaultValue(0m)
+                    .HasColumnName("pledged");
+
                 b.HasKey("AccountId");
 
                 b.ToTable("token_accounts", "token_ledger", t =>
@@ -118,6 +168,8 @@ partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_token_accounts_balance", "balance >= 0");
 
                         t.HasCheckConstraint("ck_token_accounts_dollars_awaiting_issuance", "dollars_awaiting_issuance >= 0");
+
+                        t.HasCheckConstraint("ck_token_accounts_pledged", "pledged >= 0");
                     });
             });
 

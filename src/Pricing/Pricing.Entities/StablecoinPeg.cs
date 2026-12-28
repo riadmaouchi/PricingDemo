@@ -16,6 +16,8 @@ public sealed record StablecoinPeg(string Token, string ReferenceCurrency, doubl
 
     public const double LostDeviation = StablecoinBasis.MaximumDepeg;
 
+    private const int DecimalsCompared = 6;
+
     public static IReadOnlyList<(string Token, string ReferenceCurrency)> Followed => [("USDC", Dollar), ("USDT", Dollar), ("EURC", "EUR")];
 
     public double? Deviation => PriceInReference - 1;
@@ -28,7 +30,8 @@ public sealed record StablecoinPeg(string Token, string ReferenceCurrency, doubl
         }
 
         var price = quoted.Price / reference.Price;
-        return new StablecoinPeg(token, referenceCurrency, price, quoted.QuotedAt < reference.QuotedAt ? quoted.QuotedAt : reference.QuotedAt, StatusOf(Math.Abs(price - 1)));
+        DateTimeOffset[] quotedAt = [quoted.QuotedAt, reference.QuotedAt];
+        return new StablecoinPeg(token, referenceCurrency, price, quotedAt.Min(), StatusOf(Math.Round(Math.Abs(price - 1), DecimalsCompared)));
     }
 
     private static PegStatus StatusOf(double deviation) => deviation switch

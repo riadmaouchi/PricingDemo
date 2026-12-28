@@ -35,12 +35,23 @@ const profit = {
   tradedDollarDelta: 0,
 };
 
-type Answers = { requests?: unknown[]; profits?: unknown[]; status?: number; desk?: object };
+const bitcoin = { underlyingSymbol: "BTC", result: 1500, optionsMeasured: 3, optionsNotMeasured: 1 };
 
-function shown({ requests = [], profits = [], status = 200, desk: overrides = {} }: Answers = {}) {
+type Answers = {
+  results?: unknown[] | null;
+  requests?: unknown[];
+  profits?: unknown[];
+  status?: number;
+  desk?: object;
+};
+
+function shown({ results = [bitcoin], requests = [], profits = [], status = 200, desk: overrides = {} }: Answers = {}) {
   const asked = vi.fn(async (path: string) => {
     if (path.includes("client-profits")) {
       return new Response(JSON.stringify(profits), { status });
+    }
+    if (path.includes("positions/result")) {
+      return new Response(JSON.stringify(results), { status: results ? status : 502 });
     }
     return new Response(JSON.stringify(path.includes("request-history") ? requests : []), { status });
   });
@@ -80,6 +91,8 @@ describe("DayReport", () => {
       [line("hitRatio"), "50 %"],
     ]);
     expect(await figuresOf("result")).toEqual([
+      [line("sinceTheMorning"), "1 500"],
+      [line("optionsMeasured"), "3 / 4"],
       [line("margin"), "120"],
       [line("marketMove"), "-20"],
       [line("measured"), "1 / 2"],
@@ -102,7 +115,7 @@ describe("DayReport", () => {
     });
 
     expect((await figuresOf("incidents")).map(([label]) => label)).toContain(line("halted"));
-    expect((await figuresOf("result"))[0]).toEqual([line("margin"), i18next.t("dayReport.unknown")]);
+    expect(await figuresOf("result")).toContainEqual([line("margin"), i18next.t("dayReport.unknown")]);
     expect(screen.getByText(i18next.t("dayReport.truncated", { count: 500 }))).toBeInTheDocument();
   });
 
@@ -127,6 +140,16 @@ describe("DayReport", () => {
     for (const told of ["venue outage", "ada", "grace"]) {
       expect(value).toContain(told);
     }
+  });
+
+  it("still draws up the rest of the day when the result cannot be read", async () => {
+    shown({ results: null, profits: [profit] });
+
+    expect((await figuresOf("result")).slice(0, 3)).toEqual([
+      [line("sinceTheMorning"), i18next.t("dayReport.unknown")],
+      [line("optionsMeasured"), i18next.t("dayReport.unknown")],
+      [line("margin"), "120"],
+    ]);
   });
 
   it("downloads what it shows and reads the day again when asked", async () => {

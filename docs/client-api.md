@@ -54,6 +54,7 @@ Send it in `Authorization: Bearer <token>` and renew it before it expires.
 - **The price stream ends with your token.** Open it again with a new one; the first event is the current state.
 - `409` on asking: the desk refuses the request (halted, too many open requests, quantity too large) or the identifier already names another one. `429`: too many calls, wait for `Retry-After`.
 
+<<<<<<< HEAD
 ## Sandbox
 
 The sandbox is the whole platform on a simulated market: the same API, the same limits, invented prices, and trades that commit nobody. It is an environment of its own (`sandbox`), on its own cluster and with its own Keycloak, so its tokens open nothing on the real desk, and the other way round.
@@ -67,4 +68,6 @@ It runs the release of staging. To install it, on a cluster kept for it:
 
 The desk prices alone there: it is not stopped when no trader is present (`traderAbsenceTimeout`). To move to the real desk, a program changes three things: the host, the address of the tokens and its secret.
 
+=======
+>>>>>>> origin/main
 Not in the API yet: packages of several options, and orders worked over time.

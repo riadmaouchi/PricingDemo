@@ -89,6 +89,8 @@ const cockpitViewMessageTree = {
       settled: { fr: "Demandes réglées", en: "Requests settled" },
       traded: { fr: "Traitées", en: "Traded" },
       hitRatio: { fr: "Taux de réussite", en: "Hit ratio" },
+      sinceTheMorning: { fr: "Options depuis minuit, hors couvertures", en: "Options since midnight, hedges left out" },
+      optionsMeasured: { fr: "Options mesurées", en: "Options measured" },
       margin: { fr: "Marge au trade", en: "Margin at the trade" },
       marketMove: { fr: "Marché après 60 s", en: "Market after 60 s" },
       measured: { fr: "Trades mesurés", en: "Trades measured" },

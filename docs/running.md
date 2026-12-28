@@ -317,7 +317,7 @@ The gateway serves a read-only MCP endpoint at `https://pricing.localtest.me:844
 | `GET` | `/v1/requests` | `request-history.read` |
 | gRPC | `pricing.request_history.v1.RequestHistoryService/StreamSettledRequests` (the settled requests of one underlying over at most 31 days) | `request-history.read` |
 | `GET` | `/v1/economic-events`, `/v1/venue-announcements` | `market-news.read` |
-| `GET` | `/v1/accounts/{accountId}`, `/v1/accounts/{accountId}/movements`, `/v1/accounts/{accountId}/options`, `/v1/settlements`, `/v1/reserve` | `token-ledger.read` |
+| `GET` | `/v1/accounts/{accountId}`, `/v1/accounts/{accountId}/movements`, `/v1/accounts/{accountId}/options`, `/v1/settlements`, `/v1/settlement-opening`, `/v1/reserve` | `token-ledger.read` |
 | `PUT` | `/v1/deposits/{movementId}`, `/v1/issuances/{movementId}`, `/v1/transfers/{movementId}`, `/v1/redemptions/{movementId}` | `token-ledger.move` |
 | `GET` | `/v1/requests/mine` (a client's own requests, without the desk's decisions) | `request-history.read-own` |
 

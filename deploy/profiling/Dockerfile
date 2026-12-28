@@ -8,7 +8,7 @@ RUN apk add --no-cache curl \
       *) echo "no profiler for ${TARGETARCH}" >&2; exit 1 ;; \
     esac \
  && profiler_release="https://github.com/grafana/pyroscope-dotnet/releases/download/pyroscope-${PROFILER_VERSION}" \
- && curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-max-time 300 -o /profiler.tar.gz \
+ && curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-all-errors --retry-max-time 300 -o /profiler.tar.gz \
       "${profiler_release}/pyroscope.${PROFILER_VERSION}-glibc-${architecture}.tar.gz" \
  && echo "${checksum}  /profiler.tar.gz" | sha256sum -c - \
  && mkdir /profiler \

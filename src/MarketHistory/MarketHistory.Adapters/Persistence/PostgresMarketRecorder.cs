@@ -44,6 +44,14 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
         ORDER BY max(quoted_at)
         """;
 
+    private const string LatestQuoteOfEachVenueSymbol =
+        $$"""
+        SELECT DISTINCT ON (venue, venue_symbol) *
+        FROM {{MarketHistoryDatabaseSchema.Name}}.{{MarketHistoryDatabaseSchema.OptionQuotes}}
+        WHERE underlying_symbol = {0} AND expiry_date = {1} AND sampled_at > {2} AND sampled_at <= {3}
+        ORDER BY venue, venue_symbol, sampled_at DESC
+        """;
+
     public Task<int> RecordTradedSecondsAsync(IReadOnlyList<RecordedTradedSecond> seconds, CancellationToken cancellationToken) =>
         context.Database.ExecuteSqlRawAsync(
             UpsertTradedSeconds,
@@ -181,6 +189,15 @@ public sealed class PostgresMarketRecorder(MarketHistoryDbContext context) : IMa
             .ThenBy(quote => quote.VenueSymbol)
             .AsAsyncEnumerable()
             .Select(SampleOf);
+
+    public async Task<IReadOnlyList<RecordedOptionQuote>> LatestOptionQuotesAsync(string underlyingSymbol, DateOnly expiryDate, DateTimeOffset after, DateTimeOffset until, CancellationToken cancellationToken)
+    {
+        var records = await context.OptionQuotes
+            .FromSqlRaw(LatestQuoteOfEachVenueSymbol, underlyingSymbol, expiryDate, after.ToUniversalTime(), until.ToUniversalTime())
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        return [.. records.Select(SampleOf)];
+    }
 
     private static RecordedOptionQuote SampleOf(OptionQuoteRecord quote) =>
         new(

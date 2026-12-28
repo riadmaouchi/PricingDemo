@@ -152,6 +152,30 @@ public sealed class MarketHistoryGrpcTests(MarketHistoryDatabase database)
     }
 
     [Fact]
+    public async Task The_mid_of_each_option_at_an_instant_is_the_median_of_the_latest_quote_of_each_venue()
+    {
+        var expiry = new DateOnly(2027, 1, 29);
+        await using var recorder = new RecorderServingReadings(database.ConnectionString);
+        await using (var scope = recorder.Services.CreateAsyncScope())
+        {
+            var record = scope.ServiceProvider.GetRequiredService<RecordMarket>();
+            OptionQuoteLine quoted = new("MIDCOIN-A", 100.5m, "Call", 10m, 12m, null, null, Morning);
+            await record.RecordOptionChainAsync("MIDCOIN", expiry, "deribit", Morning, [quoted, quoted with { BidPrice = 20m, AskPrice = 22m, QuotedAt = Morning.AddMinutes(1) }, quoted with { BidPrice = 90m, AskPrice = 92m, QuotedAt = Morning.AddMinutes(3) }], null, TestContext.Current.CancellationToken);
+            await record.RecordOptionChainAsync("MIDCOIN", expiry, "okx", Morning, [quoted with { BidPrice = 22m, AskPrice = 24m }, quoted with { VenueSymbol = "MIDCOIN-B", Right = "Put", AskPrice = null }], null, TestContext.Current.CancellationToken);
+            await record.RecordOptionChainAsync("MIDCOIN", expiry.AddDays(7), "okx", Morning, [quoted with { BidPrice = 500m, AskPrice = 500m }], null, TestContext.Current.CancellationToken);
+        }
+
+        var history = HistoryFor(recorder, "market-history.read");
+        var request = new ListOptionMidsRequest { UnderlyingSymbol = "midcoin", ExpiryDate = "2027-01-29", At = Timestamp.FromDateTimeOffset(Morning.AddMinutes(2)) };
+        var answer = await history.ListOptionMidsAsync(request, cancellationToken: TestContext.Current.CancellationToken);
+
+        answer.Mids.Select(mid => (mid.Strike.ToDecimal(), mid.Right, mid.Price.ToDecimal(), mid.Venues)).ShouldBe([(100.5m, "Call", 22m, 2)]);
+        request.At = null;
+        (await Should.ThrowAsync<RpcException>(() => history.ListOptionMidsAsync(request, cancellationToken: TestContext.Current.CancellationToken).ResponseAsync))
+            .StatusCode.ShouldBe(StatusCode.InvalidArgument);
+    }
+
+    [Fact]
     public async Task A_replay_reads_the_quotes_of_one_option_chain_in_time_venue_and_symbol_order_with_what_was_missing_left_out()
     {
         var expiry = new DateOnly(2027, 1, 29);

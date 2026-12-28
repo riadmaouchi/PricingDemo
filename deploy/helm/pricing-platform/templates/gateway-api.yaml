@@ -142,7 +142,11 @@ spec:
       sectionName: https
   hostnames: [{{ include "pricing-platform.clientSiteHost" . | quote }}]
   rules:
-    {{- range $path := list "/api" "/bff" "/hubs" "/signin-oidc" "/signout-callback-oidc" }}
+    {{- $clientPaths := list "/api" "/bff" "/hubs" "/signin-oidc" "/signout-callback-oidc" }}
+    {{- if .Values.services.gatewayClient.configuration.ClientSite.OffersApi }}
+    {{- $clientPaths = append $clientPaths "/v1" }}
+    {{- end }}
+    {{- range $path := $clientPaths }}
     - matches:
         - path: { type: PathPrefix, value: {{ $path }} }
       backendRefs:

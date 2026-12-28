@@ -85,6 +85,22 @@ MAPPER
   echo "client scope desk-model-context created"
 fi
 
+client_api_scope_id="$(keycloak_admin get client-scopes -r "${realm}" --fields id,name --format csv --noquotes | grep ',quote-requests.trade$' | cut -d, -f1 || true)"
+if [[ -z "${client_api_scope_id}" ]]; then
+  client_api_scope_id="$(keycloak_admin create client-scopes -r "${realm}" -s name=quote-requests.trade -s protocol=openid-connect \
+    -s 'attributes."include.in.token.scope"=true' -s 'attributes."display.on.consent.screen"=false' -i)"
+  keycloak_admin create "client-scopes/${client_api_scope_id}/protocol-mappers/models" -r "${realm}" -f - >/dev/null <<'MAPPER'
+{"name": "client-api-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper",
+ "config": {"included.custom.audience": "pricing-client-api", "access.token.claim": "true", "introspection.token.claim": "true"}}
+MAPPER
+  keycloak_admin create "client-scopes/${client_api_scope_id}/protocol-mappers/models" -r "${realm}" -f - >/dev/null <<'MAPPER'
+{"name": "desk roles in the access token", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-realm-role-mapper",
+ "config": {"claim.name": "desk_roles", "multivalued": "true", "jsonType.label": "String",
+            "id.token.claim": "false", "access.token.claim": "true", "userinfo.token.claim": "false"}}
+MAPPER
+  echo "client scope quote-requests.trade created"
+fi
+
 desk_assistant="$(keycloak_admin get clients -r "${realm}" -q clientId=desk-assistant --fields id --format csv --noquotes)"
 if [[ -z "${desk_assistant}" ]]; then
   desk_assistant="$(keycloak_admin create clients -r "${realm}" -s clientId=desk-assistant -s name="Desk assistant (model context clients)" \

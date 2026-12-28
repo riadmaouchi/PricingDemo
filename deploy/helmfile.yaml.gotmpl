@@ -469,6 +469,9 @@ releases:
         services:
           gatewayClient:
             enabled: {{ $components | get "clientSite" false }}
+            configuration:
+              ClientSite:
+                OffersApi: {{ $components | get "clientApi" false }}
           {{- range $service, $tag := omit (.Values | get "imageTags" dict) "keycloak" "dotnetProfiler" "gatewayClient" "postgresMarketHistory" }}
           {{ $service }}:
             imageTag: {{ $tag | quote }}

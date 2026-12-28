@@ -12,7 +12,7 @@ namespace RequestHistory.Adapters.Persistence.Migrations;
 [DbContext(typeof(RequestHistoryDbContext))]
 partial class RequestHistoryDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261228101413_KeepDeskDeltaAtTrade";
+    public override string LastMigrationId => "20261228164640_KeepDeskDecisions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -123,6 +123,55 @@ partial class RequestHistoryDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UnderlyingSymbol", "SettledAt");
 
                 b.ToTable("archived_requests", "request_history");
+            });
+
+        modelBuilder.Entity("RequestHistory.Adapters.Persistence.DeskDecisionRecord", b =>
+            {
+                b.Property<Guid>("DecisionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("decision_id");
+
+                b.Property<string>("After")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("after");
+
+                b.Property<string>("Before")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("before");
+
+                b.Property<DateTimeOffset>("DecidedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("decided_at");
+
+                b.Property<string>("DecidedBy")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("decided_by");
+
+                b.Property<DateOnly?>("ExpiryDate")
+                    .HasColumnType("date")
+                    .HasColumnName("expiry_date");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("kind");
+
+                b.Property<string>("Reason")
+                    .HasColumnType("text")
+                    .HasColumnName("reason");
+
+                b.Property<string>("UnderlyingSymbol")
+                    .HasColumnType("text")
+                    .HasColumnName("underlying_symbol");
+
+                b.HasKey("DecisionId");
+
+                b.HasIndex("DecidedAt");
+
+                b.ToTable("desk_decisions", "request_history");
             });
 #pragma warning restore 612, 618
     }

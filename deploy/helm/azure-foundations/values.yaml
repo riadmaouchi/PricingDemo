@@ -15,6 +15,7 @@ eventHubs:
     - market-data.venue-spot-ticks
     - market-data.venue-traded-volume
   durable:
+    - desk.decisions-taken
     - instruments.option-chain-listed
     - instruments.option-chain-revised
     - messaging.dead-letters

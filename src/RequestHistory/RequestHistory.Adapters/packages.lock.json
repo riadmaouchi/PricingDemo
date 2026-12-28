@@ -646,6 +646,14 @@
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
+      "requesthistory.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )",
+          "Messaging": "[1.0.0, )"
+        }
+      },
       "requesthistory.entities": {
         "type": "Project"
       },

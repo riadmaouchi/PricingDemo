@@ -12,6 +12,7 @@ public sealed class SetUnderlyingPricingParameters(
         var now = timeProvider.GetUtcNow();
         var normalizedSymbol = UnderlyingPricingParameters.NormalizeUnderlyingSymbol(command.UnderlyingSymbol);
         var existing = await repository.FindAsync(normalizedSymbol, cancellationToken);
+        var before = existing?.LatestRevision;
         var result = (existing, command.ExpectedVersion) switch
         {
             (null, null) => UnderlyingPricingParameters.Define(normalizedSymbol, command.Volatility, command.RiskFreeRate, command.DividendYield, now, command.Hold, command.Author),
@@ -31,6 +32,11 @@ public sealed class SetUnderlyingPricingParameters(
 
         repository.Record(changedParameters.LatestRevision);
         notifier.NotifyChanged(changedParameters);
+        if (TraderPricingDecision.OfChange(before, changedParameters.LatestRevision) is { } decision)
+        {
+            notifier.NotifyDecided(decision);
+        }
+
         return await repository.TryCommitAsync(cancellationToken)
             ? result
             : PricingParametersChangeResult.Rejected(PricingParametersRejection.VersionConflict);

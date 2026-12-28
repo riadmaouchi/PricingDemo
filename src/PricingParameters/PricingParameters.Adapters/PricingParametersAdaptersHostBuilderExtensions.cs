@@ -9,6 +9,7 @@ using PricingParameters.Adapters.Notifications;
 using PricingParameters.Adapters.Persistence;
 using PricingParameters.Contracts;
 using PricingParameters.UseCases;
+using RequestHistory.Contracts;
 
 namespace PricingParameters.Adapters;
 
@@ -24,6 +25,7 @@ public static class PricingParametersAdaptersHostBuilderExtensions
         builder.Services.AddScoped<IUnderlyingPricingParametersRepository, EntityFrameworkUnderlyingPricingParametersRepository>();
         builder.Services.AddScoped<IPricingParametersChangeNotifier, OutboxPricingParametersChangeNotifier>();
         builder.Services.AddMessageContracts(PricingParametersMessagesJsonContext.Default);
+        builder.Services.AddMessageContracts(DeskDecisionMessagesJsonContext.Default);
         builder.Services.AddEntityFrameworkOutbox<PricingParametersDbContext>();
         builder.Services.AddCalibrationSources(builder.Configuration);
         return builder;

@@ -40,5 +40,9 @@ public sealed class InMemoryUnderlyingPricingParameters : IUnderlyingPricingPara
         return Task.FromResult(true);
     }
 
+    public List<TraderPricingDecision> Decisions { get; } = [];
+
+    public void NotifyDecided(TraderPricingDecision decision) => Decisions.Add(decision);
+
     public void NotifyChanged(UnderlyingPricingParameters parameters) => PublishedChanges.Add((parameters.UnderlyingSymbol, parameters.Version));
 }

@@ -903,7 +903,8 @@
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "PricingParameters.Contracts": "[1.0.0, )",
-          "PricingParameters.UseCases": "[1.0.0, )"
+          "PricingParameters.UseCases": "[1.0.0, )",
+          "RequestHistory.Contracts": "[1.0.0, )"
         }
       },
       "pricingparameters.api": {
@@ -935,6 +936,14 @@
         "type": "Project",
         "dependencies": {
           "PricingParameters.Entities": "[1.0.0, )"
+        }
+      },
+      "requesthistory.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )",
+          "Messaging": "[1.0.0, )"
         }
       },
       "servicedefaults": {

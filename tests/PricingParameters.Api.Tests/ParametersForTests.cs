@@ -28,6 +28,10 @@ internal sealed class ParametersForTests : IUnderlyingPricingParametersRepositor
         return Task.FromResult(committed);
     }
 
+    public void NotifyDecided(TraderPricingDecision decision)
+    {
+    }
+
     public void NotifyChanged(UnderlyingPricingParameters parameters)
     {
     }

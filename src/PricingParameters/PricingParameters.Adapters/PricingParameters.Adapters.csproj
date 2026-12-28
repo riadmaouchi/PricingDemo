@@ -2,6 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\PricingParameters.UseCases\PricingParameters.UseCases.csproj" />
     <ProjectReference Include="..\PricingParameters.Contracts\PricingParameters.Contracts.csproj" />
+    <ProjectReference Include="..\..\RequestHistory\RequestHistory.Contracts\RequestHistory.Contracts.csproj" />
     <ProjectReference Include="..\..\Messaging\Messaging.Outbox\Messaging.Outbox.csproj" />
   </ItemGroup>
   <ItemGroup>

@@ -11,7 +11,7 @@ public sealed class PartialFillTests
     private static QuoteStream Priced(decimal quantity)
     {
         var stream = new QuoteStream(Guid.NewGuid(), "client-1", ChristmasCall, quantity, Now, streamLifetime: TimeSpan.FromMinutes(2), quoteValidity: TimeSpan.FromSeconds(2));
-        stream.Reprice(new OptionPricingInputs(3_601.3, 5m, ScreenMarket.None), Now);
+        stream.Reprice(new OptionPricingInputs(3_601.3, 5m, ScreenMarket.None, new PricingConditions(0.5, 6_000, 60_400, 60_000, 1, "Smile", "PutCallParity", MarketTheoreticalValue: 3_601.3, Delta: 0.5)), Now);
         return stream;
     }
 
@@ -109,5 +109,18 @@ public sealed class PartialFillTests
         var whole = stream.ExposureAt(100m);
         stream.ExposureAt(100m, 4m).ShouldBe(new TradeExposure(4m, 400m, whole.GrossPremium * 0.4m, whole.UnderlyingNotional * 0.4m, whole.VegaPerVolatilityPoint * 0.4m));
         stream.DeskGreeksOf(ClientSide.Buy, 5m).ShouldHaveSingleItem().DollarDelta.ShouldBe(stream.DeskGreeksOf(ClientSide.Buy).Single().DollarDelta / 2);
+    }
+
+    [Fact]
+    public void A_request_counts_for_what_was_asked_until_it_trades_then_for_what_was_traded()
+    {
+        var stream = Priced(10m);
+        var asked = (stream.QuantityTradedOrRequested, stream.DeskGreeksOf(ClientSide.Buy).Single().DollarDelta);
+
+        stream.Accept(stream.CurrentQuote!.Value.Version, ClientSide.Buy, seenPrice: null, Guid.NewGuid(), Now, quantity: 4m).IsAccepted.ShouldBeTrue();
+
+        asked.ShouldBe((10m, -300_000m));
+        (stream.Quantity, stream.QuantityTradedOrRequested).ShouldBe((10m, 4m));
+        stream.DeskGreeksOf(ClientSide.Buy).Single().DollarDelta.ShouldBe(asked.DollarDelta * 0.4m);
     }
 }

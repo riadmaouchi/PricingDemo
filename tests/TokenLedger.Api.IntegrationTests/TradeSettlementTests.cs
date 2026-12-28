@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using Messaging;
 using Microsoft.Extensions.DependencyInjection;
@@ -118,6 +119,76 @@ public sealed class TradeSettlementTests(TokenLedgerApiFactory factory) : IClass
 
         (await OptionsAsync(teller, "client-1")).ShouldHaveSingleItem().Quantity.ShouldBe(0.1m);
         (await BalanceAsync(teller, "client-1")).ShouldBe(0m);
+    }
+
+    [Fact]
+    public async Task An_expired_option_is_closed_against_the_payment_of_its_result_and_once_only()
+    {
+        var teller = Teller();
+        await FundAsync(teller, "client-1", 1_000m);
+        await FundAsync(teller, "desk", 5_000m);
+        var trade = Expired(ClientTrade("Buy", 2m, 500m));
+        factory.Positions.DeliveryPrices[("BTC", trade.ExpiryDate.ToString("O", CultureInfo.InvariantCulture))] = 63_500m;
+        (await SettleAsync(trade)).IsSettled.ShouldBeTrue();
+
+        (await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => SettleExpiriesAsync()))).Sum().ShouldBeLessThanOrEqualTo(1);
+
+        (await BalanceAsync(teller, "client-1")).ShouldBe(3_000m);
+        (await BalanceAsync(teller, "desk")).ShouldBe(3_000m);
+        (await OptionsAsync(teller, "client-1")).ShouldBeEmpty();
+        (await OptionsAsync(teller, "desk")).ShouldBeEmpty();
+        (await teller.GetFromJsonAsync<ReserveRead>("/v1/reserve", TestContext.Current.CancellationToken))!.IsBalanced.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task A_client_who_owes_the_result_keeps_the_option_until_the_tokens_are_there()
+    {
+        var teller = Teller();
+        await FundAsync(teller, "desk", 500m);
+        var trade = Expired(ClientTrade("Sell", 1m, 500m)) with { UnderlyingSymbol = "ETH" };
+        factory.Positions.DeliveryPrices[("ETH", trade.ExpiryDate.ToString("O", CultureInfo.InvariantCulture))] = 63_000m;
+        (await SettleAsync(trade)).IsSettled.ShouldBeTrue();
+
+        await SettleExpiriesAsync();
+
+        (await OptionsAsync(teller, "client-1")).ShouldHaveSingleItem().Quantity.ShouldBe(-1m);
+        (await BalanceAsync(teller, "client-1")).ShouldBe(500m);
+
+        await FundAsync(teller, "client-1", 500m);
+        await SettleExpiriesAsync();
+
+        (await OptionsAsync(teller, "client-1")).ShouldBeEmpty();
+        (await BalanceAsync(teller, "client-1")).ShouldBe(0m);
+        (await BalanceAsync(teller, "desk")).ShouldBe(1_000m);
+    }
+
+    [Fact]
+    public async Task An_option_that_ends_worthless_leaves_both_accounts_without_a_payment()
+    {
+        var teller = Teller();
+        await FundAsync(teller, "client-1", 500m);
+        var trade = Expired(ClientTrade("Buy", 1m, 500m)) with { UnderlyingSymbol = "SOL" };
+        (await SettleAsync(trade)).IsSettled.ShouldBeTrue();
+
+        await SettleExpiriesAsync();
+        (await OptionsAsync(teller, "client-1")).ShouldHaveSingleItem();
+
+        factory.Positions.DeliveryPrices[("SOL", trade.ExpiryDate.ToString("O", CultureInfo.InvariantCulture))] = 61_000m;
+        await SettleExpiriesAsync();
+
+        (await OptionsAsync(teller, "client-1")).ShouldBeEmpty();
+        (await OptionsAsync(teller, "desk")).ShouldBeEmpty();
+        (await BalanceAsync(teller, "client-1")).ShouldBe(0m);
+        (await BalanceAsync(teller, "desk")).ShouldBe(500m);
+    }
+
+    private static TradeExecuted Expired(TradeExecuted trade) =>
+        trade with { ExpiryDate = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime).AddDays(-2) };
+
+    private async Task<int> SettleExpiriesAsync()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<SettleExpiredOptions>().SettleAsync(TestContext.Current.CancellationToken);
     }
 
     private static (Guid OptionId, string UnderlyingSymbol, string Right, decimal Quantity) TermsOf(HoldingRead holding) =>

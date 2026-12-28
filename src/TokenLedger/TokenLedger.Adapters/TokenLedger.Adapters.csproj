@@ -2,11 +2,14 @@
   <ItemGroup>
     <ProjectReference Include="..\TokenLedger.UseCases\TokenLedger.UseCases.csproj" />
     <ProjectReference Include="..\..\Instruments\Instruments.Contracts\Instruments.Contracts.csproj" />
+    <ProjectReference Include="..\..\Positions\Positions.Contracts\Positions.Contracts.csproj" />
+    <ProjectReference Include="..\..\Platform\InternalServices\InternalServices.csproj" />
     <ProjectReference Include="..\..\Quoting\Quoting.Contracts\Quoting.Contracts.csproj" />
     <ProjectReference Include="..\..\Messaging\Messaging\Messaging.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Grpc.Net.ClientFactory" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>
 </Project>

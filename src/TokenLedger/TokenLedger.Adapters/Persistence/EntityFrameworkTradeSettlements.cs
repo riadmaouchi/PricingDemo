@@ -48,7 +48,7 @@ public sealed class EntityFrameworkTradeSettlements(TokenLedgerDbContext context
                 .Where(holding => holding.AccountId == accountId && holding.Quantity != 0m)
                 .OrderBy(holding => holding.ExpiryDate).ThenBy(holding => holding.UnderlyingSymbol).ThenBy(holding => holding.Strike)
                 .ToListAsync(cancellationToken))
-            .Select(holding => new OptionHolding(holding.AccountId, new DeliveredOption(holding.OptionId, holding.UnderlyingSymbol, holding.ExpiryDate, holding.Strike, holding.OptionRight), holding.Quantity))];
+            .Select(holding => holding.ToHolding())];
 
     private async Task<SettlementOutcome> DeliverInOneTransactionAsync(Guid tradeId, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -69,8 +69,8 @@ public sealed class EntityFrameworkTradeSettlements(TokenLedgerDbContext context
                 return SettlementOutcome.Awaiting(refusal);
             }
 
-            await DeliverAsync(settlement.Buyer, settlement, settlement.Quantity, cancellationToken);
-            await DeliverAsync(settlement.Seller, settlement, -settlement.Quantity, cancellationToken);
+            await context.ChangeHoldingAsync(settlement.Buyer, settlement.Option, settlement.Quantity, cancellationToken);
+            await context.ChangeHoldingAsync(settlement.Seller, settlement.Option, -settlement.Quantity, cancellationToken);
             record.SettledAt = now.ToUniversalTime();
             await context.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -92,17 +92,6 @@ public sealed class EntityFrameworkTradeSettlements(TokenLedgerDbContext context
 
         return (await context.RecordInTheTransactionAsync(settlement.PaymentAt(now), cancellationToken)).Refusal;
     }
-
-    private Task<int> DeliverAsync(string accountId, TradeSettlement settlement, decimal quantity, CancellationToken cancellationToken) =>
-        context.Database.ExecuteSqlAsync(
-            $"""
-            INSERT INTO token_ledger.option_holdings AS held
-                (account_id, option_id, underlying_symbol, expiry_date, strike, option_right, quantity)
-            VALUES
-                ({accountId}, {settlement.Option.OptionId}, {settlement.Option.UnderlyingSymbol}, {settlement.Option.ExpiryDate}, {settlement.Option.Strike}, {settlement.Option.Right}, {quantity})
-            ON CONFLICT (account_id, option_id) DO UPDATE SET quantity = held.quantity + excluded.quantity
-            """,
-            cancellationToken);
 
     private static TradeSettlement SettlementOf(TradeSettlementRecord record) => new(
         record.TradeId,

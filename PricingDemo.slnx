@@ -63,6 +63,7 @@
   <Folder Name="/src/Positions/">
     <Project Path="src/Positions/Positions.Entities/Positions.Entities.csproj" />
     <Project Path="src/Positions/Positions.UseCases/Positions.UseCases.csproj" />
+    <Project Path="src/Positions/Positions.Contracts/Positions.Contracts.csproj" />
     <Project Path="src/Positions/Positions.Adapters/Positions.Adapters.csproj" />
     <Project Path="src/Positions/Positions.Api/Positions.Api.csproj" />
   </Folder>

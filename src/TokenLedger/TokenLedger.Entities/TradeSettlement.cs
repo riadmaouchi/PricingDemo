@@ -1,6 +1,12 @@
 namespace TokenLedger.Entities;
 
-public sealed record DeliveredOption(Guid OptionId, string UnderlyingSymbol, DateOnly ExpiryDate, decimal Strike, string Right);
+public sealed record DeliveredOption(Guid OptionId, string UnderlyingSymbol, DateOnly ExpiryDate, decimal Strike, string Right)
+{
+    public const string Call = "Call";
+
+    public decimal IntrinsicValueAt(decimal deliveryPrice) =>
+        Math.Max(Right == Call ? deliveryPrice - Strike : Strike - deliveryPrice, 0m);
+}
 
 public sealed record TradeSettlement(
     Guid TradeId,

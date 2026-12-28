@@ -84,3 +84,12 @@ public sealed class OptionHoldingRecord
 
     public decimal Quantity { get; set; }
 }
+
+public sealed class DeliveryPriceRecord
+{
+    public string UnderlyingSymbol { get; set; } = string.Empty;
+
+    public DateOnly ExpiryDate { get; set; }
+
+    public decimal Price { get; set; }
+}

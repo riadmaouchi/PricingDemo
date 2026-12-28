@@ -242,19 +242,12 @@ spec:
               value: {{ printf "dns:///%s-grpc:%v" $reference.name $reference.grpcPort | quote }}
             {{- end }}
             {{- end }}
-            - name: ServiceAuthentication__TokenEndpoint
-              value: {{ include "pricing-platform.serviceTokenEndpoint" $ | quote }}
-            {{- if $entra }}
-            - name: ServiceAuthentication__Scope
-              value: {{ printf "api://%s/.default" (include "pricing-platform.entraSetting" (dict "root" $ "directory" "desk" "setting" "applicationId")) | quote }}
+            {{- include "pricing-platform.serviceAuthentication" (dict "root" $ "service" "quoting-backtester" "application" "quotingBacktester") | nindent 12 }}
             {{- end }}
-            - name: ServiceAuthentication__ClientId
-              value: {{ ternary $.Values.identity.entra.quotingBacktester.applicationId "quoting-backtester" $entra | quote }}
-            - name: ServiceAuthentication__ClientSecret
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $.Release.Name }}-quoting-backtester-identity
-                  key: client-secret
+            {{- if and (eq $key "tokenLedgerApi") (include "pricing-platform.ledgerSettlesExpiries" $) }}
+            - name: InternalServices__PositionsGrpc
+              value: {{ printf "dns:///%s-grpc:%v" $.Values.services.positionsApi.name $.Values.services.positionsApi.grpcPort | quote }}
+            {{- include "pricing-platform.serviceAuthentication" (dict "root" $ "service" "token-ledger" "application" "tokenLedger") | nindent 12 }}
             {{- end }}
             {{- if eq $key "marketNewsApi" }}
             {{- include "pricing-platform.marketNewsEnvironment" $ | nindent 12 }}

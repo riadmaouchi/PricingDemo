@@ -51,6 +51,11 @@
           "Grpc.Net.Client": "2.80.0"
         }
       },
+      "Duende.IdentityModel": {
+        "type": "Transitive",
+        "resolved": "8.1.0",
+        "contentHash": "ncmC2ISg0efTqY74xI6gaLKlv4mErT5ruYK262dkSnAv07g9qYC2++q7AWWs1FyP2c0YZ6LvUtcoJmxZqYyVrA=="
+      },
       "Google.Api.CommonProtos": {
         "type": "Transitive",
         "resolved": "2.17.0",
@@ -159,6 +164,11 @@
         "type": "Transitive",
         "resolved": "11.1.0",
         "contentHash": "B1SOsjgqDmfUDdR17zncHrMdoMronwrp0gA1/T3YwCEkCI9lLqmb6Q8J5I3PVkdmwineo8upIN1b/GQZmFQGFw=="
+      },
+      "Microsoft.Extensions.Caching.Hybrid": {
+        "type": "Transitive",
+        "resolved": "10.0.0",
+        "contentHash": "xvhmF2dlwC3e8KKSuWOjJkjQdKG80991CUqjDnqzV1Od0CgMqbDw49kGJ9RiGrp3nbLTYCSb3c+KYo6TcENYRw=="
       },
       "Microsoft.Extensions.Compliance.Abstractions": {
         "type": "Transitive",
@@ -592,6 +602,13 @@
           "NodaTime": "[3.3.7, )"
         }
       },
+      "internalservices": {
+        "type": "Project",
+        "dependencies": {
+          "Duende.AccessTokenManagement": "[4.3.0, )",
+          "Grpc.Net.ClientFactory": "[2.85.0, )"
+        }
+      },
       "messaging": {
         "type": "Project",
         "dependencies": {
@@ -642,6 +659,13 @@
           "Messaging.Redpanda": "[1.0.0, )"
         }
       },
+      "positions.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
@@ -665,8 +689,11 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
+          "Grpc.Net.ClientFactory": "[2.85.0, )",
           "Instruments.Contracts": "[1.0.0, )",
+          "InternalServices": "[1.0.0, )",
           "Messaging": "[1.0.0, )",
+          "Positions.Contracts": "[1.0.0, )",
           "Quoting.Contracts": "[1.0.0, )",
           "TokenLedger.UseCases": "[1.0.0, )"
         }
@@ -739,6 +766,19 @@
           "Grpc.Net.ClientFactory": "2.80.0",
           "Grpc.Reflection": "2.80.0",
           "Grpc.Tools": "2.81.0"
+        }
+      },
+      "Duende.AccessTokenManagement": {
+        "type": "CentralTransitive",
+        "requested": "[4.3.0, )",
+        "resolved": "4.3.0",
+        "contentHash": "VOHGEOdmLkkBTOpR5Az7u688t43ohTO0wZ+aqmhubfMjJFlbvSmsRxDKrKK7/aVWnkXQ18rBJHc/E8JBb4UfhA==",
+        "dependencies": {
+          "Duende.IdentityModel": "8.1.0",
+          "Microsoft.Extensions.Caching.Hybrid": "10.0.0",
+          "Microsoft.Extensions.Http.Resilience": "10.0.0",
+          "Microsoft.Extensions.Telemetry.Abstractions": "10.0.0",
+          "System.IdentityModel.Tokens.Jwt": "[8.19.2, 9.0.0)"
         }
       },
       "Google.Protobuf": {

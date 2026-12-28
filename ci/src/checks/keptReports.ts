@@ -7,3 +7,9 @@ export const keptReports: {
   sarif: { name: string; file: File }[];
   flaky: FlakyTests[];
 } = { tests: [], others: [], sarif: [], flaky: [] };
+
+export function forgetReports(): void {
+  for (const reports of Object.values(keptReports)) {
+    reports.length = 0;
+  }
+}

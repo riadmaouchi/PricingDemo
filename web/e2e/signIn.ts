@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+export const clientSite = process.env.CLIENT_SITE_URL ?? "https://localhost:5174";
+
 export function developmentAccount(username: string): { username: string; password: string } {
   return { username, password: username };
 }
@@ -9,6 +11,10 @@ export function traderOf(projectName: string): { username: string; password: str
     return { username: process.env.TRADER, password: process.env.TRADER_PASSWORD ?? process.env.TRADER };
   }
   return developmentAccount(projectName === "webkit" ? "trader-webkit" : "trader");
+}
+
+export async function signInAsTheOtherTrader(page: Page) {
+  await signInAsDevelopmentAccount(page, test.info().project.name === "webkit" ? "trader" : "trader-webkit");
 }
 
 export async function signInAsDevelopmentAccount(page: Page, username: string) {
@@ -82,4 +88,11 @@ export async function signInOnKeycloak(page: Page, username: string, password: s
     await page.locator("#password-confirm").fill(password);
     await page.locator("[type=submit]").click();
   }
+}
+
+export async function signInOnTheClientSite(page: Page) {
+  const { username, password } = developmentAccount("client");
+  await page.goto(`${clientSite}/`);
+  await page.getByRole("link", { name: "Se connecter" }).click();
+  await signInOnKeycloak(page, username, password);
 }

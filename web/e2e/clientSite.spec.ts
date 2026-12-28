@@ -1,8 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { deskView, developmentAccount, signInAsTrader, signInOnKeycloak, viewSettled } from "./signIn";
-
-const clientSite = process.env.CLIENT_SITE_URL ?? "https://localhost:5174";
+import { clientSite, deskView, signInAsTrader, signInOnTheClientSite, viewSettled } from "./signIn";
 
 test("a cockpit session never applies on the client site, which serves no cockpit route", async ({ page }) => {
   await signInAsTrader(page);
@@ -24,10 +22,7 @@ test("a cockpit session never applies on the client site, which serves no cockpi
 test("a client signs in on the client site with its own client and gets the client app", { tag: "@smoke" }, async ({
   page,
 }) => {
-  const { username, password } = developmentAccount("client");
-  await page.goto(`${clientSite}/`);
-  await page.getByRole("link", { name: "Se connecter" }).click();
-  await signInOnKeycloak(page, username, password);
+  await signInOnTheClientSite(page);
 
   const navigation = page.getByRole("navigation", { name: "Navigation" });
   await expect(navigation.getByRole("button", { name: "Marchés" })).toBeVisible({ timeout: 30_000 });
@@ -39,10 +34,7 @@ test("a client trades from a phone: every section fits the screen and axe finds 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const { username, password } = developmentAccount("client");
-  await page.goto(`${clientSite}/`);
-  await page.getByRole("link", { name: "Se connecter" }).click();
-  await signInOnKeycloak(page, username, password);
+  await signInOnTheClientSite(page);
   const navigation = page.getByRole("navigation", { name: "Navigation" });
   await expect(navigation.getByRole("button", { name: "Trader" })).toBeVisible({ timeout: 30_000 });
 

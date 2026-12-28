@@ -49,6 +49,7 @@ const readings = (overrides: Partial<DayReadings> = {}): DayReadings => ({
   requests: [requestWith("Traded"), requestWith("Traded"), requestWith("Rejected"), requestWith("Expired")],
   profits: [profitOf(2), profitOf(1)],
   positions: [{ realizedProfitAndLoss: 40 }, { realizedProfitAndLoss: -15 }] as DeskPosition[],
+  results: [{ underlyingSymbol: "BTC", result: 75, optionsMeasured: 2, optionsNotMeasured: 1 }],
   desk,
   valueAtRisk: { Losses: { At99Percent: 1_234 } } as ValueAtRiskMessage,
   ...overrides,
@@ -67,6 +68,7 @@ describe("figures of the day", () => {
       margin: 200,
       marketMove: -60,
       realized: 25,
+      result: { amount: 75, optionsMeasured: 2, options: 3 },
       hedges: 2,
       hedgeFees: 12,
       limitsClose: 2,
@@ -78,7 +80,13 @@ describe("figures of the day", () => {
 
   it("leaves unknown what nothing measured rather than calling it zero", () => {
     const quiet = dayFiguresOf(
-      readings({ requests: [], profits: [profitOf(0)], valueAtRisk: null, desk: { ...desk, Hedges: null } }),
+      readings({
+        requests: [],
+        profits: [profitOf(0)],
+        results: null,
+        valueAtRisk: null,
+        desk: { ...desk, Hedges: null },
+      }),
       dayStart,
     );
 
@@ -86,6 +94,7 @@ describe("figures of the day", () => {
       hitRatio: null,
       margin: null,
       marketMove: null,
+      result: null,
       valueAtRisk: null,
       hedges: 0,
       hedgeFees: 0,

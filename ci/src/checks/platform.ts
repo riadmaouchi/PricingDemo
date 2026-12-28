@@ -1,7 +1,7 @@
 import { type Container, dag, type File, type Secret, type Service } from "@dagger.io/dagger";
 import { ciImageReferencesOf, reuseSummaryOf } from "../ciImages.js";
 import { backupStoreInstalled, backupStoreManifest, platformValuesWithBackups, restoredDatabasesManifest, restoredDatabasesRendered, restoreWithDatabaseReport } from "../databaseBackupStore.js";
-import { helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, referenceDataReconciledOnce, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTestsWithPlatformReport, throughTheEdge } from "../platformInstall.js";
+import { helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, referenceDataReconciledOnce, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTests, smokeTestsWithPlatformReport, throughTheEdge } from "../platformInstall.js";
 import { k3sRegistries, platformImageReference, platformImageRegistry } from "../platformRegistry.js";
 import { deskNodeOnDebianImage, helmfileImage, playwrightImage } from "./checkTools.js";
 import { platformImages } from "./imageRecipes.js";
@@ -19,17 +19,23 @@ export async function helmInstallTest(pipeline: Pipeline): Promise<string> {
   return (await installedPlatform(pipeline, "pricing-install-test")).installed.stdout();
 }
 
-export async function simulatedPlatformEndToEndTests(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {
-  const { installed, images } = await installedPlatform(pipeline, "pricing-simulated-platform", ciImages, ciImagesUsername, ciImagesToken);
-  const tested = await traderBrowserOf(pipeline, installed)
-    .withExec(["sh", "-c", throughTheEdge(smokeTestsWithPlatformReport(`${calibratedByATrader} && npx playwright test --project chromium --grep @smoke --repeat-each 2 --retries 0 --reporter list`))])
+export async function simulatedPlatformEndToEndTests(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret, smokeTestPasses = 2): Promise<string> {
+  const [{ installed, images }, browser] = await Promise.all([
+    installedPlatform(pipeline, "pricing-simulated-platform", ciImages, ciImagesUsername, ciImagesToken),
+    traderBrowser(pipeline).sync(),
+  ]);
+  const tested = await signedIntoTheClusterOf(installed, browser)
+    .withExec(["sh", "-c", throughTheEdge(smokeTestsWithPlatformReport(`${calibratedByATrader} && ${smokeTests(smokeTestPasses)}`))])
     .stdout();
   return `${images}\n${tested}`;
 }
 
 export async function recoveryAndRestoreTests(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {
-  const { installed, images } = await installedPlatform(pipeline, "pricing-recovery", ciImages, ciImagesUsername, ciImagesToken, true);
-  const recovered = await traderBrowserOf(pipeline, installed)
+  const [{ installed, images }, browser] = await Promise.all([
+    installedPlatform(pipeline, "pricing-recovery", ciImages, ciImagesUsername, ciImagesToken, true),
+    traderBrowser(pipeline).sync(),
+  ]);
+  const recovered = await signedIntoTheClusterOf(installed, browser)
     .withDirectory("/eng", pipeline.source.directory("eng"), { exclude: ["node_modules"] })
     .withExec(["sh", "-c", throughTheEdge(smokeTestsWithPlatformReport(`${calibratedByATrader} && KUBE_CONTEXT=$(kubectl config current-context) node /eng/podRecoveryCommand.ts`))])
     .sync();
@@ -40,9 +46,14 @@ export async function recoveryAndRestoreTests(pipeline: Pipeline, ciImages = "",
   return [images, await recovered.stdout(), await restored.stdout()].join("\n");
 }
 
-function traderBrowserOf(pipeline: Pipeline, installed: Container): Container {
-  const kubectl = installed.file("/usr/local/bin/kubectl");
-  const kubeconfig = installed.file("/root/.kube/config");
+function signedIntoTheClusterOf(installed: Container, browser: Container): Container {
+  return browser
+    .withFile("/usr/local/bin/kubectl", installed.file("/usr/local/bin/kubectl"), { permissions: 0o755 })
+    .withFile("/root/.kube/config", installed.file("/root/.kube/config"))
+    .withEnvVariable("KUBECONFIG", "/root/.kube/config");
+}
+
+function traderBrowser(pipeline: Pipeline): Container {
   const deskNode = dag.container().from(deskNodeOnDebianImage);
   return dag
     .container()
@@ -51,9 +62,6 @@ function traderBrowserOf(pipeline: Pipeline, installed: Container): Container {
     .withFile("/usr/local/bin/node", deskNode.file("/usr/local/bin/node"))
     .withExec(["ln", "-sf", "/usr/local/lib/node_modules/npm/bin/npm-cli.js", "/usr/local/bin/npm"])
     .withExec(["ln", "-sf", "/usr/local/lib/node_modules/npm/bin/npx-cli.js", "/usr/local/bin/npx"])
-    .withFile("/usr/local/bin/kubectl", kubectl, { permissions: 0o755 })
-    .withFile("/root/.kube/config", kubeconfig)
-    .withEnvVariable("KUBECONFIG", "/root/.kube/config")
     .withMountedCache("/root/.npm", dag.cacheVolume("npm-cache"))
     .withDirectory("/web", pipeline.source.directory("web"), { exclude: ["node_modules", "dist"] })
     .withWorkdir("/web")

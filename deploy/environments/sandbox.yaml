@@ -1,0 +1,13 @@
+publicHost: pricing-sandbox.example.com
+simulatedMarket: true
+traderAbsenceTimeout: "00:00:00"
+postgresInstances: 1
+chaosExperiments: false
+argocd: false
+deliveredByArgoCd: false
+components:
+  clientSite: true
+  clientApi: true
+  freeExploration: false
+  argoRollouts: false
+  databaseBackups: false

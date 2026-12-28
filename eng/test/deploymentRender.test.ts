@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { deploymentEnvironmentNamed, differingFiles, releaseListArguments, stateValueArguments, templateArguments, withCertificatesIssuedByCertManager } from "../deploymentRender.ts";
+import { deploymentEnvironmentNamed, differingFiles, isDeliveredByArgoCd, releaseListArguments, stateValueArguments, templateArguments, withCertificatesIssuedByCertManager } from "../deploymentRender.ts";
 
 const workstation = { environment: "workstation", monitoringOn: true, profilingOn: true, assistantOn: true };
 
@@ -31,8 +31,12 @@ describe("deployment rendering", () => {
     assert.deepEqual(differingFiles(new Map([["a.yaml", "1"], ["b.yaml", "2"], ["c.yaml", "3"]]), new Map([["a.yaml", "1"], ["b.yaml", "changed"], ["d.yaml", "4"]])), ["b.yaml", "c.yaml", "d.yaml"]);
   });
 
-  it("knows the four deployment environments and refuses any other name", () => {
+  it("tells the environments Argo CD delivers from those Helmfile installs itself", () => {
+    assert.deepEqual(["local", "workstation", "staging", "sandbox", "production"].filter(isDeliveredByArgoCd), ["workstation", "staging", "production"]);
+  });
+
+  it("knows the five deployment environments and refuses any other name", () => {
     assert.equal(deploymentEnvironmentNamed("staging"), "staging");
-    assert.throws(() => deploymentEnvironmentNamed("../etc"), /unknown environment \.\.\/etc: local, workstation, staging, production/);
+    assert.throws(() => deploymentEnvironmentNamed("../etc"), /unknown environment \.\.\/etc: local, workstation, staging, sandbox, production/);
   });
 });

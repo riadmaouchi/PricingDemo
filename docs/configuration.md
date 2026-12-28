@@ -264,7 +264,7 @@ Flags live in [`deploy/flagd/flagd.json`](../deploy/flagd/flagd.json), mounted i
 
 ## Deployment environments
 
-`deploy/helmfile.yaml.gotmpl` declares four environments; `workstation` layers `workstation.yaml` over `local.yaml`.
+`deploy/helmfile.yaml.gotmpl` declares five environments; `workstation` layers `workstation.yaml` over `local.yaml`, and `sandbox`, where clients try the [client API](client-api.md#sandbox), layers `sandbox.yaml` over `staging.yaml`: the release of staging on a simulated market, installed by Helmfile itself, with one database instance and no backup.
 
 | Value | local | workstation | staging | production |
 |---|---|---|---|---|

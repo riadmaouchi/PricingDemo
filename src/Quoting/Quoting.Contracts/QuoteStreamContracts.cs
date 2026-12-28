@@ -204,7 +204,18 @@ public sealed record DeskQuotingStatus(
     [property: Id(12)] DeskExpiryVega? LargestExpiryVega = null,
     [property: Id(13)] decimal MaximumNetVegaPerExpiry = 0m,
     [property: Id(14)] DeskNearExpiryLoss? LargestNearExpiryLoss = null,
-    [property: Id(15)] decimal NearExpiryLossToWarnAt = 0m);
+    [property: Id(15)] decimal NearExpiryLossToWarnAt = 0m,
+    [property: Id(16)] IReadOnlyList<DeskLiftedHalt>? LiftedHalts = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.DeskLiftedHalt")]
+public sealed record DeskLiftedHalt(
+    [property: Id(0)] DateTimeOffset HaltedAt,
+    [property: Id(1)] string HaltedBy,
+    [property: Id(2)] string Reason,
+    [property: Id(3)] DateTimeOffset LiftedAt,
+    [property: Id(4)] string LiftedBy);
 
 [GenerateSerializer]
 [Immutable]

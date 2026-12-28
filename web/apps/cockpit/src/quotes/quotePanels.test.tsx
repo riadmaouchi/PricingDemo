@@ -29,6 +29,7 @@ const deskState: { status: DeskQuotingMessage } = {
     LargestNearExpiryLoss: null,
     NearExpiryLossToWarnAt: "100000",
     AbsenceHaltAtUnixMilliseconds: null,
+    LiftedHalts: [],
     Hedges: null,
   },
 };
@@ -475,6 +476,7 @@ describe("trader blotter", () => {
       LargestNearExpiryLoss: null,
       NearExpiryLossToWarnAt: "100000",
       AbsenceHaltAtUnixMilliseconds: null,
+      LiftedHalts: [],
       Hedges: null,
     };
   });
@@ -498,6 +500,7 @@ describe("trader blotter", () => {
         LargestNearExpiryLoss: null,
         NearExpiryLossToWarnAt: "100000",
         AbsenceHaltAtUnixMilliseconds: null,
+        LiftedHalts: [],
         Hedges: null,
       };
       return 2;
@@ -519,6 +522,7 @@ describe("trader blotter", () => {
         LargestNearExpiryLoss: null,
         NearExpiryLossToWarnAt: "100000",
         AbsenceHaltAtUnixMilliseconds: null,
+        LiftedHalts: [],
         Hedges: null,
       };
     });
@@ -619,6 +623,7 @@ describe("trader blotter", () => {
       LargestNearExpiryLoss: null,
       NearExpiryLossToWarnAt: "100000",
       AbsenceHaltAtUnixMilliseconds: null,
+      LiftedHalts: [],
       Hedges: null,
     };
     const { client } = fakeClient();

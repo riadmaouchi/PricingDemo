@@ -105,6 +105,13 @@ function useReportSections() {
                 value: formatters.time.format(figures.haltedSince),
               },
             ]),
+        ...figures.liftedHalts.map((halt) => ({
+          label: t("dayReport.lines.liftedHalt", {
+            from: formatters.time.format(halt.HaltedAtUnixMilliseconds),
+            to: formatters.time.format(halt.LiftedAtUnixMilliseconds),
+          }),
+          value: t("dayReport.liftedHalt", { reason: halt.Reason, haltedBy: halt.HaltedBy, liftedBy: halt.LiftedBy }),
+        })),
       ],
     },
   ];

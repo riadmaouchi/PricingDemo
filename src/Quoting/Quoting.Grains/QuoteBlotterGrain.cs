@@ -38,7 +38,7 @@ public sealed partial class QuoteBlotterGrain(
 
     public override Task OnActivateAsync(CancellationToken cancellationToken)
     {
-        desk = new QuotingDesk(record.State.HaltOrNone());
+        desk = record.State.ToDesk();
         followed.FollowDeskHalt(desk.IsHalted);
         exposure = new DeskExposure(record.State.HeldGreeks.Select(QuoteStreamMapping.ToEntity), expirySchedule.ExpiresAt);
         book = new DeskBook(expirySchedule.ExpiresAt);
@@ -147,6 +147,7 @@ public sealed partial class QuoteBlotterGrain(
         record.State.HaltedAt = desk.Halt?.At;
         record.State.HaltedBy = desk.Halt?.DecidedBy;
         record.State.HaltReason = desk.Halt?.Reason;
+        record.State.LiftedHalts = [.. desk.LiftedHalts.Select(lifted => new DeskLiftedHalt(lifted.Halt.At, lifted.Halt.DecidedBy, lifted.Halt.Reason, lifted.LiftedAt, lifted.LiftedBy))];
         record.State.HeldGreeks = [.. HeldChains()];
         await record.WriteStateAsync();
     }
@@ -282,7 +283,7 @@ public sealed partial class QuoteBlotterGrain(
 
     public async Task ResumeQuotingAsync(string decidedBy)
     {
-        if (desk.ResumeQuoting())
+        if (desk.ResumeQuoting(timeProvider.GetUtcNow(), decidedBy))
         {
             LogResumed(decidedBy);
             await PersistAsync();
@@ -314,6 +315,7 @@ public sealed partial class QuoteBlotterGrain(
             MaximumNetVegaPerExpiry = limits.MaximumNetVegaPerExpiry,
             LargestNearExpiryLoss = nearExpiry is null ? null : new DeskNearExpiryLoss(nearExpiry.UnderlyingSymbol, nearExpiry.ExpiryDate, nearExpiry.Loss),
             NearExpiryLossToWarnAt = options.Value.NearExpiryLossToWarnAt,
+            LiftedHalts = record.State.LiftedHalts,
         });
     }
 

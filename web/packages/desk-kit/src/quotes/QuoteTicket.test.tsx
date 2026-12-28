@@ -85,6 +85,7 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
       LargestNearExpiryLoss: null,
       NearExpiryLossToWarnAt: "100000",
       AbsenceHaltAtUnixMilliseconds: null,
+      LiftedHalts: [],
       Hedges: null,
     })),
     reportPresence: vi.fn(async () => {}),

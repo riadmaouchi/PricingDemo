@@ -106,7 +106,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | Key | Default | Effect |
 |---|---|---|
 | `Pricing:StablecoinBasisRefreshInterval` | `00:00:05` | How often each underlying reads the tether basis from the `USDT` underlying grain |
-| `Pricing:StablecoinBasisUnderlying` | `USDT` | Underlying grain whose composite spot is the tether basis (Kraken and Coinbase `USDT/USD`) |
+| `Pricing:StablecoinBasisUnderlying` | `USDT` | Underlying grain whose composite spot is the tether basis (Kraken and Coinbase `USDT/USD`). The pegs the risk strip shows (USDC, USDT, EURC) and their thresholds are rules of the code (`StablecoinPeg`), not settings |
 | `Quoting:StreamLifetime` | `00:02:00` | A request for stream expires after this time |
 | `Quoting:QuoteValidity` | `00:00:02` | Validity of an executable quote |
 | `Quoting:RefreshInterval` | `00:00:00.250` | Repricing cadence of open requests |

@@ -18,6 +18,7 @@ import { HedgeFees } from "./HedgeFees";
 import { HedgeOrderLauncher } from "./HedgeOrderLauncher";
 import { HedgeOrders } from "./HedgeOrders";
 import { type LimitLevel, type LimitUsage, limitKeyOf, limitNamesOf, limitsRisenOf, limitUsagesOf } from "./limitUsage";
+import { StablecoinPegs } from "./StablecoinPegs";
 import "./RiskStrip.css";
 
 addCockpitViewMessages();
@@ -212,6 +213,7 @@ export function RiskStrip({
       ))}
       <HedgeOrders />
       <HedgeFees hedges={desk.Hedges} />
+      <StablecoinPegs />
       <span className="risk-strip-switch">
         <PersonalAlerts />{" "}
         {desk.IsHalted ? (

@@ -403,6 +403,15 @@ export type SpotHistoryMessage = {
   Spot: number | null;
 };
 
+export type StablecoinPegMessage = {
+  Token: string;
+  ReferenceCurrency: string;
+  PriceInReference: number | null;
+  Deviation: number | null;
+  QuotedAtUnixMilliseconds: number | null;
+  Status: string;
+};
+
 export type StrategyLegMessage = {
   OptionId: string;
   Strike: string;
@@ -503,6 +512,7 @@ export type OptionChainHubInvocations = {
   DescribeDeskVolatilityMarks: (underlyingSymbol: string, expiryDate: string) => DeskVolatilityMarksMessage;
   DescribePricingInputs: (underlyingSymbol: string, expiryDate: string) => PricingInputsMessage | null;
   DescribeSpotHistory: (underlyingSymbol: string) => SpotHistoryMessage;
+  DescribeStablecoinPegs: () => StablecoinPegMessage[];
   DescribeVenues: (underlyingSymbol: string) => VenueHealthMessage[];
   DescribeVolatilityTermStructure: (underlyingSymbol: string) => VolatilityTermStructureMessage | null;
   ValueSheetRows: (rows: PricingSheetRowMessage[]) => PricingSheetValueMessage[];

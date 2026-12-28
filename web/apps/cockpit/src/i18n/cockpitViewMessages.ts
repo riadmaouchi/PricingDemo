@@ -1015,6 +1015,28 @@ const cockpitViewMessageTree = {
     },
     actionFailed: { fr: "L'ordre n'a pas pu être modifié", en: "The order could not be changed" },
   },
+  stablecoinPegs: {
+    title: { fr: "Stablecoins", en: "Stablecoins" },
+    summaryHeld: { fr: "à parité", en: "at par" },
+    summaryStrained: { fr: "écart inhabituel", en: "unusual gap" },
+    summaryLost: { fr: "parité perdue", en: "peg lost" },
+    token: { fr: "Jeton", en: "Token" },
+    price: { fr: "Cours", en: "Price" },
+    deviation: { fr: "Écart", en: "Gap" },
+    status: { fr: "État", en: "Status" },
+    statusHeld: { fr: "À parité", en: "At par" },
+    statusStrained: { fr: "Écart inhabituel", en: "Unusual gap" },
+    statusLost: { fr: "Parité perdue", en: "Peg lost" },
+    statusUnknown: { fr: "Non coté", en: "Not quoted" },
+    strainedAlert: {
+      fr: "{{token}} s'écarte de sa parité : {{deviation}} contre {{currency}}",
+      en: "{{token}} moves away from its peg: {{deviation}} against {{currency}}",
+    },
+    lostAlert: {
+      fr: "{{token}} a perdu sa parité : {{deviation}} contre {{currency}}",
+      en: "{{token}} has lost its peg: {{deviation}} against {{currency}}",
+    },
+  },
   riskStrip: {
     title: { fr: "Risque du desk", en: "Desk risk" },
     quoting: { fr: "Cotation ouverte", en: "Quoting" },

@@ -4,6 +4,7 @@ using Gateway.ClientApi;
 using Gateway.DeskExperience;
 using Gateway.DeskModelContext;
 using Gateway.DeskPreferences;
+using Gateway.IdentityReconciliation;
 using Gateway.OptionChainStreaming;
 using Gateway.PricingSheets;
 using Gateway.RequestLimits;
@@ -12,6 +13,12 @@ using HttpApiConventions;
 using Microsoft.AspNetCore.SignalR;
 using ServiceDefaults;
 using StackExchange.Redis;
+
+if (DeskIdentityReconciliationCommand.IsRequested(args))
+{
+    await DeskIdentityReconciliationCommand.RunAsync();
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();

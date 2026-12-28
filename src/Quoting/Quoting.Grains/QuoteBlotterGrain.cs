@@ -211,7 +211,7 @@ public sealed partial class QuoteBlotterGrain(
         if (desk.HaltQuoting(timeProvider.GetUtcNow(), decidedBy, reason))
         {
             LogHalted(decidedBy, reason);
-            await PersistAndTellAsync(desk.Halt!.At, decidedBy, desk.Halt.Reason);
+            await PersistAndTellAsync(UntoldDeskDecision.OfHalt(desk.Halt!.At, decidedBy, desk.Halt.Reason));
         }
 
         if (followed.FollowDeskHalt(desk.IsHalted))
@@ -230,30 +230,30 @@ public sealed partial class QuoteBlotterGrain(
         return pulls.Count(outcome => outcome == PullOutcome.Pulled);
     }
 
-    private async Task PersistAndTellAsync(DateTimeOffset decidedAt, string decidedBy, string reason)
+    private async Task PersistAndTellAsync(UntoldDeskDecision decision)
     {
-        (record.State.UntoldHalts ??= []).Add(new UntoldHalt(Guid.CreateVersion7(), decidedAt, decidedBy, desk.IsHalted, reason));
+        (record.State.UntoldDecisions ??= []).Add(decision);
         await PersistAsync();
         TellTheDecisionLog();
     }
 
     private void TellTheDecisionLog()
     {
-        if (record.State.UntoldHalts is { Count: > 0 })
+        if (record.State.UntoldDecisions is { Count: > 0 })
         {
-            tellingTimer ??= this.RegisterGrainTimer(TellUntoldHaltsAsync, new GrainTimerCreationOptions(TimeSpan.Zero, options.Value.DecisionLogRetry) { KeepAlive = true });
+            tellingTimer ??= this.RegisterGrainTimer(TellUntoldDecisionsAsync, new GrainTimerCreationOptions(TimeSpan.Zero, options.Value.DecisionLogRetry) { KeepAlive = true });
         }
     }
 
-    private async Task TellUntoldHaltsAsync(CancellationToken cancellationToken)
+    private async Task TellUntoldDecisionsAsync(CancellationToken cancellationToken)
     {
         try
         {
-            while (record.State.UntoldHalts is [var untold, ..])
+            while (record.State.UntoldDecisions is [var untold, ..])
             {
                 using var telling = new CancellationTokenSource(TellingTimeout, timeProvider);
                 await publisher.PublishIdempotentlyAsync(DeskDecisionTopics.DecisionsTaken, IQuoteBlotterGrain.Desk, untold.DecisionId.ToString(), untold.ToDecision(), telling.Token);
-                record.State.UntoldHalts.Remove(untold);
+                record.State.UntoldDecisions.Remove(untold);
                 await PersistAsync();
             }
 
@@ -266,7 +266,7 @@ public sealed partial class QuoteBlotterGrain(
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Halts of the desk wait to be told to the decision log")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Decisions of the desk wait to be told to the decision log")]
     private partial void LogTellingDeferred(Exception exception);
 
     public Task<bool> IsQuotingHaltedAsync() => Task.FromResult(desk.IsHalted);
@@ -331,7 +331,7 @@ public sealed partial class QuoteBlotterGrain(
         if (desk.ResumeQuoting(timeProvider.GetUtcNow(), decidedBy))
         {
             LogResumed(decidedBy);
-            await PersistAndTellAsync(desk.LiftedHalts[0].LiftedAt, decidedBy, desk.LiftedHalts[0].Halt.Reason);
+            await PersistAndTellAsync(UntoldDeskDecision.OfResumption(desk.LiftedHalts[0].LiftedAt, decidedBy, desk.LiftedHalts[0].Halt.Reason));
         }
 
         if (followed.FollowDeskHalt(desk.IsHalted))

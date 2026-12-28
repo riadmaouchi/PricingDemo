@@ -52,7 +52,7 @@ public sealed class QuotingDeskRecord
     public List<DeskLiftedHalt>? LiftedHalts { get; set; }
 
     [Id(13)]
-    public List<UntoldHalt>? UntoldHalts { get; set; }
+    public List<UntoldDeskDecision>? UntoldDecisions { get; set; }
 
     public QuotingDesk ToDesk() =>
         new(HaltOrNone(), [.. (LiftedHalts ?? []).Select(line => new LiftedDeskHalt(new DeskHalt(line.HaltedAt, line.HaltedBy, line.Reason), line.LiftedAt, line.LiftedBy))]);

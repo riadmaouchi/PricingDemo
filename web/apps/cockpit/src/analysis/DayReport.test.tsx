@@ -16,6 +16,7 @@ const desk: DeskQuotingMessage = {
   MaximumNetDollarDeltaPerUnderlying: "5000000",
   MaximumNetVegaPerVolatilityPoint: "150000",
   AbsenceHaltAtUnixMilliseconds: null,
+  LiftedHalts: [],
   Hedges: [],
   WorstStressLoss: "0",
   MaximumStressLoss: "1000000",
@@ -103,6 +104,29 @@ describe("DayReport", () => {
     expect((await figuresOf("incidents")).map(([label]) => label)).toContain(line("halted"));
     expect((await figuresOf("result"))[0]).toEqual([line("margin"), i18next.t("dayReport.unknown")]);
     expect(screen.getByText(i18next.t("dayReport.truncated", { count: 500 }))).toBeInTheDocument();
+  });
+
+  it("tells when the desk was halted during the day, why, and who resumed it", async () => {
+    const haltedAt = Date.now() - 600_000;
+    shown({
+      desk: {
+        LiftedHalts: [
+          {
+            HaltedAtUnixMilliseconds: haltedAt,
+            HaltedBy: "ada",
+            Reason: "venue outage",
+            LiftedAtUnixMilliseconds: haltedAt + 60_000,
+            LiftedBy: "grace",
+          },
+        ],
+      },
+    });
+
+    const [label, value] = (await figuresOf("incidents")).at(-1) ?? [];
+    expect(label?.match(/\d{2}:\d{2}:\d{2}/g)).toHaveLength(2);
+    for (const told of ["venue outage", "ada", "grace"]) {
+      expect(value).toContain(told);
+    }
   });
 
   it("downloads what it shows and reads the day again when asked", async () => {

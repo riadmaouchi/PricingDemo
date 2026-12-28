@@ -79,6 +79,14 @@ export type DeskHedgeMessage = {
   Shares: HedgeVenueShareMessage[];
 };
 
+export type DeskLiftedHaltMessage = {
+  HaltedAtUnixMilliseconds: number;
+  HaltedBy: string;
+  Reason: string;
+  LiftedAtUnixMilliseconds: number;
+  LiftedBy: string;
+};
+
 export type DeskNearExpiryLossMessage = {
   UnderlyingSymbol: string;
   ExpiryDate: string;
@@ -109,6 +117,7 @@ export type DeskQuotingMessage = {
   MaximumNetVegaPerExpiry: string;
   LargestNearExpiryLoss: DeskNearExpiryLossMessage | null;
   NearExpiryLossToWarnAt: string;
+  LiftedHalts: DeskLiftedHaltMessage[] | null;
 };
 
 export type DeskStressMessage = {

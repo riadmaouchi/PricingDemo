@@ -57,11 +57,15 @@ public sealed class QuoteBlotterRestartTests(PricingClusterFixture fixture)
         }
         finally
         {
-            await desk.ResumeQuotingAsync("alice");
+            await desk.ResumeQuotingAsync("bob");
         }
 
         await RestartAsync(desk);
-        (await desk.IsQuotingHaltedAsync()).ShouldBeFalse();
+        var resumed = await desk.DescribeDeskAsync();
+        resumed.IsHalted.ShouldBeFalse();
+        var lifted = resumed.LiftedHalts.ShouldNotBeNull()[0];
+        (lifted.HaltedBy, lifted.Reason, lifted.LiftedBy).ShouldBe(("alice", "venue outage", "bob"));
+        lifted.LiftedAt.ShouldBeGreaterThan(lifted.HaltedAt);
     }
 
     [Fact]

@@ -9,6 +9,16 @@ public static class QuotingStorage
 }
 
 [GenerateSerializer]
+[Alias("Quoting.AwaitedHedge")]
+public sealed record AwaitedHedge(
+    [property: Id(0)] Guid HedgeId,
+    [property: Id(1)] string UnderlyingSymbol,
+    [property: Id(2)] string Side,
+    [property: Id(3)] decimal Units,
+    [property: Id(4)] string DecidedBy,
+    [property: Id(5)] decimal? LimitPrice);
+
+[GenerateSerializer]
 [Alias("Quoting.QuotingDeskRecord")]
 public sealed class QuotingDeskRecord
 {
@@ -56,6 +66,9 @@ public sealed class QuotingDeskRecord
 
     [Id(14)]
     public List<DeskLimitRaise>? LimitRaises { get; set; }
+
+    [Id(15)]
+    public List<AwaitedHedge>? AwaitedHedges { get; set; }
 
     public QuotingDesk ToDesk() =>
         new(HaltOrNone(), [.. (LiftedHalts ?? []).Select(line => new LiftedDeskHalt(new DeskHalt(line.HaltedAt, line.HaltedBy, line.Reason), line.LiftedAt, line.LiftedBy))]);

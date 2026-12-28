@@ -89,7 +89,7 @@ public sealed partial class HedgeOrderGrain(
                 record.State.Filled,
                 record.State.FilledNotional,
                 record.State.Samples.Select(sample => new MarketSample(sample.At, sample.Price, 0m)));
-            if (!order.IsOver)
+            if (HasWorkLeft)
             {
                 StartSlicing();
             }
@@ -148,7 +148,7 @@ public sealed partial class HedgeOrderGrain(
 
     public async Task ReceiveReminder(string reminderName, TickStatus status)
     {
-        if (order is null || order.IsOver)
+        if (!HasWorkLeft)
         {
             await StopRemindingAsync();
         }
@@ -173,7 +173,7 @@ public sealed partial class HedgeOrderGrain(
         }
 
         await PersistAsync();
-        if (order.IsOver)
+        if (!HasWorkLeft)
         {
             await StopRemindingAsync();
         }
@@ -181,6 +181,8 @@ public sealed partial class HedgeOrderGrain(
         LogChanged(this.GetPrimaryKey(), order.State.ToString(), decidedBy);
         return View();
     }
+
+    private bool HasWorkLeft => order is not null && (!order.IsOver || record.State.PendingSliceId is not null);
 
     private void StartSlicing()
     {
@@ -238,12 +240,22 @@ public sealed partial class HedgeOrderGrain(
         var outcome = order is { Schedule: { Strategy: SlicingStrategy.Resting, LimitPrice: { } limit } }
             ? await desk.BookRestingFillAsync(sliceId, terms.UnderlyingSymbol, terms.Side, units, limit, terms.DecidedBy)
             : await desk.HedgeSliceAsync(sliceId, terms.UnderlyingSymbol, terms.Side, units, terms.DecidedBy, terms.LimitPrice);
+        if (outcome.Refusal == nameof(HedgeRefusal.AwaitingVenue))
+        {
+            return;
+        }
+
         if (outcome.Hedge is not { } fill || order is null)
         {
             record.State.PendingSliceId = null;
             record.State.PendingSliceUnits = 0m;
             record.State.VolumeCountedUpTo = volumeCountedBefore;
             await PersistAsync();
+            if (!HasWorkLeft)
+            {
+                await StopRemindingAsync();
+            }
+
             return;
         }
 

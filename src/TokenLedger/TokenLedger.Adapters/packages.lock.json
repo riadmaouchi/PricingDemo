@@ -543,7 +543,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[0.5.0-dev, )",
+          "Messaging": "[1.0.0, )",
           "NodaTime": "[3.3.7, )"
         }
       },
@@ -556,7 +556,7 @@
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[0.5.0-dev, )",
+          "Messaging": "[1.0.0, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
@@ -566,7 +566,7 @@
       "tokenledger.usecases": {
         "type": "Project",
         "dependencies": {
-          "TokenLedger.Entities": "[0.5.0-dev, )"
+          "TokenLedger.Entities": "[1.0.0, )"
         }
       },
       "Google.Protobuf": {

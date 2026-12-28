@@ -53,6 +53,7 @@ app.MapGroup("/v1")
     .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy)
     .MapTokenMovementEndpoints()
     .MapTokenAccountEndpoints()
+    .MapOwnAccountEndpoints()
     .MapSettlementEndpoints()
     .MapMarginEndpoints();
 

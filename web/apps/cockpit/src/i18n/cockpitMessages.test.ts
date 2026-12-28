@@ -11,6 +11,7 @@ const viewGroups = [
   "riskStrip",
   "autoPricingRules",
   "news",
+  "tokens",
   "requestAnalysis",
   "economicEvents",
 ];

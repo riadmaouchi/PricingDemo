@@ -62,7 +62,7 @@ public sealed class DeskIdentityReconciliationTests : IDisposable
         GatewayAuthenticationOptions.DefaultScopes.Except(["openid", "profile", "pricing-parameters.write", "instruments.write", "instruments.import"])
             .ShouldBeSubsetOf(knownToTheRealm);
         keycloak.ScopesOfClients[$"pricing-gateway {Optional}"].ShouldBe(
-            ["backtests.run", "instruments.read", "market-history.read", "market-news.read", "positions.read", "pricing-parameters.read", "request-history.read", "request-history.read-own", "token-ledger.move", "token-ledger.read", "trader-agent.ask"]);
+            ["backtests.run", "instruments.read", "market-history.read", "market-news.read", "positions.read", "pricing-parameters.read", "request-history.read", "request-history.read-own", "token-ledger.move", "token-ledger.read", "token-ledger.read-own", "trader-agent.ask"]);
         keycloak.ScopesOfClients[$"pricing-engine {Optional}"].ShouldBe(["market-history.read", "market-news.read"]);
         var positions = keycloak.Entry("client-scopes", "name", "positions.read").ShouldNotBeNull();
         positions["attributes"]!.ToJsonString().ShouldBe("""{"include.in.token.scope":"true","display.on.consent.screen":"false"}""");
@@ -127,7 +127,7 @@ public sealed class DeskIdentityReconciliationTests : IDisposable
         await ReconcileAsync(DevelopmentEnvironment);
 
         keycloak.ScopesOfClients[$"pricing-client-site {Default}"].ShouldBe(["basic", "desk-roles"]);
-        keycloak.ScopesOfClients[$"pricing-client-site {Optional}"].ShouldBe(["instruments.read", "market-history.read", "pricing-parameters.read", "request-history.read-own"]);
+        keycloak.ScopesOfClients[$"pricing-client-site {Optional}"].ShouldBe(["instruments.read", "market-history.read", "pricing-parameters.read", "request-history.read-own", "token-ledger.read-own"]);
         var site = keycloak.Entry("clients", "clientId", "pricing-client-site").ShouldNotBeNull();
         site["secret"]!.GetValue<string>().ShouldBe("client-site-secret");
         site["redirectUris"]!.ToJsonString().ShouldBe("""["https://client.test/signin-oidc"]""");

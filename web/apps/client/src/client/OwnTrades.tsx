@@ -19,6 +19,7 @@ import { download } from "./download";
 import { ExecutionQuality } from "./ExecutionQuality";
 import { executionQualityOf } from "./executionReport";
 import { LivePortfolio } from "./LivePortfolio";
+import { OwnTokenAccount } from "./OwnTokenAccount";
 import { portfolioOf } from "./portfolio";
 import { TradeConfirmationButton } from "./TradeConfirmationButton";
 import "./OwnTrades.css";
@@ -86,6 +87,7 @@ export function OwnPortfolioPage({ onTrade, onShowChain }: Readonly<ChainNavigat
       )}
       {!requests.isError && requests.isLoading && <LoadingState label={t("trades.loading")} />}
       {requests.isSuccess && <OwnPortfolio requests={requests.data} onTrade={onTrade} onShowChain={onShowChain} />}
+      <OwnTokenAccount />
     </section>
   );
 }

@@ -12,7 +12,7 @@ What is left to do on the platform, in one place. It replaces the plans and audi
 | Trader screen | The result since midnight in the report of the day leaves the hedges out: the desk keeps only the last 50, and the positions none | The result of a hedged desk is told on its options side only |
 | Security | Two persons to raise a risk limit; the forced parameters, desk marks and halts added to the decision log archive (decision 0078) | A limit is a setting one person can change alone; the archive covers the settled requests only |
 | Client site | Packages of several options and orders worked over time in the [client API](client-api.md) | A program can only trade one option at a time |
-| Assistant | A summary in the morning and the explanation of a gap in the result, read only | No billed call is made without the agreement of the owner |
+| Assistant | The morning summary and the explanation of the result, tried on a real model: both are written and tested without one | No billed call is made without the agreement of the owner |
 | CI | Three groups over their time budget ([#606](https://github.com/riadmaouchi/PricingDemo/issues/606)); an image whose inputs did not change is built again | A slow check delays every change |
 | Tests | Mutation floors of the gateway (74), `Quoting.Grains` (65) and `Pricing.Grains` (56) below 80 ([#33](https://github.com/riadmaouchi/PricingDemo/issues/33)) | Part of the gap comes from the runner, which misses kills made through the grain test cluster |
 | Tests | The regression backtest runs on a synthetic day | A real recorded day would hold it to real markets |

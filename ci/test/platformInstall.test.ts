@@ -5,7 +5,7 @@ import { chmodSync, closeSync, mkdtempSync, openSync, readFileSync, rmSync, writ
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, it } from "node:test";
-import { clusterReadinessAttempts, helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTestPassesOf, smokeTests, smokeTestsWithPlatformReport, throughTheEdge, workloadsReportedAfterFailedSmokeTests, whatHoldsThePods } from "../src/platformInstall.ts";
+import { clusterReadinessAttempts, helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, scenariosAfterTheSmokeTests, smokeTestPassesOf, smokeTests, smokeTestsWithPlatformReport, throughTheEdge, workloadsReportedAfterFailedSmokeTests, whatHoldsThePods } from "../src/platformInstall.ts";
 
 function installAgainstAnApiServerReadyAfter(refusals: number): { status: number | null; output: string; calls: string[] } {
   const directory = mkdtempSync(join(tmpdir(), "platform-install-"));
@@ -154,6 +154,15 @@ describe("platform install", () => {
 
     const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
     assert.ok(workflow.includes("${{ matrix.group == 'platform' && github.event_name == 'pull_request' && format('--pull-request={0}', github.event.pull_request.number) || '' }}"));
+  });
+
+  it("plays the scenarios a pull request changes, and every nightly one at night", () => {
+    assert.equal(scenariosAfterTheSmokeTests("712", ""), null);
+    assert.equal(
+      scenariosAfterTheSmokeTests("712", "deskControls,tradeJourney,a;b"),
+      "npx playwright test --project chromium --retries 0 --reporter list --grep-invert '@smoke|@calibration' --pass-with-no-tests e2e/deskControls.spec.ts e2e/tradeJourney.spec.ts",
+    );
+    assert.match(scenariosAfterTheSmokeTests("", "deskControls") ?? "", /--grep @nightly$/);
   });
 
   it("reconciles the reference data once and waits for it before the tests read any chain", () => {

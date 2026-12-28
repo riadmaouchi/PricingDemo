@@ -1,21 +1,13 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { askForAPrice, openTheTicketOfTheCallAtTheMoney } from "./clientDesk";
 import { amountOf, blotterRowOf, buyAtTheAsk, showTheSettledRequests } from "./desk";
 import { test } from "./people";
 import { deskView } from "./signIn";
 
 const quantity = 2;
+const millisecondsToArchiveARequest = 120_000;
 
 type TradedOption = { underlying: string; positionName: string };
-
-async function openTheTicketOfTheCallAtTheMoney(client: Page): Promise<Locator> {
-  await client
-    .locator("tr.simple-chain-row--at-the-money")
-    .first()
-    .getByRole("button", { name: /Demander un prix : Call/ })
-    .last()
-    .click({ timeout: 30_000 });
-  return client.getByRole("region", { name: /^Ticket de prix .* Call$/ });
-}
 
 async function optionOf(ticket: Locator): Promise<TradedOption> {
   const option = ((await ticket.getAttribute("aria-label")) ?? "").replace(/^Ticket de prix /, "");
@@ -47,6 +39,15 @@ async function showThePositions(trader: Page) {
   await expect(positions.locator(".loading-state")).toHaveCount(0);
 }
 
+async function priceOfThePurchase(ticket: Locator): Promise<string> {
+  await buyAtTheAsk(ticket);
+  const receipt = ticket.getByRole("status").getByText(/^Achat de /);
+  await expect(receipt).toBeVisible();
+  const [, bought, price] = /^Achat de (\S+) à (.+)$/.exec((await receipt.textContent()) ?? "") ?? [];
+  expect(bought).toBe(String(quantity));
+  return price ?? "";
+}
+
 test("a client buys an option and the trader reads the same trade in the requests, the risk and the positions", {
   tag: "@smoke",
 }, async ({ trader, client }) => {
@@ -59,18 +60,13 @@ test("a client buys an option and the trader reads the same trade in the request
   await deskView(trader, "Demandes de prix").click();
   const deltaBefore = await dollarDeltaHeld(trader, option.underlying);
 
-  await ticket.getByRole("textbox", { name: "Quantité" }).fill(String(quantity));
-  await ticket.getByRole("button", { name: "Demander un prix" }).click();
+  await askForAPrice(ticket, quantity);
   await expect(ticket.getByTestId("quote-validity")).toHaveText(/Cotation n° \d+ · Valable/, { timeout: 20_000 });
   const request = await blotterRowOf(trader, ticket);
   await expect(request, "the request reaches the trader while its price is live").toHaveAttribute("data-state", "open");
   await expect(request.getByRole("cell").nth(2)).toHaveText(String(quantity));
 
-  await buyAtTheAsk(ticket);
-  const receipt = ticket.getByRole("status").getByText(/^Achat de /);
-  await expect(receipt).toBeVisible();
-  const [, bought, price] = /^Achat de (\S+) à (.+)$/.exec((await receipt.textContent()) ?? "") ?? [];
-  expect(bought).toBe(String(quantity));
+  const price = await priceOfThePurchase(ticket);
 
   await showTheSettledRequests(trader);
   await expect(request).toHaveAttribute("data-state", "settled");
@@ -85,4 +81,18 @@ test("a client buys an option and the trader reads the same trade in the request
   await expect
     .poll(() => contractsHeld(trader, option), { message: `the desk sold ${quantity} ${option.positionName}` })
     .toBe(contractsBefore - quantity);
+});
+
+test("a client finds the trade in its activity once the desk has archived the request", { tag: "@nightly" }, async ({
+  client,
+}) => {
+  test.setTimeout(millisecondsToArchiveARequest + 120_000);
+  const ticket = await openTheTicketOfTheCallAtTheMoney(client);
+  await askForAPrice(ticket, quantity);
+  await expect(ticket.getByTestId("quote-validity")).toHaveText(/Cotation n° \d+ · Valable/, { timeout: 20_000 });
+  const price = await priceOfThePurchase(ticket);
+
+  await client.getByRole("navigation", { name: "Navigation" }).getByRole("button", { name: "Activité" }).click();
+  const requests = client.getByRole("list", { name: "Vos demandes de prix" });
+  await expect(requests).toContainText(`Achat au prix de ${price}`, { timeout: millisecondsToArchiveARequest });
 });

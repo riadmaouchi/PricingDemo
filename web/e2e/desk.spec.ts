@@ -10,6 +10,8 @@ import {
 } from "./desk";
 import { deskView, signInAsTrader, viewSettled } from "./signIn";
 
+const mostSecondsFromTheValuationToTheScreen = 1;
+
 test.beforeEach(async ({ page }) => {
   await signInAsTrader(page);
   await deskView(page, "Chaîne d'options").click();
@@ -32,6 +34,24 @@ test("a trader sees the nearest bitcoin chain valued live", { tag: "@smoke" }, a
 
   const firstSequence = await page.getByText(/^Séquence \d+$/).textContent();
   await expect(page.getByText(/^Séquence \d+$/)).not.toHaveText(firstSequence ?? "", { timeout: 20_000 });
+});
+
+test("a price valued by the engine is on the screen within the budget", { tag: "@smoke" }, async ({ page }) => {
+  test.setTimeout(90_000);
+  const report = await page.waitForRequest((request) => new URL(request.url()).pathname === "/bff/screen-delays", {
+    timeout: 60_000,
+  });
+  const delays = (report.postDataJSON() as { since: string; seconds: number }[])
+    .filter((delay) => delay.since === "valuation")
+    .map((delay) => delay.seconds)
+    .sort((left, right) => left - right);
+  const median = delays[Math.floor(delays.length / 2)] ?? Number.POSITIVE_INFINITY;
+
+  test.info().annotations.push({ type: "delay up to the screen", description: `${delays.join(", ")} s` });
+  expect(median, `delays since the valuation: ${delays.join(", ")} s`).toBeLessThan(
+    mostSecondsFromTheValuationToTheScreen,
+  );
+  expect((await report.response())?.status()).toBe(204);
 });
 
 for (const width of [1280, 1600]) {

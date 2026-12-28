@@ -12,7 +12,7 @@ namespace PricingParameters.Adapters.Persistence.Migrations;
 [DbContext(typeof(PricingParametersDbContext))]
 partial class PricingParametersDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261219085643_ExpiryHolds";
+    public override string LastMigrationId => "20261228114339_PostponedOutboxMessages";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -35,6 +35,12 @@ partial class PricingParametersDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("dispatched_at");
 
+                b.Property<int>("FailedAttempts")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("failed_attempts");
+
                 b.Property<string>("Guarantee")
                     .IsRequired()
                     .HasMaxLength(32)
@@ -51,6 +57,10 @@ partial class PricingParametersDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)")
                     .HasColumnName("message_key");
+
+                b.Property<DateTimeOffset?>("NextAttemptAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("next_attempt_at");
 
                 b.Property<DateTimeOffset>("OccurredAt")
                     .HasColumnType("timestamp with time zone")

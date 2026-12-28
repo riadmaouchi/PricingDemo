@@ -66,6 +66,22 @@ tests:
       - equal:
           path: spec.groups[1].rules[2].expr
           value: sum by (underlying) (increase(pricing_parameters_trader_changes_total{kind="large"}[10m])) > 0
+  - it: alerts when the broker keeps refusing a message of an outbox, per service and topic
+    set:
+      observability.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-alerts
+    asserts:
+      - contains:
+          path: spec.groups[?(@.name == "pricing-platform.services")].rules
+          content:
+            alert: OutboxMessageNotTakenByTheBroker
+            expr: sum by (job, topic) (increase(messaging_outbox_postponements_total[5m])) > 0
+            for: 10m
+            labels: { severity: critical }
+            annotations:
+              summary: "{{ $labels.job }} has had a message for {{ $labels.topic }} refused by the broker for 10 minutes; the message is kept and sent again every minute, read the outbox errors of the service"
   - it: alerts on what the assistant spends against the ceiling of a trader, is refused and runs alone
     set:
       observability.enabled: true

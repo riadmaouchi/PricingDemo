@@ -6,12 +6,10 @@ What is left to do on the platform, in one place. It replaces the plans and audi
 
 | Area | What is missing | Why |
 |---|---|---|
-| Reliability | A message the outbox cannot send is retried for ever before all the others, and sent rows are never purged (`OutboxDispatcher`; review of 9 December, B8) | One unreadable message would stop every instrument or parameter change from leaving, and the table only grows |
 | Reliability | A desk halt that pulls prices while a silo stops can still wait for the silo | The halt is the kill switch of the desk |
 | Prices | The dollar tick of an option quoted in its underlying follows the spot at every tick (`PremiumTickSchedule`; review, C8) | The version of a quote may change without a real move of the price; measure how often before choosing a fixed grid |
 | Prices | The volatility surface fits the market less well than the smiles, so it stays in shadow ([decision 0016](decisions/0016-volatility-surface-in-shadow.md)) | One surface free of arbitrage would value every expiry |
 | Trader screen | The report of the day has no profit and loss since the morning, and does not list the halts that were lifted | The day is explained only from the greeks of the moment |
-| Performance | The delay is measured from the venue to the engine, not up to the screen, and no budget in the CI watches it | The trader feels the last step |
 | Client site | An API for clients, documented, with a sandbox | A client can only trade from the site |
 | Security | Two persons to raise a risk limit; the decision log exported to a storage nobody can modify | A limit is a setting one person can change alone |
 | Assistant | A summary in the morning and the explanation of a gap in the result, read only | No billed call is made without the agreement of the owner |

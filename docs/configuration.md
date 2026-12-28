@@ -38,7 +38,7 @@ Services read ASP.NET Core configuration (JSON files, environment variables with
 
 ### Outbox (Instruments, PricingParameters)
 
-Every pod dispatches the outbox every 250 ms, 100 events per round, with `FOR UPDATE SKIP LOCKED` (`OutboxDispatcherOptions` defaults, not bound to configuration).
+Every pod dispatches the outbox every 250 ms, 100 events per round, with `FOR UPDATE SKIP LOCKED` (`OutboxDispatcherOptions` defaults, not bound to configuration). An event the broker refuses is kept and tried again after 1 s, then twice as long up to a minute, while the others leave; after three refusals in a row the round stops, since the broker is then likely unreachable. Events sent more than seven days ago are purged every hour.
 
 ## Market data feeder
 

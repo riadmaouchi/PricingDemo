@@ -17,4 +17,14 @@ public sealed class OutboxMessage
     public required DateTimeOffset OccurredAt { get; init; }
 
     public DateTimeOffset? DispatchedAt { get; set; }
+
+    public int FailedAttempts { get; private set; }
+
+    public DateTimeOffset? NextAttemptAt { get; private set; }
+
+    public void PostponeAfterFailure(DateTimeOffset now)
+    {
+        FailedAttempts++;
+        NextAttemptAt = now + MessageConsumption.RedeliveryDelayAfter(FailedAttempts);
+    }
 }

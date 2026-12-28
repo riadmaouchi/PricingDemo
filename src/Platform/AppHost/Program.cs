@@ -155,6 +155,7 @@ var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricin
     .WithEnvironment("InternalServices__MarketHistoryGrpc", marketHistoryRecorder.GetEndpoint(SecureScheme))
     .WithEnvironment("InternalServices__MarketNewsGrpc", marketNewsApi.GetEndpoint(SecureScheme))
     .WithEnvironment("Quoting__HedgeOrderBooks__Enabled", (!isMarketSimulated).ToString())
+    .WithEnvironment("Quoting__HedgeOrderBooks__Simulated", isMarketSimulated.ToString())
     .WithEnvironment("ServiceAuthentication__TokenEndpoint", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing/protocol/openid-connect/token"))
     .WithEnvironment("ServiceAuthentication__ClientId", "pricing-engine")
     .WithEnvironment("ServiceAuthentication__ClientSecret", pricingEngineClientSecret)

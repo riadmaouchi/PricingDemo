@@ -6,6 +6,7 @@ using Orleans.Providers;
 using Orleans.TestingHost;
 using Pricing.Contracts;
 using Pricing.UseCases;
+using Quoting.Adapters.OrderBooks;
 using Quoting.Entities;
 using Quoting.Grains;
 using Quoting.UseCases;
@@ -43,6 +44,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         siloBuilder.Services.AddSingleton<IContractMultipliers, ContractMultipliersForTests>();
         siloBuilder.Services.AddSingleton<IVenueOrderBooks>(OrderBooksForTests.Shared);
         siloBuilder.Services.AddSingleton<IVenueOrderEntry>(provider => new OrderEntryForTests(new SimulatedOrderEntry(provider.GetRequiredService<DollarOrderBooks>())));
+        siloBuilder.Services.Configure<HedgeOrderBooksOptions>(books => books.Enabled = true);
         siloBuilder.Services.AddQuotingGrainServices(new ConfigurationBuilder().Build());
         siloBuilder.AddActivityPropagation();
         siloBuilder.AddMemoryGrainStorage(QuotingStorage.Name);

@@ -1,8 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { blotterRowOf, chooseTheTestExpiry } from "./desk";
-import { deskView, developmentAccount, signInAsTrader, signInOnKeycloak } from "./signIn";
+import { deskView, signInAsTrader, signInOnTheClientSite } from "./signIn";
 
-const clientSite = process.env.CLIENT_SITE_URL ?? "https://localhost:5174";
 const mostKeystrokesToPriceARequest = 3;
 const mostMillisecondsToAFirstLivePrice = 3_000;
 
@@ -19,13 +18,6 @@ async function passEveryOpenRequest(page: Page) {
       .click();
     await expect(openRows).toHaveCount(remaining - 1);
   }
-}
-
-async function signInOnTheClientSite(page: Page) {
-  const { username, password } = developmentAccount("client");
-  await page.goto(`${clientSite}/`);
-  await page.getByRole("link", { name: "Se connecter" }).click();
-  await signInOnKeycloak(page, username, password);
 }
 
 const pricedClientCells = (page: Page) =>

@@ -19,6 +19,7 @@ const desk: DeskQuotingMessage = {
   MaximumNetVegaPerExpiry: "150000",
   LargestNearExpiryLoss: null,
   NearExpiryLossToWarnAt: "100000",
+  AwaitedHedges: null,
   AbsenceHaltAtUnixMilliseconds: null,
   LiftedHalts: [],
   LimitRaises: [],

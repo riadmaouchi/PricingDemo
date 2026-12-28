@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import type { TradedOption } from "./clientDesk";
+import { deskView } from "./signIn";
 
 export const testExpiryDaysAhead = 3;
 
@@ -19,7 +21,8 @@ export async function chooseTheTestExpiry(page: Page): Promise<string> {
   return name;
 }
 
-const amountOf = (displayed: string) => Number(displayed.replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
+export const amountOf = (displayed: string) =>
+  Number(displayed.replace(/\s/g, "").replace("\u2212", "-").replace(",", "."));
 
 export async function inspectTheStrikeNearestTheSpot(page: Page) {
   const spot = amountOf((await page.getByTestId("spot-price").textContent()) ?? "");
@@ -66,4 +69,38 @@ export async function showTheSettledRequests(page: Page) {
 export async function requestDetailOf(row: Locator): Promise<Locator> {
   await row.getByRole("button").first().click();
   return row.page().getByRole("complementary", { name: "Détail de la demande" });
+}
+
+export async function dollarDeltaHeld(trader: Page, underlying: string): Promise<number> {
+  const exposure = trader.getByRole("region", { name: "Exposition nette du desk" });
+  await expect(exposure).toBeVisible();
+  const [line] = await exposure
+    .getByRole("listitem")
+    .filter({ hasText: `${underlying} Δ` })
+    .allTextContents();
+  return line === undefined ? 0 : amountOf(/Δ (.+?) \$/.exec(line)?.[1] ?? "");
+}
+
+export async function contractsHeld(trader: Page, option: TradedOption): Promise<number> {
+  const row = trader
+    .getByRole("region", { name: "Positions du desk" })
+    .getByRole("row")
+    .filter({ has: trader.getByRole("cell", { name: option.positionName, exact: true }) });
+  return (await row.count()) === 0 ? 0 : amountOf((await row.first().getByRole("cell").nth(1).textContent()) ?? "");
+}
+
+export async function showThePositions(trader: Page) {
+  await deskView(trader, "Positions").click();
+  const positions = trader.getByRole("region", { name: "Positions du desk" });
+  await expect(positions).toBeVisible();
+  await expect(positions.locator(".loading-state")).toHaveCount(0);
+}
+
+export async function priceOfThePurchase(ticket: Locator, quantity: number): Promise<string> {
+  await buyAtTheAsk(ticket);
+  const receipt = ticket.getByRole("status").getByText(/^Achat de /);
+  await expect(receipt).toBeVisible();
+  const [, bought, price] = /^Achat de (\S+) à (.+)$/.exec((await receipt.textContent()) ?? "") ?? [];
+  expect(bought).toBe(String(quantity));
+  return price ?? "";
 }

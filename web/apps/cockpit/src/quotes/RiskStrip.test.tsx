@@ -25,6 +25,7 @@ function deskOf(overrides: Partial<DeskQuotingMessage>): DeskQuotingMessage {
     MaximumNetVegaPerExpiry: "150000",
     LargestNearExpiryLoss: null,
     NearExpiryLossToWarnAt: "100000",
+    AwaitedHedges: null,
     AbsenceHaltAtUnixMilliseconds: null,
     LiftedHalts: [],
     LimitRaises: [],
@@ -270,7 +271,7 @@ describe("RiskStrip", () => {
     );
     vi.mocked(client.hedge).mockResolvedValue({ IsExecuted: true, Refusal: null, Hedge: hedgeOf() });
     const hedge = await screen.findByText(/BTC/, { selector: ".risk-strip-hedge" });
-    expect(document.querySelector(".hedge-fees summary")).toHaveTextContent("800,00");
+    expect(screen.getByText(/^Frais des dernières couvertures/)).toHaveTextContent("800,00");
 
     fireEvent.click(within(hedge).getByRole("button", { name: i18next.t("riskStrip.sendHedge") }));
 

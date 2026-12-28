@@ -1153,6 +1153,38 @@ const cockpitViewMessageTree = {
     basisPoints: { fr: "Frais (pb)", en: "Fees (bp)" },
     allVenues: { fr: "Toutes", en: "All" },
   },
+  hedgeRouting: {
+    total: {
+      fr: "Ordres envoyés aux plateformes : {{sent}} · renvoyés {{resent}} · refusés {{refused}}",
+      en: "Orders sent to the venues: {{sent}} · resent {{resent}} · refused {{refused}}",
+    },
+    saved: {
+      fr: "gain sur la meilleure plateforme seule {{saved}} $",
+      en: "saved against the best single venue {{saved}} USD",
+    },
+    hedge: { fr: "Couverture", en: "Hedge" },
+    venue: { fr: "Plateforme", en: "Venue" },
+    sentAt: { fr: "Envoyé à", en: "Sent at" },
+    units: { fr: "Demandé", en: "Asked" },
+    limit: { fr: "Prix limite", en: "Limit price" },
+    filled: { fr: "Exécuté", en: "Filled" },
+    price: { fr: "Prix", en: "Price" },
+    state: { fr: "Résultat", en: "Outcome" },
+    best: { fr: "seule : {{venue}} à {{price}}", en: "alone: {{venue}} at {{price}}" },
+    noBest: { fr: "aucune ne suffisait seule", en: "none could take it alone" },
+    resent: { fr: "renvoi", en: "resent" },
+    states: {
+      Sent: { fr: "Envoyé", en: "Sent" },
+      Unanswered: { fr: "Sans réponse", en: "No answer" },
+      Filled: { fr: "Exécuté", en: "Filled" },
+      PartiallyFilled: { fr: "En partie", en: "In part" },
+      Rejected: { fr: "Refusé", en: "Refused" },
+    },
+    awaited: {
+      fr: "{{side}} {{units}} {{underlying}} en attente de la réponse d'une plateforme : ne pas renvoyer",
+      en: "{{side}} {{units}} {{underlying}} waiting for the answer of a venue: do not send it again",
+    },
+  },
   hedgeOrders: {
     title: { fr: "Couvertures en cours", en: "Hedge orders" },
     order: {

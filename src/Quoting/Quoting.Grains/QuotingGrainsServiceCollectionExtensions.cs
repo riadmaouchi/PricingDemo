@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Pricing.Contracts;
 using PricingParameters.Contracts.Grpc;
 using Quoting.Adapters;
@@ -31,13 +32,20 @@ public static class QuotingGrainsServiceCollectionExtensions
         services.TryAddSingleton<QuotingMetrics>();
         services.AddOptions<HedgeOrderBooksOptions>()
             .Bind(configuration.GetSection(HedgeOrderBooksOptions.ConfigurationSectionName))
-            .Validate(books => books.AreTakerFeesValid, "A taker fee names a venue whose order book is read and is a share of the amount traded, from 0 to less than 0.1.")
+            .Validate(books => books.AreFeesValid, "A taker or maker fee names a venue whose order book is read and is a share of the amount traded, from 0 to less than 0.1.")
+            .Validate(books => books.NeverMixesRealAndSimulatedBooks, "Hedges meet the public order books or simulated ones, never both.")
+            .Validate(books => books.RefusesOnlyWhenSimulated, "Only a venue of the simulated order books can be told to refuse every order.")
             .Validate(books => books.ReadTimeout > TimeSpan.Zero, "The order books are read within a positive timeout.");
         services.AddHttpClient(PublicVenueOrderBooks.HttpClientName);
+        if (configuration.GetSection(HedgeOrderBooksOptions.ConfigurationSectionName).GetValue<bool>(nameof(HedgeOrderBooksOptions.Simulated)))
+        {
+            services.TryAddSingleton<IVenueOrderBooks>(provider => new SimulatedVenueOrderBooks(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredService<IOptions<HedgeOrderBooksOptions>>()));
+        }
+
         services.TryAddSingleton<IVenueOrderBooks, PublicVenueOrderBooks>();
-        services.TryAddSingleton<IHedgeVenue>(provider => new SimulatedHedgeVenue(provider.GetRequiredService<IGrainFactory>()));
+        services.TryAddSingleton<IHedgeVenue>(provider => new SimulatedHedgeVenue(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredService<IOptions<HedgeOrderBooksOptions>>()));
         services.TryAddSingleton(provider => new DollarOrderBooks(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredService<IVenueOrderBooks>()));
-        services.TryAddSingleton<IVenueOrderEntry>(provider => new SimulatedOrderEntry(provider.GetRequiredService<DollarOrderBooks>()));
+        services.TryAddSingleton<IVenueOrderEntry>(provider => new SimulatedOrderEntry(provider.GetRequiredService<DollarOrderBooks>(), provider.GetRequiredService<IOptions<HedgeOrderBooksOptions>>().Value.RefusingVenue));
         services.TryAddSingleton(provider => new RecordedMarketBenchmarks(
             provider.GetService<MarketHistoryService.MarketHistoryServiceClient>(),
             provider.GetRequiredService<ILogger<RecordedMarketBenchmarks>>()));

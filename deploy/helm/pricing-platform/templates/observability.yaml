@@ -104,6 +104,12 @@ spec:
           labels: { severity: warning }
           annotations:
             summary: "Pod {{ "{{ $labels.pod }}" }} restarted several times in 15 minutes"
+        - alert: OutboxMessageNotTakenByTheBroker
+          expr: sum by (job, topic) (increase(messaging_outbox_postponements_total[5m])) > 0
+          for: 10m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ "{{ $labels.job }}" }} has had a message for {{ "{{ $labels.topic }}" }} refused by the broker for 10 minutes; the message is kept and sent again every minute, read the outbox errors of the service"
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule

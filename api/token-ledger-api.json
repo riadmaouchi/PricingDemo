@@ -712,6 +712,52 @@
         ]
       }
     },
+    "/v1/accounts/mine": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Read the token account of the signed-in client: balance, collateral and margin, the latest 20 movements and settlements.",
+        "operationId": "readOwnTokenAccount",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnAccountResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "token-ledger.read-own"
+            ]
+          }
+        ]
+      }
+    },
     "/v1/settlements": {
       "get": {
         "tags": [
@@ -1251,6 +1297,213 @@
           }
         }
       },
+      "OwnAccountResponse": {
+        "required": [
+          "balance",
+          "dollarsAwaitingIssuance",
+          "pledged",
+          "margin",
+          "settlementsAreOpen",
+          "movements",
+          "settlements"
+        ],
+        "type": "object",
+        "properties": {
+          "balance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "dollarsAwaitingIssuance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "pledged": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "margin": {
+            "$ref": "#/components/schemas/OwnMarginResponse"
+          },
+          "settlementsAreOpen": {
+            "type": "boolean"
+          },
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnMovementResponse"
+            }
+          },
+          "settlements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnSettlementResponse"
+            }
+          }
+        }
+      },
+      "OwnMarginResponse": {
+        "required": [
+          "isMeasured",
+          "required",
+          "collateralValue",
+          "tokensMissing",
+          "callDueAt"
+        ],
+        "type": "object",
+        "properties": {
+          "isMeasured": {
+            "type": "boolean"
+          },
+          "required": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "collateralValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "tokensMissing": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "callDueAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "OwnMovementResponse": {
+        "required": [
+          "movementId",
+          "kind",
+          "isReceived",
+          "amount",
+          "recordedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "movementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "isReceived": {
+            "type": "boolean"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OwnSettlementResponse": {
+        "required": [
+          "tradeId",
+          "isBought",
+          "underlyingSymbol",
+          "expiryDate",
+          "strike",
+          "right",
+          "quantity",
+          "premium",
+          "tradedAt",
+          "settledAt"
+        ],
+        "type": "object",
+        "properties": {
+          "tradeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isBought": {
+            "type": "boolean"
+          },
+          "underlyingSymbol": {
+            "type": "string"
+          },
+          "expiryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "strike": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "right": {
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "premium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "tradedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "settledAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -1590,6 +1843,7 @@
             "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
             "scopes": {
               "token-ledger.read": "Read the token accounts, their movements and the audit of the reserve.",
+              "token-ledger.read-own": "Read the token account of the signed-in client: balance, collateral, movements and settlements, never who recorded them.",
               "token-ledger.move": "Record deposits, issuances, transfers and redemptions of the token."
             }
           },
@@ -1598,6 +1852,7 @@
             "tokenUrl": "http://localhost:8080/realms/pricing/protocol/openid-connect/token",
             "scopes": {
               "token-ledger.read": "Read the token accounts, their movements and the audit of the reserve.",
+              "token-ledger.read-own": "Read the token account of the signed-in client: balance, collateral, movements and settlements, never who recorded them.",
               "token-ledger.move": "Record deposits, issuances, transfers and redemptions of the token."
             }
           }

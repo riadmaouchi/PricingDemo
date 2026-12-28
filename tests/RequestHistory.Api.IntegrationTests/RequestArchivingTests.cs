@@ -27,6 +27,8 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
 
     private sealed record ClientMarkOutRead(string ClientId, long HorizonInMilliseconds, int Trades, decimal DeskMarkOut);
 
+    private sealed record ClientProfitRead(string ClientId, int Trades, int MeasuredTrades, decimal MarginAtTrade, decimal MarketMove, decimal TradedDollarDelta);
+
     private sealed record RequestRead(Guid RequestId, string ClientId, string Outcome, Guid? TradeId, decimal? TradePrice, LegRead[] Legs, DecisionRead[] Decisions, MarkOutRead[]? MarkOuts = null);
 
     private HttpClient TraderWithScopes(params string[] scopes)
@@ -57,7 +59,9 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
                 new SettledRequestDecision(at.AddMinutes(-1), clientId, "Requested", "10"),
                 new SettledRequestDecision(at, traded ? clientId : "desk-trader", outcome == "Accepted" ? "Traded" : outcome, string.Empty),
             ],
-            traded ? [new SettledMarkOut(1_000, 3_040m, 10m, at.AddSeconds(1)), new SettledMarkOut(60_000, 3_070m, -20m, at.AddSeconds(60))] : []);
+            traded ? [new SettledMarkOut(1_000, 3_040m, 10m, at.AddSeconds(1)), new SettledMarkOut(60_000, 3_070m, -20m, at.AddSeconds(60))] : [],
+            traded ? 3_045m : null,
+            traded ? -31_000m : null);
     }
 
     private async Task PublishAsync(QuoteRequestSettled settled, string? messageId = null) =>
@@ -118,6 +122,23 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
             ("client-7", 1_000L, 2, 2 * 10m * 10m),
             ("client-7", 60_000L, 2, 2 * -20m * 10m),
         ]);
+        tooLong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task The_desk_reads_what_it_earned_with_each_client_over_a_period_of_at_most_a_month()
+    {
+        var trader = TraderWithScopes("request-history.read");
+        await PublishAsync(Settled("Accepted", clientId: "client-9"));
+        await PublishAsync(Settled("Accepted", clientId: "client-9") with { DeskDollarDeltaPerPackage = null });
+        await PublishAsync(Settled("Cancelled", clientId: "client-9"));
+        await RequestsOnceArchivedAsync(trader, "?clientId=client-9", requests => requests.Length == 3);
+
+        string PathFrom(DateTimeOffset from) => $"/v1/requests/client-profits?settledFrom={Uri.EscapeDataString(from.ToString("O"))}&settledBefore={Uri.EscapeDataString(SettledAt.AddDays(1).ToString("O"))}";
+        var profits = await trader.GetFromJsonAsync<ClientProfitRead[]>(PathFrom(SettledAt.AddDays(-1)), TestContext.Current.CancellationToken);
+        var tooLong = await trader.GetAsync(new Uri(PathFrom(SettledAt.AddDays(-40)), UriKind.Relative), TestContext.Current.CancellationToken);
+
+        profits!.Single(profit => profit.ClientId == "client-9").ShouldBe(new ClientProfitRead("client-9", 2, 1, 50m, -250m, 310_000m));
         tooLong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 

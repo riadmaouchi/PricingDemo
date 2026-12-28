@@ -85,6 +85,23 @@ public sealed class ArchiveSettledRequestTests
     }
 
     [Fact]
+    public async Task The_profit_of_each_client_reads_the_requests_settled_in_the_period_with_their_multiplier()
+    {
+        var archive = new RequestArchiveForTests();
+        var index = Request(RequestOutcome.Traded) with
+        {
+            Legs = [new ArchivedLeg(Guid.NewGuid(), "SPX", new DateOnly(2026, 12, 25), 7_000m, "Call", 1, "Buy")],
+            Trade = new ArchivedTrade(Guid.NewGuid(), "Buy", 12m, 10m, -5m),
+            MarkOuts = [new ArchivedMarkOut(60_000, 11m, 1m, Now)],
+        };
+        await archive.ArchiveAsync(index, TestContext.Current.CancellationToken);
+        await archive.ArchiveAsync(index with { RequestId = Guid.NewGuid(), SettledAt = Now.AddMinutes(1) }, TestContext.Current.CancellationToken);
+
+        (await new SummarizeClientProfits(archive, new ContractMultipliersForTests()).SummarizeAsync(Now, Now.AddMinutes(1), TestContext.Current.CancellationToken))
+            .ShouldBe([new ClientProfit("client-1", 1, 1, 2_000m, -1_000m, 5_000m)]);
+    }
+
+    [Fact]
     public async Task A_settled_request_is_archived_once_however_often_it_is_delivered()
     {
         var archive = new RequestArchiveForTests();

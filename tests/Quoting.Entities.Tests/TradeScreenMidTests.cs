@@ -37,4 +37,33 @@ public sealed class TradeScreenMidTests
         (TradeOf(Priced(Call60, 2_990m, 3_010m)) with { PricedWith = null }).ScreenMidOf([new StrategyLeg(Call60, 1, ClientSide.Buy)]).ShouldBeNull();
         TradeOf(Priced(Call60, 2_990m, 3_010m)).ScreenMidOf([]).ShouldBeNull();
     }
+
+    private static LegPricingTrace WithDelta(QuotedOption option, double delta) => Priced(option, null, null) with { Delta = delta };
+
+    [Fact]
+    public void A_trade_leaves_the_desk_the_opposite_of_the_delta_its_client_took()
+    {
+        StrategyLeg[] legs = [new StrategyLeg(Call60, 1, ClientSide.Buy), new StrategyLeg(Call65, 2, ClientSide.Sell)];
+        var spread = TradeOf(WithDelta(Call60, 0.5), WithDelta(Call65, 0.2));
+
+        spread.DeskDollarDeltaPerPackageOf(legs).ShouldBe(-6_000m);
+        (spread with { Side = ClientSide.Sell }).DeskDollarDeltaPerPackageOf(legs).ShouldBe(6_000m);
+    }
+
+    [Fact]
+    public void A_trade_whose_client_took_the_hedge_leaves_no_delta_to_the_desk() =>
+        (TradeOf(WithDelta(Call60, 0.5)) with { DeltaHedge = new PackageDeltaHedge("BTC", HedgeSide.Sell, 0.5m, 60_000m) })
+            .DeskDollarDeltaPerPackageOf([new StrategyLeg(Call60, 1, ClientSide.Buy)]).ShouldBe(0m);
+
+    [Fact]
+    public void The_delta_left_to_the_desk_is_unknown_unless_every_leg_was_priced_with_one()
+    {
+        StrategyLeg[] legs = [new StrategyLeg(Call60, 1, ClientSide.Buy), new StrategyLeg(Call65, 1, ClientSide.Sell)];
+
+        TradeOf(WithDelta(Call60, 0.5)).DeskDollarDeltaPerPackageOf(legs).ShouldBeNull();
+        TradeOf(WithDelta(Call60, 0.5), Priced(Call65, null, null)).DeskDollarDeltaPerPackageOf(legs).ShouldBeNull();
+        TradeOf(WithDelta(Call60, 0.5)).DeskDollarDeltaPerPackageOf([]).ShouldBeNull();
+        TradeOf().DeskDollarDeltaPerPackageOf(legs).ShouldBeNull();
+        (TradeOf() with { PricedWith = null }).DeskDollarDeltaPerPackageOf(legs).ShouldBeNull();
+    }
 }

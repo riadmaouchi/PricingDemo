@@ -69,7 +69,8 @@ public readonly record struct LegPricingTrace(
     double MarketTheoreticalValue = double.NaN,
     long DeskMarksVersion = 0,
     decimal? ScreenBid = null,
-    decimal? ScreenAsk = null)
+    decimal? ScreenAsk = null,
+    double Delta = double.NaN)
 {
     public decimal? ScreenMid => ScreenBid is { } bid && ScreenAsk is { } ask ? (bid + ask) / 2 : null;
 
@@ -87,7 +88,8 @@ public readonly record struct LegPricingTrace(
             inputs.Conditions.MarketTheoreticalValue,
             inputs.Conditions.DeskMarksVersion,
             inputs.Screen.Bid,
-            inputs.Screen.Ask);
+            inputs.Screen.Ask,
+            inputs.Conditions.Delta);
 }
 
 public readonly record struct AutomaticQuote(decimal? Bid, decimal? Ask, int SizeTicksOnBid, int SizeTicksOnAsk)

@@ -13,6 +13,12 @@ public sealed record ClientMarkOutResponse(string ClientId, long HorizonInMillis
     public static ClientMarkOutResponse Of(ClientMarkOut markOut) => new(markOut.ClientId, markOut.HorizonInMilliseconds, markOut.Trades, markOut.DeskMarkOut);
 }
 
+public sealed record ClientProfitResponse(string ClientId, int Trades, int MeasuredTrades, decimal MarginAtTrade, decimal MarketMove, decimal TradedDollarDelta)
+{
+    public static ClientProfitResponse Of(ClientProfit profit) =>
+        new(profit.ClientId, profit.Trades, profit.MeasuredTrades, profit.MarginAtTrade, profit.MarketMove, profit.TradedDollarDelta);
+}
+
 public sealed record ArchivedRequestResponse(
     Guid RequestId,
     string ClientId,

@@ -82,6 +82,7 @@ public sealed class EntityFrameworkRequestArchive(RequestHistoryDbContext contex
         TradeSide = request.Trade?.ClientSide,
         TradePrice = request.Trade?.Price,
         ScreenMidAtTrade = request.Trade?.ScreenMidAtTrade,
+        DeskDollarDeltaPerPackage = request.Trade?.DeskDollarDeltaPerPackage,
         RejectionReason = request.RejectionReason,
         Legs = JsonSerializer.Serialize(request.Legs, Columns),
         Decisions = JsonSerializer.Serialize(request.Decisions, Columns),
@@ -98,7 +99,7 @@ public sealed class EntityFrameworkRequestArchive(RequestHistoryDbContext contex
             record.RequestedAt,
             record.SettledAt,
             Enum.Parse<RequestOutcome>(record.Outcome),
-            record.TradeId is { } tradeId ? new ArchivedTrade(tradeId, record.TradeSide ?? string.Empty, record.TradePrice ?? 0m, record.ScreenMidAtTrade) : null,
+            record.TradeId is { } tradeId ? new ArchivedTrade(tradeId, record.TradeSide ?? string.Empty, record.TradePrice ?? 0m, record.ScreenMidAtTrade, record.DeskDollarDeltaPerPackage) : null,
             record.RejectionReason,
             JsonSerializer.Deserialize<ArchivedDecision[]>(record.Decisions, Columns) ?? [],
             JsonSerializer.Deserialize<ArchivedMarkOut[]>(record.MarkOuts, Columns) ?? []);

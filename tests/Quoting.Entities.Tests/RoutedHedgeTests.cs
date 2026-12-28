@@ -6,7 +6,7 @@ public sealed class RoutedHedgeTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 28, 12, 0, 0, TimeSpan.Zero);
     private static readonly VenueOrderBook Kraken = BookOf("Kraken", 0.001m, (101m, 2m), (102m, 10m));
-    private static readonly VenueOrderBook Bybit = BookOf("Bybit", 0m, (101.5m, 3m), (103m, 10m));
+    private static readonly VenueOrderBook Bybit = BookOf("Bybit", 0.002m, (101.5m, 3m), (103m, 10m));
 
     private static VenueOrderBook BookOf(string venue, decimal fee, params (decimal Price, decimal Units)[] asks) =>
         new(venue, fee, [new(99m, 1m)], [.. asks.Select(ask => new BookLevel(ask.Price, ask.Units))]);
@@ -21,7 +21,7 @@ public sealed class RoutedHedgeTests
         var sent = hedge.Route([Kraken, Bybit], Now);
 
         sent.Select(order => (order.Venue, order.Units, order.LimitPrice, order.TakerFee, order.SentAt, order.State))
-            .ShouldBe([("Kraken", 3m, 102m, 0.001m, Now, ChildOrderState.Sent), ("Bybit", 3m, 101.5m, 0m, Now, ChildOrderState.Sent)]);
+            .ShouldBe([("Kraken", 3m, 102m, 0.001m, Now, ChildOrderState.Sent), ("Bybit", 3m, 101.5m, 0.002m, Now, ChildOrderState.Sent)]);
         sent.Select(order => order.ChildId).Distinct().Count().ShouldBe(2);
         hedge.Children.ShouldBe(sent);
         (hedge.UnitsToRoute, hedge.Filled, hedge.AveragePrice).ShouldBe((0m, 0m, null));
@@ -41,8 +41,8 @@ public sealed class RoutedHedgeTests
         hedge.Children.Select(order => order.State).ShouldBe([ChildOrderState.PartiallyFilled, ChildOrderState.Filled, ChildOrderState.Filled]);
         second.ShouldHaveSingleItem().ShouldSatisfyAllConditions(order => order.Venue.ShouldBe("Bybit"), order => order.Units.ShouldBe(2m));
         hedge.MayRouteAgain.ShouldBeFalse();
-        hedge.Shares.ShouldBe([new VenueShare("Kraken", 1m, 101m, 0.101m), new VenueShare("Bybit", 5m, 101.5m, 0m)]);
-        (hedge.Filled, hedge.Fees, hedge.AveragePrice).ShouldBe((6m, 0.101m, 608.5m / 6m));
+        hedge.Shares.ShouldBe([new VenueShare("Kraken", 1m, 101m, 0.101m), new VenueShare("Bybit", 5m, 101.5m, 1.015m)]);
+        (hedge.Filled, hedge.Fees, hedge.AveragePrice).ShouldBe((6m, 1.116m, 608.5m / 6m));
     }
 
     [Fact]
@@ -51,12 +51,13 @@ public sealed class RoutedHedgeTests
         var hedge = new RoutedHedge(HedgeSide.Buy, 2m, null);
         var first = hedge.Route([Kraken, Bybit], Now).ShouldHaveSingleItem();
 
-        hedge.Record(first.ChildId, new ChildOrderReport(0m, 0m, "halted"));
+        hedge.Record(first.ChildId, new ChildOrderReport(0m, 101m, "halted"));
 
         hedge.Children[0].ShouldSatisfyAllConditions(
             order => order.State.ShouldBe(ChildOrderState.Rejected),
             order => order.Rejection.ShouldBe("halted"),
-            order => order.UnitsHeld.ShouldBe(0m));
+            order => (order.UnitsHeld, order.Price).ShouldBe((0m, 0m)));
+        hedge.Shares.ShouldBeEmpty();
         hedge.Route([Kraken, Bybit], Now).ShouldHaveSingleItem().Venue.ShouldBe("Bybit");
     }
 

@@ -18,7 +18,39 @@ public sealed record HedgeRouteOutcome(
     [property: Id(2)] decimal Fees,
     [property: Id(3)] DateTimeOffset ExecutedAt,
     [property: Id(4)] bool IsAwaited,
-    [property: Id(5)] IReadOnlyList<HedgeVenueShare>? Shares = null);
+    [property: Id(5)] IReadOnlyList<HedgeVenueShare>? Shares = null,
+    [property: Id(6)] HedgeRoutingLine? Routing = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.HedgeRoutingLine")]
+public sealed record HedgeRoutingLine(
+    [property: Id(0)] decimal UnitsAsked,
+    [property: Id(1)] HedgeVenueShare? BestVenue,
+    [property: Id(2)] decimal? SavedAgainstBestVenue,
+    [property: Id(3)] IReadOnlyList<HedgeChildOrderLine> Orders);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.HedgeChildOrderLine")]
+public sealed record HedgeChildOrderLine(
+    [property: Id(0)] string Venue,
+    [property: Id(1)] decimal Units,
+    [property: Id(2)] decimal LimitPrice,
+    [property: Id(3)] DateTimeOffset SentAt,
+    [property: Id(4)] string State,
+    [property: Id(5)] decimal Filled,
+    [property: Id(6)] decimal Price,
+    [property: Id(7)] string? Rejection);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.AwaitedHedgeLine")]
+public sealed record AwaitedHedgeLine(
+    [property: Id(0)] Guid HedgeId,
+    [property: Id(1)] string UnderlyingSymbol,
+    [property: Id(2)] string Side,
+    [property: Id(3)] decimal Units);
 
 [Alias("Quoting.IHedgeRouteGrain")]
 public interface IHedgeRouteGrain : IGrainWithGuidKey

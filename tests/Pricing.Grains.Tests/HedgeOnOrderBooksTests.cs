@@ -47,6 +47,7 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
         await Desk.ReleaseExposureAsync([new DeskChainGreeks("SPLITCOIN", DateOnly.MaxValue, hedge.Units * hedge.Price, 0m)]);
 
         hedge.Venue.ShouldBe("Bitstamp + Kraken");
+        (hedge.Routing?.BestVenue, hedge.Routing?.SavedAgainstBestVenue, hedge.Routing?.Orders.Count).ShouldBe((null, null, 2));
         hedge.Price.ShouldBe(decimal.Round(150_050m / 3m, 8));
         hedge.Fees.ShouldBe(200.06m);
         hedge.Shares.ShouldBe([new HedgeVenueShare("Bitstamp", 2m, 50_020m, 100.04m), new HedgeVenueShare("Kraken", 1m, 50_010m, 100.02m)]);
@@ -123,6 +124,7 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
 
         (hedge.Units, hedge.Venue, hedge.Price).ShouldBe((3m, "Bitstamp", 50_020m));
         OrderEntryForTests.SentOn("REFUSECOIN").Select(order => (order.Venue, order.Units)).ShouldBe([("Kraken", 2m), ("Bitstamp", 1m), ("Bitstamp", 2m)]);
+        hedge.Routing!.Orders.Select(order => (order.Venue, order.State, order.Rejection)).ShouldBe([("Kraken", "Rejected", "halted"), ("Bitstamp", "Filled", null), ("Bitstamp", "Filled", null)]);
         status.Exposure!.ShouldContain(new DeskUnderlyingExposure("REFUSECOIN", 150_060m, 0m));
     }
 
@@ -138,6 +140,10 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
         await Desk.ReleaseExposureAsync([new DeskChainGreeks("PARTCOIN", DateOnly.MaxValue, 25_000m, 0m)]);
 
         hedge.Units.ShouldBe(0.5m);
+        var routing = hedge.Routing.ShouldNotBeNull();
+        (routing.UnitsAsked, routing.BestVenue, routing.SavedAgainstBestVenue).ShouldBe((2m, new HedgeVenueShare("Kraken", 2m, 50_000m, 0m), 0m));
+        var sent = OrderEntryForTests.SentOn("PARTCOIN").ShouldHaveSingleItem();
+        routing.Orders.ShouldBe([new HedgeChildOrderLine("Kraken", 2m, 50_000m, sent.SentAt, "PartiallyFilled", 0.5m, 50_000m, null)]);
         status.Exposure!.ShouldContain(new DeskUnderlyingExposure("PARTCOIN", 25_000m, 0m));
     }
 
@@ -157,6 +163,9 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
 
         outcome.ShouldBe(new HedgeOutcome(false, "AwaitingVenue", null));
         (before.Hedges ?? []).ShouldNotContain(line => line.UnderlyingSymbol == "SILENTCOIN");
+        var held = before.AwaitedHedges.ShouldNotBeNull().Single(line => line.UnderlyingSymbol == "SILENTCOIN");
+        (held.Side, held.Units, held.HedgeId).ShouldBe(("Buy", 3m, hedge.HedgeId));
+        (await Desk.DescribeDeskAsync()).AwaitedHedges.ShouldNotBeNull().ShouldNotContain(line => line.UnderlyingSymbol == "SILENTCOIN");
         (hedge.Units, hedge.DecidedBy).ShouldBe((2.5m, "alice"));
         hedge.Shares.ShouldBe([new HedgeVenueShare("Kraken", 1.5m, 50_000m, 0m), new HedgeVenueShare("Bitstamp", 1m, 50_020m, 0m)]);
         OrderEntryForTests.SentOn("SILENTCOIN").Count.ShouldBe(2);
@@ -182,6 +191,7 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
 
         (cancelled.State, cancelled.Filled).ShouldBe(("Cancelled", 0m));
         (done.State, done.Filled).ShouldBe(("Cancelled", sent.Units));
+        done.Slices.ShouldHaveSingleItem().Routing.ShouldNotBeNull().BestVenue.ShouldBe(new HedgeVenueShare("Kraken", sent.Units, 50_000m, 0m));
         OrderEntryForTests.SentOn("LATECOIN").Count.ShouldBe(1);
     }
 }

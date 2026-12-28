@@ -422,18 +422,19 @@ public sealed class QuoteRequestHubTests
         var desk = Substitute.For<IQuoteBlotterGrain>();
         grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
         var executedAt = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
-        var line = new DeskHedgeLine(Guid.Parse("01900000-0000-7000-8000-000000000001"), "BTC", "Sell", 1.5m, 60_000.25m, "Bitstamp + Kraken", executedAt, "alice", 360.5m, [new HedgeVenueShare("Bitstamp", 1m, 60_000m, 240.25m), new HedgeVenueShare("Kraken", 0.5m, 60_000.75m, 120.25m)]);
+        var line = new DeskHedgeLine(Guid.Parse("01900000-0000-7000-8000-000000000001"), "BTC", "Sell", 1.5m, 60_000.25m, "Bitstamp + Kraken", executedAt, "alice", 360.5m, [new HedgeVenueShare("Bitstamp", 1m, 60_000m, 240.25m), new HedgeVenueShare("Kraken", 0.5m, 60_000.75m, 120.25m)], new HedgeRoutingLine(2m, new HedgeVenueShare("Kraken", 2m, 59_990m, 480m), 12.5m, [new HedgeChildOrderLine("Kraken", 1m, 60_000.5m, executedAt, "PartiallyFilled", 0.5m, 60_000.75m, "halted")]));
         desk.HedgeAsync("BTC", "Sell", 1.5m, "alice").Returns(new HedgeOutcome(true, null, line));
-        desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(false, null, null, null, [], 0m, 5_000_000m, 250_000m, null, [line]));
+        desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(false, null, null, null, [], 0m, 5_000_000m, 250_000m, null, [line], AwaitedHedges: [new AwaitedHedgeLine(line.HedgeId, "ETH", "Buy", 4.5m)]));
         var hub = HubSignedInAs("sub-1", "alice");
 
         var outcome = await hub.Hedge("BTC", "Sell", "1.5");
         var status = await hub.DescribeDesk();
 
         HedgeVenueShareMessage[] shares = [new("Bitstamp", "1", "60000", "240.25"), new("Kraken", "0.5", "60000.75", "120.25")];
-        var expected = new DeskHedgeMessage("01900000-0000-7000-8000-000000000001", "BTC", "Sell", "1.5", "60000.25", "Bitstamp + Kraken", executedAt.ToUnixTimeMilliseconds(), "alice", "360.5", shares);
+        var expected = new DeskHedgeMessage("01900000-0000-7000-8000-000000000001", "BTC", "Sell", "1.5", "60000.25", "Bitstamp + Kraken", executedAt.ToUnixTimeMilliseconds(), "alice", "360.5", shares, new HedgeRoutingMessage("2", new HedgeVenueShareMessage("Kraken", "2", "59990", "480"), "12.5", [new HedgeChildOrderMessage("Kraken", "1", "60000.5", executedAt.ToUnixTimeMilliseconds(), "PartiallyFilled", "0.5", "60000.75", "halted")]));
         outcome.ShouldBeEquivalentTo(new HedgeOutcomeMessage(true, null, expected));
         status.Hedges.ShouldHaveSingleItem().ShouldBeEquivalentTo(expected);
+        status.AwaitedHedges.ShouldBe([new AwaitedHedgeMessage("01900000-0000-7000-8000-000000000001", "ETH", "Buy", "4.5")]);
         await Should.ThrowAsync<HubException>(() => hub.Hedge("BTC", "Sell", "a lot"));
     }
 

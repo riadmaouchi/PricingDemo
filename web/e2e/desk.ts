@@ -19,7 +19,8 @@ export async function chooseTheTestExpiry(page: Page): Promise<string> {
   return name;
 }
 
-const amountOf = (displayed: string) => Number(displayed.replace(/[\s\u00a0\u202f]/g, "").replace(",", "."));
+export const amountOf = (displayed: string) =>
+  Number(displayed.replace(/\s/g, "").replace("\u2212", "-").replace(",", "."));
 
 export async function inspectTheStrikeNearestTheSpot(page: Page) {
   const spot = amountOf((await page.getByTestId("spot-price").textContent()) ?? "");

@@ -33,6 +33,18 @@ public static class PricingContractsMapping
             inputs.DiscountFactor,
             inputs.FuturesVenues);
 
+    public static OptionRoutingReading ToReading(this OptionRouting routing) =>
+        new(ToReading(routing.Route), routing.BestSingleVenue is { } best ? ToReading(best) : null, routing.SavedInDollars);
+
+    private static OptionRouteReading ToReading(OptionRoute route) =>
+        new(
+            route.Quantity,
+            route.QuantityWithoutVenue,
+            route.AveragePrice,
+            route.FeesInDollars,
+            route.CostInDollars,
+            [.. route.Shares.Select(share => new OptionRouteShareReading(share.Venue, share.Quantity, share.Price, share.FeesInDollars, [.. share.PremiumCurrencies]))]);
+
     public static ChainOpportunitiesReading ToReading(this ChainOpportunities opportunities) =>
         new(
             [

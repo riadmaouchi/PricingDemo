@@ -155,6 +155,9 @@ public sealed class OptionChainGrain(
     public Task<ChainOpportunitiesReading> DescribeOpportunitiesAsync(double edgeThresholdInTicks) =>
         Task.FromResult((pricingSheet?.OpportunitiesAt(timeProvider.GetUtcNow(), edgeThresholdInTicks, OptionMarketVenues.Names) ?? ChainOpportunities.None).ToReading());
 
+    public Task<OptionRoutingReading?> DescribeRouteAsync(Guid optionId, bool isToBuy, decimal quantity) =>
+        Task.FromResult(pricingSheet?.RouteAt(timeProvider.GetUtcNow(), optionId, isToBuy, quantity)?.ToReading());
+
     public Task<IReadOnlyList<ShiftedTheoreticalValue>> ValueWithVolatilityShiftAsync(IReadOnlyList<Guid> optionIds, double shiftInVolatilityPoints)
     {
         IReadOnlyList<ShiftedTheoreticalValue> values =

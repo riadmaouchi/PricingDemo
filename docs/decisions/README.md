@@ -93,4 +93,5 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0088](0088-a-hedge-is-routed-over-six-venues-tether-in-dollars.md) | A hedge is routed over six venues, tether counted in dollars | Accepted |
 | [0089](0089-a-hedge-follows-the-order-it-sends-to-each-venue.md) | A hedge follows the order it sends to each venue | Accepted |
 | [0090](0090-a-resting-hedge-is-split-over-the-venues.md) | A resting hedge is split over the venues and pays maker fees | Accepted |
+| [0091](0091-an-option-is-routed-over-the-venues-that-list-it.md) | An option is routed over the venues that list it | Accepted |
 | [0092](0092-the-desk-sees-what-the-router-did.md) | The desk sees what the router did | Accepted |

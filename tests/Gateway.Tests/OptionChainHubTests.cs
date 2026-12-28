@@ -97,6 +97,26 @@ public sealed class OptionChainHubTests
     }
 
     [Fact]
+    public async Task A_trader_reads_how_a_quantity_of_an_option_would_be_split_over_its_venues()
+    {
+        var (optionId, expiry) = (Guid.NewGuid(), new DateOnly(2026, 12, 25));
+        var route = new OptionRouteReading(1.5m, 0.5m, 1_004, 27, 1_533, [new OptionRouteShareReading("okx", 1.5m, 1_004, 27, ["BTC"])]);
+        venues.DescribeOptionRouteAsync("BTC", expiry, optionId, true, 2m).Returns(new OptionRoutingReading(route, route with { Quantity = 2m, QuantityWithoutVenue = 0m, AveragePrice = null, Shares = [] }, 12.5));
+        var hub = CockpitHub(SignedInWith(DeskRoles.Trader));
+
+        var routing = (await hub.DescribeOptionRoute("BTC", "2026-12-25", optionId.ToString(), true, "2")).ShouldNotBeNull();
+
+        (routing.Route.Quantity, routing.Route.QuantityWithoutVenue, routing.Route.AveragePrice, routing.Route.FeesInDollars, routing.SavedInDollars).ShouldBe(("1.5", "0.5", 1_004, 27, 12.5));
+        var share = routing.Route.Shares.ShouldHaveSingleItem();
+        (share.Venue, share.Quantity, share.Price, share.FeesInDollars, share.PremiumCurrencies.Single()).ShouldBe(("okx", "1.5", 1_004, 27, "BTC"));
+        routing.BestSingleVenue.ShouldNotBeNull().Quantity.ShouldBe("2");
+        (await hub.DescribeOptionRoute("BTC", "2026-12-25", Guid.NewGuid().ToString(), true, "2")).ShouldBeNull();
+        await Should.ThrowAsync<HubException>(() => hub.DescribeOptionRoute("BTC", "2026-12-25", "an option", true, "2"));
+        await Should.ThrowAsync<HubException>(() => hub.DescribeOptionRoute("BTC", "2026-12-25", optionId.ToString(), true, "0"));
+        await Should.ThrowAsync<HubException>(() => hub.DescribeOptionRoute("BTC", "2026-12-25", optionId.ToString(), true, "many"));
+    }
+
+    [Fact]
     public async Task The_cockpit_reads_the_pegs_of_the_stablecoins()
     {
         venues.DescribeStablecoinPegsAsync().Returns(

@@ -43,7 +43,8 @@ public sealed class LedgerControlTests(TokenLedgerApiFactory factory) : IClassFi
         (await TwoPeople.AskToIssueAsync(first, issuance, "client-1", 60m)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         (await AccountAsync(first, "client-1")).Balance.ShouldBe(0m);
-        (await RequestsAsync(first)).ShouldBe([new RequestRead(issuance, "client-1", 60m, TestAccessTokens.Subject, YouMayApprove: false)]);
+        (await RequestsAsync(first)).Select(request => (request.MovementId, request.Account, request.Amount, request.RequestedBy, request.YouMayApprove))
+            .ShouldBe([(issuance, "client-1", 60m, TestAccessTokens.Subject, false)]);
         (await RequestsAsync(factory.SecondPerson())).ShouldHaveSingleItem().YouMayApprove.ShouldBeTrue();
         await ShouldBeRefusedAsync(await TwoPeople.AskToIssueAsync(factory.SecondPerson(), issuance, "client-1", 61m), "MovementIdAlreadyUsed");
 
@@ -53,7 +54,7 @@ public sealed class LedgerControlTests(TokenLedgerApiFactory factory) : IClassFi
         (await AccountAsync(first, "client-1")).Balance.ShouldBe(60m);
         (await RequestsAsync(first)).ShouldBeEmpty();
         var movements = await first.GetFromJsonAsync<MovementRead[]>("/v1/accounts/client-1/movements", TestContext.Current.CancellationToken);
-        movements![0].ShouldBe(new MovementRead("Issuance", TestAccessTokens.Subject, TestAccessTokens.SecondPerson));
+        (movements![0].Kind, movements[0].RequestedBy, movements[0].ApprovedBy).ShouldBe(("Issuance", TestAccessTokens.Subject, TestAccessTokens.SecondPerson));
         (await DecisionsAsync()).Select(decision => (decision.Kind, decision.DecidedBy)).ShouldBe(
             [("TokenIssuanceRequested", TestAccessTokens.Subject), ("TokenIssuanceApproved", TestAccessTokens.SecondPerson)]);
     }
@@ -83,7 +84,8 @@ public sealed class LedgerControlTests(TokenLedgerApiFactory factory) : IClassFi
 
         (await DecideAsync(first, "account-freezes", "client-1", "suspicious orders")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        (await AccountAsync(first, "client-1")).Freeze.ShouldBe(new FreezeRead("client-1", "suspicious orders", TestAccessTokens.Subject, YouMayLift: false));
+        var freeze = (await AccountAsync(first, "client-1")).Freeze.ShouldNotBeNull();
+        (freeze.AccountId, freeze.Reason, freeze.FrozenBy, freeze.YouMayLift).ShouldBe(("client-1", "suspicious orders", TestAccessTokens.Subject, false));
         (await AccountAsync(factory.SecondPerson(), "client-1")).Freeze!.YouMayLift.ShouldBeTrue();
         await ShouldBeRefusedAsync(await TransferAsync(first, "client-1", "desk"), "AccountFrozen");
         await ShouldBeRefusedAsync(await TransferAsync(first, "desk", "client-1"), "AccountFrozen");

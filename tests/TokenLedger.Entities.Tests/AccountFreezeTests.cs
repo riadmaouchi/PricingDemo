@@ -41,7 +41,7 @@ public sealed class AccountFreezeTests
     [Fact]
     public void Tokens_do_not_enter_a_frozen_account_either()
     {
-        var page = new LedgerPage([new TokenAccount("client", 60m), new TokenAccount("desk", freeze: Freeze)], new TokenReserve(60m, 60m), null, null);
+        var page = new LedgerPage([new TokenAccount("client", 60m), new TokenAccount("desk", freeze: Freeze)], new TokenReserve(60m, 60m));
 
         page.RefusalOf(MovementOf(MovementKind.Transfer)).ShouldBe(MovementRefusal.AccountFrozen);
     }

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Pricing.Contracts;
 using PricingParameters.Contracts.Grpc;
 using Quoting.Adapters;
+using Quoting.Adapters.OrderBooks;
 using Quoting.Contracts;
 using Quoting.UseCases;
 
@@ -26,7 +27,13 @@ public static class QuotingGrainsServiceCollectionExtensions
         services.TryAddSingleton<IContractMultipliers, ListedProductContractMultipliers>();
         services.AddMetrics();
         services.TryAddSingleton<QuotingMetrics>();
-        services.TryAddSingleton<IHedgeVenue>(provider => new SimulatedHedgeVenue(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredKeyedService<TimeProvider>(MarketClock.Key)));
+        services.AddOptions<HedgeOrderBooksOptions>()
+            .Bind(configuration.GetSection(HedgeOrderBooksOptions.ConfigurationSectionName))
+            .Validate(books => books.AreTakerFeesValid, "A taker fee names a venue whose order book is read and is a share of the amount traded, from 0 to less than 0.1.")
+            .Validate(books => books.ReadTimeout > TimeSpan.Zero, "The order books are read within a positive timeout.");
+        services.AddHttpClient(PublicVenueOrderBooks.HttpClientName);
+        services.TryAddSingleton<IVenueOrderBooks, PublicVenueOrderBooks>();
+        services.TryAddSingleton<IHedgeVenue>(provider => new SimulatedHedgeVenue(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredKeyedService<TimeProvider>(MarketClock.Key), provider.GetRequiredService<IVenueOrderBooks>()));
         services.TryAddSingleton(provider => new RecordedMarketBenchmarks(
             provider.GetService<MarketHistoryService.MarketHistoryServiceClient>(),
             provider.GetRequiredService<ILogger<RecordedMarketBenchmarks>>()));

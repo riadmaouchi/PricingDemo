@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
+import { feesInBasisPointsOf } from "./executionFees";
 import {
   allowsHedgeOrder,
   filledShareOf,
@@ -31,6 +32,7 @@ function HedgeOrderLine({
   const units = (amount: string) => formatters.greek.format(Number(amount));
   const filled = t("hedgeOrders.filled", { filled: units(order.Filled), units: units(order.Units) });
   const slippage = slippageInBasisPointsOf(order);
+  const fees = feesInBasisPointsOf(Number(order.Fees), Number(order.Filled), Number(order.AveragePrice));
   return (
     <li className="hedge-order" data-state={order.State} data-order-id={order.OrderId}>
       <span className="hedge-order-terms">
@@ -56,6 +58,14 @@ function HedgeOrderLine({
       {slippage === null ? null : (
         <span className="hedge-order-slippage" data-costly={slippage > 0}>
           {t("hedgeOrders.slippage", { basisPoints: formatters.greek.format(slippage) })}
+        </span>
+      )}
+      {fees === null || fees === 0 ? null : (
+        <span className="hedge-order-value">
+          {t("hedgeOrders.fees", {
+            fees: formatters.price.format(Number(order.Fees)),
+            basisPoints: formatters.greek.format(fees),
+          })}
         </span>
       )}
       <span className="hedge-order-state">{t(`hedgeOrders.state.${order.State}`, { defaultValue: order.State })}</span>

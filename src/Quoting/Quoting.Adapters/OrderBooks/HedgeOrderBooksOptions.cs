@@ -1,0 +1,20 @@
+namespace Quoting.Adapters.OrderBooks;
+
+public sealed class HedgeOrderBooksOptions
+{
+    public const string ConfigurationSectionName = "Quoting:HedgeOrderBooks";
+
+    public bool Enabled { get; set; }
+
+    public TimeSpan ReadTimeout { get; set; } = TimeSpan.FromSeconds(2);
+
+    public Dictionary<string, decimal> TakerFees { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [PublicOrderBook.Kraken.Venue] = 0.008m,
+        [PublicOrderBook.Coinbase.Venue] = 0.006m,
+        [PublicOrderBook.Bitstamp.Venue] = 0.004m,
+    };
+
+    public bool AreTakerFeesValid =>
+        TakerFees.All(fee => fee.Value is >= 0m and < 0.1m && PublicOrderBook.All.Any(book => string.Equals(book.Venue, fee.Key, StringComparison.OrdinalIgnoreCase)));
+}

@@ -68,6 +68,19 @@ describe("HedgeOrders", () => {
     expect(done).toHaveTextContent(i18next.t("hedgeOrders.state.Done"));
   });
 
+  it("tells the fees an order paid, in dollars and basis points, and none while it paid nothing", async () => {
+    renderOrders([
+      hedgeOrderOf({ OrderId: "charged", Filled: "2", AveragePrice: "50000", Fees: "400" }),
+      hedgeOrderOf({ OrderId: "free", Filled: "2", AveragePrice: "50000" }),
+      hedgeOrderOf({ OrderId: "unfilled", Filled: "0", AveragePrice: null }),
+    ]);
+
+    const list = await screen.findByRole("list", { name: i18next.t("hedgeOrders.title") });
+    expect(orderLine(list, "charged")).toHaveTextContent(/frais 400,00 \$ \(40(,0+)? pb\)/);
+    expect(orderLine(list, "free")).not.toHaveTextContent("frais");
+    expect(orderLine(list, "unfilled")).not.toHaveTextContent("frais");
+  });
+
   it("tells the trader that a VWAP order found no volume profile and works in equal parts", async () => {
     renderOrders([
       hedgeOrderOf({ OrderId: "even", Strategy: "Vwap" }),

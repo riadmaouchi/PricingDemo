@@ -2,7 +2,15 @@ namespace Quoting.Entities;
 
 public readonly record struct BookLevel(decimal Price, decimal Units);
 
-public sealed record VenueOrderBook(string Venue, decimal TakerFee, IReadOnlyList<BookLevel> Bids, IReadOnlyList<BookLevel> Asks);
+public sealed record VenueOrderBook(string Venue, decimal TakerFee, IReadOnlyList<BookLevel> Bids, IReadOnlyList<BookLevel> Asks)
+{
+    public const decimal MaximumGapToTheSpot = 0.02m;
+
+    public bool IsNear(decimal spotPrice) =>
+        Bids.Count > 0 && Asks.Count > 0
+        && Math.Abs(Bids.Max(level => level.Price) - spotPrice) <= spotPrice * MaximumGapToTheSpot
+        && Math.Abs(Asks.Min(level => level.Price) - spotPrice) <= spotPrice * MaximumGapToTheSpot;
+}
 
 public sealed record VenueShare(string Venue, decimal Units, decimal Price, decimal Fees);
 
@@ -17,11 +25,11 @@ public sealed record HedgeRoute(HedgeSide Side, IReadOnlyList<VenueShare> Shares
     public decimal CostAgainst(decimal referencePrice) =>
         Fees + Shares.Sum(share => share.Units * (Side == HedgeSide.Buy ? share.Price - referencePrice : referencePrice - share.Price));
 
-    public static HedgeRoute CheapestFor(HedgeSide side, decimal units, IEnumerable<VenueOrderBook> books)
+    public static HedgeRoute CheapestFor(HedgeSide side, decimal units, IEnumerable<VenueOrderBook> books, decimal? limitPrice = null)
     {
         var levels = books
             .SelectMany(book => (side == HedgeSide.Buy ? book.Asks : book.Bids)
-                .Where(level => level is { Price: > 0m, Units: > 0m })
+                .Where(level => level is { Price: > 0m, Units: > 0m } && IsWithin(limitPrice, side, level.Price))
                 .Select(level => (book.Venue, book.TakerFee, Level: level, PriceWithFee: level.Price * (side == HedgeSide.Buy ? 1m + book.TakerFee : 1m - book.TakerFee))));
         var cheapestFirst = side == HedgeSide.Buy
             ? levels.OrderBy(entry => entry.PriceWithFee)
@@ -42,6 +50,9 @@ public sealed record HedgeRoute(HedgeSide Side, IReadOnlyList<VenueShare> Shares
 
         return new HedgeRoute(side, [.. taken.GroupBy(fill => (fill.Venue, fill.TakerFee)).Select(ShareOf)], left);
     }
+
+    private static bool IsWithin(decimal? limitPrice, HedgeSide side, decimal price) =>
+        limitPrice is not { } limit || (side == HedgeSide.Buy ? price <= limit : price >= limit);
 
     private static VenueShare ShareOf(IGrouping<(string Venue, decimal TakerFee), (string Venue, decimal TakerFee, decimal Price, decimal Units)> fills)
     {

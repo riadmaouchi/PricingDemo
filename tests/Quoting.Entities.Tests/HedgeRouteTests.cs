@@ -30,6 +30,40 @@ public sealed class HedgeRouteTests
     }
 
     [Fact]
+    public void No_level_beyond_the_limit_is_taken_and_one_at_the_limit_is()
+    {
+        HedgeRoute.CheapestFor(HedgeSide.Buy, 4m, [Kraken, Deribit], 101m).ShouldSatisfyAllConditions(
+            route => route.Shares.ShouldBe([new VenueShare("kraken", 2m, 101m, 0.202m)]),
+            route => route.UnitsWithoutDepth.ShouldBe(2m));
+        HedgeRoute.CheapestFor(HedgeSide.Sell, 4m, [Kraken, Deribit], 99m).ShouldSatisfyAllConditions(
+            route => route.Shares.ShouldBe([new VenueShare("kraken", 2m, 99m, 0.198m)]),
+            route => route.UnitsWithoutDepth.ShouldBe(2m));
+    }
+
+    [Theory]
+    [InlineData(100, true)]
+    [InlineData(97.05, false)]
+    [InlineData(103.5, false)]
+    public void A_book_counts_only_when_both_its_sides_are_near_the_spot(double spot, bool isNear) =>
+        new VenueOrderBook("kraken", 0m, [new(98m, 1m), new(99m, 1m)], [new(102m, 1m), new(101m, 1m)]).IsNear((decimal)spot).ShouldBe(isNear);
+
+    [Fact]
+    public void A_deep_book_is_near_by_its_best_prices_whatever_its_furthest_levels() =>
+        new VenueOrderBook("kraken", 0m, [new(50m, 1m), new(99.5m, 1m)], [new(100.5m, 1m), new(200m, 1m)]).IsNear(100m).ShouldBeTrue();
+
+    [Fact]
+    public void A_book_exactly_two_percent_away_is_near_and_a_one_sided_book_never_is()
+    {
+        BookLevel[] atTheSpot = [new(100m, 1m)];
+
+        new VenueOrderBook("kraken", 0m, [new(98m, 1m)], [new(102m, 1m)]).IsNear(100m).ShouldBeTrue();
+        new VenueOrderBook("kraken", 0m, [new(97.99m, 1m)], atTheSpot).IsNear(100m).ShouldBeFalse();
+        new VenueOrderBook("kraken", 0m, atTheSpot, [new(102.01m, 1m)]).IsNear(100m).ShouldBeFalse();
+        new VenueOrderBook("kraken", 0m, [], atTheSpot).IsNear(100m).ShouldBeFalse();
+        new VenueOrderBook("kraken", 0m, atTheSpot, []).IsNear(100m).ShouldBeFalse();
+    }
+
+    [Fact]
     public void What_no_book_can_fill_is_told()
     {
         HedgeRoute.CheapestFor(HedgeSide.Buy, 30m, [Kraken, Deribit]).UnitsWithoutDepth.ShouldBe(7m);

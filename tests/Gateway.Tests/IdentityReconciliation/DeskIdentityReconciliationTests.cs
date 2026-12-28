@@ -61,7 +61,7 @@ public sealed class DeskIdentityReconciliationTests : IDisposable
         GatewayAuthenticationOptions.DefaultScopes.Except(["openid", "profile", "pricing-parameters.write", "instruments.write", "instruments.import"])
             .ShouldBeSubsetOf(knownToTheRealm);
         keycloak.ScopesOfClients[$"pricing-gateway {Optional}"].ShouldBe(
-            ["backtests.run", "instruments.read", "market-history.read", "market-news.read", "positions.read", "pricing-parameters.read", "request-history.read", "request-history.read-own", "trader-agent.ask"]);
+            ["backtests.run", "instruments.read", "market-history.read", "market-news.read", "positions.read", "pricing-parameters.read", "request-history.read", "request-history.read-own", "token-ledger.move", "token-ledger.read", "trader-agent.ask"]);
         keycloak.ScopesOfClients[$"pricing-engine {Optional}"].ShouldBe(["market-history.read", "market-news.read"]);
         var positions = keycloak.Entry("client-scopes", "name", "positions.read").ShouldNotBeNull();
         positions["attributes"]!.ToJsonString().ShouldBe("""{"include.in.token.scope":"true","display.on.consent.screen":"false"}""");

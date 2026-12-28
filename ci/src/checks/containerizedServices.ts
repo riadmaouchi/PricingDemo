@@ -8,6 +8,7 @@ export const containerizedServices = [
   { project: "src/Pricing/Pricing.Silo", image: "pricing-silo" },
   { project: "src/TraderAgent/TraderAgent.Api", image: "trader-agent-api" },
   { project: "src/MarketNews/MarketNews.Api", image: "market-news-api" },
+  { project: "src/TokenLedger/TokenLedger.Api", image: "token-ledger-api" },
   { project: "src/Quoting/Quoting.Backtester", image: "quoting-backtester" },
   { project: "src/Gateway/Gateway", image: "gateway" },
 ];

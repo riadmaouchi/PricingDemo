@@ -204,6 +204,10 @@ spec:
             - name: services__market-news-api__http__0
               value: {{ printf "http://%s:%v" $.Values.services.marketNewsApi.name $.Values.services.marketNewsApi.httpPort | quote }}
             {{- end }}
+            {{- if include "pricing-platform.serviceEnabled" $.Values.services.tokenLedgerApi }}
+            - name: services__token-ledger-api__http__0
+              value: {{ printf "http://%s:%v" $.Values.services.tokenLedgerApi.name $.Values.services.tokenLedgerApi.httpPort | quote }}
+            {{- end }}
             {{- if include "pricing-platform.backtesterRuns" $ }}
             - name: services__quoting-backtester__http__0
               value: {{ printf "http://%s:%v" $.Values.services.quotingBacktester.name $.Values.services.quotingBacktester.httpPort | quote }}

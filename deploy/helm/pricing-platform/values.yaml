@@ -191,7 +191,7 @@ postgres:
     host: ""
     administrator: platform_owner
     administratorSecret: ""
-    databases: [instruments, market-news, positions, pricing-parameters, request-history]
+    databases: [instruments, market-news, positions, pricing-parameters, request-history, token-ledger]
     clientImage: postgres:18-alpine
     resources:
       requests: { cpu: 50m, memory: 64Mi }
@@ -232,6 +232,8 @@ postgres:
   requestHistoryMigrationSecretName: ""
   marketNewsConnectionSecretName: ""
   marketNewsMigrationSecretName: ""
+  tokenLedgerConnectionSecretName: ""
+  tokenLedgerMigrationSecretName: ""
   marketHistoryConnectionSecretName: ""
   marketHistoryMigrationSecretName: ""
   marketHistory:
@@ -502,6 +504,22 @@ services:
     migrationDatabaseSecret: marketNewsMigrationSecretName
     connectionName: market-news-db
     database: market-news
+    resources:
+      requests: { cpu: 50m, memory: 192Mi }
+      limits: { memory: 384Mi }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 4, cpuUtilization: 70 }
+  tokenLedgerApi:
+    enabled: true
+    name: token-ledger-api
+    repository: token-ledger-api
+    withoutMessaging: true
+    replicas: 2
+    httpPort: 8080
+    migrateDatabase: true
+    databaseSecret: tokenLedgerConnectionSecretName
+    migrationDatabaseSecret: tokenLedgerMigrationSecretName
+    connectionName: token-ledger-db
+    database: token-ledger
     resources:
       requests: { cpu: 50m, memory: 192Mi }
       limits: { memory: 384Mi }

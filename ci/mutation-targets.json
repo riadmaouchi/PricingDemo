@@ -77,6 +77,14 @@
     "project": "MarketNews.UseCases.csproj"
   },
   {
+    "testProject": "tests/TokenLedger.Entities.Tests",
+    "project": "TokenLedger.Entities.csproj"
+  },
+  {
+    "testProject": "tests/TokenLedger.UseCases.Tests",
+    "project": "TokenLedger.UseCases.csproj"
+  },
+  {
     "testProject": "tests/TraderAgent.UseCases.Tests",
     "project": "TraderAgent.Entities.csproj"
   },

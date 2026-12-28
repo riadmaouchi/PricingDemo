@@ -38,6 +38,7 @@ postgresql:
     - positions
     - pricing_parameters
     - request_history
+    - token_ledger
 
 managedRedis:
   sku: Balanced_B1

@@ -110,7 +110,7 @@ The value reaches every service through the AppHost; application code never chan
 
 `mise run dev:assistant` (`--TraderAgent:SimulatesTheModel=true`) offers the desk assistant over a simulated model, on the live market: open the panel "Assistant" beside the chain and name a tool with its arguments, for example `describe_spot {"underlyingSymbol":"BTC"}`; any other question lists the tools. The desk is really read and an approved action really runs. No key and no billed call. Its end-to-end scenarios run there with `SIMULATED_ASSISTANT=1 mise run desk:e2e`; without that variable they are skipped outside CI, since a real model would be billed.
 
-On the workstation cluster, `testingTools.enabled: true` in the values of the environment deploys one read-only pgweb per database (`pgweb-instruments`, `pgweb-pricing-parameters`, `pgweb-positions`, `pgweb-request-history`, `pgweb-market-news`), connected with the owner secret of its CloudNativePG cluster and admitted by the network policy of that database only; open one with `kubectl -n pricing port-forward svc/pgweb-positions 8081` and `http://localhost:8081`. The same switch deploys RedisInsight with both Valkeys already declared (`orleans-membership`, `desk-state`; `kubectl -n pricing port-forward svc/redisinsight 5540`) and, when the platform runs Redpanda, Redpanda Console on the broker (`svc/redpanda-console 8080`); each is admitted by the network policy of its store only. NATS keeps `nats-box` (`nats.natsBox.enabled`), since every NATS client needs its own user. Off by default, never in staging nor production.
+On the workstation cluster, `testingTools.enabled: true` in the values of the environment deploys one read-only pgweb per database (`pgweb-instruments`, `pgweb-pricing-parameters`, `pgweb-positions`, `pgweb-request-history`, `pgweb-market-news`, `pgweb-token-ledger`), connected with the owner secret of its CloudNativePG cluster and admitted by the network policy of that database only; open one with `kubectl -n pricing port-forward svc/pgweb-positions 8081` and `http://localhost:8081`. The same switch deploys RedisInsight with both Valkeys already declared (`orleans-membership`, `desk-state`; `kubectl -n pricing port-forward svc/redisinsight 5540`) and, when the platform runs Redpanda, Redpanda Console on the broker (`svc/redpanda-console 8080`); each is admitted by the network policy of its store only. NATS keeps `nats-box` (`nats.natsBox.enabled`), since every NATS client needs its own user. Off by default, never in staging nor production.
 
 The local desk is served over HTTPS with the Aspire development certificate: Safari refuses `Secure` and `__Host-` cookies on `http://localhost`.
 
@@ -317,9 +317,11 @@ The gateway serves a read-only MCP endpoint at `https://pricing.localtest.me:844
 | `GET` | `/v1/requests` | `request-history.read` |
 | gRPC | `pricing.request_history.v1.RequestHistoryService/StreamSettledRequests` (the settled requests of one underlying over at most 31 days) | `request-history.read` |
 | `GET` | `/v1/economic-events`, `/v1/venue-announcements` | `market-news.read` |
+| `GET` | `/v1/accounts/{accountId}`, `/v1/accounts/{accountId}/movements`, `/v1/reserve` | `token-ledger.read` |
+| `PUT` | `/v1/deposits/{movementId}`, `/v1/issuances/{movementId}`, `/v1/transfers/{movementId}`, `/v1/redemptions/{movementId}` | `token-ledger.move` |
 | `GET` | `/v1/requests/mine` (a client's own requests, without the desk's decisions) | `request-history.read-own` |
 
-Through the gateway they are reached under `/api/instruments/…`, `/api/pricing-parameters/…`, `/api/positions/…`, `/api/request-history/…` and `/api/market-news/…` with the session cookie and the `X-CSRF: 1` header; every route that changes something, and positions, request history and market news, require the `trader` desk role, except `/api/request-history/mine`, which a `client` reads.
+Through the gateway they are reached under `/api/instruments/…`, `/api/pricing-parameters/…`, `/api/positions/…`, `/api/request-history/…`, `/api/market-news/…` and `/api/token-ledger/…` with the session cookie and the `X-CSRF: 1` header; every route that changes something, and positions, request history, market news and the token ledger, require the `trader` desk role, except `/api/request-history/mine`, which a `client` reads.
 
 ### Hubs
 

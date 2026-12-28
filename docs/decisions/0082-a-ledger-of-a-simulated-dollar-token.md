@@ -18,4 +18,4 @@
 - Every movement that changes the reserve waits for the one before it. Transfers do not take the reserve, so they only wait for their own accounts.
 - The audit reads every movement at each issuance. It is measured before the ledger grows large; a daily closing would then shorten it.
 - A deposit is declared by whoever has the right to move tokens. No bank account confirms it.
-- The service is not deployed yet: its rights, its database on each environment and its access from the cockpit come with the next change. Block lists, frozen accounts and the approval of an issuance by two persons are step 12.6.
+- Only traders reach the service, through the gateway of the cockpit; the client site has neither its scopes nor a network path to it. Block lists, frozen accounts and the approval of an issuance by two persons are step 12.6.

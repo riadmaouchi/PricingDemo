@@ -78,7 +78,7 @@ export async function coveredTestProjects(pipeline: Pipeline): Promise<string[]>
 
 export function migrationsMatchTheModel(pipeline: Pipeline, compiled?: Container): Promise<string> {
   let workspace = compiled ?? compiledWorkspace(pipeline);
-  for (const adapters of ["src/Instruments/Instruments.Adapters", "src/PricingParameters/PricingParameters.Adapters", "src/Positions/Positions.Adapters", "src/RequestHistory/RequestHistory.Adapters", "src/MarketNews/MarketNews.Adapters"]) {
+  for (const adapters of ["src/Instruments/Instruments.Adapters", "src/PricingParameters/PricingParameters.Adapters", "src/Positions/Positions.Adapters", "src/RequestHistory/RequestHistory.Adapters", "src/MarketNews/MarketNews.Adapters", "src/TokenLedger/TokenLedger.Adapters"]) {
     workspace = workspace.withExec(["dotnet", "ef", "migrations", "has-pending-model-changes", "--project", adapters, "--startup-project", adapters, "--configuration", "Release", "--no-build"]);
   }
   return workspace.stdout();

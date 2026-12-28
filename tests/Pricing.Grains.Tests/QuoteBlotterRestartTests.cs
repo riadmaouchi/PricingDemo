@@ -66,6 +66,11 @@ public sealed class QuoteBlotterRestartTests(PricingClusterFixture fixture)
         var lifted = resumed.LiftedHalts.ShouldNotBeNull()[0];
         (lifted.HaltedBy, lifted.Reason, lifted.LiftedBy).ShouldBe(("alice", "venue outage", "bob"));
         lifted.LiftedAt.ShouldBeGreaterThan(lifted.HaltedAt);
+
+        await desk.HaltQuotingAsync("second outage", "carol");
+        await desk.ResumeQuotingAsync("dave");
+        (await desk.DescribeDeskAsync()).LiftedHalts.ShouldNotBeNull().Take(2).Select(halt => (halt.HaltedBy, halt.Reason, halt.LiftedBy))
+            .ShouldBe([("carol", "second outage", "dave"), ("alice", "venue outage", "bob")]);
     }
 
     [Fact]

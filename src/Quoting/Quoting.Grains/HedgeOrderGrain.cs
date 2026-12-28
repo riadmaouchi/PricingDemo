@@ -54,6 +54,9 @@ public sealed class HedgeOrderRecord
 
     [Id(12)]
     public List<decimal>? VolumeWeights { get; set; }
+
+    [Id(13)]
+    public List<HedgeVenueShare>? PendingShares { get; set; }
 }
 
 public sealed partial class HedgeOrderGrain(
@@ -217,7 +220,7 @@ public sealed partial class HedgeOrderGrain(
 
         if (order is { State: HedgeOrderState.Working, Schedule.Strategy: SlicingStrategy.Resting })
         {
-            (units, countedUpTo) = await RestingFillAsync(terms, order, now);
+            (units, countedUpTo) = await RestAsync(terms, order, now);
         }
 
         if (units <= 0m)
@@ -238,7 +241,7 @@ public sealed partial class HedgeOrderGrain(
     {
         var desk = GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
         var outcome = order is { Schedule: { Strategy: SlicingStrategy.Resting, LimitPrice: { } limit } }
-            ? await desk.BookRestingFillAsync(sliceId, terms.UnderlyingSymbol, terms.Side, units, limit, terms.DecidedBy)
+            ? await desk.BookRestingFillAsync(sliceId, terms.UnderlyingSymbol, terms.Side, units, limit, terms.DecidedBy, record.State.PendingShares)
             : await desk.HedgeSliceAsync(sliceId, terms.UnderlyingSymbol, terms.Side, units, terms.DecidedBy, terms.LimitPrice);
         if (outcome.Refusal == nameof(HedgeRefusal.AwaitingVenue))
         {
@@ -249,6 +252,7 @@ public sealed partial class HedgeOrderGrain(
         {
             record.State.PendingSliceId = null;
             record.State.PendingSliceUnits = 0m;
+            record.State.PendingShares = null;
             record.State.VolumeCountedUpTo = volumeCountedBefore;
             await PersistAsync();
             if (!HasWorkLeft)
@@ -263,6 +267,7 @@ public sealed partial class HedgeOrderGrain(
         record.State.Slices.Add(fill);
         record.State.PendingSliceId = null;
         record.State.PendingSliceUnits = 0m;
+        record.State.PendingShares = null;
         await PersistAsync();
         if (order.IsOver)
         {
@@ -270,7 +275,7 @@ public sealed partial class HedgeOrderGrain(
         }
     }
 
-    private async Task<(decimal Units, DateTimeOffset? CountedUpTo)> RestingFillAsync(HedgeOrderTerms terms, HedgeOrder resting, DateTimeOffset now)
+    private async Task<(decimal Units, DateTimeOffset? CountedUpTo)> RestAsync(HedgeOrderTerms terms, HedgeOrder resting, DateTimeOffset now)
     {
         var from = record.State.VolumeCountedUpTo ?? terms.StartsAt;
         var settled = now - TradedVolumeSettling;
@@ -281,10 +286,11 @@ public sealed partial class HedgeOrderGrain(
         }
 
         var slice = RestingSlice.Restored(resting.Schedule.Side, resting.Schedule.Units, limit, resting.Schedule.ShownSize, resting.Filled, record.State.ShownSize);
-        var units = await hedgeVenue.FillRestingAsync(terms.UnderlyingSymbol, slice, from, before);
-        record.State.ShownSize = slice.Shown;
+        var fills = await hedgeVenue.FillRestingAsync(terms.UnderlyingSymbol, slice, from, before);
+        record.State.ShownSize = fills.Shown;
+        record.State.PendingShares = [.. fills.Shares.Select(QuoteStreamMapping.ToLine)];
         record.State.VolumeCountedUpTo = before;
-        return (units, before);
+        return (fills.Units, before);
     }
 
     private async Task<bool> IsVolumeTradedAsync(SlicingSchedule schedule, string underlyingSymbol, DateTimeOffset now) =>

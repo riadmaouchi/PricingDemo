@@ -33,6 +33,8 @@ public static class OutboxModelBuilderExtensions
                         headers => new Dictionary<string, string>(headers)));
             entity.Property(message => message.OccurredAt).HasColumnName("occurred_at");
             entity.Property(message => message.DispatchedAt).HasColumnName("dispatched_at");
+            entity.Property(message => message.FailedAttempts).HasColumnName("failed_attempts").HasDefaultValue(0);
+            entity.Property(message => message.NextAttemptAt).HasColumnName("next_attempt_at");
             entity.HasIndex(message => message.OccurredAt).HasFilter("dispatched_at IS NULL");
         });
         return modelBuilder;

@@ -21,6 +21,8 @@ const desk: DeskQuotingMessage = {
   MaximumStressLoss: "1000000",
   LargestExpiryVega: { UnderlyingSymbol: "ETH", ExpiryDate: "2027-01-29", VegaPerVolatilityPoint: "15000" },
   MaximumNetVegaPerExpiry: "150000",
+  LargestNearExpiryLoss: null,
+  NearExpiryLossToWarnAt: "100000",
 };
 
 const profit = {

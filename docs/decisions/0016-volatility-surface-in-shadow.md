@@ -19,3 +19,17 @@ The quotes themselves hold no executable calendar arbitrage (a longer expiry off
 - SSVI, the guaranteed constrained SVI and the lognormal mixture are dropped.
 
 **Consequences.** Valuation is unchanged. A model to replace the smiles would have to fit within the bid-ask and keep zero arbitrage; the quotes show such a surface exists, which a calibration under explicit constraints (sequential quadratic programming on the spread) could reach. A smile that crosses its neighbour is reported, not corrected.
+
+**Measured again on 28 December 2026: the shape is the limit, not the calibration.** One public snapshot of the Deribit options quoted on both sides, twelve expiries from 1 to 368 days, out-of-the-money strikes only, valued on the forward Deribit gives for each expiry. Volatility points outside the bid-ask (RMS), and share of options within it:
+
+| Model | Bitcoin, 449 options | Ether, 339 options |
+|---|---|---|
+| Smiles valuing today | 1.10, 79 % | 0.33, 99 % |
+| eSSVI surface | 6.52, 38 % | 3.14, 61 % |
+| Each eSSVI slice fitted alone, free of its neighbours | 6.41, 39 % | 2.59, 60 % |
+| The same, its at-the-money variance free too | 6.32, 36 % | 2.39, 55 % |
+
+- Removing every constraint between expiries hardly brings the surface closer: three parameters per expiry cannot follow these smiles. A better search or other starting points would not either.
+- The figures are higher than on 2 December because every quoted strike is counted here, the far wings included, on another day: they compare the models with each other, not the two days.
+- The quotes still hold no executable calendar arbitrage, while the smiles cross 46 times (bitcoin) and 72 times (ether).
+- A surface both close to the quotes and free of arbitrage needs another construction: correcting the option prices themselves as little as possible, under linear constraints (prices decreasing and convex in the strike, increasing with the expiry), which takes a linear programming library.

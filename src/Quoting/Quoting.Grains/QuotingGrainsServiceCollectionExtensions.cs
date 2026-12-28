@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Pricing.Contracts;
 using PricingParameters.Contracts.Grpc;
 using Quoting.Adapters;
@@ -31,11 +32,11 @@ public static class QuotingGrainsServiceCollectionExtensions
         services.TryAddSingleton<QuotingMetrics>();
         services.AddOptions<HedgeOrderBooksOptions>()
             .Bind(configuration.GetSection(HedgeOrderBooksOptions.ConfigurationSectionName))
-            .Validate(books => books.AreTakerFeesValid, "A taker fee names a venue whose order book is read and is a share of the amount traded, from 0 to less than 0.1.")
+            .Validate(books => books.AreFeesValid, "A taker or maker fee names a venue whose order book is read and is a share of the amount traded, from 0 to less than 0.1.")
             .Validate(books => books.ReadTimeout > TimeSpan.Zero, "The order books are read within a positive timeout.");
         services.AddHttpClient(PublicVenueOrderBooks.HttpClientName);
         services.TryAddSingleton<IVenueOrderBooks, PublicVenueOrderBooks>();
-        services.TryAddSingleton<IHedgeVenue>(provider => new SimulatedHedgeVenue(provider.GetRequiredService<IGrainFactory>()));
+        services.TryAddSingleton<IHedgeVenue>(provider => new SimulatedHedgeVenue(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredService<IOptions<HedgeOrderBooksOptions>>()));
         services.TryAddSingleton(provider => new DollarOrderBooks(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredService<IVenueOrderBooks>()));
         services.TryAddSingleton<IVenueOrderEntry>(provider => new SimulatedOrderEntry(provider.GetRequiredService<DollarOrderBooks>()));
         services.TryAddSingleton(provider => new RecordedMarketBenchmarks(

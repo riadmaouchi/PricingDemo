@@ -88,3 +88,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0082](0082-a-ledger-of-a-simulated-dollar-token.md) | A ledger of a simulated dollar token | Accepted |
 | [0083](0083-an-option-is-delivered-against-its-premium.md) | An option is delivered against its premium, in one transaction | Accepted |
 | [0088](0088-a-hedge-is-routed-over-six-venues-tether-in-dollars.md) | A hedge is routed over six venues, tether counted in dollars | Accepted |
+| [0089](0089-a-hedge-follows-the-order-it-sends-to-each-venue.md) | A hedge follows the order it sends to each venue | Accepted |

@@ -129,6 +129,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Quoting:MarketDaysRefreshInterval` | `01:00:00` | How often the daily history of an underlying is read again for the value at risk |
 | `Quoting:StressHedgeOptionsPerChain` | `40` | How many options closest to the spot are tried per expiry to reduce the worst loss (decision 0068) |
 | `Quoting:HedgeOrderBooks:Enabled` | `false` | Fills hedges on the public order books of Kraken, Coinbase, Bitstamp, OKX, Binance and Bybit instead of the composite spot; on for a live market in the chart (`quoting.hedgesOnOrderBooks`) and under Aspire, never on a simulated one (decisions 0074 and 0088) |
+| `Quoting:AwaitedHedgeRetry` | `00:00:05` | How often the desk asks again what became of a hedge a venue has not answered (decision 0089) |
 | `Quoting:HedgeOrderBooks:ReadTimeout` | `00:00:02` | A venue whose book is not read within this time is left out of the hedge |
 | `Quoting:HedgeOrderBooks:TakerFees` | `Kraken` 0.008, `Coinbase` 0.006, `Bitstamp` 0.004, `OKX` 0.001, `Binance` 0.001, `Bybit` 0.001 | Taker fee of each venue as a share of the amount traded; set the fees of your own volume tier |
 | `Quoting:StressHedgesProposed` | `5` | How many hedges with an option are proposed |

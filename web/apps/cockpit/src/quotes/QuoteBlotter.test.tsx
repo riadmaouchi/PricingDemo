@@ -31,6 +31,7 @@ const openDesk: DeskQuotingMessage = {
   NearExpiryLossToWarnAt: "100000",
   AbsenceHaltAtUnixMilliseconds: null,
   LiftedHalts: [],
+  LimitRaises: [],
   Hedges: null,
 };
 
@@ -83,6 +84,9 @@ function blotterClient(
     requestStrategy: vi.fn(async () => quoteStream()),
     haltQuoting: vi.fn(async () => 3),
     resumeQuoting: vi.fn(async () => {}),
+    askLimitRaise: vi.fn(async () => null),
+    approveLimitRaise: vi.fn(async () => null),
+    endLimitRaise: vi.fn(async () => null),
     describeDesk: vi.fn(async () => desk),
     reportPresence: vi.fn(async () => {}),
     describeAutoPricingRules: vi.fn(async () => ({
@@ -1248,6 +1252,7 @@ describe("desk exposure", () => {
       NearExpiryLossToWarnAt: "100000",
       AbsenceHaltAtUnixMilliseconds: null,
       LiftedHalts: [],
+      LimitRaises: [],
       Hedges: null,
     });
 
@@ -1325,6 +1330,7 @@ describe("desk halt", () => {
       NearExpiryLossToWarnAt: "100000",
       AbsenceHaltAtUnixMilliseconds: null,
       LiftedHalts: [],
+      LimitRaises: [],
       Hedges: null,
     });
 

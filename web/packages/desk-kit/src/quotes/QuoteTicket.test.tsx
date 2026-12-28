@@ -69,6 +69,9 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
     requestStrategy: vi.fn(async () => quoteStream()),
     haltQuoting: vi.fn(async () => 0),
     resumeQuoting: vi.fn(async () => {}),
+    askLimitRaise: vi.fn(async () => null),
+    approveLimitRaise: vi.fn(async () => null),
+    endLimitRaise: vi.fn(async () => null),
     describeDesk: vi.fn(async () => ({
       IsHalted: false,
       HaltedAtUnixMilliseconds: null,
@@ -86,6 +89,7 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
       NearExpiryLossToWarnAt: "100000",
       AbsenceHaltAtUnixMilliseconds: null,
       LiftedHalts: [],
+      LimitRaises: [],
       Hedges: null,
     })),
     reportPresence: vi.fn(async () => {}),

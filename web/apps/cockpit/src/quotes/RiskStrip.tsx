@@ -17,6 +17,8 @@ import { HaltQuoting } from "./HaltQuoting";
 import { HedgeFees } from "./HedgeFees";
 import { HedgeOrderLauncher } from "./HedgeOrderLauncher";
 import { HedgeOrders } from "./HedgeOrders";
+import { LimitRaiseRequest } from "./LimitRaiseRequest";
+import { LimitRaises } from "./LimitRaises";
 import { type LimitLevel, type LimitUsage, limitKeyOf, limitNamesOf, limitsRisenOf, limitUsagesOf } from "./limitUsage";
 import "./RiskStrip.css";
 
@@ -210,10 +212,11 @@ export function RiskStrip({
           onHedged={() => void refresh()}
         />
       ))}
+      <LimitRaises raises={desk.LimitRaises ?? []} onDecided={() => void refresh()} />
       <HedgeOrders />
       <HedgeFees hedges={desk.Hedges} />
       <span className="risk-strip-switch">
-        <PersonalAlerts />{" "}
+        <PersonalAlerts /> <LimitRaiseRequest onAsked={() => void refresh()} />{" "}
         {desk.IsHalted ? (
           <Button type="button" size="sm" onClick={resume}>
             {t("blotter.resumeQuoting")}

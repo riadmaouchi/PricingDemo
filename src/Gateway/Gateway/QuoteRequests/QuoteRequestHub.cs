@@ -70,7 +70,17 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
     public Task ReportPresence() => Translated(() => Desk.ReportPresenceAsync(DecidedBy));
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
-    public async Task<DeskQuotingMessage> DescribeDesk() => DeskQuotingMessage.Of(await Desk.DescribeDeskAsync());
+    public async Task<DeskQuotingMessage> DescribeDesk() => DeskQuotingMessage.Of(await Desk.DescribeDeskAsync(), ClientId);
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public Task<string?> AskLimitRaise(string limit, string raisedTo, string reason) =>
+        Desk.AskLimitRaiseAsync(limit, AmountOf(raisedTo), reason, ClientId, DecidedBy);
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public Task<string?> ApproveLimitRaise(Guid raiseId) => Desk.ApproveLimitRaiseAsync(raiseId, ClientId, DecidedBy);
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public Task<string?> EndLimitRaise(Guid raiseId) => Desk.EndLimitRaiseAsync(raiseId, DecidedBy);
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
     public async Task<AutoPricingRulesMessage> DescribeAutoPricingRules() => AutoPricingRulesMessage.Of(await Desk.DescribeAutoPricingRulesAsync());

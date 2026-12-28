@@ -33,6 +33,7 @@ public sealed partial class QuoteBlotterGrain(
     private static readonly TimeSpan TellingTimeout = TimeSpan.FromSeconds(5);
     private IGrainTimer? tellingTimer;
     private QuotingDesk desk = new();
+    private LimitRaises limitRaises = new();
     private DeskExposure exposure = new();
     private DeskBook book = new(expirySchedule.ExpiresAt);
     private readonly UnitShocks shocks = new();
@@ -44,6 +45,7 @@ public sealed partial class QuoteBlotterGrain(
     public override Task OnActivateAsync(CancellationToken cancellationToken)
     {
         desk = record.State.ToDesk();
+        limitRaises = new LimitRaises((record.State.LimitRaises ?? []).Select(LimitRaiseMapping.ToEntity));
         followed.FollowDeskHalt(desk.IsHalted);
         exposure = new DeskExposure(record.State.HeldGreeks.Select(QuoteStreamMapping.ToEntity), expirySchedule.ExpiresAt);
         book = new DeskBook(expirySchedule.ExpiresAt);
@@ -154,6 +156,7 @@ public sealed partial class QuoteBlotterGrain(
         record.State.HaltedBy = desk.Halt?.DecidedBy;
         record.State.HaltReason = desk.Halt?.Reason;
         record.State.LiftedHalts = [.. desk.LiftedHalts.Select(lifted => new DeskLiftedHalt(lifted.Halt.At, lifted.Halt.DecidedBy, lifted.Halt.Reason, lifted.LiftedAt, lifted.LiftedBy))];
+        record.State.LimitRaises = [.. limitRaises.OpenAt(timeProvider.GetUtcNow()).Select(LimitRaiseMapping.ToContract)];
         record.State.HeldGreeks = [.. HeldChains()];
         await record.WriteStateAsync();
     }
@@ -340,11 +343,60 @@ public sealed partial class QuoteBlotterGrain(
         }
     }
 
+    private DeskLimits CurrentLimits() => limitRaises.AppliedTo(options.Value.DeskLimits, timeProvider.GetUtcNow());
+
+    public Task<string?> AskLimitRaiseAsync(string limit, decimal raisedTo, string reason, string traderId, string traderName) =>
+        Enum.GetNames<DeskLimit>().Contains(limit, StringComparer.Ordinal)
+            ? DecideOnRaiseAsync(
+                now => limitRaises.Ask(Enum.Parse<DeskLimit>(limit), raisedTo, reason, new DeskTrader(traderId, traderName), options.Value.DeskLimits, now),
+                (raise, _) => UntoldDeskDecision.OfRaiseAsked(raise))
+            : Task.FromResult<string?>(IQuoteBlotterGrain.UnknownLimit);
+
+    public Task<string?> ApproveLimitRaiseAsync(Guid raiseId, string traderId, string traderName) =>
+        DecideOnRaiseAsync(
+            now => limitRaises.Approve(raiseId, new DeskTrader(traderId, traderName), now),
+            (raise, now) => UntoldDeskDecision.OfRaiseApproved(raise, now, traderName));
+
+    public Task<string?> EndLimitRaiseAsync(Guid raiseId, string traderName) =>
+        DecideOnRaiseAsync(
+            now => limitRaises.End(raiseId, now),
+            (raise, now) => UntoldDeskDecision.OfRaiseEnded(raise, now, traderName));
+
+    private async Task<string?> DecideOnRaiseAsync(Func<DateTimeOffset, LimitRaiseOutcome> decide, Func<LimitRaise, DateTimeOffset, UntoldDeskDecision> decisionOf)
+    {
+        var now = timeProvider.GetUtcNow();
+        var before = limitRaises.OpenAt(now);
+        var (raise, refusal) = decide(now);
+        if (raise is null)
+        {
+            return refusal?.ToString();
+        }
+
+        var decision = decisionOf(raise, now);
+        try
+        {
+            await PersistAndTellAsync(decision);
+        }
+        catch
+        {
+            limitRaises = new LimitRaises(before);
+            record.State.UntoldDecisions?.Remove(decision);
+            throw;
+        }
+
+        LogLimitRaiseDecided(decision.DecidedBy, decision.Kind, decision.After);
+        return null;
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "{DecidedBy} decided on a raise of a desk limit, {Kind}: {After}")]
+    private partial void LogLimitRaiseDecided(string decidedBy, string kind, string after);
+
     public Task<DeskQuotingStatus> DescribeDeskAsync()
     {
         exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
         var held = exposure.ByUnderlying().Select(underlying => new DeskUnderlyingExposure(underlying.UnderlyingSymbol, underlying.DollarDelta, underlying.VegaPerVolatilityPoint)).ToArray();
-        var limits = options.Value.GreekLimits;
+        var raisedLimits = CurrentLimits();
+        var limits = raisedLimits.Greeks;
         var watch = options.Value.AbsenceWatch;
         var absenceHaltAt = watch.Warns(presence.LastPresence, timeProvider.GetUtcNow()) ? watch.HaltAt(presence.LastPresence) : null;
         var worstLoss = StressLossLimit.WorstLossOf(ProfitAndLossUnderStress(HeldChains()));
@@ -355,12 +407,13 @@ public sealed partial class QuoteBlotterGrain(
         return Task.FromResult(status with
         {
             WorstStressLoss = worstLoss,
-            MaximumStressLoss = options.Value.MaximumStressLoss,
+            MaximumStressLoss = raisedLimits.Stress.MaximumLoss,
             LargestExpiryVega = exposure.ExpiryWithTheMostVega() is { } expiry ? new DeskExpiryVega(expiry.UnderlyingSymbol, expiry.ExpiryDate, expiry.VegaPerVolatilityPoint) : null,
             MaximumNetVegaPerExpiry = limits.MaximumNetVegaPerExpiry,
             LargestNearExpiryLoss = nearExpiry is null ? null : new DeskNearExpiryLoss(nearExpiry.UnderlyingSymbol, nearExpiry.ExpiryDate, nearExpiry.Loss),
             NearExpiryLossToWarnAt = options.Value.NearExpiryLossToWarnAt,
             LiftedHalts = record.State.LiftedHalts,
+            LimitRaises = [.. limitRaises.OpenAt(timeProvider.GetUtcNow()).Select(LimitRaiseMapping.ToContract)],
         });
     }
 
@@ -513,8 +566,9 @@ public sealed partial class QuoteBlotterGrain(
         var greeks = trade.Select(QuoteStreamMapping.ToEntity).ToArray();
         exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
         LearnShocksOf(trade);
-        var refused = exposure.RefusalOf(greeks, options.Value.GreekLimits)
-            ?? options.Value.StressLossLimit.RefusalOf(ProfitAndLossUnderStress(HeldChains()), ProfitAndLossUnderStress(trade));
+        var limits = CurrentLimits();
+        var refused = exposure.RefusalOf(greeks, limits.Greeks)
+            ?? limits.Stress.RefusalOf(ProfitAndLossUnderStress(HeldChains()), ProfitAndLossUnderStress(trade));
         if (refused is { } refusal)
         {
             LogExposureRefused(refusal.ToString());
@@ -554,9 +608,10 @@ public sealed partial class QuoteBlotterGrain(
     {
         exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
         LearnShocksOf(trade);
+        var limits = CurrentLimits();
         return Task.FromResult(Math.Min(
-            exposure.AcceptableShareOf([.. trade.Select(QuoteStreamMapping.ToEntity)], options.Value.GreekLimits),
-            options.Value.StressLossLimit.AcceptableShareOf(ProfitAndLossUnderStress(HeldChains()), ProfitAndLossUnderStress(trade))));
+            exposure.AcceptableShareOf([.. trade.Select(QuoteStreamMapping.ToEntity)], limits.Greeks),
+            limits.Stress.AcceptableShareOf(ProfitAndLossUnderStress(HeldChains()), ProfitAndLossUnderStress(trade))));
     }
 
     private IReadOnlyList<decimal> ProfitAndLossUnderStress(IEnumerable<DeskChainGreeks> chains) =>

@@ -205,7 +205,25 @@ public sealed record DeskQuotingStatus(
     [property: Id(13)] decimal MaximumNetVegaPerExpiry = 0m,
     [property: Id(14)] DeskNearExpiryLoss? LargestNearExpiryLoss = null,
     [property: Id(15)] decimal NearExpiryLossToWarnAt = 0m,
-    [property: Id(16)] IReadOnlyList<DeskLiftedHalt>? LiftedHalts = null);
+    [property: Id(16)] IReadOnlyList<DeskLiftedHalt>? LiftedHalts = null,
+    [property: Id(17)] IReadOnlyList<DeskLimitRaise>? LimitRaises = null);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.DeskLimitRaise")]
+public sealed record DeskLimitRaise(
+    [property: Id(0)] Guid RaiseId,
+    [property: Id(1)] string Limit,
+    [property: Id(2)] decimal UsualLimit,
+    [property: Id(3)] decimal RaisedTo,
+    [property: Id(4)] string Reason,
+    [property: Id(5)] string AskedById,
+    [property: Id(6)] string AskedBy,
+    [property: Id(7)] DateTimeOffset AskedAt,
+    [property: Id(8)] DateTimeOffset EndsAt,
+    [property: Id(9)] string? ApprovedById = null,
+    [property: Id(10)] string? ApprovedBy = null,
+    [property: Id(11)] DateTimeOffset? ApprovedAt = null);
 
 [GenerateSerializer]
 [Immutable]
@@ -332,6 +350,7 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
     const string Desk = "desk";
     const string InvalidAutoPricingRules = "InvalidAutoPricingRules";
     const string InvalidClientTier = "InvalidClientTier";
+    const string UnknownLimit = "UnknownLimit";
 
     [Alias("Record")]
     Task RecordAsync(QuoteStreamView view);
@@ -350,6 +369,15 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
 
     [Alias("ResumeQuoting")]
     Task ResumeQuotingAsync(string decidedBy);
+
+    [Alias("AskLimitRaise")]
+    Task<string?> AskLimitRaiseAsync(string limit, decimal raisedTo, string reason, string traderId, string traderName);
+
+    [Alias("ApproveLimitRaise")]
+    Task<string?> ApproveLimitRaiseAsync(Guid raiseId, string traderId, string traderName);
+
+    [Alias("EndLimitRaise")]
+    Task<string?> EndLimitRaiseAsync(Guid raiseId, string traderName);
 
     [Alias("DescribeDesk")]
     Task<DeskQuotingStatus> DescribeDeskAsync();

@@ -3,19 +3,44 @@ import { startDeskTranslations } from "@pricing/desk-kit/i18n/deskLanguage";
 import { quoteMessages } from "@pricing/desk-kit/i18n/quoteMessages";
 import { beforeEach, vi } from "vitest";
 import { clientMessages } from "./apps/client/src/i18n/clientMessages";
+import { tradeConfirmationMessages } from "./apps/client/src/i18n/tradeConfirmationMessages";
 import { cockpitMessages } from "./apps/cockpit/src/i18n/cockpitMessages";
 import { cockpitViewMessages } from "./apps/cockpit/src/i18n/cockpitViewMessages";
 
 startDeskTranslations("fr", {
-  fr: { ...cockpitMessages.fr, ...cockpitViewMessages.fr, ...quoteMessages.fr, ...clientMessages.fr },
-  en: { ...cockpitMessages.en, ...cockpitViewMessages.en, ...quoteMessages.en, ...clientMessages.en },
+  fr: {
+    ...cockpitMessages.fr,
+    ...cockpitViewMessages.fr,
+    ...quoteMessages.fr,
+    ...clientMessages.fr,
+    ...tradeConfirmationMessages.fr,
+  },
+  en: {
+    ...cockpitMessages.en,
+    ...cockpitViewMessages.en,
+    ...quoteMessages.en,
+    ...clientMessages.en,
+    ...tradeConfirmationMessages.en,
+  },
 });
 export const deskTestInstant = Date.UTC(2026, 11, 3, 10, 0, 0);
 
 beforeEach(() => {
   startDeskTranslations("fr", {
-    fr: { ...cockpitMessages.fr, ...cockpitViewMessages.fr, ...quoteMessages.fr, ...clientMessages.fr },
-    en: { ...cockpitMessages.en, ...cockpitViewMessages.en, ...quoteMessages.en, ...clientMessages.en },
+    fr: {
+      ...cockpitMessages.fr,
+      ...cockpitViewMessages.fr,
+      ...quoteMessages.fr,
+      ...clientMessages.fr,
+      ...tradeConfirmationMessages.fr,
+    },
+    en: {
+      ...cockpitMessages.en,
+      ...cockpitViewMessages.en,
+      ...quoteMessages.en,
+      ...clientMessages.en,
+      ...tradeConfirmationMessages.en,
+    },
   });
   vi.useFakeTimers({ toFake: ["Date"], now: deskTestInstant });
 });

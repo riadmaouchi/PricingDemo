@@ -17,6 +17,7 @@ const testsReadingTheBrowser = [
   "packages/desk-kit/src/shell/webVitals.test.ts",
   "packages/desk-kit/src/chains/sharedHubConnection.test.ts",
   "apps/cockpit/src/shell/deskShortcuts.test.ts",
+  "apps/client/src/client/tradeConfirmation.test.ts",
 ];
 const deskKit = fileURLToPath(new URL("./packages/desk-kit/src", import.meta.url));
 const proxiedToGateway = { target: gatewayUrl, changeOrigin: false, secure: false, xfwd: true };

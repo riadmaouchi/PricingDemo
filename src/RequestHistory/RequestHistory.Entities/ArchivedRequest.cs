@@ -32,6 +32,8 @@ public sealed record ArchivedRequest(
 {
     public string UnderlyingSymbol => Legs.Count > 0 ? Legs[0].UnderlyingSymbol : string.Empty;
 
+    public DateTimeOffset? TradedAt => Trade is null ? null : Decisions.LastOrDefault(decision => decision.Kind == "Traded")?.DecidedAt;
+
     public static RequestOutcome OutcomeOf(string settledStatus) =>
         settledStatus switch
         {

@@ -15,10 +15,12 @@ import { LoadingState } from "@/components/kit/LoadingState";
 import { Button } from "@/components/ui/button";
 import { csvOf, exportFileNameOf, filteredBy, type OutcomeFilter, outcomeFilters } from "./activityExport";
 import { askAgainOf, storyEndOf } from "./activityStory";
+import { download } from "./download";
 import { ExecutionQuality } from "./ExecutionQuality";
 import { executionQualityOf } from "./executionReport";
 import { LivePortfolio } from "./LivePortfolio";
 import { portfolioOf } from "./portfolio";
+import { TradeConfirmationButton } from "./TradeConfirmationButton";
 import "./OwnTrades.css";
 
 export type OwnRequestLeg = {
@@ -45,6 +47,7 @@ export type OwnRequest = {
   tradePrice: number | null;
   rejectionReason: string | null;
   screenMidAtTrade?: number | null | undefined;
+  tradedAt?: string | null | undefined;
 };
 
 export const ownRequestsPath = "/api/request-history/mine";
@@ -110,13 +113,11 @@ export function OwnTrades({
   const now = useNow(10_000);
   const today = new Date(now).toISOString().slice(0, 10);
   const exportCsv = (exported: readonly OwnRequest[]) => {
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(
-      new Blob([csvOf(exported, (reason) => rejectionReasonShown(reason, t))], { type: "text/csv;charset=utf-8" }),
+    download(
+      csvOf(exported, (reason) => rejectionReasonShown(reason, t)),
+      "text/csv",
+      exportFileNameOf(today),
     );
-    link.download = exportFileNameOf(today);
-    link.click();
-    URL.revokeObjectURL(link.href);
   };
   const legOf = (leg: OwnRequest["legs"][number]) => {
     const direction = leg.direction === "Sell" ? "−" : "+";
@@ -218,6 +219,7 @@ export function OwnTrades({
                         : t(`client.activity.story.${end}`)}
                   </li>
                 </ol>
+                <TradeConfirmationButton request={request} />
                 {again !== null && onShowChain && (
                   <Button
                     type="button"

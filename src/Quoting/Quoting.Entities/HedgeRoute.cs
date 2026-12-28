@@ -1,0 +1,52 @@
+namespace Quoting.Entities;
+
+public readonly record struct BookLevel(decimal Price, decimal Units);
+
+public sealed record VenueOrderBook(string Venue, decimal TakerFee, IReadOnlyList<BookLevel> Bids, IReadOnlyList<BookLevel> Asks);
+
+public sealed record VenueShare(string Venue, decimal Units, decimal Price, decimal Fees);
+
+public sealed record HedgeRoute(HedgeSide Side, IReadOnlyList<VenueShare> Shares, decimal UnitsWithoutDepth)
+{
+    public decimal Units => Shares.Sum(share => share.Units);
+
+    public decimal Fees => Shares.Sum(share => share.Fees);
+
+    public decimal? AveragePrice => Units > 0m ? Shares.Sum(share => share.Units * share.Price) / Units : null;
+
+    public decimal CostAgainst(decimal referencePrice) =>
+        Fees + Shares.Sum(share => share.Units * (Side == HedgeSide.Buy ? share.Price - referencePrice : referencePrice - share.Price));
+
+    public static HedgeRoute CheapestFor(HedgeSide side, decimal units, IEnumerable<VenueOrderBook> books)
+    {
+        var levels = books
+            .SelectMany(book => (side == HedgeSide.Buy ? book.Asks : book.Bids)
+                .Where(level => level is { Price: > 0m, Units: > 0m })
+                .Select(level => (book.Venue, book.TakerFee, Level: level, PriceWithFee: level.Price * (side == HedgeSide.Buy ? 1m + book.TakerFee : 1m - book.TakerFee))));
+        var cheapestFirst = side == HedgeSide.Buy
+            ? levels.OrderBy(entry => entry.PriceWithFee)
+            : levels.OrderByDescending(entry => entry.PriceWithFee);
+        var left = Math.Max(units, 0m);
+        var taken = new List<(string Venue, decimal TakerFee, decimal Price, decimal Units)>();
+        foreach (var entry in cheapestFirst)
+        {
+            if (left == 0m)
+            {
+                break;
+            }
+
+            var filled = Math.Min(left, entry.Level.Units);
+            taken.Add((entry.Venue, entry.TakerFee, entry.Level.Price, filled));
+            left -= filled;
+        }
+
+        return new HedgeRoute(side, [.. taken.GroupBy(fill => (fill.Venue, fill.TakerFee)).Select(ShareOf)], left);
+    }
+
+    private static VenueShare ShareOf(IGrouping<(string Venue, decimal TakerFee), (string Venue, decimal TakerFee, decimal Price, decimal Units)> fills)
+    {
+        var units = fills.Sum(fill => fill.Units);
+        var amount = fills.Sum(fill => fill.Units * fill.Price);
+        return new VenueShare(fills.Key.Venue, units, amount / units, amount * fills.Key.TakerFee);
+    }
+}

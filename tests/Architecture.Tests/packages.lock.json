@@ -1902,6 +1902,9 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
+          "Instruments.Contracts": "[1.0.0, )",
+          "Messaging": "[1.0.0, )",
+          "Quoting.Contracts": "[1.0.0, )",
           "TokenLedger.UseCases": "[1.0.0, )"
         }
       },
@@ -1910,6 +1913,7 @@
         "dependencies": {
           "DatabaseMigrations": "[1.0.0, )",
           "HttpApiConventions": "[1.0.0, )",
+          "Messaging.Transports": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
           "Scalar.AspNetCore": "[3.5.0, )",
           "ServiceDefaults": "[1.0.0, )",

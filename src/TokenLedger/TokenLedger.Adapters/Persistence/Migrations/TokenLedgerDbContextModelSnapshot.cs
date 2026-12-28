@@ -12,7 +12,7 @@ namespace TokenLedger.Adapters.Persistence.Migrations;
 [DbContext(typeof(TokenLedgerDbContext))]
 partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261228180154_InitialTokenLedger";
+    public override string LastMigrationId => "20261228182205_TradeSettlements";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -23,6 +23,48 @@ partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("TokenLedger.Adapters.Persistence.OptionHoldingRecord", b =>
+            {
+                b.Property<string>("AccountId")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("account_id");
+
+                b.Property<Guid>("OptionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("option_id");
+
+                b.Property<DateOnly>("ExpiryDate")
+                    .HasColumnType("date")
+                    .HasColumnName("expiry_date");
+
+                b.Property<string>("OptionRight")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("option_right");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("quantity");
+
+                b.Property<decimal>("Strike")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("strike");
+
+                b.Property<string>("UnderlyingSymbol")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("underlying_symbol");
+
+                b.HasKey("AccountId", "OptionId");
+
+                b.ToTable("option_holdings", "token_ledger");
+            });
 
         modelBuilder.Entity("TokenLedger.Adapters.Persistence.TokenAccountRecord", b =>
             {
@@ -135,6 +177,85 @@ partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
                         t.HasCheckConstraint("ck_token_reserve_backed", "tokens_in_circulation <= dollars");
 
                         t.HasCheckConstraint("ck_token_reserve_only_one", "reserve_id = 1");
+                    });
+            });
+
+        modelBuilder.Entity("TokenLedger.Adapters.Persistence.TradeSettlementRecord", b =>
+            {
+                b.Property<Guid>("TradeId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("trade_id");
+
+                b.Property<string>("Buyer")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("buyer");
+
+                b.Property<DateOnly>("ExpiryDate")
+                    .HasColumnType("date")
+                    .HasColumnName("expiry_date");
+
+                b.Property<Guid>("OptionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("option_id");
+
+                b.Property<string>("OptionRight")
+                    .IsRequired()
+                    .HasMaxLength(8)
+                    .HasColumnType("character varying(8)")
+                    .HasColumnName("option_right");
+
+                b.Property<decimal>("Premium")
+                    .HasPrecision(28, 6)
+                    .HasColumnType("numeric(28,6)")
+                    .HasColumnName("premium");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("quantity");
+
+                b.Property<string>("Seller")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("seller");
+
+                b.Property<DateTimeOffset?>("SettledAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("settled_at");
+
+                b.Property<decimal>("Strike")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("strike");
+
+                b.Property<DateTimeOffset>("TradedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("traded_at");
+
+                b.Property<string>("UnderlyingSymbol")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("underlying_symbol");
+
+                b.HasKey("TradeId");
+
+                b.HasIndex("TradedAt")
+                    .HasDatabaseName("ix_trade_settlements_awaiting")
+                    .HasFilter("settled_at IS NULL");
+
+                b.HasIndex("Buyer", "TradedAt");
+
+                b.HasIndex("Seller", "TradedAt");
+
+                b.ToTable("trade_settlements", "token_ledger", t =>
+                    {
+                        t.HasCheckConstraint("ck_trade_settlements_premium", "premium >= 0");
+
+                        t.HasCheckConstraint("ck_trade_settlements_quantity", "quantity > 0");
                     });
             });
 #pragma warning restore 612, 618

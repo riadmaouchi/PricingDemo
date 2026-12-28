@@ -40,3 +40,47 @@ public sealed class TokenMovementRecord
 
     public string? Reference { get; set; }
 }
+
+public sealed class TradeSettlementRecord
+{
+    public Guid TradeId { get; set; }
+
+    public string Buyer { get; set; } = string.Empty;
+
+    public string Seller { get; set; } = string.Empty;
+
+    public Guid OptionId { get; set; }
+
+    public string UnderlyingSymbol { get; set; } = string.Empty;
+
+    public DateOnly ExpiryDate { get; set; }
+
+    public decimal Strike { get; set; }
+
+    public string OptionRight { get; set; } = string.Empty;
+
+    public decimal Quantity { get; set; }
+
+    public decimal Premium { get; set; }
+
+    public DateTimeOffset TradedAt { get; set; }
+
+    public DateTimeOffset? SettledAt { get; set; }
+}
+
+public sealed class OptionHoldingRecord
+{
+    public string AccountId { get; set; } = string.Empty;
+
+    public Guid OptionId { get; set; }
+
+    public string UnderlyingSymbol { get; set; } = string.Empty;
+
+    public DateOnly ExpiryDate { get; set; }
+
+    public decimal Strike { get; set; }
+
+    public string OptionRight { get; set; } = string.Empty;
+
+    public decimal Quantity { get; set; }
+}

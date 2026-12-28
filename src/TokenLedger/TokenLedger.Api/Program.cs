@@ -1,5 +1,6 @@
 using DatabaseMigrations;
 using HttpApiConventions;
+using Messaging.Transports;
 using Scalar.AspNetCore;
 using ServiceDefaults;
 using TokenLedger.Adapters;
@@ -13,12 +14,13 @@ builder.AddApiSecurity(TokenLedgerApiScopes.All);
 builder.Services.AddTokenLedgerUseCases();
 builder.Services.AddConventionalOpenApi(
     "Token ledger API",
-    "Accounts of the simulated dollar token of the desk: deposits, issuances, transfers, redemptions and the audit of the reserve. No real money is involved.",
+    "Accounts of the simulated dollar token of the desk: deposits, issuances, transfers, redemptions, the audit of the reserve and the settlement of the trades, delivery against payment. No real money is involved.",
     TokenLedgerApiScopes.All);
 builder.Services.AddProblemDetails();
 if (!BuildTimeDocumentGeneration.IsRunning)
 {
     builder.AddTokenLedgerAdapters();
+    builder.AddMessagingTransport();
 }
 
 var app = builder.Build();
@@ -43,6 +45,7 @@ app.MapDefaultEndpoints();
 app.MapGroup("/v1")
     .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy)
     .MapTokenMovementEndpoints()
-    .MapTokenAccountEndpoints();
+    .MapTokenAccountEndpoints()
+    .MapSettlementEndpoints();
 
 await app.RunAsync();

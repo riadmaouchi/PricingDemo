@@ -6,6 +6,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Respawn" />
     <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.Nats" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\ContainerReadiness\PostgresAcceptsConnections.cs" Link="ContainerReadiness\PostgresAcceptsConnections.cs" />

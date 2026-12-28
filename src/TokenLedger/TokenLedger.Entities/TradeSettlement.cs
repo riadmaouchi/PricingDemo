@@ -1,0 +1,36 @@
+namespace TokenLedger.Entities;
+
+public sealed record DeliveredOption(Guid OptionId, string UnderlyingSymbol, DateOnly ExpiryDate, decimal Strike, string Right);
+
+public sealed record TradeSettlement(
+    Guid TradeId,
+    string Buyer,
+    string Seller,
+    DeliveredOption Option,
+    decimal Quantity,
+    decimal Premium,
+    DateTimeOffset TradedAt,
+    DateTimeOffset? SettledAt = null)
+{
+    public const string DeskAccount = "desk";
+    public const string RequestedBy = "settlement";
+
+    public bool IsSettled => SettledAt is not null;
+
+    public bool IsDeliveredFree => Premium == 0m;
+
+    public static TradeSettlement WithTheDesk(Guid tradeId, string client, bool isBoughtByTheClient, DeliveredOption option, decimal quantity, decimal dollarsPerUnit, DateTimeOffset tradedAt) =>
+        new(
+            tradeId,
+            isBoughtByTheClient ? client : DeskAccount,
+            isBoughtByTheClient ? DeskAccount : client,
+            option,
+            quantity,
+            decimal.Round(quantity * dollarsPerUnit, TokenMovement.Decimals),
+            tradedAt);
+
+    public TokenMovement PaymentAt(DateTimeOffset now) =>
+        TokenMovement.Transfer(TradeId, Buyer, Seller, Premium, new MovementOrigin(RequestedBy, now, $"premium {Option.OptionId}"));
+}
+
+public sealed record OptionHolding(string AccountId, DeliveredOption Option, decimal Quantity);

@@ -258,7 +258,7 @@ jobs:
             ${{ matrix.group == 'contracts' && '--contract-baseline=.contract-baseline --breaking-change-declared=${BREAKING_CHANGE_DECLARED}' || '' }}
             ${{ steps.inspection-cache.outputs.cache-matched-key != '' && '--inspection-cache=.inspection-cache' || '' }}
             ${{ (matrix.group == 'platform' || matrix.group == 'recovery') && !github.event.pull_request.head.repo.fork && format('--ci-images={0} --ci-images-username=github-actions --ci-images-token=env:CI_IMAGES_TOKEN', needs.plan.outputs.ci-images) || '' }}
-            ${{ matrix.group == 'platform' && github.event_name == 'pull_request' && '--smoke-test-passes=1' || '' }}
+            ${{ matrix.group == 'platform' && github.event_name == 'pull_request' && format('--pull-request={0}', github.event.pull_request.number) || '' }}
             ${{ matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && '--exploration-iterations=3000' || '' }}
             ${{ matrix.group == 'benchmarks' && needs.plan.outputs.benchmark-classes != '' && format('--benchmark-classes={0}', needs.plan.outputs.benchmark-classes) || '' }}
             export --path=ci-reports

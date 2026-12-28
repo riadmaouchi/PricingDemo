@@ -115,6 +115,10 @@ export function smokeTestsWithPlatformReport(smokeTests: string): string {
   ].join("\n");
 }
 
+export function smokeTestPassesOf(pullRequest: string): number {
+  return pullRequest ? 1 : 2;
+}
+
 export function smokeTests(passes: number): string {
   return `npx playwright test --project chromium --grep @smoke --repeat-each ${passes} --retries 0 --reporter list`;
 }

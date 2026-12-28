@@ -22,6 +22,7 @@ import { projectSite } from "./checks/site.js";
 import { reproducibleServiceBuilds, stabilityTests, timeTravelTests } from "./checks/stability.js";
 import { ciModuleTests, desktopShell, engToolTests, lineEndings, secretScan, staticAnalysis, workstationToolingScript } from "./checks/statics.js";
 import { reportWatches } from "./checks/watches.js";
+import { smokeTestPassesOf } from "./platformInstall.js";
 import { mergedSarif } from "./sarifReports.js";
 import { groupSummary, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 
@@ -117,7 +118,6 @@ export class PricingPlatform {
     checksDesktopShell = true,
     inspectionCache?: Directory,
     formattedFiles = "*",
-    smokeTestPasses = 2,
   ): Promise<Directory> {
     let passed = true;
     let detail: string;
@@ -125,7 +125,7 @@ export class PricingPlatform {
       detail = await this.checkGroup(
         group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, auditsDependencies,
         qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects, benchmarkClasses,
-        ciImages, ciImagesUsername, ciImagesToken, checksDesktopShell, inspectionCache, formattedFiles, smokeTestPasses,
+        ciImages, ciImagesUsername, ciImagesToken, checksDesktopShell, inspectionCache, formattedFiles,
       );
     } catch (groupError) {
       passed = false;
@@ -534,7 +534,6 @@ export class PricingPlatform {
     checksDesktopShell = true,
     inspectionCache?: Directory,
     formattedFiles = "*",
-    smokeTestPasses = 2,
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
     const checksOf: Record<string, () => Promise<string>[]> = {
@@ -555,7 +554,7 @@ export class PricingPlatform {
       "desk-mutation": () => [this.webMutationTests().entries().then(() => "desk mutation score at least 80")],
       watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
-      platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken, smokeTestPasses)],
+      platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken, smokeTestPassesOf(pullRequest))],
       recovery: () => [this.recoveryAndRestoreTests(ciImages, ciImagesUsername, ciImagesToken)],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureChartsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { LoadingState } from "@/components/kit/LoadingState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AccountFreezeForm } from "./AccountFreezeForm";
 import { LedgerFigures } from "./LedgerFigures";
 import { TokenMovementForm } from "./TokenMovementForm";
 import { type AccountReading, accountQueryOf } from "./tokenLedger";
@@ -68,7 +69,12 @@ export function TokenAccountPanel({ accountId, onOpen }: Readonly<TokenAccountPa
           {reading.isError && !reading.data && <p role="alert">{t("tokens.account.unavailable")}</p>}
           {reading.data === null && <p className="panel-hint">{t("tokens.account.unknown")}</p>}
           {reading.data && <AccountFigures reading={reading.data} />}
-          {reading.data !== undefined && <TokenMovementForm key={accountId} accountId={accountId} />}
+          {reading.data !== undefined && (
+            <>
+              <AccountFreezeForm accountId={accountId} freeze={reading.data?.account.freeze ?? null} />
+              <TokenMovementForm key={accountId} accountId={accountId} />
+            </>
+          )}
         </>
       )}
     </section>

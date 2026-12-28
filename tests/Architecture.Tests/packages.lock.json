@@ -1916,9 +1916,11 @@
           "Instruments.Contracts": "[1.0.0, )",
           "InternalServices": "[1.0.0, )",
           "Messaging": "[1.0.0, )",
+          "Messaging.Outbox": "[1.0.0, )",
           "Positions.Contracts": "[1.0.0, )",
           "Pricing.Contracts": "[1.0.0, )",
           "Quoting.Contracts": "[1.0.0, )",
+          "RequestHistory.Contracts": "[1.0.0, )",
           "TokenLedger.UseCases": "[1.0.0, )"
         }
       },

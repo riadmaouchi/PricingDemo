@@ -1,0 +1,33 @@
+.account-freeze {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: var(--type-sm);
+}
+
+.account-freeze p {
+  margin: 0;
+}
+
+.account-freeze-notice {
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-small);
+  background: var(--warning-soft);
+  color: var(--text);
+}
+
+.account-freeze-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.account-freeze-reason {
+  width: 22rem;
+  max-width: 100%;
+}
+
+.account-freeze-refused {
+  color: var(--negative);
+}

@@ -26,10 +26,7 @@ internal static class LedgerTransactions
             return repeated;
         }
 
-        var reserveRecord = movement.ChangesTheReserve ? await context.LockReserveAsync(cancellationToken) : new TokenReserveRecord();
-        var accounts = accountRecords.ConvertAll(ToAccount);
-        var audit = movement.Kind == MovementKind.Issuance ? await context.AuditAsync(cancellationToken) : null;
-        var page = new LedgerPage(accounts, new TokenReserve(reserveRecord.Dollars, reserveRecord.TokensInCirculation), audit, pledgeToKeep);
+        var (accounts, reserveRecord, page) = await context.OpenPageAsync(movement, accountRecords, pledgeToKeep, cancellationToken);
         if (page.Record(movement) is { } refusal)
         {
             return MovementOutcome.Refused(refusal);
@@ -44,6 +41,16 @@ internal static class LedgerTransactions
         context.Movements.Add(RecordOf(movement));
         await context.SaveChangesAsync(cancellationToken);
         return MovementOutcome.Of(movement);
+    }
+
+    public static async Task<(List<TokenAccount> Accounts, TokenReserveRecord Reserve, LedgerPage Page)> OpenPageAsync(
+        this TokenLedgerDbContext context, TokenMovement movement, List<TokenAccountRecord> accountRecords, decimal? pledgeToKeep, CancellationToken cancellationToken)
+    {
+        var reserveRecord = movement.ChangesTheReserve ? await context.LockReserveAsync(cancellationToken) : new TokenReserveRecord();
+        var accounts = accountRecords.ConvertAll(ToAccount);
+        var audit = movement.Kind == MovementKind.Issuance ? await context.AuditAsync(cancellationToken) : null;
+        var page = new LedgerPage(accounts, new TokenReserve(reserveRecord.Dollars, reserveRecord.TokensInCirculation), audit, pledgeToKeep);
+        return (accounts, reserveRecord, page);
     }
 
     public static async Task<List<TokenAccountRecord>> LockAccountsAsync(this TokenLedgerDbContext context, List<string> accountIds, CancellationToken cancellationToken)
@@ -84,14 +91,21 @@ internal static class LedgerTransactions
             ? MovementOutcome.Repeated(movement, record.ToMovement())
             : null;
 
-    public static TokenAccount ToAccount(this TokenAccountRecord record) => new(record.AccountId, record.Balance, record.DollarsAwaitingIssuance, record.Pledged);
+    public static TokenAccount ToAccount(this TokenAccountRecord record) =>
+        new(record.AccountId, record.Balance, record.DollarsAwaitingIssuance, record.Pledged, record.ToFreeze());
+
+    public static AccountFreeze? ToFreeze(this TokenAccountRecord record) =>
+        
+        record is { FrozenAt: { } frozenAt, FrozenBy: { } name, FrozenBySubject: { } subject, FreezeReason: { } reason }
+            ? new AccountFreeze(reason, new LedgerPerson(subject, name), frozenAt)
+            : null;
 
     public static OptionHolding ToHolding(this OptionHoldingRecord record) =>
         new(record.AccountId, new DeliveredOption(record.OptionId, record.UnderlyingSymbol, record.ExpiryDate, record.Strike, record.OptionRight), record.Quantity);
 
     public static TokenMovement ToMovement(this TokenMovementRecord record)
     {
-        var origin = new MovementOrigin(record.RequestedBy, record.RequestedAt, record.Reference);
+        var origin = new MovementOrigin(record.RequestedBy, record.RequestedAt, record.Reference, record.ApprovedBy);
         return Enum.Parse<MovementKind>(record.Kind) switch
         {
             MovementKind.Deposit => TokenMovement.Deposit(record.MovementId, record.ToAccount!, record.Amount, origin),
@@ -113,5 +127,6 @@ internal static class LedgerTransactions
         RequestedBy = movement.Origin.RequestedBy,
         RequestedAt = movement.Origin.RequestedAt,
         Reference = movement.Origin.Reference,
+        ApprovedBy = movement.Origin.ApprovedBy,
     };
 }

@@ -1,0 +1,9 @@
+.ledger-account {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: var(--font-numeric);
+  text-decoration: underline;
+  cursor: pointer;
+}

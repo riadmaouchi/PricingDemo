@@ -12,7 +12,7 @@ namespace TokenLedger.Adapters.Persistence.Migrations;
 [DbContext(typeof(TokenLedgerDbContext))]
 partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261228194631_ClientMargins";
+    public override string LastMigrationId => "20261228200741_TwoPeopleAndFreezes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -23,6 +23,67 @@ partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Messaging.Outbox.OutboxMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("DispatchedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("dispatched_at");
+
+                b.Property<int>("FailedAttempts")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("failed_attempts");
+
+                b.Property<string>("Guarantee")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("guarantee");
+
+                b.Property<string>("Headers")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("headers");
+
+                b.Property<string>("MessageKey")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("message_key");
+
+                b.Property<DateTimeOffset?>("NextAttemptAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("next_attempt_at");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("occurred_at");
+
+                b.Property<byte[]>("Payload")
+                    .IsRequired()
+                    .HasColumnType("bytea")
+                    .HasColumnName("payload");
+
+                b.Property<string>("TopicName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("topic_name");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OccurredAt")
+                    .HasFilter("dispatched_at IS NULL");
+
+                b.ToTable("outbox_messages", "token_ledger");
+            });
 
         modelBuilder.Entity("TokenLedger.Adapters.Persistence.DeliveryPriceRecord", b =>
             {
@@ -45,6 +106,47 @@ partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("delivery_prices", "token_ledger", t =>
                     {
                         t.HasCheckConstraint("ck_delivery_prices_price", "price > 0");
+                    });
+            });
+
+        modelBuilder.Entity("TokenLedger.Adapters.Persistence.IssuanceRequestRecord", b =>
+            {
+                b.Property<Guid>("MovementId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("movement_id");
+
+                b.Property<string>("AccountId")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("account_id");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(28, 6)
+                    .HasColumnType("numeric(28,6)")
+                    .HasColumnName("amount");
+
+                b.Property<DateTimeOffset>("RequestedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("requested_at");
+
+                b.Property<string>("RequestedBy")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("requested_by");
+
+                b.Property<string>("RequestedBySubject")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("requested_by_subject");
+
+                b.HasKey("MovementId");
+
+                b.ToTable("issuance_requests", "token_ledger", t =>
+                    {
+                        t.HasCheckConstraint("ck_issuance_requests_amount", "amount > 0");
                     });
             });
 
@@ -154,6 +256,25 @@ partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("numeric(28,6)")
                     .HasColumnName("dollars_awaiting_issuance");
 
+                b.Property<string>("FreezeReason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("freeze_reason");
+
+                b.Property<DateTimeOffset?>("FrozenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("frozen_at");
+
+                b.Property<string>("FrozenBy")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("frozen_by");
+
+                b.Property<string>("FrozenBySubject")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("frozen_by_subject");
+
                 b.Property<decimal>("Pledged")
                     .ValueGeneratedOnAdd()
                     .HasPrecision(28, 6)
@@ -183,6 +304,11 @@ partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(28, 6)
                     .HasColumnType("numeric(28,6)")
                     .HasColumnName("amount");
+
+                b.Property<string>("ApprovedBy")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("approved_by");
 
                 b.Property<string>("FromAccount")
                     .HasMaxLength(200)

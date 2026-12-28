@@ -240,13 +240,11 @@ public sealed class TradeSettlementTests(TokenLedgerApiFactory factory) : IClass
         return await scope.ServiceProvider.GetRequiredService<SettleTrades>().SettleAsync(TradeExecutedHandler.ToSettlement(trade), TestContext.Current.CancellationToken);
     }
 
-    private static async Task FundAsync(HttpClient teller, string account, decimal amount)
+    private async Task FundAsync(HttpClient teller, string account, decimal amount)
     {
-        foreach (var kind in (string[])["deposits", "issuances"])
-        {
-            using var answer = await teller.PutAsJsonAsync($"/v1/{kind}/{Guid.NewGuid()}", new { account, amount }, TestContext.Current.CancellationToken);
-            answer.EnsureSuccessStatusCode();
-        }
+        using var answer = await teller.PutAsJsonAsync($"/v1/deposits/{Guid.NewGuid()}", new { account, amount }, TestContext.Current.CancellationToken);
+        answer.EnsureSuccessStatusCode();
+        await factory.IssueWithTwoPeopleAsync(teller, account, amount);
     }
 
     private static async Task<SettlementRead> SettledAsync(HttpClient teller, TradeExecuted trade)

@@ -32,11 +32,30 @@ export type WaitingTrade = {
 
 export type MarginCall = { accountId: string; tokensMissing: number; dueAt: string; isOverdue: boolean };
 
+export type IssuanceRequest = {
+  movementId: string;
+  account: string;
+  amount: number;
+  requestedBy: string;
+  requestedAt: string;
+  youMayApprove: boolean;
+};
+
+export type AccountFreeze = {
+  accountId: string;
+  reason: string;
+  frozenBy: string;
+  frozenAt: string;
+  youMayLift: boolean;
+};
+
 export type DeskLedger = {
   reserve: ReserveAudit;
   opening: SettlementOpening;
   waitingTrades: WaitingTrade[];
   marginCalls: MarginCall[];
+  issuanceRequests: IssuanceRequest[];
+  freezes: AccountFreeze[];
 };
 
 export type TokenAccount = {
@@ -44,6 +63,7 @@ export type TokenAccount = {
   balance: number;
   dollarsAwaitingIssuance: number;
   pledged: number;
+  freeze: AccountFreeze | null;
 };
 
 export type AccountMargin = {
@@ -66,13 +86,15 @@ const mostLines = 200;
 export const tokenLedgerKey = ["token-ledger"] as const;
 
 async function readDeskLedger(): Promise<DeskLedger> {
-  const [reserve, opening, waitingTrades, marginCalls] = await Promise.all([
+  const [reserve, opening, waitingTrades, marginCalls, issuanceRequests, freezes] = await Promise.all([
     readFromGateway<ReserveAudit>(`${ledgerPath}/reserve`),
     readFromGateway<SettlementOpening>(`${ledgerPath}/settlement-opening`),
     readFromGateway<WaitingTrade[]>(`${ledgerPath}/settlements?awaitingOnly=true&count=${mostLines}`),
     readFromGateway<MarginCall[]>(`${ledgerPath}/margin-calls?openOnly=true&count=${mostLines}`),
+    readFromGateway<IssuanceRequest[]>(`${ledgerPath}/issuance-requests`),
+    readFromGateway<AccountFreeze[]>(`${ledgerPath}/account-freezes`),
   ]);
-  return { reserve, opening, waitingTrades, marginCalls };
+  return { reserve, opening, waitingTrades, marginCalls, issuanceRequests, freezes };
 }
 
 export const deskLedgerQuery = queryOptions({
@@ -107,6 +129,16 @@ export function recordMovement({ movementId, kind, account, amount }: MovementOr
   return replaceOnGateway(`${ledgerPath}/${kind}/${movementId}`, { account, amount });
 }
 
+export function approveIssuance({ movementId, account, amount }: IssuanceRequest): Promise<void> {
+  return recordMovement({ movementId, kind: "issuances", account, amount });
+}
+
+export type FreezeDecision = { decision: "account-freezes" | "account-freeze-lifts"; account: string; reason: string };
+
+export function decideFreeze({ decision, account, reason }: FreezeDecision): Promise<void> {
+  return replaceOnGateway(`${ledgerPath}/${decision}/${encodeURIComponent(account)}`, { reason });
+}
+
 const movementRefusals = [
   "NotEnoughTokens",
   "NotEnoughDollarsDeposited",
@@ -115,14 +147,21 @@ const movementRefusals = [
   "PledgeNeededForTheMargin",
   "ReserveOutOfBalance",
   "MovementIdAlreadyUsed",
+  "AccountFrozen",
+  "AlreadyFrozen",
+  "NotFrozen",
+  "SameTrader",
 ] as const;
 
-export type MovementRefusal = (typeof movementRefusals)[number] | "Refused";
+export type MovementRefusal = (typeof movementRefusals)[number] | "Refused" | "Unanswered";
 
 export function wasAnswered(error: unknown): error is GatewayRequestError {
   return error instanceof GatewayRequestError && error.status < 500;
 }
 
-export function movementRefusalOf(error: GatewayRequestError): MovementRefusal {
+export function movementRefusalOf(error: unknown): MovementRefusal {
+  if (!wasAnswered(error)) {
+    return "Unanswered";
+  }
   return movementRefusals.find((refusal) => refusal === error.refusal) ?? "Refused";
 }

@@ -93,6 +93,36 @@ const cockpitViewMessageTree = {
       premium: { fr: "Prime", en: "Premium" },
       waitingSince: { fr: "Traité", en: "Traded" },
     },
+    issuances: {
+      title: { fr: "Émissions à approuver", en: "Issuances to approve" },
+      hint: {
+        fr: "Deux personnes créent des jetons : l'une demande, l'autre approuve sous 24 heures.",
+        en: "Two people create tokens: one asks, the other approves within 24 hours.",
+      },
+      account: { fr: "Compte", en: "Account" },
+      amount: { fr: "Montant", en: "Amount" },
+      requestedBy: { fr: "Demandé par", en: "Requested by" },
+      requestedAt: { fr: "Demandé", en: "Requested" },
+      approval: { fr: "Approbation", en: "Approval" },
+      approve: { fr: "Approuver", en: "Approve" },
+      awaitsAnother: { fr: "Attend un autre trader", en: "Awaits another trader" },
+    },
+    freezes: {
+      title: { fr: "Comptes gelés", en: "Frozen accounts" },
+      by: { fr: "{{person}}, {{time}}", en: "{{person}}, {{time}}" },
+      frozen: {
+        fr: "Compte gelé par {{person}} : {{reason}}. Aucun jeton n'entre ni ne sort.",
+        en: "Account frozen by {{person}}: {{reason}}. No token enters nor leaves it.",
+      },
+      awaitsAnother: {
+        fr: "Un autre trader que vous peut le débloquer.",
+        en: "Another trader than you may release it.",
+      },
+      form: { fr: "Geler ou débloquer le compte", en: "Freeze or release the account" },
+      reason: { fr: "Raison", en: "Reason" },
+      freeze: { fr: "Geler le compte", en: "Freeze the account" },
+      lift: { fr: "Débloquer le compte", en: "Release the account" },
+    },
     marginCalls: {
       title: { fr: "Appels de marge ouverts", en: "Open margin calls" },
       none: { fr: "Aucun appel de marge", en: "No margin call" },
@@ -134,7 +164,18 @@ const cockpitViewMessageTree = {
       amount: { fr: "Montant", en: "Amount" },
       record: { fr: "Enregistrer", en: "Record" },
       recorded: { fr: "{{kind}} enregistré : {{amount}}", en: "{{kind}} recorded: {{amount}}" },
+      requested: {
+        fr: "Émission demandée : {{amount}}. Un autre trader doit l'approuver sous 24 heures.",
+        en: "Issuance requested: {{amount}}. Another trader has to approve it within 24 hours.",
+      },
       refusals: {
+        AccountFrozen: { fr: "Un des comptes est gelé", en: "One of the accounts is frozen" },
+        AlreadyFrozen: { fr: "Ce compte est déjà gelé", en: "This account is already frozen" },
+        NotFrozen: { fr: "Ce compte n'est plus gelé", en: "This account is no longer frozen" },
+        SameTrader: {
+          fr: "Un autre trader que celui qui a gelé le compte doit le débloquer",
+          en: "Somebody other than the trader who froze the account has to release it",
+        },
         NotEnoughTokens: { fr: "Le compte n'a pas assez de jetons", en: "The account has too few tokens" },
         NotEnoughDollarsDeposited: {
           fr: "Le compte n'a pas déposé autant de dollars",

@@ -28,6 +28,7 @@ public sealed class EntityFrameworkTradeSettlements(TokenLedgerDbContext context
     public async Task<IReadOnlyList<Guid>> ListPayableAsync(int count, CancellationToken cancellationToken) =>
         await context.Settlements.AsNoTracking()
             .Where(settlement => settlement.SettledAt == null
+                && !context.Accounts.Any(account => (account.AccountId == settlement.Buyer || account.AccountId == settlement.Seller) && account.FrozenAt != null)
                 && (settlement.Premium == 0m || context.Accounts.Any(account => account.AccountId == settlement.Buyer && account.Balance >= settlement.Premium)))
             .OrderBy(settlement => settlement.TradedAt)
             .Select(settlement => settlement.TradeId)
@@ -86,8 +87,8 @@ public sealed class EntityFrameworkTradeSettlements(TokenLedgerDbContext context
     {
         if (settlement.IsDeliveredFree)
         {
-            await context.LockAccountsAsync([settlement.Buyer, settlement.Seller], cancellationToken);
-            return null;
+            var accounts = await context.LockAccountsAsync([settlement.Buyer, settlement.Seller], cancellationToken);
+            return accounts.Exists(account => account.FrozenAt is not null) ? MovementRefusal.AccountFrozen : null;
         }
 
         return (await context.RecordInTheTransactionAsync(settlement.PaymentAt(now), cancellationToken)).Refusal;

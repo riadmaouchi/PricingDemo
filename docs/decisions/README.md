@@ -90,3 +90,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0084](0084-the-result-of-an-expired-option-is-paid-in-tokens.md) | The result of an expired option is paid in tokens | Accepted |
 | [0085](0085-nothing-settles-while-the-reference-stablecoin-is-off-its-peg.md) | Nothing settles while the reference stablecoin is off its peg | Accepted |
 | [0086](0086-a-client-who-sells-options-pledges-tokens.md) | A client who sells options pledges tokens | Accepted |
+| [0087](0087-two-people-issue-tokens-and-one-freezes-an-account.md) | Two people issue tokens, one is enough to freeze an account | Accepted |

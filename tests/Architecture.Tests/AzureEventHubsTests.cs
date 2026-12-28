@@ -26,20 +26,9 @@ public sealed partial class AzureEventHubsTests
 
     private static string[] EventHubsKept(string retention)
     {
-        var values = File.ReadAllText(Path.Combine([RepositoryRoot(), .. FoundationsValuesPath]));
+        var values = File.ReadAllText(Path.Combine([RepositoryFiles.Root(), .. FoundationsValuesPath]));
         var hubs = Regex.Match(values, $@"^  {retention}:\r?\n(?<hubs>(?:    - \S+\r?\n)+)", RegexOptions.Multiline | RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1));
         return [.. HubName().Matches(hubs.Groups["hubs"].Value).Select(hub => hub.Groups["name"].Value)];
-    }
-
-    private static string RepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "PricingDemo.slnx")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory.ShouldNotBeNull().FullName;
     }
 
     [GeneratedRegex(@"- (?<name>\S+)", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]

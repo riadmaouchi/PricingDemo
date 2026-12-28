@@ -19,11 +19,13 @@ public static class DeskIdentityScopes
         new("market-history.read", "market-history-recorder", IsGrantedToThePricingEngine: true),
         new("trader-agent.ask", "trader-agent-api"),
         new("market-news.read", "market-news-api", IsGrantedToThePricingEngine: true),
+        new("token-ledger.read", "token-ledger-api"),
+        new("token-ledger.move", "token-ledger-api"),
         new("backtests.run", "quoting-backtester"),
     ];
 
     public static readonly IReadOnlySet<string> NeverGrantedToTheClientSite =
-        new HashSet<string>(["positions.read", "request-history.read", "trader-agent.ask", "market-news.read", "backtests.run"], StringComparer.Ordinal);
+        new HashSet<string>(["positions.read", "request-history.read", "trader-agent.ask", "market-news.read", "token-ledger.read", "token-ledger.move", "backtests.run"], StringComparer.Ordinal);
 
     public static JsonObject DeskRolesOfTheIdentityToken() =>
         ScopeOf(DeskRolesScope, isInTokenScope: false, DeskRolesMapper("desk roles", isInIdentityToken: true));

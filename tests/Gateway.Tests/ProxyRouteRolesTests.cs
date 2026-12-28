@@ -6,7 +6,7 @@ namespace Gateway.Tests;
 public sealed class ProxyRouteRolesTests
 {
     private static readonly string[] Reads = ["GET", "HEAD"];
-    private static readonly string[] DeskOnlyClusters = ["positions-api", "request-history-api", "trader-agent-api", "market-news-api", "quoting-backtester"];
+    private static readonly string[] DeskOnlyClusters = ["positions-api", "request-history-api", "trader-agent-api", "market-news-api", "token-ledger-api", "quoting-backtester"];
 
     private sealed record ProxyRoute(string ClusterId, string? AuthorizationPolicy, IReadOnlyList<string> Methods);
 

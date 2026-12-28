@@ -34,6 +34,7 @@ public sealed class GatewayAuthenticationOptions
         "market-history.read",
         "trader-agent.ask",
         "market-news.read",
+        "token-ledger.read", "token-ledger.move",
         "backtests.run",
     ];
 

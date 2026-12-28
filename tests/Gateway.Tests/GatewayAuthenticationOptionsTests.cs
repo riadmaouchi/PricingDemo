@@ -21,6 +21,7 @@ public sealed class GatewayAuthenticationOptionsTests
             "market-history.read",
             "trader-agent.ask",
             "market-news.read",
+            "token-ledger.read", "token-ledger.move",
             "backtests.run",
         ]);
     }

@@ -12,6 +12,7 @@ var pricingParametersDatabase = postgres.AddDatabase("pricing-parameters-db");
 var positionsDatabase = postgres.AddDatabase("positions-db");
 var requestHistoryDatabase = postgres.AddDatabase("request-history-db");
 var marketNewsDatabase = postgres.AddDatabase("market-news-db");
+var tokenLedgerDatabase = postgres.AddDatabase("token-ledger-db");
 var marketHistoryDatabase = builder.AddPostgres("market-history-postgres")
     .WithImage("timescale/timescaledb", "2.32.2-pg18")
     .WithDataVolume()
@@ -77,6 +78,11 @@ var requestHistoryApi = builder.AddDotnetProject("request-history-api", "../../R
     .WithEnvironment(AuthorityVariable, realmAuthority)
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
+
+var tokenLedgerApi = builder.AddDotnetProject("token-ledger-api", "../../TokenLedger/TokenLedger.Api/TokenLedger.Api.csproj")
+    .WithReference(tokenLedgerDatabase).WaitFor(tokenLedgerDatabase)
+    .WithEnvironment(AuthorityVariable, realmAuthority)
+    .WaitFor(keycloak);
 
 var marketNewsApi = builder.AddDotnetProject("market-news-api", "../../MarketNews/MarketNews.Api/MarketNews.Api.csproj")
     .WithReference(marketNewsDatabase).WaitFor(marketNewsDatabase)
@@ -184,6 +190,7 @@ var gateway = builder.AddDotnetProject("gateway", "../../Gateway/Gateway/Gateway
     .WithReference(positionsApi)
     .WithReference(requestHistoryApi)
     .WithReference(marketNewsApi)
+    .WithReference(tokenLedgerApi)
     .WithReference(quotingBacktester)
     .WithReference(traderAgentApi)
     .WithEnvironment("Gateway__OffersAssistant", isAssistantOffered.ToString())

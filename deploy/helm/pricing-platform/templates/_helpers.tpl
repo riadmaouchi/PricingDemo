@@ -261,6 +261,7 @@ https://login.microsoftonline.com/{{ include "pricing-platform.entraSetting" (di
 {{- if include "pricing-platform.serviceEnabled" .Values.services.positionsApi }}{{ $databases = append $databases "positions" }}{{ end }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.requestHistoryApi }}{{ $databases = append $databases "request-history" }}{{ end }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.marketNewsApi }}{{ $databases = append $databases "market-news" }}{{ end }}
+{{- if include "pricing-platform.serviceEnabled" .Values.services.tokenLedgerApi }}{{ $databases = append $databases "token-ledger" }}{{ end }}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.marketHistoryRecorder }}{{ $databases = append $databases "market-history" }}{{ end }}
 {{- toJson $databases }}
 {{- end }}

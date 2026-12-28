@@ -1,0 +1,79 @@
+suite: The token ledger owns its database and is reached by the cockpit only
+templates:
+  - templates/deployments.yaml
+  - templates/postgres.yaml
+  - templates/database-migrations.yaml
+  - templates/network-policies.yaml
+  - templates/broker-and-database-network-policies.yaml
+tests:
+  - it: runs with its own database connection and no messaging
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: token-ledger-api }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__token-ledger-db
+            valueFrom: { secretKeyRef: { name: RELEASE-NAME-token-ledger-db-runtime, key: connection-string } }
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Messaging__Transport }
+          any: true
+  - it: is known to the gateway
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: gateway }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: services__token-ledger-api__http__0, value: "http://token-ledger-api:8080" }
+  - it: is unknown to the gateway once it is switched off
+    template: templates/deployments.yaml
+    set:
+      services.tokenLedgerApi.enabled: false
+    documentSelector: { path: metadata.name, value: gateway }
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: services__token-ledger-api__http__0 }
+          any: true
+  - it: has a database cluster of its own
+    template: templates/postgres.yaml
+    documentSelector: { path: metadata.name, value: RELEASE-NAME-token-ledger-db }
+    asserts:
+      - isKind: { of: Cluster }
+  - it: migrates its database without a messaging password
+    template: templates/database-migrations.yaml
+    documentSelector: { path: metadata.name, value: token-ledger-api-migrate-database }
+    asserts:
+      - isKind: { of: Job }
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: MESSAGING_PASSWORD }
+          any: true
+  - it: lets only the gateway of the cockpit move tokens, and only the service reach its pooler
+    template: templates/network-policies.yaml
+    set:
+      services.gatewayClient.enabled: true
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value: [{ podSelector: { matchLabels: { app.kubernetes.io/name: gateway } } }]
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-token-ledger-api }
+      - equal:
+          path: spec.ingress[0].from
+          value: [{ podSelector: { matchLabels: { app.kubernetes.io/name: token-ledger-api } } }]
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-token-ledger-db-pooler }
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: token-ledger-api } } }
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-keycloak }
+  - it: lets the service and its migration reach the database
+    template: templates/broker-and-database-network-policies.yaml
+    documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-token-ledger-db }
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: token-ledger-api } } }
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: token-ledger-api-migrate-database } } }

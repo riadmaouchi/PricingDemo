@@ -225,6 +225,46 @@
       ]
     },
     {
+      "name": "token-ledger.read",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "token-ledger-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "token-ledger-api",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "token-ledger.move",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "token-ledger-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "token-ledger-api",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
       "name": "backtests.run",
       "protocol": "openid-connect",
       "attributes": {
@@ -345,6 +385,8 @@
         "market-history.read",
         "trader-agent.ask",
         "market-news.read",
+        "token-ledger.read",
+        "token-ledger.move",
         "backtests.run"
       ],
       "fullScopeAllowed": false

@@ -10,7 +10,7 @@ const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, reposit
 const projects = projectsUnderTest(readJson("ci/mutation-targets.json"), readJson("tests/Concurrency.Tests/rewrite.coyote.json"));
 const planOf = (changed: string[]) => plan(changed, false, projects);
 const groupsOf = (changed: string[]) => planOf(changed).groups;
-const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, inspectsFromTheCache: true, formattedFiles: everyProject, auditsDependencies: false, checksDesktopShell: false, mutatesDesk: false, mutatedDeskFiles: "", testedProjects: "", builds: false };
+const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, formattedFiles: everyProject, auditsDependencies: false, checksDesktopShell: false, mutatesDesk: false, mutatedDeskFiles: "", testedProjects: "", builds: false };
 
 describe("CI plan", () => {
   it("mutates no project of a pull request for its configuration alone, the nightly run does", () => {
@@ -26,18 +26,12 @@ describe("CI plan", () => {
   });
 
   it("runs everything on a schedule and every group but the benchmarks for a change of the pipeline", () => {
-    assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, inspectsFromTheCache: true, formattedFiles: everyProject, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: "*", builds: true });
+    assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, formattedFiles: everyProject, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: "*", builds: true });
     assert.deepEqual(groupsOf(["ci/src/index.ts"]), pipelineGroups);
     assert.ok(!pipelineGroups.includes("benchmarks") && allGroups.includes("benchmarks"));
     assert.ok(!pipelineGroups.includes("time-travel") && allGroups.includes("time-travel"));
     assert.ok(!pipelineGroups.includes("stability") && allGroups.includes("stability"));
     assert.ok(!pipelineGroups.includes("recovery") && allGroups.includes("recovery"));
-  });
-
-  it("inspects from nothing a change of the list of projects, which the cache of main does not know", () => {
-    assert.equal(planOf(["src/Pricing/Pricing.Entities/OptionChain.cs"]).inspectsFromTheCache, true);
-    assert.equal(planOf(["PricingDemo.slnx", "src/Pricing/Pricing.Entities/OptionChain.cs"]).inspectsFromTheCache, false);
-    assert.equal(planOf(["PricingDemo.slnx", "ci/src/index.ts"]).inspectsFromTheCache, false);
   });
 
   it("mutates only a changed project and its test project", () => {
@@ -46,7 +40,6 @@ describe("CI plan", () => {
       mutatedProjects: "Pricing.Entities,Pricing.Entities.Tests",
       mutatedFiles: "src/Pricing/Pricing.Entities/OptionChain.cs,tests/Pricing.Entities.Tests/OptionChainTests.cs",
       inspectsCode: true,
-      inspectsFromTheCache: true,
       formattedFiles: "src/Pricing/Pricing.Entities/OptionChain.cs,tests/Pricing.Entities.Tests/OptionChainTests.cs",
       auditsDependencies: false,
       checksDesktopShell: false,
@@ -323,6 +316,9 @@ describe("artifacts of the workflows", () => {
     const [previous, saved, forPullRequests, ofTheNight] = steps;
 
     assert.equal(steps.length, 4);
+    const keys = workflow.match(/inspection-\$\{\{ hashFiles\([^)]*\) \}\}/g) ?? [];
+    assert.equal(keys.length, 6);
+    assert.deepEqual([...new Set(keys)], ["inspection-${{ hashFiles('dotnet-tools.json', 'PricingDemo.slnx') }}"]);
     for (const step of [previous, saved]) {
       assert.match(step, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
       assert.match(step, /continue-on-error: true/);

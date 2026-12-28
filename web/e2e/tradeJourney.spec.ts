@@ -9,7 +9,7 @@ type TradedOption = { underlying: string; positionName: string };
 
 async function openTheTicketOfTheCallAtTheMoney(client: Page): Promise<Locator> {
   await client
-    .locator("tr.simple-chain-row--at-the-money")
+    .locator("tr.simple-chain-money-line + tr")
     .first()
     .getByRole("button", { name: /Demander un prix : Call/ })
     .last()

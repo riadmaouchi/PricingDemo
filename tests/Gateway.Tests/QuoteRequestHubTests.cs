@@ -422,7 +422,7 @@ public sealed class QuoteRequestHubTests
         var desk = Substitute.For<IQuoteBlotterGrain>();
         grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
         var executedAt = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
-        var line = new DeskHedgeLine(Guid.Parse("01900000-0000-7000-8000-000000000001"), "BTC", "Sell", 1.5m, 60_000.25m, "simulated", executedAt, "alice");
+        var line = new DeskHedgeLine(Guid.Parse("01900000-0000-7000-8000-000000000001"), "BTC", "Sell", 1.5m, 60_000.25m, "Bitstamp + Kraken", executedAt, "alice", 360.5m, [new HedgeVenueShare("Bitstamp", 1m, 60_000m, 240.25m), new HedgeVenueShare("Kraken", 0.5m, 60_000.75m, 120.25m)]);
         desk.HedgeAsync("BTC", "Sell", 1.5m, "alice").Returns(new HedgeOutcome(true, null, line));
         desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(false, null, null, null, [], 0m, 5_000_000m, 250_000m, null, [line]));
         var hub = HubSignedInAs("sub-1", "alice");
@@ -430,9 +430,10 @@ public sealed class QuoteRequestHubTests
         var outcome = await hub.Hedge("BTC", "Sell", "1.5");
         var status = await hub.DescribeDesk();
 
-        var expected = new DeskHedgeMessage("01900000-0000-7000-8000-000000000001", "BTC", "Sell", "1.5", "60000.25", "simulated", executedAt.ToUnixTimeMilliseconds(), "alice");
-        outcome.ShouldBe(new HedgeOutcomeMessage(true, null, expected));
-        status.Hedges.ShouldBe([expected]);
+        HedgeVenueShareMessage[] shares = [new("Bitstamp", "1", "60000", "240.25"), new("Kraken", "0.5", "60000.75", "120.25")];
+        var expected = new DeskHedgeMessage("01900000-0000-7000-8000-000000000001", "BTC", "Sell", "1.5", "60000.25", "Bitstamp + Kraken", executedAt.ToUnixTimeMilliseconds(), "alice", "360.5", shares);
+        outcome.ShouldBeEquivalentTo(new HedgeOutcomeMessage(true, null, expected));
+        status.Hedges.ShouldHaveSingleItem().ShouldBeEquivalentTo(expected);
         await Should.ThrowAsync<HubException>(() => hub.Hedge("BTC", "Sell", "a lot"));
     }
 
@@ -645,7 +646,7 @@ public sealed class QuoteRequestHubTests
         var terms = new HedgeOrderTerms("ETH", "Buy", 10m, "Twap", clock.GetUtcNow(), clock.GetUtcNow().AddHours(1), null, "alice");
         foreach (var (orderId, view) in new[]
         {
-            (newest, HedgeOrderViewOf(terms, "Working", ["Pause", "Cancel"]) with { OrderId = newest, Filled = 2.5m, AveragePrice = 3_001.25m, ArrivalPrice = 3_000m, TimeWeightedPrice = 3_000.5m, FollowsVolumeProfile = true, Slices = [new DeskHedgeLine(Guid.NewGuid(), "ETH", "Buy", 2.5m, 3_001.25m, "simulated", DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000), "alice")] }),
+            (newest, HedgeOrderViewOf(terms, "Working", ["Pause", "Cancel"]) with { OrderId = newest, Filled = 2.5m, AveragePrice = 3_001.25m, ArrivalPrice = 3_000m, TimeWeightedPrice = 3_000.5m, FollowsVolumeProfile = true, Slices = [new DeskHedgeLine(Guid.NewGuid(), "ETH", "Buy", 2.5m, 3_001.25m, "simulated", DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000), "alice", 12.5m), new DeskHedgeLine(Guid.NewGuid(), "ETH", "Buy", 1m, 3_001.25m, "simulated", DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000), "alice", 0.25m)] }),
             (unknown, new HedgeOrderView(unknown, null, "Working", 0m, null, null, null, [], null)),
             (oldest, HedgeOrderViewOf(terms, "Done", []) with { OrderId = oldest }),
         })
@@ -658,7 +659,8 @@ public sealed class QuoteRequestHubTests
         var orders = await HubSignedInAs("trader-1", "alice").DescribeHedgeOrders();
 
         orders.Select(order => order.OrderId).ShouldBe([newest.ToString(), oldest.ToString()]);
-        (orders[0].Filled, orders[0].AveragePrice, orders[0].ArrivalPrice, orders[0].TimeWeightedPrice, orders[0].SliceCount).ShouldBe(("2.5", "3001.25", "3000", "3000.5", 1));
+        (orders[0].Filled, orders[0].AveragePrice, orders[0].ArrivalPrice, orders[0].TimeWeightedPrice, orders[0].SliceCount).ShouldBe(("2.5", "3001.25", "3000", "3000.5", 2));
+        orders.Select(order => order.Fees).ShouldBe(["12.75", "0"]);
         (orders[0].Strategy, orders[0].Side, orders[0].BenchmarkSource, orders[0].LimitPrice).ShouldBe(("Twap", "Buy", "OwnSamples", null));
         orders[0].ParticipationRate.ShouldBeNull();
         orders.Select(order => order.FollowsVolumeProfile).ShouldBe([true, false]);

@@ -8,6 +8,7 @@
 - Hedging is allowed while quoting is halted: it only reduces risk.
 
 **Consequences.**
+- Since decision 0074 the simulated venue fills on public order books, with fees, when the market is live.
 - A real venue later is one more adapter of `IHedgeVenue` with its credentials, nothing else changes.
 - The dollar delta of a hedge stays at its fill price: a spot move changes the delta of the options but not of the hedge, which is a simplification of a simulated venue.
 - Hedges are desk exposure only; client positions and the Positions service are unaffected.

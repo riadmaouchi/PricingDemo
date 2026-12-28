@@ -174,7 +174,19 @@ public sealed record DeskQuotingMessage(
     private static string Invariant(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
 }
 
-public sealed record DeskHedgeMessage(string HedgeId, string UnderlyingSymbol, string Side, string Units, string Price, string Venue, long ExecutedAtUnixMilliseconds, string DecidedBy)
+public sealed record HedgeVenueShareMessage(string Venue, string Units, string Price, string Fees);
+
+public sealed record DeskHedgeMessage(
+    string HedgeId,
+    string UnderlyingSymbol,
+    string Side,
+    string Units,
+    string Price,
+    string Venue,
+    long ExecutedAtUnixMilliseconds,
+    string DecidedBy,
+    string Fees,
+    HedgeVenueShareMessage[] Shares)
 {
     public static DeskHedgeMessage Of(DeskHedgeLine hedge) =>
         new(
@@ -185,7 +197,13 @@ public sealed record DeskHedgeMessage(string HedgeId, string UnderlyingSymbol, s
             hedge.Price.ToString(CultureInfo.InvariantCulture),
             hedge.Venue,
             hedge.ExecutedAt.ToUnixTimeMilliseconds(),
-            hedge.DecidedBy);
+            hedge.DecidedBy,
+            hedge.Fees.ToString(CultureInfo.InvariantCulture),
+            [.. (hedge.Shares ?? []).Select(share => new HedgeVenueShareMessage(
+                share.Venue,
+                share.Units.ToString(CultureInfo.InvariantCulture),
+                share.Price.ToString(CultureInfo.InvariantCulture),
+                share.Fees.ToString(CultureInfo.InvariantCulture)))]);
 }
 
 public sealed record HedgeOutcomeMessage(bool IsExecuted, string? Refusal, DeskHedgeMessage? Hedge)

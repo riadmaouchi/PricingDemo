@@ -13,6 +13,7 @@ import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useTraderPresence } from "../shell/traderPresence";
 import { deltaHedgeOf, hedgeUnitsOf } from "./deltaHedge";
 import { HaltQuoting } from "./HaltQuoting";
+import { HedgeFees } from "./HedgeFees";
 import { HedgeOrderLauncher } from "./HedgeOrderLauncher";
 import { HedgeOrders } from "./HedgeOrders";
 import { type LimitLevel, limitKeyOf, limitsRisenOf, limitUsagesOf } from "./limitUsage";
@@ -53,6 +54,11 @@ function HedgeProposal({ underlyingSymbol, dollarDelta, readVenueHealth, onHedge
             price: formatters.price.format(Number(outcome.Hedge.Price)),
             venue: outcome.Hedge.Venue,
           }),
+          outcome.Hedge.Shares.length === 0
+            ? undefined
+            : {
+                description: t("hedgeFees.paid", { fees: formatters.price.format(Number(outcome.Hedge.Fees)) }),
+              },
         );
         onHedged();
       } else {
@@ -205,6 +211,7 @@ export function RiskStrip({
         />
       ))}
       <HedgeOrders />
+      <HedgeFees hedges={desk.Hedges} />
       <span className="risk-strip-switch">
         {desk.IsHalted ? (
           <Button type="button" size="sm" onClick={resume}>

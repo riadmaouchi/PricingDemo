@@ -56,6 +56,34 @@ tests:
       - matchRegex:
           path: data["appsettings.Production.json"]
           pattern: '"TraderAbsenceWarning": "00:00:30"'
+  - it: fills hedges on the public order books of a live market
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo-configuration
+    asserts:
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"HedgeOrderBooks": \{\s*"Enabled": true'
+  - it: never mixes real order books with a simulated market
+    set:
+      market.simulated: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo-configuration
+    asserts:
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"HedgeOrderBooks": \{\s*"Enabled": false'
+  - it: fills hedges at the composite spot when the order books are turned off
+    set:
+      quoting.hedgesOnOrderBooks: false
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo-configuration
+    asserts:
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"HedgeOrderBooks": \{\s*"Enabled": false'
   - it: turns the presence watch off where no trader works, with a timeout of zero
     set:
       quoting.traderAbsenceTimeout: "00:00:00"

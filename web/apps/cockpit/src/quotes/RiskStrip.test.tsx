@@ -23,6 +23,8 @@ function deskOf(overrides: Partial<DeskQuotingMessage>): DeskQuotingMessage {
     MaximumStressLoss: "5000000",
     LargestExpiryVega: null,
     MaximumNetVegaPerExpiry: "150000",
+    LargestNearExpiryLoss: null,
+    NearExpiryLossToWarnAt: "100000",
     AbsenceHaltAtUnixMilliseconds: null,
     Hedges: null,
     ...overrides,

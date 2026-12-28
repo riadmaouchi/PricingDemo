@@ -35,6 +35,8 @@ const desk: DeskQuotingMessage = {
   MaximumStressLoss: "1000000",
   LargestExpiryVega: null,
   MaximumNetVegaPerExpiry: "150000",
+  LargestNearExpiryLoss: null,
+  NearExpiryLossToWarnAt: "100000",
 };
 
 function shown(readMarket: (symbol: string) => Promise<MarketReading>, describeDesk = async () => desk) {

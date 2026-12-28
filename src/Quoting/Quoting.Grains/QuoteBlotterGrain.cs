@@ -302,6 +302,7 @@ public sealed partial class QuoteBlotterGrain(
         var watch = options.Value.AbsenceWatch;
         var absenceHaltAt = watch.Warns(presence.LastPresence, timeProvider.GetUtcNow()) ? watch.HaltAt(presence.LastPresence) : null;
         var worstLoss = StressLossLimit.WorstLossOf(ProfitAndLossUnderStress(HeldChains()));
+        var nearExpiry = options.Value.NearExpiryWatch.LargestOf(HeldChains().Select(QuoteStreamMapping.ToStressedChain), shocks.ChangesOf, expirySchedule.ExpiresAt, timeProvider.GetUtcNow());
         var status = desk.Halt is { } halt
             ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, null, record.State.Hedges)
             : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, absenceHaltAt, record.State.Hedges);
@@ -311,6 +312,8 @@ public sealed partial class QuoteBlotterGrain(
             MaximumStressLoss = options.Value.MaximumStressLoss,
             LargestExpiryVega = exposure.ExpiryWithTheMostVega() is { } expiry ? new DeskExpiryVega(expiry.UnderlyingSymbol, expiry.ExpiryDate, expiry.VegaPerVolatilityPoint) : null,
             MaximumNetVegaPerExpiry = limits.MaximumNetVegaPerExpiry,
+            LargestNearExpiryLoss = nearExpiry is null ? null : new DeskNearExpiryLoss(nearExpiry.UnderlyingSymbol, nearExpiry.ExpiryDate, nearExpiry.Loss),
+            NearExpiryLossToWarnAt = options.Value.NearExpiryLossToWarnAt,
         });
     }
 

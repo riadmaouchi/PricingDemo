@@ -62,6 +62,12 @@ public sealed class QuotingGrainOptions
 
     public decimal MaximumStressLoss { get; set; } = StressLossLimit.Default.MaximumLoss;
 
+    public TimeSpan NearExpiryHorizon { get; set; } = NearExpiryWatch.Default.Horizon;
+
+    public decimal NearExpiryLossToWarnAt { get; set; } = NearExpiryWatch.Default.LossToWarnAt;
+
+    public NearExpiryWatch NearExpiryWatch => new(NearExpiryHorizon, NearExpiryLossToWarnAt);
+
     public StressLossLimit StressLossLimit => new(MaximumStressLoss);
 
     public TimeSpan TradeStressTimeout { get; set; } = TimeSpan.FromMilliseconds(500);

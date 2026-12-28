@@ -79,6 +79,12 @@ export type DeskHedgeMessage = {
   Shares: HedgeVenueShareMessage[];
 };
 
+export type DeskNearExpiryLossMessage = {
+  UnderlyingSymbol: string;
+  ExpiryDate: string;
+  Loss: string;
+};
+
 export type DeskPricingMessage = {
   VolatilityShift: number;
   PricedWith: LegPricingMessage[];
@@ -101,6 +107,8 @@ export type DeskQuotingMessage = {
   MaximumStressLoss: string;
   LargestExpiryVega: DeskExpiryVegaMessage | null;
   MaximumNetVegaPerExpiry: string;
+  LargestNearExpiryLoss: DeskNearExpiryLossMessage | null;
+  NearExpiryLossToWarnAt: string;
 };
 
 export type DeskStressMessage = {

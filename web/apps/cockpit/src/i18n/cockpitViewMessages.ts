@@ -1024,6 +1024,10 @@ const cockpitViewMessageTree = {
     delta: { fr: "Delta {{underlying}}", en: "{{underlying}} delta" },
     netVega: { fr: "Vega net", en: "Net vega" },
     expiryVega: { fr: "Vega {{underlying}} du {{expiry}}", en: "{{underlying}} {{expiry}} vega" },
+    nearExpiry: {
+      fr: "Perte {{underlying}} du {{expiry}}, spot ±5 %, delta couvert",
+      en: "{{underlying}} {{expiry}} loss, spot ±5 %, delta hedged",
+    },
     stressLoss: { fr: "Pire perte en crise", en: "Worst stress loss" },
     usage: {
       fr: "{{held}} $ sur {{limit}} $ ({{percent}})",

@@ -18,6 +18,8 @@ const desk: DeskQuotingMessage = {
   MaximumStressLoss: "5000000",
   LargestExpiryVega: null,
   MaximumNetVegaPerExpiry: "150000",
+  LargestNearExpiryLoss: null,
+  NearExpiryLossToWarnAt: "100000",
   AbsenceHaltAtUnixMilliseconds: null,
   Hedges: null,
 };
@@ -63,6 +65,24 @@ describe("vega of one expiry", () => {
       limit: 150_000,
       share: 0.9,
       level: "close",
+    });
+  });
+
+  it("warns of the near expiry that would lose the most once hedged, against its alert threshold", () => {
+    const usages = limitUsagesOf({
+      ...fullest,
+      LargestNearExpiryLoss: { UnderlyingSymbol: "ETH", ExpiryDate: "2026-12-29", Loss: "120000" },
+    });
+
+    expect(usages.map(limitKeyOf)).toEqual(["BTC", "ETH", "netVega", "expiryVega", "nearExpiry", "stressLoss"]);
+    expect(usages[4]).toEqual({
+      label: "nearExpiry",
+      underlyingSymbol: "ETH",
+      expiryDate: "2026-12-29",
+      held: 120_000,
+      limit: 100_000,
+      share: 1.2,
+      level: "beyond",
     });
   });
 

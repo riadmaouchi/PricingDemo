@@ -238,6 +238,8 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
 
         own.EnumerateArray().Select(request => request.GetProperty("requestId").GetGuid()).ShouldBe([rejected.RequestId, traded.RequestId]);
         own[1].GetProperty("tradePrice").GetDecimal().ShouldBe(3_050m);
+        own[1].GetProperty("tradedAt").GetDateTimeOffset().ShouldBe(traded.SettledAt);
+        own[0].GetProperty("tradedAt").ValueKind.ShouldBe(JsonValueKind.Null);
         own[0].GetProperty("rejectionReason").GetString().ShouldBe("too large");
         own.EnumerateArray().SelectMany(request => request.EnumerateObject().Select(property => property.Name)).ShouldNotContain("decisions");
         own.EnumerateArray().SelectMany(request => request.EnumerateObject().Select(property => property.Name)).ShouldNotContain("clientId");

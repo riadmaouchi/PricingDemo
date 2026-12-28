@@ -852,6 +852,13 @@
               "string"
             ],
             "format": "double"
+          },
+          "tradedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       }

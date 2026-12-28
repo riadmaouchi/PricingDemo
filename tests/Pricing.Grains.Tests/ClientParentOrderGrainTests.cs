@@ -60,7 +60,7 @@ public sealed class ClientParentOrderGrainTests(PricingClusterFixture fixture)
     [Fact]
     public async Task A_child_priced_beyond_the_limit_is_never_hit_and_stopping_the_order_cancels_it()
     {
-        var terms = await QuotedTermsAsync("LIMITCOIN", 1m, TimeSpan.FromMilliseconds(300), limitPrice: 0.01m);
+        var terms = await QuotedTermsAsync("LIMITEDPARENT", 1m, TimeSpan.FromMilliseconds(300), limitPrice: 0.01m);
         var order = fixture.Cluster.GrainFactory.GetGrain<IClientParentOrderGrain>(Guid.NewGuid());
         await order.StartAsync(terms);
 
@@ -88,7 +88,7 @@ public sealed class ClientParentOrderGrainTests(PricingClusterFixture fixture)
     [Fact]
     public async Task The_trader_pauses_and_resumes_an_order_and_a_refused_order_keeps_its_reason()
     {
-        var terms = await QuotedTermsAsync("PAUSECOIN", 3m, TimeSpan.FromMinutes(10));
+        var terms = await QuotedTermsAsync("PAUSEDPARENT", 3m, TimeSpan.FromMinutes(10));
         var order = fixture.Cluster.GrainFactory.GetGrain<IClientParentOrderGrain>(Guid.NewGuid());
         await order.StartAsync(terms);
 

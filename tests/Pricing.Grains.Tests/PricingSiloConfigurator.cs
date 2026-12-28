@@ -29,6 +29,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.SpotHistorySamplingInterval = TimeSpan.FromMilliseconds(100);
             options.SpotConflationInterval = TimeSpan.FromMilliseconds(20);
             options.MarksLifetime = MarksLifetime;
+            options.DecisionLogRetry = TimeSpan.FromMilliseconds(100);
             options.RevaluationInterval = TimeSpan.FromMilliseconds(50);
             options.TimeDecayRevaluationInterval = TimeSpan.FromMilliseconds(200);
             options.FollowRenewalInterval = TimeSpan.FromMilliseconds(200);
@@ -57,6 +58,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.MaximumOpenStreamsPerClient = 3;
             options.OverdueRequestCheckInterval = TimeSpan.FromMilliseconds(100);
             options.UnpublishedLegsRetry = TimeSpan.FromSeconds(1);
+            options.DecisionLogRetry = TimeSpan.FromMilliseconds(100);
             options.MarkOut = new MarkOutSchedule([TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(300)], TimeSpan.FromSeconds(5));
             options.InventoryRefreshInterval = TimeSpan.FromMilliseconds(100);
             options.HedgeSliceInterval = TimeSpan.FromMilliseconds(100);

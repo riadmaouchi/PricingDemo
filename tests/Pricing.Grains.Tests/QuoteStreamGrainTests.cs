@@ -602,7 +602,8 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
     {
         var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
         var heldBefore = (await desk.DescribeDeskAsync()).NetVegaPerVolatilityPoint;
-        var heldElsewhere = new[] { new DeskChainGreeks("RFSNETVEGAHELD", DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(90)), 0m, 249_990m - heldBefore) };
+        var inThreeMonths = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(90));
+        var heldElsewhere = new[] { new DeskChainGreeks("RFSNETVEGAHELD", inThreeMonths, 0m, 125_000m), new DeskChainGreeks("RFSNETVEGAHELD", inThreeMonths.AddDays(30), 0m, 124_990m - heldBefore) };
         (await desk.ReserveExposureAsync(heldElsewhere)).ShouldBeNull();
         try
         {
@@ -627,6 +628,29 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         finally
         {
             await desk.ReleaseExposureAsync(heldElsewhere);
+        }
+    }
+
+    [Fact]
+    public async Task A_trade_taking_the_vega_of_one_expiry_beyond_its_limit_is_refused_and_the_desk_names_that_expiry()
+    {
+        await fixture.FlattenTheDeskAsync();
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(90));
+        DeskChainGreeks[] held = [new("EXPIRYVEGA", expiry, 0m, 149_000m), new("EXPIRYVEGA", expiry.AddDays(30), 0m, -100_000m)];
+        (await desk.ReserveExposureAsync(held)).ShouldBeNull();
+        try
+        {
+            (await desk.ReserveExposureAsync([new DeskChainGreeks("EXPIRYVEGA", expiry, 0m, 1_001m)])).ShouldBe("ExpiryVegaTooLarge");
+            (await desk.AcceptableExposureShareAsync([new DeskChainGreeks("EXPIRYVEGA", expiry, 0m, 2_000m)])).ShouldBe(0.5m);
+
+            var status = await desk.DescribeDeskAsync();
+            status.LargestExpiryVega.ShouldBe(new DeskExpiryVega("EXPIRYVEGA", expiry, 149_000m));
+            status.MaximumNetVegaPerExpiry.ShouldBe(150_000m);
+        }
+        finally
+        {
+            await desk.ReleaseExposureAsync(held);
         }
     }
 

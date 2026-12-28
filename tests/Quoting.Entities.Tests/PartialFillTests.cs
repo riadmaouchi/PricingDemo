@@ -6,7 +6,7 @@ public sealed class PartialFillTests
     private static readonly DateOnly Christmas = new(2026, 12, 25);
     private static readonly QuotedOption ChristmasCall = new(Guid.NewGuid(), "BTC", Christmas, 60_000m, QuotedRight.Call);
     private static readonly DeskRiskLimits Limits = new(MaximumQuantity: 100m, MaximumPremiumPerTrade: 50_000m, MaximumOpenStreamsPerClient: 2, MaximumNotionalPerTrade: 1_000_000m, MaximumVegaPerVolatilityPointPerTrade: 1_000m);
-    private static readonly DeskGreekLimits GreekLimits = new(1_000_000m, 10_000m);
+    private static readonly DeskGreekLimits GreekLimits = new(1_000_000m, 10_000m, 10_000m);
 
     private static QuoteStream Priced(decimal quantity)
     {

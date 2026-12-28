@@ -304,7 +304,13 @@ public sealed partial class QuoteBlotterGrain(
         var status = desk.Halt is { } halt
             ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, null, record.State.Hedges)
             : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, absenceHaltAt, record.State.Hedges);
-        return Task.FromResult(status with { WorstStressLoss = worstLoss, MaximumStressLoss = options.Value.MaximumStressLoss });
+        return Task.FromResult(status with
+        {
+            WorstStressLoss = worstLoss,
+            MaximumStressLoss = options.Value.MaximumStressLoss,
+            LargestExpiryVega = exposure.ExpiryWithTheMostVega() is { } expiry ? new DeskExpiryVega(expiry.UnderlyingSymbol, expiry.ExpiryDate, expiry.VegaPerVolatilityPoint) : null,
+            MaximumNetVegaPerExpiry = limits.MaximumNetVegaPerExpiry,
+        });
     }
 
     public async Task FollowHedgeOrderAsync(Guid orderId)

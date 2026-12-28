@@ -200,7 +200,17 @@ public sealed record DeskQuotingStatus(
     [property: Id(8)] DateTimeOffset? AbsenceHaltAt = null,
     [property: Id(9)] IReadOnlyList<DeskHedgeLine>? Hedges = null,
     [property: Id(10)] decimal WorstStressLoss = 0m,
-    [property: Id(11)] decimal MaximumStressLoss = 0m);
+    [property: Id(11)] decimal MaximumStressLoss = 0m,
+    [property: Id(12)] DeskExpiryVega? LargestExpiryVega = null,
+    [property: Id(13)] decimal MaximumNetVegaPerExpiry = 0m);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.DeskExpiryVega")]
+public sealed record DeskExpiryVega(
+    [property: Id(0)] string UnderlyingSymbol,
+    [property: Id(1)] DateOnly ExpiryDate,
+    [property: Id(2)] decimal VegaPerVolatilityPoint);
 
 [GenerateSerializer]
 [Immutable]

@@ -4,9 +4,9 @@ public sealed record ChainGreeks(string UnderlyingSymbol, DateOnly ExpiryDate, d
 
 public sealed record UnderlyingExposure(string UnderlyingSymbol, decimal DollarDelta, decimal VegaPerVolatilityPoint);
 
-public sealed record DeskGreekLimits(decimal MaximumNetDollarDeltaPerUnderlying, decimal MaximumNetVegaPerVolatilityPoint)
+public sealed record DeskGreekLimits(decimal MaximumNetDollarDeltaPerUnderlying, decimal MaximumNetVegaPerVolatilityPoint, decimal MaximumNetVegaPerExpiry)
 {
-    public static readonly DeskGreekLimits Default = new(5_000_000m, 250_000m);
+    public static readonly DeskGreekLimits Default = new(5_000_000m, 250_000m, 150_000m);
 }
 
 public delegate DateTimeOffset OptionExpiry(string underlyingSymbol, DateOnly expiryDate);
@@ -62,7 +62,12 @@ public sealed class DeskExposure
         }
 
         var vegaAfter = NetVegaPerVolatilityPoint + trade.Sum(chain => chain.VegaPerVolatilityPoint);
-        return IsBeyondAndGrowing(NetVegaPerVolatilityPoint, vegaAfter, limits.MaximumNetVegaPerVolatilityPoint) ? RiskRefusal.NetVegaTooLarge : null;
+        if (IsBeyondAndGrowing(NetVegaPerVolatilityPoint, vegaAfter, limits.MaximumNetVegaPerVolatilityPoint))
+        {
+            return RiskRefusal.NetVegaTooLarge;
+        }
+
+        return VegaByExpiry(trade).Any(expiry => IsBeyondAndGrowing(expiry.Held, expiry.Held + expiry.Traded, limits.MaximumNetVegaPerExpiry)) ? RiskRefusal.ExpiryVegaTooLarge : null;
     }
 
     public decimal AcceptableShareOf(IReadOnlyList<ChainGreeks> trade, DeskGreekLimits limits)
@@ -71,8 +76,17 @@ public sealed class DeskExposure
             .GroupBy(chain => chain.UnderlyingSymbol, StringComparer.Ordinal)
             .Select(underlying => ShareWithin(DollarDeltaOf(underlying.Key), underlying.Sum(chain => chain.DollarDelta), limits.MaximumNetDollarDeltaPerUnderlying));
         var vegaShare = ShareWithin(NetVegaPerVolatilityPoint, trade.Sum(chain => chain.VegaPerVolatilityPoint), limits.MaximumNetVegaPerVolatilityPoint);
-        return deltaShares.Append(vegaShare).Min();
+        var expiryShares = VegaByExpiry(trade).Select(expiry => ShareWithin(expiry.Held, expiry.Traded, limits.MaximumNetVegaPerExpiry));
+        return deltaShares.Concat(expiryShares).Append(vegaShare).Min();
     }
+
+    public ChainGreeks? ExpiryWithTheMostVega() =>
+        HeldChains().Where(chain => chain.VegaPerVolatilityPoint != 0).OrderBy(chain => chain.ExpiryDate).MaxBy(chain => Math.Abs(chain.VegaPerVolatilityPoint));
+
+    private IEnumerable<(decimal Held, decimal Traded)> VegaByExpiry(IReadOnlyList<ChainGreeks> trade) =>
+        trade
+            .GroupBy(chain => (chain.UnderlyingSymbol, chain.ExpiryDate))
+            .Select(expiry => (chains.GetValueOrDefault(expiry.Key).Vega, expiry.Sum(chain => chain.VegaPerVolatilityPoint)));
 
     private static decimal ShareWithin(decimal held, decimal traded, decimal limit)
     {

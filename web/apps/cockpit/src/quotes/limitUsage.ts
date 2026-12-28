@@ -4,8 +4,9 @@ import { amountOf } from "@pricing/desk-kit/quotes/quoteStreams";
 export type LimitLevel = "comfortable" | "close" | "beyond";
 
 export type LimitUsage = {
-  label: "delta" | "netVega" | "stressLoss";
+  label: "delta" | "netVega" | "expiryVega" | "stressLoss";
   underlyingSymbol: string | null;
+  expiryDate?: string;
   held: number;
   limit: number;
   share: number;
@@ -42,9 +43,24 @@ export function limitUsagesOf(desk: DeskQuotingMessage): LimitUsage[] {
   const vega = amountOf(desk.NetVegaPerVolatilityPoint);
   const stressLoss = amountOf(desk.WorstStressLoss);
   const stressLossLimit = amountOf(desk.MaximumStressLoss);
+  const fullestExpiry = desk.LargestExpiryVega;
+  const expiryVegaLimit = amountOf(desk.MaximumNetVegaPerExpiry);
+  const expiryVega = fullestExpiry === null ? 0 : amountOf(fullestExpiry.VegaPerVolatilityPoint);
   return [
     ...deltas,
     { label: "netVega", underlyingSymbol: null, held: vega, limit: vegaLimit, ...limitUsageOf(vega, vegaLimit) },
+    ...(fullestExpiry === null
+      ? []
+      : [
+          {
+            label: "expiryVega" as const,
+            underlyingSymbol: fullestExpiry.UnderlyingSymbol,
+            expiryDate: fullestExpiry.ExpiryDate,
+            held: expiryVega,
+            limit: expiryVegaLimit,
+            ...limitUsageOf(expiryVega, expiryVegaLimit),
+          },
+        ]),
     {
       label: "stressLoss",
       underlyingSymbol: null,
@@ -57,7 +73,8 @@ export function limitUsagesOf(desk: DeskQuotingMessage): LimitUsage[] {
 
 const levelRank: Record<LimitLevel, number> = { comfortable: 0, close: 1, beyond: 2 };
 
-export const limitKeyOf = (usage: LimitUsage) => usage.underlyingSymbol ?? usage.label;
+export const limitKeyOf = (usage: LimitUsage) =>
+  usage.label === "delta" ? (usage.underlyingSymbol ?? usage.label) : usage.label;
 
 export function limitsRisenOf(previous: ReadonlyMap<string, LimitLevel>, usages: readonly LimitUsage[]): LimitUsage[] {
   return usages.filter((usage) => levelRank[usage.level] > levelRank[previous.get(limitKeyOf(usage)) ?? "comfortable"]);

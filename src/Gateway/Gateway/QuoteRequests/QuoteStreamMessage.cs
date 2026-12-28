@@ -78,6 +78,8 @@ public sealed record LegPricingMessage(
 
 public sealed record StrategyLegMessage(Guid OptionId, string Strike, string Right, int Ratio, string Direction, string? ExpiryDate = null);
 
+public sealed record DeskExpiryVegaMessage(string UnderlyingSymbol, string ExpiryDate, string VegaPerVolatilityPoint);
+
 public sealed record DeskExposureMessage(string UnderlyingSymbol, string DollarDelta, string VegaPerVolatilityPoint);
 
 public sealed record BlotterChangesMessage(bool IsSnapshot, QuoteStreamMessage[] Changed, string[] Removed)
@@ -154,7 +156,9 @@ public sealed record DeskQuotingMessage(
     long? AbsenceHaltAtUnixMilliseconds = null,
     DeskHedgeMessage[]? Hedges = null,
     string WorstStressLoss = "0",
-    string MaximumStressLoss = "0")
+    string MaximumStressLoss = "0",
+    DeskExpiryVegaMessage? LargestExpiryVega = null,
+    string MaximumNetVegaPerExpiry = "0")
 {
     public static DeskQuotingMessage Of(DeskQuotingStatus status) =>
         new(
@@ -169,7 +173,11 @@ public sealed record DeskQuotingMessage(
             status.AbsenceHaltAt?.ToUnixTimeMilliseconds(),
             [.. (status.Hedges ?? []).Select(DeskHedgeMessage.Of)],
             Invariant(status.WorstStressLoss),
-            Invariant(status.MaximumStressLoss));
+            Invariant(status.MaximumStressLoss),
+            status.LargestExpiryVega is { } expiry
+                ? new DeskExpiryVegaMessage(expiry.UnderlyingSymbol, expiry.ExpiryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Invariant(expiry.VegaPerVolatilityPoint))
+                : null,
+            Invariant(status.MaximumNetVegaPerExpiry));
 
     private static string Invariant(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
 }

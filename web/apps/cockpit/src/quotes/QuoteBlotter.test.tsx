@@ -25,6 +25,8 @@ const openDesk: DeskQuotingMessage = {
   MaximumNetVegaPerVolatilityPoint: "250000",
   WorstStressLoss: "0",
   MaximumStressLoss: "5000000",
+  LargestExpiryVega: null,
+  MaximumNetVegaPerExpiry: "150000",
   AbsenceHaltAtUnixMilliseconds: null,
   Hedges: null,
 };
@@ -1237,6 +1239,8 @@ describe("desk exposure", () => {
       MaximumNetVegaPerVolatilityPoint: "250000",
       WorstStressLoss: "0",
       MaximumStressLoss: "5000000",
+      LargestExpiryVega: null,
+      MaximumNetVegaPerExpiry: "150000",
       AbsenceHaltAtUnixMilliseconds: null,
       Hedges: null,
     });
@@ -1309,6 +1313,8 @@ describe("desk halt", () => {
       MaximumNetVegaPerVolatilityPoint: "250000",
       WorstStressLoss: "0",
       MaximumStressLoss: "5000000",
+      LargestExpiryVega: null,
+      MaximumNetVegaPerExpiry: "150000",
       AbsenceHaltAtUnixMilliseconds: null,
       Hedges: null,
     });

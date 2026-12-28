@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using Messaging;
 using Quoting.Contracts;
+using RequestHistory.Contracts;
 
 namespace Pricing.Grains.Tests;
 
@@ -18,6 +19,30 @@ public sealed class PublishedTradesForTests : IMessagePublisher
     private readonly ConcurrentDictionary<Guid, int> publishing = new();
     private readonly ConcurrentDictionary<Guid, int> mostConcurrentPublications = new();
     private readonly ConcurrentDictionary<Guid, int> attempts = new();
+
+    private readonly ConcurrentQueue<(string Key, string MessageId, DeskDecisionTaken Decision)> decisions = new();
+    private readonly ConcurrentDictionary<string, int> decisionsRefusedFor = new();
+    private readonly ConcurrentDictionary<string, bool> decisionLogUnreachableFor = new();
+
+    public void MakeTheDecisionLogUnreachableFor(string key) => decisionLogUnreachableFor[key] = true;
+
+    public void MakeTheDecisionLogReachableFor(string key) => decisionLogUnreachableFor.TryRemove(key, out _);
+
+    public int DecisionsRefusedFor(string key) => decisionsRefusedFor.GetValueOrDefault(key);
+
+    public IReadOnlyList<DeskDecisionTaken> DecisionsOf(string key) => [.. decisions.Where(told => told.Key == key).Select(told => told.Decision)];
+
+    public async Task<IReadOnlyList<DeskDecisionTaken>> DecisionsOnceToldAsync(string key, Func<DeskDecisionTaken, bool> isExpected, int count)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(15));
+        while (DecisionsOf(key).Count(isExpected) < count)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
+        }
+
+        return [.. DecisionsOf(key).Where(isExpected)];
+    }
 
     public void MakeUnreachableFor(Guid requestId) => unreachableFor[requestId] = true;
 
@@ -58,6 +83,18 @@ public sealed class PublishedTradesForTests : IMessagePublisher
 
     public async ValueTask PublishIdempotentlyAsync<TMessage>(Topic topic, string key, string messageId, TMessage message, CancellationToken cancellationToken)
     {
+        if (message is DeskDecisionTaken decision && topic == DeskDecisionTopics.DecisionsTaken)
+        {
+            if (decisionLogUnreachableFor.ContainsKey(key))
+            {
+                decisionsRefusedFor.AddOrUpdate(key, 1, (_, count) => count + 1);
+                throw new HttpRequestException("The broker is unreachable for this decision.");
+            }
+
+            decisions.Enqueue((key, messageId, decision));
+            return;
+        }
+
         if (message is QuoteRequestSettled settled && topic == QuotingTopics.RequestsSettled)
         {
             if (archiveUnreachableFor.ContainsKey(settled.RequestId))

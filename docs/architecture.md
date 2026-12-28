@@ -248,7 +248,7 @@ flowchart LR
 | `pricing-parameters.underlying-parameters-changed` | Durable | PricingParameters (outbox) | Silo (`UnderlyingPricingParametersChangedHandler`) |
 | `quoting.trades-executed` | Durable, idempotent by trade id | Quoting (grain state written first, then published) | Positions (competing consumer, booked exactly once) |
 | `quoting.requests-settled` | Durable | Quoting (when a request ends: traded, with its mark-out points once taken, rejected, cancelled, expired) | RequestHistory (archive, read by traders and by the client that asked) |
-| `desk.decisions-taken` | Durable, idempotent by decision id | PricingParameters (outbox: parameters forced or changed by a trader, for an underlying or one expiry) | RequestHistory (table `desk_decisions`, exported every night with the decision log) |
+| `desk.decisions-taken` | Durable, idempotent by decision id | PricingParameters (outbox: parameters forced or changed by a trader, for an underlying or one expiry); Pricing (desk marks) and Quoting (halts of the desk), kept in the grain state with the decision and published until the broker takes them | RequestHistory (table `desk_decisions`, exported every night with the decision log) |
 | `messaging.dead-letters` | Durable | Every consumer, after 20 failed deliveries or an unreadable message | Operators (origin topic, consumer group, reason and attempts in headers) |
 
 ### Transports

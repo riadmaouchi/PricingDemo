@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -7,6 +8,7 @@ using Pricing.Contracts;
 using Quoting.Contracts;
 using Quoting.Entities;
 using Quoting.UseCases;
+using RequestHistory.Contracts;
 
 namespace Quoting.Grains;
 
@@ -17,6 +19,7 @@ public sealed partial class QuoteBlotterGrain(
     IOptions<QuotingGrainOptions> options,
     IHedgeVenue hedgeVenue,
     IOptionExpirySchedule expirySchedule,
+    IMessagePublisher publisher,
     ILogger<QuoteBlotterGrain> logger) : Grain, IQuoteBlotterGrain
 {
     public static readonly TimeSpan SettledStreamRetention = TimeSpan.FromMinutes(5);
@@ -27,6 +30,8 @@ public sealed partial class QuoteBlotterGrain(
 
     private readonly FollowedRequests followed = new();
     private readonly HashSet<Guid> requestsToReload = [];
+    private static readonly TimeSpan TellingTimeout = TimeSpan.FromSeconds(5);
+    private IGrainTimer? tellingTimer;
     private QuotingDesk desk = new();
     private DeskExposure exposure = new();
     private DeskBook book = new(expirySchedule.ExpiresAt);
@@ -52,6 +57,7 @@ public sealed partial class QuoteBlotterGrain(
 
         this.RegisterGrainTimer(RefreshOverdueRequestsAsync, overdueCheck, overdueCheck);
         this.RegisterGrainTimer(StartLearningShocksOfTheDeskAsync, options.Value.StressMeasureInterval, options.Value.StressMeasureInterval);
+        TellTheDecisionLog();
         presence = new TraderPresence(timeProvider.GetUtcNow());
         if (options.Value.AbsenceWatch.IsOn)
         {
@@ -205,7 +211,7 @@ public sealed partial class QuoteBlotterGrain(
         if (desk.HaltQuoting(timeProvider.GetUtcNow(), decidedBy, reason))
         {
             LogHalted(decidedBy, reason);
-            await PersistAsync();
+            await PersistAndTellAsync(desk.Halt!.At, decidedBy, desk.Halt.Reason);
         }
 
         if (followed.FollowDeskHalt(desk.IsHalted))
@@ -223,6 +229,45 @@ public sealed partial class QuoteBlotterGrain(
 
         return pulls.Count(outcome => outcome == PullOutcome.Pulled);
     }
+
+    private async Task PersistAndTellAsync(DateTimeOffset decidedAt, string decidedBy, string reason)
+    {
+        (record.State.UntoldHalts ??= []).Add(new UntoldHalt(Guid.CreateVersion7(), decidedAt, decidedBy, desk.IsHalted, reason));
+        await PersistAsync();
+        TellTheDecisionLog();
+    }
+
+    private void TellTheDecisionLog()
+    {
+        if (record.State.UntoldHalts is { Count: > 0 })
+        {
+            tellingTimer ??= this.RegisterGrainTimer(TellUntoldHaltsAsync, new GrainTimerCreationOptions(TimeSpan.Zero, options.Value.DecisionLogRetry) { KeepAlive = true });
+        }
+    }
+
+    private async Task TellUntoldHaltsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (record.State.UntoldHalts is [var untold, ..])
+            {
+                using var telling = new CancellationTokenSource(TellingTimeout, timeProvider);
+                await publisher.PublishIdempotentlyAsync(DeskDecisionTopics.DecisionsTaken, IQuoteBlotterGrain.Desk, untold.DecisionId.ToString(), untold.ToDecision(), telling.Token);
+                record.State.UntoldHalts.Remove(untold);
+                await PersistAsync();
+            }
+
+            tellingTimer?.Dispose();
+            tellingTimer = null;
+        }
+        catch (Exception exception)
+        {
+            LogTellingDeferred(exception);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Halts of the desk wait to be told to the decision log")]
+    private partial void LogTellingDeferred(Exception exception);
 
     public Task<bool> IsQuotingHaltedAsync() => Task.FromResult(desk.IsHalted);
 
@@ -286,7 +331,7 @@ public sealed partial class QuoteBlotterGrain(
         if (desk.ResumeQuoting(timeProvider.GetUtcNow(), decidedBy))
         {
             LogResumed(decidedBy);
-            await PersistAsync();
+            await PersistAndTellAsync(desk.LiftedHalts[0].LiftedAt, decidedBy, desk.LiftedHalts[0].Halt.Reason);
         }
 
         if (followed.FollowDeskHalt(desk.IsHalted))

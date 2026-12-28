@@ -96,6 +96,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Pricing:VenueOptionQuoteStalenessThreshold` | `00:02:00` | A venue whose option chains were not refreshed is forgotten by pricing |
 | `Pricing:MarksReasonThresholdInPoints` | `2` | A desk marks change larger than this, on the ATM or the skew shift, needs a reason (`ReasonRequired`), is logged and counted as large |
 | `Pricing:MarksMaximumChangeInPoints` | `10` | A larger desk marks change is refused (`ChangeTooLarge`) and made in steps; going back to the market is always allowed |
+| `Pricing:DecisionLogRetry`, `Quoting:DecisionLogRetry` | `00:00:30` | How often a change of the desk marks, or a halt of the desk, the broker did not take is published again for the decision log |
 | `Pricing:MarksLifetime` | `1.00:00:00` | Desk marks go back to the market this long after they were set, with a revision by `desk-marks-lifetime` |
 | `InternalServices:InstrumentsGrpc`, `InternalServices:PricingParametersGrpc` | `https://instruments-api`, `https://pricing-parameters-api` | gRPC addresses (Aspire service discovery, `dns:///` addresses for client-side round robin in Kubernetes) |
 | `InternalServices:CallDeadline` | `00:00:05` | Deadline of every internal gRPC call |

@@ -51,6 +51,9 @@ public sealed class QuotingDeskRecord
     [Id(12)]
     public List<DeskLiftedHalt>? LiftedHalts { get; set; }
 
+    [Id(13)]
+    public List<UntoldHalt>? UntoldHalts { get; set; }
+
     public QuotingDesk ToDesk() =>
         new(HaltOrNone(), [.. (LiftedHalts ?? []).Select(line => new LiftedDeskHalt(new DeskHalt(line.HaltedAt, line.HaltedBy, line.Reason), line.LiftedAt, line.LiftedBy))]);
 

@@ -917,6 +917,20 @@ public sealed class OptionChainPricingSheetTests
         new OptionRouting(toSell.Route, toBuy.Route).SavedInDollars.ShouldNotBeNull().ShouldBe(toBuy.Route.CostInDollars + 932, 1e-9);
     }
 
+    [Theory]
+    [InlineData(true, 0.7, 0.6, 0.1)]
+    [InlineData(false, 0.7, 0.4, 0.3)]
+    public void An_order_takes_the_size_shown_on_its_own_side_in_the_largest_step_of_the_venue(bool isToBuy, double asked, double routed, double withoutVenue)
+    {
+        var (sheet, listed) = RoutedSheet();
+        sheet.QuoteMarket("okx", Now + TimeSpan.FromMilliseconds(1), []);
+        sheet.QuoteMarket("deribit", Now + TimeSpan.FromMilliseconds(1), [new VenueOptionQuote(62_000, OptionRight.Call, new OptionMarketQuote(950, 1_010, 0.5, 0.5, 9))]);
+
+        var route = sheet.RouteAt(Now + TimeSpan.FromMilliseconds(1), listed, isToBuy, decimal.Round((decimal)asked, 1)).ShouldNotBeNull().Route;
+
+        ((double)route.Shares.ShouldHaveSingleItem().Quantity, (double)route.QuantityWithoutVenue).ShouldBe((routed, withoutVenue));
+    }
+
     [Fact]
     public void An_option_is_not_routed_without_a_fresh_spot_nor_over_a_silent_venue()
     {

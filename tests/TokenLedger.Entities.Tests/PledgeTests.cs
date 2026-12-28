@@ -64,6 +64,7 @@ public sealed class PledgeTests
         var release = result.PledgeUsedAt(client, Now);
 
         (release?.Amount ?? 0m).ShouldBe((decimal)used);
+        (release is null).ShouldBe(used == 0);
         if (release is not null)
         {
             (release.Kind, release.ToAccount, release.Origin).ShouldBe(

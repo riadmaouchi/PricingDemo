@@ -116,8 +116,7 @@ public sealed partial class ClientParentOrderGrain(
 
         if (order.IsOver && openChild is { } child)
         {
-            await GrainFactory.GetGrain<IQuoteStreamGrain>(child).CancelAsync();
-            order.CloseChildWithoutTrade(child);
+            await CancelChildAsync(child);
         }
 
         await PersistAsync();
@@ -129,6 +128,26 @@ public sealed partial class ClientParentOrderGrain(
         LogChanged(this.GetPrimaryKey(), order.State.ToString(), decidedBy);
         return View();
     }
+
+    private async Task CancelChildAsync(Guid requestId)
+    {
+        var child = GrainFactory.GetGrain<IQuoteStreamGrain>(requestId);
+        await child.CancelAsync();
+        var view = await child.DescribeAsync();
+        var now = timeProvider.GetUtcNow();
+        if (Enum.TryParse<QuoteStreamStatus>(view.Status, out var status)
+            && order!.DecideOn(MarketOf(view, status), now) is { Step: ChildStep.RecordTrade, Price: { } traded })
+        {
+            await RecordTradeAsync(requestId, view.Quantity, traded, now);
+        }
+        else
+        {
+            await CloseChildAsync(requestId);
+        }
+    }
+
+    private static ChildMarket MarketOf(QuoteStreamView view, QuoteStreamStatus status) =>
+        new(status, view.Bid, view.Ask, view.ValidUntil, Enum.TryParse<ClientSide>(view.TradeSide, out var side) ? side : null, view.TradePrice);
 
     private void StartWorking() =>
         working ??= this.RegisterGrainTimer(WorkAsync, new GrainTimerCreationOptions(TimeSpan.Zero, options.Value.ParentOrderChildInterval) { KeepAlive = true });
@@ -191,7 +210,7 @@ public sealed partial class ClientParentOrderGrain(
             return;
         }
 
-        var decision = order.DecideOn(new ChildMarket(status, view.Bid, view.Ask, view.ValidUntil, view.TradePrice), now);
+        var decision = order.DecideOn(MarketOf(view, status), now);
         if (decision is { Step: ChildStep.Hit, Price: { } seen }
             && await child.AcceptAsync(view.QuoteVersion, order.Side.ToString(), seen) is { IsAccepted: true, Price: { } paid })
         {

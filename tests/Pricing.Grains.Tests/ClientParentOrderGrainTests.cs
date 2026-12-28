@@ -136,6 +136,60 @@ public sealed class ClientParentOrderGrainTests(PricingClusterFixture fixture)
         await order.StopAsync("trader");
     }
 
+    private async Task<decimal> TakenByTheClientAsync(Guid request, string side)
+    {
+        var child = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(request);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        while (true)
+        {
+            var view = await child.DescribeAsync();
+            if ((side == "Buy" ? view.Ask : view.Bid) is { } price && await child.AcceptAsync(view.QuoteVersion, side, price) is { IsAccepted: true, Price: { } paid })
+            {
+                return paid;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(50), timeout.Token);
+        }
+    }
+
+    [Fact]
+    public async Task A_child_the_client_took_beyond_the_limit_counts_in_its_order()
+    {
+        await fixture.FlattenTheDeskAsync();
+        var (order, child) = await WaitingOnAChildAsync("TAKENBEYONDTHELIMIT");
+
+        var paid = await TakenByTheClientAsync(child, "Buy");
+        var done = await EventuallyAsync(order, view => view.State == "Done");
+
+        (done.QuantityDone, done.AveragePrice, done.Trades.ShouldHaveSingleItem().RequestId).ShouldBe((1m, paid, child));
+    }
+
+    [Fact]
+    public async Task An_order_stopped_right_after_its_child_traded_keeps_the_trade()
+    {
+        await fixture.FlattenTheDeskAsync();
+        var (order, child) = await WaitingOnAChildAsync("STOPPEDAFTERATRADE");
+
+        await TakenByTheClientAsync(child, "Buy");
+        var stopped = await order.StopAsync("trader");
+
+        (stopped.QuantityDone, stopped.OpenChildRequest).ShouldBe((1m, (Guid?)null));
+    }
+
+    [Fact]
+    public async Task A_child_the_client_took_the_other_way_never_counts_and_the_order_goes_on()
+    {
+        await fixture.FlattenTheDeskAsync();
+        var (order, child) = await WaitingOnAChildAsync("TAKENTHEOTHERWAY");
+
+        await TakenByTheClientAsync(child, "Sell");
+        var next = await EventuallyAsync(order, view => view.OpenChildRequest is { } open && open != child);
+
+        (next.State, next.QuantityDone).ShouldBe(("Working", 0m));
+        await order.StopAsync("trader");
+    }
+
     [Fact]
     public async Task A_selling_parent_order_hits_the_bid_and_comes_back_done_with_its_trades_once_reactivated()
     {

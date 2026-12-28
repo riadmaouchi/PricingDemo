@@ -2,7 +2,7 @@ import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
 import type { ValueAtRiskMessage } from "@pricing/desk-kit/wire/deskWire.generated";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { ValueAtRiskPanel } from "./ValueAtRiskPanel";
@@ -121,6 +121,37 @@ describe("value at risk of the desk", () => {
       ["CrisisToCome", `${dayOf("2027-01-01")} – ${dayOf("2027-01-08")}`, formatters.amount.format(1_000)],
     ]);
     expect(rows.map((row) => row.lastElementChild?.className)).toEqual(["", "value-at-risk-gain"]);
+  });
+
+  it("replays the crises again on a book that changes, one underlying then one loss at a time", async () => {
+    const may = { Name: "CrashOfMay2021", FirstDay: "2021-05-15", LastDay: "2021-05-22", ProfitAndLoss: -80_000 };
+    const june = { Name: "LendersOfJune2022", FirstDay: "2022-06-10", LastDay: "2022-06-17", ProfitAndLoss: -52_000 };
+    const replayed = (underlyings: string[], ...lines: (typeof may)[]) => ({
+      ...measured,
+      Crises: { Underlyings: underlyings, Lines: lines },
+    });
+    const measures = [
+      replayed(["BTC"], may, june),
+      replayed(["BTC", "ETH"], may, june),
+      replayed(["BTC", "ETH"], may, { ...june, ProfitAndLoss: 3_000 }),
+    ];
+    const queries = renderRisk(async () => measures.shift() ?? measured);
+    const crisesOf = (underlyings: string) =>
+      screen.findByRole("table", { name: text("crises.title", { underlyings }) });
+    const profitsAndLossesIn = (table: HTMLElement) =>
+      within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.lastElementChild?.textContent);
+    const measureAgain = () => act(() => queries.invalidateQueries({ queryKey: ["desk-value-at-risk"] }));
+    const amounts = (...values: number[]) => values.map((value) => formatters.amount.format(value));
+
+    expect(profitsAndLossesIn(await crisesOf("BTC"))).toEqual(amounts(-80_000, -52_000));
+    await measureAgain();
+    expect(profitsAndLossesIn(await crisesOf("BTC, ETH"))).toEqual(amounts(-80_000, -52_000));
+    await measureAgain();
+    const table = await crisesOf("BTC, ETH");
+    await waitFor(() => expect(profitsAndLossesIn(table)).toEqual(amounts(-80_000, 3_000)));
   });
 
   it("measures nothing for a desk whose underlyings have no history", async () => {

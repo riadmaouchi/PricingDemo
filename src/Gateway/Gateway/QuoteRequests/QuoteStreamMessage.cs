@@ -164,7 +164,8 @@ public sealed record DeskQuotingMessage(
     DeskNearExpiryLossMessage? LargestNearExpiryLoss = null,
     string NearExpiryLossToWarnAt = "0",
     DeskLiftedHaltMessage[]? LiftedHalts = null,
-    DeskLimitRaiseMessage[]? LimitRaises = null)
+    DeskLimitRaiseMessage[]? LimitRaises = null,
+    AwaitedHedgeMessage[]? AwaitedHedges = null)
 {
     public static DeskQuotingMessage Of(DeskQuotingStatus status, string traderId) =>
         new(
@@ -187,7 +188,8 @@ public sealed record DeskQuotingMessage(
             status.LargestNearExpiryLoss is { } near ? new DeskNearExpiryLossMessage(near.UnderlyingSymbol, DayOf(near.ExpiryDate), Invariant(near.Loss)) : null,
             Invariant(status.NearExpiryLossToWarnAt),
             [.. (status.LiftedHalts ?? []).Select(DeskLiftedHaltMessage.Of)],
-            [.. (status.LimitRaises ?? []).Select(raise => DeskLimitRaiseMessage.Of(raise, traderId))]);
+            [.. (status.LimitRaises ?? []).Select(raise => DeskLimitRaiseMessage.Of(raise, traderId))],
+            [.. (status.AwaitedHedges ?? []).Select(AwaitedHedgeMessage.Of)]);
 
     private static string DayOf(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -226,7 +228,45 @@ public sealed record DeskLiftedHaltMessage(long HaltedAtUnixMilliseconds, string
         new(halt.HaltedAt.ToUnixTimeMilliseconds(), halt.HaltedBy, halt.Reason, halt.LiftedAt.ToUnixTimeMilliseconds(), halt.LiftedBy);
 }
 
-public sealed record HedgeVenueShareMessage(string Venue, string Units, string Price, string Fees);
+public sealed record HedgeVenueShareMessage(string Venue, string Units, string Price, string Fees)
+{
+    public static HedgeVenueShareMessage Of(HedgeVenueShare share) =>
+        new(share.Venue, share.Units.ToWire(), share.Price.ToWire(), share.Fees.ToWire());
+}
+
+public sealed record AwaitedHedgeMessage(string HedgeId, string UnderlyingSymbol, string Side, string Units)
+{
+    public static AwaitedHedgeMessage Of(AwaitedHedgeLine hedge) =>
+        new(hedge.HedgeId.ToString(), hedge.UnderlyingSymbol, hedge.Side, hedge.Units.ToWire());
+}
+
+public sealed record HedgeChildOrderMessage(
+    string Venue,
+    string Units,
+    string LimitPrice,
+    long SentAtUnixMilliseconds,
+    string State,
+    string Filled,
+    string Price,
+    string? Rejection);
+
+public sealed record HedgeRoutingMessage(string UnitsAsked, HedgeVenueShareMessage? BestVenue, string? SavedAgainstBestVenue, HedgeChildOrderMessage[] Orders)
+{
+    public static HedgeRoutingMessage Of(HedgeRoutingLine routing) =>
+        new(
+            routing.UnitsAsked.ToWire(),
+            routing.BestVenue is { } best ? HedgeVenueShareMessage.Of(best) : null,
+            routing.SavedAgainstBestVenue.ToWire(),
+            [.. routing.Orders.Select(order => new HedgeChildOrderMessage(
+                order.Venue,
+                order.Units.ToWire(),
+                order.LimitPrice.ToWire(),
+                order.SentAt.ToUnixTimeMilliseconds(),
+                order.State,
+                order.Filled.ToWire(),
+                order.Price.ToWire(),
+                order.Rejection))]);
+}
 
 public sealed record DeskHedgeMessage(
     string HedgeId,
@@ -238,7 +278,8 @@ public sealed record DeskHedgeMessage(
     long ExecutedAtUnixMilliseconds,
     string DecidedBy,
     string Fees,
-    HedgeVenueShareMessage[] Shares)
+    HedgeVenueShareMessage[] Shares,
+    HedgeRoutingMessage? Routing = null)
 {
     public static DeskHedgeMessage Of(DeskHedgeLine hedge) =>
         new(
@@ -251,11 +292,8 @@ public sealed record DeskHedgeMessage(
             hedge.ExecutedAt.ToUnixTimeMilliseconds(),
             hedge.DecidedBy,
             hedge.Fees.ToString(CultureInfo.InvariantCulture),
-            [.. (hedge.Shares ?? []).Select(share => new HedgeVenueShareMessage(
-                share.Venue,
-                share.Units.ToString(CultureInfo.InvariantCulture),
-                share.Price.ToString(CultureInfo.InvariantCulture),
-                share.Fees.ToString(CultureInfo.InvariantCulture)))]);
+            [.. (hedge.Shares ?? []).Select(HedgeVenueShareMessage.Of)],
+            hedge.Routing is { } routing ? HedgeRoutingMessage.Of(routing) : null);
 }
 
 public sealed record HedgeOutcomeMessage(bool IsExecuted, string? Refusal, DeskHedgeMessage? Hedge)
@@ -270,9 +308,9 @@ public sealed record QuoteAcceptanceMessage(bool IsAccepted, string? Rejection, 
 
 public static class QuoteStreamMessages
 {
-    private static string ToWire(this decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
+    public static string ToWire(this decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
 
-    private static string? ToWire(this decimal? amount) => amount?.ToWire();
+    public static string? ToWire(this decimal? amount) => amount?.ToWire();
 
     public static bool TryParseAmount(string? text, out decimal amount) =>
         decimal.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out amount);

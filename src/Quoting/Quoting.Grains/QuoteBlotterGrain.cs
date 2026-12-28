@@ -408,6 +408,7 @@ public sealed partial class QuoteBlotterGrain(
         return Task.FromResult(status with
         {
             WorstStressLoss = worstLoss,
+            AwaitedHedges = [.. (record.State.AwaitedHedges ?? []).Select(hedge => new AwaitedHedgeLine(hedge.HedgeId, hedge.UnderlyingSymbol, hedge.Side, hedge.Units))],
             MaximumStressLoss = raisedLimits.Stress.MaximumLoss,
             LargestExpiryVega = exposure.ExpiryWithTheMostVega() is { } expiry ? new DeskExpiryVega(expiry.UnderlyingSymbol, expiry.ExpiryDate, expiry.VegaPerVolatilityPoint) : null,
             MaximumNetVegaPerExpiry = limits.MaximumNetVegaPerExpiry,
@@ -469,7 +470,7 @@ public sealed partial class QuoteBlotterGrain(
 
     private HedgeFill RestingFillOf(decimal units, decimal price, IReadOnlyList<HedgeVenueShare>? shares) =>
         shares is { Count: > 0 }
-            ? new HedgeFill(units, price, string.Join(" + ", shares.Select(share => share.Venue)), timeProvider.GetUtcNow(), shares.Sum(share => share.Fees), [.. shares.Select(share => new VenueShare(share.Venue, share.Units, share.Price, share.Fees))])
+            ? new HedgeFill(units, price, string.Join(" + ", shares.Select(share => share.Venue)), timeProvider.GetUtcNow(), shares.Sum(share => share.Fees), [.. shares.Select(QuoteStreamMapping.ToShare)])
             : new HedgeFill(units, price, hedgeVenue.VenueName, timeProvider.GetUtcNow());
 
     private async Task<HedgeOutcome> BookHedgeAsync(
@@ -524,7 +525,7 @@ public sealed partial class QuoteBlotterGrain(
         var hedge = new DeskHedge(hedgeId, underlying, hedgeSide, fill.Units, fill.Price, fill.Venue, fill.ExecutedAt, decidedBy);
         exposure.Book([hedge.Greeks]);
         book.Book(hedge.UnderlyingSymbol, DeskHedge.HeldWithoutExpiry, hedge.Holdings.Units);
-        var line = new DeskHedgeLine(hedge.HedgeId, hedge.UnderlyingSymbol, hedge.Side.ToString(), hedge.Units, hedge.Price, hedge.Venue, hedge.ExecutedAt, hedge.DecidedBy, fill.Fees, fill.Shares?.Select(QuoteStreamMapping.ToLine).ToArray());
+        var line = new DeskHedgeLine(hedge.HedgeId, hedge.UnderlyingSymbol, hedge.Side.ToString(), hedge.Units, hedge.Price, hedge.Venue, hedge.ExecutedAt, hedge.DecidedBy, fill.Fees, fill.Shares?.Select(QuoteStreamMapping.ToLine).ToArray(), fill.Routing);
         record.State.Hedges = [line, .. (record.State.Hedges ?? []).Take(DeskHedge.KeptHedges - 1)];
         await PersistAsync();
         hedgeVenue.ForgetAsync(hedgeId).Ignore();

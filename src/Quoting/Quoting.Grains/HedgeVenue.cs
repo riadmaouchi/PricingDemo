@@ -30,10 +30,29 @@ public sealed class SimulatedHedgeVenue(IGrainFactory grains, TimeProvider timeP
         }
 
         var spotPrice = decimal.Round((decimal)price, 8);
-        VenueOrderBook[] books = [.. (await orderBooks.ReadAsync(underlying)).Where(book => book.IsNear(spotPrice))];
+        VenueOrderBook[] books = [.. (await ReadInDollarsAsync(underlying)).Where(book => book.IsNear(spotPrice))];
         return books.Length == 0
             ? new HedgeFill(spotPrice, Name, timeProvider.GetUtcNow())
             : FillOn(HedgeRoute.CheapestFor(side, units, books, limitPrice));
+    }
+
+    public static decimal? DollarsPerTokenOf(string currency, IEnumerable<StablecoinPegReading> pegs) =>
+        pegs.FirstOrDefault(peg => peg.Token == currency) is { ReferenceCurrency: VenueOrderBook.Dollar, Status: "Held" or "Strained", PriceInReference: { } price }
+            ? (decimal)price
+            : null;
+
+    private async Task<IEnumerable<VenueOrderBook>> ReadInDollarsAsync(string underlying)
+    {
+        var books = await orderBooks.ReadAsync(underlying);
+        if (books.All(book => book.IsInDollars))
+        {
+            return books;
+        }
+
+        var pegs = await grains.GetGrain<IStablecoinPegsGrain>(IStablecoinPegsGrain.Key).DescribePegsAsync();
+        return books
+            .Select(book => book.IsInDollars ? book : DollarsPerTokenOf(book.QuoteCurrency, pegs) is { } dollarsPerToken ? book.InDollarsAt(dollarsPerToken) : null)
+            .OfType<VenueOrderBook>();
     }
 
     private HedgeFill? FillOn(HedgeRoute route) =>

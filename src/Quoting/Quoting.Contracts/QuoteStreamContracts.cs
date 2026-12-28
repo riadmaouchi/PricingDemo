@@ -224,6 +224,15 @@ public sealed record DeskExpiryVega(
 
 [GenerateSerializer]
 [Immutable]
+[Alias("Quoting.HedgeVenueShare")]
+public sealed record HedgeVenueShare(
+    [property: Id(0)] string Venue,
+    [property: Id(1)] decimal Units,
+    [property: Id(2)] decimal Price,
+    [property: Id(3)] decimal Fees);
+
+[GenerateSerializer]
+[Immutable]
 [Alias("Quoting.DeskHedgeLine")]
 public sealed record DeskHedgeLine(
     [property: Id(0)] Guid HedgeId,
@@ -233,7 +242,9 @@ public sealed record DeskHedgeLine(
     [property: Id(4)] decimal Price,
     [property: Id(5)] string Venue,
     [property: Id(6)] DateTimeOffset ExecutedAt,
-    [property: Id(7)] string DecidedBy);
+    [property: Id(7)] string DecidedBy,
+    [property: Id(8)] decimal Fees = 0m,
+    [property: Id(9)] IReadOnlyList<HedgeVenueShare>? Shares = null);
 
 [GenerateSerializer]
 [Immutable]
@@ -353,7 +364,7 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
     Task<HedgeOutcome> HedgeAsync(string underlyingSymbol, string side, decimal units, string decidedBy);
 
     [Alias("HedgeSlice")]
-    Task<HedgeOutcome> HedgeSliceAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, string decidedBy);
+    Task<HedgeOutcome> HedgeSliceAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, string decidedBy, decimal? limitPrice = null);
 
     [Alias("BookRestingFill")]
     Task<HedgeOutcome> BookRestingFillAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, decimal price, string decidedBy);

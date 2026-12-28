@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, type ReactNode, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LoadingState } from "@/components/kit/LoadingState";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
@@ -8,24 +8,39 @@ addCockpitViewMessages();
 
 const RequestPivot = lazy(() => import("./RequestPivot").then((module) => ({ default: module.RequestPivot })));
 
-export function RequestAnalysis() {
-  const { t } = useTranslation();
+const ClientProfitability = lazy(() =>
+  import("./ClientProfitability").then((module) => ({ default: module.ClientProfitability })),
+);
+
+type AnalysisSectionProps = { title: string; loading: string; children: ReactNode };
+
+function AnalysisSection({ title, loading, children }: Readonly<AnalysisSectionProps>) {
   const [isOpen, setIsOpen] = useState(false);
   return (
-    <section className="request-analysis" aria-label={t("requestAnalysis.title")}>
+    <section className="request-analysis" aria-label={title}>
       <button
         type="button"
         className="request-analysis-toggle"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((shown) => !shown)}
       >
-        {t("requestAnalysis.title")}
+        {title}
       </button>
-      {isOpen && (
-        <Suspense fallback={<LoadingState label={t("requestAnalysis.loading")} />}>
-          <RequestPivot />
-        </Suspense>
-      )}
+      {isOpen && <Suspense fallback={<LoadingState label={loading} />}>{children}</Suspense>}
     </section>
+  );
+}
+
+export function RequestAnalysis() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <AnalysisSection title={t("requestAnalysis.title")} loading={t("requestAnalysis.loading")}>
+        <RequestPivot />
+      </AnalysisSection>
+      <AnalysisSection title={t("clientProfits.title")} loading={t("clientProfits.loading")}>
+        <ClientProfitability />
+      </AnalysisSection>
+    </>
   );
 }

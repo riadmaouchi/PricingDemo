@@ -360,8 +360,8 @@ public sealed partial class QuoteBlotterGrain(
     public Task<HedgeOutcome> HedgeAsync(string underlyingSymbol, string side, decimal units, string decidedBy) =>
         HedgeSliceAsync(Guid.CreateVersion7(), underlyingSymbol, side, units, decidedBy);
 
-    public Task<HedgeOutcome> HedgeSliceAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, string decidedBy) =>
-        BookHedgeAsync(hedgeId, underlyingSymbol, side, units, decidedBy, (underlying, hedgeSide) => hedgeVenue.ExecuteAsync(underlying, hedgeSide, units));
+    public Task<HedgeOutcome> HedgeSliceAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, string decidedBy, decimal? limitPrice = null) =>
+        BookHedgeAsync(hedgeId, underlyingSymbol, side, units, decidedBy, (underlying, hedgeSide) => hedgeVenue.ExecuteAsync(underlying, hedgeSide, units, limitPrice));
 
     public Task<HedgeOutcome> BookRestingFillAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, decimal price, string decidedBy) =>
         BookHedgeAsync(hedgeId, underlyingSymbol, side, units, decidedBy, (_, _) => Task.FromResult<HedgeFill?>(new HedgeFill(price, hedgeVenue.VenueName, timeProvider.GetUtcNow())));
@@ -379,9 +379,9 @@ public sealed partial class QuoteBlotterGrain(
             throw new ArgumentException($"Side {side} is neither Buy nor Sell.", nameof(side));
         }
 
-        if ((record.State.Hedges ?? []).FirstOrDefault(line => line.HedgeId == hedgeId) is { } alreadyExecuted)
+        if (AlreadyExecuted(hedgeId) is { } executed)
         {
-            return new HedgeOutcome(true, null, alreadyExecuted);
+            return new HedgeOutcome(true, null, executed);
         }
 
         if (DeskHedge.RefusalOf(units) is not null || string.IsNullOrWhiteSpace(underlyingSymbol))
@@ -395,18 +395,25 @@ public sealed partial class QuoteBlotterGrain(
             return new HedgeOutcome(false, nameof(HedgeRefusal.NoVenuePrice), null);
         }
 
+        if (AlreadyExecuted(hedgeId) is { } executedMeanwhile)
+        {
+            return new HedgeOutcome(true, null, executedMeanwhile);
+        }
+
         var hedge = new DeskHedge(hedgeId, underlying, hedgeSide, units, fill.Price, fill.Venue, fill.ExecutedAt, decidedBy);
         exposure.Book([hedge.Greeks]);
         book.Book(hedge.UnderlyingSymbol, DeskHedge.HeldWithoutExpiry, hedge.Holdings.Units);
-        var line = new DeskHedgeLine(hedge.HedgeId, hedge.UnderlyingSymbol, hedge.Side.ToString(), hedge.Units, hedge.Price, hedge.Venue, hedge.ExecutedAt, hedge.DecidedBy);
+        var line = new DeskHedgeLine(hedge.HedgeId, hedge.UnderlyingSymbol, hedge.Side.ToString(), hedge.Units, hedge.Price, hedge.Venue, hedge.ExecutedAt, hedge.DecidedBy, fill.Route?.Fees ?? 0m, fill.Route?.Shares.Select(QuoteStreamMapping.ToLine).ToArray());
         record.State.Hedges = [line, .. (record.State.Hedges ?? []).Take(DeskHedge.KeptHedges - 1)];
         await PersistAsync();
-        LogHedged(underlying, hedge.Side.ToString(), units, fill.Price, fill.Venue, decidedBy);
+        LogHedged(underlying, hedge.Side.ToString(), units, fill.Price, fill.Venue, line.Fees, decidedBy);
         return new HedgeOutcome(true, null, line);
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Desk hedge on {Underlying}: {Side} {Units} at {Price} on {Venue}, decided by {DecidedBy}")]
-    private partial void LogHedged(string underlying, string side, decimal units, decimal price, string venue, string decidedBy);
+    private DeskHedgeLine? AlreadyExecuted(Guid hedgeId) => record.State.Hedges?.Find(line => line.HedgeId == hedgeId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Desk hedge on {Underlying}: {Side} {Units} at {Price} on {Venue} for {Fees} of fees, decided by {DecidedBy}")]
+    private partial void LogHedged(string underlying, string side, decimal units, decimal price, string venue, decimal fees, string decidedBy);
 
     public Task<AutoPricingRulesView> DescribeAutoPricingRulesAsync()
     {

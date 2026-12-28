@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { toast } from "sonner";
-import { hedgeOrderOf } from "./hedgeOrderMessages.testkit";
+import { hedgeOf, hedgeOrderOf } from "./hedgeOrderMessages.testkit";
 import { RiskStrip } from "./RiskStrip";
 
 function deskOf(overrides: Partial<DeskQuotingMessage>): DeskQuotingMessage {
@@ -56,6 +56,8 @@ function renderStrip(desk: DeskQuotingMessage, spots: VenueHealthMessage[] = [])
         Venue: "simulated",
         ExecutedAtUnixMilliseconds: 0,
         DecidedBy: "alice",
+        Fees: "0",
+        Shares: [],
       },
     })),
   } as unknown as QuoteRequestClient;
@@ -251,6 +253,27 @@ describe("RiskStrip", () => {
     await waitFor(() => expect(announce).toHaveBeenCalledOnce());
     expect(announce.mock.calls[0]?.[0]).toContain("simulated");
     await waitFor(() => expect(vi.mocked(client.describeDesk).mock.calls.length).toBeGreaterThan(reads));
+    expect(announce.mock.calls[0]?.[1]).toBeUndefined();
+    announce.mockRestore();
+  });
+
+  it("tells the fees of a hedge filled on order books in its notice, and those of the latest hedges in the strip", async () => {
+    const announce = vi.spyOn(toast, "success");
+    const client = renderStrip(
+      deskOf({
+        Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "46920", VegaPerVolatilityPoint: "0" }],
+        Hedges: [hedgeOf()],
+      }),
+      [venueAt(46_920)],
+    );
+    vi.mocked(client.hedge).mockResolvedValue({ IsExecuted: true, Refusal: null, Hedge: hedgeOf() });
+    const hedge = await screen.findByText(/BTC/, { selector: ".risk-strip-hedge" });
+    expect(document.querySelector(".hedge-fees summary")).toHaveTextContent("800,00");
+
+    fireEvent.click(within(hedge).getByRole("button", { name: i18next.t("riskStrip.sendHedge") }));
+
+    await waitFor(() => expect(announce).toHaveBeenCalledOnce());
+    expect(announce.mock.calls[0]?.[1]).toEqual({ description: expect.stringContaining("800,00") });
     announce.mockRestore();
   });
 

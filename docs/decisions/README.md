@@ -76,3 +76,6 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0070](0070-the-desk-replays-past-crises.md) | The desk replays past crises on the book of today | Accepted |
 | [0071](0071-the-vega-of-each-expiry-is-limited.md) | The vega of each expiry is limited | Accepted |
 | [0072](0072-a-near-expiry-that-a-delta-hedge-cannot-cover-is-flagged.md) | A near expiry that a delta hedge cannot cover is flagged | Accepted |
+| [0073](0073-the-product-is-named-mint.md) | The product is named MINT | Accepted |
+| [0074](0074-a-hedge-is-filled-on-the-public-order-books.md) | A hedge is filled on the public order books, its fees shown apart | Accepted |
+| [0075](0075-the-profit-of-a-client-counts-the-market-and-the-hedge.md) | The profit of a client counts the market and the hedge | Accepted |

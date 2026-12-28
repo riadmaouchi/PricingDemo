@@ -8,6 +8,39 @@ const cockpitViewMessageTree = {
     keepOnTop: { fr: "Garder cette fenêtre au premier plan", en: "Keep this window above the others" },
     notOnTop: { fr: "La fenêtre n'a pas pu changer de plan", en: "The window could not be kept above the others" },
   },
+  personalAlerts: {
+    title: { fr: "Mes alertes", en: "My alerts" },
+    open_one: { fr: "Mes alertes ({{count}})", en: "My alerts ({{count}})" },
+    open_other: { fr: "Mes alertes ({{count}})", en: "My alerts ({{count}})" },
+    none: { fr: "Aucune alerte", en: "No alert" },
+    measure: { fr: "Mesure", en: "Measure" },
+    measures: {
+      spot: { fr: "Cours", en: "Spot" },
+      volatility: { fr: "Volatilité à 30 jours", en: "30-day volatility" },
+      limit: { fr: "Limite la plus utilisée", en: "Most used limit" },
+    },
+    underlying: { fr: "Sous-jacent", en: "Underlying" },
+    direction: { fr: "Sens", en: "Direction" },
+    directions: { above: { fr: "Au-dessus de", en: "Above" }, below: { fr: "En dessous de", en: "Below" } },
+    level: { fr: "Niveau ($)", en: "Level ($)" },
+    levelInPercent: { fr: "Niveau (%)", en: "Level (%)" },
+    add: { fr: "Ajouter l'alerte", en: "Add the alert" },
+    invalid: { fr: "Indiquez un sous-jacent et un niveau positif", en: "Give an underlying and a positive level" },
+    above: {
+      fr: "{{measure}} {{underlying}} au-dessus de {{level}}",
+      en: "{{measure}} {{underlying}} above {{level}}",
+    },
+    below: {
+      fr: "{{measure}} {{underlying}} en dessous de {{level}}",
+      en: "{{measure}} {{underlying}} below {{level}}",
+    },
+    reachedAt: { fr: "Atteinte à {{time}}", en: "Reached at {{time}}" },
+    remove: { fr: "Retirer : {{alert}}", en: "Remove: {{alert}}" },
+    hint: {
+      fr: "Une alerte prévient une fois, tant que le cockpit est ouvert. Elle reste dans ce navigateur.",
+      en: "An alert warns once, while the cockpit is open. It stays in this browser.",
+    },
+  },
   autoPricingRules: {
     title: { fr: "Règles de pricing automatique", en: "Auto-pricing rules" },
     fromConfiguration: { fr: "Règles de la configuration", en: "Rules from the configuration" },
@@ -35,6 +68,29 @@ const cockpitViewMessageTree = {
     refused: {
       fr: "Règles refusées : demi-fourchette ≥ 1, skew ≤ 50, deltas entre 0 et 1, au plus 50 règles",
       en: "Rules refused: half spread ≥ 1, skew ≤ 50, deltas between 0 and 1, at most 50 rules",
+    },
+  },
+  clientProfits: {
+    title: { fr: "Rentabilité par client", en: "Profitability per client" },
+    loading: { fr: "Lecture des résultats…", en: "Reading the results…" },
+    unavailable: { fr: "Résultats indisponibles", en: "Results unavailable" },
+    none: { fr: "Aucun trade sur la période", en: "No trade over the period" },
+    noneHint: { fr: "Choisissez une période plus longue.", en: "Choose a longer period." },
+    period: { fr: "Période", en: "Period" },
+    days_one: { fr: "{{count}} jour", en: "{{count}} day" },
+    days_other: { fr: "{{count}} jours", en: "{{count}} days" },
+    hedgeCostAssumed: { fr: "Coût de couverture supposé (pb)", en: "Assumed hedging cost (bp)" },
+    client: { fr: "Groupe ou client", en: "Tier or client" },
+    withoutTier: { fr: "Sans groupe", en: "No tier" },
+    trades: { fr: "Trades mesurés", en: "Trades measured" },
+    margin: { fr: "Marge au trade ($)", en: "Margin at the trade ($)" },
+    marketMove: { fr: "Marché après 60 s ($)", en: "Market after 60 s ($)" },
+    hedgeCost: { fr: "Couverture ($)", en: "Hedging ($)" },
+    profit: { fr: "Résultat ($)", en: "Result ($)" },
+    spread: { fr: "Spread à l'équilibre", en: "Break-even spread" },
+    hint: {
+      fr: "Le spread à l'équilibre multiplie la marge actuelle pour un résultat nul ; il demande au moins {{trades}} trades mesurés. Le coût de couverture compte chaque trade seul, sans compensation entre clients.",
+      en: "The break-even spread multiplies the current margin for a result of zero; it needs at least {{trades}} measured trades. The hedging cost counts each trade alone, without netting between clients.",
     },
   },
   requestAnalysis: {
@@ -869,6 +925,20 @@ const cockpitViewMessageTree = {
     },
     actionFailed: { fr: "L'ordre n'a pas pu être modifié", en: "The order could not be changed" },
   },
+  hedgeFees: {
+    total: {
+      fr: "Frais des dernières couvertures : {{fees}} $ ({{count}})",
+      en: "Fees of the latest hedges: {{fees}} USD ({{count}})",
+    },
+    paid: { fr: "Frais : {{fees}} $", en: "Fees: {{fees}} USD" },
+    hedge: { fr: "Couverture", en: "Hedge" },
+    venue: { fr: "Venue", en: "Venue" },
+    units: { fr: "Unités", en: "Units" },
+    price: { fr: "Prix moyen", en: "Average price" },
+    fees: { fr: "Frais ($)", en: "Fees ($)" },
+    basisPoints: { fr: "Frais (pb)", en: "Fees (bp)" },
+    allVenues: { fr: "Toutes", en: "All" },
+  },
   hedgeOrders: {
     title: { fr: "Couvertures en cours", en: "Hedge orders" },
     order: {
@@ -883,6 +953,7 @@ const cockpitViewMessageTree = {
     filled: { fr: "{{filled}} / {{units}} exécutés", en: "{{filled}} / {{units}} filled" },
     average: { fr: "moyenne {{price}}", en: "average {{price}}" },
     slippage: { fr: "{{basisPoints}} pb contre le TWAP", en: "{{basisPoints}} bp against the TWAP" },
+    fees: { fr: "frais {{fees}} $ ({{basisPoints}} pb)", en: "fees {{fees}} USD ({{basisPoints}} bp)" },
     state: {
       Working: { fr: "En cours", en: "Working" },
       Paused: { fr: "En pause", en: "Paused" },

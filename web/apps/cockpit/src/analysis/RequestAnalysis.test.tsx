@@ -90,7 +90,10 @@ describe("analysis of the settled requests", () => {
     );
 
     expect(asked).not.toHaveBeenCalled();
-    expect(screen.getByRole("button")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getAllByRole("button").map((toggle) => [toggle.textContent, toggle.ariaExpanded])).toEqual([
+      [i18next.t("requestAnalysis.title"), "false"],
+      [i18next.t("clientProfits.title"), "false"],
+    ]);
   });
 
   it("adds up the requests of each client then of each underlying, the most requested first", async () => {

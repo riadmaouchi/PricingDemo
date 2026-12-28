@@ -70,6 +70,8 @@ public static class QuoteStreamMapping
     public static AutoPricingRule ToEntity(AutoPricingRuleLine line) =>
         new(string.IsNullOrWhiteSpace(line.UnderlyingSymbol) ? null : line.UnderlyingSymbol.Trim(), line.MinimumQuantity, line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta, string.IsNullOrWhiteSpace(line.ClientTier) ? null : line.ClientTier.Trim(), line.MaximumInventorySkewInTicks, line.MaximumVegaSkewInTicks, line.EventWideningInTicks);
 
+    public static HedgeVenueShare ToLine(VenueShare share) => new(share.Venue, share.Units, decimal.Round(share.Price, 8), decimal.Round(share.Fees, 8));
+
     public static AutoPricingRuleLine ToLine(AutoPricingRule rule) =>
         new(rule.UnderlyingSymbol, rule.MinimumQuantity, rule.HalfSpreadInTicks, rule.SkewInTicks, rule.MinimumEdgeInTicks, rule.MinimumAbsoluteDelta, rule.MaximumAbsoluteDelta, rule.ClientTier, rule.MaximumInventorySkewInTicks, rule.MaximumVegaSkewInTicks, rule.EventWideningInTicks);
 
@@ -201,7 +203,8 @@ public static class QuoteStreamMapping
             request.RejectionReason,
             [.. request.Decisions.Select(decision => new SettledRequestDecision(decision.At, decision.DecidedBy, decision.Kind.ToString(), decision.Detail))],
             [.. (markOuts ?? []).Select(point => new SettledMarkOut(point.HorizonInMilliseconds, point.PackageMid, point.DeskMarkOutPerPackage, point.ReadAt))],
-            request.Trade?.ScreenMidOf(request.Legs));
+            request.Trade?.ScreenMidOf(request.Legs),
+            request.Trade?.DeskDollarDeltaPerPackageOf(request.Legs));
 
     public static ListedTerms ToListedTerms(this OptionTheoreticalValueLine line) =>
         new(line.Right == OptionRightCode.Put ? QuotedRight.Put : QuotedRight.Call, line.Strike);

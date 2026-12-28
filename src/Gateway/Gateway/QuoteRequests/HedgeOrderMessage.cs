@@ -33,7 +33,8 @@ public sealed record HedgeOrderMessage(
     string[] Actions,
     string? ParticipationRate,
     string? ShownSize,
-    bool FollowsVolumeProfile)
+    bool FollowsVolumeProfile,
+    string Fees)
 {
     public static HedgeOrderMessage Of(HedgeOrderView view) =>
         new(
@@ -56,7 +57,8 @@ public sealed record HedgeOrderMessage(
             [.. view.Actions ?? []],
             view.Terms is { ParticipationRate: > 0m and var rate } ? WireOf(rate) : null,
             OptionalWireOf(view.Terms?.ShownSize),
-            view.FollowsVolumeProfile);
+            view.FollowsVolumeProfile,
+            WireOf(view.Slices.Sum(slice => slice.Fees)));
 
     private static string WireOf(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
 

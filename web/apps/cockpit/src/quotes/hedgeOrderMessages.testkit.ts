@@ -1,4 +1,4 @@
-import type { HedgeOrderMessage } from "@pricing/desk-kit/wire/deskWire.generated";
+import type { DeskHedgeMessage, HedgeOrderMessage } from "@pricing/desk-kit/wire/deskWire.generated";
 
 export function hedgeOrderOf(overrides: Partial<HedgeOrderMessage> = {}): HedgeOrderMessage {
   return {
@@ -22,6 +22,26 @@ export function hedgeOrderOf(overrides: Partial<HedgeOrderMessage> = {}): HedgeO
     ParticipationRate: null,
     ShownSize: null,
     FollowsVolumeProfile: false,
+    Fees: "0",
+    ...overrides,
+  };
+}
+
+export function hedgeOf(overrides: Partial<DeskHedgeMessage> = {}): DeskHedgeMessage {
+  return {
+    HedgeId: "hedge-1",
+    UnderlyingSymbol: "BTC",
+    Side: "Buy",
+    Units: "3",
+    Price: "50000",
+    Venue: "Bitstamp + Kraken",
+    ExecutedAtUnixMilliseconds: 1_800_000_000_000,
+    DecidedBy: "alice",
+    Fees: "800",
+    Shares: [
+      { Venue: "Bitstamp", Units: "2", Price: "49990", Fees: "400" },
+      { Venue: "Kraken", Units: "1", Price: "50020", Fees: "400" },
+    ],
     ...overrides,
   };
 }

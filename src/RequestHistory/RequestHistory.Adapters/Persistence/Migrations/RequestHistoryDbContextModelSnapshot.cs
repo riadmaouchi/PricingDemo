@@ -12,7 +12,7 @@ namespace RequestHistory.Adapters.Persistence.Migrations;
 [DbContext(typeof(RequestHistoryDbContext))]
 partial class RequestHistoryDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261221205558_KeepScreenMidAtTrade";
+    public override string LastMigrationId => "20261228101413_KeepDeskDeltaAtTrade";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -41,6 +41,11 @@ partial class RequestHistoryDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("jsonb")
                     .HasColumnName("decisions");
+
+                b.Property<decimal?>("DeskDollarDeltaPerPackage")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("desk_dollar_delta_per_package");
 
                 b.Property<string>("Legs")
                     .IsRequired()

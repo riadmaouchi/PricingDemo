@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" width="240" height="64" role="img" aria-label="MINT">
+  <title>MINT</title>
+  <defs><linearGradient id="mint" x1="56" y1="8" x2="10" y2="58" gradientUnits="userSpaceOnUse"><stop stop-color="#00d1a0"/><stop offset="1" stop-color="#008f73"/></linearGradient></defs>
+  <path fill="url(#mint)" d="M59.52 4.01C51.31 7.68 44.47 9.67 36.39 10.6C17.1 12.9 6.03 24.72 5.91 44.19C11.51 31.56 20.21 24.41 32.65 22.42C46.34 20.49 55.79 15.14 59.52 4.01ZM56.85 16.64C48.83 26.9 43.23 23.79 37.44 34.36C33.4 41.83 28.3 48.05 20.84 52.15C44.16 52.71 56.6 39.03 56.85 16.64ZM33.28 30.13C16.79 32.19 5.97 43.38 4.48 59.99C8.4 54.58 13.37 51.16 19.59 47.74C27.06 43.69 31.41 37.47 33.28 30.13Z"/>
+  <path fill="#ffffff" d="M88 47V17H93L105 33.5L117 17H122V47H116.6V26L105 41.8L93.4 26V47ZM140 17H145.4V47H140ZM163.5 47V17H168.7L186.1 38.2V17H191.5V47H186.3L168.9 25.8V47ZM207 17H235V22H223.7V47H218.3V22H207Z"/>
+</svg>

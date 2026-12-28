@@ -1,0 +1,78 @@
+.client-profitability {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.client-profitability-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.client-profitability-choices fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.client-profitability-choices legend {
+  float: left;
+  padding: 0;
+  margin-right: 0.75rem;
+}
+
+.client-profitability-choices input[type="number"] {
+  width: 5rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: var(--font-numeric);
+}
+
+.client-profitability-scroll {
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.client-profitability table {
+  border-collapse: collapse;
+}
+
+.client-profitability th,
+.client-profitability td {
+  padding: 0.25rem 0.75rem;
+  text-align: right;
+  font-family: var(--font-numeric);
+  font-weight: 400;
+}
+
+.client-profitability th:first-child {
+  text-align: left;
+}
+
+.client-profitability thead th {
+  color: var(--text-muted);
+}
+
+.client-profitability-tier {
+  border-top: 1px solid var(--border);
+}
+
+.client-profitability-tier th,
+.client-profitability-tier td {
+  font-weight: 600;
+}
+
+.client-profitability [data-sign="1"] {
+  color: var(--positive);
+}
+
+.client-profitability [data-sign="-1"] {
+  color: var(--negative);
+}

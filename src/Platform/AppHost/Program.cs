@@ -102,6 +102,7 @@ var quotingBacktester = builder.AddDotnetProject("quoting-backtester", "../../Qu
     .WithEnvironment(AuthorityVariable, realmAuthority)
     .WithEnvironment("InternalServices__MarketHistoryGrpc", marketHistoryRecorder.GetEndpoint(SecureScheme))
     .WithEnvironment("InternalServices__RequestHistoryGrpc", requestHistoryApi.GetEndpoint(SecureScheme))
+    .WithEnvironment("Quoting__HedgeOrderBooks__Enabled", (!isMarketSimulated).ToString())
     .WithEnvironment("InternalServices__InstrumentsGrpc", instrumentsApi.GetEndpoint(SecureScheme))
     .WithEnvironment("InternalServices__PricingParametersGrpc", pricingParametersApi.GetEndpoint(SecureScheme))
     .WithEnvironment("ServiceAuthentication__TokenEndpoint", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing/protocol/openid-connect/token"))

@@ -11,6 +11,10 @@
 {{ include "azure-foundations.name" . | replace "-" "" }}
 {{- end -}}
 
+{{- define "azure-foundations.auditStorageAccount" -}}
+{{ include "azure-foundations.storageAccount" . }}audit
+{{- end -}}
+
 {{- define "azure-foundations.location" -}}
 {{- required "location is required (AZURE_LOCATION)" .Values.location -}}
 {{- end -}}

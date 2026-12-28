@@ -80,3 +80,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0074](0074-a-hedge-is-filled-on-the-public-order-books.md) | A hedge is filled on the public order books, its fees shown apart | Accepted |
 | [0075](0075-the-profit-of-a-client-counts-the-market-and-the-hedge.md) | The profit of a client counts the market and the hedge | Accepted |
 | [0076](0076-the-result-of-the-desk-is-computed-from-its-trades-and-the-market-history.md) | The result of the desk is computed from its trades and the market history | Accepted |
+| [0078](0078-the-decision-log-is-archived-where-nobody-can-change-it.md) | The decision log is archived where nobody can change it | Proposed |

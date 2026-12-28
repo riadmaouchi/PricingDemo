@@ -1,0 +1,70 @@
+suite: decision log archive
+templates:
+  - templates/decision-log-archive.yaml
+tests:
+  - it: archives nothing unless asked
+    asserts:
+      - hasDocuments: { count: 0 }
+  - it: archives nothing when the request history is not deployed
+    set:
+      decisionLogArchive: { enabled: true, blobContainer: "https://audit.blob.core.windows.net/decision-log" }
+      services.requestHistoryApi.enabled: false
+    asserts:
+      - hasDocuments: { count: 0 }
+  - it: writes the finished days every night into the blob container with an identity of its own
+    set:
+      decisionLogArchive: { enabled: true, blobContainer: "https://audit.blob.core.windows.net/decision-log", azureClientId: 11111111-1111-1111-1111-111111111111 }
+    asserts:
+      - hasDocuments: { count: 2 }
+      - isKind: { of: ServiceAccount }
+        documentIndex: 0
+      - equal: { path: metadata.name, value: request-history-api-decision-log }
+        documentIndex: 0
+      - equal: { path: 'metadata.annotations["azure.workload.identity/client-id"]', value: 11111111-1111-1111-1111-111111111111 }
+        documentIndex: 0
+      - isKind: { of: CronJob }
+        documentIndex: 1
+      - equal: { path: spec.schedule, value: "0 1 * * *" }
+        documentIndex: 1
+      - equal: { path: spec.concurrencyPolicy, value: Forbid }
+        documentIndex: 1
+      - equal: { path: spec.jobTemplate.spec.template.spec.serviceAccountName, value: request-history-api-decision-log }
+        documentIndex: 1
+      - equal:
+          path: spec.jobTemplate.spec.template.metadata.labels
+          value: { app.kubernetes.io/name: request-history-api-decision-log, app.kubernetes.io/part-of: pricing-platform, azure.workload.identity/use: "true" }
+        documentIndex: 1
+      - equal: { path: 'spec.jobTemplate.spec.template.spec.containers[0].args', value: ["--archive-decision-log"] }
+        documentIndex: 1
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content: { name: RequestHistory__DecisionLog__BlobContainer, value: "https://audit.blob.core.windows.net/decision-log" }
+        documentIndex: 1
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content: { name: RequestHistory__DecisionLog__DaysToCatchUp, value: "7" }
+        documentIndex: 1
+      - equal: { path: 'spec.jobTemplate.spec.template.spec.containers[0].env[1].valueFrom.secretKeyRef.name', value: RELEASE-NAME-request-history-db-runtime }
+        documentIndex: 1
+      - equal: { path: spec.jobTemplate.spec.template.spec.volumes, value: [{ name: tmp, emptyDir: {} }] }
+        documentIndex: 1
+  - it: reads the client id of an identity the Azure operator created from its secret
+    set:
+      decisionLogArchive: { enabled: true, blobContainer: "https://audit.blob.core.windows.net/decision-log", azureClientIdSecret: request-history-api-decision-log-identity }
+    asserts:
+      - notExists: { path: metadata.annotations }
+        documentIndex: 0
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          content: { name: AZURE_CLIENT_ID, valueFrom: { secretKeyRef: { name: request-history-api-decision-log-identity, key: client-id } } }
+        documentIndex: 1
+  - it: refuses to run without a container
+    set:
+      decisionLogArchive.enabled: true
+    asserts:
+      - failedTemplate: { errorPattern: "decisionLogArchive.blobContainer names the blob container" }
+  - it: refuses a container without the identity that writes it
+    set:
+      decisionLogArchive: { enabled: true, blobContainer: "https://audit.blob.core.windows.net/decision-log" }
+    asserts:
+      - failedTemplate: { errorPattern: "decisionLogArchive.azureClientId or azureClientIdSecret names the identity" }

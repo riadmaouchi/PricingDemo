@@ -1,7 +1,7 @@
 using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 
-namespace MarketHistory.Adapters.IntegrationTests;
+namespace ContainerReadiness;
 
 public sealed class BlobStorageAnswers(int port) : IWaitUntil
 {

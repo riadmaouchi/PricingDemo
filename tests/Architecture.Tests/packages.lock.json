@@ -1840,6 +1840,8 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
+          "Azure.Identity": "[1.21.0, )",
+          "Azure.Storage.Blobs": "[12.30.2, )",
           "Instruments.Contracts": "[1.0.0, )",
           "Messaging": "[1.0.0, )",
           "Quoting.Contracts": "[1.0.0, )",

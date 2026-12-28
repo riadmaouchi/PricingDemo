@@ -110,4 +110,21 @@ tests:
       - notContains:
           path: spec.ingress[0].from
           content: { podSelector: { matchLabels: { app.kubernetes.io/name: redisinsight } } }
-
+  - it: lets the decision log job reach the request history pooler only while archiving is on
+    set:
+      decisionLogArchive: { enabled: true, blobContainer: "https://audit.blob.core.windows.net/decision-log" }
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-request-history-db-pooler
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: request-history-api-decision-log } } }
+  - it: keeps the decision log job away from the request history pooler when archiving is off
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-request-history-db-pooler
+    asserts:
+      - notContains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: request-history-api-decision-log } } }

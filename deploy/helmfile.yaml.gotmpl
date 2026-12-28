@@ -563,6 +563,10 @@ releases:
           enabled: true
           blobContainer: https://{{ $azureName | replace "-" "" }}.blob.core.windows.net/market-archive
           azureClientIdSecret: market-history-recorder-archive-identity
+        decisionLogArchive:
+          enabled: true
+          blobContainer: https://{{ $azureName | replace "-" "" }}audit.blob.core.windows.net/decision-log
+          azureClientIdSecret: request-history-api-decision-log-identity
         marketNews:
           secretStore: azure-key-vault
           fredKeyName: {{ env "FRED_KEY_VAULT_SECRET" | default "" | quote }}

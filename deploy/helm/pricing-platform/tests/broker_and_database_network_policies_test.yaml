@@ -166,3 +166,21 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
+  - it: lets the decision log job reach the request history database only while archiving is on
+    set:
+      decisionLogArchive: { enabled: true, blobContainer: "https://audit.blob.core.windows.net/decision-log" }
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-request-history-db
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: request-history-api-decision-log } } }
+  - it: keeps the decision log job away from the request history database when archiving is off
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-request-history-db
+    asserts:
+      - notContains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: request-history-api-decision-log } } }

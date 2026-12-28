@@ -2,7 +2,7 @@ FROM ghcr.io/cloudnative-pg/postgresql:18.7-202612140810-standard-trixie@sha256:
 USER root
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl gnupg \
- && curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-max-time 300 -o /tmp/timescaledb.asc https://packagecloud.io/timescale/timescaledb/gpgkey \
+ && curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-all-errors --retry-max-time 300 -o /tmp/timescaledb.asc https://packagecloud.io/timescale/timescaledb/gpgkey \
  && echo "eb53bd3dc31e06fbf1ed769139f12b1fffaf1958a96c9b4f9727c19aada83321  /tmp/timescaledb.asc" | sha256sum -c - \
  && gpg --dearmor -o /usr/share/keyrings/timescaledb.gpg /tmp/timescaledb.asc \
  && echo "deb [signed-by=/usr/share/keyrings/timescaledb.gpg] https://packagecloud.io/timescale/timescaledb/debian/ trixie main" > /etc/apt/sources.list.d/timescaledb.list \

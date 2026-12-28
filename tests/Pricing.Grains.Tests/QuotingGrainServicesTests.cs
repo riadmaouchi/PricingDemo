@@ -42,7 +42,8 @@ public sealed class QuotingGrainServicesTests
 
         services.GetRequiredService<IOptions<QuotingGrainOptions>>().Value.HedgeSliceInterval.ShouldBe(TimeSpan.FromSeconds(3));
         services.GetRequiredService<IQuoteRequestJournalRetention>().ShouldBeOfType<JournalsKeptForever>();
-        services.GetServices<Messaging.MessageContracts>().ShouldHaveSingleItem();
+        services.GetServices<Messaging.MessageContracts>().Select(contracts => contracts.JsonMetadata)
+            .ShouldBe([Quoting.Contracts.QuotingMessagesJsonContext.Default, RequestHistory.Contracts.DeskDecisionMessagesJsonContext.Default]);
         services.GetRequiredService<QuotingMetrics>().ShouldNotBeNull();
         services.GetRequiredService<IHedgeVenue>().ShouldBeOfType<SimulatedHedgeVenue>();
         services.GetRequiredService<RecordedMarketBenchmarks>().ShouldNotBeNull();

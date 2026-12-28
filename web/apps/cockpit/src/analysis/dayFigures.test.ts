@@ -25,17 +25,22 @@ const profitOf = (measuredTrades: number): ClientProfitLine => ({
   tradedDollarDelta: 0,
 });
 
-const desk = {
+const desk: DeskQuotingMessage = {
   IsHalted: false,
-  HaltedAtUnixMilliseconds: 900,
-  Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "4500000" }],
-  MaximumNetDollarDeltaPerUnderlying: "5000000",
+  HaltedAtUnixMilliseconds: null,
+  HaltedBy: null,
+  Reason: null,
+  Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "4500000", VegaPerVolatilityPoint: "0" }],
   NetVegaPerVolatilityPoint: "1000",
+  MaximumNetDollarDeltaPerUnderlying: "5000000",
   MaximumNetVegaPerVolatilityPoint: "150000",
+  AbsenceHaltAtUnixMilliseconds: null,
+  Hedges: [hedgeAt(999, "50"), hedgeAt(1_000, "7"), hedgeAt(1_500, "5")],
   WorstStressLoss: "2000000",
   MaximumStressLoss: "1000000",
-  Hedges: [hedgeAt(999, "50"), hedgeAt(1_000, "7"), hedgeAt(1_500, "5")],
-} as unknown as DeskQuotingMessage;
+  LargestExpiryVega: { UnderlyingSymbol: "ETH", ExpiryDate: "2027-01-29", VegaPerVolatilityPoint: "15000" },
+  MaximumNetVegaPerExpiry: "150000",
+};
 
 const readings = (overrides: Partial<DayReadings> = {}): DayReadings => ({
   requests: [requestWith("Traded"), requestWith("Traded"), requestWith("Rejected"), requestWith("Expired")],
@@ -89,7 +94,7 @@ describe("figures of the day", () => {
   it("tells since when the desk is halted and when the requests were cut", () => {
     const figures = dayFiguresOf(
       readings({
-        desk: { ...desk, IsHalted: true },
+        desk: { ...desk, IsHalted: true, HaltedAtUnixMilliseconds: 900 },
         requests: Array.from({ length: 500 }, () => requestWith("Expired")),
       }),
       dayStart,

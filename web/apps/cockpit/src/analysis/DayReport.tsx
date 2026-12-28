@@ -8,6 +8,7 @@ import { LoadingState } from "@/components/kit/LoadingState";
 import { Button } from "@/components/ui/button";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { type DeskPosition, deskPositionsPath } from "../positions/positionMarks";
+import { limitNamesOf } from "../quotes/limitUsage";
 import { type ClientProfitLine, clientProfitsBetweenPath } from "./clientProfits";
 import {
   type DayFigures,
@@ -85,7 +86,7 @@ function useReportSections() {
       title: t("dayReport.sections.risk"),
       lines: [
         ...figures.limits.map((limit) => ({
-          label: t(`dayReport.lines.${limit.label}`, { underlying: limit.underlyingSymbol ?? "" }),
+          label: t(`riskStrip.${limit.label}`, limitNamesOf(limit, formatters.expiry)),
           value: `${dollars(limit.held)} / ${dollars(limit.limit)} (${formatters.percent.format(limit.share)})`,
         })),
         { label: t("dayReport.lines.valueAtRisk"), value: dollars(figures.valueAtRisk) },

@@ -1,20 +1,26 @@
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
+import type { DeskQuotingMessage } from "@pricing/desk-kit/wire/deskWire.generated";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DayReport } from "./DayReport";
 
-const desk = {
+const desk: DeskQuotingMessage = {
   IsHalted: false,
   HaltedAtUnixMilliseconds: null,
-  Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "4500000" }],
-  MaximumNetDollarDeltaPerUnderlying: "5000000",
+  HaltedBy: null,
+  Reason: null,
+  Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "4500000", VegaPerVolatilityPoint: "0" }],
   NetVegaPerVolatilityPoint: "0",
+  MaximumNetDollarDeltaPerUnderlying: "5000000",
   MaximumNetVegaPerVolatilityPoint: "150000",
+  AbsenceHaltAtUnixMilliseconds: null,
+  Hedges: [],
   WorstStressLoss: "0",
   MaximumStressLoss: "1000000",
-  Hedges: [],
+  LargestExpiryVega: { UnderlyingSymbol: "ETH", ExpiryDate: "2027-01-29", VegaPerVolatilityPoint: "15000" },
+  MaximumNetVegaPerExpiry: "150000",
 };
 
 const profit = {
@@ -57,7 +63,7 @@ async function figuresOf(section: "requests" | "result" | "hedges" | "risk" | "i
     .map((term) => [term.textContent, (term.nextElementSibling?.textContent ?? "").replace(/\s/g, " ")]);
 }
 
-const line = (name: string, options = {}) => i18next.t(`dayReport.lines.${name}`, options);
+const line = (name: string) => i18next.t(`dayReport.lines.${name}`);
 
 describe("DayReport", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -77,7 +83,8 @@ describe("DayReport", () => {
       [line("realized"), "0"],
     ]);
     const risk = await figuresOf("risk");
-    expect(risk[0]).toEqual([line("delta", { underlying: "BTC" }), "4 500 000 / 5 000 000 (90 %)"]);
+    expect(risk[0]).toEqual([i18next.t("riskStrip.delta", { underlying: "BTC" }), "4 500 000 / 5 000 000 (90 %)"]);
+    expect(risk.map(([label]) => label)).toContainEqual(expect.stringMatching(/^Vega ETH du 29/));
     expect(risk.at(-1)).toEqual([line("valueAtRisk"), i18next.t("dayReport.unknown")]);
     expect(await figuresOf("incidents")).toEqual([
       [line("rejected"), "1"],

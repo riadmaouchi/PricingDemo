@@ -3,14 +3,14 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { everyTestProject } from "../plan/testedProjects.ts";
-import { afterMerge, allGroups, buildsCode, deskFilesToMutate, everyProject, nightly, nightlyGroups, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, planOfCommandLine, projectsUnderTest, releaseGroups } from "../plan/ciPlan.ts";
+import { afterMerge, allGroups, buildsCode, deskFilesToMutate, everyProject, filesToFormat, nightly, nightlyGroups, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, planOfCommandLine, projectsUnderTest, releaseGroups } from "../plan/ciPlan.ts";
 
 const repositoryRoot = new URL("../../", import.meta.url);
 const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, repositoryRoot), "utf8"));
 const projects = projectsUnderTest(readJson("ci/mutation-targets.json"), readJson("tests/Concurrency.Tests/rewrite.coyote.json"));
 const planOf = (changed: string[]) => plan(changed, false, projects);
 const groupsOf = (changed: string[]) => planOf(changed).groups;
-const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, auditsDependencies: false, checksDesktopShell: false, mutatesDesk: false, mutatedDeskFiles: "", testedProjects: "", builds: false };
+const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, formattedFiles: everyProject, auditsDependencies: false, checksDesktopShell: false, mutatesDesk: false, mutatedDeskFiles: "", testedProjects: "", builds: false };
 
 describe("CI plan", () => {
   it("mutates no project of a pull request for its configuration alone, the nightly run does", () => {
@@ -26,7 +26,7 @@ describe("CI plan", () => {
   });
 
   it("runs everything on a schedule and every group but the benchmarks for a change of the pipeline", () => {
-    assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: "*", builds: true });
+    assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, formattedFiles: everyProject, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: "*", builds: true });
     assert.deepEqual(groupsOf(["ci/src/index.ts"]), pipelineGroups);
     assert.ok(!pipelineGroups.includes("benchmarks") && allGroups.includes("benchmarks"));
     assert.ok(!pipelineGroups.includes("time-travel") && allGroups.includes("time-travel"));
@@ -40,6 +40,7 @@ describe("CI plan", () => {
       mutatedProjects: "Pricing.Entities,Pricing.Entities.Tests",
       mutatedFiles: "src/Pricing/Pricing.Entities/OptionChain.cs,tests/Pricing.Entities.Tests/OptionChainTests.cs",
       inspectsCode: true,
+      formattedFiles: "src/Pricing/Pricing.Entities/OptionChain.cs,tests/Pricing.Entities.Tests/OptionChainTests.cs",
       auditsDependencies: false,
       checksDesktopShell: false,
       mutatesDesk: false,
@@ -98,6 +99,16 @@ describe("CI plan", () => {
     for (const path of ["src/Gateway/Gateway/Gateway.csproj", ".editorconfig", "eng/code-inspection-baseline.json"]) {
       assert.equal(planOf([path]).inspectsCode, true, path);
     }
+  });
+
+  it("checks the format of the changed C# files, benchmarks included, and of the whole solution when its rules change", () => {
+    const code = ["tests/Pricing.Entities.Tests/OptionChainTests.cs", "benchmarks/Pricing.Benchmarks/ChainBenchmarks.cs", "docs/pitfalls.md"];
+    assert.equal(planOf(code).formattedFiles, "benchmarks/Pricing.Benchmarks/ChainBenchmarks.cs,tests/Pricing.Entities.Tests/OptionChainTests.cs");
+    for (const rule of [".editorconfig", "src/.editorconfig", "Directory.Build.props", "Directory.Packages.props", "global.json"]) {
+      assert.equal(planOf([...code, rule]).formattedFiles, everyProject, rule);
+    }
+    assert.equal(filesToFormat(["src/Gateway/Gateway/Gateway.csproj"]), everyProject);
+    assert.equal(nightly([], projects).formattedFiles, everyProject);
   });
 
   it("mutates only changed sources and the subjects of changed tests", () => {

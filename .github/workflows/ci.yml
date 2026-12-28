@@ -35,6 +35,7 @@ jobs:
       mutated-projects: ${{ steps.plan.outputs.mutated-projects }}
       mutated-files: ${{ steps.plan.outputs.mutated-files }}
       inspects-code: ${{ steps.plan.outputs.inspects-code }}
+      formatted-files: ${{ steps.plan.outputs.formatted-files }}
       audits-dependencies: ${{ steps.plan.outputs.audits-dependencies }}
       checks-desktop-shell: ${{ steps.plan.outputs.checks-desktop-shell }}
       mutated-desk-files: ${{ steps.plan.outputs.mutated-desk-files }}
@@ -95,6 +96,7 @@ jobs:
           echo "mutated-projects=$(jq -r .mutatedProjects <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutated-files=$(jq -r .mutatedFiles <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "inspects-code=$(jq -r .inspectsCode <<<"$result")" >> "$GITHUB_OUTPUT"
+          echo "formatted-files=$(jq -r .formattedFiles <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "audits-dependencies=$(jq -r .auditsDependencies <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "checks-desktop-shell=$(jq -r .checksDesktopShell <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutated-desk-files=$(jq -r .mutatedDeskFiles <<<"$result")" >> "$GITHUB_OUTPUT"
@@ -246,6 +248,7 @@ jobs:
             --mutated-projects=${{ needs.plan.outputs.mutated-projects }}
             --mutated-files=${{ needs.plan.outputs.mutated-files }}
             --inspects-code=${{ needs.plan.outputs.inspects-code }}
+            --formatted-files=${{ needs.plan.outputs.formatted-files }}
             --audits-dependencies=${{ needs.plan.outputs.audits-dependencies }}
             --checks-desktop-shell=${{ needs.plan.outputs.checks-desktop-shell }}
             ${{ matrix.group == 'quality' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && '--quality-token=env:SONAR_TOKEN' || '' }}

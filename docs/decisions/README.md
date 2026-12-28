@@ -91,3 +91,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0085](0085-nothing-settles-while-the-reference-stablecoin-is-off-its-peg.md) | Nothing settles while the reference stablecoin is off its peg | Accepted |
 | [0086](0086-a-client-who-sells-options-pledges-tokens.md) | A client who sells options pledges tokens | Accepted |
 | [0088](0088-a-hedge-is-routed-over-six-venues-tether-in-dollars.md) | A hedge is routed over six venues, tether counted in dollars | Accepted |
+| [0089](0089-a-hedge-follows-the-order-it-sends-to-each-venue.md) | A hedge follows the order it sends to each venue | Accepted |

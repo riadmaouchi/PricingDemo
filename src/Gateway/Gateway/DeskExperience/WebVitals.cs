@@ -10,6 +10,7 @@ public sealed class DeskExperienceMetrics
     public const string MeterName = "Gateway.Desk";
 
     private readonly Histogram<double> webVitals;
+    private readonly Histogram<double> screenDelays;
 
     public DeskExperienceMetrics(IMeterFactory meterFactory)
     {
@@ -17,7 +18,14 @@ public sealed class DeskExperienceMetrics
         webVitals = meter.CreateHistogram<double>(
             "desk.web_vitals",
             description: "Core Web Vitals measured in the traders' browsers: milliseconds, layout shift without unit");
+        screenDelays = meter.CreateHistogram<double>(
+            "desk.screen_delay",
+            "s",
+            "Delay until a trader sees a new price, since the venue quoted its spot or since the engine valued it");
     }
+
+    public void Record(ScreenDelayMeasurement measurement) =>
+        screenDelays.Record(measurement.Seconds, new KeyValuePair<string, object?>("since", measurement.Since));
 
     public void Record(WebVitalMeasurement measurement) =>
         webVitals.Record(

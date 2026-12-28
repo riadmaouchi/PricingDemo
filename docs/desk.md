@@ -124,5 +124,6 @@ sequenceDiagram
 | Content Security Policy | Playwright records `securitypolicyviolation` events | none |
 | Rendering budget | Chrome DevTools `TaskDuration` over 10 s of a streaming chain | < 2 s |
 | Web vitals | `web-vitals` sends LCP, INP, CLS, FCP and TTFB to `/bff/web-vitals`, recorded as the OpenTelemetry histogram `desk.web_vitals` | observed in Grafana |
+| Delay up to the screen | The cockpit times a new price of the chain on screen every five seconds, from the spot of the venue and from the valuation of the engine to the frame that shows it, with its clock corrected on the one of the gateway (`useScreenDelays`), and sends them every 30 seconds to `/bff/screen-delays` (`desk.screen_delay`) | observed in Grafana, and an end-to-end budget from the valuation to the screen |
 
 The main thread spends about 6 % of its time on the desk code and React and 0.1 % on SignalR decoding during a streaming chain: no web worker is needed ([benchmarks](benchmarks.md)).

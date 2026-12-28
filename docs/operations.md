@@ -24,7 +24,7 @@ flowchart LR
 | `Quoting.Streams` | `quoting.refresh_delay`: time from the valuation of a chain to the executable quote a request produces from it, by underlying (decision 0034 watches it against the revaluation time) |
 | `MarketData.Feeder` | Quotes and failures per venue, publications, deferred publications |
 | `Gateway.Streaming` | Open trader streams, snapshot and delta messages, option values sent |
-| `Gateway.Desk` | `desk.web_vitals` histogram (LCP, INP, CLS, FCP, TTFB by rating) |
+| `Gateway.Desk` | `desk.web_vitals` histogram (LCP, INP, CLS, FCP, TTFB by rating), `desk.screen_delay` (seconds until a price is on screen, since the venue quoted its spot or since the engine valued it) |
 | `Messaging` | Publications and consumption, `messaging.redeliveries`, `messaging.dead_letters`, `messaging.outbox_postponements` |
 | `TraderAgent` | `desk.agent.tokens` by trader, model and kind (`input`, `cached-input`, `output`, `unreported-output` for an answer whose end never came), `desk.agent.actions` by action, outcome (`Waiting` when shown, then how it ended) and whether it ran alone, `desk.agent.refusals` by tool and reason for what the agent asked and was refused before any proposal, `desk.agent.events` by kind for what it was told without being asked, `desk.agent.switched-off` for the times a trader stopped every action of the agent. A proposal nobody answered has no ending: the gap between `Waiting` and the other outcomes that did not run alone |
 | `Microsoft.Orleans` | Grain activations, messages |
@@ -36,7 +36,7 @@ flowchart LR
 | Overview | Requests, 5xx ratio, p99 latency per service, internal gRPC, heap, Gen2 collections, CPU and memory per pod against its limit, throttling, restarts |
 | Pricing engine | Revaluations per second, p99 duration, spot age, watched chains, Orleans activations and messages |
 | Market data | Quotes and failures per venue, composite contributors, publications |
-| Trader streaming | Open streams, snapshot and delta messages, values sent, share of deltas |
+| Trader streaming | Open streams, snapshot and delta messages, values sent, share of deltas, delay until the price is on screen |
 | Trader assistant | Tokens per trader and kind, share of the input read from the cache, proposals accepted, actions by outcome, run without approval, or refused |
 
 A new dashboard is one JSON file in `deploy/helm/pricing-platform/files/dashboards`, delivered in the `pricing-platform-dashboards` ConfigMap.

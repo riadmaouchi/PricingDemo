@@ -10,6 +10,8 @@ public sealed class AntiForgeryTests
     [Theory]
     [InlineData("/bff/web-vitals", false, 400)]
     [InlineData("/bff/web-vitals", true, 204)]
+    [InlineData("/bff/screen-delays", false, 400)]
+    [InlineData("/bff/clock", false, 400)]
     [InlineData("/bff/favourite-chains", false, 400)]
     [InlineData("/api/positions/", false, 400)]
     [InlineData("/api/positions/", true, 204)]

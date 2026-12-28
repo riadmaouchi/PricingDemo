@@ -15,7 +15,7 @@
 
 **Consequences.**
 
-- It is a reading: no option order is sent, not even a simulated one, and no screen shows it yet.
+- It is a reading: no option order is sent, not even a simulated one. The trader reads it under the option inspector, refreshed every two seconds while open.
 - Only the best price and size of each venue are known, not the depth behind them, so a large quantity is told as without a venue although deeper prices exist.
 - A premium quoted in tether counts as a dollar, as everywhere the engine reads option quotes.
 - Fees are the taker fees already used for crossed markets (`VenueTakerFee`), not those of a given account.

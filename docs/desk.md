@@ -63,6 +63,7 @@ The desk is two applications ([decision 0030](decisions/0030-client-site-and-tra
 | Inspector | Market and Greeks tabs for the call and the put of a strike: theoretical, bid, ask, theoretical − mid, implied volatilities, venue mark volatility, Δ Γ ν Θ ρ; position in the market (gauge bid → ask with the theoretical value, gap in ticks and in volatility points); crossed market line with both venues and the net after fees; **Request a price** Call / Put |
 | Price request ticket | Option or strategy (call spread, put spread, straddle, strangle, butterfly, calendar), quantity presets, streaming executable bid and ask that flash when they move, screen, size adjustment, quote version and validity; **Buy** at the ask, **Sell** at the bid |
 | Best opportunities | Options ranked from the closest to the farthest from their signal |
+| Split over the venues | Under the inspector, opened on demand: for a quantity to buy or sell of the call or the put, the part of each venue with its price, fees and premium currencies, the average price, what no venue can take at its best price, and the gain over the best single venue ([decision 0091](decisions/0091-an-option-is-routed-over-the-venues-that-list-it.md)) |
 | Cross-venue arbitrages | Crosses profitable after both taker fees: option, net gain, buy venue and price, sell venue and price, size |
 | Status bar | Stream state, sequence, valuation age, parameters version, venue coverage (opens Markets), model |
 

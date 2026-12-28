@@ -33,8 +33,9 @@ export async function submitToGateway<TResponse>(path: string, body: unknown): P
 
 async function refusalOf(response: Response): Promise<string | null> {
   try {
-    const problem = (await response.json()) as { errors?: Record<string, string[]> };
-    return Object.values(problem.errors ?? {})[0]?.[0] ?? null;
+    const problem = (await response.json()) as { title?: string; errors?: Record<string, string[]> };
+    const conflict = response.status === 409 ? problem.title : null;
+    return Object.values(problem.errors ?? {})[0]?.[0] ?? conflict ?? null;
   } catch {
     return null;
   }
@@ -48,6 +49,6 @@ export async function replaceOnGateway(path: string, body: unknown): Promise<voi
     body: JSON.stringify(body),
   });
   if (!response.ok) {
-    throw new GatewayRequestError(response.status, path, response.status === 400 ? await refusalOf(response) : null);
+    throw new GatewayRequestError(response.status, path, await refusalOf(response));
   }
 }

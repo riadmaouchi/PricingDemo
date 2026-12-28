@@ -71,7 +71,7 @@ public sealed class GatewayAuthenticationOptionsTests
     {
         var options = new GatewayAuthenticationOptions();
 
-        options.ScopesFor(GatewayAudience.Client).ShouldBe(["openid", "profile", "instruments.read", "pricing-parameters.read", "request-history.read-own"]);
+        options.ScopesFor(GatewayAudience.Client).ShouldBe(["openid", "profile", "instruments.read", "pricing-parameters.read", "request-history.read-own", "token-ledger.read-own"]);
         options.ScopesFor(GatewayAudience.Client).ShouldNotContain("positions.read");
         options.ScopesFor(GatewayAudience.Client).ShouldNotContain("market-history.read");
         options.ScopesFor(GatewayAudience.Cockpit).ShouldBe(options.EffectiveScopes);
@@ -85,7 +85,7 @@ public sealed class GatewayAuthenticationOptionsTests
 
         options.ScopesFor(GatewayAudience.Client).ShouldBe([
             "openid", "profile",
-            "api://pricing/instruments.read", "api://pricing/pricing-parameters.read", "api://pricing/request-history.read-own",
+            "api://pricing/instruments.read", "api://pricing/pricing-parameters.read", "api://pricing/request-history.read-own", "api://pricing/token-ledger.read-own",
             "offline_access",
         ]);
     }

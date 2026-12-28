@@ -8,9 +8,12 @@ public enum MovementRefusal
     NotEnoughTokens,
     ReserveOutOfBalance,
     MovementIdAlreadyUsed,
+    NotEnoughTokensPledged,
+    MarginNotMeasured,
+    PledgeNeededForTheMargin,
 }
 
-public sealed class LedgerPage(IEnumerable<TokenAccount> accounts, TokenReserve reserve, ReserveAudit? audit = null)
+public sealed class LedgerPage(IEnumerable<TokenAccount> accounts, TokenReserve reserve, ReserveAudit? audit = null, decimal? pledgeToKeep = null)
 {
     private readonly Dictionary<string, TokenAccount> accountsById = accounts.ToDictionary(account => account.AccountId, StringComparer.Ordinal);
 
@@ -41,6 +44,12 @@ public sealed class LedgerPage(IEnumerable<TokenAccount> accounts, TokenReserve 
                 Sender(movement).Release(movement.Amount);
                 Reserve.Redeem(movement.Amount);
                 break;
+            case MovementKind.Pledge:
+                Sender(movement).Pledge(movement.Amount);
+                break;
+            case MovementKind.PledgeRelease:
+                Receiver(movement).TakeBackPledge(movement.Amount);
+                break;
         }
 
         return null;
@@ -52,6 +61,9 @@ public sealed class LedgerPage(IEnumerable<TokenAccount> accounts, TokenReserve 
         { Kind: MovementKind.Transfer } when movement.FromAccount == movement.ToAccount => MovementRefusal.SameAccount,
         { Kind: MovementKind.Issuance } when audit is not { IsBalanced: true } => MovementRefusal.ReserveOutOfBalance,
         { Kind: MovementKind.Issuance } when Receiver(movement).DollarsAwaitingIssuance < movement.Amount => MovementRefusal.NotEnoughDollarsDeposited,
+        { Kind: MovementKind.PledgeRelease } when Receiver(movement).Pledged < movement.Amount => MovementRefusal.NotEnoughTokensPledged,
+        { Kind: MovementKind.PledgeRelease } when pledgeToKeep is null => MovementRefusal.MarginNotMeasured,
+        { Kind: MovementKind.PledgeRelease } when Receiver(movement).Pledged - movement.Amount < pledgeToKeep => MovementRefusal.PledgeNeededForTheMargin,
         { FromAccount: not null } when Sender(movement).Balance < movement.Amount => MovementRefusal.NotEnoughTokens,
         _ => null,
     };

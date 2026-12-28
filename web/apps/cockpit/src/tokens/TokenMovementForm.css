@@ -1,0 +1,25 @@
+.token-movement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--type-sm);
+}
+
+.token-movement-amount {
+  width: 10rem;
+}
+
+.token-movement-refused,
+.token-movement-recorded {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.token-movement-refused {
+  color: var(--negative);
+}
+
+.token-movement-recorded {
+  color: var(--positive);
+}

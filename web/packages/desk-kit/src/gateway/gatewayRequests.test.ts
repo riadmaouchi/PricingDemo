@@ -58,4 +58,21 @@ describe("gateway requests", () => {
     answering(400);
     await expect(replaceOnGateway("/bff/favourite-chains", [])).rejects.toMatchObject({ status: 400 });
   });
+
+  it("tell why a change was refused, by its first error or by the title of a conflict", async () => {
+    const refusedWith = async (status: number, problem: unknown) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => Response.json(problem, { status })),
+      );
+      return replaceOnGateway("/api/x", {}).catch((caught: GatewayRequestError) => caught.refusal);
+    };
+
+    expect(await refusedWith(400, { title: "Invalid", errors: { amount: ["amount is above zero"] } })).toBe(
+      "amount is above zero",
+    );
+    expect(await refusedWith(409, { title: "NotEnoughTokens" })).toBe("NotEnoughTokens");
+    expect(await refusedWith(409, {})).toBeNull();
+    expect(await refusedWith(500, { title: "An error occurred" })).toBeNull();
+  });
 });

@@ -11,7 +11,7 @@ public static class TokenAccountEndpoints
         endpoints.MapGroup("/accounts").WithTags("Accounts")
             .MapGet("/{accountId}", GetAccountAsync)
             .WithName("getTokenAccount")
-            .WithSummary("Get the tokens an account holds and the dollars it deposited that wait for their tokens.")
+            .WithSummary("Get the tokens an account holds and the dollars it deposited that wait for their tokens, and the tokens it pledged.")
             .RequireScope(TokenLedgerApiScopes.Read);
         endpoints.MapGroup("/accounts").WithTags("Accounts")
             .MapGet("/{accountId}/movements", ListMovementsAsync)
@@ -28,7 +28,7 @@ public static class TokenAccountEndpoints
 
     private static async Task<Results<Ok<TokenAccountResponse>, NotFound>> GetAccountAsync(string accountId, BrowseTokenLedger ledger, CancellationToken cancellationToken) =>
         await ledger.FindAccountAsync(accountId, cancellationToken) is { } account
-            ? TypedResults.Ok(new TokenAccountResponse(account.AccountId, account.Balance, account.DollarsAwaitingIssuance))
+            ? TypedResults.Ok(new TokenAccountResponse(account.AccountId, account.Balance, account.DollarsAwaitingIssuance, account.Pledged))
             : TypedResults.NotFound();
 
     private static async Task<Ok<IReadOnlyList<TokenMovementResponse>>> ListMovementsAsync(string accountId, BrowseTokenLedger ledger, CancellationToken cancellationToken, int count = 50)

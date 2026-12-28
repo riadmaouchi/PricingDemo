@@ -8,6 +8,16 @@ public enum PegStatus
     Lost,
 }
 
+public static class TokenHaircut
+{
+    public static decimal Of(PegStatus peg) => peg switch
+    {
+        PegStatus.Held => 0.01m,
+        PegStatus.Lost => 0.15m,
+        _ => 0.05m,
+    };
+}
+
 public interface IReferencePeg
 {
     const string Token = "USDC";

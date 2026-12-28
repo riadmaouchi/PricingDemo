@@ -18,6 +18,10 @@ const ownTokenAccountMessageTree = {
       fr: "Votre garantie ne suffit plus : il manque {{missing}} jetons. Contactez le desk avant le {{due}}.",
       en: "Your collateral no longer covers your positions: {{missing}} tokens are missing. Contact the desk before {{due}}.",
     },
+    frozen: {
+      fr: "Votre compte est suspendu : aucun jeton n'entre ni ne sort. Contactez le desk.",
+      en: "Your account is on hold: no token enters nor leaves it. Contact the desk.",
+    },
     marginUnknown: {
       fr: "Le prix d'une option que vous avez vendue est inconnu : aucune garantie n'est libérée pour le moment.",
       en: "The price of an option you sold is unknown: no collateral is released for now.",

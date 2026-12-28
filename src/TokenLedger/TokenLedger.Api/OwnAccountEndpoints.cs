@@ -46,6 +46,7 @@ public sealed record OwnAccountResponse(
     decimal Pledged,
     OwnMarginResponse Margin,
     bool SettlementsAreOpen,
+    bool IsFrozen,
     IReadOnlyList<OwnMovementResponse> Movements,
     IReadOnlyList<OwnSettlementResponse> Settlements)
 {
@@ -58,6 +59,7 @@ public sealed record OwnAccountResponse(
             account.Pledged,
             new OwnMarginResponse(margin.IsMeasured, margin.Required, margin.CollateralValue, margin.TokensMissing, statement.OpenMarginCall?.DueAt),
             statement.SettlementOpening.IsOpen,
+            account.Freeze is not null,
             [.. statement.Movements.Select(movement => OwnMovementResponse.Of(movement, account.AccountId))],
             [.. statement.Settlements.Select(settlement => OwnSettlementResponse.Of(settlement, account.AccountId))]);
     }

@@ -34,7 +34,7 @@ public sealed class StablecoinPegsTests(PricingClusterFixture fixture)
     [InlineData("USDT", "EUR", "Held", 1.0, null)]
     [InlineData("USDC", "USD", "Held", 1.0, null)]
     public void A_venue_is_set_aside_when_the_price_of_its_stablecoin_in_dollars_is_lost_or_unknown(string token, string reference, string status, double? price, double? expected) =>
-        SimulatedHedgeVenue.DollarsPerTokenOf("USDT", [new StablecoinPegReading(token, reference, price, price - 1, null, status)]).ShouldBe((decimal?)expected);
+        DollarOrderBooks.DollarsPerTokenOf("USDT", [new StablecoinPegReading(token, reference, price, price - 1, null, status)]).ShouldBe((decimal?)expected);
 
     private async Task AHedgeCountsABookInAStablecoinAtItsPriceInDollarsAsync()
     {

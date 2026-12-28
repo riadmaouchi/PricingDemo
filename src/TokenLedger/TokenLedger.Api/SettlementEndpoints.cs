@@ -41,6 +41,11 @@ public sealed record OptionHoldingResponse(Guid OptionId, string UnderlyingSymbo
         new(holding.Option.OptionId, holding.Option.UnderlyingSymbol, holding.Option.ExpiryDate, holding.Option.Strike, holding.Option.Right, holding.Quantity);
 }
 
+public sealed record SettlementOpeningResponse(string ReferenceToken, string Peg, bool IsOpen)
+{
+    public static SettlementOpeningResponse Of(SettlementOpening opening) => new(opening.ReferenceToken, opening.Peg.ToString(), opening.IsOpen);
+}
+
 public static class SettlementEndpoints
 {
     public static IEndpointRouteBuilder MapSettlementEndpoints(this IEndpointRouteBuilder endpoints)
@@ -49,6 +54,11 @@ public static class SettlementEndpoints
             .MapGet("/", ListSettlementsAsync)
             .WithName("listSettlements")
             .WithSummary($"List the latest trades and whether they are settled, newest first, at most {BrowseSettlements.MostSettlements}. A trade without a settlement time waits for the tokens of its buyer.")
+            .RequireScope(TokenLedgerApiScopes.Read);
+        endpoints.MapGroup("/settlement-opening").WithTags("Settlements")
+            .MapGet("/", ReadOpeningAsync)
+            .WithName("readSettlementOpening")
+            .WithSummary("Tell whether trades and results are settled now: nothing is while the reference stablecoin has lost its peg. An unknown peg does not stop the settlement.")
             .RequireScope(TokenLedgerApiScopes.Read);
         endpoints.MapGroup("/accounts").WithTags("Accounts")
             .MapGet("/{accountId}/options", ListOptionsAsync)
@@ -64,6 +74,9 @@ public static class SettlementEndpoints
         var listed = await settlements.ListAsync(accountId, awaitingOnly, count, cancellationToken);
         return TypedResults.Ok((IReadOnlyList<TradeSettlementResponse>)[.. listed.Select(TradeSettlementResponse.Of)]);
     }
+
+    private static async Task<Ok<SettlementOpeningResponse>> ReadOpeningAsync(ReadSettlementOpening opening, CancellationToken cancellationToken) =>
+        TypedResults.Ok(SettlementOpeningResponse.Of(await opening.ReadAsync(cancellationToken)));
 
     private static async Task<Ok<IReadOnlyList<OptionHoldingResponse>>> ListOptionsAsync(string accountId, BrowseSettlements settlements, CancellationToken cancellationToken)
     {

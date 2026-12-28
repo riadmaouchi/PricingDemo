@@ -18,9 +18,15 @@ public sealed class TradeSettlementTests(TokenLedgerApiFactory factory) : IClass
 
     private sealed record AccountRead(decimal Balance);
 
+    private sealed record OpeningRead(string ReferenceToken, string Peg, bool IsOpen);
+
     private sealed record ReserveRead(bool IsBalanced);
 
-    public ValueTask InitializeAsync() => new(factory.ResetDatabaseAsync());
+    public ValueTask InitializeAsync()
+    {
+        factory.ReferencePeg.Status = PegStatus.Held;
+        return new(factory.ResetDatabaseAsync());
+    }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
@@ -180,6 +186,26 @@ public sealed class TradeSettlementTests(TokenLedgerApiFactory factory) : IClass
         (await OptionsAsync(teller, "desk")).ShouldBeEmpty();
         (await BalanceAsync(teller, "client-1")).ShouldBe(0m);
         (await BalanceAsync(teller, "desk")).ShouldBe(500m);
+    }
+
+    [Fact]
+    public async Task A_trade_waits_while_the_reference_stablecoin_has_lost_its_peg()
+    {
+        var teller = Teller();
+        await FundAsync(teller, "client-1", 1_000m);
+        var trade = ClientTrade("Buy", 1m, 1_000m);
+        factory.ReferencePeg.Status = PegStatus.Lost;
+
+        (await SettleAsync(trade)).ShouldBe(SettlementOutcome.HeldBack);
+
+        (await teller.GetFromJsonAsync<OpeningRead>("/v1/settlement-opening", TestContext.Current.CancellationToken)).ShouldBe(new OpeningRead("USDC", "Lost", false));
+        (await AwaitingAsync(teller)).ShouldHaveSingleItem().TradeId.ShouldBe(trade.TradeId);
+        (await BalanceAsync(teller, "client-1")).ShouldBe(1_000m);
+
+        factory.ReferencePeg.Status = PegStatus.Held;
+
+        await SettledAsync(teller, trade);
+        (await BalanceAsync(teller, "client-1")).ShouldBe(0m);
     }
 
     private static TradeExecuted Expired(TradeExecuted trade) =>

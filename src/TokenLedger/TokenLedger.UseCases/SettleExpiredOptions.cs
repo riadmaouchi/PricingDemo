@@ -27,12 +27,17 @@ public interface IExpiredHoldings
     Task<bool> CloseAgainstPaymentAsync(ExpiryResult result, DateTimeOffset now, CancellationToken cancellationToken);
 }
 
-public sealed class SettleExpiredOptions(IExpiredHoldings holdings, IDeliveryPrices deliveryPrices, IOptionTerms terms, TimeProvider timeProvider)
+public sealed class SettleExpiredOptions(IExpiredHoldings holdings, IDeliveryPrices deliveryPrices, IOptionTerms terms, ReadSettlementOpening opening, TimeProvider timeProvider)
 {
     public static readonly TimeSpan DeliveryPricePublicationDelay = TimeSpan.FromMinutes(15);
 
     public async Task<int> SettleAsync(CancellationToken cancellationToken)
     {
+        if (!(await opening.ReadAsync(cancellationToken)).IsOpen)
+        {
+            return 0;
+        }
+
         var now = timeProvider.GetUtcNow();
         var expired = (await holdings.ListOfClientsAsync(DateOnly.FromDateTime(now.UtcDateTime), cancellationToken))
             .GroupBy(holding => new Expiry(holding.Option.UnderlyingSymbol, holding.Option.ExpiryDate))

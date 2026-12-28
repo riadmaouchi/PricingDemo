@@ -617,6 +617,52 @@
         ]
       }
     },
+    "/v1/settlement-opening": {
+      "get": {
+        "tags": [
+          "Settlements"
+        ],
+        "summary": "Tell whether trades and results are settled now: nothing is while the reference stablecoin has lost its peg. An unknown peg does not stop the settlement.",
+        "operationId": "readSettlementOpening",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettlementOpeningResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "token-ledger.read"
+            ]
+          }
+        ]
+      }
+    },
     "/v1/accounts/{accountId}/options": {
       "get": {
         "tags": [
@@ -892,6 +938,25 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "SettlementOpeningResponse": {
+        "required": [
+          "referenceToken",
+          "peg",
+          "isOpen"
+        ],
+        "type": "object",
+        "properties": {
+          "referenceToken": {
+            "type": "string"
+          },
+          "peg": {
+            "type": "string"
+          },
+          "isOpen": {
+            "type": "boolean"
           }
         }
       },

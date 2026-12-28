@@ -165,6 +165,8 @@ var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricin
 var foundryResource = builder.Configuration["TraderAgent:FoundryResource"];
 var isAssistantSimulated = bool.TryParse(builder.Configuration["TraderAgent:SimulatesTheModel"], out var simulatesTheModel) && simulatesTheModel;
 var isAssistantOffered = isAssistantSimulated || !string.IsNullOrWhiteSpace(foundryResource);
+tokenLedgerApi.WithReference(orleans.AsClient()).WaitFor(pricingSilo);
+
 var traderAgentApi = builder.AddDotnetProject("trader-agent-api", "../../TraderAgent/TraderAgent.Api/TraderAgent.Api.csproj")
     .WithReference(orleans.AsClient())
     .WithReference(deskState)

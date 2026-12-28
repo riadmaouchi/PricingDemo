@@ -1098,6 +1098,31 @@ const cockpitViewMessageTree = {
     },
     actionFailed: { fr: "L'ordre n'a pas pu être modifié", en: "The order could not be changed" },
   },
+  optionRoute: {
+    title: { fr: "Répartir sur les plateformes", en: "Split over the venues" },
+    right: { fr: "Type d'option", en: "Option right" },
+    side: { fr: "Sens", en: "Side" },
+    buy: { fr: "Achat", en: "Buy" },
+    sell: { fr: "Vente", en: "Sell" },
+    quantity: { fr: "Quantité à répartir", en: "Quantity to split" },
+    share: {
+      fr: "{{venue}} : {{quantity}} à {{price}} $, frais {{fees}} $, prime en {{currencies}}",
+      en: "{{venue}}: {{quantity}} at {{price}} USD, fees {{fees}} USD, premium in {{currencies}}",
+    },
+    average: {
+      fr: "Prix moyen {{price}} $, frais {{fees}} $",
+      en: "Average price {{price}} USD, fees {{fees}} USD",
+    },
+    missing: {
+      fr: "{{quantity}} sans plateforme au meilleur prix affiché",
+      en: "{{quantity}} without a venue at the best price shown",
+    },
+    saved: {
+      fr: "gain sur {{venue}} seule : {{saved}} $",
+      en: "saved against {{venue}} alone: {{saved}} USD",
+    },
+    none: { fr: "Aucune répartition connue pour cette option", en: "No split known for this option" },
+  },
   hedgeFees: {
     total: {
       fr: "Frais des dernières couvertures : {{fees}} $ ({{count}})",

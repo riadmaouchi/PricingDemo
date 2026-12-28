@@ -278,7 +278,7 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
     {
         var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
         var ticks = new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false);
-        var (cheap, crossed) = (new ListedOption(Guid.NewGuid(), OptionRight.Call, 65_000, ticks), new ListedOption(Guid.NewGuid(), OptionRight.Put, 55_000, ticks));
+        var (cheap, crossed) = (new ListedOption(Guid.NewGuid(), OptionRight.Call, 65_000, ticks), new ListedOption(Guid.NewGuid(), OptionRight.Put, 55_000, ticks, [new VenueTradingTerms("okx", "BTC", 0.01m), new VenueTradingTerms("bybit", "USDT", 0.1m)]));
         ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey("OPPORTUNE", expiry), [cheap, crossed], OptionChain.DefaultExpiryCutoff));
         ListedChainsForTests.Shared.Define("OPPORTUNE", InitialParameters);
         var chain = fixture.Cluster.GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For("OPPORTUNE", expiry));
@@ -298,7 +298,13 @@ public sealed class OptionChainGrainTests(PricingClusterFixture fixture)
             ]));
         await quoted;
         var opportunities = await chain.DescribeOpportunitiesAsync(2);
+        var routing = (await chain.DescribeRouteAsync(crossed.OptionId, isToBuy: true, 5m)).ShouldNotBeNull();
 
+        (await chain.DescribeRouteAsync(Guid.NewGuid(), isToBuy: true, 5m)).ShouldBeNull();
+        (routing.BestSingleVenue, routing.SavedInDollars).ShouldBe((null, null));
+        (await chain.DescribeRouteAsync(crossed.OptionId, isToBuy: true, 1m)).ShouldNotBeNull().SavedInDollars.ShouldBe(0);
+        (routing.Route.Quantity, routing.Route.QuantityWithoutVenue, routing.Route.AveragePrice, routing.Route.FeesInDollars, routing.Route.CostInDollars).ShouldBe((5m, 0m, 840, 90, 4_290));
+        routing.Route.Shares.Select(share => (share.Venue, share.Quantity, share.Price, share.FeesInDollars, string.Join(",", share.PremiumCurrencies))).ShouldBe([("okx", 4m, 800, 72, "BTC"), ("bybit", 1m, 1_000, 18, "USDT")]);
         (unwatched.Edges.Length, unwatched.CrossedMarkets.Length).ShouldBe((0, 0));
         var edge = opportunities.Edges.ShouldHaveSingleItem();
         (edge.OptionId, edge.Strike, edge.Right, edge.IsToBuy, edge.Price, edge.Amount).ShouldBe((cheap.OptionId, 65_000, OptionRightCode.Call, true, 20, 3));

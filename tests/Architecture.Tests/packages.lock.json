@@ -1898,6 +1898,33 @@
           "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )"
         }
       },
+      "tokenledger.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
+          "TokenLedger.UseCases": "[1.0.0, )"
+        }
+      },
+      "tokenledger.api": {
+        "type": "Project",
+        "dependencies": {
+          "DatabaseMigrations": "[1.0.0, )",
+          "HttpApiConventions": "[1.0.0, )",
+          "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
+          "Scalar.AspNetCore": "[3.5.0, )",
+          "ServiceDefaults": "[1.0.0, )",
+          "TokenLedger.Adapters": "[1.0.0, )"
+        }
+      },
+      "tokenledger.entities": {
+        "type": "Project"
+      },
+      "tokenledger.usecases": {
+        "type": "Project",
+        "dependencies": {
+          "TokenLedger.Entities": "[1.0.0, )"
+        }
+      },
       "traderagent.adapters": {
         "type": "Project",
         "dependencies": {

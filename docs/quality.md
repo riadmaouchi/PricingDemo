@@ -8,7 +8,7 @@
 | Orleans | `Pricing.Grains.Tests` | `TestCluster` with two silos, silo failure, two interleaved feeders, request for stream scenarios |
 | Composition | `Pricing.Silo.Tests` and one composition test per host | The container built with Development validation (no scoped service in a singleton) |
 | Transport contract | `Messaging.ContractTests` | The same contract against real NATS, Redpanda and Dapr (Testcontainers), including chaos and resends |
-| API and database | `Instruments.Api.IntegrationTests`, `PricingParameters.Api.IntegrationTests`, `Positions.Api.IntegrationTests` | `WebApplicationFactory`, PostgreSQL and NATS in Testcontainers, signed JWTs, outbox end to end, idempotent migrations, schema per service, two API pods on one database, Respawn |
+| API and database | `Instruments.Api.IntegrationTests`, `PricingParameters.Api.IntegrationTests`, `Positions.Api.IntegrationTests`, `TokenLedger.Api.IntegrationTests` | `WebApplicationFactory`, PostgreSQL and NATS in Testcontainers, signed JWTs, outbox end to end, idempotent migrations, schema per service, two API pods on one database, Respawn |
 | Gateway | `Gateway.IntegrationTests` | Two gateways sharing the session key ring in Valkey |
 | Architecture | `Architecture.Tests` | ArchUnitNET: layer dependencies, context isolation, naming, Coyote coverage of shared state, no `System.Threading.Lock` |
 | Concurrency | `Concurrency.Tests` with `Concurrency.Scenarios` | Microsoft Coyote systematic exploration, strict |

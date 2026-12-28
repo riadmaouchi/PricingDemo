@@ -8,7 +8,7 @@ import type { Pipeline } from "./pipeline.js";
 const spectralImage = "stoplight/spectral:6.17.1";
 const oasdiffImage = "tufin/oasdiff:v1.44.0";
 const bufImage = "bufbuild/buf:1.76.0";
-const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json", "request-history-api.json", "trader-agent-api.json", "market-news-api.json", "quoting-backtester.json", "client-api.json"];
+const apiDocuments = ["instruments-api.json", "pricing-parameters-api.json", "positions-api.json", "token-ledger-api.json", "request-history-api.json", "trader-agent-api.json", "market-news-api.json", "quoting-backtester.json", "client-api.json"];
 
 export function codeFormat(pipeline: Pipeline, files = "*"): Promise<string> {
   const formatted = inspectedFilesOf(files);

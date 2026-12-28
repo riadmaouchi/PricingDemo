@@ -35,6 +35,7 @@ jobs:
       mutated-projects: ${{ steps.plan.outputs.mutated-projects }}
       mutated-files: ${{ steps.plan.outputs.mutated-files }}
       inspects-code: ${{ steps.plan.outputs.inspects-code }}
+      inspects-from-the-cache: ${{ steps.plan.outputs.inspects-from-the-cache }}
       formatted-files: ${{ steps.plan.outputs.formatted-files }}
       audits-dependencies: ${{ steps.plan.outputs.audits-dependencies }}
       checks-desktop-shell: ${{ steps.plan.outputs.checks-desktop-shell }}
@@ -96,6 +97,7 @@ jobs:
           echo "mutated-projects=$(jq -r .mutatedProjects <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutated-files=$(jq -r .mutatedFiles <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "inspects-code=$(jq -r .inspectsCode <<<"$result")" >> "$GITHUB_OUTPUT"
+          echo "inspects-from-the-cache=$(jq -r .inspectsFromTheCache <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "formatted-files=$(jq -r .formattedFiles <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "audits-dependencies=$(jq -r .auditsDependencies <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "checks-desktop-shell=$(jq -r .checksDesktopShell <<<"$result")" >> "$GITHUB_OUTPUT"
@@ -135,7 +137,7 @@ jobs:
           args: build-gate
       - name: Inspection cache of the previous merge
         id: previous-inspection-cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.inspects-code == 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.plan.outputs.inspects-code == 'true' && needs.plan.outputs.inspects-from-the-cache == 'true'
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -198,7 +200,7 @@ jobs:
           git archive "$base" api buf.yaml $(git ls-tree -r --name-only "$base" | grep -E '\.proto$|/Persistence/Migrations/[^/]+\.cs$' | xargs -r dirname | sort -u) | tar -x -C .contract-baseline
       - name: Inspection cache of the last merge or of the last night, for the solution-wide analysis
         id: inspection-cache
-        if: matrix.group == 'contracts' && github.event_name == 'pull_request' && needs.plan.outputs.inspects-code == 'true'
+        if: matrix.group == 'contracts' && github.event_name == 'pull_request' && needs.plan.outputs.inspects-code == 'true' && needs.plan.outputs.inspects-from-the-cache == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .inspection-cache

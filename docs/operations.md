@@ -132,17 +132,15 @@ On Windows the workstation is the WSL 2 distribution ([decision 0026](decisions/
 
 Measured footprint of the workstation render: 0.46 CPU and 2.1 GiB requested, 5.5 GiB of limits for every component deployed by Helmfile; the desk load test with 50 traders produced 1,013 messages per second for a gateway at 180 MB ([benchmarks](benchmarks.md)).
 
-## Known limits and roadmap
+## Known limits
+
+What is left to do is on the [roadmap](roadmap.md).
 
 | Topic | State |
 |---|---|
-| Requests for quote (RFQ) | To come after requests for stream |
-| RabbitMQ transport | Recommended, to add behind the transport contract |
 | Dapr redelivery after `RETRY` with `pubsub.redis` | Test skipped explicitly, to investigate |
-| MessagePack for market data topics | Proposed ([decision 0009](decisions/0009-messagepack-for-market-data-topics.md)) |
 | Very large chains | Columnar updates stay off the Large Object Heap up to about 5,300 options; viewport streaming to decide on a benchmark |
 | Native AOT | The feeder (decision 0015); not possible with Orleans and EF Core |
-| Staging and production | Pre-rendered delivery like the workstation; cloud foundations (OpenTofu or Crossplane) wait for the choice of a cloud provider |
 
 ### Delivering a release
 
@@ -154,6 +152,5 @@ Staging and production run released versions only: `imageTag` in `deploy/environ
 | Production | A pull request `chore(deploy): promote X.Y.Z to production` moves `imageTag` in `production.yaml` once the version has run on staging |
 | Rollback | The same pull request with the previous version; database migrations are expand/contract, so the previous version runs on the newer schema |
 | Workstation | Content tags of the images built locally, never a release (`.local/image-tags.yaml`) |
-| Coyote 1.8 | Tagged on GitHub on 2026-11-26, not yet on NuGet: upgrade and use `--strict` when published |
 
 Within an environment, staging and production deliver the gateways and the APIs as Argo Rollouts canaries (`components.argoRollouts`): 25 % of the pods for a minute, then 50 % for a minute, then all of them. From the first step, an analysis reads Prometheus every 30 s (`progressiveDelivery.analysis`, `<release>-canary-health`): more than 1 % of server errors or a p95 latency above 500 ms on the service, twice in a row, aborts the canary and the stable pods take every request again. The analysis reads the whole service, so a canary only fails when its errors show in the total. The Orleans silo and the market data feeders keep rolling updates (`canary: false`): silos of two versions already serve together during a rolling update, and the feeders have no request to measure.

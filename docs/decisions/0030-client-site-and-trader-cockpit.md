@@ -1,6 +1,6 @@
 # 0030 — A client site and a trader cockpit
 
-**Context.** One desk application serves clients and traders, and the gateway masks per role what clients must not see. A forgotten mask leaked desk data twice (audit 2026-12-03, C3 and I19). Traders work in sheets: they add rows to price, group them, and keep them. The plan is in [desk-split-plan-2026-12-17](../desk-split-plan-2026-12-17.md). The user delegated its six decisions on 17 December 2026: take the best choices of the leading platforms and of modern, resilient, fast architectures.
+**Context.** One desk application serves clients and traders, and the gateway masks per role what clients must not see. A forgotten mask leaked desk data twice (audit 2026-12-03, C3 and I19). Traders work in sheets: they add rows to price, group them, and keep them. The plan is in [desk-split-plan-2026-12-17](https://github.com/riadmaouchi/PricingDemo/blob/1dfc8d0780dc7daad72133fd4dacca093e16f7d0/docs/desk-split-plan-2026-12-17.md). The user delegated its six decisions on 17 December 2026: take the best choices of the leading platforms and of modern, resilient, fast architectures.
 
 **Decision.**
 

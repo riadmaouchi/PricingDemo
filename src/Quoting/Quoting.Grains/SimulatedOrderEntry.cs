@@ -12,7 +12,7 @@ public sealed class SimulatedOrderEntry(DollarOrderBooks books) : IVenueOrderEnt
     public async Task<ChildOrderReport?> SendAsync(string underlyingSymbol, HedgeSide side, ChildOrder order)
     {
         var read = await books.ReadAsync(underlyingSymbol, order.Venue);
-        if (read.FirstOrDefault(book => book.Venue == order.Venue) is not { } book)
+        if (read.FirstOrDefault(candidate => candidate.Venue == order.Venue) is not { } book)
         {
             return new ChildOrderReport(0m, 0m, VenueUnavailable);
         }

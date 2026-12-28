@@ -48,7 +48,7 @@ The same weekly group then proves the backups (`eng/databaseRestoreCommand.ts`).
 |---|---|---|
 | Build | Warnings are errors, `latest-recommended` analyzers, code style enforced in build (IDE0005 unused usings, IDE1006 naming) | `Directory.Build.props`, `.editorconfig` |
 | Banned APIs | No `DateTime.UtcNow`, `DateTimeOffset.UtcNow`, `Stopwatch`, `Task.Delay` without `TimeProvider`, `Thread.Sleep`, `CancelAfter`, `System.Threading.Timer`, `System.Threading.Lock` in `src/` | `src/BannedSymbols.txt`, RS0030 |
-| Format | Whitespace, style, import order, analyzers as committed | `dotnet format --verify-no-changes` (Dagger `code-format`) |
+| Format | Whitespace, style, import order, analyzers as committed; a pull request checks its changed C# files, or the whole solution when `.editorconfig` or the shared build files change; the night checks the whole solution | `dotnet format --verify-no-changes` (Dagger `code-format`) |
 | Inspection | No rule of the ReSharper engine with more warnings than the recorded baseline (21 on 2026-11-29); lower it when you fix findings | `mise run code:inspect`, Dagger `code-inspection` |
 | Mutation | Mutation score of the changed projects never decreases; the pipeline breaks below 80, or below the floor a newly measured target carries in `ci/mutation-targets.json` (`breakAt`) until its tests reach 80 | Stryker.NET (`--test-runner mtp`), Stryker JS |
 | Concurrency | Every type sharing state between threads is explored by a Coyote scenario, without uncontrolled call | `Concurrency.Tests`, `ConcurrencyRulesTests` |

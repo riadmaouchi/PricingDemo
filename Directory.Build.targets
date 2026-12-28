@@ -8,4 +8,13 @@
     <ContainerLabel Include="org.opencontainers.image.source" Value="https://github.com/pricing/pricing-platform" />
     <ContainerLabel Include="org.opencontainers.image.title" Value="$(ContainerRepository)" />
   </ItemGroup>
+  <Target Name="KeepNativeLibrariesOfThisMachine" AfterTargets="ResolvePackageAssets" Condition="'$(RuntimeIdentifier)' == ''">
+    <PropertyGroup>
+      <_OperatingSystemOfThisMachine>$(NETCoreSdkRuntimeIdentifier.Split('-')[0])</_OperatingSystemOfThisMachine>
+    </PropertyGroup>
+    <ItemGroup>
+      <_NativeLibraryOfAnotherSystem Include="@(RuntimeTargetsCopyLocalItems)" Condition="'%(RuntimeIdentifier)' != '$(NETCoreSdkRuntimeIdentifier)' and '%(RuntimeIdentifier)' != '$(_OperatingSystemOfThisMachine)' and '%(RuntimeIdentifier)' != 'unix'" />
+      <RuntimeTargetsCopyLocalItems Remove="@(_NativeLibraryOfAnotherSystem)" />
+    </ItemGroup>
+  </Target>
 </Project>

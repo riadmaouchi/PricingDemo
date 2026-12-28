@@ -1,3 +1,4 @@
+import { setTimeout } from "node:timers/promises";
 import { argument, type Container, dag, type Directory, type File, func, object, type Platform, type Secret, type Socket } from "@dagger.io/dagger";
 import { benchmarkAllocationBudget, benchmarks } from "./checks/benchmarks.js";
 import { build, buildGate } from "./checks/buildGate.js";
@@ -12,7 +13,7 @@ import { migrationsMatchTheModel } from "./checks/dotnetTests.js";
 import { compiledWorkspace, dotnetWorkspace } from "./checks/dotnetWorkspace.js";
 import { chiseledBaseImage, dotnetProfilerImage, keycloakImage, marketHistoryDatabaseImage, serviceImages, webImage } from "./checks/imageRecipes.js";
 import { buildImages, scanImages, serviceImagesStart } from "./checks/images.js";
-import { keptReports } from "./checks/keptReports.js";
+import { forgetReports, keptReports } from "./checks/keptReports.js";
 import { mutationTests } from "./checks/mutation.js";
 import type { Pipeline } from "./checks/pipeline.js";
 import { helmInstallTest, recoveryAndRestoreTests, simulatedPlatformEndToEndTests } from "./checks/platform.js";
@@ -23,6 +24,7 @@ import { reproducibleServiceBuilds, stabilityTests, timeTravelTests } from "./ch
 import { ciModuleTests, desktopShell, engToolTests, lineEndings, secretScan, staticAnalysis, workstationToolingScript } from "./checks/statics.js";
 import { reportWatches } from "./checks/watches.js";
 import { smokeTestPassesOf } from "./platformInstall.js";
+import { againWhenADownloadIsRefused } from "./refusedDownloads.js";
 import { mergedSarif } from "./sarifReports.js";
 import { groupSummary, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 
@@ -122,11 +124,14 @@ export class PricingPlatform {
     let passed = true;
     let detail: string;
     try {
-      detail = await this.checkGroup(
-        group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, auditsDependencies,
-        qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects, benchmarkClasses,
-        ciImages, ciImagesUsername, ciImagesToken, checksDesktopShell, inspectionCache, formattedFiles,
-      );
+      detail = await againWhenADownloadIsRefused(() => {
+        forgetReports();
+        return this.checkGroup(
+          group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, auditsDependencies,
+          qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects, benchmarkClasses,
+          ciImages, ciImagesUsername, ciImagesToken, checksDesktopShell, inspectionCache, formattedFiles,
+        );
+      }, (seconds) => setTimeout(seconds * 1000));
     } catch (groupError) {
       passed = false;
       detail = groupError instanceof Error ? groupError.message : String(groupError);

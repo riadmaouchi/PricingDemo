@@ -1,3 +1,4 @@
+import { describeExpiry } from "@pricing/desk-kit/chains/expiryCalendar";
 import { compositeSpotOf } from "@pricing/desk-kit/desk/spotIndex";
 import { describeVenues, useVenueHealth } from "@pricing/desk-kit/desk/venueHealth";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
@@ -17,7 +18,7 @@ import { HaltQuoting } from "./HaltQuoting";
 import { HedgeFees } from "./HedgeFees";
 import { HedgeOrderLauncher } from "./HedgeOrderLauncher";
 import { HedgeOrders } from "./HedgeOrders";
-import { type LimitLevel, limitKeyOf, limitsRisenOf, limitUsagesOf } from "./limitUsage";
+import { type LimitLevel, type LimitUsage, limitKeyOf, limitsRisenOf, limitUsagesOf } from "./limitUsage";
 import "./RiskStrip.css";
 
 addCockpitViewMessages();
@@ -102,6 +103,13 @@ export function RiskStrip({
         .catch(() => {}),
     [client],
   );
+  const limitNames = useCallback(
+    (usage: LimitUsage) => ({
+      underlying: usage.underlyingSymbol,
+      expiry: usage.expiryDate === undefined ? "" : describeExpiry(usage.expiryDate, formatters.expiry),
+    }),
+    [formatters],
+  );
   const knownLevels = useRef<Map<string, LimitLevel> | null>(null);
   useEffect(() => {
     if (desk === null) {
@@ -113,14 +121,14 @@ export function RiskStrip({
     const warnings = risen.map((usage) => ({
       requestId: `limit-${limitKeyOf(usage)}`,
       text: t(usage.level === "beyond" ? "riskStrip.limitBeyond" : "riskStrip.limitClose", {
-        limit: t(`riskStrip.${usage.label}`, { underlying: usage.underlyingSymbol }),
+        limit: t(`riskStrip.${usage.label}`, limitNames(usage)),
       }),
     }));
     for (const warning of warnings) {
       toast.warning(warning.text);
     }
     alertArrivals(warnings, t("riskStrip.title"), document.visibilityState === "hidden", alerts);
-  }, [desk, t, alerts]);
+  }, [desk, t, alerts, limitNames]);
   useEffect(() => {
     void refresh();
     const timer = window.setInterval(() => void refresh(), riskRefreshInMilliseconds);
@@ -174,10 +182,8 @@ export function RiskStrip({
       {desk.Exposure.length === 0 && <span className="risk-strip-flat">{t("riskStrip.flat")}</span>}
       <ul className="risk-strip-limits">
         {limitUsagesOf(desk).map((usage) => (
-          <li key={usage.underlyingSymbol ?? usage.label} className="risk-strip-limit" data-level={usage.level}>
-            <span className="risk-strip-name">
-              {t(`riskStrip.${usage.label}`, { underlying: usage.underlyingSymbol })}
-            </span>
+          <li key={limitKeyOf(usage)} className="risk-strip-limit" data-level={usage.level}>
+            <span className="risk-strip-name">{t(`riskStrip.${usage.label}`, limitNames(usage))}</span>
             <meter
               className="risk-strip-meter"
               min={0}

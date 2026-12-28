@@ -24,6 +24,8 @@ const deskState: { status: DeskQuotingMessage } = {
     MaximumNetVegaPerVolatilityPoint: "250000",
     WorstStressLoss: "0",
     MaximumStressLoss: "5000000",
+    LargestExpiryVega: null,
+    MaximumNetVegaPerExpiry: "150000",
     AbsenceHaltAtUnixMilliseconds: null,
     Hedges: null,
   },
@@ -466,6 +468,8 @@ describe("trader blotter", () => {
       MaximumNetVegaPerVolatilityPoint: "250000",
       WorstStressLoss: "0",
       MaximumStressLoss: "5000000",
+      LargestExpiryVega: null,
+      MaximumNetVegaPerExpiry: "150000",
       AbsenceHaltAtUnixMilliseconds: null,
       Hedges: null,
     };
@@ -485,6 +489,8 @@ describe("trader blotter", () => {
         MaximumNetVegaPerVolatilityPoint: "250000",
         WorstStressLoss: "0",
         MaximumStressLoss: "5000000",
+        LargestExpiryVega: null,
+        MaximumNetVegaPerExpiry: "150000",
         AbsenceHaltAtUnixMilliseconds: null,
         Hedges: null,
       };
@@ -502,6 +508,8 @@ describe("trader blotter", () => {
         MaximumNetVegaPerVolatilityPoint: "250000",
         WorstStressLoss: "0",
         MaximumStressLoss: "5000000",
+        LargestExpiryVega: null,
+        MaximumNetVegaPerExpiry: "150000",
         AbsenceHaltAtUnixMilliseconds: null,
         Hedges: null,
       };
@@ -598,6 +606,8 @@ describe("trader blotter", () => {
       MaximumNetVegaPerVolatilityPoint: "250000",
       WorstStressLoss: "0",
       MaximumStressLoss: "5000000",
+      LargestExpiryVega: null,
+      MaximumNetVegaPerExpiry: "150000",
       AbsenceHaltAtUnixMilliseconds: null,
       Hedges: null,
     };

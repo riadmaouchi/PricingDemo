@@ -1,3 +1,4 @@
+import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
 import type { DeskQuotingMessage } from "@pricing/desk-kit/quotes/quoteStreams";
 import type { HedgeOrderRequestMessage, VenueHealthMessage } from "@pricing/desk-kit/wire/deskWire.generated";
@@ -20,6 +21,8 @@ function deskOf(overrides: Partial<DeskQuotingMessage>): DeskQuotingMessage {
     MaximumNetVegaPerVolatilityPoint: "250000",
     WorstStressLoss: "0",
     MaximumStressLoss: "5000000",
+    LargestExpiryVega: null,
+    MaximumNetVegaPerExpiry: "150000",
     AbsenceHaltAtUnixMilliseconds: null,
     Hedges: null,
     ...overrides,
@@ -87,6 +90,22 @@ describe("RiskStrip", () => {
     expect(limits[0]).toHaveTextContent(/90/);
     expect(within(strip).getByRole("status")).toHaveTextContent(i18next.t("riskStrip.quoting"));
     expect(within(limits[0] as HTMLElement).getByRole("meter")).toHaveAttribute("value", "0.9");
+  });
+
+  it("names the expiry that carries the most vega and measures it against its own limit", async () => {
+    renderStrip(
+      deskOf({
+        LargestExpiryVega: { UnderlyingSymbol: "BTC", ExpiryDate: "2027-01-29", VegaPerVolatilityPoint: "-135000" },
+      }),
+    );
+
+    const name = await screen.findByText(
+      i18next.t("riskStrip.expiryVega", {
+        underlying: "BTC",
+        expiry: formattersFor("fr").expiry.format(new Date("2027-01-29T00:00:00Z")),
+      }),
+    );
+    expect(name.closest("li")).toHaveAttribute("data-level", "close");
   });
 
   it("says when quoting is halted and when the desk holds nothing", async () => {

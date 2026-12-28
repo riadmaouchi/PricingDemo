@@ -51,6 +51,8 @@ export function deploymentChecks(pipeline: Pipeline): Promise<string> {
     .stdout();
 }
 
+const alertRules = ["service-objectives", "model-against-the-market"];
+
 export function serviceObjectiveRules(pipeline: Pipeline): Promise<string> {
   return dag
     .container()
@@ -59,8 +61,8 @@ export function serviceObjectiveRules(pipeline: Pipeline): Promise<string> {
     .withDirectory("/deploy/observability/tests", pipeline.source.directory("deploy/observability/tests"))
     .withWorkdir("/deploy/observability/tests")
     .withEntrypoint([])
-    .withExec(["promtool", "check", "rules", "/deploy/helm/pricing-platform/files/alerts/service-objectives.yaml"])
-    .withExec(["promtool", "test", "rules", "service-objectives_test.yaml"])
+    .withExec(["promtool", "check", "rules", ...alertRules.map((rules) => `/deploy/helm/pricing-platform/files/alerts/${rules}.yaml`)])
+    .withExec(["promtool", "test", "rules", ...alertRules.map((rules) => `${rules}_test.yaml`)])
     .stdout();
 }
 

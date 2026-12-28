@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deploymentProblems, installedReleases, manifestsOf, schemaLocationsIn, type Release } from "./deploymentChecks.ts";
-import { deploymentEnvironmentNamed, deploymentEnvironments, differingFiles } from "./deploymentRender.ts";
+import { deploymentEnvironmentNamed, deploymentEnvironments, differingFiles, isDeliveredByArgoCd } from "./deploymentRender.ts";
 import { renderDeployment } from "./renderDeploymentCommand.ts";
 import { installedTool } from "./installedTools.ts";
 
@@ -42,8 +42,8 @@ for (const environment of environments) {
   const files = filesOf(rendered);
   const resources = [...files].filter(([path]) => path.endsWith(".yaml")).flatMap(([, text]) => manifestsOf(text));
   const releases = installedReleases(JSON.parse(files.get("releases.json") ?? "[]") as Release[]);
-  const local = environment === "local";
-  const problems = deploymentProblems(resources, releases, { environment, deliveredByArgoCd: !local, clusterPodSecurity: local ? "privileged" : "baseline", namespacesCreatedOutside: local ? [] : ["argocd"] });
+  const byArgoCd = isDeliveredByArgoCd(environment);
+  const problems = deploymentProblems(resources, releases, { environment, deliveredByArgoCd: byArgoCd, clusterPodSecurity: environment === "local" ? "privileged" : "baseline", namespacesCreatedOutside: byArgoCd ? ["argocd"] : [] });
   for (const problem of problems) {
     console.log(problem);
   }

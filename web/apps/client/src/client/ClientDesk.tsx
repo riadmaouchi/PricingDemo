@@ -85,9 +85,7 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
         <div className="client-app">
           <header className="client-header">
             <span className="client-brand">
-              <span className="brand-mark" aria-hidden="true">
-                ◆
-              </span>
+              <span className="brand-mark" aria-hidden="true" />
               {t("client.brand")}
             </span>
             <nav aria-label={t("client.navigation")} className="client-nav">

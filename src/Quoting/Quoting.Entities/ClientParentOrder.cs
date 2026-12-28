@@ -34,7 +34,7 @@ public enum ChildStep
     Close,
 }
 
-public readonly record struct ChildMarket(QuoteStreamStatus Status, decimal? Bid, decimal? Ask, DateTimeOffset? ValidUntil, decimal? TradePrice);
+public readonly record struct ChildMarket(QuoteStreamStatus Status, decimal? Bid, decimal? Ask, DateTimeOffset? ValidUntil, ClientSide? TradeSide, decimal? TradePrice);
 
 public readonly record struct ChildDecision(ChildStep Step, decimal? Price);
 
@@ -145,6 +145,7 @@ public sealed class ClientParentOrder
         var clientPrice = Side == ClientSide.Buy ? child.Ask : child.Bid;
         return child switch
         {
+            { Status: QuoteStreamStatus.Accepted, TradeSide: { } side } when side != Side => new ChildDecision(ChildStep.Close, null),
             { Status: QuoteStreamStatus.Accepted, TradePrice: { } traded } => new ChildDecision(ChildStep.RecordTrade, traded),
             { Status: QuoteStreamStatus.Streaming } when clientPrice is { } price && child.ValidUntil > now && IsWithinLimit(price) => new ChildDecision(ChildStep.Hit, price),
             { Status: QuoteStreamStatus.Expired or QuoteStreamStatus.Rejected or QuoteStreamStatus.Cancelled } => new ChildDecision(ChildStep.Close, null),
@@ -170,7 +171,7 @@ public sealed class ClientParentOrder
             return false;
         }
 
-        if (trade.RequestId != OpenChildRequest || trade.Quantity <= 0m || trade.Quantity > Remaining || !IsWithinLimit(trade.Price))
+        if (trade.RequestId != OpenChildRequest || trade.Quantity <= 0m || trade.Quantity > Remaining)
         {
             return false;
         }

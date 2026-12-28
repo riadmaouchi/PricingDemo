@@ -52,6 +52,14 @@ marketArchive:
   accessTier: Cool
   deletedDaysKept: 30
 
+decisionLogArchive:
+  container: decision-log
+  writerServiceAccount: request-history-api-decision-log
+  sku: Standard_ZRS
+  accessTier: Cool
+  daysKept: 1825
+  locked: false
+
 frontDoor:
   enabled: false
   hosts: {}

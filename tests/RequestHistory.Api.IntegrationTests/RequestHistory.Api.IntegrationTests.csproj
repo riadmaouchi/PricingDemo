@@ -6,10 +6,12 @@
     <PackageReference Include="Grpc.Net.ClientFactory" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Respawn" />
+    <PackageReference Include="Testcontainers.Azurite" />
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="Testcontainers.Nats" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\ContainerReadiness\BlobStorageAnswers.cs" Link="ContainerReadiness\BlobStorageAnswers.cs" />
     <Compile Include="..\ContainerReadiness\PostgresAcceptsConnections.cs" Link="ContainerReadiness\PostgresAcceptsConnections.cs" />
   </ItemGroup>
 </Project>

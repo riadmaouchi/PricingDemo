@@ -134,6 +134,13 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Quoting:TradeStressTimeout` | `00:00:00.500` | How long a hit waits for the engine to value its options under stress before estimating them from their greeks |
 | `Quoting:SettledStreamRetention` | `00:05:00` | How long a settled request stays visible |
 
+### Decision log archive (`RequestHistory.Api --archive-decision-log`)
+
+| Key | Default | Effect |
+|---|---|---|
+| `RequestHistory:DecisionLog:BlobContainer` | none, required | Address of the Azure Blob container that keeps the decision log, `https://<account>.blob.core.windows.net/<container>` (chart: `decisionLogArchive.blobContainer`), written with the identity of the job |
+| `RequestHistory:DecisionLog:DaysToCatchUp` | `7` | Finished days read again at each run; a day already archived is not written again |
+
 ### Market archive (`MarketHistory.Recorder --archive-market-days`)
 
 | Setting | Default | Effect |

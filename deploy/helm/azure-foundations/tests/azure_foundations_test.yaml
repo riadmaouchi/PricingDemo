@@ -6,6 +6,7 @@ templates:
   - templates/managed-redis.yaml
   - templates/key-vault.yaml
   - templates/market-archive.yaml
+  - templates/decision-log-archive.yaml
 release:
   name: azure-foundations
   namespace: pricing
@@ -97,7 +98,7 @@ tests:
   - it: gives every managed service a private endpoint
     template: templates/private-endpoints.yaml
     asserts:
-      - hasDocuments: { count: 22 }
+      - hasDocuments: { count: 24 }
   - it: keeps the market archive in an account without key nor public access, kept when it leaves the repository
     template: templates/market-archive.yaml
     documentSelector:
@@ -135,3 +136,31 @@ tests:
     asserts:
       - equal: { path: spec.roleDefinitionReference.wellKnownName, value: Storage Blob Data Contributor }
       - equal: { path: spec.owner, value: { group: storage.azure.com, kind: StorageAccountsBlobServicesContainer, name: market-archive } }
+  - it: keeps every decision log file for five years, whoever asks to change it, in an account of its own
+    template: templates/decision-log-archive.yaml
+    documentSelector:
+      path: kind
+      value: StorageAccount
+    asserts:
+      - equal: { path: metadata.name, value: pricingstagiabc12audit }
+      - equal:
+          path: spec.immutableStorageWithVersioning
+          value: { enabled: true, immutabilityPolicy: { immutabilityPeriodSinceCreationInDays: 1825, state: Unlocked, allowProtectedAppendWrites: false } }
+      - equal: { path: spec.allowSharedKeyAccess, value: false }
+      - equal: { path: spec.publicNetworkAccess, value: Disabled }
+  - it: locks the retention of the decision log for good once asked
+    template: templates/decision-log-archive.yaml
+    set:
+      decisionLogArchive.locked: true
+    documentSelector:
+      path: kind
+      value: StorageAccount
+    asserts:
+      - equal: { path: spec.immutableStorageWithVersioning.immutabilityPolicy.state, value: Locked }
+  - it: lets only the decision log job write its container
+    template: templates/decision-log-archive.yaml
+    documentSelector:
+      path: kind
+      value: FederatedIdentityCredential
+    asserts:
+      - equal: { path: spec.subject, value: "system:serviceaccount:pricing:request-history-api-decision-log" }

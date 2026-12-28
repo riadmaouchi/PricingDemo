@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using Azure.Storage.Blobs;
+using ContainerReadiness;
 using DotNet.Testcontainers.Builders;
 using MarketHistory.Adapters.Archive;
 using MarketHistory.Entities;

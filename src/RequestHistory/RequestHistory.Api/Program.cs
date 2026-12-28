@@ -2,6 +2,7 @@ using DatabaseMigrations;
 using HttpApiConventions;
 using Messaging.Transports;
 using RequestHistory.Adapters;
+using RequestHistory.Adapters.DecisionLog;
 using RequestHistory.Adapters.Persistence;
 using RequestHistory.Api;
 using RequestHistory.UseCases;
@@ -23,6 +24,10 @@ if (!BuildTimeDocumentGeneration.IsRunning)
 {
     builder.AddMessagingTransport();
     builder.AddRequestHistoryAdapters();
+    if (DecisionLogCommand.IsRequested(args))
+    {
+        builder.AddDecisionLogArchive();
+    }
 }
 
 var app = builder.Build();
@@ -30,6 +35,12 @@ var app = builder.Build();
 if (DatabaseMigrationCommand.IsRequested(args))
 {
     await app.Services.MigrateDatabaseAsync<RequestHistoryDbContext>();
+    return;
+}
+
+if (DecisionLogCommand.IsRequested(args))
+{
+    await app.Services.ArchiveDecisionLogAsync();
     return;
 }
 

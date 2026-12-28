@@ -9,6 +9,7 @@
     <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\ContainerReadiness\BlobStorageAnswers.cs" Link="ContainerReadiness\BlobStorageAnswers.cs" />
     <Compile Include="..\ContainerReadiness\PostgresAcceptsConnections.cs" Link="ContainerReadiness\PostgresAcceptsConnections.cs" />
   </ItemGroup>
 </Project>

@@ -287,6 +287,17 @@ marketArchive:
     requests: { cpu: 100m, memory: 256Mi }
     limits: { memory: 512Mi }
 
+decisionLogArchive:
+  enabled: false
+  schedule: "0 1 * * *"
+  daysToCatchUp: 7
+  blobContainer: ""
+  azureClientId: ""
+  azureClientIdSecret: ""
+  resources:
+    requests: { cpu: 50m, memory: 192Mi }
+    limits: { memory: 384Mi }
+
 continuousDelivery:
   argoCd: false
 

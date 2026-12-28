@@ -91,7 +91,8 @@ public sealed class SettleTradesTests
         var trade = Trade();
         settlements.Payable.Add(trade.TradeId);
 
-        (await settleTrades.SettleAsync(trade, TestContext.Current.CancellationToken)).ShouldBe(SettlementOutcome.HeldBack);
+        var outcome = await settleTrades.SettleAsync(trade, TestContext.Current.CancellationToken);
+        (outcome.IsSettled, outcome.Refusal).ShouldBe((false, null));
         (await settleTrades.SettleWhatCanNowBePaidAsync(TestContext.Current.CancellationToken)).ShouldBe(0);
 
         settlements.Registered.ShouldBe([trade]);

@@ -69,6 +69,8 @@ export type DeskHedgeMessage = {
   Venue: string;
   ExecutedAtUnixMilliseconds: number;
   DecidedBy: string;
+  Fees: string;
+  Shares: HedgeVenueShareMessage[];
 };
 
 export type DeskPricingMessage = {
@@ -146,6 +148,7 @@ export type HedgeOrderMessage = {
   ParticipationRate: string | null;
   ShownSize: string | null;
   FollowsVolumeProfile: boolean;
+  Fees: string;
 };
 
 export type HedgeOrderRequestMessage = {
@@ -163,6 +166,13 @@ export type HedgeOutcomeMessage = {
   IsExecuted: boolean;
   Refusal: string | null;
   Hedge: DeskHedgeMessage | null;
+};
+
+export type HedgeVenueShareMessage = {
+  Venue: string;
+  Units: string;
+  Price: string;
+  Fees: string;
 };
 
 export type HedgingOptionMessage = {

@@ -373,7 +373,7 @@ scaleDown:
 {{- end }}
 {{- end }}
 {{- if eq .key "pricingSilo" }}
-{{- $configuration = mergeOverwrite $configuration (dict "Quoting" (dict "TraderAbsenceTimeout" .root.Values.quoting.traderAbsenceTimeout "TraderAbsenceWarning" .root.Values.quoting.traderAbsenceWarning)) }}
+{{- $configuration = mergeOverwrite $configuration (dict "Quoting" (dict "TraderAbsenceTimeout" .root.Values.quoting.traderAbsenceTimeout "TraderAbsenceWarning" .root.Values.quoting.traderAbsenceWarning "HedgeOrderBooks" (dict "Enabled" (and .root.Values.quoting.hedgesOnOrderBooks (not .root.Values.market.simulated))))) }}
 {{- end }}
 {{- toJson $configuration }}
 {{- end }}

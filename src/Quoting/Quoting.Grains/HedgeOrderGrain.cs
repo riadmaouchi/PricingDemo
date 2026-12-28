@@ -197,7 +197,7 @@ public sealed partial class HedgeOrderGrain(
 
         if (record.State.PendingSliceId is { } pending)
         {
-            await ExecuteSliceAsync(terms, pending, record.State.PendingSliceUnits);
+            await ExecuteSliceAsync(terms, pending, record.State.PendingSliceUnits, record.State.VolumeCountedUpTo);
             return;
         }
 
@@ -224,21 +224,26 @@ public sealed partial class HedgeOrderGrain(
         }
 
         var sliceId = Guid.CreateVersion7();
+        var countedBefore = record.State.VolumeCountedUpTo;
         record.State.VolumeCountedUpTo = countedUpTo ?? record.State.VolumeCountedUpTo;
         record.State.PendingSliceId = sliceId;
         record.State.PendingSliceUnits = units;
         await PersistAsync();
-        await ExecuteSliceAsync(terms, sliceId, units);
+        await ExecuteSliceAsync(terms, sliceId, units, countedBefore);
     }
 
-    private async Task ExecuteSliceAsync(HedgeOrderTerms terms, Guid sliceId, decimal units)
+    private async Task ExecuteSliceAsync(HedgeOrderTerms terms, Guid sliceId, decimal units, DateTimeOffset? volumeCountedBefore)
     {
         var desk = GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
         var outcome = order is { Schedule: { Strategy: SlicingStrategy.Resting, LimitPrice: { } limit } }
             ? await desk.BookRestingFillAsync(sliceId, terms.UnderlyingSymbol, terms.Side, units, limit, terms.DecidedBy)
-            : await desk.HedgeSliceAsync(sliceId, terms.UnderlyingSymbol, terms.Side, units, terms.DecidedBy);
-        if (!outcome.IsExecuted || outcome.Hedge is not { } fill || order is null)
+            : await desk.HedgeSliceAsync(sliceId, terms.UnderlyingSymbol, terms.Side, units, terms.DecidedBy, terms.LimitPrice);
+        if (outcome.Hedge is not { } fill || order is null)
         {
+            record.State.PendingSliceId = null;
+            record.State.PendingSliceUnits = 0m;
+            record.State.VolumeCountedUpTo = volumeCountedBefore;
+            await PersistAsync();
             return;
         }
 

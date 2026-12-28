@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Pricing.Contracts;
 using Quoting.Adapters;
+using Quoting.Adapters.OrderBooks;
 using Quoting.Entities;
 using Quoting.Grains;
 using Quoting.UseCases;
@@ -58,6 +59,17 @@ public sealed class QuotingGrainServicesTests
         services.GetServices<IHostedService>().ShouldContain(hosted => ReferenceEquals(hosted, services.GetRequiredService<IEconomicEventSchedule>()));
         services.GetRequiredService<IOptions<QuotingGrainOptions>>().Value.EventWindow.ShouldBe(EconomicEventWindow.Default);
         Should.Throw<OptionsValidationException>(() => tooWide.GetRequiredService<IOptions<QuotingGrainOptions>>().Value);
+    }
+
+    [Theory]
+    [InlineData("Quoting:HedgeOrderBooks:TakerFees:Kraken", "0.5")]
+    [InlineData("Quoting:HedgeOrderBooks:ReadTimeout", "00:00:00")]
+    public void The_order_books_of_the_hedges_refuse_a_fee_or_a_timeout_that_makes_no_sense(string key, string value)
+    {
+        using var services = ServicesWith(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { [key] = value }).Build());
+
+        services.GetRequiredService<IVenueOrderBooks>().ShouldBeOfType<PublicVenueOrderBooks>();
+        Should.Throw<OptionsValidationException>(() => services.GetRequiredService<IOptions<HedgeOrderBooksOptions>>().Value);
     }
 
     [Fact]

@@ -892,6 +892,20 @@ const cockpitViewMessageTree = {
     },
     actionFailed: { fr: "L'ordre n'a pas pu être modifié", en: "The order could not be changed" },
   },
+  hedgeFees: {
+    total: {
+      fr: "Frais des dernières couvertures : {{fees}} $ ({{count}})",
+      en: "Fees of the latest hedges: {{fees}} USD ({{count}})",
+    },
+    paid: { fr: "Frais : {{fees}} $", en: "Fees: {{fees}} USD" },
+    hedge: { fr: "Couverture", en: "Hedge" },
+    venue: { fr: "Venue", en: "Venue" },
+    units: { fr: "Unités", en: "Units" },
+    price: { fr: "Prix moyen", en: "Average price" },
+    fees: { fr: "Frais ($)", en: "Fees ($)" },
+    basisPoints: { fr: "Frais (pb)", en: "Fees (bp)" },
+    allVenues: { fr: "Toutes", en: "All" },
+  },
   hedgeOrders: {
     title: { fr: "Couvertures en cours", en: "Hedge orders" },
     order: {
@@ -906,6 +920,7 @@ const cockpitViewMessageTree = {
     filled: { fr: "{{filled}} / {{units}} exécutés", en: "{{filled}} / {{units}} filled" },
     average: { fr: "moyenne {{price}}", en: "average {{price}}" },
     slippage: { fr: "{{basisPoints}} pb contre le TWAP", en: "{{basisPoints}} bp against the TWAP" },
+    fees: { fr: "frais {{fees}} $ ({{basisPoints}} pb)", en: "fees {{fees}} USD ({{basisPoints}} bp)" },
     state: {
       Working: { fr: "En cours", en: "Working" },
       Paused: { fr: "En pause", en: "Paused" },

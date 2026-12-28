@@ -40,6 +40,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         siloBuilder.Services.AddSingleton<IEconomicEventSchedule>(ScheduledEventsForTests.Shared);
         siloBuilder.Services.AddSingleton<IMarketDayHistory>(MarketDaysForTests.Shared);
         siloBuilder.Services.AddSingleton<IContractMultipliers, ContractMultipliersForTests>();
+        siloBuilder.Services.AddSingleton<IVenueOrderBooks>(OrderBooksForTests.Shared);
         siloBuilder.Services.AddQuotingGrainServices(new ConfigurationBuilder().Build());
         siloBuilder.AddActivityPropagation();
         siloBuilder.AddMemoryGrainStorage(QuotingStorage.Name);

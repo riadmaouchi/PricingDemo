@@ -75,3 +75,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0069](0069-the-value-at-risk-replays-the-days-the-market-had.md) | The value at risk replays the days the market really had | Accepted |
 | [0070](0070-the-desk-replays-past-crises.md) | The desk replays past crises on the book of today | Accepted |
 | [0071](0071-the-vega-of-each-expiry-is-limited.md) | The vega of each expiry is limited | Accepted |
+| [0073](0073-the-product-is-named-mint.md) | The product is named MINT | Accepted |

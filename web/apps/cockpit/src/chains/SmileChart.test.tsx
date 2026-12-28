@@ -238,7 +238,7 @@ describe("smile chart", () => {
       ["--positive", "#303030"],
       ["--text", "#404040"],
       ["--negative", "#505050"],
-      ["--brand", "#606060"],
+      ["--model-curve", "#606060"],
     ] as const) {
       document.documentElement.style.setProperty(name, ` ${colour} `);
     }
@@ -257,7 +257,7 @@ describe("smile chart", () => {
   });
 
   it("draws the spot as a dashed vertical line across the plot", () => {
-    document.documentElement.style.setProperty("--brand", "#606060");
+    document.documentElement.style.setProperty("--model-curve", "#606060");
     render(<SmileChart points={[quotedStrike]} modelVolatility={0.5} spotPrice={61_000} theme="night" />);
 
     const calls: unknown[][] = [];

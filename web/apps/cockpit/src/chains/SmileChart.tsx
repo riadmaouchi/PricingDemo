@@ -99,7 +99,7 @@ export default function SmileChart({ points, modelVolatility, spotPrice, theme }
         },
         {
           label: t("board.modelVolatility"),
-          stroke: cssColor("--brand"),
+          stroke: cssColor("--model-curve"),
           width: 2,
           value: (_, value) => (value == null ? "—" : percent(value)),
         },
@@ -110,7 +110,7 @@ export default function SmileChart({ points, modelVolatility, spotPrice, theme }
             const x = plot.valToPos(spotPrice, "x", true);
             const context = plot.ctx;
             context.save();
-            context.strokeStyle = cssColor("--brand");
+            context.strokeStyle = cssColor("--model-curve");
             context.setLineDash([2, 4]);
             context.beginPath();
             context.moveTo(x, plot.bbox.top);

@@ -1,6 +1,6 @@
-# Pricing Platform
+# MINT (PricingDemo)
 
-Option pricing platform built as resilient microservices on .NET 11, Orleans 10, Aspire 17, React 19, Kubernetes (Helm) and Dagger CI.
+MINT is an option pricing and trading platform (name, logo, colours: `branding/brand-guidelines.md`, decision 0073) built as resilient microservices on .NET 11, Orleans 10, Aspire 17, React 19, Kubernetes (Helm) and Dagger CI.
 
 ## Non-negotiable rules
 

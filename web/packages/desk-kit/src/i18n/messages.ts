@@ -5,7 +5,7 @@ export type InOneLanguage<Tree> = {
 };
 
 const deskMessages = {
-  brand: { fr: "Pricing Desk", en: "Pricing Desk" },
+  brand: { fr: "MINT", en: "MINT" },
   signIn: {
     pitch: {
       fr: "Valeurs théoriques et grecques en temps réel, sur les chaînes d'options consolidées.",

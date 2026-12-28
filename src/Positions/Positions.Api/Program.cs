@@ -20,7 +20,8 @@ builder.Services.AddProblemDetails();
 if (!BuildTimeDocumentGeneration.IsRunning)
 {
     builder.AddMessagingTransport();
-    builder.AddPositionsAdapters();
+    builder.Services.AddHttpContextAccessor();
+    builder.AddPositionsAdapters(services => services.GetRequiredService<IHttpContextAccessor>().HttpContext?.Request.Headers.Authorization);
 }
 
 var app = builder.Build();

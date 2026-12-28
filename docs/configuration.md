@@ -199,6 +199,10 @@ Where the key goes, never in a file of the repository:
 
 The same key gives the pricing parameters the VIX and the 3-month Treasury rate (`MarketSources:Fred:ApiKey` of `PricingParameters.Api`). Without it the rate is read from the public page of FRED and the S&P 500 has no calibrated volatility. It also gives the positions the official close of the S&P 500 (`Settlement:Fred:ApiKey` of `Positions.Api`), at which its expired options settle; without it they stay open, visibly expired. Aspire passes the key to the three services.
 
+## Result of the desk
+
+`InternalServices:MarketHistoryGrpc` (`Positions.Api`, none by default) is the gRPC address of the market history the result of the desk is priced with; without it every option held is counted as not measured. The history is read with the token of the trader who asks, so the positions need no client credentials.
+
 ## Index options from Alpaca
 
 Real S&P 500 options for the personal use of the key's owner ([decision 0061](decisions/0061-index-options-are-read-from-alpaca-for-personal-use.md)). Off without a key and on a simulated market. Under Aspire the two secrets reach the feeder and the instruments service; the Helm chart does not carry them.
@@ -399,7 +403,7 @@ The four `ENTRA_CLIENTS_*` variables are needed only with the client site (`comp
 
 What to declare in Entra ID:
 
-1. **Desk application**: access tokens of version 2, the application ID URI `api://<application id>`, the redirect address `https://<public host>/signin-oidc`, and the app roles `client` and `trader` for users. It exposes the scopes `instruments.read`, `instruments.write`, `instruments.import`, `pricing-parameters.read`, `pricing-parameters.write`, `positions.read`, `request-history.read`, `request-history.read-own`, `trader-agent.ask`, `market-news.read` and `backtests.run`: a scope missing there refuses every sign-in.
+1. **Desk application**: access tokens of version 2, the application ID URI `api://<application id>`, the redirect address `https://<public host>/signin-oidc`, and the app roles `client` and `trader` for users. It exposes the scopes `instruments.read`, `instruments.write`, `instruments.import`, `pricing-parameters.read`, `pricing-parameters.write`, `positions.read`, `request-history.read`, `request-history.read-own`, `market-history.read`, `trader-agent.ask`, `market-news.read` and `backtests.run`: a scope missing there refuses every sign-in.
 2. **Pricing engine application**: the desk application also declares, as app roles for applications, the API permissions the engine needs (`instruments.read`, `pricing-parameters.read`, `market-history.read`, `market-news.read`), granted to the engine by an administrator. The **backtester application** is granted `market-history.read`, `request-history.read`, `instruments.read` and `pricing-parameters.read`.
 3. **Clients application**, in the clients tenant: the same kind of application on the client host, with the app role `client` and the scopes `instruments.read`, `pricing-parameters.read` and `request-history.read-own` only.
 4. **Secrets**, in the Key Vault of the foundations: `entra-desk-client-secret`, `entra-pricing-engine-client-secret`, `entra-quoting-backtester-client-secret`, `entra-clients-client-secret`. External Secrets copies them to the cluster every hour; restart the service after replacing one. The vault answers only inside the private network.

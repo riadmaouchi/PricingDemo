@@ -158,7 +158,31 @@ tests:
           content:
             name: InternalServices__MarketHistoryGrpc
             value: dns:///market-history-recorder-grpc:8081
-  - it: lets only the pricing engine and the backtester call the readings, on the gRPC port
+  - it: gives the positions the address of the history they price the result of the desk with
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: positions-api
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: InternalServices__MarketHistoryGrpc
+            value: dns:///market-history-recorder-grpc:8081
+  - it: leaves the positions without a history where the recorder does not run
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: positions-api
+    set:
+      services.marketHistoryRecorder.enabled: false
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: InternalServices__MarketHistoryGrpc
+          any: true
+  - it: lets only the pricing engine, the backtester and the positions call the readings, on the gRPC port
     template: templates/network-policies.yaml
     documentSelector:
       path: metadata.name
@@ -173,6 +197,9 @@ tests:
             - podSelector:
                 matchLabels:
                   app.kubernetes.io/name: quoting-backtester
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: positions-api
       - equal:
           path: spec.ingress[0].ports
           value:

@@ -12,14 +12,14 @@ namespace Instruments.Adapters.Persistence.Migrations;
 [DbContext(typeof(InstrumentsDbContext))]
 partial class InstrumentsDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261125203912_InitialSchema";
+    public override string LastMigrationId => "20261228114338_PostponedOutboxMessages";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
             .HasDefaultSchema("instruments")
-            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("ProductVersion", "11.0.1")
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -83,6 +83,12 @@ partial class InstrumentsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("dispatched_at");
 
+                b.Property<int>("FailedAttempts")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("failed_attempts");
+
                 b.Property<string>("Guarantee")
                     .IsRequired()
                     .HasMaxLength(32)
@@ -99,6 +105,10 @@ partial class InstrumentsDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)")
                     .HasColumnName("message_key");
+
+                b.Property<DateTimeOffset?>("NextAttemptAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("next_attempt_at");
 
                 b.Property<DateTimeOffset>("OccurredAt")
                     .HasColumnType("timestamp with time zone")

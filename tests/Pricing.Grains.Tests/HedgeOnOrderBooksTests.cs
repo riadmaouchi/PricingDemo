@@ -109,4 +109,79 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
         done.AveragePrice.ShouldBe(49_995m);
         done.Slices.Sum(slice => slice.Fees).ShouldBe(49.995m);
     }
+
+    [Fact]
+    public async Task What_a_venue_refuses_is_sent_to_the_others_and_the_part_nobody_fills_is_left_out()
+    {
+        await QuotedAsync("REFUSECOIN", 50_000);
+        OrderBooksForTests.Shared.Show("REFUSECOIN", BookOf("Kraken", 0m, 49_990m, 50_000m, 2m), BookOf("Bitstamp", 0m, 49_980m, 50_020m, 2m));
+        OrderEntryForTests.Answer("REFUSECOIN", "Kraken", new ChildOrderReport(0m, 0m, "halted"));
+
+        var hedge = (await Desk.HedgeAsync("REFUSECOIN", "Buy", 3m, "alice")).Hedge.ShouldNotBeNull();
+        var status = await Desk.DescribeDeskAsync();
+        await Desk.ReleaseExposureAsync([new DeskChainGreeks("REFUSECOIN", DateOnly.MaxValue, 150_060m, 0m)]);
+
+        (hedge.Units, hedge.Venue, hedge.Price).ShouldBe((3m, "Bitstamp", 50_020m));
+        OrderEntryForTests.SentOn("REFUSECOIN").Select(order => (order.Venue, order.Units)).ShouldBe([("Kraken", 2m), ("Bitstamp", 1m), ("Bitstamp", 2m)]);
+        status.Exposure!.ShouldContain(new DeskUnderlyingExposure("REFUSECOIN", 150_060m, 0m));
+    }
+
+    [Fact]
+    public async Task A_hedge_partly_filled_is_booked_for_what_was_filled()
+    {
+        await QuotedAsync("PARTCOIN", 50_000);
+        OrderBooksForTests.Shared.Show("PARTCOIN", BookOf("Kraken", 0m, 49_990m, 50_000m, 2m));
+        OrderEntryForTests.Answer("PARTCOIN", "Kraken", new ChildOrderReport(0.5m, 50_000m));
+
+        var hedge = (await Desk.HedgeAsync("PARTCOIN", "Buy", 2m, "alice")).Hedge.ShouldNotBeNull();
+        var status = await Desk.DescribeDeskAsync();
+        await Desk.ReleaseExposureAsync([new DeskChainGreeks("PARTCOIN", DateOnly.MaxValue, 25_000m, 0m)]);
+
+        hedge.Units.ShouldBe(0.5m);
+        status.Exposure!.ShouldContain(new DeskUnderlyingExposure("PARTCOIN", 25_000m, 0m));
+    }
+
+    [Fact]
+    public async Task A_hedge_a_venue_does_not_answer_is_booked_once_it_does_and_nothing_more_is_sent()
+    {
+        await QuotedAsync("SILENTCOIN", 50_000);
+        OrderBooksForTests.Shared.Show("SILENTCOIN", BookOf("Kraken", 0m, 49_990m, 50_000m, 2m), BookOf("Bitstamp", 0m, 49_980m, 50_020m, 2m));
+        OrderEntryForTests.KeepSilent("SILENTCOIN", "Kraken");
+
+        var outcome = await Desk.HedgeAsync("SILENTCOIN", "Buy", 3m, "alice");
+        var before = await Desk.DescribeDeskAsync();
+        OrderEntryForTests.Answer("SILENTCOIN", "Kraken", new ChildOrderReport(1.5m, 50_000m));
+        await UntilAsync(async () => (await Desk.DescribeDeskAsync()).Hedges?.Any(line => line.UnderlyingSymbol == "SILENTCOIN") == true);
+        var hedge = (await Desk.DescribeDeskAsync()).Hedges!.Single(line => line.UnderlyingSymbol == "SILENTCOIN");
+        await Desk.ReleaseExposureAsync([new DeskChainGreeks("SILENTCOIN", DateOnly.MaxValue, 125_020m, 0m)]);
+
+        outcome.ShouldBe(new HedgeOutcome(false, "AwaitingVenue", null));
+        (before.Hedges ?? []).ShouldNotContain(line => line.UnderlyingSymbol == "SILENTCOIN");
+        (hedge.Units, hedge.DecidedBy).ShouldBe((2.5m, "alice"));
+        hedge.Shares.ShouldBe([new HedgeVenueShare("Kraken", 1.5m, 50_000m, 0m), new HedgeVenueShare("Bitstamp", 1m, 50_020m, 0m)]);
+        OrderEntryForTests.SentOn("SILENTCOIN").Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task A_cancelled_order_still_takes_the_slice_a_venue_answers_late()
+    {
+        await QuotedAsync("LATECOIN", 50_000);
+        OrderBooksForTests.Shared.Show("LATECOIN", BookOf("Kraken", 0m, 49_990m, 50_000m, 100m));
+        OrderEntryForTests.KeepSilent("LATECOIN", "Kraken");
+        var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
+        var now = TestClock.Current.GetUtcNow();
+
+        await order.StartAsync(new HedgeOrderTerms("LATECOIN", "Buy", 1m, "Twap", now.AddSeconds(-30), now.AddSeconds(30), null, "alice"));
+        await UntilAsync(() => Task.FromResult(OrderEntryForTests.SentOn("LATECOIN").Count > 0));
+        var cancelled = await order.CancelAsync("alice");
+        var sent = OrderEntryForTests.SentOn("LATECOIN").ShouldHaveSingleItem();
+        OrderEntryForTests.Answer("LATECOIN", "Kraken", new ChildOrderReport(sent.Units, 50_000m));
+        await UntilAsync(async () => (await order.DescribeAsync()).Filled > 0m);
+        var done = await order.DescribeAsync();
+        await Desk.ReleaseExposureAsync([new DeskChainGreeks("LATECOIN", DateOnly.MaxValue, done.Filled * 50_000m, 0m)]);
+
+        (cancelled.State, cancelled.Filled).ShouldBe(("Cancelled", 0m));
+        (done.State, done.Filled).ShouldBe(("Cancelled", sent.Units));
+        OrderEntryForTests.SentOn("LATECOIN").Count.ShouldBe(1);
+    }
 }

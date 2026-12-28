@@ -14,7 +14,7 @@ public sealed partial class PublicVenueOrderBooks(
 {
     public const string HttpClientName = "venue-order-books";
 
-    public async Task<IReadOnlyList<VenueOrderBook>> ReadAsync(string underlyingSymbol)
+    public async Task<IReadOnlyList<VenueOrderBook>> ReadAsync(string underlyingSymbol, string? venue = null)
     {
         var symbol = underlyingSymbol.Trim().ToUpperInvariant();
         if (!options.Value.Enabled || symbol.Length == 0 || !symbol.All(char.IsAsciiLetterOrDigit))
@@ -24,7 +24,7 @@ public sealed partial class PublicVenueOrderBooks(
 
         using var timeout = new CancellationTokenSource(options.Value.ReadTimeout, timeProvider);
         var deadline = timeout.Token;
-        var books = await Task.WhenAll(PublicOrderBook.All.Select(book => ReadAsync(book, symbol, deadline)));
+        var books = await Task.WhenAll(PublicOrderBook.All.Where(book => venue is null || book.Venue == venue).Select(book => ReadAsync(book, symbol, deadline)));
         return [.. books.OfType<VenueOrderBook>()];
     }
 

@@ -24,7 +24,9 @@ public sealed record VenueOrderBook(string Venue, decimal TakerFee, IReadOnlyLis
 
 public sealed record VenueShare(string Venue, decimal Units, decimal Price, decimal Fees);
 
-public sealed record HedgeRoute(HedgeSide Side, IReadOnlyList<VenueShare> Shares, decimal UnitsWithoutDepth)
+public sealed record VenueOrder(string Venue, decimal Units, decimal WorstPrice, decimal TakerFee);
+
+public sealed record HedgeRoute(HedgeSide Side, IReadOnlyList<VenueShare> Shares, decimal UnitsWithoutDepth, IReadOnlyList<VenueOrder> Orders)
 {
     public decimal Units => Shares.Sum(share => share.Units);
 
@@ -58,7 +60,12 @@ public sealed record HedgeRoute(HedgeSide Side, IReadOnlyList<VenueShare> Shares
             left -= filled;
         }
 
-        return new HedgeRoute(side, [.. taken.GroupBy(fill => (fill.Venue, fill.TakerFee)).Select(ShareOf)], left);
+        var fillsByVenue = taken.GroupBy(fill => (fill.Venue, fill.TakerFee)).ToArray();
+        return new HedgeRoute(
+            side,
+            [.. fillsByVenue.Select(ShareOf)],
+            left,
+            [.. fillsByVenue.Select(fills => new VenueOrder(fills.Key.Venue, fills.Sum(fill => fill.Units), fills.Last().Price, fills.Key.TakerFee))]);
     }
 
     private static bool IsWithin(decimal? limitPrice, HedgeSide side, decimal price) =>

@@ -2,7 +2,7 @@ import { argument, type Container, dag, type Directory, type File, func, object,
 import { benchmarkAllocationBudget, benchmarks } from "./checks/benchmarks.js";
 import { build, buildGate } from "./checks/buildGate.js";
 import { concurrencyTests } from "./checks/concurrency.js";
-import { codeFormat, codeInspection, codeInspectionReport, contractingMigrations, openApiBreakingChanges, openApiDocuments, openApiLint, protoBreakingChanges, protoLint } from "./checks/contracts.js";
+import { codeFormat, codeInspection, codeInspectionCache, codeInspectionReport, contractingMigrations, openApiBreakingChanges, openApiDocuments, openApiLint, protoBreakingChanges, protoLint } from "./checks/contracts.js";
 import { dependencyAudit, prereleasePackages } from "./checks/dependencies.js";
 import { azureChartsChecks, deploymentChecks, helmLint, helmUnitTests, kubernetesConfigScan, managedDatabaseRoles, serviceObjectiveRules } from "./checks/deployment.js";
 import { deskChecks, deskInRealBrowsers, deskLoad, deskStoryReferences, webChecks, webSecurityHeaders } from "./checks/deskChecks.js";
@@ -215,6 +215,11 @@ export class PricingPlatform {
   @func()
   codeInspectionReport(files = "*"): File {
     return codeInspectionReport(this.pipeline(), files);
+  }
+
+  @func()
+  codeInspectionCache(previousCache?: Directory): Directory {
+    return codeInspectionCache(this.pipeline(), previousCache);
   }
 
   @func()

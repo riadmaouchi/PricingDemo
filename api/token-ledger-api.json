@@ -361,12 +361,186 @@
         ]
       }
     },
+    "/v1/pledges/{movementId}": {
+      "put": {
+        "tags": [
+          "Movements"
+        ],
+        "summary": "Set tokens of an account aside as collateral for the options it sold. Sent again under the same identifier, a movement is recorded once.",
+        "operationId": "pledgeTokens",
+        "parameters": [
+          {
+            "name": "movementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountMovementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenMovementResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "token-ledger.move"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/pledge-releases/{movementId}": {
+      "put": {
+        "tags": [
+          "Movements"
+        ],
+        "summary": "Give pledged tokens back to their account, never those its margin still needs. Refused while that margin cannot be measured. Sent again under the same identifier, a movement is recorded once.",
+        "operationId": "releasePledge",
+        "parameters": [
+          {
+            "name": "movementId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountMovementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenMovementResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "token-ledger.move"
+            ]
+          }
+        ]
+      }
+    },
     "/v1/accounts/{accountId}": {
       "get": {
         "tags": [
           "Accounts"
         ],
-        "summary": "Get the tokens an account holds and the dollars it deposited that wait for their tokens.",
+        "summary": "Get the tokens an account holds and the dollars it deposited that wait for their tokens, and the tokens it pledged.",
         "operationId": "getTokenAccount",
         "parameters": [
           {
@@ -721,6 +895,141 @@
           }
         ]
       }
+    },
+    "/v1/accounts/{accountId}/margin": {
+      "get": {
+        "tags": [
+          "Margin"
+        ],
+        "summary": "Measure what an account must pledge for the options it sold: its worst debt over the market moves, against its pledged tokens after their haircut. Not measured while the market of one of these options is unknown.",
+        "operationId": "measureMargin",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientMarginResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "token-ledger.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/margin-calls": {
+      "get": {
+        "tags": [
+          "Margin"
+        ],
+        "summary": "List the latest margin calls, newest first, at most 200. A call is open until the pledge covers the margin again.",
+        "operationId": "listMarginCalls",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "openOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MarginCallResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "token-ledger.read"
+            ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -741,6 +1050,68 @@
           "amount": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ClientMarginResponse": {
+        "required": [
+          "accountId",
+          "isMeasured",
+          "required",
+          "pledged",
+          "haircut",
+          "collateralValue",
+          "tokensMissing"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "isMeasured": {
+            "type": "boolean"
+          },
+          "required": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "pledged": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "haircut": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "collateralValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "tokensMissing": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
               "number",
               "string"
             ],
@@ -792,6 +1163,48 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "MarginCallResponse": {
+        "required": [
+          "accountId",
+          "tokensMissing",
+          "calledAt",
+          "dueAt",
+          "metAt",
+          "isOverdue"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "tokensMissing": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "calledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "metAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "isOverdue": {
+            "type": "boolean"
           }
         }
       },
@@ -964,7 +1377,8 @@
         "required": [
           "accountId",
           "balance",
-          "dollarsAwaitingIssuance"
+          "dollarsAwaitingIssuance",
+          "pledged"
         ],
         "type": "object",
         "properties": {
@@ -980,6 +1394,14 @@
             "format": "double"
           },
           "dollarsAwaitingIssuance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "pledged": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
             "type": [
               "number",
@@ -1186,6 +1608,9 @@
   "tags": [
     {
       "name": "Accounts"
+    },
+    {
+      "name": "Margin"
     },
     {
       "name": "Movements"

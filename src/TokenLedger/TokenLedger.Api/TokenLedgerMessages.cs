@@ -6,7 +6,7 @@ public sealed record AccountMovementRequest(string? Account, decimal Amount);
 
 public sealed record TransferRequest(string? FromAccount, string? ToAccount, decimal Amount, string? Reference = null);
 
-public sealed record TokenAccountResponse(string AccountId, decimal Balance, decimal DollarsAwaitingIssuance);
+public sealed record TokenAccountResponse(string AccountId, decimal Balance, decimal DollarsAwaitingIssuance, decimal Pledged);
 
 public sealed record TokenMovementResponse(
     Guid MovementId,

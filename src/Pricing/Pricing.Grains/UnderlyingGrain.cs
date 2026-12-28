@@ -55,7 +55,10 @@ public sealed partial class UnderlyingGrain(
     }
 
     public Task<CompositeSpotReading?> DescribeCompositeSpotAsync() =>
-        Task.FromResult(compositeSpot.IndexAt(timeProvider.GetUtcNow()) is { } spot ? new CompositeSpotReading(spot.Price, spot.QuotedAt) : null);
+        DescribeCompositeSpotWithinAsync(options.Value.VenueQuoteStalenessThreshold);
+
+    public Task<CompositeSpotReading?> DescribeCompositeSpotWithinAsync(TimeSpan oldestVenueQuote) =>
+        Task.FromResult(compositeSpot.IndexAt(timeProvider.GetUtcNow(), oldestVenueQuote) is { } spot ? new CompositeSpotReading(spot.Price, spot.QuotedAt) : null);
 
     public Task<SpotHistoryReading> DescribeSpotHistoryAsync()
     {

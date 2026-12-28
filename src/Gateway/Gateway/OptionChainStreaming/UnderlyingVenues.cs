@@ -9,6 +9,8 @@ public interface IUnderlyingVenues
     Task<VolatilitySurfaceReading?> DescribeVolatilitySurfaceAsync(string underlyingSymbol);
 
     Task<SpotHistoryReading> DescribeSpotHistoryAsync(string underlyingSymbol);
+
+    Task<StablecoinPegReading[]> DescribeStablecoinPegsAsync();
 }
 
 public sealed class OrleansUnderlyingVenues(IClusterClient clusterClient) : IUnderlyingVenues
@@ -21,6 +23,9 @@ public sealed class OrleansUnderlyingVenues(IClusterClient clusterClient) : IUnd
 
     public Task<VolatilitySurfaceReading?> DescribeVolatilitySurfaceAsync(string underlyingSymbol) =>
         UnderlyingOf(underlyingSymbol).DescribeVolatilitySurfaceAsync();
+
+    public Task<StablecoinPegReading[]> DescribeStablecoinPegsAsync() =>
+        clusterClient.GetGrain<IStablecoinPegsGrain>(IStablecoinPegsGrain.Key).DescribePegsAsync();
 
     private IUnderlyingGrain UnderlyingOf(string underlyingSymbol) =>
         clusterClient.GetGrain<IUnderlyingGrain>(underlyingSymbol.Trim().ToUpperInvariant());

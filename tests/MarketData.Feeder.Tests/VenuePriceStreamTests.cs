@@ -174,13 +174,14 @@ public sealed class VenuePriceStreamTests
             .ShouldBe("""{"jsonrpc":"2.0","id":7,"method":"public/subscribe","params":{"channels":["deribit_price_index.btc_usd"]}}""");
 
     [Fact]
-    public void Kraken_and_coinbase_also_follow_tether_in_dollars_whenever_they_follow_an_underlying()
+    public void Kraken_and_coinbase_also_follow_the_stablecoins_they_quote_in_dollars_whenever_they_follow_an_underlying()
     {
         IVenuePriceStream kraken = new KrakenPriceStream();
         IVenuePriceStream coinbase = new CoinbasePriceStream();
         IVenuePriceStream binance = new BinancePriceStream();
 
-        kraken.SymbolsFollowedWith(Followed).ShouldBe(["BTC", "ETH", "USDT"]);
+        kraken.SymbolsFollowedWith(Followed).ShouldBe(["BTC", "ETH", "USDT", "USDC", "EURC", "EUR"]);
+        coinbase.SymbolsFollowedWith(Followed).ShouldBe(["BTC", "ETH", "USDT"]);
         coinbase.SymbolsFollowedWith(["USDT", "BTC"]).ShouldBe(["USDT", "BTC"]);
         binance.SymbolsFollowedWith(Followed).ShouldBe(Followed);
         kraken.SymbolsFollowedWith([]).ShouldBeEmpty();

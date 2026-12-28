@@ -39,6 +39,9 @@ public interface IUnderlyingGrain : IGrainWithStringKey
     [Alias("DescribeCompositeSpot")]
     Task<CompositeSpotReading?> DescribeCompositeSpotAsync();
 
+    [Alias("DescribeCompositeSpotWithin")]
+    Task<CompositeSpotReading?> DescribeCompositeSpotWithinAsync(TimeSpan oldestVenueQuote);
+
     [Alias("DescribeSpotHistory")]
     Task<SpotHistoryReading> DescribeSpotHistoryAsync();
 

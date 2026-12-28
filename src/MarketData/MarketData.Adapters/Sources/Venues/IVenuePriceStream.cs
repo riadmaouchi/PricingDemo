@@ -18,15 +18,18 @@ public interface IVenuePriceStream
 
     IReadOnlyList<VenueTick> ReadTrades(JsonElement message) => [];
 
-    IReadOnlyList<string> StablecoinBasisSymbols => [];
+    IReadOnlyList<string> StablecoinPegSymbols => [];
 
     IReadOnlyList<string> SymbolsFollowedWith(IReadOnlyList<string> underlyingSymbols) =>
-        underlyingSymbols.Count == 0 ? underlyingSymbols : [.. underlyingSymbols.Concat(StablecoinBasisSymbols).Distinct(StringComparer.Ordinal)];
+        underlyingSymbols.Count == 0 ? underlyingSymbols : [.. underlyingSymbols.Concat(StablecoinPegSymbols).Distinct(StringComparer.Ordinal)];
 }
 
-public static class StablecoinBasisFeed
+public static class StablecoinPegFeed
 {
-    public const string Symbol = "USDT";
+    public const string Tether = "USDT";
+    public const string UsdCoin = "USDC";
+    public const string EuroCoin = "EURC";
+    public const string Euro = "EUR";
 }
 
 public static class VenueStreamParsing

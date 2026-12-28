@@ -1,0 +1,69 @@
+using System.Security.Claims;
+using HttpApiConventions;
+using Microsoft.AspNetCore.Http.HttpResults;
+using TokenLedger.Entities;
+using TokenLedger.UseCases;
+
+namespace TokenLedger.Api;
+
+using MovementAnswer = Results<Ok<TokenMovementResponse>, ValidationProblem, ProblemHttpResult>;
+
+public static class TokenMovementEndpoints
+{
+    public const int LongestText = 200;
+
+    public static IEndpointRouteBuilder MapTokenMovementEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapMovement("deposits", "recordDeposit", "Record dollars received for an account. They wait for their tokens and grow the reserve.", DepositAsync);
+        endpoints.MapMovement("issuances", "issueTokens", "Issue tokens to an account, at most the dollars it deposited. Refused while the reserve is out of balance.", IssueAsync);
+        endpoints.MapMovement("transfers", "transferTokens", "Move tokens from one account to another.", TransferAsync);
+        endpoints.MapMovement("redemptions", "redeemTokens", "Destroy tokens of an account and take as many dollars out of the reserve.", RedeemAsync);
+        return endpoints;
+    }
+
+    private static void MapMovement(this IEndpointRouteBuilder endpoints, string kind, string name, string summary, Delegate record) =>
+        endpoints.MapGroup($"/{kind}").WithTags("Movements")
+            .MapPut("/{movementId:guid}", record)
+            .WithName(name)
+            .WithSummary($"{summary} Sent again under the same identifier, a movement is recorded once.")
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .RequireScope(TokenLedgerApiScopes.Move);
+
+    private static Task<MovementAnswer> DepositAsync(Guid movementId, AccountMovementRequest request, MoveTokens move, ClaimsPrincipal user, CancellationToken cancellationToken) =>
+        AnswerAsync([("account", request.Account)], () => move.DepositAsync(movementId, request.Account!, request.Amount, RequesterOf(user), cancellationToken));
+
+    private static Task<MovementAnswer> IssueAsync(Guid movementId, AccountMovementRequest request, MoveTokens move, ClaimsPrincipal user, CancellationToken cancellationToken) =>
+        AnswerAsync([("account", request.Account)], () => move.IssueAsync(movementId, request.Account!, request.Amount, RequesterOf(user), cancellationToken));
+
+    private static Task<MovementAnswer> RedeemAsync(Guid movementId, AccountMovementRequest request, MoveTokens move, ClaimsPrincipal user, CancellationToken cancellationToken) =>
+        AnswerAsync([("account", request.Account)], () => move.RedeemAsync(movementId, request.Account!, request.Amount, RequesterOf(user), cancellationToken));
+
+    private static Task<MovementAnswer> TransferAsync(Guid movementId, TransferRequest request, MoveTokens move, ClaimsPrincipal user, CancellationToken cancellationToken) =>
+        AnswerAsync(
+            [("fromAccount", request.FromAccount), ("toAccount", request.ToAccount), ("reference", request.Reference ?? "none")],
+            () => move.TransferAsync(movementId, request.FromAccount!, request.ToAccount!, request.Amount, RequesterOf(user), request.Reference, cancellationToken));
+
+    private static async Task<MovementAnswer> AnswerAsync(IEnumerable<(string Field, string? Text)> texts, Func<Task<MovementOutcome>> record)
+    {
+        var refusals = texts.Where(text => !IsText(text.Text)).ToDictionary(text => text.Field, text => new[] { $"{text.Field} has between 1 and {LongestText} characters, without spaces around it." });
+        if (refusals.Count > 0)
+        {
+            return TypedResults.ValidationProblem(refusals);
+        }
+
+        return await record() switch
+        {
+            { Recorded: { } movement } => TypedResults.Ok(TokenMovementResponse.Of(movement)),
+            { Refusal: MovementRefusal.InvalidAmount } => TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["amount"] = [$"amount is above zero, at most {TokenMovement.LargestAmount:0}, with {TokenMovement.Decimals} decimals at most."],
+            }),
+            { Refusal: var refusal } => TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: refusal.ToString()),
+        };
+    }
+
+    private static bool IsText(string? text) => text is { Length: > 0 and <= LongestText } && text.Trim() == text;
+
+    private static string RequesterOf(ClaimsPrincipal user) =>
+        user.FindFirst("preferred_username")?.Value ?? user.FindFirst("azp")?.Value ?? user.FindFirst("sub")?.Value ?? "unknown";
+}

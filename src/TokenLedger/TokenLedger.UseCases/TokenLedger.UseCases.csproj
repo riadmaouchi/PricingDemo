@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\TokenLedger.Entities\TokenLedger.Entities.csproj" />
+  </ItemGroup>
+</Project>

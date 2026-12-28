@@ -1169,6 +1169,10 @@ const cockpitViewMessageTree = {
       fr: "Couverture : {{units}} {{underlying}} achetés à {{price}} ({{venue}})",
       en: "Hedge: {{units}} {{underlying}} bought at {{price}} ({{venue}})",
     },
+    hedgeAwaited: {
+      fr: "Une plateforme n'a pas encore répondu : la couverture sera inscrite dès sa réponse, ne la renvoyez pas",
+      en: "A venue has not answered yet: the hedge is booked as soon as it does, do not send it again",
+    },
     hedgeRefused: {
       fr: "La couverture n'a pas été exécutée : pas de prix sur la plateforme",
       en: "The hedge was not executed: no price on the venue",

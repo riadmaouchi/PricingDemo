@@ -14,7 +14,7 @@ public sealed record MovementOutcome(TokenMovement? Recorded, MovementRefusal? R
 
 public interface ITokenLedger
 {
-    Task<MovementOutcome> RecordAsync(TokenMovement movement, CancellationToken cancellationToken);
+    Task<MovementOutcome> RecordAsync(TokenMovement movement, CancellationToken cancellationToken, decimal? pledgeToKeep = null);
 
     Task<TokenAccount?> FindAccountAsync(string accountId, CancellationToken cancellationToken);
 

@@ -470,6 +470,21 @@ describe("RiskStrip", () => {
     refused.mockRestore();
   });
 
+  it("tells not to send again a hedge that waits for the answer of a venue", async () => {
+    const warned = vi.spyOn(toast, "warning");
+    const client = renderStrip(
+      deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "-46920", VegaPerVolatilityPoint: "0" }] }),
+      [venueAt(46_920)],
+    );
+    vi.mocked(client.hedge).mockResolvedValueOnce({ IsExecuted: false, Refusal: "AwaitingVenue", Hedge: null });
+    const hedge = await screen.findByText(/BTC/, { selector: ".risk-strip-hedge" });
+
+    fireEvent.click(within(hedge).getByRole("button", { name: i18next.t("riskStrip.sendHedge") }));
+
+    await waitFor(() => expect(warned).toHaveBeenCalledWith(i18next.t("riskStrip.hedgeAwaited")));
+    warned.mockRestore();
+  });
+
   it("warns, and alerts the browser while the cockpit is hidden, when a limit rises past 80 % then beyond", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     const shown: string[] = [];

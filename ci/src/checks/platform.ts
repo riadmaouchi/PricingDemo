@@ -1,9 +1,10 @@
-import { type Container, dag, type File, type Secret, type Service } from "@dagger.io/dagger";
+import { type Container, dag, type File, ReturnType, type Secret, type Service } from "@dagger.io/dagger";
 import { ciImageReferencesOf, reuseSummaryOf } from "../ciImages.js";
 import { backupStoreInstalled, backupStoreManifest, platformValuesWithBackups, restoredDatabasesManifest, restoredDatabasesRendered, restoreWithDatabaseReport } from "../databaseBackupStore.js";
-import { helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, referenceDataReconciledOnce, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTests, smokeTestsWithPlatformReport, throughTheEdge } from "../platformInstall.js";
+import { helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, recordingsOfTheScenarios, referenceDataReconciledOnce, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTests, smokeTestsWithPlatformReport, throughTheEdge } from "../platformInstall.js";
 import { k3sRegistries, platformImageReference, platformImageRegistry } from "../platformRegistry.js";
 import { deskNodeOnDebianImage, helmfileImage, playwrightImage } from "./checkTools.js";
+import { keptReports } from "./keptReports.js";
 import { platformImages } from "./imageRecipes.js";
 import type { Pipeline } from "./pipeline.js";
 import { previouslyBuiltImage } from "./publishedImages.js";
@@ -25,9 +26,14 @@ export async function simulatedPlatformEndToEndTests(pipeline: Pipeline, ciImage
     traderBrowser(pipeline).sync(),
   ]);
   const tested = await signedIntoTheClusterOf(installed, browser)
-    .withExec(["sh", "-c", throughTheEdge(smokeTestsWithPlatformReport([calibratedByATrader, smokeTests(smokeTestPasses), ...(scenarios ? [scenarios] : [])].join(" && ")))])
-    .stdout();
-  return `${images}\n${tested}`;
+    .withExec(["sh", "-c", throughTheEdge(smokeTestsWithPlatformReport([calibratedByATrader, smokeTests(smokeTestPasses), ...(scenarios ? [scenarios] : [])].join(" && ")))], { expect: ReturnType.Any })
+    .sync();
+  const told = await tested.stdout();
+  if ((await tested.exitCode()) !== 0) {
+    keptReports.others.push({ name: recordingsOfTheScenarios, directory: tested.directory(`/web/${recordingsOfTheScenarios}`) });
+    throw new Error(`${told}\n${await tested.stderr()}`);
+  }
+  return `${images}\n${told}`;
 }
 
 export async function recoveryAndRestoreTests(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {

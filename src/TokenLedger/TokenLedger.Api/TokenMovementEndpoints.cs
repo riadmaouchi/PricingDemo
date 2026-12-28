@@ -18,6 +18,8 @@ public static class TokenMovementEndpoints
         endpoints.MapMovement("issuances", "issueTokens", "Issue tokens to an account, at most the dollars it deposited. Refused while the reserve is out of balance.", IssueAsync);
         endpoints.MapMovement("transfers", "transferTokens", "Move tokens from one account to another.", TransferAsync);
         endpoints.MapMovement("redemptions", "redeemTokens", "Destroy tokens of an account and take as many dollars out of the reserve.", RedeemAsync);
+        endpoints.MapMovement("pledges", "pledgeTokens", "Set tokens of an account aside as collateral for the options it sold.", PledgeAsync);
+        endpoints.MapMovement("pledge-releases", "releasePledge", "Give pledged tokens back to their account, never those its margin still needs. Refused while that margin cannot be measured.", ReleasePledgeAsync);
         return endpoints;
     }
 
@@ -37,6 +39,12 @@ public static class TokenMovementEndpoints
 
     private static Task<MovementAnswer> RedeemAsync(Guid movementId, AccountMovementRequest request, MoveTokens move, ClaimsPrincipal user, CancellationToken cancellationToken) =>
         AnswerAsync([("account", request.Account)], () => move.RedeemAsync(movementId, request.Account!, request.Amount, RequesterOf(user), cancellationToken));
+
+    private static Task<MovementAnswer> PledgeAsync(Guid movementId, AccountMovementRequest request, MoveTokens move, ClaimsPrincipal user, CancellationToken cancellationToken) =>
+        AnswerAsync([("account", request.Account)], () => move.PledgeAsync(movementId, request.Account!, request.Amount, RequesterOf(user), cancellationToken));
+
+    private static Task<MovementAnswer> ReleasePledgeAsync(Guid movementId, AccountMovementRequest request, MoveTokens move, ClaimsPrincipal user, CancellationToken cancellationToken) =>
+        AnswerAsync([("account", request.Account)], () => move.ReleasePledgeAsync(movementId, request.Account!, request.Amount, RequesterOf(user), cancellationToken));
 
     private static Task<MovementAnswer> TransferAsync(Guid movementId, TransferRequest request, MoveTokens move, ClaimsPrincipal user, CancellationToken cancellationToken) =>
         AnswerAsync(

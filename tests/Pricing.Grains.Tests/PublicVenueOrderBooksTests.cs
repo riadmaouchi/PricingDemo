@@ -149,7 +149,7 @@ public sealed class PublicVenueOrderBooksTests
             .Get<HedgeOrderBooksOptions>()
             .ShouldNotBeNull();
 
-        options.AreTakerFeesValid.ShouldBe(isValid);
+        options.AreFeesValid.ShouldBe(isValid);
         options.TakerFees[venue].ShouldBe(decimal.Parse(fee, System.Globalization.CultureInfo.InvariantCulture));
         options.TakerFees["Bitstamp"].ShouldBe(0.004m);
     }

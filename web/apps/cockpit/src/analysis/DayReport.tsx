@@ -19,6 +19,7 @@ import {
   reportFileNameOf,
   startOfTheDay,
 } from "./dayFigures";
+import { deskResultBetweenPath, type UnderlyingResult } from "./deskResult";
 import { mostRequestsAnalysed, type SettledRequest, settledRequestsSincePath } from "./settledRequests";
 import "./DayReport.css";
 
@@ -34,14 +35,15 @@ function useDayFigures() {
     queryFn: async () => {
       const now = clock.now();
       const dayStart = startOfTheDay(now);
-      const [requests, profits, positions, quoting, valueAtRisk] = await Promise.all([
+      const [requests, profits, positions, results, quoting, valueAtRisk] = await Promise.all([
         readFromGateway<SettledRequest[]>(settledRequestsSincePath(dayStart)),
         readFromGateway<ClientProfitLine[]>(clientProfitsBetweenPath(dayStart, now)),
         readFromGateway<DeskPosition[]>(deskPositionsPath()),
+        readFromGateway<UnderlyingResult[]>(deskResultBetweenPath(dayStart, now)).catch(() => null),
         desk.describeDesk(),
         desk.describeValueAtRisk().catch(() => null),
       ]);
-      const readings = { requests, profits, positions, desk: quoting, valueAtRisk };
+      const readings = { requests, profits, positions, results, desk: quoting, valueAtRisk };
       return { drawnUpAt: now, figures: dayFiguresOf(readings, dayStart) };
     },
   });
@@ -69,6 +71,13 @@ function useReportSections() {
     {
       title: t("dayReport.sections.result"),
       lines: [
+        { label: t("dayReport.lines.sinceTheMorning"), value: dollars(figures.result?.amount ?? null) },
+        {
+          label: t("dayReport.lines.optionsMeasured"),
+          value: figures.result
+            ? `${count(figures.result.optionsMeasured)} / ${count(figures.result.options)}`
+            : unknown,
+        },
         { label: t("dayReport.lines.margin"), value: dollars(figures.margin) },
         { label: t("dayReport.lines.marketMove"), value: dollars(figures.marketMove) },
         { label: t("dayReport.lines.measured"), value: `${count(figures.measuredTrades)} / ${count(figures.trades)}` },

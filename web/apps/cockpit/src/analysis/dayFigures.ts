@@ -7,12 +7,14 @@ import type { DeskPosition } from "../positions/positionMarks";
 import { totalFeesOf } from "../quotes/executionFees";
 import { type LimitUsage, limitUsagesOf } from "../quotes/limitUsage";
 import type { ClientProfitLine } from "./clientProfits";
+import { type DeskResult, deskResultOf, type UnderlyingResult } from "./deskResult";
 import { mostRequestsAnalysed, type SettledRequest } from "./settledRequests";
 
 export type DayReadings = {
   requests: readonly SettledRequest[];
   profits: readonly ClientProfitLine[];
   positions: readonly DeskPosition[];
+  results: readonly UnderlyingResult[] | null;
   desk: DeskQuotingMessage;
   valueAtRisk: ValueAtRiskMessage | null;
 };
@@ -28,6 +30,7 @@ export type DayFigures = {
   margin: number | null;
   marketMove: number | null;
   realized: number;
+  result: DeskResult | null;
   hedges: number;
   hedgeFees: number;
   limits: LimitUsage[];
@@ -56,7 +59,7 @@ function sumOf<Line>(lines: readonly Line[], amountOf: (line: Line) => number): 
 }
 
 export function dayFiguresOf(readings: DayReadings, dayStart: number): DayFigures {
-  const { requests, profits, positions, desk, valueAtRisk } = readings;
+  const { requests, profits, positions, results, desk, valueAtRisk } = readings;
   const countOf = (outcome: SettledRequest["outcome"]) =>
     requests.filter((request) => request.outcome === outcome).length;
   const traded = countOf("Traded");
@@ -74,6 +77,7 @@ export function dayFiguresOf(readings: DayReadings, dayStart: number): DayFigure
     margin: measuredTrades === 0 ? null : sumOf(profits, (line) => line.marginAtTrade),
     marketMove: measuredTrades === 0 ? null : sumOf(profits, (line) => line.marketMove),
     realized: sumOf(positions, (position) => position.realizedProfitAndLoss),
+    result: results && deskResultOf(results),
     hedges: hedges.length,
     hedgeFees: totalFeesOf(hedges),
     limits,

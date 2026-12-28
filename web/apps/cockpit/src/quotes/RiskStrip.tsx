@@ -17,6 +17,7 @@ import { HaltQuoting } from "./HaltQuoting";
 import { HedgeFees } from "./HedgeFees";
 import { HedgeOrderLauncher } from "./HedgeOrderLauncher";
 import { HedgeOrders } from "./HedgeOrders";
+import { HedgeRouting } from "./HedgeRouting";
 import { LimitRaiseRequest } from "./LimitRaiseRequest";
 import { LimitRaises } from "./LimitRaises";
 import { type LimitLevel, type LimitUsage, limitKeyOf, limitNamesOf, limitsRisenOf, limitUsagesOf } from "./limitUsage";
@@ -217,6 +218,7 @@ export function RiskStrip({
       ))}
       <LimitRaises raises={desk.LimitRaises ?? []} onDecided={() => void refresh()} />
       <HedgeOrders />
+      <HedgeRouting hedges={desk.Hedges} awaited={desk.AwaitedHedges} />
       <HedgeFees hedges={desk.Hedges} />
       <StablecoinPegs />
       <span className="risk-strip-switch">

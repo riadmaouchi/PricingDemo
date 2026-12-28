@@ -36,9 +36,13 @@ export const mostRequestsAnalysed = 500;
 
 const dayInMilliseconds = 86_400_000;
 
-export function settledRequestsPath(now: number, days: number): string {
-  const from = new Date(now - days * dayInMilliseconds).toISOString();
+export function settledRequestsSincePath(start: number): string {
+  const from = new Date(start).toISOString();
   return `/api/request-history?settledFrom=${encodeURIComponent(from)}&limit=${mostRequestsAnalysed}`;
+}
+
+export function settledRequestsPath(now: number, days: number): string {
+  return settledRequestsSincePath(now - days * dayInMilliseconds);
 }
 
 export function readSettledRequests(now: number, days: number): Promise<SettledRequest[]> {

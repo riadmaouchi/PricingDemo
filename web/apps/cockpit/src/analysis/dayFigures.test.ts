@@ -1,0 +1,126 @@
+import type {
+  DeskHedgeMessage,
+  DeskQuotingMessage,
+  ValueAtRiskMessage,
+} from "@pricing/desk-kit/wire/deskWire.generated";
+import { describe, expect, it } from "vitest";
+import type { DeskPosition } from "../positions/positionMarks";
+import type { ClientProfitLine } from "./clientProfits";
+import { type DayReadings, dayFiguresOf, reportCsvOf, reportFileNameOf, startOfTheDay } from "./dayFigures";
+import type { SettledRequest } from "./settledRequests";
+
+const dayStart = 1_000;
+
+const hedgeAt = (ExecutedAtUnixMilliseconds: number, Fees: string) =>
+  ({ ExecutedAtUnixMilliseconds, Fees }) as DeskHedgeMessage;
+
+const requestWith = (outcome: SettledRequest["outcome"]) => ({ outcome }) as SettledRequest;
+
+const profitOf = (measuredTrades: number): ClientProfitLine => ({
+  clientId: "ada",
+  trades: 3,
+  measuredTrades,
+  marginAtTrade: 100,
+  marketMove: -30,
+  tradedDollarDelta: 0,
+});
+
+const desk: DeskQuotingMessage = {
+  IsHalted: false,
+  HaltedAtUnixMilliseconds: null,
+  HaltedBy: null,
+  Reason: null,
+  Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "4500000", VegaPerVolatilityPoint: "0" }],
+  NetVegaPerVolatilityPoint: "1000",
+  MaximumNetDollarDeltaPerUnderlying: "5000000",
+  MaximumNetVegaPerVolatilityPoint: "150000",
+  AbsenceHaltAtUnixMilliseconds: null,
+  Hedges: [hedgeAt(999, "50"), hedgeAt(1_000, "7"), hedgeAt(1_500, "5")],
+  WorstStressLoss: "2000000",
+  MaximumStressLoss: "1000000",
+  LargestExpiryVega: { UnderlyingSymbol: "ETH", ExpiryDate: "2027-01-29", VegaPerVolatilityPoint: "15000" },
+  MaximumNetVegaPerExpiry: "150000",
+};
+
+const readings = (overrides: Partial<DayReadings> = {}): DayReadings => ({
+  requests: [requestWith("Traded"), requestWith("Traded"), requestWith("Rejected"), requestWith("Expired")],
+  profits: [profitOf(2), profitOf(1)],
+  positions: [{ realizedProfitAndLoss: 40 }, { realizedProfitAndLoss: -15 }] as DeskPosition[],
+  desk,
+  valueAtRisk: { Losses: { At99Percent: 1_234 } } as ValueAtRiskMessage,
+  ...overrides,
+});
+
+describe("figures of the day", () => {
+  it("adds up the requests, the result, the hedges of the day and the risk", () => {
+    expect(dayFiguresOf(readings(), dayStart)).toMatchObject({
+      settled: 4,
+      traded: 2,
+      rejected: 1,
+      hitRatio: 0.5,
+      isTruncated: false,
+      trades: 6,
+      measuredTrades: 3,
+      margin: 200,
+      marketMove: -60,
+      realized: 25,
+      hedges: 2,
+      hedgeFees: 12,
+      limitsClose: 2,
+      valueAtRisk: 1_234,
+      haltedSince: null,
+    });
+  });
+
+  it("leaves unknown what nothing measured rather than calling it zero", () => {
+    const quiet = dayFiguresOf(
+      readings({ requests: [], profits: [profitOf(0)], valueAtRisk: null, desk: { ...desk, Hedges: null } }),
+      dayStart,
+    );
+
+    expect(quiet).toMatchObject({
+      hitRatio: null,
+      margin: null,
+      marketMove: null,
+      valueAtRisk: null,
+      hedges: 0,
+      hedgeFees: 0,
+    });
+    expect(
+      dayFiguresOf(readings({ valueAtRisk: { Losses: null } as ValueAtRiskMessage }), dayStart).valueAtRisk,
+    ).toBeNull();
+  });
+
+  it("tells since when the desk is halted and when the requests were cut", () => {
+    const figures = dayFiguresOf(
+      readings({
+        desk: { ...desk, IsHalted: true, HaltedAtUnixMilliseconds: 900 },
+        requests: Array.from({ length: 500 }, () => requestWith("Expired")),
+      }),
+      dayStart,
+    );
+
+    expect(figures.haltedSince).toBe(900);
+    expect(figures.isTruncated).toBe(true);
+  });
+
+  it("starts the day at midnight for the trader", () => {
+    const start = new Date(startOfTheDay(new Date(2026, 11, 28, 17, 45, 12, 8).getTime()));
+
+    expect(start).toEqual(new Date(2026, 11, 28));
+  });
+
+  it("names the file after the day of the trader, just after midnight as just before", () => {
+    expect(reportFileNameOf(new Date(2027, 0, 5, 0, 1).getTime())).toBe("desk-report-2027-01-05.csv");
+    expect(reportFileNameOf(new Date(2027, 0, 5, 23, 59).getTime())).toBe("desk-report-2027-01-05.csv");
+  });
+
+  it("writes one quoted line per figure", () => {
+    expect(
+      reportCsvOf([
+        { title: "Risk", lines: [{ label: 'the "delta"', value: "1;2" }] },
+        { title: "Hedges", lines: [{ label: "fees", value: "3" }] },
+      ]),
+    ).toBe('"Risk";"the ""delta""";"1;2"\r\n"Hedges";"fees";"3"');
+  });
+});

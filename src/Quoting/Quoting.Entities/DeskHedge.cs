@@ -10,6 +10,7 @@ public enum HedgeRefusal
 {
     NothingToHedge,
     NoVenuePrice,
+    AwaitingVenue,
 }
 
 public sealed record DeskHedge(Guid HedgeId, string UnderlyingSymbol, HedgeSide Side, decimal Units, decimal Price, string Venue, DateTimeOffset ExecutedAt, string DecidedBy)

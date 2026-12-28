@@ -35,7 +35,9 @@ public static class QuotingGrainsServiceCollectionExtensions
             .Validate(books => books.ReadTimeout > TimeSpan.Zero, "The order books are read within a positive timeout.");
         services.AddHttpClient(PublicVenueOrderBooks.HttpClientName);
         services.TryAddSingleton<IVenueOrderBooks, PublicVenueOrderBooks>();
-        services.TryAddSingleton<IHedgeVenue>(provider => new SimulatedHedgeVenue(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredKeyedService<TimeProvider>(MarketClock.Key), provider.GetRequiredService<IVenueOrderBooks>()));
+        services.TryAddSingleton<IHedgeVenue>(provider => new SimulatedHedgeVenue(provider.GetRequiredService<IGrainFactory>()));
+        services.TryAddSingleton(provider => new DollarOrderBooks(provider.GetRequiredService<IGrainFactory>(), provider.GetRequiredService<IVenueOrderBooks>()));
+        services.TryAddSingleton<IVenueOrderEntry>(provider => new SimulatedOrderEntry(provider.GetRequiredService<DollarOrderBooks>()));
         services.TryAddSingleton(provider => new RecordedMarketBenchmarks(
             provider.GetService<MarketHistoryService.MarketHistoryServiceClient>(),
             provider.GetRequiredService<ILogger<RecordedMarketBenchmarks>>()));

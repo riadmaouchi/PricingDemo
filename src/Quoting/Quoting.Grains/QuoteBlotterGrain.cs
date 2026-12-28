@@ -59,6 +59,7 @@ public sealed partial class QuoteBlotterGrain(
 
         this.RegisterGrainTimer(RefreshOverdueRequestsAsync, overdueCheck, overdueCheck);
         this.RegisterGrainTimer(StartLearningShocksOfTheDeskAsync, options.Value.StressMeasureInterval, options.Value.StressMeasureInterval);
+        this.RegisterGrainTimer(SettleAwaitedHedgesAsync, options.Value.AwaitedHedgeRetry, options.Value.AwaitedHedgeRetry);
         TellTheDecisionLog();
         presence = new TraderPresence(timeProvider.GetUtcNow());
         if (options.Value.AbsenceWatch.IsOn)
@@ -461,10 +462,10 @@ public sealed partial class QuoteBlotterGrain(
         HedgeSliceAsync(Guid.CreateVersion7(), underlyingSymbol, side, units, decidedBy);
 
     public Task<HedgeOutcome> HedgeSliceAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, string decidedBy, decimal? limitPrice = null) =>
-        BookHedgeAsync(hedgeId, underlyingSymbol, side, units, decidedBy, (underlying, hedgeSide) => hedgeVenue.ExecuteAsync(underlying, hedgeSide, units, limitPrice));
+        BookHedgeAsync(hedgeId, underlyingSymbol, side, units, decidedBy, limitPrice, (underlying, hedgeSide) => hedgeVenue.ExecuteAsync(hedgeId, underlying, hedgeSide, units, limitPrice));
 
     public Task<HedgeOutcome> BookRestingFillAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, decimal price, string decidedBy) =>
-        BookHedgeAsync(hedgeId, underlyingSymbol, side, units, decidedBy, (_, _) => Task.FromResult<HedgeFill?>(new HedgeFill(price, hedgeVenue.VenueName, timeProvider.GetUtcNow())));
+        BookHedgeAsync(hedgeId, underlyingSymbol, side, units, decidedBy, price, (_, _) => Task.FromResult(new HedgeExecution(new HedgeFill(units, price, hedgeVenue.VenueName, timeProvider.GetUtcNow()))));
 
     private async Task<HedgeOutcome> BookHedgeAsync(
         Guid hedgeId,
@@ -472,7 +473,8 @@ public sealed partial class QuoteBlotterGrain(
         string side,
         decimal units,
         string decidedBy,
-        Func<string, HedgeSide, Task<HedgeFill?>> fillOn)
+        decimal? limitPrice,
+        Func<string, HedgeSide, Task<HedgeExecution>> executeOn)
     {
         if (!Enum.TryParse<HedgeSide>(side, ignoreCase: false, out var hedgeSide) || !Enum.IsDefined(hedgeSide))
         {
@@ -490,24 +492,59 @@ public sealed partial class QuoteBlotterGrain(
         }
 
         var underlying = underlyingSymbol.Trim().ToUpperInvariant();
-        if (await fillOn(underlying, hedgeSide) is not { } fill)
-        {
-            return new HedgeOutcome(false, nameof(HedgeRefusal.NoVenuePrice), null);
-        }
-
+        var execution = await executeOn(underlying, hedgeSide);
         if (AlreadyExecuted(hedgeId) is { } executedMeanwhile)
         {
             return new HedgeOutcome(true, null, executedMeanwhile);
         }
 
-        var hedge = new DeskHedge(hedgeId, underlying, hedgeSide, units, fill.Price, fill.Venue, fill.ExecutedAt, decidedBy);
+        if (execution.IsAwaited)
+        {
+            await AwaitAsync(new AwaitedHedge(hedgeId, underlying, side, units, decidedBy, limitPrice));
+            return new HedgeOutcome(false, nameof(HedgeRefusal.AwaitingVenue), null);
+        }
+
+        var wasAwaited = record.State.AwaitedHedges?.RemoveAll(awaited => awaited.HedgeId == hedgeId) > 0;
+        if (execution.Fill is not { } fill)
+        {
+            if (wasAwaited)
+            {
+                await PersistAsync();
+            }
+
+            hedgeVenue.ForgetAsync(hedgeId).Ignore();
+            return new HedgeOutcome(false, nameof(HedgeRefusal.NoVenuePrice), null);
+        }
+
+        var hedge = new DeskHedge(hedgeId, underlying, hedgeSide, fill.Units, fill.Price, fill.Venue, fill.ExecutedAt, decidedBy);
         exposure.Book([hedge.Greeks]);
         book.Book(hedge.UnderlyingSymbol, DeskHedge.HeldWithoutExpiry, hedge.Holdings.Units);
-        var line = new DeskHedgeLine(hedge.HedgeId, hedge.UnderlyingSymbol, hedge.Side.ToString(), hedge.Units, hedge.Price, hedge.Venue, hedge.ExecutedAt, hedge.DecidedBy, fill.Route?.Fees ?? 0m, fill.Route?.Shares.Select(QuoteStreamMapping.ToLine).ToArray());
+        var line = new DeskHedgeLine(hedge.HedgeId, hedge.UnderlyingSymbol, hedge.Side.ToString(), hedge.Units, hedge.Price, hedge.Venue, hedge.ExecutedAt, hedge.DecidedBy, fill.Fees, fill.Shares?.Select(QuoteStreamMapping.ToLine).ToArray());
         record.State.Hedges = [line, .. (record.State.Hedges ?? []).Take(DeskHedge.KeptHedges - 1)];
         await PersistAsync();
-        LogHedged(underlying, hedge.Side.ToString(), units, fill.Price, fill.Venue, line.Fees, decidedBy);
+        hedgeVenue.ForgetAsync(hedgeId).Ignore();
+        LogHedged(underlying, hedge.Side.ToString(), hedge.Units, fill.Price, fill.Venue, line.Fees, decidedBy);
         return new HedgeOutcome(true, null, line);
+    }
+
+    private async Task AwaitAsync(AwaitedHedge hedge)
+    {
+        var awaited = record.State.AwaitedHedges ??= [];
+        if (awaited.Exists(known => known.HedgeId == hedge.HedgeId))
+        {
+            return;
+        }
+
+        awaited.Add(hedge);
+        await PersistAsync();
+    }
+
+    private async Task SettleAwaitedHedgesAsync(CancellationToken cancellationToken)
+    {
+        foreach (var awaited in (record.State.AwaitedHedges ?? []).ToArray())
+        {
+            await HedgeSliceAsync(awaited.HedgeId, awaited.UnderlyingSymbol, awaited.Side, awaited.Units, awaited.DecidedBy, awaited.LimitPrice);
+        }
     }
 
     private DeskHedgeLine? AlreadyExecuted(Guid hedgeId) => record.State.Hedges?.Find(line => line.HedgeId == hedgeId);

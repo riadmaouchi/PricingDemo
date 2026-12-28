@@ -128,9 +128,9 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Quoting:ValueAtRiskMeasureInterval` | `00:01:00` | How often the value at risk is measured again, when a trader looks at it, past crises included (decisions 0069 and 0070) |
 | `Quoting:MarketDaysRefreshInterval` | `01:00:00` | How often the daily history of an underlying is read again for the value at risk |
 | `Quoting:StressHedgeOptionsPerChain` | `40` | How many options closest to the spot are tried per expiry to reduce the worst loss (decision 0068) |
-| `Quoting:HedgeOrderBooks:Enabled` | `false` | Fills hedges on the public order books of Kraken, Coinbase and Bitstamp instead of the composite spot; on for a live market in the chart (`quoting.hedgesOnOrderBooks`) and under Aspire, never on a simulated one (decision 0074) |
+| `Quoting:HedgeOrderBooks:Enabled` | `false` | Fills hedges on the public order books of Kraken, Coinbase, Bitstamp, OKX, Binance and Bybit instead of the composite spot; on for a live market in the chart (`quoting.hedgesOnOrderBooks`) and under Aspire, never on a simulated one (decisions 0074 and 0088) |
 | `Quoting:HedgeOrderBooks:ReadTimeout` | `00:00:02` | A venue whose book is not read within this time is left out of the hedge |
-| `Quoting:HedgeOrderBooks:TakerFees` | `Kraken` 0.008, `Coinbase` 0.006, `Bitstamp` 0.004 | Taker fee of each venue as a share of the amount traded; set the fees of your own volume tier |
+| `Quoting:HedgeOrderBooks:TakerFees` | `Kraken` 0.008, `Coinbase` 0.006, `Bitstamp` 0.004, `OKX` 0.001, `Binance` 0.001, `Bybit` 0.001 | Taker fee of each venue as a share of the amount traded; set the fees of your own volume tier |
 | `Quoting:StressHedgesProposed` | `5` | How many hedges with an option are proposed |
 | `Quoting:TradeStressTimeout` | `00:00:00.500` | How long a hit waits for the engine to value its options under stress before estimating them from their greeks |
 | `Quoting:SettledStreamRetention` | `00:05:00` | How long a settled request stays visible |

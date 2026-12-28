@@ -72,9 +72,7 @@ export function TopBar({
   return (
     <header className="top-bar">
       <div className="brand">
-        <span className="brand-mark" aria-hidden="true">
-          ◆
-        </span>
+        <span className="brand-mark" aria-hidden="true" />
         <span className="brand-name">{t("brand")}</span>
       </div>
       <div className="top-bar-instrument">{instrumentPicker}</div>

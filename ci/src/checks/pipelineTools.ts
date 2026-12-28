@@ -13,6 +13,14 @@ export function engWithDependencies(pipeline: Pipeline): Directory {
     .directory("/eng");
 }
 
+const brandAssetCopies = [
+  "web/public/favicon.svg",
+  "web/packages/desk-kit/src/shell/brand-mark.svg",
+  "site/public/favicon.svg",
+  "site/public/social-preview.png",
+  "site/src/assets/logo-*.svg",
+];
+
 export function engWorkspace(pipeline: Pipeline): Container {
   return dag
     .container()
@@ -20,6 +28,8 @@ export function engWorkspace(pipeline: Pipeline): Container {
     .withDirectory("/workspace/eng", engWithDependencies(pipeline))
     .withDirectory("/workspace/deploy", pipeline.source.directory("deploy"))
     .withFile("/workspace/docs/azure-setup.md", pipeline.source.file("docs/azure-setup.md"))
+    .withDirectory("/workspace/branding", pipeline.source.directory("branding"))
+    .withDirectory("/workspace", pipeline.source, { include: brandAssetCopies })
     .withWorkdir("/workspace");
 }
 

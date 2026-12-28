@@ -32,6 +32,7 @@ const measured: ValueAtRiskMessage = {
   CoveredUnderlyings: ["BTC", "ETH"],
   UnderlyingsWithoutHistory: ["SOL", "SPX"],
   EstimatedUnderlyings: ["ETH"],
+  Crises: null,
 };
 
 function renderRisk(describeValueAtRisk: () => Promise<ValueAtRiskMessage>) {
@@ -94,6 +95,32 @@ describe("value at risk of the desk", () => {
     expect(screen.queryByText(text("withoutHistory", { underlyings: "" }).trim())).toBeNull();
     expect(screen.queryByText(text("estimated", { underlyings: "" }).trim())).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("replays the past crises, costliest first, even for an underlying whose history is missing", async () => {
+    renderRisk(async () => ({
+      ...measured,
+      Losses: null,
+      Crises: {
+        Underlyings: ["BTC", "ETH"],
+        Lines: [
+          { Name: "LendersOfJune2022", FirstDay: "2022-06-10", LastDay: "2022-06-17", ProfitAndLoss: -52_000.4 },
+          { Name: "CrisisToCome", FirstDay: "2027-01-01", LastDay: "2027-01-08", ProfitAndLoss: 1_000 },
+        ],
+      },
+    }));
+
+    const table = await screen.findByRole("table", { name: text("crises.title", { underlyings: "BTC, ETH" }) });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([
+      [
+        text("crises.names.LendersOfJune2022"),
+        `${dayOf("2022-06-10")} – ${dayOf("2022-06-17")}`,
+        formatters.amount.format(-52_000),
+      ],
+      ["CrisisToCome", `${dayOf("2027-01-01")} – ${dayOf("2027-01-08")}`, formatters.amount.format(1_000)],
+    ]);
+    expect(rows.map((row) => row.lastElementChild?.className)).toEqual(["", "value-at-risk-gain"]);
   });
 
   it("measures nothing for a desk whose underlyings have no history", async () => {

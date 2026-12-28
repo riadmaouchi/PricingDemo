@@ -14,12 +14,17 @@ public sealed record HistoricalLossesMessage(
     double ExpectedShortfall,
     DayOfLossMessage[] WorstDays);
 
+public sealed record CrisisMessage(string Name, string FirstDay, string LastDay, double ProfitAndLoss);
+
+public sealed record ReplayedCrisesMessage(string[] Underlyings, CrisisMessage[] Lines);
+
 public sealed record ValueAtRiskMessage(
     long MeasuredAtUnixMilliseconds,
     HistoricalLossesMessage? Losses,
     string[] CoveredUnderlyings,
     string[] UnderlyingsWithoutHistory,
-    string[] EstimatedUnderlyings)
+    string[] EstimatedUnderlyings,
+    ReplayedCrisesMessage? Crises)
 {
     public static ValueAtRiskMessage Of(ValueAtRiskView view) =>
         new(
@@ -36,7 +41,10 @@ public sealed record ValueAtRiskMessage(
                 : null,
             view.CoveredUnderlyings,
             view.UnderlyingsWithoutHistory,
-            view.EstimatedUnderlyings);
+            view.EstimatedUnderlyings,
+            view.Crises is { } crises
+                ? new ReplayedCrisesMessage(crises.Underlyings, [.. crises.Lines.Select(line => new CrisisMessage(line.Name, DayOf(line.FirstDay), DayOf(line.LastDay), (double)line.ProfitAndLoss))])
+                : null);
 
     private static string DayOf(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

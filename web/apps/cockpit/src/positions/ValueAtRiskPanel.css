@@ -61,3 +61,11 @@
 .value-at-risk-days td {
   color: var(--negative);
 }
+
+.value-at-risk-days td.value-at-risk-period {
+  color: var(--text-muted);
+}
+
+.value-at-risk-days td.value-at-risk-gain {
+  color: var(--positive);
+}

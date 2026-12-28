@@ -698,7 +698,7 @@ public sealed class QuoteRequestHubTests
         var measuredAt = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
         var losses = new HistoricalLosses(999, new DateOnly(2024, 4, 3), new DateOnly(2026, 12, 26), 1_000.5m, 2_000.25m, 3_000m, [new DayOfLossLine(new DateOnly(2026, 12, 4), -4_000.75m)]);
         stress.MeasureValueAtRiskAsync().Returns(
-            new ValueAtRiskView(measuredAt, losses, ["BTC", "ETH"], ["SOL"], ["ETH"]),
+            new ValueAtRiskView(measuredAt, losses, ["BTC", "ETH"], ["SOL"], ["ETH"], new ReplayedCrises(["BTC"], [new CrisisLine("CrashOfMay2021", new DateOnly(2021, 5, 15), new DateOnly(2021, 5, 22), -9_000.5m)])),
             new ValueAtRiskView(measuredAt, null, [], ["SOL"], []));
 
         var message = await HubSignedInAs("trader-1", "alice").DescribeValueAtRisk();
@@ -712,7 +712,12 @@ public sealed class QuoteRequestHubTests
         (read.Days, read.FirstDay, read.LastDay).ShouldBe((999, "2024-04-03", "2026-12-26"));
         (read.At95Percent, read.At99Percent, read.ExpectedShortfall).ShouldBe((1_000.5, 2_000.25, 3_000));
         read.WorstDays.ShouldBe([new DayOfLossMessage("2026-12-04", -4_000.75)]);
-        (await HubSignedInAs("trader-1", "alice").DescribeValueAtRisk()).Losses.ShouldBeNull();
+        var crises = message.Crises.ShouldNotBeNull();
+        crises.Underlyings.ShouldBe(["BTC"]);
+        crises.Lines.ShouldBe([new CrisisMessage("CrashOfMay2021", "2021-05-15", "2021-05-22", -9_000.5)]);
+        var withoutHistory = await HubSignedInAs("trader-1", "alice").DescribeValueAtRisk();
+        withoutHistory.Losses.ShouldBeNull();
+        withoutHistory.Crises.ShouldBeNull();
     }
 
     [Fact]

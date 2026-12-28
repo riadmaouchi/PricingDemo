@@ -1,7 +1,11 @@
 import { describeExpiry } from "@pricing/desk-kit/chains/expiryCalendar";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { useDeskQuoteRequests } from "@pricing/desk-kit/quotes/deskQuoteRequests";
-import type { HistoricalLossesMessage, ValueAtRiskMessage } from "@pricing/desk-kit/wire/deskWire.generated";
+import type {
+  HistoricalLossesMessage,
+  ReplayedCrisesMessage,
+  ValueAtRiskMessage,
+} from "@pricing/desk-kit/wire/deskWire.generated";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import "./ValueAtRiskPanel.css";
@@ -59,6 +63,43 @@ function HistoricalLosses({ losses, covered }: Readonly<{ losses: HistoricalLoss
   );
 }
 
+const crisisNames = ["CrashOfMay2021", "LendersOfJune2022", "ExchangeFailureOfNovember2022"] as const;
+
+function PastCrises({ crises }: Readonly<{ crises: ReplayedCrisesMessage }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const dayOf = (day: string) => describeExpiry(day, formatters.expiry);
+  const nameOf = (name: string) => {
+    const known = crisisNames.find((crisis) => crisis === name);
+    return known === undefined ? name : t(`positions.valueAtRisk.crises.names.${known}`);
+  };
+  return (
+    <table className="value-at-risk-days">
+      <caption>{t("positions.valueAtRisk.crises.title", { underlyings: crises.Underlyings.join(", ") })}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{t("positions.valueAtRisk.crises.crisis")}</th>
+          <th scope="col">{t("positions.valueAtRisk.crises.period")}</th>
+          <th scope="col">{t("positions.valueAtRisk.profitAndLoss")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {crises.Lines.map((line) => (
+          <tr key={line.Name}>
+            <th scope="row">{nameOf(line.Name)}</th>
+            <td className="value-at-risk-period">
+              {dayOf(line.FirstDay)} – {dayOf(line.LastDay)}
+            </td>
+            <td className={line.ProfitAndLoss < 0 ? undefined : "value-at-risk-gain"}>
+              {formatters.amount.format(Math.round(line.ProfitAndLoss))}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function MeasuredRisk({ measured }: Readonly<{ measured: ValueAtRiskMessage }>) {
   const { t } = useTranslation();
   const withoutHistory = measured.UnderlyingsWithoutHistory;
@@ -74,6 +115,7 @@ function MeasuredRisk({ measured }: Readonly<{ measured: ValueAtRiskMessage }>) 
       ) : (
         <HistoricalLosses losses={measured.Losses} covered={measured.CoveredUnderlyings} />
       )}
+      {measured.Crises !== null && <PastCrises crises={measured.Crises} />}
       {withoutHistory.length > 0 && (
         <p className="value-at-risk-left-out">
           {t("positions.valueAtRisk.withoutHistory", { underlyings: withoutHistory.join(", ") })}

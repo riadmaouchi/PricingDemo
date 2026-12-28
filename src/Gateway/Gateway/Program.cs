@@ -1,5 +1,6 @@
 using Gateway;
 using Gateway.Authentication;
+using Gateway.ClientApi;
 using Gateway.DeskExperience;
 using Gateway.DeskModelContext;
 using Gateway.DeskPreferences;
@@ -19,7 +20,16 @@ builder.AddDeskModelContext();
 builder.AddKeyedRedisClient(OrleansClusterMembership.ConnectionName);
 builder.AddKeyedRedisClient(DeskStateStore.ConnectionName);
 builder.ShareSessionKeysAcrossGatewayInstances(DeskStateStore.ConnectionName);
-builder.UseOrleansClient(client => client.AddActivityPropagation());
+if (!BuildTimeDocumentGeneration.IsRunning)
+{
+    builder.UseOrleansClient(client => client.AddActivityPropagation());
+}
+
+if (ClientApiAccess.IsOffered(builder.Configuration))
+{
+    builder.AddClientApi();
+}
+
 builder.Services.Configure<OptionChainFeedsOptions>(builder.Configuration.GetSection("OptionChainFeeds"));
 builder.Services.Configure<ClientSiteOptions>(builder.Configuration.GetSection(ClientSiteOptions.Section));
 builder.Services.AddSingleton<IOptionChainUpstream, OrleansOptionChainUpstream>();
@@ -77,6 +87,11 @@ app.MapWorkspaceEndpoints();
 app.MapWebVitalEndpoints();
 app.MapScreenDelayEndpoints();
 app.MapDeskEndpointsFor(DeskAudience.Of(app.Configuration));
+if (ClientApiAccess.IsOffered(app.Configuration))
+{
+    app.MapClientApi();
+}
+
 app.MapReverseProxy(proxy => proxy.Use(UserAccessTokenForwarding.EndSessionWithoutUserAccessTokenAsync)).RequireAuthorization();
 
 await app.RunAsync();

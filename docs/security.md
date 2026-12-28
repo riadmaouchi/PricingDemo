@@ -31,6 +31,8 @@ flowchart LR
 - The gateway limits HTTP requests and hub invocations per trader with token buckets (429 with `Retry-After`, `HubException` on hubs) and caps hub messages at 32 KB.
 - Service to service: the silo uses client credentials (`pricing-engine`) for authenticated gRPC.
 
+- The [client API](client-api.md) accepts only tokens issued for it (audience `pricing-client-api`) with the scope `quote-requests.trade` and the role `client`: a session of the site or a token of the desk opens nothing there, and its tokens open neither the hubs nor the desk. The client is the `sub` of the token; the request of another client and one that never existed get the same 404. Off by default.
+
 ## Kubernetes
 
 - Pod Security `baseline` enforced cluster-wide and `restricted` audited for `pricing`; only namespaces whose agents need the host are `privileged` (`local-path-storage`, `monitoring`, `chaos-mesh`, `capd-system`).

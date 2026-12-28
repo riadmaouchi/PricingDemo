@@ -209,6 +209,7 @@ The non-negotiable rules are in [CLAUDE.md](CLAUDE.md): no comments in code (nam
 | [Running the platform](docs/running.md) | Every run mode, first session, URLs and accounts, verification, workstation sizing |
 | [Command reference](docs/commands.md) | mise tasks, .NET, desk, Dagger functions, engineering scripts, Helm and Kubernetes |
 | [Configuration](docs/configuration.md) | Settings of every service with defaults, feature flags, deployment environments and component switches, secrets |
+| [Client API](docs/client-api.md) | How a client program asks for a price, follows it and trades it, and how the desk admits one |
 | [Setting up Azure](docs/azure-setup.md) | Where each identifier and key goes, the Key Vault and its secret names, Entra ID, Foundry, in the order to do it |
 | [Market data, pricing and trading](docs/domain.md) | Venues, reference data, valuation model, volatility smile, market carry, crossed markets, signals, requests for stream, strategies, positions |
 | [The desk](docs/desk.md) | Views and features of the trading desk, its wire contract and its quality gates |

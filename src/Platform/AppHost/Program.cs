@@ -208,6 +208,7 @@ var gatewayClient = builder.AddDotnetProject("gateway-client", "../../Gateway/Ga
     .WithReference(requestHistoryApi)
     .WithEnvironment(AuthorityVariable, realmAuthority)
     .WithEnvironment("Gateway__Audience", "Client")
+    .WithEnvironment("ClientSite__OffersApi", "true")
     .WithEnvironment("Authentication__ClientId", ClientSiteClientId)
     .WithEnvironment("Authentication__ClientSecret", clientSiteSecret)
     .WithEnvironment("ASPNETCORE_FORWARDEDHEADERS_ENABLED", "true")

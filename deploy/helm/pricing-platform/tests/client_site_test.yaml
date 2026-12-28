@@ -106,6 +106,48 @@ tests:
       - equal:
           path: spec.rules[5].backendRefs[0].name
           value: web
+  - it: keeps the client API closed until it is turned on
+    template: templates/gateway-api.yaml
+    set:
+      services.gatewayClient.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-client-site
+    asserts:
+      - lengthEqual:
+          path: spec.rules
+          count: 6
+  - it: routes the client API to the client gateway once it is turned on
+    template: templates/gateway-api.yaml
+    set:
+      services.gatewayClient.enabled: true
+      services.gatewayClient.configuration.ClientSite.OffersApi: true
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-client-site
+    asserts:
+      - contains:
+          path: spec.rules
+          content:
+            matches:
+              - path: { type: PathPrefix, value: /v1 }
+            backendRefs:
+              - name: gateway-client
+                port: 8080
+            timeouts:
+              request: 0s
+  - it: tells the client gateway whether it offers the API
+    template: templates/service-configuration.yaml
+    set:
+      services.gatewayClient.enabled: true
+      services.gatewayClient.configuration.ClientSite.OffersApi: true
+    documentSelector:
+      path: metadata.name
+      value: gateway-client-configuration
+    asserts:
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"OffersApi": true'
   - it: lists the client host in the certificate of the public gateway
     template: templates/gateway-api.yaml
     set:

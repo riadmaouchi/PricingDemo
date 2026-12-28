@@ -29,7 +29,7 @@ public sealed class DeskModelContextEndpointTests : IAsyncLifetime
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Authentication:Authority"] = Authority });
         builder.AddDeskModelContext();
-        builder.Services.PostConfigure<JwtBearerOptions>(DeskModelContextEndpoint.BearerScheme, options =>
+        builder.Services.Configure<JwtBearerOptions>(DeskModelContextEndpoint.BearerScheme, options =>
         {
             options.Configuration = new OpenIdConnectConfiguration { Issuer = Authority };
             options.TokenValidationParameters.IssuerSigningKey = SigningKey;

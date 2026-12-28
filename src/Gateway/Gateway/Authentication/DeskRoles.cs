@@ -7,7 +7,7 @@ public static class DeskRoles
     public const string ClaimType = "desk_roles";
     public const string ClientPolicy = "desk-client";
     public const string TraderPolicy = "desk-trader";
-    private const string Client = "client";
+    public const string Client = "client";
     public const string Trader = "trader";
 
     public static void AddDeskRolePolicies(this AuthorizationBuilder authorization)

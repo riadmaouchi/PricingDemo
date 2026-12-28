@@ -11,6 +11,7 @@ using Quoting.Adapters;
 using Quoting.Adapters.OrderBooks;
 using Quoting.Contracts;
 using Quoting.UseCases;
+using RequestHistory.Contracts;
 
 namespace Quoting.Grains;
 
@@ -22,6 +23,7 @@ public static class QuotingGrainsServiceCollectionExtensions
             .Bind(configuration.GetSection(QuotingGrainOptions.ConfigurationSectionName))
             .Validate(options => options.EventWindow.IsValid, "Prices widen at most two hours before and two hours after an economic event.");
         services.AddMessageContracts(QuotingMessagesJsonContext.Default);
+        services.AddMessageContracts(DeskDecisionMessagesJsonContext.Default);
         services.TryAddSingleton<IQuoteRequestJournalRetention, JournalsKeptForever>();
         services.TryAddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
         services.TryAddSingleton<IContractMultipliers, ListedProductContractMultipliers>();

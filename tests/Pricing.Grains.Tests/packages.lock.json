@@ -1050,7 +1050,8 @@
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
           "Pricing.Contracts": "[1.0.0, )",
-          "Pricing.UseCases": "[1.0.0, )"
+          "Pricing.UseCases": "[1.0.0, )",
+          "RequestHistory.Contracts": "[1.0.0, )"
         }
       },
       "pricing.usecases": {
@@ -1105,6 +1106,7 @@
           "Quoting.Adapters": "[1.0.0, )",
           "Quoting.Contracts": "[1.0.0, )",
           "Quoting.Entities": "[1.0.0, )",
+          "RequestHistory.Contracts": "[1.0.0, )",
           "StackExchange.Redis": "[2.13.17, )"
         }
       },

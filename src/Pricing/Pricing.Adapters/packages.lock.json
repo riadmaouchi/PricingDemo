@@ -439,7 +439,8 @@
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
           "Pricing.Contracts": "[1.0.0, )",
-          "Pricing.UseCases": "[1.0.0, )"
+          "Pricing.UseCases": "[1.0.0, )",
+          "RequestHistory.Contracts": "[1.0.0, )"
         }
       },
       "pricing.usecases": {
@@ -449,6 +450,14 @@
         }
       },
       "pricingparameters.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )",
+          "Messaging": "[1.0.0, )"
+        }
+      },
+      "requesthistory.contracts": {
         "type": "Project",
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",

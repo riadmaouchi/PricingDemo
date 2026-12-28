@@ -38,5 +38,7 @@ public sealed class PricingGrainOptions
 
     public TimeSpan MarksLifetime { get; set; } = DeskMarksPolicy.Default.Lifetime;
 
+    public TimeSpan DecisionLogRetry { get; set; } = TimeSpan.FromSeconds(30);
+
     public DeskMarksPolicy MarksPolicy => new(MarksReasonThresholdInPoints, MarksMaximumChangeInPoints, MarksLifetime);
 }

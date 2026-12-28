@@ -39,8 +39,8 @@ public sealed class TradeSettlementTests(TokenLedgerApiFactory factory) : IClass
             settlement => settlement.Premium.ShouldBe(3_000m));
         (await BalanceAsync(teller, "client-1")).ShouldBe(2_000m);
         (await BalanceAsync(teller, "desk")).ShouldBe(3_000m);
-        (await OptionsAsync(teller, "client-1")).ShouldBe([new HoldingRead(trade.OptionId, "BTC", "Call", 2m)]);
-        (await OptionsAsync(teller, "desk")).ShouldBe([new HoldingRead(trade.OptionId, "BTC", "Call", -2m)]);
+        (await OptionsAsync(teller, "client-1")).Select(TermsOf).ShouldBe([(trade.OptionId, "BTC", "Call", 2m)]);
+        (await OptionsAsync(teller, "desk")).Select(TermsOf).ShouldBe([(trade.OptionId, "BTC", "Call", -2m)]);
         (await teller.GetFromJsonAsync<ReserveRead>("/v1/reserve", TestContext.Current.CancellationToken))!.IsBalanced.ShouldBeTrue();
     }
 
@@ -119,6 +119,9 @@ public sealed class TradeSettlementTests(TokenLedgerApiFactory factory) : IClass
         (await OptionsAsync(teller, "client-1")).ShouldHaveSingleItem().Quantity.ShouldBe(0.1m);
         (await BalanceAsync(teller, "client-1")).ShouldBe(0m);
     }
+
+    private static (Guid OptionId, string UnderlyingSymbol, string Right, decimal Quantity) TermsOf(HoldingRead holding) =>
+        (holding.OptionId, holding.UnderlyingSymbol, holding.Right, holding.Quantity);
 
     private HttpClient Teller()
     {

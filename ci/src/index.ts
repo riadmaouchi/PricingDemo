@@ -22,6 +22,7 @@ import { projectSite } from "./checks/site.js";
 import { reproducibleServiceBuilds, stabilityTests, timeTravelTests } from "./checks/stability.js";
 import { ciModuleTests, desktopShell, engToolTests, lineEndings, secretScan, staticAnalysis, workstationToolingScript } from "./checks/statics.js";
 import { reportWatches } from "./checks/watches.js";
+import { smokeTestPassesOf } from "./platformInstall.js";
 import { mergedSarif } from "./sarifReports.js";
 import { groupSummary, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 
@@ -289,8 +290,8 @@ export class PricingPlatform {
   }
 
   @func()
-  simulatedPlatformEndToEndTests(ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {
-    return simulatedPlatformEndToEndTests(this.pipeline(), ciImages, ciImagesUsername, ciImagesToken);
+  simulatedPlatformEndToEndTests(ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret, smokeTestPasses = 2): Promise<string> {
+    return simulatedPlatformEndToEndTests(this.pipeline(), ciImages, ciImagesUsername, ciImagesToken, smokeTestPasses);
   }
 
   @func()
@@ -553,7 +554,7 @@ export class PricingPlatform {
       "desk-mutation": () => [this.webMutationTests().entries().then(() => "desk mutation score at least 80")],
       watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
-      platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken)],
+      platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken, smokeTestPassesOf(pullRequest))],
       recovery: () => [this.recoveryAndRestoreTests(ciImages, ciImagesUsername, ciImagesToken)],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureChartsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [

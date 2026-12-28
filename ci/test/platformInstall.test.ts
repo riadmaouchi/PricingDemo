@@ -5,7 +5,7 @@ import { chmodSync, closeSync, mkdtempSync, openSync, readFileSync, rmSync, writ
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, it } from "node:test";
-import { clusterReadinessAttempts, helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTestsWithPlatformReport, throughTheEdge, workloadsReportedAfterFailedSmokeTests, whatHoldsThePods } from "../src/platformInstall.ts";
+import { clusterReadinessAttempts, helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTestPassesOf, smokeTests, smokeTestsWithPlatformReport, throughTheEdge, workloadsReportedAfterFailedSmokeTests, whatHoldsThePods } from "../src/platformInstall.ts";
 
 function installAgainstAnApiServerReadyAfter(refusals: number): { status: number | null; output: string; calls: string[] } {
   const directory = mkdtempSync(join(tmpdir(), "platform-install-"));
@@ -146,6 +146,14 @@ describe("platform install", () => {
       assert.ok(script.includes(workload));
     }
     assert.ok(script.endsWith("exit 1"));
+  });
+
+  it("plays the smoke tests once on a pull request and twice at night, where an unstable one shows", () => {
+    assert.match(smokeTests(smokeTestPassesOf("696")), /--grep @smoke --repeat-each 1 --retries 0 /);
+    assert.match(smokeTests(smokeTestPassesOf("")), /--grep @smoke --repeat-each 2 --retries 0 /);
+
+    const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
+    assert.ok(workflow.includes("${{ matrix.group == 'platform' && github.event_name == 'pull_request' && format('--pull-request={0}', github.event.pull_request.number) || '' }}"));
   });
 
   it("reconciles the reference data once and waits for it before the tests read any chain", () => {

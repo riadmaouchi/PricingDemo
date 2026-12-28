@@ -299,15 +299,23 @@ describe("artifacts of the workflows", () => {
     assert.deepEqual(uploadsOfHiddenPaths.filter((upload) => !upload.includesHiddenFiles), []);
   });
 
-  it("inspects main from nothing every night, and gives its cache to the pull requests only", () => {
+  it("inspects main from nothing every night, brings its cache to each merge, and gives it to the pull requests only", () => {
     const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
     const steps = workflow.split(/\n\s+- (?=name:|uses:|if:)/).filter((step) => /\n\s+path: \.inspection-cache/.test(step));
+    const [previous, saved, forPullRequests, ofTheNight] = steps;
 
-    assert.equal(steps.length, 2);
-    assert.match(steps[0], /cache\/restore@/);
-    assert.match(steps[0], /github\.event_name == 'pull_request'/);
-    assert.match(steps[1], /cache\/save@/);
-    assert.match(steps[1], /github\.ref == 'refs\/heads\/main'/);
+    assert.equal(steps.length, 4);
+    for (const step of [previous, saved]) {
+      assert.match(step, /github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/);
+      assert.match(step, /continue-on-error: true/);
+    }
+    assert.match(previous, /cache\/restore@/);
+    assert.match(saved, /cache\/save@/);
+    assert.match(saved, /refreshed-inspection-cache\.outcome == 'success'/);
+    assert.match(forPullRequests, /cache\/restore@/);
+    assert.match(forPullRequests, /github\.event_name == 'pull_request'/);
+    assert.match(ofTheNight, /cache\/save@/);
+    assert.match(ofTheNight, /github\.ref == 'refs\/heads\/main'/);
     assert.ok(nightly([], projects).groups.includes("contracts"));
   });
 

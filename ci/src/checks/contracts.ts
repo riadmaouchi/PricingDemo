@@ -34,6 +34,10 @@ export function codeInspectionReport(pipeline: Pipeline, files = "*"): File {
   return inspectedWorkspace(pipeline, files).file(inspectionReport);
 }
 
+export function codeInspectionCache(pipeline: Pipeline, previousCache?: Directory): Directory {
+  return inspectedWorkspace(pipeline, "*", previousCache).directory(inspectionCache);
+}
+
 export async function codeInspection(pipeline: Pipeline, files = "*", cacheOfTheNight?: Directory): Promise<string> {
   const workspace = inspectedWorkspace(pipeline, files, cacheOfTheNight);
   const inspection = workspace.file(inspectionReport);

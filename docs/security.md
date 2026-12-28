@@ -22,7 +22,7 @@ flowchart LR
 - The gateway is a Backend-for-Frontend: tokens never reach the browser. The session lives in a `__Host-` cookie with `SameSite=Strict`, encrypted by a Data Protection key ring shared in Valkey by every gateway pod.
 - `/api`, `/bff/favourite-chains`, `/bff/web-vitals` and `/bff/logout` require the `X-CSRF: 1` header.
 - Desk calls without a session answer 401 instead of redirecting to Keycloak; a session whose token Keycloak no longer renews is closed with a 401 instead of calling the APIs anonymously.
-- Desk roles `client` and `trader` come from the `desk_roles` claim and are required per hub method. Roles and the `desk-roles` scope are reconciled into existing realms by an idempotent `kcadm` script (Argo CD job, Aspire resource).
+- Desk roles `client` and `trader` come from the `desk_roles` claim and are required per hub method. Roles and the `desk-roles` scope are reconciled into existing realms by the gateway image started with `--reconcile-desk-identity` (Argo CD job, Aspire resource, [decision 0080](decisions/0080-the-gateway-image-reconciles-the-desk-identity-in-keycloak.md)), idempotent.
 
 ## APIs
 

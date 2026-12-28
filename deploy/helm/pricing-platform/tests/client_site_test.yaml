@@ -186,7 +186,7 @@ tests:
     asserts:
       - equal:
           path: metadata.name
-          value: RELEASE-NAME-keycloak-desk-roles-2790a2c918
+          value: RELEASE-NAME-keycloak-desk-roles-a05213956d
   - it: runs the Keycloak reconciliation again, under a new name, when the client site is enabled
     template: templates/keycloak-desk-roles.yaml
     set:
@@ -194,7 +194,7 @@ tests:
     asserts:
       - notEqual:
           path: metadata.name
-          value: RELEASE-NAME-keycloak-desk-roles-2790a2c918
+          value: RELEASE-NAME-keycloak-desk-roles-a05213956d
       - matchRegex:
           path: metadata.name
           pattern: ^RELEASE-NAME-keycloak-desk-roles-[0-9a-f]{10}$
@@ -248,7 +248,7 @@ tests:
     asserts:
       - notEqual:
           path: metadata.name
-          value: RELEASE-NAME-keycloak-desk-roles-2790a2c918
+          value: RELEASE-NAME-keycloak-desk-roles-a05213956d
       - contains:
           path: spec.template.spec.containers[0].env
           content:

@@ -21,7 +21,7 @@ export const dotnetImages = [
 ];
 export const directoryImages = [
   { repository: "web", valuesKey: "web", roots: ["web"] },
-  { repository: "keycloak", valuesKey: "keycloak", roots: ["deploy/keycloak/Dockerfile", "deploy/keycloak/reconcile-desk-roles.sh"] },
+  { repository: "keycloak", valuesKey: "keycloak", roots: ["deploy/keycloak/Dockerfile"] },
   { repository: "postgres-market-history", valuesKey: "postgresMarketHistory", roots: ["deploy/postgres-market-history/Dockerfile"] },
   { repository: "dotnet-profiler", valuesKey: "dotnetProfiler", roots: ["deploy/profiling/Dockerfile"] },
 ];

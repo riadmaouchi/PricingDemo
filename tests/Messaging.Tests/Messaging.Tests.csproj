@@ -6,6 +6,7 @@
     <ProjectReference Include="..\..\src\Instruments\Instruments.Contracts\Instruments.Contracts.csproj" />
     <ProjectReference Include="..\..\src\PricingParameters\PricingParameters.Contracts\PricingParameters.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Quoting\Quoting.Contracts\Quoting.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\RequestHistory\RequestHistory.Contracts\RequestHistory.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FsCheck.Xunit.v3" />

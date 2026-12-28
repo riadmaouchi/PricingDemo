@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using Npgsql;
 using PricingParameters.Contracts;
+using RequestHistory.Contracts;
 
 namespace PricingParameters.Api.IntegrationTests;
 
@@ -71,7 +72,7 @@ public sealed class UnderlyingPricingParametersPersistenceTests(PricingParameter
     }
 
     [Fact]
-    public async Task Every_change_is_recorded_in_the_outbox_in_the_same_transaction()
+    public async Task Every_change_leaves_its_new_parameters_and_the_decision_of_the_trader_in_the_outbox()
     {
         var trader = TraderWithScopes("pricing-parameters.write");
         using var defined = await trader.PutAsJsonAsync("/v1/underlying-pricing-parameters/XRP", new { volatility = 0.9, riskFreeRate = 0.04, dividendYield = 0.0, expectedVersion = (long?)null }, TestContext.Current.CancellationToken);
@@ -79,8 +80,20 @@ public sealed class UnderlyingPricingParametersPersistenceTests(PricingParameter
 
         await using var connection = new NpgsqlConnection(factory.DatabaseConnectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
-        await using var command = new NpgsqlCommand("SELECT count(*) FROM pricing_parameters.outbox_messages WHERE message_key = 'XRP'", connection);
+        await using var command = new NpgsqlCommand("SELECT topic_name, count(*) FROM pricing_parameters.outbox_messages WHERE message_key = 'XRP' GROUP BY topic_name", connection);
+        await using var topics = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        var messagesByTopic = new Dictionary<string, long>();
+        while (await topics.ReadAsync(TestContext.Current.CancellationToken))
+        {
+            messagesByTopic[topics.GetString(0)] = topics.GetInt64(1);
+        }
 
-        ((long)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!).ShouldBe(2);
+        messagesByTopic.ShouldBe(
+            new Dictionary<string, long>
+            {
+                [PricingParametersTopics.UnderlyingPricingParametersChanged.Name] = 2,
+                [DeskDecisionTopics.DecisionsTaken.Name] = 2,
+            },
+            ignoreOrder: true);
     }
 }

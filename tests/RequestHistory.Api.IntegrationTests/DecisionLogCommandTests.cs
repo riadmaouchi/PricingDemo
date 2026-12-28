@@ -24,12 +24,19 @@ public sealed class DecisionLogCommandTests
         public IAsyncEnumerable<ArchivedRequest> SettledBetweenAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) => AsyncEnumerable.Empty<ArchivedRequest>();
     }
 
+    private sealed class NoDeskDecision : IDeskDecisionArchive
+    {
+        public Task<bool> KeepAsync(DeskDecision decision, CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public IAsyncEnumerable<DeskDecision> DecidedBetweenAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) => AsyncEnumerable.Empty<DeskDecision>();
+    }
+
     private sealed class OneDayHeldWithOtherDecisions : IDecisionLogArchive
     {
         public List<DateOnly> DaysKept { get; } = [];
 
         public Task<IReadOnlyList<string>> PathsOfAsync(DateOnly day, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<string>>(DaysKept.Count == 0 ? ["another file"] : []);
+            Task.FromResult<IReadOnlyList<string>>(DaysKept.Count == 0 ? [$"{DecisionLogFile.FolderOf(day)}decisions-another.csv"] : []);
 
         public Task<bool> KeepAsync(DecisionLogFile file, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
         {
@@ -62,6 +69,7 @@ public sealed class DecisionLogCommandTests
         builder.Services.AddSingleton<TimeProvider>(TestClock.Current);
         builder.Services.AddRequestHistoryUseCases();
         builder.Services.AddScoped<IRequestArchive, NoRequestSettled>();
+        builder.Services.AddScoped<IDeskDecisionArchive, NoDeskDecision>();
         builder.AddDecisionLogArchive();
         return builder;
     }
@@ -93,9 +101,9 @@ public sealed class DecisionLogCommandTests
 
         await host.Services.ArchiveDecisionLogAsync(TestContext.Current.CancellationToken);
 
-        archive.DaysKept.Count.ShouldBe(2);
+        archive.DaysKept.Distinct().Count().ShouldBe(2);
         var ends = logs.Entries.Where(entry => entry.Message.StartsWith("Decision log ", StringComparison.Ordinal)).Select(entry => (entry.Level, entry.Message.Split(' ')[^1]));
-        ends.ShouldBe([(LogLevel.Warning, "Completed"), (LogLevel.Information, "Archived")]);
+        ends.ShouldBe([(LogLevel.Warning, "Completed"), (LogLevel.Information, "Archived"), (LogLevel.Information, "Archived"), (LogLevel.Information, "Archived")]);
     }
 
     [Theory]

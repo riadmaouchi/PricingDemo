@@ -1291,6 +1291,7 @@
           "Instruments.Contracts": "[1.0.0, )",
           "Messaging": "[1.0.0, )",
           "Quoting.Contracts": "[1.0.0, )",
+          "RequestHistory.Contracts": "[1.0.0, )",
           "RequestHistory.UseCases": "[1.0.0, )"
         }
       },
@@ -1313,7 +1314,8 @@
         "type": "Project",
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",
-          "Grpc.Core.Api": "[2.85.0, )"
+          "Grpc.Core.Api": "[2.85.0, )",
+          "Messaging": "[1.0.0, )"
         }
       },
       "requesthistory.entities": {

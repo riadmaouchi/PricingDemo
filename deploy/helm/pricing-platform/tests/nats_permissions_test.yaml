@@ -15,3 +15,14 @@ tests:
       - notMatchRegex:
           path: data["nats.conf"]
           pattern: '"\$JS\.ACK\.>"'
+  - it: lets the request history alone read the decisions of the desk, and only the services that take them publish them
+    asserts:
+      - matchRegex:
+          path: data["nats.conf"]
+          pattern: '"\$JS\.API\.CONSUMER\.MSG\.NEXT\.DESK_DECISIONS_TAKEN\.>"'
+      - matchRegex:
+          path: data["nats.conf"]
+          pattern: '"desk\.decisions-taken"'
+      - notMatchRegex:
+          path: data["nats.conf"]
+          pattern: '"desk\.>"'

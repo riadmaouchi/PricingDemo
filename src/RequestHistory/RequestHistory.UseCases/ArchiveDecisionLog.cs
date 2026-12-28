@@ -19,7 +19,7 @@ public enum DecisionLogOutcome
 
 public sealed record ArchivedDecisionLog(DecisionLogFile File, DecisionLogOutcome Outcome);
 
-public sealed class ArchiveDecisionLog(ExportDecisionAudit audit, IDecisionLogArchive archive, TimeProvider timeProvider)
+public sealed class ArchiveDecisionLog(ExportDecisionAudit audit, ExportDeskDecisions deskDecisions, IDecisionLogArchive archive, TimeProvider timeProvider)
 {
     public async Task<IReadOnlyList<ArchivedDecisionLog>> ArchiveFinishedDaysAsync(int daysToCatchUp, CancellationToken cancellationToken)
     {
@@ -27,30 +27,33 @@ public sealed class ArchiveDecisionLog(ExportDecisionAudit audit, IDecisionLogAr
         var archived = new List<ArchivedDecisionLog>();
         for (var daysAgo = daysToCatchUp; daysAgo >= 1; daysAgo--)
         {
-            archived.Add(await ArchiveAsync(today.AddDays(-daysAgo), cancellationToken));
+            var day = today.AddDays(-daysAgo);
+            var midnight = new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero);
+            var nextMidnight = midnight.AddDays(1);
+            archived.Add(await ArchiveAsync(day, DecisionLogSubject.SettledRequests, audit.LinesAsync(midnight, nextMidnight, cancellationToken), cancellationToken));
+            archived.Add(await ArchiveAsync(day, DecisionLogSubject.Desk, deskDecisions.LinesAsync(midnight, nextMidnight, cancellationToken), cancellationToken));
         }
 
         return archived;
     }
 
-    private async Task<ArchivedDecisionLog> ArchiveAsync(DateOnly day, CancellationToken cancellationToken)
+    private async Task<ArchivedDecisionLog> ArchiveAsync(DateOnly day, DecisionLogSubject subject, IAsyncEnumerable<string> lines, CancellationToken cancellationToken)
     {
-        var content = await ContentOfAsync(day, cancellationToken);
-        var file = DecisionLogFile.Of(day, content);
-        var kept = await archive.PathsOfAsync(day, cancellationToken);
+        var content = await ContentOfAsync(lines, cancellationToken);
+        var file = DecisionLogFile.Of(day, content, subject);
+        var kept = (await archive.PathsOfAsync(day, cancellationToken)).Where(file.IsBeside).ToArray();
         if (kept.Contains(file.RelativePath) || !await archive.KeepAsync(file, content, cancellationToken))
         {
             return new ArchivedDecisionLog(file, DecisionLogOutcome.AlreadyArchived);
         }
 
-        return new ArchivedDecisionLog(file, kept.Count == 0 ? DecisionLogOutcome.Archived : DecisionLogOutcome.Completed);
+        return new ArchivedDecisionLog(file, kept.Length == 0 ? DecisionLogOutcome.Archived : DecisionLogOutcome.Completed);
     }
 
-    private async Task<byte[]> ContentOfAsync(DateOnly day, CancellationToken cancellationToken)
+    private static async Task<byte[]> ContentOfAsync(IAsyncEnumerable<string> lines, CancellationToken cancellationToken)
     {
-        var midnight = new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero);
         var content = new StringBuilder();
-        await foreach (var line in audit.LinesAsync(midnight, midnight.AddDays(1), cancellationToken))
+        await foreach (var line in lines.WithCancellation(cancellationToken))
         {
             content.Append(line).Append('\n');
         }

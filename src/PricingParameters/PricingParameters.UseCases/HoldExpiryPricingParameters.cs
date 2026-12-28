@@ -28,6 +28,7 @@ public sealed class HoldExpiryPricingParameters(
             return PricingParametersChangeResult.Rejected(PricingParametersRejection.VersionConflict);
         }
 
+        var before = parameters.HoldOf(command.ExpiryDate);
         var result = command.Releases
             ? parameters.ReleaseExpiry(command.ExpiryDate, command.ExpectedVersion, now, command.Author)
             : parameters.HoldExpiry(
@@ -43,6 +44,11 @@ public sealed class HoldExpiryPricingParameters(
 
         repository.Record(changed.LatestRevision);
         notifier.NotifyChanged(changed);
+        if (TraderPricingDecision.OfExpiry(command.ExpiryDate, before, changed.HoldOf(command.ExpiryDate), changed.LatestRevision) is { } decision)
+        {
+            notifier.NotifyDecided(decision);
+        }
+
         return await repository.TryCommitAsync(cancellationToken)
             ? result
             : PricingParametersChangeResult.Rejected(PricingParametersRejection.VersionConflict);

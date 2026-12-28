@@ -6,6 +6,8 @@ public sealed class RequestHistoryDbContext(DbContextOptions<RequestHistoryDbCon
 {
     public DbSet<ArchivedRequestRecord> ArchivedRequests => Set<ArchivedRequestRecord>();
 
+    public DbSet<DeskDecisionRecord> DeskDecisions => Set<DeskDecisionRecord>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(RequestHistoryDatabaseSchema.Name);
@@ -33,6 +35,21 @@ public sealed class RequestHistoryDbContext(DbContextOptions<RequestHistoryDbCon
             entity.HasIndex(request => new { request.ClientId, request.SettledAt });
             entity.HasIndex(request => new { request.UnderlyingSymbol, request.SettledAt });
             entity.HasIndex(request => request.SettledAt);
+        });
+        modelBuilder.Entity<DeskDecisionRecord>(entity =>
+        {
+            entity.ToTable("desk_decisions");
+            entity.HasKey(decision => decision.DecisionId);
+            entity.Property(decision => decision.DecisionId).HasColumnName("decision_id").ValueGeneratedNever();
+            entity.Property(decision => decision.DecidedAt).HasColumnName("decided_at");
+            entity.Property(decision => decision.DecidedBy).HasColumnName("decided_by");
+            entity.Property(decision => decision.Kind).HasColumnName("kind");
+            entity.Property(decision => decision.UnderlyingSymbol).HasColumnName("underlying_symbol");
+            entity.Property(decision => decision.ExpiryDate).HasColumnName("expiry_date");
+            entity.Property(decision => decision.Before).HasColumnName("before");
+            entity.Property(decision => decision.After).HasColumnName("after");
+            entity.Property(decision => decision.Reason).HasColumnName("reason");
+            entity.HasIndex(decision => decision.DecidedAt);
         });
     }
 }

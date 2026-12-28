@@ -32,10 +32,14 @@ export const fewestTradesForASpread = 20;
 
 const dayInMilliseconds = 86_400_000;
 
-export function clientProfitsPath(now: number, days: number): string {
-  const from = new Date(now - days * dayInMilliseconds).toISOString();
-  const before = new Date(now).toISOString();
+export function clientProfitsBetweenPath(start: number, end: number): string {
+  const from = new Date(start).toISOString();
+  const before = new Date(end).toISOString();
   return `/api/request-history/client-profits?settledFrom=${encodeURIComponent(from)}&settledBefore=${encodeURIComponent(before)}`;
+}
+
+export function clientProfitsPath(now: number, days: number): string {
+  return clientProfitsBetweenPath(now - days * dayInMilliseconds, now);
 }
 
 export function readClientProfits(now: number, days: number): Promise<ClientProfitLine[]> {

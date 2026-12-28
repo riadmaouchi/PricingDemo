@@ -1,4 +1,3 @@
-import { describeExpiry } from "@pricing/desk-kit/chains/expiryCalendar";
 import { compositeSpotOf } from "@pricing/desk-kit/desk/spotIndex";
 import { describeVenues, useVenueHealth } from "@pricing/desk-kit/desk/venueHealth";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
@@ -18,7 +17,7 @@ import { HaltQuoting } from "./HaltQuoting";
 import { HedgeFees } from "./HedgeFees";
 import { HedgeOrderLauncher } from "./HedgeOrderLauncher";
 import { HedgeOrders } from "./HedgeOrders";
-import { type LimitLevel, type LimitUsage, limitKeyOf, limitsRisenOf, limitUsagesOf } from "./limitUsage";
+import { type LimitLevel, type LimitUsage, limitKeyOf, limitNamesOf, limitsRisenOf, limitUsagesOf } from "./limitUsage";
 import "./RiskStrip.css";
 
 addCockpitViewMessages();
@@ -103,13 +102,7 @@ export function RiskStrip({
         .catch(() => {}),
     [client],
   );
-  const limitNames = useCallback(
-    (usage: LimitUsage) => ({
-      underlying: usage.underlyingSymbol,
-      expiry: usage.expiryDate === undefined ? "" : describeExpiry(usage.expiryDate, formatters.expiry),
-    }),
-    [formatters],
-  );
+  const limitNames = useCallback((usage: LimitUsage) => limitNamesOf(usage, formatters.expiry), [formatters]);
   const knownLevels = useRef<Map<string, LimitLevel> | null>(null);
   useEffect(() => {
     if (desk === null) {

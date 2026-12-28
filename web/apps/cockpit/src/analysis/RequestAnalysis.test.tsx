@@ -91,6 +91,7 @@ describe("analysis of the settled requests", () => {
 
     expect(asked).not.toHaveBeenCalled();
     expect(screen.getAllByRole("button").map((toggle) => [toggle.textContent, toggle.ariaExpanded])).toEqual([
+      [i18next.t("dayReport.title"), "false"],
       [i18next.t("requestAnalysis.title"), "false"],
       [i18next.t("clientProfits.title"), "false"],
     ]);

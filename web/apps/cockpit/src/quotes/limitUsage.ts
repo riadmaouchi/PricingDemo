@@ -1,3 +1,4 @@
+import { describeExpiry } from "@pricing/desk-kit/chains/expiryCalendar";
 import type { DeskQuotingMessage } from "@pricing/desk-kit/quotes/quoteStreams";
 import { amountOf } from "@pricing/desk-kit/quotes/quoteStreams";
 
@@ -95,4 +96,11 @@ export const limitKeyOf = (usage: LimitUsage) =>
 
 export function limitsRisenOf(previous: ReadonlyMap<string, LimitLevel>, usages: readonly LimitUsage[]): LimitUsage[] {
   return usages.filter((usage) => levelRank[usage.level] > levelRank[previous.get(limitKeyOf(usage)) ?? "comfortable"]);
+}
+
+export function limitNamesOf(usage: LimitUsage, expiryFormat: Intl.DateTimeFormat) {
+  return {
+    underlying: usage.underlyingSymbol,
+    expiry: usage.expiryDate === undefined ? "" : describeExpiry(usage.expiryDate, expiryFormat),
+  };
 }

@@ -53,4 +53,22 @@ public sealed class ReferenceTickScheduleTests
         GrpcListedOptionChainCatalog.ReferenceTickSchedule(contract, DateTimeOffset.UnixEpoch).ShouldBeNull();
         GrpcListedOptionChainCatalog.ReferenceTickSchedule(contract, DateTimeOffset.UnixEpoch.AddSeconds(-1)).ShouldNotBeNull().BaseTickSize.ShouldBe(0.0001);
     }
+
+    [Fact]
+    public void The_quantity_step_of_a_venue_is_told_in_units_of_the_underlying_and_delisted_ones_are_left_out()
+    {
+        var contract = new ListedOptionContract();
+        var okx = Listing("okx", "BTC", 0.0001m);
+        (okx.MinimumQuantity, okx.ContractMultiplier) = (Amount(1m), Amount(0.01m));
+        var deribit = Listing("deribit", "USDC", 5m);
+        (deribit.MinimumQuantity, deribit.ContractMultiplier) = (Amount(0.1m), Amount(10m));
+        var delisted = Listing("bybit", "USDT", 5m);
+        (delisted.MinimumQuantity, delisted.DelistedAt) = (Amount(0.1m), Google.Protobuf.WellKnownTypes.Timestamp.FromDateTimeOffset(DateTimeOffset.UnixEpoch));
+        contract.VenueListings.Add(okx);
+        contract.VenueListings.Add(deribit);
+        contract.VenueListings.Add(delisted);
+        contract.VenueListings.Add(Listing("binance", "USDT", 5m));
+
+        GrpcListedOptionChainCatalog.VenueTermsOf(contract).ShouldBe([new VenueTradingTerms("okx", "BTC", 0.01m), new VenueTradingTerms("deribit", "USDC", 0.1m)]);
+    }
 }

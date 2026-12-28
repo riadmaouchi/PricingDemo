@@ -19,6 +19,9 @@ const QuoteTicket = lazy(() =>
   import("@pricing/desk-kit/quotes/QuoteTicket").then((module) => ({ default: module.QuoteTicket })),
 );
 const OptionInspector = lazy(() => import("./OptionInspector").then((module) => ({ default: module.OptionInspector })));
+const OptionRoutePanel = lazy(() =>
+  import("./OptionRoutePanel").then((module) => ({ default: module.OptionRoutePanel })),
+);
 const ChainOpportunities = lazy(() =>
   import("./ChainOpportunities").then((module) => ({ default: module.ChainOpportunities })),
 );
@@ -204,6 +207,13 @@ export function OptionChainBoard({
                     }
                   : {})}
               />
+              {canRequestPrices && (
+                <OptionRoutePanel
+                  row={inspectedRow}
+                  underlyingSymbol={board.UnderlyingSymbol}
+                  expiryDate={board.ExpiryDate}
+                />
+              )}
               <ChainOpportunities
                 rows={rows}
                 forward={board.Forward}

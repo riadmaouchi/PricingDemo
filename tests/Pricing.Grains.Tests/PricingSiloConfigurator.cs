@@ -94,5 +94,5 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
     }
 
     private static void ReadsBackWhatItWrites(OptionsBuilder<MemoryGrainStorageOptions> storage) =>
-        storage.PostConfigure<IGrainStorageSerializer>((options, serializer) => options.GrainStorageSerializer = new ReadBackGrainStorageSerializer(options.GrainStorageSerializer ?? serializer));
+        storage.PostConfigure<IGrainStorageSerializer>((options, serializer) => options.GrainStorageSerializer = new ReadBackGrainStorageSerializer(serializer));
 }

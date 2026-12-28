@@ -8,6 +8,7 @@ public sealed class OptionChain
     private readonly double[] strikes;
     private readonly OptionRight[] rights;
     private readonly PremiumTickSchedule?[] tickSchedules;
+    private readonly IReadOnlyList<VenueTradingTerms>?[] venueTerms;
 
     public OptionChain(OptionChainKey key, IReadOnlyList<ListedOption> listedOptions, TimeOnly expiryCutoff)
         : this(key, listedOptions, new DateTimeOffset(key.ExpiryDate.ToDateTime(expiryCutoff), TimeSpan.Zero))
@@ -22,12 +23,14 @@ public sealed class OptionChain
         strikes = new double[listedOptions.Count];
         rights = new OptionRight[listedOptions.Count];
         tickSchedules = new PremiumTickSchedule?[listedOptions.Count];
+        venueTerms = new IReadOnlyList<VenueTradingTerms>?[listedOptions.Count];
         for (var index = 0; index < listedOptions.Count; index++)
         {
             optionIds[index] = listedOptions[index].OptionId;
             strikes[index] = listedOptions[index].Strike;
             rights[index] = listedOptions[index].Right;
             tickSchedules[index] = listedOptions[index].Ticks;
+            venueTerms[index] = listedOptions[index].VenueTerms;
         }
     }
 
@@ -42,6 +45,8 @@ public sealed class OptionChain
     public ReadOnlySpan<double> Strikes => strikes;
 
     public ReadOnlySpan<OptionRight> Rights => rights;
+
+    public IReadOnlyList<VenueTradingTerms> VenueTermsOf(int index) => venueTerms[index] ?? [];
 
     public bool HasExpiredAt(DateTimeOffset valuationTime) => valuationTime >= ExpiresAt;
 

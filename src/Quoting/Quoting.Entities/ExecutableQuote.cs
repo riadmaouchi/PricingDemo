@@ -59,7 +59,7 @@ public sealed record Trade(
         var clientDelta = 0m;
         foreach (var leg in legs)
         {
-            if (trace.Where(priced => priced.OptionId == leg.Option.OptionId).Select(priced => (double?)(priced.Delta * priced.SpotPrice)).FirstOrDefault() is not { } dollarDelta || !double.IsFinite(dollarDelta))
+            if (trace.Where(priced => priced.OptionId == leg.Option.OptionId).Select(priced => priced.Delta * priced.SpotPrice).FirstOrDefault() is not { } dollarDelta || !double.IsFinite(dollarDelta))
             {
                 return null;
             }

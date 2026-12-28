@@ -138,7 +138,9 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
         var profits = await trader.GetFromJsonAsync<ClientProfitRead[]>(PathFrom(SettledAt.AddDays(-1)), TestContext.Current.CancellationToken);
         var tooLong = await trader.GetAsync(new Uri(PathFrom(SettledAt.AddDays(-40)), UriKind.Relative), TestContext.Current.CancellationToken);
 
-        profits!.Single(profit => profit.ClientId == "client-9").ShouldBe(new ClientProfitRead("client-9", 2, 1, 50m, -250m, 310_000m));
+        profits!.Where(profit => profit.ClientId == "client-9")
+            .Select(profit => (profit.Trades, profit.MeasuredTrades, profit.MarginAtTrade, profit.MarketMove, profit.TradedDollarDelta))
+            .ShouldBe([(2, 1, 50m, -250m, 310_000m)]);
         tooLong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 

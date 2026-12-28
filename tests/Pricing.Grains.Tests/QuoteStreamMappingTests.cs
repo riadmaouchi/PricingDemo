@@ -106,6 +106,23 @@ public sealed class QuoteStreamMappingTests
         unsettled.ScreenMidAtTrade.ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData(0.5, -30_000)]
+    [InlineData(double.NaN, null)]
+    public void A_settled_request_archives_the_delta_its_trade_left_to_the_desk_as_the_journal_reads_it_back(double delta, int? deskDollarDelta)
+    {
+        var now = new DateTimeOffset(2026, 12, 28, 9, 0, 0, TimeSpan.Zero);
+        var option = new QuotedOption(Guid.NewGuid(), "BTC", Expiry, 60_000m, QuotedRight.Call);
+        var inputs = new OptionPricingInputs(3_000, 5m, ScreenMarket.None, new PricingConditions(0.5, 6_000, 60_400, 60_000, 1, "Smile", "PutCallParity", MarketTheoreticalValue: 3_000, Delta: delta));
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", option, 2m, now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
+        stream.Reprice(new Dictionary<Guid, OptionPricingInputs> { [option.OptionId] = inputs }, now);
+        stream.Accept(stream.CurrentQuote!.Value.Version, ClientSide.Buy, Guid.NewGuid(), now);
+
+        var journaled = JsonSerializer.Deserialize<QuoteStreamSnapshot>(JsonSerializer.Serialize(stream.Snapshot(), QuoteStreamJournal.Wire), QuoteStreamJournal.Wire)!;
+
+        journaled.ToSettledEvent(now).DeskDollarDeltaPerPackage.ShouldBe(deskDollarDelta);
+    }
+
     [Fact]
     public void A_delta_hedged_request_says_so_and_its_trade_shows_the_hedge_leg_the_journal_reads_back()
     {

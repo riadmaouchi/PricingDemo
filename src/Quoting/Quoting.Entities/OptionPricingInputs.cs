@@ -70,7 +70,7 @@ public readonly record struct LegPricingTrace(
     long DeskMarksVersion = 0,
     decimal? ScreenBid = null,
     decimal? ScreenAsk = null,
-    double Delta = double.NaN)
+    double? Delta = null)
 {
     public decimal? ScreenMid => ScreenBid is { } bid && ScreenAsk is { } ask ? (bid + ask) / 2 : null;
 
@@ -89,7 +89,7 @@ public readonly record struct LegPricingTrace(
             inputs.Conditions.DeskMarksVersion,
             inputs.Screen.Bid,
             inputs.Screen.Ask,
-            inputs.Conditions.Delta);
+            double.IsFinite(inputs.Conditions.Delta) ? inputs.Conditions.Delta : null);
 }
 
 public readonly record struct AutomaticQuote(decimal? Bid, decimal? Ask, int SizeTicksOnBid, int SizeTicksOnAsk)

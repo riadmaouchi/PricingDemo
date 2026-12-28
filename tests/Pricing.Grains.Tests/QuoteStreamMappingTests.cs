@@ -106,6 +106,25 @@ public sealed class QuoteStreamMappingTests
         unsettled.ScreenMidAtTrade.ShouldBeNull();
     }
 
+    [Fact]
+    public void A_request_traded_in_part_is_shown_and_archived_at_the_quantity_traded()
+    {
+        var now = new DateTimeOffset(2026, 12, 28, 9, 0, 0, TimeSpan.Zero);
+        var option = new QuotedOption(Guid.NewGuid(), "BTC", Expiry, 60_000m, QuotedRight.Call);
+        var inputs = new OptionPricingInputs(3_000, 5m, ScreenMarket.None, new PricingConditions(0.5, 6_000, 60_400, 60_000, 1, "Smile", "PutCallParity", MarketTheoreticalValue: 3_000, Delta: 0.5));
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", option, 10m, now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
+        stream.Reprice(new Dictionary<Guid, OptionPricingInputs> { [option.OptionId] = inputs }, now);
+        var asked = stream.ToView(inputs);
+
+        stream.Accept(stream.CurrentQuote!.Value.Version, ClientSide.Buy, seenPrice: null, Guid.NewGuid(), now, quantity: 4m).IsAccepted.ShouldBeTrue();
+
+        var traded = stream.ToView(inputs);
+        stream.Snapshot().ToSettledEvent(now).Quantity.ShouldBe(4m);
+        (asked.Quantity, traded.Quantity).ShouldBe((10m, 4m));
+        traded.DeskDollarDeltaIfClientBuys.ShouldBe(asked.DeskDollarDeltaIfClientBuys * 4 / 10);
+        traded.DeskVegaIfClientBuys.ShouldBe(asked.DeskVegaIfClientBuys * 4 / 10);
+    }
+
     [Theory]
     [InlineData(0.5, -30_000)]
     [InlineData(double.NaN, null)]

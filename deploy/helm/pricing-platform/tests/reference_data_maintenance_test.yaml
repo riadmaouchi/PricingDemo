@@ -27,3 +27,25 @@ tests:
           path: spec.jobTemplate.spec.template.spec.containers[0].env[1].valueFrom.secretKeyRef.name
           value: RELEASE-NAME-instruments-db-runtime
         documentIndex: 0
+  - it: reads the configuration of the instruments service, so a simulated market never lists the options of the real venues
+    set:
+      market.simulated: true
+    asserts:
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.containers[0].volumeMounts
+          content:
+            name: configuration
+            mountPath: /app/appsettings.Production.json
+            subPath: appsettings.Production.json
+            readOnly: true
+      - contains:
+          path: spec.jobTemplate.spec.template.spec.volumes
+          content:
+            name: configuration
+            configMap:
+              name: instruments-api-configuration
+  - it: mounts no configuration when the instruments service has none
+    asserts:
+      - lengthEqual:
+          path: spec.jobTemplate.spec.template.spec.volumes
+          count: 1

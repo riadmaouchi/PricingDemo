@@ -1,0 +1,23 @@
+.token-account {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.token-account h3 {
+  margin: 0;
+  font-size: var(--type-md);
+}
+
+.token-account-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--type-sm);
+}
+
+.token-account-identifier {
+  width: 22rem;
+  max-width: 100%;
+}

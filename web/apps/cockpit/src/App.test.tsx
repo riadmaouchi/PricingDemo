@@ -27,6 +27,7 @@ vi.mock("./sheets/PricingSheetView", () => ({ PricingSheetView: () => <p>sheets<
 vi.mock("./news/MarketNewsView", () => ({
   MarketNewsView: ({ underlyingSymbol }: Record<string, string>) => <p>{`news of ${underlyingSymbol}`}</p>,
 }));
+vi.mock("./tokens/TokenLedgerView", () => ({ TokenLedgerView: () => <p>tokens</p> }));
 vi.mock("@pricing/desk-kit/desk/MarketsView", () => ({ MarketsView: () => <p>markets</p> }));
 vi.mock("./quotes/DeskParentOrders", () => ({ DeskParentOrders: () => <p>parent orders</p> }));
 vi.mock("./quotes/QuoteBlotter", () => ({ QuoteBlotter: () => <p>blotter</p> }));
@@ -75,6 +76,7 @@ describe("cockpit", () => {
       import("./quotes/RiskStrip"),
       import("./sheets/PricingSheetView"),
       import("./shell/PanelWindowCompanion"),
+      import("./tokens/TokenLedgerView"),
     ]);
   }, longestFirstLoadInMilliseconds);
   afterEach(() => {
@@ -86,6 +88,7 @@ describe("cockpit", () => {
     ["/positions", "positions"],
     ["/sheets", "sheets"],
     ["/parameters", "parameters"],
+    ["/tokens", "tokens"],
     ["/news", "news of BTC"],
     ["/markets", "markets"],
     ["/referential", "instruments"],

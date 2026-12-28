@@ -12,13 +12,13 @@ internal static class LedgerTransactions
             SELECT
                 coalesce((SELECT dollars FROM token_ledger.token_reserve), 0) AS "ReserveDollars",
                 coalesce((SELECT tokens_in_circulation FROM token_ledger.token_reserve), 0) AS "TokensInCirculation",
-                coalesce((SELECT sum(balance) FROM token_ledger.token_accounts), 0) AS "TokensHeldByAccounts",
+                coalesce((SELECT sum(balance + pledged) FROM token_ledger.token_accounts), 0) AS "TokensHeldByAccounts",
                 coalesce((SELECT sum(dollars_awaiting_issuance) FROM token_ledger.token_accounts), 0) AS "DollarsAwaitingIssuance",
                 coalesce((SELECT sum(CASE kind WHEN 'Deposit' THEN amount WHEN 'Redemption' THEN -amount ELSE 0 END) FROM token_ledger.token_movements), 0) AS "DollarsOfTheMovements",
                 coalesce((SELECT sum(CASE kind WHEN 'Issuance' THEN amount WHEN 'Redemption' THEN -amount ELSE 0 END) FROM token_ledger.token_movements), 0) AS "TokensOfTheMovements"
             """).SingleAsync(cancellationToken);
 
-    public static async Task<MovementOutcome> RecordInTheTransactionAsync(this TokenLedgerDbContext context, TokenMovement movement, CancellationToken cancellationToken)
+    public static async Task<MovementOutcome> RecordInTheTransactionAsync(this TokenLedgerDbContext context, TokenMovement movement, CancellationToken cancellationToken, decimal? pledgeToKeep = null)
     {
         var accountRecords = await context.LockAccountsAsync([.. movement.Accounts.Distinct()], cancellationToken);
         if (await context.RepeatedAsync(movement, cancellationToken) is { } repeated)
@@ -29,7 +29,7 @@ internal static class LedgerTransactions
         var reserveRecord = movement.ChangesTheReserve ? await context.LockReserveAsync(cancellationToken) : new TokenReserveRecord();
         var accounts = accountRecords.ConvertAll(ToAccount);
         var audit = movement.Kind == MovementKind.Issuance ? await context.AuditAsync(cancellationToken) : null;
-        var page = new LedgerPage(accounts, new TokenReserve(reserveRecord.Dollars, reserveRecord.TokensInCirculation), audit);
+        var page = new LedgerPage(accounts, new TokenReserve(reserveRecord.Dollars, reserveRecord.TokensInCirculation), audit, pledgeToKeep);
         if (page.Record(movement) is { } refusal)
         {
             return MovementOutcome.Refused(refusal);
@@ -37,7 +37,7 @@ internal static class LedgerTransactions
 
         foreach (var (record, account) in accountRecords.Zip(accounts))
         {
-            (record.Balance, record.DollarsAwaitingIssuance) = (account.Balance, account.DollarsAwaitingIssuance);
+            (record.Balance, record.DollarsAwaitingIssuance, record.Pledged) = (account.Balance, account.DollarsAwaitingIssuance, account.Pledged);
         }
 
         (reserveRecord.Dollars, reserveRecord.TokensInCirculation) = (page.Reserve.Dollars, page.Reserve.TokensInCirculation);
@@ -84,7 +84,7 @@ internal static class LedgerTransactions
             ? MovementOutcome.Repeated(movement, record.ToMovement())
             : null;
 
-    public static TokenAccount ToAccount(this TokenAccountRecord record) => new(record.AccountId, record.Balance, record.DollarsAwaitingIssuance);
+    public static TokenAccount ToAccount(this TokenAccountRecord record) => new(record.AccountId, record.Balance, record.DollarsAwaitingIssuance, record.Pledged);
 
     public static OptionHolding ToHolding(this OptionHoldingRecord record) =>
         new(record.AccountId, new DeliveredOption(record.OptionId, record.UnderlyingSymbol, record.ExpiryDate, record.Strike, record.OptionRight), record.Quantity);
@@ -97,6 +97,8 @@ internal static class LedgerTransactions
             MovementKind.Deposit => TokenMovement.Deposit(record.MovementId, record.ToAccount!, record.Amount, origin),
             MovementKind.Issuance => TokenMovement.Issuance(record.MovementId, record.ToAccount!, record.Amount, origin),
             MovementKind.Transfer => TokenMovement.Transfer(record.MovementId, record.FromAccount!, record.ToAccount!, record.Amount, origin),
+            MovementKind.Pledge => TokenMovement.Pledge(record.MovementId, record.FromAccount!, record.Amount, origin),
+            MovementKind.PledgeRelease => TokenMovement.PledgeRelease(record.MovementId, record.ToAccount!, record.Amount, origin),
             _ => TokenMovement.Redemption(record.MovementId, record.FromAccount!, record.Amount, origin),
         };
     }

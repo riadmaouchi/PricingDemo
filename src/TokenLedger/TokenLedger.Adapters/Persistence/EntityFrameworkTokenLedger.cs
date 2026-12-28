@@ -9,13 +9,13 @@ public sealed class EntityFrameworkTokenLedger(TokenLedgerDbContext context) : I
 {
     private const string UniqueViolation = "23505";
 
-    public async Task<MovementOutcome> RecordAsync(TokenMovement movement, CancellationToken cancellationToken)
+    public async Task<MovementOutcome> RecordAsync(TokenMovement movement, CancellationToken cancellationToken, decimal? pledgeToKeep = null)
     {
         try
         {
             return await context.Database.CreateExecutionStrategy().ExecuteAsync(
-                movement,
-                (_, asked, token) => RecordInOneTransactionAsync(asked, token),
+                (Movement: movement, PledgeToKeep: pledgeToKeep),
+                (_, asked, token) => RecordInOneTransactionAsync(asked.Movement, asked.PledgeToKeep, token),
                 verifySucceeded: null,
                 cancellationToken);
         }
@@ -46,12 +46,12 @@ public sealed class EntityFrameworkTokenLedger(TokenLedgerDbContext context) : I
 
     public Task<ReserveAudit> AuditAsync(CancellationToken cancellationToken) => context.AuditAsync(cancellationToken);
 
-    private async Task<MovementOutcome> RecordInOneTransactionAsync(TokenMovement movement, CancellationToken cancellationToken)
+    private async Task<MovementOutcome> RecordInOneTransactionAsync(TokenMovement movement, decimal? pledgeToKeep, CancellationToken cancellationToken)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            var outcome = await context.RecordInTheTransactionAsync(movement, cancellationToken);
+            var outcome = await context.RecordInTheTransactionAsync(movement, cancellationToken, pledgeToKeep);
             if (outcome is { Recorded: not null, WasAlreadyRecorded: false })
             {
                 await transaction.CommitAsync(cancellationToken);

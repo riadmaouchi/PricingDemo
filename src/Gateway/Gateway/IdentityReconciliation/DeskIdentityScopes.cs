@@ -20,6 +20,7 @@ public static class DeskIdentityScopes
         new("trader-agent.ask", "trader-agent-api"),
         new("market-news.read", "market-news-api", IsGrantedToThePricingEngine: true),
         new("token-ledger.read", "token-ledger-api"),
+        new("token-ledger.read-own", "token-ledger-api"),
         new("token-ledger.move", "token-ledger-api"),
         new("backtests.run", "quoting-backtester"),
     ];

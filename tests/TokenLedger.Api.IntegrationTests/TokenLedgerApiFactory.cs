@@ -25,6 +25,8 @@ public sealed class TokenLedgerApiFactory : WebApplicationFactory<Program>, IAsy
 
     public ReferencePegForTests ReferencePeg { get; } = new();
 
+    public OptionStressForTests OptionStress { get; } = new();
+
     public PositionsForTests Positions { get; } = new();
 
     public string DatabaseConnectionString => postgres.GetConnectionString();
@@ -68,6 +70,7 @@ public sealed class TokenLedgerApiFactory : WebApplicationFactory<Program>, IAsy
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IReferencePeg>(ReferencePeg);
+            services.AddSingleton<IOptionStress>(OptionStress);
             services.AddSingleton(new DeliveryPriceService.DeliveryPriceServiceClient(Positions));
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {

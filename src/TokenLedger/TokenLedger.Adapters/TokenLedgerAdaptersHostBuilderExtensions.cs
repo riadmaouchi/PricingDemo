@@ -35,11 +35,18 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
         if (readsTheDesk)
         {
             builder.Services.AddSingleton<IReferencePeg, ReferencePegOfTheDesk>();
+            builder.Services.AddSingleton<IOptionStress, OptionStressOfTheDesk>();
         }
         else
         {
             builder.Services.AddSingleton<IReferencePeg, NoReferencePeg>();
+            builder.Services.AddSingleton<IOptionStress, NoOptionStress>();
         }
+
+        builder.Services.AddSingleton<IOptionTerms, ListedOptionTerms>();
+        builder.Services.AddScoped<IExpiredHoldings, EntityFrameworkExpiredHoldings>();
+        builder.Services.AddScoped<IMarginCalls, EntityFrameworkMarginCalls>();
+        builder.Services.AddHostedService<MarginCallsService>();
 
         builder.AddResultsAtExpiry();
         builder.Services.AddMessageContracts(QuotingMessagesJsonContext.Default);
@@ -60,8 +67,6 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
         builder.AddServiceAuthentication(ServiceClientName, DeliveryPriceScope);
         builder.Services.AddInternalServiceClient(positions, ServiceClientName, callInvoker => new DeliveryPriceService.DeliveryPriceServiceClient(callInvoker));
         builder.Services.AddTransient<IDeliveryPrices, DeliveryPricesOfThePositions>();
-        builder.Services.AddSingleton<IOptionTerms, ListedOptionTerms>();
-        builder.Services.AddScoped<IExpiredHoldings, EntityFrameworkExpiredHoldings>();
         builder.Services.AddScoped<SettleExpiredOptions>();
         builder.Services.AddHostedService<ExpiredOptionsService>();
     }

@@ -265,6 +265,7 @@ const cockpitMessageTree = {
     positions: { fr: "Positions", en: "Positions" },
     sheets: { fr: "Feuilles", en: "Sheets" },
     parameters: { fr: "Paramètres et marks", en: "Parameters and marks" },
+    tokens: { fr: "Jetons", en: "Tokens" },
     news: { fr: "Actualités", en: "News" },
     markets: { fr: "Marchés", en: "Markets" },
     instruments: { fr: "Référentiel", en: "Referential" },

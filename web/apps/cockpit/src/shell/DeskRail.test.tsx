@@ -23,6 +23,7 @@ describe("rail of the desk views", () => {
         "positions",
         "sheets",
         "parameters",
+        "tokens",
         "news",
         "markets",
         "instruments",
@@ -53,6 +54,14 @@ describe("rail of the desk views", () => {
         .getAllByRole("radio")
         .map((tab) => tab.textContent),
     ).toEqual(["chain", "markets", "instruments"].map((label) => i18next.t(`deskViews.${label}`)));
-    expect(traderOnlyViews).toEqual(["workspaces", "quoteRequests", "positions", "sheets", "parameters", "news"]);
+    expect(traderOnlyViews).toEqual([
+      "workspaces",
+      "quoteRequests",
+      "positions",
+      "sheets",
+      "parameters",
+      "tokens",
+      "news",
+    ]);
   });
 });

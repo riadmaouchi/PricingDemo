@@ -1,5 +1,6 @@
 {{- if and .Values.referenceData.enabled (include "pricing-platform.serviceEnabled" .Values.services.instrumentsApi) }}
 {{- $service := .Values.services.instrumentsApi }}
+{{- $configuration := include "pricing-platform.configurationOf" (dict "root" $ "key" "instrumentsApi" "service" $service) | fromJson }}
 {{- range $job := list (dict "name" "reconcile-option-chains" "schedule" .Values.referenceData.reconciliationSchedule) (dict "name" "purge-expired-option-chains" "schedule" .Values.referenceData.purgeSchedule) }}
 ---
 apiVersion: batch/v1
@@ -50,10 +51,21 @@ spec:
               volumeMounts:
                 - name: tmp
                   mountPath: /tmp
+                {{- if not (empty $configuration) }}
+                - name: configuration
+                  mountPath: /app/appsettings.Production.json
+                  subPath: appsettings.Production.json
+                  readOnly: true
+                {{- end }}
               resources:
                 {{- include "pricing-platform.containerResources" (dict "resources" $.Values.referenceData.resources "root" $) | nindent 16 }}
           volumes:
             - name: tmp
               emptyDir: {}
+            {{- if not (empty $configuration) }}
+            - name: configuration
+              configMap:
+                name: {{ $service.name }}-configuration
+            {{- end }}
 {{- end }}
 {{- end }}

@@ -317,11 +317,12 @@ The gateway serves a read-only MCP endpoint at `https://pricing.localtest.me:844
 | `GET` | `/v1/requests` | `request-history.read` |
 | gRPC | `pricing.request_history.v1.RequestHistoryService/StreamSettledRequests` (the settled requests of one underlying over at most 31 days) | `request-history.read` |
 | `GET` | `/v1/economic-events`, `/v1/venue-announcements` | `market-news.read` |
-| `GET` | `/v1/accounts/{accountId}`, `/v1/accounts/{accountId}/movements`, `/v1/accounts/{accountId}/options`, `/v1/settlements`, `/v1/settlement-opening`, `/v1/reserve` | `token-ledger.read` |
+| `GET` | `/v1/accounts/{accountId}`, `/v1/accounts/{accountId}/movements`, `/v1/accounts/{accountId}/options`, `/v1/settlements`, `/v1/settlement-opening`, `/v1/margin-calls`, `/v1/reserve` | `token-ledger.read` |
 | `PUT` | `/v1/deposits/{movementId}`, `/v1/issuances/{movementId}`, `/v1/transfers/{movementId}`, `/v1/redemptions/{movementId}` | `token-ledger.move` |
+| `GET` | `/v1/accounts/mine` (a client's own token account, without who recorded its movements) | `token-ledger.read-own` |
 | `GET` | `/v1/requests/mine` (a client's own requests, without the desk's decisions) | `request-history.read-own` |
 
-Through the gateway they are reached under `/api/instruments/…`, `/api/pricing-parameters/…`, `/api/positions/…`, `/api/request-history/…`, `/api/market-news/…` and `/api/token-ledger/…` with the session cookie and the `X-CSRF: 1` header; every route that changes something, and positions, request history, market news and the token ledger, require the `trader` desk role, except `/api/request-history/mine`, which a `client` reads.
+Through the gateway they are reached under `/api/instruments/…`, `/api/pricing-parameters/…`, `/api/positions/…`, `/api/request-history/…`, `/api/market-news/…` and `/api/token-ledger/…` with the session cookie and the `X-CSRF: 1` header; every route that changes something, and positions, request history, market news and the token ledger, require the `trader` desk role, except `/api/request-history/mine` and `/api/token-ledger/accounts/mine`, which a `client` reads.
 
 ### Hubs
 

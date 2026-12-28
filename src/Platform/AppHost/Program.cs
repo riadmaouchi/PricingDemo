@@ -29,11 +29,9 @@ var clientSiteSecret = builder.AddParameter("client-site-secret", "pricing-clien
 var deskModelContextClientSecret = builder.AddParameter("desk-model-context-client-secret", "desk-model-context-development-secret", secret: true);
 var backtesterClientSecret = builder.AddParameter("quoting-backtester-client-secret", "quoting-backtester-development-secret", secret: true);
 
-var keycloakDeskRoles = builder.AddContainer("keycloak-desk-roles", "quay.io/keycloak/keycloak", "26.8.3")
-    .WithBindMount("../../../deploy/keycloak/reconcile-desk-roles.sh", "/scripts/reconcile-desk-roles.sh", isReadOnly: true)
-    .WithEntrypoint("/bin/bash")
-    .WithArgs("/scripts/reconcile-desk-roles.sh")
-    .WithEnvironment("KEYCLOAK_URL", ReferenceExpression.Create($"{Uri.UriSchemeHttp}://{keycloak.GetEndpoint("http").Property(EndpointProperty.Host)}:{KeycloakPlainHttpPort}"))
+var keycloakDeskRoles = builder.AddDotnetProject("keycloak-desk-roles", "../../Gateway/Gateway/Gateway.csproj", options => options.ExcludeLaunchProfile = true)
+    .WithArgs("--reconcile-desk-identity")
+    .WithEnvironment("KEYCLOAK_URL", keycloak.GetEndpoint("http"))
     .WithEnvironment(context => context.EnvironmentVariables["KEYCLOAK_ADMIN"] = keycloak.Resource.AdminUserNameParameter is { } adminUserName ? adminUserName : "admin")
     .WithEnvironment("KEYCLOAK_ADMIN_PASSWORD", keycloak.Resource.AdminPasswordParameter)
     .WithEnvironment("REALM", "pricing")
@@ -257,7 +255,6 @@ await builder.Build().RunAsync();
 
 internal static partial class Program
 {
-    private const string KeycloakPlainHttpPort = "8080";
     private const string ClientSiteClientId = "pricing-client-site";
     private const string SecureScheme = "https";
     private const int ClientSitePort = 5174;

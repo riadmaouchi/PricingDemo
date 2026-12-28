@@ -31,7 +31,6 @@ RUN dnf upgrade -y --installroot /mnt/rootfs --releasever 9 --nodocs --setopt in
 
 FROM scratch
 COPY --from=operating-system-fixes /mnt/rootfs /
-COPY --chmod=0555 reconcile-desk-roles.sh /opt/keycloak/bin/reconcile-desk-roles.sh
 ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     LANG=en_US.UTF-8 \
     KC_RUN_IN_CONTAINER=true

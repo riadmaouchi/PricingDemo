@@ -1,4 +1,5 @@
 using Gateway.Authentication;
+using Gateway.IdentityReconciliation;
 
 namespace Gateway.Tests;
 
@@ -32,18 +33,12 @@ public sealed class GatewayAuthenticationOptionsTests
     public void The_realm_of_the_chart_grants_every_scope_but_the_one_the_reconciliation_creates()
     {
         ScopesMissingFrom(ChartRealm).ShouldBe(["request-history.read-own"]);
-        Reconciliation.ShouldContain(" request-history.read-own:request-history-api");
-        Reconciliation.ShouldContain(" market-history.read:market-history-recorder");
-        Reconciliation.ShouldContain(" trader-agent.ask:trader-agent-api");
-        Reconciliation.ShouldContain(" market-news.read:market-news-api");
-        Reconciliation.ShouldContain(" backtests.run:quoting-backtester");
+        ScopesMissingFrom(ChartRealm).ShouldBeSubsetOf(DeskIdentityScopes.OfTheGateway.Select(access => access.Scope));
     }
 
     private static string DevelopmentRealm => File.ReadAllText(Path.Combine(Repository.FullName, "deploy", "keycloak", "pricing-realm.json"));
 
     private static string ChartRealm => File.ReadAllText(Path.Combine(Repository.FullName, "deploy", "helm", "pricing-platform", "files", "pricing-realm.json.tpl"));
-
-    private static string Reconciliation => File.ReadAllText(Path.Combine(Repository.FullName, "deploy", "keycloak", "reconcile-desk-roles.sh"));
 
     private static DirectoryInfo Repository
     {

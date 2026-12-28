@@ -83,3 +83,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0077](0077-a-client-program-trades-through-an-api-of-the-client-gateway.md) | A client program trades through an API of the client gateway | Accepted |
 | [0078](0078-the-decision-log-is-archived-where-nobody-can-change-it.md) | The decision log is archived where nobody can change it | Proposed |
 | [0079](0079-two-traders-raise-a-limit-until-the-end-of-the-day.md) | Two traders raise a limit of the desk until the end of the day | Accepted |
+| [0080](0080-the-gateway-image-reconciles-the-desk-identity-in-keycloak.md) | The gateway image reconciles the desk identity in Keycloak | Accepted |

@@ -1,0 +1,62 @@
+rule_files:
+  - ../../helm/pricing-platform/files/alerts/model-against-the-market.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: smiles as close to the market as measured stay silent, whatever the shadow surface does
+    interval: 1m
+    input_series:
+      - series: 'pricing_model_outside_spread_sum{underlying="BTC",model="smiles valuing today"}'
+        values: '0+2.64x1700'
+      - series: 'pricing_model_outside_spread_count{underlying="BTC",model="smiles valuing today"}'
+        values: '0+12x1700'
+      - series: 'pricing_model_outside_spread_sum{underlying="BTC",model="eSSVI"}'
+        values: '0+24x1700'
+      - series: 'pricing_model_outside_spread_count{underlying="BTC",model="eSSVI"}'
+        values: '0+12x1700'
+    promql_expr_test:
+      - expr: round(pricing_model:outside_spread:avg1d, 0.01)
+        eval_time: 26h
+        exp_samples:
+          - labels: '{underlying="BTC", model="smiles valuing today"}'
+            value: 0.22
+          - labels: '{underlying="BTC", model="eSSVI"}'
+            value: 2
+    alert_rule_test:
+      - eval_time: 26h
+        alertname: SmilesDriftFromTheMarket
+        exp_alerts: []
+
+  - name: smiles three times further from the market than the day before are reported
+    interval: 1m
+    input_series:
+      - series: 'pricing_model_outside_spread_sum{underlying="BTC",model="smiles valuing today"}'
+        values: '0+2.4x1560 3752.4+8.4x140'
+      - series: 'pricing_model_outside_spread_count{underlying="BTC",model="smiles valuing today"}'
+        values: '0+12x1700'
+    alert_rule_test:
+      - eval_time: 26h
+        alertname: SmilesDriftFromTheMarket
+        exp_alerts: []
+      - eval_time: 28h
+        alertname: SmilesDriftFromTheMarket
+        exp_alerts:
+          - exp_labels: { severity: warning, underlying: BTC, model: smiles valuing today }
+            exp_annotations:
+              summary: "The fitted smiles of BTC sit 0.70 points outside the bid-ask of the venues over the last hour; compare the smiles with the screen before quoting"
+
+  - name: smiles that have always been far from the market are reported without a day before
+    interval: 1m
+    input_series:
+      - series: 'pricing_model_outside_spread_sum{underlying="ETH",model="smiles valuing today"}'
+        values: '0+18x120'
+      - series: 'pricing_model_outside_spread_count{underlying="ETH",model="smiles valuing today"}'
+        values: '0+12x120'
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: SmilesDriftFromTheMarket
+        exp_alerts:
+          - exp_labels: { severity: warning, underlying: ETH, model: smiles valuing today }
+            exp_annotations:
+              summary: "The fitted smiles of ETH sit 1.50 points outside the bid-ask of the venues over the last hour; compare the smiles with the screen before quoting"

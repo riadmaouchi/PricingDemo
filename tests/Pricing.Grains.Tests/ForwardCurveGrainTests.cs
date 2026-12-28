@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics.Metrics;
 using Pricing.Contracts;
 
 namespace Pricing.Grains.Tests;
@@ -5,6 +7,8 @@ namespace Pricing.Grains.Tests;
 [Collection(PricingClusterCollection.Name)]
 public sealed class ForwardCurveGrainTests(PricingClusterFixture fixture)
 {
+    private const int StrikesPerSmile = 13;
+
     [Fact]
     public async Task The_underlying_builds_its_forward_curve_from_the_forwards_its_venues_quote_with_their_chains()
     {
@@ -73,12 +77,54 @@ public sealed class ForwardCurveGrainTests(PricingClusterFixture fixture)
         put.Delta.ShouldNotBeNull().ShouldBeInRange(-0.6, -0.3);
     }
 
+    [Fact]
+    public async Task Each_model_is_measured_against_the_bid_ask_its_venues_quote()
+    {
+        const string underlyingSymbol = "MODELAGAINSTMARKET";
+        var distances = new ConcurrentDictionary<string, double>(StringComparer.Ordinal);
+        using var listener = new MeterListener();
+        listener.InstrumentPublished = (instrument, following) =>
+        {
+            if (instrument.Name == "pricing.model.outside_spread")
+            {
+                following.EnableMeasurementEvents(instrument);
+            }
+        };
+        listener.SetMeasurementEventCallback<double>((_, distance, tags, _) =>
+        {
+            var named = tags.ToArray().ToDictionary(tag => tag.Key, tag => tag.Value as string);
+            if (named["underlying"] == underlyingSymbol)
+            {
+                distances[named["model"]!] = distance;
+            }
+        });
+        listener.Start();
+        var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol);
+        var today = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime);
+        foreach (var days in new[] { 20, 60, 120 })
+        {
+            await underlying.ReportChainSmileAsync(today.AddDays(days), FlatSmileAt(days, 60_000) with { Volatilities = EveryStrikeAt(0.54), BidVolatilities = EveryStrikeAt(0.52), AskVolatilities = EveryStrikeAt(0.56) });
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        using var pause = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+        while (distances.Count < 2)
+        {
+            await pause.WaitForNextTickAsync(timeout.Token);
+        }
+
+        distances.Keys.ShouldBe(["smiles valuing today", "eSSVI"], ignoreOrder: true);
+        distances["smiles valuing today"].ShouldBe(2, 0.01);
+    }
+
+    private static double[] EveryStrikeAt(double value) => [.. Enumerable.Repeat(value, StrikesPerSmile)];
+
     private static ChainSmileReport FlatSmileAt(int days, double forward)
     {
         const double volatility = 0.5;
         var years = days / 365.0;
-        double[] strikes = [.. Enumerable.Range(-6, 13).Select(step => forward * Math.Exp(step * 0.05))];
-        double[] EveryStrikeAt(double value) => [.. strikes.Select(_ => value)];
+        double[] strikes = [.. Enumerable.Range(-6, StrikesPerSmile).Select(step => forward * Math.Exp(step * 0.05))];
         return new ChainSmileReport(
             TestClock.Current.GetUtcNow(), years, forward, volatility * volatility * years, 0, 0, 0, 0.2, 0,
             strikes, EveryStrikeAt(volatility), EveryStrikeAt(1), EveryStrikeAt(volatility - 0.05), EveryStrikeAt(volatility + 0.05));

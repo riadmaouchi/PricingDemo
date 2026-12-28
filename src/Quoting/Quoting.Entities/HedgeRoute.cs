@@ -2,14 +2,24 @@ namespace Quoting.Entities;
 
 public readonly record struct BookLevel(decimal Price, decimal Units);
 
-public sealed record VenueOrderBook(string Venue, decimal TakerFee, IReadOnlyList<BookLevel> Bids, IReadOnlyList<BookLevel> Asks)
+public sealed record VenueOrderBook(string Venue, decimal TakerFee, IReadOnlyList<BookLevel> Bids, IReadOnlyList<BookLevel> Asks, string QuoteCurrency = VenueOrderBook.Dollar)
 {
+    public const string Dollar = "USD";
+
     public const decimal MaximumGapToTheSpot = 0.02m;
+
+    public bool IsInDollars => QuoteCurrency == Dollar;
+
+    public VenueOrderBook InDollarsAt(decimal dollarsPerUnitOfCurrency) =>
+        this with { Bids = Converted(Bids, dollarsPerUnitOfCurrency), Asks = Converted(Asks, dollarsPerUnitOfCurrency), QuoteCurrency = Dollar };
 
     public bool IsNear(decimal spotPrice) =>
         Bids.Count > 0 && Asks.Count > 0
         && Math.Abs(Bids.Max(level => level.Price) - spotPrice) <= spotPrice * MaximumGapToTheSpot
         && Math.Abs(Asks.Min(level => level.Price) - spotPrice) <= spotPrice * MaximumGapToTheSpot;
+
+    private static BookLevel[] Converted(IReadOnlyList<BookLevel> levels, decimal dollarsPerUnitOfCurrency) =>
+        [.. levels.Select(level => level with { Price = level.Price * dollarsPerUnitOfCurrency })];
 }
 
 public sealed record VenueShare(string Venue, decimal Units, decimal Price, decimal Fees);

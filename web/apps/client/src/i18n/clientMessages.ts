@@ -3,7 +3,7 @@ import i18next from "i18next";
 
 const clientMessageTree = {
   client: {
-    brand: { fr: "Options", en: "Options" },
+    brand: { fr: "MINT", en: "MINT" },
     parentOrders: {
       title: { fr: "Exécuter dans le temps", en: "Work over time" },
       explain: {

@@ -11,6 +11,8 @@ const httpApis = [
   ["market-news", "Market news"],
 ];
 
+const socialPreview = "https://riadmaouchi.github.io/PricingDemo/social-preview.png";
+
 export default defineConfig({
   site: "https://riadmaouchi.github.io",
   base: "/PricingDemo",
@@ -29,8 +31,19 @@ export default defineConfig({
       },
     }),
     starlight({
-      title: "Pricing Platform",
-      description: "Real-time crypto option pricing, quoting and risk, built as resilient active-active microservices, and every rule it keeps proved by its tests.",
+      title: "MINT",
+      description: "MINT is an institutional-grade options pricing and trading platform, built as resilient active-active microservices, with every rule it keeps proved by its tests.",
+      logo: { dark: "./src/assets/logo-dark.svg", light: "./src/assets/logo-light.svg", alt: "MINT", replacesTitle: true },
+      favicon: "/favicon.svg",
+      head: [
+        { tag: "link", attrs: { rel: "icon", href: "/PricingDemo/favicon.ico", sizes: "32x32" } },
+        { tag: "link", attrs: { rel: "apple-touch-icon", href: "/PricingDemo/apple-touch-icon.png" } },
+        { tag: "meta", attrs: { property: "og:image", content: socialPreview } },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
+        { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
+        { tag: "meta", attrs: { property: "og:image:alt", content: "MINT, precision meets markets" } },
+        { tag: "meta", attrs: { name: "twitter:image", content: socialPreview } },
+      ],
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/riadmaouchi/PricingDemo" }],
       customCss: ["./src/styles/theme.css"],
       plugins: [

@@ -16,6 +16,8 @@ const desk: DeskQuotingMessage = {
   MaximumNetVegaPerVolatilityPoint: "250000",
   WorstStressLoss: "4200000",
   MaximumStressLoss: "5000000",
+  LargestExpiryVega: null,
+  MaximumNetVegaPerExpiry: "150000",
   AbsenceHaltAtUnixMilliseconds: null,
   Hedges: null,
 };
@@ -40,6 +42,32 @@ describe("risk strip", () => {
     expect(usages[0]).toMatchObject({ held: -4_500_000, limit: 5_000_000, share: 0.9 });
     expect(usages[2]).toMatchObject({ label: "netVega", held: -260_000, limit: 250_000 });
     expect(usages[3]).toMatchObject({ label: "stressLoss", held: 4_200_000, limit: 5_000_000, share: 0.84 });
+  });
+});
+
+describe("vega of one expiry", () => {
+  const fullest = {
+    ...desk,
+    LargestExpiryVega: { UnderlyingSymbol: "BTC", ExpiryDate: "2027-01-29", VegaPerVolatilityPoint: "-135000" },
+  };
+
+  it("shows the expiry that carries the most vega between the net vega and the stress loss", () => {
+    const usages = limitUsagesOf(fullest);
+
+    expect(usages.map((usage) => usage.label)).toEqual(["delta", "delta", "netVega", "expiryVega", "stressLoss"]);
+    expect(usages[3]).toEqual({
+      label: "expiryVega",
+      underlyingSymbol: "BTC",
+      expiryDate: "2027-01-29",
+      held: -135_000,
+      limit: 150_000,
+      share: 0.9,
+      level: "close",
+    });
+  });
+
+  it("is a limit of its own, never confused with the delta of its underlying", () => {
+    expect(limitUsagesOf(fullest).map(limitKeyOf)).toEqual(["BTC", "ETH", "netVega", "expiryVega", "stressLoss"]);
   });
 });
 

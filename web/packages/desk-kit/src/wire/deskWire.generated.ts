@@ -54,6 +54,12 @@ export type DeltaHedgeMessage = {
   Price: string;
 };
 
+export type DeskExpiryVegaMessage = {
+  UnderlyingSymbol: string;
+  ExpiryDate: string;
+  VegaPerVolatilityPoint: string;
+};
+
 export type DeskExposureMessage = {
   UnderlyingSymbol: string;
   DollarDelta: string;
@@ -93,6 +99,8 @@ export type DeskQuotingMessage = {
   Hedges: DeskHedgeMessage[] | null;
   WorstStressLoss: string;
   MaximumStressLoss: string;
+  LargestExpiryVega: DeskExpiryVegaMessage | null;
+  MaximumNetVegaPerExpiry: string;
 };
 
 export type DeskStressMessage = {

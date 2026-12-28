@@ -147,11 +147,11 @@ public sealed class QuoteBacktestTests
     [Fact]
     public void The_desk_leans_against_what_the_earlier_trades_left_it_with()
     {
-        var limits = new DeskGreekLimits(60_000m, 1_000_000m);
+        var limits = new DeskGreekLimits(60_000m, 1_000_000m, 1_000_000m);
         ReplayedRequest[] twoBuyers = [Request(1, ClientSide.Buy, 2_000m), Request(2, ClientSide.Buy, 2_000m, seconds: 1)];
 
         var leaning = Run(twoBuyers, Market(90, _ => 1_000), Under(limits, rules: Rule(1, inventorySkew: 4)));
-        var leaningOnVega = Run(twoBuyers, Market(90, _ => 1_000), Under(new DeskGreekLimits(1_000_000m, 80m), rules: Rule(1, vegaSkew: 4)));
+        var leaningOnVega = Run(twoBuyers, Market(90, _ => 1_000), Under(new DeskGreekLimits(1_000_000m, 80m, 80m), rules: Rule(1, vegaSkew: 4)));
         var flat = Run(twoBuyers, Market(90, _ => 1_000), Under(limits, rules: Rule(1)));
 
         flat.Trades.Select(trade => trade.Trade.Price).ShouldBe([1_005m, 1_005m]);
@@ -165,7 +165,7 @@ public sealed class QuoteBacktestTests
         ReplayedRequest[] requests = [Request(1, ClientSide.Buy, 2_000m, seconds: 1), Request(2, ClientSide.Buy, 1_005m, seconds: 0, quantity: 1m)];
         var market = Market(90, second => second < 3 ? 1_010 : 1_000);
         QuoteBacktestReport RefreshedEvery(int seconds) => Run(
-            requests, market, Under(new DeskGreekLimits(60_000m, 1_000_000m), inventoryRefresh: TimeSpan.FromSeconds(seconds), rules: Rule(1, inventorySkew: 4)));
+            requests, market, Under(new DeskGreekLimits(60_000m, 1_000_000m, 1_000_000m), inventoryRefresh: TimeSpan.FromSeconds(seconds), rules: Rule(1, inventorySkew: 4)));
 
         RefreshedEvery(60).Trades.Select(trade => (trade.Trade.RequestId, trade.Trade.Price)).ShouldBe([(requests[0].RequestId, 1_015m), (requests[1].RequestId, 1_005m)]);
         RefreshedEvery(2).Trades.ShouldHaveSingleItem().Trade.RequestId.ShouldBe(requests[0].RequestId);
@@ -176,8 +176,8 @@ public sealed class QuoteBacktestTests
     {
         ReplayedRequest[] requests = [Request(1, ClientSide.Buy, 1_005m), Request(2, ClientSide.Buy, 1_005m, seconds: 1), Request(3, ClientSide.Sell, 995m, seconds: 2)];
 
-        var delta = Run(requests, Market(90, _ => 1_000), Under(new DeskGreekLimits(30_000m, 1_000_000m), rules: Rule(1)));
-        var vega = Run(requests, Market(90, _ => 1_000), Under(new DeskGreekLimits(1_000_000m, 40m), rules: Rule(1)));
+        var delta = Run(requests, Market(90, _ => 1_000), Under(new DeskGreekLimits(30_000m, 1_000_000m, 1_000_000m), rules: Rule(1)));
+        var vega = Run(requests, Market(90, _ => 1_000), Under(new DeskGreekLimits(1_000_000m, 40m, 40m), rules: Rule(1)));
         var premium = Run(requests, Market(90, _ => 1_000), Under(riskLimits: DeskRiskLimits.Default with { MaximumPremiumPerTrade = 1_000m }, rules: Rule(1)));
 
         delta.Trades.Select(trade => trade.Trade.RequestId).ShouldBe([requests[0].RequestId, requests[2].RequestId]);
@@ -284,7 +284,7 @@ public sealed class QuoteBacktestTests
     [Fact]
     public void A_client_who_takes_a_part_trades_what_the_limits_allow_and_another_one_nothing()
     {
-        var limits = Under(new DeskGreekLimits(100_000m, 1_000_000m), rules: Rule(1));
+        var limits = Under(new DeskGreekLimits(100_000m, 1_000_000m, 1_000_000m), rules: Rule(1));
         var whole = Request(1, ClientSide.Buy, 2_000m, quantity: 10m);
 
         var refused = Run([whole], Market(90, _ => 1_000), limits);
@@ -301,7 +301,7 @@ public sealed class QuoteBacktestTests
     {
         var whole = Request(1, ClientSide.Buy, 2_000m, quantity: 10m) with { TakesAPart = true };
         QuoteBacktestReport WithPremiumOf(decimal maximum) => Run(
-            [whole], Market(90, _ => 1_000), Under(new DeskGreekLimits(100_000m, 1_000_000m), DeskRiskLimits.Default with { MaximumPremiumPerTrade = maximum }, rules: Rule(1)));
+            [whole], Market(90, _ => 1_000), Under(new DeskGreekLimits(100_000m, 1_000_000m, 1_000_000m), DeskRiskLimits.Default with { MaximumPremiumPerTrade = maximum }, rules: Rule(1)));
 
         WithPremiumOf(2_500m).Trades.ShouldHaveSingleItem().Trade.Quantity.ShouldBe(2m);
         WithPremiumOf(5_000m).Trades.ShouldHaveSingleItem().Trade.Quantity.ShouldBe(3m);

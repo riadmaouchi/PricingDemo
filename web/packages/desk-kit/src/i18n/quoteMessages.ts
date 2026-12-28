@@ -250,6 +250,10 @@ const quoteMessageTree = {
         en: "The desk takes no more delta on this underlying",
       },
       NetVegaTooLarge: { fr: "Le desk ne prend plus de vega", en: "The desk takes no more vega" },
+      ExpiryVegaTooLarge: {
+        fr: "Le desk ne prend plus de vega sur cette échéance",
+        en: "The desk takes no more vega on this expiry",
+      },
       StressLossTooLarge: {
         fr: "Le desk atteint la perte maximale de ses scénarios de crise",
         en: "The desk reached the largest loss of its stress scenarios",

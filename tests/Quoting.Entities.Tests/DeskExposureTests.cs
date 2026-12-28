@@ -8,7 +8,7 @@ public sealed class DeskExposureTests
     private static readonly QuotedOption Call60 = new(Guid.NewGuid(), "BTC", Christmas, 60_000m, QuotedRight.Call);
     private static readonly QuotedOption Call65 = new(Guid.NewGuid(), "BTC", Christmas, 65_000m, QuotedRight.Call);
     private static readonly QuotedOption JanuaryCall60 = new(Guid.NewGuid(), "BTC", January, 60_000m, QuotedRight.Call);
-    private static readonly DeskGreekLimits Limits = new(1_000_000m, 10_000m);
+    private static readonly DeskGreekLimits Limits = new(1_000_000m, 10_000m, 10_000m);
 
     private static OptionPricingInputs Valued(double delta, double vega) =>
         new(3_000, 5m, ScreenMarket.None, new PricingConditions(0.5, vega, 60_400, 60_000, 1, "Smile", "PutCallParity", Delta: delta));
@@ -132,6 +132,39 @@ public sealed class DeskExposureTests
     }
 
     [Fact]
+    public void Refuses_a_trade_that_takes_the_vega_of_one_expiry_beyond_its_limit_even_when_another_expiry_offsets_it()
+    {
+        var limits = new DeskGreekLimits(1_000_000m, 10_000m, 5_000m);
+        var exposure = new DeskExposure([new ChainGreeks("BTC", Christmas, 0m, 4_000m), new ChainGreeks("BTC", January, 0m, -4_000m)]);
+
+        exposure.RefusalOf([new ChainGreeks("BTC", Christmas, 0m, 1_000m)], limits).ShouldBeNull();
+        exposure.RefusalOf([new ChainGreeks("BTC", Christmas, 0m, 1_001m)], limits).ShouldBe(RiskRefusal.ExpiryVegaTooLarge);
+        exposure.RefusalOf([new ChainGreeks("BTC", Christmas, 0m, 600m), new ChainGreeks("BTC", Christmas, 0m, 600m)], limits).ShouldBe(RiskRefusal.ExpiryVegaTooLarge);
+        exposure.RefusalOf([new ChainGreeks("BTC", January, 0m, -1_001m), new ChainGreeks("BTC", Christmas, 0m, 10m)], limits).ShouldBe(RiskRefusal.ExpiryVegaTooLarge);
+        exposure.RefusalOf([new ChainGreeks("ETH", Christmas, 0m, 5_000m)], limits).ShouldBeNull();
+        new DeskExposure([new ChainGreeks("BTC", Christmas, 0m, 8_000m)]).RefusalOf([new ChainGreeks("BTC", Christmas, 0m, -1m)], limits).ShouldBeNull();
+    }
+
+    [Fact]
+    public void The_share_a_client_may_trade_stops_at_the_vega_limit_of_the_fullest_expiry()
+    {
+        var limits = new DeskGreekLimits(1_000_000m, 10_000m, 5_000m);
+        var exposure = new DeskExposure([new ChainGreeks("BTC", Christmas, 0m, 4_000m), new ChainGreeks("BTC", January, 0m, -4_000m)]);
+
+        exposure.AcceptableShareOf([new ChainGreeks("BTC", Christmas, 0m, 4_000m), new ChainGreeks("BTC", January, 0m, 100m)], limits).ShouldBe(0.25m);
+        exposure.AcceptableShareOf([new ChainGreeks("BTC", January, 0m, 4_000m)], limits).ShouldBe(1m);
+    }
+
+    [Fact]
+    public void Names_the_expiry_that_carries_the_most_vega_long_or_short_the_nearest_first()
+    {
+        new DeskExposure().ExpiryWithTheMostVega().ShouldBeNull();
+        new DeskExposure([new ChainGreeks("BTC", DateOnly.MaxValue, 500m, 0m)]).ExpiryWithTheMostVega().ShouldBeNull();
+        new DeskExposure([new ChainGreeks("BTC", January, 0m, 10m), new ChainGreeks("ETH", Christmas, 0m, -20m)]).ExpiryWithTheMostVega().ShouldBe(new ChainGreeks("ETH", Christmas, 0m, -20m));
+        new DeskExposure([new ChainGreeks("BTC", January, 0m, 20m), new ChainGreeks("ETH", Christmas, 0m, -20m)]).ExpiryWithTheMostVega().ShouldBe(new ChainGreeks("ETH", Christmas, 0m, -20m));
+    }
+
+    [Fact]
     public void Always_accepts_a_trade_that_reduces_an_exposure_already_beyond_the_limit()
     {
         var exposure = new DeskExposure([new ChainGreeks("BTC", Christmas, 2_000_000m, 30_000m)]);
@@ -142,8 +175,8 @@ public sealed class DeskExposureTests
     }
 
     [Fact]
-    public void The_default_limits_are_five_million_dollars_of_delta_per_underlying_and_a_quarter_million_of_vega_per_point()
+    public void The_default_limits_are_five_million_dollars_of_delta_per_underlying_a_quarter_million_of_vega_per_point_and_less_on_one_expiry()
     {
-        DeskGreekLimits.Default.ShouldBe(new DeskGreekLimits(5_000_000m, 250_000m));
+        DeskGreekLimits.Default.ShouldBe(new DeskGreekLimits(5_000_000m, 250_000m, 150_000m));
     }
 }

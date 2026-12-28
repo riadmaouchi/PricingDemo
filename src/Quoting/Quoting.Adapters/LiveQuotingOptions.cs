@@ -31,6 +31,8 @@ public sealed class LiveQuotingOptions
 
     public decimal MaximumNetVegaPerVolatilityPoint { get; set; } = DeskGreekLimits.Default.MaximumNetVegaPerVolatilityPoint;
 
+    public decimal MaximumNetVegaPerExpiry { get; set; } = DeskGreekLimits.Default.MaximumNetVegaPerExpiry;
+
     public LiveQuoting ToLiveQuoting() =>
         new(
             StreamLifetime,
@@ -39,5 +41,5 @@ public sealed class LiveQuotingOptions
             MarketDataTolerance,
             InventoryRefreshInterval,
             new DeskRiskLimits(MaximumQuantity, MaximumPremiumPerTrade, MaximumOpenStreamsPerClient, MaximumNotionalPerTrade, MaximumVegaPerVolatilityPointPerTrade),
-            new DeskGreekLimits(MaximumNetDollarDeltaPerUnderlying, MaximumNetVegaPerVolatilityPoint));
+            new DeskGreekLimits(MaximumNetDollarDeltaPerUnderlying, MaximumNetVegaPerVolatilityPoint, MaximumNetVegaPerExpiry));
 }

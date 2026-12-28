@@ -44,7 +44,7 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
             BookOf("Coinbase", 0m, 40_000m, 40_010m, 100m));
 
         var hedge = (await Desk.HedgeAsync("splitcoin", "Buy", 3m, "alice")).Hedge.ShouldNotBeNull();
-        await Desk.ReleaseExposureAsync([new DeskChainGreeks("SPLITCOIN", DateOnly.MaxValue, hedge.Units * hedge.Price, 0m)]);
+        await fixture.FlattenTheDeskAsync();
 
         hedge.Venue.ShouldBe("Bitstamp + Kraken");
         (hedge.Routing?.BestVenue, hedge.Routing?.SavedAgainstBestVenue, hedge.Routing?.Orders.Count).ShouldBe((null, null, 2));
@@ -64,7 +64,7 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
 
         (await Desk.HedgeAsync("THINCOIN", "Buy", 1.5m, "alice")).ShouldBe(new HedgeOutcome(false, "NoVenuePrice", null));
         var atTheSpot = (await Desk.HedgeAsync("FARCOIN", "Buy", 1m, "alice")).Hedge.ShouldNotBeNull();
-        await Desk.ReleaseExposureAsync([new DeskChainGreeks("FARCOIN", DateOnly.MaxValue, 50_000m, 0m)]);
+        await fixture.FlattenTheDeskAsync();
 
         (atTheSpot.Price, atTheSpot.Venue, atTheSpot.Fees, atTheSpot.Shares).ShouldBe((50_000m, SimulatedHedgeVenue.Name, 0m, null));
     }
@@ -85,7 +85,7 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
 
         outcomes.ShouldAllBe(outcome => outcome.IsExecuted);
         var status = await Desk.DescribeDeskAsync();
-        await Desk.ReleaseExposureAsync([new DeskChainGreeks("TWICECOIN", DateOnly.MaxValue, 50_000m, 0m)]);
+        await fixture.FlattenTheDeskAsync();
         status.Exposure!.ShouldContain(new DeskUnderlyingExposure("TWICECOIN", 50_000m, 0m));
         status.Hedges!.Count(line => line.HedgeId == sliceId).ShouldBe(1);
     }
@@ -104,7 +104,7 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
         OrderBooksForTests.Shared.Show("LIMITCOIN", BookOf("Kraken", 0.001m, 49_980m, 49_995m, 100m));
         await UntilAsync(async () => (await order.DescribeAsync()).State == "Done");
         var done = await order.DescribeAsync();
-        await Desk.ReleaseExposureAsync([new DeskChainGreeks("LIMITCOIN", DateOnly.MaxValue, done.Filled * 49_995m, 0m)]);
+        await fixture.FlattenTheDeskAsync();
 
         beyond.Filled.ShouldBe(0m);
         done.AveragePrice.ShouldBe(49_995m);
@@ -120,7 +120,7 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
 
         var hedge = (await Desk.HedgeAsync("REFUSECOIN", "Buy", 3m, "alice")).Hedge.ShouldNotBeNull();
         var status = await Desk.DescribeDeskAsync();
-        await Desk.ReleaseExposureAsync([new DeskChainGreeks("REFUSECOIN", DateOnly.MaxValue, 150_060m, 0m)]);
+        await fixture.FlattenTheDeskAsync();
 
         (hedge.Units, hedge.Venue, hedge.Price).ShouldBe((3m, "Bitstamp", 50_020m));
         OrderEntryForTests.SentOn("REFUSECOIN").Select(order => (order.Venue, order.Units)).ShouldBe([("Kraken", 2m), ("Bitstamp", 1m), ("Bitstamp", 2m)]);
@@ -137,7 +137,7 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
 
         var hedge = (await Desk.HedgeAsync("PARTCOIN", "Buy", 2m, "alice")).Hedge.ShouldNotBeNull();
         var status = await Desk.DescribeDeskAsync();
-        await Desk.ReleaseExposureAsync([new DeskChainGreeks("PARTCOIN", DateOnly.MaxValue, 25_000m, 0m)]);
+        await fixture.FlattenTheDeskAsync();
 
         hedge.Units.ShouldBe(0.5m);
         var routing = hedge.Routing.ShouldNotBeNull();
@@ -159,7 +159,7 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
         OrderEntryForTests.Answer("SILENTCOIN", "Kraken", new ChildOrderReport(1.5m, 50_000m));
         await UntilAsync(async () => (await Desk.DescribeDeskAsync()).Hedges?.Any(line => line.UnderlyingSymbol == "SILENTCOIN") == true);
         var hedge = (await Desk.DescribeDeskAsync()).Hedges!.Single(line => line.UnderlyingSymbol == "SILENTCOIN");
-        await Desk.ReleaseExposureAsync([new DeskChainGreeks("SILENTCOIN", DateOnly.MaxValue, 125_020m, 0m)]);
+        await fixture.FlattenTheDeskAsync();
 
         outcome.ShouldBe(new HedgeOutcome(false, "AwaitingVenue", null));
         (before.Hedges ?? []).ShouldNotContain(line => line.UnderlyingSymbol == "SILENTCOIN");
@@ -187,7 +187,7 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
         OrderEntryForTests.Answer("LATECOIN", "Kraken", new ChildOrderReport(sent.Units, 50_000m));
         await UntilAsync(async () => (await order.DescribeAsync()).Filled > 0m);
         var done = await order.DescribeAsync();
-        await Desk.ReleaseExposureAsync([new DeskChainGreeks("LATECOIN", DateOnly.MaxValue, done.Filled * 50_000m, 0m)]);
+        await fixture.FlattenTheDeskAsync();
 
         (cancelled.State, cancelled.Filled).ShouldBe(("Cancelled", 0m));
         (done.State, done.Filled).ShouldBe(("Cancelled", sent.Units));

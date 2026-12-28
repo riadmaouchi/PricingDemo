@@ -68,7 +68,7 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
         }
         finally
         {
-            await desk.ReleaseExposureAsync([new DeskChainGreeks("TWAPCOIN", DateOnly.MaxValue, -100_000m, 0m)]);
+            await fixture.FlattenTheDeskAsync();
         }
     }
 
@@ -76,7 +76,6 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
     public async Task A_paused_order_waits_a_resumed_one_goes_on_and_a_cancelled_one_stops_with_what_it_filled()
     {
         await QuotedAsync("PAUSECOIN", 40_000);
-        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
         var order = fixture.Cluster.GrainFactory.GetGrain<IHedgeOrderGrain>(Guid.NewGuid());
 
         await order.StartAsync(TermsOf("PAUSECOIN", "Vwap", 1m, TimeSpan.FromSeconds(30)));
@@ -95,7 +94,7 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
         }
         finally
         {
-            await desk.ReleaseExposureAsync([new DeskChainGreeks("PAUSECOIN", DateOnly.MaxValue, -(cancelled.Filled * 40_000m), 0m)]);
+            await fixture.FlattenTheDeskAsync();
         }
     }
 
@@ -159,7 +158,7 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
         }
         finally
         {
-            await desk.ReleaseExposureAsync([new DeskChainGreeks("ONCECOIN", DateOnly.MaxValue, 0m, 0m)]);
+            await fixture.FlattenTheDeskAsync();
         }
     }
 
@@ -229,7 +228,7 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
 
         (await UntilAsync(reactivated, view => view.State == "Done")).Filled.ShouldBe(1m);
         (await UntilAsync(resumed, view => view.State == "Done")).Filled.ShouldBe(1m);
-        await fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).ReleaseExposureAsync([new DeskChainGreeks("RESUMEDHEDGE", DateOnly.MaxValue, -100_000m, 0m)]);
+        await fixture.FlattenTheDeskAsync();
     }
 
     [Theory]
@@ -364,7 +363,7 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
         finally
         {
             await order.CancelAsync("alice");
-            await fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).ReleaseExposureAsync([new DeskChainGreeks("POVCOIN", DateOnly.MaxValue, -150_000m, 0m)]);
+            await fixture.FlattenTheDeskAsync();
         }
     }
 
@@ -388,8 +387,8 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
         }
         finally
         {
-            var cancelled = await order.CancelAsync("alice");
-            await fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).ReleaseExposureAsync([new DeskChainGreeks("POVDEADLINECOIN", DateOnly.MaxValue, -(cancelled.Filled * 50_000m), 0m)]);
+            await order.CancelAsync("alice");
+            await fixture.FlattenTheDeskAsync();
         }
     }
 
@@ -416,8 +415,8 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
         }
         finally
         {
-            var cancelled = await order.CancelAsync("alice");
-            await fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).ReleaseExposureAsync([new DeskChainGreeks("POVPAUSECOIN", DateOnly.MaxValue, -(cancelled.Filled * 50_000m), 0m)]);
+            await order.CancelAsync("alice");
+            await fixture.FlattenTheDeskAsync();
         }
     }
 
@@ -463,8 +462,8 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
         }
         finally
         {
-            var cancelled = await order.CancelAsync("alice");
-            await fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).ReleaseExposureAsync([new DeskChainGreeks("RESTCOIN", DateOnly.MaxValue, cancelled.Filled * 49_900m, 0m)]);
+            await order.CancelAsync("alice");
+            await fixture.FlattenTheDeskAsync();
         }
     }
 

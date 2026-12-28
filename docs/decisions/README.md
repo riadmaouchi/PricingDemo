@@ -92,3 +92,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0086](0086-a-client-who-sells-options-pledges-tokens.md) | A client who sells options pledges tokens | Accepted |
 | [0087](0087-two-people-issue-tokens-and-one-freezes-an-account.md) | Two people issue tokens, one is enough to freeze an account | Accepted |
 | [0088](0088-a-hedge-is-routed-over-six-venues-tether-in-dollars.md) | A hedge is routed over six venues, tether counted in dollars | Accepted |
+| [0089](0089-a-hedge-follows-the-order-it-sends-to-each-venue.md) | A hedge follows the order it sends to each venue | Accepted |

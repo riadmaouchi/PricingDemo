@@ -25,7 +25,7 @@ flowchart LR
 | `MarketData.Feeder` | Quotes and failures per venue, publications, deferred publications |
 | `Gateway.Streaming` | Open trader streams, snapshot and delta messages, option values sent |
 | `Gateway.Desk` | `desk.web_vitals` histogram (LCP, INP, CLS, FCP, TTFB by rating), `desk.screen_delay` (seconds until a price is on screen, since the venue quoted its spot or since the engine valued it) |
-| `Messaging` | Publications and consumption, `messaging.redeliveries`, `messaging.dead_letters` |
+| `Messaging` | Publications and consumption, `messaging.redeliveries`, `messaging.dead_letters`, `messaging.outbox_postponements` |
 | `TraderAgent` | `desk.agent.tokens` by trader, model and kind (`input`, `cached-input`, `output`, `unreported-output` for an answer whose end never came), `desk.agent.actions` by action, outcome (`Waiting` when shown, then how it ended) and whether it ran alone, `desk.agent.refusals` by tool and reason for what the agent asked and was refused before any proposal, `desk.agent.events` by kind for what it was told without being asked, `desk.agent.switched-off` for the times a trader stopped every action of the agent. A proposal nobody answered has no ending: the gap between `Waiting` and the other outcomes that did not run alone |
 | `Microsoft.Orleans` | Grain activations, messages |
 
@@ -43,7 +43,7 @@ A new dashboard is one JSON file in `deploy/helm/pricing-platform/files/dashboar
 
 ### Alerts (`PrometheusRule`)
 
-Stale spot, composite spot resting on one venue, silent venue, error rate above 2 %, pod above 90 % of its memory limit, pod restarts. For the assistant: a trader above 80 % of a day of tokens over 24 hours, an action refused more than five times in 15 minutes, an action run without approval, a trader who stopped its actions.
+Stale spot, composite spot resting on one venue, silent venue, error rate above 2 %, pod above 90 % of its memory limit, pod restarts, a message of the outbox the broker has refused for ten minutes. For the assistant: a trader above 80 % of a day of tokens over 24 hours, an action refused more than five times in 15 minutes, an action run without approval, a trader who stopped its actions.
 
 **Prices against the market.** Every five seconds the engine measures how far the smile fitted on each expiry sits outside the bid-ask of the venues, in volatility points, and the same for the shadow surface (`pricing.model.outside_spread`). The average of the hour and of the day are recorded per underlying (`files/alerts/model-against-the-market.yaml`, unit-tested with `promtool`, two panels of the *Pricing engine* dashboard). `SmilesDriftFromTheMarket` warns when the hour is above half a point and twice the day before, or above one point whatever the day before; the smiles were measured at 0.22 points on 2 December 2026 (decision 0016). The smile is read before its correction strike by strike, so prices sit closer to the market than this figure; it is the drift that matters.
 

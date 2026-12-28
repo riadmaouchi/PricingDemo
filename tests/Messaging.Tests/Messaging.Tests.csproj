@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\src\Messaging\Messaging.EventHubs\Messaging.EventHubs.csproj" />
+    <ProjectReference Include="..\..\src\Messaging\Messaging.Outbox\Messaging.Outbox.csproj" />
     <ProjectReference Include="..\..\src\MarketData\MarketData.Contracts\MarketData.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Instruments\Instruments.Contracts\Instruments.Contracts.csproj" />
     <ProjectReference Include="..\..\src\PricingParameters\PricingParameters.Contracts\PricingParameters.Contracts.csproj" />

@@ -6,7 +6,6 @@ What is left to do on the platform, in one place. It replaces the plans and audi
 
 | Area | What is missing | Why |
 |---|---|---|
-| Reliability | A message the outbox cannot send is retried for ever before all the others, and sent rows are never purged (`OutboxDispatcher`; review of 9 December, B8) | One unreadable message would stop every instrument or parameter change from leaving, and the table only grows |
 | Reliability | A desk halt that pulls prices while a silo stops can still wait for the silo | The halt is the kill switch of the desk |
 | Prices | The dollar tick of an option quoted in its underlying follows the spot at every tick (`PremiumTickSchedule`; review, C8) | The version of a quote may change without a real move of the price; measure how often before choosing a fixed grid |
 | Prices | The volatility surface fits the market less well than the smiles, so it stays in shadow ([decision 0016](decisions/0016-volatility-surface-in-shadow.md)) | One surface free of arbitrage would value every expiry |

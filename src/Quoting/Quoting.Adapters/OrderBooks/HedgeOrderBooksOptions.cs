@@ -13,6 +13,9 @@ public sealed class HedgeOrderBooksOptions
         [PublicOrderBook.Kraken.Venue] = 0.008m,
         [PublicOrderBook.Coinbase.Venue] = 0.006m,
         [PublicOrderBook.Bitstamp.Venue] = 0.004m,
+        [PublicOrderBook.Okx.Venue] = 0.001m,
+        [PublicOrderBook.Binance.Venue] = 0.001m,
+        [PublicOrderBook.Bybit.Venue] = 0.001m,
     };
 
     public bool AreTakerFeesValid =>

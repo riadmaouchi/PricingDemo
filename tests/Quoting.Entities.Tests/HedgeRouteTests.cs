@@ -64,6 +64,19 @@ public sealed class HedgeRouteTests
     }
 
     [Fact]
+    public void A_book_in_tether_competes_and_pays_its_fee_at_the_price_of_tether_in_dollars()
+    {
+        var inTether = new VenueOrderBook("binance", 0.001m, [new(100m, 5m)], [new(101m, 5m)], "USDT");
+
+        var inDollars = inTether.InDollarsAt(0.99m);
+
+        (inTether.IsInDollars, inDollars.IsInDollars).ShouldBe((false, true));
+        inDollars.Bids.ShouldBe([new BookLevel(99m, 5m)]);
+        inDollars.Asks.ShouldBe([new BookLevel(99.99m, 5m)]);
+        HedgeRoute.CheapestFor(HedgeSide.Buy, 1m, [Kraken, inDollars]).Shares.ShouldBe([new VenueShare("binance", 1m, 99.99m, 0.09999m)]);
+    }
+
+    [Fact]
     public void What_no_book_can_fill_is_told()
     {
         HedgeRoute.CheapestFor(HedgeSide.Buy, 30m, [Kraken, Deribit]).UnitsWithoutDepth.ShouldBe(7m);

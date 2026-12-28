@@ -12,6 +12,8 @@ const ClientProfitability = lazy(() =>
   import("./ClientProfitability").then((module) => ({ default: module.ClientProfitability })),
 );
 
+const DayReport = lazy(() => import("./DayReport").then((module) => ({ default: module.DayReport })));
+
 type AnalysisSectionProps = { title: string; loading: string; children: ReactNode };
 
 function AnalysisSection({ title, loading, children }: Readonly<AnalysisSectionProps>) {
@@ -35,6 +37,9 @@ export function RequestAnalysis() {
   const { t } = useTranslation();
   return (
     <>
+      <AnalysisSection title={t("dayReport.title")} loading={t("dayReport.loading")}>
+        <DayReport />
+      </AnalysisSection>
       <AnalysisSection title={t("requestAnalysis.title")} loading={t("requestAnalysis.loading")}>
         <RequestPivot />
       </AnalysisSection>

@@ -46,9 +46,37 @@ public sealed class DeskRiskLimitsTests
         desk.HaltQuoting(Now.AddSeconds(1), "other", "again").ShouldBeFalse();
 
         desk.Halt.ShouldBe(new DeskHalt(Now, "trader", "venue outage"));
-        desk.ResumeQuoting().ShouldBeTrue();
+        desk.ResumeQuoting(Now.AddMinutes(5), "other").ShouldBeTrue();
         desk.IsHalted.ShouldBeFalse();
-        desk.ResumeQuoting().ShouldBeFalse();
+        desk.ResumeQuoting(Now.AddMinutes(6), "other").ShouldBeFalse();
+        desk.LiftedHalts.ShouldBe([new LiftedDeskHalt(new DeskHalt(Now, "trader", "venue outage"), Now.AddMinutes(5), "other")]);
+    }
+
+    private static LiftedDeskHalt LiftedAt(DateTimeOffset at) => new(new DeskHalt(at.AddMinutes(-1), "trader", "venue outage"), at, "trader");
+
+    [Fact]
+    public void Lifted_halts_are_kept_two_days_the_latest_first()
+    {
+        var kept = LiftedAt(Now - QuotingDesk.LiftedHaltRetention);
+        var desk = new QuotingDesk(liftedHalts: [kept, LiftedAt(kept.LiftedAt.AddTicks(-1))]);
+
+        desk.HaltQuoting(Now, "trader", "stale spot");
+        desk.ResumeQuoting(Now, "other");
+
+        desk.LiftedHalts.ShouldBe([new LiftedDeskHalt(new DeskHalt(Now, "trader", "stale spot"), Now, "other"), kept]);
+    }
+
+    [Fact]
+    public void A_desk_halted_again_and_again_keeps_its_fifty_latest_halts()
+    {
+        var earlier = Enumerable.Range(1, QuotingDesk.KeptLiftedHalts).Select(minutes => LiftedAt(Now.AddMinutes(-minutes))).ToArray();
+        var desk = new QuotingDesk(liftedHalts: earlier);
+
+        desk.HaltQuoting(Now, "trader", "stale spot");
+        desk.ResumeQuoting(Now, "trader");
+
+        desk.LiftedHalts.Count.ShouldBe(50);
+        desk.LiftedHalts.Skip(1).ShouldBe(earlier.Take(49));
     }
 
     [Theory]

@@ -26,6 +26,7 @@ function deskOf(overrides: Partial<DeskQuotingMessage>): DeskQuotingMessage {
     LargestNearExpiryLoss: null,
     NearExpiryLossToWarnAt: "100000",
     AbsenceHaltAtUnixMilliseconds: null,
+    LiftedHalts: [],
     Hedges: null,
     ...overrides,
   };

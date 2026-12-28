@@ -146,3 +146,26 @@ tests:
           any: true
         template: templates/keycloak-desk-roles.yaml
         documentSelector: { path: kind, value: Job }
+  - it: reads the peg of the reference stablecoin in the pricing cluster, and never the state of the desk
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: Orleans__ClusterId, value: RELEASE-NAME-pricing }
+        template: templates/deployments.yaml
+        documentSelector: { path: metadata.name, value: token-ledger-api }
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: ConnectionStrings__desk-state }
+          any: true
+        template: templates/deployments.yaml
+        documentSelector: { path: metadata.name, value: token-ledger-api }
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: token-ledger-api } } }
+        template: templates/network-policies.yaml
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-pricing-silo }
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: token-ledger-api } } }
+        template: templates/network-policies.yaml
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-orleans-membership }

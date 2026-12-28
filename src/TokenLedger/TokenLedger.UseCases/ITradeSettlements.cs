@@ -6,6 +6,8 @@ public sealed record SettlementOutcome(bool IsSettled, MovementRefusal? Refusal 
 {
     public static readonly SettlementOutcome Settled = new(true);
 
+    public static readonly SettlementOutcome HeldBack = new(false);
+
     public static SettlementOutcome Awaiting(MovementRefusal refusal) => new(false, refusal);
 }
 

@@ -132,6 +132,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `Quoting:AwaitedHedgeRetry` | `00:00:05` | How often the desk asks again what became of a hedge a venue has not answered (decision 0089) |
 | `Quoting:HedgeOrderBooks:ReadTimeout` | `00:00:02` | A venue whose book is not read within this time is left out of the hedge |
 | `Quoting:HedgeOrderBooks:TakerFees` | `Kraken` 0.008, `Coinbase` 0.006, `Bitstamp` 0.004, `OKX` 0.001, `Binance` 0.001, `Bybit` 0.001 | Taker fee of each venue as a share of the amount traded; set the fees of your own volume tier |
+| `Quoting:HedgeOrderBooks:MakerFees` | `Kraken` 0.004, `Coinbase` 0.004, `Bitstamp` 0.003, `OKX` 0.0008, `Binance` 0.001, `Bybit` 0.001 | Maker fee of each venue, paid by a resting hedge; a venue without one gets no part of it (decision 0090) |
 | `Quoting:StressHedgesProposed` | `5` | How many hedges with an option are proposed |
 | `Quoting:TradeStressTimeout` | `00:00:00.500` | How long a hit waits for the engine to value its options under stress before estimating them from their greeks |
 | `Quoting:SettledStreamRetention` | `00:05:00` | How long a settled request stays visible |

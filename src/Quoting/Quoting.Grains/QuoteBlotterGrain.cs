@@ -464,8 +464,13 @@ public sealed partial class QuoteBlotterGrain(
     public Task<HedgeOutcome> HedgeSliceAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, string decidedBy, decimal? limitPrice = null) =>
         BookHedgeAsync(hedgeId, underlyingSymbol, side, units, decidedBy, limitPrice, (underlying, hedgeSide) => hedgeVenue.ExecuteAsync(hedgeId, underlying, hedgeSide, units, limitPrice));
 
-    public Task<HedgeOutcome> BookRestingFillAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, decimal price, string decidedBy) =>
-        BookHedgeAsync(hedgeId, underlyingSymbol, side, units, decidedBy, price, (_, _) => Task.FromResult(new HedgeExecution(new HedgeFill(units, price, hedgeVenue.VenueName, timeProvider.GetUtcNow()))));
+    public Task<HedgeOutcome> BookRestingFillAsync(Guid hedgeId, string underlyingSymbol, string side, decimal units, decimal price, string decidedBy, IReadOnlyList<HedgeVenueShare>? shares = null) =>
+        BookHedgeAsync(hedgeId, underlyingSymbol, side, units, decidedBy, price, (_, _) => Task.FromResult(new HedgeExecution(RestingFillOf(units, price, shares))));
+
+    private HedgeFill RestingFillOf(decimal units, decimal price, IReadOnlyList<HedgeVenueShare>? shares) =>
+        shares is { Count: > 0 }
+            ? new HedgeFill(units, price, string.Join(" + ", shares.Select(share => share.Venue)), timeProvider.GetUtcNow(), shares.Sum(share => share.Fees), [.. shares.Select(share => new VenueShare(share.Venue, share.Units, share.Price, share.Fees))])
+            : new HedgeFill(units, price, hedgeVenue.VenueName, timeProvider.GetUtcNow());
 
     private async Task<HedgeOutcome> BookHedgeAsync(
         Guid hedgeId,

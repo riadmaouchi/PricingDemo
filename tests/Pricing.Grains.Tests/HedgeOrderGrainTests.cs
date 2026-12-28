@@ -432,12 +432,14 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
     }
 
     [Fact]
-    public async Task A_resting_iceberg_fills_at_its_limit_only_when_the_venues_trade_through_it_and_comes_back_with_what_it_showed()
+    public async Task A_resting_iceberg_fills_at_its_limit_on_the_venues_it_was_split_over_and_comes_back_with_what_it_showed()
     {
         await QuotedAsync("RESTCOIN", 50_000);
         var underlying = fixture.Cluster.GrainFactory.GetGrain<IUnderlyingGrain>("RESTCOIN");
         var rested = DateTimeOffset.FromUnixTimeSeconds(TestClock.Current.GetUtcNow().ToUnixTimeSeconds() - 20);
         await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("kraken", rested.AddSeconds(-1), 9, 49_000, 49_000, 49_000, 1));
+        await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("coinbase", rested.AddSeconds(-1), 3, 49_000, 49_000, 49_000, 1));
+        await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("elsewhere", rested.AddSeconds(-1), 90, 49_000, 49_000, 49_000, 1));
         await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("kraken", rested.AddSeconds(1), 5, 49_900, 50_000, 49_950, 3));
         await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("kraken", rested.AddSeconds(2), 10, 49_800, 50_000, 49_900, 4));
         await underlying.RecordVenueTradedSecondAsync(new TradedSecondReading("coinbase", rested.AddSeconds(3), 0.4, 49_850, 49_950, 49_900, 1));
@@ -453,8 +455,11 @@ public sealed class HedgeOrderGrainTests(PricingClusterFixture fixture)
         try
         {
             started.State.ShouldBe("Working");
-            (filled.Filled, filled.AveragePrice).ShouldBe((1.4m, 49_900m));
-            filledAgain.Slices.Select(slice => (slice.Units, slice.Price, slice.Venue)).ShouldBe([(1.4m, 49_900m, "simulated"), (0.6m, 49_900m, "simulated")]);
+            (filled.Filled, filled.AveragePrice).ShouldBe((1m, 49_900m));
+            filled.Slices.ShouldHaveSingleItem().ShouldSatisfyAllConditions(
+                slice => slice.Shares.ShouldBe([new HedgeVenueShare("Kraken", 0.75m, 49_900m, 149.7m), new HedgeVenueShare("Coinbase", 0.25m, 49_900m, 49.9m)]),
+                slice => slice.Fees.ShouldBe(199.6m));
+            filledAgain.Slices[1].Shares.ShouldHaveSingleItem().Venue.ShouldBe("Kraken");
         }
         finally
         {

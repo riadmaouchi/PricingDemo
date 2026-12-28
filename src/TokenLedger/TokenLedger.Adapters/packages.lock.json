@@ -753,6 +753,12 @@
           "Grpc.Core.Api": "[2.85.0, )"
         }
       },
+      "pricing.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Orleans.Sdk": "[10.4.2, )"
+        }
+      },
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {

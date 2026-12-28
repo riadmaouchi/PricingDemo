@@ -1,4 +1,4 @@
-export const deploymentEnvironments: Readonly<Record<string, string>> = { local: "local", workstation: "workstation", staging: "staging", production: "production" };
+export const deploymentEnvironments: Readonly<Record<string, string>> = { local: "local", workstation: "workstation", staging: "staging", sandbox: "sandbox", production: "production" };
 
 export function deploymentEnvironmentNamed(name: string): string {
   const environment = deploymentEnvironments[name];
@@ -7,6 +7,10 @@ export function deploymentEnvironmentNamed(name: string): string {
   }
   return environment;
 }
+
+const installedByHelmfile: readonly string[] = ["local", "sandbox"];
+
+export const isDeliveredByArgoCd = (environment: string) => !installedByHelmfile.includes(environment);
 
 export interface RenderChoices {
   environment: string;

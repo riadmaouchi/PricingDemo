@@ -162,7 +162,8 @@ public sealed record DeskQuotingMessage(
     DeskExpiryVegaMessage? LargestExpiryVega = null,
     string MaximumNetVegaPerExpiry = "0",
     DeskNearExpiryLossMessage? LargestNearExpiryLoss = null,
-    string NearExpiryLossToWarnAt = "0")
+    string NearExpiryLossToWarnAt = "0",
+    DeskLiftedHaltMessage[]? LiftedHalts = null)
 {
     public static DeskQuotingMessage Of(DeskQuotingStatus status) =>
         new(
@@ -183,11 +184,18 @@ public sealed record DeskQuotingMessage(
                 : null,
             Invariant(status.MaximumNetVegaPerExpiry),
             status.LargestNearExpiryLoss is { } near ? new DeskNearExpiryLossMessage(near.UnderlyingSymbol, DayOf(near.ExpiryDate), Invariant(near.Loss)) : null,
-            Invariant(status.NearExpiryLossToWarnAt));
+            Invariant(status.NearExpiryLossToWarnAt),
+            [.. (status.LiftedHalts ?? []).Select(DeskLiftedHaltMessage.Of)]);
 
     private static string DayOf(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static string Invariant(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
+}
+
+public sealed record DeskLiftedHaltMessage(long HaltedAtUnixMilliseconds, string HaltedBy, string Reason, long LiftedAtUnixMilliseconds, string LiftedBy)
+{
+    public static DeskLiftedHaltMessage Of(DeskLiftedHalt halt) =>
+        new(halt.HaltedAt.ToUnixTimeMilliseconds(), halt.HaltedBy, halt.Reason, halt.LiftedAt.ToUnixTimeMilliseconds(), halt.LiftedBy);
 }
 
 public sealed record HedgeVenueShareMessage(string Venue, string Units, string Price, string Fees);

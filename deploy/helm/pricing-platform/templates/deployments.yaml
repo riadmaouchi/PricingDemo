@@ -220,6 +220,10 @@ spec:
             {{- if $answersTraders }}
             {{- include "pricing-platform.traderAgentEnvironment" $ | nindent 12 }}
             {{- end }}
+            {{- if and (eq $key "positionsApi") (include "pricing-platform.serviceEnabled" $.Values.services.marketHistoryRecorder) }}
+            - name: InternalServices__MarketHistoryGrpc
+              value: {{ printf "dns:///%s-grpc:%v" $.Values.services.marketHistoryRecorder.name $.Values.services.marketHistoryRecorder.grpcPort | quote }}
+            {{- end }}
             {{- if eq $key "quotingBacktester" }}
             {{- if or $.Values.deskState.enabled $.Values.deskState.connectionSecret }}
             {{- include "pricing-platform.redisConnection" (dict "root" $ "connection" "desk-state" "store" "desk-state" "secret" $.Values.deskState.connectionSecret) | nindent 12 }}

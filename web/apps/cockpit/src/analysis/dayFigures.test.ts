@@ -35,6 +35,7 @@ const desk: DeskQuotingMessage = {
   MaximumNetDollarDeltaPerUnderlying: "5000000",
   MaximumNetVegaPerVolatilityPoint: "150000",
   AbsenceHaltAtUnixMilliseconds: null,
+  LiftedHalts: [],
   Hedges: [hedgeAt(999, "50"), hedgeAt(1_000, "7"), hedgeAt(1_500, "5")],
   WorstStressLoss: "2000000",
   MaximumStressLoss: "1000000",
@@ -71,6 +72,7 @@ describe("figures of the day", () => {
       limitsClose: 2,
       valueAtRisk: 1_234,
       haltedSince: null,
+      liftedHalts: [],
     });
   });
 
@@ -104,6 +106,22 @@ describe("figures of the day", () => {
 
     expect(figures.haltedSince).toBe(900);
     expect(figures.isTruncated).toBe(true);
+  });
+
+  it("lists the halts lifted today, even those started the day before", () => {
+    const haltLiftedAt = (liftedAt: number) => ({
+      HaltedAtUnixMilliseconds: dayStart - 5_000,
+      HaltedBy: "ada",
+      Reason: "venue outage",
+      LiftedAtUnixMilliseconds: liftedAt,
+      LiftedBy: "grace",
+    });
+    const today = haltLiftedAt(dayStart);
+    const lifted = (halts: DeskQuotingMessage["LiftedHalts"]) =>
+      dayFiguresOf(readings({ desk: { ...desk, LiftedHalts: halts } }), dayStart).liftedHalts;
+
+    expect(lifted([today, haltLiftedAt(dayStart - 1)])).toEqual([today]);
+    expect(lifted(null)).toEqual([]);
   });
 
   it("starts the day at midnight for the trader", () => {

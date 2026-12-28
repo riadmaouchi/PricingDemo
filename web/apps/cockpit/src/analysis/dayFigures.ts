@@ -1,4 +1,8 @@
-import type { DeskQuotingMessage, ValueAtRiskMessage } from "@pricing/desk-kit/wire/deskWire.generated";
+import type {
+  DeskLiftedHaltMessage,
+  DeskQuotingMessage,
+  ValueAtRiskMessage,
+} from "@pricing/desk-kit/wire/deskWire.generated";
 import type { DeskPosition } from "../positions/positionMarks";
 import { totalFeesOf } from "../quotes/executionFees";
 import { type LimitUsage, limitUsagesOf } from "../quotes/limitUsage";
@@ -30,6 +34,7 @@ export type DayFigures = {
   limitsClose: number;
   valueAtRisk: number | null;
   haltedSince: number | null;
+  liftedHalts: DeskLiftedHaltMessage[];
 };
 
 export const hedgesKeptByTheDesk = 50;
@@ -75,6 +80,7 @@ export function dayFiguresOf(readings: DayReadings, dayStart: number): DayFigure
     limitsClose: limits.filter((limit) => limit.level !== "comfortable").length,
     valueAtRisk: valueAtRisk?.Losses?.At99Percent ?? null,
     haltedSince: desk.IsHalted ? desk.HaltedAtUnixMilliseconds : null,
+    liftedHalts: (desk.LiftedHalts ?? []).filter((halt) => halt.LiftedAtUnixMilliseconds >= dayStart),
   };
 }
 

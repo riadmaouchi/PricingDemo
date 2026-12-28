@@ -97,8 +97,13 @@ const cockpitViewMessageTree = {
       hedgeFees: { fr: "Frais ($)", en: "Fees ($)" },
       valueAtRisk: { fr: "Valeur à risque 99 %, un jour ($)", en: "Value at risk 99%, one day ($)" },
       halted: { fr: "Desk arrêté depuis", en: "Desk halted since" },
+      liftedHalt: { fr: "Desk arrêté de {{from}} à {{to}}", en: "Desk halted from {{from}} to {{to}}" },
       rejected: { fr: "Demandes refusées", en: "Requests rejected" },
       limitsClose: { fr: "Limites à 80 % ou plus", en: "Limits at 80% or more" },
+    },
+    liftedHalt: {
+      fr: "{{reason}} (arrêté par {{haltedBy}}, repris par {{liftedBy}})",
+      en: "{{reason}} (halted by {{haltedBy}}, resumed by {{liftedBy}})",
     },
     truncated: {
       fr: "Plus de {{count}} demandes : seules les plus récentes sont comptées.",

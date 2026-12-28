@@ -1,8 +1,13 @@
+using InternalServices;
+using MarketHistory.Contracts.Grpc;
 using Messaging;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Positions.Adapters.History;
 using Positions.Adapters.Persistence;
 using Positions.Adapters.Settlement;
 using Positions.UseCases;
@@ -15,7 +20,7 @@ public static class PositionsAdaptersHostBuilderExtensions
     public const string DatabaseConnectionName = "positions-db";
     public const string PositionsConsumerGroup = "positions";
 
-    public static IHostApplicationBuilder AddPositionsAdapters(this IHostApplicationBuilder builder)
+    public static IHostApplicationBuilder AddPositionsAdapters(this IHostApplicationBuilder builder, Func<IServiceProvider, string?> authorizationOfTheCaller)
     {
         builder.AddNpgsqlDbContext<PositionsDbContext>(
             DatabaseConnectionName,
@@ -31,6 +36,23 @@ public static class PositionsAdaptersHostBuilderExtensions
         builder.Services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         builder.Services.AddMessageHandler<TradeExecuted, TradeExecutedHandler>(
             new Subscription(QuotingTopics.TradesExecuted, PositionsConsumerGroup, ConsumptionMode.Competing));
+        return builder.AddRecordedOptionPrices(authorizationOfTheCaller);
+    }
+
+    private static IHostApplicationBuilder AddRecordedOptionPrices(this IHostApplicationBuilder builder, Func<IServiceProvider, string?> authorizationOfTheCaller)
+    {
+        var addresses = builder.Configuration.GetSection(InternalServiceAddresses.ConfigurationSectionName).Get<InternalServiceAddresses>() ?? new InternalServiceAddresses();
+        if (addresses.MarketHistoryGrpc is { } marketHistory)
+        {
+            builder.Services.AddInternalServiceClientForTheCaller(marketHistory, authorizationOfTheCaller, callInvoker => new MarketHistoryService.MarketHistoryServiceClient(callInvoker));
+        }
+
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.AddTransient<IRecordedOptionPrices>(provider => new OptionPricesOfTheMarketHistory(
+            provider.GetService<MarketHistoryService.MarketHistoryServiceClient>(),
+            addresses,
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<OptionPricesOfTheMarketHistory>>()));
         return builder;
     }
 }

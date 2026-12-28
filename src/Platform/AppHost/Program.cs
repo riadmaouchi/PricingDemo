@@ -98,6 +98,8 @@ var marketHistoryRecorder = builder.AddDotnetProject("market-history-recorder", 
     .WaitFor(keycloak)
     .WithMessagingTransport(messagingTransport);
 
+positionsApi.WithEnvironment("InternalServices__MarketHistoryGrpc", marketHistoryRecorder.GetEndpoint(SecureScheme));
+
 var quotingBacktester = builder.AddDotnetProject("quoting-backtester", "../../Quoting/Quoting.Backtester/Quoting.Backtester.csproj")
     .WithEnvironment(AuthorityVariable, realmAuthority)
     .WithEnvironment("InternalServices__MarketHistoryGrpc", marketHistoryRecorder.GetEndpoint(SecureScheme))

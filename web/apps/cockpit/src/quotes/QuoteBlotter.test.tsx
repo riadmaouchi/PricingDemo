@@ -30,6 +30,7 @@ const openDesk: DeskQuotingMessage = {
   LargestNearExpiryLoss: null,
   NearExpiryLossToWarnAt: "100000",
   AbsenceHaltAtUnixMilliseconds: null,
+  LiftedHalts: [],
   Hedges: null,
 };
 
@@ -1246,6 +1247,7 @@ describe("desk exposure", () => {
       LargestNearExpiryLoss: null,
       NearExpiryLossToWarnAt: "100000",
       AbsenceHaltAtUnixMilliseconds: null,
+      LiftedHalts: [],
       Hedges: null,
     });
 
@@ -1322,6 +1324,7 @@ describe("desk halt", () => {
       LargestNearExpiryLoss: null,
       NearExpiryLossToWarnAt: "100000",
       AbsenceHaltAtUnixMilliseconds: null,
+      LiftedHalts: [],
       Hedges: null,
     });
 

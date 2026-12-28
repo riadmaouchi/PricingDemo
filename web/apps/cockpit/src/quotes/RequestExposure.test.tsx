@@ -20,6 +20,7 @@ const desk: DeskQuotingMessage = {
   LargestNearExpiryLoss: null,
   NearExpiryLossToWarnAt: "100000",
   AbsenceHaltAtUnixMilliseconds: null,
+  LiftedHalts: [],
   Hedges: null,
 };
 

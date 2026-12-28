@@ -74,8 +74,15 @@ public sealed record DeskRiskLimits(
 
 public sealed record DeskHalt(DateTimeOffset At, string DecidedBy, string Reason);
 
-public sealed class QuotingDesk(DeskHalt? halt = null)
+public sealed record LiftedDeskHalt(DeskHalt Halt, DateTimeOffset LiftedAt, string LiftedBy);
+
+public sealed class QuotingDesk(DeskHalt? halt = null, IReadOnlyList<LiftedDeskHalt>? liftedHalts = null)
 {
+    public const int KeptLiftedHalts = 50;
+    public static readonly TimeSpan LiftedHaltRetention = TimeSpan.FromDays(2);
+
+    public IReadOnlyList<LiftedDeskHalt> LiftedHalts { get; private set; } = liftedHalts ?? [];
+
     public DeskHalt? Halt { get; private set; } = halt;
 
     public bool IsHalted => Halt is not null;
@@ -97,10 +104,15 @@ public sealed class QuotingDesk(DeskHalt? halt = null)
         return true;
     }
 
-    public bool ResumeQuoting()
+    public bool ResumeQuoting(DateTimeOffset now, string decidedBy)
     {
-        var wasHalted = IsHalted;
+        if (Halt is not { } lifted)
+        {
+            return false;
+        }
+
+        LiftedHalts = [new LiftedDeskHalt(lifted, now, decidedBy), .. LiftedHalts.Where(kept => now - kept.LiftedAt <= LiftedHaltRetention).Take(KeptLiftedHalts - 1)];
         Halt = null;
-        return wasHalted;
+        return true;
     }
 }

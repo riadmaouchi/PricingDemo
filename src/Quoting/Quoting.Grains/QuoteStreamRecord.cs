@@ -48,6 +48,12 @@ public sealed class QuotingDeskRecord
     [Id(11)]
     public List<FollowedParentOrder>? ParentOrders { get; set; }
 
-    public DeskHalt? HaltOrNone() => HaltedAt is { } at ? new DeskHalt(at, HaltedBy ?? string.Empty, HaltReason ?? string.Empty) : null;
+    [Id(12)]
+    public List<DeskLiftedHalt>? LiftedHalts { get; set; }
+
+    public QuotingDesk ToDesk() =>
+        new(HaltOrNone(), [.. (LiftedHalts ?? []).Select(line => new LiftedDeskHalt(new DeskHalt(line.HaltedAt, line.HaltedBy, line.Reason), line.LiftedAt, line.LiftedBy))]);
+
+    private DeskHalt? HaltOrNone() => HaltedAt is { } at ? new DeskHalt(at, HaltedBy ?? string.Empty, HaltReason ?? string.Empty) : null;
 }
 

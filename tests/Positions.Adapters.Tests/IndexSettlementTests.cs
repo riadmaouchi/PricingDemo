@@ -80,7 +80,7 @@ public sealed class IndexSettlementTests
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration["ConnectionStrings:" + PositionsAdaptersHostBuilderExtensions.DatabaseConnectionName] = "Host=nowhere";
         builder.Configuration[FredOptions.SectionName + ":ApiKey"] = "configured";
-        builder.AddPositionsAdapters();
+        builder.AddPositionsAdapters(_ => null);
         builder.Services.ConfigureHttpClientDefaults(client => client.ConfigurePrimaryHttpMessageHandler(() => fred));
         using var host = builder.Build();
 

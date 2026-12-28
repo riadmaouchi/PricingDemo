@@ -25,6 +25,38 @@ public sealed class EntityFrameworkPositionBook(PositionsDbContext context) : IP
                 .ToListAsync(cancellationToken))
             .Select(ToPosition)];
 
+    public async Task<IReadOnlyList<OptionMovement>> ListMovementsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var start = from.ToUniversalTime();
+        var end = to.ToUniversalTime();
+        const string bought = nameof(DeskSide.Buy);
+        var movements = await context.OptionPositions.AsNoTracking()
+            .Select(position => new
+            {
+                Position = position,
+                TradedSinceStart = context.BookedTrades
+                    .Where(trade => trade.OptionId == position.OptionId && trade.ExecutedAt >= start)
+                    .Sum(trade => (decimal?)(trade.DeskSide == bought ? trade.Quantity : -trade.Quantity)) ?? 0,
+                TradedSinceEnd = context.BookedTrades
+                    .Where(trade => trade.OptionId == position.OptionId && trade.ExecutedAt >= end)
+                    .Sum(trade => (decimal?)(trade.DeskSide == bought ? trade.Quantity : -trade.Quantity)) ?? 0,
+                NetPaid = context.BookedTrades
+                    .Where(trade => trade.OptionId == position.OptionId && trade.ExecutedAt >= start && trade.ExecutedAt < end)
+                    .Sum(trade => (decimal?)((trade.DeskSide == bought ? trade.Quantity : -trade.Quantity) * trade.Price)) ?? 0,
+                Trades = context.BookedTrades.Count(trade => trade.OptionId == position.OptionId && trade.ExecutedAt >= start && trade.ExecutedAt < end),
+            })
+            .Where(movement => movement.Trades > 0 || movement.Position.NetQuantity != movement.TradedSinceEnd)
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. movements.Select(movement => new OptionMovement(
+                ToPosition(movement.Position).Option,
+                movement.Position.NetQuantity - movement.TradedSinceStart,
+                movement.Position.NetQuantity - movement.TradedSinceEnd,
+                movement.NetPaid)),
+        ];
+    }
+
     public Task SaveAsync(OptionPosition position, BookedTrade trade, CancellationToken cancellationToken) =>
         context.Database.CreateExecutionStrategy().ExecuteAsync(
             (Position: position, Trade: trade),

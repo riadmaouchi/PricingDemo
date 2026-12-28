@@ -79,4 +79,5 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0073](0073-the-product-is-named-mint.md) | The product is named MINT | Accepted |
 | [0074](0074-a-hedge-is-filled-on-the-public-order-books.md) | A hedge is filled on the public order books, its fees shown apart | Accepted |
 | [0075](0075-the-profit-of-a-client-counts-the-market-and-the-hedge.md) | The profit of a client counts the market and the hedge | Accepted |
+| [0076](0076-the-result-of-the-desk-is-computed-from-its-trades-and-the-market-history.md) | The result of the desk is computed from its trades and the market history | Accepted |
 | [0077](0077-a-client-program-trades-through-an-api-of-the-client-gateway.md) | A client program trades through an API of the client gateway | Accepted |

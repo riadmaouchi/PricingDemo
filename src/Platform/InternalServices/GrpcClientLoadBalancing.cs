@@ -14,6 +14,8 @@ public static class GrpcClientLoadBalancing
 {
     public const string DnsScheme = "dns";
 
+    private const string AuthorizationHeader = "Authorization";
+
     private static readonly TimeSpan DnsRefreshInterval = TimeSpan.FromSeconds(30);
 
     private static readonly RetryPolicy TransientFailureRetry = new()
@@ -52,20 +54,58 @@ public static class GrpcClientLoadBalancing
             return services;
         }
 
-        services.AddKeyedSingleton(typeof(TClient), (provider, _) => ChannelBalancedAcrossReplicas(provider, address, serviceClientName));
+        return services.AddClientBalancedAcrossReplicas(address, provider => ServiceToken(provider, serviceClientName), createClient);
+    }
+
+    public static IServiceCollection AddInternalServiceClientForTheCaller<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TClient>(
+        this IServiceCollection services, Uri address, Func<IServiceProvider, string?> authorizationOfTheCaller, Func<CallInvoker, TClient> createClient)
+        where TClient : ClientBase<TClient>
+    {
+        if (address.Scheme != DnsScheme)
+        {
+            services.AddGrpcClient<TClient>(client => client.Address = address)
+                .ConfigureChannel(channel => channel.UnsafeUseInsecureChannelCallCredentials = true)
+                .AddCallCredentials((_, metadata, provider) => AddAuthorization(metadata, authorizationOfTheCaller(provider)));
+            return services;
+        }
+
+        services.AddSingleton<ResolverFactory>(new DnsResolverFactory(DnsRefreshInterval));
+        return services.AddClientBalancedAcrossReplicas(
+            address,
+            provider => CallCredentials.FromInterceptor((_, metadata) => AddAuthorization(metadata, authorizationOfTheCaller(provider))),
+            createClient);
+    }
+
+    private static Task AddAuthorization(Metadata metadata, string? authorization)
+    {
+        if (!string.IsNullOrEmpty(authorization))
+        {
+            metadata.Add(AuthorizationHeader, authorization);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private static IServiceCollection AddClientBalancedAcrossReplicas<TClient>(
+        this IServiceCollection services, Uri address, Func<IServiceProvider, CallCredentials> credentials, Func<CallInvoker, TClient> createClient)
+        where TClient : ClientBase<TClient>
+    {
+        services.AddKeyedSingleton(typeof(TClient), (provider, _) => ChannelBalancedAcrossReplicas(provider, address, credentials(provider)));
         services.AddSingleton(provider => createClient(provider.GetRequiredKeyedService<GrpcChannel>(typeof(TClient)).CreateCallInvoker()));
         return services;
     }
 
-    private static GrpcChannel ChannelBalancedAcrossReplicas(IServiceProvider provider, Uri address, ClientCredentialsClientName serviceClientName)
-    {
-        var serviceToken = CallCredentials.FromInterceptor(async (call, metadata) =>
+    private static CallCredentials ServiceToken(IServiceProvider provider, ClientCredentialsClientName serviceClientName) =>
+        CallCredentials.FromInterceptor(async (call, metadata) =>
         {
             var token = await provider.GetRequiredService<IClientCredentialsTokenManager>()
                 .GetAccessTokenAsync(serviceClientName, ct: call.CancellationToken)
                 .GetToken();
-            metadata.Add("Authorization", $"Bearer {token.AccessToken}");
+            metadata.Add(AuthorizationHeader, $"Bearer {token.AccessToken}");
         });
+
+    private static GrpcChannel ChannelBalancedAcrossReplicas(IServiceProvider provider, Uri address, CallCredentials credentials)
+    {
         return GrpcChannel.ForAddress(address, new GrpcChannelOptions
         {
             HttpHandler = new SocketsHttpHandler
@@ -75,7 +115,7 @@ public static class GrpcClientLoadBalancing
                 KeepAlivePingDelay = TimeSpan.FromSeconds(60),
                 KeepAlivePingTimeout = TimeSpan.FromSeconds(30),
             },
-            Credentials = ChannelCredentials.Create(ChannelCredentials.Insecure, serviceToken),
+            Credentials = ChannelCredentials.Create(ChannelCredentials.Insecure, credentials),
             UnsafeUseInsecureChannelCallCredentials = true,
             ServiceProvider = provider,
             ServiceConfig = new ServiceConfig

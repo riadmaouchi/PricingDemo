@@ -58,7 +58,9 @@ public sealed class CompositeSpot(TimeSpan venueQuoteStalenessThreshold)
         return true;
     }
 
-    public SpotQuote? IndexAt(DateTimeOffset now)
+    public SpotQuote? IndexAt(DateTimeOffset now) => IndexAt(now, venueQuoteStalenessThreshold);
+
+    public SpotQuote? IndexAt(DateTimeOffset now, TimeSpan oldestVenueQuote)
     {
         Span<double> freshPrices = stackalloc double[Math.Max(latestByVenue.Count, 1)];
         var freshCount = 0;
@@ -66,7 +68,7 @@ public sealed class CompositeSpot(TimeSpan venueQuoteStalenessThreshold)
         var latestQuotedAt = DateTimeOffset.MinValue;
         foreach (var quote in latestByVenue.Values)
         {
-            if (now - quote.QuotedAt > venueQuoteStalenessThreshold)
+            if (now - quote.QuotedAt > oldestVenueQuote)
             {
                 continue;
             }

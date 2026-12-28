@@ -818,6 +818,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
 
         (part.IsAccepted, part.Rejection, part.Price).ShouldBe((true, null, quoted.Ask));
         (await PublishedLegsAsync(stream, expected: 1)).ShouldHaveSingleItem().Trade.Quantity.ShouldBe(acceptable);
+        (await stream.DescribeAsync()).Quantity.ShouldBe(acceptable);
         (await stream.AcceptPartAsync(quoted.QuoteVersion, "Buy", quoted.Ask, acceptable)).Rejection.ShouldBe("NotStreaming");
     }
 

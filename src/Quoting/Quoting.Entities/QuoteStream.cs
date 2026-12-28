@@ -170,6 +170,8 @@ public sealed class QuoteStream
 
     public decimal Quantity { get; }
 
+    public decimal QuantityTradedOrRequested => Trade?.Quantity ?? Quantity;
+
     public DateTimeOffset RequestedAt { get; }
 
     public DateTimeOffset ExpiresAt { get; }
@@ -592,7 +594,7 @@ public sealed class QuoteStream
             units * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.Conditions.Vega) / 100)));
     }
 
-    public IReadOnlyList<ChainGreeks> DeskGreeksOf(ClientSide side) => DeskGreeksOf(side, Quantity);
+    public IReadOnlyList<ChainGreeks> DeskGreeksOf(ClientSide side) => DeskGreeksOf(side, QuantityTradedOrRequested);
 
     public IReadOnlyList<ChainGreeks> DeskGreeksOf(ClientSide side, decimal quantity)
     {

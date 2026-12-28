@@ -1,6 +1,6 @@
 # 0033 — One trader agent per trader, run in our own host
 
-**Context.** The plan of 17 December 2026 (`docs/trader-agent-plan-2026-12-17.md`) proposes an AI agent in the cockpit. It reads the desk and acts through the same controls as a trader. The owner decided its four open questions the same day.
+**Context.** The plan of 17 December 2026 ([trader-agent-plan-2026-12-17](https://github.com/riadmaouchi/PricingDemo/blob/1dfc8d0780dc7daad72133fd4dacca093e16f7d0/docs/trader-agent-plan-2026-12-17.md)) proposes an AI agent in the cockpit. It reads the desk and acts through the same controls as a trader. The owner decided its four open questions the same day.
 
 **Decision.**
 - **No data stored at Anthropic.**

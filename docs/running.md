@@ -31,7 +31,7 @@ dotnet dev-certs https --trust
 
 ### On Windows
 
-Windows runs the Linux workstation inside WSL 2 (plan `docs/windows-workstation-plan-2026-12-15.md`). Once per machine, from an elevated terminal:
+Windows runs the Linux workstation inside WSL 2 (plan [windows-workstation-plan-2026-12-15](https://github.com/riadmaouchi/PricingDemo/blob/1dfc8d0780dc7daad72133fd4dacca093e16f7d0/docs/windows-workstation-plan-2026-12-15.md)). Once per machine, from an elevated terminal:
 
 ```powershell
 winget configure --file deploy/workstation/windows.winget.yaml

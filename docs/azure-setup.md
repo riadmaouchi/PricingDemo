@@ -167,7 +167,7 @@ Each line must read `Ready: True`. `SecretSyncedError` names the secret missing 
 
 ## 6. Prepare Foundry for the desk assistant
 
-Skip this step to leave the assistant off. It bills every question; before the first one, confirm the data processing terms of the deployment ([plan of the assistant](trader-agent-plan-2026-12-17.md)).
+Skip this step to leave the assistant off. It bills every question; before the first one, confirm the data processing terms of the deployment ([plan of the assistant](https://github.com/riadmaouchi/PricingDemo/blob/1dfc8d0780dc7daad72133fd4dacca093e16f7d0/docs/trader-agent-plan-2026-12-17.md)).
 
 1. Create a Microsoft Foundry resource and write its name in `FOUNDRY_RESOURCE` (`https://<name>.services.ai.azure.com`).
 2. Deploy two Claude models **hosted on Azure**, named exactly `claude-opus-5-5` and `claude-opus-4-8` (the second answers when the first declines). Other names go in the chart values `traderAgent.model` and `traderAgent.refusalFallbackModel`.

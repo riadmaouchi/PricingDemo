@@ -68,3 +68,13 @@ export async function requestDetailOf(row: Locator): Promise<Locator> {
   await row.getByRole("button").first().click();
   return row.page().getByRole("complementary", { name: "Détail de la demande" });
 }
+
+export async function dollarDeltaHeld(trader: Page, underlying: string): Promise<number> {
+  const exposure = trader.getByRole("region", { name: "Exposition nette du desk" });
+  await expect(exposure).toBeVisible();
+  const [line] = await exposure
+    .getByRole("listitem")
+    .filter({ hasText: `${underlying} Δ` })
+    .allTextContents();
+  return line === undefined ? 0 : amountOf(/Δ (.+?) \$/.exec(line)?.[1] ?? "");
+}

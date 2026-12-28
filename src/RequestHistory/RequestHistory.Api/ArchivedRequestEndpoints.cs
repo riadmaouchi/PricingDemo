@@ -32,6 +32,11 @@ public static class ArchivedRequestEndpoints
             .WithName("summarizeClientMarkOuts")
             .WithSummary("Sum, per client and horizon, the desk mark-out of the trades settled in a period of at most 31 days: positive when the market moved the desk's way.")
             .RequireScope(RequestHistoryApiScopes.Read);
+        endpoints.MapGroup("/requests").WithTags("Request history")
+            .MapGet("/client-profits", SummarizeProfitsAsync)
+            .WithName("summarizeClientProfits")
+            .WithSummary("Sum, per client, what the desk earned on the trades settled in a period of at most 31 days: margin against the screen mid at the trade, market move over the next minute and dollar delta left to hedge.")
+            .RequireScope(RequestHistoryApiScopes.Read);
         return endpoints;
     }
 
@@ -64,6 +69,24 @@ public static class ArchivedRequestEndpoints
 
         var markOuts = await summarize.SummarizeAsync(settledFrom, settledBefore, cancellationToken);
         return TypedResults.Ok((IReadOnlyList<ClientMarkOutResponse>)[.. markOuts.Select(ClientMarkOutResponse.Of)]);
+    }
+
+    private static async Task<Results<Ok<IReadOnlyList<ClientProfitResponse>>, ValidationProblem>> SummarizeProfitsAsync(
+        SummarizeClientProfits summarize,
+        DateTimeOffset settledFrom,
+        DateTimeOffset settledBefore,
+        CancellationToken cancellationToken)
+    {
+        if (settledBefore <= settledFrom || settledBefore - settledFrom > ClientProfits.LongestPeriod)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["settledBefore"] = [$"settledBefore must follow settledFrom by at most {ClientProfits.LongestPeriod.TotalDays} days."],
+            });
+        }
+
+        var profits = await summarize.SummarizeAsync(settledFrom, settledBefore, cancellationToken);
+        return TypedResults.Ok((IReadOnlyList<ClientProfitResponse>)[.. profits.Select(ClientProfitResponse.Of)]);
     }
 
     private static Results<PushStreamHttpResult, ValidationProblem> ExportDecisions(HttpContext context, ExportDecisionAudit export, DateTimeOffset settledFrom, DateTimeOffset settledBefore)

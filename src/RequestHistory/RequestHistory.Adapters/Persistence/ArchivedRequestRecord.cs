@@ -26,6 +26,8 @@ public sealed class ArchivedRequestRecord
 
     public decimal? ScreenMidAtTrade { get; set; }
 
+    public decimal? DeskDollarDeltaPerPackage { get; set; }
+
     public string? RejectionReason { get; set; }
 
     public string Legs { get; set; } = "[]";

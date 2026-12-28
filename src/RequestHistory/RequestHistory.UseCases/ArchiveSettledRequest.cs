@@ -51,6 +51,12 @@ public sealed class ExportDecisionAudit(IRequestArchive archive)
     }
 }
 
+public sealed class SummarizeClientProfits(IRequestArchive archive, IContractMultipliers contractMultipliers)
+{
+    public async Task<IReadOnlyList<ClientProfit>> SummarizeAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+        ClientProfits.Of(await archive.SettledBetweenAsync(from, before, cancellationToken).ToListAsync(cancellationToken), contractMultipliers.Of);
+}
+
 public sealed class SummarizeClientMarkOuts(IRequestArchive archive, IContractMultipliers contractMultipliers)
 {
     public async Task<IReadOnlyList<ClientMarkOut>> SummarizeAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)

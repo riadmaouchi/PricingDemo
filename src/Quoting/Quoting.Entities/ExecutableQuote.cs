@@ -44,6 +44,32 @@ public sealed record Trade(
     IReadOnlyList<LegPricingTrace>? PricedWith = null,
     PackageDeltaHedge? DeltaHedge = null)
 {
+    public decimal? DeskDollarDeltaPerPackageOf(IReadOnlyList<StrategyLeg> legs)
+    {
+        if (DeltaHedge is not null)
+        {
+            return 0m;
+        }
+
+        if (PricedWith is not { Count: > 0 } trace || legs.Count == 0)
+        {
+            return null;
+        }
+
+        var clientDelta = 0m;
+        foreach (var leg in legs)
+        {
+            if (trace.Where(priced => priced.OptionId == leg.Option.OptionId).Select(priced => priced.Delta * priced.SpotPrice).FirstOrDefault() is not { } dollarDelta || !double.IsFinite(dollarDelta))
+            {
+                return null;
+            }
+
+            clientDelta += leg.Sign * leg.Ratio * decimal.Round((decimal)dollarDelta, 8);
+        }
+
+        return Side == ClientSide.Buy ? -clientDelta : clientDelta;
+    }
+
     public decimal? ScreenMidOf(IReadOnlyList<StrategyLeg> legs)
     {
         if (PricedWith is not { Count: > 0 } trace || legs.Count == 0)

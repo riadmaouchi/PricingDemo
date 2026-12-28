@@ -87,6 +87,19 @@ export type DeskLiftedHaltMessage = {
   LiftedBy: string;
 };
 
+export type DeskLimitRaiseMessage = {
+  RaiseId: string;
+  Limit: string;
+  UsualLimit: string;
+  RaisedTo: string;
+  Reason: string;
+  AskedBy: string;
+  AskedAtUnixMilliseconds: number;
+  EndsAtUnixMilliseconds: number;
+  ApprovedBy: string | null;
+  MayApprove: boolean;
+};
+
 export type DeskNearExpiryLossMessage = {
   UnderlyingSymbol: string;
   ExpiryDate: string;
@@ -118,6 +131,7 @@ export type DeskQuotingMessage = {
   LargestNearExpiryLoss: DeskNearExpiryLossMessage | null;
   NearExpiryLossToWarnAt: string;
   LiftedHalts: DeskLiftedHaltMessage[] | null;
+  LimitRaises: DeskLimitRaiseMessage[] | null;
 };
 
 export type DeskStressMessage = {
@@ -522,6 +536,8 @@ export type QuoteRequestHubInvocations = {
     quantity: string,
   ) => QuoteAcceptanceMessage;
   AdjustAutomaticPricing: (requestId: string, halfSpreadInTicks: number, skewInTicks: number) => void;
+  ApproveLimitRaise: (raiseId: string) => string | null;
+  AskLimitRaise: (limit: string, raisedTo: string, reason: string) => string | null;
   Cancel: (requestId: string) => void;
   CancelHedgeOrder: (orderId: string) => HedgeOrderMessage;
   DescribeAutoPricingRules: () => AutoPricingRulesMessage;
@@ -531,6 +547,7 @@ export type QuoteRequestHubInvocations = {
   DescribeHedgeOrders: () => HedgeOrderMessage[];
   DescribeParentOrders: () => ParentOrderMessage[];
   DescribeValueAtRisk: () => ValueAtRiskMessage;
+  EndLimitRaise: (raiseId: string) => string | null;
   HaltQuoting: (reason: string) => number;
   Hedge: (underlyingSymbol: string, side: string, units: string) => HedgeOutcomeMessage;
   PauseHedgeOrder: (orderId: string) => HedgeOrderMessage;

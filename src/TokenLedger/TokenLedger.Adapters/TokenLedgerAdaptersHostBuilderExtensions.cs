@@ -1,8 +1,12 @@
+using Duende.AccessTokenManagement;
+using InternalServices;
 using Messaging;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Positions.Contracts.Grpc;
 using Quoting.Contracts;
 using TokenLedger.Adapters.Persistence;
 using TokenLedger.Adapters.Settlement;
@@ -15,6 +19,10 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
     public const string DatabaseConnectionName = "token-ledger-db";
     public const string TokenLedgerConsumerGroup = "token-ledger";
 
+    private const string DeliveryPriceScope = "positions.read";
+
+    private static readonly ClientCredentialsClientName ServiceClientName = ClientCredentialsClientName.Parse("token-ledger");
+
     public static IHostApplicationBuilder AddTokenLedgerAdapters(this IHostApplicationBuilder builder)
     {
         builder.AddNpgsqlDbContext<TokenLedgerDbContext>(
@@ -24,9 +32,28 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
         builder.Services.AddScoped<ITradeSettlements, EntityFrameworkTradeSettlements>();
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddHostedService<AwaitingSettlementsService>();
+        builder.AddResultsAtExpiry();
         builder.Services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         builder.Services.AddMessageHandler<TradeExecuted, TradeExecutedHandler>(
             new Subscription(QuotingTopics.TradesExecuted, TokenLedgerConsumerGroup, ConsumptionMode.Competing));
         return builder;
+    }
+
+    private static void AddResultsAtExpiry(this IHostApplicationBuilder builder)
+    {
+        var addresses = builder.Configuration.GetSection(InternalServiceAddresses.ConfigurationSectionName).Get<InternalServiceAddresses>() ?? new InternalServiceAddresses();
+        if (addresses.PositionsGrpc is not { } positions)
+        {
+            return;
+        }
+
+        builder.Services.AddSingleton(addresses);
+        builder.AddServiceAuthentication(ServiceClientName, DeliveryPriceScope);
+        builder.Services.AddInternalServiceClient(positions, ServiceClientName, callInvoker => new DeliveryPriceService.DeliveryPriceServiceClient(callInvoker));
+        builder.Services.AddTransient<IDeliveryPrices, DeliveryPricesOfThePositions>();
+        builder.Services.AddSingleton<IOptionTerms, ListedOptionTerms>();
+        builder.Services.AddScoped<IExpiredHoldings, EntityFrameworkExpiredHoldings>();
+        builder.Services.AddScoped<SettleExpiredOptions>();
+        builder.Services.AddHostedService<ExpiredOptionsService>();
     }
 }

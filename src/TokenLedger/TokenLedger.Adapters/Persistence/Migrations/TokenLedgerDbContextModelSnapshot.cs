@@ -12,7 +12,7 @@ namespace TokenLedger.Adapters.Persistence.Migrations;
 [DbContext(typeof(TokenLedgerDbContext))]
 partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261228182205_TradeSettlements";
+    public override string LastMigrationId => "20261228184609_ExpiryResults";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -23,6 +23,30 @@ partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("TokenLedger.Adapters.Persistence.DeliveryPriceRecord", b =>
+            {
+                b.Property<string>("UnderlyingSymbol")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("underlying_symbol");
+
+                b.Property<DateOnly>("ExpiryDate")
+                    .HasColumnType("date")
+                    .HasColumnName("expiry_date");
+
+                b.Property<decimal>("Price")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("price");
+
+                b.HasKey("UnderlyingSymbol", "ExpiryDate");
+
+                b.ToTable("delivery_prices", "token_ledger", t =>
+                    {
+                        t.HasCheckConstraint("ck_delivery_prices_price", "price > 0");
+                    });
+            });
 
         modelBuilder.Entity("TokenLedger.Adapters.Persistence.OptionHoldingRecord", b =>
             {
@@ -62,6 +86,10 @@ partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("underlying_symbol");
 
                 b.HasKey("AccountId", "OptionId");
+
+                b.HasIndex("ExpiryDate")
+                    .HasDatabaseName("ix_option_holdings_open")
+                    .HasFilter("quantity <> 0");
 
                 b.ToTable("option_holdings", "token_ledger");
             });

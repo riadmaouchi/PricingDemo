@@ -1,0 +1,3 @@
+{{- if and (include "pricing-platform.ledgerSettlesExpiries" .) (not .Values.identity.entra.enabled) }}
+{{ include "pricing-platform.serviceIdentitySecret" (dict "root" . "service" "token-ledger") }}
+{{- end }}

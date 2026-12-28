@@ -1,4 +1,4 @@
-suite: The desk positions service owns its database and is reached only by the gateway
+suite: The desk positions service owns its database and is reached by the gateway and the token ledger
 templates:
   - templates/deployments.yaml
   - templates/postgres.yaml
@@ -35,7 +35,7 @@ tests:
     asserts:
       - isKind:
           of: Job
-  - it: lets only the gateway call the positions API, and only the API reach its pooler
+  - it: lets only the gateway and the token ledger call the positions API, and only the API reach its pooler
     template: templates/network-policies.yaml
     asserts:
       - equal:
@@ -44,6 +44,9 @@ tests:
             - podSelector:
                 matchLabels:
                   app.kubernetes.io/name: gateway
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: token-ledger-api
         documentSelector:
           path: metadata.name
           value: RELEASE-NAME-allow-to-positions-api

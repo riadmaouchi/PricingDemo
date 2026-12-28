@@ -193,6 +193,9 @@ identity:
     quotingBacktester:
       applicationId: ""
       clientSecretName: entra-quoting-backtester-client-secret
+    tokenLedger:
+      applicationId: ""
+      clientSecretName: entra-token-ledger-client-secret
   realm: pricing
   gatewayClientId: pricing-gateway
   pricingEngineClientId: pricing-engine
@@ -469,6 +472,7 @@ services:
     repository: positions-api
     replicas: 2
     httpPort: 8080
+    grpcPort: 8081
     migrateDatabase: true
     databaseSecret: positionsConnectionSecretName
     migrationDatabaseSecret: positionsMigrationSecretName

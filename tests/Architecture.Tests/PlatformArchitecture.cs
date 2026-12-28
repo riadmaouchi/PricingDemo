@@ -46,6 +46,7 @@ public static class PlatformArchitecture
             typeof(TokenLedger.Api.TokenLedgerApiScopes),
             typeof(Positions.Entities.OptionPosition),
             typeof(Positions.UseCases.BookExecutedTrade),
+            typeof(Positions.Contracts.Grpc.DeliveryPriceService),
             typeof(Positions.Adapters.PositionsAdaptersHostBuilderExtensions),
             typeof(Positions.Api.PositionsApiScopes),
             typeof(MarketHistory.Entities.RecordedSpotTick),

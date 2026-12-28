@@ -6,6 +6,8 @@ templates:
   - templates/network-policies.yaml
   - templates/broker-and-database-network-policies.yaml
   - templates/cluster-generated-secrets.yaml
+  - templates/token-ledger-identity.yaml
+  - templates/keycloak-desk-roles.yaml
 tests:
   - it: runs with its own database connection and its own messaging password
     template: templates/deployments.yaml
@@ -92,3 +94,55 @@ tests:
       - contains:
           path: spec.ingress[0].from
           content: { podSelector: { matchLabels: { app.kubernetes.io/name: token-ledger-api-migrate-database } } }
+  - it: reads the delivery prices of the positions as itself
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: InternalServices__PositionsGrpc, value: "dns:///positions-api-grpc:8081" }
+        template: templates/deployments.yaml
+        documentSelector: { path: metadata.name, value: token-ledger-api }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: ServiceAuthentication__ClientId, value: token-ledger }
+        template: templates/deployments.yaml
+        documentSelector: { path: metadata.name, value: token-ledger-api }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ServiceAuthentication__ClientSecret
+            valueFrom: { secretKeyRef: { name: RELEASE-NAME-token-ledger-identity, key: client-secret } }
+        template: templates/deployments.yaml
+        documentSelector: { path: metadata.name, value: token-ledger-api }
+      - equal: { path: metadata.name, value: RELEASE-NAME-token-ledger-identity }
+        template: templates/token-ledger-identity.yaml
+        documentSelector: { path: kind, value: ExternalSecret }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TOKEN_LEDGER_CLIENT_SECRET
+            valueFrom: { secretKeyRef: { name: RELEASE-NAME-token-ledger-identity, key: client-secret } }
+        template: templates/keycloak-desk-roles.yaml
+        documentSelector: { path: kind, value: Job }
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: token-ledger-api } } }
+        template: templates/network-policies.yaml
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-positions-api }
+  - it: settles no expiry where the positions do not run
+    set:
+      services.positionsApi.enabled: false
+    asserts:
+      - hasDocuments: { count: 0 }
+        template: templates/token-ledger-identity.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: InternalServices__PositionsGrpc }
+          any: true
+        template: templates/deployments.yaml
+        documentSelector: { path: metadata.name, value: token-ledger-api }
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: TOKEN_LEDGER_CLIENT_SECRET }
+          any: true
+        template: templates/keycloak-desk-roles.yaml
+        documentSelector: { path: kind, value: Job }

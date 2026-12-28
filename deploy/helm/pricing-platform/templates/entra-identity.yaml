@@ -14,6 +14,9 @@
 {{- if include "pricing-platform.backtesterRuns" . }}
 {{- $_ := set $secrets (printf "%s-quoting-backtester-identity" .Release.Name) (dict "client-secret" "quotingBacktester") }}
 {{- end }}
+{{- if include "pricing-platform.ledgerSettlesExpiries" . }}
+{{- $_ := set $secrets (printf "%s-token-ledger-identity" .Release.Name) (dict "client-secret" "tokenLedger") }}
+{{- end }}
 {{- range $secret, $keys := $secrets }}
 ---
 apiVersion: external-secrets.io/v1

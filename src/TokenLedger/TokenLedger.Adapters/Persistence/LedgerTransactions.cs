@@ -60,6 +60,17 @@ internal static class LedgerTransactions
             .ToListAsync(cancellationToken);
     }
 
+    public static Task<int> ChangeHoldingAsync(this TokenLedgerDbContext context, string accountId, DeliveredOption option, decimal quantity, CancellationToken cancellationToken) =>
+        context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO token_ledger.option_holdings AS held
+                (account_id, option_id, underlying_symbol, expiry_date, strike, option_right, quantity)
+            VALUES
+                ({accountId}, {option.OptionId}, {option.UnderlyingSymbol}, {option.ExpiryDate}, {option.Strike}, {option.Right}, {quantity})
+            ON CONFLICT (account_id, option_id) DO UPDATE SET quantity = held.quantity + excluded.quantity
+            """,
+            cancellationToken);
+
     private static async Task<TokenReserveRecord> LockReserveAsync(this TokenLedgerDbContext context, CancellationToken cancellationToken)
     {
         await context.Database.ExecuteSqlAsync(
@@ -74,6 +85,9 @@ internal static class LedgerTransactions
             : null;
 
     public static TokenAccount ToAccount(this TokenAccountRecord record) => new(record.AccountId, record.Balance, record.DollarsAwaitingIssuance);
+
+    public static OptionHolding ToHolding(this OptionHoldingRecord record) =>
+        new(record.AccountId, new DeliveredOption(record.OptionId, record.UnderlyingSymbol, record.ExpiryDate, record.Strike, record.OptionRight), record.Quantity);
 
     public static TokenMovement ToMovement(this TokenMovementRecord record)
     {

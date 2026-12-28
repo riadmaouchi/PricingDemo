@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Npgsql;
+using Positions.Contracts.Grpc;
 using Respawn;
 using Testcontainers.Nats;
 using Testcontainers.PostgreSql;
@@ -20,6 +21,8 @@ public sealed class TokenLedgerApiFactory : WebApplicationFactory<Program>, IAsy
     private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:18").WithWaitStrategy(Wait.ForUnixContainer().AddCustomWaitStrategy(new PostgresAcceptsConnections())).Build();
     private readonly NatsContainer nats = new NatsBuilder("nats:2.15.3").WithCommand("--jetstream").Build();
     private Respawner? respawner;
+
+    public PositionsForTests Positions { get; } = new();
 
     public string DatabaseConnectionString => postgres.GetConnectionString();
 
@@ -58,7 +61,10 @@ public sealed class TokenLedgerApiFactory : WebApplicationFactory<Program>, IAsy
         builder.UseSetting("Messaging:Transport", "Nats");
         builder.UseSetting("Authentication:Authority", TestAccessTokens.Issuer);
         builder.UseSetting("Authentication:Audience", TestAccessTokens.Audience);
+        builder.UseSetting("InternalServices:PositionsGrpc", "https://positions-api");
         builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton(new DeliveryPriceService.DeliveryPriceServiceClient(Positions));
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 var configuration = new OpenIdConnectConfiguration { Issuer = TestAccessTokens.Issuer };
@@ -67,6 +73,7 @@ public sealed class TokenLedgerApiFactory : WebApplicationFactory<Program>, IAsy
                 options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(configuration);
                 options.TokenValidationParameters.ValidIssuer = TestAccessTokens.Issuer;
                 options.TokenValidationParameters.IssuerSigningKey = TestAccessTokens.SigningKey;
-            }));
+            });
+        });
     }
 }

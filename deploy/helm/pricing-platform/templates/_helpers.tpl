@@ -422,6 +422,27 @@ spec:
           name: {{ .root.Release.Name }}-{{ .service }}-identity
 {{- end }}
 
+{{- define "pricing-platform.serviceAuthentication" -}}
+{{- $entra := .root.Values.identity.entra }}
+- name: ServiceAuthentication__TokenEndpoint
+  value: {{ include "pricing-platform.serviceTokenEndpoint" .root | quote }}
+{{- if $entra.enabled }}
+- name: ServiceAuthentication__Scope
+  value: {{ printf "api://%s/.default" (include "pricing-platform.entraSetting" (dict "root" .root "directory" "desk" "setting" "applicationId")) | quote }}
+{{- end }}
+- name: ServiceAuthentication__ClientId
+  value: {{ ternary (get $entra .application).applicationId .service $entra.enabled | quote }}
+- name: ServiceAuthentication__ClientSecret
+  valueFrom:
+    secretKeyRef:
+      name: {{ .root.Release.Name }}-{{ .service }}-identity
+      key: client-secret
+{{- end }}
+
+{{- define "pricing-platform.ledgerSettlesExpiries" -}}
+{{- if and (include "pricing-platform.serviceEnabled" .Values.services.tokenLedgerApi) (include "pricing-platform.serviceEnabled" .Values.services.positionsApi) }}true{{- end }}
+{{- end }}
+
 {{- define "pricing-platform.backtesterRuns" -}}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.quotingBacktester }}true{{- end }}
 {{- end }}

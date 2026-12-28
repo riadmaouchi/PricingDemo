@@ -5,7 +5,7 @@ import { chmodSync, closeSync, mkdtempSync, openSync, readFileSync, rmSync, writ
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { describe, it } from "node:test";
-import { clusterReadinessAttempts, helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTestsWithPlatformReport, throughTheEdge, workloadsReportedAfterFailedSmokeTests, whatHoldsThePods } from "../src/platformInstall.ts";
+import { clusterReadinessAttempts, helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, notReadyReportIntervalInSeconds, referenceDataReconciledOnce, podsNotReadyReport, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTests, smokeTestsWithPlatformReport, throughTheEdge, workloadsReportedAfterFailedSmokeTests, whatHoldsThePods } from "../src/platformInstall.ts";
 
 function installAgainstAnApiServerReadyAfter(refusals: number): { status: number | null; output: string; calls: string[] } {
   const directory = mkdtempSync(join(tmpdir(), "platform-install-"));
@@ -146,6 +146,17 @@ describe("platform install", () => {
       assert.ok(script.includes(workload));
     }
     assert.ok(script.endsWith("exit 1"));
+  });
+
+  it("plays the smoke tests once on a pull request and twice at night, where an unstable one shows", () => {
+    assert.match(smokeTests(1), /--grep @smoke --repeat-each 1 --retries 0 /);
+    assert.match(smokeTests(2), /--grep @smoke --repeat-each 2 --retries 0 /);
+
+    const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
+    const passes = workflow.split("\n").filter((line) => line.includes("--smoke-test-passes"));
+    assert.deepEqual(passes.map((line) => line.trim()), ["${{ matrix.group == 'platform' && github.event_name == 'pull_request' && '--smoke-test-passes=1' || '' }}"]);
+    const module = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
+    assert.equal(module.match(/smokeTestPasses = 2/g)?.length, 3);
   });
 
   it("reconciles the reference data once and waits for it before the tests read any chain", () => {

@@ -28,6 +28,8 @@ Three blades drawn from the same family of curves. Together they form a mint lea
 | [`logo-light.svg`](logo-light.svg) | For light backgrounds, Midnight letters |
 | [`logo-icon.svg`](logo-icon.svg) | Symbol alone |
 | [`favicon.svg`](favicon.svg) | Symbol in flat Mint on a Midnight tile, for browser tabs and small sizes |
+| [`favicon.ico`](favicon.ico) | The same tile at 16, 32 and 48 pixels, for browsers that do not show an SVG icon |
+| [`apple-touch-icon.png`](apple-touch-icon.png) | 180 × 180, square corners: iOS rounds them itself |
 | [`monochrome/`](monochrome) | Logo and symbol in white or Midnight, for one-colour printing and busy backgrounds |
 | [`social-preview.svg`](social-preview.svg), [`social-preview.png`](social-preview.png) | Link preview, 1200 × 630; the PNG is the SVG rendered with Inter |
 

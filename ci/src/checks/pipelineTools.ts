@@ -14,10 +14,9 @@ export function engWithDependencies(pipeline: Pipeline): Directory {
 }
 
 const brandAssetCopies = [
-  "web/public/favicon.svg",
+  "web/public/*",
   "web/packages/desk-kit/src/shell/brand-mark.svg",
-  "site/public/favicon.svg",
-  "site/public/social-preview.png",
+  "site/public/*",
   "site/src/assets/logo-*.svg",
 ];
 

@@ -11,8 +11,12 @@ const drawings = readdirSync(repositoryFile("branding"), { recursive: true, enco
 
 const originalOfCopies: Readonly<Record<string, string>> = {
   "web/public/favicon.svg": "branding/favicon.svg",
+  "web/public/favicon.ico": "branding/favicon.ico",
+  "web/public/apple-touch-icon.png": "branding/apple-touch-icon.png",
   "web/packages/desk-kit/src/shell/brand-mark.svg": "branding/monochrome/logo-icon-midnight.svg",
   "site/public/favicon.svg": "branding/favicon.svg",
+  "site/public/favicon.ico": "branding/favicon.ico",
+  "site/public/apple-touch-icon.png": "branding/apple-touch-icon.png",
   "site/public/social-preview.png": "branding/social-preview.png",
   "site/src/assets/logo-dark.svg": "branding/logo-dark.svg",
   "site/src/assets/logo-light.svg": "branding/logo-light.svg",

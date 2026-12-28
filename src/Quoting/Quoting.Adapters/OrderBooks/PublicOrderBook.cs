@@ -4,7 +4,7 @@ using Quoting.Entities;
 
 namespace Quoting.Adapters.OrderBooks;
 
-public sealed record PublicOrderBook(string Venue, Func<string, Uri> AddressOf, Func<JsonElement, JsonElement> SidesOf)
+public sealed record PublicOrderBook(string Venue, Func<string, Uri> AddressOf, Func<JsonElement, JsonElement> SidesOf, string QuoteCurrency = VenueOrderBook.Dollar, string BidsName = "bids", string AsksName = "asks")
 {
     public static readonly PublicOrderBook Kraken = new(
         "Kraken",
@@ -21,12 +21,34 @@ public sealed record PublicOrderBook(string Venue, Func<string, Uri> AddressOf, 
         symbol => new Uri($"https://www.bitstamp.net/api/v2/order_book/{symbol.ToLowerInvariant()}usd/"),
         answer => answer);
 
-    public static IReadOnlyList<PublicOrderBook> All => [Kraken, Coinbase, Bitstamp];
+    public static readonly PublicOrderBook Okx = new(
+        "OKX",
+        symbol => new Uri($"https://www.okx.com/api/v5/market/books?instId={symbol}-USDT&sz=400"),
+        answer => answer.GetProperty("data")[0],
+        Tether);
+
+    public static readonly PublicOrderBook Binance = new(
+        "Binance",
+        symbol => new Uri($"https://api.binance.com/api/v3/depth?symbol={symbol}USDT&limit=1000"),
+        answer => answer,
+        Tether);
+
+    public static readonly PublicOrderBook Bybit = new(
+        "Bybit",
+        symbol => new Uri($"https://api.bybit.com/v5/market/orderbook?category=spot&symbol={symbol}USDT&limit=1000"),
+        answer => answer.GetProperty("result"),
+        Tether,
+        "b",
+        "a");
+
+    private const string Tether = "USDT";
+
+    public static IReadOnlyList<PublicOrderBook> All => [Kraken, Coinbase, Bitstamp, Okx, Binance, Bybit];
 
     public VenueOrderBook Read(JsonElement answer, decimal takerFee)
     {
         var sides = SidesOf(answer);
-        return new VenueOrderBook(Venue, takerFee, LevelsOf(sides.GetProperty("bids")), LevelsOf(sides.GetProperty("asks")));
+        return new VenueOrderBook(Venue, takerFee, LevelsOf(sides.GetProperty(BidsName)), LevelsOf(sides.GetProperty(AsksName)), QuoteCurrency);
     }
 
     private static BookLevel[] LevelsOf(JsonElement side) =>

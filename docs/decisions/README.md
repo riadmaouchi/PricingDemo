@@ -89,3 +89,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0083](0083-an-option-is-delivered-against-its-premium.md) | An option is delivered against its premium, in one transaction | Accepted |
 | [0084](0084-the-result-of-an-expired-option-is-paid-in-tokens.md) | The result of an expired option is paid in tokens | Accepted |
 | [0085](0085-nothing-settles-while-the-reference-stablecoin-is-off-its-peg.md) | Nothing settles while the reference stablecoin is off its peg | Accepted |
+| [0088](0088-a-hedge-is-routed-over-six-venues-tether-in-dollars.md) | A hedge is routed over six venues, tether counted in dollars | Accepted |

@@ -34,6 +34,8 @@ public static class TraderAgentHostBuilderExtensions
         builder.Services.AddSingleton<DeskReadings>();
         builder.Services.AddHttpClient(MarketNewsReadings.Service, client => client.BaseAddress = new Uri("https+http://market-news-api"));
         builder.Services.AddSingleton<MarketNewsReadings>();
+        builder.Services.AddHttpClient(PositionReadings.Service, client => client.BaseAddress = new Uri("https+http://positions-api"));
+        builder.Services.AddSingleton<PositionReadings>();
         builder.Services.AddSingleton<ITraderConversations>(services => new ValkeyTraderConversations(DeskStateOf(services), services.GetRequiredService<TraderAgentOptions>().ConversationRetention));
         builder.Services.AddSingleton(services => new ValkeyTokenLedger(DeskStateOf(services)));
         builder.Services.AddSingleton<ITokenLedger>(services => services.GetRequiredService<ValkeyTokenLedger>());
@@ -56,7 +58,7 @@ public static class TraderAgentHostBuilderExtensions
             : new SimulatedModel());
         builder.Services.AddSingleton<IDeskAssistant>(services => new ClaudeDeskAssistant(
             services.GetRequiredService<IChatClient>(),
-            DeskReadingFunctions.Over(services.GetRequiredService<DeskReadings>(), services.GetRequiredService<MarketNewsReadings>()),
+            DeskReadingFunctions.Over(services.GetRequiredService<DeskReadings>(), services.GetRequiredService<MarketNewsReadings>(), services.GetRequiredService<PositionReadings>()),
             services.GetRequiredService<ProposeAction>(),
             services.GetRequiredService<TraderPolicies>(),
             services.GetRequiredService<TraderAgentOptions>(),

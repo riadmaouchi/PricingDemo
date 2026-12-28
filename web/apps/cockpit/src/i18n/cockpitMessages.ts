@@ -105,6 +105,22 @@ const cockpitMessageTree = {
     },
     question: { fr: "Votre question", en: "Your question" },
     placeholder: { fr: "Pourquoi le bid a-t-il bougé ?", en: "Why did the bid move?" },
+    ready: {
+      morning: {
+        label: { fr: "Résumé du matin", en: "Morning summary" },
+        question: {
+          fr: "Résume la matinée du desk depuis {{since}} : ce qu'il faut regarder maintenant, le risque et le résultat, ce qui a bougé, ce qui est prévu aujourd'hui.",
+          en: "Sum up the morning of the desk since {{since}}: what needs a look now, the risk and the result, what moved, what is due today.",
+        },
+      },
+      result: {
+        label: { fr: "Expliquer le résultat du jour", en: "Explain the result of the day" },
+        question: {
+          fr: "Explique le résultat des options du desk depuis {{since}} : ce qui vient du spot, ce qui vient d'autre chose, et ce qui reste inexpliqué.",
+          en: "Explain the result of the options of the desk since {{since}}: what comes from the spot, what comes from something else, and what stays unexplained.",
+        },
+      },
+    },
     ask: { fr: "Demander", en: "Ask" },
     stop: { fr: "Arrêter", en: "Stop" },
     answering: { fr: "L'assistant répond…", en: "The assistant is answering…" },
@@ -118,6 +134,8 @@ const cockpitMessageTree = {
       describe_request_pricing: { fr: "le prix d'une demande", en: "the pricing of a request" },
       describe_desk: { fr: "l'état du desk", en: "the state of the desk" },
       describe_desk_marks: { fr: "les marques du desk", en: "the desk marks" },
+      describe_desk_result: { fr: "le résultat du desk", en: "the result of the desk" },
+      describe_positions: { fr: "les positions", en: "the positions" },
       describe_economic_calendar: { fr: "le calendrier économique", en: "the economic calendar" },
       describe_venue_announcements: { fr: "les annonces des plateformes", en: "the announcements of the venues" },
     },

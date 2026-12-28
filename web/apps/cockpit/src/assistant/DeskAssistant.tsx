@@ -1,10 +1,12 @@
 import type { ChainSelection } from "@pricing/desk-kit/chains/useOptionChainStream";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
+import { useDeskClock } from "@pricing/desk-kit/shell/deskClock";
 import { SendHorizontalIcon, SquareIcon } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { startOfTheDay } from "../analysis/dayFigures";
 import { AssistantProposals } from "./AssistantProposals";
 import { longestQuestion } from "./assistantAnswers";
 import type { Exchange } from "./assistantConversation";
@@ -22,6 +24,8 @@ const knownReadings = [
   "describe_request_pricing",
   "describe_desk",
   "describe_desk_marks",
+  "describe_desk_result",
+  "describe_positions",
   "describe_economic_calendar",
   "describe_venue_announcements",
 ] as const;
@@ -50,11 +54,16 @@ function ExchangeShown({ exchange }: Readonly<{ exchange: Exchange }>) {
   );
 }
 
+const readyQuestions = ["morning", "result"] as const;
+
+const toTheSecond = (instant: number) => `${new Date(instant).toISOString().slice(0, 19)}Z`;
+
 const noChain: readonly ChainSelection[] = [];
 
 export function DeskAssistant({ chains = noChain }: Readonly<{ chains?: readonly ChainSelection[] }>) {
   const { t } = useTranslation();
   const { compactAmount } = useDeskFormatters();
+  const clock = useDeskClock();
   const status = useAssistantStatus(true);
   const { exchanges, ask, look, stop } = useAssistantConversation();
   const [typed, setTyped] = useState("");
@@ -108,6 +117,22 @@ export function DeskAssistant({ chains = noChain }: Readonly<{ chains?: readonly
             ))}
           </ol>
         )}
+      </div>
+      <div className="assistant-ready-questions">
+        {readyQuestions.map((ready) => (
+          <Button
+            key={ready}
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isAnswering}
+            onClick={() =>
+              void ask(t(`assistant.ready.${ready}.question`, { since: toTheSecond(startOfTheDay(clock.now())) }))
+            }
+          >
+            {t(`assistant.ready.${ready}.label`)}
+          </Button>
+        ))}
       </div>
       {actions.settings.length > 0 && <AssistantProposals actions={actions} />}
       <form

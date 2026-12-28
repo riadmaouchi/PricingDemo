@@ -50,7 +50,7 @@ public sealed class ClaudeDeskAssistantTests : IDisposable
         var policies = new TraderPolicies(settings, options.ToActionRules(), time);
         var assistant = new ClaudeDeskAssistant(
             options.SimulatesTheModel ? new SimulatedModel() : FoundryClaude.ChatClientFor(options, http),
-            DeskReadingFunctions.Over(new DeskReadings(grains, time), new MarketNewsReadings(Substitute.For<IHttpClientFactory>(), Substitute.For<ISignedInTrader>())),
+            DeskReadingFunctions.Over(new DeskReadings(grains, time), new MarketNewsReadings(Substitute.For<IHttpClientFactory>(), Substitute.For<ISignedInTrader>()), new PositionReadings(Substitute.For<IHttpClientFactory>(), Substitute.For<ISignedInTrader>())),
             new ProposeAction(controls, proposals, Substitute.For<IAgentSwitch>(), policies, options.ToActionRules(), time),
             policies,
             options,
@@ -116,7 +116,7 @@ public sealed class ClaudeDeskAssistantTests : IDisposable
         await AskAsync("hello");
 
         var tools = foundry.Calls.ShouldHaveSingleItem().Body.GetProperty("tools").EnumerateArray().ToArray();
-        tools.Select(tool => tool.GetProperty("name").GetString()).ShouldBe(["describe_chain_inputs", "describe_desk", "describe_desk_marks", "describe_economic_calendar", "describe_request_pricing", "describe_requests", "describe_spot", "describe_venue_announcements", "describe_venues"]);
+        tools.Select(tool => tool.GetProperty("name").GetString()).ShouldBe(["describe_chain_inputs", "describe_desk", "describe_desk_marks", "describe_desk_result", "describe_economic_calendar", "describe_positions", "describe_request_pricing", "describe_requests", "describe_spot", "describe_venue_announcements", "describe_venues"]);
         tools.ShouldAllBe(tool => tool.GetProperty("strict").GetBoolean() && !tool.GetProperty("input_schema").GetProperty("additionalProperties").GetBoolean());
     }
 

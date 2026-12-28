@@ -1,6 +1,4 @@
 using System.ComponentModel;
-using System.Net.Http.Headers;
-using System.Text.Json;
 
 namespace TraderAgent.Adapters.Readings;
 
@@ -19,6 +17,8 @@ public sealed class MarketNewsReadings(IHttpClientFactory clients, ISignedInTrad
     private const int LongestCalendarInDays = 92;
     private const int LongestNewsInDays = 31;
     private const int MostAnnouncements = 50;
+
+    private readonly TraderServices services = new(clients, trader);
 
     [DisplayName("describe_economic_calendar")]
     [Description("Scheduled economic events that can move every market (central bank decisions, inflation, employment, growth, consumer spending), nearest first, with their UTC time and source. unavailableKinds names what cannot be followed now: its absence from the list proves nothing.")]
@@ -39,19 +39,6 @@ public sealed class MarketNewsReadings(IHttpClientFactory clients, ISignedInTrad
         return news with { Announcements = [.. news.Announcements.Take(MostAnnouncements)] };
     }
 
-    private async Task<TReading> ReadAsync<TReading>(string path, CancellationToken cancellationToken)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", trader.AccessToken);
-        try
-        {
-            using var response = await clients.CreateClient(Service).SendAsync(request, cancellationToken);
-            response.EnsureSuccessStatusCode();
-            return await response.Content.ReadFromJsonAsync<TReading>(cancellationToken) ?? throw new JsonException("The market news answered nothing.");
-        }
-        catch (Exception unread) when (unread is HttpRequestException or JsonException)
-        {
-            throw new ReadingUnavailableException("The market news service does not answer.", unread);
-        }
-    }
+    private Task<TReading> ReadAsync<TReading>(string path, CancellationToken cancellationToken) =>
+        services.ReadAsync<TReading>(Service, path, "The market news service does not answer.", cancellationToken);
 }

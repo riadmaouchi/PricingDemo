@@ -22,6 +22,10 @@ public sealed class DeskMoment(DateTimeOffset now)
 
     public DeskMoment Calendar(EconomicCalendarReading calendar) => Tells("describe_economic_calendar", calendar);
 
+    public DeskMoment Result(params IReadOnlyList<UnderlyingResultLine> results) => Tells("describe_desk_result", results);
+
+    public DeskMoment Positions(PositionsReading positions) => Tells($"describe_positions {positions.UnderlyingSymbol}", positions);
+
     public DeskMoment Announcements(string underlyingSymbol, VenueAnnouncementsReading announcements) => Tells($"describe_venue_announcements {underlyingSymbol}", announcements);
 
     public DeskMoment Desk(DeskReading desk)

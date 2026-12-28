@@ -60,6 +60,34 @@ function ask(question: string) {
 describe("DeskAssistant", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it.each(["morning", "result"])("asks the %s question since midnight in one click, and only then", async (ready) => {
+    const gateway = assistantOnGateway(() =>
+      streamed('event: ended\ndata: {"ending":"Answered","tokensSpentToday":10}\n\n'),
+    );
+    const button = screen.getByRole("button", { name: i18next.t(`assistant.ready.${ready}.label`) });
+    expect(gateway.questions()).toHaveLength(0);
+
+    fireEvent.click(button);
+
+    const midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+    const since = midnight.toISOString().replace(".000Z", "Z");
+    const text = i18next.t(`assistant.ready.${ready}.question`, { since });
+    expect(text).toContain(since);
+    expect(await within(conversation()).findByText(text)).toBeInTheDocument();
+    expect(gateway.questions().map((question) => question.init?.body)).toEqual([JSON.stringify({ text })]);
+    await waitFor(() => expect(button).toBeEnabled());
+  });
+
+  it("offers no ready question while an answer is under way", async () => {
+    assistantOnGateway(neverAnswering);
+
+    ask("why?");
+
+    const button = screen.getByRole("button", { name: i18next.t("assistant.ready.morning.label") });
+    await waitFor(() => expect(button).toBeDisabled());
+  });
+
   it("streams the answer with what was read, whatever the way its bytes are cut, and the tokens of the day", async () => {
     const gateway = assistantOnGateway(() =>
       streamed(

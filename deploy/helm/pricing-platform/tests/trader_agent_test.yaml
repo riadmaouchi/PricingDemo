@@ -248,6 +248,17 @@ tests:
       - contains: *reached
         template: templates/network-policies.yaml
         documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-market-news-api }
+  - it: reads the positions and the result of the desk with the token of the trader
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: services__positions-api__http__0, value: "http://positions-api:8080" }
+          count: 1
+        template: templates/deployments.yaml
+        documentSelector: { path: metadata.name, value: trader-agent-api }
+      - contains: *reached
+        template: templates/network-policies.yaml
+        documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-positions-api }
   - it: names no market news while that service is off
     template: templates/deployments.yaml
     set:

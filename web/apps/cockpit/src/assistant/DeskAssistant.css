@@ -70,6 +70,14 @@
   font-size: var(--type-2xs);
 }
 
+.assistant-ready-questions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0;
+}
+
 .assistant-ask {
   display: flex;
   flex: none;

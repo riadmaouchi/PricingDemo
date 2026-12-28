@@ -14,7 +14,8 @@ public sealed class RecordedReading(AIFunction reading, DeskMoment moment) : Del
         .. DeskReadingFunctions
             .Over(
                 new DeskReadings(Substitute.For<IGrainFactory>(), TestClock.Current),
-                new MarketNewsReadings(Substitute.For<IHttpClientFactory>(), Substitute.For<ISignedInTrader>()))
+                new MarketNewsReadings(Substitute.For<IHttpClientFactory>(), Substitute.For<ISignedInTrader>()),
+                new PositionReadings(Substitute.For<IHttpClientFactory>(), Substitute.For<ISignedInTrader>()))
             .Select(reading => new RecordedReading(reading, moment)),
     ];
 

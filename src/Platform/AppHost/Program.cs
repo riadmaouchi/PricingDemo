@@ -157,6 +157,7 @@ var traderAgentApi = builder.AddDotnetProject("trader-agent-api", "../../TraderA
     .WithReference(deskState)
     .WaitFor(pricingSilo)
     .WithReference(marketNewsApi)
+    .WithReference(positionsApi)
     .WithEnvironment(AuthorityVariable, realmAuthority)
     .WithEnvironment("TraderAgent__Enabled", isAssistantOffered.ToString())
     .WithEnvironment("TraderAgent__SimulatesTheModel", isAssistantSimulated.ToString())

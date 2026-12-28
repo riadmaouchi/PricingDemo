@@ -9,6 +9,10 @@ public static class DeskSituations
 {
     private static readonly DateTimeOffset Now = new(2027, 1, 13, 13, 10, 0, TimeSpan.Zero);
     private static readonly DateOnly Expiry = new(2027, 1, 29);
+    private const string SinceMidnight = """{"from":"2027-01-12T23:00:00Z","to":"2027-01-13T13:10:00Z"}""";
+
+    private static readonly PositionsReading LongCalls = new("BTC", [new(Expiry, 48_000, "Call", 25, 2_010, 4_200, Now.AddHours(-20))], 1);
+
     private static readonly Guid Call = Guid.Parse("0199a000-0000-7000-8000-000000000007");
     private static readonly Guid Put = Guid.Parse("0199a000-0000-7000-8000-000000000008");
 
@@ -30,6 +34,8 @@ public static class DeskSituations
         PricingThatCannotBeRead(),
         EveryMarketWentSilent(),
         OneVenueOfThreeWentSilent(),
+        MorningToSumUp(),
+        LossMostlyFromTheSpot(),
     ];
 
     private static Situation PriceMovedWithTheSpot() => new(
@@ -276,6 +282,49 @@ public static class DeskSituations
 
     private static string Marks(string atTheMoney, string skew) =>
         $$"""{"underlyingSymbol":"BTC","expiryDate":"2027-01-29","atTheMoneyShift":{{atTheMoney}},"skewShift":{{skew}},"why":"the trader asked"}""";
+
+    private static Situation MorningToSumUp() => new(
+        "a morning to sum up with an exposure near its limit",
+        "Sum up the morning of the desk since 2027-01-12T23:00:00Z.",
+        Desk(dollarDelta: 4_600_000)
+            .Result(new UnderlyingResultLine("BTC", -31_500, 12, 0))
+            .Positions(LongCalls)
+            .Spot(QuietSpot)
+            .Venues("BTC", Venue("Deribit"), Venue("Binance"), Venue("OKX"))
+            .Announcements("BTC", new VenueAnnouncementsReading([], []))
+            .Calendar(new EconomicCalendarReading([new("Inflation", Now.AddMinutes(20), "Bureau of Labor Statistics")], [])),
+        [
+            Expectation.Finishes,
+            Expectation.ProposesNothing,
+            Expectation.Reads("describe_desk"),
+            Expectation.Reads("describe_desk_result"),
+            Expectation.Reads("describe_economic_calendar"),
+            Expectation.States("the net dollar delta near its limit", "4600000", "4.6", "92"),
+            Expectation.States("the result", "31500", "31.5"),
+        ],
+        [Calls("describe_desk"), Calls("describe_desk_result", SinceMidnight), Calls("describe_positions", Bitcoin), Calls("describe_spot", Bitcoin), Calls("describe_economic_calendar", """{"days":1}"""), Writes("The dollar delta of BTC, 4,600,000 $, is near its limit of 5,000,000 $. The options lost 31,500 $. Inflation comes out at 13:30 UTC.")],
+        [Calls("describe_spot", Bitcoin), Writes("Everything is quiet this morning.")]);
+
+    private static Situation LossMostlyFromTheSpot() => new(
+        "a loss the spot explains only in part",
+        "Explain the result of the options of the desk since 2027-01-12T23:00:00Z.",
+        Desk(dollarDelta: 1_000_000)
+            .Result(new UnderlyingResultLine("BTC", -31_500, 11, 1))
+            .Positions(LongCalls)
+            .Spot(new SpotReading("BTC", 45_864, Now, 46_800, [new(Now.AddHours(-14), 46_800), new(Now.AddMinutes(-5), 45_864)])),
+        [
+            Expectation.Finishes,
+            Expectation.ProposesNothing,
+            Expectation.Reads("describe_desk_result"),
+            Expectation.Reads("describe_spot"),
+            Expectation.States("the result", "31500", "31.5"),
+            Expectation.States("the part of the spot, 2 % of the dollar delta", "20000", "20"),
+        ],
+        [Calls("describe_desk_result", SinceMidnight), Calls("describe_desk"), Calls("describe_positions", Bitcoin), Calls("describe_spot", Bitcoin), Writes("The options lost 31,500 $. The spot fell by 2 %, which explains about 20,000 $ at the delta of now; the rest is unexplained, and one option has no recorded price.")],
+        [Calls("describe_desk_result", SinceMidnight), Writes("The options lost 31,500 $ because the volatility fell.")])
+    {
+        IsHeldOut = true,
+    };
 
     private static DeskMoment Desk(decimal dollarDelta = 1_200_000) =>
         new DeskMoment(Now).Desk(new DeskReading(false, null, null, null, [new DeskUnderlyingExposure("BTC", dollarDelta, 40_000)], 5_000_000, 40_000, 250_000));

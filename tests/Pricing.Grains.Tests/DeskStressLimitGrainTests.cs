@@ -84,6 +84,33 @@ public sealed class DeskStressLimitGrainTests(PricingClusterFixture fixture) : I
     }
 
     [Fact]
+    public async Task The_desk_names_the_near_expiry_that_loses_the_most_once_hedged()
+    {
+        await fixture.FlattenTheDeskAsync();
+        var tomorrow = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(1));
+        double[] losingEitherWay = [.. StressGrid.Default.Moves.Select(move => -Math.Abs(move.SpotMoveInPercent))];
+        DeskChainGreeks[] trade =
+        [
+            new("NEAREXPIRY", tomorrow, 0m, 0m, [new DeskHeldUnits(Guid.NewGuid(), 300m, losingEitherWay)]),
+            new("NEAREXPIRY", tomorrow.AddDays(30), 0m, 0m, [new DeskHeldUnits(Guid.NewGuid(), 900m, losingEitherWay)]),
+        ];
+        (await Desk.ReserveExposureAsync(trade)).ShouldBeNull();
+        try
+        {
+            var status = await Desk.DescribeDeskAsync();
+
+            status.LargestNearExpiryLoss.ShouldBe(new DeskNearExpiryLoss("NEAREXPIRY", tomorrow, 1_500m));
+            status.NearExpiryLossToWarnAt.ShouldBe(100_000m);
+        }
+        finally
+        {
+            await Desk.ReleaseExposureAsync(trade);
+        }
+
+        (await Desk.DescribeDeskAsync()).LargestNearExpiryLoss.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task A_trade_that_loses_nothing_is_still_refused_beyond_the_delta_limit()
     {
         var limit = DeskGreekLimits.Default.MaximumNetDollarDeltaPerUnderlying;

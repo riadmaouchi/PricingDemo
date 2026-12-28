@@ -74,3 +74,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0068](0068-the-desk-is-proposed-the-hedge-that-reduces-its-worst-loss.md) | The desk is proposed the hedge that reduces its worst stress loss the most | Accepted |
 | [0069](0069-the-value-at-risk-replays-the-days-the-market-had.md) | The value at risk replays the days the market really had | Accepted |
 | [0071](0071-the-vega-of-each-expiry-is-limited.md) | The vega of each expiry is limited | Accepted |
+| [0072](0072-a-near-expiry-that-a-delta-hedge-cannot-cover-is-flagged.md) | A near expiry that a delta hedge cannot cover is flagged | Accepted |

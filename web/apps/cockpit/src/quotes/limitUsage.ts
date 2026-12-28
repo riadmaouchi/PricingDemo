@@ -4,7 +4,7 @@ import { amountOf } from "@pricing/desk-kit/quotes/quoteStreams";
 export type LimitLevel = "comfortable" | "close" | "beyond";
 
 export type LimitUsage = {
-  label: "delta" | "netVega" | "expiryVega" | "stressLoss";
+  label: "delta" | "netVega" | "expiryVega" | "nearExpiry" | "stressLoss";
   underlyingSymbol: string | null;
   expiryDate?: string;
   held: number;
@@ -27,6 +27,23 @@ export function limitUsageOf(held: number, limit: number): Pick<LimitUsage, "sha
   return { share, level: levelOf(share) };
 }
 
+function usageOfExpiry(
+  label: "expiryVega" | "nearExpiry",
+  expiry: { UnderlyingSymbol: string; ExpiryDate: string },
+  heldOnTheWire: string,
+  limitOnTheWire: string,
+): LimitUsage {
+  const [held, limit] = [amountOf(heldOnTheWire), amountOf(limitOnTheWire)];
+  return {
+    label,
+    underlyingSymbol: expiry.UnderlyingSymbol,
+    expiryDate: expiry.ExpiryDate,
+    held,
+    limit,
+    ...limitUsageOf(held, limit),
+  };
+}
+
 export function limitUsagesOf(desk: DeskQuotingMessage): LimitUsage[] {
   const deltaLimit = amountOf(desk.MaximumNetDollarDeltaPerUnderlying);
   const vegaLimit = amountOf(desk.MaximumNetVegaPerVolatilityPoint);
@@ -44,23 +61,23 @@ export function limitUsagesOf(desk: DeskQuotingMessage): LimitUsage[] {
   const stressLoss = amountOf(desk.WorstStressLoss);
   const stressLossLimit = amountOf(desk.MaximumStressLoss);
   const fullestExpiry = desk.LargestExpiryVega;
-  const expiryVegaLimit = amountOf(desk.MaximumNetVegaPerExpiry);
-  const expiryVega = fullestExpiry === null ? 0 : amountOf(fullestExpiry.VegaPerVolatilityPoint);
+  const nearExpiry = desk.LargestNearExpiryLoss;
   return [
     ...deltas,
     { label: "netVega", underlyingSymbol: null, held: vega, limit: vegaLimit, ...limitUsageOf(vega, vegaLimit) },
     ...(fullestExpiry === null
       ? []
       : [
-          {
-            label: "expiryVega" as const,
-            underlyingSymbol: fullestExpiry.UnderlyingSymbol,
-            expiryDate: fullestExpiry.ExpiryDate,
-            held: expiryVega,
-            limit: expiryVegaLimit,
-            ...limitUsageOf(expiryVega, expiryVegaLimit),
-          },
+          usageOfExpiry(
+            "expiryVega",
+            fullestExpiry,
+            fullestExpiry.VegaPerVolatilityPoint,
+            desk.MaximumNetVegaPerExpiry,
+          ),
         ]),
+    ...(nearExpiry === null
+      ? []
+      : [usageOfExpiry("nearExpiry", nearExpiry, nearExpiry.Loss, desk.NearExpiryLossToWarnAt)]),
     {
       label: "stressLoss",
       underlyingSymbol: null,

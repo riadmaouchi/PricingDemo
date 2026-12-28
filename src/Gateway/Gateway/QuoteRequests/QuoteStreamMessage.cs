@@ -80,6 +80,8 @@ public sealed record StrategyLegMessage(Guid OptionId, string Strike, string Rig
 
 public sealed record DeskExpiryVegaMessage(string UnderlyingSymbol, string ExpiryDate, string VegaPerVolatilityPoint);
 
+public sealed record DeskNearExpiryLossMessage(string UnderlyingSymbol, string ExpiryDate, string Loss);
+
 public sealed record DeskExposureMessage(string UnderlyingSymbol, string DollarDelta, string VegaPerVolatilityPoint);
 
 public sealed record BlotterChangesMessage(bool IsSnapshot, QuoteStreamMessage[] Changed, string[] Removed)
@@ -158,7 +160,9 @@ public sealed record DeskQuotingMessage(
     string WorstStressLoss = "0",
     string MaximumStressLoss = "0",
     DeskExpiryVegaMessage? LargestExpiryVega = null,
-    string MaximumNetVegaPerExpiry = "0")
+    string MaximumNetVegaPerExpiry = "0",
+    DeskNearExpiryLossMessage? LargestNearExpiryLoss = null,
+    string NearExpiryLossToWarnAt = "0")
 {
     public static DeskQuotingMessage Of(DeskQuotingStatus status) =>
         new(
@@ -175,9 +179,13 @@ public sealed record DeskQuotingMessage(
             Invariant(status.WorstStressLoss),
             Invariant(status.MaximumStressLoss),
             status.LargestExpiryVega is { } expiry
-                ? new DeskExpiryVegaMessage(expiry.UnderlyingSymbol, expiry.ExpiryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Invariant(expiry.VegaPerVolatilityPoint))
+                ? new DeskExpiryVegaMessage(expiry.UnderlyingSymbol, DayOf(expiry.ExpiryDate), Invariant(expiry.VegaPerVolatilityPoint))
                 : null,
-            Invariant(status.MaximumNetVegaPerExpiry));
+            Invariant(status.MaximumNetVegaPerExpiry),
+            status.LargestNearExpiryLoss is { } near ? new DeskNearExpiryLossMessage(near.UnderlyingSymbol, DayOf(near.ExpiryDate), Invariant(near.Loss)) : null,
+            Invariant(status.NearExpiryLossToWarnAt));
+
+    private static string DayOf(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static string Invariant(decimal amount) => amount.ToString(CultureInfo.InvariantCulture);
 }

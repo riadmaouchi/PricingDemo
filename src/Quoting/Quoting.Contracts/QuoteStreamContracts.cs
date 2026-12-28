@@ -202,7 +202,17 @@ public sealed record DeskQuotingStatus(
     [property: Id(10)] decimal WorstStressLoss = 0m,
     [property: Id(11)] decimal MaximumStressLoss = 0m,
     [property: Id(12)] DeskExpiryVega? LargestExpiryVega = null,
-    [property: Id(13)] decimal MaximumNetVegaPerExpiry = 0m);
+    [property: Id(13)] decimal MaximumNetVegaPerExpiry = 0m,
+    [property: Id(14)] DeskNearExpiryLoss? LargestNearExpiryLoss = null,
+    [property: Id(15)] decimal NearExpiryLossToWarnAt = 0m);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.DeskNearExpiryLoss")]
+public sealed record DeskNearExpiryLoss(
+    [property: Id(0)] string UnderlyingSymbol,
+    [property: Id(1)] DateOnly ExpiryDate,
+    [property: Id(2)] decimal Loss);
 
 [GenerateSerializer]
 [Immutable]

@@ -17,6 +17,7 @@ public sealed class GatewayAuthenticationOptionsTests
             "pricing-parameters.read", "pricing-parameters.write",
             "positions.read",
             "request-history.read", "request-history.read-own",
+            "market-history.read",
             "trader-agent.ask",
             "market-news.read",
             "backtests.run",
@@ -32,6 +33,7 @@ public sealed class GatewayAuthenticationOptionsTests
     {
         ScopesMissingFrom(ChartRealm).ShouldBe(["request-history.read-own"]);
         Reconciliation.ShouldContain(" request-history.read-own:request-history-api");
+        Reconciliation.ShouldContain(" market-history.read:market-history-recorder");
         Reconciliation.ShouldContain(" trader-agent.ask:trader-agent-api");
         Reconciliation.ShouldContain(" market-news.read:market-news-api");
         Reconciliation.ShouldContain(" backtests.run:quoting-backtester");
@@ -75,6 +77,7 @@ public sealed class GatewayAuthenticationOptionsTests
 
         options.ScopesFor(GatewayAudience.Client).ShouldBe(["openid", "profile", "instruments.read", "pricing-parameters.read", "request-history.read-own"]);
         options.ScopesFor(GatewayAudience.Client).ShouldNotContain("positions.read");
+        options.ScopesFor(GatewayAudience.Client).ShouldNotContain("market-history.read");
         options.ScopesFor(GatewayAudience.Cockpit).ShouldBe(options.EffectiveScopes);
         new GatewayAuthenticationOptions { Scopes = ["openid"] }.ScopesFor(GatewayAudience.Client).ShouldBe(["openid"]);
     }

@@ -248,6 +248,6 @@ kubectl get configmap azure-metrics-endpoint azure-metrics-rule azure-metrics-wr
 | The render stops on ``required env var `…` is not set`` | That line of `.local/azure.env`, and whether this shell loaded it |
 | `Forbidden` when writing in the vault from your machine | The vault is closed to the internet: write from the cluster (step 5) |
 | `externalsecret` not ready | Its name in the vault, letter for letter; then `kubectl describe externalsecret <name> --namespace pricing` |
-| Every sign-in is refused | A scope missing from the desk application, `trader-agent.ask`, `market-news.read` and `backtests.run` among them |
+| Every sign-in is refused | A scope missing from the desk application, `market-history.read`, `trader-agent.ask`, `market-news.read` and `backtests.run` among them |
 | The cockpit does not show the assistant | `components.traderAgent`, the `trader` role of the person, then the logs of `trader-agent-api` |
 | The assistant answers "The model does not answer." | The logs of `trader-agent-api`: a 401 is the key, a 403 the role, a 404 the name of the deployment |

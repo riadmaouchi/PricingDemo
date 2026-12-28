@@ -7,6 +7,10 @@ internal sealed class PositionBookForTests : IPositionBook
     private readonly Dictionary<Guid, OptionPosition> positions = [];
     private readonly HashSet<Guid> bookedTrades = [];
 
+    public IReadOnlyList<OptionMovement> Movements { get; init; } = [];
+
+    public List<(DateTimeOffset From, DateTimeOffset To)> PeriodsRead { get; } = [];
+
     public int ConcurrentBookingsToSimulate { get; set; }
 
     public bool AnotherInstanceBooksTheSameTradeFirst { get; set; }
@@ -34,6 +38,12 @@ internal sealed class PositionBookForTests : IPositionBook
         positions[position.Option.OptionId] = position;
         bookedTrades.Add(trade.TradeId);
         return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<OptionMovement>> ListMovementsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        PeriodsRead.Add((from, to));
+        return Task.FromResult(Movements);
     }
 
     public Task<IReadOnlyList<OptionPosition>> ListAsync(string? underlyingSymbol, CancellationToken cancellationToken) =>

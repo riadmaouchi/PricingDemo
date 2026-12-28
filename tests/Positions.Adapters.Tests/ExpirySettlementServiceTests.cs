@@ -34,6 +34,8 @@ public sealed class ExpirySettlementServiceTests
             return Task.CompletedTask;
         }
 
+        public Task<IReadOnlyList<OptionMovement>> ListMovementsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public Task<IReadOnlyList<OptionPosition>> ListAsync(string? underlyingSymbol, CancellationToken cancellationToken)
         {
             Listed.TrySetResult();

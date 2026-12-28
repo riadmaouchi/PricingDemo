@@ -181,6 +181,11 @@
           "Docker.DotNet.Enhanced.Handler.Abstractions": "4.3.3"
         }
       },
+      "Duende.IdentityModel": {
+        "type": "Transitive",
+        "resolved": "8.1.0",
+        "contentHash": "ncmC2ISg0efTqY74xI6gaLKlv4mErT5ruYK262dkSnAv07g9qYC2++q7AWWs1FyP2c0YZ6LvUtcoJmxZqYyVrA=="
+      },
       "EmptyFiles": {
         "type": "Transitive",
         "resolved": "4.4.0",
@@ -333,6 +338,14 @@
         "dependencies": {
           "Microsoft.Extensions.Configuration": "11.0.1",
           "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.Caching.Hybrid": {
+        "type": "Transitive",
+        "resolved": "10.0.0",
+        "contentHash": "xvhmF2dlwC3e8KKSuWOjJkjQdKG80991CUqjDnqzV1Od0CgMqbDw49kGJ9RiGrp3nbLTYCSb3c+KYo6TcENYRw==",
+        "dependencies": {
+          "Microsoft.Extensions.Caching.Memory": "10.0.0"
         }
       },
       "Microsoft.Extensions.Caching.Memory": {
@@ -1135,8 +1148,23 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.5.0-dev, )",
           "NodaTime": "[3.3.7, )"
+        }
+      },
+      "internalservices": {
+        "type": "Project",
+        "dependencies": {
+          "Duende.AccessTokenManagement": "[4.3.0, )",
+          "Grpc.Net.ClientFactory": "[2.85.0, )",
+          "Microsoft.Extensions.Hosting": "[11.0.1, )"
+        }
+      },
+      "markethistory.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
         }
       },
       "messaging": {
@@ -1150,21 +1178,21 @@
         "dependencies": {
           "Dapr.Client": "[1.19.1, )",
           "Dapr.Messaging": "[1.19.1, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.5.0-dev, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },
       "messaging.eventhubs": {
         "type": "Project",
         "dependencies": {
-          "Messaging.KafkaProtocol": "[1.0.0, )"
+          "Messaging.KafkaProtocol": "[0.5.0-dev, )"
         }
       },
       "messaging.kafkaprotocol": {
         "type": "Project",
         "dependencies": {
           "Confluent.Kafka": "[2.16.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.5.0-dev, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },
@@ -1172,46 +1200,48 @@
         "type": "Project",
         "dependencies": {
           "Aspire.NATS.Net": "[17.0.1, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.5.0-dev, )",
           "NATS.Net": "[3.4.1, )"
         }
       },
       "messaging.redpanda": {
         "type": "Project",
         "dependencies": {
-          "Messaging.KafkaProtocol": "[1.0.0, )"
+          "Messaging.KafkaProtocol": "[0.5.0-dev, )"
         }
       },
       "messaging.transports": {
         "type": "Project",
         "dependencies": {
-          "Messaging.Dapr": "[1.0.0, )",
-          "Messaging.EventHubs": "[1.0.0, )",
-          "Messaging.Nats": "[1.0.0, )",
-          "Messaging.Redpanda": "[1.0.0, )"
+          "Messaging.Dapr": "[0.5.0-dev, )",
+          "Messaging.EventHubs": "[0.5.0-dev, )",
+          "Messaging.Nats": "[0.5.0-dev, )",
+          "Messaging.Redpanda": "[0.5.0-dev, )"
         }
       },
       "positions.adapters": {
         "type": "Project",
         "dependencies": {
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
-          "Instruments.Contracts": "[1.0.0, )",
-          "Messaging": "[1.0.0, )",
+          "Instruments.Contracts": "[0.5.0-dev, )",
+          "InternalServices": "[0.5.0-dev, )",
+          "MarketHistory.Contracts": "[0.5.0-dev, )",
+          "Messaging": "[0.5.0-dev, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
-          "Positions.UseCases": "[1.0.0, )",
-          "Quoting.Contracts": "[1.0.0, )"
+          "Positions.UseCases": "[0.5.0-dev, )",
+          "Quoting.Contracts": "[0.5.0-dev, )"
         }
       },
       "positions.api": {
         "type": "Project",
         "dependencies": {
-          "DatabaseMigrations": "[1.0.0, )",
-          "HttpApiConventions": "[1.0.0, )",
-          "Messaging.Transports": "[1.0.0, )",
+          "DatabaseMigrations": "[0.5.0-dev, )",
+          "HttpApiConventions": "[0.5.0-dev, )",
+          "Messaging.Transports": "[0.5.0-dev, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
-          "Positions.Adapters": "[1.0.0, )",
+          "Positions.Adapters": "[0.5.0-dev, )",
           "Scalar.AspNetCore": "[3.5.0, )",
-          "ServiceDefaults": "[1.0.0, )"
+          "ServiceDefaults": "[0.5.0-dev, )"
         }
       },
       "positions.entities": {
@@ -1220,13 +1250,13 @@
       "positions.usecases": {
         "type": "Project",
         "dependencies": {
-          "Positions.Entities": "[1.0.0, )"
+          "Positions.Entities": "[0.5.0-dev, )"
         }
       },
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.5.0-dev, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
@@ -1318,6 +1348,20 @@
           "Microsoft.Extensions.DependencyInjection": "10.0.8",
           "Microsoft.Extensions.Http": "10.0.8",
           "Microsoft.Extensions.Logging": "10.0.8"
+        }
+      },
+      "Duende.AccessTokenManagement": {
+        "type": "CentralTransitive",
+        "requested": "[4.3.0, )",
+        "resolved": "4.3.0",
+        "contentHash": "VOHGEOdmLkkBTOpR5Az7u688t43ohTO0wZ+aqmhubfMjJFlbvSmsRxDKrKK7/aVWnkXQ18rBJHc/E8JBb4UfhA==",
+        "dependencies": {
+          "Duende.IdentityModel": "8.1.0",
+          "Microsoft.Extensions.Caching.Hybrid": "10.0.0",
+          "Microsoft.Extensions.Http": "10.0.13",
+          "Microsoft.Extensions.Http.Resilience": "10.0.0",
+          "Microsoft.Extensions.Telemetry.Abstractions": "10.0.0",
+          "System.IdentityModel.Tokens.Jwt": "[8.19.2, 9.0.0)"
         }
       },
       "Google.Protobuf": {

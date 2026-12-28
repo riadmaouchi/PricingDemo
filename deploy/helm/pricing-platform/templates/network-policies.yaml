@@ -66,7 +66,7 @@ spec:
   (dict "to" .Values.services.marketNewsApi.name "from" (list .Values.services.gateway.name .Values.services.traderAgentApi.name .Values.services.pricingSilo.name) "ports" (list .Values.services.marketNewsApi.httpPort .Values.services.marketNewsApi.grpcPort))
   (dict "to" .Values.services.quotingBacktester.name "from" (list .Values.services.gateway.name) "ports" (list .Values.services.quotingBacktester.httpPort))
   (dict "to" "market-news-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-market-news-db-pooler-rw" .Release.Name)) "from" (list .Values.services.marketNewsApi.name) "ports" (list 5432))
-  (dict "to" .Values.services.marketHistoryRecorder.name "from" (list .Values.services.pricingSilo.name .Values.services.quotingBacktester.name) "ports" (list .Values.services.marketHistoryRecorder.grpcPort))
+  (dict "to" .Values.services.marketHistoryRecorder.name "from" (list .Values.services.pricingSilo.name .Values.services.quotingBacktester.name .Values.services.positionsApi.name) "ports" (list .Values.services.marketHistoryRecorder.grpcPort))
   (dict "to" "market-history-db-pooler" "selector" (dict "cnpg.io/poolerName" (printf "%s-market-history-db-pooler-rw" .Release.Name)) "from" (list .Values.services.marketHistoryRecorder.name (printf "%s-archive" .Values.services.marketHistoryRecorder.name)) "ports" (list 5432))
   (dict "to" "orleans-membership" "from" (concat (list .Values.services.pricingSilo.name .Values.services.traderAgentApi.name "redisinsight") $gateways $sharingFeeders) "ports" (list 6379))
   (dict "to" "desk-state" "from" (concat (list .Values.services.pricingSilo.name .Values.services.traderAgentApi.name .Values.services.quotingBacktester.name "redisinsight") $gateways) "ports" (list 6379))

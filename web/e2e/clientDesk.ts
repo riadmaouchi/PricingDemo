@@ -1,13 +1,21 @@
 import type { Locator, Page } from "@playwright/test";
 
-export async function openTheTicketOfTheCallAtTheMoney(client: Page): Promise<Locator> {
+async function openTheTicketAtTheMoney(client: Page, right: "Call" | "Put"): Promise<Locator> {
   await client
     .locator("tr.simple-chain-money-line + tr")
     .first()
-    .getByRole("button", { name: /Demander un prix : Call/ })
+    .getByRole("button", { name: new RegExp(`Demander un prix : ${right}`) })
     .last()
     .click({ timeout: 30_000 });
-  return client.getByRole("region", { name: /^Ticket de prix .* Call$/ });
+  return client.getByRole("region", { name: new RegExp(`^Ticket de prix .* ${right}$`) });
+}
+
+export function openTheTicketOfTheCallAtTheMoney(client: Page): Promise<Locator> {
+  return openTheTicketAtTheMoney(client, "Call");
+}
+
+export function openTheTicketOfThePutAtTheMoney(client: Page): Promise<Locator> {
+  return openTheTicketAtTheMoney(client, "Put");
 }
 
 export async function askForAPrice(ticket: Locator, quantity: number) {

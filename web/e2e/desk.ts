@@ -38,10 +38,18 @@ export async function holdToTrade(button: Locator) {
 }
 
 export async function buyAtTheAsk(ticket: Locator) {
+  await holdUntilAnswered(ticket, /^Acheter /);
+}
+
+export async function sellAtTheBid(ticket: Locator) {
+  await holdUntilAnswered(ticket, /^Vendre /);
+}
+
+async function holdUntilAnswered(ticket: Locator, side: RegExp) {
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const buy = ticket.getByRole("button", { name: /^Acheter / });
-    await expect(buy).toBeEnabled();
-    await holdToTrade(buy);
+    const price = ticket.getByRole("button", { name: side });
+    await expect(price).toBeEnabled();
+    await holdToTrade(price);
     const outcome = ticket.getByRole("status").or(ticket.getByRole("alert"));
     await expect(outcome).toBeVisible({ timeout: 10_000 });
     if ((await ticket.getByRole("status").count()) > 0) {

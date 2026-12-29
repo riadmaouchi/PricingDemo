@@ -248,7 +248,7 @@ flowchart LR
 | `instruments.option-chain-revised` | Durable | Instruments (outbox) | Silo (`OptionChainRevisedHandler`: chains reload their composition) |
 | `pricing-parameters.underlying-parameters-changed` | Durable | PricingParameters (outbox) | Silo (`UnderlyingPricingParametersChangedHandler`) |
 | `quoting.trades-executed` | Durable, idempotent by trade id | Quoting (grain state written first, then published) | Positions (competing consumer, booked exactly once), Token ledger (competing consumer, settled exactly once) |
-| `quoting.requests-settled` | Durable | Quoting (when a request ends: traded, with its mark-out points once taken, rejected, cancelled, expired) | RequestHistory (archive, read by traders and by the client that asked) |
+| `quoting.requests-settled` | Durable | Quoting (when a request ends: traded, with its mark-out points once taken, rejected, cancelled, expired) | Positions (competing consumer, compared with the trades booked), RequestHistory (archive, read by traders and by the client that asked) |
 | `desk.decisions-taken` | Durable, idempotent by decision id | PricingParameters (outbox: parameters forced or changed by a trader, for an underlying or one expiry) and TokenLedger (outbox: issuances asked and approved, accounts frozen and released); Pricing (desk marks) and Quoting (halts of the desk), kept in the grain state with the decision and published until the broker takes them | RequestHistory (table `desk_decisions`, exported every night with the decision log) |
 | `messaging.dead-letters` | Durable | Every consumer, after 20 failed deliveries or an unreadable message | Operators (origin topic, consumer group, reason and attempts in headers) |
 
@@ -398,7 +398,7 @@ Proven by `Gateway.IntegrationTests` (two gateways on one Valkey), `TwoApiPodsTe
 |---|---|---|
 | PostgreSQL, schema `instruments` | Instruments | Option contracts, venue listings, outbox |
 | PostgreSQL, schema `pricing_parameters` | PricingParameters | Versioned parameters, outbox |
-| PostgreSQL, schema `positions` | Positions | Positions, booked trade ids |
+| PostgreSQL, schema `positions` | Positions | Positions, booked trades, legs of the settled requests |
 | PostgreSQL, schema `token_ledger` | Token ledger | Token accounts, movements, reserve, trades to settle, options delivered, delivery prices kept |
 | PostgreSQL, schema `market_news` | MarketNews | Economic events, venue announcements (92 days) and the last reading of each source |
 | PostgreSQL, schema `request_history` | RequestHistory | Settled requests for stream, their legs and outcome |

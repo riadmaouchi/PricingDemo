@@ -47,6 +47,18 @@ Stale spot, composite spot resting on one venue, silent venue, error rate above 
 
 **Prices against the market.** Every five seconds the engine measures how far the smile fitted on each expiry sits outside the bid-ask of the venues, in volatility points, and the same for the shadow surface (`pricing.model.outside_spread`). The average of the hour and of the day are recorded per underlying (`files/alerts/model-against-the-market.yaml`, unit-tested with `promtool`, two panels of the *Pricing engine* dashboard). `SmilesDriftFromTheMarket` warns when the hour is above half a point and twice the day before, or above one point whatever the day before; the smiles were measured at 0.22 points on 2 December 2026 (decision 0016). The smile is read before its correction strike by strike, so prices sit closer to the market than this figure; it is the drift that matters.
 
+**Books of the desk.** The positions keep, next to the trades they book (`quoting.trades-executed`), what each request declared when it settled (`quoting.requests-settled`): two messages of their own, so losing one shows. Every hour each replica compares the last seven days, except the last hour whose messages may be on their way (`ReconcileTheBooks`), and measures the gaps by kind (`positions.reconciliation.gaps`):
+
+| Kind | Meaning |
+|---|---|
+| `TradeNotBooked` | A request settled as traded has no trade in the book; look for it in `messaging.dead-letters` |
+| `TradeBookedDifferently` | The quantity or the side booked for a leg is not the one settled |
+| `TradeNeverSettled` | A trade was booked whose request never settled |
+| `PositionApartFromItsTrades` | A position is not the sum of its trades |
+| `ExpiredPositionNotSettled` | A position is still open two days after its expiry, most often for want of a delivery price |
+
+Any gap raises `BooksOfTheDeskDisagree` (critical) and the service logs its option, request and quantities; `BooksOfTheDeskNotReconciled` warns when no reconciliation went to its end for hours. The reconciliation only reads: a gap is corrected by a person. It does not compare prices, the exposure the desk keeps for its limits, nor the token ledger.
+
 ### Service objectives of the money path
 
 Three objectives over 30 days, in `files/alerts/service-objectives.yaml` (the `<release>-service-objectives` rule):

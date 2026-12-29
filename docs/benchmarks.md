@@ -665,3 +665,18 @@ A feeder publishes the chains that changed every 250 ms. It waited for the answe
 | After: the first alone, then all the others together | 12.4 ms | 16.4 KB |
 
 The first message leaves alone so that an unreachable broker is asked once per round, as before. The answer time of a real Event Hubs namespace is still to be measured.
+
+## What one desk grain can take (`DeskFollowingBenchmarks`, `DeskRiskBenchmarks`, 29 December 2026)
+
+One grain follows every request and decides on the risk of every trade. The question was whether it limits the desk (short job, workstation cluster stopped).
+
+| Work | Size | Time | Allocated |
+|---|---|---|---|
+| Record a price and tell one trader what changed | 200 requests | 4.7 µs | 11.0 KB |
+| | 2,000 requests | 47 µs | 84.6 KB |
+| Count the open requests of a client before admitting one | 200 requests | 0.4 µs | 40 B |
+| | 2,000 requests | 5.0 µs | 40 B |
+| Decide whether a trade is within the stress limit | 100 options held | 42 µs | 39.2 KB |
+| | 1,000 options held | 367 µs | 74.4 KB |
+
+Writing the state was measured apart, on a small silo of its own whose store answers in 5 ms (not kept in the repository). Orleans groups the writes asked for while one is under way: 100 or 1,000 changes arriving together cost two writes, and the slowest waited 13 ms. The desk stays one grain ([decision 0102](decisions/0102-the-desk-stays-one-grain.md)).

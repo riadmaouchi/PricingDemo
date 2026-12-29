@@ -31,12 +31,21 @@ builder.Services.AddSingleton<IQuoteRequestJournalRetention>(services => new Quo
     services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName),
     services.GetRequiredService<IOptions<ClusterOptions>>()));
 var requestJournalConnection = builder.Configuration.GetConnectionString(DeskStateStore.ConnectionName);
+var keepsRequestsAsSnapshots = builder.Configuration.KeepsRequestsAsSnapshots();
 builder.UseOrleans(silo =>
 {
     silo.AddActivityPropagation();
     silo.HostOnlyTheGrainsOf(role, typeof(QuoteStreamGrain).Assembly);
-    silo.AddQuoteStreamJournal().AddRedisJournalStorage(journal =>
-        journal.ConfigurationOptions = ConfigurationOptions.Parse(requestJournalConnection ?? throw new InvalidOperationException($"Connection string {DeskStateStore.ConnectionName} is missing.")));
+    if (keepsRequestsAsSnapshots)
+    {
+        silo.AddQuoteStreamSnapshots();
+    }
+    else
+    {
+        silo.AddQuoteStreamJournal().AddRedisJournalStorage(journal =>
+            journal.ConfigurationOptions = ConfigurationOptions.Parse(requestJournalConnection ?? throw new InvalidOperationException($"Connection string {DeskStateStore.ConnectionName} is missing.")));
+    }
+
     if (KubernetesEnvironment.IsRunningInCluster())
     {
         silo.UseKubernetesHosting();

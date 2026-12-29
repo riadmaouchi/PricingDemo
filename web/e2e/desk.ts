@@ -3,6 +3,7 @@ import type { TradedOption } from "./clientDesk";
 import { deskView } from "./signIn";
 
 export const testExpiryDaysAhead = 3;
+const millisecondsToTradeAMovingPrice = 45_000;
 
 export async function chooseTheTestExpiry(page: Page): Promise<string> {
   const expiries = page.getByRole("navigation", { name: "Échéances" }).getByRole("radio");
@@ -46,16 +47,18 @@ export async function sellAtTheBid(ticket: Locator) {
 }
 
 async function holdUntilAnswered(ticket: Locator, side: RegExp) {
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    const price = ticket.getByRole("button", { name: side });
-    await expect(price).toBeEnabled();
-    await holdToTrade(price);
-    const outcome = ticket.getByRole("status").or(ticket.getByRole("alert"));
-    await expect(outcome).toBeVisible({ timeout: 10_000 });
-    if ((await ticket.getByRole("status").count()) > 0) {
-      return;
+  const receipt = ticket.getByRole("status");
+  const tryAgain = ticket.getByRole("alert").filter({ hasText: /réessayez$/ });
+  const price = ticket.getByRole("button", { name: side });
+  await expect(async () => {
+    if ((await receipt.count()) === 0) {
+      await expect(price).toBeEnabled({ timeout: 5_000 });
+      await holdToTrade(price);
+      await expect(receipt.or(ticket.getByRole("alert"))).toBeVisible({ timeout: 10_000 });
     }
-  }
+    await expect(tryAgain, "the market moved under the client, who tries again").toHaveCount(0, { timeout: 1 });
+  }).toPass({ timeout: millisecondsToTradeAMovingPrice });
+  await expect(receipt).toBeVisible();
 }
 
 export async function blotterRowOf(page: Page, ticket: Locator): Promise<Locator> {

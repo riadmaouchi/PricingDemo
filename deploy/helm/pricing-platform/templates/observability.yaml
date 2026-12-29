@@ -130,6 +130,18 @@ metadata:
     {{- include "pricing-platform.labels" . | nindent 4 }}
 spec:
   {{- .Files.Get "files/alerts/model-against-the-market.yaml" | nindent 2 }}
+{{- if include "pricing-platform.serviceEnabled" .Values.services.positionsApi }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}-books-of-the-desk
+  namespace: {{ .Values.observability.namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  {{- .Files.Get "files/alerts/books-of-the-desk.yaml" | nindent 2 }}
+{{- end }}
 {{- if .Values.gatewayApi.enabled }}
 ---
 apiVersion: gateway.networking.k8s.io/v1

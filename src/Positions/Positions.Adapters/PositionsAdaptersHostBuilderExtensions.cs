@@ -9,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Positions.Adapters.History;
 using Positions.Adapters.Persistence;
+using Positions.Adapters.Reconciliation;
 using Positions.Adapters.Settlement;
 using Positions.UseCases;
 using Quoting.Contracts;
@@ -26,6 +27,7 @@ public static class PositionsAdaptersHostBuilderExtensions
             DatabaseConnectionName,
             configureDbContextOptions: options => options.UseNpgsql(PositionsDatabaseSchema.ConfigureNpgsql));
         builder.Services.AddScoped<IPositionBook, EntityFrameworkPositionBook>();
+        builder.Services.AddScoped<ISettledTrades, EntityFrameworkSettledTrades>();
         builder.Services.TryAddSingleton<PositionsMetrics>();
         builder.Services.AddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
         builder.Services.AddOptions<FredOptions>().BindConfiguration(FredOptions.SectionName);
@@ -33,9 +35,12 @@ public static class PositionsAdaptersHostBuilderExtensions
         builder.Services.AddHttpClient<FredIndexClosingPrices>(client => client.BaseAddress = FredIndexClosingPrices.BaseAddress);
         builder.Services.AddTransient<IDeliveryPrices, DeliveryPricesByProduct>();
         builder.Services.AddHostedService<ExpirySettlementService>();
+        builder.Services.AddHostedService<BooksReconciliationService>();
         builder.Services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         builder.Services.AddMessageHandler<TradeExecuted, TradeExecutedHandler>(
             new Subscription(QuotingTopics.TradesExecuted, PositionsConsumerGroup, ConsumptionMode.Competing));
+        builder.Services.AddMessageHandler<QuoteRequestSettled, QuoteRequestSettledHandler>(
+            new Subscription(QuotingTopics.RequestsSettled, PositionsConsumerGroup, ConsumptionMode.Competing));
         return builder.AddRecordedOptionPrices(authorizationOfTheCaller);
     }
 

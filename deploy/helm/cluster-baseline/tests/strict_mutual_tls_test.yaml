@@ -1,0 +1,41 @@
+suite: strict mutual TLS
+templates:
+  - templates/baseline.yaml
+tests:
+  - it: refuses what does not come through the mesh, and puts the edge proxy in it, since the proxy calls the platform from its own namespace
+    set:
+      meshMutualTls: true
+    asserts:
+      - equal:
+          path: spec.mtls.mode
+          value: STRICT
+        documentSelector:
+          path: kind
+          value: PeerAuthentication
+      - equal:
+          path: metadata.labels["istio.io/dataplane-mode"]
+          value: ambient
+        documentSelector:
+          path: kind
+          value: Namespace
+      - equal:
+          path: spec.provider.kubernetes.envoyDeployment.pod.labels["istio.io/dataplane-mode"]
+          value: ambient
+        documentSelector:
+          path: kind
+          value: EnvoyProxy
+      - equal:
+          path: spec.parametersRef.name
+          value: eg-proxy
+        documentSelector:
+          path: kind
+          value: GatewayClass
+  - it: leaves the edge proxy out of a mesh that is not installed
+    set:
+      gatewayServiceType: NodePort
+    documentSelector:
+      path: kind
+      value: EnvoyProxy
+    asserts:
+      - notExists:
+          path: spec.provider.kubernetes.envoyDeployment

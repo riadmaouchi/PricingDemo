@@ -35,11 +35,11 @@ export function filesMatching(files: readonly DeskFile[], mutatePatterns: readon
 export function sharedBetweenRunners(files: readonly DeskFile[], parts: number): string[][] {
   const runners = Array.from({ length: parts }, () => ({ size: 0, paths: [] as string[] }));
   for (const file of [...files].sort((left, right) => right.size - left.size || ordinal(left.path, right.path))) {
-    const lightest = runners.reduce((lighter, runner) => (runner.size < lighter.size ? runner : lighter));
+    const lightest = runners.reduce((lighter, runner) => (runner.size < lighter.size ? runner : lighter), runners[0]);
     lightest.size += file.size;
     lightest.paths.push(file.path);
   }
-  return runners.map(({ paths }) => paths.sort(ordinal));
+  return runners.map(({ paths }) => paths.toSorted(ordinal));
 }
 
 export function mergedDeskMutation(reportsByPart: ReadonlyMap<number, DeskMutationReport>, parts: readonly (readonly string[])[]): DeskMutationReport {

@@ -30,7 +30,8 @@ if (action === "files") {
   const score = mutationScoreOf([mutationTallyOf("Desk", merged)]) ?? 0;
   const passed = score >= thresholds.break && reports.size === wholeDeskMutationParts;
   const outcome = `mutation score ${score} (at least ${thresholds.break}), ${reports.size} of ${wholeDeskMutationParts} parts reported`;
-  const summary = `${groupSummary("desk-mutation", passed, outcome, [])}${passed ? `${outcome}\n` : ""}`;
+  const outcomeWhenPassed = passed ? `${outcome}\n` : "";
+  const summary = `${groupSummary("desk-mutation", passed, outcome, [])}${outcomeWhenPassed}`;
   mkdirSync(reportDirectory, { recursive: true });
   writeFileSync(join(reportDirectory, "stryker-incremental.json"), JSON.stringify(merged));
   writeFileSync(join(reportDirectory, "summary.md"), summary);

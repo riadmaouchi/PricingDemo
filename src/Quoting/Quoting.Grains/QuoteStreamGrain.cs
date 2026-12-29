@@ -17,7 +17,7 @@ public sealed partial class QuoteStreamGrain(
     RequestKeeping keeping,
     IOptions<QuotingGrainOptions> options,
     IMessagePublisher publisher,
-    IEconomicEventSchedule economicEvents,
+    RuledPricing rules,
     IContractMultipliers contractMultipliers,
     QuotingMetrics metrics,
     [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
@@ -25,18 +25,15 @@ public sealed partial class QuoteStreamGrain(
 {
     public const string UnpublishedLegsReminder = "unpublished-trade-legs";
 
-    public const string AutoPricingRulesAuthor = "auto-pricing rules";
     private static readonly TimeSpan FeedRetryDelay = TimeSpan.FromSeconds(1);
     private const string DeskHalted = "DeskHalted";
 
     private QuoteStream? stream;
     private Dictionary<Guid, OptionPricingInputs> legInputs = [];
-    private QuoteStreamView? latestView;
-    private QuoteStreamStatus? shownStatus;
-    private long viewSequence;
-    private long recordedViewSequence;
-    private Task blotterRecording = Task.CompletedTask;
-    private TaskCompletionSource viewChanged = NewSignal();
+    private RequestViews Views => field ??= new RequestViews(GrainFactory);
+
+    private ChainsOfARequest Chains => field ??= new ChainsOfARequest(GrainFactory, options.Value.TradeStressTimeout, timeProvider, logger);
+
     private Trade? unpublishedTrade;
     private Trade? journaledTrade;
     private Queue<LegFill> unpublishedFills = new();
@@ -50,13 +47,12 @@ public sealed partial class QuoteStreamGrain(
     private bool historyArchived;
     private (int Decisions, QuoteStreamStatus Status, long Version, int Unpublished, bool Settled, bool Archived, int MarkOuts)? persistedShape;
     private readonly List<MarkOutPoint> markOuts = [];
-    private static readonly TimeSpan MarkOutReadTimeout = TimeSpan.FromSeconds(2);
 
     public async Task<QuoteStreamView> OpenAsync(StreamRequest request)
     {
         if (stream is not null)
         {
-            return latestView!;
+            return Views.Latest!;
         }
 
         if (request.Quantity <= 0)
@@ -75,18 +71,11 @@ public sealed partial class QuoteStreamGrain(
             ClientName = string.IsNullOrWhiteSpace(request.ClientName) ? null : request.ClientName,
             ContractMultiplier = contractMultipliers.Of(request.UnderlyingSymbol),
         };
-        var rulesOfTheDesk = await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeAutoPricingRulesAsync();
-        autoPricingRules = QuoteStreamMapping.ToEntity(rulesOfTheDesk);
-        clientTier = rulesOfTheDesk.TierOf(request.ClientId);
-        if (autoPricingRules.PricingFor(stream.Option.UnderlyingSymbol, stream.Quantity, clientTier: clientTier, isAroundAnEvent: IsAroundAnEvent()) is var ruled && ruled != AutomaticPricing.Default)
-        {
-            stream.AdjustAutomaticPricing(ruled, timeProvider.GetUtcNow(), AutoPricingRulesAuthor);
-        }
-
+        await rules.PriceFirstAsync(stream);
         StartQuoting();
         LogOpened(stream.RequestId, stream.ClientId, stream.Option.UnderlyingSymbol, stream.Quantity);
         await NotifyAsync();
-        return latestView!;
+        return Views.Latest!;
     }
 
     public override async Task OnActivateAsync(CancellationToken cancellationToken)
@@ -121,35 +110,21 @@ public sealed partial class QuoteStreamGrain(
 
     public async IAsyncEnumerable<QuoteStreamView> WatchAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        long delivered = 0;
-        while (!cancellationToken.IsCancellationRequested)
+        var watched = OpenStream();
+        await foreach (var view in Views.WatchAsync(cancellationToken))
         {
-            var signal = viewChanged.Task;
-            if (latestView is { } view && viewSequence > delivered)
+            yield return view;
+            if (!watched.IsOpen)
             {
-                delivered = viewSequence;
-                yield return view;
-                if (stream is { IsOpen: false })
-                {
-                    yield break;
-                }
-
-                continue;
+                yield break;
             }
-
-            if (stream is null)
-            {
-                throw new QuoteStreamUnavailableException($"No stream was requested under {this.GetPrimaryKey()}.");
-            }
-
-            await signal.WaitAsync(cancellationToken);
         }
     }
 
     public Task<QuoteStreamView> DescribeAsync()
     {
         OpenStream();
-        return Task.FromResult(latestView!);
+        return Task.FromResult(Views.Latest!);
     }
 
     public Task<AcceptanceOutcome> AcceptAsync(long quoteVersion, string side, decimal? seenPrice) =>
@@ -157,39 +132,6 @@ public sealed partial class QuoteStreamGrain(
 
     public Task<AcceptanceOutcome> AcceptPartAsync(long quoteVersion, string side, decimal? seenPrice, decimal quantity) =>
         AcceptQuantityAsync(quoteVersion, side, seenPrice, quantity);
-
-    private async Task<IReadOnlyDictionary<Guid, double[]>> ChangesPerUnitAsync(QuoteStream current, ClientSide side)
-    {
-        var changesPerUnit = new Dictionary<Guid, double[]>();
-        foreach (var chain in current.DeskHoldingsOf(side, current.Quantity))
-        {
-            Guid[] optionIds = [.. chain.Units.Where(unit => !unit.IsTheUnderlying).Select(unit => unit.InstrumentId)];
-            if (optionIds.Length == 0)
-            {
-                continue;
-            }
-
-            try
-            {
-                var values = await GrainFactory.GetGrain<IOptionChainGrain>(OptionChainGrainKey.For(chain.UnderlyingSymbol, chain.ExpiryDate))
-                    .ValueUnderStressAsync(optionIds, QuoteStreamMapping.StressMoves)
-                    .WaitAsync(options.Value.TradeStressTimeout, timeProvider, CancellationToken.None);
-                foreach (var option in values)
-                {
-                    changesPerUnit[option.OptionId] = [.. option.ValuesAfterEachMove.Select(value => value - option.TheoreticalValue)];
-                }
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                LogTradeNotRevalued(exception, current.RequestId, chain.UnderlyingSymbol, chain.ExpiryDate);
-            }
-        }
-
-        return changesPerUnit;
-    }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Request {RequestId}: the options on {Underlying} {Expiry} could not be revalued under stress; their loss is estimated from their greeks")]
-    private partial void LogTradeNotRevalued(Exception exception, Guid requestId, string underlying, DateOnly expiry);
 
     private async Task<AcceptanceOutcome> AcceptQuantityAsync(long quoteVersion, string side, decimal? seenPrice, decimal? quantity)
     {
@@ -211,7 +153,7 @@ public sealed partial class QuoteStreamGrain(
         }
 
         var blotter = GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
-        var changesPerUnit = await ChangesPerUnitAsync(current, clientSide);
+        var changesPerUnit = await Chains.ChangesPerUnitUnderStressAsync(current, clientSide);
         var wholeRequest = QuoteStreamMapping.DeskTradeOf(current, clientSide, current.Quantity, changesPerUnit);
         if (current.CurrentQuote?.PriceFor(clientSide) is { } price && options.Value.RiskLimits.RefusalOfTrade(current.ExposureAt(price, traded)) is { } refusal)
         {
@@ -298,14 +240,8 @@ public sealed partial class QuoteStreamGrain(
             return;
         }
 
-        IReadOnlyList<ShiftedTheoreticalValue> exact;
-        try
+        if (await Chains.ExactlyShiftedAsync(chainKey, optionIds, volatilityPoints) is not { } exact)
         {
-            exact = await GrainFactory.GetGrain<IOptionChainGrain>(chainKey).ValueWithVolatilityShiftAsync(optionIds, volatilityPoints);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            LogExactShiftUnavailable(exception, chainKey);
             return;
         }
 
@@ -358,87 +294,6 @@ public sealed partial class QuoteStreamGrain(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Reminder of the unpublished legs of {RequestId} could not be removed; it will remove itself at its next tick")]
     private partial void LogReminderKept(Exception exception, Guid requestId);
 
-    private double? deltaOfTheRule;
-    private AutoPricingRules? autoPricingRules;
-    private string? clientTier;
-    private DeskQuotingStatus? deskStatus;
-    private DateTimeOffset deskStatusReadAt;
-
-    private bool IsAroundAnEvent() => options.Value.EventWindow.Holds(economicEvents.ScheduledEvents, timeProvider.GetUtcNow());
-
-    private void ApplyTheRuleOfTheMoment(QuoteStream followedStream)
-    {
-        if (autoPricingRules is null
-            || !followedStream.IsPricedOnlyBy(AutoPricingRulesAuthor)
-            || PricingOfTheMoment(autoPricingRules, followedStream) is not { } ruled
-            || ruled == followedStream.AutomaticPricing)
-        {
-            return;
-        }
-
-        followedStream.AdjustAutomaticPricing(ruled, timeProvider.GetUtcNow(), AutoPricingRulesAuthor);
-    }
-
-    private AutomaticPricing? PricingOfTheMoment(AutoPricingRules rules, QuoteStream followedStream)
-    {
-        if (followedStream.Strategy.Legs.Count != 1)
-        {
-            return rules.PricingFor(followedStream.Option.UnderlyingSymbol, followedStream.Quantity, clientTier: clientTier, isAroundAnEvent: IsAroundAnEvent());
-        }
-
-        if (!legInputs.TryGetValue(followedStream.Option.OptionId, out var inputs) || !double.IsFinite(inputs.Conditions.Delta))
-        {
-            return null;
-        }
-
-        deltaOfTheRule ??= inputs.Conditions.Delta;
-        var inventory = deskStatus is { } desk
-            ? new DeskInventory(
-                desk.Exposure?.FirstOrDefault(exposure => string.Equals(exposure.UnderlyingSymbol, followedStream.Option.UnderlyingSymbol, StringComparison.OrdinalIgnoreCase))?.DollarDelta ?? 0m,
-                desk.MaximumNetDollarDeltaPerUnderlying,
-                inputs.Conditions.Delta,
-                desk.NetVegaPerVolatilityPoint,
-                desk.MaximumNetVegaPerVolatilityPoint,
-                inputs.Conditions.Vega)
-            : (DeskInventory?)null;
-        return rules.PricingFor(followedStream.Option.UnderlyingSymbol, followedStream.Quantity, Math.Abs(deltaOfTheRule.Value), clientTier, inventory, IsAroundAnEvent());
-    }
-
-    private async Task<bool> FollowTheRuleWhenDueAsync()
-    {
-        var now = timeProvider.GetUtcNow();
-        if (stream is not { IsOpen: true } open
-            || autoPricingRules is null
-            || !open.IsPricedOnlyBy(AutoPricingRulesAuthor)
-            || now - deskStatusReadAt < options.Value.InventoryRefreshInterval)
-        {
-            return false;
-        }
-
-        deskStatusReadAt = now;
-        try
-        {
-            deskStatus = await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeDeskAsync();
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            LogInventoryUnread(exception, open.RequestId);
-        }
-
-        var pricing = open.AutomaticPricing;
-        ApplyTheRuleOfTheMoment(open);
-        return pricing != open.AutomaticPricing;
-    }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Desk inventory could not be read for {RequestId}; its price keeps its last lean")]
-    private partial void LogInventoryUnread(Exception exception, Guid requestId);
-
-    private static Guid[] LegsOn(QuoteStream followedStream, string chainKey) =>
-        [.. followedStream.Strategy.Legs
-            .Select(leg => leg.Option)
-            .Where(option => OptionChainGrainKey.For(option.UnderlyingSymbol, option.ExpiryDate) == chainKey)
-            .Select(option => option.OptionId)];
-
     private QuoteStream OpenStream() =>
         stream ?? throw new QuoteStreamUnavailableException($"No stream was requested under {this.GetPrimaryKey()}.");
 
@@ -452,7 +307,7 @@ public sealed partial class QuoteStreamGrain(
         {
             try
             {
-                await foreach (var update in GrainFactory.GetGrain<IOptionChainGrain>(chainKey).WatchOptionsAsync(LegsOn(followedStream, chainKey), cancellationToken))
+                await foreach (var update in Chains.WatchLegsAsync(followedStream, chainKey, cancellationToken))
                 {
                     if (await StopsFollowingAfterAsync(followedStream, update))
                     {
@@ -477,7 +332,7 @@ public sealed partial class QuoteStreamGrain(
         }
 
         var legsInThisUpdate = followedStream.Strategy.Legs
-            .Select(leg => FindLine(update, leg.Option.OptionId))
+            .Select(leg => ChainsOfARequest.LineOf(update, leg.Option.OptionId))
             .OfType<OptionTheoreticalValueLine>()
             .ToArray();
         if (legsInThisUpdate.Length == 0)
@@ -492,7 +347,7 @@ public sealed partial class QuoteStreamGrain(
         }
 
         await AddExactShiftAsync(OptionChainGrainKey.For(update.UnderlyingSymbol, update.ExpiryDate), [.. legsInThisUpdate.Select(line => line.OptionId)], followedStream.VolatilityShift);
-        ApplyTheRuleOfTheMoment(followedStream);
+        rules.Reprices(followedStream, legInputs);
 
         var quoted = followedStream.CurrentQuote;
         var now = timeProvider.GetUtcNow();
@@ -514,15 +369,12 @@ public sealed partial class QuoteStreamGrain(
         var rejected = false;
         foreach (var option in followedStream.Strategy.Legs.Select(leg => leg.Option).Where(option => option.UnderlyingSymbol == update.UnderlyingSymbol && option.ExpiryDate == update.ExpiryDate))
         {
-            var listed = FindLine(update, option.OptionId) is { } line ? line.ToListedTerms() : (ListedTerms?)null;
+            var listed = ChainsOfARequest.LineOf(update, option.OptionId) is { } line ? line.ToListedTerms() : (ListedTerms?)null;
             rejected |= followedStream.RejectUnlessListedAs(option.OptionId, listed, timeProvider.GetUtcNow());
         }
 
         return rejected;
     }
-
-    private static OptionTheoreticalValueLine? FindLine(OptionChainTheoreticalValuesUpdate update, Guid optionId) =>
-        update.Values.IndexOf(optionId) is var index and >= 0 ? update.Values.LineAt(index) : null;
 
     private async Task RefreshAsync(CancellationToken cancellationToken)
     {
@@ -531,20 +383,20 @@ public sealed partial class QuoteStreamGrain(
             return;
         }
 
-        if (latestView is not null && recordedViewSequence < viewSequence)
+        if (Views.IsAheadOfTheBlotter)
         {
-            await RecordOnTheBlotterAsync();
+            await Views.RecordOnTheBlotterAsync();
         }
 
         var quoted = stream.CurrentQuote;
-        var isRuledAgain = await FollowTheRuleWhenDueAsync();
+        var isRuledAgain = await rules.ReadTheDeskWhenDueAsync(stream) && rules.Reprices(stream, legInputs);
         var republished = stream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || stream.CurrentQuote != quoted || isRuledAgain;
         if (unpublishedTrade is not null)
         {
             await PublishTradeAsync();
         }
 
-        if (republished || shownStatus != stream.Status)
+        if (republished || Views.ShownStatus != stream.Status)
         {
             await NotifyAsync();
         }
@@ -610,33 +462,9 @@ public sealed partial class QuoteStreamGrain(
             return;
         }
 
-        var legMids = new Dictionary<Guid, decimal>();
-        foreach (var chain in traded.Strategy.ChainsOfItsLegs())
+        if (await Chains.MidsOfTheLegsAsync(traded, horizon) is not { } legMids)
         {
-            var chainKey = OptionChainGrainKey.For(chain.UnderlyingSymbol, chain.ExpiryDate);
-            using var reading = new CancellationTokenSource(MarkOutReadTimeout, timeProvider);
-            try
-            {
-                await using var updates = GrainFactory.GetGrain<IOptionChainGrain>(chainKey)
-                    .WatchOptionsAsync(LegsOn(traded, chainKey), reading.Token)
-                    .GetAsyncEnumerator(reading.Token);
-                if (await updates.MoveNextAsync())
-                {
-                    var update = updates.Current;
-                    foreach (var leg in traded.Strategy.Legs)
-                    {
-                        if (FindLine(update, leg.Option.OptionId) is { } line && MarkOut.MidOf(line.ToPricingInputs(update)) is { } mid)
-                        {
-                            legMids[leg.Option.OptionId] = mid;
-                        }
-                    }
-                }
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException || reading.IsCancellationRequested)
-            {
-                LogMarkOutUnread(exception, traded.RequestId, (long)horizon.TotalMilliseconds);
-                return;
-            }
+            return;
         }
 
         if (MarkOut.PackageMidOf(traded.Strategy, legMids) is not { } packageMid)
@@ -647,9 +475,6 @@ public sealed partial class QuoteStreamGrain(
         markOuts.Add(MarkOut.PointOf(trade, horizon, packageMid, timeProvider.GetUtcNow()));
         await PersistIfChangedAsync();
     }
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Market of {RequestId} not read for its {HorizonInMilliseconds} ms mark-out; next refresh tries again")]
-    private partial void LogMarkOutUnread(Exception exception, Guid requestId, long horizonInMilliseconds);
 
     private async Task KeepTheArchivedJournalForItsRetentionAsync()
     {
@@ -799,54 +624,27 @@ public sealed partial class QuoteStreamGrain(
     private async Task NotifyAsync()
     {
         await ShowLatestViewAsync();
-        await RecordOnTheBlotterAsync();
+        await Views.RecordOnTheBlotterAsync();
     }
 
     private async Task ShowLatestViewAsync()
     {
         await PersistIfChangedAsync();
         var current = stream!;
-        latestView = current.ToView(current.Strategy.PackageInputs(legInputs));
-        shownStatus = current.Status;
-        viewSequence++;
-        var signal = viewChanged;
-        viewChanged = NewSignal();
-        signal.TrySetResult();
+        Views.Show(current.ToView(current.Strategy.PackageInputs(legInputs)), current.Status);
     }
 
     private async Task RecordOnTheBlotterWithoutWaitingAsync()
     {
         try
         {
-            await RecordOnTheBlotterAsync();
+            await Views.RecordOnTheBlotterAsync();
         }
         catch (Exception exception)
         {
             LogBlotterRecordDeferred(exception, stream!.RequestId);
         }
     }
-
-    private Task RecordOnTheBlotterAsync()
-    {
-        if (blotterRecording.IsCompleted)
-        {
-            blotterRecording = RecordUntilTheBlotterHasTheLatestViewAsync();
-        }
-
-        return blotterRecording;
-    }
-
-    private async Task RecordUntilTheBlotterHasTheLatestViewAsync()
-    {
-        while (recordedViewSequence < viewSequence)
-        {
-            var sequenceSent = viewSequence;
-            await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).RecordAsync(latestView!);
-            recordedViewSequence = sequenceSent;
-        }
-    }
-
-    private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Stream {RequestId} opened for {ClientId} on {UnderlyingSymbol}, quantity {Quantity}")]
     private partial void LogOpened(Guid requestId, string clientId, string underlyingSymbol, decimal quantity);
@@ -877,7 +675,4 @@ public sealed partial class QuoteStreamGrain(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Trade {TradeId} not published yet, retrying")]
     private partial void LogTradePublicationDeferred(Exception exception, Guid tradeId);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The engine could not value the shifted volatility of {ChainKey}; the request keeps the first order shift through vega")]
-    private partial void LogExactShiftUnavailable(Exception exception, string chainKey);
 }

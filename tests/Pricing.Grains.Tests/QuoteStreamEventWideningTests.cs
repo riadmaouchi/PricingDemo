@@ -60,7 +60,7 @@ public sealed class QuoteStreamEventWideningTests(PricingClusterFixture fixture)
 
         (calm.HalfSpreadInTicks, calm.SkewInTicks).ShouldBe((2, 1));
         widened.SkewInTicks.ShouldBe(1);
-        back.Decisions.Count(decision => decision.DecidedBy == QuoteStreamGrain.AutoPricingRulesAuthor).ShouldBe(3);
+        back.Decisions.Count(decision => decision.DecidedBy == RuledPricing.Author).ShouldBe(3);
     }
 
     [Theory]

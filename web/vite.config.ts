@@ -63,11 +63,18 @@ const pageServed = pagesServedOnTheirOwnHost[process.env.DESK_PAGE ?? ""];
 const reachesTheGateway = process.env.DESK_PAGE !== "exploration";
 const cacheOfTheSite = pageServed ? { cacheDir: `node_modules/.vite-${process.env.DESK_PAGE}` } : {};
 
+const isAnsweredByTheGateway = (address = "") =>
+  reachesTheGateway && Object.keys(gatewayPaths).some((path) => address.startsWith(path));
+
 const onePageForEveryAddress = (page: string): Plugin => ({
   name: "one-page-for-every-address",
   configureServer(server) {
     server.middlewares.use((request, _response, next) => {
-      if (request.method === "GET" && request.headers.accept?.includes("text/html")) {
+      if (
+        request.method === "GET" &&
+        request.headers.accept?.includes("text/html") &&
+        !isAnsweredByTheGateway(request.url)
+      ) {
         request.url = page;
       }
       next();

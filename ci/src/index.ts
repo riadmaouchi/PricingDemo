@@ -400,8 +400,8 @@ export class PricingPlatform {
   }
 
   @func()
-  deskMutation(baseline: Directory, mutatedFiles = "*", longestMinutes = 160): Promise<Directory> {
-    return deskMutation(this.pipeline(), baseline, mutatedFiles, longestMinutes);
+  deskMutation(baseline: Directory, mutatedFiles = "*", longestMinutes = 160, partOfTheWholeDesk = false): Promise<Directory> {
+    return deskMutation(this.pipeline(), baseline, mutatedFiles, longestMinutes, partOfTheWholeDesk);
   }
 
   @func()

@@ -2,6 +2,10 @@ export function deskMutationCommand(longestMinutes: number, processes: number, o
   return ["timeout", "-s", "INT", `${longestMinutes * 60}`, "node", "node_modules/.bin/stryker", "run", "--concurrency", `${processes}`, ...onlyChangedFiles];
 }
 
+export function measuredEveryMutant(output: string): boolean {
+  return /Final mutation score/i.test(output);
+}
+
 export function deskMutationFailure(output: string, longestMinutes: number): string {
   if (/Saved a partial incremental report/.test(output)) {
     return `The desk mutation was stopped after ${longestMinutes} minutes. What it found is kept: the next run goes on from there.`;

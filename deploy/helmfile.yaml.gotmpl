@@ -471,6 +471,8 @@ releases:
         exploration:
           enabled: {{ $components | get "freeExploration" false }}
         services:
+          quotingSilo:
+            enabled: {{ $components | get "quotingSilo" false }}
           gatewayClient:
             enabled: {{ $components | get "clientSite" false }}
             configuration:

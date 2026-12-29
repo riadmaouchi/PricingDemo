@@ -106,6 +106,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 
 | Key | Default | Effect |
 |---|---|---|
+| `Silo:Role` | `PricingAndQuoting` | What the silo hosts: prices and quotes, `Pricing` or `Quoting` only. Set by the chart (`services.quotingSilo.enabled`) and by Aspire (`Silo:QuotingOnItsOwn=true`); every role needs at least one silo |
 | `Pricing:StablecoinBasisRefreshInterval` | `00:00:05` | How often each underlying reads the tether basis from the `USDT` underlying grain |
 | `Pricing:StablecoinBasisUnderlying` | `USDT` | Underlying grain whose composite spot is the tether basis (Kraken and Coinbase `USDT/USD`). The pegs the risk strip shows (USDC, USDT, EURC) and their thresholds are rules of the code (`StablecoinPeg`), not settings |
 | `Quoting:StreamLifetime` | `00:02:00` | A request for stream expires after this time |

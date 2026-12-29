@@ -619,6 +619,22 @@ services:
         SpotConflationInterval: "00:00:00.100"
         TimeDecayRevaluationInterval: "00:00:01"
         SpotStalenessThreshold: "00:00:05"
+  quotingSilo:
+    enabled: false
+    name: quoting-silo
+    imageFrom: pricingSilo
+    messagingClient: pricing-silo
+    canary: false
+    replicas: 2
+    httpPort: 8080
+    siloPort: 11111
+    gatewayPort: 30000
+    orleansSilo: true
+    terminationGracePeriodSeconds: 60
+    resources:
+      requests: { cpu: 250m, memory: 512Mi }
+      limits: { memory: 1Gi }
+    autoscaling: { enabled: true, minReplicas: 2, maxReplicas: 8, cpuUtilization: 65, scaleDownStabilizationSeconds: 600 }
   traderAgentApi:
     enabled: false
     name: trader-agent-api

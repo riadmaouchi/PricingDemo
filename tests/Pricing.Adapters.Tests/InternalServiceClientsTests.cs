@@ -21,7 +21,7 @@ public sealed class InternalServiceClientsTests
             ["ServiceAuthentication:ClientSecret"] = "pricing-engine-secret",
         });
         builder.AddServiceDefaults();
-        builder.AddPricingAdapters();
+        builder.AddReferenceDataOfThePricing();
         return builder.Build().Services;
     }
 

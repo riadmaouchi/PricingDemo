@@ -10,13 +10,23 @@ using ServiceDefaults;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
+var role = builder.Configuration.SiloRoleOf();
 builder.AddServiceDefaults();
 builder.AddKeyedRedisClient(OrleansClusterMembership.ConnectionName);
 builder.AddKeyedRedisClient(DeskStateStore.ConnectionName);
 builder.AddMessagingTransport();
-builder.AddPricingAdapters();
-builder.Services.AddPricingGrainServices(builder.Configuration);
-builder.Services.AddQuotingGrainServices(builder.Configuration);
+builder.AddReferenceDataOfThePricing();
+if (role.Prices())
+{
+    builder.AddMarketDataOfThePricing();
+    builder.Services.AddPricingGrainServices(builder.Configuration);
+}
+
+if (role.Quotes())
+{
+    builder.Services.AddQuotingGrainServices(builder.Configuration);
+}
+
 builder.Services.AddSingleton<IQuoteRequestJournalRetention>(services => new QuoteRequestJournalRetentionInValkey(
     services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName),
     services.GetRequiredService<IOptions<ClusterOptions>>()));
@@ -24,6 +34,7 @@ var requestJournalConnection = builder.Configuration.GetConnectionString(DeskSta
 builder.UseOrleans(silo =>
 {
     silo.AddActivityPropagation();
+    silo.HostOnlyTheGrainsOf(role);
     silo.AddQuoteStreamJournal().AddRedisJournalStorage(journal =>
         journal.ConfigurationOptions = ConfigurationOptions.Parse(requestJournalConnection ?? throw new InvalidOperationException($"Connection string {DeskStateStore.ConnectionName} is missing.")));
     if (KubernetesEnvironment.IsRunningInCluster())

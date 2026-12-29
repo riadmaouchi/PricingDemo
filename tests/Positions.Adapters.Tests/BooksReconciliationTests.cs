@@ -127,12 +127,13 @@ public sealed class BooksReconciliationTests
             .AddSingleton<TimeProvider>(TestClock.Current)
             .AddPositionsUseCases()
             .BuildServiceProvider();
+        var meters = services.GetRequiredService<IMeterFactory>();
         var gaps = new Dictionary<string, int>();
         var reconciliations = new ConcurrentQueue<long>();
         using var listener = new MeterListener();
         listener.InstrumentPublished = (instrument, meterListener) =>
         {
-            if (instrument.Name.StartsWith("positions.reconciliation", StringComparison.Ordinal))
+            if (ReferenceEquals(instrument.Meter.Scope, meters) && instrument.Name.StartsWith("positions.reconciliation", StringComparison.Ordinal))
             {
                 meterListener.EnableMeasurementEvents(instrument);
             }

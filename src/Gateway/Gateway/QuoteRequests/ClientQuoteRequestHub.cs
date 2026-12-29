@@ -108,6 +108,15 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
     }
 
     [Authorize(Policy = DeskRoles.ClientPolicy)]
+    public async Task<ParentOrderMessage> StopOwnParentOrder(Guid orderId)
+    {
+        var order = ParentOrderOf(orderId);
+        return (await order.DescribeAsync()).Terms?.ClientId == ClientId
+            ? ParentOrderMessage.ForClient(await order.StopAsync(DecidedBy))
+            : throw new HubException("This client started no such order.");
+    }
+
+    [Authorize(Policy = DeskRoles.ClientPolicy)]
     public async Task<QuoteStreamMessage> RequestStrategy(
         string strategyName,
         string underlyingSymbol,

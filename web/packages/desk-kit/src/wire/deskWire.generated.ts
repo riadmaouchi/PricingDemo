@@ -661,6 +661,7 @@ export type QuoteRequestHubInvocations = {
     durationInMinutes: number,
     limitPrice: string | null,
   ) => ParentOrderMessage;
+  StopOwnParentOrder: (orderId: string) => ParentOrderMessage;
   StopParentOrder: (orderId: string) => ParentOrderMessage;
 };
 

@@ -778,7 +778,7 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
-    public async Task A_client_starts_a_parent_order_now_for_its_duration_in_its_own_name_and_never_sees_the_desk_actions()
+    public async Task A_client_starts_a_parent_order_now_for_its_duration_in_its_own_name_and_may_only_stop_it()
     {
         var order = Substitute.For<IClientParentOrderGrain>();
         grainFactory.GetGrain<IClientParentOrderGrain>(Arg.Any<Guid>(), Arg.Any<string?>()).Returns(order);
@@ -791,7 +791,7 @@ public sealed class QuoteRequestHubTests
         sent.ShouldBe(new ParentOrderTerms("client-1", optionId, "BTC", new DateOnly(2026, 12, 25), 60_000m, "Call", "Buy", 25m, 0.1m, clock.GetUtcNow(), clock.GetUtcNow().AddMinutes(120), 3_600.5m, "Acme Fund"));
         (message.ClientId, message.UnderlyingSymbol, message.ExpiryDate, message.Quantity, message.LimitPrice, message.State).ShouldBe(("client-1", "BTC", "2026-12-25", "25", "3600.5", "Working"));
         (message.StartsAtUnixMilliseconds, message.EndsAtUnixMilliseconds).ShouldBe((1_800_000_000_000, 1_800_007_200_000));
-        message.Actions.ShouldBeEmpty();
+        message.Actions.ShouldBe(["Stop"]);
     }
 
     [Theory]
@@ -842,9 +842,27 @@ public sealed class QuoteRequestHubTests
         var mine = clientOrders.ShouldHaveSingleItem();
         (mine.OrderId, mine.QuantityDone, mine.AveragePrice).ShouldBe((own.ToString(), "5", "3601.25"));
         mine.Trades.ShouldBe([new ParentOrderTradeMessage(RequestId.ToString(), "5", "3601.25", 1_800_000_060_000)]);
-        mine.Actions.ShouldBeEmpty();
+        mine.Actions.ShouldBe(["Stop"]);
         deskOrders.Select(order => (order.OrderId, order.ClientId)).ShouldBe([(own.ToString(), "client-1"), (other.ToString(), "client-2")]);
         deskOrders[1].Actions.ShouldBe(["Resume", "Stop"]);
+    }
+
+    [Fact]
+    public async Task A_client_stops_its_own_parent_order_and_never_the_one_of_another()
+    {
+        var orderId = Guid.NewGuid();
+        var order = Substitute.For<IClientParentOrderGrain>();
+        grainFactory.GetGrain<IClientParentOrderGrain>(orderId, Arg.Any<string?>()).Returns(order);
+        order.DescribeAsync().Returns(ParentOrderViewOf(TermsOf("client-1"), "Working", ["Pause", "Stop"]));
+        order.StopAsync("acme").Returns(ParentOrderViewOf(TermsOf("client-1"), "Stopped", []));
+
+        var stopped = await HubSignedInAs("client-1", "acme").StopOwnParentOrder(orderId);
+        await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-2", "other").StopOwnParentOrder(orderId));
+        order.DescribeAsync().Returns(new ParentOrderView(orderId, null, "Working", 0m, null, null, [], null));
+        await Should.ThrowAsync<HubException>(() => HubSignedInAs("client-1", "acme").StopOwnParentOrder(orderId));
+
+        (stopped.State, stopped.Actions.Length).ShouldBe(("Stopped", 0));
+        await order.Received(1).StopAsync(Arg.Any<string>());
     }
 
     [Fact]

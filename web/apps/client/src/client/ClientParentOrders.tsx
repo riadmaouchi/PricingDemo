@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { addClientMessages } from "../i18n/clientMessages";
 import { doneShareOf, parentOrdersShownOf } from "./parentOrderTerms";
+import { StopParentOrder } from "./StopParentOrder";
 import "./ClientParentOrders.css";
 
 addClientMessages();
@@ -14,7 +15,9 @@ export const clientParentOrdersQueryKey = ["client-parent-orders"] as const;
 
 const parentOrdersRefreshInMilliseconds = 3_000;
 
-function ParentOrderLine({ order }: Readonly<{ order: ParentOrderMessage }>) {
+type ParentOrderLineProps = { order: ParentOrderMessage; onStopped: () => void };
+
+function ParentOrderLine({ order, onStopped }: Readonly<ParentOrderLineProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const amount = (text: string) => formatters.amount.format(Number(text));
@@ -41,6 +44,7 @@ function ParentOrderLine({ order }: Readonly<{ order: ParentOrderMessage }>) {
       <span className="client-parent-order-state">
         {t(`client.parentOrders.state.${order.State}`, { defaultValue: order.State })}
       </span>
+      {order.Actions.includes("Stop") && <StopParentOrder orderId={order.OrderId} onStopped={onStopped} />}
     </li>
   );
 }
@@ -62,7 +66,7 @@ export function ClientParentOrders() {
       <h2>{t("client.parentOrders.listTitle")}</h2>
       <ul>
         {shown.map((order) => (
-          <ParentOrderLine key={order.OrderId} order={order} />
+          <ParentOrderLine key={order.OrderId} order={order} onStopped={() => orders.refetch()} />
         ))}
       </ul>
     </section>

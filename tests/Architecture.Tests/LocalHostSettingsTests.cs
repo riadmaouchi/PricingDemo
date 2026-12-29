@@ -22,4 +22,17 @@ public sealed class LocalHostSettingsTests
         marketHistory.ShouldNotContain(statement => statement.Contains("WithDataVolume", StringComparison.Ordinal));
         marketHistory.ShouldContain(statement => statement.Contains("\"/var/lib/postgresql\")", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void The_packages_of_the_desk_are_installed_once_for_every_site()
+    {
+        var sites = File.ReadAllText(Path.Combine(RepositoryFiles.Root(), "src", "Platform", "AppHost", "Program.cs"))
+            .Split(';')
+            .Where(statement => statement.Contains("AddViteApp(", StringComparison.Ordinal))
+            .ToArray();
+
+        sites.Length.ShouldBeGreaterThan(1);
+        sites.Count(site => !site.Contains("WithNpm(install: false)", StringComparison.Ordinal)).ShouldBe(1);
+        sites.Count(site => site.Contains("WaitForCompletion(deskPackages)", StringComparison.Ordinal)).ShouldBe(sites.Length - 1);
+    }
 }

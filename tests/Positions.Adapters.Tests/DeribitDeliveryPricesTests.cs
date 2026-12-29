@@ -1,5 +1,8 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.WebUtilities;
 using Positions.Adapters.Settlement;
 
 namespace Positions.Adapters.Tests;
@@ -31,8 +34,43 @@ public sealed class DeribitDeliveryPricesTests
         var price = await PricesFrom(venue).FindAsync("BTC", Christmas, TestContext.Current.CancellationToken);
 
         price.ShouldBe(63_512.25m);
-        venue.Asked.ShouldHaveSingleItem().PathAndQuery.ShouldBe("/api/v2/public/get_delivery_prices?index_name=btc_usd&count=30");
+        venue.Asked.ShouldHaveSingleItem().PathAndQuery.ShouldBe("/api/v2/public/get_delivery_prices?index_name=btc_usd&count=100&offset=0");
     }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(99, 1)]
+    [InlineData(100, 2)]
+    [InlineData(250, 3)]
+    public async Task An_expiry_settled_long_after_still_finds_its_delivery_price(int daysAgo, int pagesRead)
+    {
+        var venue = DailyDeliveriesUntil(Christmas, count: 300);
+
+        var price = await PricesFrom(venue).FindAsync("BTC", Christmas.AddDays(-daysAgo), TestContext.Current.CancellationToken);
+
+        price.ShouldBe(60_000m - daysAgo);
+        venue.Asked.Count.ShouldBe(pagesRead);
+    }
+
+    [Theory]
+    [InlineData(-1, 1)]
+    [InlineData(300, 4)]
+    public async Task An_expiry_without_a_delivery_is_looked_for_no_further_than_needed(int daysAgo, int pagesRead)
+    {
+        var venue = DailyDeliveriesUntil(Christmas, count: 300);
+
+        (await PricesFrom(venue).FindAsync("BTC", Christmas.AddDays(-daysAgo), TestContext.Current.CancellationToken)).ShouldBeNull();
+
+        venue.Asked.Count.ShouldBe(pagesRead);
+    }
+
+    private static VenueForTests DailyDeliveriesUntil(DateOnly latest, int count) => new(request =>
+    {
+        var asked = QueryHelpers.ParseQuery(request.RequestUri!.Query);
+        var offset = int.Parse(asked["offset"]!, CultureInfo.InvariantCulture);
+        var page = Enumerable.Range(offset, int.Parse(asked["count"]!, CultureInfo.InvariantCulture)).Where(daysAgo => daysAgo < count);
+        return Json(JsonSerializer.Serialize(new { result = new { data = page.Select(daysAgo => new { date = latest.AddDays(-daysAgo).ToString("O", CultureInfo.InvariantCulture), delivery_price = 60_000 - daysAgo }) } }));
+    });
 
     [Fact]
     public async Task A_missing_delivery_an_unexpected_answer_or_an_unreachable_venue_is_no_price()

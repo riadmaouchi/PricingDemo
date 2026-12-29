@@ -4,7 +4,7 @@ import { test } from "./people";
 import { quotingResumed } from "./signIn";
 
 const contractsBeyondTheDeskLimit = 1_500;
-const netVegaLimitAsked = "200000";
+const netVegaLimitAsked = "300000";
 
 function riskStripOf(trader: Page) {
   return trader.getByRole("region", { name: "Risque du desk" });
@@ -63,6 +63,10 @@ test("a limit rises only once another trader approves it, and goes back when one
   test.setTimeout(120_000);
   const reason = `Scenario ${test.info().project.name} ${Date.now()}`;
   await riskStripOf(trader).getByRole("button", { name: "Relever une limite" }).click();
+  await expect(trader.getByRole("dialog")).toBeVisible();
+  expect(await trader.getByRole("dialog").evaluate((form) => form.scrollWidth - form.clientWidth)).toBeLessThanOrEqual(
+    0,
+  );
   await trader.getByRole("radio", { name: "Vega net" }).click();
   await trader.getByLabel("Nouvelle limite ($)").fill(netVegaLimitAsked);
   await trader.getByLabel("Raison", { exact: true }).fill(reason);

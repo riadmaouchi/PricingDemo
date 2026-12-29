@@ -47,6 +47,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         siloBuilder.Services.Configure<HedgeOrderBooksOptions>(books => books.Enabled = true);
         siloBuilder.Services.AddQuotingGrainServices(new ConfigurationBuilder().Build());
         siloBuilder.AddActivityPropagation();
+        siloBuilder.AddIncomingGrainCallFilter<BlotterRecordsHeldForTests>();
         siloBuilder.AddMemoryGrainStorage(QuotingStorage.Name);
         siloBuilder.AddMemoryGrainStorage(DeskStorage.Name);
         siloBuilder.UseInMemoryReminderService();

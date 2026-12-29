@@ -179,7 +179,8 @@ public sealed class ClientApiTests : IAsyncLifetime
         await stream.DidNotReceive().OpenAsync(Arg.Any<StreamRequest>());
 
         stream.OpenAsync(Arg.Any<StreamRequest>()).ThrowsAsync(new ArgumentException("not an option of this chain"));
-        (await SendAsync(HttpMethod.Put, RequestPath, Terms)).Status.ShouldBe(HttpStatusCode.BadRequest);
+        var refused = await SendAsync(HttpMethod.Put, RequestPath, Terms);
+        (refused.Status, refused.Body.GetProperty("errors").GetProperty("option")[0].GetString()).ShouldBe((HttpStatusCode.BadRequest, "not an option of this chain"));
     }
 
     [Fact]

@@ -1,14 +1,13 @@
+using System.Net;
 using System.Security.Claims;
+using System.Text.Json;
 using Gateway.ClientApi;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using Quoting.Contracts;
-using System.Net;
-using System.Text.Json;
 
 namespace Gateway.Tests;
 
@@ -60,10 +59,10 @@ public sealed class ClientParentOrdersTests : IAsyncLifetime
         builder.Services.AddSingleton(grains);
         builder.Services.AddSingleton<TimeProvider>(clock);
         app = builder.Build();
-        app.Use((HttpContext context, RequestDelegate next) =>
+        app.Use(async (context, next) =>
         {
             context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", caller), new Claim("preferred_username", $"{caller}-trading")], "test"));
-            return next(context);
+            await next(context);
         });
         app.MapGroup("/v1").MapClientParentOrderEndpoints();
         await app.StartAsync(TestContext.Current.CancellationToken);

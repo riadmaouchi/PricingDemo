@@ -30,7 +30,7 @@ public static class ClientApiAccess
         builder.Services.AddProblemDetails();
         builder.Services.AddConventionalOpenApi(
             "Client API",
-            "Ask the desk for an executable price on a listed option, follow it, and trade it.",
+            "Ask the desk for an executable price on a listed option or a package of them, follow it and trade it, or have the desk trade a quantity over time.",
             [Trade, ReadOptions]);
         builder.Services.Configure<OpenApiOptions>(
             OpenApiConventionsServiceCollectionExtensions.DocumentName,
@@ -58,6 +58,7 @@ public static class ClientApiAccess
     {
         endpoints.MapGroup("/v1").RequireAuthorization(ReadOptionsPolicy).WithMetadata(new RequiredScopeMetadata(ReadOptions)).MapListedOptionEndpoints();
         endpoints.MapGroup("/v1").RequireAuthorization(TradePolicy).WithMetadata(new RequiredScopeMetadata(Trade)).MapClientQuoteRequestEndpoints();
+        endpoints.MapGroup("/v1").RequireAuthorization(TradePolicy).WithMetadata(new RequiredScopeMetadata(Trade)).MapClientParentOrderEndpoints();
         endpoints.MapOpenApi("/v1/openapi.json").AllowAnonymous();
     }
 

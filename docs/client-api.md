@@ -1,6 +1,6 @@
 # Client API
 
-A client program can ask the desk for an executable price on a listed option, follow it and trade it, without the site. Why it is built this way is in [decision 0077](decisions/0077-a-client-program-trades-through-an-api-of-the-client-gateway.md). The full contract is `api/client-api.json`, served at `https://client.<host>/v1/openapi.json`.
+A client program can ask the desk for an executable price on a listed option or a package of them, follow it and trade it, or have the desk trade a quantity over time, without the site. Why it is built this way is in [decision 0077](decisions/0077-a-client-program-trades-through-an-api-of-the-client-gateway.md), and in [decision 0096](decisions/0096-programs-trade-packages-and-have-orders-worked-over-time.md) for packages and orders worked over time. The full contract is `api/client-api.json`, served at `https://client.<host>/v1/openapi.json`.
 
 It is off by default. `components.clientApi: true` turns it on in a Helmfile environment (already on in `local` and `workstation`), and Aspire always offers it on `https://localhost:5174`.
 
@@ -45,6 +45,43 @@ Send it in `Authorization: Bearer <token>` and renew it before it expires.
 { "priceVersion": 7, "side": "Buy", "price": 3615 }
 ```
 
+## Trading a package
+
+A package of 2 to 4 options of one underlying is asked for in the same call, with `legs` instead of `option`, and gets one price for the whole. Every other call is the same. The price may be below zero: buying such a package pays the client.
+
+```json
+{
+  "legs": [
+    { "option": { "optionId": "…", "underlyingSymbol": "BTC", "expiryDate": "2027-03-26", "strike": 60000, "right": "Call" }, "side": "Buy", "ratio": 1 },
+    { "option": { "optionId": "…", "underlyingSymbol": "BTC", "expiryDate": "2027-03-26", "strike": 70000, "right": "Call" }, "side": "Sell", "ratio": 1 }
+  ],
+  "quantity": 2
+}
+```
+
+The sides describe the package as the client buys it: accepting with `Buy` trades them as written, with `Sell` the other way round.
+
+## Having a quantity traded over time
+
+| Step | Call |
+|---|---|
+| Start | `PUT /v1/parent-orders/{orderId}` |
+| Read | `GET /v1/parent-orders/{orderId}`, or `GET /v1/parent-orders` for every order the desk still follows |
+| Stop | `DELETE /v1/parent-orders/{orderId}`: the answer tells what was done |
+
+```json
+{
+  "option": { "optionId": "…", "underlyingSymbol": "BTC", "expiryDate": "2027-03-26", "strike": 60000, "right": "Call" },
+  "side": "Buy",
+  "quantity": 10,
+  "quantityStep": 0.5,
+  "durationInMinutes": 60,
+  "limitPrice": 3650
+}
+```
+
+The desk trades in equal parts over the duration, from one minute to a week, each part a multiple of `quantityStep`, never beyond `limitPrice` when there is one. The duration counts from the first time the desk receives the order: sending it again neither restarts nor extends it. `state` ends at `Done`, `Stopped` or `Expired`; an order may end with less than it asked for, so read `quantityDone`.
+
 ## What a program must know
 
 - **The request identifier is yours**: a new UUID for each request. When a call gets no answer, send the same one again: the desk returns the request already open.
@@ -66,5 +103,3 @@ It runs the release of staging. To install it, on a cluster kept for it:
 4. [Admit the program](#admitting-a-program) in the Keycloak of the sandbox.
 
 The desk prices alone there: it is not stopped when no trader is present (`traderAbsenceTimeout`). To move to the real desk, a program changes three things: the host, the address of the tokens and its secret.
-
-Not in the API yet: packages of several options, and orders worked over time.

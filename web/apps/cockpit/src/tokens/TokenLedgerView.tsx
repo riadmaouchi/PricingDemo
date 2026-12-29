@@ -15,6 +15,8 @@ import { LedgerAccountButton } from "./LedgerAccountButton";
 import { LedgerFigures } from "./LedgerFigures";
 import { TokenAccountPanel } from "./TokenAccountPanel";
 import {
+  deskAccount,
+  deskDebtOf,
   deskLedgerQuery,
   type MarginCall,
   type ReserveAudit,
@@ -26,7 +28,6 @@ import "./TokenLedgerView.css";
 addCockpitViewMessages();
 
 const clockRefreshInMilliseconds = 30_000;
-const deskAccount = "desk";
 
 function Reserve({ reserve }: Readonly<{ reserve: ReserveAudit }>) {
   const { t } = useTranslation();
@@ -70,6 +71,7 @@ function Settlements({ opening, waitingTrades, now, onOpenAccount }: Readonly<Se
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const titleId = useId();
+  const deskDebt = deskDebtOf(waitingTrades);
   return (
     <section className="token-ledger-section" aria-labelledby={titleId}>
       <h3 id={titleId}>{t("tokens.settlements.title")}</h3>
@@ -79,6 +81,14 @@ function Settlements({ opening, waitingTrades, now, onOpenAccount }: Readonly<Se
       >
         {t(`tokens.settlements.peg.${opening.peg}`, { token: opening.referenceToken })}
       </p>
+      {opening.isOpen && deskDebt.trades > 0 && (
+        <p className="token-ledger-alarm" role="alert">
+          {t("tokens.settlements.deskOwes", {
+            count: deskDebt.trades,
+            tokens: formatters.units.format(deskDebt.tokens),
+          })}
+        </p>
+      )}
       {waitingTrades.length === 0 ? (
         <EmptyState
           icon={<CircleCheckIcon size={18} />}

@@ -1,7 +1,7 @@
 import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
 import { DeskClockContext } from "@pricing/desk-kit/shell/deskClock";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { TokenLedgerView } from "./TokenLedgerView";
 import type {
@@ -194,6 +194,34 @@ describe("token ledger of the desk", () => {
     expect((await tradesSection()).getByRole("alert")).toHaveTextContent(
       i18next.t("tokens.settlements.peg.Lost", { token: "USDC" }),
     );
+  });
+
+  it("warns that the desk owes premiums, without counting what clients owe", async () => {
+    const soldByAClient = { ...waitingTrade, buyer: "desk", seller: "client-7" };
+    ledger({
+      trades: [
+        waitingTrade,
+        { ...soldByAClient, tradeId: "t2", premium: 100.5 },
+        { ...soldByAClient, tradeId: "t3", premium: 20 },
+      ],
+    });
+
+    const warning = (await tradesSection()).getByRole("alert");
+    expect(withPlainSpaces(warning.textContent ?? "")).toBe(
+      i18next.t("tokens.settlements.deskOwes", { count: 2, tokens: units.format(120.5) }),
+    );
+  });
+
+  it("does not ask the desk to pay what clients owe, nor while settlements are held back", async () => {
+    ledger({ trades: [waitingTrade] });
+    expect((await tradesSection()).queryByRole("alert")).toBeNull();
+    cleanup();
+
+    ledger({
+      opening: { ...held, peg: "Lost", isOpen: false },
+      trades: [{ ...waitingTrade, buyer: "desk", seller: "client-7" }],
+    });
+    expect((await tradesSection()).getAllByRole("alert")).toHaveLength(1);
   });
 
   it("lists the trades nobody paid and the margin calls, and opens the account behind each", async () => {

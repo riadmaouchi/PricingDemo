@@ -2,7 +2,7 @@
   "openapi": "3.1.2",
   "info": {
     "title": "Client API",
-    "description": "Ask the desk for an executable price on a listed option, follow it, and trade it.",
+    "description": "Ask the desk for an executable price on a listed option or a package of them, follow it and trade it, or have the desk trade a quantity over time.",
     "contact": {
       "name": "Pricing platform team"
     },
@@ -166,7 +166,7 @@
         "tags": [
           "Quote requests"
         ],
-        "summary": "Ask for an executable price under an identifier the client chooses; sending the same request again returns it instead of opening another.",
+        "summary": "Ask for an executable price on one option, or on a package of 2 to 4 options priced as one, under an identifier the client chooses; sending the same request again returns it instead of opening another.",
         "operationId": "askForPrice",
         "parameters": [
           {
@@ -545,6 +545,272 @@
           }
         ]
       }
+    },
+    "/v1/parent-orders": {
+      "get": {
+        "tags": [
+          "Parent orders"
+        ],
+        "summary": "Read the parent orders of the client that the desk still follows, the finished ones included for a while.",
+        "operationId": "listParentOrders",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClientParentOrder"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "quote-requests.trade"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/parent-orders/{orderId}": {
+      "put": {
+        "tags": [
+          "Parent orders"
+        ],
+        "summary": "Have the desk trade a quantity of one option over a duration, under an identifier the client chooses; sending the same order again returns it instead of starting another.",
+        "operationId": "startParentOrder",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParentOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientParentOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "quote-requests.trade"
+            ]
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Parent orders"
+        ],
+        "summary": "Read a parent order: its state, the quantity done, its average price and its trades.",
+        "operationId": "getParentOrder",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientParentOrder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "quote-requests.trade"
+            ]
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Parent orders"
+        ],
+        "summary": "Stop a parent order. What is done stays done; the answer tells how much.",
+        "operationId": "stopParentOrder",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientParentOrder"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "quote-requests.trade"
+            ]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -595,6 +861,94 @@
           }
         }
       },
+      "ClientParentOrder": {
+        "required": [
+          "orderId",
+          "option",
+          "side",
+          "quantity",
+          "quantityStep",
+          "limitPrice",
+          "startsAt",
+          "endsAt",
+          "state",
+          "quantityDone",
+          "averagePrice",
+          "trades"
+        ],
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "option": {
+            "$ref": "#/components/schemas/TradableOption"
+          },
+          "side": {
+            "type": "string"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "quantityStep": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "limitPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "quantityDone": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "averagePrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "trades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParentOrderTrade"
+            }
+          }
+        }
+      },
       "ClientQuoteRequest": {
         "required": [
           "requestId",
@@ -605,7 +959,8 @@
           "price",
           "expiresAt",
           "trade",
-          "rejectionReason"
+          "rejectionReason",
+          "legs"
         ],
         "type": "object",
         "properties": {
@@ -652,6 +1007,12 @@
               "null",
               "string"
             ]
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageLeg"
+            }
           }
         }
       },
@@ -779,6 +1140,168 @@
           "Put"
         ]
       },
+      "PackageLeg": {
+        "required": [
+          "option",
+          "side",
+          "ratio"
+        ],
+        "type": "object",
+        "properties": {
+          "option": {
+            "$ref": "#/components/schemas/TradableOption"
+          },
+          "side": {
+            "type": "string"
+          },
+          "ratio": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "PackageLegTerms": {
+        "required": [
+          "option",
+          "side"
+        ],
+        "type": "object",
+        "properties": {
+          "option": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TradableOption"
+              }
+            ]
+          },
+          "side": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ClientSide"
+              }
+            ]
+          },
+          "ratio": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 1
+          }
+        }
+      },
+      "ParentOrderRequest": {
+        "required": [
+          "option",
+          "side",
+          "quantity",
+          "quantityStep",
+          "durationInMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "option": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TradableOption"
+              }
+            ]
+          },
+          "side": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ClientSide"
+              }
+            ]
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "quantityStep": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "durationInMinutes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "limitPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ParentOrderTrade": {
+        "required": [
+          "requestId",
+          "quantity",
+          "price",
+          "tradedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "price": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "tradedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "PriceAcceptance": {
         "required": [
           "priceVersion",
@@ -891,6 +1414,15 @@
           "hedgesDelta": {
             "type": "boolean",
             "default": false
+          },
+          "legs": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PackageLegTerms"
+            }
           }
         }
       },
@@ -956,6 +1488,9 @@
   "tags": [
     {
       "name": "Listed options"
+    },
+    {
+      "name": "Parent orders"
     },
     {
       "name": "Quote requests"

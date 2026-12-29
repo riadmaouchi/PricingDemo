@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { everyTestProject } from "../plan/testedProjects.ts";
-import { afterMerge, allGroups, buildsCode, deskFilesToMutate, everyProject, filesToFormat, nightly, nightlyGroups, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, planOfCommandLine, projectsUnderTest, releaseGroups } from "../plan/ciPlan.ts";
+import { afterMerge, allGroups, buildsCode, deskFilesToMutate, everyProject, filesToFormat, nightly, nightlyGroups, ownMutationGroups, pipelineCanaryProject, pipelineDeskCanaryFile, pipelineGroups, plan, planOfCommandLine, projectsUnderTest, releaseGroups } from "../plan/ciPlan.ts";
 
 const repositoryRoot = new URL("../../", import.meta.url);
 const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, repositoryRoot), "utf8"));
@@ -222,6 +222,28 @@ describe("CI plan", () => {
     assert.deepEqual([night.mutatedProjects, night.mutatedFiles], ["Positions.Entities,Quoting.Entities.Tests", everyProject]);
     assert.deepEqual(night.groups, pipelineGroups);
     assert.deepEqual(nightAfter("docs/domain.md", "web/apps/cockpit/src/App.tsx").groups, nightlyGroups);
+  });
+
+  it("gives each grain project a runner of its own when it is mutated whole, and none on a pull request", () => {
+    const mutationGroupsOf = (planned: { groups: string[] }) => planned.groups.filter((group) => /^mutation/.test(group));
+    const nightAfter = (...changed: string[]) => planOfCommandLine(["nightly", "proposed"], changed.join("\n"), readJson);
+    const grain = "src/Quoting/Quoting.Grains/HedgeOrderGrain.cs";
+    assert.deepEqual(mutationGroupsOf(nightAfter(grain)), ["mutation-quoting-grains"]);
+    assert.deepEqual(mutationGroupsOf(nightAfter(grain, "src/Pricing/Pricing.Entities/OptionChain.cs")), ["mutation", "mutation-quoting-grains"]);
+    assert.deepEqual(mutationGroupsOf(nightAfter("tests/Pricing.Grains.Tests/HedgeOrderGrainTests.cs")), ownMutationGroups);
+    assert.deepEqual(mutationGroupsOf(plan([], true, projects)), ["mutation", ...ownMutationGroups]);
+    assert.deepEqual(mutationGroupsOf(planOf([grain])), ["mutation"]);
+    assert.ok(!pipelineGroups.some((group) => ownMutationGroups.includes(group)));
+  });
+
+  it("runs every group the mutation targets name", () => {
+    const named = (readJson("ci/mutation-targets.json") as { ownGroup?: string }[]).flatMap(({ ownGroup }) => (ownGroup === undefined ? [] : [ownGroup]));
+    assert.deepEqual(named.sort(), ownMutationGroups);
+    const module = readFileSync(new URL("ci/src/index.ts", repositoryRoot), "utf8");
+    const workflow = readFileSync(new URL(".github/workflows/ci.yml", repositoryRoot), "utf8");
+    for (const group of ownMutationGroups) {
+      assert.ok(module.includes(`"${group}": () =>`) && workflow.includes(`"${group}"`), group);
+    }
   });
 
   it("checks the release pull request only for what release-please changes in it, its title and the rendered charts", () => {

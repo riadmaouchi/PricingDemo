@@ -28,7 +28,7 @@ import { againWhenADownloadIsRefused } from "./refusedDownloads.js";
 import { mergedSarif } from "./sarifReports.js";
 import { groupSummary, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 
-const checkGroups = ["quality", "concurrency", "mutation", "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", "benchmarks", "time-travel", "stability", "recovery", "watches"];
+const checkGroups = ["quality", "concurrency", "mutation", "mutation-pricing-grains", "mutation-quoting-grains", "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", "benchmarks", "time-travel", "stability", "recovery", "watches"];
 
 function acceptedBreakingChange(breaking: unknown): string {
   return `breaking change declared by the title of the change (\`!\`), accepted:\n${breaking instanceof Error ? breaking.message : String(breaking)}`;
@@ -200,8 +200,8 @@ export class PricingPlatform {
   }
 
   @func()
-  mutationTests(projects = "*", files = "*"): Promise<Directory> {
-    return mutationTests(this.pipeline(), projects, files);
+  mutationTests(projects = "*", files = "*", group = ""): Promise<Directory> {
+    return mutationTests(this.pipeline(), projects, files, group);
   }
 
   @func()
@@ -541,17 +541,19 @@ export class PricingPlatform {
     formattedFiles = "*",
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
+    const mutationScoresOf = async (mutationGroup: string) => {
+      const projects = await (await this.mutationTests(mutatedProjects, mutatedFiles, mutationGroup)).entries();
+      return `mutation score of ${projects.length} projects at least their floor`;
+    };
     const checksOf: Record<string, () => Promise<string>[]> = {
       concurrency: () => [this.concurrencyTests(explorationIterations)],
       quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, testedProjects) : this.everyTest(testedProjects)],
       benchmarks: () => [this.benchmarkAllocationBudget(benchmarkClasses)],
       "time-travel": () => [this.timeTravelTests()],
       stability: () => [this.stabilityTests(), this.reproducibleServiceBuilds()],
-      mutation: () => [
-        this.mutationTests(mutatedProjects, mutatedFiles)
-          .then((reports) => reports.entries())
-          .then((projects) => `mutation score of ${projects.length} projects at least their floor`),
-      ],
+      mutation: () => [mutationScoresOf(group)],
+      "mutation-pricing-grains": () => [mutationScoresOf(group)],
+      "mutation-quoting-grains": () => [mutationScoresOf(group)],
       desk: () => [
         this.webChecks(),
         this.webSecurityHeaders(),

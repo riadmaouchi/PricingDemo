@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { mutatedFileNameOf, mutatePatternOf, mutationScopeOf, mutationSessionsOf, strykerConfigOf, strykerOptionsOf, subjectNameOf } from "../src/mutationScope.ts";
+import { mutatedFileNameOf, mutatePatternOf, mutationScopeOf, mutationSessionsOf, strykerConfigOf, strykerOptionsOf, subjectNameOf, targetsOfGroup } from "../src/mutationScope.ts";
 
 const gateway = { testProject: "tests/Gateway.Tests", project: "Gateway.csproj" };
 
@@ -11,6 +11,15 @@ describe("mutation scope", () => {
     assert.equal(subjectNameOf("tests/Pricing.Entities.Tests/SmileProperties.cs"), "Smile.cs");
     assert.equal(subjectNameOf("tests/Gateway.Tests/Tests.cs"), null);
     assert.equal(subjectNameOf("tests/Gateway.Tests/DeskWire/WireNames.cs"), null);
+  });
+
+  it("shares whole projects out between the groups, and leaves the changed files of a pull request together", () => {
+    const grains = { testProject: "tests/Pricing.Grains.Tests", project: "Quoting.Grains.csproj", ownGroup: "mutation-quoting-grains" };
+    const targets = [gateway, grains];
+    assert.deepEqual(targetsOfGroup(targets, "mutation", "*"), [gateway]);
+    assert.deepEqual(targetsOfGroup(targets, "mutation-quoting-grains", "*"), [grains]);
+    assert.deepEqual(targetsOfGroup(targets, "mutation", "src/Quoting/Quoting.Grains/HedgeOrderGrain.cs"), targets);
+    assert.deepEqual(targetsOfGroup(targets, "", "*"), targets);
   });
 
   it("mutates the whole project on a full run", () => {

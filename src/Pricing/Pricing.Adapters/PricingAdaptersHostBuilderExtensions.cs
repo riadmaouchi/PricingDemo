@@ -23,7 +23,7 @@ public static class PricingAdaptersHostBuilderExtensions
 
     private static readonly ClientCredentialsClientName ServiceClientName = ClientCredentialsClientName.Parse("pricing-engine");
 
-    public static IHostApplicationBuilder AddPricingAdapters(this IHostApplicationBuilder builder)
+    public static IHostApplicationBuilder AddReferenceDataOfThePricing(this IHostApplicationBuilder builder)
     {
         var addresses = builder.Configuration.GetSection(InternalServiceAddresses.ConfigurationSectionName).Get<InternalServiceAddresses>()
             ?? new InternalServiceAddresses();
@@ -48,7 +48,11 @@ public static class PricingAdaptersHostBuilderExtensions
         builder.Services.AddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
         builder.Services.AddTransient<IListedOptionChainCatalog, GrpcListedOptionChainCatalog>();
         builder.Services.AddTransient<IUnderlyingPricingParametersCatalog, GrpcUnderlyingPricingParametersCatalog>();
+        return builder;
+    }
 
+    public static IHostApplicationBuilder AddMarketDataOfThePricing(this IHostApplicationBuilder builder)
+    {
         builder.Services.AddMessagePackContracts(MarketDataMessagePack.Formatters);
         builder.Services.AddMessageContracts(InstrumentsMessagesJsonContext.Default);
         builder.Services.AddMessageContracts(PricingParametersMessagesJsonContext.Default);

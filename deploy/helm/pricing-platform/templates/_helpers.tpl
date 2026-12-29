@@ -386,7 +386,13 @@ scaleDown:
 {{- $_ := set $configuration "MarketData" $marketData }}
 {{- end }}
 {{- end }}
-{{- if eq .key "pricingSilo" }}
+{{- if eq .key "quotingSilo" }}
+{{- $configuration = mergeOverwrite (deepCopy (.root.Values.services.pricingSilo.configuration | default dict)) $configuration }}
+{{- end }}
+{{- if and (has .key (list "pricingSilo" "quotingSilo")) (include "pricing-platform.serviceEnabled" .root.Values.services.quotingSilo) }}
+{{- $configuration = mergeOverwrite $configuration (dict "Silo" (dict "Role" (ternary "Quoting" "Pricing" (eq .key "quotingSilo")))) }}
+{{- end }}
+{{- if has .key (list "pricingSilo" "quotingSilo") }}
 {{- $configuration = mergeOverwrite $configuration (dict "Quoting" (dict "RequestMemory" .root.Values.quoting.requestMemory "TraderAbsenceTimeout" .root.Values.quoting.traderAbsenceTimeout "TraderAbsenceWarning" .root.Values.quoting.traderAbsenceWarning "HedgeOrderBooks" (dict "Enabled" (and .root.Values.quoting.hedgesOnOrderBooks (not .root.Values.market.simulated)) "Simulated" (and .root.Values.quoting.hedgesOnOrderBooks .root.Values.market.simulated) "RefusingVenue" .root.Values.quoting.simulatedVenueRefusingOrders))) }}
 {{- end }}
 {{- toJson $configuration }}

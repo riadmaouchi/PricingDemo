@@ -2,8 +2,9 @@ import { belongsToThePipeline, changesHowTestsRun, changesTheDesktopCheck, group
 import { type DotnetProject, everyTestProject, testedProjects } from "./testedProjects.ts";
 
 export const weeklyGroups = ["benchmarks", "time-travel", "stability", "recovery"];
-export const allGroups = ["quality", "concurrency", "mutation", "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", ...weeklyGroups];
-export const pipelineGroups = allGroups.filter((group) => !weeklyGroups.includes(group));
+export const ownMutationGroups = ["mutation-pricing-grains", "mutation-quoting-grains"];
+export const allGroups = ["quality", "concurrency", "mutation", ...ownMutationGroups, "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", ...weeklyGroups];
+export const pipelineGroups = allGroups.filter((group) => ![...weeklyGroups, ...ownMutationGroups].includes(group));
 export const groupsAfterMerge = ["quality", "images"];
 export const nightlyGroups = pipelineGroups.filter((group) => group !== "mutation");
 export const releaseGroups = ["deployment", "static"];
@@ -53,6 +54,7 @@ export interface CiPlan {
 
 export interface ProjectsUnderTest {
   mutated: ReadonlySet<string>;
+  ownMutationGroups: ReadonlyMap<string, readonly string[]>;
   explored: ReadonlySet<string>;
 }
 
@@ -234,7 +236,7 @@ export function afterMerge(planned: CiPlan, changedFiles: string[]): CiPlan {
 export function nightly(changedSinceTheLastNight: string[], projects: ProjectsUnderTest): CiPlan {
   const mutated = new Set(changedSinceTheLastNight.flatMap((path) => mutationOf(projectOf(path), projects).mutated ?? []));
   return {
-    groups: inOrder(new Set([...nightlyGroups, ...(mutated.size > 0 ? ["mutation"] : [])])),
+    groups: inOrder(new Set([...nightlyGroups, ...[...mutated].flatMap((project) => projects.ownMutationGroups.get(project) ?? ["mutation"])])),
     mutatedProjects: [...mutated].sort(ordinal).join(","),
     mutatedFiles: mutated.size > 0 ? everyProject : "",
     inspectsCode: true,
@@ -266,6 +268,7 @@ export function releasePullRequest(): CiPlan {
 
 export interface MutationTarget {
   project: string;
+  ownGroup?: string;
   testProject: string;
 }
 
@@ -273,9 +276,22 @@ export interface CoyoteRewriting {
   Assemblies: string[];
 }
 
+function ownMutationGroupsOf(mutationTargets: MutationTarget[]): Map<string, string[]> {
+  const groups = new Map<string, string[]>();
+  for (const { project, testProject, ownGroup } of mutationTargets) {
+    if (ownGroup !== undefined) {
+      for (const name of [project.replace(/\.csproj$/, ""), nameOf(testProject)]) {
+        groups.set(name, [...(groups.get(name) ?? []), ownGroup]);
+      }
+    }
+  }
+  return groups;
+}
+
 export function projectsUnderTest(mutationTargets: MutationTarget[], coyoteRewriting: CoyoteRewriting): ProjectsUnderTest {
   return {
     mutated: new Set(mutationTargets.flatMap((target) => [target.project.replace(/\.csproj$/, ""), nameOf(target.testProject)])),
+    ownMutationGroups: ownMutationGroupsOf(mutationTargets),
     explored: new Set([...coyoteRewriting.Assemblies.map((assembly) => assembly.replace(/\.dll$/, "")), "Concurrency.Tests"]),
   };
 }

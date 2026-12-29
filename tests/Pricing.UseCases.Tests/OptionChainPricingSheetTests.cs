@@ -222,7 +222,7 @@ public sealed class OptionChainPricingSheetTests
     }
 
     [Fact]
-    public void Revaluation_gives_the_tick_of_each_option_in_dollars_at_its_market_price()
+    public void Revaluation_gives_the_tick_of_each_option_in_dollars_at_its_market_price_and_keeps_it_while_the_spot_barely_moves()
     {
         var sheet = new OptionChainPricingSheet(
             new OptionChain(
@@ -239,6 +239,10 @@ public sealed class OptionChainPricingSheetTests
 
         sheet.LatestTickSizes[0].ShouldBe(30, 1e-9);
         double.IsNaN(sheet.LatestTickSizes[1]).ShouldBeTrue();
+
+        sheet.QuoteSpot(new SpotQuote(60_120, Now.AddSeconds(1)));
+        sheet.Revalue(Now.AddSeconds(1));
+        sheet.LatestTickSizes[0].ShouldBe(30, 1e-9);
     }
 
     [Fact]

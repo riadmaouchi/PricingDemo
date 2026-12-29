@@ -107,7 +107,7 @@ Structuring decisions are recorded in `docs/decisions/` (one short ADR each: con
 | Pricing inputs | What a chain was really valued with: volatility source (smile, parameters, forced), carry source (put-call parity, parameters, forced), rate, dividend, discount factor, forward (`ChainPricingInputs`) |
 | Trader board | What one trader currently sees for a chain; fed by snapshot and delta messages |
 | Venue listing | How a venue trades a contract: venue symbol, premium currency, contract multiplier, minimum quantity, tick sizes (`VenueListing`) |
-| Tick size schedule | Tick sizes by price step; bids round down, asks round up (`TickSizeSchedule`) |
+| Tick size schedule | Tick sizes by price step; bids round down, asks round up (`TickSizeSchedule`); the tick of an option quoted in its underlying is converted to dollars at a spot rounded to half a unit of its second digit, so a price moves only when the option is worth another tick (`PremiumTickSchedule.ConversionSpotOf`, decision 0094) |
 | Reconciliation | Aligning listed chains with what venues offer now: list, revise, delist, never on a venue outage (`ReconcileOptionChains`) |
 | Delisting | A venue stops trading a contract; the listing is kept with `DelistedAt`, never deleted |
 | Market quote | Best bid and ask of a listed option across venues, in dollars, with the venue mark volatility (`OptionMarketQuote`) |

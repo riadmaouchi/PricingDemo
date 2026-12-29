@@ -78,14 +78,10 @@ public sealed class QuoteBlotterOverdueRequestsTests(PricingClusterFixture fixtu
     [Fact]
     public async Task A_state_the_blotter_receives_late_never_replaces_the_one_that_followed_it()
     {
-        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
-        var call = new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false));
-        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey("RFSLATE", expiry), [call], OptionChain.DefaultExpiryCutoff));
-        ListedChainsForTests.Shared.Define("RFSLATE", new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
         var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
-        var opened = await stream.OpenAsync(new StreamRequest($"client-{Guid.NewGuid():N}", call.OptionId, "RFSLATE", expiry, 60_000m, "Call", 1m));
+        var opened = await OpenedOnAsync(stream, "RFSLATE");
 
-        var late = BlotterRecordsHeldForTests.HoldTheNextOf(opened.RequestId);
+        var late = GrainCallsHeldForTests.HoldTheNextRecordOf(opened.RequestId);
         var pulled = stream.PullAsync("trader");
         await late.Arrived.WaitAsync(UpdateTimeout, TestContext.Current.CancellationToken);
         var cancelled = stream.CancelAsync();
@@ -100,6 +96,56 @@ public sealed class QuoteBlotterOverdueRequestsTests(PricingClusterFixture fixtu
         await cancelled;
 
         (await BlotterRowAsync(opened.RequestId, _ => true)).ShouldNotBeNull().Status.ShouldBe("Cancelled");
+    }
+
+    private static async Task<QuoteStreamView> OpenedOnAsync(IQuoteStreamGrain stream, string underlyingSymbol)
+    {
+        var expiry = DateOnly.FromDateTime(TestClock.Current.GetUtcNow().UtcDateTime.AddDays(30));
+        var call = new ListedOption(Guid.NewGuid(), OptionRight.Call, 60_000, new PremiumTickSchedule(5, [], IsQuotedInUnderlying: false));
+        ListedChainsForTests.Shared.List(new OptionChain(new OptionChainKey(underlyingSymbol, expiry), [call], OptionChain.DefaultExpiryCutoff));
+        ListedChainsForTests.Shared.Define(underlyingSymbol, new UnderlyingPricingParameters(0.55, 0.04, 0, Version: 1));
+        return await stream.OpenAsync(new StreamRequest($"client-{Guid.NewGuid():N}", call.OptionId, underlyingSymbol, expiry, 60_000m, "Call", 1m));
+    }
+
+    [Fact]
+    public async Task A_halt_answers_the_trader_without_waiting_for_a_request_whose_silo_does_not_answer()
+    {
+        var stuck = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+        var other = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+        var stuckRequest = (await OpenedOnAsync(stuck, "RFSSTUCK")).RequestId;
+        await OpenedOnAsync(other, "RFSSTUCK");
+        var pull = GrainCallsHeldForTests.HoldTheNextPullOf(stuckRequest);
+        try
+        {
+            await Desk.HaltQuotingAsync("silo stopping", "trader").WaitAsync(UpdateTimeout, TestContext.Current.CancellationToken);
+
+            (await Desk.DescribeDeskAsync()).IsHalted.ShouldBeTrue();
+            (await other.DescribeAsync()).Status.ShouldBe("Pulled");
+        }
+        finally
+        {
+            pull.Release();
+            await Desk.ResumeQuotingAsync("trader");
+        }
+    }
+
+    [Fact]
+    public async Task A_pull_lost_during_a_halt_is_sent_again_until_the_request_is_pulled()
+    {
+        var stream = fixture.Cluster.GrainFactory.GetGrain<IQuoteStreamGrain>(Guid.NewGuid());
+        var requestId = (await OpenedOnAsync(stream, "RFSLOST")).RequestId;
+        var pull = GrainCallsHeldForTests.HoldTheNextPullOf(requestId);
+        pull.Lose();
+        try
+        {
+            await Desk.HaltQuotingAsync("silo stopping", "trader");
+
+            (await BlotterRowAsync(requestId, row => row?.Status == "Pulled")).ShouldNotBeNull();
+        }
+        finally
+        {
+            await Desk.ResumeQuotingAsync("trader");
+        }
     }
 
     [Fact]

@@ -97,3 +97,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0091](0091-an-option-is-routed-over-the-venues-that-list-it.md) | An option is routed over the venues that list it | Accepted |
 | [0092](0092-the-desk-sees-what-the-router-did.md) | The desk sees what the router did | Accepted |
 | [0093](0093-a-simulated-market-has-simulated-order-books.md) | A simulated market has simulated order books | Accepted |
+| [0094](0094-the-dollar-tick-of-an-option-keeps-still.md) | The dollar tick of an option keeps still while the spot barely moves | Accepted |

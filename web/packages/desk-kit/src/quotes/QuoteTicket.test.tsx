@@ -262,6 +262,7 @@ describe("quote ticket", () => {
   });
 
   it("trades with the pointer only once the button is held, cancels on an early release, and at once from the keyboard", async () => {
+    vi.spyOn(Element.prototype, "setPointerCapture").mockReturnValue(undefined);
     const { client } = await streaming();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: deskTestInstant });
     const buy = screen.getByRole("button", {
@@ -284,6 +285,39 @@ describe("quote ticket", () => {
 
     fireEvent.click(buy, { detail: 0 });
     await waitFor(() => expect(client.accept).toHaveBeenCalledTimes(2));
+  });
+
+  it("keeps the hold when the page moves the button away from a still pointer, and cancels it once the pointer leaves", async () => {
+    const capturePointer = vi.spyOn(Element.prototype, "setPointerCapture").mockReturnValue(undefined);
+    const { client } = await streaming();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: deskTestInstant });
+    const buy = screen.getByRole("button", {
+      name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }),
+    });
+    vi.spyOn(buy, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 800, y: 480, width: 600, height: 60 }),
+    );
+    const pointed = { button: 0, clientX: 1_100, clientY: 510 };
+
+    for (const [clientX, clientY] of [
+      [799, 510],
+      [1_401, 510],
+      [1_100, 479],
+      [1_100, 541],
+    ]) {
+      fireEvent.pointerDown(buy, pointed);
+      fireEvent.pointerMove(buy, { clientX, clientY });
+      expect(buy).not.toHaveAttribute("data-holding");
+    }
+    act(() => vi.advanceTimersByTime(holdToTradeInMilliseconds));
+    expect(client.accept).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(buy, pointed);
+    fireEvent.pointerLeave(buy, pointed);
+    expect(capturePointer).toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(holdToTradeInMilliseconds));
+    expect(client.accept).toHaveBeenCalledTimes(1);
+    vi.useFakeTimers({ toFake: ["Date"], now: deskTestInstant });
   });
 
   it("offers every quantity preset and picks the one the client clicks", () => {

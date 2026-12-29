@@ -1,7 +1,6 @@
 ---
 import quality from "../data/quality.json";
 
-const mutationFloor = 80;
 const mutation = quality.mutation.filter((tally) => tally.score !== null);
 const budgets = Object.entries(quality.stageBudgets).sort(([, left], [, right]) => right - left);
 const longestBudget = Math.max(1, ...budgets.map(([, minutes]) => minutes));
@@ -15,22 +14,22 @@ const benchmarkName = (benchmark: string) => benchmark.replace(/^Pricing\.Benchm
   <section>
     <h2>Mutation score per project</h2>
     <p class="quality-lead">
-      Stryker changes the code and the tests must notice. Every pull request mutates what it changes; below {mutationFloor} % the CI fails.
+      Stryker changes the code and the tests must notice. Every pull request mutates what it changes and fails below the floor of the project, the mark on its bar. Each score is the latest one a nightly run of the main branch measured.
     </p>
     {
       mutation.length === 0 ? (
-        <p class="quality-empty">No mutation report was given to this build.</p>
+        <p class="quality-empty">No nightly run of the last two weeks measured a mutation score.</p>
       ) : (
         <ul class="quality-bars">
           {mutation.map((tally) => (
             <li>
               <span class="quality-name">{tally.project}</span>
-              <span class="quality-track" style={`--floor: ${mutationFloor}%`}>
-                <i class={(tally.score ?? 0) >= mutationFloor ? "quality-fill" : "quality-fill quality-fill--low"} style={`width: ${tally.score}%`} />
+              <span class="quality-track" style={`--floor: ${tally.floor}%`}>
+                <i class={(tally.score ?? 0) >= tally.floor ? "quality-fill" : "quality-fill quality-fill--low"} style={`width: ${tally.score}%`} />
               </span>
               <span class="quality-value">{tally.score} %</span>
               <span class="quality-detail">
-                {tally.detected} of {tally.detected + tally.undetected} mutants killed
+                {tally.detected} of {tally.detected + tally.undetected} mutants killed, floor {tally.floor} %
               </span>
             </li>
           ))}

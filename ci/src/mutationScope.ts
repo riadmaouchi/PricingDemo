@@ -1,6 +1,6 @@
 export type CoverageAnalysis = "perTest" | "perTestInIsolation";
 
-export type MutationTarget = { testProject: string; project: string; breakAt?: number; coverageAnalysis?: CoverageAnalysis };
+export type MutationTarget = { testProject: string; project: string; breakAt?: number; coverageAnalysis?: CoverageAnalysis; ownGroup?: string };
 
 export type MutationScope = { kind: "wholeProject" } | { kind: "files"; names: string[] } | { kind: "nothing" };
 
@@ -59,6 +59,13 @@ export function mutationScopeOf(target: MutationTarget, files: string): Mutation
     return { kind: "files", names };
   }
   return tests.length > 0 || ofTheProject.length > 0 ? { kind: "nothing" } : { kind: "wholeProject" };
+}
+
+export const mutationGroup = "mutation";
+
+export function targetsOfGroup(targets: readonly MutationTarget[], group: string, files: string): MutationTarget[] {
+  const isSharedOutBetweenGroups = files === "*" && group !== "";
+  return isSharedOutBetweenGroups ? targets.filter((target) => (target.ownGroup ?? mutationGroup) === group) : [...targets];
 }
 
 export function mutationSessionsOf(target: MutationTarget, targets: readonly MutationTarget[], processes: number): number {

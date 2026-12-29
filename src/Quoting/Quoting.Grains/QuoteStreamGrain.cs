@@ -14,8 +14,7 @@ namespace Quoting.Grains;
 
 [Reentrant]
 public sealed partial class QuoteStreamGrain(
-    IRequestMemory memory,
-    IQuoteRequestJournalRetention journalRetention,
+    RequestKeeping keeping,
     IOptions<QuotingGrainOptions> options,
     IMessagePublisher publisher,
     IEconomicEventSchedule economicEvents,
@@ -92,7 +91,7 @@ public sealed partial class QuoteStreamGrain(
 
     public override async Task OnActivateAsync(CancellationToken cancellationToken)
     {
-        if (memory.Recall() is not { } kept)
+        if (keeping.Recall() is not { } kept)
         {
             return;
         }
@@ -656,7 +655,7 @@ public sealed partial class QuoteStreamGrain(
     {
         try
         {
-            await journalRetention.KeepForAsync(this.GetGrainId(), options.Value.ArchivedRequestRetention);
+            await keeping.KeepOnlyForAsync(options.Value.ArchivedRequestRetention);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -779,7 +778,7 @@ public sealed partial class QuoteStreamGrain(
         var (writtenShape, writtenTrade) = (ShapeOf(current), current.Trade);
         try
         {
-            await memory.KeepAsync(new KeptRequest(current.Snapshot(), [.. unpublishedFills.Select(fill => fill.LegTradeId)], settledAt, historyArchived, [.. markOuts]));
+            await keeping.KeepAsync(new KeptRequest(current.Snapshot(), [.. unpublishedFills.Select(fill => fill.LegTradeId)], settledAt, historyArchived, [.. markOuts]));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

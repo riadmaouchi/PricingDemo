@@ -313,7 +313,7 @@ On Azure, without either of the last two, the key is read from the Key Vault of 
 
 ### Infrastructure components
 
-Each `components.<name>` value of an environment file installs or removes a piece of infrastructure: `externalSecrets`, `certManager`, `envoyGateway`, `cloudNativePg`, `monitoring` (default on) and `databaseBackups` (default off).
+Each `components.<name>` value of an environment file installs or removes a piece of infrastructure: `externalSecrets`, `certManager`, `envoyGateway`, `cloudNativePg`, `monitoring` (default on), `databaseBackups` and `kargo`, which proposes production releases (default off).
 
 ### Chart switches (`deploy/helm/pricing-platform`)
 

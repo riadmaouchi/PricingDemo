@@ -96,6 +96,11 @@
           "jsonpath": "$.version"
         },
         {
+          "type": "yaml",
+          "path": "deploy/helm/release-promotion/Chart.yaml",
+          "jsonpath": "$.version"
+        },
+        {
           "type": "json",
           "path": "web/package.json",
           "jsonpath": "$.version"

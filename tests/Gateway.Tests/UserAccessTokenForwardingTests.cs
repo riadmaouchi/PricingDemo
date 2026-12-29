@@ -6,6 +6,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Yarp.ReverseProxy.Configuration;
+using Yarp.ReverseProxy.Transforms;
+using Yarp.ReverseProxy.Transforms.Builder;
 
 namespace Gateway.Tests;
 
@@ -49,5 +52,24 @@ public sealed class UserAccessTokenForwardingTests
         reachedTheApi.ShouldBeFalse();
         context.Response.StatusCode.ShouldBe(StatusCodes.Status401Unauthorized);
         await authentication.Received(1).SignOutAsync(context, CookieAuthenticationDefaults.AuthenticationScheme, Arg.Any<AuthenticationProperties?>());
+    }
+
+    [Theory]
+    [InlineData("access-token", "Bearer access-token")]
+    [InlineData(null, null)]
+    public async Task An_api_receives_the_access_token_of_the_user_and_never_the_cookie_of_the_session(string? accessToken, string? authorization)
+    {
+        var context = SignedInRequest();
+        using var forwarded = new HttpRequestMessage(HttpMethod.Get, "https://positions.test/positions");
+        forwarded.Headers.Add("Cookie", "__Host-pricing-session=secret");
+        var transforms = new TransformBuilderContext { Services = context.RequestServices, Route = new RouteConfig(), Cluster = new ClusterConfig() };
+        UserAccessTokenForwarding.ForwardUserAccessToken(transforms);
+
+        await UserAccessTokenForwarding.EndSessionWithoutUserAccessTokenAsync(context, () => Task.CompletedTask, _ => Task.FromResult(accessToken));
+        await transforms.RequestTransforms.ShouldHaveSingleItem().ApplyAsync(new RequestTransformContext { HttpContext = context, ProxyRequest = forwarded });
+
+        forwarded.Headers.Contains("Cookie").ShouldBeFalse();
+        forwarded.Headers.Authorization?.ToString().ShouldBe(authorization);
+        (forwarded.Headers.Authorization is null).ShouldBe(authorization is null);
     }
 }

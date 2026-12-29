@@ -45,6 +45,12 @@ internal sealed class TradeSettlementsForTests : ITradeSettlements
         return Task.FromResult<IReadOnlyList<TradeSettlement>>(Registered);
     }
 
+    public Task<DateTimeOffset?> FirstTradedAtAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(Registered.Min(settlement => (DateTimeOffset?)settlement.TradedAt));
+
+    public Task<IReadOnlyList<TradeSettlement>> ListTradedAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<TradeSettlement>>([.. Registered.Where(settlement => settlement.TradedAt >= from && settlement.TradedAt < before)]);
+
     public Task<IReadOnlyList<OptionHolding>> ListHoldingsAsync(string accountId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<OptionHolding>>([.. Holdings.Where(holding => holding.AccountId == accountId)]);
 }

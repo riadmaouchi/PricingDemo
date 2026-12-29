@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package pricing.positions.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "Positions.Contracts.Grpc";
+
+service DeskBookService {
+  rpc StreamBookedTrades(StreamBookedTradesRequest) returns (stream StreamBookedTradesResponse);
+}
+
+message StreamBookedTradesRequest {
+  google.protobuf.Timestamp executed_from = 1;
+  google.protobuf.Timestamp executed_before = 2;
+}
+
+message StreamBookedTradesResponse {
+  string trade_id = 1;
+  string underlying_symbol = 2;
+  string desk_quantity = 3;
+  string price = 4;
+}

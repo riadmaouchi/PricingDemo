@@ -9,6 +9,15 @@ public sealed class PositionsForTests : CallInvoker
 {
     public ConcurrentDictionary<(string UnderlyingSymbol, string ExpiryDate), decimal> DeliveryPrices { get; } = [];
 
+    public ConcurrentBag<StreamBookedTradesResponse> BookedTrades { get; } = [];
+
+    private sealed class Answers<TResponse>(IEnumerator<TResponse> answers) : IAsyncStreamReader<TResponse>
+    {
+        public TResponse Current => answers.Current;
+
+        public Task<bool> MoveNext(CancellationToken cancellationToken) => Task.FromResult(answers.MoveNext());
+    }
+
     public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request)
     {
         var asked = request.ShouldBeOfType<FindDeliveryPriceRequest>();
@@ -24,8 +33,11 @@ public sealed class PositionsForTests : CallInvoker
     public override TResponse BlockingUnaryCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request) =>
         throw new NotSupportedException();
 
-    public override AsyncServerStreamingCall<TResponse> AsyncServerStreamingCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request) =>
-        throw new NotSupportedException();
+    public override AsyncServerStreamingCall<TResponse> AsyncServerStreamingCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options, TRequest request)
+    {
+        request.ShouldBeOfType<StreamBookedTradesRequest>();
+        return new AsyncServerStreamingCall<TResponse>(new Answers<TResponse>(BookedTrades.ToArray().Cast<TResponse>().GetEnumerator()), Task.FromResult(new Metadata()), () => Status.DefaultSuccess, () => [], () => { });
+    }
 
     public override AsyncClientStreamingCall<TRequest, TResponse> AsyncClientStreamingCall<TRequest, TResponse>(Method<TRequest, TResponse> method, string? host, CallOptions options) =>
         throw new NotSupportedException();

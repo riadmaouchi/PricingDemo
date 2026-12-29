@@ -72,6 +72,7 @@ public sealed class TokenLedgerApiFactory : WebApplicationFactory<Program>, IAsy
             services.AddSingleton<IReferencePeg>(ReferencePeg);
             services.AddSingleton<IOptionStress>(OptionStress);
             services.AddSingleton(new DeliveryPriceService.DeliveryPriceServiceClient(Positions));
+            services.AddSingleton(new DeskBookService.DeskBookServiceClient(Positions));
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 var configuration = new OpenIdConnectConfiguration { Issuer = TestAccessTokens.Issuer };

@@ -57,7 +57,9 @@ Stale spot, composite spot resting on one venue, silent venue, error rate above 
 | `PositionApartFromItsTrades` | A position is not the sum of its trades |
 | `ExpiredPositionNotSettled` | A position is still open two days after its expiry, most often for want of a delivery price |
 
-Any gap raises `BooksOfTheDeskDisagree` (critical) and the service logs its option, request and quantities; `BooksOfTheDeskNotReconciled` warns when no reconciliation went to its end for hours. The reconciliation only reads: a gap is corrected by a person. It does not compare prices, the exposure the desk keeps for its limits, nor the token ledger.
+Any gap raises `BooksOfTheDeskDisagree` (critical) and the service logs its option, request and quantities; `BooksOfTheDeskNotReconciled` warns when no reconciliation went to its end for hours. The reconciliation only reads: a gap is corrected by a person. It does not compare the exposure the desk keeps for its limits.
+
+**Books of the token.** The token ledger settles the same trades on its side. Every hour it reads the client trades of the positions over gRPC (`StreamBookedTrades`, scope `positions.read`) for the same period, never before the first trade it received, and compares their quantity, side and premium with its own (`ReconcileWithTheBook`, `token_ledger.reconciliation.gaps`): `TradeNotInTheLedger`, `TradeKeptDifferently`, `TradeNotInTheBook`. A gap raises `TokenLedgerDisagreesWithThePositions` (critical) and the service logs what each side keeps; `TokenLedgerNotReconciled` warns when no comparison went to its end for hours. A trade waiting for its payment is not a gap: the ledger knows it. A ledger that never received any trade has nothing to compare, and says nothing.
 
 ### Service objectives of the money path
 

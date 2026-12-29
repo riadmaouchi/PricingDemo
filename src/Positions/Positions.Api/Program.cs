@@ -51,6 +51,9 @@ app.MapGroup("/v1")
 app.MapGrpcService<GrpcDeliveryPriceService>()
     .RequireScope(PositionsApiScopes.Read)
     .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy);
+app.MapGrpcService<GrpcDeskBookService>()
+    .RequireScope(PositionsApiScopes.Read)
+    .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy);
 app.MapGrpcHealthChecksService().AllowAnonymous();
 
 await app.RunAsync();

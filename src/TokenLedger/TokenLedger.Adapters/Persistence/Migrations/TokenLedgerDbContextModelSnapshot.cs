@@ -12,7 +12,7 @@ namespace TokenLedger.Adapters.Persistence.Migrations;
 [DbContext(typeof(TokenLedgerDbContext))]
 partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261228200741_TwoPeopleAndFreezes";
+    public override string LastMigrationId => "20261229165829_CopyOnATestNetwork";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -320,6 +320,16 @@ partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)")
                     .HasColumnName("kind");
+
+                b.Property<string>("Network")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("network");
+
+                b.Property<string>("NetworkTransaction")
+                    .HasMaxLength(66)
+                    .HasColumnType("character varying(66)")
+                    .HasColumnName("network_transaction");
 
                 b.Property<string>("Reference")
                     .HasMaxLength(200)

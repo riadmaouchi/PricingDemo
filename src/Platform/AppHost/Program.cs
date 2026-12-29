@@ -3,6 +3,7 @@ using AppHost;
 var builder = DistributedApplication.CreateBuilder(args);
 
 var transportKind = builder.Configuration["Messaging:Transport"] ?? "Nats";
+var isTokenOnATestNetwork = bool.TryParse(builder.Configuration["TokenLedger:OnATestNetwork"], out var onATestNetwork) && onATestNetwork;
 var isMarketSimulated = bool.TryParse(builder.Configuration["Market:Simulated"], out var simulated) && simulated;
 var messagingTransport = MessagingTransportResources.AddConfiguredTransport(builder, transportKind);
 
@@ -91,6 +92,17 @@ var tokenLedgerApi = builder.AddDotnetProject("token-ledger-api", "../../TokenLe
     .WaitFor(keycloak)
     .WaitForCompletion(keycloakDeskRoles)
     .WithMessagingTransport(messagingTransport);
+if (isTokenOnATestNetwork)
+{
+    var tokenNetwork = builder.AddContainer("token-network", "ghcr.io/foundry-rs/foundry", "v1.7.1")
+        .WithEntrypoint("anvil")
+        .WithArgs("--host", "0.0.0.0", "--base-fee", "0", "--gas-price", "0", "--disable-min-priority-fee")
+        .WithHttpEndpoint(targetPort: 8545, name: "http");
+    tokenLedgerApi
+        .WithEnvironment("TokenNetwork__Address", tokenNetwork.GetEndpoint("http"))
+        .WithEnvironment("TokenNetwork__SignerSecret", builder.AddParameter("token-network-signer-secret", "token-network-signer-development-secret", secret: true))
+        .WaitFor(tokenNetwork);
+}
 
 var marketNewsApi = builder.AddDotnetProject("market-news-api", "../../MarketNews/MarketNews.Api/MarketNews.Api.csproj")
     .WithReference(marketNewsDatabase).WaitFor(marketNewsDatabase)

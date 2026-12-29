@@ -32,5 +32,5 @@ public sealed class EntityFrameworkMovementsForTheNetwork(TokenLedgerDbContext c
         }, cancellationToken);
 
     private IQueryable<TokenMovementRecord> WaitingFor(string network) =>
-        context.Movements.AsNoTracking().Where(movement => movement.Kind != MovementOfDollarsOnly && (movement.Network == null || movement.Network != network));
+        context.Movements.AsNoTracking().Where(movement => movement.Kind != MovementOfDollarsOnly && (movement.Network == null || string.Compare(movement.Network, network) < 0 || string.Compare(movement.Network, network) > 0));
 }

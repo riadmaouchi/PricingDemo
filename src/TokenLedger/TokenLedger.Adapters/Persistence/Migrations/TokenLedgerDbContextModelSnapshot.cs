@@ -12,7 +12,7 @@ namespace TokenLedger.Adapters.Persistence.Migrations;
 [DbContext(typeof(TokenLedgerDbContext))]
 partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261229165829_CopyOnATestNetwork";
+    public override string LastMigrationId => "20261229175349_WaitingMovementsByNetwork";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -361,6 +361,10 @@ partial class TokenLedgerDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("MovementId");
 
                 b.HasIndex("FromAccount", "Sequence");
+
+                b.HasIndex("Network", "Sequence")
+                    .HasDatabaseName("ix_token_movements_by_network")
+                    .HasFilter("kind <> 'Deposit'");
 
                 b.HasIndex("ToAccount", "Sequence");
 

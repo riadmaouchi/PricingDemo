@@ -106,6 +106,7 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
     hedge: vi.fn(async () => ({ IsExecuted: false, Refusal: "NoVenuePrice", Hedge: null })),
     startParentOrder: vi.fn(async () => Promise.reject(new Error("no parent order in this view"))),
     describeParentOrders: vi.fn(async () => []),
+    stopOwnParentOrder: vi.fn(),
     describeDeskParentOrders: vi.fn(async () => []),
     pauseParentOrder: vi.fn(async () => Promise.reject(new Error("no parent order in this view"))),
     resumeParentOrder: vi.fn(async () => Promise.reject(new Error("no parent order in this view"))),

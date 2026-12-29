@@ -654,3 +654,14 @@ Views and chains get addresses (`/chain/BTC/2026-12-25`, `/requests`, `/trade/ET
 | 24 hours | 344 ms, 15.3 MB | 5.1 ms, 14.6 MB |
 
 Each slice searched the whole period for the last price; the replay now moves forward through the prices once.
+
+## A round of quotes sent together (`PublicationRoundBenchmarks`, 29 December 2026)
+
+A feeder publishes the chains that changed every 250 ms. It waited for the answer to each message before sending the next: harmless with core NATS, which answers nothing, but Kafka and Event Hubs acknowledge every message. The broker is simulated, answering after 5 ms (about 6 ms with the timer), for 40 changed chains.
+
+| Version | Time | Allocated |
+|---|---|---|
+| Before: each chain waits for the answer to the one before | 247 ms | 11.0 KB |
+| After: the first alone, then all the others together | 12.4 ms | 16.4 KB |
+
+The first message leaves alone so that an unreachable broker is asked once per round, as before. The answer time of a real Event Hubs namespace is still to be measured.

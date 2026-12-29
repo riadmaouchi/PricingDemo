@@ -292,6 +292,7 @@ describe("quote request client", () => {
 
     await client.startParentOrder(option, "Sell", "2.5", "0.1", 90, "1250.5");
     expect(await client.describeParentOrders()).toBe("DescribeParentOrders answered");
+    expect(await client.stopOwnParentOrder("order-1")).toBe("StopOwnParentOrder answered");
 
     expect(hub.invocations).toEqual([
       {
@@ -299,6 +300,7 @@ describe("quote request client", () => {
         args: ["call-1", "BTC", "2026-12-25", "60000", "Call", "Sell", "2.5", "0.1", 90, "1250.5"],
       },
       { method: "DescribeParentOrders", args: [] },
+      { method: "StopOwnParentOrder", args: ["order-1"] },
     ]);
   });
 

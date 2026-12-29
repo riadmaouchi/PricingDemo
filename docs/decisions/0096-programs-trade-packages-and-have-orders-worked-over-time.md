@@ -15,4 +15,4 @@
 
 - A parent order is read by asking again; it has no stream of events.
 - The orders refused by the desk are answered `409` with their reason and are not kept as orders.
-- The client site does not offer to stop an order yet: its hub has no such call.
+- The client site offers the same right: a client stops its own order from its list of orders, after confirming. Pausing and resuming stay with the trader.

@@ -7,7 +7,6 @@ What is left to do on the platform, in one place. It replaces the plans and audi
 | Area | What is missing | Why |
 |---|---|---|
 | Prices | The volatility surface stays in shadow: correcting the prices themselves was measured too, and does not beat the smiles on quotes it has not seen ([decision 0016](decisions/0016-volatility-surface-in-shadow.md)) | One surface free of arbitrage would value every expiry; it needs several recorded days to be judged |
-| Client site | A client cannot stop its own order worked over time from the site; a program can ([decision 0096](decisions/0096-programs-trade-packages-and-have-orders-worked-over-time.md)) | The trader has to be asked |
 | Assistant | The morning summary and the explanation of the result, tried on a real model: both are written and tested without one | No billed call is made without the agreement of the owner |
 | CI | Three groups over their time budget ([#606](https://github.com/riadmaouchi/PricingDemo/issues/606)); an image whose inputs did not change is built again | A slow check delays every change |
 | Tests | Mutation floors of the gateway (74), `Quoting.Grains` (65) and `Pricing.Grains` (56) below 80 ([#33](https://github.com/riadmaouchi/PricingDemo/issues/33)) | Part of the gap comes from the runner, which misses kills made through the grain test cluster |
@@ -17,7 +16,7 @@ What is left to do on the platform, in one place. It replaces the plans and audi
 
 | What | Where | What the measure decides |
 |---|---|---|
-| Market data over Kafka: each message is awaited alone, and a competing consumer reads the history it missed (review, D10) | Before Azure | Produce a round at once, start from the latest value |
+| Market data over Kafka (review, D10): the answer time of a real Event Hubs namespace, now that a round leaves together | Once Azure runs | Whether several rounds may be in flight at once |
 | Strict mutual TLS for a namespace whose callers live outside the mesh (review, D8; [#47](https://github.com/riadmaouchi/PricingDemo/issues/47)) | A cluster running the mesh | Enrol the callers or relax the rule |
 | Quoting latency while a backtest runs | The running platform | Whether backtests need more isolation |
 | Startup and load figures of the desk (`desk:load`), screens and visual references in the MINT colours | The running platform | New references |

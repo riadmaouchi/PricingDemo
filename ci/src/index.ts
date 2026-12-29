@@ -23,12 +23,12 @@ import { projectSite } from "./checks/site.js";
 import { reproducibleServiceBuilds, stabilityTests, timeTravelTests } from "./checks/stability.js";
 import { ciModuleTests, desktopShell, engToolTests, lineEndings, secretScan, staticAnalysis, workstationToolingScript } from "./checks/statics.js";
 import { reportWatches } from "./checks/watches.js";
-import { smokeTestPassesOf } from "./platformInstall.js";
+import { scenariosAfterTheSmokeTests, smokeTestPassesOf } from "./platformInstall.js";
 import { againWhenADownloadIsRefused } from "./refusedDownloads.js";
 import { mergedSarif } from "./sarifReports.js";
 import { groupSummary, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 
-const checkGroups = ["quality", "concurrency", "mutation", "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", "benchmarks", "time-travel", "stability", "recovery", "watches"];
+const checkGroups = ["quality", "concurrency", "mutation", "mutation-pricing-grains", "mutation-quoting-grains", "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", "benchmarks", "time-travel", "stability", "recovery", "watches"];
 
 function acceptedBreakingChange(breaking: unknown): string {
   return `breaking change declared by the title of the change (\`!\`), accepted:\n${breaking instanceof Error ? breaking.message : String(breaking)}`;
@@ -120,6 +120,7 @@ export class PricingPlatform {
     checksDesktopShell = true,
     inspectionCache?: Directory,
     formattedFiles = "*",
+    changedScenarios = "",
   ): Promise<Directory> {
     let passed = true;
     let detail: string;
@@ -129,7 +130,7 @@ export class PricingPlatform {
         return this.checkGroup(
           group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, auditsDependencies,
           qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects, benchmarkClasses,
-          ciImages, ciImagesUsername, ciImagesToken, checksDesktopShell, inspectionCache, formattedFiles,
+          ciImages, ciImagesUsername, ciImagesToken, checksDesktopShell, inspectionCache, formattedFiles, changedScenarios,
         );
       }, (seconds) => setTimeout(seconds * 1000));
     } catch (groupError) {
@@ -200,8 +201,8 @@ export class PricingPlatform {
   }
 
   @func()
-  mutationTests(projects = "*", files = "*"): Promise<Directory> {
-    return mutationTests(this.pipeline(), projects, files);
+  mutationTests(projects = "*", files = "*", group = ""): Promise<Directory> {
+    return mutationTests(this.pipeline(), projects, files, group);
   }
 
   @func()
@@ -295,8 +296,8 @@ export class PricingPlatform {
   }
 
   @func()
-  simulatedPlatformEndToEndTests(ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret, smokeTestPasses = 2): Promise<string> {
-    return simulatedPlatformEndToEndTests(this.pipeline(), ciImages, ciImagesUsername, ciImagesToken, smokeTestPasses);
+  simulatedPlatformEndToEndTests(ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret, pullRequest = "", changedScenarios = ""): Promise<string> {
+    return simulatedPlatformEndToEndTests(this.pipeline(), ciImages, ciImagesUsername, ciImagesToken, smokeTestPassesOf(pullRequest), scenariosAfterTheSmokeTests(pullRequest, changedScenarios));
   }
 
   @func()
@@ -539,19 +540,22 @@ export class PricingPlatform {
     checksDesktopShell = true,
     inspectionCache?: Directory,
     formattedFiles = "*",
+    changedScenarios = "",
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
+    const mutationScoresOf = async (mutationGroup: string) => {
+      const projects = await (await this.mutationTests(mutatedProjects, mutatedFiles, mutationGroup)).entries();
+      return `mutation score of ${projects.length} projects at least their floor`;
+    };
     const checksOf: Record<string, () => Promise<string>[]> = {
       concurrency: () => [this.concurrencyTests(explorationIterations)],
       quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, testedProjects) : this.everyTest(testedProjects)],
       benchmarks: () => [this.benchmarkAllocationBudget(benchmarkClasses)],
       "time-travel": () => [this.timeTravelTests()],
       stability: () => [this.stabilityTests(), this.reproducibleServiceBuilds()],
-      mutation: () => [
-        this.mutationTests(mutatedProjects, mutatedFiles)
-          .then((reports) => reports.entries())
-          .then((projects) => `mutation score of ${projects.length} projects at least their floor`),
-      ],
+      mutation: () => [mutationScoresOf(group)],
+      "mutation-pricing-grains": () => [mutationScoresOf(group)],
+      "mutation-quoting-grains": () => [mutationScoresOf(group)],
       desk: () => [
         this.webChecks(),
         this.webSecurityHeaders(),
@@ -559,7 +563,7 @@ export class PricingPlatform {
       "desk-mutation": () => [this.webMutationTests().entries().then(() => "desk mutation score at least 80")],
       watches: () => [this.dependencyAudit(), this.scanImages(), this.prereleasePackages()],
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
-      platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken, smokeTestPassesOf(pullRequest))],
+      platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken, pullRequest, changedScenarios)],
       recovery: () => [this.recoveryAndRestoreTests(ciImages, ciImagesUsername, ciImagesToken)],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureChartsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [

@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, type PointerEvent, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,6 +68,10 @@ const clientSides: ClientSide[] = ["Sell", "Buy"];
 
 export const holdToTradeInMilliseconds = 500;
 
+function isWithin(area: DOMRect, { clientX, clientY }: PointerEvent): boolean {
+  return clientX >= area.left && clientX <= area.right && clientY >= area.top && clientY <= area.bottom;
+}
+
 function ClientSideButton({
   stream,
   side,
@@ -86,6 +90,7 @@ function ClientSideButton({
   const flashClass = flash ? ` quote-side--flash-${flash}` : "";
   const priceLabelKey = side === "Buy" ? "quotes.buy" : "quotes.sell";
   const holdTimer = useRef<number | null>(null);
+  const pressedArea = useRef<DOMRect | null>(null);
   const [isHolding, setIsHolding] = useState(false);
   const release = () => {
     if (holdTimer.current !== null) {
@@ -93,6 +98,11 @@ function ClientSideButton({
       holdTimer.current = null;
     }
     setIsHolding(false);
+  };
+  const releaseOncePointedAway = (event: PointerEvent) => {
+    if (pressedArea.current !== null && !isWithin(pressedArea.current, event)) {
+      release();
+    }
   };
   useEffect(
     () => () => {
@@ -120,6 +130,8 @@ function ClientSideButton({
           return;
         }
         release();
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        pressedArea.current = event.currentTarget.getBoundingClientRect();
         setIsHolding(true);
         holdTimer.current = window.setTimeout(() => {
           holdTimer.current = null;
@@ -128,7 +140,8 @@ function ClientSideButton({
         }, holdToTradeInMilliseconds);
       }}
       onPointerUp={release}
-      onPointerLeave={release}
+      onPointerMove={releaseOncePointedAway}
+      onPointerLeave={releaseOncePointedAway}
       onPointerCancel={release}
       onClick={(event) => {
         if (event.detail === 0) {

@@ -13,6 +13,10 @@ export function traderOf(projectName: string): { username: string; password: str
   return developmentAccount(projectName === "webkit" ? "trader-webkit" : "trader");
 }
 
+export async function signInAsTheOtherTrader(page: Page) {
+  await signInAsDevelopmentAccount(page, test.info().project.name === "webkit" ? "trader" : "trader-webkit");
+}
+
 export async function signInAsDevelopmentAccount(page: Page, username: string) {
   const account = developmentAccount(username);
   await signInAs(page, account.username, account.password);

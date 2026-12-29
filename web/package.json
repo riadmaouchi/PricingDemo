@@ -7,7 +7,7 @@
     "dev": "vite",
     "storybook": "storybook dev --port 6006 --no-open",
     "build-storybook": "storybook build --output-dir storybook-static --quiet",
-    "build": "tsc --noEmit && tsc -p load && vite build",
+    "build": "tsc --noEmit && tsc -p load && tsc -p e2e && vite build",
     "lint": "biome check --error-on-warnings .",
     "format": "biome format --write .",
     "test": "vitest run",

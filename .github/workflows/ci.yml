@@ -36,6 +36,7 @@ jobs:
       mutated-files: ${{ steps.plan.outputs.mutated-files }}
       inspects-code: ${{ steps.plan.outputs.inspects-code }}
       formatted-files: ${{ steps.plan.outputs.formatted-files }}
+      changed-scenarios: ${{ steps.plan.outputs.changed-scenarios }}
       audits-dependencies: ${{ steps.plan.outputs.audits-dependencies }}
       checks-desktop-shell: ${{ steps.plan.outputs.checks-desktop-shell }}
       mutated-desk-files: ${{ steps.plan.outputs.mutated-desk-files }}
@@ -96,6 +97,7 @@ jobs:
           echo "mutated-projects=$(jq -r .mutatedProjects <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "mutated-files=$(jq -r .mutatedFiles <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "inspects-code=$(jq -r .inspectsCode <<<"$result")" >> "$GITHUB_OUTPUT"
+          echo "changed-scenarios=$(jq -r .changedScenarios <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "formatted-files=$(jq -r .formattedFiles <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "audits-dependencies=$(jq -r .auditsDependencies <<<"$result")" >> "$GITHUB_OUTPUT"
           echo "checks-desktop-shell=$(jq -r .checksDesktopShell <<<"$result")" >> "$GITHUB_OUTPUT"
@@ -171,7 +173,7 @@ jobs:
       pull-requests: write
       security-events: write
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.groups != '[]' }}
-    timeout-minutes: ${{ matrix.group == 'mutation' && 210 || matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && 90 || matrix.group == 'desk-mutation' && github.event.schedule == '0 3 * * 1' && 300 || matrix.group == 'desk-mutation' && 180 || (matrix.group == 'platform' || matrix.group == 'recovery') && 60 || matrix.group == 'benchmarks' && 60 || 45 }}
+    timeout-minutes: ${{ startsWith(matrix.group, 'mutation') && 210 || matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && 90 || matrix.group == 'desk-mutation' && github.event.schedule == '0 3 * * 1' && 300 || matrix.group == 'desk-mutation' && 180 || (matrix.group == 'platform' || matrix.group == 'recovery') && 60 || matrix.group == 'benchmarks' && 60 || 45 }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -180,7 +182,7 @@ jobs:
     name: check (${{ matrix.group }})
     steps:
       - name: Room for the Dagger engine, freed in the background
-        if: contains(fromJSON('["quality", "concurrency", "mutation", "images", "platform", "contracts", "static", "benchmarks", "time-travel", "stability", "recovery"]'), matrix.group)
+        if: contains(fromJSON('["quality", "concurrency", "mutation", "mutation-pricing-grains", "mutation-quoting-grains", "images", "platform", "contracts", "static", "benchmarks", "time-travel", "stability", "recovery"]'), matrix.group)
         run: |
           df -h / | tail -1
           sudo systemd-run --quiet --unit=free-runner-disk rm -rf /usr/local/lib/android /usr/share/dotnet
@@ -259,6 +261,7 @@ jobs:
             ${{ steps.inspection-cache.outputs.cache-matched-key != '' && '--inspection-cache=.inspection-cache' || '' }}
             ${{ (matrix.group == 'platform' || matrix.group == 'recovery') && !github.event.pull_request.head.repo.fork && format('--ci-images={0} --ci-images-username=github-actions --ci-images-token=env:CI_IMAGES_TOKEN', needs.plan.outputs.ci-images) || '' }}
             ${{ matrix.group == 'platform' && github.event_name == 'pull_request' && format('--pull-request={0}', github.event.pull_request.number) || '' }}
+            ${{ matrix.group == 'platform' && needs.plan.outputs.changed-scenarios != '' && format('--changed-scenarios={0}', needs.plan.outputs.changed-scenarios) || '' }}
             ${{ matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && '--exploration-iterations=3000' || '' }}
             ${{ matrix.group == 'benchmarks' && needs.plan.outputs.benchmark-classes != '' && format('--benchmark-classes={0}', needs.plan.outputs.benchmark-classes) || '' }}
             export --path=ci-reports

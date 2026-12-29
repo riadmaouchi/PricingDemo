@@ -1,7 +1,7 @@
 import { type Browser, test as base, type Page } from "@playwright/test";
-import { signInAsTrader, signInOnTheClientSite } from "./signIn";
+import { signInAsTheOtherTrader, signInAsTrader, signInOnTheClientSite } from "./signIn";
 
-type People = { trader: Page; client: Page };
+type People = { trader: Page; otherTrader: Page; client: Page };
 
 async function inABrowserOfTheirOwn(
   browser: Browser,
@@ -20,5 +20,6 @@ async function inABrowserOfTheirOwn(
 
 export const test = base.extend<People>({
   trader: ({ browser }, use) => inABrowserOfTheirOwn(browser, signInAsTrader, use),
+  otherTrader: ({ browser }, use) => inABrowserOfTheirOwn(browser, signInAsTheOtherTrader, use),
   client: ({ browser }, use) => inABrowserOfTheirOwn(browser, signInOnTheClientSite, use),
 });

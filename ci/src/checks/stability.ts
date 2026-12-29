@@ -10,6 +10,8 @@ import { nativeAotSdkImage } from "./imageVersions.js";
 import { keptReports } from "./keptReports.js";
 import type { Pipeline } from "./pipeline.js";
 
+const parallelPublications = 2;
+
 export async function timeTravelTests(pipeline: Pipeline, daysAhead = 365, onlyProject = ""): Promise<string> {
   const travelling = compiledWorkspace(pipeline).withEnvVariable("PRICING_TESTS_DAYS_AHEAD", `${daysAhead}`);
   const projects = onlyProject ? [onlyProject] : await coveredTestProjects(pipeline);
@@ -53,12 +55,12 @@ export async function reproducibleServiceBuilds(pipeline: Pipeline): Promise<str
         "-p:OpenApiGenerateDocuments=false", "-o", "/published",
       ])
       .directory("/published");
-  const builds = await Promise.all(
-    containerizedServices.map(async (service) => ({
-      name: service.image,
-      digests: await Promise.all([publishedApplication(service, 1).digest(), publishedApplication(service, 2).digest()]),
-    })),
+  const digests = await inPool(
+    containerizedServices.flatMap((service) => [publishedApplication(service, 1), publishedApplication(service, 2)]),
+    parallelPublications,
+    (published) => published.digest(),
   );
+  const builds = containerizedServices.map((service, index) => ({ name: service.image, digests: digests.slice(2 * index, 2 * index + 2) }));
   const verdict = reproducibilityVerdict(builds);
   if (!verdict.passed) {
     throw new Error(verdict.report);

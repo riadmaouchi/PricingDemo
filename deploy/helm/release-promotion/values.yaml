@@ -1,0 +1,13 @@
+project: pricing-releases
+gitRepository: ""
+branch: main
+proven:
+  environment: staging
+  file: deploy/environments/staging.yaml
+  application: pricing-platform-staging
+  applicationNamespace: argocd
+proposed:
+  environment: production
+  file: deploy/environments/production.yaml
+soakTime: 24h
+deliveryTimeout: 45m

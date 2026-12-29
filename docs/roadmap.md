@@ -38,7 +38,7 @@ What is left to do on the platform, in one place. It replaces the plans and audi
 
 | What | When it comes back |
 |---|---|
-| Kargo to promote releases | Once staging and production run |
+| Turning Kargo on (`components.kargo`, [decision 0101](decisions/0101-kargo-proposes-production-what-staging-has-proven.md)) | Once staging and production run |
 | Lightweight Charts | When the client site shows more than 24 hours of prices |
 | Agent-to-Agent protocol | If the assistant has to talk to other agents |
 | Sharing one compiled solution between CI groups | If runner minutes become the limit: measured slower than building in each group |

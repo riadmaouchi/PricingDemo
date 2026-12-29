@@ -16,7 +16,7 @@ import { buildImages, scanImages, serviceImagesStart } from "./checks/images.js"
 import { forgetReports, keptReports } from "./checks/keptReports.js";
 import { mutationTests } from "./checks/mutation.js";
 import type { Pipeline } from "./checks/pipeline.js";
-import { helmInstallTest, recoveryAndRestoreTests, simulatedPlatformEndToEndTests } from "./checks/platform.js";
+import { helmInstallTest, recoveryAndRestoreTests, simulatedPlatformEndToEndTests, strictMeshTests } from "./checks/platform.js";
 import { everyTest, grainTests, integrationTests, qualityAnalysis } from "./checks/quality.js";
 import { provenancePredicates, publish, publishCiImages, publishHelmCharts, publishSignedImages, softwareBillsOfMaterials, vexDocuments, vulnerabilityReports } from "./checks/release.js";
 import { projectSite } from "./checks/site.js";
@@ -28,7 +28,7 @@ import { againWhenADownloadIsRefused } from "./refusedDownloads.js";
 import { mergedSarif } from "./sarifReports.js";
 import { groupSummary, outcomeOfTrx, type TestRunOutcome } from "./testReports.js";
 
-const checkGroups = ["quality", "concurrency", "mutation", "mutation-pricing-grains", "mutation-quoting-grains", "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", "benchmarks", "time-travel", "stability", "recovery", "watches"];
+const checkGroups = ["quality", "concurrency", "mutation", "mutation-pricing-grains", "mutation-quoting-grains", "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", "benchmarks", "time-travel", "stability", "recovery", "mesh", "watches"];
 
 function acceptedBreakingChange(breaking: unknown): string {
   return `breaking change declared by the title of the change (\`!\`), accepted:\n${breaking instanceof Error ? breaking.message : String(breaking)}`;
@@ -307,6 +307,11 @@ export class PricingPlatform {
   }
 
   @func()
+  strictMeshTests(ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {
+    return strictMeshTests(this.pipeline(), ciImages, ciImagesUsername, ciImagesToken);
+  }
+
+  @func()
   publishCiImages(ciImages: string, username: string, token: Secret): Promise<string> {
     return publishCiImages(this.pipeline(), ciImages, username, token);
   }
@@ -567,6 +572,7 @@ export class PricingPlatform {
       images: () => [auditsDependencies ? this.scanImages() : this.buildImages(), this.serviceImagesStart()],
       platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken, pullRequest, changedScenarios)],
       recovery: () => [this.recoveryAndRestoreTests(ciImages, ciImagesUsername, ciImagesToken)],
+      mesh: () => [this.strictMeshTests(ciImages, ciImagesUsername, ciImagesToken)],
       deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureChartsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
         this.codeFormat(formattedFiles),

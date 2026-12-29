@@ -1,0 +1,5 @@
+prometheus:
+  prometheusSpec:
+    podMetadata:
+      labels:
+        istio.io/dataplane-mode: ambient

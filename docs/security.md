@@ -45,7 +45,7 @@ flowchart LR
 
 ## Encryption
 
-TLS at the edge (Gateway API, cert-manager, HTTPS redirect, HSTS), mutual TLS between every pod with Istio ambient in staging and production, PostgreSQL with `sslmode=require`.
+TLS at the edge (Gateway API, cert-manager, HTTPS redirect, HSTS), strict mutual TLS between every pod with Istio ambient in staging and production, the callers from other namespaces (edge proxy, PostgreSQL operator, Prometheus, KEDA) included ([decision 0098](decisions/0098-callers-from-outside-the-platform-join-the-mesh.md)), PostgreSQL with `sslmode=require`.
 
 ## Images
 

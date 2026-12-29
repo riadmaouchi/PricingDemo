@@ -1,8 +1,9 @@
 import { type Container, dag, type File, ReturnType, type Secret, type Service } from "@dagger.io/dagger";
 import { ciImageReferencesOf, reuseSummaryOf } from "../ciImages.js";
 import { backupStoreInstalled, backupStoreManifest, platformValuesWithBackups, restoredDatabasesManifest, restoredDatabasesRendered, restoreWithDatabaseReport } from "../databaseBackupStore.js";
-import { helmfileApply, installedWithPodReports, k3sServerWithContainerRuntimeWarnings, recordingsOfTheScenarios, referenceDataReconciledOnce, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTests, smokeTestsWithPlatformReport, throughTheEdge } from "../platformInstall.js";
+import { containerRuntimeLog, helmfileApply, installedWithPodReports, k3sServerCommand, k3sServerWithContainerRuntimeWarnings, recordingsOfTheScenarios, referenceDataReconciledOnce, releasesThatNeedNoPlatformImage, releaseThatRunsThePlatformImages, smokeTests, smokeTestsWithPlatformReport, throughTheEdge } from "../platformInstall.js";
 import { k3sRegistries, platformImageReference, platformImageRegistry } from "../platformRegistry.js";
+import { everyMeasureIsStillRead, nodeWhoseMountsReachItsAgents, onlyTheMeshEnters, platformValuesInTheMesh } from "../serviceMesh.js";
 import { deskNodeOnDebianImage, helmfileImage, playwrightImage } from "./checkTools.js";
 import { keptReports } from "./keptReports.js";
 import { platformImages } from "./imageRecipes.js";
@@ -38,7 +39,7 @@ export async function simulatedPlatformEndToEndTests(pipeline: Pipeline, ciImage
 
 export async function recoveryAndRestoreTests(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {
   const [{ installed, images }, browser] = await Promise.all([
-    installedPlatform(pipeline, "pricing-recovery", ciImages, ciImagesUsername, ciImagesToken, true),
+    installedPlatform(pipeline, "pricing-recovery", ciImages, ciImagesUsername, ciImagesToken, { backsUpDatabases: true }),
     traderBrowser(pipeline).sync(),
   ]);
   const recovered = await signedIntoTheClusterOf(installed, browser)
@@ -50,6 +51,24 @@ export async function recoveryAndRestoreTests(pipeline: Pipeline, ciImages = "",
     .withEnvVariable("RESTORED_DATABASES_MANIFEST", restoredDatabasesManifest)
     .withExec(["sh", "-c", restoreWithDatabaseReport("KUBE_CONTEXT=$(kubectl config current-context) node /eng/databaseRestoreCommand.ts")]);
   return [images, await recovered.stdout(), await restored.stdout()].join("\n");
+}
+
+export async function strictMeshTests(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret): Promise<string> {
+  const [{ installed, images }, browser] = await Promise.all([
+    installedPlatform(pipeline, "pricing-mesh", ciImages, ciImagesUsername, ciImagesToken, { inTheMesh: true }),
+    traderBrowser(pipeline).sync(),
+  ]);
+  const enclosed = await installed
+    .withExec(["sh", "-c", onlyTheMeshEnters()])
+    .withExec(["sh", "-c", everyMeasureIsStillRead()])
+    .sync();
+  const traded = signedIntoTheClusterOf(enclosed, browser).withExec(["sh", "-c", throughTheEdge(smokeTestsWithPlatformReport(`${calibratedByATrader} && ${smokeTests(1)}`))]);
+  return [images, await enclosed.stdout(), await traded.stdout()].join("\n");
+}
+
+interface Installation {
+  backsUpDatabases?: boolean;
+  inTheMesh?: boolean;
 }
 
 function signedIntoTheClusterOf(installed: Container, browser: Container): Container {
@@ -77,8 +96,9 @@ function traderBrowser(pipeline: Pipeline): Container {
     .withEnvVariable("CI", "true");
 }
 
-export async function installedPlatform(pipeline: Pipeline, clusterName: string, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret, backsUpDatabases = false): Promise<{ installed: Container; images: string }> {
-  const moreValues = backsUpDatabases ? platformValuesWithBackups : [];
+export async function installedPlatform(pipeline: Pipeline, clusterName: string, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret, { backsUpDatabases = false, inTheMesh = false }: Installation = {}): Promise<{ installed: Container; images: string }> {
+  const moreValues = [...(backsUpDatabases ? platformValuesWithBackups : []), ...(inTheMesh ? platformValuesInTheMesh : [])];
+  const server = inTheMesh ? k3sServerWithContainerRuntimeWarnings(containerRuntimeLog, nodeWhoseMountsReachItsAgents(`exec ${k3sServerCommand}`)) : k3sServerWithContainerRuntimeWarnings();
   const registry = await dag.container().from(registryImage).withExposedPort(5000).asService({ useEntrypoint: true }).start();
   const registries = dag.directory().withNewFile("registries.yaml", k3sRegistries()).file("registries.yaml");
   const k3s = dag.k3S(clusterName, { image: k3sImage });
@@ -86,7 +106,7 @@ export async function installedPlatform(pipeline: Pipeline, clusterName: string,
   const cluster = k3s.withContainer(serverContainer);
   const [images, infrastructure] = await Promise.all([
     pushedPlatformImages(pipeline, registry, ciImages, ciImagesUsername, ciImagesToken),
-    installedInfrastructure(pipeline, cluster.config(), serverContainer.asService({ args: ["sh", "-c", k3sServerWithContainerRuntimeWarnings()], insecureRootCapabilities: true, useEntrypoint: true }), moreValues),
+    installedInfrastructure(pipeline, cluster.config(), serverContainer.asService({ args: ["sh", "-c", server], insecureRootCapabilities: true, useEntrypoint: true }), moreValues),
   ]);
   const installed = await (backsUpDatabases ? withBackupStore(infrastructure) : infrastructure)
     .withExec(["sh", "-c", installedWithPodReports(helmfileApply(releaseThatRunsThePlatformImages, platformImageRegistry, moreValues))])

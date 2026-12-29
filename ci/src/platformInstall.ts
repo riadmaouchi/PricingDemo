@@ -1,6 +1,6 @@
 export const notReadyReportIntervalInSeconds = 120;
 
-const k3sServerCommand =
+export const k3sServerCommand =
   "k3s server --bind-address $(ip route | grep src | awk '{print $NF}') --disable traefik --disable metrics-server --egress-selector-mode=disabled --cluster-init";
 
 export const containerRuntimeLog = "/var/lib/rancher/k3s/agent/containerd/containerd.log";

@@ -450,3 +450,9 @@ spec:
 {{- define "pricing-platform.backtesterRuns" -}}
 {{- if include "pricing-platform.serviceEnabled" .Values.services.quotingBacktester }}true{{- end }}
 {{- end }}
+
+{{- define "pricing-platform.meshTunnelPort" -}}
+{{- if .Values.serviceMesh.enabled -}}
+- port: {{ .Values.serviceMesh.tunnelPort }}
+{{- end -}}
+{{- end -}}

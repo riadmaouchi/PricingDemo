@@ -318,6 +318,8 @@ Every component has an `enabled` switch and takes its resources from values; dis
 | `identity.deployKeycloak`, `identity.keycloakReplicas`, `identity.developmentTraderAccount` | Keycloak and the development accounts |
 | `postgres.cloudNativePg.enabled`, `postgres.connectionPooler.enabled`, `postgres.backup`, `postgres.recovery` | Databases, PgBouncer poolers, backups and recovery |
 | `orleansMembership.enabled`, `flagd.enabled`, `referenceData.enabled` | Valkey for Orleans, flagd, reconciliation CronJobs |
+| `serviceMesh.enabled` | Opens the tunnel port of the mesh and the address of its node probes in the network policies; set by the Helmfile from `meshMutualTls` |
+| `autoscalingEngine`, `kedaNamespace` | `Hpa` or `Keda`; the namespace KEDA reads the backlog of the broker from |
 | `networkPolicies.enabled`, `smokeTests.enabled`, `observability.enabled`, `gatewayApi.enabled` | Default-deny policies, `helm test`, telemetry, Gateway API routes |
 
 The `lightweight` profile (local and workstation) reduces everything to the minimum: one replica per service, workstation .NET garbage collection in conservative mode (`DOTNET_gcServer=0`, `DOTNET_GCConserveMemory=7`), serial GC for Keycloak, 16 MB of PostgreSQL `shared_buffers`, Prometheus retention of 12 hours, Alertmanager, Dex and Argo CD notifications off.

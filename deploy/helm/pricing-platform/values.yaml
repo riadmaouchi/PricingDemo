@@ -331,6 +331,13 @@ containerEphemeralStorage:
 networkPolicies:
   enabled: true
 
+serviceMesh:
+  enabled: false
+  tunnelPort: 15008
+  nodeProbeAddresses:
+    - 169.254.7.127/32
+    - fd16:9254:7127:1337:ffff:ffff:ffff:ffff/128
+
 smokeTests:
   enabled: true
   attempts: 24
@@ -399,6 +406,7 @@ containerSecurityContext:
     drop: ["ALL"]
 
 autoscalingEngine: Hpa
+kedaNamespace: keda
 
 progressiveDelivery:
   enabled: false

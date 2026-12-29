@@ -1,0 +1,3 @@
+podLabels:
+  keda:
+    istio.io/dataplane-mode: ambient

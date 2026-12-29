@@ -175,7 +175,7 @@ jobs:
       pull-requests: write
       security-events: write
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.groups != '[]' }}
-    timeout-minutes: ${{ startsWith(matrix.group, 'mutation') && 210 || matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && 90 || matrix.group == 'desk-mutation' && github.event.schedule == '0 3 * * 1' && 300 || matrix.group == 'desk-mutation' && 180 || (matrix.group == 'platform' || matrix.group == 'recovery') && 60 || matrix.group == 'benchmarks' && 60 || 45 }}
+    timeout-minutes: ${{ startsWith(matrix.group, 'mutation') && 210 || matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && 90 || matrix.group == 'desk-mutation' && github.event.schedule == '0 3 * * 1' && 300 || matrix.group == 'desk-mutation' && 180 || (matrix.group == 'platform' || matrix.group == 'recovery' || matrix.group == 'mesh') && 60 || matrix.group == 'benchmarks' && 60 || 45 }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -184,7 +184,7 @@ jobs:
     name: check (${{ matrix.group }})
     steps:
       - name: Room for the Dagger engine, freed in the background
-        if: contains(fromJSON('["quality", "concurrency", "mutation", "mutation-pricing-grains", "mutation-quoting-grains", "images", "platform", "contracts", "static", "benchmarks", "time-travel", "stability", "recovery"]'), matrix.group)
+        if: contains(fromJSON('["quality", "concurrency", "mutation", "mutation-pricing-grains", "mutation-quoting-grains", "images", "platform", "contracts", "static", "benchmarks", "time-travel", "stability", "recovery", "mesh"]'), matrix.group)
         run: |
           df -h / | tail -1
           sudo systemd-run --quiet --unit=free-runner-disk rm -rf /usr/local/lib/android /usr/share/dotnet
@@ -230,9 +230,9 @@ jobs:
       - name: Dagger engine reading Docker Hub through a mirror
         uses: ./.github/actions/dagger-engine-through-a-mirror
       - name: Network modules of the kernel, loaded before the cluster of the platform asks for them
-        if: matrix.group == 'platform' || matrix.group == 'recovery'
+        if: matrix.group == 'platform' || matrix.group == 'recovery' || matrix.group == 'mesh'
         run: |
-          for module in overlay br_netfilter vxlan nf_tables nft_compat nft_chain_nat nft_ct nft_masq nfnetlink_log nf_log_syslog nf_conntrack_netlink ip_tables ip6_tables iptable_filter iptable_nat iptable_mangle ip6table_filter ip6table_nat ip6table_mangle ip_set ip_set_hash_ip ip_set_hash_net ip_set_list_set xt_set xt_comment xt_mark xt_conntrack xt_addrtype xt_multiport xt_tcpudp xt_limit xt_NFLOG xt_statistic xt_recent xt_nat xt_MASQUERADE xt_physdev xt_nfacct ipt_REJECT ip6t_REJECT; do
+          for module in overlay br_netfilter vxlan nf_tables nft_compat nft_chain_nat nft_ct nft_masq nfnetlink_log nf_log_syslog nf_conntrack_netlink ip_tables ip6_tables iptable_filter iptable_nat iptable_mangle ip6table_filter ip6table_nat ip6table_mangle ip_set ip_set_hash_ip ip_set_hash_net ip_set_list_set xt_set xt_comment xt_mark xt_conntrack xt_addrtype xt_multiport xt_tcpudp xt_limit xt_NFLOG xt_statistic xt_recent xt_nat xt_MASQUERADE xt_physdev xt_nfacct xt_connmark xt_REDIRECT xt_TPROXY xt_socket iptable_raw ip6table_raw ipt_REJECT ip6t_REJECT; do
             sudo timeout 30 modprobe "$module" || echo "not loaded: $module"
           done
       - name: Check group
@@ -240,7 +240,7 @@ jobs:
         uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
         env:
           SONAR_TOKEN: ${{ matrix.group == 'quality' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && secrets.SONAR_TOKEN || '' }}
-          CI_IMAGES_TOKEN: ${{ (matrix.group == 'platform' || matrix.group == 'recovery') && github.token || '' }}
+          CI_IMAGES_TOKEN: ${{ (matrix.group == 'platform' || matrix.group == 'recovery' || matrix.group == 'mesh') && github.token || '' }}
         with:
           version: "0.21.12"
           verb: call
@@ -262,7 +262,7 @@ jobs:
             ${{ matrix.group == 'quality' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && '--branch=main' || '' }}
             ${{ matrix.group == 'contracts' && '--contract-baseline=.contract-baseline --breaking-change-declared=${BREAKING_CHANGE_DECLARED}' || '' }}
             ${{ steps.inspection-cache.outputs.cache-matched-key != '' && '--inspection-cache=.inspection-cache' || '' }}
-            ${{ (matrix.group == 'platform' || matrix.group == 'recovery') && !github.event.pull_request.head.repo.fork && format('--ci-images={0} --ci-images-username=github-actions --ci-images-token=env:CI_IMAGES_TOKEN', needs.plan.outputs.ci-images) || '' }}
+            ${{ (matrix.group == 'platform' || matrix.group == 'recovery' || matrix.group == 'mesh') && !github.event.pull_request.head.repo.fork && format('--ci-images={0} --ci-images-username=github-actions --ci-images-token=env:CI_IMAGES_TOKEN', needs.plan.outputs.ci-images) || '' }}
             ${{ matrix.group == 'platform' && github.event_name == 'pull_request' && format('--pull-request={0}', github.event.pull_request.number) || '' }}
             ${{ matrix.group == 'platform' && needs.plan.outputs.changed-scenarios != '' && format('--changed-scenarios={0}', needs.plan.outputs.changed-scenarios) || '' }}
             ${{ matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && '--exploration-iterations=3000' || '' }}

@@ -1,0 +1,2 @@
+podLabels:
+  istio.io/dataplane-mode: ambient

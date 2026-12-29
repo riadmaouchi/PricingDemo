@@ -17,7 +17,7 @@ What is left to do on the platform, in one place. It replaces the plans and audi
 | What | Where | What the measure decides |
 |---|---|---|
 | Market data over Kafka (review, D10): the answer time of a real Event Hubs namespace, now that a round leaves together | Once Azure runs | Whether several rounds may be in flight at once |
-| Strict mutual TLS for a namespace whose callers live outside the mesh (review, D8; [#47](https://github.com/riadmaouchi/PricingDemo/issues/47)) | A cluster running the mesh | Enrol the callers or relax the rule |
+| Cost of the mesh in memory and latency on the price path ([#47](https://github.com/riadmaouchi/PricingDemo/issues/47)) | A machine that can run the platform and the mesh together | Measure, then decide for the workstation |
 | Quoting latency while a backtest runs | The running platform | Whether backtests need more isolation |
 | Startup and load figures of the desk (`desk:load`), screens and visual references in the MINT colours | The running platform | New references |
 

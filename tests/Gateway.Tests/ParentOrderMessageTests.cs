@@ -34,11 +34,12 @@ public sealed class ParentOrderMessageTests
     }
 
     [Fact]
-    public void The_client_reads_the_same_order_without_any_action_of_the_desk()
+    public void The_client_reads_the_same_order_and_may_only_stop_it()
     {
         var shown = ParentOrderMessage.ForClient(Working());
 
-        shown.Actions.ShouldBeEmpty();
+        shown.Actions.ShouldBe(["Stop"]);
+        ParentOrderMessage.ForClient(Working() with { Actions = null }).Actions.ShouldBeEmpty();
         (shown with { Actions = ["Pause", "Stop"] }).ShouldBeEquivalentTo(ParentOrderMessage.ForDesk(Working()));
     }
 

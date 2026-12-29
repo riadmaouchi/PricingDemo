@@ -12,7 +12,7 @@ public sealed class AutomaticPricesTests
     [Fact]
     public void Quotes_one_tick_each_side_of_the_theoretical_value_rounded_to_the_nearest_tick()
     {
-        var quote = QuoteStream.AutomaticPrices(Inputs(3_601.3, 5m), AutomaticPricing.Default, quantity: 1m);
+        var quote = AutomaticPricing.Default.PricesFor(Inputs(3_601.3, 5m), quantity: 1m);
 
         (quote.Bid, quote.Ask).ShouldBe((3_595m, 3_605m));
         (quote.SizeTicksOnBid, quote.SizeTicksOnAsk).ShouldBe((0, 0));
@@ -21,7 +21,7 @@ public sealed class AutomaticPricesTests
     [Fact]
     public void A_skew_shifts_both_sides_by_whole_ticks()
     {
-        var quote = QuoteStream.AutomaticPrices(Inputs(3_600, 5m), new AutomaticPricing(HalfSpreadInTicks: 1, SkewInTicks: 2), quantity: 1m);
+        var quote = new AutomaticPricing(HalfSpreadInTicks: 1, SkewInTicks: 2).PricesFor(Inputs(3_600, 5m), quantity: 1m);
 
         (quote.Bid, quote.Ask).ShouldBe((3_605m, 3_615m));
     }
@@ -29,7 +29,7 @@ public sealed class AutomaticPricesTests
     [Fact]
     public void An_option_worth_less_than_the_spread_is_only_offered()
     {
-        var quote = QuoteStream.AutomaticPrices(Inputs(0.7, 0.5m), AutomaticPricing.Default, quantity: 1m);
+        var quote = AutomaticPricing.Default.PricesFor(Inputs(0.7, 0.5m), quantity: 1m);
 
         quote.Bid.ShouldBeNull();
         quote.Ask.ShouldBe(1m);
@@ -40,14 +40,14 @@ public sealed class AutomaticPricesTests
     [InlineData(-1.0, 5.0)]
     [InlineData(100.0, 0.0)]
     public void Without_a_meaningful_value_or_tick_nothing_is_quoted(double theoreticalValue, double tickSize) =>
-        QuoteStream.AutomaticPrices(Inputs(theoreticalValue, (decimal)tickSize), AutomaticPricing.Default, 1m).ShouldBe(AutomaticQuote.Nothing);
+        AutomaticPricing.Default.PricesFor(Inputs(theoreticalValue, (decimal)tickSize), 1m).ShouldBe(AutomaticQuote.Nothing);
 
     [Fact]
     public void A_quantity_the_screen_covers_is_never_quoted_wider_than_the_screen()
     {
         var screen = new ScreenMarket(Bid: 3_160m, BidAmount: 10m, Ask: 3_200m, AskAmount: 10m);
 
-        var quote = QuoteStream.AutomaticPrices(Inputs(3_168.1, 20m, screen), AutomaticPricing.Default, quantity: 1m);
+        var quote = AutomaticPricing.Default.PricesFor(Inputs(3_168.1, 20m, screen), quantity: 1m);
 
         (quote.Bid, quote.Ask).ShouldBe((3_160m, 3_180m));
     }
@@ -57,7 +57,7 @@ public sealed class AutomaticPricesTests
     {
         var screenAboveValue = new ScreenMarket(Bid: 3_200m, BidAmount: 10m, Ask: 3_120m, AskAmount: 10m);
 
-        var quote = QuoteStream.AutomaticPrices(Inputs(3_168.1, 20m, screenAboveValue), AutomaticPricing.Default, quantity: 1m);
+        var quote = AutomaticPricing.Default.PricesFor(Inputs(3_168.1, 20m, screenAboveValue), quantity: 1m);
 
         (quote.Bid, quote.Ask).ShouldBe((3_140m, 3_180m));
     }
@@ -67,7 +67,7 @@ public sealed class AutomaticPricesTests
     {
         var screen = new ScreenMarket(Bid: 3_160m, BidAmount: 2m, Ask: 3_200m, AskAmount: 8m);
 
-        var quote = QuoteStream.AutomaticPrices(Inputs(3_601.3, 5m, screen), AutomaticPricing.Default, quantity: 10m);
+        var quote = AutomaticPricing.Default.PricesFor(Inputs(3_601.3, 5m, screen), quantity: 10m);
 
         (quote.SizeTicksOnBid, quote.SizeTicksOnAsk).ShouldBe((3, 1));
         (quote.Bid, quote.Ask).ShouldBe((3_580m, 3_610m));
@@ -90,7 +90,7 @@ public sealed class AutomaticPricesTests
         var theoreticalValue = cents.Get / 100.0;
         var tickSize = ticks.Get % 50 / 100m + 0.01m;
         var pricing = new AutomaticPricing(halfSpread.Get % 10 + 1, 0);
-        var quote = QuoteStream.AutomaticPrices(Inputs(theoreticalValue, tickSize), pricing, quantity.Get % 100 + 1);
+        var quote = pricing.PricesFor(Inputs(theoreticalValue, tickSize), quantity.Get % 100 + 1);
         var value = (decimal)theoreticalValue;
         var onGrid = (quote.Ask!.Value % tickSize == 0) && (quote.Bid is null || quote.Bid.Value % tickSize == 0);
         var around = quote.Ask.Value > value && (quote.Bid is null || quote.Bid.Value < value);
@@ -101,8 +101,8 @@ public sealed class AutomaticPricesTests
     public Property A_larger_quantity_is_never_quoted_tighter(PositiveInt cents, PositiveInt quantity)
     {
         var inputs = Inputs(cents.Get, 1m, new ScreenMarket(null, 3m, null, 3m));
-        var smaller = QuoteStream.AutomaticPrices(inputs, AutomaticPricing.Default, quantity.Get);
-        var larger = QuoteStream.AutomaticPrices(inputs, AutomaticPricing.Default, quantity.Get * 2m);
+        var smaller = AutomaticPricing.Default.PricesFor(inputs, quantity.Get);
+        var larger = AutomaticPricing.Default.PricesFor(inputs, quantity.Get * 2m);
         return (larger.Ask >= smaller.Ask && (larger.Bid is null || smaller.Bid is null || larger.Bid <= smaller.Bid)).ToProperty();
     }
 

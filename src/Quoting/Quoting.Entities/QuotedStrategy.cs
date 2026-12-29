@@ -5,6 +5,14 @@ namespace Quoting.Entities;
 public sealed record StrategyLeg(QuotedOption Option, int Ratio, ClientSide Direction)
 {
     public int Sign => Direction == ClientSide.Buy ? 1 : -1;
+
+    public string Describe(bool namesItsExpiry)
+    {
+        var sign = Direction == ClientSide.Buy ? "+" : "-";
+        return namesItsExpiry
+            ? FormattableString.Invariant($"{sign}{Ratio} {Option.ExpiryDate:yyyy-MM-dd} {Option.Strike} {Option.Right}")
+            : FormattableString.Invariant($"{sign}{Ratio} {Option.Strike} {Option.Right}");
+    }
 }
 
 public sealed record LegFill(Guid LegTradeId, QuotedOption Option, ClientSide Side, decimal Quantity, decimal Price);
@@ -34,6 +42,20 @@ public sealed class QuotedStrategy
 
     public IReadOnlyList<(string UnderlyingSymbol, DateOnly ExpiryDate)> ChainsOfItsLegs() =>
         [.. Legs.Select(leg => (leg.Option.UnderlyingSymbol, leg.Option.ExpiryDate)).Distinct()];
+
+    public string Describe()
+    {
+        var first = FirstOption;
+        if (IsSingleOption)
+        {
+            return FormattableString.Invariant($"{first.UnderlyingSymbol} {first.ExpiryDate:yyyy-MM-dd} {first.Strike} {first.Right}");
+        }
+
+        var legs = string.Join(" ", Legs.Select(leg => leg.Describe(SpansSeveralExpiries)));
+        return SpansSeveralExpiries
+            ? FormattableString.Invariant($"{Name} {first.UnderlyingSymbol} {legs}")
+            : FormattableString.Invariant($"{Name} {first.UnderlyingSymbol} {first.ExpiryDate:yyyy-MM-dd} {legs}");
+    }
 
     public static QuotedStrategy OfOneOption(QuotedOption option) => new("Option", [new StrategyLeg(option, 1, ClientSide.Buy)]);
 

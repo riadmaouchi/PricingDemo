@@ -95,12 +95,12 @@ public sealed class LastLookTests
     {
         var stream = Stream();
         stream.Reprice(Value(3_601.3), Now);
-        for (var hit = 0; hit < QuoteStream.KeptLastLookHits + 3; hit++)
+        for (var hit = 0; hit < RequestDecisions.KeptLastLooks + 3; hit++)
         {
             stream.Accept(1, ClientSide.Buy, 3_605m, Guid.NewGuid(), Now.AddSeconds(3).AddMilliseconds(hit), quantity: 2m);
         }
 
-        stream.LastLookHits.Count.ShouldBe(QuoteStream.KeptLastLookHits);
+        stream.LastLookHits.Count.ShouldBe(RequestDecisions.KeptLastLooks);
         stream.LastLookHits[0].At.ShouldBe(Now.AddSeconds(3).AddMilliseconds(3));
         stream.LastLookHits.ShouldAllBe(hit => hit.Refusal == AcceptanceRejection.QuantityNotOffered);
 

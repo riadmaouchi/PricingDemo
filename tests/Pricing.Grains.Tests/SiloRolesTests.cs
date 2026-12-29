@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Orleans.TestingHost;
 using Pricing.Contracts;
 using Pricing.Entities;
@@ -16,7 +17,32 @@ public sealed class SiloRolesTests : IAsyncLifetime
         .AddSiloBuilderConfigurator<OneRolePerSilo>()
         .Build();
 
-    public async ValueTask InitializeAsync() => await cluster.DeployAsync();
+    public async ValueTask InitializeAsync()
+    {
+        await cluster.DeployAsync();
+        await Task.WhenAll(cluster.Silos.Select(silo => cluster.GetSiloServiceProvider(silo.SiloAddress)).Append(cluster.Client.ServiceProvider).Select(KnowsTheGrainsOfEverySiloAsync));
+    }
+
+    private async Task KnowsTheGrainsOfEverySiloAsync(IServiceProvider member)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        var manifests = member.GetRequiredService<IClusterManifestProvider>();
+        if (IsComplete(manifests.Current))
+        {
+            return;
+        }
+
+        await foreach (var manifest in manifests.Updates.WithCancellation(timeout.Token))
+        {
+            if (IsComplete(manifest))
+            {
+                return;
+            }
+        }
+
+        bool IsComplete(Orleans.Metadata.ClusterManifest manifest) => cluster.Silos.All(silo => manifest.Silos.ContainsKey(silo.SiloAddress));
+    }
 
     public async ValueTask DisposeAsync() => await cluster.DisposeAsync();
 

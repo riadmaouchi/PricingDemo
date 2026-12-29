@@ -35,3 +35,8 @@ tests:
       - matchRegex:
           path: data["nats.conf"]
           pattern: '"desk\.decisions-taken",[^}]*\}[^}]*\}[^}]*\}[^}]*"user": "token-ledger-api"'
+  - it: lets the positions compare the trades they booked with the requests the desk settled
+    asserts:
+      - matchRegex:
+          path: data["nats.conf"]
+          pattern: '"\$JS\.ACK\.QUOTING_TRADES_EXECUTED\.>"[^}]*"\$JS\.ACK\.QUOTING_REQUESTS_SETTLED\.>"[^}]*\}[^}]*\}[^}]*\}[^}]*"user": "positions-api"'

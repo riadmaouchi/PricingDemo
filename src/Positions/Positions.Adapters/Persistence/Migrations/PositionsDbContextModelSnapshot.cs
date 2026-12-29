@@ -12,7 +12,7 @@ namespace Positions.Adapters.Persistence.Migrations;
 [DbContext(typeof(PositionsDbContext))]
 partial class PositionsDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261217183344_BookedTradeOrigin";
+    public override string LastMigrationId => "20261229175000_SettledTradeLegs";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -137,6 +137,32 @@ partial class PositionsDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("UnderlyingSymbol");
 
                 b.ToTable("option_positions", "positions");
+            });
+
+        modelBuilder.Entity("Positions.Adapters.Persistence.SettledTradeLegRecord", b =>
+            {
+                b.Property<Guid>("RequestId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("request_id");
+
+                b.Property<Guid>("OptionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("option_id");
+
+                b.Property<decimal>("DeskQuantity")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("desk_quantity");
+
+                b.Property<DateTimeOffset>("SettledAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("settled_at");
+
+                b.HasKey("RequestId", "OptionId");
+
+                b.HasIndex("SettledAt");
+
+                b.ToTable("settled_trade_legs", "positions");
             });
 #pragma warning restore 612, 618
     }

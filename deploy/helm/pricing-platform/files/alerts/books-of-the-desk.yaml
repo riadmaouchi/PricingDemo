@@ -1,0 +1,16 @@
+groups:
+  - name: books-of-the-desk
+    interval: 1m
+    rules:
+      - alert: BooksOfTheDeskDisagree
+        expr: max by (kind) (positions_reconciliation_gaps) > 0
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value }} gaps of kind {{ $labels.kind }} between the trades, the settled requests and the positions of the last seven days; the positions service logs each option and request"
+      - alert: BooksOfTheDeskNotReconciled
+        expr: (sum(increase(positions_reconciliations_total[4h])) or vector(0)) == 0
+        for: 2h
+        labels: { severity: warning }
+        annotations:
+          summary: "The trades and the positions of the desk have not been reconciled for hours; read the warnings of the positions service"

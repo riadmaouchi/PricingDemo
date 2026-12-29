@@ -45,3 +45,14 @@ public sealed class BookedTradeRecord
 
     public long? QuoteVersion { get; set; }
 }
+
+public sealed class SettledTradeLegRecord
+{
+    public Guid RequestId { get; set; }
+
+    public Guid OptionId { get; set; }
+
+    public decimal DeskQuantity { get; set; }
+
+    public DateTimeOffset SettledAt { get; set; }
+}

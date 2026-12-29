@@ -39,6 +39,7 @@ public sealed partial class QuoteStreamGrain(
     private QuoteStream? stream;
     private Dictionary<Guid, OptionPricingInputs> legInputs = [];
     private QuoteStreamView? latestView;
+    private QuoteStreamStatus? shownStatus;
     private long viewSequence;
     private long recordedViewSequence;
     private Task blotterRecording = Task.CompletedTask;
@@ -542,7 +543,6 @@ public sealed partial class QuoteStreamGrain(
             await RecordOnTheBlotterAsync();
         }
 
-        var wasOpen = stream.IsOpen;
         var quoted = stream.CurrentQuote;
         var isRuledAgain = await FollowTheRuleWhenDueAsync();
         var republished = stream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || stream.CurrentQuote != quoted || isRuledAgain;
@@ -551,7 +551,7 @@ public sealed partial class QuoteStreamGrain(
             await PublishTradeAsync();
         }
 
-        if (republished || wasOpen != stream.IsOpen)
+        if (republished || shownStatus != stream.Status)
         {
             await NotifyAsync();
         }
@@ -826,6 +826,7 @@ public sealed partial class QuoteStreamGrain(
         await PersistIfChangedAsync();
         var current = stream!;
         latestView = current.ToView(current.Strategy.PackageInputs(legInputs));
+        shownStatus = current.Status;
         viewSequence++;
         var signal = viewChanged;
         viewChanged = NewSignal();

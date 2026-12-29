@@ -54,7 +54,7 @@ public sealed class ClientApiTests : IAsyncLifetime
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Authentication:Authority"] = Authority });
         builder.AddClientApi();
         builder.Services.AddSingleton(grains);
-        builder.Services.AddSingleton(TestClock.Current);
+        builder.Services.AddSingleton<TimeProvider>(TestClock.Current);
         builder.Services.AddHttpClient<ListedOptions>(options => options.BaseAddress = new Uri("http://instruments-api")).ConfigurePrimaryHttpMessageHandler(() => instruments);
         builder.Services.Configure<JwtBearerOptions>(ClientApiAccess.BearerScheme, options =>
         {

@@ -962,6 +962,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         await DescribedAsync(stream, view => view.Ask is not null);
 
         await RestoredAfterDeactivationAsync(stream);
+        await DescribedAsync(stream, view => view.PricedWith is [_]);
         await stream.PriceManuallyAsync(null, 900_000m, "alice");
         await stream.AdjustAutomaticPricingAsync(4, 0, "alice");
 

@@ -380,6 +380,11 @@
         "resolved": "11.0.1",
         "contentHash": "Wv979ZuULHO6tPZKue5W5BHfDUQ5CraE5R5YlcFyzruqTssOT4ePSmo1Y6aTCHZu3WF6LukqeXQ+OOKwsgvxXg=="
       },
+      "System.Threading.RateLimiting": {
+        "type": "Transitive",
+        "resolved": "8.0.0",
+        "contentHash": "7mu9v0QDv66ar3DpGSZHg9NuNcxDaaAcnMULuZlaTpP9+hwXhrxNGsF5GmLkSHxFdb5bBc1TzeujsRgTrPWi+Q=="
+      },
       "messaging": {
         "type": "Project",
         "dependencies": {
@@ -391,21 +396,21 @@
         "dependencies": {
           "Dapr.Client": "[1.19.1, )",
           "Dapr.Messaging": "[1.19.1, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },
       "messaging.eventhubs": {
         "type": "Project",
         "dependencies": {
-          "Messaging.KafkaProtocol": "[1.0.0, )"
+          "Messaging.KafkaProtocol": "[0.6.0-dev, )"
         }
       },
       "messaging.kafkaprotocol": {
         "type": "Project",
         "dependencies": {
           "Confluent.Kafka": "[2.16.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )"
         }
       },
@@ -413,14 +418,22 @@
         "type": "Project",
         "dependencies": {
           "Aspire.NATS.Net": "[17.0.1, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "NATS.Net": "[3.4.1, )"
+        }
+      },
+      "messaging.rabbitmq": {
+        "type": "Project",
+        "dependencies": {
+          "Messaging": "[0.6.0-dev, )",
+          "Microsoft.Extensions.Hosting": "[11.0.1, )",
+          "RabbitMQ.Client": "[7.3.1, )"
         }
       },
       "messaging.redpanda": {
         "type": "Project",
         "dependencies": {
-          "Messaging.KafkaProtocol": "[1.0.0, )"
+          "Messaging.KafkaProtocol": "[0.6.0-dev, )"
         }
       },
       "Aspire.NATS.Net": {
@@ -592,6 +605,15 @@
         "contentHash": "+cOZFDBLktHT8V/aUb2SXQVFNP5JrcX/F24TgHcbD2kd4SFcKlBMChYeU/K+Tg3nuL+4HAS7dcR7Y2+tcSnFbQ==",
         "dependencies": {
           "OpenTelemetry": "1.21.0"
+        }
+      },
+      "RabbitMQ.Client": {
+        "type": "CentralTransitive",
+        "requested": "[7.3.1, )",
+        "resolved": "7.3.1",
+        "contentHash": "7T1rw7ufRTmQlnGMDDo94P9FkHuGID3h8M5s/slOgRQPc0XMnh5fSxl/epAwT31fFJ2G5wFCD+1P8KkhWQO2FA==",
+        "dependencies": {
+          "System.Threading.RateLimiting": "8.0.0"
         }
       }
     },

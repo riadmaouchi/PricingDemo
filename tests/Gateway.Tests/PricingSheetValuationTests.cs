@@ -4,6 +4,7 @@ using Gateway.PricingSheets;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using Pricing.Contracts;
 
@@ -35,8 +36,8 @@ public sealed class PricingSheetValuationTests
 
     public PricingSheetValuationTests() => grains.GetGrain<IUnderlyingGrain>("BTC", Arg.Any<string?>()).Returns(underlying);
 
-    private PricingSheetValuation ValuationOver(IOptionChainUpstream upstream) =>
-        new(new OptionChainFeeds(upstream, Options.Create(new OptionChainFeedsOptions()), TestClock.Current, NullLogger<OptionChainFeeds>.Instance), grains, TestClock.Current);
+    private PricingSheetValuation ValuationOver(IOptionChainUpstream upstream, TimeProvider? clock = null) =>
+        new(new OptionChainFeeds(upstream, Options.Create(new OptionChainFeedsOptions()), clock ?? TestClock.Current, NullLogger<OptionChainFeeds>.Instance), grains, clock ?? TestClock.Current);
 
     [Fact]
     public async Task A_listed_option_takes_its_values_from_its_chain_with_the_desk_fair_and_the_screen()
@@ -111,15 +112,19 @@ public sealed class PricingSheetValuationTests
     }
 
     [Fact]
-    public async Task A_sheet_of_exactly_the_most_rows_over_the_most_chains_is_valued()
+    public async Task A_sheet_of_the_most_rows_over_the_most_chains_waits_for_silent_chains_once_and_not_one_after_the_other()
     {
         underlying.ValueUnlistedOptionAsync(Arg.Any<DateOnly>(), Arg.Any<double>(), Arg.Any<OptionRightCode>())
             .Returns(new UnlistedOptionReading(Christmas, 0, OptionRightCode.Call, "NoSurface"));
+        var clock = new FakeTimeProvider(DateTimeOffset.UnixEpoch);
         var rows = Enumerable.Range(0, PricingSheetValuation.MostRowsPerCall)
-            .Select(row => new PricingSheetRowMessage("BTC", Christmas.AddDays(row % PricingSheetValuation.MostChainsPerCall).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), 60_000, "Call"))
+            .Select(row => new PricingSheetRowMessage("BTC", Christmas.AddDays(1 + (row % PricingSheetValuation.MostChainsPerCall)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), 60_000, "Call"))
             .ToArray();
 
-        (await ValuationOver(new ChainsListed(ListedChain)).ValueAsync(rows, TestContext.Current.CancellationToken)).Length.ShouldBe(PricingSheetValuation.MostRowsPerCall);
+        var valued = ValuationOver(new ChainsListed(ListedChain), clock).ValueAsync(rows, TestContext.Current.CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(3));
+
+        (await valued.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken)).Length.ShouldBe(PricingSheetValuation.MostRowsPerCall);
     }
 
     [Fact]

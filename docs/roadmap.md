@@ -44,7 +44,6 @@ What is left to do on the platform, in one place. It replaces the plans and audi
 | Sharing one compiled solution between CI groups | If runner minutes become the limit: measured slower than building in each group |
 | Requiring branches up to date with `main` | Not planned: every merge sent every open pull request back to a full run |
 | Requests for quote, a price asked once instead of streamed | After requests for stream, if a client asks for it |
-| RabbitMQ as one more transport | If a deployment needs it: it only has to pass the transport contract |
 | Coyote 1.8 and its strict mode | Once it is on NuGet |
 | Stable Orleans Journaling | When it leaves alpha; the watches tell ([decision 0029](decisions/0029-exit-plan-from-alpha-orleans-journaling.md)) |
 

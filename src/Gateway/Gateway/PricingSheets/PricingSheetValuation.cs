@@ -43,17 +43,14 @@ public sealed class PricingSheetValuation(OptionChainFeeds feeds, IGrainFactory 
             throw new HubException($"A pricing sheet holds at most {MostRowsPerCall} rows.");
         }
 
-        var chains = rows.Select(ChainOf).Where(chain => chain is not null).Distinct().ToArray();
+        var chains = rows.Select(ChainOf).OfType<(string Underlying, DateOnly Expiry)>().Distinct().ToArray();
         if (chains.Length > MostChainsPerCall)
         {
             throw new HubException($"A pricing sheet spans at most {MostChainsPerCall} chains.");
         }
 
-        var boards = new Dictionary<(string, DateOnly), OptionChainBoard?>();
-        foreach (var chain in chains)
-        {
-            boards[chain!.Value] = await LatestBoardAsync(chain.Value.Underlying, chain.Value.Expiry, cancellationToken);
-        }
+        var latestBoards = await Task.WhenAll(chains.Select(chain => LatestBoardAsync(chain.Underlying, chain.Expiry, cancellationToken)));
+        var boards = chains.Zip(latestBoards).ToDictionary(chain => chain.First, chain => chain.Second);
 
         var values = new PricingSheetValueMessage[rows.Count];
         for (var index = 0; index < rows.Count; index++)

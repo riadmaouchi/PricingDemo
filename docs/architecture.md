@@ -156,7 +156,7 @@ flowchart LR
     ins["📚 Instruments<br/><small>outbox</small>"]:::service
     par["🎛️ PricingParameters<br/><small>outbox</small>"]:::service
 
-    bus[("📨 Message bus<br/><small>NATS · Redpanda · Dapr · Event Hubs</small>")]:::data
+    bus[("📨 Message bus<br/><small>NATS · Redpanda · Dapr · Event Hubs · RabbitMQ</small>")]:::data
 
     silo{{"⚙️ Pricing.Silo"}}:::engine
     pos["📒 Positions<br/><small>competing · idempotent</small>"]:::service
@@ -256,11 +256,11 @@ flowchart LR
 
 The transport is chosen with `Messaging:Transport`; application code only knows `IMessagePublisher` and `IMessageHandler<T>`. Every transport passes the same contract suite (`tests/Messaging.ContractTests/MessageTransportContract.cs`) against real brokers.
 
-| Mode | NATS | Redpanda | Dapr | Event Hubs (Kafka endpoint) |
-|---|---|---|---|---|
-| Latest value only | Core pub/sub, queue group when competing | Compacted topic | Component semantics | Event hub with short retention |
-| Durable, competing | JetStream durable pull consumer | Consumer group, offset stored on acknowledgement and committed every second | Component `messaging`, `consumerGroup={appID}` | As Redpanda |
-| Durable, broadcast | JetStream ordered consumer | One group per instance | Component `messaging-broadcast`, `consumerGroup={uuid}` | As Redpanda |
+| Mode | NATS | Redpanda | Dapr | Event Hubs (Kafka endpoint) | RabbitMQ |
+|---|---|---|---|---|---|
+| Latest value only | Core pub/sub, queue group when competing | Compacted topic | Component semantics | Event hub with short retention | Fanout exchange; own queue, or one queue per group, whose prices expire after 5 seconds |
+| Durable, competing | JetStream durable pull consumer | Consumer group, offset stored on acknowledgement and committed every second | Component `messaging`, `consumerGroup={appID}` | As Redpanda | Quorum queue per group, first filled from the history of the topic |
+| Durable, broadcast | JetStream ordered consumer | One group per instance | Component `messaging-broadcast`, `consumerGroup={uuid}` | As Redpanda | Exclusive queue per instance |
 
 Handlers are idempotent (at-least-once delivery): they compare versions, sequences or venue timestamps and never assume exactly-once.
 

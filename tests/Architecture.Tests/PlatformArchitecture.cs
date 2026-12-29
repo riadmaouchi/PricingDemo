@@ -74,6 +74,7 @@ public static class PlatformArchitecture
             typeof(Messaging.KafkaProtocol.KafkaProtocolMessageTransport),
             typeof(Messaging.Redpanda.RedpandaTransportHostBuilderExtensions),
             typeof(Messaging.EventHubs.EventHubsNamespace),
+            typeof(Messaging.RabbitMq.RabbitMqMessageTransport),
             typeof(Messaging.Outbox.IOutbox),
             typeof(Messaging.Transports.MessagingTransportKind),
         }.Select(type => type.Assembly).Distinct(),

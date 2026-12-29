@@ -65,6 +65,14 @@ app.kubernetes.io/instance: {{ .release }}
 - name: Messaging__EventHubs__KafkaEndpoint
   value: {{ . | quote }}
 {{- end }}
+{{- else if eq $root.Values.messaging.transport "RabbitMq" }}
+- name: ConnectionStrings__messaging
+  valueFrom:
+    secretKeyRef:
+      name: {{ required "messaging.rabbitMq.connectionStringSecret names the Secret holding the RabbitMQ connection string" $root.Values.messaging.rabbitMq.connectionStringSecret }}
+      key: {{ $root.Values.messaging.rabbitMq.connectionStringKey }}
+- name: Messaging__RabbitMq__QueueReplicas
+  value: {{ $root.Values.messaging.streamReplicas | quote }}
 {{- else if $authenticated }}
 - name: MESSAGING_PASSWORD
   valueFrom:

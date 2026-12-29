@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/kit/EmptyState";
 import { LoadingState } from "@/components/kit/LoadingState";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
+import { DeskDebtWarning } from "./DeskDebtWarning";
 import { FrozenAccounts } from "./FrozenAccounts";
 import { IssuanceRequests } from "./IssuanceRequests";
 import { LedgerAccountButton } from "./LedgerAccountButton";
@@ -16,7 +17,6 @@ import { LedgerFigures } from "./LedgerFigures";
 import { TokenAccountPanel } from "./TokenAccountPanel";
 import {
   deskAccount,
-  deskDebtOf,
   deskLedgerQuery,
   type MarginCall,
   type ReserveAudit,
@@ -71,7 +71,6 @@ function Settlements({ opening, waitingTrades, now, onOpenAccount }: Readonly<Se
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const titleId = useId();
-  const deskDebt = deskDebtOf(waitingTrades);
   return (
     <section className="token-ledger-section" aria-labelledby={titleId}>
       <h3 id={titleId}>{t("tokens.settlements.title")}</h3>
@@ -81,14 +80,7 @@ function Settlements({ opening, waitingTrades, now, onOpenAccount }: Readonly<Se
       >
         {t(`tokens.settlements.peg.${opening.peg}`, { token: opening.referenceToken })}
       </p>
-      {opening.isOpen && deskDebt.trades > 0 && (
-        <p className="token-ledger-alarm" role="alert">
-          {t("tokens.settlements.deskOwes", {
-            count: deskDebt.trades,
-            tokens: formatters.units.format(deskDebt.tokens),
-          })}
-        </p>
-      )}
+      {opening.isOpen && <DeskDebtWarning waitingTrades={waitingTrades} />}
       {waitingTrades.length === 0 ? (
         <EmptyState
           icon={<CircleCheckIcon size={18} />}

@@ -1,7 +1,7 @@
 import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
 import { DeskClockContext } from "@pricing/desk-kit/shell/deskClock";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { TokenLedgerView } from "./TokenLedgerView";
 import type {
@@ -212,16 +212,28 @@ describe("token ledger of the desk", () => {
     );
   });
 
-  it("does not ask the desk to pay what clients owe, nor while settlements are held back", async () => {
-    ledger({ trades: [waitingTrade] });
-    expect((await tradesSection()).queryByRole("alert")).toBeNull();
-    cleanup();
+  it("holds the warning back while settlements are, and raises it again once they reopen", async () => {
+    const opening: SettlementOpening = { ...held, peg: "Lost", isOpen: false };
+    const { queries } = ledger({ opening, trades: [{ ...waitingTrade, buyer: "desk", seller: "client-7" }] });
+    expect((await tradesSection()).getByRole("alert")).toHaveTextContent(
+      i18next.t("tokens.settlements.peg.Lost", { token: "USDC" }),
+    );
 
-    ledger({
-      opening: { ...held, peg: "Lost", isOpen: false },
-      trades: [{ ...waitingTrade, buyer: "desk", seller: "client-7" }],
-    });
-    expect((await tradesSection()).getAllByRole("alert")).toHaveLength(1);
+    Object.assign(opening, held);
+    await queries.invalidateQueries();
+    const warningOnTheDebt = i18next.t("tokens.settlements.deskOwes", { count: 1, tokens: units.format(431.25) });
+    await waitFor(async () =>
+      expect(withPlainSpaces((await tradesSection()).getByRole("alert").textContent ?? "")).toBe(warningOnTheDebt),
+    );
+
+    opening.peg = "Strained";
+    await queries.invalidateQueries();
+    await waitFor(async () =>
+      expect((await tradesSection()).getByRole("status")).toHaveTextContent(
+        i18next.t("tokens.settlements.peg.Strained", { token: "USDC" }),
+      ),
+    );
+    expect(withPlainSpaces((await tradesSection()).getByRole("alert").textContent ?? "")).toBe(warningOnTheDebt);
   });
 
   it("lists the trades nobody paid and the margin calls, and opens the account behind each", async () => {

@@ -84,6 +84,7 @@ public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> 
             entity.Property(movement => movement.NetworkTransaction).HasColumnName("network_transaction").HasMaxLength(66);
             entity.HasIndex(movement => new { movement.FromAccount, movement.Sequence });
             entity.HasIndex(movement => new { movement.ToAccount, movement.Sequence });
+            entity.HasIndex(movement => new { movement.Network, movement.Sequence }).HasFilter("kind <> 'Deposit'").HasDatabaseName("ix_token_movements_by_network");
         });
 
         modelBuilder.Entity<TradeSettlementRecord>(entity =>

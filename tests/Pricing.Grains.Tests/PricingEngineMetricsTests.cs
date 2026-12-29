@@ -12,9 +12,10 @@ public sealed class PricingEngineMetricsTests : IDisposable
 
     public PricingEngineMetricsTests()
     {
+        var meters = services.GetRequiredService<IMeterFactory>();
         listener.InstrumentPublished = (instrument, meterListener) =>
         {
-            if (instrument.Meter.Name == PricingEngineMetrics.MeterName)
+            if (instrument.Meter.Name == PricingEngineMetrics.MeterName && ReferenceEquals(instrument.Meter.Scope, meters))
             {
                 meterListener.EnableMeasurementEvents(instrument);
             }
@@ -23,7 +24,7 @@ public sealed class PricingEngineMetricsTests : IDisposable
         listener.SetMeasurementEventCallback<int>((instrument, value, tags, _) => Record(instrument, value, tags));
         listener.SetMeasurementEventCallback<double>((instrument, value, tags, _) => Record(instrument, value, tags));
         listener.Start();
-        metrics = new PricingEngineMetrics(services.GetRequiredService<IMeterFactory>());
+        metrics = new PricingEngineMetrics(meters);
     }
 
     private void Record(Instrument instrument, double value, ReadOnlySpan<KeyValuePair<string, object?>> tags) =>

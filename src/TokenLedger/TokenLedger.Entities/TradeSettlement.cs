@@ -32,8 +32,10 @@ public sealed record TradeSettlement(
             isBoughtByTheClient ? DeskAccount : client,
             option,
             quantity,
-            decimal.Round(quantity * dollarsPerUnit, TokenMovement.Decimals),
+            PremiumOf(quantity, dollarsPerUnit),
             tradedAt);
+
+    public static decimal PremiumOf(decimal quantity, decimal dollarsPerUnit) => decimal.Round(quantity * dollarsPerUnit, TokenMovement.Decimals);
 
     public TokenMovement PaymentAt(DateTimeOffset now) =>
         TokenMovement.Transfer(TradeId, Buyer, Seller, Premium, new MovementOrigin(RequestedBy, now, $"premium {Option.OptionId}"));

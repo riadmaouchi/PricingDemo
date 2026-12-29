@@ -1,0 +1,16 @@
+groups:
+  - name: books-of-the-token
+    interval: 1m
+    rules:
+      - alert: TokenLedgerDisagreesWithThePositions
+        expr: max by (kind) (token_ledger_reconciliation_gaps) > 0
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value }} trades of kind {{ $labels.kind }} between the token ledger and the positions of the last seven days; the token ledger logs each trade"
+      - alert: TokenLedgerNotReconciled
+        expr: (sum(increase(token_ledger_reconciliations_total[4h])) or vector(0)) == 0
+        for: 2h
+        labels: { severity: warning }
+        annotations:
+          summary: "The token ledger has not been compared with the positions for hours; read the warnings of the token ledger"

@@ -28,6 +28,7 @@ public static class PositionsAdaptersHostBuilderExtensions
             configureDbContextOptions: options => options.UseNpgsql(PositionsDatabaseSchema.ConfigureNpgsql));
         builder.Services.AddScoped<IPositionBook, EntityFrameworkPositionBook>();
         builder.Services.AddScoped<ISettledTrades, EntityFrameworkSettledTrades>();
+        builder.Services.AddScoped<IBookedTrades, EntityFrameworkBookedTrades>();
         builder.Services.TryAddSingleton<PositionsMetrics>();
         builder.Services.AddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
         builder.Services.AddOptions<FredOptions>().BindConfiguration(FredOptions.SectionName);

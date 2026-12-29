@@ -40,6 +40,7 @@ export function ciModuleWorkspace(pipeline: Pipeline): Container {
     .from(nodeImage)
     .withDirectory("/workspace/ci", pipeline.source.directory("ci"), { include: ["src", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
     .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", pipeline.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
+    .withFile("/workspace/api/messages.json", pipeline.source.file("api/messages.json"))
     .withDirectory("/workspace/.github/workflows", pipeline.source.directory(".github/workflows"))
     .withFile("/workspace/deploy/helmfile.yaml.gotmpl", pipeline.source.file("deploy/helmfile.yaml.gotmpl"))
     .withWorkdir("/workspace/ci");

@@ -27,6 +27,7 @@ export function engWorkspace(pipeline: Pipeline): Container {
     .withDirectory("/workspace/eng", engWithDependencies(pipeline))
     .withDirectory("/workspace/deploy", pipeline.source.directory("deploy"))
     .withFile("/workspace/docs/azure-setup.md", pipeline.source.file("docs/azure-setup.md"))
+    .withFile("/workspace/src/Gateway/Gateway/appsettings.json", pipeline.source.file("src/Gateway/Gateway/appsettings.json"))
     .withDirectory("/workspace/branding", pipeline.source.directory("branding"))
     .withDirectory("/workspace", pipeline.source, { include: brandAssetCopies })
     .withWorkdir("/workspace");

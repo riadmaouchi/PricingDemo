@@ -52,6 +52,10 @@ public static class QuoteStreamMapping
 
     public static readonly MarketMoveLine[] StressMoves = [.. StressGrid.Default.Moves.Select(move => new MarketMoveLine(move.SpotMoveInPercent, move.VolatilityMoveInPoints))];
 
+    public static HedgeFlow ToEntity(HedgeFlowLine line) => new(line.UnderlyingSymbol, line.QuarterOfAnHour, line.Units, line.DollarsPaid, line.Fees);
+
+    public static HedgeFlowLine ToContract(HedgeFlow flow) => new(flow.UnderlyingSymbol, flow.QuarterOfAnHour, flow.Units, flow.DollarsPaid, flow.Fees);
+
     public static HistoricalLosses ToLosses(ValueAtRisk measured, IReadOnlyList<DateOnly> days) =>
         new(
             measured.Days,

@@ -1,4 +1,4 @@
-suite: The token ledger owns its database, is reached by the cockpit only and settles the trades it reads
+suite: The token ledger owns its database, is reached by the gateways only and settles the trades it reads
 templates:
   - templates/deployments.yaml
   - templates/postgres.yaml
@@ -67,14 +67,14 @@ tests:
     documentSelector: { path: metadata.name, value: token-ledger-api-migrate-database }
     asserts:
       - isKind: { of: Job }
-  - it: lets only the gateway of the cockpit move tokens, and only the service reach its pooler
+  - it: lets both gateways reach the ledger, a client reading its own account through its own gateway, and only the service reach its pooler
     template: templates/network-policies.yaml
     set:
       services.gatewayClient.enabled: true
     asserts:
       - equal:
           path: spec.ingress[0].from
-          value: [{ podSelector: { matchLabels: { app.kubernetes.io/name: gateway } } }]
+          value: [{ podSelector: { matchLabels: { app.kubernetes.io/name: gateway } } }, { podSelector: { matchLabels: { app.kubernetes.io/name: gateway-client } } }]
         documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-token-ledger-api }
       - equal:
           path: spec.ingress[0].from

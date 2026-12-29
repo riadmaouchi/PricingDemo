@@ -32,7 +32,7 @@ public sealed class DeskAudienceTests
     [Fact]
     public void The_client_hubs_hold_no_desk_method_at_all()
     {
-        PublicMethodsOf(typeof(ClientQuoteRequestHub)).ShouldBe(["Accept", "AcceptPart", "Cancel", "DescribeParentOrders", "RequestStrategy", "RequestStream", "StartParentOrder", "WatchStream"]);
+        PublicMethodsOf(typeof(ClientQuoteRequestHub)).ShouldBe(["Accept", "AcceptPart", "Cancel", "DescribeParentOrders", "RequestStrategy", "RequestStream", "StartParentOrder", "StopOwnParentOrder", "WatchStream"]);
         PublicMethodsOf(typeof(ClientOptionChainHub)).ShouldBe(["DescribeAtTheMoneyTermStructure", "DescribeSpotHistory", "DescribeVenues", "StreamTheoreticalValues"]);
         TraderOnlyMethodsOf(typeof(ClientQuoteRequestHub)).ShouldBeEmpty();
         TraderOnlyMethodsOf(typeof(ClientOptionChainHub)).ShouldBeEmpty();

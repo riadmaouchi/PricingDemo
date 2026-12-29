@@ -28,6 +28,7 @@ describe("quote request hooks", () => {
       "requestStrategy",
       "requestStream",
       "startParentOrder",
+      "stopOwnParentOrder",
       "watchStream",
     ]);
     expect(Object.keys(desk.result.current)).toContain("haltQuoting");

@@ -27,7 +27,9 @@ public sealed record ParentOrderMessage(
     string? Refusal,
     string[] Actions)
 {
-    public static ParentOrderMessage ForClient(ParentOrderView view) => Of(view) with { Actions = [] };
+    private const string StopAction = "Stop";
+
+    public static ParentOrderMessage ForClient(ParentOrderView view) => Of(view) with { Actions = [.. (view.Actions ?? []).Where(action => action == StopAction)] };
 
     public static ParentOrderMessage ForDesk(ParentOrderView view) => Of(view);
 

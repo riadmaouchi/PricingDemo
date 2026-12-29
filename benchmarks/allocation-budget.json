@@ -50,6 +50,8 @@
   "Pricing.Benchmarks.OptionChainRevaluationBenchmarks.ValueTheDeskFairWithMarks(StrikeCount: 500)": 0,
   "Pricing.Benchmarks.OptionQuoteConflationBenchmarks.RecordTickersThenTakeChangedChains(PercentOfChainsThatMove: 0)": 6680,
   "Pricing.Benchmarks.OptionQuoteConflationBenchmarks.RecordTickersThenTakeChangedChains(PercentOfChainsThatMove: 10)": 79432,
+  "Pricing.Benchmarks.PublicationRoundBenchmarks.PublishOneAfterTheOther(ChangedChains: 40)": 11248,
+  "Pricing.Benchmarks.PublicationRoundBenchmarks.PublishTheRoundTogether(ChangedChains: 40)": 16744,
   "Pricing.Benchmarks.QuotingPersistenceBenchmarks.AppendTheRequestAndTheLatestDecision(DecisionCount: 10)": 1200,
   "Pricing.Benchmarks.QuotingPersistenceBenchmarks.AppendTheRequestAndTheLatestDecision(DecisionCount: 100)": 1200,
   "Pricing.Benchmarks.QuotingPersistenceBenchmarks.AppendTheRequestAndTheLatestDecision(DecisionCount: 50)": 1200,

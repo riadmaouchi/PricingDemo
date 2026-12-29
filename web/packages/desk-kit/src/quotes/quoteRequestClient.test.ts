@@ -262,6 +262,12 @@ describe("quote request client", () => {
     expect(hub.invocations).toEqual([{ method: "DescribeValueAtRisk", args: [] }]);
   });
 
+  it("reads the result of the hedges since an instant from its hub method", async () => {
+    expect(await signalRQuoteRequestClient().describeHedgeResult(1_800)).toBe("DescribeHedgeResult answered");
+
+    expect(hub.invocations).toEqual([{ method: "DescribeHedgeResult", args: [1_800] }]);
+  });
+
   it("reads the stress of the desk from its hub method", async () => {
     expect(await signalRQuoteRequestClient().describeDeskStress()).toBe("DescribeDeskStress answered");
 
@@ -286,6 +292,7 @@ describe("quote request client", () => {
 
     await client.startParentOrder(option, "Sell", "2.5", "0.1", 90, "1250.5");
     expect(await client.describeParentOrders()).toBe("DescribeParentOrders answered");
+    expect(await client.stopOwnParentOrder("order-1")).toBe("StopOwnParentOrder answered");
 
     expect(hub.invocations).toEqual([
       {
@@ -293,6 +300,7 @@ describe("quote request client", () => {
         args: ["call-1", "BTC", "2026-12-25", "60000", "Call", "Sell", "2.5", "0.1", 90, "1250.5"],
       },
       { method: "DescribeParentOrders", args: [] },
+      { method: "StopOwnParentOrder", args: ["order-1"] },
     ]);
   });
 

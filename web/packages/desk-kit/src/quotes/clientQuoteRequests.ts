@@ -38,6 +38,7 @@ export interface ClientQuoteRequests {
     limitPrice: string | null,
   ): Promise<ParentOrderMessage>;
   describeParentOrders(): Promise<ParentOrderMessage[]>;
+  stopOwnParentOrder(orderId: string): Promise<ParentOrderMessage>;
 }
 
 export type QuoteRequestClient = ClientQuoteRequests & DeskQuoteRequests;
@@ -59,6 +60,7 @@ export function clientQuoteRequestsOver(hub: QuoteRequestHub): ClientQuoteReques
         limitPrice,
       ),
     describeParentOrders: () => hub.call("DescribeParentOrders"),
+    stopOwnParentOrder: (orderId) => hub.call("StopOwnParentOrder", orderId),
     requestStream: (option, quantity, hedgesDelta = false) =>
       hub.call(
         "RequestStream",

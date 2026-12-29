@@ -31,6 +31,11 @@ const clientMessageTree = {
       },
       done: { fr: "{{done}} / {{quantity}} exécutés", en: "{{done}} / {{quantity}} done" },
       average: { fr: "prix moyen {{price}}", en: "average price {{price}}" },
+      stop: { fr: "Arrêter", en: "Stop" },
+      stopFinal: { fr: "Ce qui est exécuté reste acquis.", en: "What is done stays done." },
+      confirmStop: { fr: "Confirmer l'arrêt", en: "Confirm the stop" },
+      keepWorking: { fr: "Laisser l'ordre", en: "Keep the order" },
+      stopFailed: { fr: "L'arrêt n'a pas pu être envoyé", en: "The stop could not be sent" },
       state: {
         Working: { fr: "En cours", en: "Working" },
         Paused: { fr: "Suspendu par le desk", en: "Paused by the desk" },

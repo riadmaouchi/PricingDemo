@@ -33,3 +33,17 @@ The quotes themselves hold no executable calendar arbitrage (a longer expiry off
 - The figures are higher than on 2 December because every quoted strike is counted here, the far wings included, on another day: they compare the models with each other, not the two days.
 - The quotes still hold no executable calendar arbitrage, while the smiles cross 46 times (bitcoin) and 72 times (ether).
 - A surface both close to the quotes and free of arbitrage needs another construction: correcting the option prices themselves as little as possible, under linear constraints (prices decreasing and convex in the strike, increasing with the expiry), which takes a linear programming library.
+
+**That construction was measured on 29 December 2026, and the smiles keep valuing.** Same snapshot, prices corrected as little as possible with a linear programming library (OR-Tools), starting from the smiles. About 2,000 constraints, solved in 30 to 60 ms.
+
+| Share of options within the bid-ask | Bitcoin | Ether |
+|---|---|---|
+| Quotes the model was given: smiles, then corrected prices | 79 %, then 99 % | 99 %, then 98 % |
+| One quote in five hidden from the model: smiles | 72 to 85 % | 97 to 100 % |
+| The same, prices read between the corrected ones | 57 to 69 % | 47 to 59 % |
+| The same, smile moved by the correction of its neighbours | 82 to 91 % | 91 to 98 % |
+
+- On the strikes it is given, the correction leaves no arbitrage at its strikes and stays in the spreads. That proves such prices exist, not that the model is good: it follows every quote, a wrong one included.
+- On hidden quotes the straight reading between strikes is far worse than the smiles. Moving the smile by the correction helps on bitcoin and hurts on ether, with errors up to 1.7 volatility points in one draw out of five where the smiles stay under 0.4. It also loses the guarantee against arbitrage between strikes, the reason to have a surface.
+- The library adds about 90 MB to the image of the pricing engine.
+- To take this up again: a smooth curve through the corrected prices that keeps them convex, judged on hidden quotes over several days, not on one snapshot.

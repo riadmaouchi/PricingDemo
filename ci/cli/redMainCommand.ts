@@ -23,7 +23,7 @@ if (result === "passed" && failed !== undefined) {
   }
   const { status } = (await compared.json()) as { status: string };
   if (!repairs(status)) {
-    console.log(`${commit} is ${status} of ${failed}, the commit that failed: the issue stays open`);
+    console.log("This commit does not follow the one that failed: the issue stays open.");
     process.exit(0);
   }
 }

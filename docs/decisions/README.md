@@ -98,4 +98,5 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0092](0092-the-desk-sees-what-the-router-did.md) | The desk sees what the router did | Accepted |
 | [0093](0093-a-simulated-market-has-simulated-order-books.md) | A simulated market has simulated order books | Accepted |
 | [0094](0094-the-dollar-tick-of-an-option-keeps-still.md) | The dollar tick of an option keeps still while the spot barely moves | Accepted |
+| [0095](0095-the-result-of-the-day-counts-the-hedges.md) | The result of the day counts the hedges | Accepted |
 | [0096](0096-programs-trade-packages-and-have-orders-worked-over-time.md) | Programs trade packages and have orders worked over time | Accepted |

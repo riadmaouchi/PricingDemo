@@ -886,7 +886,7 @@
             "$ref": "#/components/schemas/TradableOption"
           },
           "side": {
-            "$ref": "#/components/schemas/ClientSide"
+            "type": "string"
           },
           "quantity": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
@@ -1019,7 +1019,8 @@
       "ClientSide": {
         "enum": [
           "Buy",
-          "Sell"
+          "Sell",
+          null
         ]
       },
       "ClientTrade": {
@@ -1151,7 +1152,7 @@
             "$ref": "#/components/schemas/TradableOption"
           },
           "side": {
-            "$ref": "#/components/schemas/ClientSide"
+            "type": "string"
           },
           "ratio": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",

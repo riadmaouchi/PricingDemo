@@ -3,6 +3,7 @@ import type { KnipConfig } from "knip";
 const cssImports = (text: string) => [...text.matchAll(/(?<=@)import[^;]+/g)].join("\n");
 
 const config: KnipConfig = {
+  ignoreBinaries: ["kubectl"],
   workspaces: {
     ".": {
       entry: [

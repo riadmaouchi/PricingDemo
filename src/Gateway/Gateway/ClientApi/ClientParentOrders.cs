@@ -118,7 +118,7 @@ public static class ClientParentOrders
         new(
             view.OrderId,
             new TradableOption(terms.OptionId, terms.UnderlyingSymbol, terms.ExpiryDate, terms.Strike, Enum.Parse<OptionRight>(terms.Right)),
-            Enum.Parse<ClientSide>(terms.Side),
+            terms.Side,
             terms.Quantity,
             terms.QuantityStep,
             terms.LimitPrice,

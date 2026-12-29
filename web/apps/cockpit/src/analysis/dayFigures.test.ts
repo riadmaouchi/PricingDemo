@@ -54,6 +54,7 @@ const readings = (overrides: Partial<DayReadings> = {}): DayReadings => ({
   results: [{ underlyingSymbol: "BTC", result: 75, optionsMeasured: 2, optionsNotMeasured: 1 }],
   desk,
   valueAtRisk: { Losses: { At99Percent: 1_234 } } as ValueAtRiskMessage,
+  hedgeResult: { Result: "-30.5", UnderlyingsNotMeasured: [] },
   ...overrides,
 });
 
@@ -71,6 +72,8 @@ describe("figures of the day", () => {
       marketMove: -60,
       realized: 25,
       result: { amount: 75, optionsMeasured: 2, options: 3 },
+      hedgeResult: -30.5,
+      resultWithHedges: 44.5,
       hedges: 2,
       hedgeFees: 12,
       limitsClose: 2,
@@ -104,6 +107,22 @@ describe("figures of the day", () => {
     expect(
       dayFiguresOf(readings({ valueAtRisk: { Losses: null } as ValueAtRiskMessage }), dayStart).valueAtRisk,
     ).toBeNull();
+  });
+
+  it("gives no result of the desk while its options or its hedges are not measured", () => {
+    const resultsOf = (overrides: Parameters<typeof readings>[0]) => {
+      const { hedgeResult, resultWithHedges } = dayFiguresOf(readings(overrides), dayStart);
+      return { hedgeResult, resultWithHedges };
+    };
+    const notMeasured = { Result: null, UnderlyingsNotMeasured: ["ETH"] };
+
+    expect(resultsOf({ hedgeResult: null })).toEqual({ hedgeResult: null, resultWithHedges: null });
+    expect(resultsOf({ hedgeResult: notMeasured })).toEqual({ hedgeResult: null, resultWithHedges: null });
+    expect(resultsOf({ results: null })).toEqual({ hedgeResult: -30.5, resultWithHedges: null });
+    expect(resultsOf({ hedgeResult: { Result: "0", UnderlyingsNotMeasured: [] } })).toEqual({
+      hedgeResult: 0,
+      resultWithHedges: 75,
+    });
   });
 
   it("tells since when the desk is halted and when the requests were cut", () => {

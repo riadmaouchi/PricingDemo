@@ -22,7 +22,7 @@ public sealed record PackageLegTerms(TradableOption? Option, ClientSide? Side, i
 
 public sealed record QuoteRequestTerms(TradableOption? Option, decimal Quantity, bool HedgesDelta = false, PackageLegTerms?[]? Legs = null);
 
-public sealed record PackageLeg(TradableOption Option, ClientSide Side, int Ratio);
+public sealed record PackageLeg(TradableOption Option, string Side, int Ratio);
 
 public sealed record ExecutablePrice(long Version, decimal? Bid, decimal? Ask, DateTimeOffset? ValidUntil);
 
@@ -51,7 +51,7 @@ public sealed record ParentOrderTrade(Guid RequestId, decimal Quantity, decimal 
 public sealed record ClientParentOrder(
     Guid OrderId,
     TradableOption Option,
-    ClientSide Side,
+    string Side,
     decimal Quantity,
     decimal QuantityStep,
     decimal? LimitPrice,

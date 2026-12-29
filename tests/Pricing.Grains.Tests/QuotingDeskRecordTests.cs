@@ -31,4 +31,17 @@ public sealed class QuotingDeskRecordTests
 
         record.ToDesk().LiftedHalts.ShouldBe([new LiftedDeskHalt(new DeskHalt(Morning, "alice", "venue outage"), Morning.AddMinutes(5), "bob")]);
     }
+
+    [Fact]
+    public void A_desk_that_never_hedged_knows_every_hedge_and_one_that_did_only_those_from_now_on()
+    {
+        var hedge = new DeskHedgeLine(Guid.NewGuid(), "BTC", "Buy", 1m, 100m, "Kraken", Morning, "alice");
+        var held = new DeskChainGreeks("BTC", DeskHedge.HeldWithoutExpiry, 100m, 0m);
+        var option = held with { ExpiryDate = new DateOnly(2027, 1, 8) };
+
+        new QuotingDeskRecord { HeldGreeks = [option], Hedges = [] }.ToHedgeLedger(Morning).CompleteSince.ShouldBe(DateTimeOffset.MinValue);
+        new QuotingDeskRecord { Hedges = [hedge] }.ToHedgeLedger(Morning).CompleteSince.ShouldBe(Morning);
+        new QuotingDeskRecord { HeldGreeks = [held] }.ToHedgeLedger(Morning).CompleteSince.ShouldBe(Morning);
+        new QuotingDeskRecord { Hedges = [hedge], HedgeFlowsCompleteSince = Morning.AddDays(-1) }.ToHedgeLedger(Morning).CompleteSince.ShouldBe(Morning.AddDays(-1));
+    }
 }

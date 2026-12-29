@@ -233,7 +233,7 @@ public static class ClientQuoteRequests
             view.RejectionReason,
             [.. PackageLegsOf(view).Select(leg => new PackageLeg(
                 new TradableOption(leg.OptionId, view.UnderlyingSymbol, leg.ExpiryDate ?? view.ExpiryDate, leg.Strike, Enum.Parse<OptionRight>(leg.Right)),
-                Enum.Parse<ClientSide>(leg.Direction),
+                leg.Direction,
                 leg.Ratio))]);
 
     private static ProblemHttpResult NotFound() => TypedResults.Problem("This client made no such request.", statusCode: StatusCodes.Status404NotFound);

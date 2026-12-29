@@ -7,40 +7,54 @@ namespace Positions.Adapters.Settlement;
 public sealed class DeribitDeliveryPrices(HttpClient httpClient) : IDeliveryPrices
 {
     public static readonly Uri BaseAddress = new("https://www.deribit.com/api/v2/");
-    private const int RecentDeliveries = 30;
+    private const int DeliveriesPerPage = 100;
 
     public async Task<decimal?> FindAsync(string underlyingSymbol, DateOnly expiryDate, CancellationToken cancellationToken)
     {
         try
         {
-            await using var stream = await httpClient.GetStreamAsync(
-                $"public/get_delivery_prices?index_name={underlyingSymbol.ToLowerInvariant()}_usd&count={RecentDeliveries}",
-                cancellationToken);
-            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-            return DeliveryPriceOf(document.RootElement, expiryDate);
+            for (var alreadyRead = 0; ; alreadyRead += DeliveriesPerPage)
+            {
+                await using var stream = await httpClient.GetStreamAsync(
+                    $"public/get_delivery_prices?index_name={underlyingSymbol.ToLowerInvariant()}_usd&count={DeliveriesPerPage}&offset={alreadyRead}",
+                    cancellationToken);
+                using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+                var deliveries = DeliveriesOf(document.RootElement);
+                if (deliveries.TryGetValue(expiryDate, out var deliveryPrice))
+                {
+                    return deliveryPrice;
+                }
+
+                if (deliveries.Count == 0 || deliveries.Keys.Min() < expiryDate)
+                {
+                    return null;
+                }
+            }
         }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException or TaskCanceledException or InvalidOperationException)
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or TaskCanceledException or InvalidOperationException or FormatException)
         {
             return null;
         }
     }
 
-    public static decimal? DeliveryPriceOf(JsonElement answer, DateOnly expiryDate)
+    private static Dictionary<DateOnly, decimal> DeliveriesOf(JsonElement answer)
     {
-        if (!answer.TryGetProperty("result", out var result) || !result.TryGetProperty("data", out var deliveries) || deliveries.ValueKind != JsonValueKind.Array)
+        var deliveries = new Dictionary<DateOnly, decimal>();
+        if (!answer.TryGetProperty("result", out var result) || !result.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
         {
-            return null;
+            return deliveries;
         }
 
-        var date = expiryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        foreach (var delivery in deliveries.EnumerateArray())
+        foreach (var delivery in data.EnumerateArray())
         {
-            if (delivery.TryGetProperty("date", out var deliveredOn) && deliveredOn.GetString() == date && delivery.TryGetProperty("delivery_price", out var price))
+            if (delivery.TryGetProperty("date", out var date)
+                && DateOnly.TryParseExact(date.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var deliveredOn)
+                && delivery.TryGetProperty("delivery_price", out var price))
             {
-                return price.GetDecimal();
+                deliveries.TryAdd(deliveredOn, price.GetDecimal());
             }
         }
 
-        return null;
+        return deliveries;
     }
 }

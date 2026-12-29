@@ -1,4 +1,5 @@
 using AppHost;
+using Aspire.Hosting.Dotnet;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -142,25 +143,12 @@ if (builder.Configuration["MarketData:Alpaca:ApiKeyId"] is { Length: > 0 } alpac
     instrumentsApi.WithEnvironment("Catalogs__Alpaca__ApiKeyId", alpacaKey).WithEnvironment("Catalogs__Alpaca__ApiSecretKey", alpacaSecret);
 }
 
-var pricingSilo = builder.AddDotnetProject("pricing-silo", "../../Pricing/Pricing.Silo/Pricing.Silo.csproj")
-    .WithReplicas(2)
-    .WithReference(orleans)
-    .WaitFor(orleansMembership)
-    .WithReference(deskState)
-    .WaitFor(deskState)
-    .WithReference(instrumentsApi)
-    .WithReference(pricingParametersApi)
-    .WithEnvironment("InternalServices__InstrumentsGrpc", instrumentsApi.GetEndpoint(SecureScheme))
-    .WithEnvironment("InternalServices__PricingParametersGrpc", pricingParametersApi.GetEndpoint(SecureScheme))
-    .WithEnvironment("InternalServices__MarketHistoryGrpc", marketHistoryRecorder.GetEndpoint(SecureScheme))
-    .WithEnvironment("InternalServices__MarketNewsGrpc", marketNewsApi.GetEndpoint(SecureScheme))
-    .WithEnvironment("Quoting__HedgeOrderBooks__Enabled", (!isMarketSimulated).ToString())
-    .WithEnvironment("Quoting__HedgeOrderBooks__Simulated", isMarketSimulated.ToString())
-    .WithEnvironment("ServiceAuthentication__TokenEndpoint", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing/protocol/openid-connect/token"))
-    .WithEnvironment("ServiceAuthentication__ClientId", "pricing-engine")
-    .WithEnvironment("ServiceAuthentication__ClientSecret", pricingEngineClientSecret)
-    .WaitFor(keycloak)
-    .WithMessagingTransport(messagingTransport);
+var isQuotingOnItsOwnSilos = bool.TryParse(builder.Configuration["Silo:QuotingOnItsOwn"], out var quotesApart) && quotesApart;
+var pricingSilo = SiloPlaying(isQuotingOnItsOwnSilos ? "Pricing" : "PricingAndQuoting", "pricing-silo");
+if (isQuotingOnItsOwnSilos)
+{
+    SiloPlaying("Quoting", "quoting-silo").WaitFor(pricingSilo);
+}
 
 var foundryResource = builder.Configuration["TraderAgent:FoundryResource"];
 var isAssistantSimulated = bool.TryParse(builder.Configuration["TraderAgent:SimulatesTheModel"], out var simulatesTheModel) && simulatesTheModel;
@@ -270,6 +258,28 @@ builder.AddViteApp("web", "../../../web")
     .WaitFor(gateway);
 
 await builder.Build().RunAsync();
+return;
+
+IResourceBuilder<DotnetProjectResource> SiloPlaying(string role, string name) => builder.AddDotnetProject(name, "../../Pricing/Pricing.Silo/Pricing.Silo.csproj")
+    .WithReplicas(2)
+    .WithEnvironment("Silo__Role", role)
+    .WithReference(orleans)
+    .WaitFor(orleansMembership)
+    .WithReference(deskState)
+    .WaitFor(deskState)
+    .WithReference(instrumentsApi)
+    .WithReference(pricingParametersApi)
+    .WithEnvironment("InternalServices__InstrumentsGrpc", instrumentsApi.GetEndpoint(SecureScheme))
+    .WithEnvironment("InternalServices__PricingParametersGrpc", pricingParametersApi.GetEndpoint(SecureScheme))
+    .WithEnvironment("InternalServices__MarketHistoryGrpc", marketHistoryRecorder.GetEndpoint(SecureScheme))
+    .WithEnvironment("InternalServices__MarketNewsGrpc", marketNewsApi.GetEndpoint(SecureScheme))
+    .WithEnvironment("Quoting__HedgeOrderBooks__Enabled", (!isMarketSimulated).ToString())
+    .WithEnvironment("Quoting__HedgeOrderBooks__Simulated", isMarketSimulated.ToString())
+    .WithEnvironment("ServiceAuthentication__TokenEndpoint", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing/protocol/openid-connect/token"))
+    .WithEnvironment("ServiceAuthentication__ClientId", "pricing-engine")
+    .WithEnvironment("ServiceAuthentication__ClientSecret", pricingEngineClientSecret)
+    .WaitFor(keycloak)
+    .WithMessagingTransport(messagingTransport);
 
 internal static partial class Program
 {

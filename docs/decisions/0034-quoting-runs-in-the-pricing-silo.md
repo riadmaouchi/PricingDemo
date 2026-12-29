@@ -1,5 +1,7 @@
 # 0034 — Quoting runs in the pricing silo until a measurement says otherwise
 
+**Status.** Accepted. The way out it describes exists since [decision 0099](0099-quoting-may-have-its-own-silos.md), off by default.
+
 **Context.** Quoting is its own bounded context (`Quoting.Entities`, `Quoting.Grains`, `Quoting.Contracts`), but its grains were registered in `Pricing.Silo` (`AddQuotingGrainServices`) without the choice ever being written down. A `QuoteStreamGrain` follows the `OptionChainGrain` of its chain on every refresh, and the question "is there a pod for requests for quote?" came up on 17 December 2026.
 
 **Decision.**

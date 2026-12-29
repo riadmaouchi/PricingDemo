@@ -401,6 +401,9 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
     [Alias("DescribeHoldings")]
     Task<IReadOnlyList<DeskChainGreeks>> DescribeHoldingsAsync();
 
+    [Alias("DescribeHedgeResult")]
+    Task<HedgeResultLine[]?> DescribeHedgeResultAsync(DateTimeOffset since);
+
     [Alias("Hedge")]
     Task<HedgeOutcome> HedgeAsync(string underlyingSymbol, string side, decimal units, string decidedBy);
 

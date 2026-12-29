@@ -45,9 +45,17 @@ type Answers = {
   profits?: unknown[];
   status?: number;
   desk?: object;
+  hedgeResult?: string | null;
 };
 
-function shown({ results = [bitcoin], requests = [], profits = [], status = 200, desk: overrides = {} }: Answers = {}) {
+function shown({
+  results = [bitcoin],
+  requests = [],
+  profits = [],
+  status = 200,
+  desk: overrides = {},
+  hedgeResult = "-300",
+}: Answers = {}) {
   const asked = vi.fn(async (path: string) => {
     if (path.includes("client-profits")) {
       return new Response(JSON.stringify(profits), { status });
@@ -61,6 +69,7 @@ function shown({ results = [bitcoin], requests = [], profits = [], status = 200,
   const client = {
     describeDesk: async () => ({ ...desk, ...overrides }),
     describeValueAtRisk: () => Promise.reject(new Error("engine restarting")),
+    describeHedgeResult: async () => ({ Result: hedgeResult, UnderlyingsNotMeasured: [] }),
   } as unknown as QuoteRequestClient;
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -93,7 +102,9 @@ describe("DayReport", () => {
       [line("hitRatio"), "50 %"],
     ]);
     expect(await figuresOf("result")).toEqual([
+      [line("withHedges"), "1 200"],
       [line("sinceTheMorning"), "1 500"],
+      [line("hedgeResult"), "-300"],
       [line("optionsMeasured"), "3 / 4"],
       [line("margin"), "120"],
       [line("marketMove"), "-20"],
@@ -147,8 +158,10 @@ describe("DayReport", () => {
   it("still draws up the rest of the day when the result cannot be read", async () => {
     shown({ results: null, profits: [profit] });
 
-    expect((await figuresOf("result")).slice(0, 3)).toEqual([
+    expect((await figuresOf("result")).slice(0, 5)).toEqual([
+      [line("withHedges"), i18next.t("dayReport.unknown")],
       [line("sinceTheMorning"), i18next.t("dayReport.unknown")],
+      [line("hedgeResult"), "-300"],
       [line("optionsMeasured"), i18next.t("dayReport.unknown")],
       [line("margin"), "120"],
     ]);

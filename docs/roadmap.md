@@ -7,7 +7,6 @@ What is left to do on the platform, in one place. It replaces the plans and audi
 | Area | What is missing | Why |
 |---|---|---|
 | Prices | The volatility surface fits the market less well than the smiles, so it stays in shadow ([decision 0016](decisions/0016-volatility-surface-in-shadow.md)) | One surface free of arbitrage would value every expiry |
-| Trader screen | The result since midnight in the report of the day leaves the hedges out: the desk keeps only the last 50, and the positions none | The result of a hedged desk is told on its options side only |
 | Client site | Packages of several options and orders worked over time in the [client API](client-api.md) | A program can only trade one option at a time |
 | Assistant | The morning summary and the explanation of the result, tried on a real model: both are written and tested without one | No billed call is made without the agreement of the owner |
 | CI | Three groups over their time budget ([#606](https://github.com/riadmaouchi/PricingDemo/issues/606)); an image whose inputs did not change is built again | A slow check delays every change |

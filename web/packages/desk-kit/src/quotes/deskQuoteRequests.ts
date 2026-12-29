@@ -6,6 +6,7 @@ import type {
   HedgeOrderMessage,
   HedgeOrderRequestMessage,
   HedgeOutcomeMessage,
+  HedgeResultMessage,
   LegQuoteMessage,
   ParentOrderMessage,
   StressHedgesMessage,
@@ -47,6 +48,7 @@ export interface DeskQuoteRequests {
   describeHedgeOrders(): Promise<HedgeOrderMessage[]>;
   describeDeskStress(): Promise<DeskStressMessage>;
   describeValueAtRisk(): Promise<ValueAtRiskMessage>;
+  describeHedgeResult(sinceUnixMilliseconds: number): Promise<HedgeResultMessage>;
   proposeStressHedges(underlyingSymbol: string): Promise<StressHedgesMessage | null>;
 }
 
@@ -83,6 +85,7 @@ export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
     describeHedgeOrders: () => hub.call("DescribeHedgeOrders"),
     describeDeskStress: () => hub.call("DescribeDeskStress"),
     describeValueAtRisk: () => hub.call("DescribeValueAtRisk"),
+    describeHedgeResult: (sinceUnixMilliseconds) => hub.call("DescribeHedgeResult", sinceUnixMilliseconds),
     proposeStressHedges: (underlyingSymbol) => hub.call("ProposeStressHedges", underlyingSymbol),
   };
 }

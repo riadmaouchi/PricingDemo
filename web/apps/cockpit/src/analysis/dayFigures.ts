@@ -1,6 +1,7 @@
 import type {
   DeskLiftedHaltMessage,
   DeskQuotingMessage,
+  HedgeResultMessage,
   ValueAtRiskMessage,
 } from "@pricing/desk-kit/wire/deskWire.generated";
 import type { DeskPosition } from "../positions/positionMarks";
@@ -17,6 +18,7 @@ export type DayReadings = {
   results: readonly UnderlyingResult[] | null;
   desk: DeskQuotingMessage;
   valueAtRisk: ValueAtRiskMessage | null;
+  hedgeResult: HedgeResultMessage | null;
 };
 
 export type DayFigures = {
@@ -31,6 +33,8 @@ export type DayFigures = {
   marketMove: number | null;
   realized: number;
   result: DeskResult | null;
+  hedgeResult: number | null;
+  resultWithHedges: number | null;
   hedges: number;
   hedgeFees: number;
   limits: LimitUsage[];
@@ -58,8 +62,15 @@ function sumOf<Line>(lines: readonly Line[], amountOf: (line: Line) => number): 
   return lines.reduce((total, line) => total + amountOf(line), 0);
 }
 
+function resultWithHedgesOf(options: DeskResult | null, hedges: number | null): number | null {
+  const optionsAmount = options?.amount ?? null;
+  return optionsAmount === null || hedges === null ? null : optionsAmount + hedges;
+}
+
 export function dayFiguresOf(readings: DayReadings, dayStart: number): DayFigures {
   const { requests, profits, positions, results, desk, valueAtRisk } = readings;
+  const result = results && deskResultOf(results);
+  const hedgeResult = readings.hedgeResult?.Result ? Number(readings.hedgeResult.Result) : null;
   const countOf = (outcome: SettledRequest["outcome"]) =>
     requests.filter((request) => request.outcome === outcome).length;
   const traded = countOf("Traded");
@@ -77,7 +88,9 @@ export function dayFiguresOf(readings: DayReadings, dayStart: number): DayFigure
     margin: measuredTrades === 0 ? null : sumOf(profits, (line) => line.marginAtTrade),
     marketMove: measuredTrades === 0 ? null : sumOf(profits, (line) => line.marketMove),
     realized: sumOf(positions, (position) => position.realizedProfitAndLoss),
-    result: results && deskResultOf(results),
+    result,
+    hedgeResult,
+    resultWithHedges: resultWithHedgesOf(result, hedgeResult),
     hedges: hedges.length,
     hedgeFees: totalFeesOf(hedges),
     limits,

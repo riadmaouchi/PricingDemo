@@ -1,6 +1,6 @@
+using System.Reflection;
 using Orleans.Configuration;
 using Pricing.Grains;
-using Quoting.Grains;
 
 namespace Pricing.Silo;
 
@@ -14,10 +14,10 @@ public static class SiloRoleExtensions
 
     public static bool Quotes(this SiloRole role) => role is not SiloRole.Pricing;
 
-    public static ISiloBuilder HostOnlyTheGrainsOf(this ISiloBuilder silo, SiloRole role)
+    public static ISiloBuilder HostOnlyTheGrainsOf(this ISiloBuilder silo, SiloRole role, Assembly quotingGrains)
     {
         silo.Services.PostConfigure<GrainTypeOptions>(grains => grains.Classes.RemoveWhere(grain =>
-            grain.Assembly == typeof(OptionChainGrain).Assembly && !role.Prices() || grain.Assembly == typeof(QuoteStreamGrain).Assembly && !role.Quotes()));
+            grain.Assembly == typeof(OptionChainGrain).Assembly && !role.Prices() || grain.Assembly == quotingGrains && !role.Quotes()));
         return silo;
     }
 }

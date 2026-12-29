@@ -3,6 +3,7 @@ using Pricing.Contracts;
 using Pricing.Entities;
 using Pricing.Silo;
 using Quoting.Contracts;
+using Quoting.Grains;
 
 namespace Pricing.Grains.Tests;
 
@@ -60,6 +61,6 @@ public sealed class SiloRolesTests : IAsyncLifetime
     private sealed class OneRolePerSilo : ISiloConfigurator
     {
         public void Configure(ISiloBuilder siloBuilder) =>
-            siloBuilder.HostOnlyTheGrainsOf(siloBuilder.Configuration["Orleans:Name"] == Orleans.Runtime.Silo.PrimarySiloName ? SiloRole.Pricing : SiloRole.Quoting);
+            siloBuilder.HostOnlyTheGrainsOf(siloBuilder.Configuration["Orleans:Name"] == Orleans.Runtime.Silo.PrimarySiloName ? SiloRole.Pricing : SiloRole.Quoting, typeof(QuoteStreamGrain).Assembly);
     }
 }

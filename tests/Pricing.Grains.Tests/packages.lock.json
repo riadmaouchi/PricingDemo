@@ -1244,6 +1244,14 @@
           "NATS.Net": "[3.4.1, )"
         }
       },
+      "messaging.rabbitmq": {
+        "type": "Project",
+        "dependencies": {
+          "Messaging": "[0.6.0-dev, )",
+          "Microsoft.Extensions.Hosting": "[11.0.1, )",
+          "RabbitMQ.Client": "[7.3.1, )"
+        }
+      },
       "messaging.redpanda": {
         "type": "Project",
         "dependencies": {
@@ -1256,6 +1264,7 @@
           "Messaging.Dapr": "[0.6.0-dev, )",
           "Messaging.EventHubs": "[0.6.0-dev, )",
           "Messaging.Nats": "[0.6.0-dev, )",
+          "Messaging.RabbitMq": "[0.6.0-dev, )",
           "Messaging.Redpanda": "[0.6.0-dev, )"
         }
       },
@@ -1916,6 +1925,15 @@
         "contentHash": "CpkfBbVIHR6Jn8QrGwt7RtOEDyKOHL2rs9HL+5ckzvlsvQiJ5lHD/qvB7NqJuFZIvXnACSYB7AD0ycXITPQFPg==",
         "dependencies": {
           "OpenTelemetry.Api": "[1.21.0, 2.0.0)"
+        }
+      },
+      "RabbitMQ.Client": {
+        "type": "CentralTransitive",
+        "requested": "[7.3.1, )",
+        "resolved": "7.3.1",
+        "contentHash": "7T1rw7ufRTmQlnGMDDo94P9FkHuGID3h8M5s/slOgRQPc0XMnh5fSxl/epAwT31fFJ2G5wFCD+1P8KkhWQO2FA==",
+        "dependencies": {
+          "System.Threading.RateLimiting": "8.0.0"
         }
       },
       "StackExchange.Redis": {

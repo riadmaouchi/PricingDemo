@@ -34,7 +34,7 @@ var requestJournalConnection = builder.Configuration.GetConnectionString(DeskSta
 builder.UseOrleans(silo =>
 {
     silo.AddActivityPropagation();
-    silo.HostOnlyTheGrainsOf(role);
+    silo.HostOnlyTheGrainsOf(role, typeof(QuoteStreamGrain).Assembly);
     silo.AddQuoteStreamJournal().AddRedisJournalStorage(journal =>
         journal.ConfigurationOptions = ConfigurationOptions.Parse(requestJournalConnection ?? throw new InvalidOperationException($"Connection string {DeskStateStore.ConnectionName} is missing.")));
     if (KubernetesEnvironment.IsRunningInCluster())

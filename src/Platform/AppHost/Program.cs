@@ -1,5 +1,5 @@
-using Aspire.Hosting.Dotnet;
 using AppHost;
+using Aspire.Hosting.Dotnet;
 
 var builder = DistributedApplication.CreateBuilder(args);
 

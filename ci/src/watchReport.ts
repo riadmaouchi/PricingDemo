@@ -6,12 +6,20 @@ export const weeklySchedule = "0 3 * * 1";
 
 export type GitHubRequest = { method: "POST" | "PATCH"; path: string; body: Record<string, string> };
 
-export type OpenIssue = { number: number; title: string; pull_request?: unknown };
+export type OpenIssue = { number: number; title: string; body?: string | null; pull_request?: unknown };
 
 export const redMainIssueTitle = "main is red: a merged change broke a check";
 
 export function openIssueTitled(openIssues: OpenIssue[], title: string): number | undefined {
   return openIssues.find((issue) => issue.title === title && issue.pull_request === undefined)?.number;
+}
+
+export function commitThatFailed(issueBody: string | null | undefined): string | undefined {
+  return /failed at ([0-9a-f]{7,40})\b/.exec(issueBody ?? "")?.[1];
+}
+
+export function repairs(positionAfterTheFailure: string): boolean {
+  return positionAfterTheFailure === "ahead" || positionAfterTheFailure === "identical";
 }
 
 export const weeklyRunIssueTitle = "The weekly run failed: a check no change runs is red";

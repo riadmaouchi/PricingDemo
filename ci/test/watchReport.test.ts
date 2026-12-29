@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
 import {
+  commitThatFailed,
   durationIssueTitle,
   mainRunsOf,
   openIssueTitled,
   redMainIssueTitle,
   redMainRuns,
+  repairs,
   requestsFollowing,
   watchIssueTitle,
   watchReportRequests,
@@ -82,6 +84,14 @@ describe("red main", () => {
       { method: "PATCH", path: "issues/7", body: { state: "closed" } },
     ]);
     assert.deepEqual(requestsFollowing(redMainRuns(run, "0a1b2c"), true, undefined), []);
+  });
+
+  it("is repaired by the commit that failed or a later one, never by an older one that finished after it", () => {
+    const failed = "fede142684d8eaf4fbda4bb4a5d4f62e58cc698b";
+    const [opened] = requestsFollowing(redMainRuns(run, failed), false, undefined);
+    assert.equal(commitThatFailed(opened?.body.body), failed);
+    assert.equal(commitThatFailed(null), undefined);
+    assert.deepEqual(["ahead", "identical", "behind", "diverged"].map(repairs), [true, true, false, false]);
   });
 
   it("finds the open issue by its title, never a pull request", () => {

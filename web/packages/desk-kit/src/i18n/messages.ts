@@ -14,6 +14,23 @@ const deskMessages = {
     action: { fr: "Se connecter", en: "Sign in" },
     loading: { fr: "Chargement…", en: "Loading…" },
   },
+  interrupted: {
+    missingFile: {
+      title: { fr: "Une nouvelle version est arrivée", en: "A new version has arrived" },
+      hint: {
+        fr: "Une partie de l'écran n'a pas pu être chargée. Rechargez la page pour continuer.",
+        en: "Part of the screen could not be loaded. Reload the page to go on.",
+      },
+    },
+    unexpected: {
+      title: { fr: "L'écran s'est arrêté", en: "The screen has stopped" },
+      hint: {
+        fr: "Une erreur inattendue l'a interrompu. Rechargez la page pour continuer.",
+        en: "An unexpected error interrupted it. Reload the page to go on.",
+      },
+    },
+    reload: { fr: "Recharger la page", en: "Reload the page" },
+  },
   panels: {
     sidePanel: { fr: "Panneau à côté de la chaîne", en: "Panel beside the chain" },
     none: { fr: "Aucun", en: "None" },

@@ -3,7 +3,7 @@ import { argument, type Container, dag, type Directory, type File, func, object,
 import { benchmarkAllocationBudget, benchmarks } from "./checks/benchmarks.js";
 import { build, buildGate } from "./checks/buildGate.js";
 import { concurrencyTests } from "./checks/concurrency.js";
-import { codeFormat, codeInspection, codeInspectionCache, codeInspectionReport, contractingMigrations, openApiBreakingChanges, openApiDocuments, openApiLint, protoBreakingChanges, protoLint } from "./checks/contracts.js";
+import { codeFormat, codeInspection, codeInspectionCache, codeInspectionReport, contractingMigrations, messageBreakingChanges, openApiBreakingChanges, openApiDocuments, openApiLint, protoBreakingChanges, protoLint } from "./checks/contracts.js";
 import { dependencyAudit, prereleasePackages } from "./checks/dependencies.js";
 import { supportingChartsChecks, deploymentChecks, helmLint, helmUnitTests, kubernetesConfigScan, managedDatabaseRoles, serviceObjectiveRules } from "./checks/deployment.js";
 import { deskChecks, deskInRealBrowsers, deskLoad, deskStoryReferences, webChecks, webSecurityHeaders } from "./checks/deskChecks.js";
@@ -259,6 +259,11 @@ export class PricingPlatform {
   @func()
   protoBreakingChanges(baseline: Directory): Promise<string> {
     return protoBreakingChanges(this.pipeline(), baseline);
+  }
+
+  @func()
+  messageBreakingChanges(baseline: Directory): Promise<string> {
+    return messageBreakingChanges(this.pipeline(), baseline);
   }
 
   @func()
@@ -580,7 +585,7 @@ export class PricingPlatform {
         this.openApiLint(),
         this.protoLint(),
         ...(contractBaseline
-          ? [this.openApiBreakingChanges(contractBaseline.directory("api")), this.protoBreakingChanges(contractBaseline)].map((check) =>
+          ? [this.openApiBreakingChanges(contractBaseline.directory("api")), this.protoBreakingChanges(contractBaseline), this.messageBreakingChanges(contractBaseline.directory("api"))].map((check) =>
               breakingChangeDeclared ? check.catch((breakingError: unknown) => acceptedBreakingChange(breakingError)) : check,
             )
           : []),

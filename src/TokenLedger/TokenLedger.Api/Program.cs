@@ -55,6 +55,7 @@ app.MapGroup("/v1")
     .MapTokenAccountEndpoints()
     .MapOwnAccountEndpoints()
     .MapAccountFreezeEndpoints()
+    .MapTokenNetworkEndpoints()
     .MapSettlementEndpoints()
     .MapMarginEndpoints();
 

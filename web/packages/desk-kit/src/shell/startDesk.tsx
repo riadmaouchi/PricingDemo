@@ -3,12 +3,15 @@ import { type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { startDeskTranslations } from "../i18n/deskLanguage";
 import { deskQueryClient } from "../session/sessionExpiry";
+import { InterruptionBoundary } from "./DeskInterrupted";
+import { noticeMissingDeskFiles } from "./missingDeskFiles";
 import { requireMarkupFreeHtml } from "./trustedTypes";
 import { loadWebVitalListeners, reportWebVitals, sendToGateway } from "./webVitals";
 import "../styles.css";
 
 export function startDesk(application: ReactNode, pageMessages?: Parameters<typeof startDeskTranslations>[1]) {
   requireMarkupFreeHtml();
+  noticeMissingDeskFiles();
   startDeskTranslations(undefined, pageMessages);
   const rootElement = document.getElementById("root");
   if (!rootElement) {
@@ -16,7 +19,9 @@ export function startDesk(application: ReactNode, pageMessages?: Parameters<type
   }
   createRoot(rootElement).render(
     <StrictMode>
-      <QueryClientProvider client={deskQueryClient()}>{application}</QueryClientProvider>
+      <InterruptionBoundary>
+        <QueryClientProvider client={deskQueryClient()}>{application}</QueryClientProvider>
+      </InterruptionBoundary>
     </StrictMode>,
   );
   void loadWebVitalListeners()

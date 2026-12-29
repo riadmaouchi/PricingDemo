@@ -66,6 +66,10 @@ public sealed class TokenMovementRecord
     public string? Reference { get; set; }
 
     public string? ApprovedBy { get; set; }
+
+    public string? Network { get; set; }
+
+    public string? NetworkTransaction { get; set; }
 }
 
 public sealed class TradeSettlementRecord

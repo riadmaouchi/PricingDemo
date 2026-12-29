@@ -109,6 +109,10 @@ sequenceDiagram
 | A call without a session answers 401, the desk returns to sign-in | `AnswerDeskCallsInsteadOfSigningIn`, `deskQueryClient` |
 | Content Security Policy (`default-src 'self'`, `script-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `Permissions-Policy` | `web/nginx.conf`, repeated in every location; checked by Dagger `web-security-headers` |
 
+## When the screen stops
+
+Views are loaded when they open, from files named after their content, and a delivery replaces them: a page opened before it may ask for a file that is gone. The page used to go blank. It now says that a new version has arrived and reloads itself, once the desk answers and at most once a minute; the address, the layout and the requests are kept, a text being typed is not. An unexpected error of the page shows a notice with a button and never reloads by itself (`InterruptionBoundary`, `missingDeskFiles.ts`).
+
 ## Quality gates of the desk
 
 | Gate | Tool | Threshold |

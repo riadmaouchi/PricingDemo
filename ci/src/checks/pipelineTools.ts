@@ -28,6 +28,7 @@ export function engWorkspace(pipeline: Pipeline): Container {
     .withDirectory("/workspace/deploy", pipeline.source.directory("deploy"))
     .withFile("/workspace/docs/azure-setup.md", pipeline.source.file("docs/azure-setup.md"))
     .withFile("/workspace/src/Gateway/Gateway/appsettings.json", pipeline.source.file("src/Gateway/Gateway/appsettings.json"))
+    .withDirectory("/workspace/src/TokenLedger/TokenLedger.Adapters/Network", pipeline.source.directory("src/TokenLedger/TokenLedger.Adapters/Network"))
     .withDirectory("/workspace/branding", pipeline.source.directory("branding"))
     .withDirectory("/workspace", pipeline.source, { include: brandAssetCopies })
     .withWorkdir("/workspace");
@@ -39,6 +40,7 @@ export function ciModuleWorkspace(pipeline: Pipeline): Container {
     .from(nodeImage)
     .withDirectory("/workspace/ci", pipeline.source.directory("ci"), { include: ["src", "plan", "budget", "test", "mutation-targets.json", "stage-budget.json"] })
     .withFile("/workspace/tests/Concurrency.Tests/rewrite.coyote.json", pipeline.source.file("tests/Concurrency.Tests/rewrite.coyote.json"))
+    .withFile("/workspace/api/messages.json", pipeline.source.file("api/messages.json"))
     .withDirectory("/workspace/.github/workflows", pipeline.source.directory(".github/workflows"))
     .withFile("/workspace/deploy/helmfile.yaml.gotmpl", pipeline.source.file("deploy/helmfile.yaml.gotmpl"))
     .withWorkdir("/workspace/ci");

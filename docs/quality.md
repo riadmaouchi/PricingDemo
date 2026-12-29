@@ -54,7 +54,7 @@ The same weekly group then proves the backups (`eng/databaseRestoreCommand.ts`).
 | Mutation | Mutation score of the changed projects never decreases; the pipeline breaks below 80, or below the floor a newly measured target carries in `ci/mutation-targets.json` (`breakAt`) until its tests reach 80 | Stryker.NET (`--test-runner mtp`), Stryker JS |
 | Concurrency | Every type sharing state between threads is explored by a Coyote scenario, without uncontrolled call | `Concurrency.Tests`, `ConcurrencyRulesTests` |
 | Allocations | Every benchmark within its budget (+10 % + 64 B) | `benchmarks/allocation-budget.json`, Dagger `benchmark-allocation-budget` |
-| Contracts | No breaking change of OpenAPI or protobuf against the base branch on pull requests | oasdiff, buf |
+| Contracts | No breaking change of OpenAPI, protobuf or a message between services against the base branch on pull requests | oasdiff, buf, `ci/src/messageContracts.ts` |
 | Migrations | The EF Core model matches the migrations | `dotnet ef migrations has-pending-model-changes` |
 | Desk | Lint, types, knip, tests, axe, contrast, bundle budget, end to end | see [desk.md](desk.md#quality-gates-of-the-desk) |
 | Request lifecycle | 500 random sequences of desk and client actions keep a request for stream consistent (`QuoteStreamLifecycleProperties`) | FsCheck |

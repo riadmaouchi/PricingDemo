@@ -61,6 +61,7 @@ function httpsWithTheDevelopmentCertificate(): { https?: { cert: Buffer; key: Bu
 const pagesServedOnTheirOwnHost: Record<string, string> = { client: "/client.html", exploration: "/exploration.html" };
 const pageServed = pagesServedOnTheirOwnHost[process.env.DESK_PAGE ?? ""];
 const reachesTheGateway = process.env.DESK_PAGE !== "exploration";
+const cacheOfTheSite = pageServed ? { cacheDir: `node_modules/.vite-${process.env.DESK_PAGE}` } : {};
 
 const onePageForEveryAddress = (page: string): Plugin => ({
   name: "one-page-for-every-address",
@@ -75,6 +76,7 @@ const onePageForEveryAddress = (page: string): Plugin => ({
 });
 
 export default defineConfig({
+  ...cacheOfTheSite,
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),

@@ -146,6 +146,22 @@ tests:
           path: spec.groups[0].rules[0].labels.severity
           value: critical
 
+  - it: tells a trade the token ledger and the positions disagree on
+    set:
+      observability.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-books-of-the-token
+    asserts:
+      - isKind:
+          of: PrometheusRule
+      - equal:
+          path: spec.groups[0].rules[0].alert
+          value: TokenLedgerDisagreesWithThePositions
+      - equal:
+          path: spec.groups[0].rules[0].labels.severity
+          value: critical
+
   - it: ships the daily gap between the model and the market with its drift alert
     set:
       observability.enabled: true

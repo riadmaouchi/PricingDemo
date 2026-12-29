@@ -21,5 +21,9 @@ public interface ITradeSettlements
 
     Task<IReadOnlyList<TradeSettlement>> ListAsync(string? accountId, bool awaitingOnly, int count, CancellationToken cancellationToken);
 
+    Task<DateTimeOffset?> FirstTradedAtAsync(CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<TradeSettlement>> ListTradedAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<OptionHolding>> ListHoldingsAsync(string accountId, CancellationToken cancellationToken);
 }

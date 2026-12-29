@@ -44,6 +44,18 @@ public sealed class EntityFrameworkTradeSettlements(TokenLedgerDbContext context
                 .ToListAsync(cancellationToken))
             .Select(SettlementOf)];
 
+    public Task<DateTimeOffset?> FirstTradedAtAsync(CancellationToken cancellationToken) =>
+        context.Settlements.AsNoTracking().MinAsync(settlement => (DateTimeOffset?)settlement.TradedAt, cancellationToken);
+
+    public async Task<IReadOnlyList<TradeSettlement>> ListTradedAsync(DateTimeOffset from, DateTimeOffset before, CancellationToken cancellationToken)
+    {
+        var (start, end) = (from.ToUniversalTime(), before.ToUniversalTime());
+        return [.. (await context.Settlements.AsNoTracking()
+                .Where(settlement => settlement.TradedAt >= start && settlement.TradedAt < end)
+                .ToListAsync(cancellationToken))
+            .Select(SettlementOf)];
+    }
+
     public async Task<IReadOnlyList<OptionHolding>> ListHoldingsAsync(string accountId, CancellationToken cancellationToken) =>
         [.. (await context.Holdings.AsNoTracking()
                 .Where(holding => holding.AccountId == accountId && holding.Quantity != 0m)

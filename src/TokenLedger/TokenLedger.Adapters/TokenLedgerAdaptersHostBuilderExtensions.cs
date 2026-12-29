@@ -22,7 +22,7 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
     public const string DatabaseConnectionName = "token-ledger-db";
     public const string TokenLedgerConsumerGroup = "token-ledger";
 
-    private const string DeliveryPriceScope = "positions.read";
+    private const string PositionsScope = "positions.read";
 
     private static readonly ClientCredentialsClientName ServiceClientName = ClientCredentialsClientName.Parse("token-ledger");
 
@@ -55,7 +55,7 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
         builder.Services.AddHostedService<MarginCallsService>();
 
         builder.AddTokenNetwork();
-        builder.AddResultsAtExpiry();
+        builder.AddReadingsOfThePositions();
         builder.Services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         builder.Services.AddMessageHandler<TradeExecuted, TradeExecutedHandler>(
             new Subscription(QuotingTopics.TradesExecuted, TokenLedgerConsumerGroup, ConsumptionMode.Competing));
@@ -77,7 +77,7 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
         builder.Services.AddHostedService<NetworkRecordingService>();
     }
 
-    private static void AddResultsAtExpiry(this IHostApplicationBuilder builder)
+    private static void AddReadingsOfThePositions(this IHostApplicationBuilder builder)
     {
         var addresses = builder.Configuration.GetSection(InternalServiceAddresses.ConfigurationSectionName).Get<InternalServiceAddresses>() ?? new InternalServiceAddresses();
         if (addresses.PositionsGrpc is not { } positions)
@@ -86,10 +86,15 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
         }
 
         builder.Services.AddSingleton(addresses);
-        builder.AddServiceAuthentication(ServiceClientName, DeliveryPriceScope);
+        builder.AddServiceAuthentication(ServiceClientName, PositionsScope);
         builder.Services.AddInternalServiceClient(positions, ServiceClientName, callInvoker => new DeliveryPriceService.DeliveryPriceServiceClient(callInvoker));
         builder.Services.AddTransient<IDeliveryPrices, DeliveryPricesOfThePositions>();
         builder.Services.AddScoped<SettleExpiredOptions>();
         builder.Services.AddHostedService<ExpiredOptionsService>();
+        builder.Services.AddInternalServiceClient(positions, ServiceClientName, callInvoker => new DeskBookService.DeskBookServiceClient(callInvoker));
+        builder.Services.AddTransient<ITradesOfTheBook, TradesOfThePositions>();
+        builder.Services.TryAddSingleton<TokenLedgerMetrics>();
+        builder.Services.AddScoped<ReconcileWithTheBook>();
+        builder.Services.AddHostedService<LedgerReconciliationService>();
     }
 }

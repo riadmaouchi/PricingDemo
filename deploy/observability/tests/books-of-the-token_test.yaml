@@ -1,0 +1,54 @@
+rule_files:
+  - ../../helm/pricing-platform/files/alerts/books-of-the-token.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: a ledger that agrees and is compared every hour stays silent
+    interval: 1m
+    input_series:
+      - series: 'token_ledger_reconciliation_gaps{kind="TradeNotInTheLedger",pod="token-ledger-1"}'
+        values: '0x600'
+      - series: 'token_ledger_reconciliations_total{pod="token-ledger-1"}'
+        values: '1x59 2x59 3x59 4x59 5x59 6x59 7x59 8x59 9x59 10x59'
+    alert_rule_test:
+      - eval_time: 9h
+        alertname: TokenLedgerDisagreesWithThePositions
+        exp_alerts: []
+      - eval_time: 9h
+        alertname: TokenLedgerNotReconciled
+        exp_alerts: []
+
+  - name: a gap seen by every replica is told once per kind
+    interval: 1m
+    input_series:
+      - series: 'token_ledger_reconciliation_gaps{kind="TradeNotInTheLedger",pod="token-ledger-1"}'
+        values: '0x59 2x60'
+      - series: 'token_ledger_reconciliation_gaps{kind="TradeNotInTheLedger",pod="token-ledger-2"}'
+        values: '0x59 2x60'
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: TokenLedgerDisagreesWithThePositions
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: TokenLedgerDisagreesWithThePositions
+        exp_alerts:
+          - exp_labels: { severity: critical, kind: TradeNotInTheLedger }
+            exp_annotations:
+              summary: "2 trades of kind TradeNotInTheLedger between the token ledger and the positions of the last seven days; the token ledger logs each trade"
+
+  - name: a ledger nobody compares is told, even when the service never measured anything
+    interval: 1m
+    input_series:
+      - series: 'up{job="token-ledger-api"}'
+        values: '0x300'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: TokenLedgerNotReconciled
+        exp_alerts: []
+      - eval_time: 3h
+        alertname: TokenLedgerNotReconciled
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: "The token ledger has not been compared with the positions for hours; read the warnings of the token ledger"

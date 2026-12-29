@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { benchmarkClassOf, benchmarksCoveringChanges } from "./benchmarkSelection.ts";
+import { changedScenariosOf } from "./changedScenarios.ts";
 import { changedLinesOf, deskFilesWithChangedLines, testsOnlyAddedToOf, withChangedLines } from "./changedLines.ts";
 import { planOfCommandLine } from "./ciPlan.ts";
 import { pipelineFilesUnder } from "./pipelineFiles.ts";
@@ -41,4 +42,4 @@ const covering = runsEverything ? [] : benchmarksCoveringChanges(changedFilesTex
 const groups = covering.length > 0 && !planned.groups.includes("benchmarks") ? [...planned.groups, "benchmarks"] : planned.groups;
 const mutatedFiles = withChangedLines(planned.mutatedFiles, rangesByFile, testsOnlyAddedTo);
 const mutatedDeskFiles = deskFilesWithChangedLines(planned.mutatedDeskFiles, changedFilesText.split("\n").map((line) => line.trim()), rangesByFile, testsOnlyAddedTo);
-console.log(JSON.stringify({ ...planned, mutatedFiles, mutatedDeskFiles, groups, benchmarkClasses: covering.join(",") }));
+console.log(JSON.stringify({ ...planned, mutatedFiles, mutatedDeskFiles, groups, benchmarkClasses: covering.join(","), changedScenarios: runsEverything ? "" : changedScenariosOf(changedFilesText.split("\n")).join(",") }));

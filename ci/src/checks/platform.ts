@@ -20,13 +20,13 @@ export async function helmInstallTest(pipeline: Pipeline): Promise<string> {
   return (await installedPlatform(pipeline, "pricing-install-test")).installed.stdout();
 }
 
-export async function simulatedPlatformEndToEndTests(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret, smokeTestPasses = 2): Promise<string> {
+export async function simulatedPlatformEndToEndTests(pipeline: Pipeline, ciImages = "", ciImagesUsername = "", ciImagesToken?: Secret, smokeTestPasses = 2, scenarios: string | null = null): Promise<string> {
   const [{ installed, images }, browser] = await Promise.all([
     installedPlatform(pipeline, "pricing-simulated-platform", ciImages, ciImagesUsername, ciImagesToken),
     traderBrowser(pipeline).sync(),
   ]);
   const tested = await signedIntoTheClusterOf(installed, browser)
-    .withExec(["sh", "-c", throughTheEdge(smokeTestsWithPlatformReport(`${calibratedByATrader} && ${smokeTests(smokeTestPasses)}`))], { expect: ReturnType.Any })
+    .withExec(["sh", "-c", throughTheEdge(smokeTestsWithPlatformReport([calibratedByATrader, smokeTests(smokeTestPasses), ...(scenarios ? [scenarios] : [])].join(" && ")))], { expect: ReturnType.Any })
     .sync();
   const told = await tested.stdout();
   if ((await tested.exitCode()) !== 0) {

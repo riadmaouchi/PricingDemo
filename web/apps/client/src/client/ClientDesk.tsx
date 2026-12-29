@@ -14,12 +14,12 @@ import { addClientMessages } from "../i18n/clientMessages";
 import { ClientNotificationsProvider } from "./ClientNotifications";
 import { ClientTradePage } from "./ClientTradePage";
 import { type ClientSection, clientLocationOf, clientPathOf, clientSections } from "./clientPaths";
-import { FirstVisitGuide } from "./FirstVisitGuide";
 import { Glossary } from "./Glossary";
 import { NotificationCentre } from "./NotificationCentre";
 
 addClientMessages();
 
+const FirstVisitGuide = lazy(() => import("./FirstVisitGuide").then((module) => ({ default: module.FirstVisitGuide })));
 const OwnTrades = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnTrades })));
 const OwnPortfolioPage = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnPortfolioPage })));
 const MarketCards = lazy(() => import("./MarketCards").then((module) => ({ default: module.MarketCards })));
@@ -141,7 +141,11 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
                   now={now}
                   canRequestPrices={canRequestPrices(client)}
                   onShowChain={showChain}
-                  guide={<FirstVisitGuide />}
+                  guide={
+                    <Suspense fallback={null}>
+                      <FirstVisitGuide />
+                    </Suspense>
+                  }
                 />
               </section>
             )}

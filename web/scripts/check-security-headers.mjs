@@ -51,6 +51,7 @@ const explorationHeaders = {
   "referrer-policy": ["no-referrer"],
   "permissions-policy": ["camera=()"],
 };
+const missingScript = await fetch(new URL("/assets/of-an-earlier-delivery.js", deskUrl));
 const failures = [
   ...missing(page, pageHeaders).map((failure) => `/ ${failure}`),
   ...missing(script, assetHeaders).map((failure) => `${asset} ${failure}`),
@@ -76,6 +77,9 @@ const [deskPage, clientPage, explorationPage, otherExplorationPath] = await Prom
   answerAsHost("explore.desk.pricing.test:8443"),
   answerAsHost("explore.desk.pricing.test:8443", "/api/positions"),
 ]);
+if (missingScript.status !== 404 || missingScript.headers.get("cache-control") !== "no-store") {
+  failures.push("a file of an earlier delivery is not answered 404 without being kept by the browser");
+}
 failures.push(
   ...missing(deskPage, {
     "content-security-policy": ["script-src 'self';", "frame-src https://explore.desk.pricing.test:8443;"],

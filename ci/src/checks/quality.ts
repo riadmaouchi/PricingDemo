@@ -1,5 +1,5 @@
 import { type Secret, type Socket } from "@dagger.io/dagger";
-import { webWorkspace } from "./deskWorkspace.js";
+import { deskCoverage } from "./deskTests.js";
 import { containerizedTestProjects, coveredTestProjects, migrationsMatchTheModel, testedInParallel, testedInPool, testedWithReport, withTheirOwnDockerEngine } from "./dotnetTests.js";
 import { compiledWorkspace, dotnetWorkspace } from "./dotnetWorkspace.js";
 import type { Pipeline } from "./pipeline.js";
@@ -43,7 +43,7 @@ export async function everyTest(pipeline: Pipeline, testedProjects = "*"): Promi
   return `${tested.length} test projects passed\n${migrations}`;
 }
 
-export async function qualityAnalysis(pipeline: Pipeline, token: Secret, pullRequest = "", pullRequestBranch = "", pullRequestBase = "", branch = "", testedProjects = "*"): Promise<string> {
+export async function qualityAnalysis(pipeline: Pipeline, token: Secret, pullRequest = "", pullRequestBranch = "", pullRequestBase = "", branch = "", testedProjects = "*", measuresDesk = true): Promise<string> {
   const coverageOf = (project: string) => `/coverage/${project.split("/").pop()}`;
   const analysis = [
     "/k:riadmaouchi_PricingDemo",
@@ -51,7 +51,7 @@ export async function qualityAnalysis(pipeline: Pipeline, token: Secret, pullReq
     "/d:sonar.host.url=https://sonarcloud.io",
     "/d:sonar.qualitygate.wait=true",
     "/d:sonar.cs.vscoveragexml.reportsPaths=/coverage/**/*.xml",
-    "/d:sonar.javascript.lcov.reportPaths=web/coverage/lcov.info,ci-coverage.info,eng-coverage.info",
+    `/d:sonar.javascript.lcov.reportPaths=${[...(measuresDesk ? ["web/coverage/lcov.info"] : []), "ci-coverage.info", "eng-coverage.info"].join(",")}`,
     "/d:sonar.coverage.exclusions=ci/src/index.ts,ci/src/checks/*.ts,ci/cli/*.ts,ci/plan/*Command.ts,ci/plan/pipelineFiles.ts,ci/budget/stageBudgetCommand.ts,eng/*Command.ts,src/Platform/AppHost/**,web/vite.config.ts,web/vitest.browser.config.ts,site/**,web/playwright.stories.config.ts,web/src/main.tsx,web/src/client/main.tsx,web/scripts/check-*.mjs",
     `/d:sonar.exclusions=${qualityExclusions.join(",")}`,
     `/d:sonar.test.inclusions=${qualityTestInclusions.join(",")}`,
@@ -61,17 +61,13 @@ export async function qualityAnalysis(pipeline: Pipeline, token: Secret, pullReq
     .withSecretVariable("SONAR_TOKEN", token)
     .withExec(["sh", "-c", `dotnet sonarscanner begin ${analysis.map(quotedForTheShell).join(" ")} "/d:sonar.token=$SONAR_TOKEN"`])
     .withExec(["dotnet", "build", "PricingDemo.slnx", "-c", "Release", "--no-restore"]);
-  const deskCoverage = webWorkspace(pipeline)
-    .withExec(["npm", "run", "test:coverage"])
-    .withExec(["sh", "-c", String.raw`awk -v RS='end_of_record\n' -v ORS='end_of_record\n' '!/SF:[^\n]*(testkit|testSetup)/' coverage/lcov.info | sed 's|^SF:|SF:web/|' > coverage/lcov.sonar && mv coverage/lcov.sonar coverage/lcov.info`])
-    .directory("/web/coverage");
   const moduleCoverage = ciModuleWorkspace(pipeline)
     .withExec(["sh", "-c", "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=/ci-coverage.info test/*.test.ts && sed -i 's|^SF:|SF:ci/|' /ci-coverage.info"])
     .file("/ci-coverage.info");
   const engCoverage = engWorkspace(pipeline)
     .withExec(["sh", "-c", "node --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=/eng-coverage.info eng/test/*.test.ts"])
     .file("/eng-coverage.info");
-  const otherCoverage = Promise.all([deskCoverage.sync(), moduleCoverage.sync(), engCoverage.sync()]);
+  const otherCoverage = Promise.all([measuresDesk ? deskCoverage(pipeline) : undefined, moduleCoverage.sync(), engCoverage.sync()]);
   otherCoverage.catch(() => undefined);
   const withCoverage = () => ["--coverage", "--coverage-output-format", "xml"];
   const unitProjects = await coveredTestProjects(pipeline);
@@ -86,11 +82,11 @@ export async function qualityAnalysis(pipeline: Pipeline, token: Secret, pullReq
     coverageOf,
   );
   await migrations;
-  await otherCoverage;
+  const [deskMeasured] = await otherCoverage;
+  const analysed = deskMeasured ? scanned.withDirectory("/workspace/web/coverage", deskMeasured) : scanned;
   const covered = projects.reduce(
     (container, project, index) => container.withDirectory(coverageOf(project), tested[index].directory(coverageOf(project))),
-    scanned
-      .withDirectory("/workspace/web/coverage", deskCoverage)
+    analysed
       .withFile("/workspace/ci-coverage.info", moduleCoverage)
       .withFile("/workspace/eng-coverage.info", engCoverage),
   );

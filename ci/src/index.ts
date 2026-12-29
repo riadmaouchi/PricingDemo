@@ -121,6 +121,7 @@ export class PricingPlatform {
     inspectionCache?: Directory,
     formattedFiles = "*",
     changedScenarios = "",
+    measuresDesk = true,
   ): Promise<Directory> {
     let passed = true;
     let detail: string;
@@ -130,7 +131,7 @@ export class PricingPlatform {
         return this.checkGroup(
           group, dockerSocket, testcontainersHost, contractBaseline, mutatedProjects, mutatedFiles, inspectsCode, auditsDependencies,
           qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, explorationIterations, breakingChangeDeclared, testedProjects, benchmarkClasses,
-          ciImages, ciImagesUsername, ciImagesToken, checksDesktopShell, inspectionCache, formattedFiles, changedScenarios,
+          ciImages, ciImagesUsername, ciImagesToken, checksDesktopShell, inspectionCache, formattedFiles, changedScenarios, measuresDesk,
         );
       }, (seconds) => setTimeout(seconds * 1000));
     } catch (groupError) {
@@ -170,8 +171,8 @@ export class PricingPlatform {
   }
 
   @func()
-  qualityAnalysis(token: Secret, pullRequest = "", pullRequestBranch = "", pullRequestBase = "", branch = "", testedProjects = "*"): Promise<string> {
-    return qualityAnalysis(this.pipeline(), token, pullRequest, pullRequestBranch, pullRequestBase, branch, testedProjects);
+  qualityAnalysis(token: Secret, pullRequest = "", pullRequestBranch = "", pullRequestBase = "", branch = "", testedProjects = "*", measuresDesk = true): Promise<string> {
+    return qualityAnalysis(this.pipeline(), token, pullRequest, pullRequestBranch, pullRequestBase, branch, testedProjects, measuresDesk);
   }
 
   @func()
@@ -389,8 +390,8 @@ export class PricingPlatform {
   }
 
   @func()
-  deskChecks(): Promise<Directory> {
-    return deskChecks(this.pipeline());
+  deskChecks(testedInQuality = false): Promise<Directory> {
+    return deskChecks(this.pipeline(), testedInQuality);
   }
 
   @func()
@@ -541,6 +542,7 @@ export class PricingPlatform {
     inspectionCache?: Directory,
     formattedFiles = "*",
     changedScenarios = "",
+    measuresDesk = true,
   ): Promise<string> {
     this.auditsPackagesOnRestore = auditsDependencies;
     const mutationScoresOf = async (mutationGroup: string) => {
@@ -549,7 +551,7 @@ export class PricingPlatform {
     };
     const checksOf: Record<string, () => Promise<string>[]> = {
       concurrency: () => [this.concurrencyTests(explorationIterations)],
-      quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, testedProjects) : this.everyTest(testedProjects)],
+      quality: () => [qualityToken ? this.qualityAnalysis(qualityToken, pullRequest, pullRequestBranch, pullRequestBase, branch, testedProjects, measuresDesk) : this.everyTest(testedProjects)],
       benchmarks: () => [this.benchmarkAllocationBudget(benchmarkClasses)],
       "time-travel": () => [this.timeTravelTests()],
       stability: () => [this.stabilityTests(), this.reproducibleServiceBuilds()],

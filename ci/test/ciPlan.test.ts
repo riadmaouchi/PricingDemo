@@ -10,7 +10,7 @@ const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, reposit
 const projects = projectsUnderTest(readJson("ci/mutation-targets.json"), readJson("tests/Concurrency.Tests/rewrite.coyote.json"));
 const planOf = (changed: string[]) => plan(changed, false, projects);
 const groupsOf = (changed: string[]) => planOf(changed).groups;
-const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, formattedFiles: everyProject, auditsDependencies: false, checksDesktopShell: false, mutatesDesk: false, mutatedDeskFiles: "", testedProjects: "", builds: false };
+const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, formattedFiles: everyProject, auditsDependencies: false, checksDesktopShell: false, mutatesDesk: false, mutatedDeskFiles: "", testedProjects: "", measuresDesk: false, builds: false };
 
 describe("CI plan", () => {
   it("mutates no project of a pull request for its configuration alone, the nightly run does", () => {
@@ -26,7 +26,7 @@ describe("CI plan", () => {
   });
 
   it("runs everything on a schedule and every group but the benchmarks for a change of the pipeline", () => {
-    assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, formattedFiles: everyProject, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: "*", builds: true });
+    assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, formattedFiles: everyProject, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: "*", measuresDesk: true, builds: true });
     assert.deepEqual(groupsOf(["ci/src/index.ts"]), pipelineGroups);
     assert.ok(!pipelineGroups.includes("benchmarks") && allGroups.includes("benchmarks"));
     assert.ok(!pipelineGroups.includes("time-travel") && allGroups.includes("time-travel"));
@@ -46,6 +46,7 @@ describe("CI plan", () => {
       mutatesDesk: false,
       mutatedDeskFiles: "",
       testedProjects: "*",
+      measuresDesk: false,
       builds: true,
     });
   });
@@ -58,7 +59,7 @@ describe("CI plan", () => {
   });
 
   it("runs for the desk, the deployment and the documentation only what they can break", () => {
-    assert.deepEqual(planOf(["web/apps/cockpit/src/App.tsx"]), { ...nothing, groups: ["quality", "desk", "desk-mutation", "platform", "static"], mutatesDesk: true, mutatedDeskFiles: "apps/cockpit/src/App.tsx", builds: true });
+    assert.deepEqual(planOf(["web/apps/cockpit/src/App.tsx"]), { ...nothing, measuresDesk: true, groups: ["quality", "desk", "desk-mutation", "platform", "static"], mutatesDesk: true, mutatedDeskFiles: "apps/cockpit/src/App.tsx", builds: true });
     assert.deepEqual(groupsOf(["web/nginx.conf"]), ["quality", "desk", "images", "platform", "static"]);
     assert.deepEqual(groupsOf(["deploy/helm/pricing-platform/values.yaml"]), ["quality", "deployment", "platform", "static"]);
     assert.ok(groupsOf(["src/Gateway/Gateway/Program.cs"]).includes("platform"));
@@ -279,6 +280,25 @@ describe("CI plan", () => {
     assert.ok(afterMerge(planOf(deskOnly), deskOnly).groups.includes("quality"));
     assert.equal(afterMerge(planOf(deskOnly), deskOnly).testedProjects, everyTestProject);
     assert.equal(afterMerge(planOf(gatewayOnly), gatewayOnly).testedProjects, everyTestProject);
+  });
+
+  it("measures the desk on a pull request that can change it, on every merge that is analysed and every night", () => {
+    const deskOnly = ["web/packages/desk-kit/src/quotes/QuoteTicket.test.tsx"];
+    const gatewayOnly = ["src/Gateway/Gateway/Program.cs"];
+    const documentation = ["docs/domain.md"];
+
+    assert.deepEqual([deskOnly, gatewayOnly, documentation].map((changed) => planOf(changed).measuresDesk), [true, false, false]);
+    assert.deepEqual([deskOnly, gatewayOnly, documentation].map((changed) => afterMerge(planOf(changed), changed).measuresDesk), [true, true, false]);
+    assert.equal(nightly([], projects).measuresDesk, true);
+  });
+
+  it("runs the desk tests in one group of a pull request, the one that measures them", () => {
+    const workflow = readFileSync(new URL(".github/workflows/ci.yml", repositoryRoot), "utf8");
+    const given = "format('--measures-desk={0}', needs.plan.outputs.measures-desk)";
+    const skipped = "--tested-in-quality=${{ github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork && needs.plan.outputs.measures-desk == 'true' }}";
+
+    assert.ok(workflow.includes(given) && workflow.includes(skipped));
+    assert.ok(planOf(["web/apps/cockpit/src/App.tsx"]).groups.includes("quality"));
   });
 
   it("runs only the kind of tests a test change belongs to", () => {

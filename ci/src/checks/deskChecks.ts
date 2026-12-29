@@ -1,51 +1,22 @@
 import { type Container, dag, type Directory, ReturnType } from "@dagger.io/dagger";
 import { storyReferencesVerdict } from "../storyReferences.js";
-import { deskFilesToRerun, failedDeskTestsOf, flakyLogLines, groupSummary, lastLines } from "../testReports.js";
+import { groupSummary, lastLines } from "../testReports.js";
 import { deskNodeOnDebianImage, playwrightImage } from "./checkTools.js";
+import { deskTested } from "./deskTests.js";
 import { deskBuild, deskPackagesInstalled, webWorkspace } from "./deskWorkspace.js";
 import { webImage } from "./imageRecipes.js";
 import { nodeImage } from "./imageVersions.js";
-import { keptReports } from "./keptReports.js";
 import type { Pipeline } from "./pipeline.js";
 
 const k6Image = "grafana/k6:2.4.0";
-let deskTestedOnce: Promise<Container> | undefined;
 let writtenStoryReferences: Directory | undefined;
 let storyReferenceDifferences: Directory | undefined;
 
-export function deskTested(pipeline: Pipeline): Promise<Container> {
-  deskTestedOnce ??= deskTestedRerunningFailures(pipeline);
-  return deskTestedOnce;
-}
-
-export async function deskTestedRerunningFailures(pipeline: Pipeline): Promise<Container> {
-  const tested = webWorkspace(pipeline).withExec(
-    ["npm", "test", "--", "--reporter=default", "--reporter=junit", "--outputFile.junit=/web/test-reports/desk.xml", "--reporter=json", "--outputFile.json=/web/test-reports/desk.json"],
-    { expect: ReturnType.Any },
-  );
-  if ((await tested.exitCode()) === 0) {
-    return tested;
-  }
-  const failed = failedDeskTestsOf(await tested.file("/web/test-reports/desk.json").contents().catch(() => ""));
-  const files = deskFilesToRerun(failed);
-  if (files.length > 0) {
-    const rerun = tested.withExec(["npx", "vitest", "run", ...files, "--reporter=default"], { expect: ReturnType.Any });
-    if ((await rerun.exitCode()) === 0) {
-      const flaky = { name: "desk", tests: failed.map((test) => `${test.file} > ${test.test}`) };
-      keptReports.flaky.push(flaky);
-      console.log(flakyLogLines([flaky]).join("\n"));
-      const flakyList = flaky.tests.map((test) => "- " + test).join("\n");
-      throw new Error(`desk has flaky tests (failed, then passed when their files were rerun):\n${flakyList}`);
-    }
-  }
-  throw new Error(`desk tests failed:\n${lastLines(await tested.stdout(), 60)}`);
-}
-
-export async function webChecks(pipeline: Pipeline): Promise<string> {
+export async function webChecks(pipeline: Pipeline, testedInQuality = false): Promise<string> {
   const workspace = webWorkspace(pipeline);
   const outcomes = await Promise.all([
     workspace.withExec(["npm", "run", "lint"]).withExec(["npm", "run", "knip"]).stdout(),
-    deskTested(pipeline).then((tested) => tested.stdout()),
+    testedInQuality ? "desk tests run by the quality group" : deskTested(pipeline).then((tested) => tested.stdout()),
     deskBuild(pipeline).withExec(["npm", "run", "bundle:budget"]).withExec(["npm", "run", "bundle:client-leaks"]).stdout(),
     deskStoryReferences(pipeline),
     deskInRealBrowsers(pipeline),
@@ -98,19 +69,21 @@ export async function deskStoryReferences(pipeline: Pipeline): Promise<string> {
   return verdict.message;
 }
 
-export async function deskChecks(pipeline: Pipeline): Promise<Directory> {
+export async function deskChecks(pipeline: Pipeline, testedInQuality = false): Promise<Directory> {
   let reports = dag.directory();
   let passed = true;
   let detail = "";
   try {
-    await Promise.all([webChecks(pipeline), webSecurityHeaders(pipeline)]);
+    await Promise.all([webChecks(pipeline, testedInQuality), webSecurityHeaders(pipeline)]);
   } catch (deskError) {
     passed = false;
     detail = deskError instanceof Error ? deskError.message : String(deskError);
   }
-  const testReports = await deskTested(pipeline)
-    .then((tested) => tested.directory("/web/test-reports").sync())
-    .catch(() => undefined);
+  const testReports = testedInQuality
+    ? undefined
+    : await deskTested(pipeline)
+        .then((tested) => tested.directory("/web/test-reports").sync())
+        .catch(() => undefined);
   if (testReports) {
     reports = reports.withDirectory("desk-tests", testReports);
   }

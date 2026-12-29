@@ -13,7 +13,7 @@ public static class DeskIdentityScopes
 
     public static readonly IReadOnlyList<ApiAccess> OfTheGateway =
     [
-        new("positions.read", "positions-api"),
+        new("positions.read", "positions-api", IsGrantedToThePricingEngine: true),
         new("request-history.read", "request-history-api"),
         new("request-history.read-own", "request-history-api"),
         new("market-history.read", "market-history-recorder", IsGrantedToThePricingEngine: true),

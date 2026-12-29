@@ -8,6 +8,7 @@ option csharp_namespace = "Positions.Contracts.Grpc";
 
 service DeskBookService {
   rpc StreamBookedTrades(StreamBookedTradesRequest) returns (stream StreamBookedTradesResponse);
+  rpc StreamOpenPositions(StreamOpenPositionsRequest) returns (stream StreamOpenPositionsResponse);
 }
 
 message StreamBookedTradesRequest {
@@ -20,4 +21,13 @@ message StreamBookedTradesResponse {
   string underlying_symbol = 2;
   string desk_quantity = 3;
   string price = 4;
+}
+
+message StreamOpenPositionsRequest {}
+
+message StreamOpenPositionsResponse {
+  string option_id = 1;
+  string underlying_symbol = 2;
+  string expiry_date = 3;
+  string net_quantity = 4;
 }

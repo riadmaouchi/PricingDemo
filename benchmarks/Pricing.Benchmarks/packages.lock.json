@@ -853,9 +853,9 @@
         "dependencies": {
           "Aspire.StackExchange.Redis": "[17.0.1, )",
           "Duende.AccessTokenManagement.OpenIdConnect": "[4.3.0, )",
-          "HttpApiConventions": "[1.0.0, )",
-          "Instruments.Contracts": "[1.0.0, )",
-          "InternalServices": "[1.0.0, )",
+          "HttpApiConventions": "[0.6.0-dev, )",
+          "Instruments.Contracts": "[0.6.0-dev, )",
+          "InternalServices": "[0.6.0-dev, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.1, )",
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[11.0.1, )",
           "Microsoft.AspNetCore.DataProtection.StackExchangeRedis": "[11.0.1, )",
@@ -865,9 +865,9 @@
           "Microsoft.Orleans.Client": "[10.4.2, )",
           "Microsoft.Orleans.Clustering.Redis": "[10.4.2, )",
           "ModelContextProtocol.AspNetCore": "[2.4.1, )",
-          "Pricing.Contracts": "[1.0.0, )",
-          "Quoting.Contracts": "[1.0.0, )",
-          "ServiceDefaults": "[1.0.0, )",
+          "Pricing.Contracts": "[0.6.0-dev, )",
+          "Quoting.Contracts": "[0.6.0-dev, )",
+          "ServiceDefaults": "[0.6.0-dev, )",
           "Yarp.ReverseProxy": "[2.3.0, )"
         }
       },
@@ -883,7 +883,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "NodaTime": "[3.3.7, )"
         }
       },
@@ -899,10 +899,10 @@
         "type": "Project",
         "dependencies": {
           "Aspire.StackExchange.Redis": "[17.0.1, )",
-          "Instruments.Contracts": "[1.0.0, )",
-          "InternalServices": "[1.0.0, )",
-          "MarketData.Contracts": "[1.0.0, )",
-          "MarketData.UseCases": "[1.0.0, )",
+          "Instruments.Contracts": "[0.6.0-dev, )",
+          "InternalServices": "[0.6.0-dev, )",
+          "MarketData.Contracts": "[0.6.0-dev, )",
+          "MarketData.UseCases": "[0.6.0-dev, )",
           "Microsoft.Extensions.Hosting": "[11.0.1, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "OpenFeature": "[2.14.2, )"
@@ -911,7 +911,7 @@
       "marketdata.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "marketdata.entities": {
@@ -920,7 +920,7 @@
       "marketdata.usecases": {
         "type": "Project",
         "dependencies": {
-          "MarketData.Entities": "[1.0.0, )"
+          "MarketData.Entities": "[0.6.0-dev, )"
         }
       },
       "markethistory.contracts": {
@@ -943,6 +943,13 @@
           "MessagePack": "[3.1.12, )"
         }
       },
+      "positions.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
       "pricing.contracts": {
         "type": "Project",
         "dependencies": {
@@ -957,15 +964,15 @@
         "dependencies": {
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
-          "Pricing.Contracts": "[1.0.0, )",
-          "Pricing.UseCases": "[1.0.0, )",
-          "RequestHistory.Contracts": "[1.0.0, )"
+          "Pricing.Contracts": "[0.6.0-dev, )",
+          "Pricing.UseCases": "[0.6.0-dev, )",
+          "RequestHistory.Contracts": "[0.6.0-dev, )"
         }
       },
       "pricing.usecases": {
         "type": "Project",
         "dependencies": {
-          "Pricing.Entities": "[1.0.0, )"
+          "Pricing.Entities": "[0.6.0-dev, )"
         }
       },
       "pricingparameters.contracts": {
@@ -973,27 +980,28 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "quoting.adapters": {
         "type": "Project",
         "dependencies": {
           "Aspire.StackExchange.Redis": "[17.0.1, )",
-          "Instruments.Contracts": "[1.0.0, )",
-          "InternalServices": "[1.0.0, )",
-          "MarketHistory.Contracts": "[1.0.0, )",
-          "MarketNews.Contracts": "[1.0.0, )",
-          "Pricing.Contracts": "[1.0.0, )",
-          "PricingParameters.Contracts": "[1.0.0, )",
-          "Quoting.UseCases": "[1.0.0, )",
-          "RequestHistory.Contracts": "[1.0.0, )"
+          "Instruments.Contracts": "[0.6.0-dev, )",
+          "InternalServices": "[0.6.0-dev, )",
+          "MarketHistory.Contracts": "[0.6.0-dev, )",
+          "MarketNews.Contracts": "[0.6.0-dev, )",
+          "Positions.Contracts": "[0.6.0-dev, )",
+          "Pricing.Contracts": "[0.6.0-dev, )",
+          "PricingParameters.Contracts": "[0.6.0-dev, )",
+          "Quoting.UseCases": "[0.6.0-dev, )",
+          "RequestHistory.Contracts": "[0.6.0-dev, )"
         }
       },
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
@@ -1003,25 +1011,25 @@
       "quoting.grains": {
         "type": "Project",
         "dependencies": {
-          "MarketHistory.Contracts": "[1.0.0, )",
-          "MarketNews.Contracts": "[1.0.0, )",
+          "MarketHistory.Contracts": "[0.6.0-dev, )",
+          "MarketNews.Contracts": "[0.6.0-dev, )",
           "Microsoft.Orleans.Journaling": "[10.4.2-alpha.1, )",
           "Microsoft.Orleans.Reminders": "[10.4.2, )",
           "Microsoft.Orleans.Runtime": "[10.4.2, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
-          "Pricing.Contracts": "[1.0.0, )",
-          "PricingParameters.Contracts": "[1.0.0, )",
-          "Quoting.Adapters": "[1.0.0, )",
-          "Quoting.Contracts": "[1.0.0, )",
-          "Quoting.Entities": "[1.0.0, )",
-          "RequestHistory.Contracts": "[1.0.0, )",
+          "Pricing.Contracts": "[0.6.0-dev, )",
+          "PricingParameters.Contracts": "[0.6.0-dev, )",
+          "Quoting.Adapters": "[0.6.0-dev, )",
+          "Quoting.Contracts": "[0.6.0-dev, )",
+          "Quoting.Entities": "[0.6.0-dev, )",
+          "RequestHistory.Contracts": "[0.6.0-dev, )",
           "StackExchange.Redis": "[2.13.17, )"
         }
       },
       "quoting.usecases": {
         "type": "Project",
         "dependencies": {
-          "Quoting.Entities": "[1.0.0, )"
+          "Quoting.Entities": "[0.6.0-dev, )"
         }
       },
       "requesthistory.contracts": {
@@ -1029,7 +1037,7 @@
         "dependencies": {
           "Google.Protobuf": "[3.37.0, )",
           "Grpc.Core.Api": "[2.85.0, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "servicedefaults": {

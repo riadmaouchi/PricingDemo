@@ -1,0 +1,31 @@
+suite: exposure of the desk compared with its positions
+templates:
+  - templates/deployments.yaml
+  - templates/network-policies.yaml
+tests:
+  - it: gives the pricing engine the address of the positions
+    template: templates/deployments.yaml
+    documentSelector: { path: metadata.name, value: pricing-silo }
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: InternalServices__PositionsGrpc, value: "dns:///positions-api-grpc:8081" }
+  - it: leaves the pricing engine without that address when the positions are turned off
+    template: templates/deployments.yaml
+    set:
+      services.positionsApi.enabled: false
+    documentSelector: { path: metadata.name, value: pricing-silo }
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: InternalServices__PositionsGrpc }
+          any: true
+  - it: lets the quoting silos read the positions when they run apart
+    template: templates/network-policies.yaml
+    set:
+      services.quotingSilo.enabled: true
+    documentSelector: { path: metadata.name, value: RELEASE-NAME-allow-to-positions-api }
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: quoting-silo } } }

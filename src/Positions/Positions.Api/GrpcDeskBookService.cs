@@ -5,7 +5,7 @@ using Positions.UseCases;
 
 namespace Positions.Api;
 
-public sealed class GrpcDeskBookService(ReadBookedTrades bookedTrades) : DeskBookService.DeskBookServiceBase
+public sealed class GrpcDeskBookService(ReadBookedTrades bookedTrades, IPositionBook positions) : DeskBookService.DeskBookServiceBase
 {
     public override async Task StreamBookedTrades(StreamBookedTradesRequest request, IServerStreamWriter<StreamBookedTradesResponse> responseStream, ServerCallContext context)
     {
@@ -23,6 +23,22 @@ public sealed class GrpcDeskBookService(ReadBookedTrades bookedTrades) : DeskBoo
                     UnderlyingSymbol = trade.UnderlyingSymbol,
                     DeskQuantity = trade.DeskQuantity.ToString(CultureInfo.InvariantCulture),
                     Price = trade.Price.ToString(CultureInfo.InvariantCulture),
+                },
+                context.CancellationToken);
+        }
+    }
+
+    public override async Task StreamOpenPositions(StreamOpenPositionsRequest request, IServerStreamWriter<StreamOpenPositionsResponse> responseStream, ServerCallContext context)
+    {
+        foreach (var position in (await positions.ListAsync(null, context.CancellationToken)).Where(position => !position.IsFlat))
+        {
+            await responseStream.WriteAsync(
+                new StreamOpenPositionsResponse
+                {
+                    OptionId = position.Option.OptionId.ToString("D"),
+                    UnderlyingSymbol = position.Option.UnderlyingSymbol,
+                    ExpiryDate = position.Option.ExpiryDate.ToString("O", CultureInfo.InvariantCulture),
+                    NetQuantity = position.NetQuantity.ToString(CultureInfo.InvariantCulture),
                 },
                 context.CancellationToken);
         }

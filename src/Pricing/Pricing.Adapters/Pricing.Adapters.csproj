@@ -3,6 +3,7 @@
     <ProjectReference Include="..\..\Platform\InternalServices\InternalServices.csproj" />
     <ProjectReference Include="..\Pricing.Grains\Pricing.Grains.csproj" />
     <ProjectReference Include="..\..\Instruments\Instruments.Contracts\Instruments.Contracts.csproj" />
+    <ProjectReference Include="..\..\Positions\Positions.Contracts\Positions.Contracts.csproj" />
     <ProjectReference Include="..\..\PricingParameters\PricingParameters.Contracts\PricingParameters.Contracts.csproj" />
     <ProjectReference Include="..\..\MarketData\MarketData.Contracts\MarketData.Contracts.csproj" />
     <ProjectReference Include="..\..\MarketHistory\MarketHistory.Contracts\MarketHistory.Contracts.csproj" />

@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Positions.Contracts.Grpc;
 using Pricing.Contracts;
 using PricingParameters.Contracts.Grpc;
 using Quoting.Adapters;
@@ -64,6 +65,15 @@ public static class QuotingGrainsServiceCollectionExtensions
             provider.GetRequiredService<ILogger<EconomicEventScheduleOfTheMarketNews>>()));
         services.TryAddSingleton<IEconomicEventSchedule>(provider => provider.GetRequiredService<EconomicEventScheduleOfTheMarketNews>());
         services.AddHostedService(provider => provider.GetRequiredService<EconomicEventScheduleOfTheMarketNews>());
+        services.AddHostedService(provider => new DeskExposureReconciliation(
+            provider.GetService<DeskBookService.DeskBookServiceClient>() is { } deskBook
+                ? new OpenPositionsOfTheDeskBook(deskBook, provider.GetRequiredService<IContractMultipliers>(), provider.GetRequiredService<TimeProvider>())
+                : null,
+            () => provider.GetRequiredService<IGrainFactory>().GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).DescribeHoldingsAsync(),
+            provider.GetRequiredService<IOptionExpirySchedule>(),
+            provider.GetRequiredService<QuotingMetrics>(),
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<DeskExposureReconciliation>>()));
         services.TryAddKeyedSingleton<TimeProvider>(MarketClock.Key, (provider, _) => provider.GetRequiredService<TimeProvider>());
         return services;
     }

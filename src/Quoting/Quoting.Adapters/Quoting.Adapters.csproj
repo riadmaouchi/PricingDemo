@@ -4,6 +4,7 @@
     <ProjectReference Include="..\..\Instruments\Instruments.Contracts\Instruments.Contracts.csproj" />
     <ProjectReference Include="..\..\MarketHistory\MarketHistory.Contracts\MarketHistory.Contracts.csproj" />
     <ProjectReference Include="..\..\MarketNews\MarketNews.Contracts\MarketNews.Contracts.csproj" />
+    <ProjectReference Include="..\..\Positions\Positions.Contracts\Positions.Contracts.csproj" />
     <ProjectReference Include="..\..\Pricing\Pricing.Contracts\Pricing.Contracts.csproj" />
     <ProjectReference Include="..\..\PricingParameters\PricingParameters.Contracts\PricingParameters.Contracts.csproj" />
     <ProjectReference Include="..\..\RequestHistory\RequestHistory.Contracts\RequestHistory.Contracts.csproj" />

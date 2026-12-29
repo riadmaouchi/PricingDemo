@@ -52,3 +52,21 @@ tests:
           - exp_labels: { severity: warning }
             exp_annotations:
               summary: "The trades and the positions of the desk have not been reconciled for hours; read the warnings of the positions service"
+
+  - name: an exposure apart from the positions is told whichever silo saw it
+    interval: 1m
+    input_series:
+      - series: 'quoting_exposure_gaps{pod="quoting-silo-1"}'
+        values: '0x30 1x30'
+      - series: 'quoting_exposure_gaps{pod="quoting-silo-2"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: DeskExposureDisagreesWithThePositions
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: DeskExposureDisagreesWithThePositions
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: "The exposure the desk checks its limits against and its positions disagree on 1 options; the silo logs each option"

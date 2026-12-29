@@ -292,6 +292,7 @@ IResourceBuilder<DotnetProjectResource> SiloPlaying(string role, string name) =>
     .WithEnvironment("InternalServices__PricingParametersGrpc", pricingParametersApi.GetEndpoint(SecureScheme))
     .WithEnvironment("InternalServices__MarketHistoryGrpc", marketHistoryRecorder.GetEndpoint(SecureScheme))
     .WithEnvironment("InternalServices__MarketNewsGrpc", marketNewsApi.GetEndpoint(SecureScheme))
+    .WithEnvironment("InternalServices__PositionsGrpc", positionsApi.GetEndpoint(SecureScheme))
     .WithEnvironment("Quoting__HedgeOrderBooks__Enabled", (!isMarketSimulated).ToString())
     .WithEnvironment("Quoting__HedgeOrderBooks__Simulated", isMarketSimulated.ToString())
     .WithEnvironment("ServiceAuthentication__TokenEndpoint", ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/pricing/protocol/openid-connect/token"))

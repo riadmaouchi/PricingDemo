@@ -35,7 +35,7 @@ tests:
     asserts:
       - isKind:
           of: Job
-  - it: lets only the gateway and the token ledger call the positions API, and only the API reach its pooler
+  - it: lets only the gateway, the token ledger and the silos call the positions API, and only the API reach its pooler
     template: templates/network-policies.yaml
     asserts:
       - equal:
@@ -47,6 +47,9 @@ tests:
             - podSelector:
                 matchLabels:
                   app.kubernetes.io/name: token-ledger-api
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: pricing-silo
         documentSelector:
           path: metadata.name
           value: RELEASE-NAME-allow-to-positions-api

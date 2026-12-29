@@ -18,7 +18,7 @@ export function siteWorkspace(pipeline: Pipeline): Container {
     .withDirectory("/workspace/site", pipeline.source.directory("site"), {
       exclude: ["node_modules", "dist", ".astro", "src/data", "src/content/docs/guides", "src/content/docs/decisions", "public/badges"],
     })
-    .withDirectory("/workspace/ci", pipeline.source.directory("ci"), { include: ["src", "cli", "stage-budget.json"] })
+    .withDirectory("/workspace/ci", pipeline.source.directory("ci"), { include: ["src", "cli", "mutation-targets.json", "stage-budget.json"] })
     .withDirectory("/workspace/docs", pipeline.source.directory("docs"))
     .withDirectory("/workspace/api", pipeline.source.directory("api"))
     .withFile("/workspace/benchmarks/allocation-budget.json", pipeline.source.file("benchmarks/allocation-budget.json"))

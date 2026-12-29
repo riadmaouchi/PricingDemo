@@ -16,6 +16,12 @@
 
 .limit-raise-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   width: 24rem;
+}
+
+.limit-raise-form [data-slot="toggle-group"] {
+  flex-wrap: wrap;
+  width: 100%;
 }

@@ -95,7 +95,6 @@ internal static class LedgerTransactions
         new(record.AccountId, record.Balance, record.DollarsAwaitingIssuance, record.Pledged, record.ToFreeze());
 
     public static AccountFreeze? ToFreeze(this TokenAccountRecord record) =>
-        
         record is { FrozenAt: { } frozenAt, FrozenBy: { } name, FrozenBySubject: { } subject, FreezeReason: { } reason }
             ? new AccountFreeze(reason, new LedgerPerson(subject, name), frozenAt)
             : null;

@@ -41,6 +41,7 @@ public sealed partial class QuoteStreamGrain(
     private QuoteStreamView? latestView;
     private long viewSequence;
     private long recordedViewSequence;
+    private Task blotterRecording = Task.CompletedTask;
     private TaskCompletionSource viewChanged = NewSignal();
     private Trade? unpublishedTrade;
     private Trade? journaledTrade;
@@ -843,11 +844,24 @@ public sealed partial class QuoteStreamGrain(
         }
     }
 
-    private async Task RecordOnTheBlotterAsync()
+    private Task RecordOnTheBlotterAsync()
     {
-        var sequenceSent = viewSequence;
-        await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).RecordAsync(latestView!);
-        recordedViewSequence = Math.Max(recordedViewSequence, sequenceSent);
+        if (blotterRecording.IsCompleted)
+        {
+            blotterRecording = RecordUntilTheBlotterHasTheLatestViewAsync();
+        }
+
+        return blotterRecording;
+    }
+
+    private async Task RecordUntilTheBlotterHasTheLatestViewAsync()
+    {
+        while (recordedViewSequence < viewSequence)
+        {
+            var sequenceSent = viewSequence;
+            await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk).RecordAsync(latestView!);
+            recordedViewSequence = sequenceSent;
+        }
     }
 
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);

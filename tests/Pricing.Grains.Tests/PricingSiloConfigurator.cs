@@ -1,8 +1,11 @@
 using Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Orleans.Configuration;
 using Orleans.Journaling;
 using Orleans.Providers;
+using Orleans.Storage;
 using Orleans.TestingHost;
 using Pricing.Contracts;
 using Pricing.UseCases;
@@ -47,8 +50,9 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         siloBuilder.Services.Configure<HedgeOrderBooksOptions>(books => books.Enabled = true);
         siloBuilder.Services.AddQuotingGrainServices(new ConfigurationBuilder().Build());
         siloBuilder.AddActivityPropagation();
-        siloBuilder.AddMemoryGrainStorage(QuotingStorage.Name);
-        siloBuilder.AddMemoryGrainStorage(DeskStorage.Name);
+        siloBuilder.AddIncomingGrainCallFilter<BlotterRecordsHeldForTests>();
+        siloBuilder.AddMemoryGrainStorage(QuotingStorage.Name, ReadsBackWhatItWrites);
+        siloBuilder.AddMemoryGrainStorage(DeskStorage.Name, ReadsBackWhatItWrites);
         siloBuilder.UseInMemoryReminderService();
         ReminderOutagesForTests.Decorate(siloBuilder.Services);
         siloBuilder.Services.Configure<ReminderOptions>(options => options.MinimumReminderPeriod = TimeSpan.FromSeconds(1));
@@ -89,4 +93,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         siloBuilder.Services.AddSingleton<IMessagePublisher>(PublishedTradesForTests.Shared);
         siloBuilder.Services.AddSingleton<IQuoteRequestJournalRetention>(JournalRetentionForTests.Shared);
     }
+
+    private static void ReadsBackWhatItWrites(OptionsBuilder<MemoryGrainStorageOptions> storage) =>
+        storage.PostConfigure<IGrainStorageSerializer>((options, serializer) => options.GrainStorageSerializer = new ReadBackGrainStorageSerializer(serializer));
 }

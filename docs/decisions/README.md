@@ -101,4 +101,5 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0095](0095-the-result-of-the-day-counts-the-hedges.md) | The result of the day counts the hedges | Accepted |
 | [0096](0096-programs-trade-packages-and-have-orders-worked-over-time.md) | Programs trade packages and have orders worked over time | Accepted |
 | [0097](0097-rabbitmq-is-one-more-transport.md) | RabbitMQ is one more transport | Accepted |
+| [0098](0098-callers-from-outside-the-platform-join-the-mesh.md) | Callers from outside the platform join the mesh | Accepted |
 | [0099](0099-quoting-may-have-its-own-silos.md) | Quoting may have its own silos | Accepted |

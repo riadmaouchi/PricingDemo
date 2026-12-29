@@ -1,7 +1,7 @@
 import { belongsToThePipeline, changesHowTestsRun, changesTheDesktopCheck, groupsOfPipelineChange, type PipelineFiles } from "./pipelineChecks.ts";
 import { type DotnetProject, everyTestProject, testedProjects } from "./testedProjects.ts";
 
-export const weeklyGroups = ["benchmarks", "time-travel", "stability", "recovery"];
+export const weeklyGroups = ["benchmarks", "time-travel", "stability", "recovery", "mesh"];
 export const ownMutationGroups = ["mutation-pricing-grains", "mutation-quoting-grains"];
 export const allGroups = ["quality", "concurrency", "mutation", ...ownMutationGroups, "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", ...weeklyGroups];
 export const pipelineGroups = allGroups.filter((group) => ![...weeklyGroups, ...ownMutationGroups].includes(group));
@@ -32,6 +32,7 @@ const sharedDotnetInputs = new Set(["Directory.Build.props", "Directory.Build.ta
 const dotnetSources = ["src/", "tests/", "benchmarks/", "api/"];
 const pipelineSources = [".github/", "ci/"];
 const simulatedPlatformInputs = ["web/", "src/Gateway/", "deploy/helm/", "deploy/environments/", "deploy/helmfile.yaml.gotmpl"];
+const meshInputs = ["deploy/mesh/", "deploy/helm/cluster-baseline/", "deploy/helm/pricing-platform/templates/network-policies.yaml", "deploy/helm/pricing-platform/templates/broker-and-database-network-policies.yaml", "ci/src/serviceMesh.ts"];
 const neverServedByThePlatform = /^web\/(packages|apps)\/.*(\.test\.tsx?|\.testkit\.ts|\.stories\.tsx)$/;
 const compiledSources = ["src/", "tests/", "benchmarks/", "web/"];
 
@@ -152,6 +153,8 @@ export function filesToFormat(changedFiles: string[]): string {
   return changedCode.length === 0 || changedFiles.some(setsFormattingRules) ? everyProject : [...changedCode].sort(ordinal).join(",");
 }
 
+const meshGroupsOf = (changedFiles: readonly string[]) => (changedFiles.some((path) => startsWithAny(path, meshInputs)) ? ["mesh"] : []);
+
 export function plan(
   changedFiles: string[],
   runsEverything: boolean,
@@ -168,7 +171,7 @@ export function plan(
   if (pipelineImpacts.includes("every group")) {
     const deskFiles = deskFilesToMutate(changedFiles, deskFileExists, testsOnlyAddedTo);
     return {
-      groups: pipelineGroups,
+      groups: [...pipelineGroups, ...meshGroupsOf(changedFiles)],
       mutatedProjects: pipelineCanaryProject,
       mutatedFiles: everyProject,
       inspectsCode: true,
@@ -185,7 +188,7 @@ export function plan(
 
   const pipelineGroupsToRun = new Set(pipelineImpacts.flat());
   const impacts = changedFiles.flatMap((path) => impactOf(path, projects));
-  const groups = new Set([...impacts.flatMap((impact) => impact.groups), ...pipelineGroupsToRun]);
+  const groups = new Set([...impacts.flatMap((impact) => impact.groups), ...pipelineGroupsToRun, ...meshGroupsOf(changedFiles)]);
   if (changedFiles.some((path) => startsWithAny(path, simulatedPlatformInputs) && !neverServedByThePlatform.test(path))) {
     groups.add("platform");
   }

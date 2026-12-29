@@ -43,6 +43,7 @@ spec:
         {{- end }}
       ports:
         - port: 4222
+        {{- include "pricing-platform.meshTunnelPort" . | nindent 8 }}
     - from:
         - podSelector:
             matchLabels:
@@ -51,6 +52,7 @@ spec:
               app.kubernetes.io/instance: {{ .Release.Name }}
       ports:
         - port: 6222
+        {{- include "pricing-platform.meshTunnelPort" . | nindent 8 }}
     - from:
         - namespaceSelector:
             matchLabels:
@@ -58,6 +60,16 @@ spec:
       ports:
         - port: 8222
         - port: 7777
+        {{- include "pricing-platform.meshTunnelPort" . | nindent 8 }}
+    {{- if eq .Values.autoscalingEngine "Keda" }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.kedaNamespace }}
+      ports:
+        - port: 8222
+        {{- include "pricing-platform.meshTunnelPort" . | nindent 8 }}
+    {{- end }}
 {{- end }}
 {{- if .Values.brokers.redpanda }}
 ---
@@ -89,6 +101,7 @@ spec:
         {{- end }}
       ports:
         - port: 9093
+        {{- include "pricing-platform.meshTunnelPort" . | nindent 8 }}
     - from:
         - podSelector:
             matchLabels:
@@ -100,12 +113,23 @@ spec:
         - port: 9644
         - port: 8081
         - port: 8082
+        {{- include "pricing-platform.meshTunnelPort" . | nindent 8 }}
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: monitoring
       ports:
         - port: 9644
+        {{- include "pricing-platform.meshTunnelPort" . | nindent 8 }}
+    {{- if eq .Values.autoscalingEngine "Keda" }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.kedaNamespace }}
+      ports:
+        - port: 9093
+        {{- include "pricing-platform.meshTunnelPort" . | nindent 8 }}
+    {{- end }}
 {{- end }}
 {{- if .Values.postgres.cloudNativePg.enabled }}
 {{- $owners := dict "instruments" .Values.services.instrumentsApi "pricing-parameters" .Values.services.pricingParametersApi "positions" .Values.services.positionsApi "request-history" .Values.services.requestHistoryApi "market-news" .Values.services.marketNewsApi "token-ledger" .Values.services.tokenLedgerApi "market-history" .Values.services.marketHistoryRecorder }}
@@ -166,6 +190,7 @@ spec:
         {{- end }}
       ports:
         - port: 5432
+        {{- include "pricing-platform.meshTunnelPort" $ | nindent 8 }}
     - from:
         - namespaceSelector:
             matchLabels:
@@ -173,12 +198,14 @@ spec:
       ports:
         - port: 5432
         - port: 8000
+        {{- include "pricing-platform.meshTunnelPort" $ | nindent 8 }}
     - from:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: monitoring
       ports:
         - port: 9187
+        {{- include "pricing-platform.meshTunnelPort" $ | nindent 8 }}
 {{- end }}
 {{- end }}
 {{- end }}

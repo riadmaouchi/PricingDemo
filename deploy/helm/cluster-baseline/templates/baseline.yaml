@@ -16,7 +16,7 @@ metadata:
   name: {{ .Values.gatewayClassName }}
 spec:
   controllerName: gateway.envoyproxy.io/gatewayclass-controller
-  {{- if or (ne .Values.gatewayServiceType "LoadBalancer") .Values.proxyResources .Values.gatewayPrivateLink.name }}
+  {{- if or (ne .Values.gatewayServiceType "LoadBalancer") .Values.proxyResources .Values.gatewayPrivateLink.name .Values.meshMutualTls }}
   parametersRef:
     group: gateway.envoyproxy.io
     kind: EnvoyProxy
@@ -45,11 +45,18 @@ spec:
           service.beta.kubernetes.io/azure-pls-visibility: "*"
         {{- end }}
         {{- end }}
-      {{- with .Values.proxyResources }}
+      {{- if or .Values.proxyResources .Values.meshMutualTls }}
       envoyDeployment:
+        {{- if .Values.meshMutualTls }}
+        pod:
+          labels:
+            istio.io/dataplane-mode: ambient
+        {{- end }}
+        {{- with .Values.proxyResources }}
         container:
           resources:
             {{- toYaml . | nindent 12 }}
+        {{- end }}
       {{- end }}
   {{- end }}
 {{- if .Values.meshMutualTls }}

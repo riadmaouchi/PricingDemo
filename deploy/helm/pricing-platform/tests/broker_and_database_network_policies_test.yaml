@@ -184,3 +184,58 @@ tests:
       - notContains:
           path: spec.ingress[0].from
           content: { podSelector: { matchLabels: { app.kubernetes.io/name: request-history-api-decision-log } } }
+  - it: opens the tunnel of the mesh to the broker and to the databases
+    set:
+      serviceMesh.enabled: true
+    asserts:
+      - equal:
+          path: spec.ingress[0].ports
+          value:
+            - port: 4222
+            - port: 15008
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-allow-to-nats
+      - equal:
+          path: spec.ingress[1].ports
+          value:
+            - port: 5432
+            - port: 8000
+            - port: 15008
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-allow-to-positions-db
+  - it: lets KEDA read the backlog of NATS where it scales the consumers
+    set:
+      autoscalingEngine: Keda
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-nats
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: keda
+            ports:
+              - port: 8222
+  - it: lets KEDA read the backlog of Redpanda where it scales the consumers
+    set:
+      autoscalingEngine: Keda
+      brokers.nats: false
+      brokers.redpanda: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-redpanda
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: keda
+            ports:
+              - port: 9093

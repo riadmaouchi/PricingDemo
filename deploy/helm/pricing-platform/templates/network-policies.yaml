@@ -46,6 +46,7 @@ spec:
               pricing-platform/smoke-test: "true"
       ports:
         - port: http
+        {{- include "pricing-platform.meshTunnelPort" . | nindent 8 }}
 ---
 {{- end }}
 {{- $feeder := .Values.services.marketDataFeeder }}
@@ -150,6 +151,7 @@ spec:
         {{- range $port := $edge.ports }}
         - port: {{ $port }}
         {{- end }}
+        {{- include "pricing-platform.meshTunnelPort" $ | nindent 8 }}
     - from:
         - namespaceSelector:
             matchLabels:
@@ -157,6 +159,34 @@ spec:
         - podSelector:
             matchLabels:
               pricing-platform/smoke-test: "true"
+{{- end }}
+{{- end }}
+{{- if .Values.serviceMesh.enabled }}
+{{- $isolatedPods := dict
+  "services" (dict "matchLabels" (dict "app.kubernetes.io/part-of" "pricing-platform"))
+  "databases" (dict "matchExpressions" (list (dict "key" "cnpg.io/cluster" "operator" "Exists")))
+  "database-poolers" (dict "matchExpressions" (list (dict "key" "cnpg.io/poolerName" "operator" "Exists")))
+  "brokers" (dict "matchLabels" (dict "app.kubernetes.io/instance" .Release.Name) "matchExpressions" (list (dict "key" "app.kubernetes.io/component" "operator" "In" "values" (list "nats" "redpanda-statefulset"))))
+}}
+{{- range $pods, $selector := $isolatedPods }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $.Release.Name }}-allow-node-probes-to-{{ $pods }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    {{- toYaml $selector | nindent 4 }}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        {{- range $address := $.Values.serviceMesh.nodeProbeAddresses }}
+        - ipBlock:
+            cidr: {{ $address }}
+        {{- end }}
 {{- end }}
 {{- end }}
 {{- end }}

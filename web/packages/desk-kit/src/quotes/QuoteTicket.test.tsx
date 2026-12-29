@@ -322,6 +322,28 @@ describe("quote ticket", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: deskTestInstant });
   });
 
+  it("withdraws the refusal of a hit as soon as the client tries again", async () => {
+    const { client } = await streaming();
+    const buy = screen.getByRole("button", {
+      name: i18next.t("quotes.buy", { price: formatters.price.format(3_615) }),
+    });
+    client.accept.mockResolvedValueOnce({
+      IsAccepted: false,
+      Rejection: "StaleQuote",
+      TradeId: null,
+      Price: null,
+      AcceptableQuantity: null,
+    });
+    fireEvent.click(buy, { detail: 0 });
+    expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("quotes.rejection.StaleQuote"));
+    await waitFor(() => expect(buy).toBeEnabled());
+
+    client.accept.mockReturnValueOnce(new Promise(() => {}));
+    fireEvent.click(buy, { detail: 0 });
+
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
   it("offers every quantity preset and picks the one the client clicks", () => {
     ticketFor();
     const presets = within(ticket()).getByRole("group", { name: i18next.t("quotes.presets") });

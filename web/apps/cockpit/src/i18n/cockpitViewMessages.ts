@@ -85,6 +85,14 @@ const cockpitViewMessageTree = {
           en: "{{token}} has lost its peg: every settlement is held back.",
         },
       },
+      deskOwes_one: {
+        fr: "Le desk doit {{tokens}} jetons pour {{count}} trade. Tant qu'il ne paie pas, aucune garantie n'est demandée au client pour ce qu'il a vendu : émettez des jetons au compte desk.",
+        en: "The desk owes {{tokens}} tokens for {{count}} trade. Until it pays, the client is asked no collateral for what they sold: issue tokens to the desk account.",
+      },
+      deskOwes_other: {
+        fr: "Le desk doit {{tokens}} jetons pour {{count}} trades. Tant qu'il ne paie pas, aucune garantie n'est demandée aux clients pour ce qu'ils ont vendu : émettez des jetons au compte desk.",
+        en: "The desk owes {{tokens}} tokens for {{count}} trades. Until it pays, clients are asked no collateral for what they sold: issue tokens to the desk account.",
+      },
       none: { fr: "Aucun trade en attente", en: "No trade is waiting" },
       noneHint: { fr: "Tous les trades sont payés et livrés.", en: "Every trade is paid and delivered." },
       option: { fr: "Option", en: "Option" },

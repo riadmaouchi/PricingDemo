@@ -196,6 +196,46 @@ describe("token ledger of the desk", () => {
     );
   });
 
+  it("warns that the desk owes premiums, without counting what clients owe", async () => {
+    const soldByAClient = { ...waitingTrade, buyer: "desk", seller: "client-7" };
+    ledger({
+      trades: [
+        waitingTrade,
+        { ...soldByAClient, tradeId: "t2", premium: 100.5 },
+        { ...soldByAClient, tradeId: "t3", premium: 20 },
+      ],
+    });
+
+    const warning = (await tradesSection()).getByRole("alert");
+    expect(withPlainSpaces(warning.textContent ?? "")).toBe(
+      i18next.t("tokens.settlements.deskOwes", { count: 2, tokens: units.format(120.5) }),
+    );
+  });
+
+  it("holds the warning back while settlements are, and raises it again once they reopen", async () => {
+    const opening: SettlementOpening = { ...held, peg: "Lost", isOpen: false };
+    const { queries } = ledger({ opening, trades: [{ ...waitingTrade, buyer: "desk", seller: "client-7" }] });
+    expect((await tradesSection()).getByRole("alert")).toHaveTextContent(
+      i18next.t("tokens.settlements.peg.Lost", { token: "USDC" }),
+    );
+
+    Object.assign(opening, held);
+    await queries.invalidateQueries();
+    const warningOnTheDebt = i18next.t("tokens.settlements.deskOwes", { count: 1, tokens: units.format(431.25) });
+    await waitFor(async () =>
+      expect(withPlainSpaces((await tradesSection()).getByRole("alert").textContent ?? "")).toBe(warningOnTheDebt),
+    );
+
+    opening.peg = "Strained";
+    await queries.invalidateQueries();
+    await waitFor(async () =>
+      expect((await tradesSection()).getByRole("status")).toHaveTextContent(
+        i18next.t("tokens.settlements.peg.Strained", { token: "USDC" }),
+      ),
+    );
+    expect(withPlainSpaces((await tradesSection()).getByRole("alert").textContent ?? "")).toBe(warningOnTheDebt);
+  });
+
   it("lists the trades nobody paid and the margin calls, and opens the account behind each", async () => {
     ledger({ trades: [waitingTrade], calls });
 

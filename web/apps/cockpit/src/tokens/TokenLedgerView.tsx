@@ -9,12 +9,14 @@ import { EmptyState } from "@/components/kit/EmptyState";
 import { LoadingState } from "@/components/kit/LoadingState";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
+import { DeskDebtWarning } from "./DeskDebtWarning";
 import { FrozenAccounts } from "./FrozenAccounts";
 import { IssuanceRequests } from "./IssuanceRequests";
 import { LedgerAccountButton } from "./LedgerAccountButton";
 import { LedgerFigures } from "./LedgerFigures";
 import { TokenAccountPanel } from "./TokenAccountPanel";
 import {
+  deskAccount,
   deskLedgerQuery,
   type MarginCall,
   type ReserveAudit,
@@ -26,7 +28,6 @@ import "./TokenLedgerView.css";
 addCockpitViewMessages();
 
 const clockRefreshInMilliseconds = 30_000;
-const deskAccount = "desk";
 
 function Reserve({ reserve }: Readonly<{ reserve: ReserveAudit }>) {
   const { t } = useTranslation();
@@ -79,6 +80,7 @@ function Settlements({ opening, waitingTrades, now, onOpenAccount }: Readonly<Se
       >
         {t(`tokens.settlements.peg.${opening.peg}`, { token: opening.referenceToken })}
       </p>
+      {opening.isOpen && <DeskDebtWarning waitingTrades={waitingTrades} />}
       {waitingTrades.length === 0 ? (
         <EmptyState
           icon={<CircleCheckIcon size={18} />}

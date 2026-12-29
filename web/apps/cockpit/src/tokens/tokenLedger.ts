@@ -79,6 +79,15 @@ export const movementKinds = ["deposits", "issuances", "redemptions", "pledges",
 export type MovementKind = (typeof movementKinds)[number];
 export type MovementOrder = { movementId: string; kind: MovementKind; account: string; amount: number };
 
+export const deskAccount = "desk";
+
+export type DeskDebt = { trades: number; tokens: number };
+
+export function deskDebtOf(waitingTrades: readonly WaitingTrade[]): DeskDebt {
+  const unpaid = waitingTrades.filter((trade) => trade.buyer === deskAccount);
+  return { trades: unpaid.length, tokens: unpaid.reduce((total, trade) => total + trade.premium, 0) };
+}
+
 const ledgerPath = "/api/token-ledger";
 const refreshInMilliseconds = 10_000;
 const mostLines = 200;

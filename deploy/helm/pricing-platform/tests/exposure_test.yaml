@@ -39,6 +39,18 @@ tests:
       - equal:
           path: spec.rules[4].backendRefs[0].name
           value: gateway
+  - it: drops an idle connection before the desk (75 s) or the gateway (130 s) closes it
+    template: templates/gateway-api.yaml
+    documentSelector:
+      path: kind
+      value: BackendTrafficPolicy
+    asserts:
+      - equal:
+          path: spec.targetRefs[0]
+          value: { group: gateway.networking.k8s.io, kind: Gateway, name: RELEASE-NAME }
+      - equal:
+          path: spec.timeout.http.connectionIdleTimeout
+          value: 45s
   - it: redirects plain HTTP to HTTPS
     template: templates/gateway-api.yaml
     documentSelector:

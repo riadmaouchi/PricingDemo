@@ -41,23 +41,11 @@ public sealed class RelayOptionChainQuotes(
 
     public async Task<int> PublishChangedChainQuotesAsync(CancellationToken cancellationToken)
     {
-        var published = 0;
-        foreach (var chainQuotes in book.TakeChangedChains(timeProvider.GetUtcNow(), LivenessInterval))
-        {
-            if (!relayedUnderlyings.RelaysChain(chainQuotes.UnderlyingSymbol, chainQuotes.ExpiryDate))
-            {
-                continue;
-            }
-
-            if (!await publisher.PublishAsync(chainQuotes, cancellationToken))
-            {
-                break;
-            }
-
-            published++;
-        }
-
-        return published;
+        var relayed = book.TakeChangedChains(timeProvider.GetUtcNow(), LivenessInterval)
+            .Where(chainQuotes => relayedUnderlyings.RelaysChain(chainQuotes.UnderlyingSymbol, chainQuotes.ExpiryDate))
+            .ToArray();
+        var refused = await PublicationRound.PublishAsync(relayed, chainQuotes => publisher.PublishAsync(chainQuotes, cancellationToken));
+        return relayed.Length - refused.Count;
     }
 
     private async Task RecordVenueQuotesAsync(IOptionQuoteSource source, CancellationToken cancellationToken)

@@ -96,4 +96,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0090](0090-a-resting-hedge-is-split-over-the-venues.md) | A resting hedge is split over the venues and pays maker fees | Accepted |
 | [0091](0091-an-option-is-routed-over-the-venues-that-list-it.md) | An option is routed over the venues that list it | Accepted |
 | [0092](0092-the-desk-sees-what-the-router-did.md) | The desk sees what the router did | Accepted |
-| [0094](0094-the-dollar-tick-of-an-option-keeps-still.md) | The dollar tick of an option keeps still while the spot barely moves | Accepted |
+| [0094](0094-the-dollar-tick-of-an-option-keeps-still.md) | The dollar tick of an option keeps still while the spot barely moves | Proposed |

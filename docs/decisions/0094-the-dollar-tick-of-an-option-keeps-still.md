@@ -1,6 +1,6 @@
 # 0094 — The dollar tick of an option keeps still while the spot barely moves
 
-**Status.** Accepted on 29 December 2026.
+**Status.** Proposed on 29 December 2026.
 
 **Context.** Deribit quotes its bitcoin and ether options in the underlying: a tick is 0.0001 or 0.0005 bitcoin. The desk quotes in dollars, and converted that tick at every spot. The grid the prices are rounded to therefore moved with each spot update, and with it every bid and ask, without the option being worth a different number of ticks. The review of December (C8) asked to measure it before choosing a fixed grid.
 

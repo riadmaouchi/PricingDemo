@@ -50,7 +50,7 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
         siloBuilder.Services.Configure<HedgeOrderBooksOptions>(books => books.Enabled = true);
         siloBuilder.Services.AddQuotingGrainServices(new ConfigurationBuilder().Build());
         siloBuilder.AddActivityPropagation();
-        siloBuilder.AddIncomingGrainCallFilter<BlotterRecordsHeldForTests>();
+        siloBuilder.AddIncomingGrainCallFilter<GrainCallsHeldForTests>();
         siloBuilder.AddMemoryGrainStorage(QuotingStorage.Name, ReadsBackWhatItWrites);
         siloBuilder.AddMemoryGrainStorage(DeskStorage.Name, ReadsBackWhatItWrites);
         siloBuilder.UseInMemoryReminderService();
@@ -64,6 +64,8 @@ public sealed class PricingSiloConfigurator : ISiloConfigurator
             options.MaximumPremiumPerTrade = 1_000_000m;
             options.MaximumOpenStreamsPerClient = 3;
             options.OverdueRequestCheckInterval = TimeSpan.FromMilliseconds(100);
+            options.HaltAnswerDelay = TimeSpan.FromSeconds(1);
+            options.HaltedPullRetry = TimeSpan.FromMilliseconds(100);
             options.AwaitedHedgeRetry = TimeSpan.FromMilliseconds(100);
             options.UnpublishedLegsRetry = TimeSpan.FromSeconds(1);
             options.DecisionLogRetry = TimeSpan.FromMilliseconds(100);

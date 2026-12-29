@@ -30,6 +30,7 @@ public sealed partial class QuoteBlotterGrain(
 
     private readonly FollowedRequests followed = new();
     private readonly HashSet<Guid> requestsToReload = [];
+    private readonly HashSet<Guid> requestsBeingPulled = [];
     private static readonly TimeSpan TellingTimeout = TimeSpan.FromSeconds(5);
     private IGrainTimer? tellingTimer;
     private QuotingDesk desk = new();
@@ -61,6 +62,7 @@ public sealed partial class QuoteBlotterGrain(
 
         this.RegisterGrainTimer(RefreshOverdueRequestsAsync, overdueCheck, overdueCheck);
         this.RegisterGrainTimer(StartLearningShocksOfTheDeskAsync, options.Value.StressMeasureInterval, options.Value.StressMeasureInterval);
+        this.RegisterGrainTimer(PullWhatStillStreamsWhileHaltedAsync, new GrainTimerCreationOptions(options.Value.HaltedPullRetry, options.Value.HaltedPullRetry) { Interleave = true });
         this.RegisterGrainTimer(SettleAwaitedHedgesAsync, options.Value.AwaitedHedgeRetry, options.Value.AwaitedHedgeRetry);
         TellTheDecisionLog();
         presence = new TraderPresence(timeProvider.GetUtcNow());
@@ -227,15 +229,37 @@ public sealed partial class QuoteBlotterGrain(
             Announce();
         }
 
-        var streaming = followed.StreamingRequests();
-        var pulls = await Task.WhenAll(streaming.Select(requestId => PullOrForgetAsync(requestId, desk.Halt?.DecidedBy ?? decidedBy)));
-        if (pulls.Contains(PullOutcome.Forgotten))
+        var pulls = followed.StreamingRequests().Select(requestId => PullOrForgetAsync(requestId, desk.Halt?.DecidedBy ?? decidedBy)).ToArray();
+        var answered = ForgetMissingRequestsOnceAnsweredAsync(pulls);
+        try
+        {
+            await answered.WaitAsync(options.Value.HaltAnswerDelay, timeProvider);
+        }
+        catch (TimeoutException) when (!answered.IsCompleted)
+        {
+            LogPullsUnanswered(pulls.Count(pull => !pull.IsCompleted));
+        }
+
+        return pulls.Count(pull => pull is { IsCompletedSuccessfully: true, Result: PullOutcome.Pulled });
+    }
+
+    private async Task ForgetMissingRequestsOnceAnsweredAsync(IReadOnlyCollection<Task<PullOutcome>> pulls)
+    {
+        var outcomes = await Task.WhenAll(pulls);
+        if (outcomes.Contains(PullOutcome.Forgotten))
         {
             Announce();
             await PersistAsync();
         }
+    }
 
-        return pulls.Count(outcome => outcome == PullOutcome.Pulled);
+    private async Task PullWhatStillStreamsWhileHaltedAsync(CancellationToken cancellationToken)
+    {
+        if (desk.Halt is { } halt)
+        {
+            var unanswered = followed.StreamingRequests().Except(requestsBeingPulled).ToArray();
+            await ForgetMissingRequestsOnceAnsweredAsync([.. unanswered.Select(requestId => PullOrForgetAsync(requestId, halt.DecidedBy))]);
+        }
     }
 
     private async Task PersistAndTellAsync(UntoldDeskDecision decision)
@@ -299,6 +323,9 @@ public sealed partial class QuoteBlotterGrain(
     [LoggerMessage(Level = LogLevel.Warning, Message = "No trader reported presence since {LastPresence}; the desk halts")]
     private partial void LogNoTraderPresent(DateTimeOffset lastPresence);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The desk is halted; {Unanswered} requests have not answered their pull yet and are pulled again until they do")]
+    private partial void LogPullsUnanswered(int unanswered);
+
     private void PullAgainWhileHalted(QuoteStreamView view)
     {
         if (desk.Halt is { } halt && view.Status == FollowedRequests.StreamingStatus)
@@ -316,6 +343,7 @@ public sealed partial class QuoteBlotterGrain(
 
     private async Task<PullOutcome> PullOrForgetAsync(Guid requestId, string decidedBy)
     {
+        requestsBeingPulled.Add(requestId);
         try
         {
             await GrainFactory.GetGrain<IQuoteStreamGrain>(requestId).PullAsync(decidedBy);
@@ -331,6 +359,10 @@ public sealed partial class QuoteBlotterGrain(
         {
             LogPullFailed(exception, requestId);
             return PullOutcome.Failed;
+        }
+        finally
+        {
+            requestsBeingPulled.Remove(requestId);
         }
     }
 

@@ -6,6 +6,10 @@ public sealed class HedgeOrderBooksOptions
 
     public bool Enabled { get; set; }
 
+    public bool Simulated { get; set; }
+
+    public string? RefusingVenue { get; set; }
+
     public TimeSpan ReadTimeout { get; set; } = TimeSpan.FromSeconds(2);
 
     public Dictionary<string, decimal> TakerFees { get; set; } = new(StringComparer.OrdinalIgnoreCase)
@@ -27,6 +31,10 @@ public sealed class HedgeOrderBooksOptions
         [PublicOrderBook.Binance.Venue] = 0.001m,
         [PublicOrderBook.Bybit.Venue] = 0.001m,
     };
+
+    public bool NeverMixesRealAndSimulatedBooks => !(Enabled && Simulated);
+
+    public bool RefusesOnlyWhenSimulated => string.IsNullOrEmpty(RefusingVenue) || (Simulated && TakerFees.ContainsKey(RefusingVenue));
 
     public bool AreFeesValid => AreValid(TakerFees) && AreValid(MakerFees);
 

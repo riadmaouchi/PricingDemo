@@ -4,7 +4,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { TokenLedgerView } from "./TokenLedgerView";
-import type { AccountMargin, MarginCall, ReserveAudit, SettlementOpening, TokenAccount } from "./tokenLedger";
+import type {
+  AccountFreeze,
+  AccountMargin,
+  IssuanceRequest,
+  MarginCall,
+  ReserveAudit,
+  SettlementOpening,
+  TokenAccount,
+} from "./tokenLedger";
 
 const now = Date.UTC(2026, 11, 27, 3);
 const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
@@ -40,18 +48,44 @@ const calls: MarginCall[] = [
   { accountId: "client-8", tokensMissing: 12, dueAt: at(-120), isOverdue: true },
 ];
 const accounts: Record<string, TokenAccount> = {
-  desk: { accountId: "desk", balance: 900, dollarsAwaitingIssuance: 0, pledged: 0 },
-  "client-7": { accountId: "client-7", balance: 25, dollarsAwaitingIssuance: 300, pledged: 40 },
+  desk: { accountId: "desk", balance: 900, dollarsAwaitingIssuance: 0, pledged: 0, freeze: null },
+  "client-7": { accountId: "client-7", balance: 25, dollarsAwaitingIssuance: 300, pledged: 40, freeze: null },
 };
 const margins: Record<string, AccountMargin> = {
   desk: { isMeasured: false, required: null, haircut: 0.05, tokensMissing: null },
   "client-7": { isMeasured: true, required: 95, haircut: 0.05, tokensMissing: 60.5 },
 };
 
-type Ledger = { reserve?: ReserveAudit; opening?: SettlementOpening; trades?: unknown[]; calls?: MarginCall[] };
+const request: IssuanceRequest = {
+  movementId: "5b0d7c1e-0000-4000-8000-000000000001",
+  account: "client-7",
+  amount: 300,
+  requestedBy: "alice",
+  requestedAt: at(-60),
+  youMayApprove: true,
+};
+const freeze: AccountFreeze = {
+  accountId: "client-7",
+  reason: "suspicious orders",
+  frozenBy: "alice",
+  frozenAt: at(-30),
+  youMayLift: true,
+};
+
+type Ledger = {
+  requests?: IssuanceRequest[];
+  freezes?: AccountFreeze[];
+  reserve?: ReserveAudit;
+  opening?: SettlementOpening;
+  trades?: unknown[];
+  calls?: MarginCall[];
+};
 type Answer = () => Response;
 
-function ledger({ reserve = balanced, opening = held, trades = [], calls: open = [] }: Ledger = {}, put?: Answer) {
+function ledger(
+  { reserve = balanced, opening = held, trades = [], calls: open = [], requests = [], freezes = [] }: Ledger = {},
+  put?: Answer,
+) {
   const gateway = { isDown: false, isAccountDown: false };
   const answer = vi.fn(async (path: string, init?: RequestInit) => {
     if (init?.method === "PUT") {
@@ -63,10 +97,19 @@ function ledger({ reserve = balanced, opening = held, trades = [], calls: open =
     }
     if (account?.[1]) {
       const found = (account[2] ? margins : accounts)[account[1]];
-      return found ? Response.json(found) : new Response(null, { status: 404 });
+      const frozen = freezes.find((candidate) => candidate.accountId === account[1]) ?? null;
+      return found
+        ? Response.json(account[2] ? found : { ...found, freeze: frozen })
+        : new Response(null, { status: 404 });
     }
     if (path.endsWith("/reserve")) {
       return Response.json(reserve);
+    }
+    if (path.endsWith("/issuance-requests")) {
+      return Response.json(requests);
+    }
+    if (path.endsWith("/account-freezes")) {
+      return Response.json(freezes);
     }
     if (path.endsWith("/settlement-opening")) {
       return Response.json(opening);
@@ -225,6 +268,93 @@ describe("token ledger of the desk", () => {
 
     await waitFor(() => expect(movements()).toHaveLength(2));
     expect(movements()[0]?.path).not.toBe(movements()[1]?.path);
+  });
+
+  it("says that an issuance recorded from the form still needs another trader", async () => {
+    ledger();
+    const form = await record("issuances", "10");
+
+    expect(await form.findByRole("status")).toHaveTextContent(i18next.t("tokens.movement.requested", { amount: "10" }));
+  });
+
+  it("approves the issuance somebody else asked for, under its own name, and leaves mine to another trader", async () => {
+    const { answer, movements } = ledger({
+      requests: [request, { ...request, movementId: "mine", amount: 40, youMayApprove: false }],
+    });
+    const requests = await region(i18next.t("tokens.issuances.title"));
+    const [, theirs, mine] = requests.getAllByRole("row");
+    expect(theirs).toHaveTextContent("300");
+    expect(theirs).toHaveTextContent("alice");
+    expect(within(mine as HTMLElement).getByText(i18next.t("tokens.issuances.awaitsAnother"))).toBeInTheDocument();
+    const reads = () => answer.mock.calls.filter(([path]) => path.endsWith("/issuance-requests")).length;
+
+    fireEvent.click(requests.getByRole("button", { name: i18next.t("tokens.issuances.approve") }));
+
+    await waitFor(() => expect(reads()).toBe(2));
+    expect(movements()).toEqual([
+      { path: `/api/token-ledger/issuances/${request.movementId}`, body: { account: "client-7", amount: 300 } },
+    ]);
+  });
+
+  it("tells why an issuance could not be approved", async () => {
+    ledger({ requests: [request] }, () => Response.json({ title: "ReserveOutOfBalance" }, { status: 409 }));
+    const requests = await region(i18next.t("tokens.issuances.title"));
+    fireEvent.click(requests.getByRole("button", { name: i18next.t("tokens.issuances.approve") }));
+
+    expect(await requests.findByRole("alert")).toHaveTextContent(
+      i18next.t("tokens.movement.refusals.ReserveOutOfBalance"),
+    );
+  });
+
+  it("freezes an account with a reason", async () => {
+    const { movements } = ledger();
+    const form = within(await screen.findByRole("form", { name: i18next.t("tokens.freezes.form") }));
+    const freezeButton = form.getByRole("button", { name: i18next.t("tokens.freezes.freeze") });
+    const reason = form.getByLabelText(i18next.t("tokens.freezes.reason"));
+    fireEvent.change(reason, { target: { value: "  " } });
+    expect(freezeButton).toBeDisabled();
+    fireEvent.change(reason, { target: { value: " suspicious orders " } });
+    fireEvent.click(freezeButton);
+
+    await waitFor(() => expect(reason).toHaveValue(""));
+    expect(movements()).toEqual([
+      { path: "/api/token-ledger/account-freezes/desk", body: { reason: "suspicious orders" } },
+    ]);
+  });
+
+  it("opens a frozen account from the list and releases it with a reason", async () => {
+    const { movements } = ledger({ freezes: [freeze] });
+    const frozen = await region(i18next.t("tokens.freezes.title"));
+    expect(frozen.getByRole("listitem")).toHaveTextContent("suspicious orders");
+    fireEvent.click(frozen.getByRole("button", { name: "client-7" }));
+
+    const release = await screen.findByRole("button", { name: i18next.t("tokens.freezes.lift") });
+    expect((await accountSection()).getByRole("alert")).toHaveTextContent(
+      i18next.t("tokens.freezes.frozen", { person: "alice", reason: "suspicious orders" }),
+    );
+    fireEvent.change(screen.getByLabelText(i18next.t("tokens.freezes.reason")), { target: { value: "checked" } });
+    fireEvent.click(release);
+
+    await waitFor(() => expect(movements()).toHaveLength(1));
+    expect(movements()[0]).toEqual({
+      path: "/api/token-ledger/account-freeze-lifts/client-7",
+      body: { reason: "checked" },
+    });
+  });
+
+  it("leaves the release of an account to another trader than the one who froze it", async () => {
+    ledger({ freezes: [{ ...freeze, accountId: "desk", youMayLift: false }] });
+
+    expect(await screen.findByText(i18next.t("tokens.freezes.awaitsAnother"))).toBeInTheDocument();
+    expect(screen.queryByRole("form", { name: i18next.t("tokens.freezes.form") })).toBeNull();
+  });
+
+  it("tells why a freeze was refused", async () => {
+    ledger({}, () => Response.json({ title: "AlreadyFrozen" }, { status: 409 }));
+    fireEvent.change(await screen.findByLabelText(i18next.t("tokens.freezes.reason")), { target: { value: "again" } });
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("tokens.freezes.freeze") }));
+
+    expect(await screen.findByText(i18next.t("tokens.movement.refusals.AlreadyFrozen"))).toBeInTheDocument();
   });
 
   it("keeps the name of a movement the ledger never answered, so that it counts once", async () => {

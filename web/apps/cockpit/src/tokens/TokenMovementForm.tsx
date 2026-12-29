@@ -47,7 +47,6 @@ export function TokenMovementForm({ accountId, record = recordMovement }: Readon
       movement.mutate({ movementId, kind, account: accountId, amount: Number(amount) });
     }
   };
-  const refusal = movement.isError && wasAnswered(movement.error) ? movementRefusalOf(movement.error) : "Unanswered";
   return (
     <form className="token-movement" aria-label={t("tokens.movement.title")} onSubmit={submit}>
       <label htmlFor={`${fieldId}-kind`}>{t("tokens.movement.kind")}</label>
@@ -78,12 +77,12 @@ export function TokenMovementForm({ accountId, record = recordMovement }: Readon
       </Button>
       {movement.isError && (
         <p className="token-movement-refused" role="alert">
-          {t(`tokens.movement.refusals.${refusal}`)}
+          {t(`tokens.movement.refusals.${movementRefusalOf(movement.error)}`)}
         </p>
       )}
       {movement.isSuccess && (
         <p className="token-movement-recorded" role="status">
-          {t("tokens.movement.recorded", {
+          {t(movement.variables.kind === "issuances" ? "tokens.movement.requested" : "tokens.movement.recorded", {
             kind: t(`tokens.movement.kinds.${movement.variables.kind}`),
             amount: formatters.units.format(movement.variables.amount),
           })}

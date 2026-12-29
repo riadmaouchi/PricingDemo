@@ -58,7 +58,7 @@ public sealed class StablecoinPegsTests(PricingClusterFixture fixture)
 
         var desk = grains.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
         var hedge = (await desk.HedgeAsync("TETHERCOIN", "Buy", 2m, "alice")).Hedge.ShouldNotBeNull();
-        await desk.ReleaseExposureAsync([new DeskChainGreeks("TETHERCOIN", DateOnly.MaxValue, hedge.Units * hedge.Price, 0m)]);
+        await fixture.FlattenTheDeskAsync();
 
         hedge.Shares.ShouldBe([new HedgeVenueShare("Follows USDC", 1m, 49_899.6m, 49.8996m), new HedgeVenueShare("Kraken", 1m, 50_010m, 0m)]);
     }

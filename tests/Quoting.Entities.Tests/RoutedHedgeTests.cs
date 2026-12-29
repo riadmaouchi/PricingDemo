@@ -43,6 +43,39 @@ public sealed class RoutedHedgeTests
         hedge.MayRouteAgain.ShouldBeFalse();
         hedge.Shares.ShouldBe([new VenueShare("Kraken", 1m, 101m, 0.101m), new VenueShare("Bybit", 5m, 101.5m, 1.015m)]);
         (hedge.Filled, hedge.Fees, hedge.AveragePrice).ShouldBe((6m, 1.116m, 608.5m / 6m));
+        hedge.BestVenue.ShouldBe(new VenueShare("Kraken", 6m, 610m / 6m, 0.61m));
+        hedge.SavedAgainstBestVenue.ShouldNotBeNull().ShouldBe(610.61m - 609.616m, 0.000001m);
+    }
+
+    [Fact]
+    public void A_sale_is_compared_with_the_venue_that_would_have_paid_the_most_once_its_fee_is_taken()
+    {
+        VenueOrderBook[] books = [new("Kraken", 0.01m, [new(100m, 5m)], []), new("Bybit", 0m, [new(99.5m, 1m), new(98m, 5m)], [])];
+        var hedge = new RoutedHedge(HedgeSide.Sell, 2m, null);
+
+        foreach (var order in hedge.Route(books, Now))
+        {
+            hedge.Record(order.ChildId, new ChildOrderReport(order.Units, order.LimitPrice));
+        }
+
+        hedge.Shares.ShouldBe([new VenueShare("Bybit", 1m, 99.5m, 0m), new VenueShare("Kraken", 1m, 100m, 1m)]);
+        hedge.BestVenue.ShouldBe(new VenueShare("Kraken", 2m, 100m, 2m));
+        hedge.SavedAgainstBestVenue.ShouldBe(0.5m);
+    }
+
+    [Fact]
+    public void A_hedge_no_single_venue_could_take_or_not_filled_yet_is_compared_with_none()
+    {
+        var tooLarge = new RoutedHedge(HedgeSide.Buy, 20m, null);
+        var kept = new RoutedHedge(HedgeSide.Buy, 2m, null, null, new VenueShare("Kraken", 2m, 101m, 0m));
+
+        foreach (var order in tooLarge.Route([Kraken, Bybit], Now))
+        {
+            tooLarge.Record(order.ChildId, InFull(order));
+        }
+
+        (tooLarge.Filled, tooLarge.BestVenue, tooLarge.SavedAgainstBestVenue).ShouldBe((20m, null, null));
+        (kept.BestVenue?.Venue, kept.SavedAgainstBestVenue).ShouldBe(("Kraken", null));
     }
 
     [Fact]

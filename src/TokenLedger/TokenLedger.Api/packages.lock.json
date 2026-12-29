@@ -715,6 +715,13 @@
           "NATS.Net": "[3.4.1, )"
         }
       },
+      "messaging.outbox": {
+        "type": "Project",
+        "dependencies": {
+          "Messaging": "[1.0.0, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
+        }
+      },
       "messaging.redpanda": {
         "type": "Project",
         "dependencies": {
@@ -750,6 +757,14 @@
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
         }
       },
+      "requesthistory.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )",
+          "Messaging": "[1.0.0, )"
+        }
+      },
       "servicedefaults": {
         "type": "Project",
         "dependencies": {
@@ -770,9 +785,11 @@
           "Instruments.Contracts": "[1.0.0, )",
           "InternalServices": "[1.0.0, )",
           "Messaging": "[1.0.0, )",
+          "Messaging.Outbox": "[1.0.0, )",
           "Positions.Contracts": "[1.0.0, )",
           "Pricing.Contracts": "[1.0.0, )",
           "Quoting.Contracts": "[1.0.0, )",
+          "RequestHistory.Contracts": "[1.0.0, )",
           "TokenLedger.UseCases": "[1.0.0, )"
         }
       },

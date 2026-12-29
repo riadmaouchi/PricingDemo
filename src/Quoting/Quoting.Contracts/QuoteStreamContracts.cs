@@ -206,7 +206,8 @@ public sealed record DeskQuotingStatus(
     [property: Id(14)] DeskNearExpiryLoss? LargestNearExpiryLoss = null,
     [property: Id(15)] decimal NearExpiryLossToWarnAt = 0m,
     [property: Id(16)] IReadOnlyList<DeskLiftedHalt>? LiftedHalts = null,
-    [property: Id(17)] IReadOnlyList<DeskLimitRaise>? LimitRaises = null);
+    [property: Id(17)] IReadOnlyList<DeskLimitRaise>? LimitRaises = null,
+    [property: Id(18)] IReadOnlyList<AwaitedHedgeLine>? AwaitedHedges = null);
 
 [GenerateSerializer]
 [Immutable]
@@ -273,7 +274,8 @@ public sealed record DeskHedgeLine(
     [property: Id(6)] DateTimeOffset ExecutedAt,
     [property: Id(7)] string DecidedBy,
     [property: Id(8)] decimal Fees = 0m,
-    [property: Id(9)] IReadOnlyList<HedgeVenueShare>? Shares = null);
+    [property: Id(9)] IReadOnlyList<HedgeVenueShare>? Shares = null,
+    [property: Id(10)] HedgeRoutingLine? Routing = null);
 
 [GenerateSerializer]
 [Immutable]

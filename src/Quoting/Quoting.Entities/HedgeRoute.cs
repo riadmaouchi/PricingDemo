@@ -68,6 +68,13 @@ public sealed record HedgeRoute(HedgeSide Side, IReadOnlyList<VenueShare> Shares
             [.. fillsByVenue.Select(fills => new VenueOrder(fills.Key.Venue, fills.Sum(fill => fill.Units), fills.Last().Price, fills.Key.TakerFee))]);
     }
 
+    public static VenueShare? CheapestVenueFor(HedgeSide side, decimal units, IEnumerable<VenueOrderBook> books, decimal? limitPrice = null) =>
+        books
+            .Select(book => CheapestFor(side, units, [book], limitPrice))
+            .Where(route => route is { UnitsWithoutDepth: 0m, Shares.Count: 1 })
+            .MinBy(route => route.CostAgainst(0m))
+            ?.Shares[0];
+
     private static bool IsWithin(decimal? limitPrice, HedgeSide side, decimal price) =>
         limitPrice is not { } limit || (side == HedgeSide.Buy ? price <= limit : price >= limit);
 

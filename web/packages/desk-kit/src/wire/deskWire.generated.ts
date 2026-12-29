@@ -25,6 +25,13 @@ export type AutoPricingRulesMessage = {
   ClientTiers: ClientTierMessage[];
 };
 
+export type AwaitedHedgeMessage = {
+  HedgeId: string;
+  UnderlyingSymbol: string;
+  Side: string;
+  Units: string;
+};
+
 export type BlotterChangesMessage = {
   IsSnapshot: boolean;
   Changed: QuoteStreamMessage[];
@@ -77,6 +84,7 @@ export type DeskHedgeMessage = {
   DecidedBy: string;
   Fees: string;
   Shares: HedgeVenueShareMessage[];
+  Routing: HedgeRoutingMessage | null;
 };
 
 export type DeskLiftedHaltMessage = {
@@ -132,6 +140,7 @@ export type DeskQuotingMessage = {
   NearExpiryLossToWarnAt: string;
   LiftedHalts: DeskLiftedHaltMessage[] | null;
   LimitRaises: DeskLimitRaiseMessage[] | null;
+  AwaitedHedges: AwaitedHedgeMessage[] | null;
 };
 
 export type DeskStressMessage = {
@@ -164,6 +173,17 @@ export type DeskVolatilityMarksRevisionMessage = {
   ChangedBy: string;
   ChangedAtUnixMilliseconds: number;
   Reason: string | null;
+};
+
+export type HedgeChildOrderMessage = {
+  Venue: string;
+  Units: string;
+  LimitPrice: string;
+  SentAtUnixMilliseconds: number;
+  State: string;
+  Filled: string;
+  Price: string;
+  Rejection: string | null;
 };
 
 export type HedgeOrderMessage = {
@@ -205,6 +225,13 @@ export type HedgeOutcomeMessage = {
   IsExecuted: boolean;
   Refusal: string | null;
   Hedge: DeskHedgeMessage | null;
+};
+
+export type HedgeRoutingMessage = {
+  UnitsAsked: string;
+  BestVenue: HedgeVenueShareMessage | null;
+  SavedAgainstBestVenue: string | null;
+  Orders: HedgeChildOrderMessage[];
 };
 
 export type HedgeVenueShareMessage = {

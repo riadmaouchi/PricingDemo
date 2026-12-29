@@ -105,7 +105,7 @@
         "tags": [
           "Movements"
         ],
-        "summary": "Issue tokens to an account, at most the dollars it deposited. Refused while the reserve is out of balance. Sent again under the same identifier, a movement is recorded once.",
+        "summary": "Issue tokens to an account, at most the dollars it deposited. Two people send the same issuance: the first asks for it (202), the second approves it (200). Refused while the reserve is out of balance. Sent again under the same identifier, a movement is recorded once.",
         "operationId": "issueTokens",
         "parameters": [
           {
@@ -135,6 +135,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TokenMovementResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuanceAwaitingApprovalResponse"
                 }
               }
             }
@@ -712,6 +722,55 @@
         ]
       }
     },
+    "/v1/issuance-requests": {
+      "get": {
+        "tags": [
+          "Movements"
+        ],
+        "summary": "List the issuances that await the approval of a second person, oldest first. A request is forgotten after a day.",
+        "operationId": "listIssuanceRequests",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IssuanceRequestResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "token-ledger.read"
+            ]
+          }
+        ]
+      }
+    },
     "/v1/accounts/mine": {
       "get": {
         "tags": [
@@ -753,6 +812,213 @@
           {
             "oauth2": [
               "token-ledger.read-own"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/account-freezes": {
+      "get": {
+        "tags": [
+          "Freezes"
+        ],
+        "summary": "List the frozen accounts, the longest frozen first.",
+        "operationId": "listFrozenAccounts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountFreezeResponse"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "token-ledger.read"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/account-freezes/{accountId}": {
+      "put": {
+        "tags": [
+          "Freezes"
+        ],
+        "summary": "Freeze an account at once, even one never used: no token enters nor leaves it, and its trades and results wait.",
+        "operationId": "freezeAccount",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountFreezeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "token-ledger.move"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/account-freeze-lifts/{accountId}": {
+      "put": {
+        "tags": [
+          "Freezes"
+        ],
+        "summary": "Lift the freeze of an account. Refused to the person who froze it.",
+        "operationId": "liftAccountFreeze",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountFreezeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "token-ledger.move"
             ]
           }
         ]
@@ -1080,6 +1346,48 @@
   },
   "components": {
     "schemas": {
+      "AccountFreezeRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AccountFreezeResponse": {
+        "required": [
+          "accountId",
+          "reason",
+          "frozenBy",
+          "frozenAt",
+          "youMayLift"
+        ],
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "frozenBy": {
+            "type": "string"
+          },
+          "frozenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "youMayLift": {
+            "type": "boolean"
+          }
+        }
+      },
       "AccountMovementRequest": {
         "required": [
           "account",
@@ -1212,6 +1520,69 @@
           }
         }
       },
+      "IssuanceAwaitingApprovalResponse": {
+        "required": [
+          "movementId",
+          "account",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "movementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account": {
+            "type": "string"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "IssuanceRequestResponse": {
+        "required": [
+          "movementId",
+          "account",
+          "amount",
+          "requestedBy",
+          "requestedAt",
+          "youMayApprove"
+        ],
+        "type": "object",
+        "properties": {
+          "movementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "account": {
+            "type": "string"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "requestedBy": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "youMayApprove": {
+            "type": "boolean"
+          }
+        }
+      },
       "MarginCallResponse": {
         "required": [
           "accountId",
@@ -1304,6 +1675,7 @@
           "pledged",
           "margin",
           "settlementsAreOpen",
+          "isFrozen",
           "movements",
           "settlements"
         ],
@@ -1337,6 +1709,9 @@
             "$ref": "#/components/schemas/OwnMarginResponse"
           },
           "settlementsAreOpen": {
+            "type": "boolean"
+          },
+          "isFrozen": {
             "type": "boolean"
           },
           "movements": {
@@ -1661,6 +2036,16 @@
               "string"
             ],
             "format": "double"
+          },
+          "freeze": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AccountFreezeResponse"
+              }
+            ]
           }
         }
       },
@@ -1712,6 +2097,12 @@
             "format": "date-time"
           },
           "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "approvedBy": {
             "type": [
               "null",
               "string"
@@ -1863,6 +2254,9 @@
   "tags": [
     {
       "name": "Accounts"
+    },
+    {
+      "name": "Freezes"
     },
     {
       "name": "Margin"

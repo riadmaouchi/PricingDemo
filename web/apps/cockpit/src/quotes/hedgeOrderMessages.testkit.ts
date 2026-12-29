@@ -1,4 +1,8 @@
-import type { DeskHedgeMessage, HedgeOrderMessage } from "@pricing/desk-kit/wire/deskWire.generated";
+import type {
+  DeskHedgeMessage,
+  HedgeOrderMessage,
+  HedgeRoutingMessage,
+} from "@pricing/desk-kit/wire/deskWire.generated";
 
 export function hedgeOrderOf(overrides: Partial<HedgeOrderMessage> = {}): HedgeOrderMessage {
   return {
@@ -42,6 +46,35 @@ export function hedgeOf(overrides: Partial<DeskHedgeMessage> = {}): DeskHedgeMes
       { Venue: "Bitstamp", Units: "2", Price: "49990", Fees: "400" },
       { Venue: "Kraken", Units: "1", Price: "50020", Fees: "400" },
     ],
+    Routing: null,
     ...overrides,
+  };
+}
+
+export function routedHedgeOf(
+  overrides: Partial<HedgeRoutingMessage> = {},
+): DeskHedgeMessage & { Routing: HedgeRoutingMessage } {
+  const sentAt = 1_800_000_000_000;
+  const order = { Venue: "Kraken", Units: "2", LimitPrice: "50010", SentAtUnixMilliseconds: sentAt, Rejection: null };
+  return {
+    ...hedgeOf(),
+    Routing: {
+      UnitsAsked: "4",
+      BestVenue: { Venue: "Kraken", Units: "4", Price: "50010", Fees: "480" },
+      SavedAgainstBestVenue: "12.5",
+      Orders: [
+        { ...order, State: "PartiallyFilled", Filled: "1", Price: "49990" },
+        { ...order, Venue: "Bybit", State: "Rejected", Filled: "0", Price: "0", Rejection: "halted" },
+        {
+          ...order,
+          Venue: "Bitstamp",
+          SentAtUnixMilliseconds: sentAt + 40,
+          State: "Filled",
+          Filled: "2",
+          Price: "50005",
+        },
+      ],
+      ...overrides,
+    },
   };
 }

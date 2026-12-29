@@ -23,7 +23,7 @@ public sealed class OwnAccountTests(TokenLedgerApiFactory factory) : IClassFixtu
         foreach (var account in new[] { "desk", "someone-else" })
         {
             await MoveAsync(teller, "deposits", account, 500m);
-            await MoveAsync(teller, "issuances", account, 500m);
+            await factory.IssueWithTwoPeopleAsync(teller, account, 500m);
         }
 
         var trade = new TradeExecuted(

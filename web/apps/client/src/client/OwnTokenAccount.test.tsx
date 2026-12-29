@@ -14,6 +14,7 @@ const covered: OwnTokenAccountReading = {
   pledged: 200,
   margin: { isMeasured: true, required: 95, collateralValue: 198, tokensMissing: 0, callDueAt: null },
   settlementsAreOpen: true,
+  isFrozen: false,
   movements: [],
   settlements: [],
 };
@@ -75,6 +76,12 @@ describe("token account of a client", () => {
         due: appointment.format(Date.parse(dueAt)),
       }),
     );
+  });
+
+  it("tells a client that its account is on hold", async () => {
+    show(() => Response.json({ ...covered, isFrozen: true }));
+
+    expect((await account()).getByRole("alert")).toHaveTextContent(i18next.t("ownTokens.frozen"));
   });
 
   it("says when the margin is unknown and when settlements are held back", async () => {

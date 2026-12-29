@@ -41,6 +41,7 @@ export type OwnTokenAccountReading = {
     callDueAt: string | null;
   };
   settlementsAreOpen: boolean;
+  isFrozen: boolean;
   movements: OwnMovement[];
   settlements: OwnSettlement[];
 };
@@ -68,6 +69,11 @@ function AccountWarnings({ account }: Readonly<{ account: OwnTokenAccountReading
   const { margin } = account;
   return (
     <>
+      {account.isFrozen && (
+        <p className="own-tokens-warning" role="alert">
+          {t("ownTokens.frozen")}
+        </p>
+      )}
       {margin.callDueAt !== null && (
         <p className="own-tokens-warning" role="alert">
           {t("ownTokens.marginCall", {

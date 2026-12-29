@@ -9,6 +9,9 @@ import { EmptyState } from "@/components/kit/EmptyState";
 import { LoadingState } from "@/components/kit/LoadingState";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
+import { FrozenAccounts } from "./FrozenAccounts";
+import { IssuanceRequests } from "./IssuanceRequests";
+import { LedgerAccountButton } from "./LedgerAccountButton";
 import { LedgerFigures } from "./LedgerFigures";
 import { TokenAccountPanel } from "./TokenAccountPanel";
 import {
@@ -63,20 +66,6 @@ type SettlementsProps = {
   onOpenAccount: (accountId: string) => void;
 };
 
-function AccountButton({ accountId, onOpen }: Readonly<{ accountId: string; onOpen: (accountId: string) => void }>) {
-  const { t } = useTranslation();
-  return (
-    <button
-      type="button"
-      className="token-ledger-account"
-      title={t("tokens.openAccount")}
-      onClick={() => onOpen(accountId)}
-    >
-      {accountId}
-    </button>
-  );
-}
-
 function Settlements({ opening, waitingTrades, now, onOpenAccount }: Readonly<SettlementsProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -118,7 +107,7 @@ function Settlements({ opening, waitingTrades, now, onOpenAccount }: Readonly<Se
                 </TableCell>
                 <TableCell>{formatters.units.format(trade.quantity)}</TableCell>
                 <TableCell>
-                  <AccountButton accountId={trade.buyer} onOpen={onOpenAccount} />
+                  <LedgerAccountButton accountId={trade.buyer} onOpen={onOpenAccount} />
                 </TableCell>
                 <TableCell>{formatters.units.format(trade.premium)}</TableCell>
                 <TableCell>
@@ -167,7 +156,7 @@ function MarginCalls({ calls, now, onOpenAccount }: Readonly<MarginCallsProps>) 
             {calls.map((call) => (
               <TableRow key={call.accountId}>
                 <TableCell>
-                  <AccountButton accountId={call.accountId} onOpen={onOpenAccount} />
+                  <LedgerAccountButton accountId={call.accountId} onOpen={onOpenAccount} />
                 </TableCell>
                 <TableCell>{formatters.units.format(call.tokensMissing)}</TableCell>
                 <TableCell className={call.isOverdue ? "token-ledger-overdue" : undefined}>
@@ -207,6 +196,12 @@ export function TokenLedgerView() {
       {ledger.data && (
         <>
           <Reserve reserve={ledger.data.reserve} />
+          {ledger.data.issuanceRequests.length > 0 && (
+            <IssuanceRequests requests={ledger.data.issuanceRequests} now={now} onOpenAccount={setAccountId} />
+          )}
+          {ledger.data.freezes.length > 0 && (
+            <FrozenAccounts freezes={ledger.data.freezes} now={now} onOpenAccount={setAccountId} />
+          )}
           <MarginCalls calls={ledger.data.marginCalls} now={now} onOpenAccount={setAccountId} />
           <Settlements
             opening={ledger.data.opening}

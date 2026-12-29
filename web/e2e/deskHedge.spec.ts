@@ -48,9 +48,10 @@ test("a trader hedges what a client bought: a venue refuses, its part goes to an
   const orders = trader.locator("details").filter({ hasText: "Ordres envoyés aux plateformes" });
   await orders.locator("summary").click();
   const latestHedge = orders.locator("tbody").first();
-  await expect(latestHedge.getByRole("row").filter({ hasText: venueRefusingEveryOrder }).first()).toContainText(
-    "Refusé",
-  );
+  const refusedOrder = latestHedge
+    .getByRole("row")
+    .filter({ has: trader.getByRole("cell", { name: venueRefusingEveryOrder, exact: true }) });
+  await expect(refusedOrder.first()).toContainText("Refusé");
   await expect(latestHedge.getByRole("row").filter({ hasText: "renvoi" }).first()).toContainText("Exécuté");
   await expect(latestHedge).toContainText("gain sur la meilleure plateforme seule");
 });

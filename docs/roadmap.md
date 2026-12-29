@@ -6,7 +6,7 @@ What is left to do on the platform, in one place. It replaces the plans and audi
 
 | Area | What is missing | Why |
 |---|---|---|
-| Prices | The volatility surface fits the market less well than the smiles, so it stays in shadow ([decision 0016](decisions/0016-volatility-surface-in-shadow.md)) | One surface free of arbitrage would value every expiry |
+| Prices | The volatility surface stays in shadow: correcting the prices themselves was measured too, and does not beat the smiles on quotes it has not seen ([decision 0016](decisions/0016-volatility-surface-in-shadow.md)) | One surface free of arbitrage would value every expiry; it needs several recorded days to be judged |
 | Client site | A client cannot stop its own order worked over time from the site; a program can ([decision 0096](decisions/0096-programs-trade-packages-and-have-orders-worked-over-time.md)) | The trader has to be asked |
 | Assistant | The morning summary and the explanation of the result, tried on a real model: both are written and tested without one | No billed call is made without the agreement of the owner |
 | CI | Three groups over their time budget ([#606](https://github.com/riadmaouchi/PricingDemo/issues/606)); an image whose inputs did not change is built again | A slow check delays every change |

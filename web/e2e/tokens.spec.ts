@@ -12,6 +12,7 @@ import { deskView } from "./signIn";
 const quantity = 1;
 const tokensForSeveralPremiums = "1000000";
 const millisecondsToSettle = 60_000;
+const deskAccount = "desk";
 const putsSold = 5;
 const tokensPledged = "500000";
 const millisecondsToMeasureTheMargins = 150_000;
@@ -35,6 +36,11 @@ async function recordMovement(ledger: Locator, kind: string, amount: string) {
   await form.getByLabel("Montant").fill(amount);
   await form.getByRole("button", { name: "Enregistrer" }).click();
   await expect(form.getByRole("status")).toBeVisible();
+}
+
+async function showTheTokensOf(client: Page) {
+  await client.getByRole("navigation", { name: "Navigation" }).getByRole("button", { name: "Portefeuille" }).click();
+  await expect(client.getByRole("region", { name: "Mon compte en jetons" })).toBeVisible();
 }
 
 async function tokensAvailableTo(client: Page): Promise<number> {
@@ -89,7 +95,7 @@ test("a premium waits for its tokens: one trader asks for the issue, another app
   await issueTokens(ledger, await theLedgerOf(otherTrader), clientId);
 
   await expect(waiting.getByText("Aucun trade en attente")).toBeVisible({ timeout: millisecondsToSettle });
-  await client.getByRole("navigation", { name: "Navigation" }).getByRole("button", { name: "Activité" }).click();
+  await showTheTokensOf(client);
   await client.getByText("Règlement de mes trades").click();
   await expect(client.locator('.own-tokens [data-state="settled"]').first()).toHaveText("Réglé");
   await expect.poll(() => tokensAvailableTo(client)).toBeGreaterThan(0);
@@ -124,11 +130,12 @@ test("a client who sold options is called for margin until the trader records it
   await sellAtTheBid(ticket);
 
   const ledger = await theLedgerOf(trader);
+  await issueTokens(ledger, await theLedgerOf(otherTrader), deskAccount);
   const calls = ledger.getByRole("region", { name: "Appels de marge ouverts" });
   const called = calls.getByTitle("Ouvrir ce compte");
   await expect(called).toHaveCount(1, { timeout: millisecondsToMeasureTheMargins });
   const clientId = (await called.textContent()) ?? "";
-  await client.getByRole("navigation", { name: "Navigation" }).getByRole("button", { name: "Activité" }).click();
+  await showTheTokensOf(client);
   await expect(client.getByText(/^Votre garantie ne suffit plus/)).toBeVisible({ timeout: 30_000 });
 
   await issueTokens(ledger, await theLedgerOf(otherTrader), clientId);

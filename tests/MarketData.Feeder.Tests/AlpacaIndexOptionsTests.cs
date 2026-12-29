@@ -116,8 +116,8 @@ public sealed class AlpacaIndexOptionsTests
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
         await using var quotes = source.StreamQuotesAsync(timeout.Token).GetAsyncEnumerator(timeout.Token);
 
-        (await NextAsync(quotes, clock, timeout.Token)).ShouldBe(new UnderlyingPriceQuote("SPX", 7_401, QuotedAt, "alpaca"));
-        (await NextAsync(quotes, clock, timeout.Token)).Price.ShouldBe(7_403);
+        (await NextAsync(quotes, venue, clock, timeout.Token)).ShouldBe(new UnderlyingPriceQuote("SPX", 7_401, QuotedAt, "alpaca"));
+        (await NextAsync(quotes, venue, clock, timeout.Token)).Price.ShouldBe(7_403);
 
         venue.Asked[0].ShouldEndWith("&expiration_date=2026-12-29");
         venue.Asked.Skip(1).Take(2).ShouldAllBe(asked => asked.EndsWith("&strike_price_gte=7326.99&strike_price_lte=7475.01", StringComparison.Ordinal));
@@ -139,14 +139,18 @@ public sealed class AlpacaIndexOptionsTests
         crypto.ChangedAfter(3).ShouldBeSameAs(relayed.ChangedAfter(3));
     }
 
-    private static async Task<UnderlyingPriceQuote> NextAsync(IAsyncEnumerator<UnderlyingPriceQuote> quotes, FakeTimeProvider clock, CancellationToken cancellationToken)
+    private static async Task<UnderlyingPriceQuote> NextAsync(IAsyncEnumerator<UnderlyingPriceQuote> quotes, AnsweringVenue venue, FakeTimeProvider clock, CancellationToken cancellationToken)
     {
         var next = quotes.MoveNextAsync().AsTask();
         while (!next.IsCompleted)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            clock.Advance(TimeSpan.FromSeconds(1));
-            await Task.Yield();
+            var alreadyAsked = venue.Asked.Count;
+            clock.Advance(new AlpacaOptions().IndexPollingInterval);
+            while (!next.IsCompleted && venue.Asked.Count == alreadyAsked)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await Task.Yield();
+            }
         }
 
         (await next).ShouldBeTrue();

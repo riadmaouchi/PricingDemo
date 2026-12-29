@@ -1,7 +1,7 @@
 export const platformValuesInTheMesh = ["meshMutualTls=true", "meshPlatform=k3d"];
 
 const callersNamespace = "monitoring";
-const calledService = "http://gateway.pricing:8080/health";
+const calledService = "gateway.pricing:8080/health";
 const curlImage = "curlimages/curl:8.17.0";
 const refusedByTheMesh = [52, 56];
 const secondsForACall = 180;

@@ -1,19 +1,20 @@
 import { dag, type Directory, ReturnType } from "@dagger.io/dagger";
-import { isolationConfigFile, mutatedFileNameOf, mutatePatternOf, mutationScopeOf, mutationSessionsOf, type MutationTarget, strykerConfigOf, strykerOptionsOf } from "../mutationScope.js";
+import { isolationConfigFile, mutatedFileNameOf, mutatePatternOf, mutationScopeOf, mutationSessionsOf, type MutationTarget, strykerConfigOf, strykerOptionsOf, targetsOfGroup } from "../mutationScope.js";
 import { parallelTestProcesses } from "./checkTools.js";
 import { dotnetWorkspace } from "./dotnetWorkspace.js";
 import { keptReports } from "./keptReports.js";
 import type { Pipeline } from "./pipeline.js";
 
-export async function mutationTests(pipeline: Pipeline, projects = "*", files = "*"): Promise<Directory> {
+export async function mutationTests(pipeline: Pipeline, projects = "*", files = "*", group = ""): Promise<Directory> {
   const workspace = dotnetWorkspace(pipeline);
   const named = new Set(projects.split(",").map((project) => project.trim()).filter((project) => project.length > 0));
   const sources = await pipeline.source.glob("src/**/*.cs");
   const sourceOf = (target: MutationTarget, name: string) =>
     sources.find((path) => path.endsWith(`/${mutatedFileNameOf(name)}`) && path.includes(`/${target.project.replace(/\.csproj$/, "")}/`));
+  const targetsToMutate = targetsOfGroup(await mutationTargets(pipeline), group, files);
   const scoped = await Promise.all((named.has("*")
-    ? await mutationTargets(pipeline)
-    : (await mutationTargets(pipeline)).filter(
+    ? targetsToMutate
+    : targetsToMutate.filter(
         (target) => named.has(target.project.replace(/\.csproj$/, "")) || named.has(target.testProject.split("/").pop() ?? ""),
       )
   ).map(async (target) => {

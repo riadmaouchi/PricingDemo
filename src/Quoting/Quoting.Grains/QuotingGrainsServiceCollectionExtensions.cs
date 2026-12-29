@@ -29,6 +29,7 @@ public static class QuotingGrainsServiceCollectionExtensions
         services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         services.AddMessageContracts(DeskDecisionMessagesJsonContext.Default);
         services.TryAddSingleton<IQuoteRequestJournalRetention, JournalsKeptForever>();
+        services.TryAddScoped<RequestKeeping>();
         services.TryAddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
         services.TryAddSingleton<IContractMultipliers, ListedProductContractMultipliers>();
         services.AddMetrics();

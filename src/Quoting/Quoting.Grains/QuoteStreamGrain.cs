@@ -14,8 +14,7 @@ namespace Quoting.Grains;
 
 [Reentrant]
 public sealed partial class QuoteStreamGrain(
-    IRequestMemory memory,
-    IQuoteRequestJournalRetention journalRetention,
+    RequestKeeping keeping,
     IOptions<QuotingGrainOptions> options,
     IMessagePublisher publisher,
     IEconomicEventSchedule economicEvents,
@@ -33,6 +32,7 @@ public sealed partial class QuoteStreamGrain(
     private QuoteStream? stream;
     private Dictionary<Guid, OptionPricingInputs> legInputs = [];
     private QuoteStreamView? latestView;
+    private QuoteStreamStatus? shownStatus;
     private long viewSequence;
     private long recordedViewSequence;
     private Task blotterRecording = Task.CompletedTask;
@@ -91,7 +91,7 @@ public sealed partial class QuoteStreamGrain(
 
     public override async Task OnActivateAsync(CancellationToken cancellationToken)
     {
-        if (memory.Recall() is not { } kept)
+        if (keeping.Recall() is not { } kept)
         {
             return;
         }
@@ -536,7 +536,6 @@ public sealed partial class QuoteStreamGrain(
             await RecordOnTheBlotterAsync();
         }
 
-        var wasOpen = stream.IsOpen;
         var quoted = stream.CurrentQuote;
         var isRuledAgain = await FollowTheRuleWhenDueAsync();
         var republished = stream.Reprice(legInputs, timeProvider.GetUtcNow()) is not null || stream.CurrentQuote != quoted || isRuledAgain;
@@ -545,7 +544,7 @@ public sealed partial class QuoteStreamGrain(
             await PublishTradeAsync();
         }
 
-        if (republished || wasOpen != stream.IsOpen)
+        if (republished || shownStatus != stream.Status)
         {
             await NotifyAsync();
         }
@@ -656,7 +655,7 @@ public sealed partial class QuoteStreamGrain(
     {
         try
         {
-            await journalRetention.KeepForAsync(this.GetGrainId(), options.Value.ArchivedRequestRetention);
+            await keeping.KeepOnlyForAsync(options.Value.ArchivedRequestRetention);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -779,7 +778,7 @@ public sealed partial class QuoteStreamGrain(
         var (writtenShape, writtenTrade) = (ShapeOf(current), current.Trade);
         try
         {
-            await memory.KeepAsync(new KeptRequest(current.Snapshot(), [.. unpublishedFills.Select(fill => fill.LegTradeId)], settledAt, historyArchived, [.. markOuts]));
+            await keeping.KeepAsync(new KeptRequest(current.Snapshot(), [.. unpublishedFills.Select(fill => fill.LegTradeId)], settledAt, historyArchived, [.. markOuts]));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -808,6 +807,7 @@ public sealed partial class QuoteStreamGrain(
         await PersistIfChangedAsync();
         var current = stream!;
         latestView = current.ToView(current.Strategy.PackageInputs(legInputs));
+        shownStatus = current.Status;
         viewSequence++;
         var signal = viewChanged;
         viewChanged = NewSignal();

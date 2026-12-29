@@ -15,9 +15,20 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
     private static readonly TimeSpan ArchivingTimeout = TimeSpan.FromSeconds(30);
     private static readonly DateTimeOffset SettledAt = new(2026, 12, 8, 14, 0, 0, TimeSpan.Zero);
 
+    private readonly HashSet<Guid> publishedRequests = [];
+
     public ValueTask InitializeAsync() => new(factory.ResetDatabaseAsync());
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    public async ValueTask DisposeAsync()
+    {
+        if (publishedRequests.Count > 0)
+        {
+            await RequestsOnceArchivedAsync(
+                TraderWithScopes("request-history.read"),
+                string.Empty,
+                requests => publishedRequests.IsSubsetOf(requests.Select(request => request.RequestId)));
+        }
+    }
 
     private sealed record DecisionRead(string Kind);
 
@@ -64,9 +75,12 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
             traded ? -31_000m : null);
     }
 
-    private async Task PublishAsync(QuoteRequestSettled settled, string? messageId = null) =>
+    private async Task PublishAsync(QuoteRequestSettled settled, string? messageId = null)
+    {
+        publishedRequests.Add(settled.RequestId);
         await factory.Services.GetRequiredService<IMessagePublisher>().PublishIdempotentlyAsync(
             QuotingTopics.RequestsSettled, settled.RequestId.ToString(), messageId ?? settled.RequestId.ToString(), settled, TestContext.Current.CancellationToken);
+    }
 
     private static async Task<RequestRead[]> RequestsOnceArchivedAsync(HttpClient trader, string query, Func<RequestRead[], bool> isExpected)
     {

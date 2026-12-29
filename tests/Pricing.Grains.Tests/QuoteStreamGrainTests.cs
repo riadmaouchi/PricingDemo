@@ -341,7 +341,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
 
         (smallView.HalfSpreadInTicks, smallView.SkewInTicks).ShouldBe((3, -1));
         (largeView.HalfSpreadInTicks, largeView.SkewInTicks).ShouldBe((5, 0));
-        smallView.Decisions.ShouldContain(decision => decision.DecidedBy == QuoteStreamGrain.AutoPricingRulesAuthor);
+        smallView.Decisions.ShouldContain(decision => decision.DecidedBy == RuledPricing.Author);
     }
 
     [Fact]
@@ -437,7 +437,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         var valued = await NextViewAsync(ruled, view => view.HalfSpreadInTicks == 7);
 
         valued.SkewInTicks.ShouldBe(1);
-        valued.Decisions.Count(decision => decision.DecidedBy == QuoteStreamGrain.AutoPricingRulesAuthor).ShouldBe(2);
+        valued.Decisions.Count(decision => decision.DecidedBy == RuledPricing.Author).ShouldBe(2);
 
         var (adjusted, _) = await OpenOnQuotedChainAsync("RFSDELTATRADER");
         await adjusted.AdjustAutomaticPricingAsync(4, 0, "trader");
@@ -457,7 +457,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         var leaned = await NextViewAsync(leaning, view => view.SkewInTicks == -4);
 
         leaned.HalfSpreadInTicks.ShouldBe(4);
-        leaned.Decisions.ShouldContain(decision => decision.DecidedBy == QuoteStreamGrain.AutoPricingRulesAuthor);
+        leaned.Decisions.ShouldContain(decision => decision.DecidedBy == RuledPricing.Author);
     }
 
     [Fact]

@@ -694,3 +694,4 @@ quoting:
   traderAbsenceTimeout: "00:02:00"
   traderAbsenceWarning: "00:00:30"
   hedgesOnOrderBooks: true
+  simulatedVenueRefusingOrders: ""

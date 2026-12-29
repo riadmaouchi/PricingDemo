@@ -64,9 +64,10 @@ tests:
       - matchRegex:
           path: data["appsettings.Production.json"]
           pattern: '"HedgeOrderBooks": \{\s*"Enabled": true'
-  - it: never mixes real order books with a simulated market
+  - it: never mixes real order books with a simulated market, whose hedges meet simulated ones
     set:
       market.simulated: true
+      quoting.simulatedVenueRefusingOrders: OKX
     documentSelector:
       path: metadata.name
       value: pricing-silo-configuration
@@ -74,6 +75,9 @@ tests:
       - matchRegex:
           path: data["appsettings.Production.json"]
           pattern: '"HedgeOrderBooks": \{\s*"Enabled": false'
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"HedgeOrderBooks": \{[^}]*"RefusingVenue": "OKX",\s*"Simulated": true'
   - it: fills hedges at the composite spot when the order books are turned off
     set:
       quoting.hedgesOnOrderBooks: false

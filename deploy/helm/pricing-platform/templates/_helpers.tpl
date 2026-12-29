@@ -393,7 +393,7 @@ scaleDown:
 {{- $configuration = mergeOverwrite $configuration (dict "Silo" (dict "Role" (ternary "Quoting" "Pricing" (eq .key "quotingSilo")))) }}
 {{- end }}
 {{- if has .key (list "pricingSilo" "quotingSilo") }}
-{{- $configuration = mergeOverwrite $configuration (dict "Quoting" (dict "TraderAbsenceTimeout" .root.Values.quoting.traderAbsenceTimeout "TraderAbsenceWarning" .root.Values.quoting.traderAbsenceWarning "HedgeOrderBooks" (dict "Enabled" (and .root.Values.quoting.hedgesOnOrderBooks (not .root.Values.market.simulated)) "Simulated" (and .root.Values.quoting.hedgesOnOrderBooks .root.Values.market.simulated) "RefusingVenue" .root.Values.quoting.simulatedVenueRefusingOrders))) }}
+{{- $configuration = mergeOverwrite $configuration (dict "Quoting" (dict "RequestMemory" .root.Values.quoting.requestMemory "TraderAbsenceTimeout" .root.Values.quoting.traderAbsenceTimeout "TraderAbsenceWarning" .root.Values.quoting.traderAbsenceWarning "HedgeOrderBooks" (dict "Enabled" (and .root.Values.quoting.hedgesOnOrderBooks (not .root.Values.market.simulated)) "Simulated" (and .root.Values.quoting.hedgesOnOrderBooks .root.Values.market.simulated) "RefusingVenue" .root.Values.quoting.simulatedVenueRefusingOrders))) }}
 {{- end }}
 {{- toJson $configuration }}
 {{- end }}

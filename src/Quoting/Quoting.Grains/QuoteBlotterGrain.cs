@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -28,41 +27,30 @@ public sealed partial class QuoteBlotterGrain(
 
     public const int KeptParentOrders = 200;
 
-    private readonly FollowedRequests followed = new();
-    private readonly HashSet<Guid> requestsToReload = [];
-    private readonly HashSet<Guid> requestsBeingPulled = [];
     private static readonly TimeSpan TellingTimeout = TimeSpan.FromSeconds(5);
     private IGrainTimer? tellingTimer;
     private QuotingDesk desk = new();
     private LimitRaises limitRaises = new();
-    private DeskExposure exposure = new();
-    private DeskBook book = new(expirySchedule.ExpiresAt);
-    private HedgeLedger hedgeLedger = new(DateTimeOffset.MinValue, []);
-    private readonly UnitShocks shocks = new();
+    private DeskRequests requests = null!;
+    private DeskRisk risk = null!;
     private Task learningShocks = Task.CompletedTask;
-    private long sequence;
-    private TaskCompletionSource changed = NewSignal();
     private TraderPresence presence = new(DateTimeOffset.MinValue);
 
     public override Task OnActivateAsync(CancellationToken cancellationToken)
     {
         desk = record.State.ToDesk();
         limitRaises = new LimitRaises((record.State.LimitRaises ?? []).Select(LimitRaiseMapping.ToEntity));
-        followed.FollowDeskHalt(desk.IsHalted);
-        exposure = new DeskExposure(record.State.HeldGreeks.Select(QuoteStreamMapping.ToEntity), expirySchedule.ExpiresAt);
-        book = new DeskBook(expirySchedule.ExpiresAt);
-        BookHoldings(record.State.HeldGreeks);
-        hedgeLedger = record.State.ToHedgeLedger(timeProvider.GetUtcNow());
-        requestsToReload.UnionWith(record.State.FollowedRequests);
+        requests = new DeskRequests(record.State.FollowedRequests, desk, GrainFactory, PersistAsync, timeProvider, logger);
+        risk = new DeskRisk(record.State.HeldGreeks, record.State.ToHedgeLedger(timeProvider.GetUtcNow()), expirySchedule.ExpiresAt, timeProvider);
         var overdueCheck = options.Value.OverdueRequestCheckInterval;
-        if (requestsToReload.Count > 0)
+        if (requests.AwaitsReload)
         {
-            this.RegisterGrainTimer(ReloadFollowedRequestsAsync, TimeSpan.Zero, overdueCheck);
+            this.RegisterGrainTimer(_ => requests.ReloadAsync(), TimeSpan.Zero, overdueCheck);
         }
 
-        this.RegisterGrainTimer(RefreshOverdueRequestsAsync, overdueCheck, overdueCheck);
+        this.RegisterGrainTimer(_ => requests.RefreshOverdueAsync(options.Value.OverdueRequestGrace), overdueCheck, overdueCheck);
         this.RegisterGrainTimer(StartLearningShocksOfTheDeskAsync, options.Value.StressMeasureInterval, options.Value.StressMeasureInterval);
-        this.RegisterGrainTimer(PullWhatStillStreamsWhileHaltedAsync, new GrainTimerCreationOptions(options.Value.HaltedPullRetry, options.Value.HaltedPullRetry) { Interleave = true });
+        this.RegisterGrainTimer(_ => requests.PullWhatStillStreamsWhileHaltedAsync(), new GrainTimerCreationOptions(options.Value.HaltedPullRetry, options.Value.HaltedPullRetry) { Interleave = true });
         this.RegisterGrainTimer(SettleAwaitedHedgesAsync, options.Value.AwaitedHedgeRetry, options.Value.AwaitedHedgeRetry);
         TellTheDecisionLog();
         presence = new TraderPresence(timeProvider.GetUtcNow());
@@ -75,145 +63,29 @@ public sealed partial class QuoteBlotterGrain(
         return Task.CompletedTask;
     }
 
-    public async Task RecordAsync(QuoteStreamView view)
-    {
-        var isNew = followed.Record(view, timeProvider.GetUtcNow());
-        PullAgainWhileHalted(view);
-        var forgotten = followed.ForgetSettledBefore(timeProvider.GetUtcNow() - SettledStreamRetention);
-        Announce();
-        if (isNew || forgotten)
-        {
-            await PersistAsync();
-        }
-    }
-
-    private void Announce()
-    {
-        sequence++;
-        var signal = changed;
-        changed = NewSignal();
-        signal.TrySetResult();
-    }
-
-    private async Task ReloadFollowedRequestsAsync(CancellationToken cancellationToken)
-    {
-        if (requestsToReload.Count == 0)
-        {
-            return;
-        }
-
-        foreach (var requestId in requestsToReload.ToArray())
-        {
-            try
-            {
-                if (!followed.Follows(requestId))
-                {
-                    var view = await GrainFactory.GetGrain<IQuoteStreamGrain>(requestId).DescribeAsync();
-                    followed.Record(view, timeProvider.GetUtcNow());
-                    PullAgainWhileHalted(view);
-                }
-
-                requestsToReload.Remove(requestId);
-            }
-            catch (QuoteStreamUnavailableException)
-            {
-                requestsToReload.Remove(requestId);
-                LogFollowedRequestMissing(requestId);
-            }
-            catch (Exception unread) when (unread is not OperationCanceledException)
-            {
-                LogFollowedRequestUnread(unread, requestId);
-            }
-        }
-
-        Announce();
-    }
-
-    private async Task RefreshOverdueRequestsAsync(CancellationToken cancellationToken)
-    {
-        var overdue = followed.OverdueAt(timeProvider.GetUtcNow(), options.Value.OverdueRequestGrace);
-        foreach (var requestId in overdue)
-        {
-            try
-            {
-                var view = await GrainFactory.GetGrain<IQuoteStreamGrain>(requestId).DescribeAsync();
-                followed.Record(view, timeProvider.GetUtcNow());
-                LogOverdueRequestRefreshed(requestId, view.Status);
-            }
-            catch (QuoteStreamUnavailableException)
-            {
-                followed.Forget(requestId);
-                LogFollowedRequestMissing(requestId);
-            }
-        }
-
-        if (overdue.Length > 0)
-        {
-            Announce();
-            await PersistAsync();
-        }
-    }
+    public Task RecordAsync(QuoteStreamView view) => requests.RecordAsync(view, SettledStreamRetention);
 
     private async Task PersistAsync()
     {
-        record.State.FollowedRequests = [.. followed.RequestIds.Union(requestsToReload)];
+        record.State.FollowedRequests = [.. requests.RequestIds];
         record.State.HaltedAt = desk.Halt?.At;
         record.State.HaltedBy = desk.Halt?.DecidedBy;
         record.State.HaltReason = desk.Halt?.Reason;
         record.State.LiftedHalts = [.. desk.LiftedHalts.Select(lifted => new DeskLiftedHalt(lifted.Halt.At, lifted.Halt.DecidedBy, lifted.Halt.Reason, lifted.LiftedAt, lifted.LiftedBy))];
         record.State.LimitRaises = [.. limitRaises.OpenAt(timeProvider.GetUtcNow()).Select(LimitRaiseMapping.ToContract)];
-        record.State.HeldGreeks = [.. HeldChains()];
-        record.State.HedgeFlows = [.. hedgeLedger.Flows.Select(QuoteStreamMapping.ToContract)];
-        record.State.HedgeFlowsCompleteSince = hedgeLedger.CompleteSince;
+        record.State.HeldGreeks = [.. risk.HeldChains()];
+        record.State.HedgeFlows = [.. risk.HedgeFlows.Select(QuoteStreamMapping.ToContract)];
+        record.State.HedgeFlowsCompleteSince = risk.HedgeFlowsCompleteSince;
         await record.WriteStateAsync();
     }
 
-    public async IAsyncEnumerable<IReadOnlyList<QuoteStreamView>> WatchAsync([EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        long delivered = -1;
-        while (!cancellationToken.IsCancellationRequested)
-        {
-            var signal = changed.Task;
-            if (sequence != delivered)
-            {
-                delivered = sequence;
-                yield return followed.Views.OrderByDescending(view => view.ExpiresAt).ToArray();
-                continue;
-            }
+    public IAsyncEnumerable<IReadOnlyList<QuoteStreamView>> WatchAsync(CancellationToken cancellationToken) => requests.WatchAsync(cancellationToken);
 
-            await signal.WaitAsync(cancellationToken);
-        }
-    }
-
-    public async IAsyncEnumerable<BlotterChanges> WatchChangesAsync([EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        long delivered = -1;
-        Dictionary<Guid, QuoteStreamView>? seen = null;
-        while (!cancellationToken.IsCancellationRequested)
-        {
-            var signal = changed.Task;
-            if (sequence != delivered)
-            {
-                delivered = sequence;
-                var changes = followed.ChangesSince(seen);
-                seen = followed.Snapshot();
-                if (changes.IsSnapshot || changes.Changed.Length > 0 || changes.Removed.Length > 0)
-                {
-                    yield return changes;
-                }
-
-                continue;
-            }
-
-            await signal.WaitAsync(cancellationToken);
-        }
-    }
+    public IAsyncEnumerable<BlotterChanges> WatchChangesAsync(CancellationToken cancellationToken) => requests.WatchChangesAsync(cancellationToken);
 
     public Task<string?> AdmitAsync(string clientId, decimal quantity)
     {
-        var now = timeProvider.GetUtcNow();
-        var openStreamsOfTheClient = followed.OpenStreamsOf(clientId, now);
-        return Task.FromResult(options.Value.RiskLimits.RefusalOfRequest(quantity, openStreamsOfTheClient, desk.IsHalted)?.ToString());
+        return Task.FromResult(options.Value.RiskLimits.RefusalOfRequest(quantity, requests.OpenStreamsOf(clientId), desk.IsHalted)?.ToString());
     }
 
     public async Task<int> HaltQuotingAsync(string reason, string decidedBy)
@@ -224,42 +96,9 @@ public sealed partial class QuoteBlotterGrain(
             await PersistAndTellAsync(UntoldDeskDecision.OfHalt(desk.Halt!.At, decidedBy, desk.Halt.Reason));
         }
 
-        if (followed.FollowDeskHalt(desk.IsHalted))
-        {
-            Announce();
-        }
+        requests.FollowDeskHalt();
 
-        var pulls = followed.StreamingRequests().Select(requestId => PullOrForgetAsync(requestId, desk.Halt?.DecidedBy ?? decidedBy)).ToArray();
-        var answered = ForgetMissingRequestsOnceAnsweredAsync(pulls);
-        try
-        {
-            await answered.WaitAsync(options.Value.HaltAnswerDelay, timeProvider);
-        }
-        catch (TimeoutException) when (!answered.IsCompleted)
-        {
-            LogPullsUnanswered(pulls.Count(pull => !pull.IsCompleted));
-        }
-
-        return pulls.Count(pull => pull is { IsCompletedSuccessfully: true, Result: PullOutcome.Pulled });
-    }
-
-    private async Task ForgetMissingRequestsOnceAnsweredAsync(IReadOnlyCollection<Task<PullOutcome>> pulls)
-    {
-        var outcomes = await Task.WhenAll(pulls);
-        if (outcomes.Contains(PullOutcome.Forgotten))
-        {
-            Announce();
-            await PersistAsync();
-        }
-    }
-
-    private async Task PullWhatStillStreamsWhileHaltedAsync(CancellationToken cancellationToken)
-    {
-        if (desk.Halt is { } halt)
-        {
-            var unanswered = followed.StreamingRequests().Except(requestsBeingPulled).ToArray();
-            await ForgetMissingRequestsOnceAnsweredAsync([.. unanswered.Select(requestId => PullOrForgetAsync(requestId, halt.DecidedBy))]);
-        }
+        return await requests.PullAllAsync(desk.Halt?.DecidedBy ?? decidedBy, options.Value.HaltAnswerDelay);
     }
 
     private async Task PersistAndTellAsync(UntoldDeskDecision decision)
@@ -323,49 +162,6 @@ public sealed partial class QuoteBlotterGrain(
     [LoggerMessage(Level = LogLevel.Warning, Message = "No trader reported presence since {LastPresence}; the desk halts")]
     private partial void LogNoTraderPresent(DateTimeOffset lastPresence);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The desk is halted; {Unanswered} requests have not answered their pull yet and are pulled again until they do")]
-    private partial void LogPullsUnanswered(int unanswered);
-
-    private void PullAgainWhileHalted(QuoteStreamView view)
-    {
-        if (desk.Halt is { } halt && view.Status == FollowedRequests.StreamingStatus)
-        {
-            _ = PullOrForgetAsync(view.RequestId, halt.DecidedBy);
-        }
-    }
-
-    private enum PullOutcome
-    {
-        Pulled,
-        Forgotten,
-        Failed,
-    }
-
-    private async Task<PullOutcome> PullOrForgetAsync(Guid requestId, string decidedBy)
-    {
-        requestsBeingPulled.Add(requestId);
-        try
-        {
-            await GrainFactory.GetGrain<IQuoteStreamGrain>(requestId).PullAsync(decidedBy);
-            return PullOutcome.Pulled;
-        }
-        catch (QuoteStreamUnavailableException)
-        {
-            followed.Forget(requestId);
-            LogFollowedRequestMissing(requestId);
-            return PullOutcome.Forgotten;
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            LogPullFailed(exception, requestId);
-            return PullOutcome.Failed;
-        }
-        finally
-        {
-            requestsBeingPulled.Remove(requestId);
-        }
-    }
-
     public async Task ResumeQuotingAsync(string decidedBy)
     {
         if (desk.ResumeQuoting(timeProvider.GetUtcNow(), decidedBy))
@@ -374,10 +170,7 @@ public sealed partial class QuoteBlotterGrain(
             await PersistAndTellAsync(UntoldDeskDecision.OfResumption(desk.LiftedHalts[0].LiftedAt, decidedBy, desk.LiftedHalts[0].Halt.Reason));
         }
 
-        if (followed.FollowDeskHalt(desk.IsHalted))
-        {
-            Announce();
-        }
+        requests.FollowDeskHalt();
     }
 
     private DeskLimits CurrentLimits() => limitRaises.AppliedTo(options.Value.DeskLimits, timeProvider.GetUtcNow());
@@ -430,25 +223,23 @@ public sealed partial class QuoteBlotterGrain(
 
     public Task<DeskQuotingStatus> DescribeDeskAsync()
     {
-        exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
-        var held = exposure.ByUnderlying().Select(underlying => new DeskUnderlyingExposure(underlying.UnderlyingSymbol, underlying.DollarDelta, underlying.VegaPerVolatilityPoint)).ToArray();
+        risk.ForgetExpiredChains();
+        var held = risk.ExposureByUnderlying();
         var raisedLimits = CurrentLimits();
         var limits = raisedLimits.Greeks;
         var watch = options.Value.AbsenceWatch;
         var absenceHaltAt = watch.Warns(presence.LastPresence, timeProvider.GetUtcNow()) ? watch.HaltAt(presence.LastPresence) : null;
-        var worstLoss = StressLossLimit.WorstLossOf(ProfitAndLossUnderStress(HeldChains()));
-        var nearExpiry = options.Value.NearExpiryWatch.LargestOf(HeldChains().Select(QuoteStreamMapping.ToStressedChain), shocks.ChangesOf, expirySchedule.ExpiresAt, timeProvider.GetUtcNow());
         var status = desk.Halt is { } halt
-            ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, null, record.State.Hedges)
-            : new DeskQuotingStatus(false, null, null, null, held, exposure.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, absenceHaltAt, record.State.Hedges);
+            ? new DeskQuotingStatus(true, halt.At, halt.DecidedBy, halt.Reason, held, risk.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, null, record.State.Hedges)
+            : new DeskQuotingStatus(false, null, null, null, held, risk.NetVegaPerVolatilityPoint, limits.MaximumNetDollarDeltaPerUnderlying, limits.MaximumNetVegaPerVolatilityPoint, absenceHaltAt, record.State.Hedges);
         return Task.FromResult(status with
         {
-            WorstStressLoss = worstLoss,
+            WorstStressLoss = risk.WorstStressLoss,
             AwaitedHedges = [.. (record.State.AwaitedHedges ?? []).Select(hedge => new AwaitedHedgeLine(hedge.HedgeId, hedge.UnderlyingSymbol, hedge.Side, hedge.Units))],
             MaximumStressLoss = raisedLimits.Stress.MaximumLoss,
-            LargestExpiryVega = exposure.ExpiryWithTheMostVega() is { } expiry ? new DeskExpiryVega(expiry.UnderlyingSymbol, expiry.ExpiryDate, expiry.VegaPerVolatilityPoint) : null,
+            LargestExpiryVega = risk.ExpiryWithTheMostVega(),
             MaximumNetVegaPerExpiry = limits.MaximumNetVegaPerExpiry,
-            LargestNearExpiryLoss = nearExpiry is null ? null : new DeskNearExpiryLoss(nearExpiry.UnderlyingSymbol, nearExpiry.ExpiryDate, nearExpiry.Loss),
+            LargestNearExpiryLoss = risk.LargestNearExpiryLoss(options.Value.NearExpiryWatch),
             NearExpiryLossToWarnAt = options.Value.NearExpiryLossToWarnAt,
             LiftedHalts = record.State.LiftedHalts,
             LimitRaises = [.. limitRaises.OpenAt(timeProvider.GetUtcNow()).Select(LimitRaiseMapping.ToContract)],
@@ -559,9 +350,7 @@ public sealed partial class QuoteBlotterGrain(
         }
 
         var hedge = new DeskHedge(hedgeId, underlying, hedgeSide, fill.Units, fill.Price, fill.Venue, fill.ExecutedAt, decidedBy);
-        exposure.Book([hedge.Greeks]);
-        book.Book(hedge.UnderlyingSymbol, DeskHedge.HeldWithoutExpiry, hedge.Holdings.Units);
-        hedgeLedger.Record(underlying, hedge.Holdings.Units.Sum(held => held.Units), hedge.DollarDelta, fill.Fees, timeProvider.GetUtcNow());
+        risk.Book(hedge, fill.Fees);
         var line = new DeskHedgeLine(hedge.HedgeId, hedge.UnderlyingSymbol, hedge.Side.ToString(), hedge.Units, hedge.Price, hedge.Venue, hedge.ExecutedAt, hedge.DecidedBy, fill.Fees, fill.Shares?.Select(QuoteStreamMapping.ToLine).ToArray(), fill.Routing);
         record.State.Hedges = [line, .. (record.State.Hedges ?? []).Take(DeskHedge.KeptHedges - 1)];
         await PersistAsync();
@@ -643,107 +432,45 @@ public sealed partial class QuoteBlotterGrain(
 
     public async Task<string?> ReserveExposureAsync(IReadOnlyList<DeskChainGreeks> trade)
     {
-        var greeks = trade.Select(QuoteStreamMapping.ToEntity).ToArray();
-        exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
-        LearnShocksOf(trade);
-        var limits = CurrentLimits();
-        var refused = exposure.RefusalOf(greeks, limits.Greeks)
-            ?? limits.Stress.RefusalOf(ProfitAndLossUnderStress(HeldChains()), ProfitAndLossUnderStress(trade));
-        if (refused is { } refusal)
+        risk.ForgetExpiredChains();
+        if (risk.RefusalOf(trade, CurrentLimits()) is { } refusal)
         {
             LogExposureRefused(refusal.ToString());
             return refusal.ToString();
         }
 
-        exposure.Book(greeks);
-        BookHoldings(trade);
-        RecordUnderlyingTraded(trade, 1);
+        risk.Book(trade);
         await PersistAsync();
         return null;
     }
 
-    public Task<IReadOnlyList<DeskChainGreeks>> DescribeHoldingsAsync()
+    public async Task ReleaseExposureAsync(IReadOnlyList<DeskChainGreeks> trade)
     {
-        exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
-        book.ForgetExpiredChains(timeProvider.GetUtcNow());
-        return Task.FromResult<IReadOnlyList<DeskChainGreeks>>([.. HeldChains()]);
-    }
-
-    private void RecordUnderlyingTraded(IEnumerable<DeskChainGreeks> trade, int sign)
-    {
-        foreach (var chain in trade.Where(chain => chain.ExpiryDate == DeskHedge.HeldWithoutExpiry))
-        {
-            hedgeLedger.Record(chain.UnderlyingSymbol, sign * (chain.HeldUnits ?? []).Sum(unit => unit.Units), sign * chain.DollarDelta, 0m, timeProvider.GetUtcNow());
-        }
-    }
-
-    public async Task<HedgeResultLine[]?> DescribeHedgeResultAsync(DateTimeOffset since)
-    {
-        if (!hedgeLedger.Covers(since))
-        {
-            return null;
-        }
-
-        var held = book.OpenChains.Where(chain => chain.ExpiryDate == DeskHedge.HeldWithoutExpiry).Select(chain => chain.UnderlyingSymbol);
-        return await Task.WhenAll(held.Union(hedgeLedger.UnderlyingsTradedSince(since)).Order(StringComparer.Ordinal).ToArray().Select(underlyingSymbol => HedgeResultOfAsync(underlyingSymbol, since)));
-    }
-
-    private async Task<HedgeResultLine> HedgeResultOfAsync(string underlyingSymbol, DateTimeOffset since)
-    {
-        var spots = await GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).DescribeSpotHistoryAsync();
-        if (book.UnitsHeldOn(underlyingSymbol, DeskHedge.HeldWithoutExpiry) is not { } unitsHeld)
-        {
-            return new HedgeResultLine(underlyingSymbol, null);
-        }
-
-        var movement = hedgeLedger.MovementSince(since, underlyingSymbol, unitsHeld.Sum(held => held.Units));
-        var start = spots.SampledAt.AsSpan().IndexOf(HedgeLedger.QuarterOf(since));
-        return new HedgeResultLine(underlyingSymbol, movement.ResultAt(start < 0 ? null : PriceOf(spots.Prices[start]), PriceOf(spots.Spot)));
-    }
-
-    private static decimal? PriceOf(double? spot) => spot is { } price ? decimal.Round((decimal)price, 8) : null;
-
-    private IEnumerable<DeskChainGreeks> HeldChains()
-    {
-        var greeks = exposure.HeldChains().ToDictionary(chain => (chain.UnderlyingSymbol, chain.ExpiryDate));
-        return greeks.Keys.Union(book.OpenChains).Select(chain => QuoteStreamMapping.ToContract(
-            greeks.GetValueOrDefault(chain) ?? new ChainGreeks(chain.UnderlyingSymbol, chain.ExpiryDate, 0m, 0m),
-            book.UnitsHeldOn(chain.UnderlyingSymbol, chain.ExpiryDate)));
-    }
-
-    private void BookHoldings(IEnumerable<DeskChainGreeks> chains)
-    {
-        foreach (var chain in chains)
-        {
-            book.Book(chain.UnderlyingSymbol, chain.ExpiryDate, QuoteStreamMapping.ToHeldUnits(chain));
-        }
+        risk.Release(trade);
+        await PersistAsync();
     }
 
     public Task<decimal> AcceptableExposureShareAsync(IReadOnlyList<DeskChainGreeks> trade)
     {
-        exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
-        LearnShocksOf(trade);
-        var limits = CurrentLimits();
-        return Task.FromResult(Math.Min(
-            exposure.AcceptableShareOf([.. trade.Select(QuoteStreamMapping.ToEntity)], limits.Greeks),
-            limits.Stress.AcceptableShareOf(ProfitAndLossUnderStress(HeldChains()), ProfitAndLossUnderStress(trade))));
+        risk.ForgetExpiredChains();
+        return Task.FromResult(risk.AcceptableShareOf(trade, CurrentLimits()));
     }
 
-    private IReadOnlyList<decimal> ProfitAndLossUnderStress(IEnumerable<DeskChainGreeks> chains) =>
-        DeskStress.Of(StressGrid.Default, [.. chains.Select(QuoteStreamMapping.ToStressedChain)], shocks.ChangesOf).DeskProfitAndLoss;
-
-    private void LearnShocksOf(IEnumerable<DeskChainGreeks> trade)
+    public Task<IReadOnlyList<DeskChainGreeks>> DescribeHoldingsAsync()
     {
-        foreach (var chain in trade)
-        {
-            foreach (var unit in chain.HeldUnits ?? [])
-            {
-                if (unit.ChangesAfterEachMove is { } changes)
-                {
-                    shocks.Learn(chain.UnderlyingSymbol, unit.InstrumentId, changes);
-                }
-            }
-        }
+        risk.ForgetExpiredChains();
+        return Task.FromResult<IReadOnlyList<DeskChainGreeks>>([.. risk.HeldChains()]);
+    }
+
+    public async Task<HedgeResultLine[]?> DescribeHedgeResultAsync(DateTimeOffset since) =>
+        risk.UnderlyingsHedgedSince(since) is { } underlyings
+            ? await Task.WhenAll([.. underlyings.Select(underlyingSymbol => HedgeResultOfAsync(underlyingSymbol, since))])
+            : null;
+
+    private async Task<HedgeResultLine> HedgeResultOfAsync(string underlyingSymbol, DateTimeOffset since)
+    {
+        var spots = await GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).DescribeSpotHistoryAsync();
+        return risk.HedgeResultOf(underlyingSymbol, since, spots);
     }
 
     private Task StartLearningShocksOfTheDeskAsync(CancellationToken cancellationToken)
@@ -758,20 +485,16 @@ public sealed partial class QuoteBlotterGrain(
 
     private async Task LearnShocksOfTheDeskAsync()
     {
-        exposure.ForgetExpiredChains(timeProvider.GetUtcNow());
-        book.ForgetExpiredChains(timeProvider.GetUtcNow());
+        risk.ForgetExpiredChains();
         try
         {
-            if (HeldChains().Any())
+            if (risk.HeldChains().Any())
             {
                 var measured = await GrainFactory.GetGrain<IDeskStressGrain>(IDeskStressGrain.Desk).MeasureAsync();
-                foreach (var shock in measured.Shocks ?? [])
-                {
-                    shocks.Learn(shock.UnderlyingSymbol, shock.InstrumentId, shock.ChangesAfterEachMove);
-                }
+                risk.LearnShocks(measured.Shocks ?? []);
             }
 
-            shocks.KeepOnly(HeldChains().SelectMany(chain => (chain.HeldUnits ?? []).Select(unit => (chain.UnderlyingSymbol, unit.InstrumentId))));
+            risk.ForgetShocksOfWhatIsNoLongerHeld();
         }
         catch (Exception exception)
         {
@@ -782,38 +505,12 @@ public sealed partial class QuoteBlotterGrain(
     [LoggerMessage(Level = LogLevel.Warning, Message = "The stress of the desk could not be measured; its worst loss is read from the last measure")]
     private partial void LogStressNotMeasured(Exception exception);
 
-    public async Task ReleaseExposureAsync(IReadOnlyList<DeskChainGreeks> trade)
-    {
-        exposure.Release(trade.Select(QuoteStreamMapping.ToEntity).ToArray());
-        foreach (var chain in trade)
-        {
-            book.Release(chain.UnderlyingSymbol, chain.ExpiryDate, QuoteStreamMapping.ToHeldUnits(chain));
-        }
-
-        RecordUnderlyingTraded(trade, -1);
-        await PersistAsync();
-    }
-
     [LoggerMessage(Level = LogLevel.Warning, Message = "A trade was refused: it would take the desk {Refusal}")]
     private partial void LogExposureRefused(string refusal);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Request {RequestId} was still shown open after its expiry; refreshed from the request: {Status}")]
-    private partial void LogOverdueRequestRefreshed(Guid requestId, string status);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Quoting halted by {DecidedBy}: {Reason}")]
     private partial void LogHalted(string decidedBy, string reason);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Quoting resumed by {DecidedBy}")]
     private partial void LogResumed(string decidedBy);
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Request {RequestId} could not be pulled while the desk is halted; it is pulled again when it reports itself streaming")]
-    private partial void LogPullFailed(Exception exception, Guid requestId);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Followed request {RequestId} could not be read back")]
-    private partial void LogFollowedRequestMissing(Guid requestId);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Followed request {RequestId} could not be read again; the desk keeps it and reads it later")]
-    private partial void LogFollowedRequestUnread(Exception exception, Guid requestId);
-
-    private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 }

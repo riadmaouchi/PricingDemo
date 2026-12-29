@@ -240,6 +240,23 @@ Argo CD renders the same Helmfile through a config management plugin. The `Appli
 
 ---
 
+### Propose production with Kargo
+
+Kargo opens the pull request that moves production, once a version has stayed 24 hours on staging ([decision 0101](decisions/0101-kargo-proposes-production-what-staging-has-proven.md)).
+
+1. Set `components.kargo: true` in `deploy/environments/staging.yaml`.
+2. Create a GitHub token limited to this repository, allowed to write contents and pull requests.
+3. Once the namespace `pricing-releases` exists on the staging cluster, give the token to Kargo. The label tells it what the secret is for:
+
+```bash
+kubectl create secret generic git-credentials --namespace pricing-releases \
+  --from-literal=repoURL=https://github.com/riadmaouchi/PricingDemo.git \
+  --from-literal=username=kargo --from-file=password=<file holding the token>
+kubectl label secret git-credentials --namespace pricing-releases kargo.akuity.io/cred-type=git
+```
+
+`kubectl get stages,promotions --namespace pricing-releases` shows what it waits for.
+
 ### Restore the databases from their backups
 
 Staging and production archive every change of every database, Keycloak included, and take a full copy each night (`components.databaseBackups`). To create the databases again from those backups:

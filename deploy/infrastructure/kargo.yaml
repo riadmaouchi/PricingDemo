@@ -1,0 +1,24 @@
+api:
+  enabled: false
+externalWebhooksServer:
+  enabled: false
+controller:
+  argocd:
+    watchArgocdNamespaceOnly: true
+  rollouts:
+    integrationEnabled: false
+  resources:
+    requests: { cpu: 25m, memory: 128Mi }
+    limits: { memory: 512Mi }
+managementController:
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 256Mi }
+webhooksServer:
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 256Mi }
+garbageCollector:
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 256Mi }

@@ -37,6 +37,9 @@ repositories:
   - name: envoyproxy
     url: docker.io/envoyproxy
     oci: true
+  - name: kargo
+    url: ghcr.io/akuity/kargo-charts
+    oci: true
   - name: argo
     url: https://argoproj.github.io/argo-helm
   - name: kedacore
@@ -158,6 +161,29 @@ releases:
     chart: argo/argo-rollouts
     version: 2.44.1
     installed: {{ $components | get "argoRollouts" false }}
+
+  - name: kargo
+    namespace: kargo
+    createNamespace: true
+    chart: kargo/kargo
+    version: 1.12.10
+    installed: {{ $components | get "kargo" false }}
+    {{- if $components | get "certManager" true }}
+    needs:
+      - cert-manager/cert-manager
+    {{- end }}
+    values:
+      - infrastructure/kargo.yaml
+
+  - name: release-promotion
+    namespace: kargo
+    createNamespace: true
+    chart: ./helm/release-promotion
+    installed: {{ $components | get "kargo" false }}
+    needs:
+      - kargo/kargo
+    values:
+      - gitRepository: {{ .Values | get "gitRepository" "" | quote }}
 
   - name: kyverno
     namespace: kyverno
@@ -491,6 +517,8 @@ releases:
         exploration:
           enabled: {{ $components | get "freeExploration" false }}
         services:
+          quotingSilo:
+            enabled: {{ $components | get "quotingSilo" false }}
           gatewayClient:
             enabled: {{ $components | get "clientSite" false }}
             configuration:

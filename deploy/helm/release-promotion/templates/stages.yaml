@@ -1,0 +1,112 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: {{ .Values.proven.environment }}-versions
+  namespace: {{ .Values.project }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+spec:
+  interval: 5m
+  subscriptions:
+    - git:
+        repoURL: {{ required "gitRepository names the repository the environments are declared in" .Values.gitRepository }}
+        branch: {{ .Values.branch }}
+        commitSelectionStrategy: NewestFromBranch
+        includePaths:
+          - {{ .Values.proven.file }}
+        discoveryLimit: 5
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: {{ .Values.proven.environment }}
+  namespace: {{ .Values.project }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: {{ .Values.proven.environment }}-versions
+      sources:
+        direct: true
+  promotionTemplate:
+    spec:
+      steps:
+        - uses: argocd-update
+          as: delivery
+          retry:
+            timeout: {{ .Values.deliveryTimeout }}
+          config:
+            apps:
+              - name: {{ .Values.proven.application }}
+                namespace: {{ .Values.proven.applicationNamespace }}
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: {{ .Values.proposed.environment }}
+  namespace: {{ .Values.project }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: {{ .Values.proven.environment }}-versions
+      sources:
+        stages:
+          - {{ .Values.proven.environment }}
+        requiredSoakTime: {{ .Values.soakTime }}
+  promotionTemplate:
+    spec:
+      vars:
+        - name: repository
+          value: {{ .Values.gitRepository }}
+      steps:
+        - uses: git-clone
+          config:
+            repoURL: {{ "${{ vars.repository }}" }}
+            checkout:
+              - commit: {{ "${{ commitFrom(vars.repository).ID }}" }}
+                path: ./proven
+              - branch: {{ .Values.branch }}
+                path: ./proposed
+        - uses: yaml-parse
+          as: proven
+          config:
+            path: ./proven/{{ .Values.proven.file }}
+            outputs:
+              - name: version
+                fromExpression: imageTag
+        - uses: yaml-update
+          config:
+            path: ./proposed/{{ .Values.proposed.file }}
+            updates:
+              - key: imageTag
+                value: {{ "${{ outputs.proven.version }}" }}
+        - uses: git-commit
+          as: commit
+          config:
+            path: ./proposed
+            message: {{ printf "chore(deploy): promote ${{ outputs.proven.version }} to %s" .Values.proposed.environment | quote }}
+        - uses: git-push
+          as: push
+          if: {{ "${{ status('commit') != 'Skipped' }}" }}
+          config:
+            path: ./proposed
+            generateTargetBranch: true
+        - uses: git-open-pr
+          as: proposal
+          if: {{ "${{ status('commit') != 'Skipped' }}" }}
+          config:
+            repoURL: {{ "${{ vars.repository }}" }}
+            sourceBranch: {{ "${{ outputs.push.branch }}" }}
+            targetBranch: {{ .Values.branch }}
+            title: {{ printf "chore(deploy): promote ${{ outputs.proven.version }} to %s" .Values.proposed.environment | quote }}
+            description: {{ printf "%s has run ${{ outputs.proven.version }} for at least %s without another version. Merging it moves %s; closing it refuses this version." (title .Values.proven.environment) .Values.soakTime .Values.proposed.environment | quote }}
+        - uses: git-wait-for-pr
+          if: {{ "${{ status('commit') != 'Skipped' }}" }}
+          config:
+            repoURL: {{ "${{ vars.repository }}" }}
+            prNumber: {{ "${{ outputs.proposal.pr.id }}" }}

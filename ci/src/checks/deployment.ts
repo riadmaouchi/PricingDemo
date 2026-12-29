@@ -92,18 +92,20 @@ function platformChartUnitTests(pipeline: Pipeline): Promise<string> {
     .stdout();
 }
 
-export async function azureChartsChecks(pipeline: Pipeline): Promise<string> {
+export async function supportingChartsChecks(pipeline: Pipeline): Promise<string> {
   const placed = ["environment=staging", "location=francecentral", "nameSuffix=abc12"];
   const identifier = "00000000-0000-0000-0000-000000000000";
   const checked = await Promise.all([
-    azureChartChecks(pipeline, "azure-cluster", [...placed, "kubernetesVersion=v1.34.0", "apiServerAuthorizedRanges={203.0.113.10/32}", "premisesLink.enabled=true"]),
-    azureChartChecks(pipeline, "azure-foundations", [...placed, `subscriptionId=${identifier}`, `tenantId=${identifier}`, "clusterOidcIssuer=https://issuer.example.com/", "frontDoor.enabled=true", "frontDoor.hosts.desk=pricing.example.com"]),
-    azureChartChecks(pipeline, "azure-monitoring", [...placed, `subscriptionId=${identifier}`, "clusterOidcIssuer=https://issuer.example.com/"]),
+    supportingChartChecks(pipeline, "azure-cluster", [...placed, "kubernetesVersion=v1.34.0", "apiServerAuthorizedRanges={203.0.113.10/32}", "premisesLink.enabled=true"]),
+    supportingChartChecks(pipeline, "azure-foundations", [...placed, `subscriptionId=${identifier}`, `tenantId=${identifier}`, "clusterOidcIssuer=https://issuer.example.com/", "frontDoor.enabled=true", "frontDoor.hosts.desk=pricing.example.com"]),
+    supportingChartChecks(pipeline, "azure-monitoring", [...placed, `subscriptionId=${identifier}`, "clusterOidcIssuer=https://issuer.example.com/"]),
+    supportingChartChecks(pipeline, "cluster-baseline", []),
+    supportingChartChecks(pipeline, "release-promotion", ["gitRepository=https://github.com/example/platform.git"]),
   ]);
   return checked.join("\n");
 }
 
-export async function azureChartChecks(pipeline: Pipeline, name: string, values: string[]): Promise<string> {
+export async function supportingChartChecks(pipeline: Pipeline, name: string, values: string[]): Promise<string> {
   const chart = pipeline.source.directory(`deploy/helm/${name}`);
   const variables = values.flatMap((value) => ["--set", value]);
   const rendered = dag

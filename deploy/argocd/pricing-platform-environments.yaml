@@ -31,6 +31,8 @@ spec:
   template:
     metadata:
       name: "pricing-platform-{{ .environment }}"
+      annotations:
+        kargo.akuity.io/authorized-stage: "pricing-releases:{{ .environment }}"
     spec:
       project: pricing-platform
       source:

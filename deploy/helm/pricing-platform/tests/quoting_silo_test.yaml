@@ -1,0 +1,97 @@
+suite: quoting silo
+release:
+  name: pricing-platform
+tests:
+  - it: keeps prices and quotes in the same silos unless asked otherwise
+    template: templates/deployments.yaml
+    asserts:
+      - containsDocument:
+          kind: Deployment
+          apiVersion: apps/v1
+          name: quoting-silo
+          any: true
+        not: true
+  - it: runs the image of the pricing silo, under the messaging client of the pricing silo, in the same cluster
+    set:
+      services.quotingSilo.enabled: true
+    template: templates/deployments.yaml
+    documentSelector:
+      path: metadata.name
+      value: quoting-silo
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].image
+          pattern: "/pricing-silo:"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__messaging
+            value: nats://pricing-silo:$(MESSAGING_PASSWORD)@pricing-platform-nats:4222
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Orleans__ClusterId
+            value: pricing-platform-pricing
+      - equal:
+          path: spec.template.metadata.labels["orleans/clusterId"]
+          value: pricing-platform-pricing
+  - it: gives each silo its role, and the quoting settings of the desk to the one that quotes
+    set:
+      services.quotingSilo.enabled: true
+      services.pricingSilo.configuration.Quoting.MaximumOpenStreamsPerClient: 7
+    template: templates/service-configuration.yaml
+    asserts:
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"Role": "Pricing"'
+        documentSelector:
+          path: metadata.name
+          value: pricing-silo-configuration
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"Role": "Quoting"'
+        documentSelector:
+          path: metadata.name
+          value: quoting-silo-configuration
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"MaximumOpenStreamsPerClient": 7'
+        documentSelector:
+          path: metadata.name
+          value: quoting-silo-configuration
+  - it: lets the silos of both roles reach each other, and the gateway reach both
+    set:
+      services.quotingSilo.enabled: true
+    template: templates/network-policies.yaml
+    asserts:
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: pricing-silo } } }
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-allow-to-quoting-silo
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: gateway } } }
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-allow-to-quoting-silo
+      - contains:
+          path: spec.ingress[0].from
+          content: { podSelector: { matchLabels: { app.kubernetes.io/name: quoting-silo } } }
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-allow-to-pricing-silo
+  - it: lets the quoting silo watch the pods of the cluster it belongs to
+    set:
+      services.quotingSilo.enabled: true
+    template: templates/orleans.yaml
+    documentSelector:
+      path: kind
+      value: RoleBinding
+    asserts:
+      - contains:
+          path: subjects
+          content:
+            kind: ServiceAccount
+            name: quoting-silo

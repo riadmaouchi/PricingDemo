@@ -16,29 +16,19 @@ public sealed class SimulatedOptionQuoteSourceTests
         var source = new SimulatedOptionQuoteSource(Options.Create(spots ?? new SimulatedPriceSourceOptions()), Options.Create(market), clock);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var updates = new List<OptionQuoteUpdate>();
-        var stopping = stop.Token;
-        var reading = Task.Run(async () =>
+        await using var stream = source.StreamQuotesAsync(stop.Token).GetAsyncEnumerator(stop.Token);
+        var next = stream.MoveNextAsync().AsTask();
+        clock.Advance(market.QuoteInterval);
+        do
         {
-            await foreach (var update in source.StreamQuotesAsync(stopping))
-            {
-                updates.Add(update);
-            }
-        }, TestContext.Current.CancellationToken);
-        while (!reading.IsCompleted && updates.Count == 0)
-        {
-            clock.Advance(market.QuoteInterval);
-            await Task.Yield();
+            (await next).ShouldBeTrue();
+            updates.Add(stream.Current);
+            next = stream.MoveNextAsync().AsTask();
         }
+        while (next.IsCompleted);
 
         await stop.CancelAsync();
-        try
-        {
-            await reading;
-        }
-        catch (OperationCanceledException)
-        {
-        }
-
+        await Should.ThrowAsync<OperationCanceledException>(next);
         return updates;
     }
 

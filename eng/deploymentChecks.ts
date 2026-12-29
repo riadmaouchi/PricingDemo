@@ -49,7 +49,7 @@ export const clusterScopedKinds = new Set([
   "Namespace", "CustomResourceDefinition", "ClusterRole", "ClusterRoleBinding", "StorageClass", "PriorityClass", "MutatingWebhookConfiguration",
   "ValidatingWebhookConfiguration", "APIService", "IngressClass", "RuntimeClass", "CSIDriver", "PersistentVolume", "GatewayClass", "ClusterIssuer",
   "ClusterPolicy", "ValidatingAdmissionPolicy", "ValidatingAdmissionPolicyBinding", "MutatingAdmissionPolicy", "MutatingAdmissionPolicyBinding",
-  "ClusterImagePolicy", "ClusterSecretStore",
+  "ClusterImagePolicy", "ClusterSecretStore", "Project",
 ]);
 const namespacesExistingBeforeAnySync = new Set(["default", "kube-system", "kube-public", "kube-node-lease"]);
 const namespacesExemptFromPodSecurity = new Set(["kube-system"]);

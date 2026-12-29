@@ -219,7 +219,7 @@ spec:
               value: "true"
             {{- end }}
             {{- if $usesMessaging }}
-            {{- include "pricing-platform.messagingEnvironment" (dict "root" $ "client" $service.name) | nindent 12 }}
+            {{- include "pricing-platform.messagingEnvironment" (dict "root" $ "client" (default $service.name $service.messagingClient)) | nindent 12 }}
             {{- end }}
             {{- if $answersTraders }}
             {{- include "pricing-platform.traderAgentEnvironment" $ | nindent 12 }}

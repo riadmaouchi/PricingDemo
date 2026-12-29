@@ -384,6 +384,7 @@ gatewayApi:
   enabled: true
   gatewayClassName: eg
   controllerNamespace: envoy-gateway-system
+  idleBackendConnection: 45s
   tls:
     clusterIssuer: ""
     selfSigned: true

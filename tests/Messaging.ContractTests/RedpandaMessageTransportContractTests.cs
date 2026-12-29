@@ -25,7 +25,7 @@ public sealed class RedpandaMessageTransportContractTests(RedpandaFixture fixtur
             InstanceId = instanceId,
             PartitionCount = 3,
             RedeliveryDelay = TimeSpan.FromMilliseconds(100),
-        }), TestClock.Current);
+        }), TestClock.Current, new TestOutputLogger<KafkaProtocolMessageTransport>());
 
     [Fact]
     public async Task A_group_that_starts_on_a_latest_value_topic_never_reads_the_values_already_replaced()

@@ -3,11 +3,12 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Confluent.Kafka;
 using Confluent.Kafka.Admin;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Messaging.KafkaProtocol;
 
-public sealed class KafkaProtocolMessageTransport : IMessageTransport, IDisposable
+public sealed partial class KafkaProtocolMessageTransport : IMessageTransport, IDisposable
 {
     private const string MessageIdHeader = "message-id";
 
@@ -16,13 +17,15 @@ public sealed class KafkaProtocolMessageTransport : IMessageTransport, IDisposab
     private readonly IAdminClient adminClient;
     private readonly TopicProvisioningCache provisioningCache = new();
     private readonly TimeProvider timeProvider;
+    private readonly ILogger<KafkaProtocolMessageTransport> logger;
 
     public static readonly TimeSpan DeliveryTimeout = TimeSpan.FromSeconds(30);
 
-    public KafkaProtocolMessageTransport(IOptions<KafkaProtocolOptions> options, TimeProvider timeProvider)
+    public KafkaProtocolMessageTransport(IOptions<KafkaProtocolOptions> options, TimeProvider timeProvider, ILogger<KafkaProtocolMessageTransport> logger)
     {
         transportOptions = options.Value;
         this.timeProvider = timeProvider;
+        this.logger = logger;
         var producerConfig = new ProducerConfig { Acks = Acks.All, EnableIdempotence = true, LingerMs = 5, MessageTimeoutMs = (int)DeliveryTimeout.TotalMilliseconds };
         transportOptions.Authenticate(producerConfig);
         producer = new ProducerBuilder<string, byte[]>(producerConfig).Build();
@@ -97,7 +100,11 @@ public sealed class KafkaProtocolMessageTransport : IMessageTransport, IDisposab
             AutoOffsetReset = WhereANewConsumerStarts(subscription),
         };
         transportOptions.Authenticate(consumerConfig);
-        return new ConsumerBuilder<string, byte[]>(consumerConfig).Build();
+        return new ConsumerBuilder<string, byte[]>(consumerConfig)
+            .SetErrorHandler((_, error) => LogConsumerError(consumerConfig.GroupId, error.Code, error.Reason))
+            .SetPartitionsAssignedHandler((_, partitions) => LogPartitionsAssigned(consumerConfig.GroupId, partitions.Count, subscription.Topic.Name))
+            .SetPartitionsRevokedHandler((_, partitions) => LogPartitionsRevoked(consumerConfig.GroupId, partitions.Count, subscription.Topic.Name))
+            .Build();
     }
 
     private IncomingMessage IncomingMessageOf(IConsumer<string, byte[]> consumer, ConsumeResult<string, byte[]> result, Subscription subscription) =>
@@ -165,4 +172,13 @@ public sealed class KafkaProtocolMessageTransport : IMessageTransport, IDisposab
 
     private static Dictionary<string, string> ReadHeaders(Headers? headers) =>
         headers?.ToDictionary(header => header.Key, header => Encoding.UTF8.GetString(header.GetValueBytes())) ?? [];
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The consumer group {ConsumerGroup} met a broker error {ErrorCode}: {Reason}")]
+    private partial void LogConsumerError(string consumerGroup, ErrorCode errorCode, string reason);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The consumer group {ConsumerGroup} was assigned {PartitionCount} partitions of {TopicName}")]
+    private partial void LogPartitionsAssigned(string consumerGroup, int partitionCount, string topicName);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The consumer group {ConsumerGroup} gave back {PartitionCount} partitions of {TopicName}")]
+    private partial void LogPartitionsRevoked(string consumerGroup, int partitionCount, string topicName);
 }

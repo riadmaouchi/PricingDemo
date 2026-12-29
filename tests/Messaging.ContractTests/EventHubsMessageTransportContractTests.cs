@@ -61,7 +61,7 @@ public sealed class EventHubsFixture : IAsyncLifetime
     {
         var options = new KafkaProtocolOptions { InstanceId = instanceId, RedeliveryDelay = TimeSpan.FromMilliseconds(100) };
         EventHubsNamespace.ConnectThroughKafka(options, ConnectionString, KafkaEndpoint);
-        return new KafkaProtocolMessageTransport(Options.Create(options), TestClock.Current);
+        return new KafkaProtocolMessageTransport(Options.Create(options), TestClock.Current, new TestOutputLogger<KafkaProtocolMessageTransport>());
     }
 
     private async Task<bool> DeliversAsync(CancellationToken cancellationToken)

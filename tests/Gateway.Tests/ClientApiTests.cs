@@ -26,7 +26,9 @@ public sealed class ClientApiTests : IAsyncLifetime
     private static readonly SymmetricSecurityKey SigningKey = new(RandomNumberGenerator.GetBytes(32));
     private static readonly Guid RequestId = Guid.NewGuid();
     private static readonly Guid OptionId = Guid.NewGuid();
+    private static readonly Guid FarOptionId = Guid.NewGuid();
     private static readonly DateOnly Expiry = new(2027, 3, 26);
+    private static readonly DateOnly FarExpiry = new(2027, 6, 25);
     private static readonly DateTimeOffset ValidUntil = new(2027, 1, 4, 10, 0, 2, TimeSpan.Zero);
 
     private readonly IGrainFactory grains = Substitute.For<IGrainFactory>();
@@ -138,7 +140,7 @@ public sealed class ClientApiTests : IAsyncLifetime
         var (_, body) = await SendAsync(HttpMethod.Get, RequestPath);
 
         body.EnumerateObject().Select(field => field.Name).ShouldBe(
-            ["requestId", "option", "quantity", "hedgesDelta", "status", "price", "expiresAt", "trade", "rejectionReason"]);
+            ["requestId", "option", "quantity", "hedgesDelta", "status", "price", "expiresAt", "trade", "rejectionReason", "legs"]);
         body.GetRawText().ShouldNotContain("3601.3");
         body.GetRawText().ShouldNotContain("3610");
     }
@@ -346,7 +348,82 @@ public sealed class ClientApiTests : IAsyncLifetime
             "/v1/quote-requests/{requestId}",
             "/v1/quote-requests/{requestId}/prices",
             "/v1/quote-requests/{requestId}/acceptance",
+            "/v1/parent-orders",
+            "/v1/parent-orders/{orderId}",
         ], ignoreOrder: true);
+    }
+
+    private static object LegOn(Guid optionId, string side, int ratio = 1, string underlyingSymbol = "btc", string expiryDate = "2027-03-26") =>
+        new { option = new { optionId, underlyingSymbol, expiryDate, strike = 60_000, right = "Call" }, side, ratio };
+
+    private static QuoteStreamView CalendarOf(string clientId, int ratio = 2) =>
+        RequestOf(clientId) with
+        {
+            StrategyName = "Strategy",
+            Legs = [new StrategyLegRequest(OptionId, 60_000m, "Call", 1, "Sell", Expiry), new StrategyLegRequest(FarOptionId, 60_000m, "Call", ratio, "Buy", FarExpiry)],
+        };
+
+    [Fact]
+    public async Task A_client_asks_for_one_price_on_a_package_and_reads_its_legs_back()
+    {
+        StreamRequest? asked = null;
+        stream.OpenAsync(Arg.Do<StreamRequest>(request => asked = request)).Returns(CalendarOf("ada"));
+
+        var (status, body) = await SendAsync(HttpMethod.Put, RequestPath, new { legs = new[] { LegOn(OptionId, "Sell"), LegOn(FarOptionId, "Buy", 2, expiryDate: "2027-06-25") }, quantity = 2.5 });
+
+        status.ShouldBe(HttpStatusCode.OK);
+        var request = asked.ShouldNotBeNull();
+        (request.OptionId, request.UnderlyingSymbol, request.ExpiryDate, request.Quantity).ShouldBe((OptionId, "BTC", Expiry, 2.5m));
+        request.Legs.ShouldBe([new StrategyLegRequest(OptionId, 60_000m, "Call", 1, "Sell", Expiry), new StrategyLegRequest(FarOptionId, 60_000m, "Call", 2, "Buy", FarExpiry)]);
+        body.GetProperty("legs").EnumerateArray()
+            .Select(leg => (leg.GetProperty("option").GetProperty("optionId").GetGuid(), leg.GetProperty("option").GetProperty("expiryDate").GetString(), leg.GetProperty("side").GetString(), leg.GetProperty("ratio").GetInt32()))
+            .ShouldBe([(OptionId, "2027-03-26", "Sell", 1), (FarOptionId, "2027-06-25", "Buy", 2)]);
+    }
+
+    [Fact]
+    public async Task An_identifier_naming_a_package_is_refused_for_its_first_option_alone_and_for_other_ratios()
+    {
+        stream.OpenAsync(Arg.Any<StreamRequest>()).Returns(CalendarOf("ada", ratio: 3));
+
+        (await SendAsync(HttpMethod.Put, RequestPath, Terms)).Status.ShouldBe(HttpStatusCode.Conflict);
+        (await SendAsync(HttpMethod.Put, RequestPath, new { legs = new[] { LegOn(OptionId, "Sell"), LegOn(FarOptionId, "Buy", 2, expiryDate: "2027-06-25") }, quantity = 2.5 })).Status.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task A_single_option_kept_with_its_own_leg_is_not_shown_as_a_package()
+    {
+        stream.DescribeAsync().Returns(RequestOf("ada") with { Legs = [new StrategyLegRequest(OptionId, 60_000m, "Call", 1, "Buy", Expiry)] });
+
+        (await SendAsync(HttpMethod.Get, RequestPath)).Body.GetProperty("legs").GetArrayLength().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Legs_that_describe_no_package_never_reach_the_desk()
+    {
+        object?[][] packages =
+        [
+            [LegOn(OptionId, "Buy")],
+            [.. Enumerable.Range(0, 5).Select(_ => LegOn(Guid.NewGuid(), "Buy"))],
+            [LegOn(OptionId, "Buy"), null],
+            [LegOn(OptionId, "Buy"), new { side = "Sell", ratio = 1 }],
+            [LegOn(OptionId, "Buy"), new { option = new { optionId = FarOptionId, underlyingSymbol = "BTC", expiryDate = "2027-06-25", strike = 1, right = "Put" } }],
+            [LegOn(OptionId, "Buy"), LegOn(FarOptionId, "Sell", underlyingSymbol: "ETH")],
+        ];
+        foreach (var legs in packages)
+        {
+            var (status, problem) = await SendAsync(HttpMethod.Put, RequestPath, new { legs, quantity = 1 });
+            status.ShouldBe(HttpStatusCode.BadRequest);
+            problem.GetProperty("errors").GetProperty("legs").GetArrayLength().ShouldBe(1);
+        }
+
+        object[] pair = [LegOn(OptionId, "Buy"), LegOn(FarOptionId, "Sell")];
+        var both = await SendAsync(HttpMethod.Put, RequestPath, new { option = new { optionId = OptionId, underlyingSymbol = "BTC", expiryDate = "2027-03-26", strike = 1, right = "Put" }, legs = pair, quantity = 1 });
+        both.Body.GetProperty("errors").TryGetProperty("legs", out _).ShouldBeTrue();
+        await stream.DidNotReceive().OpenAsync(Arg.Any<StreamRequest>());
+
+        stream.OpenAsync(Arg.Any<StreamRequest>()).ThrowsAsync(new ArgumentException("a ratio is at most 10"));
+        var refused = await SendAsync(HttpMethod.Put, RequestPath, new { legs = pair, quantity = 1 });
+        refused.Body.GetProperty("errors").GetProperty("legs")[0].GetString().ShouldBe("a ratio is at most 10");
     }
 
     [Theory]

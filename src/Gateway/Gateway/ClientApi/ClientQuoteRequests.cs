@@ -9,12 +9,14 @@ namespace Gateway.ClientApi;
 
 public static class ClientQuoteRequests
 {
+    private const int MostLegs = 4;
+
     public static void MapClientQuoteRequestEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var requests = endpoints.MapGroup("/quote-requests/{requestId:guid}").WithTags("Quote requests");
         requests.MapPut("/", AskAsync)
             .WithName("askForPrice")
-            .WithSummary("Ask for an executable price under an identifier the client chooses; sending the same request again returns it instead of opening another.")
+            .WithSummary("Ask for an executable price on one option, or on a package of 2 to 4 options priced as one, under an identifier the client chooses; sending the same request again returns it instead of opening another.")
             .ProducesProblem(StatusCodes.Status409Conflict);
         requests.MapGet("/", DescribeAsync)
             .WithName("getQuoteRequest")
@@ -41,25 +43,33 @@ public static class ClientQuoteRequests
         ClaimsPrincipal caller,
         [FromServices] IGrainFactory grains)
     {
-        if (terms.Option is not { UnderlyingSymbol.Length: > 0 } option)
+        PackageLegTerms?[] legs = terms.Legs ?? [];
+        if (legs.Length == 0 && !terms.Option.IsNamed())
         {
-            return Invalid("option", "The option is described as listed in its chain.");
+            return ClientCaller.Invalid("option", "The option is described as listed in its chain.");
+        }
+
+        if (legs.Length > 0 && ReasonAgainst(legs, terms.Option) is { } reason)
+        {
+            return ClientCaller.Invalid("legs", reason);
         }
 
         if (terms.Quantity <= 0)
         {
-            return Invalid("quantity", "The quantity is above zero.");
+            return ClientCaller.Invalid("quantity", "The quantity is above zero.");
         }
 
+        var option = terms.Option ?? legs[0]!.Option!;
         var request = new StreamRequest(
-            ClientIdOf(caller),
+            caller.ClientId(),
             option.OptionId,
             option.UnderlyingSymbol.Trim().ToUpperInvariant(),
             option.ExpiryDate,
             option.Strike,
             option.Right.ToString(),
             terms.Quantity,
-            ClientName: ClientNameOf(caller),
+            Legs: legs.Length == 0 ? null : [.. legs.Select(leg => LegOf(leg!))],
+            ClientName: caller.ClientName(),
             HedgesDelta: terms.HedgesDelta);
         try
         {
@@ -74,7 +84,7 @@ public static class ClientQuoteRequests
         }
         catch (ArgumentException exception)
         {
-            return Invalid("option", exception.Message);
+            return ClientCaller.Invalid(legs.Length == 0 ? "option" : "legs", exception.Message);
         }
     }
 
@@ -102,7 +112,7 @@ public static class ClientQuoteRequests
     {
         if (acceptance is not { Side: { } side, Price: { } price })
         {
-            return Invalid("price", "The side and the price seen are required.");
+            return ClientCaller.Invalid("price", "The side and the price seen are required.");
         }
 
         var stream = grains.GetGrain<IQuoteStreamGrain>(requestId);
@@ -134,7 +144,7 @@ public static class ClientQuoteRequests
         try
         {
             var view = await stream.DescribeAsync();
-            return view.ClientId == ClientIdOf(caller) ? view : null;
+            return view.ClientId == caller.ClientId() ? view : null;
         }
         catch (QuoteStreamUnavailableException)
         {
@@ -180,7 +190,35 @@ public static class ClientQuoteRequests
             : DateTimeOffset.MinValue;
 
     private static bool IsTheSameRequest(QuoteStreamView view, StreamRequest request) =>
-        view.ClientId == request.ClientId && view.OptionId == request.OptionId && view.Quantity == request.Quantity && view.HedgesDelta == request.HedgesDelta;
+        view.ClientId == request.ClientId && view.OptionId == request.OptionId && view.Quantity == request.Quantity && view.HedgesDelta == request.HedgesDelta
+        && PackageLegsOf(view).SequenceEqual(request.Legs ?? []);
+
+    private static StrategyLegRequest[] PackageLegsOf(QuoteStreamView view) => view.Legs.Length > 1 ? view.Legs : [];
+
+    private static StrategyLegRequest LegOf(PackageLegTerms leg) =>
+        new(leg.Option!.OptionId, leg.Option.Strike, leg.Option.Right.ToString(), leg.Ratio, leg.Side!.Value.ToString(), leg.Option.ExpiryDate);
+
+    private static string? ReasonAgainst(PackageLegTerms?[] legs, TradableOption? option)
+    {
+        if (option is not null)
+        {
+            return "A request names one option or the legs of a package, not both.";
+        }
+
+        if (legs.Length is < 2 or > MostLegs)
+        {
+            return $"A package has between 2 and {MostLegs} legs.";
+        }
+
+        if (legs.Any(leg => leg is not { Side: not null } || !leg.Option.IsNamed()))
+        {
+            return "Each leg has a side and an option described as listed in its chain.";
+        }
+
+        return legs.Select(leg => leg!.Option!.UnderlyingSymbol.Trim().ToUpperInvariant()).Distinct(StringComparer.Ordinal).Count() == 1
+            ? null
+            : "Every leg of a package is on the same underlying.";
+    }
 
     private static ClientQuoteRequest RequestOf(QuoteStreamView view) =>
         new(
@@ -192,13 +230,11 @@ public static class ClientQuoteRequests
             new ExecutablePrice(view.QuoteVersion, view.Bid, view.Ask, view.ValidUntil),
             view.ExpiresAt,
             view is { TradeSide: { } side, TradePrice: { } price } ? new ClientTrade(side, price) : null,
-            view.RejectionReason);
-
-    private static string ClientIdOf(ClaimsPrincipal caller) => caller.FindFirst("sub")!.Value;
-
-    private static string? ClientNameOf(ClaimsPrincipal caller) => caller.FindFirst("name")?.Value ?? caller.FindFirst("preferred_username")?.Value;
+            view.RejectionReason,
+            [.. PackageLegsOf(view).Select(leg => new PackageLeg(
+                new TradableOption(leg.OptionId, view.UnderlyingSymbol, leg.ExpiryDate ?? view.ExpiryDate, leg.Strike, Enum.Parse<OptionRight>(leg.Right)),
+                Enum.Parse<ClientSide>(leg.Direction),
+                leg.Ratio))]);
 
     private static ProblemHttpResult NotFound() => TypedResults.Problem("This client made no such request.", statusCode: StatusCodes.Status404NotFound);
-
-    private static ValidationProblem Invalid(string field, string reason) => TypedResults.ValidationProblem(new Dictionary<string, string[]> { [field] = [reason] });
 }

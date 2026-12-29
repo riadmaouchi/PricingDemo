@@ -41,6 +41,11 @@ description = "Run the platform with Aspire and the desk assistant over a simula
 run = "dotnet run --project src/Platform/AppHost -- --TraderAgent:SimulatesTheModel=true"
 env = { DOTNET_ASPIRE_CONTAINER_RUNTIME = "podman" }
 
+[tasks."dev:token-network"]
+description = "Run the platform with Aspire on the simulated market, the desk token copied on a local test blockchain (Anvil), no real money"
+run = "dotnet run --project src/Platform/AppHost -- --Market:Simulated=true --TokenLedger:OnATestNetwork=true"
+env = { DOTNET_ASPIRE_CONTAINER_RUNTIME = "podman" }
+
 [tasks."dev:tools"]
 description = "Run the platform with Aspire and the testing tools: RedisInsight on both Valkeys, the console of the broker (Redpanda Console or NUI for NATS), pgweb as always"
 run = "dotnet run --project src/Platform/AppHost -- --Tools:Testing=true"

@@ -10,6 +10,7 @@ using Microsoft.Extensions.Hosting;
 using Positions.Contracts.Grpc;
 using Quoting.Contracts;
 using RequestHistory.Contracts;
+using TokenLedger.Adapters.Network;
 using TokenLedger.Adapters.Persistence;
 using TokenLedger.Adapters.Settlement;
 using TokenLedger.UseCases;
@@ -53,11 +54,27 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
         builder.Services.AddScoped<IMarginCalls, EntityFrameworkMarginCalls>();
         builder.Services.AddHostedService<MarginCallsService>();
 
+        builder.AddTokenNetwork();
         builder.AddResultsAtExpiry();
         builder.Services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         builder.Services.AddMessageHandler<TradeExecuted, TradeExecutedHandler>(
             new Subscription(QuotingTopics.TradesExecuted, TokenLedgerConsumerGroup, ConsumptionMode.Competing));
         return builder;
+    }
+
+    private static void AddTokenNetwork(this IHostApplicationBuilder builder)
+    {
+        builder.Services.AddScoped<IMovementsForTheNetwork, EntityFrameworkMovementsForTheNetwork>();
+        var settings = builder.Configuration.GetSection(TokenNetworkOptions.SectionName);
+        if (settings.Get<TokenNetworkOptions>()?.Address is null)
+        {
+            return;
+        }
+
+        builder.Services.AddOptions<TokenNetworkOptions>().Bind(settings).ValidateDataAnnotations().ValidateOnStart();
+        builder.Services.AddHttpClient<ITokenNetwork, EthereumTokenNetwork>();
+        builder.Services.AddScoped<RecordOnTheNetwork>();
+        builder.Services.AddHostedService<NetworkRecordingService>();
     }
 
     private static void AddResultsAtExpiry(this IHostApplicationBuilder builder)

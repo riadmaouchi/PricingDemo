@@ -29,6 +29,9 @@ const mutationTallies: MutationTally[] = [
   ...(existsSync(deskMutationReport) ? [mutationTallyOf("Desk", readJson(deskMutationReport))] : []),
 ];
 const mutationScore = mutationScoreOf(mutationTallies);
+const usualMutationFloor = 80;
+const mutationTargets: { project: string; breakAt?: number }[] = readJson(join(repositoryRoot, "ci", "mutation-targets.json"));
+const mutationFloorOf = (project: string) => mutationTargets.find((target) => target.project === project)?.breakAt ?? usualMutationFloor;
 const mutationByContext = mutationScoresByContext(mutationTallies, contextOf);
 
 const docsFiles = readdirSync(join(repositoryRoot, "docs"), { recursive: true, encoding: "utf8" }).map((path) => `docs/${path}`);
@@ -83,7 +86,12 @@ write(
   `${JSON.stringify(
     {
       mutation: mutationTallies
-        .map((mutation) => ({ ...mutation, score: mutationScoreOf([mutation]) }))
+        .map((mutation) => ({
+          ...mutation,
+          project: mutation.project.replace(/\.csproj$/, ""),
+          score: mutationScoreOf([mutation]),
+          floor: mutationFloorOf(mutation.project),
+        }))
         .sort((left, right) => left.project.localeCompare(right.project)),
       stageBudgets,
       allocationBudgets: Object.entries(allocationBudgets)

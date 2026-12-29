@@ -31,12 +31,12 @@ builder.Services.AddSingleton<IQuoteRequestJournalRetention>(services => new Quo
     services.GetRequiredKeyedService<IConnectionMultiplexer>(DeskStateStore.ConnectionName),
     services.GetRequiredService<IOptions<ClusterOptions>>()));
 var requestJournalConnection = builder.Configuration.GetConnectionString(DeskStateStore.ConnectionName);
-var requestMemory = builder.Configuration.GetValue($"{QuotingGrainOptions.ConfigurationSectionName}:RequestMemory", RequestMemoryKind.Journal);
+var keepsRequestsAsSnapshots = builder.Configuration.KeepsRequestsAsSnapshots();
 builder.UseOrleans(silo =>
 {
     silo.AddActivityPropagation();
     silo.HostOnlyTheGrainsOf(role, typeof(QuoteStreamGrain).Assembly);
-    if (requestMemory == RequestMemoryKind.Snapshot)
+    if (keepsRequestsAsSnapshots)
     {
         silo.AddQuoteStreamSnapshots();
     }

@@ -45,7 +45,6 @@ What is left to do on the platform, in one place. It replaces the plans and audi
 | Requiring branches up to date with `main` | Not planned: every merge sent every open pull request back to a full run |
 | A dedicated quoting silo | If a load test shows contention ([decision 0034](decisions/0034-quoting-runs-in-the-pricing-silo.md)) |
 | Requests for quote, a price asked once instead of streamed | After requests for stream, if a client asks for it |
-| RabbitMQ as one more transport | If a deployment needs it: it only has to pass the transport contract |
 | Coyote 1.8 and its strict mode | Once it is on NuGet |
 | Stable Orleans Journaling | When it leaves alpha; the watches tell ([decision 0029](decisions/0029-exit-plan-from-alpha-orleans-journaling.md)) |
 

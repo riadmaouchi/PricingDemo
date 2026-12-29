@@ -84,6 +84,7 @@ Aspire starts PostgreSQL with pgweb, Valkey for Orleans membership, Keycloak wit
 ```bash
 dotnet run --project src/Platform/AppHost                                     # NATS JetStream (default)
 dotnet run --project src/Platform/AppHost -- --Messaging:Transport=Redpanda   # Redpanda (Kafka API)
+dotnet run --project src/Platform/AppHost -- --Messaging:Transport=RabbitMq   # RabbitMQ, management page linked in the dashboard (guest / guest)
 dotnet run --project src/Platform/AppHost -- --Messaging:Transport=Dapr       # Dapr sidecars, needs `dapr init --slim`
 ```
 

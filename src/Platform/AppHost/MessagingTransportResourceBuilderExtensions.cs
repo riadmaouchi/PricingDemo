@@ -19,6 +19,14 @@ public static class MessagingTransportResourceBuilderExtensions
                 .WaitFor(eventHubs);
         }
 
+        if (transport.RabbitMq is { } rabbitMq)
+        {
+            var broker = rabbitMq.GetEndpoint("amqp");
+            return service
+                .WithEnvironment($"ConnectionStrings__{MessagingTransportResources.ConnectionName}", ReferenceExpression.Create($"amqp://guest:guest@{broker.Property(EndpointProperty.HostAndPort)}"))
+                .WaitFor(rabbitMq);
+        }
+
         var redpanda = transport.Redpanda ?? throw new InvalidOperationException("No messaging transport resource was configured.");
         if (transport.UsesDaprSidecars)
         {

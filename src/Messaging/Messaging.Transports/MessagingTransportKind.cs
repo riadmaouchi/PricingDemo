@@ -6,4 +6,5 @@ public enum MessagingTransportKind
     Redpanda,
     Dapr,
     EventHubs,
+    RabbitMq,
 }

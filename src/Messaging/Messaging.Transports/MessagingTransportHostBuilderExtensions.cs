@@ -1,6 +1,7 @@
 using Messaging.Dapr;
 using Messaging.EventHubs;
 using Messaging.Nats;
+using Messaging.RabbitMq;
 using Messaging.Redpanda;
 using Microsoft.Extensions.Hosting;
 
@@ -21,6 +22,7 @@ public static class MessagingTransportHostBuilderExtensions
             MessagingTransportKind.Redpanda => builder.AddRedpandaMessageTransport(MessagingConnectionName),
             MessagingTransportKind.Dapr => builder.AddDaprMessageTransport(),
             MessagingTransportKind.EventHubs => builder.AddEventHubsMessageTransport(MessagingConnectionName),
+            MessagingTransportKind.RabbitMq => builder.AddRabbitMqMessageTransport(MessagingConnectionName),
             _ => throw new InvalidOperationException($"Unsupported messaging transport {configuredKind}."),
         };
         builder.Services.AddMessagePublishing();

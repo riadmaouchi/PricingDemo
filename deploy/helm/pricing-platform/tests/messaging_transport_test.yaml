@@ -91,6 +91,40 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: messaging.eventHubs.connectionStringSecret
+  - it: reads the RabbitMQ connection string from its Secret and replicates its queues
+    template: templates/deployments.yaml
+    set:
+      messaging.transport: RabbitMq
+      messaging.rabbitMq.connectionStringSecret: pricing-rabbitmq
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Messaging__Transport
+            value: RabbitMq
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ConnectionStrings__messaging
+            valueFrom:
+              secretKeyRef:
+                name: pricing-rabbitmq
+                key: connection-string
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Messaging__RabbitMq__QueueReplicas
+            value: "3"
+  - it: refuses RabbitMQ without the Secret holding its connection string
+    template: templates/deployments.yaml
+    set:
+      messaging.transport: RabbitMq
+    asserts:
+      - failedTemplate:
+          errorPattern: messaging.rabbitMq.connectionStringSecret
   - it: injects a Dapr sidecar with the service name as app id when Dapr is selected
     template: templates/deployments.yaml
     set:

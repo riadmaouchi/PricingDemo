@@ -15,6 +15,10 @@ public sealed class MessagingTransportResources
     private const string RedpandaImage = "redpandadata/redpanda";
     private const string RedpandaTag = "v26.3.1";
     private const int RedpandaExternalKafkaPort = 19092;
+    private const string RabbitMqImage = "rabbitmq";
+    private const string RabbitMqTag = "4.4.2-management";
+    private const int RabbitMqPort = 5672;
+    private const int RabbitMqManagementPort = 15672;
     private const int EventHubsEmulatorKafkaPort = 19093;
 
     private MessagingTransportResources(
@@ -22,12 +26,14 @@ public sealed class MessagingTransportResources
         IResourceBuilder<NatsServerResource>? nats,
         IResourceBuilder<ContainerResource>? redpanda,
         IReadOnlyList<IResourceBuilder<IDaprComponentResource>> daprPubSubComponents,
-        IResourceBuilder<AzureEventHubsResource>? eventHubs = null)
+        IResourceBuilder<AzureEventHubsResource>? eventHubs = null,
+        IResourceBuilder<ContainerResource>? rabbitMq = null)
     {
         TransportKind = transportKind;
         Nats = nats;
         Redpanda = redpanda;
         EventHubs = eventHubs;
+        RabbitMq = rabbitMq;
         DaprPubSubComponents = daprPubSubComponents;
     }
 
@@ -38,6 +44,8 @@ public sealed class MessagingTransportResources
     public IResourceBuilder<ContainerResource>? Redpanda { get; }
 
     public IResourceBuilder<AzureEventHubsResource>? EventHubs { get; }
+
+    public IResourceBuilder<ContainerResource>? RabbitMq { get; }
 
     public static string EventHubsKafkaEndpoint => $"localhost:{EventHubsEmulatorKafkaPort}";
 
@@ -50,6 +58,14 @@ public sealed class MessagingTransportResources
         if (string.Equals(transportKind, "EventHubs", StringComparison.OrdinalIgnoreCase))
         {
             return new MessagingTransportResources("EventHubs", null, null, [], AddEventHubsEmulator(builder));
+        }
+
+        if (string.Equals(transportKind, "RabbitMq", StringComparison.OrdinalIgnoreCase))
+        {
+            var rabbitMq = builder.AddContainer(ConnectionName, RabbitMqImage, RabbitMqTag)
+                .WithEndpoint(targetPort: RabbitMqPort, name: "amqp", scheme: "tcp")
+                .WithHttpEndpoint(targetPort: RabbitMqManagementPort, name: "management");
+            return new MessagingTransportResources("RabbitMq", null, null, [], rabbitMq: rabbitMq);
         }
 
         var usesDapr = string.Equals(transportKind, "Dapr", StringComparison.OrdinalIgnoreCase);

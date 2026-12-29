@@ -106,6 +106,33 @@ tests:
     asserts:
       - notExists:
           path: spec.triggers[1]
+  - it: scales positions on the length of its RabbitMQ queue
+    template: templates/autoscaling.yaml
+    set:
+      autoscalingEngine: Keda
+      messaging.transport: RabbitMq
+      messaging.rabbitMq.connectionStringSecret: pricing-rabbitmq
+    asserts:
+      - equal:
+          path: spec.triggers[1]
+          value:
+            type: rabbitmq
+            metadata:
+              protocol: amqp
+              queueName: quoting.trades-executed.positions
+              mode: QueueLength
+              value: "500"
+            authenticationRef:
+              name: RELEASE-NAME-rabbitmq-scaler
+        documentSelector:
+          path: metadata.name
+          value: positions-api
+      - equal:
+          path: spec.secretTargetRef[0]
+          value: { parameter: host, name: pricing-rabbitmq, key: connection-string }
+        documentSelector:
+          path: kind
+          value: TriggerAuthentication
   - it: renders no HorizontalPodAutoscaler next to a ScaledObject
     template: templates/autoscaling.yaml
     set:

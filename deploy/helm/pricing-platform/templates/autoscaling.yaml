@@ -53,6 +53,15 @@ spec:
         offsetResetPolicy: earliest
       authenticationRef:
         name: {{ $.Release.Name }}-event-hubs-scaler
+    {{- else if eq $.Values.messaging.transport "RabbitMq" }}
+    - type: rabbitmq
+      metadata:
+        protocol: amqp
+        queueName: {{ printf "%s.%s" .topic .consumer | quote }}
+        mode: QueueLength
+        value: {{ .messagesPerReplica | quote }}
+      authenticationRef:
+        name: {{ $.Release.Name }}-rabbitmq-scaler
     {{- end }}
     {{- end }}
 {{- else }}
@@ -105,4 +114,19 @@ spec:
     - parameter: tls
       name: {{ .Values.messaging.eventHubs.scalerCredentialsSecret }}
       key: tls
+{{- end }}
+{{- if and (eq .Values.autoscalingEngine "Keda") (eq .Values.messaging.transport "RabbitMq") }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: {{ .Release.Name }}-rabbitmq-scaler
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "pricing-platform.labels" . | nindent 4 }}
+spec:
+  secretTargetRef:
+    - parameter: host
+      name: {{ .Values.messaging.rabbitMq.connectionStringSecret }}
+      key: {{ .Values.messaging.rabbitMq.connectionStringKey }}
 {{- end }}

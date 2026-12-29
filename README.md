@@ -50,7 +50,7 @@ The repository is named `PricingDemo`; MINT is the product.
 | **[Risk management](#risk-management)** | Desk limits, stress scenarios, value at risk, a halt of the desk |
 | **Two applications** | Trader Cockpit and client site, in French and English, in three themes; a desktop shell for the cockpit |
 | **Resilience** | Every replica active with no leader election, A/B feeds deduplicated on venue timestamps, transactional outbox, conflation at every stage, explicit degradation |
-| **Messaging** | One abstraction over NATS JetStream, Redpanda, Dapr and Azure Event Hubs, proven by one contract test suite |
+| **Messaging** | One abstraction over NATS JetStream, Redpanda, Dapr, Azure Event Hubs and RabbitMQ, proven by one contract test suite |
 
 ## Pricing engine
 
@@ -92,7 +92,7 @@ The repository is named `PricingDemo`; MINT is the product.
 flowchart LR
     venues[["🏦 Venues<br/><small>Deribit · OKX · Bybit · Binance<br/>Coinbase · Kraken · Bitstamp</small>"]]:::outside
     feed["📡 Feeders<br/><small>A/B pairs · conflated</small>"]:::service
-    bus[("📨 Bus<br/><small>NATS · Redpanda<br/>Dapr · Event Hubs</small>")]:::data
+    bus[("📨 Bus<br/><small>NATS · Redpanda<br/>Dapr · Event Hubs · RabbitMQ</small>")]:::data
     engine{{"⚙️ Pricing engine<br/><small>Orleans · smiles · theoretical<br/>values · requests for stream</small>"}}:::engine
     gateways["🛡️ Gateways<br/><small>BFF · SignalR</small>"]:::edge
     cockpit(["👩‍💼 Trader cockpit"]):::front

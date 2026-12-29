@@ -697,7 +697,7 @@ public sealed partial class QuoteBlotterGrain(
         }
 
         var movement = hedgeLedger.MovementSince(since, underlyingSymbol, unitsHeld.Sum(held => held.Units));
-        var start = Array.IndexOf(spots.SampledAt, HedgeLedger.QuarterOf(since));
+        var start = spots.SampledAt.AsSpan().IndexOf(HedgeLedger.QuarterOf(since));
         return new HedgeResultLine(underlyingSymbol, movement.ResultAt(start < 0 ? null : PriceOf(spots.Prices[start]), PriceOf(spots.Spot)));
     }
 

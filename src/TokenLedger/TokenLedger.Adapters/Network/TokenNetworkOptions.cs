@@ -8,9 +8,9 @@ public sealed class TokenNetworkOptions
     public const int ShortestSecret = 32;
 
     [Required]
-    public Uri? Address { get; init; }
+    public Uri? Address { get; set; }
 
     [Required]
     [MinLength(ShortestSecret)]
-    public string SignerSecret { get; init; } = string.Empty;
+    public string SignerSecret { get; set; } = string.Empty;
 }

@@ -123,6 +123,9 @@ releases:
       {{- if $workstation }}
       - infrastructure/cloudnative-pg-workstation.yaml
       {{- end }}
+      {{- if .Values | get "meshMutualTls" false }}
+      - mesh/cloudnative-pg-callers.yaml
+      {{- end }}
 
   - name: plugin-barman-cloud
     namespace: cnpg-system
@@ -147,6 +150,10 @@ releases:
     chart: kedacore/keda
     version: 2.21.1
     installed: {{ $components | get "keda" false }}
+    {{- if .Values | get "meshMutualTls" false }}
+    values:
+      - mesh/keda-callers.yaml
+    {{- end }}
 
   - name: argo-rollouts
     namespace: argo-rollouts
@@ -246,6 +253,9 @@ releases:
       - observability/kube-prometheus-stack-azure.yaml.gotmpl
       {{- end }}
       - observability/grafana-datasources.yaml.gotmpl
+      {{- if .Values | get "meshMutualTls" false }}
+      - mesh/prometheus-callers.yaml
+      {{- end }}
 
   - name: loki
     namespace: monitoring
@@ -323,6 +333,9 @@ releases:
       - profile: ambient
         global:
           hub: docker.io/istio
+      {{- if $workstation }}
+      - mesh/istiod-lightweight.yaml
+      {{- end }}
 
   - name: istio-cni
     namespace: istio-system
@@ -335,6 +348,10 @@ releases:
       - profile: ambient
         global:
           hub: docker.io/istio
+          platform: {{ .Values | get "meshPlatform" "" | quote }}
+      {{- if $workstation }}
+      - mesh/istio-cni-lightweight.yaml
+      {{- end }}
 
   - name: ztunnel
     namespace: istio-system
@@ -347,6 +364,9 @@ releases:
       - hub: docker.io/istio
         global:
           hub: docker.io/istio
+      {{- if $workstation }}
+      - mesh/ztunnel-lightweight.yaml
+      {{- end }}
 {{- end }}
 
   - name: otel-node-agent
@@ -510,6 +530,8 @@ releases:
           namespaceOverride: pricing
         messaging:
           transport: {{ .Values.messagingTransport }}
+        serviceMesh:
+          enabled: {{ .Values | get "meshMutualTls" false }}
         market:
           simulated: {{ .Values | get "simulatedMarket" false }}
         quoting:

@@ -15,5 +15,6 @@
   "time-travel": 10,
   "benchmarks": 12,
   "stability": 25,
-  "recovery": 25
+  "recovery": 25,
+  "mesh": 30
 }

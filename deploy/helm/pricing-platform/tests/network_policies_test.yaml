@@ -128,3 +128,55 @@ tests:
       - notContains:
           path: spec.ingress[0].from
           content: { podSelector: { matchLabels: { app.kubernetes.io/name: request-history-api-decision-log } } }
+  - it: opens the tunnel of the mesh beside the port of a service, which every caller of the mesh goes through
+    set:
+      serviceMesh.enabled: true
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-positions-api
+    asserts:
+      - contains:
+          path: spec.ingress[0].ports
+          content:
+            port: 15008
+      - contains:
+          path: spec.ingress[0].ports
+          content:
+            port: 8080
+  - it: keeps the tunnel of the mesh closed where there is no mesh
+    documentSelector:
+      path: metadata.name
+      value: pricing-platform-allow-to-positions-api
+    asserts:
+      - notContains:
+          path: spec.ingress[0].ports
+          content:
+            port: 15008
+  - it: lets the probes of the node in at the address the mesh gives them, on the services as on the databases and the brokers
+    set:
+      serviceMesh.enabled: true
+    asserts:
+      - equal:
+          path: spec.ingress[0].from[0].ipBlock.cidr
+          value: 169.254.7.127/32
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-allow-node-probes-to-services
+      - equal:
+          path: spec.podSelector.matchExpressions[0].key
+          value: cnpg.io/cluster
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-allow-node-probes-to-databases
+      - equal:
+          path: spec.podSelector.matchExpressions[0].key
+          value: cnpg.io/poolerName
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-allow-node-probes-to-database-poolers
+      - equal:
+          path: spec.podSelector.matchExpressions[0].values
+          value: [nats, redpanda-statefulset]
+        documentSelector:
+          path: metadata.name
+          value: pricing-platform-allow-node-probes-to-brokers

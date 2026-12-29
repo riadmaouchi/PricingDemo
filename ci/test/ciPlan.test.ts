@@ -34,6 +34,15 @@ describe("CI plan", () => {
     assert.ok(!pipelineGroups.includes("recovery") && allGroups.includes("recovery"));
   });
 
+  it("installs the platform in the mesh every week, and for a change of what the mesh reads", () => {
+    assert.ok(!pipelineGroups.includes("mesh") && allGroups.includes("mesh"));
+    for (const path of ["deploy/mesh/keda-callers.yaml", "deploy/helm/cluster-baseline/templates/baseline.yaml", "deploy/helm/pricing-platform/templates/network-policies.yaml"]) {
+      assert.ok(groupsOf([path]).includes("mesh"));
+      assert.deepEqual(groupsOf([path, "ci/src/index.ts"]), [...pipelineGroups, "mesh"]);
+    }
+    assert.ok(!groupsOf(["deploy/helm/pricing-platform/values.yaml"]).includes("mesh"));
+  });
+
   it("mutates only a changed project and its test project", () => {
     assert.deepEqual(planOf(["src/Pricing/Pricing.Entities/OptionChain.cs", "tests/Pricing.Entities.Tests/OptionChainTests.cs"]), {
       groups: ["quality", "mutation", "contracts", "static"],

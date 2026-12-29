@@ -1,4 +1,4 @@
-import { type Container, dag, ReturnType } from "@dagger.io/dagger";
+import { type Container, dag, type Directory, ReturnType } from "@dagger.io/dagger";
 import { chartWithDependencies } from "./charts.js";
 import { helmfileImage, helmImage, trivyImage } from "./checkTools.js";
 import { nodeImage } from "./imageVersions.js";
@@ -67,7 +67,21 @@ export function serviceObjectiveRules(pipeline: Pipeline): Promise<string> {
     .stdout();
 }
 
-export function helmUnitTests(pipeline: Pipeline): Promise<string> {
+export async function helmUnitTests(pipeline: Pipeline): Promise<string> {
+  return (await Promise.all([platformChartUnitTests(pipeline), chartUnitTests(pipeline.source.directory("deploy/helm/cluster-baseline"))])).join("\n");
+}
+
+function chartUnitTests(chart: Directory): Promise<string> {
+  return dag
+    .container()
+    .from(helmUnitTestImage)
+    .withDirectory("/apps", chart, { owner: "1000:1000" })
+    .withWorkdir("/apps")
+    .withExec(["helm", "unittest", "--strict", "-f", "tests/*_test.yaml", "."])
+    .stdout();
+}
+
+function platformChartUnitTests(pipeline: Pipeline): Promise<string> {
   return dag
     .container()
     .from(helmUnitTestImage)
@@ -109,14 +123,7 @@ export async function supportingChartChecks(pipeline: Pipeline, name: string, va
     .withDirectory("/rendered", rendered)
     .withExec(["/kubeconform", "-strict", "-summary", "-ignore-missing-schemas", "-kubernetes-version", chartKubernetesVersion, ...schemaLocations, "/rendered"])
     .stdout();
-  const unitTests = dag
-    .container()
-    .from(helmUnitTestImage)
-    .withDirectory("/apps", chart, { owner: "1000:1000" })
-    .withWorkdir("/apps")
-    .withExec(["helm", "unittest", "--strict", "-f", "tests/*_test.yaml", "."])
-    .stdout();
-  return (await Promise.all([schemas, unitTests])).join("\n");
+  return (await Promise.all([schemas, chartUnitTests(chart)])).join("\n");
 }
 
 export function managedDatabaseRoles(pipeline: Pipeline): Promise<string> {

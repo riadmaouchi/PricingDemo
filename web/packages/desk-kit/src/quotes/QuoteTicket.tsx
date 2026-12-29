@@ -538,6 +538,7 @@ function QuoteTicketForOption({ option, requestId, board, alerts }: Readonly<Quo
       return;
     }
     setIsSending(true);
+    setNotice(null);
     setOfferedPart(null);
     const price = clientPriceOf(stream, side);
     setSeen(price === null ? null : { requestId: stream.RequestId, side, price: amountOf(price) });

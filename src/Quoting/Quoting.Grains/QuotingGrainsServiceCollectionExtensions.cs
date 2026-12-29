@@ -19,6 +19,9 @@ namespace Quoting.Grains;
 
 public static class QuotingGrainsServiceCollectionExtensions
 {
+    public static bool KeepsRequestsAsSnapshots(this IConfiguration configuration) =>
+        configuration.GetSection(QuotingGrainOptions.ConfigurationSectionName).GetValue("RequestMemory", RequestMemoryKind.Journal) is RequestMemoryKind.Snapshot;
+
     public static IServiceCollection AddQuotingGrainServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<QuotingGrainOptions>()

@@ -14,6 +14,6 @@
 **Consequences.**
 
 - Any pod answers, and a day in the past can be asked again as long as the history is kept.
-- The result covers options only. The hedges are kept by the desk, not in the positions, so a hedged desk reads the options side of its result alone.
+- The result covers options only. The hedges are kept by the desk, not in the positions, so a hedged desk read the options side of its result alone until [decision 0095](0095-the-result-of-the-day-counts-the-hedges.md).
 - A trader signed in before this release has a token without the new scope: every option they held is "not measured" until they sign in again, at most 12 hours later.
 - With Entra ID, the desk application must expose `market-history.read`, or every sign-in is refused.

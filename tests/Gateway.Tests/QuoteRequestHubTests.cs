@@ -725,6 +725,30 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public async Task The_trader_reads_the_result_of_the_hedges_only_when_every_one_is_measured()
+    {
+        var desk = Substitute.For<IQuoteBlotterGrain>();
+        grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
+        var since = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
+        desk.DescribeHedgeResultAsync(since).Returns(
+            [new HedgeResultLine("BTC", 12.5m), new HedgeResultLine("ETH", -2m)],
+            [new HedgeResultLine("BTC", 12.5m), new HedgeResultLine("ETH", null)],
+            [],
+            null);
+        var hub = HubSignedInAs("trader-1", "alice");
+
+        var measured = await hub.DescribeHedgeResult(since.ToUnixTimeMilliseconds());
+        var partly = await hub.DescribeHedgeResult(since.ToUnixTimeMilliseconds());
+        var withoutHedge = await hub.DescribeHedgeResult(since.ToUnixTimeMilliseconds());
+        var notKept = await hub.DescribeHedgeResult(since.ToUnixTimeMilliseconds());
+
+        (measured.Result, measured.UnderlyingsNotMeasured).ShouldSatisfyAllConditions(read => read.Result.ShouldBe("10.5"), read => read.UnderlyingsNotMeasured.ShouldBeEmpty());
+        (partly.Result, partly.UnderlyingsNotMeasured).ShouldSatisfyAllConditions(read => read.Result.ShouldBeNull(), read => read.UnderlyingsNotMeasured.ShouldBe(["ETH"]));
+        withoutHedge.Result.ShouldBe("0");
+        (notKept.Result, notKept.UnderlyingsNotMeasured).ShouldSatisfyAllConditions(read => read.Result.ShouldBeNull(), read => read.UnderlyingsNotMeasured.ShouldBeEmpty());
+    }
+
+    [Fact]
     public async Task The_trader_reads_the_value_at_risk_and_the_underlyings_it_leaves_out()
     {
         var stress = Substitute.For<IDeskStressGrain>();

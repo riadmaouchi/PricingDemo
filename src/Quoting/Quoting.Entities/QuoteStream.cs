@@ -12,39 +12,17 @@ public enum QuoteStreamStatus
     Rejected,
 }
 
-public enum AcceptanceRejection
-{
-    NotStreaming,
-    NoPriceOnThatSide,
-    StaleQuote,
-    QuoteExpired,
-    MarketDataStale,
-    QuantityNotOffered,
-}
-
-public readonly record struct Acceptance(Trade? Trade, AcceptanceRejection? Rejection)
-{
-    public static Acceptance Rejected(AcceptanceRejection rejection) => new(null, rejection);
-
-    public bool IsAccepted => Trade is not null;
-}
-
 public sealed class QuoteStream
 {
     public const string Desk = "desk";
     public const int MaximumRejectionReasonLength = 200;
-    public const int KeptDecisions = 100;
-    public const int KeptLastLookHits = 20;
-    private readonly List<StreamDecision> decisions = [];
-    private readonly List<LastLookHit> lastLookHits = [];
+    private readonly RequestDecisions decisions = new();
     private readonly TimeSpan quoteValidity;
     private decimal? manualBid;
     private decimal? manualAsk;
     private Dictionary<Guid, LegQuote>? manualLegQuotes;
     private long lastPublishedVersion;
-    private OptionPricingInputs lastInputs = new(double.NaN, 0, ScreenMarket.None);
-    private Dictionary<Guid, OptionPricingInputs> lastLegInputs = [];
-    private Dictionary<Guid, OptionPricingInputs> marketLegInputs = [];
+    private PackageMarket market;
 
     public const double MaximumVolatilityShift = 20;
 
@@ -85,13 +63,14 @@ public sealed class QuoteStream
         RequestId = requestId;
         ClientId = clientId;
         Strategy = strategy;
+        market = PackageMarket.UnknownFor(strategy);
         Quantity = quantity;
         RequestedAt = requestedAt;
         ExpiresAt = requestedAt + streamLifetime;
         HedgesDelta = hedgesDelta;
         this.quoteValidity = quoteValidity;
         this.marketDataTolerance = marketDataTolerance ?? DefaultMarketDataTolerance;
-        Record(requestedAt, clientId, StreamDecisionKind.Requested, $"{DescriptionOf(strategy)} x {quantity.ToString(CultureInfo.InvariantCulture)}{(hedgesDelta ? " delta hedged" : "")}");
+        decisions.Record(requestedAt, clientId, StreamDecisionKind.Requested, $"{strategy.Describe()} x {quantity.ToString(CultureInfo.InvariantCulture)}{(hedgesDelta ? " delta hedged" : "")}");
     }
 
     private QuoteStream(QuoteStreamSnapshot snapshot, TimeSpan quoteValidity, TimeSpan marketDataTolerance)
@@ -101,6 +80,7 @@ public sealed class QuoteStream
         ClientName = snapshot.ClientName;
         ContractMultiplier = snapshot.ContractMultiplier;
         Strategy = snapshot.Legs.Count == 1 ? QuotedStrategy.OfOneOption(snapshot.Legs[0].Option) : QuotedStrategy.Of(snapshot.StrategyName, snapshot.Legs);
+        market = PackageMarket.UnknownFor(Strategy);
         Quantity = snapshot.Quantity;
         RequestedAt = snapshot.RequestedAt;
         ExpiresAt = snapshot.ExpiresAt;
@@ -114,8 +94,7 @@ public sealed class QuoteStream
         Trade = snapshot.Trade;
         LegFills = snapshot.LegFills;
         RejectionReason = snapshot.RejectionReason;
-        decisions.AddRange(snapshot.Decisions);
-        lastLookHits.AddRange(snapshot.LastLookHits ?? []);
+        decisions = new RequestDecisions(snapshot.Decisions, snapshot.LastLookHits ?? []);
         VolatilityShift = snapshot.VolatilityShift;
         HedgesDelta = snapshot.HedgesDelta;
         this.quoteValidity = quoteValidity;
@@ -126,7 +105,7 @@ public sealed class QuoteStream
         new(snapshot, quoteValidity, marketDataTolerance ?? DefaultMarketDataTolerance);
 
     public void RecordRestoration(DateTimeOffset now) =>
-        Record(now, Desk, StreamDecisionKind.Restored, IsOpen ? "quoting again after an interruption" : "read back after an interruption");
+        decisions.Record(now, Desk, StreamDecisionKind.Restored, IsOpen ? "quoting again after an interruption" : "read back after an interruption");
 
     public QuoteStreamSnapshot Snapshot() =>
         new(
@@ -146,12 +125,12 @@ public sealed class QuoteStream
             Trade,
             LegFills,
             RejectionReason,
-            [.. decisions],
+            [.. decisions.Taken],
             VolatilityShift,
             ClientName,
             HedgesDelta,
             ManualLegQuotes,
-            [.. lastLookHits],
+            [.. decisions.LastLooks],
             ContractMultiplier);
 
     public Guid RequestId { get; }
@@ -192,9 +171,9 @@ public sealed class QuoteStream
 
     public string? RejectionReason { get; private set; }
 
-    public IReadOnlyList<StreamDecision> Decisions => decisions;
+    public IReadOnlyList<StreamDecision> Decisions => decisions.Taken;
 
-    public IReadOnlyList<LastLookHit> LastLookHits => lastLookHits;
+    public IReadOnlyList<LastLookHit> LastLookHits => decisions.LastLooks;
 
     public TimeSpan QuoteValidity => quoteValidity;
 
@@ -202,7 +181,7 @@ public sealed class QuoteStream
 
     public bool IsPricedOnlyBy(string author) =>
         Mode == PricingMode.Automatic
-        && !decisions.Any(decision =>
+        && !decisions.Taken.Any(decision =>
             decision.Kind is StreamDecisionKind.AutomaticPricingAdjusted or StreamDecisionKind.PricedManually or StreamDecisionKind.VolatilityShifted
             && decision.DecidedBy != author);
 
@@ -213,16 +192,13 @@ public sealed class QuoteStream
 
     public ExecutableQuote? Reprice(IReadOnlyDictionary<Guid, OptionPricingInputs> legInputs, DateTimeOffset now)
     {
-        var shiftedLegInputs = ShiftedByTheDesk(legInputs);
-        var inputs = Strategy.PackageInputs(shiftedLegInputs);
-        if (ExpireIfOver(now) || !IsQuotable(inputs))
+        var latest = PackageMarket.Of(Strategy, legInputs, VolatilityShift);
+        if (ExpireIfOver(now) || !latest.IsQuotable)
         {
             return null;
         }
 
-        marketLegInputs = [with(legInputs)];
-        lastInputs = inputs;
-        lastLegInputs = shiftedLegInputs;
+        market = latest;
         return Status == QuoteStreamStatus.Streaming ? Publish(now) : null;
     }
 
@@ -239,26 +215,10 @@ public sealed class QuoteStream
         }
 
         VolatilityShift = volatilityPoints;
-        Record(now, decidedBy, StreamDecisionKind.VolatilityShifted, Invariant($"volatility {volatilityPoints:+0.0;-0.0;0.0} pts"));
-        if (exactlyShiftedLegInputs is not null && exactlyShiftedLegInputs.Keys.All(marketLegInputs.ContainsKey))
-        {
-            marketLegInputs = [with(exactlyShiftedLegInputs)];
-        }
-
-        lastLegInputs = ShiftedByTheDesk(marketLegInputs);
-        lastInputs = Strategy.PackageInputs(lastLegInputs);
-
+        decisions.Record(now, decidedBy, StreamDecisionKind.VolatilityShifted, Invariant($"volatility {volatilityPoints:+0.0;-0.0;0.0} pts"));
+        market = market.ShiftedBy(volatilityPoints, exactlyShiftedLegInputs);
         return RepublishIfStreaming(now);
     }
-
-    private Dictionary<Guid, OptionPricingInputs> ShiftedByTheDesk(IReadOnlyDictionary<Guid, OptionPricingInputs> legInputs) =>
-        legInputs.ToDictionary(entry => entry.Key, entry => entry.Value.ShiftedBy(VolatilityShift));
-
-    private IReadOnlyList<LegPricingTrace> PricingTrace() =>
-        [.. Strategy.Legs.Where(leg => lastLegInputs.ContainsKey(leg.Option.OptionId)).Select(leg => LegPricingTrace.Of(leg.Option.OptionId, lastLegInputs[leg.Option.OptionId]))];
-
-    private bool IsQuotable(OptionPricingInputs inputs) =>
-        Strategy.IsSingleOption ? inputs.IsQuotable : double.IsFinite(inputs.TheoreticalValue);
 
     public ExecutableQuote? AdjustAutomaticPricing(AutomaticPricing pricing, DateTimeOffset now, string decidedBy = Desk)
     {
@@ -275,7 +235,7 @@ public sealed class QuoteStream
         AutomaticPricing = pricing;
         Mode = PricingMode.Automatic;
         manualLegQuotes = null;
-        Record(now, decidedBy, StreamDecisionKind.AutomaticPricingAdjusted, Invariant($"half spread {pricing.HalfSpreadInTicks} t, skew {pricing.SkewInTicks} t"));
+        decisions.Record(now, decidedBy, StreamDecisionKind.AutomaticPricingAdjusted, Invariant($"half spread {pricing.HalfSpreadInTicks} t, skew {pricing.SkewInTicks} t"));
         return RepublishIfStreaming(now);
     }
 
@@ -336,21 +296,21 @@ public sealed class QuoteStream
             return null;
         }
 
-        if (!double.IsFinite(lastInputs.TheoreticalValue))
+        if (!double.IsFinite(market.Package.TheoreticalValue))
         {
             throw new ArgumentException("A manual quote needs the desk fair of the option to be known.");
         }
 
         if (OnTheWrongSideOfTheFair(bid, ask) is { } wrongSide)
         {
-            throw new ArgumentException(Invariant($"A manual {wrongSide} cannot cross the desk fair of {lastInputs.TheoreticalValue:0.########}: a bid is at most the fair, an ask at least the fair."));
+            throw new ArgumentException(Invariant($"A manual {wrongSide} cannot cross the desk fair of {market.Package.TheoreticalValue:0.########}: a bid is at most the fair, an ask at least the fair."));
         }
 
         manualBid = bid;
         manualAsk = ask;
         manualLegQuotes = null;
         Mode = PricingMode.Manual;
-        Record(now, decidedBy, StreamDecisionKind.PricedManually, Invariant($"bid {bid?.ToString(CultureInfo.InvariantCulture) ?? "-"} / ask {ask?.ToString(CultureInfo.InvariantCulture) ?? "-"}{byLeg}"));
+        decisions.Record(now, decidedBy, StreamDecisionKind.PricedManually, Invariant($"bid {bid?.ToString(CultureInfo.InvariantCulture) ?? "-"} / ask {ask?.ToString(CultureInfo.InvariantCulture) ?? "-"}{byLeg}"));
         return RepublishIfStreaming(now);
     }
 
@@ -363,7 +323,7 @@ public sealed class QuoteStream
 
         Status = QuoteStreamStatus.Pulled;
         CurrentQuote = null;
-        Record(now, decidedBy, StreamDecisionKind.Pulled, string.Empty);
+        decisions.Record(now, decidedBy, StreamDecisionKind.Pulled, string.Empty);
     }
 
     public ExecutableQuote? Resume(DateTimeOffset now, string decidedBy = Desk)
@@ -374,7 +334,7 @@ public sealed class QuoteStream
         }
 
         Status = QuoteStreamStatus.Streaming;
-        Record(now, decidedBy, StreamDecisionKind.Resumed, string.Empty);
+        decisions.Record(now, decidedBy, StreamDecisionKind.Resumed, string.Empty);
         return Publish(now);
     }
 
@@ -411,7 +371,7 @@ public sealed class QuoteStream
         Status = QuoteStreamStatus.Rejected;
         RejectionReason = trimmedReason;
         CurrentQuote = null;
-        Record(now, decidedBy, StreamDecisionKind.Rejected, trimmedReason);
+        decisions.Record(now, decidedBy, StreamDecisionKind.Rejected, trimmedReason);
         return true;
     }
 
@@ -438,8 +398,8 @@ public sealed class QuoteStream
         {
             if (refused != AcceptanceRejection.NotStreaming)
             {
-                Record(now, ClientId, StreamDecisionKind.HitRefused, Invariant($"{side} v{quoteVersion}: {refused}"));
-                RecordLastLook(new LastLookHit(now, side, quoteVersion, seenPrice, CurrentQuote?.Version, CurrentQuote?.PriceFor(side), refused));
+                decisions.Record(now, ClientId, StreamDecisionKind.HitRefused, Invariant($"{side} v{quoteVersion}: {refused}"));
+                decisions.RecordLastLook(new LastLookHit(now, side, quoteVersion, seenPrice, CurrentQuote?.Version, CurrentQuote?.PriceFor(side), refused));
             }
 
             return Acceptance.Rejected(refused);
@@ -451,10 +411,10 @@ public sealed class QuoteStream
         Trade = new Trade(tradeId, RequestId, ClientId, Option, side, traded, price, quote.Version, now, quote.VolatilityShift, quote.PricedWith, DeltaHedgeOf(side, traded));
         LegFills = Mode == PricingMode.Manual && manualLegQuotes is { } legQuotes && price == (side == ClientSide.Buy ? manualAsk : manualBid)
             ? Strategy.FillAtLegQuotes(tradeId, side, traded, legQuotes)
-            : Strategy.Allocate(tradeId, side, traded, price, lastLegInputs);
+            : Strategy.Allocate(tradeId, side, traded, price, market.LegInputs);
         CurrentQuote = null;
-        Record(now, ClientId, StreamDecisionKind.Traded, Invariant($"{side} {traded} at {price} (v{quote.Version})"));
-        RecordLastLook(new LastLookHit(now, side, quoteVersion, seenPrice, quote.Version, price, null));
+        decisions.Record(now, ClientId, StreamDecisionKind.Traded, Invariant($"{side} {traded} at {price} (v{quote.Version})"));
+        decisions.RecordLastLook(new LastLookHit(now, side, quoteVersion, seenPrice, quote.Version, price, null));
         return new Acceptance(Trade, null);
     }
 
@@ -493,7 +453,7 @@ public sealed class QuoteStream
         {
             Status = QuoteStreamStatus.Cancelled;
             CurrentQuote = null;
-            Record(now, ClientId, StreamDecisionKind.Cancelled, string.Empty);
+            decisions.Record(now, ClientId, StreamDecisionKind.Cancelled, string.Empty);
         }
     }
 
@@ -503,192 +463,51 @@ public sealed class QuoteStream
         {
             Status = QuoteStreamStatus.Expired;
             CurrentQuote = null;
-            Record(ExpiresAt, Desk, StreamDecisionKind.Expired, string.Empty);
+            decisions.Record(ExpiresAt, Desk, StreamDecisionKind.Expired, string.Empty);
         }
 
         return Status == QuoteStreamStatus.Expired;
     }
 
-    private void Record(DateTimeOffset at, string decidedBy, StreamDecisionKind kind, string detail)
-    {
-        if (decisions.Count == KeptDecisions)
-        {
-            decisions.RemoveAt(1);
-        }
-
-        decisions.Add(new StreamDecision(at, decidedBy, kind, detail));
-    }
-
-    private void RecordLastLook(LastLookHit hit)
-    {
-        if (lastLookHits.Count == KeptLastLookHits)
-        {
-            lastLookHits.RemoveAt(0);
-        }
-
-        lastLookHits.Add(hit);
-    }
-
     private static string Invariant(FormattableString text) => FormattableString.Invariant(text);
-
-    private static string DescriptionOf(QuotedStrategy strategy)
-    {
-        var first = strategy.FirstOption;
-        if (strategy.IsSingleOption)
-        {
-            return Invariant($"{first.UnderlyingSymbol} {first.ExpiryDate:yyyy-MM-dd} {first.Strike} {first.Right}");
-        }
-
-        var legs = string.Join(" ", strategy.Legs.Select(leg => LegDescription(leg, strategy.SpansSeveralExpiries)));
-        return strategy.SpansSeveralExpiries
-            ? Invariant($"{strategy.Name} {first.UnderlyingSymbol} {legs}")
-            : Invariant($"{strategy.Name} {first.UnderlyingSymbol} {first.ExpiryDate:yyyy-MM-dd} {legs}");
-    }
-
-    public static AutomaticQuote AutomaticPrices(OptionPricingInputs inputs, AutomaticPricing pricing, decimal quantity, bool isPackage = false)
-    {
-        if (isPackage ? !double.IsFinite(inputs.TheoreticalValue) || inputs.TickSize is not > 0 : !inputs.IsQuotable)
-        {
-            return AutomaticQuote.Nothing;
-        }
-
-        var tickSize = inputs.TickSize;
-        var value = decimal.Round((decimal)inputs.TheoreticalValue, 8);
-        var center = TickGrid.Nearest(value + (pricing.SkewInTicks * tickSize), tickSize);
-        var sizeTicksOnBid = SizeAdjustment.TicksFor(quantity, inputs.Screen.BidAmount);
-        var sizeTicksOnAsk = SizeAdjustment.TicksFor(quantity, inputs.Screen.AskAmount);
-        var bid = center - ((pricing.HalfSpreadInTicks + sizeTicksOnBid) * tickSize);
-        var ask = center + ((pricing.HalfSpreadInTicks + sizeTicksOnAsk) * tickSize);
-        if (sizeTicksOnBid == 0 && inputs.Screen.Bid is { } screenBid && TickGrid.Down(screenBid, tickSize) is var matchedBid && matchedBid > bid && matchedBid < value)
-        {
-            bid = matchedBid;
-        }
-
-        if (sizeTicksOnAsk == 0 && inputs.Screen.Ask is { } screenAsk && TickGrid.Up(screenAsk, tickSize) is var matchedAsk && matchedAsk < ask && matchedAsk > value)
-        {
-            ask = matchedAsk;
-        }
-
-        if (isPackage)
-        {
-            return new AutomaticQuote(bid, ask, sizeTicksOnBid, sizeTicksOnAsk);
-        }
-
-        decimal? executableBid = bid >= tickSize ? bid : null;
-        return new AutomaticQuote(executableBid, Math.Max(ask, tickSize), sizeTicksOnBid, sizeTicksOnAsk);
-    }
 
     public TradeExposure ExposureAt(decimal packagePrice) => ExposureAt(packagePrice, Quantity);
 
-    public TradeExposure ExposureAt(decimal packagePrice, decimal quantity)
-    {
-        var legs = Strategy.Legs
-            .Select(leg => (leg.Ratio, Inputs: lastLegInputs.TryGetValue(leg.Option.OptionId, out var inputs) ? inputs : lastInputs))
-            .ToArray();
-        var units = quantity * ContractMultiplier;
-        return new TradeExposure(
-            quantity * legs.Sum(leg => leg.Ratio),
-            Math.Abs(packagePrice) * units,
-            units * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.TheoreticalValue))),
-            units * legs.Sum(leg => leg.Ratio * AmountOf(leg.Inputs.Conditions.SpotPrice)),
-            units * legs.Sum(leg => leg.Ratio * AmountOf(Math.Abs(leg.Inputs.Conditions.Vega) / 100)));
-    }
+    public TradeExposure ExposureAt(decimal packagePrice, decimal quantity) => Risk.ExposureAt(packagePrice, quantity);
 
     public IReadOnlyList<ChainGreeks> DeskGreeksOf(ClientSide side) => DeskGreeksOf(side, QuantityTradedOrRequested);
 
-    public IReadOnlyList<ChainGreeks> DeskGreeksOf(ClientSide side, decimal quantity)
-    {
-        var options = DeskOptionGreeksOf(side, quantity);
-        return DeltaHedgeOf(options) is { } hedge ? [.. options, hedge.DeskGreeks] : options;
-    }
+    public IReadOnlyList<ChainGreeks> DeskGreeksOf(ClientSide side, decimal quantity) => Risk.DeskGreeksOf(side, quantity);
 
-    public IReadOnlyList<ChainHoldings> DeskHoldingsOf(ClientSide side, decimal quantity)
-    {
-        var deskUnits = DeskUnitsOf(side, quantity);
-        ChainHoldings[] options =
-        [
-            .. Strategy.Legs
-                .GroupBy(leg => (leg.Option.UnderlyingSymbol, leg.Option.ExpiryDate))
-                .Select(chain => new ChainHoldings(chain.Key.UnderlyingSymbol, chain.Key.ExpiryDate, [.. chain.Select(leg => new HeldUnits(leg.Option.OptionId, deskUnits * leg.Sign * leg.Ratio))])),
-        ];
-        return DeltaHedgeOf(side, quantity) is { } hedge ? [.. options, hedge.DeskHoldings] : options;
-    }
+    public IReadOnlyList<ChainHoldings> DeskHoldingsOf(ClientSide side, decimal quantity) => Risk.DeskHoldingsOf(side, quantity);
 
-    private decimal DeskUnitsOf(ClientSide side, decimal quantity) => (side == ClientSide.Buy ? -1 : 1) * quantity * ContractMultiplier;
+    public PackageDeltaHedge? DeltaHedgeOf(ClientSide side, decimal quantity) => Risk.DeltaHedgeOf(side, quantity);
 
-    public PackageDeltaHedge? DeltaHedgeOf(ClientSide side, decimal quantity) => DeltaHedgeOf(DeskOptionGreeksOf(side, quantity));
-
-    private PackageDeltaHedge? DeltaHedgeOf(IReadOnlyList<ChainGreeks> deskOptionGreeks) =>
-        HedgesDelta
-            ? PackageDeltaHedge.Cancelling(Strategy.FirstOption.UnderlyingSymbol, -deskOptionGreeks.Sum(chain => chain.DollarDelta), SpotOfTheUnderlying())
-            : null;
-
-    private double SpotOfTheUnderlying() =>
-        (lastLegInputs.TryGetValue(Strategy.FirstOption.OptionId, out var inputs) ? inputs : lastInputs).Conditions.SpotPrice;
-
-    private IReadOnlyList<ChainGreeks> DeskOptionGreeksOf(ClientSide side, decimal quantity)
-    {
-        var deskUnits = DeskUnitsOf(side, quantity);
-        return
-        [
-            .. Strategy.Legs
-                .Select(leg => (leg, Inputs: lastLegInputs.TryGetValue(leg.Option.OptionId, out var inputs) ? inputs : lastInputs))
-                .GroupBy(entry => (entry.leg.Option.UnderlyingSymbol, entry.leg.Option.ExpiryDate))
-                .Select(chain => new ChainGreeks(
-                    chain.Key.UnderlyingSymbol,
-                    chain.Key.ExpiryDate,
-                    chain.Sum(entry => deskUnits * entry.leg.Sign * entry.leg.Ratio * AmountOf(entry.Inputs.Conditions.Delta * entry.Inputs.Conditions.SpotPrice)),
-                    chain.Sum(entry => deskUnits * entry.leg.Sign * entry.leg.Ratio * AmountOf(entry.Inputs.Conditions.Vega / 100)))),
-        ];
-    }
-
-    private static decimal AmountOf(double value) => double.IsFinite(value) ? decimal.Round((decimal)value, 8) : 0m;
+    private PackageRisk Risk => new(Strategy, market, ContractMultiplier, HedgesDelta);
 
     private const double UnchangedVolatilityShift = 1e-9;
 
-    public const string VolatilityFromTheCalibration = "Parameters";
-    public const double CalibratedVolatilityUncertaintyInPoints = 5;
-
-    public int UncalibratedVolatilityTicks()
-    {
-        if (lastInputs.TickSize is not > 0)
-        {
-            return 0;
-        }
-
-        var uncertainValue = Strategy.Legs
-            .Where(leg => lastLegInputs.TryGetValue(leg.Option.OptionId, out var inputs) && inputs.Conditions.VolatilitySource == VolatilityFromTheCalibration && double.IsFinite(inputs.Conditions.Vega))
-            .Sum(leg => leg.Ratio * Math.Abs(lastLegInputs[leg.Option.OptionId].Conditions.Vega) * CalibratedVolatilityUncertaintyInPoints / 100);
-        return (int)Math.Ceiling(decimal.Round((decimal)uncertainValue, 8) / lastInputs.TickSize);
-    }
+    public int UncalibratedVolatilityTicks() => market.UncalibratedVolatilityTicks();
 
     private ExecutableQuote? RepublishIfStreaming(DateTimeOffset now) =>
         !ExpireIfOver(now) && Status == QuoteStreamStatus.Streaming ? Publish(now) : null;
 
-    public bool IsMarketFreshAt(DateTimeOffset now) => marketLegInputs.Values.All(inputs => inputs.IsFreshAt(now, marketDataTolerance));
-
-    private static string LegDescription(StrategyLeg leg, bool namesItsExpiry)
-    {
-        var sign = leg.Direction == ClientSide.Buy ? "+" : "-";
-        return namesItsExpiry
-            ? Invariant($"{sign}{leg.Ratio} {leg.Option.ExpiryDate:yyyy-MM-dd} {leg.Option.Strike} {leg.Option.Right}")
-            : Invariant($"{sign}{leg.Ratio} {leg.Option.Strike} {leg.Option.Right}");
-    }
+    public bool IsMarketFreshAt(DateTimeOffset now) => market.IsFreshAt(now, marketDataTolerance);
 
     private string? OnTheWrongSideOfTheFair(decimal? bid, decimal? ask)
     {
-        if (bid is { } b && (double)b > lastInputs.TheoreticalValue)
+        if (bid is { } b && (double)b > market.Package.TheoreticalValue)
         {
             return "bid";
         }
 
-        return ask is { } a && (double)a < lastInputs.TheoreticalValue ? "ask" : null;
+        return ask is { } a && (double)a < market.Package.TheoreticalValue ? "ask" : null;
     }
 
     private AutomaticQuote ManualPricesOnTheRightSideOfTheFair() =>
         new(
-            manualBid is { } bid && (double)bid <= lastInputs.TheoreticalValue ? bid : null,
-            manualAsk is { } ask && (double)ask >= lastInputs.TheoreticalValue ? ask : null,
+            manualBid is { } bid && (double)bid <= market.Package.TheoreticalValue ? bid : null,
+            manualAsk is { } ask && (double)ask >= market.Package.TheoreticalValue ? ask : null,
             0,
             0);
 
@@ -702,7 +521,7 @@ public sealed class QuoteStream
 
         var priced = Mode == PricingMode.Manual
             ? ManualPricesOnTheRightSideOfTheFair()
-            : AutomaticPrices(lastInputs, AutomaticPricing with { HalfSpreadInTicks = (AutomaticPricing.HalfSpreadInTicks * Strategy.Legs.Sum(leg => leg.Ratio)) + UncalibratedVolatilityTicks() }, Quantity, isPackage: !Strategy.IsSingleOption);
+            : (AutomaticPricing with { HalfSpreadInTicks = (AutomaticPricing.HalfSpreadInTicks * Strategy.Legs.Sum(leg => leg.Ratio)) + UncalibratedVolatilityTicks() }).PricesFor(market.Package, Quantity, isPackage: !Strategy.IsSingleOption);
         var quote = priced with
         {
             Bid = priced.Bid is { } bid && Strategy.CanBeFilledAt(bid) ? bid : null,
@@ -727,7 +546,7 @@ public sealed class QuoteStream
                 SizeTicksOnBid = quote.SizeTicksOnBid,
                 SizeTicksOnAsk = quote.SizeTicksOnAsk,
                 VolatilityShift = VolatilityShift,
-                PricedWith = PricingTrace(),
+                PricedWith = market.Trace(),
             };
             return CurrentQuote;
         }
@@ -742,7 +561,7 @@ public sealed class QuoteStream
             quote.SizeTicksOnBid,
             quote.SizeTicksOnAsk,
             VolatilityShift,
-            PricingTrace());
+            market.Trace());
         return CurrentQuote;
     }
 }

@@ -1,20 +1,5 @@
 namespace Quoting.Entities;
 
-public enum PricingMode
-{
-    Automatic,
-    Manual,
-}
-
-public sealed record AutomaticPricing(int HalfSpreadInTicks, int SkewInTicks)
-{
-    public const int MaximumSkewInTicks = 50;
-
-    public static readonly AutomaticPricing Default = new(HalfSpreadInTicks: 1, SkewInTicks: 0);
-
-    public bool IsValid => HalfSpreadInTicks >= 1 && Math.Abs(SkewInTicks) <= MaximumSkewInTicks;
-}
-
 public readonly record struct ExecutableQuote(
     decimal? Bid,
     decimal? Ask,

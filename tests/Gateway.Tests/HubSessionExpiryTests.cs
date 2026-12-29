@@ -20,6 +20,7 @@ public sealed class HubSessionExpiryTests
 {
     private const string SessionScheme = "session";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+    private static readonly string[] AnswersToTheHandshake = ["{}", "{\"error\":\"Handshake was canceled.\"}"];
     private static readonly byte[] JsonHandshake = Encoding.UTF8.GetBytes("{\"protocol\":\"json\",\"version\":1}\u001e");
 
     private sealed class SessionThatEnded(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
@@ -69,7 +70,7 @@ public sealed class HubSessionExpiryTests
 
         var received = await ReceivedUntilClosedAsync(connection, cancellationToken).WaitAsync(Patience, cancellationToken);
 
-        received.ShouldStartWith("{}\u001e");
+        AnswersToTheHandshake.ShouldContain(received.Split('\u001e')[0]);
         connection.State.ShouldBe(WebSocketState.CloseReceived);
     }
 

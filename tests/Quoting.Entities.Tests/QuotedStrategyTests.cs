@@ -226,9 +226,9 @@ public sealed class QuotedStrategyTests
     [Fact]
     public void A_package_is_priced_only_on_a_finite_value_and_a_positive_tick()
     {
-        QuoteStream.AutomaticPrices(new OptionPricingInputs(double.NaN, 5m, ScreenMarket.None), AutomaticPricing.Default, 1m, isPackage: true).ShouldBe(AutomaticQuote.Nothing);
-        QuoteStream.AutomaticPrices(new OptionPricingInputs(-600, 0m, ScreenMarket.None), AutomaticPricing.Default, 1m, isPackage: true).ShouldBe(AutomaticQuote.Nothing);
-        QuoteStream.AutomaticPrices(new OptionPricingInputs(-600, 5m, ScreenMarket.None), AutomaticPricing.Default, 1m, isPackage: true).Ask.ShouldBe(-595m);
+        AutomaticPricing.Default.PricesFor(new OptionPricingInputs(double.NaN, 5m, ScreenMarket.None), 1m, isPackage: true).ShouldBe(AutomaticQuote.Nothing);
+        AutomaticPricing.Default.PricesFor(new OptionPricingInputs(-600, 0m, ScreenMarket.None), 1m, isPackage: true).ShouldBe(AutomaticQuote.Nothing);
+        AutomaticPricing.Default.PricesFor(new OptionPricingInputs(-600, 5m, ScreenMarket.None), 1m, isPackage: true).Ask.ShouldBe(-595m);
     }
 
     [Fact]

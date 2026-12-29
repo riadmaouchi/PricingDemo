@@ -14,7 +14,7 @@ public sealed class PricingEdgeTests
     [Fact]
     public void An_option_worth_nothing_is_still_offered_one_tick()
     {
-        var quote = QuoteStream.AutomaticPrices(Value(0), AutomaticPricing.Default, 1m);
+        var quote = AutomaticPricing.Default.PricesFor(Value(0), 1m);
 
         (quote.Bid, quote.Ask).ShouldBe((null, 5m));
     }
@@ -22,7 +22,7 @@ public sealed class PricingEdgeTests
     [Fact]
     public void A_bid_of_exactly_one_tick_is_kept()
     {
-        var quote = QuoteStream.AutomaticPrices(Value(10), AutomaticPricing.Default, 1m);
+        var quote = AutomaticPricing.Default.PricesFor(Value(10), 1m);
 
         (quote.Bid, quote.Ask).ShouldBe((5m, 15m));
     }
@@ -30,7 +30,7 @@ public sealed class PricingEdgeTests
     [Fact]
     public void A_screen_bid_sitting_exactly_on_the_value_is_not_matched()
     {
-        var quote = QuoteStream.AutomaticPrices(Value(3_160, 20m, new ScreenMarket(3_160m, 10m, null, 0m)), AutomaticPricing.Default, 1m);
+        var quote = AutomaticPricing.Default.PricesFor(Value(3_160, 20m, new ScreenMarket(3_160m, 10m, null, 0m)), 1m);
 
         quote.Bid.ShouldBe(3_140m);
     }
@@ -38,7 +38,7 @@ public sealed class PricingEdgeTests
     [Fact]
     public void A_screen_ask_sitting_exactly_on_the_value_is_not_matched()
     {
-        var quote = QuoteStream.AutomaticPrices(Value(3_180, 20m, new ScreenMarket(null, 0m, 3_180m, 10m)), AutomaticPricing.Default, 1m);
+        var quote = AutomaticPricing.Default.PricesFor(Value(3_180, 20m, new ScreenMarket(null, 0m, 3_180m, 10m)), 1m);
 
         quote.Ask.ShouldBe(3_200m);
     }

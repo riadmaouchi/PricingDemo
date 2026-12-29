@@ -28,7 +28,7 @@ public sealed class UncalibratedVolatilityTests
     {
         var stream = Single();
 
-        var quote = stream.Reprice(Valued(3_600, 6_000, QuoteStream.VolatilityFromTheCalibration), Now).ShouldNotBeNull();
+        var quote = stream.Reprice(Valued(3_600, 6_000, PackageMarket.VolatilityFromTheCalibration), Now).ShouldNotBeNull();
 
         stream.UncalibratedVolatilityTicks().ShouldBe(60);
         (quote.Bid, quote.Ask).ShouldBe((3_600m - (61 * 5m), 3_600m + (61 * 5m)));
@@ -39,7 +39,7 @@ public sealed class UncalibratedVolatilityTests
     {
         var stream = Single();
 
-        stream.Reprice(Valued(3_600, 10, QuoteStream.VolatilityFromTheCalibration), Now);
+        stream.Reprice(Valued(3_600, 10, PackageMarket.VolatilityFromTheCalibration), Now);
 
         stream.UncalibratedVolatilityTicks().ShouldBe(1);
     }
@@ -53,7 +53,7 @@ public sealed class UncalibratedVolatilityTests
         stream.Reprice(new Dictionary<Guid, OptionPricingInputs>
         {
             [Call60.OptionId] = Valued(3_600, 6_000, "Smile"),
-            [Call65.OptionId] = Valued(1_500, -4_000, QuoteStream.VolatilityFromTheCalibration),
+            [Call65.OptionId] = Valued(1_500, -4_000, PackageMarket.VolatilityFromTheCalibration),
         }, Now);
 
         stream.UncalibratedVolatilityTicks().ShouldBe(80);
@@ -65,7 +65,7 @@ public sealed class UncalibratedVolatilityTests
         var stream = Single();
         stream.UncalibratedVolatilityTicks().ShouldBe(0);
 
-        stream.Reprice(Valued(3_600, double.NaN, QuoteStream.VolatilityFromTheCalibration), Now);
+        stream.Reprice(Valued(3_600, double.NaN, PackageMarket.VolatilityFromTheCalibration), Now);
 
         stream.UncalibratedVolatilityTicks().ShouldBe(0);
     }

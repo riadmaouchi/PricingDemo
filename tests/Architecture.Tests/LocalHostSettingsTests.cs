@@ -11,4 +11,15 @@ public sealed class LocalHostSettingsTests
             .ShouldHaveSingleItem()
             .ShouldContain("Pricing.Silo.csproj");
     }
+
+    [Fact]
+    public void The_market_history_keeps_its_data_where_postgresql_18_expects_it()
+    {
+        var statements = File.ReadAllText(Path.Combine(RepositoryFiles.Root(), "src", "Platform", "AppHost", "Program.cs")).Split(';');
+        var marketHistory = statements.Where(statement => statement.Contains("AddPostgres(\"market-history-postgres\")", StringComparison.Ordinal) || statement.Contains("AddDatabase(\"market-history-db\")", StringComparison.Ordinal)).ToArray();
+
+        marketHistory.ShouldNotBeEmpty();
+        marketHistory.ShouldNotContain(statement => statement.Contains("WithDataVolume", StringComparison.Ordinal));
+        marketHistory.ShouldContain(statement => statement.Contains("\"/var/lib/postgresql\")", StringComparison.Ordinal));
+    }
 }

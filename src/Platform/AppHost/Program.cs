@@ -15,9 +15,9 @@ var positionsDatabase = postgres.AddDatabase("positions-db");
 var requestHistoryDatabase = postgres.AddDatabase("request-history-db");
 var marketNewsDatabase = postgres.AddDatabase("market-news-db");
 var tokenLedgerDatabase = postgres.AddDatabase("token-ledger-db");
-var marketHistoryDatabase = builder.AddPostgres("market-history-postgres")
-    .WithImage("timescale/timescaledb", "2.32.2-pg18")
-    .WithDataVolume()
+var marketHistoryPostgres = builder.AddPostgres("market-history-postgres").WithImage("timescale/timescaledb", "2.32.2-pg18");
+var marketHistoryDatabase = marketHistoryPostgres
+    .WithVolume(VolumeNameGenerator.Generate(marketHistoryPostgres, "data"), "/var/lib/postgresql")
     .AddDatabase("market-history-db");
 
 var orleansMembership = builder.AddRedis("orleans-clustering");

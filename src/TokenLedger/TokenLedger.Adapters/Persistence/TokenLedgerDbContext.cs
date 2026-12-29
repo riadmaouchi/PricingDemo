@@ -1,3 +1,4 @@
+using Messaging.Outbox;
 using Microsoft.EntityFrameworkCore;
 
 namespace TokenLedger.Adapters.Persistence;
@@ -5,6 +6,8 @@ namespace TokenLedger.Adapters.Persistence;
 public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> options) : DbContext(options)
 {
     public DbSet<TokenAccountRecord> Accounts => Set<TokenAccountRecord>();
+
+    public DbSet<IssuanceRequestRecord> IssuanceRequests => Set<IssuanceRequestRecord>();
 
     public DbSet<TokenReserveRecord> Reserves => Set<TokenReserveRecord>();
 
@@ -21,6 +24,7 @@ public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(TokenLedgerDatabaseSchema.Name);
+        modelBuilder.MapOutboxMessages();
         modelBuilder.Entity<TokenAccountRecord>(entity =>
         {
             entity.ToTable("token_accounts", table =>
@@ -34,6 +38,21 @@ public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> 
             entity.Property(account => account.Balance).HasColumnName("balance").HasPrecision(28, 6);
             entity.Property(account => account.DollarsAwaitingIssuance).HasColumnName("dollars_awaiting_issuance").HasPrecision(28, 6);
             entity.Property(account => account.Pledged).HasColumnName("pledged").HasPrecision(28, 6).HasDefaultValue(0m);
+            entity.Property(account => account.FreezeReason).HasColumnName("freeze_reason").HasMaxLength(200);
+            entity.Property(account => account.FrozenBy).HasColumnName("frozen_by").HasMaxLength(200);
+            entity.Property(account => account.FrozenBySubject).HasColumnName("frozen_by_subject").HasMaxLength(200);
+            entity.Property(account => account.FrozenAt).HasColumnName("frozen_at");
+        });
+        modelBuilder.Entity<IssuanceRequestRecord>(entity =>
+        {
+            entity.ToTable("issuance_requests", table => table.HasCheckConstraint("ck_issuance_requests_amount", "amount > 0"));
+            entity.HasKey(request => request.MovementId);
+            entity.Property(request => request.MovementId).HasColumnName("movement_id").ValueGeneratedNever();
+            entity.Property(request => request.AccountId).HasColumnName("account_id").HasMaxLength(200);
+            entity.Property(request => request.Amount).HasColumnName("amount").HasPrecision(28, 6);
+            entity.Property(request => request.RequestedBy).HasColumnName("requested_by").HasMaxLength(200);
+            entity.Property(request => request.RequestedBySubject).HasColumnName("requested_by_subject").HasMaxLength(200);
+            entity.Property(request => request.RequestedAt).HasColumnName("requested_at");
         });
         modelBuilder.Entity<TokenReserveRecord>(entity =>
         {
@@ -60,6 +79,7 @@ public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> 
             entity.Property(movement => movement.RequestedBy).HasColumnName("requested_by").HasMaxLength(200);
             entity.Property(movement => movement.RequestedAt).HasColumnName("requested_at");
             entity.Property(movement => movement.Reference).HasColumnName("reference").HasMaxLength(200);
+            entity.Property(movement => movement.ApprovedBy).HasColumnName("approved_by").HasMaxLength(200);
             entity.HasIndex(movement => new { movement.FromAccount, movement.Sequence });
             entity.HasIndex(movement => new { movement.ToAccount, movement.Sequence });
         });

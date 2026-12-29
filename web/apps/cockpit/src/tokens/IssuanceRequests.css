@@ -1,0 +1,16 @@
+.issuance-requests {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.issuance-requests h3 {
+  margin: 0;
+  font-size: var(--type-md);
+}
+
+.issuance-requests-refused {
+  margin: 0;
+  color: var(--negative);
+  font-size: var(--type-sm);
+}

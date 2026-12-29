@@ -1,0 +1,30 @@
+.frozen-accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.frozen-accounts h3 {
+  margin: 0;
+  font-size: var(--type-md);
+}
+
+.frozen-accounts ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-sm);
+}
+
+.frozen-accounts li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.frozen-accounts time {
+  color: var(--text-muted);
+}

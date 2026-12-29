@@ -262,6 +262,8 @@ The transport is chosen with `Messaging:Transport`; application code only knows 
 | Durable, competing | JetStream durable pull consumer | Consumer group, offset stored on acknowledgement and committed every second | Component `messaging`, `consumerGroup={appID}` | As Redpanda | Quorum queue per group, first filled from the history of the topic |
 | Durable, broadcast | JetStream ordered consumer | One group per instance | Component `messaging-broadcast`, `consumerGroup={uuid}` | As Redpanda | Exclusive queue per instance |
 
+The messages are a contract: a durable topic still holds those of the previous release, and during a rolling update the pods of two releases read each other. `api/messages.json` describes each topic (its message, delivery, format and JSON schema) and is written by a test from the types themselves (`UPDATE_MESSAGE_CONTRACTS=1 dotnet test tests/Messaging.Tests -- --filter-class "*MessageContractsTests"`), which fails when the document is stale or a topic is missing from it. The `contracts` group compares it with the one of the base branch: a field may be added when messages already sent can do without it (nullable or with a default); a field or a topic removed, a type, format or delivery changed, a new mandatory field or an enumeration value added or removed is refused, unless the title of the pull request declares a breaking change.
+
 Handlers are idempotent (at-least-once delivery): they compare versions, sequences or venue timestamps and never assume exactly-once.
 
 ## Orleans grains

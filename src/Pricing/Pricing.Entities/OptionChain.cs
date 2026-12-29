@@ -203,10 +203,11 @@ public sealed class OptionChain
         ReadOnlySpan<OptionMarketQuote> quotes,
         Span<double> destination)
     {
+        var conversionSpot = PremiumTickSchedule.ConversionSpotOf(spot);
         for (var index = 0; index < optionIds.Length; index++)
         {
             var referencePrice = quotes[index].MidPrice is > 0 and var mid ? mid : valuations[index].TheoreticalValue;
-            destination[index] = tickSchedules[index]?.TickSizeInDollarsAt(referencePrice, spot) ?? double.NaN;
+            destination[index] = tickSchedules[index]?.TickSizeInDollarsAt(referencePrice, spot, conversionSpot) ?? double.NaN;
         }
     }
 }

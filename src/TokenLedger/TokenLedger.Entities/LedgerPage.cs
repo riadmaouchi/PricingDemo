@@ -11,6 +11,7 @@ public enum MovementRefusal
     NotEnoughTokensPledged,
     MarginNotMeasured,
     PledgeNeededForTheMargin,
+    AccountFrozen,
 }
 
 public sealed class LedgerPage(IEnumerable<TokenAccount> accounts, TokenReserve reserve, ReserveAudit? audit = null, decimal? pledgeToKeep = null)
@@ -55,10 +56,11 @@ public sealed class LedgerPage(IEnumerable<TokenAccount> accounts, TokenReserve 
         return null;
     }
 
-    private MovementRefusal? RefusalOf(TokenMovement movement) => movement switch
+    public MovementRefusal? RefusalOf(TokenMovement movement) => movement switch
     {
         _ when !TokenMovement.IsAmount(movement.Amount) => MovementRefusal.InvalidAmount,
         { Kind: MovementKind.Transfer } when movement.FromAccount == movement.ToAccount => MovementRefusal.SameAccount,
+        _ when movement.Accounts.Any(accountId => accountsById[accountId].Freeze is not null) => MovementRefusal.AccountFrozen,
         { Kind: MovementKind.Issuance } when audit is not { IsBalanced: true } => MovementRefusal.ReserveOutOfBalance,
         { Kind: MovementKind.Issuance } when Receiver(movement).DollarsAwaitingIssuance < movement.Amount => MovementRefusal.NotEnoughDollarsDeposited,
         { Kind: MovementKind.PledgeRelease } when Receiver(movement).Pledged < movement.Amount => MovementRefusal.NotEnoughTokensPledged,

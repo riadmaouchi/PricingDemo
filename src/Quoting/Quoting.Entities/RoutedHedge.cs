@@ -45,7 +45,7 @@ public sealed record ChildOrder(Guid ChildId, string Venue, decimal Units, decim
         : ChildOrderState.Rejected;
 }
 
-public sealed class RoutedHedge(HedgeSide side, decimal units, decimal? limitPrice, IEnumerable<ChildOrder>? children = null)
+public sealed class RoutedHedge(HedgeSide side, decimal units, decimal? limitPrice, IEnumerable<ChildOrder>? children = null, VenueShare? bestVenue = null)
 {
     public const int MaximumRounds = 3;
 
@@ -54,6 +54,13 @@ public sealed class RoutedHedge(HedgeSide side, decimal units, decimal? limitPri
     private int rounds;
 
     public IReadOnlyList<ChildOrder> Children => children;
+
+    public VenueShare? BestVenue { get; private set; } = bestVenue;
+
+    public decimal? SavedAgainstBestVenue =>
+        BestVenue is { } best && AveragePrice is { } price
+            ? Filled * (CostPerUnit(best.Price, best.Fees, best.Units) - CostPerUnit(price, Fees, Filled))
+            : null;
 
     public IEnumerable<ChildOrder> OpenChildren => children.Where(child => child.IsOpen);
 
@@ -82,10 +89,16 @@ public sealed class RoutedHedge(HedgeSide side, decimal units, decimal? limitPri
 
         var isFirstRound = rounds == 0;
         rounds++;
-        var route = HedgeRoute.CheapestFor(side, UnitsToRoute, books.Where(book => MayReceive(book.Venue)), limitPrice);
+        VenueOrderBook[] open = [.. books.Where(book => MayReceive(book.Venue))];
+        var route = HedgeRoute.CheapestFor(side, UnitsToRoute, open, limitPrice);
         if (isFirstRound && route.UnitsWithoutDepth > 0m)
         {
             return [];
+        }
+
+        if (isFirstRound)
+        {
+            BestVenue = HedgeRoute.CheapestVenueFor(side, units, open, limitPrice);
         }
 
         ChildOrder[] sent = [.. route.Orders.Select(order => new ChildOrder(Guid.CreateVersion7(now), order.Venue, order.Units, order.WorstPrice, order.TakerFee, now))];
@@ -101,6 +114,9 @@ public sealed class RoutedHedge(HedgeSide side, decimal units, decimal? limitPri
             children[index] = children[index].After(report);
         }
     }
+
+    private decimal CostPerUnit(decimal price, decimal fees, decimal quantity) =>
+        (side == HedgeSide.Buy ? price : -price) + (fees / quantity);
 
     private bool MayReceive(string venue) =>
         !children.Exists(child => child.Venue == venue && child.State is ChildOrderState.Rejected or ChildOrderState.PartiallyFilled or ChildOrderState.Unanswered);

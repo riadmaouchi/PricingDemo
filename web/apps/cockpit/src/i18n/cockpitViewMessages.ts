@@ -93,6 +93,36 @@ const cockpitViewMessageTree = {
       premium: { fr: "Prime", en: "Premium" },
       waitingSince: { fr: "Traité", en: "Traded" },
     },
+    issuances: {
+      title: { fr: "Émissions à approuver", en: "Issuances to approve" },
+      hint: {
+        fr: "Deux personnes créent des jetons : l'une demande, l'autre approuve sous 24 heures.",
+        en: "Two people create tokens: one asks, the other approves within 24 hours.",
+      },
+      account: { fr: "Compte", en: "Account" },
+      amount: { fr: "Montant", en: "Amount" },
+      requestedBy: { fr: "Demandé par", en: "Requested by" },
+      requestedAt: { fr: "Demandé", en: "Requested" },
+      approval: { fr: "Approbation", en: "Approval" },
+      approve: { fr: "Approuver", en: "Approve" },
+      awaitsAnother: { fr: "Attend un autre trader", en: "Awaits another trader" },
+    },
+    freezes: {
+      title: { fr: "Comptes gelés", en: "Frozen accounts" },
+      by: { fr: "{{person}}, {{time}}", en: "{{person}}, {{time}}" },
+      frozen: {
+        fr: "Compte gelé par {{person}} : {{reason}}. Aucun jeton n'entre ni ne sort.",
+        en: "Account frozen by {{person}}: {{reason}}. No token enters nor leaves it.",
+      },
+      awaitsAnother: {
+        fr: "Un autre trader que vous peut le débloquer.",
+        en: "Another trader than you may release it.",
+      },
+      form: { fr: "Geler ou débloquer le compte", en: "Freeze or release the account" },
+      reason: { fr: "Raison", en: "Reason" },
+      freeze: { fr: "Geler le compte", en: "Freeze the account" },
+      lift: { fr: "Débloquer le compte", en: "Release the account" },
+    },
     marginCalls: {
       title: { fr: "Appels de marge ouverts", en: "Open margin calls" },
       none: { fr: "Aucun appel de marge", en: "No margin call" },
@@ -134,7 +164,18 @@ const cockpitViewMessageTree = {
       amount: { fr: "Montant", en: "Amount" },
       record: { fr: "Enregistrer", en: "Record" },
       recorded: { fr: "{{kind}} enregistré : {{amount}}", en: "{{kind}} recorded: {{amount}}" },
+      requested: {
+        fr: "Émission demandée : {{amount}}. Un autre trader doit l'approuver sous 24 heures.",
+        en: "Issuance requested: {{amount}}. Another trader has to approve it within 24 hours.",
+      },
       refusals: {
+        AccountFrozen: { fr: "Un des comptes est gelé", en: "One of the accounts is frozen" },
+        AlreadyFrozen: { fr: "Ce compte est déjà gelé", en: "This account is already frozen" },
+        NotFrozen: { fr: "Ce compte n'est plus gelé", en: "This account is no longer frozen" },
+        SameTrader: {
+          fr: "Un autre trader que celui qui a gelé le compte doit le débloquer",
+          en: "Somebody other than the trader who froze the account has to release it",
+        },
         NotEnoughTokens: { fr: "Le compte n'a pas assez de jetons", en: "The account has too few tokens" },
         NotEnoughDollarsDeposited: {
           fr: "Le compte n'a pas déposé autant de dollars",
@@ -1098,6 +1139,31 @@ const cockpitViewMessageTree = {
     },
     actionFailed: { fr: "L'ordre n'a pas pu être modifié", en: "The order could not be changed" },
   },
+  optionRoute: {
+    title: { fr: "Répartir sur les plateformes", en: "Split over the venues" },
+    right: { fr: "Type d'option", en: "Option right" },
+    side: { fr: "Sens", en: "Side" },
+    buy: { fr: "Achat", en: "Buy" },
+    sell: { fr: "Vente", en: "Sell" },
+    quantity: { fr: "Quantité à répartir", en: "Quantity to split" },
+    share: {
+      fr: "{{venue}} : {{quantity}} à {{price}} $, frais {{fees}} $, prime en {{currencies}}",
+      en: "{{venue}}: {{quantity}} at {{price}} USD, fees {{fees}} USD, premium in {{currencies}}",
+    },
+    average: {
+      fr: "Prix moyen {{price}} $, frais {{fees}} $",
+      en: "Average price {{price}} USD, fees {{fees}} USD",
+    },
+    missing: {
+      fr: "{{quantity}} sans plateforme au meilleur prix affiché",
+      en: "{{quantity}} without a venue at the best price shown",
+    },
+    saved: {
+      fr: "gain sur {{venue}} seule : {{saved}} $",
+      en: "saved against {{venue}} alone: {{saved}} USD",
+    },
+    none: { fr: "Aucune répartition connue pour cette option", en: "No split known for this option" },
+  },
   hedgeFees: {
     total: {
       fr: "Frais des dernières couvertures : {{fees}} $ ({{count}})",
@@ -1111,6 +1177,38 @@ const cockpitViewMessageTree = {
     fees: { fr: "Frais ($)", en: "Fees ($)" },
     basisPoints: { fr: "Frais (pb)", en: "Fees (bp)" },
     allVenues: { fr: "Toutes", en: "All" },
+  },
+  hedgeRouting: {
+    total: {
+      fr: "Ordres envoyés aux plateformes : {{sent}} · renvoyés {{resent}} · refusés {{refused}}",
+      en: "Orders sent to the venues: {{sent}} · resent {{resent}} · refused {{refused}}",
+    },
+    saved: {
+      fr: "gain sur la meilleure plateforme seule {{saved}} $",
+      en: "saved against the best single venue {{saved}} USD",
+    },
+    hedge: { fr: "Couverture", en: "Hedge" },
+    venue: { fr: "Plateforme", en: "Venue" },
+    sentAt: { fr: "Envoyé à", en: "Sent at" },
+    units: { fr: "Demandé", en: "Asked" },
+    limit: { fr: "Prix limite", en: "Limit price" },
+    filled: { fr: "Exécuté", en: "Filled" },
+    price: { fr: "Prix", en: "Price" },
+    state: { fr: "Résultat", en: "Outcome" },
+    best: { fr: "seule : {{venue}} à {{price}}", en: "alone: {{venue}} at {{price}}" },
+    noBest: { fr: "aucune ne suffisait seule", en: "none could take it alone" },
+    resent: { fr: "renvoi", en: "resent" },
+    states: {
+      Sent: { fr: "Envoyé", en: "Sent" },
+      Unanswered: { fr: "Sans réponse", en: "No answer" },
+      Filled: { fr: "Exécuté", en: "Filled" },
+      PartiallyFilled: { fr: "En partie", en: "In part" },
+      Rejected: { fr: "Refusé", en: "Refused" },
+    },
+    awaited: {
+      fr: "{{side}} {{units}} {{underlying}} en attente de la réponse d'une plateforme : ne pas renvoyer",
+      en: "{{side}} {{units}} {{underlying}} waiting for the answer of a venue: do not send it again",
+    },
   },
   hedgeOrders: {
     title: { fr: "Couvertures en cours", en: "Hedge orders" },

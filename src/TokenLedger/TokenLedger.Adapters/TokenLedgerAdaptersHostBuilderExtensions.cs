@@ -1,6 +1,7 @@
 using Duende.AccessTokenManagement;
 using InternalServices;
 using Messaging;
+using Messaging.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Positions.Contracts.Grpc;
 using Quoting.Contracts;
+using RequestHistory.Contracts;
 using TokenLedger.Adapters.Persistence;
 using TokenLedger.Adapters.Settlement;
 using TokenLedger.UseCases;
@@ -29,6 +31,9 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
             DatabaseConnectionName,
             configureDbContextOptions: options => options.UseNpgsql(TokenLedgerDatabaseSchema.ConfigureNpgsql));
         builder.Services.AddScoped<ITokenLedger, EntityFrameworkTokenLedger>();
+        builder.Services.AddScoped<IAccountFreezes, EntityFrameworkAccountFreezes>();
+        builder.Services.AddMessageContracts(DeskDecisionMessagesJsonContext.Default);
+        builder.Services.AddEntityFrameworkOutbox<TokenLedgerDbContext>();
         builder.Services.AddScoped<ITradeSettlements, EntityFrameworkTradeSettlements>();
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddHostedService<AwaitingSettlementsService>();

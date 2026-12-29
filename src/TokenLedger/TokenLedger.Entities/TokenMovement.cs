@@ -67,4 +67,4 @@ public sealed record TokenMovement
         (Kind, FromAccount, ToAccount, Amount) == (other.Kind, other.FromAccount, other.ToAccount, other.Amount);
 }
 
-public sealed record MovementOrigin(string RequestedBy, DateTimeOffset RequestedAt, string? Reference = null);
+public sealed record MovementOrigin(string RequestedBy, DateTimeOffset RequestedAt, string? Reference = null, string? ApprovedBy = null);

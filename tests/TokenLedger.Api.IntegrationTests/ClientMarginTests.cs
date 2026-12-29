@@ -127,10 +127,10 @@ public sealed class ClientMarginTests(TokenLedgerApiFactory factory) : IClassFix
     private static async Task MoveAsync(HttpClient teller, string kind, decimal amount, string account = "client-1") =>
         (await PutAsync(teller, kind, amount, account)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    private static async Task FundAsync(HttpClient teller, string account, decimal amount)
+    private async Task FundAsync(HttpClient teller, string account, decimal amount)
     {
         await MoveAsync(teller, "deposits", amount, account);
-        await MoveAsync(teller, "issuances", amount, account);
+        await factory.IssueWithTwoPeopleAsync(teller, account, amount);
     }
 
     private static async Task ShouldBeRefusedAsync(HttpResponseMessage answer, string refusal)

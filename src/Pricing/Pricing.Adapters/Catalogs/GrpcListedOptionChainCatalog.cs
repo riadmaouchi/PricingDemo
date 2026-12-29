@@ -41,17 +41,31 @@ public sealed class GrpcListedOptionChainCatalog(
                 Guid.Parse(contract.OptionId),
                 contract.Right == Instruments.Contracts.Grpc.OptionRight.Call ? Entities.OptionRight.Call : Entities.OptionRight.Put,
                 (double)contract.Strike.ToDecimal(),
-                ReferenceTickSchedule(contract, listedAt)))
+                ReferenceTickSchedule(contract, listedAt),
+                VenueTermsOf(contract, listedAt)))
             .ToList();
         return new OptionChain(chainKey, listedOptions, expirySchedule.ExpiresAt(chainKey.UnderlyingSymbol, chainKey.ExpiryDate));
     }
+
+    private const string VenueCountingInContracts = "okx";
+
+    public static IReadOnlyList<VenueTradingTerms> VenueTermsOf(ListedOptionContract contract, DateTimeOffset? listedAt = null) =>
+        [.. contract.VenueListings
+            .Where(listing => IsListedAt(listing, listedAt) && listing.MinimumQuantity is not null)
+            .Select(listing => new VenueTradingTerms(listing.Venue, listing.PremiumCurrency, QuantityStepOf(listing)))];
+
+    private static decimal QuantityStepOf(VenueListing listing) =>
+        listing.MinimumQuantity.ToDecimal() * (listing.Venue == VenueCountingInContracts ? listing.ContractMultiplier?.ToDecimal() ?? 1m : 1m);
+
+    private static bool IsListedAt(VenueListing listing, DateTimeOffset? listedAt) =>
+        listing.DelistedAt is null || listing.DelistedAt.ToDateTimeOffset() > listedAt;
 
     private static readonly string[] DollarPremiumCurrencies = ["USD", "USDC", "USDT"];
 
     public static PremiumTickSchedule? ReferenceTickSchedule(ListedOptionContract contract, DateTimeOffset? listedAt = null)
     {
         var listing = contract.VenueListings
-            .Where(listing => (listing.DelistedAt is null || listing.DelistedAt.ToDateTimeOffset() > listedAt) && listing.BaseTickSize is not null)
+            .Where(listing => IsListedAt(listing, listedAt) && listing.BaseTickSize is not null)
             .OrderBy(listing => listing.Venue == "deribit" ? 0 : 1)
             .ThenBy(listing => DollarPremiumCurrencies.Contains(listing.PremiumCurrency) ? 0 : 1)
             .FirstOrDefault();

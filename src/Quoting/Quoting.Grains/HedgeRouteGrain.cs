@@ -37,6 +37,9 @@ public sealed class HedgeRouteRecord
 
     [Id(1)]
     public HedgeRouteOutcome? Outcome { get; set; }
+
+    [Id(2)]
+    public HedgeVenueShare? BestVenue { get; set; }
 }
 
 public sealed partial class HedgeRouteGrain(
@@ -54,11 +57,11 @@ public sealed partial class HedgeRouteGrain(
         }
 
         var side = Enum.Parse<HedgeSide>(terms.Side);
-        var hedge = new RoutedHedge(side, terms.Units, terms.LimitPrice, record.State.Children.Select(child => child.ToEntity()));
+        var hedge = new RoutedHedge(side, terms.Units, terms.LimitPrice, record.State.Children.Select(child => child.ToEntity()), record.State.BestVenue is { } best ? QuoteStreamMapping.ToShare(best) : null);
         if (hedge.Children.Count > 0)
         {
             await ReportAsync(hedge, [.. hedge.OpenChildren], child => orderEntry.FindAsync(terms.UnderlyingSymbol, child));
-            return await OutcomeAsync(hedge);
+            return await OutcomeAsync(terms.Units, hedge);
         }
 
         while (hedge.MayRouteAgain)
@@ -84,7 +87,7 @@ public sealed partial class HedgeRouteGrain(
             await ReportAsync(hedge, sent, child => orderEntry.SendAsync(terms.UnderlyingSymbol, side, child));
         }
 
-        return await OutcomeAsync(hedge);
+        return await OutcomeAsync(terms.Units, hedge);
     }
 
     public async Task ForgetAsync()
@@ -122,18 +125,24 @@ public sealed partial class HedgeRouteGrain(
         }
     }
 
-    private async Task<HedgeRouteOutcome> OutcomeAsync(RoutedHedge hedge) =>
+    private async Task<HedgeRouteOutcome> OutcomeAsync(decimal unitsAsked, RoutedHedge hedge) =>
         hedge.OpenChildren.Any()
-            ? OutcomeOf(hedge) with { IsAwaited = true }
-            : await SettleAsync(OutcomeOf(hedge));
+            ? OutcomeOf(unitsAsked, hedge) with { IsAwaited = true }
+            : await SettleAsync(OutcomeOf(unitsAsked, hedge));
 
-    private HedgeRouteOutcome OutcomeOf(RoutedHedge hedge) => new(
-        hedge.Filled,
-        decimal.Round(hedge.AveragePrice ?? 0m, 8),
-        hedge.Fees,
-        timeProvider.GetUtcNow(),
-        false,
-        [.. hedge.Shares.Select(QuoteStreamMapping.ToLine)]);
+    private HedgeRouteOutcome OutcomeOf(decimal unitsAsked, RoutedHedge hedge)
+    {
+        HedgeVenueShare[] shares = [.. hedge.Shares.Select(QuoteStreamMapping.ToLine)];
+        HedgeChildOrderLine[] orders = [.. hedge.Children.Select(QuoteStreamMapping.ToLine)];
+        return new HedgeRouteOutcome(
+            hedge.Filled,
+            decimal.Round(hedge.AveragePrice ?? 0m, 8),
+            hedge.Fees,
+            timeProvider.GetUtcNow(),
+            false,
+            shares,
+            new HedgeRoutingLine(unitsAsked, LineOf(hedge.BestVenue), hedge.SavedAgainstBestVenue is { } saved ? decimal.Round(saved, 8) : null, orders));
+    }
 
     private async Task<HedgeRouteOutcome> SettleAsync(HedgeRouteOutcome outcome)
     {
@@ -142,9 +151,12 @@ public sealed partial class HedgeRouteGrain(
         return outcome;
     }
 
+    private static HedgeVenueShare? LineOf(VenueShare? share) => share is null ? null : QuoteStreamMapping.ToLine(share);
+
     private Task PersistAsync(RoutedHedge hedge)
     {
         record.State.Children = [.. hedge.Children.Select(ChildOrderRecord.Of)];
+        record.State.BestVenue = LineOf(hedge.BestVenue);
         return record.WriteStateAsync();
     }
 

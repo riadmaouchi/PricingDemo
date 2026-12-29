@@ -70,6 +70,11 @@ public static class QuoteStreamMapping
     public static AutoPricingRule ToEntity(AutoPricingRuleLine line) =>
         new(string.IsNullOrWhiteSpace(line.UnderlyingSymbol) ? null : line.UnderlyingSymbol.Trim(), line.MinimumQuantity, line.HalfSpreadInTicks, line.SkewInTicks, line.MinimumEdgeInTicks, line.MinimumAbsoluteDelta, line.MaximumAbsoluteDelta, string.IsNullOrWhiteSpace(line.ClientTier) ? null : line.ClientTier.Trim(), line.MaximumInventorySkewInTicks, line.MaximumVegaSkewInTicks, line.EventWideningInTicks);
 
+    public static VenueShare ToShare(HedgeVenueShare share) => new(share.Venue, share.Units, share.Price, share.Fees);
+
+    public static HedgeChildOrderLine ToLine(ChildOrder order) =>
+        new(order.Venue, order.Units, order.LimitPrice, order.SentAt, order.State.ToString(), order.Filled, order.Price, order.Rejection);
+
     public static HedgeVenueShare ToLine(VenueShare share) => new(share.Venue, share.Units, decimal.Round(share.Price, 8), decimal.Round(share.Fees, 8));
 
     public static AutoPricingRuleLine ToLine(AutoPricingRule rule) =>

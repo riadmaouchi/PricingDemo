@@ -8,7 +8,7 @@ namespace Quoting.Grains;
 
 public sealed record HedgeExecution(HedgeFill? Fill, bool IsAwaited = false);
 
-public sealed record HedgeFill(decimal Units, decimal Price, string Venue, DateTimeOffset ExecutedAt, decimal Fees = 0m, IReadOnlyList<VenueShare>? Shares = null);
+public sealed record HedgeFill(decimal Units, decimal Price, string Venue, DateTimeOffset ExecutedAt, decimal Fees = 0m, IReadOnlyList<VenueShare>? Shares = null, HedgeRoutingLine? Routing = null);
 
 public interface IHedgeVenue
 {
@@ -43,7 +43,8 @@ public sealed class SimulatedHedgeVenue(IGrainFactory grains, IOptions<HedgeOrde
         routed.Shares is { } shares ? string.Join(" + ", shares.Select(share => share.Venue)) : Name,
         routed.ExecutedAt,
         routed.Fees,
-        routed.Shares?.Select(share => new VenueShare(share.Venue, share.Units, share.Price, share.Fees)).ToArray());
+        routed.Shares?.Select(QuoteStreamMapping.ToShare).ToArray(),
+        routed.Routing);
 
     public async Task<RestingFills> FillRestingAsync(string underlyingSymbol, RestingSlice slice, DateTimeOffset from, DateTimeOffset before)
     {

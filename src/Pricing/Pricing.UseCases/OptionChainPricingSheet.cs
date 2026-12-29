@@ -275,6 +275,38 @@ public sealed class OptionChainPricingSheet
             LatestFuturesCarry?.Venues ?? 0);
     }
 
+    public OptionRouting? RouteAt(DateTimeOffset now, Guid optionId, bool isToBuy, decimal quantity)
+    {
+        var index = Chain.OptionIds.IndexOf(optionId);
+        if (index < 0 || LatestSpot is not { } spot || now - spot.QuotedAt > spotStalenessThreshold || Chain.HasExpiredAt(now))
+        {
+            return null;
+        }
+
+        var terms = Chain.VenueTermsOf(index).ToLookup(venue => venue.Venue, StringComparer.Ordinal);
+        OptionVenueOffer[] offers =
+        [
+            .. quotesByVenue
+                .Where(venue => terms.Contains(venue.Key) && now - VenueQuotedAt(venue.Key) <= venueQuoteStalenessThreshold)
+                .SelectMany(venue => venue.Value
+                    .Where(quoted => quoted.Strike.CompareTo(Chain.Strikes[index]) == 0 && quoted.Right == Chain.Rights[index])
+                    .Select(quoted => OfferOf(venue.Key, quoted.Quote, isToBuy, spot.Price, [.. terms[venue.Key]]))),
+        ];
+        return new OptionRouting(OptionRoute.CheapestFor(isToBuy, quantity, offers), OptionRoute.BestSingleVenueFor(isToBuy, quantity, offers));
+    }
+
+    private static OptionVenueOffer OfferOf(string venue, OptionMarketQuote quote, bool isToBuy, double spotPrice, VenueTradingTerms[] terms)
+    {
+        var price = isToBuy ? quote.AskPrice : quote.BidPrice;
+        return new OptionVenueOffer(
+            venue,
+            price,
+            isToBuy ? quote.AskAmount : quote.BidAmount,
+            terms.Max(listing => listing.QuantityStep),
+            [.. terms.Select(listing => listing.PremiumCurrency).Distinct(StringComparer.Ordinal)],
+            VenueTakerFee.Of(venue).InDollars(spotPrice, price));
+    }
+
     public ChainOpportunities OpportunitiesAt(DateTimeOffset now, double edgeThresholdInTicks, IReadOnlyList<string> venueNames)
     {
         if (LatestTheoreticalValues is not { } values || now - values.Spot.QuotedAt > spotStalenessThreshold || Chain.HasExpiredAt(now))

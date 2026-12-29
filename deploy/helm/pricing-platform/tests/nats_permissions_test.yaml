@@ -32,3 +32,6 @@ tests:
       - matchRegex:
           path: data["nats.conf"]
           pattern: '"desk\.decisions-taken",[^}]*\}[^}]*\}[^}]*\}[^}]*"user": "pricing-silo"'
+      - matchRegex:
+          path: data["nats.conf"]
+          pattern: '"desk\.decisions-taken",[^}]*\}[^}]*\}[^}]*\}[^}]*"user": "token-ledger-api"'

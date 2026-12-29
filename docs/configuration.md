@@ -6,7 +6,7 @@ Services read ASP.NET Core configuration (JSON files, environment variables with
 
 | Key | Default | Effect |
 |---|---|---|
-| `Messaging:Transport` | `Nats` | `Nats`, `Redpanda`, `Dapr` or `EventHubs`, for every service of a platform |
+| `Messaging:Transport` | `Nats` | `Nats`, `Redpanda`, `Dapr`, `EventHubs` or `RabbitMq`, for every service of a platform |
 | `Authentication:Authority` | `http://localhost:8080/realms/pricing` | Keycloak realm that issues and validates tokens |
 | `Authentication:ClientDirectory:Issuer`, `:Authority`, `:Audience` (APIs) | `""` | Second directory the APIs accept tokens from, for clients who sign in elsewhere than the desk; all three or none, and its tokens reach only the scopes declared open to clients |
 | `Authentication:DeskRolesFrom` (gateway) | `UserInfo` | Where the desk roles are read at sign-in and every 5 minutes: the user info endpoint (Keycloak, claim `desk_roles`) or, with `IdentityToken`, a renewed identity token (Entra ID, claim `roles`) |
@@ -20,7 +20,7 @@ Services read ASP.NET Core configuration (JSON files, environment variables with
 | `Messaging:Nats:StreamReplicas` | `1` | JetStream stream replicas (3 in the chart) |
 | `Messaging:Nats:StreamMaxAge` | `7.00:00:00` | Retention of durable streams |
 | `Messaging:Nats:AcknowledgementTimeout` | `00:00:30` | Redelivery after a missing acknowledgement |
-| `Messaging:Nats:MaximumDeliveryAttempts` | `10` | Attempts before a durable message is dropped |
+| `Messaging:Nats:MaximumDeliveryAttempts` | `-1` | No cap in the broker: the consumer moves a message to the dead letters after 20 attempts |
 | `Messaging:Nats:RedeliveryDelay` | `00:00:01` | Delay before a negatively acknowledged message comes back |
 | `Messaging:Redpanda:BootstrapServers` | `localhost:9092` | Brokers |
 | `Messaging:Redpanda:PartitionCount` | `6` | Partitions per provisioned topic |
@@ -32,6 +32,14 @@ Services read ASP.NET Core configuration (JSON files, environment variables with
 | `ConnectionStrings:messaging` (Event Hubs) | none | Namespace connection string (`Endpoint=sb://<namespace>.servicebus.windows.net/;SharedAccessKeyName=…;SharedAccessKey=…`), the SASL password of the Kafka endpoint; from a `Secret` in the chart (`messaging.eventHubs.connectionStringSecret`) |
 | `Messaging:EventHubs:KafkaEndpoint` | `<namespace>:9093` (`:9092` for the emulator) | Kafka endpoint when it differs from the namespace (private link, published emulator port); the emulator advertises the endpoint written in the password, so it is written there too |
 | `Messaging:EventHubs:InstanceId`, `RedeliveryDelay`, `AcknowledgementCommitInterval` | as Redpanda | Same meaning as for Redpanda; topics are never provisioned by the services |
+| `ConnectionStrings:messaging` (RabbitMQ) | `amqp://guest:guest@localhost:5672` | Broker, user and virtual host (`amqps://` for TLS); from a `Secret` in the chart (`messaging.rabbitMq.connectionStringSecret`, key `connection-string`) |
+| `Messaging:RabbitMq:QueueReplicas` | `1` | Members of each quorum queue and history (3 in the chart) |
+| `Messaging:RabbitMq:DurableRetention` | `7.00:00:00` | How long the history of a durable topic is kept for a group that starts later |
+| `Messaging:RabbitMq:HistorySegmentBytes` | `20000000` | Size of the history files; the oldest file goes once it is wholly past the retention |
+| `Messaging:RabbitMq:LatestValueLifetime` | `00:00:05` | Age at which an unread price leaves its queue |
+| `Messaging:RabbitMq:UnusedLatestValueQueueLifetime` | `00:05:00` | Time after which the price queue of a group nobody reads any more is removed |
+| `Messaging:RabbitMq:UnacknowledgedMessages` | `100` | Messages a consumer holds before acknowledging |
+| `Messaging:RabbitMq:Heartbeat` | `00:00:15` | How often the connection proves it is alive |
 | `Messaging:Dapr:CompetingPubSubName` | `messaging` | Dapr component for competing subscriptions |
 | `Messaging:Dapr:BroadcastPubSubName` | `messaging-broadcast` | Dapr component for broadcast subscriptions |
 | `Messaging:Dapr:MessageHandlingTimeout` | `00:00:30` | Handling time before Dapr retries |

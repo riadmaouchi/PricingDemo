@@ -7,5 +7,6 @@
     <ProjectReference Include="..\Messaging.Redpanda\Messaging.Redpanda.csproj" />
     <ProjectReference Include="..\Messaging.Dapr\Messaging.Dapr.csproj" />
     <ProjectReference Include="..\Messaging.EventHubs\Messaging.EventHubs.csproj" />
+    <ProjectReference Include="..\Messaging.RabbitMq\Messaging.RabbitMq.csproj" />
   </ItemGroup>
 </Project>

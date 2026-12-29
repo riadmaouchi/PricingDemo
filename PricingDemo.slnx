@@ -4,6 +4,7 @@
     <Project Path="src/Messaging/Messaging.Nats/Messaging.Nats.csproj" />
     <Project Path="src/Messaging/Messaging.EventHubs/Messaging.EventHubs.csproj" />
     <Project Path="src/Messaging/Messaging.KafkaProtocol/Messaging.KafkaProtocol.csproj" />
+    <Project Path="src/Messaging/Messaging.RabbitMq/Messaging.RabbitMq.csproj" />
     <Project Path="src/Messaging/Messaging.Redpanda/Messaging.Redpanda.csproj" />
     <Project Path="src/Messaging/Messaging.Dapr/Messaging.Dapr.csproj" />
     <Project Path="src/Messaging/Messaging.Outbox/Messaging.Outbox.csproj" />

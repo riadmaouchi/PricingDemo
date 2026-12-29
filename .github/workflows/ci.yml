@@ -175,7 +175,7 @@ jobs:
       pull-requests: write
       security-events: write
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.groups != '[]' }}
-    timeout-minutes: ${{ startsWith(matrix.group, 'mutation') && 210 || matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && 90 || matrix.group == 'desk-mutation' && github.event.schedule == '0 3 * * 1' && 300 || matrix.group == 'desk-mutation' && 180 || (matrix.group == 'platform' || matrix.group == 'recovery' || matrix.group == 'mesh') && 60 || matrix.group == 'benchmarks' && 60 || 45 }}
+    timeout-minutes: ${{ startsWith(matrix.group, 'mutation') && 210 || matrix.group == 'concurrency' && github.event.schedule == '0 3 * * 1' && 90 || matrix.group == 'desk-mutation' && 180 || (matrix.group == 'platform' || matrix.group == 'recovery' || matrix.group == 'mesh') && 60 || matrix.group == 'benchmarks' && 60 || 45 }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -315,7 +315,7 @@ jobs:
           [[ "$(cat ci-reports/verdict)" == passed ]]
       - name: Desk mutation baseline of this branch, or of main
         id: desk-mutation-baseline
-        if: matrix.group == 'desk-mutation' && github.event.schedule != '0 3 * * 1'
+        if: matrix.group == 'desk-mutation'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .desk-mutation-baseline
@@ -354,7 +354,7 @@ jobs:
             desk-mutation
             --baseline=.desk-mutation-baseline
             --mutated-files=${{ needs.plan.outputs.mutated-desk-files || '*' }}
-            --longest-minutes=${{ github.event.schedule == '0 3 * * 1' && 280 || 160 }}
+            --longest-minutes=160
             export --path=.desk-reports
       - name: Desk test and mutation reports
         if: always() && startsWith(matrix.group, 'desk')
@@ -402,6 +402,118 @@ jobs:
           FAILED_GROUP: check (${{ matrix.group }})
         run: node ci/cli/stopAfterFailureCommand.ts "$FAILED_GROUP"
 
+  desk-mutation-part:
+    needs: plan
+    if: needs.plan.outputs.mutated-desk-files == '*'
+    timeout-minutes: 240
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    name: whole desk mutation (${{ matrix.part }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+      - name: Dagger engine image from the Actions cache, filled by the plan job
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/dagger-engine-image.tar
+          key: dagger-engine-v0.21.12
+          fail-on-cache-miss: true
+      - name: Dagger engine image loaded
+        run: docker load --quiet --input "$RUNNER_TEMP/dagger-engine-image.tar"
+      - name: Dagger engine reading Docker Hub through a mirror
+        uses: ./.github/actions/dagger-engine-through-a-mirror
+      - name: Desk mutation baseline of this branch, or of main
+        id: baseline
+        if: github.event.schedule != '0 3 * * 1'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .desk-mutation-baseline
+          key: desk-mutation-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            desk-mutation-${{ github.ref_name }}-
+            desk-mutation-main-
+      - name: Desk files of this part, and the baseline following the renamed ones
+        id: files
+        env:
+          MATCHED_KEY: ${{ steps.baseline.outputs.cache-matched-key }}
+          PART: ${{ matrix.part }}
+        run: |
+          mkdir -p .desk-mutation-baseline
+          commit="$(node ci/cli/deskMutationBaselineCommand.ts commit "$MATCHED_KEY")"
+          if [[ -n "$commit" ]]; then
+            git diff --name-status --find-renames "$commit" HEAD -- web/ | node ci/cli/deskMutationBaselineCommand.ts follow .desk-mutation-baseline/stryker-incremental.json
+          fi
+          echo "mutated=$(node ci/cli/deskMutationPartsCommand.ts files "$PART")" >> "$GITHUB_OUTPUT"
+      - uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
+        with:
+          version: "0.21.12"
+          verb: call
+          args: >-
+            desk-mutation
+            --baseline=.desk-mutation-baseline
+            --mutated-files=${{ steps.files.outputs.mutated }}
+            --longest-minutes=210
+            --part-of-the-whole-desk=true
+            export --path=.desk-reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: desk-mutation-part-${{ matrix.part }}
+          path: .desk-reports
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Verdict of the part
+        run: |
+          cat .desk-reports/summary.md >> "$GITHUB_STEP_SUMMARY"
+          [[ "$(cat .desk-reports/verdict)" == passed ]]
+
+  desk-mutation-score:
+    needs: desk-mutation-part
+    if: ${{ !cancelled() && needs.desk-mutation-part.result != 'skipped' }}
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    name: whole desk mutation score
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desk-mutation-part-*
+          path: .desk-mutation-parts
+      - name: One report and one score for the whole desk
+        run: |
+          node ci/cli/deskMutationPartsCommand.ts merge .desk-mutation-parts .desk-reports | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p .desk-mutation-baseline
+          cp .desk-reports/stryker-incremental.json .desk-mutation-baseline/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports-desk-mutation
+          path: .desk-reports
+          include-hidden-files: true
+          retention-days: 14
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .desk-mutation-baseline
+          key: desk-mutation-${{ github.ref_name }}-${{ github.sha }}
+      - name: Verdict of the whole desk
+        run: '[[ "$(cat .desk-reports/verdict)" == passed ]]'
+
   ci-images:
     needs: plan
     if: ${{ github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.base-ref == '' && github.ref == 'refs/heads/main') }}
@@ -438,7 +550,7 @@ jobs:
             --token=env:CI_IMAGES_TOKEN
 
   checks:
-    needs: [plan, build, check]
+    needs: [plan, build, check, desk-mutation-score]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -451,9 +563,10 @@ jobs:
           PLAN: ${{ needs.plan.result }}
           BUILD: ${{ needs.build.result }}
           CHECK: ${{ needs.check.result }}
+          DESK_MUTATION: ${{ needs.desk-mutation-score.result }}
         run: |
-          echo "plan: $PLAN, build: $BUILD, checks: $CHECK"
-          [[ "$PLAN" == success && ( "$BUILD" == success || "$BUILD" == skipped ) && ( "$CHECK" == success || "$CHECK" == skipped ) ]]
+          echo "plan: $PLAN, build: $BUILD, checks: $CHECK, whole desk mutation: $DESK_MUTATION"
+          [[ "$PLAN" == success && ( "$BUILD" == success || "$BUILD" == skipped ) && ( "$CHECK" == success || "$CHECK" == skipped ) && ( "$DESK_MUTATION" == success || "$DESK_MUTATION" == skipped ) ]]
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

@@ -6,7 +6,8 @@ export const ownMutationGroups = ["mutation-pricing-grains", "mutation-quoting-g
 export const allGroups = ["quality", "concurrency", "mutation", ...ownMutationGroups, "desk", "desk-mutation", "images", "deployment", "platform", "contracts", "static", ...weeklyGroups];
 export const pipelineGroups = allGroups.filter((group) => ![...weeklyGroups, ...ownMutationGroups].includes(group));
 export const groupsAfterMerge = ["quality", "images"];
-export const nightlyGroups = pipelineGroups.filter((group) => group !== "mutation");
+const withoutTheSharedDeskMutation = (groups: readonly string[]) => groups.filter((group) => group !== "desk-mutation");
+export const nightlyGroups = withoutTheSharedDeskMutation(pipelineGroups).filter((group) => group !== "mutation");
 export const releaseGroups = ["deployment", "static"];
 export const everyProject = "*";
 export const pipelineCanaryProject = "Positions.Entities";
@@ -165,7 +166,7 @@ export function plan(
   testsOnlyAddedTo: ReadonlySet<string> = new Set(),
 ): CiPlan {
   if (runsEverything) {
-    return { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, formattedFiles: everyProject, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: everyTestProject, measuresDesk: true, builds: true };
+    return { groups: withoutTheSharedDeskMutation(allGroups), mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, formattedFiles: everyProject, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: everyTestProject, measuresDesk: true, builds: true };
   }
   const pipelineImpacts = changedFiles.filter(belongsToThePipeline).map((path) => groupsOfPipelineChange(path, pipelineFiles));
   if (pipelineImpacts.includes("every group")) {

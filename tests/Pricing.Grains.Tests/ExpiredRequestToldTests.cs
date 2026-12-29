@@ -11,9 +11,12 @@ public sealed class ExpiredRequestToldTests : IAsyncLifetime
 {
     private const string Underlying = "EXPIREDTOLD";
 
+    private static readonly TimeSpan RequestLifetime = TimeSpan.FromMinutes(1);
+    private static readonly MarketClockMovedByTheTest Clock = new();
+
     private readonly TestCluster cluster = new TestClusterBuilder(initialSilosCount: 1)
         .AddSiloBuilderConfigurator<PricingSiloConfigurator>()
-        .AddSiloBuilderConfigurator<RequestsThatOutrunTheirRefresh>()
+        .AddSiloBuilderConfigurator<RequestsReadingTheMovedClock>()
         .Build();
 
     public async ValueTask InitializeAsync() => await cluster.DeployAsync();
@@ -35,6 +38,7 @@ public sealed class ExpiredRequestToldTests : IAsyncLifetime
 
         await stream.PullAsync("alice");
         (await stream.DescribeAsync()).Status.ShouldBe("Pulled");
+        Clock.Advance(RequestLifetime);
         while ((await stream.DescribeAsync()).Status == "Pulled")
         {
             await Task.Delay(TimeSpan.FromMilliseconds(20), timeout.Token);
@@ -49,19 +53,30 @@ public sealed class ExpiredRequestToldTests : IAsyncLifetime
     {
         for (var tick = 0; !cancellationToken.IsCancellationRequested; tick++)
         {
-            await cluster.GrainFactory.GetGrain<IUnderlyingGrain>(Underlying).QuoteVenueSpotAsync("binance", 60_000 + tick, TestClock.Current.GetUtcNow());
+            await cluster.GrainFactory.GetGrain<IUnderlyingGrain>(Underlying).QuoteVenueSpotAsync("binance", 60_000 + tick, Clock.GetUtcNow());
             await Task.Delay(TimeSpan.FromMilliseconds(20), cancellationToken);
         }
     }
 
-    private sealed class RequestsThatOutrunTheirRefresh : ISiloConfigurator
+    private sealed class RequestsReadingTheMovedClock : ISiloConfigurator
     {
         public void Configure(ISiloBuilder siloBuilder) =>
-            siloBuilder.Services.PostConfigure<QuotingGrainOptions>(options =>
-            {
-                options.StreamLifetime = TimeSpan.FromSeconds(1);
-                options.RefreshInterval = TimeSpan.FromSeconds(3);
-                options.OverdueRequestCheckInterval = TimeSpan.FromMinutes(1);
-            });
+            siloBuilder.Services
+                .AddKeyedSingleton<TimeProvider>(MarketClock.Key, Clock)
+                .PostConfigure<QuotingGrainOptions>(options =>
+                {
+                    options.StreamLifetime = RequestLifetime;
+                    options.RefreshInterval = TimeSpan.FromSeconds(3);
+                    options.OverdueRequestCheckInterval = TimeSpan.FromMinutes(5);
+                });
+    }
+
+    private sealed class MarketClockMovedByTheTest : TimeProvider
+    {
+        private long advancedTicks;
+
+        public override DateTimeOffset GetUtcNow() => TestClock.Current.GetUtcNow() + TimeSpan.FromTicks(Interlocked.Read(ref advancedTicks));
+
+        public void Advance(TimeSpan duration) => Interlocked.Add(ref advancedTicks, duration.Ticks);
     }
 }

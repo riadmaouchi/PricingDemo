@@ -18,7 +18,7 @@ public sealed class QuoteRequestJournalRetentionInValkey(
         return [$"{journal}:data", $"{journal}:metadata"];
     }
 
-    public static string SnapshotKeyOf(string serviceId, GrainId request) => $"{serviceId}/state/{request}/{SnapshotRequestMemory.StateName}";
+    public static string SnapshotKeyOf(string serviceId, GrainId request) => $"{serviceId}/state/{request}/{SnapshotRequestMemory.SnapshotName}";
 
     public async Task KeepForAsync(GrainId request, TimeSpan retention)
     {

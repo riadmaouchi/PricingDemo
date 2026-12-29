@@ -12,7 +12,7 @@ public sealed class RequestSnapshotRecord
 
 public sealed class SnapshotRequestMemory(IPersistentStateFactory states, IGrainContextAccessor grain) : IRequestMemory
 {
-    public const string StateName = "request-snapshot";
+    public const string SnapshotName = "request-snapshot";
 
     private readonly IPersistentState<RequestSnapshotRecord> snapshot = states.Create<RequestSnapshotRecord>(grain.GrainContext, new RequestSnapshotState());
     private Task lastWrite = Task.CompletedTask;
@@ -32,7 +32,7 @@ public sealed class SnapshotRequestMemory(IPersistentStateFactory states, IGrain
 
     private sealed class RequestSnapshotState : IPersistentStateConfiguration
     {
-        public string StateName => SnapshotRequestMemory.StateName;
+        public string StateName => SnapshotName;
 
         public string StorageName => QuotingStorage.Name;
     }

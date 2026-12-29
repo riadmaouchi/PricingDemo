@@ -94,7 +94,7 @@ public sealed class SnapshotRequestMemoryTests
 
         public IPersistentState<TState> Create<TState>(IGrainContext context, IPersistentStateConfiguration config)
         {
-            (config.StorageName, config.StateName).ShouldBe((QuotingStorage.Name, SnapshotRequestMemory.StateName));
+            (config.StorageName, config.StateName).ShouldBe((QuotingStorage.Name, SnapshotRequestMemory.SnapshotName));
             return (IPersistentState<TState>)(object)this;
         }
 

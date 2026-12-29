@@ -403,7 +403,7 @@ Proven by `Gateway.IntegrationTests` (two gateways on one Valkey), `TwoApiPodsTe
 | PostgreSQL, schema `market_news` | MarketNews | Economic events, venue announcements (92 days) and the last reading of each source |
 | PostgreSQL, schema `request_history` | RequestHistory | Settled requests for stream, their legs and outcome |
 | Valkey `orleans-clustering` | Silo, feeders | Orleans membership, feed claims of the feeder pairs (rebuilt in seconds) |
-| Valkey `desk-state` (append-only file and snapshots) | Silo, gateways, backtester | `quoting` and `desk` grain storage, request journals; Data Protection key ring, revoked sessions, favourite chains and pricing sheets per trader; studies of pricing rules, thirty days |
+| Valkey `desk-state` (append-only file and snapshots) | Silo, gateways, backtester | `quoting` and `desk` grain storage, request journals (or snapshots, `Quoting:RequestMemory`); Data Protection key ring, revoked sessions, favourite chains and pricing sheets per trader; studies of pricing rules, thirty days |
 
 Each service owns its database and schema; nothing lives in `public`. Migrations run once per release with the owner role (Helm hook or Argo CD job); pods use a DML-only role.
 

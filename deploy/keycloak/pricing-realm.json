@@ -407,7 +407,8 @@
         "instruments.read",
         "pricing-parameters.read",
         "market-history.read",
-        "market-news.read"
+        "market-news.read",
+        "positions.read"
       ],
       "fullScopeAllowed": false
     }

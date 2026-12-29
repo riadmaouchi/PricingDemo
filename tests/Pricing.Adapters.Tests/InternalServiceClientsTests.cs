@@ -46,6 +46,8 @@ public sealed class InternalServiceClientsTests
         PricingAdaptersHostBuilderExtensions.ScopesReaching(new InternalServiceAddresses { MarketNewsGrpc = news }).ShouldBe("instruments.read pricing-parameters.read market-news.read");
         PricingAdaptersHostBuilderExtensions.ScopesReaching(new InternalServiceAddresses { MarketHistoryGrpc = history, MarketNewsGrpc = news })
             .ShouldBe("instruments.read pricing-parameters.read market-history.read market-news.read");
+        PricingAdaptersHostBuilderExtensions.ScopesReaching(new InternalServiceAddresses { PositionsGrpc = new Uri("dns:///positions-api-grpc:8081") })
+            .ShouldBe("instruments.read pricing-parameters.read positions.read");
     }
 
     [Fact]

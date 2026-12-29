@@ -328,6 +328,10 @@ spec:
             - name: InternalServices__MarketNewsGrpc
               value: {{ printf "dns:///%s-grpc:%v" $.Values.services.marketNewsApi.name $.Values.services.marketNewsApi.grpcPort | quote }}
             {{- end }}
+            {{- if include "pricing-platform.serviceEnabled" $.Values.services.positionsApi }}
+            - name: InternalServices__PositionsGrpc
+              value: {{ printf "dns:///%s-grpc:%v" $.Values.services.positionsApi.name $.Values.services.positionsApi.grpcPort | quote }}
+            {{- end }}
             - name: ServiceAuthentication__TokenEndpoint
               value: {{ include "pricing-platform.serviceTokenEndpoint" $ | quote }}
             {{- if $entra }}

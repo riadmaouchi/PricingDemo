@@ -9,6 +9,7 @@ using Messaging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Positions.Contracts.Grpc;
 using Pricing.Adapters.Catalogs;
 using Pricing.Adapters.MessageHandlers;
 using Pricing.UseCases;
@@ -45,6 +46,11 @@ public static class PricingAdaptersHostBuilderExtensions
                 callInvoker => new EconomicCalendarService.EconomicCalendarServiceClient(callInvoker));
         }
 
+        if (addresses.PositionsGrpc is { } positions)
+        {
+            builder.Services.AddInternalServiceClient(positions, ServiceClientName, callInvoker => new DeskBookService.DeskBookServiceClient(callInvoker));
+        }
+
         builder.Services.AddSingleton<IOptionExpirySchedule, ListedProductExpirySchedule>();
         builder.Services.AddTransient<IListedOptionChainCatalog, GrpcListedOptionChainCatalog>();
         builder.Services.AddTransient<IUnderlyingPricingParametersCatalog, GrpcUnderlyingPricingParametersCatalog>();
@@ -77,5 +83,6 @@ public static class PricingAdaptersHostBuilderExtensions
             "pricing-parameters.read",
             .. addresses.MarketHistoryGrpc is null ? (string[])[] : ["market-history.read"],
             .. addresses.MarketNewsGrpc is null ? (string[])[] : ["market-news.read"],
+            .. addresses.PositionsGrpc is null ? (string[])[] : ["positions.read"],
         ]);
 }

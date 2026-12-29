@@ -14,3 +14,9 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: "The trades and the positions of the desk have not been reconciled for hours; read the warnings of the positions service"
+      - alert: DeskExposureDisagreesWithThePositions
+        expr: max(quoting_exposure_gaps) > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "The exposure the desk checks its limits against and its positions disagree on {{ $value }} options; the silo logs each option"

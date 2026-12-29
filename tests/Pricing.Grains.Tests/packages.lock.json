@@ -1268,6 +1268,13 @@
           "Messaging.Redpanda": "[0.6.0-dev, )"
         }
       },
+      "positions.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )"
+        }
+      },
       "pricing.adapters": {
         "type": "Project",
         "dependencies": {
@@ -1279,6 +1286,7 @@
           "MarketHistory.Contracts": "[0.6.0-dev, )",
           "MarketNews.Contracts": "[0.6.0-dev, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )",
+          "Positions.Contracts": "[0.6.0-dev, )",
           "Pricing.Grains": "[0.6.0-dev, )",
           "PricingParameters.Contracts": "[0.6.0-dev, )"
         }
@@ -1340,6 +1348,7 @@
           "InternalServices": "[0.6.0-dev, )",
           "MarketHistory.Contracts": "[0.6.0-dev, )",
           "MarketNews.Contracts": "[0.6.0-dev, )",
+          "Positions.Contracts": "[0.6.0-dev, )",
           "Pricing.Contracts": "[0.6.0-dev, )",
           "PricingParameters.Contracts": "[0.6.0-dev, )",
           "Quoting.UseCases": "[0.6.0-dev, )",

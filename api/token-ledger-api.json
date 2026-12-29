@@ -1024,6 +1024,55 @@
         ]
       }
     },
+    "/v1/reserve/network": {
+      "get": {
+        "tags": [
+          "Reserve"
+        ],
+        "summary": "Compare the ledger with its copy on the test network, account by account. Answers 404 when the ledger has no network.",
+        "operationId": "auditTokenNetwork",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenNetworkResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "The caller is not authenticated.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the required scope.",
+            "content": {
+              "application/problem+json": { }
+            }
+          },
+          "429": {
+            "description": "The caller exceeded its rate limit.",
+            "content": {
+              "application/problem+json": { }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": [
+              "token-ledger.read"
+            ]
+          }
+        ]
+      }
+    },
     "/v1/settlements": {
       "get": {
         "tags": [
@@ -2107,6 +2156,68 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "TokenNetworkResponse": {
+        "required": [
+          "agreement",
+          "network",
+          "contract",
+          "tokensOfTheLedger",
+          "tokensOnTheNetwork",
+          "movementsWaiting",
+          "accountsThatDiffer"
+        ],
+        "type": "object",
+        "properties": {
+          "agreement": {
+            "type": "string"
+          },
+          "network": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contract": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tokensOfTheLedger": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "tokensOnTheNetwork": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "movementsWaiting": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "accountsThatDiffer": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

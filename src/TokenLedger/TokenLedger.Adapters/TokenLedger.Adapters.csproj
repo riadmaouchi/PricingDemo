@@ -14,5 +14,10 @@
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Grpc.Net.ClientFactory" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+    <PackageReference Include="Nethereum.Web3" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Network\DeskToken.json" LogicalName="DeskToken.json" />
   </ItemGroup>
 </Project>

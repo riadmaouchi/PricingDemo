@@ -532,7 +532,7 @@
       "marketdata.contracts": {
         "type": "Project",
         "dependencies": {
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "markethistory.adapters": {
@@ -541,9 +541,9 @@
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[17.0.1, )",
           "Azure.Identity": "[1.21.0, )",
           "Azure.Storage.Blobs": "[12.30.2, )",
-          "MarketData.Contracts": "[1.0.0, )",
-          "MarketHistory.UseCases": "[1.0.0, )",
-          "Messaging": "[1.0.0, )",
+          "MarketData.Contracts": "[0.6.0-dev, )",
+          "MarketHistory.UseCases": "[0.6.0-dev, )",
+          "Messaging": "[0.6.0-dev, )",
           "Parquet.Net": "[6.1.0, )"
         }
       },
@@ -560,7 +560,7 @@
       "markethistory.usecases": {
         "type": "Project",
         "dependencies": {
-          "MarketHistory.Entities": "[1.0.0, )"
+          "MarketHistory.Entities": "[0.6.0-dev, )"
         }
       },
       "messaging": {
@@ -574,43 +574,51 @@
         "dependencies": {
           "Dapr.Client": "[1.19.1, )",
           "Dapr.Messaging": "[1.19.1, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "messaging.eventhubs": {
         "type": "Project",
         "dependencies": {
-          "Messaging.KafkaProtocol": "[1.0.0, )"
+          "Messaging.KafkaProtocol": "[0.6.0-dev, )"
         }
       },
       "messaging.kafkaprotocol": {
         "type": "Project",
         "dependencies": {
           "Confluent.Kafka": "[2.16.0, )",
-          "Messaging": "[1.0.0, )"
+          "Messaging": "[0.6.0-dev, )"
         }
       },
       "messaging.nats": {
         "type": "Project",
         "dependencies": {
           "Aspire.NATS.Net": "[17.0.1, )",
-          "Messaging": "[1.0.0, )",
+          "Messaging": "[0.6.0-dev, )",
           "NATS.Net": "[3.4.1, )"
+        }
+      },
+      "messaging.rabbitmq": {
+        "type": "Project",
+        "dependencies": {
+          "Messaging": "[0.6.0-dev, )",
+          "RabbitMQ.Client": "[7.3.1, )"
         }
       },
       "messaging.redpanda": {
         "type": "Project",
         "dependencies": {
-          "Messaging.KafkaProtocol": "[1.0.0, )"
+          "Messaging.KafkaProtocol": "[0.6.0-dev, )"
         }
       },
       "messaging.transports": {
         "type": "Project",
         "dependencies": {
-          "Messaging.Dapr": "[1.0.0, )",
-          "Messaging.EventHubs": "[1.0.0, )",
-          "Messaging.Nats": "[1.0.0, )",
-          "Messaging.Redpanda": "[1.0.0, )"
+          "Messaging.Dapr": "[0.6.0-dev, )",
+          "Messaging.EventHubs": "[0.6.0-dev, )",
+          "Messaging.Nats": "[0.6.0-dev, )",
+          "Messaging.RabbitMq": "[0.6.0-dev, )",
+          "Messaging.Redpanda": "[0.6.0-dev, )"
         }
       },
       "servicedefaults": {
@@ -891,6 +899,12 @@
           "Snappier": "1.3.1",
           "ZstdSharp.Port": "0.8.8"
         }
+      },
+      "RabbitMQ.Client": {
+        "type": "CentralTransitive",
+        "requested": "[7.3.1, )",
+        "resolved": "7.3.1",
+        "contentHash": "7T1rw7ufRTmQlnGMDDo94P9FkHuGID3h8M5s/slOgRQPc0XMnh5fSxl/epAwT31fFJ2G5wFCD+1P8KkhWQO2FA=="
       }
     },
     "net11.0/linux-arm64": {

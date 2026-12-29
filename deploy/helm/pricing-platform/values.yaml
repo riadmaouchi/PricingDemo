@@ -13,6 +13,9 @@ messaging:
     connectionStringKey: connection-string
     kafkaEndpoint: ""
     scalerCredentialsSecret: ""
+  rabbitMq:
+    connectionStringSecret: ""
+    connectionStringKey: connection-string
   natsAuthentication:
     enabled: true
     credentialsSecret: messaging-credentials

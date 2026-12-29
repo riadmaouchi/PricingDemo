@@ -1,4 +1,4 @@
-export const platformValuesInTheMesh = ["meshMutualTls=true", "meshPlatform=k3s"];
+export const platformValuesInTheMesh = ["meshMutualTls=true", "meshPlatform=k3d"];
 
 const callersNamespace = "monitoring";
 const calledService = "http://gateway.pricing:8080/health";

@@ -187,6 +187,18 @@ public sealed class DeskRolesRefreshFlowTests
     }
 
     [Fact]
+    public async Task A_browser_that_leaves_while_its_roles_are_read_is_not_taken_for_an_outage()
+    {
+        var session = SessionOf(Now.AddHours(-1), Now.AddMinutes(-31), "trader");
+        session.Context.HttpContext.RequestAborted = new CancellationToken(canceled: true);
+        session.Keycloak.UserInfoAnswers.Enqueue(() => throw new TaskCanceledException("the browser left"));
+
+        await Should.ThrowAsync<OperationCanceledException>(() => DeskRolesRefresh.RefreshWhenDueAsync(session.Context));
+
+        (session.SignOuts.Count, session.Revocations.Revoked.Count).ShouldBe((0, 0));
+    }
+
+    [Fact]
     public async Task A_user_keycloak_refuses_is_signed_out_and_revoked_even_with_roles()
     {
         var session = SessionOf(Now.AddHours(-1), Now.AddMinutes(-10), "trader");

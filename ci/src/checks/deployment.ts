@@ -19,6 +19,7 @@ export function helmLint(pipeline: Pipeline): Promise<string> {
   const renderings = [
     ["helm", "template", "pricing", ".", "--output-dir", "/rendered/nats"],
     ["helm", "template", "pricing", ".", "--set", "messaging.transport=Redpanda", "--set", "brokers.nats=false", "--set", "brokers.redpanda=true", "--output-dir", "/rendered/redpanda"],
+    ["helm", "template", "pricing", ".", "--set", "messaging.transport=RabbitMq", "--set", "messaging.rabbitMq.connectionStringSecret=rabbitmq", "--set", "brokers.nats=false", "--set", "autoscalingEngine=Keda", "--output-dir", "/rendered/rabbitmq"],
     ["helm", "template", "pricing", ".", "--set", "messaging.transport=Dapr", "--set", "brokers.nats=false", "--set", "brokers.redpanda=true", "--set", "supplyChain.requireSignedImages=true", "--output-dir", "/rendered/dapr"],
   ];
   const rendered = renderings.reduce((container, command) => container.withExec(command), helm).directory("/rendered");

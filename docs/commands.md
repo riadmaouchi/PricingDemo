@@ -43,6 +43,7 @@ dotnet test PricingDemo.slnx
 dotnet test tests/Pricing.Entities.Tests -- --filter-method "*Put_call*"
 dotnet test tests/Concurrency.Tests                        # Coyote exploration, strict mode
 dotnet run --project src/Platform/AppHost -- --Messaging:Transport=Redpanda
+dotnet run --project src/Platform/AppHost -- --Messaging:Transport=RabbitMq
 dotnet format PricingDemo.slnx --verify-no-changes         # whitespace, style, import order, analyzers
 dotnet jb inspectcode PricingDemo.slnx --no-build --severity=WARNING --format=Sarif --output=.local/inspection/report.sarif
 node eng/addMigrationCommand.ts Instruments <MigrationName>

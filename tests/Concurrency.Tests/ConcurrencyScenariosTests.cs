@@ -21,6 +21,14 @@ public sealed class ConcurrencyScenariosTests
         SystematicConcurrencyTesting.ExploreInterleavings(TopicProvisioningConcurrencyScenarios.PublishersRacingAfterAFailedProvisioningProvisionItAgainUntilItSucceeds);
 
     [Fact]
+    public void Publishers_share_one_broker_connection_and_its_replacement_under_every_explored_interleaving() =>
+        SystematicConcurrencyTesting.ExploreInterleavings(SharedConnectionConcurrencyScenarios.PublishersShareOneConnectionAndOneReplacementOnceItIsLost);
+
+    [Fact]
+    public void A_failed_broker_connection_is_never_shared_under_every_explored_interleaving() =>
+        SystematicConcurrencyTesting.ExploreInterleavings(SharedConnectionConcurrencyScenarios.AFailedConnectionIsNeverSharedWithTheNextPublishers);
+
+    [Fact]
     public void Option_chain_feed_is_shared_then_released_under_every_explored_interleaving() =>
         SystematicConcurrencyTesting.ExploreInterleavings(OptionChainFeedsConcurrencyScenarios.TradersJoiningAndLeavingShareOneUpstreamReleasedByTheLastOne);
 

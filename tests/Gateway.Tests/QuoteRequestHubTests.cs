@@ -637,6 +637,30 @@ public sealed class QuoteRequestHubTests
         refusal.Message.ShouldContain("duration");
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(QuoteRequestHub.LongestHedgeOrderInMinutes)]
+    public async Task A_hedge_order_of_one_minute_or_of_a_whole_day_is_accepted(int durationInMinutes)
+    {
+        var order = Substitute.For<IHedgeOrderGrain>();
+        grainFactory.GetGrain<IHedgeOrderGrain>(Arg.Any<Guid>(), Arg.Any<string?>()).Returns(order);
+        order.StartAsync(Arg.Any<HedgeOrderTerms>()).Returns(call => HedgeOrderViewOf(call.Arg<HedgeOrderTerms>(), "Working", []));
+
+        var message = await HubSignedInAs("trader-1", "alice").StartHedgeOrder(new HedgeOrderRequestMessage("BTC", "Sell", "1", "Twap", durationInMinutes));
+
+        (message.EndsAtUnixMilliseconds - message.StartsAtUnixMilliseconds).ShouldBe(durationInMinutes * 60_000L);
+    }
+
+    [Fact]
+    public void A_hedge_order_refused_before_it_was_kept_shows_its_refusal_and_empty_terms()
+    {
+        var message = HedgeOrderMessage.Of(new HedgeOrderView(RequestId, null, "Refused", 0m, null, null, null, [], "Halted"));
+
+        (message.UnderlyingSymbol, message.Side, message.Units, message.Strategy, message.Refusal).ShouldBe(("", "", "0", "", "Halted"));
+        (message.LimitPrice, message.ParticipationRate, message.ShownSize, message.Fees).ShouldBe((null, null, null, "0"));
+        message.Actions.ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task A_hedge_order_with_an_unknown_side_or_strategy_is_answered_with_a_readable_error()
     {
@@ -830,6 +854,20 @@ public sealed class QuoteRequestHubTests
             HubSignedInAs("client-1").StartParentOrder(Guid.NewGuid(), "BTC", expiryDate, "60000", right, side, "1", "1", durationInMinutes, null));
 
         grainFactory.DidNotReceive().GetGrain<IClientParentOrderGrain>(Arg.Any<Guid>(), Arg.Any<string?>());
+    }
+
+    [Theory]
+    [InlineData("Call", "Sell", 1)]
+    [InlineData("Put", "Buy", ClientQuoteRequestHub.LongestParentOrderInMinutes)]
+    public async Task A_parent_order_buys_or_sells_a_call_or_a_put_from_a_minute_to_a_week(string right, string side, int durationInMinutes)
+    {
+        var order = Substitute.For<IClientParentOrderGrain>();
+        grainFactory.GetGrain<IClientParentOrderGrain>(Arg.Any<Guid>(), Arg.Any<string?>()).Returns(order);
+        order.StartAsync(Arg.Any<ParentOrderTerms>()).Returns(call => ParentOrderViewOf(call.Arg<ParentOrderTerms>(), "Working", []));
+
+        var message = await HubSignedInAs("client-1").StartParentOrder(Guid.NewGuid(), "BTC", "2026-12-25", "60000", right, side, "1", "1", durationInMinutes, null);
+
+        (message.Right, message.Side, message.EndsAtUnixMilliseconds - message.StartsAtUnixMilliseconds).ShouldBe((right, side, durationInMinutes * 60_000L));
     }
 
     [Fact]

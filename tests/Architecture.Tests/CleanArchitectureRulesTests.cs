@@ -6,7 +6,7 @@ namespace Architecture.Tests;
 public sealed class CleanArchitectureRulesTests
 {
     private const string OuterLayers = @"\.(UseCases|Adapters|Api|Grains|Silo|Feeder|Recorder|Backtester|Contracts)(\.|$)";
-    private const string InfrastructureNamespaces = @"^(Microsoft\.EntityFrameworkCore|Orleans|NATS|Confluent|Grpc|Google\.Protobuf|Microsoft\.AspNetCore|OpenFeature|Messaging|Duende|Yarp)(\.|$)";
+    private const string InfrastructureNamespaces = @"^(Microsoft\.EntityFrameworkCore|Orleans|NATS|Confluent|RabbitMQ|Grpc|Google\.Protobuf|Microsoft\.AspNetCore|OpenFeature|Messaging|Duende|Yarp)(\.|$)";
 
     public static TheoryData<string> BoundedContexts => [.. PlatformArchitecture.BoundedContexts];
 
@@ -60,12 +60,12 @@ public sealed class CleanArchitectureRulesTests
     [Fact]
     public void Messaging_abstraction_knows_no_concrete_middleware() =>
         Types().That().ResideInNamespaceMatching(@"^Messaging$")
-            .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching(@"^(NATS|Confluent|Messaging\.Nats|Messaging\.Redpanda)(\.|$)"))
+            .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching(@"^(NATS|Confluent|RabbitMQ|Messaging\.Nats|Messaging\.RabbitMq|Messaging\.Redpanda)(\.|$)"))
             .Check(PlatformArchitecture.Loaded);
 
     [Fact]
     public void Only_transport_adapters_know_a_concrete_middleware() =>
         Types().That().ResideInNamespaceMatching(@"^(Instruments|PricingParameters|MarketData|Pricing|Quoting|Positions|Gateway)(\.|$)")
-            .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching(@"^(NATS|Confluent)(\.|$)"))
+            .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching(@"^(NATS|Confluent|RabbitMQ)(\.|$)"))
             .Check(PlatformArchitecture.Loaded);
 }

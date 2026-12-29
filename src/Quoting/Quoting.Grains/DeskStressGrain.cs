@@ -247,7 +247,7 @@ public sealed partial class DeskStressGrain(
         {
             await foreach (var update in updates)
             {
-                if (update.VolatilitySource != QuoteStream.VolatilityFromTheCalibration || timeProvider.GetElapsedTime(openedAt) >= options.Value.StressSmileWait)
+                if (update.VolatilitySource != PackageMarket.VolatilityFromTheCalibration || timeProvider.GetElapsedTime(openedAt) >= options.Value.StressSmileWait)
                 {
                     return await read(update, optionChain);
                 }

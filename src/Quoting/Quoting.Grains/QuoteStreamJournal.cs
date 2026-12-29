@@ -45,7 +45,7 @@ public static class QuoteStreamJournal
 
         for (var index = lastJournaled + 1; index < current.Count; index++)
         {
-            if (journaled.Count == QuoteStream.KeptDecisions)
+            if (journaled.Count == RequestDecisions.KeptDecisions)
             {
                 journaled.RemoveAt(1);
             }

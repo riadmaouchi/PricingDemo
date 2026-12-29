@@ -25,9 +25,9 @@ public sealed class QuoteStreamJournalTests
     {
         var current = new List<StreamDecision>();
         var journaled = new List<StreamDecision>();
-        for (var second = 0; second < QuoteStream.KeptDecisions + 5; second++)
+        for (var second = 0; second < RequestDecisions.KeptDecisions + 5; second++)
         {
-            if (current.Count == QuoteStream.KeptDecisions)
+            if (current.Count == RequestDecisions.KeptDecisions)
             {
                 current.RemoveAt(1);
             }
@@ -42,7 +42,7 @@ public sealed class QuoteStreamJournalTests
         QuoteStreamJournal.AppendNewDecisions(journaled, current);
 
         journaled.ShouldBe(current);
-        journaled.Count.ShouldBe(QuoteStream.KeptDecisions);
+        journaled.Count.ShouldBe(RequestDecisions.KeptDecisions);
         journaled[0].ShouldBe(Decision(0));
     }
 

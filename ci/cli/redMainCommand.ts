@@ -1,4 +1,4 @@
-import { mainRunsOf, type OpenIssue, openIssueTitled, requestsFollowing } from "../src/watchReport.ts";
+import { commitThatFailed, mainRunsOf, type OpenIssue, openIssueTitled, repairs, requestsFollowing } from "../src/watchReport.ts";
 
 const [result = "", runUrl = "", commit = ""] = process.argv.slice(2);
 const runs = mainRunsOf(process.env.SCHEDULE ?? "", runUrl, commit);
@@ -13,7 +13,21 @@ const listed = await fetch(`${api}/issues?state=open&per_page=100`, { headers })
 if (!listed.ok) {
   throw new Error(`Listing the open issues answered ${listed.status}.`);
 }
-const requests = requestsFollowing(runs, result === "passed", openIssueTitled((await listed.json()) as OpenIssue[], runs.title));
+const openIssues = (await listed.json()) as OpenIssue[];
+const openIssue = openIssueTitled(openIssues, runs.title);
+const failed = commitThatFailed(openIssues.find((issue) => issue.number === openIssue)?.body);
+if (result === "passed" && failed !== undefined) {
+  const compared = await fetch(`${api}/compare/${failed}...${commit}`, { headers });
+  if (!compared.ok) {
+    throw new Error(`Comparing ${commit} with ${failed} answered ${compared.status}.`);
+  }
+  const { status } = (await compared.json()) as { status: string };
+  if (!repairs(status)) {
+    console.log("This commit does not follow the one that failed: the issue stays open.");
+    process.exit(0);
+  }
+}
+const requests = requestsFollowing(runs, result === "passed", openIssue);
 for (const request of requests) {
   const answered = await fetch(`${api}/${request.path}`, { method: request.method, headers, body: JSON.stringify(request.body) });
   if (!answered.ok) {

@@ -1,0 +1,7 @@
+apiVersion: v2
+name: release-promotion
+description: >-
+  Proposes to production the release that has run on staging long enough,
+  declared for Kargo
+type: application
+version: 0.6.0

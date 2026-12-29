@@ -152,7 +152,7 @@ Staging and production run released versions only: `imageTag` in `deploy/environ
 | Environment | How its version moves |
 |---|---|
 | Staging | Once a release is published and signed, its `release` job opens `chore(deploy): promote X.Y.Z to staging`, which moves `imageTag` in `staging.yaml` (`ci/cli/promoteStagingCommand.ts`) and starts its own checks: merging it delivers the release through Argo CD, reverting it rolls staging back. The release pull request no longer moves staging, so staging never names images that are not published yet |
-| Production | A pull request `chore(deploy): promote X.Y.Z to production` moves `imageTag` in `production.yaml` once the version has run on staging |
+| Production | A pull request `chore(deploy): promote X.Y.Z to production` moves `imageTag` in `production.yaml` once the version has run on staging. Kargo opens it after 24 hours on staging when `components.kargo` is on ([decision 0101](decisions/0101-kargo-proposes-production-what-staging-has-proven.md)); until then it is written by hand |
 | Rollback | The same pull request with the previous version; database migrations are expand/contract, so the previous version runs on the newer schema |
 | Workstation | Content tags of the images built locally, never a release (`.local/image-tags.yaml`) |
 

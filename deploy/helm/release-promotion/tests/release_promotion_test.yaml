@@ -1,0 +1,83 @@
+suite: release promotion
+templates:
+  - templates/project.yaml
+  - templates/stages.yaml
+release:
+  name: release-promotion
+  namespace: kargo
+set:
+  gitRepository: https://github.com/example/platform.git
+tests:
+  - it: refuses to follow a repository nobody named
+    set:
+      gitRepository: ""
+    template: templates/stages.yaml
+    asserts:
+      - failedTemplate:
+          errorMessage: gitRepository names the repository the environments are declared in
+  - it: lets Kargo take over the namespace of the project, and keeps it when the project goes
+    template: templates/project.yaml
+    asserts:
+      - equal:
+          path: metadata.labels["kargo.akuity.io/project"]
+          value: "true"
+        documentSelector: { path: kind, value: Namespace }
+      - equal:
+          path: metadata.annotations["kargo.akuity.io/keep-namespace"]
+          value: "true"
+        documentSelector: { path: kind, value: Project }
+  - it: follows the file of staging only, so other commits propose nothing
+    template: templates/stages.yaml
+    documentSelector: { path: kind, value: Warehouse }
+    asserts:
+      - equal:
+          path: spec.subscriptions[0].git.includePaths
+          value: [deploy/environments/staging.yaml]
+  - it: counts a version as proven once Argo CD delivered staging
+    template: templates/stages.yaml
+    documentSelector: { path: metadata.name, value: staging }
+    asserts:
+      - equal:
+          path: spec.promotionTemplate.spec.steps[0].uses
+          value: argocd-update
+      - equal:
+          path: spec.promotionTemplate.spec.steps[0].config.apps
+          value: [{ name: pricing-platform-staging, namespace: argocd }]
+      - lengthEqual:
+          path: spec.promotionTemplate.spec.steps
+          count: 1
+  - it: offers production only what stayed on staging for a day
+    template: templates/stages.yaml
+    documentSelector: { path: metadata.name, value: production }
+    asserts:
+      - equal:
+          path: spec.requestedFreight[0].sources
+          value: { stages: [staging], requiredSoakTime: 24h }
+  - it: proposes a pull request that moves the version of production, and waits for the maintainer
+    template: templates/stages.yaml
+    documentSelector: { path: metadata.name, value: production }
+    asserts:
+      - equal:
+          path: spec.promotionTemplate.spec.steps[2].config
+          value:
+            path: ./proposed/deploy/environments/production.yaml
+            updates: [{ key: imageTag, value: "${{ outputs.proven.version }}" }]
+      - equal:
+          path: spec.promotionTemplate.spec.steps[5].config.title
+          value: "chore(deploy): promote ${{ outputs.proven.version }} to production"
+      - equal:
+          path: spec.promotionTemplate.spec.steps[5].config.targetBranch
+          value: main
+      - equal:
+          path: spec.promotionTemplate.spec.steps[4].config
+          value: { path: ./proposed, generateTargetBranch: true }
+      - equal:
+          path: spec.promotionTemplate.spec.steps[6].uses
+          value: git-wait-for-pr
+  - it: opens nothing when production already runs the version
+    template: templates/stages.yaml
+    documentSelector: { path: metadata.name, value: production }
+    asserts:
+      - equal: { path: "spec.promotionTemplate.spec.steps[4].if", value: "${{ status('commit') != 'Skipped' }}" }
+      - equal: { path: "spec.promotionTemplate.spec.steps[5].if", value: "${{ status('commit') != 'Skipped' }}" }
+      - equal: { path: "spec.promotionTemplate.spec.steps[6].if", value: "${{ status('commit') != 'Skipped' }}" }

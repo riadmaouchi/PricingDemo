@@ -38,12 +38,11 @@ What is left to do on the platform, in one place. It replaces the plans and audi
 
 | What | When it comes back |
 |---|---|
-| Kargo to promote releases | Once staging and production run |
+| Turning Kargo on (`components.kargo`, [decision 0101](decisions/0101-kargo-proposes-production-what-staging-has-proven.md)) | Once staging and production run |
 | Lightweight Charts | When the client site shows more than 24 hours of prices |
 | Agent-to-Agent protocol | If the assistant has to talk to other agents |
 | Sharing one compiled solution between CI groups | If runner minutes become the limit: measured slower than building in each group |
 | Requiring branches up to date with `main` | Not planned: every merge sent every open pull request back to a full run |
-| A dedicated quoting silo | If a load test shows contention ([decision 0034](decisions/0034-quoting-runs-in-the-pricing-silo.md)) |
 | Requests for quote, a price asked once instead of streamed | After requests for stream, if a client asks for it |
 | Coyote 1.8 and its strict mode | Once it is on NuGet |
 | Stable Orleans Journaling | When it leaves alpha; the watches tell ([decision 0029](decisions/0029-exit-plan-from-alpha-orleans-journaling.md)) |

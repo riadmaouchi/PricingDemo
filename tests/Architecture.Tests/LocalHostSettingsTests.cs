@@ -9,6 +9,6 @@ public sealed class LocalHostSettingsTests
 
         statements.Where(statement => statement.Contains("Quoting__HedgeOrderBooks__Enabled", StringComparison.Ordinal))
             .ShouldHaveSingleItem()
-            .ShouldContain("AddDotnetProject(\"pricing-silo\"");
+            .ShouldContain("Pricing.Silo.csproj");
     }
 }

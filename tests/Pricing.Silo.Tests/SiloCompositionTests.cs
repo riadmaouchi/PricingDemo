@@ -1,3 +1,4 @@
+using MarketData.Contracts;
 using Messaging;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -6,15 +7,19 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Orleans.Configuration;
 using Pricing.Grains;
 using Quoting.Grains;
+using RequestHistory.Contracts;
 
 namespace Pricing.Silo.Tests;
 
 public sealed class SiloCompositionTests
 {
-    private sealed class SiloWithoutBackgroundWork : WebApplicationFactory<Program>
+    private sealed class SiloWithoutBackgroundWork(SiloRole role = SiloRole.PricingAndQuoting) : WebApplicationFactory<Program>
     {
+        public string[] Consumers { get; private set; } = [];
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Development");
@@ -25,8 +30,13 @@ public sealed class SiloCompositionTests
             builder.UseSetting("Orleans:ServiceId", "pricing-cluster");
             builder.UseSetting("ConnectionStrings:messaging", "nats://localhost:4222");
             builder.UseSetting("ConnectionStrings:flagd", "http://localhost:8013");
+            builder.UseSetting(SiloRoleExtensions.ConfigurationKey, role.ToString());
             builder.UseSetting("Quoting:QuoteValidity", "00:00:03");
-            builder.ConfigureTestServices(services => services.RemoveAll<IHostedService>());
+            builder.ConfigureTestServices(services =>
+            {
+                Consumers = [.. services.Where(service => service.ServiceType.IsGenericType && service.ServiceType.GetGenericTypeDefinition() == typeof(IMessageHandler<>)).Select(service => service.ServiceType.GetGenericArguments()[0].Name)];
+                services.RemoveAll<IHostedService>();
+            });
         }
     }
 
@@ -38,5 +48,32 @@ public sealed class SiloCompositionTests
         silo.Services.GetRequiredService<IMessagePublisher>().ShouldNotBeNull();
         silo.Services.GetRequiredService<IOptions<PricingGrainOptions>>().Value.ShouldNotBeNull();
         silo.Services.GetRequiredService<IOptions<QuotingGrainOptions>>().Value.QuoteValidity.ShouldBe(TimeSpan.FromSeconds(3));
+    }
+
+    [Theory]
+    [InlineData(SiloRole.PricingAndQuoting, true, true)]
+    [InlineData(SiloRole.Pricing, true, false)]
+    [InlineData(SiloRole.Quoting, false, true)]
+    public void A_silo_offers_the_grains_of_its_role_and_reads_the_market_only_to_price(SiloRole role, bool prices, bool quotes)
+    {
+        using var silo = new SiloWithoutBackgroundWork(role);
+
+        var grains = silo.Services.GetRequiredService<IOptions<GrainTypeOptions>>().Value.Classes;
+
+        grains.Contains(typeof(OptionChainGrain)).ShouldBe(prices);
+        grains.Contains(typeof(UnderlyingGrain)).ShouldBe(prices);
+        grains.Contains(typeof(QuoteStreamGrain)).ShouldBe(quotes);
+        grains.Contains(typeof(QuoteBlotterGrain)).ShouldBe(quotes);
+        silo.Consumers.Contains(nameof(VenueSpotTick)).ShouldBe(prices);
+    }
+
+    [Theory]
+    [InlineData(SiloRole.Pricing)]
+    [InlineData(SiloRole.Quoting)]
+    public void Each_role_can_write_the_decisions_its_grains_send_to_the_decision_log(SiloRole role)
+    {
+        using var silo = new SiloWithoutBackgroundWork(role);
+
+        silo.Services.GetServices<MessageContracts>().ShouldContain(contracts => contracts.JsonMetadata == DeskDecisionMessagesJsonContext.Default);
     }
 }

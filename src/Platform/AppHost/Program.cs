@@ -1,5 +1,6 @@
 using AppHost;
 using Aspire.Hosting.Dotnet;
+using Aspire.Hosting.JavaScript;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -232,7 +233,23 @@ var gatewayClient = builder.AddDotnetProject("gateway-client", "../../Gateway/Ga
     .WaitFor(keycloak)
     .WaitForCompletion(keycloakDeskRoles);
 
+builder.AddViteApp("web", "../../../web")
+    .WithEndpoint("http", endpoint =>
+    {
+        endpoint.UriScheme = SecureScheme;
+        endpoint.Port = 5173;
+        endpoint.TargetPort = 5173;
+        endpoint.IsProxied = false;
+    })
+    .WithEnvironment("GATEWAY_URL", gateway.GetEndpoint("http"))
+    .WithReference(gateway)
+    .WaitFor(gateway);
+
+var deskPackages = builder.CreateResourceBuilder<JavaScriptInstallerResource>("web-installer");
+
 builder.AddViteApp("web-client", "../../../web")
+    .WithNpm(install: false)
+    .WaitForCompletion(deskPackages)
     .WithEndpoint("http", endpoint =>
     {
         endpoint.UriScheme = SecureScheme;
@@ -247,6 +264,8 @@ builder.AddViteApp("web-client", "../../../web")
     .WaitFor(gatewayClient);
 
 builder.AddViteApp("web-exploration", "../../../web")
+    .WithNpm(install: false)
+    .WaitForCompletion(deskPackages)
     .WithEndpoint("http", endpoint =>
     {
         endpoint.UriScheme = SecureScheme;
@@ -256,18 +275,6 @@ builder.AddViteApp("web-exploration", "../../../web")
     })
     .WithEnvironment("DESK_PORT", ExplorationPort.ToString(System.Globalization.CultureInfo.InvariantCulture))
     .WithEnvironment("DESK_PAGE", "exploration");
-
-builder.AddViteApp("web", "../../../web")
-    .WithEndpoint("http", endpoint =>
-    {
-        endpoint.UriScheme = SecureScheme;
-        endpoint.Port = 5173;
-        endpoint.TargetPort = 5173;
-        endpoint.IsProxied = false;
-    })
-    .WithEnvironment("GATEWAY_URL", gateway.GetEndpoint("http"))
-    .WithReference(gateway)
-    .WaitFor(gateway);
 
 await builder.Build().RunAsync();
 return;

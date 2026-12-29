@@ -80,6 +80,8 @@ public sealed class TokenLedgerDbContext(DbContextOptions<TokenLedgerDbContext> 
             entity.Property(movement => movement.RequestedAt).HasColumnName("requested_at");
             entity.Property(movement => movement.Reference).HasColumnName("reference").HasMaxLength(200);
             entity.Property(movement => movement.ApprovedBy).HasColumnName("approved_by").HasMaxLength(200);
+            entity.Property(movement => movement.Network).HasColumnName("network").HasMaxLength(200);
+            entity.Property(movement => movement.NetworkTransaction).HasColumnName("network_transaction").HasMaxLength(66);
             entity.HasIndex(movement => new { movement.FromAccount, movement.Sequence });
             entity.HasIndex(movement => new { movement.ToAccount, movement.Sequence });
         });

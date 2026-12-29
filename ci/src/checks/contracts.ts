@@ -95,6 +95,18 @@ export function protoBreakingChanges(pipeline: Pipeline, baseline: Directory): P
     .stdout();
 }
 
+export function messageBreakingChanges(pipeline: Pipeline, baseline: Directory): Promise<string> {
+  return dag
+    .container()
+    .from(nodeImage)
+    .withDirectory("/current", pipeline.source.directory("api"), { include: ["messages.json"] })
+    .withDirectory("/baseline", baseline, { include: ["messages.json"] })
+    .withFile("/checker/src/messageContracts.ts", pipeline.source.file("ci/src/messageContracts.ts"))
+    .withFile("/checker/cli/messageBreakingChanges.ts", pipeline.source.file("ci/cli/messageBreakingChanges.ts"))
+    .withExec(["node", "/checker/cli/messageBreakingChanges.ts"])
+    .stdout();
+}
+
 export function contractingMigrations(pipeline: Pipeline, baseline: Directory): Promise<string> {
   return dag
     .container()

@@ -237,6 +237,15 @@ Real S&P 500 options for the personal use of the key's owner ([decision 0061](de
 | `MarketData:Alpaca:OptionPollingInterval` | `00:00:15` | How often the option quotes are read |
 | `Catalogs:Alpaca:ApiKeyId`, `Catalogs:Alpaca:ApiSecretKey` | none | The same key, for the listing of the contracts by `Instruments.Api` |
 
+## Token ledger on a test network
+
+| Key | Default | Effect |
+|---|---|---|
+| `TokenNetwork:Address` | none | JSON-RPC address of an Ethereum test network. Without it the ledger has no copy and `GET /v1/reserve/network` answers 404. Only Anvil, Sepolia, Base Sepolia and Hoodi are accepted ([decision 0100](decisions/0100-the-token-is-copied-on-a-test-network.md)) |
+| `TokenNetwork:SignerSecret` | none | Secret of at least 32 characters, the same for every replica, from which the signer and the addresses of the accounts are derived. Another secret starts another copy |
+
+The chart has no value for them yet: they are set by Aspire (`--TokenLedger:OnATestNetwork=true`).
+
 ## Trader agent
 
 The assistant of [decision 0033](decisions/0033-one-trader-agent-per-trader-in-our-own-host.md). Read by `TraderAgent.Api`, deployed only where the assistant is turned on ([below](#desk-assistant)).
@@ -315,7 +324,7 @@ On Azure, without either of the last two, the key is read from the Key Vault of 
 
 ### Infrastructure components
 
-Each `components.<name>` value of an environment file installs or removes a piece of infrastructure: `externalSecrets`, `certManager`, `envoyGateway`, `cloudNativePg`, `monitoring` (default on) and `databaseBackups` (default off).
+Each `components.<name>` value of an environment file installs or removes a piece of infrastructure: `externalSecrets`, `certManager`, `envoyGateway`, `cloudNativePg`, `monitoring` (default on), `databaseBackups` and `kargo`, which proposes production releases (default off).
 
 ### Chart switches (`deploy/helm/pricing-platform`)
 

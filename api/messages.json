@@ -1,0 +1,817 @@
+{
+  "desk.decisions-taken": {
+    "message": "DeskDecisionTaken",
+    "delivery": "Durable",
+    "format": "Json",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "decisionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "decidedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "decidedBy": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "underlyingSymbol": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expiryDate": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "before": {
+          "type": "string"
+        },
+        "after": {
+          "type": "string"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "decisionId",
+        "decidedAt",
+        "decidedBy",
+        "kind",
+        "underlyingSymbol",
+        "expiryDate",
+        "before",
+        "after",
+        "reason"
+      ]
+    }
+  },
+  "instruments.option-chain-listed": {
+    "message": "OptionChainListed",
+    "delivery": "Durable",
+    "format": "Json",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "underlyingSymbol": {
+          "type": "string"
+        },
+        "expiryDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "contractCount": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "listedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "underlyingSymbol",
+        "expiryDate",
+        "contractCount",
+        "listedAt"
+      ]
+    }
+  },
+  "instruments.option-chain-revised": {
+    "message": "OptionChainRevised",
+    "delivery": "Durable",
+    "format": "Json",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "underlyingSymbol": {
+          "type": "string"
+        },
+        "expiryDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "addedContracts": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "listedOnVenues": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "revisedListings": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "delistedListings": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "revisedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "underlyingSymbol",
+        "expiryDate",
+        "addedContracts",
+        "listedOnVenues",
+        "revisedListings",
+        "delistedListings",
+        "revisedAt"
+      ]
+    }
+  },
+  "market-data.option-chain-quotes": {
+    "message": "OptionChainQuotesTick",
+    "delivery": "LatestValueOnly",
+    "format": "MessagePack",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "UnderlyingSymbol": {
+          "type": "string"
+        },
+        "ExpiryDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "Venue": {
+          "type": "string"
+        },
+        "QuotedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "Quotes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "VenueSymbol": {
+                "type": "string"
+              },
+              "Strike": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+              },
+              "Right": {
+                "type": "string"
+              },
+              "BidPrice": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ],
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+              },
+              "AskPrice": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ],
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+              },
+              "MarkPrice": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ],
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+              },
+              "MarkImpliedVolatility": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ],
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$"
+              },
+              "BidAmount": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ],
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                "default": null
+              },
+              "AskAmount": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ],
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                "default": null
+              },
+              "QuotedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "default": null
+              }
+            },
+            "required": [
+              "VenueSymbol",
+              "Strike",
+              "Right",
+              "BidPrice",
+              "AskPrice",
+              "MarkPrice",
+              "MarkImpliedVolatility"
+            ]
+          }
+        },
+        "ForwardPrice": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+          "default": null
+        },
+        "ForwardIndexPrice": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+          "default": null
+        },
+        "IsForwardFuturesPrice": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "UnderlyingSymbol",
+        "ExpiryDate",
+        "Venue",
+        "QuotedAt",
+        "Quotes"
+      ]
+    }
+  },
+  "market-data.venue-spot-ticks": {
+    "message": "VenueSpotTick",
+    "delivery": "LatestValueOnly",
+    "format": "MessagePack",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "UnderlyingSymbol": {
+          "type": "string"
+        },
+        "Venue": {
+          "type": "string"
+        },
+        "Price": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$"
+        },
+        "QuotedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "UnderlyingSymbol",
+        "Venue",
+        "Price",
+        "QuotedAt"
+      ]
+    }
+  },
+  "market-data.venue-traded-volume": {
+    "message": "VenueTradedSecond",
+    "delivery": "LatestValueOnly",
+    "format": "MessagePack",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "UnderlyingSymbol": {
+          "type": "string"
+        },
+        "Venue": {
+          "type": "string"
+        },
+        "StartsAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "Volume": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$"
+        },
+        "Low": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$"
+        },
+        "High": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$"
+        },
+        "VolumeWeightedPrice": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$"
+        },
+        "TradeCount": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        }
+      },
+      "required": [
+        "UnderlyingSymbol",
+        "Venue",
+        "StartsAt",
+        "Volume",
+        "Low",
+        "High",
+        "VolumeWeightedPrice",
+        "TradeCount"
+      ]
+    }
+  },
+  "pricing-parameters.underlying-parameters-changed": {
+    "message": "UnderlyingPricingParametersChanged",
+    "delivery": "Durable",
+    "format": "Json",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "underlyingSymbol": {
+              "type": "string"
+            },
+            "volatility": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$"
+            },
+            "riskFreeRate": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$"
+            },
+            "dividendYield": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$"
+            },
+            "version": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "updatedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "forcesVolatility": {
+              "type": "boolean",
+              "default": false
+            },
+            "forcesCarry": {
+              "type": "boolean",
+              "default": false
+            },
+            "origin": {
+              "type": "string",
+              "default": "Trader"
+            },
+            "changedBy": {
+              "type": "string",
+              "default": "unattributed"
+            },
+            "expiryHolds": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "object",
+                "properties": {
+                  "expiryDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "volatility": {
+                    "type": [
+                      "string",
+                      "number",
+                      "null"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$"
+                  },
+                  "riskFreeRate": {
+                    "type": [
+                      "string",
+                      "number",
+                      "null"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$"
+                  },
+                  "dividendYield": {
+                    "type": [
+                      "string",
+                      "number",
+                      "null"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?$"
+                  }
+                },
+                "required": [
+                  "expiryDate",
+                  "volatility",
+                  "riskFreeRate",
+                  "dividendYield"
+                ]
+              },
+              "default": null
+            }
+          },
+          "required": [
+            "underlyingSymbol",
+            "volatility",
+            "riskFreeRate",
+            "dividendYield",
+            "version",
+            "updatedAt"
+          ]
+        }
+      },
+      "required": [
+        "parameters"
+      ]
+    }
+  },
+  "quoting.requests-settled": {
+    "message": "QuoteRequestSettled",
+    "delivery": "Durable",
+    "format": "Json",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "clientId": {
+          "type": "string"
+        },
+        "strategyName": {
+          "type": "string"
+        },
+        "legs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "optionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "underlyingSymbol": {
+                "type": "string"
+              },
+              "expiryDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "strike": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+              },
+              "right": {
+                "type": "string"
+              },
+              "ratio": {
+                "type": [
+                  "string",
+                  "integer"
+                ],
+                "pattern": "^-?(?:0|[1-9]\\d*)$"
+              },
+              "direction": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "optionId",
+              "underlyingSymbol",
+              "expiryDate",
+              "strike",
+              "right",
+              "ratio",
+              "direction"
+            ]
+          }
+        },
+        "quantity": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+        },
+        "requestedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "settledAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "outcome": {
+          "type": "string"
+        },
+        "tradeId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "tradeSide": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tradePrice": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+        },
+        "rejectionReason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "decidedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "decidedBy": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "decidedAt",
+              "decidedBy",
+              "kind",
+              "detail"
+            ]
+          }
+        },
+        "markOuts": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "horizonInMilliseconds": {
+                "type": [
+                  "string",
+                  "integer"
+                ],
+                "pattern": "^-?(?:0|[1-9]\\d*)$"
+              },
+              "packageMid": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+              },
+              "deskMarkOutPerPackage": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+              },
+              "readAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "horizonInMilliseconds",
+              "packageMid",
+              "deskMarkOutPerPackage",
+              "readAt"
+            ]
+          },
+          "default": null
+        },
+        "screenMidAtTrade": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+          "default": null
+        },
+        "deskDollarDeltaPerPackage": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+          "default": null
+        }
+      },
+      "required": [
+        "requestId",
+        "clientId",
+        "strategyName",
+        "legs",
+        "quantity",
+        "requestedAt",
+        "settledAt",
+        "outcome",
+        "tradeId",
+        "tradeSide",
+        "tradePrice",
+        "rejectionReason",
+        "decisions"
+      ]
+    }
+  },
+  "quoting.trades-executed": {
+    "message": "TradeExecuted",
+    "delivery": "Durable",
+    "format": "Json",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "tradeId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "clientId": {
+          "type": "string"
+        },
+        "optionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "underlyingSymbol": {
+          "type": "string"
+        },
+        "expiryDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "strike": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+        },
+        "right": {
+          "type": "string"
+        },
+        "side": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+        },
+        "price": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$"
+        },
+        "quoteVersion": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "executedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "tradeId",
+        "requestId",
+        "clientId",
+        "optionId",
+        "underlyingSymbol",
+        "expiryDate",
+        "strike",
+        "right",
+        "side",
+        "quantity",
+        "price",
+        "quoteVersion",
+        "executedAt"
+      ]
+    }
+  }
+}

@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.project }}
+  labels:
+    kargo.akuity.io/project: "true"
+    pod-security.kubernetes.io/enforce: restricted
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Project
+metadata:
+  name: {{ .Values.project }}
+  annotations:
+    kargo.akuity.io/keep-namespace: "true"
+    argocd.argoproj.io/sync-wave: "4"
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata:
+  name: {{ .Values.project }}
+  namespace: {{ .Values.project }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  promotionPolicies:
+    {{- range list .Values.proven.environment .Values.proposed.environment }}
+    - stageSelector:
+        name: {{ . }}
+      autoPromotionEnabled: true
+    {{- end }}

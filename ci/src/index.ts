@@ -3,9 +3,9 @@ import { argument, type Container, dag, type Directory, type File, func, object,
 import { benchmarkAllocationBudget, benchmarks } from "./checks/benchmarks.js";
 import { build, buildGate } from "./checks/buildGate.js";
 import { concurrencyTests } from "./checks/concurrency.js";
-import { codeFormat, codeInspection, codeInspectionCache, codeInspectionReport, contractingMigrations, openApiBreakingChanges, openApiDocuments, openApiLint, protoBreakingChanges, protoLint } from "./checks/contracts.js";
+import { codeFormat, codeInspection, codeInspectionCache, codeInspectionReport, contractingMigrations, messageBreakingChanges, openApiBreakingChanges, openApiDocuments, openApiLint, protoBreakingChanges, protoLint } from "./checks/contracts.js";
 import { dependencyAudit, prereleasePackages } from "./checks/dependencies.js";
-import { azureChartsChecks, deploymentChecks, helmLint, helmUnitTests, kubernetesConfigScan, managedDatabaseRoles, serviceObjectiveRules } from "./checks/deployment.js";
+import { supportingChartsChecks, deploymentChecks, helmLint, helmUnitTests, kubernetesConfigScan, managedDatabaseRoles, serviceObjectiveRules } from "./checks/deployment.js";
 import { deskChecks, deskInRealBrowsers, deskLoad, deskStoryReferences, webChecks, webSecurityHeaders } from "./checks/deskChecks.js";
 import { deskMutation, webMutationTests } from "./checks/deskMutation.js";
 import { deskBuild } from "./checks/deskWorkspace.js";
@@ -262,6 +262,11 @@ export class PricingPlatform {
   }
 
   @func()
+  messageBreakingChanges(baseline: Directory): Promise<string> {
+    return messageBreakingChanges(this.pipeline(), baseline);
+  }
+
+  @func()
   helmLint(): Promise<string> {
     return helmLint(this.pipeline());
   }
@@ -282,8 +287,8 @@ export class PricingPlatform {
   }
 
   @func()
-  azureChartsChecks(): Promise<string> {
-    return azureChartsChecks(this.pipeline());
+  supportingChartsChecks(): Promise<string> {
+    return supportingChartsChecks(this.pipeline());
   }
 
   @func()
@@ -573,14 +578,14 @@ export class PricingPlatform {
       platform: () => [this.simulatedPlatformEndToEndTests(ciImages, ciImagesUsername, ciImagesToken, pullRequest, changedScenarios)],
       recovery: () => [this.recoveryAndRestoreTests(ciImages, ciImagesUsername, ciImagesToken)],
       mesh: () => [this.strictMeshTests(ciImages, ciImagesUsername, ciImagesToken)],
-      deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.azureChartsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
+      deployment: () => [this.kubernetesConfigScan(), this.helmLint(), this.helmUnitTests(), this.supportingChartsChecks(), this.managedDatabaseRoles(), this.deploymentChecks(), this.serviceObjectiveRules()],
       contracts: () => [
         this.codeFormat(formattedFiles),
         ...(inspectsCode ? [this.codeInspection(mutatedFiles, inspectionCache)] : []),
         this.openApiLint(),
         this.protoLint(),
         ...(contractBaseline
-          ? [this.openApiBreakingChanges(contractBaseline.directory("api")), this.protoBreakingChanges(contractBaseline)].map((check) =>
+          ? [this.openApiBreakingChanges(contractBaseline.directory("api")), this.protoBreakingChanges(contractBaseline), this.messageBreakingChanges(contractBaseline.directory("api"))].map((check) =>
               breakingChangeDeclared ? check.catch((breakingError: unknown) => acceptedBreakingChange(breakingError)) : check,
             )
           : []),

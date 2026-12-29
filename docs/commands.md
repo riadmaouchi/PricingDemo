@@ -124,8 +124,9 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | `open-api-lint` | Spectral on the generated OpenAPI documents | yes |
 | `open-api-breaking-changes` | oasdiff against the base branch (pull requests) | yes |
 | `proto-lint`, `proto-breaking-changes` | buf | yes |
+| `message-breaking-changes` | The messages of the topics (`api/messages.json`) against the base branch (pull requests) | yes |
 | `helm-lint`, `helm-unit-tests` | Helm lint and kubeconform, helm-unittest | yes |
-| `azure-charts-checks` | Helm lint, kubeconform and helm-unittest of the Azure cluster, foundations and monitoring charts | yes |
+| `supporting-charts-checks` | Helm lint, kubeconform and helm-unittest of the Azure cluster, foundations and monitoring charts, of the cluster baseline and of the release promotion | yes |
 | `managed-database-roles` | Creates the owner and runtime roles of a managed database twice on a real PostgreSQL, then checks what each may do | yes |
 | `deployment-checks` | `platform:verify` in a container | yes |
 | `web-checks` | Biome, knip, Vitest (jsdom, then `desk-in-real-browsers` in Chromium and WebKit), build, bundle budget | yes |

@@ -109,6 +109,8 @@ The value reaches every service through the AppHost; application code never chan
 
 `mise run dev:simulated` (`--Market:Simulated=true`) runs the platform on a simulated market and reaches no venue: Instruments lists the chains of the simulated venue (`Catalogs:Simulated:Enabled`), the feeders publish its simulated spot and option quotes (`MarketData:Sources` = `Simulated`), and calibration reads fixed volatilities and rate (`MarketSources:Simulated:Enabled`: BTC 55 %, ETH 70 %, rate 4 %). The same day always lists the same BTC and ETH chains, and the simulated spot is a function of the instant: it wanders around 60,000 (BTC) and 3,000 (ETH), typically by a quarter of a percent and within 3 %, so the strike at the money is the same from one run to the next, and the two feeders of a pair publish the same quote for the same instant. End-to-end tests choose the first expiry at least three days ahead (`chooseTheTestExpiry`) instead of a calendar date.
 
+`mise run dev:token-network` (`--Market:Simulated=true --TokenLedger:OnATestNetwork=true`) copies the desk token on a local test blockchain (Anvil, in a container that starts from nothing each time). `GET /v1/reserve/network` of the token ledger compares the two. No real money, no account to open.
+
 `mise run dev:assistant` (`--TraderAgent:SimulatesTheModel=true`) offers the desk assistant over a simulated model, on the live market: open the panel "Assistant" beside the chain and name a tool with its arguments, for example `describe_spot {"underlyingSymbol":"BTC"}`; any other question lists the tools. The desk is really read and an approved action really runs. No key and no billed call. Its end-to-end scenarios run there with `SIMULATED_ASSISTANT=1 mise run desk:e2e`; without that variable they are skipped outside CI, since a real model would be billed.
 
 On the workstation cluster, `testingTools.enabled: true` in the values of the environment deploys one read-only pgweb per database (`pgweb-instruments`, `pgweb-pricing-parameters`, `pgweb-positions`, `pgweb-request-history`, `pgweb-market-news`, `pgweb-token-ledger`), connected with the owner secret of its CloudNativePG cluster and admitted by the network policy of that database only; open one with `kubectl -n pricing port-forward svc/pgweb-positions 8081` and `http://localhost:8081`. The same switch deploys RedisInsight with both Valkeys already declared (`orleans-membership`, `desk-state`; `kubectl -n pricing port-forward svc/redisinsight 5540`) and, when the platform runs Redpanda, Redpanda Console on the broker (`svc/redpanda-console 8080`); each is admitted by the network policy of its store only. NATS keeps `nats-box` (`nats.natsBox.enabled`), since every NATS client needs its own user. Off by default, never in staging nor production.
@@ -238,6 +240,23 @@ Argo CD renders the same Helmfile through a config management plugin. The `Appli
 
 ---
 
+### Propose production with Kargo
+
+Kargo opens the pull request that moves production, once a version has stayed 24 hours on staging ([decision 0101](decisions/0101-kargo-proposes-production-what-staging-has-proven.md)).
+
+1. Set `components.kargo: true` in `deploy/environments/staging.yaml`.
+2. Create a GitHub token limited to this repository, allowed to write contents and pull requests.
+3. Once the namespace `pricing-releases` exists on the staging cluster, give the token to Kargo. The label tells it what the secret is for:
+
+```bash
+kubectl create secret generic git-credentials --namespace pricing-releases \
+  --from-literal=repoURL=https://github.com/riadmaouchi/PricingDemo.git \
+  --from-literal=username=kargo --from-file=password=<file holding the token>
+kubectl label secret git-credentials --namespace pricing-releases kargo.akuity.io/cred-type=git
+```
+
+`kubectl get stages,promotions --namespace pricing-releases` shows what it waits for.
+
 ### Restore the databases from their backups
 
 Staging and production archive every change of every database, Keycloak included, and take a full copy each night (`components.databaseBackups`). To create the databases again from those backups:
@@ -323,7 +342,7 @@ The gateway serves a read-only MCP endpoint at `https://pricing.localtest.me:844
 | `GET` | `/v1/requests` | `request-history.read` |
 | gRPC | `pricing.request_history.v1.RequestHistoryService/StreamSettledRequests` (the settled requests of one underlying over at most 31 days) | `request-history.read` |
 | `GET` | `/v1/economic-events`, `/v1/venue-announcements` | `market-news.read` |
-| `GET` | `/v1/accounts/{accountId}`, `/v1/accounts/{accountId}/movements`, `/v1/accounts/{accountId}/options`, `/v1/settlements`, `/v1/settlement-opening`, `/v1/margin-calls`, `/v1/reserve` | `token-ledger.read` |
+| `GET` | `/v1/accounts/{accountId}`, `/v1/accounts/{accountId}/movements`, `/v1/accounts/{accountId}/options`, `/v1/settlements`, `/v1/settlement-opening`, `/v1/margin-calls`, `/v1/reserve`, `/v1/reserve/network` (404 without a test network) | `token-ledger.read` |
 | `PUT` | `/v1/deposits/{movementId}`, `/v1/issuances/{movementId}`, `/v1/transfers/{movementId}`, `/v1/redemptions/{movementId}` | `token-ledger.move` |
 | `GET` | `/v1/accounts/mine` (a client's own token account, without who recorded its movements) | `token-ledger.read-own` |
 | `GET` | `/v1/requests/mine` (a client's own requests, without the desk's decisions) | `request-history.read-own` |

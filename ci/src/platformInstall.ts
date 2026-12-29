@@ -66,6 +66,7 @@ const localPlatformValues = (imageRegistry: string) => [
   "chaosExperiments=false",
   "traderAbsenceTimeout=00:00:00",
   "simulatedMarket=true",
+  "simulatedVenueRefusingOrders=OKX",
   "simulatedAssistant=true",
 ];
 

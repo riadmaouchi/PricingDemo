@@ -74,6 +74,32 @@ public sealed class QuotingGrainServicesTests
     }
 
     [Fact]
+    public void A_simulated_market_gets_simulated_order_books()
+    {
+        using var services = ServicesWith(ConfiguredWith("Simulated=true", "RefusingVenue=OKX"));
+
+        services.GetRequiredService<IVenueOrderBooks>().ShouldBeOfType<SimulatedVenueOrderBooks>();
+        services.GetRequiredService<IVenueOrderEntry>().ShouldBeOfType<SimulatedOrderEntry>();
+        services.GetRequiredService<IOptions<HedgeOrderBooksOptions>>().Value.RefusingVenue.ShouldBe("OKX");
+    }
+
+    [Theory]
+    [InlineData("Simulated=true", "Enabled=true")]
+    [InlineData("Enabled=true", "RefusingVenue=OKX")]
+    [InlineData("Simulated=true", "RefusingVenue=Nasdaq")]
+    public void Real_and_simulated_order_books_are_never_mixed_nor_a_real_venue_told_to_refuse(string first, string second)
+    {
+        using var services = ServicesWith(ConfiguredWith(first, second));
+
+        Should.Throw<OptionsValidationException>(() => services.GetRequiredService<IOptions<HedgeOrderBooksOptions>>().Value);
+    }
+
+    private static IConfiguration ConfiguredWith(params string[] orderBookSettings) =>
+        new ConfigurationBuilder()
+            .AddInMemoryCollection(orderBookSettings.Select(setting => setting.Split('=')).Select(setting => KeyValuePair.Create<string, string?>($"Quoting:HedgeOrderBooks:{setting[0]}", setting[1])))
+            .Build();
+
+    [Fact]
     public async Task The_benchmarks_read_the_history_client_the_host_registered()
     {
         var history = new RecordedMarketForTests();

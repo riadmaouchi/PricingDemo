@@ -1,28 +1,11 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { askForAPrice, openTheTicketOfTheCallAtTheMoney } from "./clientDesk";
-import { amountOf, blotterRowOf, buyAtTheAsk, showTheSettledRequests } from "./desk";
+import { askForAPrice, openTheTicketOfTheCallAtTheMoney, optionOf, type TradedOption } from "./clientDesk";
+import { amountOf, blotterRowOf, buyAtTheAsk, dollarDeltaHeld, showTheSettledRequests } from "./desk";
 import { test } from "./people";
 import { deskView } from "./signIn";
 
 const quantity = 2;
 const millisecondsToArchiveARequest = 120_000;
-
-type TradedOption = { underlying: string; positionName: string };
-
-async function optionOf(ticket: Locator): Promise<TradedOption> {
-  const option = ((await ticket.getAttribute("aria-label")) ?? "").replace(/^Ticket de prix /, "");
-  return { underlying: option.split(" ")[0] ?? "", positionName: option.replace(/ Call$/, " C") };
-}
-
-async function dollarDeltaHeld(trader: Page, underlying: string): Promise<number> {
-  const exposure = trader.getByRole("region", { name: "Exposition nette du desk" });
-  await expect(exposure).toBeVisible();
-  const [line] = await exposure
-    .getByRole("listitem")
-    .filter({ hasText: `${underlying} Δ` })
-    .allTextContents();
-  return line === undefined ? 0 : amountOf(/Δ (.+?) \$/.exec(line)?.[1] ?? "");
-}
 
 async function contractsHeld(trader: Page, option: TradedOption): Promise<number> {
   const row = trader

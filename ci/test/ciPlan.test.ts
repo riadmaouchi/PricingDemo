@@ -26,7 +26,7 @@ describe("CI plan", () => {
   });
 
   it("runs everything on a schedule and every group but the benchmarks for a change of the pipeline", () => {
-    assert.deepEqual(plan([], true, projects), { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, formattedFiles: everyProject, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: "*", measuresDesk: true, builds: true });
+    assert.deepEqual(plan([], true, projects), { groups: allGroups.filter((group) => group !== "desk-mutation"), mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, formattedFiles: everyProject, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: "*", measuresDesk: true, builds: true });
     assert.deepEqual(groupsOf(["ci/src/index.ts"]), pipelineGroups);
     assert.ok(!pipelineGroups.includes("benchmarks") && allGroups.includes("benchmarks"));
     assert.ok(!pipelineGroups.includes("time-travel") && allGroups.includes("time-travel"));
@@ -95,7 +95,7 @@ describe("CI plan", () => {
   it("reads the changed files and the scope from the command line, and plans a merge on main without .NET mutation", () => {
     assert.deepEqual(planOfCommandLine(["changes", "proposed"], "web/apps/cockpit/src/App.tsx\n\n", readJson).groups, ["quality", "desk", "desk-mutation", "platform", "static"]);
     assert.ok(!planOfCommandLine(["changes", "merged"], "src/Pricing/Pricing.Entities/OptionChain.cs\n", readJson).groups.includes("mutation"));
-    assert.deepEqual(planOfCommandLine(["everything", "merged"], "", readJson).groups, allGroups);
+    assert.deepEqual(planOfCommandLine(["everything", "merged"], "", readJson).groups, allGroups.filter((group) => group !== "desk-mutation"));
   });
 
   it("prints the plan as JSON from the command", () => {
@@ -226,11 +226,17 @@ describe("CI plan", () => {
     assert.equal(plan([], true, projects).mutatedDeskFiles, everyProject);
   });
 
+  it("shares the whole desk between runners of its own, never in the group a pull request mutates its files in", () => {
+    for (const whole of [plan([], true, projects), planOfCommandLine(["nightly", "proposed"], "", readJson)]) {
+      assert.ok(!whole.groups.includes("desk-mutation"));
+    }
+  });
+
   it("mutates whole every .NET project changed since the last night, composition files included", () => {
     const nightAfter = (...changed: string[]) => planOfCommandLine(["nightly", "proposed"], changed.join("\n"), readJson);
     const night = nightAfter("src/Positions/Positions.Entities/PositionsServiceCollectionExtensions.cs", "tests/Quoting.Entities.Tests/QuoteStreamTests.cs", "docs/domain.md");
     assert.deepEqual([night.mutatedProjects, night.mutatedFiles], ["Positions.Entities,Quoting.Entities.Tests", everyProject]);
-    assert.deepEqual(night.groups, pipelineGroups);
+    assert.deepEqual(night.groups, pipelineGroups.filter((group) => group !== "desk-mutation"));
     assert.deepEqual(nightAfter("docs/domain.md", "web/apps/cockpit/src/App.tsx").groups, nightlyGroups);
   });
 

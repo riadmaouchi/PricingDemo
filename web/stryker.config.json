@@ -25,6 +25,7 @@
   "incremental": true,
   "incrementalFile": "reports/stryker-incremental.json",
   "concurrency": 3,
+  "timeoutMS": 120000,
   "vitest": {
     "related": false
   }

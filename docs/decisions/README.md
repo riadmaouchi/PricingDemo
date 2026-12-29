@@ -103,3 +103,6 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0097](0097-rabbitmq-is-one-more-transport.md) | RabbitMQ is one more transport | Accepted |
 | [0098](0098-callers-from-outside-the-platform-join-the-mesh.md) | Callers from outside the platform join the mesh | Accepted |
 | [0099](0099-quoting-may-have-its-own-silos.md) | Quoting may have its own silos | Accepted |
+| [0100](0100-the-token-is-copied-on-a-test-network.md) | The token is copied on a test network | Accepted |
+| [0101](0101-kargo-proposes-production-what-staging-has-proven.md) | Kargo proposes to production what staging has proven | Accepted |
+| [0102](0102-the-desk-stays-one-grain.md) | The desk stays one grain | Accepted |

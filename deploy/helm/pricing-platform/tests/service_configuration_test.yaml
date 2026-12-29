@@ -98,3 +98,21 @@ tests:
       - matchRegex:
           path: data["appsettings.Production.json"]
           pattern: '"TraderAbsenceTimeout": "00:00:00"'
+  - it: keeps the requests for stream in their journal unless told to keep them as snapshots
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo-configuration
+    asserts:
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"RequestMemory": "Journal"'
+  - it: keeps the requests for stream as snapshots, without the journaling package
+    set:
+      quoting.requestMemory: Snapshot
+    documentSelector:
+      path: metadata.name
+      value: pricing-silo-configuration
+    asserts:
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"RequestMemory": "Snapshot"'

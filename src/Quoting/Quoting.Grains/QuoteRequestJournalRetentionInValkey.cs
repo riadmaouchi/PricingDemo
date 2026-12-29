@@ -18,9 +18,12 @@ public sealed class QuoteRequestJournalRetentionInValkey(
         return [$"{journal}:data", $"{journal}:metadata"];
     }
 
+    public static string SnapshotKeyOf(string serviceId, GrainId request) => $"{serviceId}/state/{request}/{SnapshotRequestMemory.SnapshotName}";
+
     public async Task KeepForAsync(GrainId request, TimeSpan retention)
     {
         var database = valkey.GetDatabase();
-        await Task.WhenAll(JournalKeysOf(cluster.Value.ServiceId, request).Select(key => database.KeyExpireAsync(key, retention)));
+        string[] keys = [.. JournalKeysOf(cluster.Value.ServiceId, request), SnapshotKeyOf(cluster.Value.ServiceId, request)];
+        await Task.WhenAll(keys.Select(key => database.KeyExpireAsync(key, retention)));
     }
 }

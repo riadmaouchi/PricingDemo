@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Orleans.Concurrency;
-using Orleans.Journaling;
 using Pricing.Contracts;
 using Quoting.Contracts;
 using Quoting.Entities;
@@ -15,12 +14,7 @@ namespace Quoting.Grains;
 
 [Reentrant]
 public sealed partial class QuoteStreamGrain(
-    [FromKeyedServices(QuoteStreamJournal.Request)] IDurableValue<QuoteStreamSnapshot?> journaledRequest,
-    [FromKeyedServices(QuoteStreamJournal.Decisions)] IDurableList<StreamDecision> journaledDecisions,
-    [FromKeyedServices(QuoteStreamJournal.UnpublishedLegs)] IDurableValue<Guid[]?> journaledUnpublishedLegs,
-    [FromKeyedServices(QuoteStreamJournal.SettledAt)] IDurableValue<DateTimeOffset?> journaledSettledAt,
-    [FromKeyedServices(QuoteStreamJournal.HistoryArchived)] IDurableValue<bool> journaledHistoryArchived,
-    [FromKeyedServices(QuoteStreamJournal.MarkOuts)] IDurableList<MarkOutPoint> journaledMarkOuts,
+    IRequestMemory memory,
     IQuoteRequestJournalRetention journalRetention,
     IOptions<QuotingGrainOptions> options,
     IMessagePublisher publisher,
@@ -28,7 +22,7 @@ public sealed partial class QuoteStreamGrain(
     IContractMultipliers contractMultipliers,
     QuotingMetrics metrics,
     [FromKeyedServices(MarketClock.Key)] TimeProvider timeProvider,
-    ILogger<QuoteStreamGrain> logger) : DurableGrain, IQuoteStreamGrain, IRemindable, IDisposable
+    ILogger<QuoteStreamGrain> logger) : Grain, IQuoteStreamGrain, IRemindable, IDisposable
 {
     public const string UnpublishedLegsReminder = "unpublished-trade-legs";
 
@@ -98,17 +92,17 @@ public sealed partial class QuoteStreamGrain(
 
     public override async Task OnActivateAsync(CancellationToken cancellationToken)
     {
-        if (journaledRequest.Value is not { } request)
+        if (memory.Recall() is not { } kept)
         {
             return;
         }
 
-        stream = QuoteStream.Restore(request with { Decisions = [.. journaledDecisions] }, options.Value.QuoteValidity, options.Value.MarketDataTolerance);
+        stream = QuoteStream.Restore(kept.Request, options.Value.QuoteValidity, options.Value.MarketDataTolerance);
         stream.RecordRestoration(timeProvider.GetUtcNow());
-        settledAt = journaledSettledAt.Value;
-        historyArchived = journaledHistoryArchived.Value;
-        markOuts.AddRange(journaledMarkOuts);
-        var unpublished = (journaledUnpublishedLegs.Value ?? []).ToHashSet();
+        settledAt = kept.SettledAt;
+        historyArchived = kept.HistoryArchived;
+        markOuts.AddRange(kept.MarkOuts);
+        var unpublished = kept.UnpublishedLegs.ToHashSet();
         unpublishedFills = new Queue<LegFill>(stream.LegFills.Where(fill => unpublished.Contains(fill.LegTradeId)));
         unpublishedTrade = unpublishedFills.Count > 0 ? stream.Trade : null;
         journaledTrade = stream.Trade;
@@ -783,21 +777,9 @@ public sealed partial class QuoteStreamGrain(
         }
 
         var (writtenShape, writtenTrade) = (ShapeOf(current), current.Trade);
-
-        var snapshot = current.Snapshot();
-        journaledRequest.Value = snapshot with { Decisions = [] };
-        QuoteStreamJournal.AppendNewDecisions(journaledDecisions, snapshot.Decisions);
-        journaledUnpublishedLegs.Value = [.. unpublishedFills.Select(fill => fill.LegTradeId)];
-        journaledSettledAt.Value = settledAt;
-        journaledHistoryArchived.Value = historyArchived;
-        for (var index = journaledMarkOuts.Count; index < markOuts.Count; index++)
-        {
-            journaledMarkOuts.Add(markOuts[index]);
-        }
-
         try
         {
-            await WriteStateAsync(CancellationToken.None);
+            await memory.KeepAsync(new KeptRequest(current.Snapshot(), [.. unpublishedFills.Select(fill => fill.LegTradeId)], settledAt, historyArchived, [.. markOuts]));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

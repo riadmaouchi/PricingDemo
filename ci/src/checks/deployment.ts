@@ -52,7 +52,7 @@ export function deploymentChecks(pipeline: Pipeline): Promise<string> {
     .stdout();
 }
 
-const alertRules = ["service-objectives", "model-against-the-market"];
+const alertRules = ["service-objectives", "model-against-the-market", "books-of-the-desk"];
 
 export function serviceObjectiveRules(pipeline: Pipeline): Promise<string> {
   return dag

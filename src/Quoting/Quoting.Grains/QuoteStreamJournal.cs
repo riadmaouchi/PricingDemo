@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Microsoft.Extensions.DependencyInjection;
 using Orleans.Journaling;
 using Orleans.Journaling.Json;
 using Quoting.Entities;
@@ -22,8 +23,17 @@ public static class QuoteStreamJournal
         TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
     };
 
-    public static ISiloBuilder AddQuoteStreamJournal(this ISiloBuilder silo) =>
-        silo.AddJournaling().UseJsonJournalFormat(journal => journal.SerializerOptions = Wire);
+    public static ISiloBuilder AddQuoteStreamJournal(this ISiloBuilder silo)
+    {
+        silo.Services.AddScoped<IRequestMemory, JournaledRequestMemory>();
+        return silo.AddJournaling().UseJsonJournalFormat(journal => journal.SerializerOptions = Wire);
+    }
+
+    public static ISiloBuilder AddQuoteStreamSnapshots(this ISiloBuilder silo)
+    {
+        silo.Services.AddScoped<IRequestMemory, SnapshotRequestMemory>();
+        return silo;
+    }
 
     public static void AppendNewDecisions(IList<StreamDecision> journaled, IReadOnlyList<StreamDecision> current)
     {

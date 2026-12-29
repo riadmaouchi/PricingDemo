@@ -9,6 +9,7 @@
 - **PostgreSQL stays the ledger.** Refusals, freezes, margins and the two-person issuance are decided there. The network receives a copy of what was recorded, within seconds, and never answers a client.
 - **The token is a standard one**: ERC-20 with one owner, both from OpenZeppelin (`DeskToken.sol`). An issuance mints, a redemption burns, a pledge moves tokens to a second address of the same account. A deposit moves dollars only, so it is not copied.
 - **The contract itself ignores a movement it already holds**, by the identifier of the movement. Every replica of the service may therefore send what waits, without a leader: two replicas sending the same group move the tokens once.
+- **What waits is found by an index** on the network of each movement (`ix_token_movements_by_network`): the round of every five seconds reads the movements to send, not the whole ledger.
 - **The contract is found, not configured.** Its address follows from the signer alone. A replica that finds no contract there deploys it; two replicas doing so send the same transaction.
 - **Only known test networks are accepted** (Anvil, Sepolia, Base Sepolia, Hoodi), checked on the identifier the network gives. The code has no list of real ones to forget one from.
 - **Nothing on the network names a client.** The addresses are derived from a secret and the account, and nobody holds a key for them: only the ledger moves the tokens.

@@ -1,0 +1,54 @@
+rule_files:
+  - ../../helm/pricing-platform/files/alerts/books-of-the-desk.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: books that agree and are reconciled every hour stay silent
+    interval: 1m
+    input_series:
+      - series: 'positions_reconciliation_gaps{kind="TradeNotBooked",pod="positions-1"}'
+        values: '0x600'
+      - series: 'positions_reconciliations_total{pod="positions-1"}'
+        values: '1x59 2x59 3x59 4x59 5x59 6x59 7x59 8x59 9x59 10x59'
+    alert_rule_test:
+      - eval_time: 9h
+        alertname: BooksOfTheDeskDisagree
+        exp_alerts: []
+      - eval_time: 9h
+        alertname: BooksOfTheDeskNotReconciled
+        exp_alerts: []
+
+  - name: a gap seen by every replica is told once per kind
+    interval: 1m
+    input_series:
+      - series: 'positions_reconciliation_gaps{kind="TradeNotBooked",pod="positions-1"}'
+        values: '0x59 2x60'
+      - series: 'positions_reconciliation_gaps{kind="TradeNotBooked",pod="positions-2"}'
+        values: '0x59 2x60'
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: BooksOfTheDeskDisagree
+        exp_alerts: []
+      - eval_time: 75m
+        alertname: BooksOfTheDeskDisagree
+        exp_alerts:
+          - exp_labels: { severity: critical, kind: TradeNotBooked }
+            exp_annotations:
+              summary: "2 gaps of kind TradeNotBooked between the trades, the settled requests and the positions of the last seven days; the positions service logs each option and request"
+
+  - name: books nobody reconciles are told, even when the service never measured anything
+    interval: 1m
+    input_series:
+      - series: 'up{job="positions-api"}'
+        values: '0x300'
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: BooksOfTheDeskNotReconciled
+        exp_alerts: []
+      - eval_time: 3h
+        alertname: BooksOfTheDeskNotReconciled
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: "The trades and the positions of the desk have not been reconciled for hours; read the warnings of the positions service"

@@ -8,6 +8,8 @@ public sealed class PositionsDbContext(DbContextOptions<PositionsDbContext> opti
 
     public DbSet<BookedTradeRecord> BookedTrades => Set<BookedTradeRecord>();
 
+    public DbSet<SettledTradeLegRecord> SettledTradeLegs => Set<SettledTradeLegRecord>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(PositionsDatabaseSchema.Name);
@@ -43,6 +45,16 @@ public sealed class PositionsDbContext(DbContextOptions<PositionsDbContext> opti
             entity.Property(trade => trade.QuoteVersion).HasColumnName("quote_version");
             entity.HasIndex(trade => trade.OptionId);
             entity.HasIndex(trade => trade.RequestId);
+        });
+        modelBuilder.Entity<SettledTradeLegRecord>(entity =>
+        {
+            entity.ToTable("settled_trade_legs");
+            entity.HasKey(leg => new { leg.RequestId, leg.OptionId });
+            entity.Property(leg => leg.RequestId).HasColumnName("request_id");
+            entity.Property(leg => leg.OptionId).HasColumnName("option_id");
+            entity.Property(leg => leg.DeskQuantity).HasColumnName("desk_quantity").HasPrecision(28, 10);
+            entity.Property(leg => leg.SettledAt).HasColumnName("settled_at");
+            entity.HasIndex(leg => leg.SettledAt);
         });
     }
 }

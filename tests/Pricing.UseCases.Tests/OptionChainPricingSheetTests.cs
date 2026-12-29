@@ -877,4 +877,72 @@ public sealed class OptionChainPricingSheetTests
         sheet.Revalue(Now).ShouldNotBeNull();
         sheet.OpportunitiesAt(Now, 2, Venues).CrossedMarkets.Select(opportunity => opportunity.Strike).ShouldBe([66_000, 65_000, 64_000, 63_000, 62_000]);
     }
+
+    private static readonly VenueTradingTerms[] TwoVenues = [new("okx", "BTC", 0.01m), new("deribit", "BTC", 0.1m), new("deribit", "USDC", 0.2m)];
+
+    private static (OptionChainPricingSheet Sheet, Guid Listed) RoutedSheet()
+    {
+        var (listed, unlisted) = (Guid.NewGuid(), Guid.NewGuid());
+        var sheet = new OptionChainPricingSheet(
+            new OptionChain(
+                ChristmasChain,
+                [new ListedOption(listed, OptionRight.Call, 62_000, VenueTerms: TwoVenues), new ListedOption(unlisted, OptionRight.Put, 62_000)],
+                OptionChain.DefaultExpiryCutoff),
+            CalibratedParameters,
+            StalenessThreshold);
+        sheet.QuoteSpot(new SpotQuote(60_000, Now));
+        sheet.QuoteMarket("okx", Now, [Quoted(OptionRight.Call, 900, 1_000, 3), Quoted(OptionRight.Put, 1, 2, 50)]);
+        sheet.QuoteMarket("deribit", Now, [Quoted(OptionRight.Call, 950, 1_010, 1.5), new VenueOptionQuote(63_000, OptionRight.Call, new OptionMarketQuote(1, 2, 0.5, 50, 50))]);
+        sheet.QuoteMarket("binance", Now, [Quoted(OptionRight.Call, 990, 991, 50)]);
+        return (sheet, listed);
+
+        static VenueOptionQuote Quoted(OptionRight right, double bid, double ask, double amount) => new(62_000, right, new OptionMarketQuote(bid, ask, 0.5, amount, amount));
+    }
+
+    [Fact]
+    public void An_option_is_routed_over_the_venues_that_list_it_by_their_size_step_currency_and_fee()
+    {
+        var (sheet, listed) = RoutedSheet();
+
+        var toBuy = sheet.RouteAt(Now, listed, isToBuy: true, 4m).ShouldNotBeNull();
+        var toSell = sheet.RouteAt(Now, listed, isToBuy: false, 1m).ShouldNotBeNull();
+
+        toBuy.Route.Shares.Select(share => (share.Venue, share.Quantity, share.Price, share.FeesInDollars, string.Join(",", share.PremiumCurrencies)))
+            .ShouldBe([("okx", 3m, 1_000, 54, "BTC"), ("deribit", 1m, 1_010, 18, "BTC,USDC")]);
+        toBuy.BestSingleVenue.ShouldBeNull();
+        toSell.Route.Shares.ShouldHaveSingleItem().Venue.ShouldBe("deribit");
+        toSell.BestSingleVenue.ShouldNotBeNull().CostInDollars.ShouldBe(-932, 1e-9);
+        (toBuy.SavedInDollars, toSell.SavedInDollars).ShouldBe((null, 0));
+        new OptionRouting(toSell.Route with { QuantityWithoutVenue = 1m }, toSell.BestSingleVenue).SavedInDollars.ShouldBeNull();
+        new OptionRouting(toSell.Route, toBuy.Route).SavedInDollars.ShouldNotBeNull().ShouldBe(toBuy.Route.CostInDollars + 932, 1e-9);
+    }
+
+    [Theory]
+    [InlineData(true, 0.7, 0.6, 0.1)]
+    [InlineData(false, 0.7, 0.4, 0.3)]
+    public void An_order_takes_the_size_shown_on_its_own_side_in_the_largest_step_of_the_venue(bool isToBuy, double asked, double routed, double withoutVenue)
+    {
+        var (sheet, listed) = RoutedSheet();
+        sheet.QuoteMarket("okx", Now + TimeSpan.FromMilliseconds(1), []);
+        sheet.QuoteMarket("deribit", Now + TimeSpan.FromMilliseconds(1), [new VenueOptionQuote(62_000, OptionRight.Call, new OptionMarketQuote(950, 1_010, 0.5, 0.5, 9))]);
+
+        var route = sheet.RouteAt(Now + TimeSpan.FromMilliseconds(1), listed, isToBuy, decimal.Round((decimal)asked, 1)).ShouldNotBeNull().Route;
+
+        ((double)route.Shares.ShouldHaveSingleItem().Quantity, (double)route.QuantityWithoutVenue).ShouldBe((routed, withoutVenue));
+    }
+
+    [Fact]
+    public void An_option_is_not_routed_without_a_fresh_spot_nor_over_a_silent_venue()
+    {
+        var (sheet, listed) = RoutedSheet();
+        var later = Now + OptionChainPricingSheet.DefaultVenueQuoteStalenessThreshold + TimeSpan.FromSeconds(1);
+
+        sheet.RouteAt(Now, Guid.NewGuid(), isToBuy: true, 1m).ShouldBeNull();
+        sheet.RouteAt(Now + StalenessThreshold, listed, isToBuy: true, 1m).ShouldNotBeNull();
+        sheet.RouteAt(Now + StalenessThreshold + TimeSpan.FromTicks(1), listed, isToBuy: true, 1m).ShouldBeNull();
+        sheet.QuoteSpot(new SpotQuote(60_000, later));
+        sheet.RouteAt(later, listed, isToBuy: true, 1m).ShouldNotBeNull().Route.QuantityWithoutVenue.ShouldBe(1m);
+        sheet.QuoteSpot(new SpotQuote(60_000, sheet.Chain.ExpiresAt));
+        sheet.RouteAt(sheet.Chain.ExpiresAt, listed, isToBuy: true, 1m).ShouldBeNull();
+    }
 }

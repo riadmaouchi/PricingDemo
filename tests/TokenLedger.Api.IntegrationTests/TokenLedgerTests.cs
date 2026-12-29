@@ -25,7 +25,7 @@ public sealed class TokenLedgerTests(TokenLedgerApiFactory factory) : IClassFixt
     {
         var teller = CallerWith("token-ledger.read", "token-ledger.move");
         await MoveAsync(teller, "deposits", new { account = "client-1", amount = 1_000m });
-        await MoveAsync(teller, "issuances", new { account = "client-1", amount = 800m });
+        await factory.IssueWithTwoPeopleAsync(teller, "client-1", 800m);
         await MoveAsync(teller, "transfers", new { fromAccount = "client-1", toAccount = "desk", amount = 300.25m, reference = "premium" });
         await MoveAsync(teller, "redemptions", new { account = "desk", amount = 100m });
 
@@ -78,7 +78,11 @@ public sealed class TokenLedgerTests(TokenLedgerApiFactory factory) : IClassFixt
         var teller = CallerWith("token-ledger.read", "token-ledger.move");
         await MoveAsync(teller, "deposits", new { account = "client-1", amount = 5m });
 
-        var answers = await Task.WhenAll(Enumerable.Range(0, 12).Select(_ => PutAsync(teller, "issuances", Guid.NewGuid(), new { account = "client-1", amount = 1m })));
+        Guid[] issuances = [.. Enumerable.Range(0, 12).Select(_ => Guid.NewGuid())];
+        (await Task.WhenAll(issuances.Select(issuance => TwoPeople.AskToIssueAsync(teller, issuance, "client-1", 1m)))).ShouldAllBe(answer => answer.StatusCode == HttpStatusCode.Accepted);
+
+        var secondPerson = factory.SecondPerson();
+        var answers = await Task.WhenAll(issuances.Select(issuance => TwoPeople.AskToIssueAsync(secondPerson, issuance, "client-1", 1m)));
 
         answers.Count(answer => answer.StatusCode == HttpStatusCode.OK).ShouldBe(5);
         (await AccountAsync(teller, "client-1")).ShouldBe(new AccountRead("client-1", 5m, 0m));
@@ -97,7 +101,7 @@ public sealed class TokenLedgerTests(TokenLedgerApiFactory factory) : IClassFixt
         await ShouldBeRefusedAsync(await PutAsync(teller, "issuances", Guid.NewGuid(), new { account = "client-1", amount = 5m }), "ReserveOutOfBalance");
 
         await ChangeTheBalanceBehindTheLedgerAsync(-1m);
-        await MoveAsync(teller, "issuances", new { account = "client-1", amount = 5m });
+        await factory.IssueWithTwoPeopleAsync(teller, "client-1", 5m);
         (await ReserveAsync(teller)).IsBalanced.ShouldBeTrue();
     }
 
@@ -136,10 +140,10 @@ public sealed class TokenLedgerTests(TokenLedgerApiFactory factory) : IClassFixt
     private static async Task MoveAsync(HttpClient caller, string kind, object movement) =>
         (await PutAsync(caller, kind, Guid.NewGuid(), movement)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    private static async Task FundAsync(HttpClient caller, string account, decimal amount)
+    private async Task FundAsync(HttpClient caller, string account, decimal amount)
     {
         await MoveAsync(caller, "deposits", new { account, amount });
-        await MoveAsync(caller, "issuances", new { account, amount });
+        await factory.IssueWithTwoPeopleAsync(caller, account, amount);
     }
 
     private static async Task ShouldBeRefusedAsync(HttpResponseMessage answer, string refusal)

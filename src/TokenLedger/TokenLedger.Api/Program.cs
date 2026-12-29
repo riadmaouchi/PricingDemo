@@ -19,7 +19,14 @@ builder.Services.AddConventionalOpenApi(
 builder.Services.AddProblemDetails();
 if (!BuildTimeDocumentGeneration.IsRunning)
 {
-    builder.AddTokenLedgerAdapters();
+    var readsTheDesk = builder.Configuration.GetSection("Orleans").Exists();
+    builder.AddTokenLedgerAdapters(readsTheDesk);
+    if (readsTheDesk)
+    {
+        builder.AddKeyedRedisClient("orleans-clustering");
+        builder.UseOrleansClient(client => client.AddActivityPropagation());
+    }
+
     builder.AddMessagingTransport();
 }
 
@@ -46,6 +53,9 @@ app.MapGroup("/v1")
     .RequireRateLimiting(ApiSecurityHostBuilderExtensions.DefaultRateLimitingPolicy)
     .MapTokenMovementEndpoints()
     .MapTokenAccountEndpoints()
-    .MapSettlementEndpoints();
+    .MapOwnAccountEndpoints()
+    .MapAccountFreezeEndpoints()
+    .MapSettlementEndpoints()
+    .MapMarginEndpoints();
 
 await app.RunAsync();

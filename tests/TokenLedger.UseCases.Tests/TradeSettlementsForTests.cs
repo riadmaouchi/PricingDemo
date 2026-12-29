@@ -6,6 +6,8 @@ internal sealed class TradeSettlementsForTests : ITradeSettlements
 {
     public static readonly OptionHolding Held = new("client-1", new DeliveredOption(Guid.NewGuid(), "ETH", new DateOnly(2027, 1, 29), 3_000m, "Put"), 4m);
 
+    public List<OptionHolding> Holdings { get; } = [Held];
+
     public List<TradeSettlement> Registered { get; } = [];
 
     public List<(Guid TradeId, DateTimeOffset Now)> Tried { get; } = [];
@@ -44,5 +46,5 @@ internal sealed class TradeSettlementsForTests : ITradeSettlements
     }
 
     public Task<IReadOnlyList<OptionHolding>> ListHoldingsAsync(string accountId, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<OptionHolding>>(accountId == Held.AccountId ? [Held] : []);
+        Task.FromResult<IReadOnlyList<OptionHolding>>([.. Holdings.Where(holding => holding.AccountId == accountId)]);
 }

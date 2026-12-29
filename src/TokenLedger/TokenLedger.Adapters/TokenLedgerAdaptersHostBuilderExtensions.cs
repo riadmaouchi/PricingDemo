@@ -1,6 +1,7 @@
 using Duende.AccessTokenManagement;
 using InternalServices;
 using Messaging;
+using Messaging.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Positions.Contracts.Grpc;
 using Quoting.Contracts;
+using RequestHistory.Contracts;
 using TokenLedger.Adapters.Persistence;
 using TokenLedger.Adapters.Settlement;
 using TokenLedger.UseCases;
@@ -23,15 +25,34 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
 
     private static readonly ClientCredentialsClientName ServiceClientName = ClientCredentialsClientName.Parse("token-ledger");
 
-    public static IHostApplicationBuilder AddTokenLedgerAdapters(this IHostApplicationBuilder builder)
+    public static IHostApplicationBuilder AddTokenLedgerAdapters(this IHostApplicationBuilder builder, bool readsTheDesk)
     {
         builder.AddNpgsqlDbContext<TokenLedgerDbContext>(
             DatabaseConnectionName,
             configureDbContextOptions: options => options.UseNpgsql(TokenLedgerDatabaseSchema.ConfigureNpgsql));
         builder.Services.AddScoped<ITokenLedger, EntityFrameworkTokenLedger>();
+        builder.Services.AddScoped<IAccountFreezes, EntityFrameworkAccountFreezes>();
+        builder.Services.AddMessageContracts(DeskDecisionMessagesJsonContext.Default);
+        builder.Services.AddEntityFrameworkOutbox<TokenLedgerDbContext>();
         builder.Services.AddScoped<ITradeSettlements, EntityFrameworkTradeSettlements>();
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddHostedService<AwaitingSettlementsService>();
+        if (readsTheDesk)
+        {
+            builder.Services.AddSingleton<IReferencePeg, ReferencePegOfTheDesk>();
+            builder.Services.AddSingleton<IOptionStress, OptionStressOfTheDesk>();
+        }
+        else
+        {
+            builder.Services.AddSingleton<IReferencePeg, NoReferencePeg>();
+            builder.Services.AddSingleton<IOptionStress, NoOptionStress>();
+        }
+
+        builder.Services.AddSingleton<IOptionTerms, ListedOptionTerms>();
+        builder.Services.AddScoped<IExpiredHoldings, EntityFrameworkExpiredHoldings>();
+        builder.Services.AddScoped<IMarginCalls, EntityFrameworkMarginCalls>();
+        builder.Services.AddHostedService<MarginCallsService>();
+
         builder.AddResultsAtExpiry();
         builder.Services.AddMessageContracts(QuotingMessagesJsonContext.Default);
         builder.Services.AddMessageHandler<TradeExecuted, TradeExecutedHandler>(
@@ -51,8 +72,6 @@ public static class TokenLedgerAdaptersHostBuilderExtensions
         builder.AddServiceAuthentication(ServiceClientName, DeliveryPriceScope);
         builder.Services.AddInternalServiceClient(positions, ServiceClientName, callInvoker => new DeliveryPriceService.DeliveryPriceServiceClient(callInvoker));
         builder.Services.AddTransient<IDeliveryPrices, DeliveryPricesOfThePositions>();
-        builder.Services.AddSingleton<IOptionTerms, ListedOptionTerms>();
-        builder.Services.AddScoped<IExpiredHoldings, EntityFrameworkExpiredHoldings>();
         builder.Services.AddScoped<SettleExpiredOptions>();
         builder.Services.AddHostedService<ExpiredOptionsService>();
     }

@@ -739,7 +739,7 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         }
         finally
         {
-            await desk.ReleaseExposureAsync([new DeskChainGreeks("HEDGECOIN", DateOnly.MaxValue, -100_000m, 0m)]);
+            await fixture.FlattenTheDeskAsync();
         }
     }
 

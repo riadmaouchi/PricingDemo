@@ -44,6 +44,7 @@ public sealed class GatewayAuthenticationOptions
         "instruments.read",
         "pricing-parameters.read",
         "request-history.read-own",
+        "token-ledger.read-own",
     ];
 
     public IReadOnlyList<string> EffectiveScopes => Scopes.Length > 0 ? Scopes : DefaultScopes;

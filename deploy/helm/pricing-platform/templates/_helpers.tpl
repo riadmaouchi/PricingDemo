@@ -142,7 +142,7 @@ app.kubernetes.io/instance: {{ .release }}
       optional: true
 {{- end }}
 
-{{- define "pricing-platform.orleansEnvironment" -}}
+{{- define "pricing-platform.orleansClusteringEnvironment" -}}
 - name: Orleans__ClusterId
   value: {{ .Release.Name }}-pricing
 - name: Orleans__ServiceId
@@ -152,6 +152,10 @@ app.kubernetes.io/instance: {{ .release }}
 - name: Orleans__Clustering__ServiceKey
   value: orleans-clustering
 {{ include "pricing-platform.redisConnection" (dict "root" . "connection" "orleans-clustering" "store" "orleans-membership" "secret" .Values.orleansMembership.connectionSecret) }}
+{{- end }}
+
+{{- define "pricing-platform.orleansEnvironment" -}}
+{{ include "pricing-platform.orleansClusteringEnvironment" . }}
 {{ include "pricing-platform.redisConnection" (dict "root" . "connection" "desk-state" "store" "desk-state" "secret" .Values.deskState.connectionSecret) }}
 {{- end }}
 

@@ -746,6 +746,13 @@
           "MessagePack": "[3.1.12, )"
         }
       },
+      "messaging.outbox": {
+        "type": "Project",
+        "dependencies": {
+          "Messaging": "[1.0.0, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
+        }
+      },
       "positions.contracts": {
         "type": "Project",
         "dependencies": {
@@ -753,11 +760,25 @@
           "Grpc.Core.Api": "[2.85.0, )"
         }
       },
+      "pricing.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Orleans.Sdk": "[10.4.2, )"
+        }
+      },
       "quoting.contracts": {
         "type": "Project",
         "dependencies": {
           "Messaging": "[1.0.0, )",
           "Microsoft.Orleans.Sdk": "[10.4.2, )"
+        }
+      },
+      "requesthistory.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Google.Protobuf": "[3.37.0, )",
+          "Grpc.Core.Api": "[2.85.0, )",
+          "Messaging": "[1.0.0, )"
         }
       },
       "tokenledger.entities": {

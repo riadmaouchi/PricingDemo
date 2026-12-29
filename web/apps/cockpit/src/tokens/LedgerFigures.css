@@ -1,0 +1,21 @@
+.ledger-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+
+.ledger-figures dt {
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.ledger-figures dd {
+  margin: 0;
+  font-family: var(--font-numeric);
+}
+
+.ledger-figures [data-wrong="true"] dd {
+  color: var(--negative);
+  font-weight: 600;
+}

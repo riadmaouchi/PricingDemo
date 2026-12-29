@@ -4,8 +4,11 @@
     <ProjectReference Include="..\..\Instruments\Instruments.Contracts\Instruments.Contracts.csproj" />
     <ProjectReference Include="..\..\Positions\Positions.Contracts\Positions.Contracts.csproj" />
     <ProjectReference Include="..\..\Platform\InternalServices\InternalServices.csproj" />
+    <ProjectReference Include="..\..\Pricing\Pricing.Contracts\Pricing.Contracts.csproj" />
     <ProjectReference Include="..\..\Quoting\Quoting.Contracts\Quoting.Contracts.csproj" />
+    <ProjectReference Include="..\..\RequestHistory\RequestHistory.Contracts\RequestHistory.Contracts.csproj" />
     <ProjectReference Include="..\..\Messaging\Messaging\Messaging.csproj" />
+    <ProjectReference Include="..\..\Messaging\Messaging.Outbox\Messaging.Outbox.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" />

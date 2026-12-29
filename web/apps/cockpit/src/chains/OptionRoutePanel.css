@@ -1,0 +1,23 @@
+.option-route summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.option-route-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.option-route-terms input {
+  width: 6rem;
+}
+
+.option-route-shares {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-numeric);
+  font-size: var(--type-sm);
+}

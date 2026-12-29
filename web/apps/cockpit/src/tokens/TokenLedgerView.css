@@ -1,0 +1,40 @@
+.token-ledger {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  overflow: auto;
+}
+
+.token-ledger-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.token-ledger-section h3 {
+  margin: 0;
+  font-size: var(--type-md);
+}
+
+.token-ledger-sound,
+.token-ledger-alarm {
+  margin: 0;
+  font-size: var(--type-sm);
+}
+
+.token-ledger-sound {
+  color: var(--text-muted);
+}
+
+.token-ledger-alarm {
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-small);
+  background: var(--warning-soft);
+  color: var(--text);
+}
+
+.token-ledger-overdue {
+  color: var(--negative);
+  font-weight: 600;
+}

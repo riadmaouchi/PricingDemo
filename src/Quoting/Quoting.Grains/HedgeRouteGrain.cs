@@ -130,14 +130,19 @@ public sealed partial class HedgeRouteGrain(
             ? OutcomeOf(unitsAsked, hedge) with { IsAwaited = true }
             : await SettleAsync(OutcomeOf(unitsAsked, hedge));
 
-    private HedgeRouteOutcome OutcomeOf(decimal unitsAsked, RoutedHedge hedge) => new(
-        hedge.Filled,
-        decimal.Round(hedge.AveragePrice ?? 0m, 8),
-        hedge.Fees,
-        timeProvider.GetUtcNow(),
-        false,
-        [.. hedge.Shares.Select(QuoteStreamMapping.ToLine)],
-        new HedgeRoutingLine(unitsAsked, LineOf(hedge.BestVenue), hedge.SavedAgainstBestVenue is { } saved ? decimal.Round(saved, 8) : null, [.. hedge.Children.Select(QuoteStreamMapping.ToLine)]));
+    private HedgeRouteOutcome OutcomeOf(decimal unitsAsked, RoutedHedge hedge)
+    {
+        HedgeVenueShare[] shares = [.. hedge.Shares.Select(QuoteStreamMapping.ToLine)];
+        HedgeChildOrderLine[] orders = [.. hedge.Children.Select(QuoteStreamMapping.ToLine)];
+        return new HedgeRouteOutcome(
+            hedge.Filled,
+            decimal.Round(hedge.AveragePrice ?? 0m, 8),
+            hedge.Fees,
+            timeProvider.GetUtcNow(),
+            false,
+            shares,
+            new HedgeRoutingLine(unitsAsked, LineOf(hedge.BestVenue), hedge.SavedAgainstBestVenue is { } saved ? decimal.Round(saved, 8) : null, orders));
+    }
 
     private async Task<HedgeRouteOutcome> SettleAsync(HedgeRouteOutcome outcome)
     {

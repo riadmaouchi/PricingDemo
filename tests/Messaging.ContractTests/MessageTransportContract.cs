@@ -10,7 +10,7 @@ public abstract class MessageTransportContract : IAsyncDisposable
 
     protected abstract IMessageTransport CreateTransport(string instanceId);
 
-    private IMessageTransport Transport(string instanceId)
+    protected IMessageTransport Transport(string instanceId)
     {
         var transport = CreateTransport(instanceId);
         transportsCreated.Add(transport);

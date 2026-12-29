@@ -46,18 +46,9 @@ public sealed class RelayVenueSpotQuotes(
 
     public async Task<int> PublishChangedVenueQuotesAsync(CancellationToken cancellationToken)
     {
-        var published = 0;
-        foreach (var venueQuote in book.TakeChangedQuotes())
-        {
-            if (!await publisher.PublishAsync(venueQuote, cancellationToken))
-            {
-                break;
-            }
-
-            published++;
-        }
-
-        return published;
+        var changed = book.TakeChangedQuotes().ToArray();
+        var refused = await PublicationRound.PublishAsync(changed, venueQuote => publisher.PublishAsync(venueQuote, cancellationToken));
+        return changed.Length - refused.Count;
     }
 
     public async Task<int> PublishFinishedTradedSecondsAsync(CancellationToken cancellationToken)
@@ -68,14 +59,11 @@ public sealed class RelayVenueSpotQuotes(
             tradedSecondsWaiting.RemoveRange(0, tradedSecondsWaiting.Count - MostTradedSecondsWaiting);
         }
 
-        var published = 0;
-        while (published < tradedSecondsWaiting.Count && await tradedVolumePublisher.PublishAsync(tradedSecondsWaiting[published], cancellationToken))
-        {
-            published++;
-        }
-
-        tradedSecondsWaiting.RemoveRange(0, published);
-        return published;
+        TradedSecond[] finished = [.. tradedSecondsWaiting];
+        var refused = await PublicationRound.PublishAsync(finished, tradedSecond => tradedVolumePublisher.PublishAsync(tradedSecond, cancellationToken));
+        tradedSecondsWaiting.Clear();
+        tradedSecondsWaiting.AddRange(refused);
+        return finished.Length - refused.Count;
     }
 
     private async Task RecordVenueQuotesAsync(IUnderlyingPriceSource source, CancellationToken cancellationToken)

@@ -82,6 +82,9 @@ public sealed class KafkaProtocolMessageTransport : IMessageTransport, IDisposab
         adminClient.Dispose();
     }
 
+    public static AutoOffsetReset WhereANewConsumerStarts(Subscription subscription) =>
+        subscription is { Mode: ConsumptionMode.Competing, Topic.Guarantee: DeliveryGuarantee.Durable } ? AutoOffsetReset.Earliest : AutoOffsetReset.Latest;
+
     private IConsumer<string, byte[]> BuildConsumer(Subscription subscription)
     {
         var isCompeting = subscription.Mode == ConsumptionMode.Competing;
@@ -91,7 +94,7 @@ public sealed class KafkaProtocolMessageTransport : IMessageTransport, IDisposab
             EnableAutoCommit = isCompeting,
             EnableAutoOffsetStore = false,
             AutoCommitIntervalMs = (int)transportOptions.AcknowledgementCommitInterval.TotalMilliseconds,
-            AutoOffsetReset = isCompeting ? AutoOffsetReset.Earliest : AutoOffsetReset.Latest,
+            AutoOffsetReset = WhereANewConsumerStarts(subscription),
         };
         transportOptions.Authenticate(consumerConfig);
         return new ConsumerBuilder<string, byte[]>(consumerConfig).Build();

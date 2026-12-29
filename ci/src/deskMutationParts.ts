@@ -39,7 +39,10 @@ export function sharedBetweenRunners(files: readonly DeskFile[], parts: number):
     lightest.size += file.size;
     lightest.paths.push(file.path);
   }
-  return runners.map(({ paths }) => paths.toSorted(ordinal));
+  for (const { paths } of runners) {
+    paths.sort(ordinal);
+  }
+  return runners.map(({ paths }) => paths);
 }
 
 export function mergedDeskMutation(reportsByPart: ReadonlyMap<number, DeskMutationReport>, parts: readonly (readonly string[])[]): DeskMutationReport {

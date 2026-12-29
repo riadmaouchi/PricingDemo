@@ -107,6 +107,7 @@ function fakeClient() {
     describeHedgeOrders: vi.fn(async () => []),
     describeDeskStress: vi.fn(),
     describeValueAtRisk: vi.fn(),
+    describeHedgeResult: vi.fn(),
     proposeStressHedges: vi.fn(),
   } satisfies QuoteRequestClient;
   return {

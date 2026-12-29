@@ -35,15 +35,16 @@ function useDayFigures() {
     queryFn: async () => {
       const now = clock.now();
       const dayStart = startOfTheDay(now);
-      const [requests, profits, positions, results, quoting, valueAtRisk] = await Promise.all([
+      const [requests, profits, positions, results, quoting, valueAtRisk, hedgeResult] = await Promise.all([
         readFromGateway<SettledRequest[]>(settledRequestsSincePath(dayStart)),
         readFromGateway<ClientProfitLine[]>(clientProfitsBetweenPath(dayStart, now)),
         readFromGateway<DeskPosition[]>(deskPositionsPath()),
         readFromGateway<UnderlyingResult[]>(deskResultBetweenPath(dayStart, now)).catch(() => null),
         desk.describeDesk(),
         desk.describeValueAtRisk().catch(() => null),
+        desk.describeHedgeResult(dayStart).catch(() => null),
       ]);
-      const readings = { requests, profits, positions, results, desk: quoting, valueAtRisk };
+      const readings = { requests, profits, positions, results, desk: quoting, valueAtRisk, hedgeResult };
       return { drawnUpAt: now, figures: dayFiguresOf(readings, dayStart) };
     },
   });
@@ -71,7 +72,9 @@ function useReportSections() {
     {
       title: t("dayReport.sections.result"),
       lines: [
+        { label: t("dayReport.lines.withHedges"), value: dollars(figures.resultWithHedges) },
         { label: t("dayReport.lines.sinceTheMorning"), value: dollars(figures.result?.amount ?? null) },
+        { label: t("dayReport.lines.hedgeResult"), value: dollars(figures.hedgeResult) },
         {
           label: t("dayReport.lines.optionsMeasured"),
           value: figures.result

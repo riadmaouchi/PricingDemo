@@ -227,6 +227,11 @@ export type HedgeOutcomeMessage = {
   Hedge: DeskHedgeMessage | null;
 };
 
+export type HedgeResultMessage = {
+  Result: string | null;
+  UnderlyingsNotMeasured: string[];
+};
+
 export type HedgeRoutingMessage = {
   UnitsAsked: string;
   BestVenue: HedgeVenueShareMessage | null;
@@ -611,6 +616,7 @@ export type QuoteRequestHubInvocations = {
   DescribeDeskParentOrders: () => ParentOrderMessage[];
   DescribeDeskStress: () => DeskStressMessage;
   DescribeHedgeOrders: () => HedgeOrderMessage[];
+  DescribeHedgeResult: (sinceUnixMilliseconds: number) => HedgeResultMessage;
   DescribeParentOrders: () => ParentOrderMessage[];
   DescribeValueAtRisk: () => ValueAtRiskMessage;
   EndLimitRaise: (raiseId: string) => string | null;

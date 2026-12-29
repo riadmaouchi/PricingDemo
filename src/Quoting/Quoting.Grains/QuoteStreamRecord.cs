@@ -70,6 +70,17 @@ public sealed class QuotingDeskRecord
     [Id(15)]
     public List<AwaitedHedge>? AwaitedHedges { get; set; }
 
+    [Id(16)]
+    public List<HedgeFlowLine>? HedgeFlows { get; set; }
+
+    [Id(17)]
+    public DateTimeOffset? HedgeFlowsCompleteSince { get; set; }
+
+    public HedgeLedger ToHedgeLedger(DateTimeOffset now) =>
+        new(HedgeFlowsCompleteSince ?? (HasEverHedged ? now : DateTimeOffset.MinValue), (HedgeFlows ?? []).Select(QuoteStreamMapping.ToEntity));
+
+    private bool HasEverHedged => Hedges is { Count: > 0 } || HeldGreeks.Exists(chain => chain.ExpiryDate == DeskHedge.HeldWithoutExpiry);
+
     public QuotingDesk ToDesk() =>
         new(HaltOrNone(), [.. (LiftedHalts ?? []).Select(line => new LiftedDeskHalt(new DeskHalt(line.HaltedAt, line.HaltedBy, line.Reason), line.LiftedAt, line.LiftedBy))]);
 

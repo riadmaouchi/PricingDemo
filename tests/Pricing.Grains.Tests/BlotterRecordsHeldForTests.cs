@@ -11,7 +11,7 @@ public sealed class BlotterRecordsHeldForTests : IIncomingGrainCallFilter
 
     public async Task Invoke(IIncomingGrainCallContext context)
     {
-        if (context.InterfaceMethod?.Name == nameof(IQuoteBlotterGrain.RecordAsync)
+        if (context.InterfaceMethod.Name == nameof(IQuoteBlotterGrain.RecordAsync)
             && context.Request.GetArgument(0) is QuoteStreamView view
             && Held.TryRemove(view.RequestId, out var held))
         {

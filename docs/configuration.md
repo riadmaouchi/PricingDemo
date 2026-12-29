@@ -116,6 +116,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 |---|---|---|
 | `Pricing:StablecoinBasisRefreshInterval` | `00:00:05` | How often each underlying reads the tether basis from the `USDT` underlying grain |
 | `Pricing:StablecoinBasisUnderlying` | `USDT` | Underlying grain whose composite spot is the tether basis (Kraken and Coinbase `USDT/USD`). The pegs the risk strip shows (USDC, USDT, EURC) and their thresholds are rules of the code (`StablecoinPeg`), not settings |
+| `Quoting:RequestMemory` (`quoting.requestMemory` in the chart) | `Journal` | How a request for stream is kept: `Journal` (Orleans Journaling, still an alpha package) or `Snapshot` (one JSON record per request in the `quoting` grain storage, [decision 0029](decisions/0029-exit-plan-from-alpha-orleans-journaling.md)). Change it between two desk sessions: open requests are not carried from one to the other, and every silo must use the same |
 | `Quoting:StreamLifetime` | `00:02:00` | A request for stream expires after this time |
 | `Quoting:QuoteValidity` | `00:00:02` | Validity of an executable quote |
 | `Quoting:RefreshInterval` | `00:00:00.250` | Repricing cadence of open requests |

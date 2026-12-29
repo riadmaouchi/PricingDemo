@@ -703,6 +703,7 @@ marketNews:
   secretStore: ""
   fredKeyName: ""
 quoting:
+  requestMemory: Journal
   traderAbsenceTimeout: "00:02:00"
   traderAbsenceWarning: "00:00:30"
   hedgesOnOrderBooks: true

@@ -49,6 +49,7 @@ export interface CiPlan {
   mutatesDesk: boolean;
   mutatedDeskFiles: string;
   testedProjects: string;
+  measuresDesk: boolean;
   builds: boolean;
 }
 
@@ -161,7 +162,7 @@ export function plan(
   testsOnlyAddedTo: ReadonlySet<string> = new Set(),
 ): CiPlan {
   if (runsEverything) {
-    return { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, formattedFiles: everyProject, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: everyTestProject, builds: true };
+    return { groups: allGroups, mutatedProjects: everyProject, mutatedFiles: everyProject, inspectsCode: true, formattedFiles: everyProject, auditsDependencies: true, checksDesktopShell: true, mutatesDesk: true, mutatedDeskFiles: everyProject, testedProjects: everyTestProject, measuresDesk: true, builds: true };
   }
   const pipelineImpacts = changedFiles.filter(belongsToThePipeline).map((path) => groupsOfPipelineChange(path, pipelineFiles));
   if (pipelineImpacts.includes("every group")) {
@@ -177,6 +178,7 @@ export function plan(
       mutatesDesk: true,
       mutatedDeskFiles: (deskFiles.length > 0 ? deskFiles : [pipelineDeskCanaryFile]).join(","),
       testedProjects: everyTestProject,
+      measuresDesk: true,
       builds: true,
     };
   }
@@ -212,6 +214,7 @@ export function plan(
     mutatesDesk: mutatedDeskFiles.length > 0,
     mutatedDeskFiles: mutatedDeskFiles.join(","),
     testedProjects: changedFiles.some((path) => changesHowTestsRun(path, pipelineFiles)) ? everyTestProject : testedProjects(changedFiles, dotnetProjects),
+    measuresDesk: groups.has("desk") || changedFiles.some((path) => changesHowTestsRun(path, pipelineFiles)),
     builds: buildsCode(changedFiles),
   };
 }
@@ -230,6 +233,7 @@ export function afterMerge(planned: CiPlan, changedFiles: string[]): CiPlan {
     mutatesDesk: false,
     mutatedDeskFiles: "",
     testedProjects: groups.has("quality") ? everyTestProject : planned.testedProjects,
+    measuresDesk: groups.has("quality"),
   };
 }
 
@@ -246,6 +250,7 @@ export function nightly(changedSinceTheLastNight: string[], projects: ProjectsUn
     mutatesDesk: true,
     mutatedDeskFiles: everyProject,
     testedProjects: everyTestProject,
+    measuresDesk: true,
     builds: true,
   };
 }
@@ -262,6 +267,7 @@ export function releasePullRequest(): CiPlan {
     mutatesDesk: false,
     mutatedDeskFiles: "",
     testedProjects: "",
+    measuresDesk: false,
     builds: false,
   };
 }

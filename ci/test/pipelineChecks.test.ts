@@ -50,6 +50,8 @@ describe("the checks a change of the pipeline runs", () => {
 
   it("run every .NET test when the way tests run changes, inspect every file when the inspection changes, audit the images when their recipe changes", () => {
     assert.equal(planOf("ci/src/checks/quality.ts").testedProjects, "*");
+    assert.deepEqual(["quality", "deskTests", "deskChecks", "mutation"].map((name) => planOf(`ci/src/checks/${name}.ts`).measuresDesk), [true, true, true, false]);
+    assert.equal(planOf("ci/src/checks/deskChecks.ts").testedProjects, "");
     const contracts = planOf("ci/src/codeInspection.ts");
     assert.deepEqual([contracts.inspectsCode, contracts.mutatedFiles, contracts.mutatedProjects], [true, "*", ""]);
     assert.ok(planOf(imageRecipeFile).auditsDependencies);

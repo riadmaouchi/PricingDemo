@@ -3,7 +3,7 @@ import { describeVenues, useVenueHealth } from "@pricing/desk-kit/desk/venueHeal
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { alertArrivals, type BrowserAlerts, notificationAlerts } from "@pricing/desk-kit/quotes/browserAlerts";
 import { useDeskQuoteRequests } from "@pricing/desk-kit/quotes/deskQuoteRequests";
-import type { DeskQuotingMessage } from "@pricing/desk-kit/quotes/quoteStreams";
+import { type DeskQuotingMessage, haltReasonShown } from "@pricing/desk-kit/quotes/quoteStreams";
 import { useNow } from "@pricing/desk-kit/shell/useNow";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -136,7 +136,10 @@ export function RiskStrip({
   const halt = (reason: string) =>
     client
       .haltQuoting(reason)
-      .then(refresh)
+      .then((pulled) => {
+        toast.success(t("blotter.haltedCount", { count: pulled }));
+        return refresh();
+      })
       .then(() => true)
       .catch(() => false);
   const reportPresence = useCallback(() => client.reportPresence(), [client]);
@@ -157,17 +160,20 @@ export function RiskStrip({
   if (desk === null) {
     return null;
   }
+  const haltTold = ({ HaltedAtUnixMilliseconds: haltedAt, HaltedBy: by, Reason: reason }: DeskQuotingMessage) => {
+    if (haltedAt === null) {
+      return t("riskStrip.halted");
+    }
+    const time = formatters.time.format(haltedAt);
+    return reason === noTraderPresentReason
+      ? t("riskStrip.haltedNoTrader", { time })
+      : t("blotter.halted", { by: by ?? "?", time, reason: haltReasonShown(reason, t) });
+  };
   const dollars = (amount: number) => formatters.compactAmount.format(Math.round(amount));
   const percent = formatters.percent;
   return (
     <section className="risk-strip" aria-label={t("riskStrip.title")} data-halted={desk.IsHalted}>
-      <output className="risk-strip-status">
-        {desk.IsHalted
-          ? desk.Reason === noTraderPresentReason
-            ? t("riskStrip.haltedNoTrader")
-            : t("riskStrip.halted")
-          : t("riskStrip.quoting")}
-      </output>
+      <output className="risk-strip-status">{desk.IsHalted ? haltTold(desk) : t("riskStrip.quoting")}</output>
       {!desk.IsHalted && desk.AbsenceHaltAtUnixMilliseconds !== null && (
         <output className="risk-strip-absence" role="alert">
           {t("riskStrip.absenceCountdown", {
@@ -197,13 +203,13 @@ export function RiskStrip({
                 percent: percent.format(usage.share),
               })}
             />
-            <span className="risk-strip-value">
+            <data className="risk-strip-value" value={Math.round(usage.held)}>
               {t("riskStrip.usage", {
                 held: dollars(usage.held),
                 limit: dollars(usage.limit),
                 percent: percent.format(usage.share),
               })}
-            </span>
+            </data>
           </li>
         ))}
       </ul>

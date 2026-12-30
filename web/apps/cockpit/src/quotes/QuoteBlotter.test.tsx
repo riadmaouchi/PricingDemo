@@ -133,6 +133,38 @@ const rowOf = (requestId: string) => document.querySelector(`tr[data-request-id=
 const cellsOf = (requestId: string) => within(rowOf(requestId)).getAllByRole("cell");
 
 describe("quote blotter", () => {
+  it("leaves the halt and the exposure of the desk to the risk strip shown above it", async () => {
+    const describeDesk = vi.fn(async () => ({
+      ...openDesk,
+      IsHalted: true,
+      HaltedBy: "alice",
+      Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "1000" }],
+    }));
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <QuoteRequestClientContext.Provider
+          value={
+            {
+              describeDesk,
+              watchBlotter: () => () => {},
+              describeAutoPricingRules: async () => ({ Rules: [], ClientTiers: [] }),
+            } as unknown as QuoteRequestClient
+          }
+        >
+          <QuoteBlotter alerts={browserWithoutAlerts} readMarkOuts={noMarkOut} chime={() => {}} steersTheDesk={false} />
+        </QuoteRequestClientContext.Provider>
+      </QueryClientProvider>,
+    );
+    await act(async () => {
+      await describeDesk.mock.results[0]?.value;
+    });
+
+    expect(screen.queryByText(/alice/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/BTC/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: i18next.t("blotter.resumeQuoting") })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: i18next.t("blotter.haltOpen") })).not.toBeInTheDocument();
+  });
+
   it("names its columns and stops watching the requests when it leaves the desk", () => {
     const { pushBlotter, stopWatching, view } = blotterClient();
     pushBlotter([quoteStream()]);

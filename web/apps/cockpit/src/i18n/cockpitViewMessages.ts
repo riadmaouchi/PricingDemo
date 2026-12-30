@@ -1322,8 +1322,8 @@ const cockpitViewMessageTree = {
     quoting: { fr: "Cotation ouverte", en: "Quoting" },
     halted: { fr: "Cotation arrêtée", en: "Quoting halted" },
     haltedNoTrader: {
-      fr: "Cotation arrêtée : aucun trader devant le desk",
-      en: "Quoting halted: no trader at the desk",
+      fr: "Cotation arrêtée à {{time}} : aucun trader devant le desk",
+      en: "Quoting halted at {{time}}: no trader at the desk",
     },
     absenceCountdown: {
       fr: "Aucun trader actif : la cotation s'arrête dans {{seconds}} s",

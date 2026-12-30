@@ -68,7 +68,13 @@ export function QuoteBlotter({
   alerts = notificationAlerts,
   readMarkOuts = readClientMarkOuts,
   chime = browserChime,
-}: Readonly<{ alerts?: BrowserAlerts; readMarkOuts?: typeof readClientMarkOuts; chime?: Chime }> = {}) {
+  steersTheDesk = true,
+}: Readonly<{
+  alerts?: BrowserAlerts;
+  readMarkOuts?: typeof readClientMarkOuts;
+  chime?: Chime;
+  steersTheDesk?: boolean;
+}> = {}) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useDeskQuoteRequests();
@@ -310,7 +316,7 @@ export function QuoteBlotter({
       <TableCell className="text-right">
         <EdgeInTicks stream={stream} />
       </TableCell>
-      <TableCell className="whitespace-nowrap">
+      <TableCell className="whitespace-normal">
         {stream.Mode === "Manual"
           ? t("blotter.manual")
           : t("blotter.automatic", { halfSpread: stream.HalfSpreadInTicks, skew: stream.SkewInTicks })}
@@ -368,9 +374,9 @@ export function QuoteBlotter({
           </ToggleGroupItem>
         </ToggleGroup>
         <span className="quote-blotter-spacer" />
-        {desk?.IsHalted ? null : <HaltQuoting onHalt={haltQuoting} />}
+        {steersTheDesk && !desk?.IsHalted && <HaltQuoting onHalt={haltQuoting} />}
       </header>
-      {desk?.IsHalted && (
+      {steersTheDesk && desk?.IsHalted && (
         <div className="desk-halt">
           <output className="block">
             {t("blotter.halted", {
@@ -386,7 +392,7 @@ export function QuoteBlotter({
           </Button>
         </div>
       )}
-      {desk && <DeskExposure desk={desk} />}
+      {steersTheDesk && desk && <DeskExposure desk={desk} />}
       {failure && (
         <p className="quote-notice" role="alert">
           {t("blotter.failed", { reason: failure })}

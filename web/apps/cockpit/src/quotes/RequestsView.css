@@ -1,0 +1,31 @@
+.requests-view {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  container-type: inline-size;
+}
+
+.requests-view > .quote-blotter {
+  flex: 1 0 auto;
+  align-items: stretch;
+  overflow: visible;
+}
+
+.requests-view > .desk-parent-orders {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.requests-view .quote-blotter-header {
+  flex-wrap: wrap;
+}
+
+@container (max-width: 60rem) {
+  .requests-view .quote-blotter-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

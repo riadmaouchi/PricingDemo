@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
 
 @custom-variant dark (&:is([data-theme="terminal"] *, [data-theme="night"] *));
 
@@ -81,7 +82,7 @@
   --type-xl: 1.25rem;
   --type-2xl: 1.5rem;
   --type-3xl: 1.75rem;
-  --font-numeric: "JetBrains Mono", "SF Mono", ui-monospace, "Cascadia Mono", monospace;
+  --font-numeric: "JetBrains Mono Variable", "JetBrains Mono", "SF Mono", ui-monospace, "Cascadia Mono", monospace;
   --radius-small: 0.25rem;
   --radius: 0.375rem;
   --radius-panel: 0.5rem;

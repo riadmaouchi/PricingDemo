@@ -2,11 +2,8 @@ import { describeExpiry } from "@pricing/desk-kit/chains/expiryCalendar";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import type { DeskQuotingMessage } from "@pricing/desk-kit/quotes/quoteStreams";
 import { useDeskClock } from "@pricing/desk-kit/shell/deskClock";
-import { CloudOffIcon } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { EmptyState } from "@/components/kit/EmptyState";
-import { LoadingState } from "@/components/kit/LoadingState";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import {
@@ -21,9 +18,9 @@ import {
   heldOptionsOf,
   mainSourcesOf,
 } from "./greeksByStrike";
+import { HeldPositions } from "./HeldPositions";
 import type { DeskPosition } from "./positionMarks";
 import { useChainsOfTheBook } from "./useChainsOfTheBook";
-import { positionsRefreshInMilliseconds, useDeskPositions } from "./useDeskPositions";
 import "./BookGreeks.css";
 
 addCockpitViewMessages();
@@ -271,27 +268,16 @@ function GreeksOf({
 }
 
 export function BookGreeks({ underlyingSymbol, deltaLimit }: Readonly<BookGreeksProps>) {
-  const { t } = useTranslation();
-  const { data, isError, isLoading } = useDeskPositions();
-  if (isError) {
-    return (
-      <EmptyState
-        tone="error"
-        icon={<CloudOffIcon size={18} />}
-        title={t("positions.unavailable")}
-        hint={t("positions.unavailableHint", { seconds: positionsRefreshInMilliseconds / 1_000 })}
-      />
-    );
-  }
-  if (isLoading) {
-    return <LoadingState label={t("positions.loading")} />;
-  }
   return (
-    <GreeksOf
-      key={underlyingSymbol}
-      underlyingSymbol={underlyingSymbol}
-      positions={data ?? []}
-      deltaLimit={deltaLimit}
-    />
+    <HeldPositions>
+      {(positions) => (
+        <GreeksOf
+          key={underlyingSymbol}
+          underlyingSymbol={underlyingSymbol}
+          positions={positions}
+          deltaLimit={deltaLimit}
+        />
+      )}
+    </HeldPositions>
   );
 }

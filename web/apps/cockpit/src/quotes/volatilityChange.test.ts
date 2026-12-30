@@ -1,5 +1,4 @@
-import type { QuoteStreamMessage } from "@pricing/desk-kit/quotes/quoteStreams";
-import { pricedInVolatility } from "./quoteUnits.testkit";
+import { packagePricedInVolatility, pricedInVolatility } from "./quoteUnits.testkit";
 import { expiriesOf, openRequestsOn, priceAfter, volatilityAfter } from "./volatilityChange";
 import { valueAtVolatilityOf } from "./volatilityPricing";
 
@@ -7,30 +6,15 @@ const now = Date.UTC(2026, 11, 1);
 const single = pricedInVolatility({ ExpiryDate: "2026-12-25", Strike: "60000", TickSize: "5" });
 const onlyLevel = (level: number) => ({ level, slope: 0, expiryDate: null });
 
-function packageOf(directions: ["Buy" | "Sell", "Buy" | "Sell"], expiries: [string | null, string | null]) {
-  const traced = single.DeskPricing?.PricedWith[0];
-  if (!traced || !single.DeskPricing) {
-    throw new Error("the request is not priced");
-  }
-  return {
-    ...single,
-    TheoreticalValue: 0,
-    Bid: "-10",
-    Ask: "10",
-    Legs: directions.map((Direction, index) => ({
-      OptionId: `leg-${index}`,
-      Strike: "60000",
-      Right: "Call",
-      Ratio: 1,
-      Direction,
-      ExpiryDate: expiries[index] ?? null,
+const packageOf = (directions: ["Buy" | "Sell", "Buy" | "Sell"], expiries: [string | null, string | null]) =>
+  packagePricedInVolatility(
+    directions.map((direction, index) => ({
+      optionId: `leg-${index}`,
+      direction,
+      expiryDate: expiries[index] ?? null,
     })),
-    DeskPricing: {
-      ...single.DeskPricing,
-      PricedWith: [0, 1].map((index) => ({ ...traced, OptionId: `leg-${index}` })),
-    },
-  } as QuoteStreamMessage;
-}
+    { ExpiryDate: "2026-12-25" },
+  );
 
 describe("price after a change of volatility", () => {
   it("moves the fair by the vega and the two sides by whole ticks, the spread kept", () => {

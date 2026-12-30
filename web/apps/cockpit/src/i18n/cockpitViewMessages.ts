@@ -730,6 +730,15 @@ const cockpitViewMessageTree = {
       applyToTheRequest: { fr: "Appliquer à cette demande", en: "Apply to this request" },
       applyToTheDesk: { fr: "Appliquer à tout le desk", en: "Apply to the whole desk" },
     },
+    legs: {
+      unit: { fr: "Unité des prix des options", en: "Unit of the option prices" },
+      option: { fr: "Option", en: "Option" },
+      package: { fr: "Paquet {{bid}} / {{ask}}", en: "Package {{bid}} / {{ask}}" },
+      netRisk: {
+        fr: "Risque net si le client achète : delta {{delta}} $, vega {{vega}} $ par point.",
+        en: "Net risk if the client buys: delta {{delta}} dollars, vega {{vega}} dollars per point.",
+      },
+    },
     ticketParts: {
       request: { fr: "Demande", en: "Request" },
       calculator: { fr: "Calculatrice", en: "Calculator" },

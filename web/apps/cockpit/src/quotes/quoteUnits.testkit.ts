@@ -33,3 +33,33 @@ export function pricedInVolatility(overrides: Partial<QuoteStreamMessage> = {}):
     ...overrides,
   });
 }
+
+type PackageLeg = { optionId: string; direction: "Buy" | "Sell"; ratio?: number; expiryDate?: string | null };
+
+export function packagePricedInVolatility(
+  legs: readonly PackageLeg[],
+  overrides: Partial<QuoteStreamMessage> = {},
+): QuoteStreamMessage {
+  const priced = pricedInVolatility().DeskPricing;
+  const trace = priced?.PricedWith[0];
+  if (!priced || !trace) {
+    throw new Error("the request is not priced");
+  }
+  return pricedInVolatility({
+    TickSize: "5",
+    StrategyName: "Package",
+    TheoreticalValue: 0,
+    Bid: "-10",
+    Ask: "10",
+    Legs: legs.map(({ optionId, direction, ratio = 1, expiryDate = null }) => ({
+      OptionId: optionId,
+      Strike: "60000",
+      Right: "Call",
+      Ratio: ratio,
+      Direction: direction,
+      ExpiryDate: expiryDate,
+    })),
+    DeskPricing: { ...priced, PricedWith: legs.map(({ optionId }) => ({ ...trace, OptionId: optionId })) },
+    ...overrides,
+  });
+}

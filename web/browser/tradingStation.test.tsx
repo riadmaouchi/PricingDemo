@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { page } from "vitest/browser";
 import { OptionChainBoard } from "../apps/cockpit/src/chains/OptionChainBoard";
-import { pricedInVolatility } from "../apps/cockpit/src/quotes/quoteUnits.testkit";
+import { packagePricedInVolatility, pricedInVolatility } from "../apps/cockpit/src/quotes/quoteUnits.testkit";
 import { TradingStation } from "../apps/cockpit/src/station/TradingStation";
 
 const height = 760;
@@ -43,11 +43,15 @@ function boardOfBitcoin() {
   return application.board;
 }
 
-function stationShownIn(width: number) {
+function stationShownIn(width: number, request: Partial<ReturnType<typeof quoteStream>> = {}) {
   const client = {
     watchBlotter: (onViews: (views: ReturnType<typeof quoteStream>[]) => void) => {
       onViews(
-        ["first", "second", "third"].map((RequestId) => pricedInVolatility({ RequestId, ExpiryDate: farExpiry })),
+        ["first", "second", "third"].map((RequestId) => ({
+          ...pricedInVolatility({ RequestId, ExpiryDate: farExpiry }),
+          ...request,
+          RequestId,
+        })),
       );
       return () => {};
     },
@@ -114,6 +118,15 @@ async function expectTheWholeChainIn(chain: DOMRect) {
   expect(cut.map((cell) => cell.textContent)).toEqual([]);
 }
 
+const callSpread = () =>
+  packagePricedInVolatility(
+    [
+      { optionId: "low", direction: "Buy" },
+      { optionId: "high", direction: "Sell", ratio: 2, expiryDate: farExpiry },
+    ],
+    { ExpiryDate: farExpiry, TheoreticalValue: -3_393.98, Bid: "-3450", Ask: "-3340" },
+  );
+
 describe("the trading station in a real browser", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", async () => Response.json([]));
@@ -177,4 +190,15 @@ describe("the trading station in a real browser", () => {
       expectTheWholeTicketPrices();
     },
   );
+
+  it("shows the price of every option of a package without cutting a figure at 1440 px", async () => {
+    await page.viewport(1440, height);
+    stationShownIn(1440 - railWidth, callSpread());
+    await screen.findByRole("form", { name: "Price by leg" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Join the market" })[1] as HTMLElement);
+
+    const parts = [...document.querySelectorAll<HTMLElement>(".ticket-legs, .ticket-legs *")];
+    expect(parts.length).toBeGreaterThan(20);
+    expect(parts.filter((part) => part.scrollWidth > part.clientWidth + 1).map((part) => part.outerHTML)).toEqual([]);
+  });
 });

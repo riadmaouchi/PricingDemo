@@ -6,9 +6,10 @@ import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
 import { useDeskFormatters, useDeskLanguage } from "@pricing/desk-kit/i18n/deskLanguage";
 import { optionNameOf } from "@pricing/desk-kit/i18n/optionNames";
 import { amountToWire } from "@pricing/desk-kit/quotes/quoteStreams";
-import { MinusIcon, PlusIcon } from "lucide-react";
+import { MinusIcon, PlusIcon, TableIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
@@ -26,9 +27,16 @@ type PriceCalculatorProps = {
   option: OptionInFocus;
   now: number;
   onChooseOption: (option: OptionInFocus) => void;
+  onAddToTheSheet: (option: OptionInFocus, quantity: string) => void;
 };
 
-export function PriceCalculator({ board, option, now, onChooseOption }: Readonly<PriceCalculatorProps>) {
+export function PriceCalculator({
+  board,
+  option,
+  now,
+  onChooseOption,
+  onAddToTheSheet,
+}: Readonly<PriceCalculatorProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const { language } = useDeskLanguage();
@@ -176,6 +184,14 @@ export function PriceCalculator({ board, option, now, onChooseOption }: Readonly
         <dt>{t("station.vegaOfTheQuantity")}</dt>
         <dd>{totalText(values?.Vega)}</dd>
       </dl>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={Number.isNaN(quantity)}
+        onClick={() => onAddToTheSheet(option, String(quantity))}
+      >
+        <TableIcon /> {t("station.addToTheSheet")}
+      </Button>
       <p className="panel-hint">{t("station.nothingIsSent")}</p>
     </section>
   );

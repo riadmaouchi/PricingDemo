@@ -1,0 +1,41 @@
+.package-calculator-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.package-calculator-legs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-sm);
+}
+
+.package-calculator-legs th,
+.package-calculator-legs td {
+  padding: 0.25rem 0 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+
+.package-calculator-legs th:first-child {
+  padding-left: 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.package-calculator-legs thead th {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.package-calculator-legs td {
+  font-family: var(--font-numeric);
+}
+
+.package-calculator-buy {
+  color: var(--positive);
+}
+
+.package-calculator-sell {
+  color: var(--negative);
+}

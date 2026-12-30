@@ -25,6 +25,7 @@ import { useNow } from "@pricing/desk-kit/shell/useNow";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { isKeyHeld } from "../shell/keysInUse";
 import { browserChime, type Chime } from "./arrivalChime";
 import {
   blotterKeyActionOf,
@@ -220,6 +221,9 @@ export function useRequestInbox({
   keyboard.current = { shownStreams, selected };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (isKeyHeld(event)) {
+        return;
+      }
       if (event.key === "Escape" && event.target instanceof HTMLElement && event.target.dataset.blotterKey) {
         event.target.blur();
         return;

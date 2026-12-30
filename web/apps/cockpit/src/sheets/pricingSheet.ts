@@ -14,7 +14,10 @@ export type SheetRow = {
   right: SheetRight;
   quantity: string;
   side: SheetSide;
+  volatility: string;
 };
+
+export type PricingSheet = { name: string; rows: SheetRow[] };
 
 export type SheetRowValue = Wire.PricingSheetValueMessage;
 
@@ -24,10 +27,17 @@ export type SheetTotals = {
   gamma: number;
   vega: number;
   theta: number;
+  grossVega: number;
   rowsValued: number;
 };
 
 export const mostSheetRows = 500;
+
+export const mostSheets = 20;
+
+export const mostCharactersPerCell = 40;
+
+export const firstSheetName = "desk";
 
 export const pricingSheetStorageKey = "pricing-desk.pricing-sheet";
 
@@ -42,10 +52,11 @@ export function emptySheetRow(id: string, template?: SheetRow): SheetRow {
     right: template?.right ?? "Call",
     quantity: "1",
     side: "Buy",
+    volatility: "",
   };
 }
 
-function positiveNumberOf(text: string): number | null {
+export function positiveNumberOf(text: string): number | null {
   const normalized = text.trim().replace(",", ".");
   const value = Number(normalized);
   return normalized !== "" && Number.isFinite(value) && value > 0 ? value : null;
@@ -56,12 +67,18 @@ export function isComplete(row: SheetRow): boolean {
     row.underlyingSymbol.trim() !== "" &&
     expiryPattern.test(row.expiryDate) &&
     positiveNumberOf(row.strike) !== null &&
-    positiveNumberOf(row.quantity) !== null
+    positiveNumberOf(row.quantity) !== null &&
+    (row.volatility.trim() === "" || positiveNumberOf(row.volatility) !== null)
   );
 }
 
 export function isBlank(row: SheetRow): boolean {
   return row.strike.trim() === "";
+}
+
+export function typedVolatilityOf(row: SheetRow): number | null {
+  const inPercent = positiveNumberOf(row.volatility);
+  return inPercent === null ? null : inPercent / 100;
 }
 
 export function wireRowOf(row: SheetRow): Wire.PricingSheetRowMessage {
@@ -70,7 +87,7 @@ export function wireRowOf(row: SheetRow): Wire.PricingSheetRowMessage {
     ExpiryDate: row.expiryDate,
     Strike: positiveNumberOf(row.strike) ?? Number.NaN,
     Right: row.right,
-    Volatility: null,
+    Volatility: typedVolatilityOf(row),
   };
 }
 
@@ -80,7 +97,7 @@ export function signedQuantityOf(row: SheetRow): number {
 }
 
 export function sheetTotalsOf(rows: readonly SheetRow[], values: readonly (SheetRowValue | undefined)[]): SheetTotals {
-  const totals: SheetTotals = { premium: 0, delta: 0, gamma: 0, vega: 0, theta: 0, rowsValued: 0 };
+  const totals: SheetTotals = { premium: 0, delta: 0, gamma: 0, vega: 0, theta: 0, grossVega: 0, rowsValued: 0 };
   rows.forEach((row, index) => {
     const value = values[index];
     if (!value || value.Source === "Unavailable" || !Number.isFinite(value.DeskFairValue)) {
@@ -92,55 +109,87 @@ export function sheetTotalsOf(rows: readonly SheetRow[], values: readonly (Sheet
     totals.gamma += units * value.Gamma;
     totals.vega += units * value.Vega;
     totals.theta += units * value.Theta;
+    totals.grossVega += Math.abs(units * value.Vega);
     totals.rowsValued += 1;
   });
   return totals;
 }
 
-export function nextStrikeRow(row: SheetRow, id: string, step: number): SheetRow {
-  const strike = positiveNumberOf(row.strike);
-  return { ...row, id, strike: strike === null ? row.strike : String(strike + step) };
+export function packagePriceWithin(totals: SheetTotals, marginInVolatilityPoints: number) {
+  const margin = totals.grossVega * marginInVolatilityPoints;
+  return { bid: totals.premium - margin, fair: totals.premium, ask: totals.premium + margin };
 }
 
-export function readPricingSheet(stored: string | null): SheetRow[] {
+function isStoredRow(row: unknown): row is Omit<SheetRow, "volatility"> & { volatility?: unknown } {
+  const candidate = row as SheetRow | null;
+  return (
+    typeof candidate === "object" &&
+    candidate !== null &&
+    [candidate.id, candidate.underlyingSymbol, candidate.expiryDate, candidate.strike, candidate.quantity].every(
+      (cell) => typeof cell === "string",
+    ) &&
+    (candidate.right === "Call" || candidate.right === "Put") &&
+    (candidate.side === "Buy" || candidate.side === "Sell")
+  );
+}
+
+function storedRowsOf(rows: unknown): SheetRow[] {
+  return Array.isArray(rows)
+    ? rows
+        .filter(isStoredRow)
+        .slice(0, mostSheetRows)
+        .map((row) => ({ ...row, volatility: typeof row.volatility === "string" ? row.volatility : "" }))
+    : [];
+}
+
+function isStoredSheet(sheet: unknown): sheet is { name?: unknown; rows: unknown } {
+  return typeof sheet === "object" && sheet !== null && "rows" in sheet;
+}
+
+export function storedSheetsOf(stored: unknown): PricingSheet[] {
+  if (!Array.isArray(stored)) {
+    return [];
+  }
+  const sheets = stored.filter(isStoredSheet);
+  if (sheets.length === 0) {
+    const rows = storedRowsOf(stored);
+    return rows.length === 0 ? [] : [{ name: firstSheetName, rows }];
+  }
+  return sheets.slice(0, mostSheets).map((sheet) => ({
+    name: typeof sheet.name === "string" && sheet.name.trim() !== "" ? sheet.name : firstSheetName,
+    rows: storedRowsOf(sheet.rows),
+  }));
+}
+
+export function readPricingSheets(stored: string | null): PricingSheet[] {
   try {
-    const parsed = JSON.parse(stored ?? "[]") as unknown;
-    if (!Array.isArray(parsed)) {
-      return [];
-    }
-    return parsed
-      .filter(
-        (row): row is SheetRow =>
-          typeof row === "object" &&
-          row !== null &&
-          typeof (row as SheetRow).id === "string" &&
-          typeof (row as SheetRow).underlyingSymbol === "string" &&
-          typeof (row as SheetRow).expiryDate === "string" &&
-          typeof (row as SheetRow).strike === "string" &&
-          typeof (row as SheetRow).quantity === "string" &&
-          ((row as SheetRow).right === "Call" || (row as SheetRow).right === "Put") &&
-          ((row as SheetRow).side === "Buy" || (row as SheetRow).side === "Sell"),
-      )
-      .slice(0, mostSheetRows);
+    return storedSheetsOf(JSON.parse(stored ?? "[]"));
   } catch {
     return [];
   }
 }
 
+export function withTrailingBlankRow(rows: readonly SheetRow[], newId: () => string): SheetRow[] {
+  const kept = rows.slice(0, mostSheetRows);
+  const last = kept.at(-1);
+  return last && (isBlank(last) || kept.length === mostSheetRows) ? kept : [...kept, emptySheetRow(newId(), last)];
+}
+
+export function sheetsToSave(sheets: readonly PricingSheet[]): PricingSheet[] {
+  return sheets.map((sheet) => ({ name: sheet.name, rows: sheet.rows.filter((row) => !isBlank(row)) }));
+}
+
 export type PricingSheetStore = {
-  read: () => Promise<SheetRow[] | null>;
-  save: (rows: SheetRow[]) => Promise<void>;
+  read: () => Promise<PricingSheet[] | null>;
+  save: (sheets: PricingSheet[]) => Promise<void>;
 };
 
 export const pricingSheetsPath = "/bff/pricing-sheets";
 
 export const gatewayPricingSheetStore: PricingSheetStore = {
   read: async () => {
-    const stored: unknown = await readFromGateway(pricingSheetsPath);
-    if (!Array.isArray(stored) || stored.length === 0) {
-      return null;
-    }
-    return readPricingSheet(JSON.stringify((stored[0] as { rows?: unknown }).rows ?? []));
+    const sheets = storedSheetsOf(await readFromGateway(pricingSheetsPath));
+    return sheets.length === 0 ? null : sheets;
   },
-  save: (rows) => replaceOnGateway(pricingSheetsPath, [{ name: "desk", rows }]),
+  save: (sheets) => replaceOnGateway(pricingSheetsPath, sheets),
 };

@@ -1,0 +1,163 @@
+.pricing-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 0.75rem;
+}
+
+.pricing-sheet--under-the-chain {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 9rem;
+  padding: 0;
+}
+
+.pricing-sheet-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.pricing-sheet-tabs {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.pricing-sheet-name {
+  flex: 0 1 10rem;
+  min-width: 5rem;
+  height: 2rem;
+}
+
+.pricing-sheet-history {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+.pricing-sheet-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  --dsg-border-color: var(--border);
+  --dsg-selection-border-color: var(--brand);
+  --dsg-selection-background-color: var(--brand-soft);
+  --dsg-selection-disabled-border-color: var(--text-muted);
+  --dsg-selection-disabled-background-color: transparent;
+  --dsg-header-text-color: var(--text-muted);
+  --dsg-header-active-text-color: var(--foreground);
+  --dsg-cell-background-color: var(--surface-1);
+  --dsg-cell-disabled-background-color: var(--surface-2);
+  --dsg-scroll-shadow-color: var(--border);
+  --dsg-transition-duration: 0s;
+}
+
+.pricing-sheet-area .dsg-container {
+  background: var(--surface-1);
+  color: var(--foreground);
+  font-family: var(--font-numeric);
+  font-size: var(--type-sm);
+}
+
+.pricing-sheet-area .dsg-cell-header {
+  font-family: var(--font-sans);
+  justify-content: flex-end;
+}
+
+.pricing-sheet-area .dsg-input {
+  font: inherit;
+  color: inherit;
+  text-align: right;
+  padding: 0 0.5rem;
+}
+
+.pricing-sheet-area .dsg-input[aria-invalid="true"] {
+  color: var(--negative);
+}
+
+.dsg-context-menu {
+  border: 1px solid var(--border);
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+
+.dsg-context-menu-item:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.sheet-cell {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.sheet-cell-default {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  justify-items: end;
+  padding: 0 0.5rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.sheet-figure {
+  flex: 1;
+  overflow: hidden;
+  padding: 0 0.5rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-source {
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+}
+
+.sheet-source--unavailable {
+  color: var(--negative);
+}
+
+.sheet-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.pricing-sheet-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.pricing-sheet-totals > dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-right: auto;
+}
+
+.pricing-sheet-totals > dl > div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pricing-sheet-totals dt {
+  color: var(--text-muted);
+}
+
+.pricing-sheet-totals dd {
+  font-family: var(--font-numeric);
+  font-weight: 600;
+}

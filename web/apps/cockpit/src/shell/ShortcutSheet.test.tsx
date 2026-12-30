@@ -3,6 +3,12 @@ import i18next from "i18next";
 import { ShortcutSheet } from "./ShortcutSheet";
 
 describe("sheet of the keyboard shortcuts", () => {
+  it("lists the keys of a request when requests are answered from the station only", () => {
+    render(<ShortcutSheet isOpen onOpenChange={vi.fn()} availableViews={["station"]} />);
+
+    expect(screen.getByText(i18next.t("palette.shortcuts.hedge"))).toBeInTheDocument();
+  });
+
   it("lists the palette, the sheet itself and the views of the trader with their keys", () => {
     render(<ShortcutSheet isOpen onOpenChange={vi.fn()} availableViews={["chain", "positions"]} />);
 

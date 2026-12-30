@@ -7,12 +7,18 @@
   overflow: auto;
 }
 
-.underlying-book-parts {
+.underlying-book-header {
   position: sticky;
   z-index: 1;
   top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--surface-1);
+}
+
+.underlying-book-parts {
   width: auto;
-  align-self: flex-start;
 }
 
 .underlying-hedges {

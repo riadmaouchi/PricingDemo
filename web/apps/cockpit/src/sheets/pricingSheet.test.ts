@@ -4,13 +4,16 @@ import {
   isBlank,
   isComplete,
   mostSheetRows,
-  nextStrikeRow,
-  readPricingSheet,
+  mostSheets,
+  packagePriceWithin,
+  readPricingSheets,
   type SheetRow,
   type SheetRowValue,
+  sheetsToSave,
   sheetTotalsOf,
   signedQuantityOf,
   wireRowOf,
+  withTrailingBlankRow,
 } from "./pricingSheet";
 
 const row = (overrides: Partial<SheetRow> = {}): SheetRow => ({
@@ -21,6 +24,7 @@ const row = (overrides: Partial<SheetRow> = {}): SheetRow => ({
   right: "Call",
   quantity: "2",
   side: "Buy",
+  volatility: "",
   ...overrides,
 });
 
@@ -51,6 +55,7 @@ describe("pricing sheet", () => {
       right: "Put",
       quantity: "1",
       side: "Buy",
+      volatility: "",
     });
     expect(emptySheetRow("r1")).toMatchObject({ underlyingSymbol: "", expiryDate: "", right: "Call" });
   });
@@ -64,6 +69,8 @@ describe("pricing sheet", () => {
     expect(isComplete(row({ strike: "0" }))).toBe(false);
     expect(isComplete(row({ quantity: "-1" }))).toBe(false);
     expect(isComplete(row({ quantity: "" }))).toBe(false);
+    expect(isComplete(row({ volatility: "62.5" }))).toBe(true);
+    expect(isComplete(row({ volatility: "high" }))).toBe(false);
   });
 
   it("counts a row as typed once it has a strike, whatever chain it inherited", () => {
@@ -118,48 +125,75 @@ describe("pricing sheet", () => {
   it("leaves unavailable rows out of the package", () => {
     const totals = sheetTotalsOf([row()], [value({ Source: "Unavailable", Refusal: "NoSurface" })]);
 
-    expect(totals).toEqual({ premium: 0, delta: 0, gamma: 0, vega: 0, theta: 0, rowsValued: 0 });
+    expect(totals).toEqual({ premium: 0, delta: 0, gamma: 0, vega: 0, theta: 0, grossVega: 0, rowsValued: 0 });
   });
 
-  it("copies a row onto the next strike, and keeps a strike it cannot read", () => {
-    expect(nextStrikeRow(row(), "r2", 1_000)).toEqual(row({ id: "r2", strike: "61000" }));
-    expect(nextStrikeRow(row({ strike: "" }), "r2", 1_000).strike).toBe("");
+  it("sends the volatility typed in percent as a fraction, and none for the volatility of the desk", () => {
+    expect(wireRowOf(row({ volatility: "62.5" })).Volatility).toBeCloseTo(0.625);
+    expect(wireRowOf(row({ volatility: " " })).Volatility).toBeNull();
   });
 
-  it("reads a saved sheet, dropping anything unreadable and keeping at most the sheet limit", () => {
-    const saved = [row(), { id: "x" }, row({ id: "r2", side: "Short" as never }), row({ id: "r3", right: "Put" })];
+  it("prices a package around its fair by volatility points on the vega of every leg, a sold leg adding to it", () => {
+    const totals = sheetTotalsOf([row({ quantity: "1" }), row({ side: "Sell", quantity: "2" })], [value(), value()]);
 
-    expect(readPricingSheet(JSON.stringify(saved)).map((kept) => kept.id)).toEqual(["r1", "r3"]);
+    expect(totals.grossVega).toBe(210);
+    expect(packagePriceWithin(totals, 0.5)).toEqual({ bid: -3_205, fair: -3_100, ask: -2_995 });
+  });
+
+  it("always ends a sheet with one blank row on the chain of the row above, within the sheet limit", () => {
+    const opened = withTrailingBlankRow([row()], () => "new");
+    expect(opened.map(({ id }) => id)).toEqual(["r1", "new"]);
+    expect(opened[1]).toMatchObject({ underlyingSymbol: "btc", strike: "" });
+    expect(withTrailingBlankRow(opened, () => "other")).toEqual(opened);
+    expect(withTrailingBlankRow([], () => "new")).toHaveLength(1);
+    const full = Array.from({ length: mostSheetRows + 5 }, (_, index) => row({ id: `r${index}` }));
+    expect(withTrailingBlankRow(full, () => "new")).toEqual(full.slice(0, mostSheetRows));
+    expect(sheetsToSave([{ name: "desk", rows: opened }])).toEqual([{ name: "desk", rows: [row()] }]);
+  });
+
+  it("reads the sheets kept, the single sheet of the earlier desk included, dropping what it cannot read", () => {
+    const { volatility: _, ...earlier } = row();
+    const saved = [earlier, { id: "x" }, null, row({ side: "Short" as never }), row({ id: "r3", right: "Put" })];
+
+    expect(readPricingSheets(JSON.stringify(saved))).toEqual([
+      { name: "desk", rows: [row(), row({ id: "r3", right: "Put" })] },
+    ]);
     expect(
-      readPricingSheet(
-        JSON.stringify(Array.from({ length: mostSheetRows + 5 }, (_, index) => row({ id: `r${index}` }))),
+      readPricingSheets(
+        JSON.stringify([
+          { name: "Gamma", rows: [row({ volatility: "61" })] },
+          { name: " ", rows: 3 },
+        ]),
       ),
-    ).toHaveLength(mostSheetRows);
-    expect(readPricingSheet("{")).toEqual([]);
-    expect(readPricingSheet(JSON.stringify({ rows: [] }))).toEqual([]);
-    expect(readPricingSheet(null)).toEqual([]);
+    ).toEqual([
+      { name: "Gamma", rows: [row({ volatility: "61" })] },
+      { name: "desk", rows: [] },
+    ]);
+    const tooMany = Array.from({ length: mostSheets + 2 }, () => ({ name: "one", rows: [] }));
+    expect(readPricingSheets(JSON.stringify(tooMany))).toHaveLength(mostSheets);
+    for (const unreadable of ["{", "[]", "[3]", JSON.stringify({ rows: [] }), null]) {
+      expect(readPricingSheets(unreadable)).toEqual([]);
+    }
   });
 
-  it("reads the first sheet the gateway keeps, and saves the rows as the desk sheet with the anti-forgery header", async () => {
+  it("reads every sheet the gateway keeps and saves them with the anti-forgery header", async () => {
+    const sheets = [
+      { name: "desk", rows: [row()] },
+      { name: "other", rows: [] },
+    ];
     const fetch = vi.fn(async (_path: string, init?: RequestInit) =>
       init?.method === "PUT"
         ? new Response(null, { status: 204 })
-        : new Response(
-            JSON.stringify([
-              { name: "desk", rows: [row()] },
-              { name: "other", rows: [] },
-            ]),
-            { status: 200 },
-          ),
+        : new Response(JSON.stringify(sheets), { status: 200 }),
     );
     vi.stubGlobal("fetch", fetch);
 
-    expect(await gatewayPricingSheetStore.read()).toEqual([row()]);
-    await gatewayPricingSheetStore.save([row()]);
+    expect(await gatewayPricingSheetStore.read()).toEqual(sheets);
+    await gatewayPricingSheetStore.save(sheets);
 
     const put = fetch.mock.calls.find(([, init]) => init?.method === "PUT");
     expect(put?.[0]).toBe("/bff/pricing-sheets");
-    expect(JSON.parse(String(put?.[1]?.body))).toEqual([{ name: "desk", rows: [row()] }]);
+    expect(JSON.parse(String(put?.[1]?.body))).toEqual(sheets);
     expect((put?.[1]?.headers as Record<string, string> | undefined)?.["X-CSRF"]).toBe("1");
     vi.unstubAllGlobals();
   });

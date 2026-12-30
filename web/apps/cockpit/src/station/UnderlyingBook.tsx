@@ -1,11 +1,13 @@
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
 import type { DeskQuotingMessage } from "@pricing/desk-kit/quotes/quoteStreams";
 import { useDeskClock } from "@pricing/desk-kit/shell/deskClock";
-import { CloudOffIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { CloudOffIcon, Maximize2Icon } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "wouter";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { LoadingState } from "@/components/kit/LoadingState";
+import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { PositionsTable } from "../positions/PositionsTable";
@@ -16,11 +18,19 @@ import { HedgeOrders } from "../quotes/HedgeOrders";
 import { HedgeProposal } from "../quotes/HedgeProposal";
 import { HedgeRouting } from "../quotes/HedgeRouting";
 import { KeyHint } from "../quotes/KeyHint";
+import { fullSheetPath } from "../sheets/packageForTheTicket";
+import type { SheetRow } from "../sheets/pricingSheet";
 import "./UnderlyingBook.css";
 
 addCockpitViewMessages();
 
-const parts = ["positions", "hedges"] as const;
+const PricingSheetView = lazy(() =>
+  import("../sheets/PricingSheetView").then((module) => ({ default: module.PricingSheetView })),
+);
+
+const parts = ["positions", "hedges", "sheet"] as const;
+
+const nothingToAdd: readonly SheetRow[] = [];
 
 type BookPart = (typeof parts)[number];
 
@@ -108,6 +118,9 @@ type UnderlyingBookProps = {
   onHedged: () => void;
   chosenOptionIds: readonly string[];
   hedgeCalls?: number;
+  rowsToAdd?: readonly SheetRow[];
+  onAdded?: () => void;
+  onCalculate: (rows: SheetRow[]) => void;
 };
 
 export function UnderlyingBook({
@@ -117,6 +130,9 @@ export function UnderlyingBook({
   onHedged,
   chosenOptionIds,
   hedgeCalls = 0,
+  rowsToAdd = nothingToAdd,
+  onAdded,
+  onCalculate,
 }: Readonly<UnderlyingBookProps>) {
   const { t } = useTranslation();
   const [part, setPart] = useState<BookPart>("positions");
@@ -125,30 +141,49 @@ export function UnderlyingBook({
       setPart("hedges");
     }
   }, [hedgeCalls]);
+  useEffect(() => {
+    if (rowsToAdd.length > 0) {
+      setPart("sheet");
+    }
+  }, [rowsToAdd]);
   return (
     <section className="underlying-book" aria-label={t("station.book", { underlying: underlyingSymbol })}>
-      <ToggleGroup
-        type="single"
-        value={part}
-        onValueChange={(value) => {
-          if (value) {
-            setPart(value as BookPart);
-          }
-        }}
-        aria-label={t("station.bookParts")}
-        className="inspector-tabs underlying-book-parts"
-      >
-        {parts.map((offered) => (
-          <ToggleGroupItem key={offered} value={offered} className="inspector-tab">
-            {t(`station.${offered}`, { underlying: underlyingSymbol })} {offered === "hedges" && <KeyHint keys="H" />}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <div className="underlying-book-header">
+        <ToggleGroup
+          type="single"
+          value={part}
+          onValueChange={(value) => {
+            if (value) {
+              setPart(value as BookPart);
+            }
+          }}
+          aria-label={t("station.bookParts")}
+          className="inspector-tabs underlying-book-parts"
+        >
+          {parts.map((offered) => (
+            <ToggleGroupItem key={offered} value={offered} className="inspector-tab">
+              {t(`station.${offered}`, { underlying: underlyingSymbol })} {offered === "hedges" && <KeyHint keys="H" />}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        {part === "sheet" && (
+          <Button asChild size="sm" variant="ghost">
+            <Link href={fullSheetPath}>
+              <Maximize2Icon /> {t("station.fullSheet")}
+            </Link>
+          </Button>
+        )}
+      </div>
       {part === "positions" && (
         <UnderlyingPositions underlyingSymbol={underlyingSymbol} board={board} chosenOptionIds={chosenOptionIds} />
       )}
       {part === "hedges" && desk && (
         <UnderlyingHedges underlyingSymbol={underlyingSymbol} desk={desk} onHedged={onHedged} hedgeCalls={hedgeCalls} />
+      )}
+      {part === "sheet" && (
+        <Suspense fallback={<LoadingState label={t("sheets.title")} />}>
+          <PricingSheetView isUnderTheChain rowsToAdd={rowsToAdd} onAdded={onAdded} onCalculate={onCalculate} />
+        </Suspense>
       )}
     </section>
   );

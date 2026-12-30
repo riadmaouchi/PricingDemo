@@ -5,6 +5,7 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { DeskShell, deskViewStorageKey } from "./DeskShell";
 import { chordLeader, viewShortcutKeys } from "./deskShortcuts";
+import { holdKey, isKeyHeld } from "./keysInUse";
 import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds, screenSettled } from "./lazyShellViews.testkit";
 import { allDeskViews } from "./TopBar";
 
@@ -65,6 +66,28 @@ describe("desk shell", () => {
     pressTheShortcutOf("markets");
 
     expect(await screen.findByText("view markets")).toBeInTheDocument();
+  });
+
+  it("keeps the letter that opens a view from the keys of a request, and leaves a key the sheet holds alone", async () => {
+    await shell("/positions", false);
+    const heard: string[] = [];
+    const listen = (event: KeyboardEvent) => {
+      if (!isKeyHeld(event)) {
+        heard.push(event.key);
+      }
+    };
+    document.addEventListener("keydown", listen);
+
+    fireEvent.keyDown(document, { key: "x" });
+    pressTheShortcutOf("markets");
+    expect(await screen.findByText("view markets")).toBeInTheDocument();
+    expect(heard).toEqual(["x", chordLeader]);
+
+    window.addEventListener("keydown", holdKey, true);
+    pressTheShortcutOf("positions");
+    window.removeEventListener("keydown", holdKey, true);
+    document.removeEventListener("keydown", listen);
+    expect(screen.getByText("view markets")).toBeInTheDocument();
   });
 
   it("shows one view in a panel window, without navigation nor another window to open", async () => {

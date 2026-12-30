@@ -14,11 +14,21 @@ import i18next from "i18next";
 import type { DeskPosition } from "../positions/positionMarks";
 import { hedgeOf, hedgeOrderOf, routedHedgeOf } from "../quotes/hedgeOrderMessages.testkit";
 import { pricedInVolatility } from "../quotes/quoteUnits.testkit";
+import type { PricingSheetView } from "../sheets/PricingSheetView";
+import type { SheetRow } from "../sheets/pricingSheet";
 import { TradingStation } from "./TradingStation";
 
 vi.mock("@pricing/desk-kit/desk/venueHealth", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   describeVenues: async () => [{ Venue: "deribit", SpotPrice: 50_000, IsSpotFresh: true }],
+}));
+
+const sheetProps = vi.hoisted(() => ({ current: null as null | Parameters<typeof PricingSheetView>[0] }));
+vi.mock("../sheets/PricingSheetView", () => ({
+  PricingSheetView: (props: Parameters<typeof PricingSheetView>[0]) => {
+    sheetProps.current = props;
+    return <p>the sheet</p>;
+  },
 }));
 
 const position = (overrides: Partial<DeskPosition> = {}): DeskPosition => ({
@@ -292,6 +302,90 @@ describe("the calculator of the ticket", () => {
     await station({ board: boardOf("BTC", { Measures: measuresFor({}, 4) }) });
 
     expect(screen.getByText(i18next.t("station.noValue"))).toBeInTheDocument();
+  });
+});
+
+describe("the pricing sheet of the station", () => {
+  beforeAll(() => import("../sheets/PricingSheetView"));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.history.replaceState(null, "");
+  });
+
+  const leg: SheetRow = {
+    id: "leg",
+    underlyingSymbol: "BTC",
+    expiryDate: "2027-01-29",
+    strike: "65000",
+    right: "Put",
+    quantity: "3",
+    side: "Sell",
+    volatility: "",
+  };
+  const packageOfTheSheet = () => screen.queryByRole("region", { name: i18next.t("station.package.title") });
+
+  it("opens under the chain, with a way to the full screen", async () => {
+    await station();
+    fireEvent.click(within(book()).getByRole("radio", { name: i18next.t("station.sheet", { underlying: "BTC" }) }));
+
+    expect(await within(book()).findByText("the sheet")).toBeInTheDocument();
+    expect(within(book()).getByRole("link", { name: i18next.t("station.fullSheet") })).toHaveAttribute(
+      "href",
+      "/sheets",
+    );
+  });
+
+  it("receives the option of the calculator with its quantity, once", async () => {
+    const { choose } = await station({ board: boardOf() });
+    await choose(70_000, "put");
+    fireEvent.change(screen.getByLabelText(i18next.t("station.quantity")), { target: { value: "2,5" } });
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("station.addToTheSheet") }));
+
+    expect(await within(book()).findByText("the sheet")).toBeInTheDocument();
+    expect(sheetProps.current?.rowsToAdd).toMatchObject([
+      {
+        underlyingSymbol: "BTC",
+        expiryDate: "2026-12-25",
+        strike: "70000",
+        right: "Put",
+        quantity: "2.5",
+        side: "Buy",
+      },
+    ]);
+    act(() => sheetProps.current?.onAdded?.());
+    expect(sheetProps.current?.rowsToAdd).toEqual([]);
+  });
+
+  it("sends its rows to the ticket, shows their options, and gives way to an option or a request chosen", async () => {
+    const { focus, choose } = await station({ streams: [quoteStream()], board: boardOf() });
+    fireEvent.click(within(book()).getByRole("radio", { name: i18next.t("station.sheet", { underlying: "BTC" }) }));
+    await within(book()).findByText("the sheet");
+    act(() => sheetProps.current?.onCalculate([leg]));
+
+    expect(packageOfTheSheet()).toBeInTheDocument();
+    expect(ticket()).toBeNull();
+    expect(focus().options).toEqual([
+      { underlyingSymbol: "BTC", expiryDate: "2027-01-29", strike: 65_000, side: "put" },
+    ]);
+    fireEvent.click(requestLine("request-1"));
+    expect(ticket()).toBeInTheDocument();
+    expect(packageOfTheSheet()).toBeNull();
+
+    act(() => sheetProps.current?.onCalculate([leg]));
+    await choose(70_000, "call");
+    expect(packageOfTheSheet()).toBeNull();
+    expect(calculator()).toBeInTheDocument();
+  });
+
+  it("opens on the package brought from the full screen, until it is closed", async () => {
+    window.history.replaceState({ packageRows: [leg] }, "");
+    await station({ board: boardOf(), streams: [quoteStream()] });
+
+    expect(packageOfTheSheet()).toBeInTheDocument();
+    expect(ticket()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("station.package.close") }));
+    expect(packageOfTheSheet()).toBeNull();
+    expect(calculator()).toBeInTheDocument();
   });
 });
 

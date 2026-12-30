@@ -16,7 +16,7 @@ export function ShortcutSheet({
     ...deskViewOptions
       .filter((option) => availableViews.includes(option.view))
       .map((option) => [t(option.label), viewShortcutOf(option.view)]),
-    ...(availableViews.includes("quoteRequests")
+    ...(availableViews.includes("quoteRequests") || availableViews.includes("station")
       ? [
           [t("palette.shortcuts.nextRequest"), "J ↓"],
           [t("palette.shortcuts.previousRequest"), "K ↑"],

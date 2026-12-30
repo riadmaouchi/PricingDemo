@@ -256,6 +256,32 @@ describe("smile chart", () => {
     ]);
   });
 
+  it("moves the line of the spot without making the chart again", () => {
+    const { rerender } = render(
+      <SmileChart points={[quotedStrike]} modelVolatility={0.5} spotPrice={60_000} theme="night" />,
+    );
+    const updates = latestChart().data.length;
+    rerender(<SmileChart points={[quotedStrike]} modelVolatility={0.5} spotPrice={61_000} theme="night" />);
+
+    const valToPos = vi.fn(() => 0);
+    const context = {
+      save() {},
+      setLineDash() {},
+      beginPath() {},
+      moveTo() {},
+      lineTo() {},
+      stroke() {},
+      restore() {},
+    };
+    const hooks = latestChart().options.hooks?.draw;
+    const draw = (Array.isArray(hooks) ? hooks[0] : hooks) as (self: uPlot) => void;
+    draw({ ctx: context, bbox: { left: 0, top: 0, width: 1, height: 1 }, valToPos } as unknown as uPlot);
+
+    expect(charts.created).toHaveLength(1);
+    expect(latestChart().data.length).toBeGreaterThan(updates);
+    expect(valToPos).toHaveBeenCalledWith(61_000, "x", true);
+  });
+
   it("draws the spot as a dashed vertical line across the plot", () => {
     document.documentElement.style.setProperty("--model-curve", "#606060");
     render(<SmileChart points={[quotedStrike]} modelVolatility={0.5} spotPrice={61_000} theme="night" />);

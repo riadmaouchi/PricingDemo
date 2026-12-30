@@ -1,6 +1,6 @@
 import type { WorkspaceStore } from "@pricing/desk-kit/workspaces/useWorkspaces";
 import { mostWorkspaces, type UserWorkspaces, userWorkspacesOf } from "@pricing/desk-kit/workspaces/workspaces";
-import { copyTheStation, stationWidgetsOf, workspacesFromTheStation } from "./stationWorkspace";
+import { copyTheStation, readyMadeWorkspaces, stationWidgetsOf, workspacesFromTheStation } from "./stationWorkspace";
 
 function sequentialIds() {
   let next = 0;
@@ -19,16 +19,29 @@ function storeOf(read: () => Promise<UserWorkspaces | null>) {
 }
 
 describe("a workspace made from the station", () => {
-  it("fills the twelve columns with blocks that do not overlap, and stays as it is once read back", () => {
-    const widgets = stationWidgetsOf(sequentialIds());
-    const cells = widgets.flatMap(({ x, y, width, height }) =>
-      Array.from({ length: width * height }, (_, cell) => `${x + (cell % width)}:${y + Math.floor(cell / width)}`),
-    );
+  it.each([
+    ["station", stationWidgetsOf] as const,
+    ...readyMadeWorkspaces.map(({ model, widgetsOf }) => [model, widgetsOf] as const),
+  ])(
+    "fills the twelve columns of the %s with blocks that do not overlap, and is read back as it is",
+    (_, widgetsOf) => {
+      const widgets = widgetsOf(sequentialIds());
+      const cells = widgets.flatMap(({ x, y, width, height }) =>
+        Array.from({ length: width * height }, (_, cell) => `${x + (cell % width)}:${y + Math.floor(cell / width)}`),
+      );
 
-    expect(new Set(cells).size).toBe(cells.length);
-    expect(cells).toHaveLength(12 * Math.max(...widgets.map(({ y, height }) => y + height)));
+      expect(new Set(cells).size).toBe(cells.length);
+      expect(cells).toHaveLength(12 * Math.max(...widgets.map(({ y, height }) => y + height)));
+      const saved = { activeWorkspaceId: "w", workspaces: [{ id: "w", name: "Mine", widgets }] };
+      expect(userWorkspacesOf(saved)).toEqual(saved);
+    },
+  );
+
+  it("is the first one of a trader, under the name given", () => {
     const first = workspacesFromTheStation("Mine", sequentialIds());
-    expect(userWorkspacesOf(first)).toEqual(first);
+
+    expect(first.workspaces).toEqual([{ id: "id-1", name: "Mine", widgets: expect.any(Array) }]);
+    expect(first.activeWorkspaceId).toBe("id-1");
   });
 
   it("is added after those the trader keeps, becomes the active one and is told to the other tabs", async () => {

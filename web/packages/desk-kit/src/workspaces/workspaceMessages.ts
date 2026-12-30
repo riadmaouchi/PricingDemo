@@ -6,6 +6,8 @@ const workspaceMessageTree = {
     title: { fr: "Espaces de travail", en: "Workspaces" },
     list: { fr: "Mes espaces de travail", en: "My workspaces" },
     defaultName: { fr: "Espace {{count}}", en: "Workspace {{count}}" },
+    startFrom: { fr: "Partir de", en: "Start from" },
+    chooseModel: { fr: "un modèle…", en: "a model…" },
     firstName: { fr: "Mon espace", en: "My workspace" },
     create: { fr: "Nouvel espace", en: "New workspace" },
     rename: { fr: "Renommer", en: "Rename" },

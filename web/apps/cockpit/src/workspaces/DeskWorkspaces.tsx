@@ -29,7 +29,7 @@ import { DeskRiskWidget } from "./DeskRiskWidget";
 import { LinkedWidget, WidgetGroupChoice } from "./LinkedWidget";
 import { canBeLinked, chainOfGroup, groupOf, linkWidget, showInGroup } from "./linkedWidgets";
 import { SmileWidget } from "./SmileWidget";
-import { stationWidgetsOf, workspacesFromTheStation } from "./stationWorkspace";
+import { readyMadeWorkspaces, stationWidgetsOf, workspacesFromTheStation } from "./stationWorkspace";
 import type { WidgetGroup } from "./widgetGroups";
 import { opensInAWindow, type WidgetInAWindow, widgetPathOf } from "./widgetWindow";
 import "./DeskWorkspaces.css";
@@ -227,7 +227,10 @@ export function DeskWorkspaces({
     <SavedWorkspacesView
       saved={saved}
       offeredKinds={offeredKinds}
-      models={[{ name: t("station.copyName"), widgetsOf: stationWidgetsOf }]}
+      models={[
+        ...readyMadeWorkspaces.map(({ model, widgetsOf }) => ({ name: t(`workspaceModels.${model}`), widgetsOf })),
+        { name: t("station.copyName"), widgetsOf: stationWidgetsOf },
+      ]}
       renderWidget={(kind, widget) => (
         <div className={`desk-widget desk-widget--${kind}`}>{contentOf(kind, groupOf(widget))}</div>
       )}

@@ -1235,7 +1235,6 @@ const cockpitViewMessageTree = {
     theoretical: { fr: "Théorique", en: "Theoretical" },
     bid: { fr: "Bid", en: "Bid" },
     ask: { fr: "Ask", en: "Ask" },
-    pricing: { fr: "Cotation", en: "Pricing" },
     screen: { fr: "Écran", en: "Screen" },
     sizeTicks: { fr: "taille +{{bid}}/+{{ask}} t", en: "size +{{bid}}/+{{ask}} t" },
     actions: { fr: "Actions", en: "Actions" },

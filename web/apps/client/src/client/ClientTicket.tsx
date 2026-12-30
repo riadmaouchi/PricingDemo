@@ -2,6 +2,7 @@ import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
 import { useQuoteTickets } from "@pricing/desk-kit/quotes/quoteTickets";
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SimulateButton } from "./SimulateButton";
 import "./ClientTicket.css";
 
 const ParentOrderTicket = lazy(() =>
@@ -41,6 +42,7 @@ export function ClientTicket({ board }: Readonly<{ board: TraderBoard }>) {
       <div className="client-ticket-body">
         <Suspense fallback={null}>
           <QuoteTicket board={board} />
+          <SimulateButton option={ticket.option} />
           <ParentOrderTicket />
         </Suspense>
       </div>

@@ -1,4 +1,4 @@
-import { expiryTimeOf } from "@pricing/desk-kit/chains/expiryCalendar";
+import { expiryTimeOf, isStillTrading } from "@pricing/desk-kit/chains/expiryCalendar";
 import { quoteRequestOf } from "@pricing/desk-kit/chains/quoteRequests";
 import { buildStrikeRows } from "@pricing/desk-kit/chains/strikeRows";
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
@@ -16,10 +16,12 @@ import { EmptyState } from "@/components/kit/EmptyState";
 import { Button } from "@/components/ui/button";
 import { ExpiryTimeline } from "./ExpiryTimeline";
 import { expiryTimelineOf } from "./expiryStops";
+import { PortfolioSimulator } from "./PortfolioSimulator";
 import { PortfolioWhatIf } from "./PortfolioWhatIf";
 import { PositionCard } from "./PositionCard";
 import { chainsNearExpiryOf, type Portfolio, type PortfolioLine } from "./portfolio";
 import { chainKeyOf, dayProfitAndLossOf, liveChainsOf, portfolioValuationOf } from "./portfolioMarks";
+import { useSimulatedOptions } from "./simulatedOptions";
 import { changeOverADayOf, describeSpotHistory, type SpotHistoryMessage } from "./spotHistory";
 import "./LivePortfolio.css";
 
@@ -125,6 +127,7 @@ export function LivePortfolio({
   const { t } = useTranslation();
   const { open } = useQuoteTickets();
   const formatters = useDeskFormatters();
+  const [everySimulated, changeSimulated] = useSimulatedOptions();
   const [boards, setBoards] = useState<ReadonlyMap<string, TraderBoard>>(new Map());
   const keepBoard = useCallback(
     (key: string, board: TraderBoard) =>
@@ -138,6 +141,7 @@ export function LivePortfolio({
   const spotMoves = useSpotMovesOverADay(heldUnderlyings, readSpotHistory);
   const dayProfitAndLoss = dayProfitAndLossOf(valuation, (symbol) => spotMoves.get(symbol) ?? null);
   const now = useNow(60_000);
+  const simulated = everySimulated.filter((option) => isStillTrading(option.underlyingSymbol, option.expiryDate, now));
   const stops = expiryTimelineOf(valuation.lines, now);
   const [nextStop] = stops;
   const nearExpiry = chainsNearExpiryOf(portfolio, now);
@@ -169,14 +173,16 @@ export function LivePortfolio({
   return (
     <section className="own-portfolio" aria-label={t("trades.portfolio.title")}>
       <h2 className="panel-title">{t("trades.portfolio.title")}</h2>
-      {liveChainsOf(portfolio).map((chain) => (
-        <ChainFeed
-          key={chainKeyOf(chain)}
-          underlyingSymbol={chain.underlyingSymbol}
-          expiryDate={chain.expiryDate}
-          onBoard={keepBoard}
-        />
-      ))}
+      {liveChainsOf([...portfolio.lines, ...simulated.map((option) => ({ ...option, isExpired: false }))]).map(
+        (chain) => (
+          <ChainFeed
+            key={chainKeyOf(chain)}
+            underlyingSymbol={chain.underlyingSymbol}
+            expiryDate={chain.expiryDate}
+            onBoard={keepBoard}
+          />
+        ),
+      )}
       {portfolio.lines.length === 0 ? (
         <EmptyState
           icon={<BriefcaseIcon size={18} />}
@@ -280,6 +286,20 @@ export function LivePortfolio({
           </ul>
         </>
       )}
+      <PortfolioSimulator
+        held={portfolio.lines.filter((line) => isStillTrading(line.underlyingSymbol, line.expiryDate, now))}
+        simulated={simulated}
+        boards={boards}
+        now={now}
+        onChange={changeSimulated}
+        onAsk={
+          onShowChain &&
+          ((option, chain) => {
+            open(option);
+            onShowChain(chain);
+          })
+        }
+      />
       {portfolio.trades > 0 && (
         <p className="panel-hint">
           {t("trades.portfolio.premium", { trades: portfolio.trades })}{" "}

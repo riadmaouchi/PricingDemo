@@ -120,7 +120,7 @@ describe("valuation of a client portfolio", () => {
     );
 
     expect(portfolioValuationOf(portfolio, new Map([[chainKeyOf(line({})), board]])).lines[0]?.mark).toBeNull();
-    expect(liveChainsOf(portfolio)).toEqual([
+    expect(liveChainsOf(portfolio.lines)).toEqual([
       { underlyingSymbol: "BTC", expiryDate: "2026-12-25" },
       { underlyingSymbol: "BTC", expiryDate: "2027-01-29" },
     ]);

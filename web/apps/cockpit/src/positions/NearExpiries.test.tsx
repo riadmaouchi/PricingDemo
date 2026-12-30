@@ -1,21 +1,35 @@
 import { applyTraderBoardMessage } from "@pricing/desk-kit/chains/traderBoard";
 import { traderBoardMessage } from "@pricing/desk-kit/chains/traderBoardMessages.testkit";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import i18next from "i18next";
+import { useSyncExternalStore } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DeskPosition } from "./positionMarks";
 
 const shown = vi.hoisted(() => ({
   boards: {} as Record<string, unknown>,
   positions: {} as { data?: unknown; isError?: boolean; isLoading?: boolean },
+  readers: new Set<() => void>(),
 }));
+const listening = (reader: () => void) => {
+  shown.readers.add(reader);
+  return () => shown.readers.delete(reader);
+};
+const tellReaders = () =>
+  act(() => {
+    for (const reader of shown.readers) {
+      reader();
+    }
+  });
 
 vi.mock("@pricing/desk-kit/chains/useOptionChainStream", () => ({
-  useOptionChainStream: (selection: { expiryDate: string }) => ({ board: shown.boards[selection.expiryDate] ?? null }),
+  useOptionChainStream: (selection: { expiryDate: string }) => ({
+    board: useSyncExternalStore(listening, () => shown.boards[selection.expiryDate] ?? null),
+  }),
 }));
 vi.mock("./useDeskPositions", () => ({
   positionsRefreshInMilliseconds: 3_000,
-  useDeskPositions: () => shown.positions,
+  useDeskPositions: () => useSyncExternalStore(listening, () => shown.positions),
 }));
 
 const { NearExpiries } = await import("./NearExpiries");
@@ -42,13 +56,13 @@ const position = (
   lastTradedAt: null,
 });
 
-function boardOf(expiryDate: string) {
+function boardOf(expiryDate: string, spot = 60_000) {
   const application = applyTraderBoardMessage(
     null,
     traderBoardMessage({
       ExpiryDate: expiryDate,
-      SpotPrice: 60_000,
-      Forward: 60_000,
+      SpotPrice: spot,
+      Forward: spot,
       Composition: {
         OptionIds: ["call", "put", "far"],
         IsCall: [true, false, true],
@@ -132,6 +146,47 @@ describe("near expiries of the book", () => {
       "05 déc. 26",
     ]);
     expect(screen.getByRole("status")).toHaveTextContent(i18next.t("positions.byStrike.missing", { count: 1 }));
+  });
+
+  it("follows the spot, the positions and the language while it stays on screen", async () => {
+    show();
+    const strikes = () => cellsOf(screen.getByRole("table", { name: text("strikes") }));
+
+    shown.boards = { ...shown.boards, [today]: boardOf(today, 60_500) };
+    tellReaders();
+    expect(strikes().map(([strike, distance]) => [strike, distance])).toEqual([
+      ["59 400 à risque", "-1,82 %"],
+      ["60 600 à risque", "+0,17 %"],
+    ]);
+
+    shown.positions = { data: [position("call", 60_600, "Call", -10)] };
+    tellReaders();
+    expect(strikes()).toEqual([["60 600 à risque", "+0,17 %", "-10", "—", "-10,00"]]);
+
+    await act(() => i18next.changeLanguage("en"));
+    expect(strikes()).toEqual([["60,600 at risk", "+0.17%", "-10", "—", "-10.00"]]);
+
+    shown.positions = { data: [position("far", 90_000, "Call", 7)] };
+    tellReaders();
+    expect(screen.getByText(text("noStrike"))).toBeInTheDocument();
+
+    shown.positions = { data: [] };
+    tellReaders();
+    expect(screen.getByText(i18next.t("station.noPosition", { underlying: "BTC" }))).toBeInTheDocument();
+  });
+
+  it("waits for the positions, and says when they do not answer", () => {
+    shown.positions = { isLoading: true };
+    show();
+    expect(screen.getByLabelText(i18next.t("positions.loading"))).toBeInTheDocument();
+
+    shown.positions = { isError: true };
+    tellReaders();
+    expect(screen.getByText(i18next.t("positions.unavailable"))).toBeInTheDocument();
+
+    shown.positions = {};
+    tellReaders();
+    expect(screen.getByText(i18next.t("station.noPosition", { underlying: "BTC" }))).toBeInTheDocument();
   });
 
   it("names the next expiry when none is near, and says when nothing is held", () => {

@@ -109,6 +109,7 @@ public sealed class WorkspaceTests
     [InlineData("ticket", 9, 0, 3, 21, true)]
     [InlineData("underlyingPositions", 2, 14, 4, 7, true)]
     [InlineData("greeks", 2, 14, 4, 7, true)]
+    [InlineData("nearExpiries", 2, 14, 4, 7, true)]
     [InlineData("result", 2, 14, 4, 7, true)]
     [InlineData("hedges", 6, 14, 3, 7, true)]
     [InlineData("risk", 0, 0, 3, 8, true)]

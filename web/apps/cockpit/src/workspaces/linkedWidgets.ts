@@ -14,6 +14,7 @@ const linkableKinds: ReadonlySet<WidgetKind> = new Set<WidgetKind>([
   "smile",
   "underlyingPositions",
   "greeks",
+  "nearExpiries",
   "result",
   "hedges",
 ]);

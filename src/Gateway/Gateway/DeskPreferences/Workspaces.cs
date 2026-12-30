@@ -33,7 +33,7 @@ public static class Workspaces
     public static readonly string[] WidgetKinds =
     [
         "chain", "smile", "sheets", "quoteRequests", "positions", "markets", "ownTrades", "portfolio",
-        "openRequests", "ticket", "underlyingPositions", "greeks", "result", "hedges", "risk", "alerts",
+        "openRequests", "ticket", "underlyingPositions", "greeks", "nearExpiries", "result", "hedges", "risk", "alerts",
     ];
 
     public static readonly string[] WidgetGroups = ["blue", "orange", "violet"];

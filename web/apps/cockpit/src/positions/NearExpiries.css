@@ -1,0 +1,69 @@
+.near-expiries {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.near-expiries > .panel-hint {
+  grid-column: 1 / -1;
+}
+
+.near-expiry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.near-expiry-title {
+  margin: 0;
+  font-size: var(--type-sm);
+  font-weight: 600;
+}
+
+.near-expiry-countdown {
+  color: var(--negative);
+  font-family: var(--font-numeric);
+}
+
+.near-expiry-reading {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.near-expiry-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-numeric);
+  font-size: var(--type-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.near-expiry-table th,
+.near-expiry-table td {
+  padding: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+
+.near-expiry-table th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.near-expiry-table th:first-child {
+  text-align: left;
+}
+
+.near-expiry-table tr[data-here] td {
+  font-weight: 600;
+}
+
+.near-expiry-risk {
+  color: var(--negative);
+}
+
+.near-expiry-table tr[data-within-one-move] th {
+  white-space: nowrap;
+}

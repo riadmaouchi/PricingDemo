@@ -10,7 +10,7 @@ const readJson = (path: string) => JSON.parse(readFileSync(new URL(path, reposit
 const projects = projectsUnderTest(readJson("ci/mutation-targets.json"), readJson("tests/Concurrency.Tests/rewrite.coyote.json"));
 const planOf = (changed: string[]) => plan(changed, false, projects);
 const groupsOf = (changed: string[]) => planOf(changed).groups;
-const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, formattedFiles: everyProject, auditsDependencies: false, checksDesktopShell: false, mutatesDesk: false, mutatedDeskFiles: "", testedProjects: "", measuresDesk: false, builds: false };
+const nothing = { groups: [], mutatedProjects: "", mutatedFiles: "", inspectsCode: false, formattedFiles: "", auditsDependencies: false, checksDesktopShell: false, mutatesDesk: false, mutatedDeskFiles: "", testedProjects: "", measuresDesk: false, builds: false };
 
 describe("CI plan", () => {
   it("mutates no project of a pull request for its configuration alone, the nightly run does", () => {
@@ -121,6 +121,22 @@ describe("CI plan", () => {
     assert.equal(nightly([], projects).formattedFiles, everyProject);
   });
 
+  it("checks the format in the static group, only for a change that can break it", () => {
+    for (const path of ["benchmarks/Pricing.Benchmarks/ChainBenchmarks.cs", "tests/Gateway.Tests/ProxyRouteRolesTests.cs", "src/Gateway/Gateway/Program.cs", ".editorconfig", "Directory.Build.props"]) {
+      assert.ok(groupsOf([path]).includes("static"), path);
+      assert.notEqual(planOf([path]).formattedFiles, "", path);
+    }
+    for (const path of ["web/apps/cockpit/src/App.tsx", "deploy/helm/pricing-platform/values.yaml", "docs/pitfalls.md"]) {
+      assert.equal(planOf([path]).formattedFiles, "", path);
+    }
+    assert.equal(planOfCommandLine(["release", "proposed"], "", readJson).formattedFiles, "");
+    const check = "ci/src/checks/codeFormat.ts";
+    const files = new Map([[check, 'import { dotnetWorkspace } from "./dotnetWorkspace.js";']]);
+    for (const path of [check, "ci/src/checks/dotnetWorkspace.ts"]) {
+      assert.equal(plan([path], false, projects, undefined, [], files).formattedFiles, everyProject, path);
+    }
+  });
+
   it("mutates only changed sources and the subjects of changed tests", () => {
     const testsOnly = planOf(["tests/Pricing.Entities.Tests/OptionChainTests.cs"]);
     assert.deepEqual([testsOnly.mutatedProjects, testsOnly.mutatedFiles], ["Pricing.Entities.Tests", "tests/Pricing.Entities.Tests/OptionChainTests.cs"]);
@@ -129,7 +145,7 @@ describe("CI plan", () => {
 
   it("runs the benchmarks weekly or when they or their budget change", () => {
     assert.ok(!groupsOf(["src/Pricing/Pricing.Entities/OptionChain.cs"]).includes("benchmarks"));
-    assert.deepEqual(groupsOf(["benchmarks/allocation-budget.json"]), ["quality", "contracts", "benchmarks"]);
+    assert.deepEqual(groupsOf(["benchmarks/allocation-budget.json"]), ["quality", "contracts", "static", "benchmarks"]);
     assert.ok(plan([], true, projects).groups.includes("benchmarks"));
     assert.ok(!groupsOf(["tests/Pricing.Entities.Tests/OptionChainTests.cs"]).includes("time-travel"));
     assert.ok(plan([], true, projects).groups.includes("time-travel"));

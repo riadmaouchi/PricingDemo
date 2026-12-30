@@ -127,6 +127,27 @@ public sealed partial class QuoteStreamGrain(
         return Task.FromResult(Views.Latest!);
     }
 
+    public async Task<TradeRiskView?> DescribeTradeRiskAsync()
+    {
+        var current = OpenStream();
+        if (!current.IsOpen)
+        {
+            return null;
+        }
+
+        var changesPerUnit = await Chains.ChangesPerUnitUnderStressAsync(current, ClientSide.Buy);
+        var afterEachSide = await Task.WhenAll(new[] { ClientSide.Buy, ClientSide.Sell }.Select(side => RiskAfterAsync(current, side, changesPerUnit)));
+        return new TradeRiskView(afterEachSide[0], afterEachSide[1]);
+    }
+
+    private async Task<RiskAfterTrade> RiskAfterAsync(QuoteStream current, ClientSide side, IReadOnlyDictionary<Guid, double[]> changesPerUnit)
+    {
+        var refusalOfTheTrade = current.CurrentQuote?.PriceFor(side) is { } price ? options.Value.RiskLimits.RefusalOfTrade(current.ExposureAt(price)) : null;
+        var after = await GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk)
+            .DescribeRiskAfterAsync(current.Strategy.FirstOption.UnderlyingSymbol, QuoteStreamMapping.DeskTradeOf(current, side, current.Quantity, changesPerUnit));
+        return refusalOfTheTrade is { } refusal ? after with { Refusal = refusal.ToString() } : after;
+    }
+
     public Task<AcceptanceOutcome> AcceptAsync(long quoteVersion, string side, decimal? seenPrice) =>
         AcceptQuantityAsync(quoteVersion, side, seenPrice, null);
 

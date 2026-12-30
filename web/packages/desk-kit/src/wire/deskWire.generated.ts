@@ -38,6 +38,11 @@ export type BlotterChangesMessage = {
   Removed: string[];
 };
 
+export type BookRiskMessage = {
+  WorstLoss: number;
+  ResultOfAMoveOnceHedged: number;
+};
+
 export type ClientTierMessage = {
   ClientId: string;
   Tier: string;
@@ -466,6 +471,13 @@ export type ReplayedCrisesMessage = {
   Lines: CrisisMessage[];
 };
 
+export type RiskAfterTradeMessage = {
+  Before: BookRiskMessage;
+  After: BookRiskMessage;
+  IsEstimated: boolean;
+  Refusal: string | null;
+};
+
 export type SpotHistoryMessage = {
   SampledAtUnixMilliseconds: number[];
   Prices: number[];
@@ -506,6 +518,11 @@ export type StressHedgesMessage = {
   DeltaOnly: StressHedgeMessage;
   UnderlyingOnly: StressHedgeMessage;
   WithAnOption: StressHedgeMessage[];
+};
+
+export type TradeRiskMessage = {
+  IfClientBuys: RiskAfterTradeMessage;
+  IfClientSells: RiskAfterTradeMessage;
 };
 
 export type TraderBoardMessage = {
@@ -620,6 +637,7 @@ export type QuoteRequestHubInvocations = {
   DescribeHedgeOrders: () => HedgeOrderMessage[];
   DescribeHedgeResult: (sinceUnixMilliseconds: number) => HedgeResultMessage;
   DescribeParentOrders: () => ParentOrderMessage[];
+  DescribeTradeRisk: (requestId: string) => TradeRiskMessage | null;
   DescribeValueAtRisk: () => ValueAtRiskMessage;
   EndLimitRaise: (raiseId: string) => string | null;
   HaltQuoting: (reason: string) => number;

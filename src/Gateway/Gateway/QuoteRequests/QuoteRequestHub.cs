@@ -166,6 +166,10 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
         await Grains.GetGrain<IDeskStressGrain>(IDeskStressGrain.Desk).ProposeHedgesAsync(underlyingSymbol.Trim().ToUpperInvariant()) is { } hedges ? StressHedgesMessage.Of(hedges) : null;
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<TradeRiskMessage?> DescribeTradeRisk(Guid requestId) =>
+        await Translated(() => StreamOf(requestId).DescribeTradeRiskAsync()) is { } risk ? TradeRiskMessage.Of(risk) : null;
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
     public async Task<ParentOrderMessage[]> DescribeDeskParentOrders()
     {
         var followed = await Desk.DescribeParentOrdersAsync();

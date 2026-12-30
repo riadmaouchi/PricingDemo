@@ -63,6 +63,13 @@ public sealed class DeskRisk
             ?? limits.Stress.RefusalOf(ProfitAndLossUnderStress(HeldChains()), ProfitAndLossUnderStress(trade));
     }
 
+    public (BookRisk Before, BookRisk After) MeasuredWith(IReadOnlyList<DeskChainGreeks> trade, string underlyingSymbol)
+    {
+        LearnShocksOf(trade);
+        DeskChainGreeks[] held = [.. HeldChains()];
+        return (BookRisk.Of(StressOf(held), underlyingSymbol), BookRisk.Of(StressOf([.. held, .. trade]), underlyingSymbol));
+    }
+
     public decimal AcceptableShareOf(IReadOnlyList<DeskChainGreeks> trade, DeskLimits limits)
     {
         LearnShocksOf(trade);
@@ -148,8 +155,10 @@ public sealed class DeskRisk
         }
     }
 
-    private IReadOnlyList<decimal> ProfitAndLossUnderStress(IEnumerable<DeskChainGreeks> chains) =>
-        DeskStress.Of(StressGrid.Default, [.. chains.Select(QuoteStreamMapping.ToStressedChain)], shocks.ChangesOf).DeskProfitAndLoss;
+    private IReadOnlyList<decimal> ProfitAndLossUnderStress(IEnumerable<DeskChainGreeks> chains) => StressOf(chains).DeskProfitAndLoss;
+
+    private DeskStress StressOf(IEnumerable<DeskChainGreeks> chains) =>
+        DeskStress.Of(StressGrid.Default, [.. chains.Select(QuoteStreamMapping.ToStressedChain)], shocks.ChangesOf);
 
     private void LearnShocksOf(IEnumerable<DeskChainGreeks> trade)
     {

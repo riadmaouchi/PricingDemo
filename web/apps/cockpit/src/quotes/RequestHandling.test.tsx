@@ -82,6 +82,38 @@ describe("who handles a request", () => {
     expect(button("takeOn")).toBeInTheDocument();
   });
 
+  it("follows the request from one trader to the other while the desk goes on answering", () => {
+    const client = { takeOn: vi.fn(), handOver: vi.fn(), release: vi.fn() } as unknown as QuoteRequestClient;
+    const act = vi.fn();
+    const handledBy = (trader: string | null, presence: typeof desk | null) => {
+      const stream = quoteStream({ RequestId: "request-1", HandledBy: trader, Actions: ["Assign"] });
+      return (
+        <QuoteRequestClientContext.Provider value={client}>
+          <HandlerMark stream={stream} desk={presence} />
+          <RequestHandling stream={stream} desk={presence} act={act} />
+        </QuoteRequestClientContext.Provider>
+      );
+    };
+    const stateShown = () => document.querySelector(".request-handling-state")?.textContent;
+    const { rerender } = render(handledBy(null, null));
+
+    for (const [trader, state] of [
+      [null, "nobody"],
+      ["bob", "colleague"],
+      ["bob", "colleague"],
+      ["alice", "you"],
+      ["alice", "you"],
+      [null, "nobody"],
+    ] as const) {
+      rerender(handledBy(trader, { ...desk }));
+      expect(offered()).toEqual(["bob", "carol"].filter((colleague) => colleague !== trader));
+      expect(stateShown()).toBe(i18next.t(`requestHandling.${state}`, { trader }));
+    }
+    rerender(handledBy(null, desk));
+    rerender(handledBy(null, desk));
+    expect(button("takeOn")).toBeInTheDocument();
+  });
+
   it("shows nothing once the server no longer allows it", () => {
     handling("bob", desk, []);
     expect(screen.queryByRole("group", { name: i18next.t("requestHandling.label") })).toBeNull();

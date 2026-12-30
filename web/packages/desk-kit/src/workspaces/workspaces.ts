@@ -141,12 +141,17 @@ const replaceWorkspace = (
   workspaces: all.workspaces.map((workspace) => (workspace.id === id ? change(workspace) : workspace)),
 });
 
-export function createWorkspace(all: UserWorkspaces, name: string, id: string): UserWorkspaces {
+export function createWorkspace(
+  all: UserWorkspaces,
+  name: string,
+  id: string,
+  widgets: WorkspaceWidget[] = [],
+): UserWorkspaces {
   const trimmed = name.trim().slice(0, mostCharactersPerName);
   if (!trimmed || all.workspaces.length >= mostWorkspaces) {
     return all;
   }
-  return { activeWorkspaceId: id, workspaces: [...all.workspaces, { id, name: trimmed, widgets: [] }] };
+  return { activeWorkspaceId: id, workspaces: [...all.workspaces, { id, name: trimmed, widgets }] };
 }
 
 export function renameWorkspace(all: UserWorkspaces, id: string, name: string): UserWorkspaces {

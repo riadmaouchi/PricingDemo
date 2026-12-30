@@ -18,8 +18,8 @@ describe("rail of the desk views", () => {
     ).toEqual(
       [
         "station",
-        "chain",
         "workspaces",
+        "chain",
         "quoteRequests",
         "positions",
         "sheets",

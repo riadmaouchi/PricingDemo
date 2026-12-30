@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { deskPreferenceChannel } from "../realtime/preferenceChannel";
 import { gatewayWorkspaceStore, newWorkspaceId, useWorkspaces } from "./useWorkspaces";
-import { WorkspaceView } from "./WorkspaceView";
+import { type WorkspaceModel, WorkspaceView } from "./WorkspaceView";
 import { firstWorkspaces, type UserWorkspaces, type WidgetKind } from "./workspaces";
 
 type FirstWorkspacesOf = (idOf: () => string) => UserWorkspaces;
@@ -25,12 +25,14 @@ export function useSavedWorkspaces(firstWorkspacesOf?: FirstWorkspacesOf) {
 type WidgetsShown = {
   offeredKinds: readonly WidgetKind[];
   renderWidget: (kind: WidgetKind) => ReactNode;
+  models?: readonly WorkspaceModel[];
 };
 
 export function SavedWorkspacesView({
   saved: { workspaces, change, startingWorkspaces },
   offeredKinds,
   renderWidget,
+  models,
 }: Readonly<WidgetsShown & { saved: SavedWorkspaces }>) {
   if (workspaces === null) {
     return <div className="grid-skeleton" />;
@@ -43,6 +45,7 @@ export function SavedWorkspacesView({
       renderWidget={renderWidget}
       newId={newWorkspaceId}
       defaultsOf={startingWorkspaces}
+      models={models}
     />
   );
 }

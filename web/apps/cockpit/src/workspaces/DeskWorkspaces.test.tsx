@@ -62,11 +62,11 @@ const etherRequest = quoteStream({
   Status: "Streaming",
 });
 
-async function workspaceOf(kinds: readonly WidgetKind[], streams: QuoteStreamMessage[] = [etherRequest]) {
+async function workspaceOf(kinds: readonly WidgetKind[] | null, streams: QuoteStreamMessage[] = [etherRequest]) {
   vi.stubGlobal("fetch", async (address: string) =>
     Response.json(
       address === "/bff/workspaces"
-        ? {
+        ? kinds && {
             activeWorkspaceId: "desk",
             workspaces: [
               {
@@ -110,7 +110,7 @@ async function workspaceOf(kinds: readonly WidgetKind[], streams: QuoteStreamMes
       </QuoteRequestClientContext.Provider>
     </QueryClientProvider>,
   );
-  await screen.findByRole("tab", { name: "Desk" });
+  await screen.findByRole("tab");
   await act(async () => {});
   return { followChain, onHedgesShown, focus, unmount };
 }
@@ -148,6 +148,21 @@ describe("workspaces of a trader", () => {
       "positions",
       "markets",
     ]);
+  });
+
+  it("starts from the station, and adds a copy of it on demand", async () => {
+    await workspaceOf(null);
+    const names = () =>
+      screen.getAllByRole("button", { name: /^Disposer / }).map((button) => button.getAttribute("aria-label"));
+    const blocks = ["openRequests", "chain", "underlyingPositions", "hedges", "ticket"].map((kind) =>
+      i18next.t("workspaces.arrange", { widget: i18next.t(`workspaces.widgets.${kind}`) }),
+    );
+    expect(names()).toEqual(blocks);
+
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("station.copyName") }));
+
+    expect(screen.getByRole("tab", { name: i18next.t("station.copyName") })).toHaveAttribute("aria-selected", "true");
+    expect(names()).toEqual(blocks);
   });
 
   it("shows the request in the ticket and on the chain, as the station does", async () => {

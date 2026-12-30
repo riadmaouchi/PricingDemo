@@ -260,7 +260,7 @@ const cockpitMessageTree = {
   deskViews: {
     station: { fr: "Poste", en: "Trading station" },
     chain: { fr: "Chaîne d'options", en: "Option chain" },
-    workspaces: { fr: "Espaces", en: "Workspaces" },
+    workspaces: { fr: "Mes espaces", en: "My workspaces" },
     trades: { fr: "Mes trades", en: "My trades" },
     quoteRequests: { fr: "Demandes de prix", en: "Requests for stream" },
     positions: { fr: "Positions", en: "Positions" },

@@ -658,6 +658,16 @@ const cockpitViewMessageTree = {
       fr: "Les demandes des clients arrivent ici, la plus urgente en premier.",
       en: "Client requests arrive here, the most urgent first.",
     },
+    arrangeACopy: { fr: "Arranger une copie", en: "Arrange a copy" },
+    copyName: { fr: "Copie du poste", en: "Copy of the station" },
+    tooManyWorkspaces: {
+      fr: "Dix espaces au plus : supprimez-en un avant de copier le poste.",
+      en: "Ten workspaces at most: delete one before copying the station.",
+    },
+    notCopied: {
+      fr: "Le poste n'a pas été copié : vos espaces ne répondent pas, réessayez.",
+      en: "The station was not copied: your workspaces do not answer, try again.",
+    },
     settledToday: { fr: "Terminées aujourd'hui · {{count}}", en: "Settled today · {{count}}" },
     noTicket: { fr: "Aucun prix à calculer", en: "No price to calculate" },
     noTicketHint: {

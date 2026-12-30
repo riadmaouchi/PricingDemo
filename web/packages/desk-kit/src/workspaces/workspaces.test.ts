@@ -17,6 +17,7 @@ import {
   type UserWorkspaces,
   userWorkspacesOf,
   type WidgetKind,
+  type WorkspaceWidget,
   widgetsInReadingOrder,
 } from "./workspaces";
 
@@ -268,5 +269,14 @@ describe("reset of a workspace", () => {
     for (const kind of ["chain", "smile", "positions", "underlyingPositions", "markets"] as const) {
       expect(twice(kind)?.widgets).toHaveLength(2);
     }
+  });
+
+  it("creates a workspace with the blocks of a model, or empty", () => {
+    const widgets: WorkspaceWidget[] = [{ id: "t", kind: "ticket", x: 9, y: 0, width: 3, height: 20 }];
+    expect(createWorkspace(morning, "Copy", "copy", widgets)).toMatchObject({
+      activeWorkspaceId: "copy",
+      workspaces: [...morning.workspaces, { id: "copy", name: "Copy", widgets }],
+    });
+    expect(createWorkspace(morning, "Empty", "empty").workspaces.at(-1)?.widgets).toEqual([]);
   });
 });

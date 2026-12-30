@@ -25,7 +25,3 @@ export function worstPegStatusOf(pegs: readonly StablecoinPeg[]): PegStatus {
     "Held",
   );
 }
-
-export function pegsWorseThan(known: ReadonlyMap<string, PegStatus>, pegs: readonly StablecoinPeg[]): StablecoinPeg[] {
-  return pegs.filter((peg) => severityOf[peg.Status] > severityOf[known.get(peg.Token) ?? "Held"]);
-}

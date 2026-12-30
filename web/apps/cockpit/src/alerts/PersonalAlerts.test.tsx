@@ -2,12 +2,12 @@ import type { BrowserAlerts } from "@pricing/desk-kit/quotes/browserAlerts";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
 import type { DeskQuotingMessage } from "@pricing/desk-kit/wire/deskWire.generated";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type MarketReading, type PersonalAlert, personalAlertsStorageKey } from "./alertRules";
-import { PersonalAlerts, PersonalAlertsPanel } from "./PersonalAlerts";
+import { PersonalAlertsPanel, PersonalAlertWatch } from "./PersonalAlerts";
 
 const waiting: PersonalAlert = {
   id: "kept",
@@ -53,21 +53,20 @@ function shown(readMarket: (symbol: string) => Promise<MarketReading>, describeD
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <QuoteRequestClientContext.Provider value={{ describeDesk } as unknown as QuoteRequestClient}>
-        <PersonalAlerts readMarket={readMarket} browserAlerts={browserAlerts} />
+        <PersonalAlertWatch readMarket={readMarket} browserAlerts={browserAlerts} />
+        <PersonalAlertsPanel />
       </QuoteRequestClientContext.Provider>
     </QueryClientProvider>,
   );
   return browserAlerts;
 }
 
-const openedAs = (count: number) => i18next.t("personalAlerts.open", { count });
-
 const choose = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(i18next.t(label)), { target: { value } });
 
 const add = () => fireEvent.click(screen.getByRole("button", { name: i18next.t("personalAlerts.add") }));
 
-describe("PersonalAlerts", () => {
+describe("personal alerts", () => {
   beforeEach(() => {
     window.localStorage.clear();
     vi.spyOn(toast, "warning");
@@ -80,19 +79,15 @@ describe("PersonalAlerts", () => {
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     const browserAlerts = shown(async () => ({ spot: 60_500, volatility: null }));
 
-    await screen.findByRole("button", { name: openedAs(0) });
-
+    await waitFor(() => expect(screen.getByRole("listitem")).toHaveAttribute("data-reached", "true"));
     expect(toast.warning).toHaveBeenCalledTimes(1);
     expect(browserAlerts.show).toHaveBeenCalledTimes(1);
     expect(stored()[0]?.reachedAt).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: openedAs(0) }));
-    expect(screen.getByRole("listitem")).toHaveAttribute("data-reached", "true");
   });
 
   it("adds a volatility alert in percent on the underlying typed, then removes it", async () => {
     const readMarket = vi.fn(async () => ({ spot: 1, volatility: 0.4 }));
     shown(readMarket);
-    fireEvent.click(screen.getByRole("button", { name: openedAs(0) }));
     expect(screen.getByText(i18next.t("personalAlerts.none"))).toBeInTheDocument();
 
     choose("personalAlerts.measure", "volatility");
@@ -113,7 +108,6 @@ describe("PersonalAlerts", () => {
   it("warns on the most used limit of the desk without reading any market", async () => {
     const readMarket = vi.fn(async () => ({ spot: 1, volatility: null }));
     shown(readMarket);
-    fireEvent.click(screen.getByRole("button", { name: openedAs(0) }));
     choose("personalAlerts.measure", "limit");
     expect(screen.queryByLabelText(i18next.t("personalAlerts.underlying"))).toBeNull();
     choose("personalAlerts.levelInPercent", "75");
@@ -131,7 +125,6 @@ describe("PersonalAlerts", () => {
     const readMarket = vi.fn(() => Promise.reject(new Error("offline")));
     const describeDesk = vi.fn(() => Promise.reject(new Error("offline")));
     shown(readMarket, describeDesk);
-    fireEvent.click(screen.getByRole("button", { name: openedAs(2) }));
     choose("personalAlerts.level", "abc");
     add();
     choose("personalAlerts.level", "10");
@@ -149,24 +142,28 @@ describe("PersonalAlerts", () => {
     act(() => {
       window.dispatchEvent(new StorageEvent("storage", { key: "other", newValue: JSON.stringify([waiting]) }));
     });
-    expect(screen.getByRole("button", { name: openedAs(0) })).toBeInTheDocument();
+    expect(screen.queryByRole("listitem")).toBeNull();
     act(() => {
       window.dispatchEvent(
         new StorageEvent("storage", { key: personalAlertsStorageKey, newValue: JSON.stringify([waiting]) }),
       );
     });
-    expect(await screen.findByRole("button", { name: openedAs(1) })).toBeInTheDocument();
+    expect(await screen.findByRole("listitem")).toBeInTheDocument();
   });
 
   it("shares its list with the panel of a workspace, whichever of the two changes it", async () => {
-    render(<PersonalAlertsPanel />);
+    render(
+      <section aria-label="workspace">
+        <PersonalAlertsPanel />
+      </section>,
+    );
     shown(async () => ({ spot: 50_000, volatility: null }));
-    expect(screen.getByText(i18next.t("personalAlerts.none"))).toBeInTheDocument();
+    const workspace = within(screen.getByRole("region", { name: "workspace" }));
 
-    fireEvent.change(screen.getByLabelText(i18next.t("personalAlerts.level")), { target: { value: "70000" } });
-    add();
+    fireEvent.change(workspace.getByLabelText(i18next.t("personalAlerts.level")), { target: { value: "70000" } });
+    fireEvent.click(workspace.getByRole("button", { name: i18next.t("personalAlerts.add") }));
 
-    expect(await screen.findByRole("button", { name: openedAs(1) })).toBeInTheDocument();
+    expect(await screen.findAllByRole("listitem")).toHaveLength(2);
     expect(stored()).toHaveLength(1);
   });
 });

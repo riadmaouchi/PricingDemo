@@ -8,10 +8,38 @@ const cockpitViewMessageTree = {
     keepOnTop: { fr: "Garder cette fenêtre au premier plan", en: "Keep this window above the others" },
     notOnTop: { fr: "La fenêtre n'a pas pu changer de plan", en: "The window could not be kept above the others" },
   },
+  deskAlerts: {
+    title: { fr: "Alertes", en: "Alerts" },
+    open_one: { fr: "Alertes ({{count}})", en: "Alerts ({{count}})" },
+    open_other: { fr: "Alertes ({{count}})", en: "Alerts ({{count}})" },
+    none: { fr: "Rien à signaler.", en: "Nothing to report." },
+    severities: {
+      urgent: { fr: "Urgent", en: "Urgent" },
+      watch: { fr: "À surveiller", en: "Watch" },
+      coming: { fr: "À venir", en: "Coming" },
+    },
+    noFreshPrice: {
+      fr: "{{underlying}} : aucune plateforme ne donne de cours frais, les prix sont suspendus",
+      en: "{{underlying}}: no venue gives a fresh price, quoting is suspended",
+    },
+    silentVenue: {
+      fr: "{{venue}} ne répond plus sur {{underlyings}}",
+      en: "{{venue}} has gone silent on {{underlyings}}",
+    },
+    event: { fr: "{{event}} {{when}}", en: "{{event}} {{when}}" },
+    hedge: { fr: "Couvrir", en: "Hedge" },
+    seeTheRisk: { fr: "Voir le risque", en: "See the risk" },
+    seeTheSources: { fr: "Voir les sources", en: "See the sources" },
+    seeTheCalendar: { fr: "Voir le calendrier", en: "See the calendar" },
+    seeTheChain: { fr: "Voir la chaîne", en: "See the chain" },
+    answer: { fr: "Répondre", en: "Answer" },
+    soundHint: {
+      fr: "Seules les alertes urgentes sonnent, si le son est activé dans les demandes de prix.",
+      en: "Only urgent alerts ring, when the sound is on in the price requests.",
+    },
+  },
   personalAlerts: {
     title: { fr: "Mes alertes", en: "My alerts" },
-    open_one: { fr: "Mes alertes ({{count}})", en: "My alerts ({{count}})" },
-    open_other: { fr: "Mes alertes ({{count}})", en: "My alerts ({{count}})" },
     none: { fr: "Aucune alerte", en: "No alert" },
     measure: { fr: "Mesure", en: "Measure" },
     measures: {

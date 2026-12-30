@@ -1,6 +1,6 @@
 import type { DeskQuotingMessage } from "@pricing/desk-kit/quotes/quoteStreams";
 import { describe, expect, it } from "vitest";
-import { limitKeyOf, limitsRisenOf, limitUsageOf, limitUsagesOf } from "./limitUsage";
+import { limitKeyOf, limitUsageOf, limitUsagesOf } from "./limitUsage";
 
 const desk: DeskQuotingMessage = {
   IsHalted: false,
@@ -93,33 +93,5 @@ describe("vega of one expiry", () => {
 
   it("is a limit of its own, never confused with the delta of its underlying", () => {
     expect(limitUsagesOf(fullest).map(limitKeyOf)).toEqual(["BTC", "ETH", "netVega", "expiryVega", "stressLoss"]);
-  });
-});
-
-describe("limits that rise", () => {
-  const usage = (underlyingSymbol: string | null, level: "comfortable" | "close" | "beyond") => ({
-    label: underlyingSymbol === null ? ("netVega" as const) : ("delta" as const),
-    underlyingSymbol,
-    held: 0,
-    limit: 1,
-    share: 0,
-    level,
-  });
-
-  it("names a limit whose level rose since the last reading, never one that stayed or fell", () => {
-    const previous = new Map([
-      ["BTC", "comfortable" as const],
-      ["ETH", "close" as const],
-      ["netVega", "beyond" as const],
-    ]);
-
-    const risen = limitsRisenOf(previous, [
-      usage("BTC", "close"),
-      usage("ETH", "close"),
-      usage(null, "close"),
-      usage("SOL", "beyond"),
-    ]);
-
-    expect(risen.map(limitKeyOf)).toEqual(["BTC", "SOL"]);
   });
 });

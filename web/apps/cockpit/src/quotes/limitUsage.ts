@@ -89,14 +89,8 @@ export function limitUsagesOf(desk: DeskQuotingMessage): LimitUsage[] {
   ];
 }
 
-const levelRank: Record<LimitLevel, number> = { comfortable: 0, close: 1, beyond: 2 };
-
 export const limitKeyOf = (usage: LimitUsage) =>
   usage.label === "delta" ? (usage.underlyingSymbol ?? usage.label) : usage.label;
-
-export function limitsRisenOf(previous: ReadonlyMap<string, LimitLevel>, usages: readonly LimitUsage[]): LimitUsage[] {
-  return usages.filter((usage) => levelRank[usage.level] > levelRank[previous.get(limitKeyOf(usage)) ?? "comfortable"]);
-}
 
 export function limitNamesOf(usage: LimitUsage, expiryFormat: Intl.DateTimeFormat) {
   return {

@@ -9,7 +9,6 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { limitUsagesOf } from "../quotes/limitUsage";
 import {
@@ -25,6 +24,7 @@ import {
   watchedUnderlyingsOf,
 } from "./alertRules";
 import { readMarketOf } from "./deskReadings";
+import { useAlertText } from "./useAlertText";
 import { usePersonalAlerts } from "./usePersonalAlerts";
 import "./PersonalAlerts.css";
 
@@ -32,24 +32,10 @@ addCockpitViewMessages();
 
 const readingsRefreshInMilliseconds = 5_000;
 
-type PersonalAlertsProps = {
+type PersonalAlertWatchProps = {
   readMarket?: typeof readMarketOf;
   browserAlerts?: BrowserAlerts;
 };
-
-function useAlertText() {
-  const { t } = useTranslation();
-  const formatters = useDeskFormatters();
-  return (alert: PersonalAlert) =>
-    t(`personalAlerts.${alert.direction}`, {
-      measure: t(`personalAlerts.measures.${alert.measure}`),
-      underlying: alert.underlyingSymbol ?? "",
-      level:
-        alert.measure === "spot"
-          ? formatters.price.format(alert.level)
-          : `${formatters.volatilityPoints.format(alert.level * 100)} %`,
-    }).trim();
-}
 
 function AlertForm({ onAdd }: Readonly<{ onAdd: (alert: PersonalAlert) => void }>) {
   const { t } = useTranslation();
@@ -195,10 +181,10 @@ function useDeskReadings(alerts: readonly PersonalAlert[], readMarket: typeof re
   }).data;
 }
 
-export function PersonalAlerts({
+export function PersonalAlertWatch({
   readMarket = readMarketOf,
   browserAlerts = notificationAlerts,
-}: Readonly<PersonalAlertsProps>) {
+}: Readonly<PersonalAlertWatchProps>) {
   const { t } = useTranslation();
   const clock = useDeskClock();
   const textOf = useAlertText();
@@ -216,17 +202,5 @@ export function PersonalAlerts({
     }
     alertArrivals(arrivals, t("personalAlerts.title"), document.visibilityState === "hidden", browserAlerts);
   }, [alerts, readings, changeAlerts, clock, textOf, t, browserAlerts]);
-  const waiting = alerts.filter((alert) => alert.reachedAt === null).length;
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button type="button" size="sm" variant="outline">
-          {t("personalAlerts.open", { count: waiting })}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="personal-alerts-popover">
-        <PersonalAlertList alerts={alerts} changeAlerts={changeAlerts} />
-      </PopoverContent>
-    </Popover>
-  );
+  return null;
 }

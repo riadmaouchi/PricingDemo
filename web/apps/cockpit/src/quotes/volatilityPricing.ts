@@ -31,9 +31,15 @@ export function isPriceableAtAVolatility(known: ValueAtVolatility): boolean {
   );
 }
 
-export function valueAtVolatilityOf(stream: QuoteStreamMessage, nowUnixMilliseconds: number): ValueAtVolatility | null {
-  const leg = stream.DeskPricing?.PricedWith[0];
-  if (isStrategy(stream) || leg === undefined) {
+export function valueOfTheLegOf(
+  stream: QuoteStreamMessage,
+  optionId: string,
+  strike: number,
+  expiryDate: string,
+  nowUnixMilliseconds: number,
+): ValueAtVolatility | null {
+  const leg = stream.DeskPricing?.PricedWith.find((priced) => priced.OptionId === optionId);
+  if (leg === undefined) {
     return null;
   }
   const known = {
@@ -42,10 +48,17 @@ export function valueAtVolatilityOf(stream: QuoteStreamMessage, nowUnixMilliseco
     vega: leg.Vega,
     vegaVolatility: leg.ModelVolatility - volatilityShiftOf(stream) / 100,
     forward: leg.Forward,
-    strike: Number(stream.Strike),
-    yearsToExpiry: yearsToExpiryOf(stream.UnderlyingSymbol, stream.ExpiryDate, nowUnixMilliseconds),
+    strike,
+    yearsToExpiry: yearsToExpiryOf(stream.UnderlyingSymbol, expiryDate, nowUnixMilliseconds),
   };
   return isPriceableAtAVolatility(known) ? known : null;
+}
+
+export function valueAtVolatilityOf(stream: QuoteStreamMessage, nowUnixMilliseconds: number): ValueAtVolatility | null {
+  const leg = stream.DeskPricing?.PricedWith[0];
+  return isStrategy(stream) || leg === undefined
+    ? null
+    : valueOfTheLegOf(stream, leg.OptionId, Number(stream.Strike), stream.ExpiryDate, nowUnixMilliseconds);
 }
 
 function vegaOf(known: ValueAtVolatility): (volatility: number) => number {

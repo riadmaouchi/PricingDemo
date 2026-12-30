@@ -1,0 +1,46 @@
+.ticket-volatility {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-block: 1px solid var(--border);
+}
+
+.ticket-volatility > .panel-title,
+.ticket-volatility > .panel-hint,
+.ticket-volatility-touched {
+  margin: 0;
+}
+
+.ticket-volatility-new {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.ticket-volatility-new > strong {
+  color: var(--text);
+  font-family: var(--font-numeric);
+  font-size: var(--type-sm);
+}
+
+.ticket-volatility-touched {
+  font-size: var(--type-xs);
+}
+
+.ticket-volatility-expiry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.ticket-volatility-expiry > select {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface-2);
+  color: var(--text);
+}

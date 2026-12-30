@@ -1,0 +1,31 @@
+.handover-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--border);
+  font-size: var(--type-sm);
+}
+
+.handover-note p {
+  margin: 0;
+}
+
+.handover-note-text {
+  max-width: 70ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.handover-note-lines {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.handover-note-kind,
+.handover-note-detail {
+  color: var(--muted-foreground);
+}

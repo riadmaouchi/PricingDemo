@@ -1,5 +1,6 @@
 import type { DesktopAgent } from "@finos/fdc3-standard";
 import type { SignedInTrader } from "@pricing/desk-kit/session/useSignedInTrader";
+import { screenSettled } from "@pricing/desk-kit/shell/screenSettled.testkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18next from "i18next";
@@ -7,7 +8,7 @@ import type { ReactNode } from "react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { DeskShell, deskViewStorageKey } from "./DeskShell";
-import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds, screenSettled } from "./lazyShellViews.testkit";
+import { loadTheLazyViewsOfTheShell, longestFirstLoadInMilliseconds } from "./lazyShellViews.testkit";
 import { allDeskViews, type DeskView } from "./TopBar";
 
 const doubles = vi.hoisted(() => ({

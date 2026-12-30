@@ -1,8 +1,10 @@
 import type { HubConnection } from "@microsoft/signalr";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { SharedHubConnection } from "./sharedHubConnection";
 import type { TraderBoardMessage } from "./traderBoard";
+import { traderBoardMessage } from "./traderBoardMessages.testkit";
 import { type ChainSelection, useOptionChainStream } from "./useOptionChainStream";
 
 const christmas: ChainSelection = { underlyingSymbol: "BTC", expiryDate: "2026-12-25" };
@@ -39,6 +41,20 @@ function connectionStreaming() {
 const settled = () => act(async () => undefined);
 
 describe("useOptionChainStream", () => {
+  it("shows the board of a component that React mounts twice, as it does during development", async () => {
+    const { hub, attempts } = hubAnsweringLater();
+    const { connection, observers } = connectionStreaming();
+    const { result } = renderHook(() => useOptionChainStream(christmas, hub), { wrapper: StrictMode });
+
+    for (const attempt of attempts) {
+      attempt.resolve(connection);
+    }
+    await settled();
+    act(() => observers.at(-1)?.next(traderBoardMessage({})));
+
+    await waitFor(() => expect(result.current.board?.UnderlyingSymbol).toBe("BTC"));
+  });
+
   it("says the chain on screen is disconnected when its hub cannot be reached", async () => {
     const { hub, attempts } = hubAnsweringLater();
     const { result } = renderHook(() => useOptionChainStream(christmas, hub));

@@ -10,6 +10,7 @@ import { traderBoardMessage } from "@pricing/desk-kit/chains/traderBoardMessages
 import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
 import { QuoteTicketsProvider, useQuoteTickets } from "@pricing/desk-kit/quotes/quoteTickets";
+import { screenSettled } from "@pricing/desk-kit/shell/screenSettled.testkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18next from "i18next";
@@ -285,9 +286,10 @@ describe("option chain board", () => {
 
   it("says when a closed index opens instead of calling its last spot stale", async () => {
     boardView({ board: boardOf({ UnderlyingSymbol: "SPX", IsSpotStale: true }) });
+    await screenSettled();
 
     const opening = formatters.appointment.format(Date.UTC(2026, 11, 3, 14, 30));
-    expect(await screen.findByText(i18next.t("board.closed", { opening }))).toHaveClass("ticker-item");
+    expect(screen.getByText(i18next.t("board.closed", { opening }))).toHaveClass("ticker-item");
     expect(screen.queryByText(i18next.t("board.stale", { seconds: 4 }))).not.toBeInTheDocument();
   });
 

@@ -3,6 +3,7 @@ import { applyTraderBoardMessage, type TraderBoard } from "@pricing/desk-kit/cha
 import { traderBoardMessage } from "@pricing/desk-kit/chains/traderBoardMessages.testkit";
 import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
 import { QuoteTicketsProvider, useQuoteTickets } from "@pricing/desk-kit/quotes/quoteTickets";
+import { screenSettled } from "@pricing/desk-kit/shell/screenSettled.testkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import i18next from "i18next";
@@ -115,9 +116,10 @@ describe("simple chain of the client", () => {
 
   it("tells the client when a closed index opens", async () => {
     view(boardOf({ UnderlyingSymbol: "SPX", IsSpotStale: true }));
+    await screenSettled();
 
     const opening = formattersFor("fr").appointment.format(Date.UTC(2026, 11, 3, 14, 30));
-    expect(await screen.findByText(i18next.t("board.closed", { opening }))).toHaveClass("panel-hint");
+    expect(screen.getByText(i18next.t("board.closed", { opening }))).toHaveClass("panel-hint");
     expect(screen.queryByText(i18next.t("client.chain.unreliable"))).not.toBeInTheDocument();
   });
 

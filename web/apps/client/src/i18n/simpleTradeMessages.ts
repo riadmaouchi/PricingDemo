@@ -23,6 +23,10 @@ const simpleTradeMessageTree = {
       fr: "Faites glisser le prix attendu, ou utilisez les flèches du clavier. La zone colorée est celle où le marché voit le prix deux fois sur trois ; à droite, le gain et la perte à l'échéance.",
       en: "Drag the price you expect, or use the arrow keys. The shaded range is where the market sees the price two times out of three; on the right, the gain and the loss at expiry.",
     },
+    legendOfTheChain: {
+      fr: "La zone colorée est celle où le marché voit le prix deux fois sur trois ; à droite, le gain et la perte à l'échéance de l'option choisie, pour un acheteur ou un vendeur selon votre sens.",
+      en: "The shaded range is where the market sees the price two times out of three; on the right, the gain and the loss at expiry of the option chosen, bought or sold as you picked it.",
+    },
     ideas: { fr: "Façons de négocier cette idée", en: "Ways to trade this idea" },
     noIdea: {
       fr: "Aucune option de cette échéance n'a de prix pour cette idée en ce moment.",

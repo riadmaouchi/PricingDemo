@@ -8,6 +8,7 @@ import { useKeptInTheBrowser } from "./useKeptInTheBrowser";
 import "./ClientTradePage.css";
 
 const PriceRequestBar = lazy(() => import("./PriceRequestBar").then((module) => ({ default: module.PriceRequestBar })));
+const ChainHorizon = lazy(() => import("./ChainHorizon").then((module) => ({ default: module.ChainHorizon })));
 const SimpleTrade = lazy(() => import("./SimpleTrade").then((module) => ({ default: module.SimpleTrade })));
 
 export const tradeModeStorageKey = "mint-client.trade-mode";
@@ -65,6 +66,11 @@ export function ClientTradePage({
           {canRequestPrices && (
             <Suspense fallback={null}>
               <PriceRequestBar onShowChain={onShowChain} />
+            </Suspense>
+          )}
+          {board && (
+            <Suspense fallback={<div className="chain-horizon" />}>
+              <ChainHorizon board={board} now={now} />
             </Suspense>
           )}
           <SimpleChain board={board} now={now} canRequestPrices={canRequestPrices} />

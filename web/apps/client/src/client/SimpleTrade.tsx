@@ -124,7 +124,7 @@ function ExpectationOnAChain({
           scale={scale}
           targets={targetsOf(view, target, market.spot)}
           onTarget={aimAt}
-          idea={drawn}
+          gain={drawn}
           expiry={expiry}
         />
         {!isReliable && <output className="panel-hint">{t("client.chain.unreliable")}</output>}

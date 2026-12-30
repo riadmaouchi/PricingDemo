@@ -1,11 +1,15 @@
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
-import { payoffAtExpiry } from "@pricing/desk-kit/quotes/payoff";
+import { type PayoffLeg, payoffAtExpiry } from "@pricing/desk-kit/quotes/payoff";
 import type { PayoffMarket } from "@pricing/desk-kit/quotes/payoffAhead";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { addSimpleTradeMessages } from "../i18n/simpleTradeMessages";
 import { coneOf, onTheScale, type PriceScale } from "./horizon";
-import type { TradeIdea } from "./tradeIdeas";
 import "./HorizonChart.css";
+
+addSimpleTradeMessages();
+
+export type DrawnGain = { legs: readonly PayoffLeg[]; premium: number };
 
 const nowOnTheChart = 38;
 const profilePoints = 60;
@@ -14,13 +18,21 @@ type HorizonChartProps = {
   market: PayoffMarket;
   history: readonly number[];
   scale: PriceScale;
-  targets: readonly number[];
-  onTarget: (price: number) => void;
-  idea: TradeIdea | undefined;
+  targets?: readonly number[];
+  onTarget?: (price: number) => void;
+  gain: DrawnGain | undefined;
   expiry: string;
 };
 
-export function HorizonChart({ market, history, scale, targets, onTarget, idea, expiry }: Readonly<HorizonChartProps>) {
+export function HorizonChart({
+  market,
+  history,
+  scale,
+  targets = [],
+  onTarget,
+  gain,
+  expiry,
+}: Readonly<HorizonChartProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const clipId = useId();
@@ -38,7 +50,7 @@ export function HorizonChart({ market, history, scale, targets, onTarget, idea, 
     ...cone.map((point) => `${ahead(point.share)},${height(point.high).toFixed(2)}`),
     ...cone.toReversed().map((point) => `${ahead(point.share)},${height(point.low).toFixed(2)}`),
   ].join(" ");
-  const profile = profileOf(idea, scale);
+  const profile = profileOf(gain, scale);
   return (
     <figure className="horizon" aria-label={t("simpleTrade.chart")}>
       <div className="horizon-drawing">
@@ -68,17 +80,19 @@ export function HorizonChart({ market, history, scale, targets, onTarget, idea, 
             <polygon points={profile} className="horizon-gain" clipPath={`url(#${clipId}-gain)`} />
             <polygon points={profile} className="horizon-loss" clipPath={`url(#${clipId}-loss)`} />
           </svg>
-          <input
-            type="range"
-            className="horizon-target"
-            aria-label={t("simpleTrade.target")}
-            aria-valuetext={formatters.price.format(target)}
-            min={scale.lowest}
-            max={scale.highest}
-            step={scale.step}
-            value={target}
-            onChange={(event) => onTarget(onTheScale(Number(event.target.value), scale))}
-          />
+          {onTarget && (
+            <input
+              type="range"
+              className="horizon-target"
+              aria-label={t("simpleTrade.target")}
+              aria-valuetext={formatters.price.format(target)}
+              min={scale.lowest}
+              max={scale.highest}
+              step={scale.step}
+              value={target}
+              onChange={(event) => onTarget(onTheScale(Number(event.target.value), scale))}
+            />
+          )}
           {targets.map((price) => (
             <span key={price} className="horizon-target-price" style={{ top: `${height(price)}%` }}>
               {formatters.strike.format(price)}
@@ -91,18 +105,18 @@ export function HorizonChart({ market, history, scale, targets, onTarget, idea, 
         <span>{t("simpleTrade.now", { price: formatters.price.format(market.spot) })}</span>
         <span>{expiry}</span>
       </div>
-      <figcaption>{t("simpleTrade.legend")}</figcaption>
+      <figcaption>{t(onTarget ? "simpleTrade.legend" : "simpleTrade.legendOfTheChain")}</figcaption>
     </figure>
   );
 }
 
-function profileOf(idea: TradeIdea | undefined, scale: PriceScale): string {
-  if (!idea) {
+function profileOf(drawn: DrawnGain | undefined, scale: PriceScale): string {
+  if (!drawn) {
     return "";
   }
   const gains = Array.from({ length: profilePoints + 1 }, (_, index) => {
     const price = scale.lowest + ((scale.highest - scale.lowest) * index) / profilePoints;
-    return payoffAtExpiry(idea.legs, idea.premium, 1, price);
+    return payoffAtExpiry(drawn.legs, drawn.premium, 1, price);
   });
   const widest = Math.max(...gains.map(Math.abs)) || 1;
   const outline = gains.map(

@@ -12,3 +12,11 @@
   align-items: flex-start;
   gap: 1.5rem;
 }
+
+.chain-horizon {
+  min-height: 17rem;
+}
+
+.chain-horizon .horizon-drawing {
+  height: 12rem;
+}

@@ -8,6 +8,7 @@ import { PresetPicture } from "./PresetPicture";
 import type { PayoffLeg } from "./payoff";
 import { amountToWire, quantityPresets } from "./quoteStreams";
 import type { StrategyKind } from "./strategies";
+import "./QuoteRequestForm.css";
 
 export function QuoteRequestForm({
   strategyKindsOffered,
@@ -45,7 +46,7 @@ export function QuoteRequestForm({
       }}
     >
       {strategyKindsOffered.length > 1 && (
-        <fieldset className="quote-presets" aria-label={t("quotes.strategyPicker")}>
+        <fieldset className="quote-strategies" aria-label={t("quotes.strategyPicker")}>
           {strategyKindsOffered.map((kind) => (
             <Button
               key={kind}

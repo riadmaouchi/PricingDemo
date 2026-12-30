@@ -131,6 +131,20 @@ function CurrentParameters({ parameters }: Readonly<{ parameters: UnderlyingPric
   );
 }
 
+function ReasonField({
+  label,
+  reason,
+  onChange,
+}: Readonly<{ label: string; reason: string; onChange: (reason: string) => void }>) {
+  const id = useId();
+  return (
+    <label className="pricing-parameters-field" htmlFor={id}>
+      <span>{label}</span>
+      <Input id={id} value={reason} maxLength={200} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  );
+}
+
 function ChangeParametersForm({
   underlyingSymbol,
   parameters,
@@ -203,15 +217,11 @@ function ChangeParametersForm({
         />
         {t("parameters.forceCarry")}
       </label>
-      <label className="pricing-parameters-field" htmlFor={`${formId}-reason`}>
-        <span>{t("parameters.reason")}</span>
-        <Input
-          id={`${formId}-reason`}
-          value={draft.reason}
-          maxLength={200}
-          onChange={(event) => setDraft({ ...draft, reason: event.target.value })}
-        />
-      </label>
+      <ReasonField
+        label={t("parameters.reason")}
+        reason={draft.reason}
+        onChange={(reason) => setDraft({ ...draft, reason })}
+      />
       {problems.length > 0 && (
         <p className="pricing-parameters-problem">
           {problems.map((problem) => t(`parameters.problems.${problem}`)).join(" · ")}
@@ -307,15 +317,11 @@ function DeskMarksSection({
       >
         {field("atTheMoneyShift")}
         {field("skewShift")}
-        <label className="pricing-parameters-field" htmlFor={`${formId}-reason`}>
-          <span>{t("parameters.marks.reason")}</span>
-          <Input
-            id={`${formId}-reason`}
-            value={draft.reason}
-            maxLength={200}
-            onChange={(event) => setDraft({ ...draft, reason: event.target.value })}
-          />
-        </label>
+        <ReasonField
+          label={t("parameters.marks.reason")}
+          reason={draft.reason}
+          onChange={(reason) => setDraft({ ...draft, reason })}
+        />
         {problems.length > 0 && (
           <p className="pricing-parameters-problem">
             {problems.map((problem) => t(`parameters.marks.problems.${problem}`)).join(" · ")}

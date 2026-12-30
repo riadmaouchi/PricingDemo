@@ -48,7 +48,7 @@ public sealed class RequestOpeningTests
     [
         new QuoteRequestRefusedException("DeskHalted"),
         new QuoteStreamUnavailableException(),
-        new ArgumentOutOfRangeException("quantity"),
+        new ArgumentOutOfRangeException(paramName: null, message: "A stream is requested for a positive quantity."),
         new TaskCanceledException(),
         new TimeoutException(),
     ];

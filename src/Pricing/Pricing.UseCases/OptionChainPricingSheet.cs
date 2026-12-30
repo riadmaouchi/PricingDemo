@@ -353,6 +353,14 @@ public sealed class OptionChainPricingSheet
         return Chain.ValueAtVolatility(movedMarket, LatestYearsToExpiry, index, deskVolatilities[index] + (volatilityMoveInPoints / 100));
     }
 
+    public OptionValuation? ValuationAtVolatility(Guid optionId, double volatility)
+    {
+        var index = Chain.IndexOf(optionId);
+        return LatestTheoreticalValues is null || LatestMarket is not { } market || index < 0
+            ? null
+            : Chain.ValuationAtVolatility(market, LatestYearsToExpiry, index, volatility);
+    }
+
     public OptionChainTheoreticalValues? Revalue(DateTimeOffset valuationTime)
     {
         ForgetSilentVenues(valuationTime);

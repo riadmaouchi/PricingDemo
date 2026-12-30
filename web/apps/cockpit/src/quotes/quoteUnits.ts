@@ -86,7 +86,7 @@ export function typedPriceOf(
 ): number | null {
   const wire = conversion.isSigned ? signedAmountToWire(typed, language) : amountToWire(typed, language);
   const price = wire === null ? null : inDollars(conversion, Number(wire), unit);
-  if (price === null || !(conversion.tick > 0)) {
+  if (price === null || Number.isNaN(conversion.tick) || conversion.tick <= 0) {
     return null;
   }
   const onTheTick = onTheTickOf(side, price, conversion.tick);

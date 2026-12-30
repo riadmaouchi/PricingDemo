@@ -148,7 +148,11 @@ export function TicketPrices({ stream, now, onFailure }: Readonly<TicketPricesPr
       <table className="ticket-prices-table">
         <thead>
           <tr>
-            <td />
+            <th scope="col">
+              <span className="sr-only">
+                {t(`station.prices.units.${unit}`, { underlying: stream.UnderlyingSymbol })}
+              </span>
+            </th>
             <th scope="col" className="ticket-prices-bid">
               {t("blotter.bid")}
             </th>

@@ -128,6 +128,15 @@ beforeAll(async () => {
 });
 
 describe("option chain board", () => {
+  it("gives the grid the same list of columns at every move of the market, so it never lays them out again", async () => {
+    const { rerender } = boardView();
+    await screen.findByTestId("chain-grid");
+    const shown = gridProps().shownColumnSets;
+
+    rerender({ board: boardOf({ SpotPrice: 60_180 }) });
+    expect(gridProps().shownColumnSets).toBe(shown);
+  });
+
   it("keeps to the smile and a narrow chain in the station, whatever the layout chosen for the chain view", async () => {
     window.localStorage.setItem(
       chainLayoutStorageKey,

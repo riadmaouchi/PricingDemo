@@ -1,5 +1,5 @@
 import type { ColDef, ColGroupDef } from "ag-grid-community";
-import { figureColumnsOf, widestFiguresOf, widthForFigure, withFigureWidths } from "./figureWidths";
+import { figureColumnsOf, widestFiguresOf, widthForFigure, widthsThatOnlyGrow, withFigureWidths } from "./figureWidths";
 
 type Row = { strike: number; bid: number | null; decimals: number };
 
@@ -62,5 +62,24 @@ describe("figure widths", () => {
     expect(widened[2]).toBe(columns[2]);
     expect(withFigureWidths([bid], { "call-BidPrice": 50 })[0]).toBe(bid);
     expect(withFigureWidths([{ ...bid, width: 200 }], { "call-BidPrice": 120 })[0]).toMatchObject({ width: 200 });
+  });
+});
+
+describe("widths held while the prices stream", () => {
+  it("grow with a longer figure, never shrink, and stay the same object when nothing grew", () => {
+    const first = widthsThatOnlyGrow(null, "btc-december", { bid: 80, ask: 88 });
+    expect(first.widths).toEqual({ bid: 80, ask: 88 });
+    expect(widthsThatOnlyGrow(first, "btc-december", { bid: 72, ask: 88 })).toBe(first);
+
+    const grown = widthsThatOnlyGrow(first, "btc-december", { bid: 96, delta: 64 });
+    expect(grown.widths).toEqual({ bid: 96, ask: 88, delta: 64 });
+  });
+
+  it("start again on another chain", () => {
+    const held = widthsThatOnlyGrow(null, "btc-december", { bid: 96 });
+    expect(widthsThatOnlyGrow(held, "doge-december", { bid: 64 })).toEqual({
+      chain: "doge-december",
+      widths: { bid: 64 },
+    });
   });
 });

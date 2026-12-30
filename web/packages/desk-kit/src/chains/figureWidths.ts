@@ -43,6 +43,20 @@ export function widestFiguresOf<Row>(
   return widths;
 }
 
+export type HeldWidths = { chain: string; widths: Readonly<Record<string, number>> };
+
+export function widthsThatOnlyGrow(
+  held: HeldWidths | null,
+  chain: string,
+  measured: Readonly<Record<string, number>>,
+): HeldWidths {
+  if (held?.chain !== chain) {
+    return { chain, widths: measured };
+  }
+  const grown = Object.entries(measured).filter(([column, width]) => width > (held.widths[column] ?? 0));
+  return grown.length === 0 ? held : { chain, widths: { ...held.widths, ...Object.fromEntries(grown) } };
+}
+
 type AnyColumn<Row> = ColDef<Row> | ColGroupDef<Row>;
 
 const isGroup = <Row>(column: AnyColumn<Row>): column is ColGroupDef<Row> => "children" in column;

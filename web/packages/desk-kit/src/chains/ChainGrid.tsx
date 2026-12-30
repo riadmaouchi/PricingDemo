@@ -31,7 +31,13 @@ import {
 } from "./chainLayout";
 import { forwardShownAgainst, shownPriceDecimalsOf } from "./chainPrecision";
 import { isCrossedMarket } from "./crossedMarkets";
-import { figureColumnsOf, widestFiguresOf, withFigureWidths } from "./figureWidths";
+import {
+  figureColumnsOf,
+  type HeldWidths,
+  widestFiguresOf,
+  widthsThatOnlyGrow,
+  withFigureWidths,
+} from "./figureWidths";
 import { strikeBelowTheForwardLine } from "./forwardLine";
 import { bestEdgeOf, isOutOfTheMoney, isSignal, marketPositionOf, type TradeSignal } from "./marketPosition";
 import type { StrikeRow } from "./strikeRows";
@@ -391,8 +397,14 @@ export default function ChainGrid({
       isNarrow,
     ],
   );
-  const figureWidths = JSON.stringify(widestFiguresOf(rows, figureColumnsOf(columns)));
-  const shownColumns = useMemo(() => withFigureWidths(columns, JSON.parse(figureWidths)), [columns, figureWidths]);
+  const heldWidths = useRef<HeldWidths | null>(null);
+  heldWidths.current = widthsThatOnlyGrow(
+    heldWidths.current,
+    rows[0]?.callOptionId ?? rows[0]?.putOptionId ?? "",
+    widestFiguresOf(rows, figureColumnsOf(columns)),
+  );
+  const figureWidths = heldWidths.current.widths;
+  const shownColumns = useMemo(() => withFigureWidths(columns, figureWidths), [columns, figureWidths]);
   const gridApi = useRef<GridSizeChangedEvent<StrikeRow>["api"] | null>(null);
   const resetWidths = Object.keys(columnWidths).length === 0;
   useEffect(() => {

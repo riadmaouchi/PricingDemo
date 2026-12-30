@@ -20,6 +20,7 @@ export function useAnimationFrameState<TValue>(initialValue: TValue) {
     () => () => {
       if (scheduledFrame.current !== null) {
         cancelAnimationFrame(scheduledFrame.current);
+        scheduledFrame.current = null;
       }
     },
     [],

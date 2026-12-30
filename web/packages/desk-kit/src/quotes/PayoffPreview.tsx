@@ -4,6 +4,7 @@ import { useDeskFormatters } from "../i18n/deskLanguage";
 import { addQuoteMessages } from "../i18n/quoteMessages";
 import { type PayoffLeg, payoffAtExpiry, payoffSummaryOf, spotRangeOf } from "./payoff";
 import { type PayoffSentence, payoffSentenceOf } from "./payoffSentence";
+import type { ClientSide } from "./quoteStreams";
 
 import "./PayoffSentence.css";
 
@@ -14,18 +15,26 @@ const height = 110;
 const samples = 64;
 
 type PayoffPreviewProps = {
+  side?: ClientSide;
+  isEstimated?: boolean;
   legs: readonly PayoffLeg[];
   premiumPerPackage: number | null;
   units: number;
 };
 
-export function PayoffPreview({ legs, premiumPerPackage, units }: Readonly<PayoffPreviewProps>) {
+export function PayoffPreview({
+  legs,
+  premiumPerPackage,
+  units,
+  side = "Buy",
+  isEstimated = false,
+}: Readonly<PayoffPreviewProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const clipId = useId();
   const premium = premiumPerPackage ?? 0;
   const summary = payoffSummaryOf(legs, premium, units);
-  const [from, to] = spotRangeOf(legs);
+  const [from, to] = spotRangeOf(legs, summary.breakevens);
   const spots = Array.from({ length: samples + 1 }, (_, index) => from + ((to - from) * index) / samples);
   const values = spots.map((spot) => payoffAtExpiry(legs, premium, units, spot));
   const [lowest, highest] = [Math.min(0, ...values), Math.max(0, ...values)];
@@ -41,7 +50,9 @@ export function PayoffPreview({ legs, premiumPerPackage, units }: Readonly<Payof
       <figcaption className="payoff-preview-caption">
         {premiumPerPackage === null
           ? t("quotes.payoff.beforeThePrice")
-          : t("quotes.payoff.atThePrice", { price: formatters.price.format(premiumPerPackage) })}
+          : t(captionOf(side, isEstimated), {
+              price: formatters.price.format(premiumPerPackage * (side === "Buy" ? 1 : -1)),
+            })}
       </figcaption>
       <svg viewBox={`0 0 ${width} ${height}`} className="payoff-chart" role="img" aria-label={t("quotes.payoff.chart")}>
         <defs>
@@ -63,7 +74,7 @@ export function PayoffPreview({ legs, premiumPerPackage, units }: Readonly<Payof
         <polyline points={line} className="payoff-line" />
       </svg>
       {premiumPerPackage !== null && (
-        <SentenceOfThePayoff sentence={payoffSentenceOf(legs, premiumPerPackage, units)} />
+        <SentenceOfThePayoff sentence={payoffSentenceOf(legs, premiumPerPackage, units)} isEstimated={isEstimated} />
       )}
       <dl className="payoff-summary">
         <div>
@@ -87,7 +98,14 @@ export function PayoffPreview({ legs, premiumPerPackage, units }: Readonly<Payof
   );
 }
 
-function SentenceOfThePayoff({ sentence }: Readonly<{ sentence: PayoffSentence }>) {
+function captionOf(side: ClientSide, isEstimated: boolean) {
+  if (isEstimated) {
+    return "quotes.payoff.estimated";
+  }
+  return side === "Buy" ? "quotes.payoff.atThePrice" : "quotes.payoff.soldAtThePrice";
+}
+
+function SentenceOfThePayoff({ sentence, isEstimated }: Readonly<{ sentence: PayoffSentence; isEstimated: boolean }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const price = (value: number) => formatters.price.format(value);
@@ -101,7 +119,11 @@ function SentenceOfThePayoff({ sentence }: Readonly<{ sentence: PayoffSentence }
         : t(`quotes.payoff.sentence.profit.${profit.kind}`);
   return (
     <ul className="payoff-sentence">
-      <li>{t(`quotes.payoff.sentence.${sentence.premium.kind}`, { amount: price(sentence.premium.amount) })}</li>
+      <li>
+        {t(`quotes.payoff.sentence.${isEstimated ? "estimated" : "firm"}.${sentence.premium.kind}`, {
+          amount: price(sentence.premium.amount),
+        })}
+      </li>
       <li>
         {sentence.mostLoss === null
           ? t("quotes.payoff.sentence.unlimitedLoss")

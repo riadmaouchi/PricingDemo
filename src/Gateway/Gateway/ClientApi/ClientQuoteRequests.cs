@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Security.Claims;
+using Gateway.QuoteRequests;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Quoting.Contracts;
@@ -73,7 +74,7 @@ public static class ClientQuoteRequests
             HedgesDelta: terms.HedgesDelta);
         try
         {
-            var view = await grains.GetGrain<IQuoteStreamGrain>(requestId).OpenAsync(request);
+            var view = await grains.GetGrain<IQuoteStreamGrain>(requestId).OpenDespiteAnInterruptionAsync(request);
             return IsTheSameRequest(view, request)
                 ? TypedResults.Ok(RequestOf(view))
                 : TypedResults.Problem("This identifier already names another request.", statusCode: StatusCodes.Status409Conflict);

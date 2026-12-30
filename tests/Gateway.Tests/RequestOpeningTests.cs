@@ -14,11 +14,18 @@ public sealed class RequestOpeningTests
     private static QuoteStreamView Opened() =>
         new(Guid.NewGuid(), "client-1", Request.OptionId, "BTC", Request.ExpiryDate, 60_000m, "Call", 1m, "Streaming", "Automatic", 1, 0, null, null, 0, null, 0, 5m, DateTimeOffset.UnixEpoch, null, null, 0, 0, null, null, null, [], "Call", []);
 
-    [Fact]
-    public async Task A_request_whose_journal_was_cut_while_it_was_read_is_opened_by_a_second_try()
+    public static TheoryData<Exception> CutsOfTheStore =>
+    [
+        new InvalidOperationException("Reading is not allowed after reader was completed."),
+        new TaskCanceledException(),
+    ];
+
+    [Theory]
+    [MemberData(nameof(CutsOfTheStore), DisableDiscoveryEnumeration = true)]
+    public async Task A_request_whose_journal_was_cut_while_it_was_read_is_opened_by_a_second_try(Exception cut)
     {
         var opened = Opened();
-        stream.OpenAsync(Request).Returns(_ => throw new InvalidOperationException("Reading is not allowed after reader was completed."), _ => opened);
+        stream.OpenAsync(Request).Returns(_ => throw cut, _ => opened);
 
         (await stream.OpenDespiteAnInterruptionAsync(Request)).ShouldBe(opened);
 
@@ -49,7 +56,6 @@ public sealed class RequestOpeningTests
         new QuoteRequestRefusedException("DeskHalted"),
         new QuoteStreamUnavailableException(),
         new ArgumentOutOfRangeException(paramName: null, message: "A stream is requested for a positive quantity."),
-        new TaskCanceledException(),
         new TimeoutException(),
     ];
 

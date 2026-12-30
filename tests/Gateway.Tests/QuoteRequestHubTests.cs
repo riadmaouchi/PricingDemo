@@ -768,6 +768,10 @@ public sealed class QuoteRequestHubTests
 
         (measured.Result, measured.UnderlyingsNotMeasured).ShouldSatisfyAllConditions(read => read.Result.ShouldBe("10.5"), read => read.UnderlyingsNotMeasured.ShouldBeEmpty());
         (partly.Result, partly.UnderlyingsNotMeasured).ShouldSatisfyAllConditions(read => read.Result.ShouldBeNull(), read => read.UnderlyingsNotMeasured.ShouldBe(["ETH"]));
+        measured.Underlyings.ShouldBe([new HedgeResultOfUnderlyingMessage("BTC", "12.5"), new HedgeResultOfUnderlyingMessage("ETH", "-2")]);
+        partly.Underlyings.ShouldBe([new HedgeResultOfUnderlyingMessage("BTC", "12.5"), new HedgeResultOfUnderlyingMessage("ETH", null)]);
+        withoutHedge.Underlyings.ShouldNotBeNull().ShouldBeEmpty();
+        notKept.Underlyings.ShouldBeNull();
         withoutHedge.Result.ShouldBe("0");
         (notKept.Result, notKept.UnderlyingsNotMeasured).ShouldSatisfyAllConditions(read => read.Result.ShouldBeNull(), read => read.UnderlyingsNotMeasured.ShouldBeEmpty());
     }

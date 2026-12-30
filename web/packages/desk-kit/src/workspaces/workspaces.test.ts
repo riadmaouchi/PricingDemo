@@ -266,7 +266,7 @@ describe("reset of a workspace", () => {
     for (const kind of ["sheets", "quoteRequests", "openRequests", "ticket", "hedges", "risk", "alerts"] as const) {
       expect(twice(kind)?.widgets).toHaveLength(1);
     }
-    for (const kind of ["chain", "smile", "positions", "underlyingPositions", "greeks", "markets"] as const) {
+    for (const kind of ["chain", "smile", "positions", "underlyingPositions", "greeks", "result", "markets"] as const) {
       expect(twice(kind)?.widgets).toHaveLength(2);
     }
   });

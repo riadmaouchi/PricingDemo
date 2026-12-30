@@ -4,8 +4,8 @@ import type { DeskPosition, ProfitAndLossExplain } from "./positionMarks";
 export const explainedParts = ["delta", "gamma", "vega", "theta", "marks", "unexplained"] as const;
 export type ExplainedPart = (typeof explainedParts)[number] | "total";
 
-export type WaterfallStep = {
-  part: ExplainedPart;
+export type WaterfallStep<Part extends string = ExplainedPart> = {
+  part: Part;
   from: number;
   to: number;
   leftPercent: number;
@@ -13,8 +13,15 @@ export type WaterfallStep = {
 };
 
 export function waterfallOf(explain: ProfitAndLossExplain): WaterfallStep[] {
+  return waterfallThrough(explainedParts, explain);
+}
+
+export function waterfallThrough<Part extends string>(
+  parts: readonly Part[],
+  explain: Readonly<Record<Part | "total", number>>,
+): WaterfallStep<Part | "total">[] {
   let running = 0;
-  const steps: { part: ExplainedPart; from: number; to: number }[] = explainedParts.map((part) => {
+  const steps: { part: Part | "total"; from: number; to: number }[] = parts.map((part) => {
     const from = running;
     running += explain[part];
     return { part, from, to: running };

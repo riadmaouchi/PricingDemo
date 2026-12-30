@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { BookGreeks, deltaLimitOf } from "../positions/BookGreeks";
+import { BookResult } from "../positions/BookResult";
 import { KeyHint } from "../quotes/KeyHint";
 import { fullSheetPath } from "../sheets/packageForTheTicket";
 import type { SheetRow } from "../sheets/pricingSheet";
@@ -22,7 +23,7 @@ const PricingSheetView = lazy(() =>
   import("../sheets/PricingSheetView").then((module) => ({ default: module.PricingSheetView })),
 );
 
-const parts = ["positions", "greeks", "hedges", "sheet"] as const;
+const parts = ["positions", "greeks", "result", "hedges", "sheet"] as const;
 
 const nothingToAdd: readonly SheetRow[] = [];
 
@@ -95,6 +96,7 @@ export function UnderlyingBook({
         <UnderlyingPositions underlyingSymbol={underlyingSymbol} board={board} chosenOptionIds={chosenOptionIds} />
       )}
       {part === "greeks" && <BookGreeks underlyingSymbol={underlyingSymbol} deltaLimit={deltaLimitOf(desk)} />}
+      {part === "result" && <BookResult underlyingSymbol={underlyingSymbol} />}
       {part === "hedges" && desk && (
         <UnderlyingHedges underlyingSymbol={underlyingSymbol} desk={desk} onHedged={onHedged} hedgeCalls={hedgeCalls} />
       )}

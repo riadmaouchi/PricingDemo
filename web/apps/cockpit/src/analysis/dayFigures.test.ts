@@ -54,7 +54,7 @@ const readings = (overrides: Partial<DayReadings> = {}): DayReadings => ({
   results: [{ underlyingSymbol: "BTC", result: 75, optionsMeasured: 2, optionsNotMeasured: 1 }],
   desk,
   valueAtRisk: { Losses: { At99Percent: 1_234 } } as ValueAtRiskMessage,
-  hedgeResult: { Result: "-30.5", UnderlyingsNotMeasured: [] },
+  hedgeResult: { Result: "-30.5", UnderlyingsNotMeasured: [], Underlyings: [] },
   ...overrides,
 });
 
@@ -114,12 +114,12 @@ describe("figures of the day", () => {
       const { hedgeResult, resultWithHedges } = dayFiguresOf(readings(overrides), dayStart);
       return { hedgeResult, resultWithHedges };
     };
-    const notMeasured = { Result: null, UnderlyingsNotMeasured: ["ETH"] };
+    const notMeasured = { Result: null, UnderlyingsNotMeasured: ["ETH"], Underlyings: [] };
 
     expect(resultsOf({ hedgeResult: null })).toEqual({ hedgeResult: null, resultWithHedges: null });
     expect(resultsOf({ hedgeResult: notMeasured })).toEqual({ hedgeResult: null, resultWithHedges: null });
     expect(resultsOf({ results: null })).toEqual({ hedgeResult: -30.5, resultWithHedges: null });
-    expect(resultsOf({ hedgeResult: { Result: "0", UnderlyingsNotMeasured: [] } })).toEqual({
+    expect(resultsOf({ hedgeResult: { Result: "0", UnderlyingsNotMeasured: [], Underlyings: [] } })).toEqual({
       hedgeResult: 0,
       resultWithHedges: 75,
     });

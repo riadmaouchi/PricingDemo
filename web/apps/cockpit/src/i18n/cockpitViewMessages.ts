@@ -778,6 +778,7 @@ const cockpitViewMessageTree = {
     bookParts: { fr: "Contenu du livre", en: "Parts of the book" },
     positions: { fr: "Positions {{underlying}}", en: "{{underlying}} positions" },
     greeks: { fr: "Grecques {{underlying}}", en: "{{underlying}} greeks" },
+    result: { fr: "Résultat {{underlying}}", en: "{{underlying}} result" },
     hedges: { fr: "Couvertures {{underlying}}", en: "{{underlying}} hedges" },
     sheet: { fr: "Feuille de pricing", en: "Pricing sheet" },
     fullSheet: { fr: "Plein écran", en: "Full screen" },
@@ -1234,6 +1235,24 @@ const cockpitViewMessageTree = {
       theta: { fr: "Theta", en: "Theta" },
       marks: { fr: "Marks du desk", en: "Desk marks" },
       unexplained: { fr: "Non expliqué", en: "Unexplained" },
+      trades: { fr: "Trades", en: "Trades" },
+      hedges: { fr: "Couvertures", en: "Hedges" },
+      meaning: {
+        fr: "Les positions tenues à la référence sont expliquées par le marché ; « Trades » est ce qu'ont apporté les trades et les échéances depuis, au prix juste du desk.",
+        en: "The positions held at the reference are explained by the market; Trades is what the trades and expiries since then brought, at the desk fair price.",
+      },
+      withoutHedges: {
+        fr: "Le résultat des couvertures n'est pas connu depuis cette référence : le total ne les compte pas.",
+        en: "The result of the hedges since this reference is not known: the total leaves them out.",
+      },
+      notMeasured_one: {
+        fr: "{{count}} option n'a pas de prix : elle n'est pas comptée.",
+        en: "{{count}} option has no price: it is left out.",
+      },
+      notMeasured_other: {
+        fr: "{{count}} options n'ont pas de prix : elles ne sont pas comptées.",
+        en: "{{count}} options have no price: they are left out.",
+      },
       total: { fr: "Total", en: "Total" },
     },
     whatIf: {

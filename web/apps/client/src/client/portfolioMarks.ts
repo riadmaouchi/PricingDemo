@@ -133,9 +133,9 @@ export function dayProfitAndLossOf(
   );
 }
 
-export function liveChainsOf(portfolio: Portfolio): { underlyingSymbol: string; expiryDate: string }[] {
+export function liveChainsOf(lines: readonly PortfolioLine[]): { underlyingSymbol: string; expiryDate: string }[] {
   const chains = new Map<string, { underlyingSymbol: string; expiryDate: string }>();
-  for (const line of portfolio.lines) {
+  for (const line of lines) {
     if (!line.isExpired) {
       chains.set(chainKeyOf(line), { underlyingSymbol: line.underlyingSymbol, expiryDate: line.expiryDate });
     }

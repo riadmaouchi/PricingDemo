@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { LoadingState } from "@/components/kit/LoadingState";
 import { Button } from "@/components/ui/button";
+import { addPortfolioMessages } from "../i18n/portfolioMessages";
 import { csvOf, exportFileNameOf, filteredBy, type OutcomeFilter, outcomeFilters } from "./activityExport";
 import { download } from "./download";
 import { ExecutionQuality } from "./ExecutionQuality";
@@ -20,6 +21,8 @@ import { OwnTokenAccount } from "./OwnTokenAccount";
 import { portfolioOf } from "./portfolio";
 import { RequestLine } from "./RequestLine";
 import "./OwnTrades.css";
+
+addPortfolioMessages();
 
 export type OwnRequestLeg = {
   optionId: string;

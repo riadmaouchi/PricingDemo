@@ -8,6 +8,7 @@ import i18next from "i18next";
 import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
 import type { Portfolio, PortfolioLine } from "./portfolio";
+import { simulatedFrom, simulatedOptionsStorageKey } from "./simulatedOptions";
 
 const streamed = vi.hoisted(() => ({ board: null as unknown, selections: new Set<unknown>() }));
 
@@ -97,6 +98,30 @@ describe("live portfolio of a client", () => {
     expect(next).toHaveTextContent(shown(formatters.expiry.format(new Date("2026-12-25T00:00:00Z"))));
     expect(next?.nextElementSibling).toHaveTextContent(i18next.t("client.market.days", { count: 22 }));
     expect(screen.getByText("margin of the client")).toBeInTheDocument();
+  });
+
+  it("follows the chains of the options tried, expired ones left out, and opens the ticket of one", async () => {
+    streamed.board = boardOf();
+    const tried = (optionId: string, expiryDate: string) => ({
+      ...simulatedFrom({ optionId, expiryDate, underlyingSymbol: "BTC", strike: 50_000, right: "Call" }),
+    });
+    window.localStorage.setItem(
+      simulatedOptionsStorageKey,
+      JSON.stringify([tried("c-50", "2026-12-25"), tried("old", "2026-11-27")]),
+    );
+    const onShowChain = vi.fn();
+    render(
+      <QuoteTicketsProvider>
+        <LivePortfolio portfolio={{ lines: [], netPremiumPaid: 0, trades: 0 }} onShowChain={onShowChain} />
+      </QuoteTicketsProvider>,
+    );
+
+    const options = within(screen.getByRole("list", { name: i18next.t("simulator.options") })).getAllByRole("listitem");
+    expect(options).toHaveLength(1);
+    await waitFor(() => expect(options[0]).toHaveTextContent(shown(formatters.price.format(1_100))));
+    fireEvent.click(screen.getByRole("button", { name: i18next.t("simulator.ask") }));
+    expect(onShowChain).toHaveBeenCalledWith({ underlyingSymbol: "BTC", expiryDate: "2026-12-25" });
+    window.localStorage.removeItem(simulatedOptionsStorageKey);
   });
 
   it("tells no next expiry when every position has expired", () => {

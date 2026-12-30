@@ -1,11 +1,12 @@
 import { addQuoteMessages } from "@pricing/desk-kit/i18n/quoteMessages";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
 import type { DeskQuotingMessage } from "@pricing/desk-kit/quotes/quoteStreams";
-import type { TradeRiskMessage } from "@pricing/desk-kit/wire/deskWire.generated";
+import type { TradeRiskMessage, VenueHealthMessage } from "@pricing/desk-kit/wire/deskWire.generated";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { addCockpitViewMessages } from "../apps/cockpit/src/i18n/cockpitViewMessages";
 import { ClientAtAGlance } from "../apps/cockpit/src/quotes/ClientAtAGlance";
+import { HedgeOfTheTrade } from "../apps/cockpit/src/quotes/HedgeOfTheTrade";
 import { pricedInVolatility } from "../apps/cockpit/src/quotes/quoteUnits.testkit";
 import { RequestExposure } from "../apps/cockpit/src/quotes/RequestExposure";
 
@@ -65,6 +66,32 @@ describe("the risk of a request in the ticket", () => {
 
     expect(await screen.findByText("increased")).toBeVisible();
     expect(screen.getByRole("table").getBoundingClientRect().width).toBeLessThanOrEqual(ticketWidth);
+  });
+
+  it("shows the hedge of the trade and its cost whole in the same column", async () => {
+    const client = {
+      describeHedgeOrders: async () => [],
+      estimateHedgeCost: async () => ({ AtOnce: 12_345, OverTime: null }),
+    } as unknown as QuoteRequestClient;
+    const bitcoin = { Venue: "deribit", SpotPrice: 48_750, IsSpotFresh: true } as unknown as VenueHealthMessage;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <QuoteRequestClientContext.Provider value={client}>
+          <div style={{ width: ticketWidth }}>
+            <HedgeOfTheTrade
+              stream={{ ...request, TradeSide: "Buy" }}
+              desk={desk}
+              onHedged={() => {}}
+              readVenueHealth={async () => [bitcoin]}
+            />
+          </div>
+        </QuoteRequestClientContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText("costs about 12,345 USD")).toBeVisible();
+    const block = screen.getByRole("region", { name: "Hedge this trade" });
+    expect(block.scrollWidth).toBeLessThanOrEqual(ticketWidth);
   });
 
   it("shows the last prices given to the client whole in the same column", async () => {

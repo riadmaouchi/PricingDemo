@@ -111,6 +111,7 @@ function fakeClient() {
     describeHedgeResult: vi.fn(),
     proposeStressHedges: vi.fn(),
     describeTradeRisk: vi.fn(async () => null),
+    estimateHedgeCost: vi.fn(async () => ({ AtOnce: null, OverTime: null })),
   } satisfies QuoteRequestClient;
   return {
     client,

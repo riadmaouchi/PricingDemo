@@ -61,3 +61,17 @@ public interface IHedgeRouteGrain : IGrainWithGuidKey
     [Alias("Forget")]
     Task ForgetAsync();
 }
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Quoting.HedgeCostView")]
+public sealed record HedgeCostView(
+    [property: Id(0)] decimal? AtOnce,
+    [property: Id(1)] decimal? OverTime);
+
+[Alias("Quoting.IHedgeCostGrain")]
+public interface IHedgeCostGrain : IGrainWithStringKey
+{
+    [Alias("Estimate")]
+    Task<HedgeCostView> EstimateAsync(string side, decimal units, TimeSpan duration);
+}

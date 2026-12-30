@@ -1501,6 +1501,32 @@ const cockpitViewMessageTree = {
       SameTrader: { fr: "Un autre trader doit approuver", en: "Another trader has to approve" },
     },
   },
+  tradeHedge: {
+    title: { fr: "Couvrir ce trade", en: "Hedge this trade" },
+    sell: {
+      fr: "Vendre {{units}} {{underlying}} ({{dollars}} $)",
+      en: "Sell {{units}} {{underlying}} ({{dollars}} USD)",
+    },
+    buy: {
+      fr: "Acheter {{units}} {{underlying}} ({{dollars}} $)",
+      en: "Buy {{units}} {{underlying}} ({{dollars}} USD)",
+    },
+    costAtOnce: { fr: "coûte environ {{dollars}} $", en: "costs about {{dollars}} USD" },
+    costOverTime: {
+      fr: "environ {{dollars}} $ sur {{minutes}} min",
+      en: "about {{dollars}} USD over {{minutes}} min",
+    },
+    unknownCost: { fr: "coût inconnu, carnets insuffisants", en: "cost unknown, the books fall short" },
+    howTheCostIsRead: {
+      fr: "Lu sur les carnets des plateformes, frais compris, si le marché ne bouge pas.",
+      en: "Read on the books of the venues, fees included, if the market does not move.",
+    },
+    covered: {
+      fr: "Le delta de ce trade est couvert, ou en train de l'être",
+      en: "The delta of this trade is hedged, or being hedged",
+    },
+    withoutSpot: { fr: "En attente du prix du sous-jacent", en: "Waiting for the price of the underlying" },
+  },
   riskStrip: {
     title: { fr: "Risque du desk", en: "Desk risk" },
     quoting: { fr: "Cotation ouverte", en: "Quoting" },

@@ -803,6 +803,21 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public async Task The_trader_reads_what_a_hedge_would_cost_at_once_and_over_a_duration()
+    {
+        var costs = Substitute.For<IHedgeCostGrain>();
+        grainFactory.GetGrain<IHedgeCostGrain>("BTC", Arg.Any<string?>()).Returns(costs);
+        costs.EstimateAsync("Sell", 1.5m, TimeSpan.FromMinutes(30)).Returns(new HedgeCostView(120.25m, null));
+        var hub = HubSignedInAs("trader-1", "alice");
+
+        (await hub.EstimateHedgeCost(" btc", "Sell", "1.5", 30)).ShouldBe(new HedgeCostMessage(120.25, null));
+
+        await Should.ThrowAsync<HubException>(() => hub.EstimateHedgeCost("BTC", "Sell", "much", 30));
+        await Should.ThrowAsync<HubException>(() => hub.EstimateHedgeCost("BTC", "Sell", "1.5", 0));
+        await Should.ThrowAsync<HubException>(() => hub.EstimateHedgeCost("BTC", "Sell", "1.5", 1_441));
+    }
+
+    [Fact]
     public async Task The_trader_reads_the_risk_a_request_would_leave_on_each_side_and_nothing_once_it_is_settled()
     {
         var request = Substitute.For<IQuoteStreamGrain>();

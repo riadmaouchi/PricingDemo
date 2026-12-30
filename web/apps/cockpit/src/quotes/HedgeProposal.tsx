@@ -1,14 +1,13 @@
 import { compositeSpotOf } from "@pricing/desk-kit/desk/spotIndex";
 import { describeVenues, useVenueHealth } from "@pricing/desk-kit/desk/venueHealth";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
-import { useDeskQuoteRequests } from "@pricing/desk-kit/quotes/deskQuoteRequests";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { deltaHedgeOf, hedgeUnitsOf } from "./deltaHedge";
 import { HedgeOrderLauncher } from "./HedgeOrderLauncher";
+import { useSendHedge } from "./useSendHedge";
 import "./HedgeProposal.css";
 
 addCockpitViewMessages();
@@ -30,8 +29,7 @@ export function HedgeProposal({
 }: Readonly<HedgeProposalProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
-  const client = useDeskQuoteRequests();
-  const [isSending, setIsSending] = useState(false);
+  const { isSending, send } = useSendHedge(underlyingSymbol, onHedged);
   const health = useVenueHealth(underlyingSymbol, readVenueHealth);
   const hedge = deltaHedgeOf(dollarDelta, compositeSpotOf(health.data ?? [])?.price ?? null);
   const sendButton = useRef<HTMLButtonElement>(null);
@@ -44,36 +42,6 @@ export function HedgeProposal({
   if (hedge === null) {
     return null;
   }
-  const send = async () => {
-    setIsSending(true);
-    try {
-      const outcome = await client.hedge(underlyingSymbol, hedge.side, hedgeUnitsOf(hedge.units));
-      if (outcome.Hedge) {
-        toast.success(
-          t(outcome.Hedge.Side === "Sell" ? "riskStrip.hedgedSell" : "riskStrip.hedgedBuy", {
-            underlying: outcome.Hedge.UnderlyingSymbol,
-            units: formatters.greek.format(Number(outcome.Hedge.Units)),
-            price: formatters.price.format(Number(outcome.Hedge.Price)),
-            venue: outcome.Hedge.Venue,
-          }),
-          outcome.Hedge.Shares.length === 0
-            ? undefined
-            : {
-                description: t("hedgeFees.paid", { fees: formatters.price.format(Number(outcome.Hedge.Fees)) }),
-              },
-        );
-        onHedged();
-      } else if (outcome.Refusal === "AwaitingVenue") {
-        toast.warning(t("riskStrip.hedgeAwaited"));
-      } else {
-        toast.error(t("riskStrip.hedgeRefused"));
-      }
-    } catch {
-      toast.error(t("riskStrip.hedgeRefused"));
-    } finally {
-      setIsSending(false);
-    }
-  };
   return (
     <output className="risk-strip-hedge" data-side={hedge.side}>
       {t(hedge.side === "Sell" ? "riskStrip.hedgeSell" : "riskStrip.hedgeBuy", {
@@ -87,7 +55,7 @@ export function HedgeProposal({
         size="sm"
         variant="outline"
         disabled={isSending}
-        onClick={() => void send()}
+        onClick={() => void send(hedge)}
       >
         {t("riskStrip.sendHedge")}
       </Button>{" "}

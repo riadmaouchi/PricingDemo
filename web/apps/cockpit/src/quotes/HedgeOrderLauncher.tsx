@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { hedgeOrdersQueryKey } from "./HedgeOrders";
-import { hedgeDurationOf, participationRateOf } from "./hedgeOrderProgress";
+import { hedgeDurationOf, participationRateOf, usualHedgeDurationInMinutes } from "./hedgeOrderProgress";
 import "./HedgeOrderLauncher.css";
 
 addCockpitViewMessages();
@@ -36,7 +36,7 @@ export function HedgeOrderLauncher({ underlyingSymbol, side, units }: Readonly<H
   const shownId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [strategy, setStrategy] = useState<HedgeStrategy>("Twap");
-  const [duration, setDuration] = useState("30");
+  const [duration, setDuration] = useState(String(usualHedgeDurationInMinutes));
   const [limit, setLimit] = useState("");
   const [shown, setShown] = useState("");
   const [participation, setParticipation] = useState("10");

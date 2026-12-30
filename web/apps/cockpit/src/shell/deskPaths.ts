@@ -6,6 +6,7 @@ import type { DeskView } from "./TopBar";
 const chainPath = "/chain/:underlyingSymbol?/:expiryDate?";
 
 const pathOfView: Readonly<Record<Exclude<DeskView, "chain">, string>> = {
+  station: "/station",
   workspaces: "/workspaces",
   trades: "/trades",
   quoteRequests: "/requests",

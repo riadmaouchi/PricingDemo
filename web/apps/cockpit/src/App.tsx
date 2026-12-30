@@ -3,7 +3,7 @@ import { lazy, Suspense } from "react";
 import { Router } from "wouter";
 import { DeskShell, type FullWidthViewOf } from "./shell/DeskShell";
 import { panelWindowBaseOf } from "./shell/panelWindowAddress";
-import { allDeskViews, traderOnlyViews } from "./shell/TopBar";
+import { allDeskViews, type DeskView, traderOnlyViews } from "./shell/TopBar";
 
 const DeskPositions = lazy(() =>
   import("./positions/DeskPositions").then((module) => ({ default: module.DeskPositions })),
@@ -35,6 +35,9 @@ const TokenLedgerView = lazy(() =>
 );
 const NextEventBanner = lazy(() =>
   import("./news/NextEventBanner").then((module) => ({ default: module.NextEventBanner })),
+);
+const TradingStation = lazy(() =>
+  import("./station/TradingStation").then((module) => ({ default: module.TradingStation })),
 );
 const RequestsView = lazy(() => import("./quotes/RequestsView").then((module) => ({ default: module.RequestsView })));
 
@@ -70,11 +73,11 @@ function firstViewOf(user: SignedInTrader) {
   return canMakePrices(user) ? "quoteRequests" : "chain";
 }
 
-function riskStripOf(user: SignedInTrader) {
+function riskStripOf(user: SignedInTrader, view: DeskView) {
   return canMakePrices(user) ? (
     <>
       <NextEventBanner />
-      <RiskStrip />
+      <RiskStrip leavesHedgesToTheStation={view === "station"} />
     </>
   ) : null;
 }
@@ -101,6 +104,7 @@ export function App() {
         firstViewOf={firstViewOf}
         fullWidthViewOf={(...view) => cockpitViewOf(isPanelWindow, ...view)}
         pricingParametersOf={pricingParametersOf}
+        stationOf={(market) => <TradingStation {...market} />}
         riskStripOf={isPanelWindow ? companionOf : riskStripOf}
         isPanelWindow={isPanelWindow}
       />

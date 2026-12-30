@@ -14,13 +14,25 @@ function modelPointOf(model: number, modelVolatility: number): number | null {
   return Number.isFinite(modelVolatility) ? modelVolatility : null;
 }
 
-type SmileChartProps = { points: SmilePoint[]; modelVolatility: number; spotPrice: number; theme: string };
+type SmileChartProps = {
+  points: SmilePoint[];
+  modelVolatility: number;
+  spotPrice: number;
+  theme: string;
+  height?: number;
+};
 
 function cssColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "currentColor";
 }
 
-export default function SmileChart({ points, modelVolatility, spotPrice, theme }: Readonly<SmileChartProps>) {
+export default function SmileChart({
+  points,
+  modelVolatility,
+  spotPrice,
+  theme,
+  height = 170,
+}: Readonly<SmileChartProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const container = useRef<HTMLDivElement>(null);
@@ -29,6 +41,8 @@ export default function SmileChart({ points, modelVolatility, spotPrice, theme }
   range.current = smileRangeOf(points, modelVolatility);
   const clipped = useRef(clippedQuotesOf(points, range.current));
   clipped.current = clippedQuotesOf(points, range.current);
+  const spot = useRef(spotPrice);
+  spot.current = spotPrice;
   const data: uPlot.AlignedData = [
     points.map((point) => point.strike),
     points.map((point) => (Number.isFinite(point.bid) ? point.bid : null)),
@@ -48,7 +62,7 @@ export default function SmileChart({ points, modelVolatility, spotPrice, theme }
     const percent = (value: number) => formatters.volatility.format(value);
     const options: uPlot.Options = {
       width: container.current.clientWidth || 600,
-      height: 170,
+      height,
       legend: {
         show: true,
         markers: { width: 0, fill: (plot, seriesIndex) => String(plot.series[seriesIndex]?.stroke ?? "transparent") },
@@ -107,7 +121,7 @@ export default function SmileChart({ points, modelVolatility, spotPrice, theme }
       hooks: {
         draw: [
           (plot) => {
-            const x = plot.valToPos(spotPrice, "x", true);
+            const x = plot.valToPos(spot.current, "x", true);
             const context = plot.ctx;
             context.save();
             context.strokeStyle = cssColor("--model-curve");
@@ -143,7 +157,7 @@ export default function SmileChart({ points, modelVolatility, spotPrice, theme }
     chart.current = new uPlot(options, [[], [], [], [], [], []], container.current);
     const resize = new ResizeObserver(() => {
       if (container.current && chart.current) {
-        chart.current.setSize({ width: container.current.clientWidth, height: 170 });
+        chart.current.setSize({ width: container.current.clientWidth, height });
       }
     });
     resize.observe(container.current);
@@ -152,7 +166,7 @@ export default function SmileChart({ points, modelVolatility, spotPrice, theme }
       chart.current?.destroy();
       chart.current = null;
     };
-  }, [t, formatters, theme, spotPrice]);
+  }, [t, formatters, theme, height]);
 
   useEffect(() => {
     chart.current?.setData(data);

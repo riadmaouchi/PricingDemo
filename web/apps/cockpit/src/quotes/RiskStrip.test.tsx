@@ -39,7 +39,7 @@ const venueAt = (spotPrice: number) =>
 
 const haltedAt = Date.UTC(2026, 11, 3, 9, 30);
 
-function renderStrip(desk: DeskQuotingMessage, spots: VenueHealthMessage[] = []) {
+function renderStrip(desk: DeskQuotingMessage, spots: VenueHealthMessage[] = [], leavesHedgesToTheStation = false) {
   const client = {
     describeDesk: vi.fn(async () => desk),
     reportPresence: vi.fn(async () => {}),
@@ -69,7 +69,7 @@ function renderStrip(desk: DeskQuotingMessage, spots: VenueHealthMessage[] = [])
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <QuoteRequestClientContext.Provider value={client}>
-        <RiskStrip readVenueHealth={async () => spots} />
+        <RiskStrip readVenueHealth={async () => spots} leavesHedgesToTheStation={leavesHedgesToTheStation} />
       </QuoteRequestClientContext.Provider>
     </QueryClientProvider>,
   );
@@ -77,6 +77,25 @@ function renderStrip(desk: DeskQuotingMessage, spots: VenueHealthMessage[] = [])
 }
 
 describe("RiskStrip", () => {
+  it("keeps to the limits above the station, each told whole on demand, and leaves the hedges to its book", async () => {
+    const client = renderStrip(
+      deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "-4500000", VegaPerVolatilityPoint: "0" }] }),
+      [venueAt(50_000)],
+      true,
+    );
+
+    const strip = await screen.findByRole("region", { name: i18next.t("riskStrip.title") });
+    const [delta] = within(strip).getAllByRole("listitem") as [HTMLElement];
+    expect(delta.querySelector("data")?.textContent).toMatch(/^90\s?%$/);
+    expect(delta.querySelector("data")).toHaveAttribute("value", "-4500000");
+    const told = within(delta).getByRole("meter").getAttribute("aria-label") as string;
+    expect(told).toMatch(/4,5.*5.*90/);
+    expect(delta).toHaveAttribute("title", told);
+    expect(within(strip).queryByRole("button", { name: i18next.t("riskStrip.sendHedge") })).toBeNull();
+    expect(client.describeHedgeOrders).not.toHaveBeenCalled();
+    expect(within(strip).getByRole("button", { name: i18next.t("blotter.haltOpen") })).toBeInTheDocument();
+  });
+
   it("shows each underlying delta, the net vega and the worst stress loss against their limits", async () => {
     renderStrip(
       deskOf({

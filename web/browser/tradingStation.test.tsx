@@ -1,0 +1,141 @@
+import { applyTraderBoardMessage } from "@pricing/desk-kit/chains/traderBoard";
+import { traderBoardMessage } from "@pricing/desk-kit/chains/traderBoardMessages.testkit";
+import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
+import { quoteStream } from "@pricing/desk-kit/quotes/quoteStreams.testkit";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import { page } from "vitest/browser";
+import { OptionChainBoard } from "../apps/cockpit/src/chains/OptionChainBoard";
+import { TradingStation } from "../apps/cockpit/src/station/TradingStation";
+
+const height = 760;
+const railWidth = 56;
+const strikes = Array.from({ length: 40 }, (_, index) => 40_000 + index * 1_000);
+
+function boardOfBitcoin() {
+  const optionStrikes = strikes.flatMap((strike) => [strike, strike]);
+  const isCall = optionStrikes.map((_, index) => index % 2 === 0);
+  const premium = optionStrikes.map((strike, index) =>
+    Math.max(120.55, (index % 2 ? 1 : -1) * (strike - 60_000) + 0.55),
+  );
+  const application = applyTraderBoardMessage(
+    null,
+    traderBoardMessage({
+      Composition: {
+        OptionIds: optionStrikes.map((strike, index) => `${strike}-${index % 2}`),
+        IsCall: isCall,
+        Strikes: optionStrikes,
+      },
+      values: {
+        TheoreticalValue: premium,
+        BidPrice: premium,
+        AskPrice: premium,
+        Delta: isCall.map((call) => (call ? 0.5123 : -0.4877)),
+      },
+    }),
+  );
+  if (!("board" in application)) {
+    throw new Error("the board was not applied");
+  }
+  return application.board;
+}
+
+function stationShownIn(width: number) {
+  const client = {
+    watchBlotter: (onViews: (views: ReturnType<typeof quoteStream>[]) => void) => {
+      onViews(["first", "second", "third"].map((RequestId) => quoteStream({ RequestId })));
+      return () => {};
+    },
+    describeDesk: async () => ({ IsHalted: false, Exposure: [], Hedges: null, AwaitedHedges: null }),
+    describeAutoPricingRules: async () => ({ Rules: [], ClientTiers: [] }),
+  } as unknown as QuoteRequestClient;
+  const board = boardOfBitcoin();
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QuoteRequestClientContext.Provider value={client}>
+        <div className="terminal" style={{ width, height }}>
+          <main className="terminal-main">
+            <TradingStation
+              board={board}
+              underlyingSymbol="BTC"
+              chain={
+                <OptionChainBoard
+                  board={board}
+                  status="streaming"
+                  now={0}
+                  isFavourite={false}
+                  onToggleFavourite={() => {}}
+                  isInTheStation
+                />
+              }
+            />
+          </main>
+        </div>
+      </QuoteRequestClientContext.Provider>
+    </QueryClientProvider>,
+  );
+}
+
+const boxOf = (part: string) => {
+  const element = document.querySelector<HTMLElement>(`.trading-station-${part}`);
+  if (!element) {
+    throw new Error(`the station has no ${part}`);
+  }
+  return element.getBoundingClientRect();
+};
+
+async function expectTheWholeChainIn(chain: DOMRect) {
+  await waitFor(() => {
+    const columns = [...document.querySelectorAll(".ag-header-cell[col-id]")].map((column) =>
+      column.getBoundingClientRect(),
+    );
+    expect(columns).toHaveLength(9);
+    expect(Math.max(...columns.map((column) => column.right))).toBeLessThanOrEqual(chain.right + 1);
+  });
+  const cut = [...document.querySelectorAll<HTMLElement>(".ag-row .ag-cell")].filter(
+    (cell) => cell.scrollWidth > cell.clientWidth,
+  );
+  expect(cut.map((cell) => cell.textContent)).toEqual([]);
+}
+
+describe("the trading station in a real browser", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", async () => Response.json([]));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([1440, 1920])("shows calls, strike and puts between the requests and the ticket at %i px", async (width) => {
+    await page.viewport(width, height);
+    stationShownIn(width - railWidth);
+    await screen.findByRole("complementary", { name: "Request detail" });
+    await waitFor(() => expect(document.querySelectorAll(".ag-row").length).toBeGreaterThan(5));
+
+    const [requests, chain, ticket, book] = ["requests", "chain", "ticket", "book"].map(boxOf) as [
+      DOMRect,
+      DOMRect,
+      DOMRect,
+      DOMRect,
+    ];
+    expect(requests.right).toBeLessThanOrEqual(chain.left);
+    expect(chain.right).toBeLessThanOrEqual(ticket.left);
+    expect(ticket.right).toBeLessThanOrEqual(width - railWidth);
+    expect(book.top).toBeGreaterThanOrEqual(chain.bottom);
+    expect(book.bottom).toBeLessThanOrEqual(height);
+    await expectTheWholeChainIn(chain);
+  });
+
+  it.each([1120, 1280, 1399])(
+    "puts the requests above the whole chain at %i px, the ticket still beside them",
+    async (width) => {
+      await page.viewport(width, height);
+      stationShownIn(width - railWidth);
+      await screen.findByRole("complementary", { name: "Request detail" });
+
+      expect(boxOf("chain").top).toBeGreaterThanOrEqual(boxOf("requests").bottom);
+      expect(boxOf("ticket").left).toBeGreaterThanOrEqual(boxOf("chain").right);
+      expect(boxOf("ticket").right).toBeLessThanOrEqual(width - railWidth);
+      await waitFor(() => expect(document.querySelectorAll(".ag-row").length).toBeGreaterThan(0));
+      await expectTheWholeChainIn(boxOf("chain"));
+    },
+  );
+});

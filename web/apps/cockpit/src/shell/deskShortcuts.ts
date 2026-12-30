@@ -1,6 +1,7 @@
 import type { DeskView } from "./TopBar";
 
 export const viewShortcutKeys: Record<DeskView, string> = {
+  station: "d",
   chain: "c",
   workspaces: "w",
   trades: "t",

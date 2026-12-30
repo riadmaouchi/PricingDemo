@@ -2,6 +2,7 @@ import {
   ActivityIcon,
   BriefcaseIcon,
   CoinsIcon,
+  CrosshairIcon,
   FileSpreadsheetIcon,
   InboxIcon,
   LayoutDashboardIcon,
@@ -19,6 +20,7 @@ import { allDeskViews, type DeskView, deskViewOptions } from "./TopBar";
 import "./DeskRail.css";
 
 const viewIcons: Record<DeskView, LucideIcon> = {
+  station: CrosshairIcon,
   chain: TableIcon,
   workspaces: LayoutDashboardIcon,
   trades: ListOrderedIcon,

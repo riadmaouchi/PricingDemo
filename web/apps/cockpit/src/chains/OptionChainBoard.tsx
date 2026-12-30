@@ -1,5 +1,10 @@
 import type { ChainSide } from "@pricing/desk-kit/chains/ChainGrid";
-import { clientColumnSets, optionalColumnSets, useChainLayout } from "@pricing/desk-kit/chains/chainLayout";
+import {
+  clientColumnSets,
+  type OptionalColumnSet,
+  optionalColumnSets,
+  useChainLayout,
+} from "@pricing/desk-kit/chains/chainLayout";
 import { describeExpiry } from "@pricing/desk-kit/chains/expiryCalendar";
 import { smileOf } from "@pricing/desk-kit/chains/marketPosition";
 import { buildStrikeRows, isBoardFrozenAt, nearestStrikeToSpot } from "@pricing/desk-kit/chains/strikeRows";
@@ -53,6 +58,9 @@ function useSpotDirection(spotPrice: number | undefined): SpotDirection {
   return direction;
 }
 
+const stationSmileHeight = 130;
+const stationColumnSets: readonly OptionalColumnSet[] = ["delta"];
+
 type OptionChainBoardProps = {
   board: TraderBoard | null;
   status: StreamStatus;
@@ -63,6 +71,7 @@ type OptionChainBoardProps = {
   canRequestPrices?: boolean;
   pricingParametersOf?: (underlyingSymbol: string, expiryDate: string) => ReactNode;
   besideTheChain?: ReactNode;
+  isInTheStation?: boolean;
 };
 
 function WaitingBoard({ status }: Readonly<{ status: StreamStatus }>) {
@@ -87,6 +96,7 @@ export function OptionChainBoard({
   canRequestPrices = false,
   pricingParametersOf,
   besideTheChain,
+  isInTheStation = false,
 }: Readonly<OptionChainBoardProps>) {
   const rows = useMemo(() => (board ? buildStrikeRows(board) : []), [board]);
   const canRequestPricesOnThisChain = canRequestPrices && board !== null && !board.IsExpired;
@@ -102,7 +112,11 @@ export function OptionChainBoard({
     chooseSignalThreshold,
   } = useChainLayout();
   const offeredColumnSets = canMakePrices(useSignedInTrader().data) ? optionalColumnSets : clientColumnSets;
-  const shownColumnSets = layout.shownColumnSets.filter((set) => offeredColumnSets.includes(set));
+  const shownColumnSets = useMemo(
+    () =>
+      isInTheStation ? stationColumnSets : layout.shownColumnSets.filter((set) => offeredColumnSets.includes(set)),
+    [isInTheStation, layout.shownColumnSets, offeredColumnSets],
+  );
   const [inspection, setInspection] = useState<{ chainKey: string; strike: number } | null>(null);
   const spotDirection = useSpotDirection(board?.SpotPrice);
   const chainKey = board ? `${board.UnderlyingSymbol}|${board.ExpiryDate}` : "";
@@ -145,13 +159,14 @@ export function OptionChainBoard({
       {topLine === null ? ticker : topLine.slot && createPortal(ticker, topLine.slot)}
       <div className="board-body">
         <div className="board-main">
-          {layout.isSmileShown && (
+          {(isInTheStation || layout.isSmileShown) && (
             <Suspense fallback={<div className="smile-skeleton" />}>
               <SmileChart
                 points={smile}
                 modelVolatility={board.ModelVolatility}
                 spotPrice={board.SpotPrice}
                 theme={theme}
+                {...(isInTheStation ? { height: stationSmileHeight } : {})}
               />
             </Suspense>
           )}
@@ -162,29 +177,33 @@ export function OptionChainBoard({
                 selectedStrike={shownStrike}
                 onSelectStrike={(strike) => setInspection({ chainKey, strike })}
                 shownColumnSets={shownColumnSets}
-                columnWidths={layout.columnWidths}
-                onColumnWidthsChosen={recordColumnWidths}
+                {...(isInTheStation
+                  ? {}
+                  : { columnWidths: layout.columnWidths, onColumnWidthsChosen: recordColumnWidths })}
                 signalThresholdInTicks={layout.signalThresholdInTicks}
                 isMarketReliable={isMarketReliable}
                 forward={board.Forward}
+                isNarrow={isInTheStation}
                 tools={
-                  <ChainLayoutToolbar
-                    layout={layout}
-                    offeredColumnSets={offeredColumnSets}
-                    onToggleColumnSet={toggleColumnSet}
-                    onToggleSmile={toggleSmile}
-                    onToggleInspector={toggleInspector}
-                    onResetColumnWidths={resetColumnWidths}
-                    onChooseSignalThreshold={chooseSignalThreshold}
-                    besideTheChain={besideTheChain}
-                  />
+                  isInTheStation ? null : (
+                    <ChainLayoutToolbar
+                      layout={layout}
+                      offeredColumnSets={offeredColumnSets}
+                      onToggleColumnSet={toggleColumnSet}
+                      onToggleSmile={toggleSmile}
+                      onToggleInspector={toggleInspector}
+                      onResetColumnWidths={resetColumnWidths}
+                      onChooseSignalThreshold={chooseSignalThreshold}
+                      besideTheChain={besideTheChain}
+                    />
+                  )
                 }
                 {...(canRequestPricesOnThisChain ? { onRequestQuote: requestQuote } : {})}
               />
             </Suspense>
           </div>
         </div>
-        {layout.isInspectorShown && (
+        {!isInTheStation && layout.isInspectorShown && (
           <aside className="board-side">
             <Suspense fallback={null}>
               {canRequestPrices && <QuoteTicket />}

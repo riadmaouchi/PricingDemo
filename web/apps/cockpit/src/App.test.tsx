@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import i18next from "i18next";
+import type { ReactNode } from "react";
 import { App } from "./App";
 import {
   loadTheLazyViewsOfTheShell,
@@ -12,8 +13,20 @@ vi.mock("@pricing/desk-kit/chains/useOptionChainStream", () => ({
   useOptionChainStream: () => ({ board: null, status: "connecting" }),
 }));
 vi.mock("./chains/OptionChainBoard", () => ({
-  OptionChainBoard: ({ pricingParametersOf }: { pricingParametersOf: (symbol: string, expiry: string) => unknown }) =>
-    pricingParametersOf("BTC", "2027-03-26"),
+  OptionChainBoard: ({
+    pricingParametersOf,
+    isInTheStation,
+    canRequestPrices,
+  }: {
+    pricingParametersOf: (symbol: string, expiry: string) => ReactNode;
+    isInTheStation: boolean;
+    canRequestPrices: boolean;
+  }) => (
+    <>
+      {pricingParametersOf("BTC", "2027-03-26")}
+      <p>{`chain in the station: ${isInTheStation}, prices requested from it: ${canRequestPrices}`}</p>
+    </>
+  ),
 }));
 vi.mock("./chains/PricingParametersPanel", () => ({
   PricingParametersPanel: ({ underlyingSymbol, expiryDate }: Record<string, string>) => (
@@ -32,7 +45,16 @@ vi.mock("./markets/SourcedMarketsView", () => ({ SourcedMarketsView: () => <p>ma
 vi.mock("./quotes/DeskParentOrders", () => ({ DeskParentOrders: () => <p>parent orders</p> }));
 vi.mock("./quotes/QuoteBlotter", () => ({ QuoteBlotter: () => <p>blotter</p> }));
 vi.mock("./analysis/RequestAnalysis", () => ({ RequestAnalysis: () => <p>analysis</p> }));
-vi.mock("./quotes/RiskStrip", () => ({ RiskStrip: () => <p>risk strip</p> }));
+vi.mock("./quotes/RiskStrip", () => ({
+  RiskStrip: ({ leavesHedgesToTheStation }: { leavesHedgesToTheStation: boolean }) => (
+    <p>{leavesHedgesToTheStation ? "risk strip without hedges" : "risk strip"}</p>
+  ),
+}));
+vi.mock("./station/TradingStation", () => ({
+  TradingStation: ({ chain, underlyingSymbol }: { chain: ReactNode; underlyingSymbol: string }) => (
+    <section aria-label={`station of ${underlyingSymbol}`}>{chain}</section>
+  ),
+}));
 vi.mock("./news/NextEventBanner", () => ({ NextEventBanner: () => <p>next event</p> }));
 vi.mock("./shell/PanelWindowCompanion", () => ({
   PanelWindowCompanion: ({ reportsPresence }: { reportsPresence: boolean }) => (
@@ -76,6 +98,7 @@ describe("cockpit", () => {
       import("./quotes/RiskStrip"),
       import("./sheets/PricingSheetView"),
       import("./shell/PanelWindowCompanion"),
+      import("./station/TradingStation"),
       import("./tokens/TokenLedgerView"),
     ]);
   }, longestFirstLoadInMilliseconds);
@@ -100,6 +123,21 @@ describe("cockpit", () => {
     expect(await screen.findByText("risk strip")).toBeInTheDocument();
     expect(screen.getByText("next event")).toBeInTheDocument();
     expect(navigation()).toBeInTheDocument();
+  });
+
+  it("gives the station its chain, with the hedges left to its book and no request to oneself", async () => {
+    await cockpit("/station", ["trader", "client"]);
+
+    const station = await screen.findByRole("region", { name: "station of BTC" });
+    expect(station).toHaveTextContent("chain in the station: true, prices requested from it: false");
+    expect(await screen.findByText("risk strip without hedges")).toBeInTheDocument();
+    expect(screen.queryByText("risk strip")).toBeNull();
+  });
+
+  it("lets a trader who is a client too request a price from the chain of its own view", async () => {
+    await cockpit("/chain/BTC/2027-03-26", ["trader", "client"]);
+
+    expect(await screen.findByText("chain in the station: false, prices requested from it: true")).toBeInTheDocument();
   });
 
   it("opens on the requests of the clients for a trader", async () => {

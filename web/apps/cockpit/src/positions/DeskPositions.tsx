@@ -1,141 +1,31 @@
-import { describeExpiry } from "@pricing/desk-kit/chains/expiryCalendar";
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
-import { readFromGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
-import { optionNameOf } from "@pricing/desk-kit/i18n/optionNames";
 import { useDeskClock } from "@pricing/desk-kit/shell/deskClock";
-import { signedValueClassOf } from "@pricing/desk-kit/shell/signedValueClass";
-import { useQuery } from "@tanstack/react-query";
 import { BriefcaseIcon, CloudOffIcon } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { LoadingState } from "@/components/kit/LoadingState";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { BookRiskLadder } from "./BookRiskLadder";
 import { bookExpiriesOf, waterfallOf } from "./bookRisk";
 import { DeskStressPanel } from "./DeskStressPanel";
 import "./ProfitAndLossParts.css";
+import { PositionsTable } from "./PositionsTable";
 import {
   type DeskPosition,
   deskGreeksOf,
-  deskPositionsPath,
-  groupedByChain,
-  isExpiredPosition,
   type ProfitAndLossExplain,
-  positionMarksOf,
   positionSectionsOf,
   profitAndLossExplainOf,
-  unrealizedProfitAndLossOf,
   type ValuationPoint,
   valuationPointOf,
 } from "./positionMarks";
+import { positionsRefreshInMilliseconds, useDeskPositions } from "./useDeskPositions";
 import { ValueAtRiskPanel } from "./ValueAtRiskPanel";
 import { WhatIfPanel } from "./WhatIfPanel";
 
 addCockpitViewMessages();
-
-const refreshIntervalInMilliseconds = 3_000;
-
-function positionStateOf(netQuantity: number, isExpired: boolean): "flat" | "expired" | "open" {
-  if (netQuantity === 0) {
-    return "flat";
-  }
-  return isExpired ? "expired" : "open";
-}
-
-function PositionsTable({
-  title,
-  positions,
-  board,
-  now,
-}: Readonly<{
-  title: string;
-  positions: DeskPosition[];
-  board: TraderBoard | null;
-  now: number;
-}>) {
-  const { t } = useTranslation();
-  const formatters = useDeskFormatters();
-  const amount = (value: number) => (Number.isFinite(value) ? formatters.price.format(value) : "—");
-  return (
-    <Table className="desk-table text-xs" aria-label={title}>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{t("positions.option")}</TableHead>
-          <TableHead className="text-right">{t("positions.netQuantity")}</TableHead>
-          <TableHead className="text-right">{t("positions.averageOpenPrice")}</TableHead>
-          <TableHead className="text-right">{t("positions.market")}</TableHead>
-          <TableHead className="text-right">{t("positions.deskFair")}</TableHead>
-          <TableHead className="text-right">{t("positions.unrealizedAtMarket")}</TableHead>
-          <TableHead className="text-right">{t("positions.unrealized")}</TableHead>
-          <TableHead className="text-right">{t("positions.realized")}</TableHead>
-          <TableHead className="text-right">{t("positions.trades")}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {groupedByChain(positions).map((group) => {
-          const unrealizedOfGroup = group.positions
-            .map((position) => unrealizedProfitAndLossOf(position, positionMarksOf(board, position.optionId).deskFair))
-            .filter(Number.isFinite)
-            .reduce((total, value) => total + value, 0);
-          const isMarked = group.positions.some((position) =>
-            Number.isFinite(positionMarksOf(board, position.optionId).deskFair),
-          );
-          return (
-            <Fragment key={`${group.underlyingSymbol}|${group.expiryDate}`}>
-              <TableRow className="positions-group">
-                <TableCell colSpan={6}>
-                  {group.underlyingSymbol} {describeExpiry(group.expiryDate, formatters.expiry)} ·{" "}
-                  {t("positions.count", { count: group.positions.length })}
-                </TableCell>
-                <TableCell className={`text-right ${isMarked ? (signedValueClassOf(unrealizedOfGroup) ?? "") : ""}`}>
-                  {isMarked ? amount(unrealizedOfGroup) : "—"}
-                </TableCell>
-                <TableCell colSpan={2} />
-              </TableRow>
-              {group.positions.map((position) => {
-                const isExpired = isExpiredPosition(position, now);
-                const marks = positionMarksOf(board, position.optionId);
-                const unrealized = unrealizedProfitAndLossOf(position, marks.deskFair);
-                const unrealizedAtMarket = unrealizedProfitAndLossOf(position, marks.market);
-                return (
-                  <TableRow key={position.optionId} data-state={positionStateOf(position.netQuantity, isExpired)}>
-                    <TableCell className="whitespace-nowrap">
-                      {optionNameOf(position, formatters)}
-                      {isExpired && position.netQuantity !== 0 && (
-                        <span className="position-expired"> {t("positions.expired")}</span>
-                      )}
-                    </TableCell>
-                    <TableCell className={`text-right ${signedValueClassOf(position.netQuantity) ?? ""}`}>
-                      {formatters.amount.format(position.netQuantity)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {position.netQuantity === 0 ? "—" : amount(position.averageOpenPrice)}
-                    </TableCell>
-                    <TableCell className="text-right">{amount(marks.market)}</TableCell>
-                    <TableCell className="text-right">{amount(marks.deskFair)}</TableCell>
-                    <TableCell className={`text-right ${signedValueClassOf(unrealizedAtMarket) ?? ""}`}>
-                      {amount(unrealizedAtMarket)}
-                    </TableCell>
-                    <TableCell className={`text-right ${signedValueClassOf(unrealized) ?? ""}`}>
-                      {amount(unrealized)}
-                    </TableCell>
-                    <TableCell className={`text-right ${signedValueClassOf(position.realizedProfitAndLoss) ?? ""}`}>
-                      {amount(position.realizedProfitAndLoss)}
-                    </TableCell>
-                    <TableCell className="text-right">{position.tradeCount}</TableCell>
-                  </TableRow>
-                );
-              })}
-            </Fragment>
-          );
-        })}
-      </TableBody>
-    </Table>
-  );
-}
 
 function ProfitAndLossExplainPanel({
   explain,
@@ -234,11 +124,7 @@ export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const [isShowingFlat, setIsShowingFlat] = useState(false);
-  const positions = useQuery({
-    queryKey: ["desk-positions"],
-    queryFn: () => readFromGateway<DeskPosition[]>(deskPositionsPath()),
-    refetchInterval: refreshIntervalInMilliseconds,
-  });
+  const positions = useDeskPositions();
   const amount = (value: number) => (Number.isFinite(value) ? formatters.price.format(value) : "—");
   const now = useDeskClock().now();
   const greeks = deskGreeksOf(positions.data ?? [], board);
@@ -270,7 +156,7 @@ export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>
           tone="error"
           icon={<CloudOffIcon size={18} />}
           title={t("positions.unavailable")}
-          hint={t("positions.unavailableHint", { seconds: refreshIntervalInMilliseconds / 1_000 })}
+          hint={t("positions.unavailableHint", { seconds: positionsRefreshInMilliseconds / 1_000 })}
         />
       )}
       {!positions.isError && hasNoPosition && positions.isLoading && <LoadingState label={t("positions.loading")} />}

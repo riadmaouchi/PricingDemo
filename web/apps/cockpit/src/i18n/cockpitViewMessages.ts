@@ -651,6 +651,26 @@ const cockpitViewMessageTree = {
     },
     emptyTitle: { fr: "Aucun paramètre", en: "No parameters" },
   },
+  station: {
+    contracts: { fr: "Quantité {{quantity}}", en: "Quantity {{quantity}}" },
+    noRequest: { fr: "Aucune demande à traiter", en: "No request to answer" },
+    noRequestHint: {
+      fr: "Les demandes des clients arrivent ici, la plus urgente en premier.",
+      en: "Client requests arrive here, the most urgent first.",
+    },
+    settledToday: { fr: "Terminées aujourd'hui · {{count}}", en: "Settled today · {{count}}" },
+    noTicket: { fr: "Aucune demande choisie", en: "No request chosen" },
+    noTicketHint: {
+      fr: "Choisis une demande à gauche pour régler son prix ici.",
+      en: "Choose a request on the left to set its price here.",
+    },
+    book: { fr: "Livre {{underlying}} du desk", en: "Desk book of {{underlying}}" },
+    bookParts: { fr: "Contenu du livre", en: "Parts of the book" },
+    positions: { fr: "Positions {{underlying}}", en: "{{underlying}} positions" },
+    hedges: { fr: "Couvertures {{underlying}}", en: "{{underlying}} hedges" },
+    noPosition: { fr: "Aucune position ouverte sur {{underlying}}.", en: "No open position on {{underlying}}." },
+    nothingToHedge: { fr: "Aucun delta à couvrir sur {{underlying}}.", en: "No delta to hedge on {{underlying}}." },
+  },
   blotter: {
     markOut: {
       title: { fr: "Mark-out du desk · {{days}} jours", en: "Desk mark-out · {{days}} days" },

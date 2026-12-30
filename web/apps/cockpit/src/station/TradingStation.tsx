@@ -66,7 +66,20 @@ export function TradingStation({
 }: Readonly<TradingStationProps>) {
   const { t } = useTranslation();
   const inbox = useRequestInbox({ alerts, chime });
-  const { selected, isChosen, choices, now, streams, act, setFailure, failure, desk, refreshDesk, keyCommand } = inbox;
+  const {
+    selected,
+    isChosen,
+    choices,
+    now,
+    streams,
+    act,
+    setFailure,
+    failure,
+    desk,
+    refreshDesk,
+    keyCommand,
+    hedgeCalls,
+  } = inbox;
   const [calculatingSinceChoice, setCalculatingSinceChoice] = useState<number | null>(null);
   const [chosenOption, setChosenOption] = useState<OptionInFocus | null>(null);
   const request = isChosen ? selected : null;
@@ -107,6 +120,7 @@ export function TradingStation({
           desk={desk}
           onHedged={() => void refreshDesk()}
           chosenOptionIds={chosenOptionIds}
+          hedgeCalls={hedgeCalls}
         />
       </div>
       <div className="trading-station-ticket">

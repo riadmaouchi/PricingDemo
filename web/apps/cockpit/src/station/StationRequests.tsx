@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/kit/EmptyState";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { ClientStanding } from "../quotes/ClientStanding";
 import { InboxAlertSettings } from "../quotes/InboxAlertSettings";
+import { KeyHint } from "../quotes/KeyHint";
 import { OptionDescription } from "../quotes/OptionDescription";
 import { useClientTiers } from "../quotes/useClientTiers";
 import type { RequestInbox } from "../quotes/useRequestInbox";
@@ -56,7 +57,9 @@ export function StationRequests({
   return (
     <section className="station-requests" aria-label={t("blotter.title")}>
       <header className="station-requests-header">
-        <h2 className="panel-title">{t("blotter.openSection", { count: openStreams.length })}</h2>
+        <h2 className="panel-title">
+          {t("blotter.openSection", { count: openStreams.length })} {openStreams.length > 1 && <KeyHint keys="J K" />}
+        </h2>
         <div className="station-requests-alerts">
           <InboxAlertSettings inbox={inbox} />
         </div>

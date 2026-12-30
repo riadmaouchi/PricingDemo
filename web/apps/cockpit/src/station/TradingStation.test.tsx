@@ -13,6 +13,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import i18next from "i18next";
 import type { DeskPosition } from "../positions/positionMarks";
 import { hedgeOf, hedgeOrderOf, routedHedgeOf } from "../quotes/hedgeOrderMessages.testkit";
+import { pricedInVolatility } from "../quotes/quoteUnits.testkit";
 import { TradingStation } from "./TradingStation";
 
 vi.mock("@pricing/desk-kit/desk/venueHealth", async (importOriginal) => ({
@@ -107,6 +108,8 @@ async function station({
     ]),
     hedge: vi.fn(async () => ({ IsExecuted: true, Refusal: null, Hedge: hedgeOf() })),
     pull: vi.fn(async () => Promise.reject(new Error("silo away"))),
+    shiftVolatility: vi.fn(async () => {}),
+    priceManually: vi.fn(async () => {}),
   };
   const followChain = vi.fn();
   const latestFocus: { current: ChainFocus | null } = { current: null };
@@ -436,5 +439,74 @@ describe("trading station", () => {
     await waitFor(() => expect(client.hedge).toHaveBeenCalledWith("BTC", "Sell", "1.8"));
     await waitFor(() => expect(client.describeDesk.mock.calls.length).toBeGreaterThan(1));
     expect(within(book()).queryByText(i18next.t("station.nothingToHedge", { underlying: "BTC" }))).toBeNull();
+  });
+});
+
+describe("the station by keyboard", () => {
+  const press = (key: string, target: Element = document.body) => act(async () => fireEvent.keyDown(target, { key }));
+  const streaming = pricedInVolatility({ RequestId: "first", ExpiryDate: "2026-12-25", TickSize: "5" });
+  const newPrice = () => document.querySelector(".ticket-volatility-new");
+
+  it("prepares a tenth of a point with plus, shows the price, and sends it with Enter only", async () => {
+    const { client } = await station({ streams: [streaming] });
+    await press("Enter");
+    await press("+");
+    await press("+");
+    await press("-");
+    expect(newPrice()).not.toBeNull();
+    expect(client.shiftVolatility).not.toHaveBeenCalled();
+
+    await press("Enter");
+    expect(client.shiftVolatility).toHaveBeenCalledExactlyOnceWith("first", 0.1);
+  });
+
+  it("leaves Enter to the button that has the focus", async () => {
+    const { client } = await station({ streams: [streaming] });
+    await press("+");
+    await press("Enter", screen.getByRole("button", { name: new RegExp(i18next.t("blotter.pull")) }));
+
+    expect(client.shiftVolatility).not.toHaveBeenCalled();
+  });
+
+  it("types a price after P, leaves the field once it is sent or on Escape, then moves on with J", async () => {
+    const { client } = await station({
+      streams: [streaming, { ...streaming, RequestId: "second" }],
+    });
+    const shown = () => requests().querySelector('[aria-current="true"]')?.getAttribute("data-request-id");
+    const before = shown();
+    await press("p");
+    const bid = document.activeElement as HTMLInputElement;
+    expect(bid.dataset.blotterKey).toBe("price");
+    fireEvent.change(bid, { target: { value: "49,8" } });
+    await act(async () => fireEvent.submit(bid.form as HTMLFormElement));
+    expect(client.priceManually).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(document.body);
+
+    await press("r");
+    await press("Escape", document.activeElement as Element);
+    expect(document.activeElement).toBe(document.body);
+    await press("j");
+    expect(shown()).not.toBe(before);
+  });
+
+  it("goes to the hedge of the underlying with H, and sends nothing by itself", async () => {
+    const { client } = await station({
+      desk: deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "90000", VegaPerVolatilityPoint: "0" }] }),
+    });
+    await press("h");
+
+    const send = await within(book()).findByRole("button", { name: i18next.t("riskStrip.sendHedge") });
+    expect(send).toHaveFocus();
+    expect(client.hedge).not.toHaveBeenCalled();
+  });
+
+  it("writes the keys beside what they do, out of the names read aloud", async () => {
+    await station({ streams: [streaming, { ...streaming, RequestId: "second" }] });
+    const hints = [...document.querySelectorAll(".key-hint")];
+
+    expect(hints.map((hint) => hint.textContent)).toEqual(
+      expect.arrayContaining(["J K", "P", "− +", "⏎", "← →", "X", "R", "H"]),
+    );
+    expect(hints.every((hint) => hint.getAttribute("aria-hidden") === "true")).toBe(true);
   });
 });

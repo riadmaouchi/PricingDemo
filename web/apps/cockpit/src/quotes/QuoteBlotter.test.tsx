@@ -783,6 +783,25 @@ describe("quote blotter", () => {
     expect(within(detail()).getByRole("button", { name: new RegExp(i18next.t("blotter.resume")) })).toBeInTheDocument();
   });
 
+  it("moves the volatility of the selected request by a tenth of a point with plus and minus", () => {
+    const { client, pushBlotter } = blotterClient();
+    client.shiftVolatility.mockReturnValue(new Promise(() => {}));
+    pushBlotter([quoteStream({ Status: "Streaming" })]);
+
+    fireEvent.keyDown(document, { key: "+" });
+    fireEvent.keyDown(document, { key: "+" });
+    fireEvent.keyDown(document, { key: "-" });
+
+    expect(client.shiftVolatility.mock.calls).toEqual([
+      ["request-1", 0.1],
+      ["request-1", 0.2],
+      ["request-1", 0.1],
+    ]);
+    pushBlotter([quoteStream({ Status: "Streaming", Actions: [] })]);
+    fireEvent.keyDown(document, { key: "+" });
+    expect(client.shiftVolatility).toHaveBeenCalledTimes(3);
+  });
+
   it("offers the trader only what the server allows on a request, whatever its status says", () => {
     const { client, pushBlotter } = blotterClient();
     pushBlotter([

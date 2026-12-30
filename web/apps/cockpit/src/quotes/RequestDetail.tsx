@@ -15,22 +15,24 @@ import {
   shiftedVolatility,
   volatilityShiftOf,
   volatilityStep,
+  volatilityTenth,
 } from "@pricing/desk-kit/quotes/quoteStreams";
 import { clientLabelOf, passReasons } from "@pricing/desk-kit/quotes/requestInbox";
 import { reasonOf } from "@pricing/desk-kit/quotes/useTicker";
 import { BanIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { priceKeyEffectOf } from "./blotterKeys";
+import { priceKeyEffectOf, type TicketKeyAction } from "./blotterKeys";
 import { ClientMarkOut } from "./ClientMarkOut";
 import { ClientTierField } from "./ClientTierField";
 import { clientCardOf } from "./clientCard";
 import type { readClientMarkOuts } from "./clientMarkOuts";
 import { DecisionHistory } from "./DecisionHistory";
 import { InventorySkew } from "./InventorySkew";
+import { KeyHint } from "./KeyHint";
 import { LastLookPanel } from "./LastLookPanel";
 import { LegQuotes } from "./LegQuotes";
 import { OptionDescription } from "./OptionDescription";
@@ -41,8 +43,8 @@ import { ManualQuote, Stepper } from "./RequestPricingControls";
 import { TicketLegs } from "./TicketLegs";
 import { TicketPrices } from "./TicketPrices";
 import { TicketVolatility } from "./TicketVolatility";
+import { type KeyCommand, useKeyCommand } from "./useKeyCommand";
 import { usePendingTarget } from "./usePendingTarget";
-import "./KeyHint.css";
 
 function RejectRequest({
   stream,
@@ -88,7 +90,7 @@ function RejectRequest({
           onChange={(event) => setTypedReason(event.target.value)}
         />
         <Button type="submit" size="sm" variant="destructive" disabled={reason === null}>
-          <BanIcon /> {t("blotter.reject")}
+          <BanIcon /> {t("blotter.reject")} <KeyHint keys="R" />
         </Button>
       </form>
     </>
@@ -96,8 +98,6 @@ function RejectRequest({
 }
 
 export type Act = (action: Promise<void>) => void;
-
-export type KeyCommand = { action: "pullOrResume" | "skewDown" | "skewUp"; sequence: number };
 
 const isSamePricing = (
   left: { halfSpreadInTicks: number; skewInTicks: number },
@@ -165,8 +165,8 @@ export function RequestDetail({
   const priceOf = (wire: string | null) => (wire === null ? "—" : formatters.price.format(amountOf(wire)));
   const volatility = usePendingTarget(volatilityShiftOf(stream));
   const shownShift = volatility.shown;
-  const shiftVolatility = (change: number) => {
-    const target = shiftedVolatility(shownShift, change);
+  const shiftVolatility = (change: number, step = volatilityStep) => {
+    const target = shiftedVolatility(shownShift, change, step);
     act(volatility.aimAt(target, client.shiftVolatility(stream.RequestId, target)));
   };
   const confirmedPricing = useMemo(
@@ -191,13 +191,18 @@ export function RequestDetail({
       act(status.aimAt("Streaming", client.resume(stream.RequestId)));
     }
   };
-  const applyKey = useRef<(command: KeyCommand) => void>(() => {});
-  applyKey.current = (command) => {
-    if (command.action === "pullOrResume") {
+  const applyKey = (action: TicketKeyAction) => {
+    if (action === "pullOrResume") {
       pullOrResume();
       return;
     }
-    const effect = priceKeyEffectOf(command.action, { ...priced, Status: status.shown });
+    if ((action === "volatilityDown" || action === "volatilityUp") && pricedInUnitsAt === null) {
+      if (allows(stream, "ShiftVolatility")) {
+        shiftVolatility(action === "volatilityUp" ? volatilityTenth : -volatilityTenth, volatilityTenth);
+      }
+      return;
+    }
+    const effect = priceKeyEffectOf(action, { ...priced, Status: status.shown });
     if (effect?.kind === "adjust") {
       adjust({
         halfSpreadInTicks: effect.halfSpreadInTicks - priced.HalfSpreadInTicks,
@@ -205,13 +210,7 @@ export function RequestDetail({
       });
     }
   };
-  const appliedKeys = useRef(keyCommand?.sequence ?? 0);
-  useEffect(() => {
-    if (keyCommand !== null && keyCommand.sequence > appliedKeys.current) {
-      appliedKeys.current = keyCommand.sequence;
-      applyKey.current(keyCommand);
-    }
-  }, [keyCommand]);
+  useKeyCommand(keyCommand, applyKey);
   return (
     <aside className="request-detail" aria-label={t("blotter.detail")}>
       <header className="request-detail-header">
@@ -242,7 +241,13 @@ export function RequestDetail({
             <TicketLegs key={stream.RequestId} stream={stream} now={pricedInUnitsAt} onFailure={onFailure} />
           )}
           {isOpen(stream) && (
-            <TicketVolatility stream={stream} streams={streams} now={pricedInUnitsAt} onFailure={onFailure} />
+            <TicketVolatility
+              stream={stream}
+              streams={streams}
+              now={pricedInUnitsAt}
+              onFailure={onFailure}
+              keyCommand={keyCommand}
+            />
           )}
         </>
       )}
@@ -289,6 +294,7 @@ export function RequestDetail({
           />
           <Stepper
             label={t("blotter.skew")}
+            keys="← →"
             value={t("blotter.skewTicks", { count: priced.SkewInTicks })}
             decrease={{ label: t("blotter.skewDown"), icon: "▼", onClick: () => adjust({ skewInTicks: -1 }) }}
             increase={{ label: t("blotter.skewUp"), icon: "▲", onClick: () => adjust({ skewInTicks: 1 }) }}
@@ -296,6 +302,7 @@ export function RequestDetail({
           {pricedInUnitsAt === null && (
             <Stepper
               label={t("blotter.volatilityShift")}
+              keys="− +"
               value={t("blotter.volatilityPoints", {
                 points: formatters.volatilityPoints.format(shownShift),
               })}
@@ -320,11 +327,11 @@ export function RequestDetail({
                 disabled={!allows(stream, "Pull")}
                 onClick={pullOrResume}
               >
-                <PauseIcon /> {t("blotter.pull")} <kbd className="key-hint">X</kbd>
+                <PauseIcon /> {t("blotter.pull")} <KeyHint keys="X" />
               </Button>
             ) : (
               <Button size="sm" aria-keyshortcuts="X" disabled={!allows(stream, "Resume")} onClick={pullOrResume}>
-                <PlayIcon /> {t("blotter.resume")} <kbd className="key-hint">X</kbd>
+                <PlayIcon /> {t("blotter.resume")} <KeyHint keys="X" />
               </Button>
             )}
             {stream.Mode === "Manual" && (

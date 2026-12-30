@@ -26,6 +26,7 @@ import {
   tradedAtOf,
   volatilityShiftOf,
   volatilityStep,
+  volatilityTenth,
 } from "./quoteStreams";
 import { quoteStream } from "./quoteStreams.testkit";
 
@@ -217,6 +218,8 @@ describe("volatility shift of a request", () => {
 
     expect(shifted(0, volatilityStep)).toBe(0.5);
     expect(shifted(1.2, volatilityStep)).toBe(1.5);
+    expect(shiftedVolatility(0.2, volatilityTenth, volatilityTenth)).toBe(0.3);
+    expect(shiftedVolatility(0.5, -volatilityTenth, volatilityTenth)).toBe(0.4);
     expect(shifted(19.5, 1)).toBe(maximumVolatilityShift);
     expect(shifted(-19.5, -1)).toBe(-maximumVolatilityShift);
     expect(volatilityShiftOf(quoteStream())).toBe(0);

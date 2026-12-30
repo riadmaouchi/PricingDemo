@@ -1,5 +1,5 @@
 import { quoteStream } from "@pricing/desk-kit/quotes/quoteStreams.testkit";
-import { blotterKeyActionOf, neighbourOf, priceKeyEffectOf } from "./blotterKeys";
+import { blotterKeyActionOf, isTicketKeyAction, neighbourOf, priceKeyEffectOf } from "./blotterKeys";
 
 const none = { ctrlKey: false, metaKey: false, altKey: false };
 const shown = [quoteStream({ RequestId: "a" }), quoteStream({ RequestId: "b" }), quoteStream({ RequestId: "c" })];
@@ -44,6 +44,19 @@ describe("blotter keys", () => {
     expect(priceKeyEffectOf("skewDown", streaming)).toEqual({ kind: "adjust", halfSpreadInTicks: 2, skewInTicks: -1 });
     expect(priceKeyEffectOf("price", streaming)).toEqual({ kind: "focus", field: "price" });
     expect(priceKeyEffectOf("reject", quoteStream({ Status: "Pulled" }))).toEqual({ kind: "focus", field: "reject" });
+  });
+
+  it("changes the volatility with plus and minus, applies it with Enter and goes to the hedge with H", () => {
+    expect(["+", "=", "-", "Enter", "h"].map((key) => blotterKeyActionOf(key, none, false))).toEqual([
+      "volatilityUp",
+      "volatilityUp",
+      "volatilityDown",
+      "applyVolatility",
+      "hedge",
+    ]);
+    expect(isTicketKeyAction("applyVolatility")).toBe(true);
+    expect(isTicketKeyAction("hedge")).toBe(false);
+    expect(priceKeyEffectOf("volatilityUp", quoteStream({ Status: "Streaming" }))).toBeNull();
   });
 
   it("leaves a settled request, a manual price and a skew at its bound alone", () => {

@@ -33,13 +33,16 @@ describe("sheet of the keyboard shortcuts", () => {
       line.querySelector("dt")?.textContent,
       line.querySelector("kbd")?.textContent,
     ]);
-    expect(keys.slice(-6)).toEqual([
+    expect(keys.slice(-9)).toEqual([
       [i18next.t("palette.shortcuts.nextRequest"), "J ↓"],
       [i18next.t("palette.shortcuts.previousRequest"), "K ↑"],
       [i18next.t("palette.shortcuts.pullOrResume"), "X"],
       [i18next.t("palette.shortcuts.price"), "P"],
       [i18next.t("palette.shortcuts.reject"), "R"],
       [i18next.t("palette.shortcuts.skew"), "← →"],
+      [i18next.t("palette.shortcuts.volatility"), "− +"],
+      [i18next.t("palette.shortcuts.applyVolatility"), "⏎"],
+      [i18next.t("palette.shortcuts.hedge"), "H"],
     ]);
   });
 });

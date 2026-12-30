@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { KeyHint } from "./KeyHint";
 import { priceToWire } from "./priceHandles";
 import { priceShortcuts, shortcutPricesOf } from "./priceShortcuts";
 import {
@@ -202,6 +203,9 @@ export function TicketPrices({ stream, now, onFailure }: Readonly<TicketPricesPr
           onSubmit={(event) => {
             event.preventDefault();
             if (canSend) {
+              if (document.activeElement instanceof HTMLInputElement) {
+                document.activeElement.blur();
+              }
               send();
             }
           }}
@@ -220,7 +224,7 @@ export function TicketPrices({ stream, now, onFailure }: Readonly<TicketPricesPr
             />
           ))}
           <Button type="submit" size="sm" disabled={!canSend}>
-            {t("station.prices.send")}
+            {t("station.prices.send")} <KeyHint keys="P" />
           </Button>
           <fieldset className="price-shortcuts" aria-label={t("blotter.shortcuts.label")}>
             {priceShortcuts.map((shortcut) => {

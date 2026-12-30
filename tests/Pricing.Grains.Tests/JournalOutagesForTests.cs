@@ -6,11 +6,11 @@ namespace Pricing.Grains.Tests;
 
 public sealed class JournalOutagesForTests(IJournalStorageProvider journals) : IJournalStorageProvider
 {
-    private readonly ConcurrentDictionary<Guid, bool> unwritable = new();
+    private readonly ConcurrentDictionary<Guid, Exception> unwritable = new();
     private readonly ConcurrentDictionary<Guid, HeldStore> held = new();
     private readonly ConcurrentDictionary<Guid, bool> failingOnce = new();
 
-    public void MakeUnwritableFor(Guid requestId) => unwritable[requestId] = true;
+    public void MakeUnwritableFor(Guid requestId, Exception? outage = null) => unwritable[requestId] = outage ?? new IOException("The journal store is unreachable.");
 
     public void MakeWritableFor(Guid requestId) => unwritable.TryRemove(requestId, out _);
 
@@ -25,7 +25,12 @@ public sealed class JournalOutagesForTests(IJournalStorageProvider journals) : I
             await writes.PassAsync();
         }
 
-        if (IsUnwritable(journal) || failingOnce.Keys.Any(requestId => IsOf(journal, requestId) && failingOnce.TryRemove(requestId, out _)))
+        if (unwritable.FirstOrDefault(request => IsOf(journal, request.Key)).Value is { } outage)
+        {
+            throw outage;
+        }
+
+        if (failingOnce.Keys.Any(requestId => IsOf(journal, requestId) && failingOnce.TryRemove(requestId, out _)))
         {
             throw new IOException("The journal store is unreachable.");
         }
@@ -34,9 +39,6 @@ public sealed class JournalOutagesForTests(IJournalStorageProvider journals) : I
     }
 
     public IJournalStorage CreateStorage(JournalId journalId) => new Journal(journals.CreateStorage(journalId), journalId.ToString(), this);
-
-    private bool IsUnwritable(string journal) =>
-        unwritable.Keys.Any(requestId => IsOf(journal, requestId));
 
     private static bool IsOf(string journal, Guid requestId) =>
         journal.Contains(requestId.ToString("N"), StringComparison.OrdinalIgnoreCase) || journal.Contains(requestId.ToString(), StringComparison.OrdinalIgnoreCase);

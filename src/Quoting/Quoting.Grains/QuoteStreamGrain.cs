@@ -210,7 +210,7 @@ public sealed partial class QuoteStreamGrain(
         {
             await PersistIfChangedAsync();
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception)
         {
             await blotter.ReleaseExposureAsync(deskGreeks);
             return new AcceptanceOutcome(false, TradeNotRecorded, null, null);
@@ -338,7 +338,7 @@ public sealed partial class QuoteStreamGrain(
                     }
                 }
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
                 LogFeedInterrupted(exception, followedStream.RequestId);
                 await Task.Delay(FeedRetryDelay, timeProvider, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
@@ -470,7 +470,7 @@ public sealed partial class QuoteStreamGrain(
             historyArchived = true;
             await PersistIfChangedAsync();
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             LogHistoryArchivingDeferred(exception, settled.RequestId);
         }
@@ -505,7 +505,7 @@ public sealed partial class QuoteStreamGrain(
         {
             await keeping.KeepOnlyForAsync(options.Value.ArchivedRequestRetention);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             LogJournalRetentionDeferred(exception, stream!.RequestId);
         }
@@ -544,7 +544,7 @@ public sealed partial class QuoteStreamGrain(
             tradeTraceContext = null;
             await StopRemindingAsync();
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             LogTradePublicationDeferred(exception, trade.TradeId);
         }
@@ -576,7 +576,7 @@ public sealed partial class QuoteStreamGrain(
             await RemindUntilTheLegsArePublishedAsync();
             return true;
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             LogReminderRefused(exception, stream!.RequestId);
             return false;
@@ -592,7 +592,7 @@ public sealed partial class QuoteStreamGrain(
                 await this.UnregisterReminder(reminder, CancellationToken.None);
             }
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             LogReminderKept(exception, stream?.RequestId ?? Guid.Empty);
         }
@@ -628,7 +628,7 @@ public sealed partial class QuoteStreamGrain(
         {
             await keeping.KeepAsync(new KeptRequest(current.Snapshot(), [.. unpublishedFills.Select(fill => fill.LegTradeId)], settledAt, historyArchived, [.. markOuts]));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             LogJournalBehind(exception, current.RequestId);
             journalBehind = true;

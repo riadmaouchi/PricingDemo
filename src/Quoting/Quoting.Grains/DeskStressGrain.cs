@@ -253,7 +253,7 @@ public sealed partial class DeskStressGrain(
                 }
             }
         }
-        catch (Exception exception) when (exception is not OperationCanceledException || reading.IsCancellationRequested)
+        catch (Exception exception)
         {
             LogChainNotRevalued(exception, chain.Greeks.UnderlyingSymbol, chain.Greeks.ExpiryDate);
         }

@@ -49,7 +49,7 @@ public sealed partial class RuledPricing(
         {
             deskStatus = await Desk.DescribeDeskAsync();
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             LogInventoryUnread(exception, request.RequestId);
         }

@@ -32,7 +32,7 @@ public sealed partial class ChainsOfARequest(IGrainFactory grains, TimeSpan stre
                     changesPerUnit[option.OptionId] = [.. option.ValuesAfterEachMove.Select(value => value - option.TheoreticalValue)];
                 }
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception)
             {
                 LogTradeNotRevalued(exception, request.RequestId, chain.UnderlyingSymbol, chain.ExpiryDate);
             }
@@ -47,7 +47,7 @@ public sealed partial class ChainsOfARequest(IGrainFactory grains, TimeSpan stre
         {
             return await grains.GetGrain<IOptionChainGrain>(chainKey).ValueWithVolatilityShiftAsync(optionIds, volatilityPoints);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             LogExactShiftUnavailable(exception, chainKey);
             return null;
@@ -75,7 +75,7 @@ public sealed partial class ChainsOfARequest(IGrainFactory grains, TimeSpan stre
                     }
                 }
             }
-            catch (Exception exception) when (exception is not OperationCanceledException || reading.IsCancellationRequested)
+            catch (Exception exception)
             {
                 LogMarkOutUnread(exception, traded.RequestId, (long)horizon.TotalMilliseconds);
                 return null;

@@ -1,0 +1,11 @@
+.station-ticket > .request-detail {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.station-ticket-parts {
+  width: 100%;
+  margin-bottom: 0.75rem;
+}

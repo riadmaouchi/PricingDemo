@@ -50,7 +50,8 @@ export type RequestInbox = ReturnType<typeof useRequestInbox>;
 export function useRequestInbox({
   alerts = notificationAlerts,
   chime = browserChime,
-}: Readonly<{ alerts?: BrowserAlerts; chime?: Chime }> = {}) {
+  listensToKeys = true,
+}: Readonly<{ alerts?: BrowserAlerts; chime?: Chime; listensToKeys?: boolean }> = {}) {
   const { t } = useTranslation();
   const client = useDeskQuoteRequests();
   const [streams, setStreams] = useState<QuoteStreamMessage[]>([]);
@@ -220,6 +221,9 @@ export function useRequestInbox({
   const keyboard = useRef({ shownStreams, selected });
   keyboard.current = { shownStreams, selected };
   useEffect(() => {
+    if (!listensToKeys) {
+      return;
+    }
     const onKey = (event: KeyboardEvent) => {
       if (isKeyHeld(event)) {
         return;

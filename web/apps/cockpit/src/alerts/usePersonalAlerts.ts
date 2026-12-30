@@ -20,18 +20,21 @@ function storeAlerts(alerts: readonly PersonalAlert[]) {
 export function usePersonalAlerts() {
   const [alerts, setAlerts] = useState(storedAlerts);
   useEffect(() => {
-    const followOtherTabs = (event: StorageEvent) => {
+    const followTheOtherLists = (event: StorageEvent) => {
       if (event.key === personalAlertsStorageKey) {
         setAlerts(readPersonalAlerts(event.newValue));
       }
     };
-    window.addEventListener("storage", followOtherTabs);
-    return () => window.removeEventListener("storage", followOtherTabs);
+    window.addEventListener("storage", followTheOtherLists);
+    return () => window.removeEventListener("storage", followTheOtherLists);
   }, []);
   const changeAlerts = useCallback((change: (current: readonly PersonalAlert[]) => PersonalAlert[]) => {
     const next = change(storedAlerts());
     storeAlerts(next);
     setAlerts(next);
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: personalAlertsStorageKey, newValue: JSON.stringify(next) }),
+    );
   }, []);
   return { alerts, changeAlerts };
 }

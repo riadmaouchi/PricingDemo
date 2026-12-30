@@ -7,6 +7,12 @@ export const widgetKinds = [
   "markets",
   "ownTrades",
   "portfolio",
+  "openRequests",
+  "ticket",
+  "underlyingPositions",
+  "hedges",
+  "risk",
+  "alerts",
 ] as const;
 
 export type WidgetKind = (typeof widgetKinds)[number];
@@ -23,6 +29,16 @@ export const mostCharactersPerName = 40;
 export const gridColumns = 12;
 export const tallestWidget = 40;
 export const lowestRow = 200;
+
+const kindsShownOnce: ReadonlySet<WidgetKind> = new Set<WidgetKind>([
+  "sheets",
+  "quoteRequests",
+  "openRequests",
+  "ticket",
+  "hedges",
+  "risk",
+  "alerts",
+]);
 
 const identifier = /^[A-Za-z0-9_-]{1,40}$/;
 
@@ -163,9 +179,16 @@ export function activateWorkspace(all: UserWorkspaces, id: string): UserWorkspac
   return all.workspaces.some((workspace) => workspace.id === id) ? { ...all, activeWorkspaceId: id } : all;
 }
 
+export function canAddWidget(workspace: Workspace, kind: WidgetKind): boolean {
+  return (
+    workspace.widgets.length < mostWidgetsPerWorkspace &&
+    !(kindsShownOnce.has(kind) && workspace.widgets.some((widget) => widget.kind === kind))
+  );
+}
+
 export function addWidget(all: UserWorkspaces, kind: WidgetKind, id: string): UserWorkspaces {
   return replaceWorkspace(all, all.activeWorkspaceId, (workspace) => {
-    if (workspace.widgets.length >= mostWidgetsPerWorkspace) {
+    if (!canAddWidget(workspace, kind)) {
       return workspace;
     }
     const bottom = workspace.widgets.reduce((lowest, widget) => Math.max(lowest, widget.y + widget.height), 0);

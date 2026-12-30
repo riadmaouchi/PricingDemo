@@ -1,0 +1,3 @@
+.underlying-positions tr[aria-current="true"] {
+  background: var(--brand-soft);
+}

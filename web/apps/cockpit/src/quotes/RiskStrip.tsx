@@ -18,6 +18,7 @@ import { HedgeProposal } from "./HedgeProposal";
 import { HedgeRouting } from "./HedgeRouting";
 import { LimitRaiseRequest } from "./LimitRaiseRequest";
 import { LimitRaises } from "./LimitRaises";
+import { LimitUsages } from "./LimitUsages";
 import { type LimitLevel, type LimitUsage, limitKeyOf, limitNamesOf, limitsRisenOf, limitUsagesOf } from "./limitUsage";
 import { StablecoinPegs } from "./StablecoinPegs";
 import "./RiskStrip.css";
@@ -110,14 +111,6 @@ export function RiskStrip({
       ? t("riskStrip.haltedNoTrader", { time })
       : t("blotter.halted", { by: by ?? "?", time, reason: haltReasonShown(reason, t) });
   };
-  const dollars = (amount: number) => formatters.compactAmount.format(Math.round(amount));
-  const percent = formatters.percent;
-  const told = (usage: LimitUsage) =>
-    t("riskStrip.usage", {
-      held: dollars(usage.held),
-      limit: dollars(usage.limit),
-      percent: percent.format(usage.share),
-    });
   return (
     <section
       className="risk-strip"
@@ -137,26 +130,7 @@ export function RiskStrip({
         </output>
       )}
       {desk.Exposure.length === 0 && <span className="risk-strip-flat">{t("riskStrip.flat")}</span>}
-      <ul className="risk-strip-limits">
-        {limitUsagesOf(desk).map((usage) => (
-          <li key={limitKeyOf(usage)} className="risk-strip-limit" data-level={usage.level} title={told(usage)}>
-            <span className="risk-strip-name">{t(`riskStrip.${usage.label}`, limitNames(usage))}</span>
-            <meter
-              className="risk-strip-meter"
-              min={0}
-              max={1}
-              low={0.8}
-              high={0.99}
-              optimum={0}
-              value={Math.min(usage.share, 1)}
-              aria-label={told(usage)}
-            />
-            <data className="risk-strip-value" value={Math.round(usage.held)}>
-              {leavesHedgesToTheStation ? percent.format(usage.share) : told(usage)}
-            </data>
-          </li>
-        ))}
-      </ul>
+      <LimitUsages desk={desk} isShort={leavesHedgesToTheStation} />
       <LimitRaises raises={desk.LimitRaises ?? []} onDecided={() => void refresh()} />
       {!leavesHedgesToTheStation && (
         <>

@@ -26,23 +26,35 @@ import { EdgeInTicks } from "./RequestAgainstTheMarket";
 import { RequestDetail } from "./RequestDetail";
 import { SettledTodayHeader } from "./SettledTodayHeader";
 import { useClientTiers } from "./useClientTiers";
-import { type BlotterFilter, useRequestInbox } from "./useRequestInbox";
+import { type BlotterFilter, type RequestInbox, useRequestInbox } from "./useRequestInbox";
 
 addQuoteMessages();
 
 addCockpitViewMessages();
 
+type InboxTableProps = {
+  inbox: RequestInbox;
+  readMarkOuts?: typeof readClientMarkOuts;
+  steersTheDesk?: boolean;
+  showsTheRequest?: boolean;
+};
+
+type QuoteBlotterProps = Omit<InboxTableProps, "inbox"> & { alerts?: BrowserAlerts; chime?: Chime };
+
 export function QuoteBlotter({
   alerts = notificationAlerts,
-  readMarkOuts = readClientMarkOuts,
   chime = browserChime,
+  ...table
+}: Readonly<QuoteBlotterProps> = {}) {
+  return <InboxTable inbox={useRequestInbox({ alerts, chime })} {...table} />;
+}
+
+export function InboxTable({
+  inbox,
+  readMarkOuts = readClientMarkOuts,
   steersTheDesk = true,
-}: Readonly<{
-  alerts?: BrowserAlerts;
-  readMarkOuts?: typeof readClientMarkOuts;
-  chime?: Chime;
-  steersTheDesk?: boolean;
-}> = {}) {
+  showsTheRequest = true,
+}: Readonly<InboxTableProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const clientTiers = useClientTiers();
@@ -58,9 +70,6 @@ export function QuoteBlotter({
     setFailure,
     filter,
     setFilter,
-    alertPreferences,
-    changeAlerts,
-    browserAlerts,
     openStreams,
     settledToday,
     settledShown,
@@ -71,7 +80,7 @@ export function QuoteBlotter({
     selected,
     select,
     keyCommand,
-  } = useRequestInbox({ alerts, chime });
+  } = inbox;
   const priceOf = (wire: string | null) => (wire === null ? "—" : formatters.price.format(amountOf(wire)));
   const rowOf = (stream: QuoteStreamMessage) => (
     <TableRow
@@ -135,7 +144,7 @@ export function QuoteBlotter({
     <section className="quote-blotter" aria-label={t("blotter.title")}>
       <header className="quote-blotter-header">
         <h2 className="panel-title">{t("blotter.title")}</h2>
-        <InboxAlertSettings inbox={{ alertPreferences, changeAlerts, browserAlerts }} />
+        <InboxAlertSettings inbox={inbox} />
         <ToggleGroup
           type="single"
           value={filter}
@@ -218,7 +227,7 @@ export function QuoteBlotter({
               {settledShown.map(rowOf)}
             </TableBody>
           </Table>
-          {selected && (
+          {showsTheRequest && selected && (
             <RequestDetail
               key={selected.RequestId}
               stream={selected}

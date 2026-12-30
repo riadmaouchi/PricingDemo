@@ -5,21 +5,33 @@ import { gatewayWorkspaceStore, newWorkspaceId, useWorkspaces } from "./useWorks
 import { WorkspaceView } from "./WorkspaceView";
 import { firstWorkspaces, type UserWorkspaces, type WidgetKind } from "./workspaces";
 
-type WorkspaceHostProps = {
-  offeredKinds: readonly WidgetKind[];
-  renderWidget: (kind: WidgetKind) => ReactNode;
-  firstWorkspacesOf?: (idOf: () => string) => UserWorkspaces;
-};
+type FirstWorkspacesOf = (idOf: () => string) => UserWorkspaces;
 
-export function WorkspaceHost({ offeredKinds, renderWidget, firstWorkspacesOf }: Readonly<WorkspaceHostProps>) {
+export type SavedWorkspaces = ReturnType<typeof useSavedWorkspaces>;
+
+export function useSavedWorkspaces(firstWorkspacesOf?: FirstWorkspacesOf) {
   const { t } = useTranslation();
+  const startingOf = firstWorkspacesOf ?? ((idOf: () => string) => firstWorkspaces(t("workspaces.firstName"), idOf));
   const { workspaces, change } = useWorkspaces(
     t("workspaces.firstName"),
     gatewayWorkspaceStore,
     newWorkspaceId,
     deskPreferenceChannel,
-    firstWorkspacesOf,
+    startingOf,
   );
+  return { workspaces, change, startingWorkspaces: () => startingOf(newWorkspaceId) };
+}
+
+type WidgetsShown = {
+  offeredKinds: readonly WidgetKind[];
+  renderWidget: (kind: WidgetKind) => ReactNode;
+};
+
+export function SavedWorkspacesView({
+  saved: { workspaces, change, startingWorkspaces },
+  offeredKinds,
+  renderWidget,
+}: Readonly<WidgetsShown & { saved: SavedWorkspaces }>) {
   if (workspaces === null) {
     return <div className="grid-skeleton" />;
   }
@@ -30,11 +42,14 @@ export function WorkspaceHost({ offeredKinds, renderWidget, firstWorkspacesOf }:
       onChange={change}
       renderWidget={renderWidget}
       newId={newWorkspaceId}
-      defaultsOf={() =>
-        firstWorkspacesOf
-          ? firstWorkspacesOf(newWorkspaceId)
-          : firstWorkspaces(t("workspaces.firstName"), newWorkspaceId)
-      }
+      defaultsOf={startingWorkspaces}
     />
   );
+}
+
+export function WorkspaceHost({
+  firstWorkspacesOf,
+  ...shown
+}: Readonly<WidgetsShown & { firstWorkspacesOf?: FirstWorkspacesOf }>) {
+  return <SavedWorkspacesView saved={useSavedWorkspaces(firstWorkspacesOf)} {...shown} />;
 }

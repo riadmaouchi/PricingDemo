@@ -1,0 +1,21 @@
+.desk-widget {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100%;
+}
+
+.desk-widget--chain,
+.desk-widget--sheets {
+  height: 100%;
+}
+
+.desk-widget--sheets,
+.desk-widget--openRequests,
+.desk-widget--ticket,
+.desk-widget--underlyingPositions,
+.desk-widget--hedges,
+.desk-widget--risk,
+.desk-widget--alerts {
+  padding: 0.75rem;
+}

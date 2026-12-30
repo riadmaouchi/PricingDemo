@@ -1,13 +1,21 @@
 import { RequestAnalysis } from "../analysis/RequestAnalysis";
 import { DeskParentOrders } from "./DeskParentOrders";
-import { QuoteBlotter } from "./QuoteBlotter";
+import { InboxTable, QuoteBlotter } from "./QuoteBlotter";
+import type { RequestInbox } from "./useRequestInbox";
 import "./RequestsView.css";
 
-export function RequestsView({ isBelowTheRiskStrip }: Readonly<{ isBelowTheRiskStrip: boolean }>) {
+type RequestsViewProps = {
+  isBelowTheRiskStrip: boolean;
+  inbox?: RequestInbox;
+  showsTheRequest?: boolean;
+};
+
+export function RequestsView({ isBelowTheRiskStrip, inbox, showsTheRequest = true }: Readonly<RequestsViewProps>) {
+  const table = { steersTheDesk: !isBelowTheRiskStrip, showsTheRequest };
   return (
     <div className="requests-view">
       <DeskParentOrders />
-      <QuoteBlotter steersTheDesk={!isBelowTheRiskStrip} />
+      {inbox ? <InboxTable inbox={inbox} {...table} /> : <QuoteBlotter {...table} />}
       <RequestAnalysis />
     </div>
   );

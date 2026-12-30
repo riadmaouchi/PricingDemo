@@ -26,6 +26,7 @@ import {
   activateWorkspace,
   activeWorkspaceOf,
   addWidget,
+  canAddWidget,
   createWorkspace,
   deleteWorkspace,
   gridColumns,
@@ -158,7 +159,7 @@ export function WorkspaceView({
           >
             <option value="">{t("workspaces.chooseWidget")}</option>
             {offeredKinds.map((kind) => (
-              <option key={kind} value={kind}>
+              <option key={kind} value={kind} disabled={!canAddWidget(active, kind)}>
                 {t(`workspaces.widgets.${kind}`)}
               </option>
             ))}

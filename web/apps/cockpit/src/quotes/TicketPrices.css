@@ -1,0 +1,77 @@
+.ticket-prices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ticket-prices-units {
+  width: 100%;
+}
+
+.ticket-prices-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--type-xs);
+}
+
+.ticket-prices-table th {
+  padding: 0.25rem 0;
+  color: var(--text-muted);
+  font-weight: 500;
+  text-align: right;
+}
+
+.ticket-prices-table th[scope="row"] {
+  text-align: left;
+}
+
+.ticket-prices-table td {
+  padding: 0.25rem 0;
+  font-family: var(--font-numeric);
+  text-align: right;
+  vertical-align: top;
+}
+
+.ticket-prices-table td > span {
+  display: block;
+}
+
+.ticket-prices-table tbody tr {
+  border-top: 1px solid var(--border);
+}
+
+.ticket-prices-table .ticket-prices-second {
+  color: var(--text-muted);
+}
+
+.ticket-prices-quoted td > span:first-child {
+  font-size: var(--type-lg);
+  font-weight: 650;
+}
+
+.ticket-prices-quoted .ticket-prices-bid > span:first-child,
+.ticket-prices-table th.ticket-prices-bid {
+  color: var(--positive);
+}
+
+.ticket-prices-quoted .ticket-prices-ask > span:first-child,
+.ticket-prices-table th.ticket-prices-ask {
+  color: var(--negative);
+}
+
+.ticket-prices-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.25rem;
+}
+
+.ticket-prices-entry > .price-shortcuts,
+.ticket-prices-to-send {
+  grid-column: 1 / -1;
+}
+
+.ticket-prices-to-send {
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}

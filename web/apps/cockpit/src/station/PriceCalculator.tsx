@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { Stepper } from "../quotes/RequestPricingControls";
+import { isPriceableAtAVolatility, volatilityAtPrice, yearsToExpiryOf } from "../quotes/volatilityPricing";
 import { calculatedPriceOf } from "./calculatedPrice";
 import "./PriceCalculator.css";
 
@@ -55,8 +56,24 @@ export function PriceCalculator({ board, option, now, onChooseOption }: Readonly
     perUnit === null || perUnit === undefined || !Number.isFinite(units * perUnit)
       ? "—"
       : formatters.price.format(units * perUnit);
-  const volatilityText = (volatility: number | undefined) =>
-    volatility !== undefined && Number.isFinite(volatility) ? formatters.volatility.format(volatility) : "—";
+  const known =
+    price === null || values === null
+      ? null
+      : {
+          value: price.fair,
+          volatility: price.volatility,
+          vega: values.Vega * 100,
+          vegaVolatility: values.ModelVolatility,
+          forward: board.Forward,
+          strike: option.strike,
+          yearsToExpiry: yearsToExpiryOf(option.underlyingSymbol, option.expiryDate, now),
+        };
+  const volatilityOf = (amount: number | null | undefined) =>
+    known !== null && isPriceableAtAVolatility(known) ? volatilityAtPrice(known, amount ?? null) : null;
+  const volatilityText = (volatility: number | null | undefined) =>
+    volatility !== undefined && volatility !== null && Number.isFinite(volatility)
+      ? formatters.volatility.format(volatility)
+      : "—";
   return (
     <section className="price-calculator" aria-label={t("station.calculator")}>
       <h2 className="price-calculator-option">
@@ -146,6 +163,10 @@ export function PriceCalculator({ board, option, now, onChooseOption }: Readonly
         </dd>
         <dt>{t("station.deskVolatility")}</dt>
         <dd>{volatilityText(price?.volatility)}</dd>
+        <dt>{t("station.volatilityOfThePrice")}</dt>
+        <dd>
+          {volatilityText(volatilityOf(price?.bid))} / {volatilityText(volatilityOf(price?.ask))}
+        </dd>
         <dt>{t("station.clientReceives")}</dt>
         <dd>{totalText(price?.bid)}</dd>
         <dt>{t("station.clientPays")}</dt>

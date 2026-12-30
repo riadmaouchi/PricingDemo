@@ -56,6 +56,7 @@ function boardOf(symbol = "BTC", overrides: Partial<TraderBoardMessage> = {}): T
         TickSize: [5, 5, 5, 5],
         Delta: [0.5, -0.5, 0.2, -0.8],
         Vega: [5_000, 5_000, 3_000, 3_000],
+        ModelVolatility: [0.5, 0.5, 0.55, 0.55],
         BidPrice: [2_990, 2_890, 790, Number.NaN],
         AskPrice: [3_010, 2_910, 810, Number.NaN],
       },
@@ -210,6 +211,8 @@ describe("the calculator of the ticket", () => {
     expect(figureOf(i18next.t("blotter.bid"))).toBe("2 995,00");
     expect(figureOf(i18next.t("blotter.ask"))).toBe("3 005,00");
     expect(figureOf(i18next.t("station.marketPrice"))).toBe("2 990,00 / 3 010,00");
+
+    expect(figureOf(i18next.t("station.volatilityOfThePrice"))).toMatch(/^\d\d,\d % \/ \d\d,\d %$/);
 
     fireEvent.change(screen.getByLabelText(i18next.t("station.quantity")), { target: { value: "2,5" } });
     fireEvent.click(screen.getByRole("button", { name: i18next.t("blotter.widen") }));

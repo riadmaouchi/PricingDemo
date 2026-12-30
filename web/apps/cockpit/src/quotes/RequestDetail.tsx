@@ -38,6 +38,7 @@ import { PriceScale } from "./PriceScale";
 import { AgainstTheMarket, PricedWith } from "./RequestAgainstTheMarket";
 import { RequestExposure } from "./RequestExposure";
 import { ManualQuote, Stepper } from "./RequestPricingControls";
+import { TicketPrices } from "./TicketPrices";
 import { usePendingTarget } from "./usePendingTarget";
 import "./KeyHint.css";
 
@@ -145,6 +146,7 @@ export function RequestDetail({
   desk,
   readMarkOuts,
   keyCommand = null,
+  pricedInUnitsAt = null,
 }: Readonly<{
   stream: QuoteStreamMessage;
   streams: readonly QuoteStreamMessage[];
@@ -153,6 +155,7 @@ export function RequestDetail({
   desk: DeskQuotingMessage | null;
   readMarkOuts: typeof readClientMarkOuts;
   keyCommand?: KeyCommand | null;
+  pricedInUnitsAt?: number | null;
 }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -215,20 +218,24 @@ export function RequestDetail({
         </div>
         <Badge variant={isOpen(stream) ? "default" : "secondary"}>{t(`quotes.status.${status.shown}`)}</Badge>
       </header>
-      <dl className="request-detail-prices">
-        <div className="request-detail-price request-detail-price--bid">
-          <dt>{t("blotter.bid")}</dt>
-          <dd>{priceOf(stream.Bid)}</dd>
-        </div>
-        <div className="request-detail-price">
-          <dt>{t("blotter.theoretical")}</dt>
-          <dd>{stream.TheoreticalValue > 0 ? formatters.price.format(stream.TheoreticalValue) : "—"}</dd>
-        </div>
-        <div className="request-detail-price request-detail-price--ask">
-          <dt>{t("blotter.ask")}</dt>
-          <dd>{priceOf(stream.Ask)}</dd>
-        </div>
-      </dl>
+      {pricedInUnitsAt === null ? (
+        <dl className="request-detail-prices">
+          <div className="request-detail-price request-detail-price--bid">
+            <dt>{t("blotter.bid")}</dt>
+            <dd>{priceOf(stream.Bid)}</dd>
+          </div>
+          <div className="request-detail-price">
+            <dt>{t("blotter.theoretical")}</dt>
+            <dd>{stream.TheoreticalValue > 0 ? formatters.price.format(stream.TheoreticalValue) : "—"}</dd>
+          </div>
+          <div className="request-detail-price request-detail-price--ask">
+            <dt>{t("blotter.ask")}</dt>
+            <dd>{priceOf(stream.Ask)}</dd>
+          </div>
+        </dl>
+      ) : (
+        <TicketPrices stream={stream} now={pricedInUnitsAt} onFailure={onFailure} />
+      )}
       <PriceScale
         stream={stream}
         onPriceManually={
@@ -247,7 +254,7 @@ export function RequestDetail({
         {isSizeAdjusted(stream) &&
           ` · ${t("blotter.sizeTicks", { bid: stream.SizeTicksOnBid, ask: stream.SizeTicksOnAsk })}`}
       </p>
-      <AgainstTheMarket stream={stream} />
+      {pricedInUnitsAt === null && <AgainstTheMarket stream={stream} />}
       {allows(stream, "AdjustAutomaticPricing") && !isStrategy(stream) && (
         <InventorySkew
           stream={stream}
@@ -314,7 +321,7 @@ export function RequestDetail({
               </Button>
             )}
           </div>
-          <ManualQuote stream={stream} onFailure={onFailure} />
+          {pricedInUnitsAt === null && <ManualQuote stream={stream} onFailure={onFailure} />}
           {allows(stream, "PriceByLeg") && <LegQuotes key={stream.RequestId} stream={stream} onFailure={onFailure} />}
           {allows(stream, "Reject") && <RejectRequest stream={stream} onFailure={onFailure} />}
         </div>

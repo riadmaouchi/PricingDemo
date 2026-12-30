@@ -665,6 +665,30 @@ const cockpitViewMessageTree = {
       en: "Choose an expiry to calculate a price, or a request on the left.",
     },
     ticket: { fr: "Contenu du ticket", en: "Content of the ticket" },
+    prices: {
+      title: { fr: "Prix de la demande", en: "Price of the request" },
+      unit: { fr: "Unité des prix", en: "Unit of the prices" },
+      units: {
+        volatility: { fr: "Volatilité", en: "Volatility" },
+        dollars: { fr: "Dollars", en: "Dollars" },
+        underlying: { fr: "{{underlying}}", en: "{{underlying}}" },
+      },
+      price: { fr: "Prix", en: "Price" },
+      margin: { fr: "Marge", en: "Margin" },
+      market: { fr: "Marché", en: "Market" },
+      gapToTheMarket: { fr: "Écart", en: "Gap" },
+      gapToTheMarketMeaning: { fr: "Ton prix moins celui du marché", en: "Your price less the market's" },
+      send: { fr: "Coter", en: "Quote" },
+      toSend: { fr: "Envoie {{bid}} / {{ask}} dollars.", en: "Sends {{bid}} / {{ask}} dollars." },
+      staysFixed: {
+        fr: "Ce prix reste fixe en dollars quand le marché bouge.",
+        en: "This price stays fixed in dollars when the market moves.",
+      },
+      crossesTheFair: {
+        fr: "Un bid reste sous la juste valeur, un ask au-dessus.",
+        en: "A bid stays below the fair value, an ask above it.",
+      },
+    },
     ticketParts: {
       request: { fr: "Demande", en: "Request" },
       calculator: { fr: "Calculatrice", en: "Calculator" },
@@ -676,6 +700,7 @@ const cockpitViewMessageTree = {
     marketPrice: { fr: "Marché bid / ask", en: "Market bid / ask" },
     marketVolatility: { fr: "Vol du marché", en: "Market volatility" },
     deskVolatility: { fr: "Vol du desk", en: "Desk volatility" },
+    volatilityOfThePrice: { fr: "Vol du prix donné", en: "Volatility of the price given" },
     clientReceives: { fr: "Le client vend et reçoit", en: "Client sells and receives" },
     clientPays: { fr: "Le client achète et paie", en: "Client buys and pays" },
     deltaOfTheQuantity: { fr: "Delta en {{underlying}}", en: "Delta in {{underlying}}" },

@@ -142,6 +142,26 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
     }
 
     [Fact]
+    public async Task A_client_still_reading_a_price_when_its_trade_is_recorded_is_told_of_the_trade()
+    {
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSLATEREADER");
+        var quoted = await NextViewAsync(stream, view => view.Ask is not null);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(UpdateTimeout);
+        await using var watch = stream.WatchAsync(timeout.Token).GetAsyncEnumerator(timeout.Token);
+        (await watch.MoveNextAsync()).ShouldBeTrue();
+
+        (await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null)).IsAccepted.ShouldBeTrue();
+        var lastStatus = watch.Current.Status;
+        while (await watch.MoveNextAsync())
+        {
+            lastStatus = watch.Current.Status;
+        }
+
+        lastStatus.ShouldBe("Accepted");
+    }
+
+    [Fact]
     public async Task The_client_receives_an_executable_two_way_price_on_the_tick_grid_around_the_theoretical_value()
     {
         var (stream, _) = await OpenOnQuotedChainAsync("RFSQUOTE");

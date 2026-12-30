@@ -110,14 +110,10 @@ public sealed partial class QuoteStreamGrain(
 
     public async IAsyncEnumerable<QuoteStreamView> WatchAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var watched = OpenStream();
-        await foreach (var view in Views.WatchAsync(cancellationToken))
+        OpenStream();
+        await foreach (var view in Views.WatchUntilClosedAsync(cancellationToken))
         {
             yield return view;
-            if (!watched.IsOpen)
-            {
-                yield break;
-            }
         }
     }
 

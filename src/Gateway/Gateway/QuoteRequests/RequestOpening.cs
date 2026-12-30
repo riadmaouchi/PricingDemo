@@ -18,5 +18,5 @@ public static class RequestOpening
     }
 
     private static bool IsAnInterruption(Exception exception) =>
-        exception is not (QuoteRequestRefusedException or QuoteStreamUnavailableException or ArgumentException or OperationCanceledException or TimeoutException);
+        exception is not (QuoteRequestRefusedException or QuoteStreamUnavailableException or ArgumentException or TimeoutException);
 }

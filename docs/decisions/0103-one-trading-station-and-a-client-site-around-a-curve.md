@@ -32,3 +32,5 @@ For the client site, a first mock-up made of form fields and cards was refused f
 - The station is delivered in several changes, behind a setting. The present views stay until the trader who asked for it has validated the station, then they are removed.
 - A long queue of requests stays readable, which the strip of layout B did not allow, and the ticket never moves. The sheet has less width than in layout B, so it can also be opened full screen.
 - The number of gestures to answer a request, the smoothness, the accessibility and the size of the pages are measured before and after. No budget is relaxed for the redesign.
+
+**Update (30 December 2026).** The ticket of the client site is no longer dark in every theme: seen on the live market, a black panel on the day theme read as a style that ignores the theme. It follows the theme the client chose, and a test refuses a component that keeps a theme for itself.

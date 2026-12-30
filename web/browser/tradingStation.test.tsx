@@ -1,15 +1,17 @@
 import { applyTraderBoardMessage } from "@pricing/desk-kit/chains/traderBoard";
 import { traderBoardMessage } from "@pricing/desk-kit/chains/traderBoardMessages.testkit";
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
-import { quoteStream } from "@pricing/desk-kit/quotes/quoteStreams.testkit";
+import type { quoteStream } from "@pricing/desk-kit/quotes/quoteStreams.testkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { page } from "vitest/browser";
 import { OptionChainBoard } from "../apps/cockpit/src/chains/OptionChainBoard";
+import { pricedInVolatility } from "../apps/cockpit/src/quotes/quoteUnits.testkit";
 import { TradingStation } from "../apps/cockpit/src/station/TradingStation";
 
 const height = 760;
 const railWidth = 56;
+const farExpiry = "2099-12-25";
 const strikes = Array.from({ length: 40 }, (_, index) => 40_000 + index * 1_000);
 
 function boardOfBitcoin() {
@@ -21,6 +23,7 @@ function boardOfBitcoin() {
   const application = applyTraderBoardMessage(
     null,
     traderBoardMessage({
+      ExpiryDate: farExpiry,
       Composition: {
         OptionIds: optionStrikes.map((strike, index) => `${strike}-${index % 2}`),
         IsCall: isCall,
@@ -43,7 +46,9 @@ function boardOfBitcoin() {
 function stationShownIn(width: number) {
   const client = {
     watchBlotter: (onViews: (views: ReturnType<typeof quoteStream>[]) => void) => {
-      onViews(["first", "second", "third"].map((RequestId) => quoteStream({ RequestId })));
+      onViews(
+        ["first", "second", "third"].map((RequestId) => pricedInVolatility({ RequestId, ExpiryDate: farExpiry })),
+      );
       return () => {};
     },
     describeDesk: async () => ({ IsHalted: false, Exposure: [], Hedges: null, AwaitedHedges: null }),
@@ -85,6 +90,12 @@ const boxOf = (part: string) => {
   return element.getBoundingClientRect();
 };
 
+function expectTheWholeTicketPrices() {
+  const parts = [...document.querySelectorAll<HTMLElement>(".ticket-prices, .ticket-prices td, .ticket-prices button")];
+  expect(parts.length).toBeGreaterThan(15);
+  expect(parts.filter((part) => part.scrollWidth > part.clientWidth + 1).map((part) => part.textContent)).toEqual([]);
+}
+
 async function expectTheWholeChainIn(chain: DOMRect) {
   await waitFor(() => {
     const columns = [...document.querySelectorAll(".ag-header-cell[col-id]")].map((column) =>
@@ -123,6 +134,7 @@ describe("the trading station in a real browser", () => {
     expect(book.top).toBeGreaterThanOrEqual(chain.bottom);
     expect(book.bottom).toBeLessThanOrEqual(height);
     await expectTheWholeChainIn(chain);
+    expectTheWholeTicketPrices();
   });
 
   it("shows the strike of the request, then calculates the option clicked in the chain", async () => {
@@ -158,6 +170,7 @@ describe("the trading station in a real browser", () => {
       expect(boxOf("ticket").right).toBeLessThanOrEqual(width - railWidth);
       await waitFor(() => expect(document.querySelectorAll(".ag-row").length).toBeGreaterThan(0));
       await expectTheWholeChainIn(boxOf("chain"));
+      expectTheWholeTicketPrices();
     },
   );
 });

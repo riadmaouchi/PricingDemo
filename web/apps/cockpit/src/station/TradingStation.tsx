@@ -144,6 +144,7 @@ export function TradingStation({
             desk={desk}
             readMarkOuts={readMarkOuts}
             keyCommand={keyCommand}
+            pricedInUnitsAt={now}
           />
         )}
         {board && calculatedOption && (

@@ -43,6 +43,7 @@ public static class DeskAudience
         endpoints.MapDeskModelContext();
         endpoints.MapPricingSheetEndpoints();
         endpoints.MapDeskLayoutEndpoints();
+        endpoints.MapHandoverNoteEndpoints();
         return endpoints;
     }
 }

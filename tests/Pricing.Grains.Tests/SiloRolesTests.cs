@@ -1,4 +1,6 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Orleans.Configuration;
 using Orleans.TestingHost;
 using Pricing.Contracts;
 using Pricing.Entities;
@@ -15,6 +17,7 @@ public sealed class SiloRolesTests : IAsyncLifetime
     private readonly TestCluster cluster = new TestClusterBuilder(initialSilosCount: 2)
         .AddSiloBuilderConfigurator<PricingSiloConfigurator>()
         .AddSiloBuilderConfigurator<OneRolePerSilo>()
+        .AddClientBuilderConfigurator<ReadsTheGrainsOfTheSilosEverySecond>()
         .Build();
 
     public async ValueTask InitializeAsync()
@@ -88,5 +91,11 @@ public sealed class SiloRolesTests : IAsyncLifetime
     {
         public void Configure(ISiloBuilder siloBuilder) =>
             siloBuilder.HostOnlyTheGrainsOf(siloBuilder.Configuration["Orleans:Name"] == Orleans.Runtime.Silo.PrimarySiloName ? SiloRole.Pricing : SiloRole.Quoting, typeof(QuoteStreamGrain).Assembly);
+    }
+
+    private sealed class ReadsTheGrainsOfTheSilosEverySecond : IClientBuilderConfigurator
+    {
+        public void Configure(IConfiguration configuration, IClientBuilder clientBuilder) =>
+            clientBuilder.Configure<TypeManagementOptions>(options => options.TypeMapRefreshInterval = TimeSpan.FromSeconds(1));
     }
 }

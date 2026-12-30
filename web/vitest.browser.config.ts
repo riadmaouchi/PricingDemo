@@ -13,7 +13,13 @@ export default defineConfig({
   resolve: { alias: { "@pricing/desk-kit": deskKit, "@": deskKit } },
   optimizeDeps: {
     entries: ["browser/**/*.{ts,tsx}", "packages/desk-kit/src/realtime/hubWorker.ts"],
-    include: ["react/compiler-runtime", "react/jsx-dev-runtime"],
+    include: [
+      "react/compiler-runtime",
+      "react/jsx-dev-runtime",
+      "react-dom/client",
+      "react-error-boundary",
+      "web-vitals",
+    ],
   },
   test: {
     globals: true,

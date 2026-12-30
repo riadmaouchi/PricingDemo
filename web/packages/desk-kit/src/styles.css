@@ -2723,9 +2723,14 @@ button.ticker-item--action[data-state="open"] {
   gap: 0.5rem;
 }
 
+.request-detail .manual-quote {
+  flex-wrap: wrap;
+}
+
 .request-detail .manual-quote input {
+  flex: 1 1 5.5rem;
   width: auto;
-  flex: 1;
+  min-width: 5.5rem;
 }
 
 .desk-positions-header {

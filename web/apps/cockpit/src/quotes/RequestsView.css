@@ -24,6 +24,12 @@
   flex-wrap: wrap;
 }
 
+@container (max-width: 90rem) {
+  .requests-view .quote-blotter-body {
+    grid-template-columns: minmax(0, 1fr) 22.5rem;
+  }
+}
+
 @container (max-width: 60rem) {
   .requests-view .quote-blotter-body {
     grid-template-columns: minmax(0, 1fr);

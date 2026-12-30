@@ -29,6 +29,7 @@ import { HandlerMark } from "./RequestHandling";
 import { SettledTodayHeader } from "./SettledTodayHeader";
 import { useClientTiers } from "./useClientTiers";
 import { type BlotterFilter, type RequestInbox, useRequestInbox } from "./useRequestInbox";
+import "./QuoteBlotter.css";
 
 addQuoteMessages();
 
@@ -97,16 +98,19 @@ export function InboxTable({
         <ClientStanding clientId={stream.ClientId} streams={streams} tiers={clientTiers} />{" "}
         <HandlerMark stream={stream} desk={desk} />
       </TableCell>
-      <TableCell className="whitespace-nowrap">
+      <TableCell className="blotter-asked">
         <button type="button" className="blotter-open" onClick={() => select(stream)}>
           <OptionDescription stream={stream} />
         </button>
       </TableCell>
       <TableCell className="text-right">{formatters.amount.format(amountOf(stream.Quantity))}</TableCell>
-      <TableCell className="whitespace-nowrap">
+      <TableCell className="blotter-outcome">
         <Badge variant={isOpen(stream) ? "default" : "secondary"}>{t(`quotes.status.${stream.Status}`)}</Badge>
         {stream.Status === "Rejected" && stream.RejectionReason && (
-          <span className="blotter-trade"> {rejectionReasonShown(stream.RejectionReason, t)}</span>
+          <span className="blotter-trade" title={rejectionReasonShown(stream.RejectionReason, t)}>
+            {" "}
+            {rejectionReasonShown(stream.RejectionReason, t)}
+          </span>
         )}
         {stream.TradeSide && stream.TradePrice && (
           <span className="blotter-trade">
@@ -133,12 +137,12 @@ export function InboxTable({
         {stream.TheoreticalValue > 0 ? formatters.price.format(stream.TheoreticalValue) : "—"}
       </TableCell>
       <TableCell className="text-right">
-        <EdgeInTicks stream={stream} />
-      </TableCell>
-      <TableCell className="whitespace-normal">
-        {stream.Mode === "Manual"
-          ? t("blotter.manual")
-          : t("blotter.automatic", { halfSpread: stream.HalfSpreadInTicks, skew: stream.SkewInTicks })}
+        <EdgeInTicks stream={stream} />{" "}
+        <span className="blotter-pricing">
+          {stream.Mode === "Manual"
+            ? t("blotter.manual")
+            : t("blotter.automatic", { halfSpread: stream.HalfSpreadInTicks, skew: stream.SkewInTicks })}
+        </span>
       </TableCell>
     </TableRow>
   );
@@ -196,7 +200,7 @@ export function InboxTable({
         <p className="panel-hint">{t("blotter.empty")}</p>
       ) : (
         <div className="quote-blotter-body">
-          <Table className="desk-table text-xs">
+          <Table className="desk-table requests-table">
             <TableHeader>
               <TableRow>
                 <TableHead>{t("blotter.client")}</TableHead>
@@ -208,13 +212,12 @@ export function InboxTable({
                 <TableHead className="text-right">{t("blotter.ask")}</TableHead>
                 <TableHead className="text-right">{t("blotter.theoretical")}</TableHead>
                 <TableHead className="text-right">{t("blotter.edge")}</TableHead>
-                <TableHead>{t("blotter.pricing")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {openStreams.length > 0 && (
                 <TableRow className="blotter-group">
-                  <TableCell colSpan={10}>{t("blotter.openSection", { count: openStreams.length })}</TableCell>
+                  <TableCell colSpan={9}>{t("blotter.openSection", { count: openStreams.length })}</TableCell>
                 </TableRow>
               )}
               {openStreams.map(rowOf)}

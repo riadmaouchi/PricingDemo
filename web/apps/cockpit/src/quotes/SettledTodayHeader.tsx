@@ -23,7 +23,7 @@ export function SettledTodayHeader({
   const { t } = useTranslation();
   return (
     <TableRow className="blotter-group">
-      <TableCell colSpan={10}>
+      <TableCell colSpan={9}>
         <div className="settled-today">
           <button type="button" className="settled-today-toggle" aria-expanded={isExpanded} onClick={onToggle}>
             <span className="settled-today-chevron" aria-hidden="true" />

@@ -5,7 +5,7 @@ using StackExchange.Redis;
 
 namespace Gateway.DeskPreferences;
 
-public sealed record PricingSheetLine(string? Id, string? UnderlyingSymbol, string? ExpiryDate, string? Strike, string? Right, string? Quantity, string? Side);
+public sealed record PricingSheetLine(string? Id, string? UnderlyingSymbol, string? ExpiryDate, string? Strike, string? Right, string? Quantity, string? Side, string? Volatility = null);
 
 public sealed record SavedPricingSheet(string? Name, PricingSheetLine?[]? Rows);
 
@@ -31,7 +31,7 @@ public static class SavedPricingSheets
     private static bool IsValidLine(PricingSheetLine? line) =>
         line is not null
         && !string.IsNullOrEmpty(line.Id)
-        && IsShort(line.Id) && IsShort(line.UnderlyingSymbol) && IsShort(line.ExpiryDate) && IsShort(line.Strike) && IsShort(line.Quantity)
+        && IsShort(line.Id) && IsShort(line.UnderlyingSymbol) && IsShort(line.ExpiryDate) && IsShort(line.Strike) && IsShort(line.Quantity) && IsShort(line.Volatility)
         && line.Right is "Call" or "Put"
         && line.Side is "Buy" or "Sell";
 

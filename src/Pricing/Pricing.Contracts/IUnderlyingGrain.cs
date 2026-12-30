@@ -56,4 +56,7 @@ public interface IUnderlyingGrain : IGrainWithStringKey
 
     [Alias("ValueUnlistedOption")]
     Task<UnlistedOptionReading> ValueUnlistedOptionAsync(DateOnly expiryDate, double strike, OptionRightCode right);
+
+    [Alias("ValueUnlistedOptionAtVolatility")]
+    Task<UnlistedOptionReading> ValueUnlistedOptionAtVolatilityAsync(DateOnly expiryDate, double strike, OptionRightCode right, double volatility);
 }

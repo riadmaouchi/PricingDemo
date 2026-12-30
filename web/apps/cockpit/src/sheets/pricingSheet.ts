@@ -70,6 +70,7 @@ export function wireRowOf(row: SheetRow): Wire.PricingSheetRowMessage {
     ExpiryDate: row.expiryDate,
     Strike: positiveNumberOf(row.strike) ?? Number.NaN,
     Right: row.right,
+    Volatility: null,
   };
 }
 

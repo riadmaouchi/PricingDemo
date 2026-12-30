@@ -37,6 +37,8 @@ function deskOf(overrides: Partial<DeskQuotingMessage>): DeskQuotingMessage {
 const venueAt = (spotPrice: number) =>
   ({ Venue: "deribit", SpotPrice: spotPrice, IsSpotFresh: true }) as unknown as VenueHealthMessage;
 
+const haltedAt = Date.UTC(2026, 11, 3, 9, 30);
+
 function renderStrip(desk: DeskQuotingMessage, spots: VenueHealthMessage[] = []) {
   const client = {
     describeDesk: vi.fn(async () => desk),
@@ -193,7 +195,8 @@ describe("RiskStrip", () => {
     expect(strip).toHaveTextContent("Cotation ouverte");
   });
 
-  it("halts quoting from the strip with a reason, and resumes it once halted", async () => {
+  it("halts quoting from the strip with a reason, and tells how many prices were pulled", async () => {
+    const success = vi.spyOn(toast, "success");
     const client = renderStrip(deskOf({}));
     fireEvent.click(await screen.findByRole("button", { name: new RegExp(i18next.t("blotter.haltOpen")) }));
     fireEvent.change(screen.getByLabelText(i18next.t("blotter.haltReason")), { target: { value: "venue outage" } });
@@ -201,6 +204,7 @@ describe("RiskStrip", () => {
 
     await waitFor(() => expect(client.haltQuoting).toHaveBeenCalledWith("venue outage"));
     await waitFor(() => expect(client.describeDesk).toHaveBeenCalledTimes(2));
+    expect(success).toHaveBeenCalledWith(i18next.t("blotter.haltedCount", { count: 2 }));
   });
 
   it("resumes quoting from the strip once the desk is halted", async () => {
@@ -539,8 +543,36 @@ describe("RiskStrip", () => {
   });
 
   it("says the desk stopped because no trader was there", async () => {
-    renderStrip(deskOf({ IsHalted: true, Reason: "reason:noTraderPresent", HaltedBy: "presence watch" }));
+    renderStrip(
+      deskOf({
+        IsHalted: true,
+        HaltedAtUnixMilliseconds: haltedAt,
+        Reason: "reason:noTraderPresent",
+        HaltedBy: "presence watch",
+      }),
+    );
 
-    expect(await screen.findByText(i18next.t("riskStrip.haltedNoTrader"))).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        i18next.t("riskStrip.haltedNoTrader", { time: formattersFor("fr").time.format(haltedAt) }),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/presence watch/)).not.toBeInTheDocument();
+  });
+
+  it("says who halted the desk, when and why", async () => {
+    renderStrip(
+      deskOf({ IsHalted: true, HaltedAtUnixMilliseconds: haltedAt, Reason: "venue outage", HaltedBy: "alice" }),
+    );
+
+    expect(
+      await screen.findByText(
+        i18next.t("blotter.halted", {
+          by: "alice",
+          time: formattersFor("fr").time.format(haltedAt),
+          reason: "venue outage",
+        }),
+      ),
+    ).toBeInTheDocument();
   });
 });

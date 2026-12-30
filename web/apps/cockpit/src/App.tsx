@@ -36,24 +36,15 @@ const TokenLedgerView = lazy(() =>
 const NextEventBanner = lazy(() =>
   import("./news/NextEventBanner").then((module) => ({ default: module.NextEventBanner })),
 );
-const DeskParentOrders = lazy(() =>
-  import("./quotes/DeskParentOrders").then((module) => ({ default: module.DeskParentOrders })),
-);
-const RequestAnalysis = lazy(() =>
-  import("./analysis/RequestAnalysis").then((module) => ({ default: module.RequestAnalysis })),
-);
-const QuoteBlotter = lazy(() => import("./quotes/QuoteBlotter").then((module) => ({ default: module.QuoteBlotter })));
+const RequestsView = lazy(() => import("./quotes/RequestsView").then((module) => ({ default: module.RequestsView })));
 
-const cockpitViewOf: FullWidthViewOf = (view, board, underlyingSymbol, openChain) => {
+const cockpitViewOf = (
+  isPanelWindow: boolean,
+  ...[view, board, underlyingSymbol, openChain]: Parameters<FullWidthViewOf>
+) => {
   switch (view) {
     case "quoteRequests":
-      return (
-        <>
-          <DeskParentOrders />
-          <QuoteBlotter />
-          <RequestAnalysis />
-        </>
-      );
+      return <RequestsView isBelowTheRiskStrip={!isPanelWindow} />;
     case "positions":
       return <DeskPositions board={board} />;
     case "sheets":
@@ -108,7 +99,7 @@ export function App() {
       <DeskShell
         availableViewsOf={viewsOf}
         firstViewOf={firstViewOf}
-        fullWidthViewOf={cockpitViewOf}
+        fullWidthViewOf={(...view) => cockpitViewOf(isPanelWindow, ...view)}
         pricingParametersOf={pricingParametersOf}
         riskStripOf={isPanelWindow ? companionOf : riskStripOf}
         isPanelWindow={isPanelWindow}

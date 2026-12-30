@@ -38,6 +38,7 @@ import { PriceScale } from "./PriceScale";
 import { AgainstTheMarket, PricedWith } from "./RequestAgainstTheMarket";
 import { RequestExposure } from "./RequestExposure";
 import { ManualQuote, Stepper } from "./RequestPricingControls";
+import { TicketLegs } from "./TicketLegs";
 import { TicketPrices } from "./TicketPrices";
 import { TicketVolatility } from "./TicketVolatility";
 import { usePendingTarget } from "./usePendingTarget";
@@ -237,6 +238,9 @@ export function RequestDetail({
       ) : (
         <>
           <TicketPrices stream={stream} now={pricedInUnitsAt} onFailure={onFailure} />
+          {isStrategy(stream) && (
+            <TicketLegs key={stream.RequestId} stream={stream} now={pricedInUnitsAt} onFailure={onFailure} />
+          )}
           {isOpen(stream) && (
             <TicketVolatility stream={stream} streams={streams} now={pricedInUnitsAt} onFailure={onFailure} />
           )}
@@ -330,7 +334,9 @@ export function RequestDetail({
             )}
           </div>
           {pricedInUnitsAt === null && <ManualQuote stream={stream} onFailure={onFailure} />}
-          {allows(stream, "PriceByLeg") && <LegQuotes key={stream.RequestId} stream={stream} onFailure={onFailure} />}
+          {pricedInUnitsAt === null && allows(stream, "PriceByLeg") && (
+            <LegQuotes key={stream.RequestId} stream={stream} onFailure={onFailure} />
+          )}
           {allows(stream, "Reject") && <RejectRequest stream={stream} onFailure={onFailure} />}
         </div>
       ) : (

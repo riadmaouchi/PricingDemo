@@ -1,0 +1,40 @@
+.ticket-legs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ticket-legs-table th[scope="row"] {
+  color: var(--text-primary);
+  font-family: var(--font-numeric);
+}
+
+.ticket-legs-table thead th:first-child {
+  text-align: left;
+}
+
+.ticket-legs-table .ticket-legs-market {
+  border-top: 0;
+}
+
+.ticket-legs-table .ticket-legs-market th[scope="row"] {
+  color: var(--text-muted);
+  font-family: inherit;
+}
+
+.ticket-legs-table input {
+  width: 100%;
+  height: 1.75rem;
+  padding: 0 0.25rem;
+  text-align: right;
+}
+
+.ticket-legs-table td {
+  padding-inline: 0.25rem 0;
+}
+
+.ticket-legs-package {
+  font-family: var(--font-numeric);
+  font-size: var(--type-sm);
+  font-weight: 650;
+}

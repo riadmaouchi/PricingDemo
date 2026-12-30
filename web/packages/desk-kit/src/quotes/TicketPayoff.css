@@ -1,0 +1,13 @@
+.ticket-payoff-sides {
+  width: 100%;
+}
+
+.ticket-payoff-sides > * {
+  flex: 1;
+}
+
+.ticket-payoff-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}

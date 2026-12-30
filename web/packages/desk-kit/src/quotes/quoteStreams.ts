@@ -107,6 +107,7 @@ export type QuotedOptionRequest = {
   strike: number;
   right: "Call" | "Put";
   chainStrikes?: ListedStrike[];
+  side?: ClientSide;
   closes?: { side: "Buy" | "Sell"; contracts: number };
   rolls?: { side: "Buy" | "Sell"; contracts: number };
   asked?: { side: "Buy" | "Sell" | null; contracts: number };

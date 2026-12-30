@@ -24,7 +24,7 @@ describe("payoff preview of the ticket", () => {
       );
       expect(sentence.map((item) => spaced(item.textContent))).toEqual(
         [
-          i18next.t("quotes.payoff.sentence.pays", { amount: formatters.price.format(2_000) }),
+          i18next.t("quotes.payoff.sentence.firm.pays", { amount: formatters.price.format(2_000) }),
           i18next.t("quotes.payoff.sentence.mostLoss", { amount: formatters.price.format(2_000) }),
           i18next.t("quotes.payoff.sentence.profit.above", { level: formatters.strike.format(62_000) }),
         ].map(spaced),
@@ -33,6 +33,18 @@ describe("payoff preview of the ticket", () => {
       await i18next.changeLanguage(previous);
     },
   );
+
+  it("keeps the breakeven of a far strike in the picture", () => {
+    render(
+      <PayoffPreview
+        legs={[{ strike: 40_000, right: "Call", ratio: 1, direction: "Buy" }]}
+        premiumPerPackage={20_000}
+        units={1}
+      />,
+    );
+
+    expect(document.querySelectorAll(".payoff-breakeven")).toHaveLength(1);
+  });
 
   it("tells nothing before the price is known, the shape still drawn", () => {
     render(<PayoffPreview legs={callSpread} premiumPerPackage={null} units={1} />);

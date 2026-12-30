@@ -1292,6 +1292,37 @@ const cockpitViewMessageTree = {
       },
       total: { fr: "Total", en: "Total" },
     },
+    shocks: {
+      title: { fr: "Chocs", en: "Shocks" },
+      usual: {
+        crash: { fr: "Krach", en: "Crash" },
+        sellOff: { fr: "Repli", en: "Sell-off" },
+        rally: { fr: "Hausse", en: "Rally" },
+        volatilityCrush: { fr: "Chute de la vol", en: "Vol crush" },
+      },
+      worst: { fr: "Pire cas", en: "Worst case" },
+      days_one: { fr: "{{count}} jour", en: "{{count}} day" },
+      days_other: { fr: "{{count}} jours", en: "{{count}} days" },
+      name: { fr: "Nom du choc", en: "Name of the shock" },
+      save: { fr: "Enregistrer ce scénario", en: "Save this scenario" },
+      forget: { fr: "Supprimer {{name}}", en: "Delete {{name}}" },
+      full: {
+        fr: "Vous avez {{count}} chocs enregistrés : supprimez-en un pour en ajouter.",
+        en: "You have {{count}} saved shocks: delete one to add another.",
+      },
+      buyHedge: {
+        fr: "Acheter {{units}} de sous-jacent ramène le pire cas de {{worst}} à {{hedged}}, hors frais.",
+        en: "Buying {{units}} of the underlying brings the worst case from {{worst}} to {{hedged}}, before costs.",
+      },
+      sellHedge: {
+        fr: "Vendre {{units}} de sous-jacent ramène le pire cas de {{worst}} à {{hedged}}, hors frais.",
+        en: "Selling {{units}} of the underlying brings the worst case from {{worst}} to {{hedged}}, before costs.",
+      },
+      noHedge: {
+        fr: "Aucune couverture en sous-jacent n'améliore le pire de ces chocs.",
+        en: "No hedge in the underlying improves the worst of these shocks.",
+      },
+    },
     whatIf: {
       title: { fr: "Scénario personnel", en: "Personal what-if" },
       personal: {

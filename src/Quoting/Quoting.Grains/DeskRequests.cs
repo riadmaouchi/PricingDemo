@@ -79,7 +79,7 @@ public sealed partial class DeskRequests
                 requestsToReload.Remove(requestId);
                 LogFollowedRequestMissing(requestId);
             }
-            catch (Exception unread) when (unread is not OperationCanceledException)
+            catch (Exception unread)
             {
                 LogFollowedRequestUnread(unread, requestId);
             }
@@ -229,7 +229,7 @@ public sealed partial class DeskRequests
             LogFollowedRequestMissing(requestId);
             return PullOutcome.Forgotten;
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             LogPullFailed(exception, requestId);
             return PullOutcome.Failed;

@@ -5,10 +5,10 @@ namespace Pricing.Grains.Tests;
 
 public sealed class ReminderOutagesForTests(IReminderTable reminders) : IReminderTable
 {
-    private static readonly ConcurrentDictionary<GrainId, bool> Refused = new();
+    private static readonly ConcurrentDictionary<GrainId, Exception> Refused = new();
     private static readonly ConcurrentDictionary<GrainId, HeldStore> Held = new();
 
-    public static void Refuse(GrainId grainId) => Refused[grainId] = true;
+    public static void Refuse(GrainId grainId, Exception? outage = null) => Refused[grainId] = outage ?? new IOException("The reminder store is unreachable.");
 
     public static HeldStore HoldTheNextOf(GrainId grainId) => Held[grainId] = new HeldStore();
 
@@ -37,7 +37,7 @@ public sealed class ReminderOutagesForTests(IReminderTable reminders) : IReminde
             await held.PassAsync();
         }
 
-        return Refused.ContainsKey(entry.GrainId) ? throw new IOException("The reminder store is unreachable.") : await reminders.UpsertRow(entry);
+        return Refused.TryGetValue(entry.GrainId, out var outage) ? throw outage : await reminders.UpsertRow(entry);
     }
 
     public Task<bool> RemoveRow(GrainId grainId, string reminderName, string eTag) => reminders.RemoveRow(grainId, reminderName, eTag);

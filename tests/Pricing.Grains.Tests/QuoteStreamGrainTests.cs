@@ -495,18 +495,26 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         (await Should.ThrowAsync<QuoteStreamUnavailableException>(() => neverRequested.DescribeAsync())).Message.ShouldContain(neverRequested.GetPrimaryKey().ToString());
     }
 
-    [Fact]
-    public async Task A_trade_the_journal_could_not_record_is_refused_and_never_published()
+    public static TheoryData<string, Exception> OutagesOfTheStore => new()
     {
-        var (stream, _) = await OpenOnQuotedChainAsync("RFSJOURNALDOWN");
+        { "UNREACHABLE", new IOException("The store is unreachable.") },
+        { "CUT", new TaskCanceledException("The connection to the store was cut.") },
+    };
+
+    [Theory]
+    [MemberData(nameof(OutagesOfTheStore), DisableDiscoveryEnumeration = true)]
+    public async Task A_trade_the_journal_could_not_record_is_refused_and_never_published(string outage, Exception failure)
+    {
+        var underlyingSymbol = $"RFSJOURNAL{outage}";
+        var (stream, _) = await OpenOnQuotedChainAsync(underlyingSymbol);
         var quoted = await NextViewAsync(stream, view => view.Ask is not null);
-        PricingSiloConfigurator.JournalSharedBySilos.MakeUnwritableFor(stream.GetPrimaryKey());
+        PricingSiloConfigurator.JournalSharedBySilos.MakeUnwritableFor(stream.GetPrimaryKey(), failure);
 
         var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
         PricingSiloConfigurator.JournalSharedBySilos.MakeWritableFor(stream.GetPrimaryKey());
 
         (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, QuoteStreamGrain.TradeNotRecorded, null));
-        (await HeldByTheDeskAsync("RFSJOURNALDOWN")).ShouldBe((0m, 0m));
+        (await HeldByTheDeskAsync(underlyingSymbol)).ShouldBe((0m, 0m));
         var reloaded = await NextViewOnceReloadedAsync(stream, view => view.Decisions.Any(decision => decision.Kind == "Restored"));
         reloaded.Status.ShouldNotBe("Accepted");
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
@@ -533,17 +541,19 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         (await HeldByTheDeskAsync("RFSJOURNALMISSED")).ShouldBe((0m, 0m));
     }
 
-    [Fact]
-    public async Task A_trade_nobody_could_be_reminded_of_is_refused_and_the_request_keeps_streaming()
+    [Theory]
+    [MemberData(nameof(OutagesOfTheStore), DisableDiscoveryEnumeration = true)]
+    public async Task A_trade_nobody_could_be_reminded_of_is_refused_and_the_request_keeps_streaming(string outage, Exception failure)
     {
-        var (stream, _) = await OpenOnQuotedChainAsync("RFSREMINDERDOWN");
+        var underlyingSymbol = $"RFSREMINDER{outage}";
+        var (stream, _) = await OpenOnQuotedChainAsync(underlyingSymbol);
         var quoted = await NextViewAsync(stream, view => view.Ask is not null);
-        ReminderOutagesForTests.Refuse(stream.GetGrainId());
+        ReminderOutagesForTests.Refuse(stream.GetGrainId(), failure);
 
         var outcome = await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null);
 
         (outcome.IsAccepted, outcome.Rejection, outcome.TradeId).ShouldBe((false, QuoteStreamGrain.TradeNotRecorded, null));
-        (await HeldByTheDeskAsync("RFSREMINDERDOWN")).ShouldBe((0m, 0m));
+        (await HeldByTheDeskAsync(underlyingSymbol)).ShouldBe((0m, 0m));
         (await stream.DescribeAsync()).Status.ShouldBe("Streaming");
         PublishedTradesForTests.Shared.Of(stream.GetPrimaryKey()).ShouldBeEmpty();
     }

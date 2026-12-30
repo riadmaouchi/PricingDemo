@@ -108,3 +108,17 @@
     display: none;
   }
 }
+
+.client-ticket-simulate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+
+.client-ticket-simulate p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}

@@ -142,6 +142,7 @@ describe("workspaces of a trader", () => {
       "sheets",
       "underlyingPositions",
       "greeks",
+      "result",
       "hedges",
       "risk",
       "alerts",

@@ -240,6 +240,12 @@ export type HedgeOutcomeMessage = {
 export type HedgeResultMessage = {
   Result: string | null;
   UnderlyingsNotMeasured: string[];
+  Underlyings: HedgeResultOfUnderlyingMessage[] | null;
+};
+
+export type HedgeResultOfUnderlyingMessage = {
+  UnderlyingSymbol: string;
+  Result: string | null;
 };
 
 export type HedgeRoutingMessage = {

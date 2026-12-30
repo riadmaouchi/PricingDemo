@@ -10,12 +10,12 @@ import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { BookRiskLadder } from "./BookRiskLadder";
 import { bookExpiriesOf, waterfallOf } from "./bookRisk";
 import { DeskStressPanel } from "./DeskStressPanel";
+import { ExplainedResult } from "./ExplainedResult";
 import "./ProfitAndLossParts.css";
 import { PositionsTable } from "./PositionsTable";
 import {
   type DeskPosition,
   deskGreeksOf,
-  type ProfitAndLossExplain,
   positionSectionsOf,
   profitAndLossExplainOf,
   type ValuationPoint,
@@ -26,47 +26,6 @@ import { ValueAtRiskPanel } from "./ValueAtRiskPanel";
 import { WhatIfPanel } from "./WhatIfPanel";
 
 addCockpitViewMessages();
-
-function ProfitAndLossExplainPanel({
-  explain,
-  since,
-  onNewReference,
-}: Readonly<{ explain: ProfitAndLossExplain; since: number; onNewReference: () => void }>) {
-  const { t } = useTranslation();
-  const formatters = useDeskFormatters();
-  const steps = waterfallOf(explain);
-  return (
-    <section className="desk-explain" aria-label={t("positions.explain.title")}>
-      <header className="desk-explain-header">
-        <h3 className="provider-section-title">
-          {t("positions.explain.title")} · {t("positions.explain.since", { time: formatters.time.format(since) })}
-        </h3>
-        <button type="button" className="desk-explain-reset" onClick={onNewReference}>
-          {t("positions.explain.newReference")}
-        </button>
-      </header>
-      <dl className="desk-explain-parts">
-        {steps.map((step) => (
-          <div
-            key={step.part}
-            className={`desk-explain-part desk-explain-part--${step.part} desk-explain-part--${
-              step.to >= step.from ? "gain" : "loss"
-            }`}
-          >
-            <dt>{t(`positions.explain.${step.part}`)}</dt>
-            <span className="desk-explain-track" aria-hidden="true">
-              <span
-                className="desk-explain-bar"
-                style={{ left: `${step.leftPercent}%`, width: `${step.widthPercent}%` }}
-              />
-            </span>
-            <dd>{formatters.price.format(explain[step.part])}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
 
 function BookExpiryCalendar({ positions, now }: Readonly<{ positions: readonly DeskPosition[]; now: number }>) {
   const { t } = useTranslation();
@@ -191,7 +150,12 @@ export function DeskPositions({ board }: Readonly<{ board: TraderBoard | null }>
           )}
           {sections.open.length > 0 && <BookExpiryCalendar positions={positions.data ?? []} now={now} />}
           {explain && reference && explain.positionsExplained > 0 && (
-            <ProfitAndLossExplainPanel explain={explain} since={reference.valuedAt} onNewReference={renew} />
+            <ExplainedResult
+              steps={waterfallOf(explain)}
+              amounts={explain}
+              since={reference.valuedAt}
+              onNewReference={renew}
+            />
           )}
           {sections.open.length > 0 && (
             <PositionsTable title={t("positions.openSection")} positions={sections.open} board={board} now={now} />

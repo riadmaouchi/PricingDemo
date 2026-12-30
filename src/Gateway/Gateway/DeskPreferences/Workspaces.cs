@@ -29,7 +29,7 @@ public static class Workspaces
     public static readonly string[] WidgetKinds =
     [
         "chain", "smile", "sheets", "quoteRequests", "positions", "markets", "ownTrades", "portfolio",
-        "openRequests", "ticket", "underlyingPositions", "greeks", "hedges", "risk", "alerts",
+        "openRequests", "ticket", "underlyingPositions", "greeks", "result", "hedges", "risk", "alerts",
     ];
 
     public static bool IsValid(UserWorkspaces? workspaces) =>

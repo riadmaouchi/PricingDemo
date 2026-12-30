@@ -27,15 +27,17 @@ public sealed class RequestViews(IGrainFactory grains)
         signal.TrySetResult();
     }
 
-    public async IAsyncEnumerable<QuoteStreamView> WatchAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<QuoteStreamView> WatchUntilClosedAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         long delivered = 0;
-        while (!cancellationToken.IsCancellationRequested)
+        var closingViewDelivered = false;
+        while (!closingViewDelivered && !cancellationToken.IsCancellationRequested)
         {
             var signal = changed.Task;
             if (Latest is { } view && sequence > delivered)
             {
                 delivered = sequence;
+                closingViewDelivered = ShownStatus is not (QuoteStreamStatus.Streaming or QuoteStreamStatus.Pulled);
                 yield return view;
                 continue;
             }

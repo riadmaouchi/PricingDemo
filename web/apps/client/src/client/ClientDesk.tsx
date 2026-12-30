@@ -168,7 +168,12 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
                       return <OwnPortfolioPage onTrade={showTrade} onShowChain={showChain} />;
                     }
                     if (kind === "markets") {
-                      return <MarketsView underlyingSymbol={selection.underlyingSymbol} />;
+                      return (
+                        <>
+                          <MarketCards onOpen={(underlyingSymbol) => showChain({ underlyingSymbol, expiryDate: "" })} />
+                          <MarketsView underlyingSymbol={selection.underlyingSymbol} />
+                        </>
+                      );
                     }
                     return (
                       <section className="client-trade" aria-label={t("client.sections.trade")}>

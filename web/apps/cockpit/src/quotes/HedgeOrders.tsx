@@ -80,7 +80,7 @@ function HedgeOrderLine({
   );
 }
 
-export function HedgeOrders() {
+export function HedgeOrders({ underlyingSymbol }: Readonly<{ underlyingSymbol?: string }> = {}) {
   const { t } = useTranslation();
   const client = useDeskQuoteRequests();
   const queryClient = useQueryClient();
@@ -89,7 +89,9 @@ export function HedgeOrders() {
     queryFn: () => client.describeHedgeOrders(),
     refetchInterval: hedgeOrdersRefreshInMilliseconds,
   });
-  const shown = hedgeOrdersShownOf(orders.data ?? []);
+  const shown = hedgeOrdersShownOf(orders.data ?? []).filter(
+    (order) => underlyingSymbol === undefined || order.UnderlyingSymbol === underlyingSymbol,
+  );
   if (shown.length === 0) {
     return null;
   }

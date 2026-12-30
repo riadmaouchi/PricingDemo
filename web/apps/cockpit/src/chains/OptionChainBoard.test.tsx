@@ -128,6 +128,23 @@ beforeAll(async () => {
 });
 
 describe("option chain board", () => {
+  it("keeps to the smile and a narrow chain in the station, whatever the layout chosen for the chain view", async () => {
+    window.localStorage.setItem(
+      chainLayoutStorageKey,
+      JSON.stringify({ ...defaultChainLayout, isSmileShown: false, columnWidths: { strike: 200 } }),
+    );
+    boardView({ isInTheStation: true });
+
+    await screen.findByTestId("chain-grid");
+    expect(gridProps()).toMatchObject({ isNarrow: true, shownColumnSets: ["delta"], tools: null });
+    expect(gridProps()).not.toHaveProperty("columnWidths");
+    expect(gridProps()).not.toHaveProperty("onRequestQuote");
+    expect(await screen.findByTestId("smile-chart")).toBeInTheDocument();
+    expect(propsOf("smile-chart")).toHaveProperty("height", 130);
+    expect(screen.queryByTestId("inspector")).toBeNull();
+    window.localStorage.removeItem(chainLayoutStorageKey);
+  });
+
   beforeEach(() => {
     for (const name of Object.keys(captured)) {
       captured[name] = undefined;

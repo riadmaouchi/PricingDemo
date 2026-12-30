@@ -17,6 +17,7 @@ describe("rail of the desk views", () => {
         .map((tab) => tab.textContent),
     ).toEqual(
       [
+        "station",
         "chain",
         "workspaces",
         "quoteRequests",
@@ -55,6 +56,7 @@ describe("rail of the desk views", () => {
         .map((tab) => tab.textContent),
     ).toEqual(["chain", "markets", "instruments"].map((label) => i18next.t(`deskViews.${label}`)));
     expect(traderOnlyViews).toEqual([
+      "station",
       "workspaces",
       "quoteRequests",
       "positions",

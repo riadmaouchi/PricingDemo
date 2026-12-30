@@ -43,6 +43,7 @@ export type ChainSide = "call" | "put";
 type Measure = OptionMeasure;
 
 const strikeColumnWidth = 100;
+const narrowestFigureWidth = 72;
 const chainDefaultColumn: ColDef<StrikeRow> = { sortable: false, resizable: true, suppressMovable: true };
 const volatilityMeasures = new Set<Measure>([
   "BidImpliedVolatility",
@@ -103,6 +104,7 @@ const requestQuoteColumnWidth = 52;
 const flashedMeasures: ReadonlySet<Measure> = new Set(["BidPrice", "AskPrice", "TheoreticalValue"]);
 
 export interface ChainColumnOptions {
+  isNarrow?: boolean;
   shownColumnSets?: readonly OptionalColumnSet[] | undefined;
   columnWidths?: Readonly<Record<string, number>> | undefined;
   signalThresholdInTicks?: number | undefined;
@@ -121,6 +123,7 @@ export function chainColumns(
     isMarketReliable = true,
     forward = Number.NaN,
     onRequestQuote = null,
+    isNarrow = false,
   }: ChainColumnOptions = {},
 ): (ColDef<StrikeRow> | ColGroupDef<StrikeRow>)[] {
   const widthOf = (side: ChainSide, column: ChainColumn) => columnWidths[`${side}-${column}`] ?? defaultWidthOf(column);
@@ -168,7 +171,7 @@ export function chainColumns(
       enableCellChangeFlash: flashedMeasures.has(measure),
       type: "rightAligned",
       width: widthOf(side, measure),
-      minWidth: defaultWidthOf(measure),
+      minWidth: isNarrow ? Math.min(narrowestFigureWidth, defaultWidthOf(measure)) : defaultWidthOf(measure),
       cellClassRules: {
         "cell-in-the-money": (params) => isInTheMoney(side, params),
         "cell-theoretical-value": () => isTheoreticalValue,
@@ -301,7 +304,7 @@ export function chainColumns(
       cellClass: "cell-strike",
       headerClass: "header-strike",
       width: columnWidths.strike ?? strikeColumnWidth,
-      minWidth: strikeColumnWidth,
+      minWidth: isNarrow ? narrowestFigureWidth : strikeColumnWidth,
     },
     {
       headerName: t("grid.puts"),
@@ -323,6 +326,7 @@ type ChainGridProps = {
   forward?: number;
   onRequestQuote?: (strike: number, side: ChainSide) => void;
   tools?: ReactNode;
+  isNarrow?: boolean;
 };
 
 const chainGroupHeaderHeight = 24;
@@ -343,6 +347,7 @@ export default function ChainGrid({
   forward = Number.NaN,
   onRequestQuote,
   tools = null,
+  isNarrow = false,
 }: Readonly<ChainGridProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -365,6 +370,7 @@ export default function ChainGrid({
         isMarketReliable,
         forward: roundedForward,
         onRequestQuote: hasQuoteRequests ? requestQuote : null,
+        isNarrow,
       }),
     [
       t,
@@ -375,6 +381,7 @@ export default function ChainGrid({
       roundedForward,
       hasQuoteRequests,
       requestQuote,
+      isNarrow,
     ],
   );
   const figureWidths = JSON.stringify(widestFiguresOf(rows, figureColumnsOf(columns)));

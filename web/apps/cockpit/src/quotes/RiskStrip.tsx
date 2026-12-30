@@ -1,5 +1,4 @@
-import { compositeSpotOf } from "@pricing/desk-kit/desk/spotIndex";
-import { describeVenues, useVenueHealth } from "@pricing/desk-kit/desk/venueHealth";
+import { describeVenues } from "@pricing/desk-kit/desk/venueHealth";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { alertArrivals, type BrowserAlerts, notificationAlerts } from "@pricing/desk-kit/quotes/browserAlerts";
 import { useDeskQuoteRequests } from "@pricing/desk-kit/quotes/deskQuoteRequests";
@@ -12,11 +11,10 @@ import { Button } from "@/components/ui/button";
 import { PersonalAlerts } from "../alerts/PersonalAlerts";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { useTraderPresence } from "../shell/traderPresence";
-import { deltaHedgeOf, hedgeUnitsOf } from "./deltaHedge";
 import { HaltQuoting } from "./HaltQuoting";
 import { HedgeFees } from "./HedgeFees";
-import { HedgeOrderLauncher } from "./HedgeOrderLauncher";
 import { HedgeOrders } from "./HedgeOrders";
+import { HedgeProposal } from "./HedgeProposal";
 import { HedgeRouting } from "./HedgeRouting";
 import { LimitRaiseRequest } from "./LimitRaiseRequest";
 import { LimitRaises } from "./LimitRaises";
@@ -30,72 +28,15 @@ const riskRefreshInMilliseconds = 3_000;
 
 const noTraderPresentReason = "reason:noTraderPresent";
 
-type HedgeProposalProps = {
-  underlyingSymbol: string;
-  dollarDelta: number;
-  readVenueHealth: typeof describeVenues;
-  onHedged: () => void;
-};
-
-function HedgeProposal({ underlyingSymbol, dollarDelta, readVenueHealth, onHedged }: Readonly<HedgeProposalProps>) {
-  const { t } = useTranslation();
-  const formatters = useDeskFormatters();
-  const client = useDeskQuoteRequests();
-  const [isSending, setIsSending] = useState(false);
-  const health = useVenueHealth(underlyingSymbol, readVenueHealth);
-  const hedge = deltaHedgeOf(dollarDelta, compositeSpotOf(health.data ?? [])?.price ?? null);
-  if (hedge === null) {
-    return null;
-  }
-  const send = async () => {
-    setIsSending(true);
-    try {
-      const outcome = await client.hedge(underlyingSymbol, hedge.side, hedgeUnitsOf(hedge.units));
-      if (outcome.Hedge) {
-        toast.success(
-          t(outcome.Hedge.Side === "Sell" ? "riskStrip.hedgedSell" : "riskStrip.hedgedBuy", {
-            underlying: outcome.Hedge.UnderlyingSymbol,
-            units: formatters.greek.format(Number(outcome.Hedge.Units)),
-            price: formatters.price.format(Number(outcome.Hedge.Price)),
-            venue: outcome.Hedge.Venue,
-          }),
-          outcome.Hedge.Shares.length === 0
-            ? undefined
-            : {
-                description: t("hedgeFees.paid", { fees: formatters.price.format(Number(outcome.Hedge.Fees)) }),
-              },
-        );
-        onHedged();
-      } else if (outcome.Refusal === "AwaitingVenue") {
-        toast.warning(t("riskStrip.hedgeAwaited"));
-      } else {
-        toast.error(t("riskStrip.hedgeRefused"));
-      }
-    } catch {
-      toast.error(t("riskStrip.hedgeRefused"));
-    } finally {
-      setIsSending(false);
-    }
-  };
-  return (
-    <output className="risk-strip-hedge" data-side={hedge.side}>
-      {t(hedge.side === "Sell" ? "riskStrip.hedgeSell" : "riskStrip.hedgeBuy", {
-        underlying: underlyingSymbol,
-        units: formatters.greek.format(hedge.units),
-        dollars: formatters.amount.format(Math.round(hedge.dollars)),
-      })}{" "}
-      <Button type="button" size="sm" variant="outline" disabled={isSending} onClick={() => void send()}>
-        {t("riskStrip.sendHedge")}
-      </Button>{" "}
-      <HedgeOrderLauncher underlyingSymbol={underlyingSymbol} side={hedge.side} units={hedgeUnitsOf(hedge.units)} />
-    </output>
-  );
-}
-
 export function RiskStrip({
   readVenueHealth = describeVenues,
   alerts = notificationAlerts,
-}: Readonly<{ readVenueHealth?: typeof describeVenues; alerts?: BrowserAlerts }> = {}) {
+  leavesHedgesToTheStation = false,
+}: Readonly<{
+  readVenueHealth?: typeof describeVenues;
+  alerts?: BrowserAlerts;
+  leavesHedgesToTheStation?: boolean;
+}> = {}) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const client = useDeskQuoteRequests();
@@ -171,8 +112,19 @@ export function RiskStrip({
   };
   const dollars = (amount: number) => formatters.compactAmount.format(Math.round(amount));
   const percent = formatters.percent;
+  const told = (usage: LimitUsage) =>
+    t("riskStrip.usage", {
+      held: dollars(usage.held),
+      limit: dollars(usage.limit),
+      percent: percent.format(usage.share),
+    });
   return (
-    <section className="risk-strip" aria-label={t("riskStrip.title")} data-halted={desk.IsHalted}>
+    <section
+      className="risk-strip"
+      aria-label={t("riskStrip.title")}
+      data-halted={desk.IsHalted}
+      data-on-one-line={leavesHedgesToTheStation}
+    >
       <output className="risk-strip-status">{desk.IsHalted ? haltTold(desk) : t("riskStrip.quoting")}</output>
       {!desk.IsHalted && desk.AbsenceHaltAtUnixMilliseconds !== null && (
         <output className="risk-strip-absence" role="alert">
@@ -187,7 +139,7 @@ export function RiskStrip({
       {desk.Exposure.length === 0 && <span className="risk-strip-flat">{t("riskStrip.flat")}</span>}
       <ul className="risk-strip-limits">
         {limitUsagesOf(desk).map((usage) => (
-          <li key={limitKeyOf(usage)} className="risk-strip-limit" data-level={usage.level}>
+          <li key={limitKeyOf(usage)} className="risk-strip-limit" data-level={usage.level} title={told(usage)}>
             <span className="risk-strip-name">{t(`riskStrip.${usage.label}`, limitNames(usage))}</span>
             <meter
               className="risk-strip-meter"
@@ -197,35 +149,31 @@ export function RiskStrip({
               high={0.99}
               optimum={0}
               value={Math.min(usage.share, 1)}
-              aria-label={t("riskStrip.usage", {
-                held: dollars(usage.held),
-                limit: dollars(usage.limit),
-                percent: percent.format(usage.share),
-              })}
+              aria-label={told(usage)}
             />
             <data className="risk-strip-value" value={Math.round(usage.held)}>
-              {t("riskStrip.usage", {
-                held: dollars(usage.held),
-                limit: dollars(usage.limit),
-                percent: percent.format(usage.share),
-              })}
+              {leavesHedgesToTheStation ? percent.format(usage.share) : told(usage)}
             </data>
           </li>
         ))}
       </ul>
-      {desk.Exposure.map((exposure) => (
-        <HedgeProposal
-          key={exposure.UnderlyingSymbol}
-          underlyingSymbol={exposure.UnderlyingSymbol}
-          dollarDelta={Number(exposure.DollarDelta)}
-          readVenueHealth={readVenueHealth}
-          onHedged={() => void refresh()}
-        />
-      ))}
       <LimitRaises raises={desk.LimitRaises ?? []} onDecided={() => void refresh()} />
-      <HedgeOrders />
-      <HedgeRouting hedges={desk.Hedges} awaited={desk.AwaitedHedges} />
-      <HedgeFees hedges={desk.Hedges} />
+      {!leavesHedgesToTheStation && (
+        <>
+          {desk.Exposure.map((exposure) => (
+            <HedgeProposal
+              key={exposure.UnderlyingSymbol}
+              underlyingSymbol={exposure.UnderlyingSymbol}
+              dollarDelta={Number(exposure.DollarDelta)}
+              readVenueHealth={readVenueHealth}
+              onHedged={() => void refresh()}
+            />
+          ))}
+          <HedgeOrders />
+          <HedgeRouting hedges={desk.Hedges} awaited={desk.AwaitedHedges} />
+          <HedgeFees hedges={desk.Hedges} />
+        </>
+      )}
       <StablecoinPegs />
       <span className="risk-strip-switch">
         <PersonalAlerts /> <LimitRaiseRequest onAsked={() => void refresh()} />{" "}

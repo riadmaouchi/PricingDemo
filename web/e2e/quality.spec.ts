@@ -4,7 +4,7 @@ import { chooseTheTestExpiry } from "./desk";
 import renderBudget from "./render-budget.json" with { type: "json" };
 import { deskView, signInAsTrader, viewSettled } from "./signIn";
 
-const views = ["Chaîne d'options", "Demandes de prix", "Positions", "Marchés", "Référentiel"];
+const views = ["Poste", "Chaîne d'options", "Demandes de prix", "Positions", "Marchés", "Référentiel"];
 
 async function recordPolicyViolations(page: Page) {
   await page.addInitScript(() => {

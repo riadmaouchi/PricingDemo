@@ -21,6 +21,7 @@ describe("addresses of the cockpit", () => {
     const paths = allDeskViews.map((view) => deskPathOf(view, christmas));
 
     expect(paths).toEqual([
+      "/station",
       "/chain/BTC/2026-12-25",
       "/workspaces",
       "/requests",

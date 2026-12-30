@@ -64,6 +64,8 @@ const WorkspaceHost = lazy(() =>
 
 const cockpitWidgets: readonly WidgetKind[] = ["chain", "smile", "sheets", "quoteRequests", "positions", "markets"];
 
+const viewsOfOneChain: ReadonlySet<DeskView> = new Set(["station", "chain", "workspaces"]);
+
 const defaultUnderlyingSymbol = "BTC";
 
 const chainAddress = {
@@ -98,12 +100,15 @@ function rememberView(view: DeskView) {
   }
 }
 
+export type StationMarket = { chain: ReactNode; board: TraderBoard | null; underlyingSymbol: string };
+
 type DeskShellProps = {
   availableViewsOf: (user: SignedInTrader) => readonly DeskView[];
   firstViewOf?: (user: SignedInTrader) => DeskView;
   fullWidthViewOf: FullWidthViewOf;
   pricingParametersOf?: (underlyingSymbol: string, expiryDate: string) => ReactNode;
-  riskStripOf: (user: SignedInTrader) => ReactNode;
+  stationOf?: (market: StationMarket) => ReactNode;
+  riskStripOf: (user: SignedInTrader, view: DeskView) => ReactNode;
   isPanelWindow?: boolean;
 };
 
@@ -112,6 +117,7 @@ export function DeskShell({
   firstViewOf = () => "chain",
   fullWidthViewOf,
   pricingParametersOf,
+  stationOf,
   riskStripOf,
   isPanelWindow = false,
 }: Readonly<DeskShellProps>) {
@@ -209,7 +215,8 @@ export function DeskShell({
       now={now}
       theme={theme}
       isFavourite={streamedSelection !== null && isFavourite(favourites, streamedSelection)}
-      canRequestPrices={canRequestPrices(trader.data)}
+      canRequestPrices={shownView !== "station" && canRequestPrices(trader.data)}
+      isInTheStation={shownView === "station"}
       {...boardHostProps}
       besideTheChain={
         shownView === "chain" && arrangesPanels ? (
@@ -295,8 +302,8 @@ export function DeskShell({
                 </Suspense>
               }
             />
-            <Suspense fallback={null}>{riskStripOf(trader.data)}</Suspense>
-            {(shownView === "chain" || shownView === "workspaces") && (
+            <Suspense fallback={null}>{riskStripOf(trader.data, shownView)}</Suspense>
+            {viewsOfOneChain.has(shownView) && (
               <ChainTabs>
                 <FavouriteTabs
                   favourites={favourites}
@@ -356,7 +363,14 @@ export function DeskShell({
                 )}
               </main>
             )}
-            {shownView !== "chain" && shownView !== "workspaces" && (
+            {shownView === "station" && (
+              <main className="terminal-main">
+                <Suspense fallback={<div className="grid-skeleton" />}>
+                  {stationOf?.({ chain: chainBoard, board, underlyingSymbol: selection.underlyingSymbol })}
+                </Suspense>
+              </main>
+            )}
+            {!viewsOfOneChain.has(shownView) && (
               <main className="terminal-main terminal-main--full">
                 <Suspense fallback={<div className="grid-skeleton" />}>
                   {fullWidthViewOf(shownView, board, selection.underlyingSymbol, openChain)}
@@ -365,7 +379,7 @@ export function DeskShell({
             )}
             <StatusBar
               status={shownStatus}
-              board={shownView === "chain" ? board : null}
+              board={shownView === "chain" || shownView === "station" ? board : null}
               now={now}
               underlyingSymbol={selection.underlyingSymbol}
               onOpenMarkets={() => setView("markets")}

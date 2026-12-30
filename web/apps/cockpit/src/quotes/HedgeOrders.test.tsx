@@ -7,7 +7,11 @@ import { toast } from "sonner";
 import { HedgeOrders } from "./HedgeOrders";
 import { hedgeOrderOf } from "./hedgeOrderMessages.testkit";
 
-function renderOrders(orders: HedgeOrderMessage[], overrides: Partial<Record<keyof QuoteRequestClient, unknown>> = {}) {
+function renderOrders(
+  orders: HedgeOrderMessage[],
+  overrides: Partial<Record<keyof QuoteRequestClient, unknown>> = {},
+  underlyingSymbol?: string,
+) {
   const client = {
     describeHedgeOrders: vi.fn(async () => orders),
     pauseHedgeOrder: vi.fn(async () => hedgeOrderOf({ State: "Paused" })),
@@ -18,7 +22,7 @@ function renderOrders(orders: HedgeOrderMessage[], overrides: Partial<Record<key
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <QuoteRequestClientContext.Provider value={client}>
-        <HedgeOrders />
+        <HedgeOrders {...(underlyingSymbol ? { underlyingSymbol } : {})} />
       </QuoteRequestClientContext.Provider>
     </QueryClientProvider>,
   );
@@ -34,6 +38,21 @@ function orderLine(list: HTMLElement, orderId: string): HTMLElement {
 }
 
 describe("HedgeOrders", () => {
+  it("shows the orders of one underlying alone when asked to", async () => {
+    renderOrders(
+      [hedgeOrderOf({ OrderId: "bitcoin" }), hedgeOrderOf({ OrderId: "ether", UnderlyingSymbol: "ETH" })],
+      {},
+      "ETH",
+    );
+
+    const list = await screen.findByRole("list", { name: i18next.t("hedgeOrders.title") });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((line) => line.dataset.orderId),
+    ).toEqual(["ether"]);
+  });
+
   it("shows each order with its progress, average, slippage against the TWAP and the actions the server allows", async () => {
     renderOrders([
       hedgeOrderOf({ OrderId: "working", Side: "Buy", AveragePrice: "50050", TimeWeightedPrice: "50000" }),

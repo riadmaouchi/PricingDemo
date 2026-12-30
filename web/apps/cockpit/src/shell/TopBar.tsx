@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 export type DeskView =
+  | "station"
   | "chain"
   | "workspaces"
   | "trades"
@@ -17,6 +18,7 @@ export type DeskView =
   | "instruments";
 
 export const allDeskViews: readonly DeskView[] = [
+  "station",
   "chain",
   "workspaces",
   "quoteRequests",
@@ -30,6 +32,7 @@ export const allDeskViews: readonly DeskView[] = [
 ];
 
 export const traderOnlyViews: readonly DeskView[] = [
+  "station",
   "workspaces",
   "quoteRequests",
   "positions",
@@ -50,6 +53,7 @@ type TopBarProps = {
 
 export const deskViewOptions = (
   [
+    "station",
     "chain",
     "workspaces",
     "trades",

@@ -136,6 +136,8 @@ DOCKER_HOST="unix://$(podman machine inspect pricing --format '{{.ConnectionInfo
 | `dependency-audit` | NuGet and npm audits, OSV-Scanner | yes |
 | `secret-scan` | gitleaks | yes |
 | `static-analysis` | Semgrep | yes |
+| `workflow-syntax` | actionlint on the GitHub workflows, with shellcheck on their scripts | yes |
+| `workflow-security` | zizmor on the GitHub workflows, from medium severity | yes |
 | `kubernetes-config-scan` | Trivy configuration scan of the rendered manifests | yes |
 | `helm-install-test` | Ephemeral k3s, full Helmfile, `helm test` | no |
 | `service-images`, `web-image`, `keycloak-image` | Container images | — |

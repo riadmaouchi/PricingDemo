@@ -1,57 +1,27 @@
 import { describeExpiry } from "@pricing/desk-kit/chains/expiryCalendar";
-import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
-import { type ChainSelection, useOptionChainStream } from "@pricing/desk-kit/chains/useOptionChainStream";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { type DeskPosition, deskGreeksOf, groupedByChain, isExpiredPosition } from "./positionMarks";
+import { type DeskPosition, deskGreeksOf } from "./positionMarks";
 import { bookLadderOf } from "./riskLadder";
+import { useChainsOfTheBook } from "./useChainsOfTheBook";
 import { gridVolatilityMovesInPoints } from "./whatIfScenario";
 import "./BookRiskLadder.css";
-
-function ChainFeed({
-  underlyingSymbol,
-  expiryDate,
-  onBoard,
-}: Readonly<ChainSelection & { onBoard: (expiryDate: string, board: TraderBoard) => void }>) {
-  const chain = useMemo(() => ({ underlyingSymbol, expiryDate }), [underlyingSymbol, expiryDate]);
-  const { board } = useOptionChainStream(chain);
-  useEffect(() => {
-    if (board) {
-      onBoard(expiryDate, board);
-    }
-  }, [board, expiryDate, onBoard]);
-  return null;
-}
 
 type BookRiskLadderProps = { underlyingSymbol: string; positions: readonly DeskPosition[]; now: number };
 
 export function BookRiskLadder({ underlyingSymbol, positions, now }: Readonly<BookRiskLadderProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
-  const [boards, setBoards] = useState<Record<string, TraderBoard>>({});
   const [volatilityMove, setVolatilityMove] = useState(0);
-  const onBoard = useCallback(
-    (expiryDate: string, board: TraderBoard) =>
-      setBoards((known) => (known[expiryDate] === board ? known : { ...known, [expiryDate]: board })),
-    [],
-  );
-  const chains = groupedByChain(
-    positions.filter(
-      (position) =>
-        position.underlyingSymbol === underlyingSymbol &&
-        position.netQuantity !== 0 &&
-        !isExpiredPosition(position, now),
-    ),
-  );
+  const { valued, feeds } = useChainsOfTheBook(underlyingSymbol, positions, now);
   const ladder = bookLadderOf(
-    chains.flatMap((group) => {
-      const board = boards[group.expiryDate];
-      return board
-        ? [{ expiryDate: group.expiryDate, spot: board.SpotPrice, greeks: deskGreeksOf(group.positions, board) }]
-        : [];
-    }),
+    valued.map((chain) => ({
+      expiryDate: chain.expiryDate,
+      spot: chain.board.SpotPrice,
+      greeks: deskGreeksOf(chain.positions, chain.board),
+    })),
     volatilityMove,
   );
   const amount = (value: number) => (Number.isFinite(value) ? formatters.amount.format(Math.round(value)) : "—");
@@ -62,14 +32,7 @@ export function BookRiskLadder({ underlyingSymbol, positions, now }: Readonly<Bo
   });
   return (
     <section className="book-ladder" aria-label={t("positions.ladder.title", { underlying: underlyingSymbol })}>
-      {chains.map((group) => (
-        <ChainFeed
-          key={group.expiryDate}
-          underlyingSymbol={underlyingSymbol}
-          expiryDate={group.expiryDate}
-          onBoard={onBoard}
-        />
-      ))}
+      {feeds}
       <header className="book-ladder-header">
         <h3 className="panel-title">{t("positions.ladder.title", { underlying: underlyingSymbol })}</h3>
         <fieldset className="book-ladder-volatility" aria-label={t("positions.ladder.volatilityMove")}>

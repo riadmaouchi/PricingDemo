@@ -141,6 +141,7 @@ describe("workspaces of a trader", () => {
       "smile",
       "sheets",
       "underlyingPositions",
+      "greeks",
       "hedges",
       "risk",
       "alerts",
@@ -236,12 +237,15 @@ describe("workspaces of a trader", () => {
   });
 
   it("shows the positions, the hedges, the risk and the alerts, and says the hedges are in the view", async () => {
-    const { onHedgesShown, unmount } = await workspaceOf(["underlyingPositions", "hedges", "risk", "alerts"]);
+    const { onHedgesShown, unmount } = await workspaceOf(["underlyingPositions", "greeks", "hedges", "risk", "alerts"]);
 
     expect(
       await within(await widget("underlyingPositions")).findByText(
         i18next.t("station.noPosition", { underlying: "BTC" }),
       ),
+    ).toBeInTheDocument();
+    expect(
+      await within(await widget("greeks")).findByText(i18next.t("station.noPosition", { underlying: "BTC" })),
     ).toBeInTheDocument();
     expect((await widget("hedges")).querySelector(".underlying-hedges")).not.toBeNull();
     expect(within(await widget("risk")).getAllByRole("meter").length).toBeGreaterThan(0);

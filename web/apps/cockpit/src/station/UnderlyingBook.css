@@ -20,3 +20,7 @@
 .underlying-book-parts {
   width: auto;
 }
+
+.underlying-book-parts .inspector-tab {
+  flex: 1 0 auto;
+}

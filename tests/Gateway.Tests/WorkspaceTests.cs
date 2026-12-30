@@ -108,6 +108,7 @@ public sealed class WorkspaceTests
     [InlineData("openRequests", 0, 0, 2, 21, true)]
     [InlineData("ticket", 9, 0, 3, 21, true)]
     [InlineData("underlyingPositions", 2, 14, 4, 7, true)]
+    [InlineData("greeks", 2, 14, 4, 7, true)]
     [InlineData("hedges", 6, 14, 3, 7, true)]
     [InlineData("risk", 0, 0, 3, 8, true)]
     [InlineData("alerts", 0, 0, 3, 8, true)]

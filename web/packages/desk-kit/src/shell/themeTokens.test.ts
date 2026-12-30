@@ -151,7 +151,7 @@ function isThemeBlock(selector: string, body: string): boolean {
     .map((declaration) => declaration.trim())
     .filter(Boolean);
   return (
-    /^:root(\[data-theme="[a-z]+"\])?$/.test(selector) &&
+    /^(\[data-theme="night"\],\s*)?:root(\[data-theme="[a-z]+"\])?$/.test(selector) &&
     declarations.every((declaration) => declaration.startsWith("--") || declaration.startsWith("color-scheme"))
   );
 }

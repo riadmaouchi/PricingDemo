@@ -1,4 +1,4 @@
-import { expiryTimeOf } from "@pricing/desk-kit/chains/expiryCalendar";
+import { expiryTimeOf, isStillTrading } from "@pricing/desk-kit/chains/expiryCalendar";
 import { quoteRequestOf } from "@pricing/desk-kit/chains/quoteRequests";
 import { buildStrikeRows } from "@pricing/desk-kit/chains/strikeRows";
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
@@ -9,19 +9,24 @@ import type { QuotedOptionRequest } from "@pricing/desk-kit/quotes/quoteStreams"
 import { useQuoteTickets } from "@pricing/desk-kit/quotes/quoteTickets";
 import { useNow } from "@pricing/desk-kit/shell/useNow";
 import { BriefcaseIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { Button } from "@/components/ui/button";
+import { addPortfolioMessages } from "../i18n/portfolioMessages";
 import { ExpiryTimeline } from "./ExpiryTimeline";
 import { expiryTimelineOf } from "./expiryStops";
+import { PortfolioSimulator } from "./PortfolioSimulator";
 import { PortfolioWhatIf } from "./PortfolioWhatIf";
 import { PositionCard } from "./PositionCard";
 import { chainsNearExpiryOf, type Portfolio, type PortfolioLine } from "./portfolio";
 import { chainKeyOf, dayProfitAndLossOf, liveChainsOf, portfolioValuationOf } from "./portfolioMarks";
+import { useSimulatedOptions } from "./simulatedOptions";
 import { changeOverADayOf, describeSpotHistory, type SpotHistoryMessage } from "./spotHistory";
 import "./LivePortfolio.css";
+
+addPortfolioMessages();
 
 function ChainFeed({
   underlyingSymbol,
@@ -64,6 +69,7 @@ const signOf = (amount: number) => (amount > 0 ? "positive" : amount < 0 ? "nega
 
 type LivePortfolioProps = {
   portfolio: Portfolio;
+  margin?: ReactNode;
   onTrade?: (() => void) | undefined;
   onShowChain?: ((chain: ChainSelection) => void) | undefined;
   readSpotHistory?: (underlyingSymbol: string) => Promise<SpotHistoryMessage>;
@@ -116,6 +122,7 @@ function useSpotMovesOverADay(
 
 export function LivePortfolio({
   portfolio,
+  margin,
   onTrade,
   onShowChain,
   readSpotHistory = describeSpotHistory,
@@ -123,6 +130,7 @@ export function LivePortfolio({
   const { t } = useTranslation();
   const { open } = useQuoteTickets();
   const formatters = useDeskFormatters();
+  const [everySimulated, changeSimulated] = useSimulatedOptions();
   const [boards, setBoards] = useState<ReadonlyMap<string, TraderBoard>>(new Map());
   const keepBoard = useCallback(
     (key: string, board: TraderBoard) =>
@@ -136,6 +144,9 @@ export function LivePortfolio({
   const spotMoves = useSpotMovesOverADay(heldUnderlyings, readSpotHistory);
   const dayProfitAndLoss = dayProfitAndLossOf(valuation, (symbol) => spotMoves.get(symbol) ?? null);
   const now = useNow(60_000);
+  const simulated = everySimulated.filter((option) => isStillTrading(option.underlyingSymbol, option.expiryDate, now));
+  const stops = expiryTimelineOf(valuation.lines, now);
+  const [nextStop] = stops;
   const nearExpiry = chainsNearExpiryOf(portfolio, now);
   const warnedChains = useRef(new Set<string>());
   const expiryWarningOf = (chain: (typeof nearExpiry)[number]) =>
@@ -165,14 +176,16 @@ export function LivePortfolio({
   return (
     <section className="own-portfolio" aria-label={t("trades.portfolio.title")}>
       <h2 className="panel-title">{t("trades.portfolio.title")}</h2>
-      {liveChainsOf(portfolio).map((chain) => (
-        <ChainFeed
-          key={chainKeyOf(chain)}
-          underlyingSymbol={chain.underlyingSymbol}
-          expiryDate={chain.expiryDate}
-          onBoard={keepBoard}
-        />
-      ))}
+      {liveChainsOf([...portfolio.lines, ...simulated.map((option) => ({ ...option, isExpired: false }))]).map(
+        (chain) => (
+          <ChainFeed
+            key={chainKeyOf(chain)}
+            underlyingSymbol={chain.underlyingSymbol}
+            expiryDate={chain.expiryDate}
+            onBoard={keepBoard}
+          />
+        ),
+      )}
       {portfolio.lines.length === 0 ? (
         <EmptyState
           icon={<BriefcaseIcon size={18} />}
@@ -203,6 +216,18 @@ export function LivePortfolio({
                 {signedPrice(valuation.profitAndLoss)}
               </dd>
             </div>
+            <div>
+              <dt>{t("client.portfolio.nextExpiry")}</dt>
+              <dd>
+                {nextStop === undefined ? "—" : formatters.expiry.format(new Date(`${nextStop.expiryDate}T00:00:00Z`))}
+              </dd>
+              {nextStop !== undefined && (
+                <dd className="portfolio-figure-note">{t("client.market.days", { count: nextStop.daysLeft })}</dd>
+              )}
+            </div>
+            {margin}
+          </dl>
+          <dl className="portfolio-details">
             <div title={t("client.portfolio.dayHint")}>
               <dt>{t("client.portfolio.day")}</dt>
               <dd className={dayProfitAndLoss === null ? undefined : `portfolio-figure--${signOf(dayProfitAndLoss)}`}>
@@ -225,7 +250,7 @@ export function LivePortfolio({
               ))}
             </ul>
           )}
-          <ExpiryTimeline stops={expiryTimelineOf(valuation.lines, now)} />
+          <ExpiryTimeline stops={stops} />
           <PortfolioWhatIf valuation={valuation} />
           {valuation.profitAndLoss === null && valuation.lines.some((line) => line.isExpired) && (
             <p className="panel-hint">{t("client.portfolio.expiredHint")}</p>
@@ -264,6 +289,20 @@ export function LivePortfolio({
           </ul>
         </>
       )}
+      <PortfolioSimulator
+        held={portfolio.lines.filter((line) => isStillTrading(line.underlyingSymbol, line.expiryDate, now))}
+        simulated={simulated}
+        boards={boards}
+        now={now}
+        onChange={changeSimulated}
+        onAsk={
+          onShowChain &&
+          ((option, chain) => {
+            open(option);
+            onShowChain(chain);
+          })
+        }
+      />
       {portfolio.trades > 0 && (
         <p className="panel-hint">
           {t("trades.portfolio.premium", { trades: portfolio.trades })}{" "}

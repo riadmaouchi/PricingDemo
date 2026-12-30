@@ -1,9 +1,8 @@
-import { readFromGateway } from "@pricing/desk-kit/gateway/gatewayRequests";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
-import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { addOwnTokenAccountMessages } from "../i18n/ownTokenAccountMessages";
+import { useOwnTokenAccount } from "./useOwnTokenAccount";
 import "./OwnTokenAccount.css";
 
 addOwnTokenAccountMessages();
@@ -45,9 +44,6 @@ export type OwnTokenAccountReading = {
   movements: OwnMovement[];
   settlements: OwnSettlement[];
 };
-
-export const ownTokenAccountPath = "/api/token-ledger/accounts/mine";
-const refreshInMilliseconds = 15_000;
 
 function kindShownOf(movement: OwnMovement) {
   if (movement.kind !== "Transfer") {
@@ -150,11 +146,7 @@ export function OwnTokenAccount() {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const titleId = useId();
-  const { data: account, isError } = useQuery({
-    queryKey: ["own-token-account"],
-    queryFn: () => readFromGateway<OwnTokenAccountReading>(ownTokenAccountPath),
-    refetchInterval: refreshInMilliseconds,
-  });
+  const { data: account, isError } = useOwnTokenAccount();
   if (!account) {
     return isError ? <p className="panel-hint">{t("ownTokens.unavailable")}</p> : null;
   }

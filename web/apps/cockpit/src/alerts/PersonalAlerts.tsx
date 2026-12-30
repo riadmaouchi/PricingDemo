@@ -130,6 +130,49 @@ function AlertForm({ onAdd }: Readonly<{ onAdd: (alert: PersonalAlert) => void }
   );
 }
 
+type PersonalAlertListProps = Pick<ReturnType<typeof usePersonalAlerts>, "alerts" | "changeAlerts">;
+
+function PersonalAlertList({ alerts, changeAlerts }: Readonly<PersonalAlertListProps>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  const textOf = useAlertText();
+  return (
+    <div className="personal-alerts">
+      <h3 className="panel-title">{t("personalAlerts.title")}</h3>
+      {alerts.length === 0 && <p className="panel-hint">{t("personalAlerts.none")}</p>}
+      <ul className="personal-alerts-list">
+        {alerts.map((alert) => (
+          <li key={alert.id} data-reached={alert.reachedAt !== null}>
+            <span>{textOf(alert)}</span>
+            {alert.reachedAt !== null && (
+              <span className="panel-hint">
+                {t("personalAlerts.reachedAt", { time: formatters.time.format(alert.reachedAt) })}
+              </span>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              aria-label={t("personalAlerts.remove", { alert: textOf(alert) })}
+              onClick={() => changeAlerts((current) => current.filter((kept) => kept.id !== alert.id))}
+            >
+              ×
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {alerts.length < mostPersonalAlerts && (
+        <AlertForm onAdd={(alert) => changeAlerts((current) => [...current, alert].slice(0, mostPersonalAlerts))} />
+      )}
+      <p className="panel-hint">{t("personalAlerts.hint")}</p>
+    </div>
+  );
+}
+
+export function PersonalAlertsPanel() {
+  return <PersonalAlertList {...usePersonalAlerts()} />;
+}
+
 function useDeskReadings(alerts: readonly PersonalAlert[], readMarket: typeof readMarketOf) {
   const client = useDeskQuoteRequests();
   const underlyings = watchedUnderlyingsOf(alerts);
@@ -157,7 +200,6 @@ export function PersonalAlerts({
   browserAlerts = notificationAlerts,
 }: Readonly<PersonalAlertsProps>) {
   const { t } = useTranslation();
-  const formatters = useDeskFormatters();
   const clock = useDeskClock();
   const textOf = useAlertText();
   const { alerts, changeAlerts } = usePersonalAlerts();
@@ -182,34 +224,8 @@ export function PersonalAlerts({
           {t("personalAlerts.open", { count: waiting })}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="personal-alerts">
-        <h3 className="panel-title">{t("personalAlerts.title")}</h3>
-        {alerts.length === 0 && <p className="panel-hint">{t("personalAlerts.none")}</p>}
-        <ul className="personal-alerts-list">
-          {alerts.map((alert) => (
-            <li key={alert.id} data-reached={alert.reachedAt !== null}>
-              <span>{textOf(alert)}</span>
-              {alert.reachedAt !== null && (
-                <span className="panel-hint">
-                  {t("personalAlerts.reachedAt", { time: formatters.time.format(alert.reachedAt) })}
-                </span>
-              )}
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                aria-label={t("personalAlerts.remove", { alert: textOf(alert) })}
-                onClick={() => changeAlerts((current) => current.filter((kept) => kept.id !== alert.id))}
-              >
-                ×
-              </Button>
-            </li>
-          ))}
-        </ul>
-        {alerts.length < mostPersonalAlerts && (
-          <AlertForm onAdd={(alert) => changeAlerts((current) => [...current, alert].slice(0, mostPersonalAlerts))} />
-        )}
-        <p className="panel-hint">{t("personalAlerts.hint")}</p>
+      <PopoverContent align="end" className="personal-alerts-popover">
+        <PersonalAlertList alerts={alerts} changeAlerts={changeAlerts} />
       </PopoverContent>
     </Popover>
   );

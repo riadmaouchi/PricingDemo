@@ -41,6 +41,12 @@ const workspaceMessageTree = {
       markets: { fr: "Marchés", en: "Markets" },
       ownTrades: { fr: "Mes trades", en: "My trades" },
       portfolio: { fr: "Portefeuille", en: "Portfolio" },
+      openRequests: { fr: "Demandes à traiter", en: "Requests to answer" },
+      ticket: { fr: "Ticket", en: "Ticket" },
+      underlyingPositions: { fr: "Positions du sous-jacent", en: "Positions of the underlying" },
+      hedges: { fr: "Couvertures", en: "Hedges" },
+      risk: { fr: "Risque du desk", en: "Desk risk" },
+      alerts: { fr: "Alertes", en: "Alerts" },
     },
   },
 } as const satisfies MessageTree;

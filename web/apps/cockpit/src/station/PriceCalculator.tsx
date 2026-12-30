@@ -27,7 +27,7 @@ type PriceCalculatorProps = {
   option: OptionInFocus;
   now: number;
   onChooseOption: (option: OptionInFocus) => void;
-  onAddToTheSheet: (option: OptionInFocus, quantity: string) => void;
+  onAddToTheSheet?: (option: OptionInFocus, quantity: string) => void;
 };
 
 export function PriceCalculator({
@@ -184,14 +184,16 @@ export function PriceCalculator({
         <dt>{t("station.vegaOfTheQuantity")}</dt>
         <dd>{totalText(values?.Vega)}</dd>
       </dl>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={Number.isNaN(quantity)}
-        onClick={() => onAddToTheSheet(option, String(quantity))}
-      >
-        <TableIcon /> {t("station.addToTheSheet")}
-      </Button>
+      {onAddToTheSheet && (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={Number.isNaN(quantity)}
+          onClick={() => onAddToTheSheet(option, String(quantity))}
+        >
+          <TableIcon /> {t("station.addToTheSheet")}
+        </Button>
+      )}
       <p className="panel-hint">{t("station.nothingIsSent")}</p>
     </section>
   );

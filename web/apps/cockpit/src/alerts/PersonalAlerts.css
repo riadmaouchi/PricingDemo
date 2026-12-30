@@ -1,6 +1,9 @@
 .personal-alerts {
   display: grid;
   gap: 0.5rem;
+}
+
+.personal-alerts-popover {
   width: 20rem;
 }
 

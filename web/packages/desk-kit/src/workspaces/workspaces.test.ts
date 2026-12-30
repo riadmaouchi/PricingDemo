@@ -16,6 +16,7 @@ import {
   resetWorkspace,
   type UserWorkspaces,
   userWorkspacesOf,
+  type WidgetKind,
   widgetsInReadingOrder,
 } from "./workspaces";
 
@@ -255,5 +256,17 @@ describe("reset of a workspace", () => {
     expect(reset.workspaces.slice(1)).toEqual(mine.workspaces.slice(1));
     expect(resetWorkspace(mine, "unknown", defaults)).toBe(mine);
     expect(resetWorkspace(mine, "a", { activeWorkspaceId: "", workspaces: [] })).toBe(mine);
+  });
+
+  it("shows a block that answers requests once per workspace, a chain as often as asked", () => {
+    const empty: UserWorkspaces = { activeWorkspaceId: "w", workspaces: [{ id: "w", name: "W", widgets: [] }] };
+    const twice = (kind: WidgetKind) => addWidget(addWidget(empty, kind, "first"), kind, "second").workspaces[0];
+
+    for (const kind of ["sheets", "quoteRequests", "openRequests", "ticket", "hedges", "risk", "alerts"] as const) {
+      expect(twice(kind)?.widgets).toHaveLength(1);
+    }
+    for (const kind of ["chain", "smile", "positions", "underlyingPositions", "markets"] as const) {
+      expect(twice(kind)?.widgets).toHaveLength(2);
+    }
   });
 });

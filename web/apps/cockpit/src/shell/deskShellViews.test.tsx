@@ -21,7 +21,6 @@ vi.mock("../assistant/useAssistantStatus", () => ({
   useAssistantStatus: (isWanted: boolean) => (isWanted ? doubles.assistant : null),
 }));
 vi.mock("../assistant/DeskAssistant", () => ({ DeskAssistant: () => <p>assistant</p> }));
-vi.mock("../workspaces/SmileWidget", () => ({ SmileWidget: () => <p>smile widget</p> }));
 vi.mock("@pricing/desk-kit/chains/useOptionChainStream", () => ({
   useOptionChainStream: (selection: object | null) => {
     doubles.streamed(selection);
@@ -94,23 +93,6 @@ vi.mock("./ChainWorkspace", () => ({
     </>
   ),
 }));
-vi.mock("@pricing/desk-kit/workspaces/WorkspaceHost", () => ({
-  WorkspaceHost: ({
-    offeredKinds,
-    renderWidget,
-  }: {
-    offeredKinds: readonly string[];
-    renderWidget: (kind: string) => ReactNode;
-  }) => (
-    <ul>
-      {offeredKinds.map((kind) => (
-        <li key={kind} aria-label={kind}>
-          {renderWidget(kind)}
-        </li>
-      ))}
-    </ul>
-  ),
-}));
 vi.mock("./CommandPalette", () => ({
   CommandPalette: ({
     availableViews,
@@ -177,7 +159,18 @@ async function desk(
           pricingParametersOf={(underlyingSymbol, expiryDate) => (
             <p>{`parameters ${underlyingSymbol} ${expiryDate}`}</p>
           )}
-          riskStripOf={() => null}
+          stationOf={({ underlyingSymbol }) => <p>{`station on ${underlyingSymbol}`}</p>}
+          workspacesOf={({ chainOf, underlyingSymbol, theme, onHedgesShown }) => (
+            <section aria-label={`workspaces on ${underlyingSymbol} in ${theme}`}>
+              {chainOf(null)}
+              <button type="button" onClick={() => onHedgesShown(true)}>
+                show the hedges
+              </button>
+            </section>
+          )}
+          riskStripOf={(_user, hedgesAreInTheView) => (
+            <p>{`strip ${hedgesAreInTheView ? "without" : "with"} hedges`}</p>
+          )}
           {...(isPanelWindow === undefined ? {} : { isPanelWindow })}
           {...(firstViewOf ? { firstViewOf } : {})}
         />
@@ -317,16 +310,24 @@ describe("views of the desk shell", () => {
     expect(screen.queryByText(/side panel at/)).toBeNull();
   });
 
-  it("fills a workspace with the chain, its smile and the views of the desk", async () => {
+  it("gives the workspaces the chain of the address, and leaves the hedges to the one that shows them", async () => {
     await desk("/workspaces");
 
-    expect(await screen.findByRole("listitem", { name: "chain" })).toContainElement(await chainBoard());
-    expect(await screen.findByText("smile widget")).toBeInTheDocument();
-    for (const view of ["sheets", "quoteRequests", "positions", "markets"]) {
-      expect(screen.getByRole("listitem", { name: view })).toHaveTextContent(`view ${view} on BTC`);
-    }
-    expect(screen.queryByText(/view (workspaces|chain|smile)/)).toBeNull();
+    const workspaces = await screen.findByRole("region", { name: /^workspaces on BTC in / });
+    expect(workspaces).toContainElement(await chainBoard());
     expect(sidePanelPicker()).toBeNull();
+    expect(screen.getByText("strip with hedges")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "show the hedges" }));
+
+    expect(screen.getByText("strip without hedges")).toBeInTheDocument();
+  });
+
+  it("leaves the hedges to the station", async () => {
+    await desk("/station");
+
+    expect(await screen.findByText("station on BTC")).toBeInTheDocument();
+    expect(screen.getByText("strip without hedges")).toBeInTheDocument();
   });
 
   it("goes from the status bar to the markets", async () => {

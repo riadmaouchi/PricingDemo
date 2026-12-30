@@ -7,7 +7,7 @@ import i18next from "i18next";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type MarketReading, type PersonalAlert, personalAlertsStorageKey } from "./alertRules";
-import { PersonalAlerts } from "./PersonalAlerts";
+import { PersonalAlerts, PersonalAlertsPanel } from "./PersonalAlerts";
 
 const waiting: PersonalAlert = {
   id: "kept",
@@ -154,5 +154,17 @@ describe("PersonalAlerts", () => {
       );
     });
     expect(await screen.findByRole("button", { name: openedAs(1) })).toBeInTheDocument();
+  });
+
+  it("shares its list with the panel of a workspace, whichever of the two changes it", async () => {
+    render(<PersonalAlertsPanel />);
+    shown(async () => ({ spot: 50_000, volatility: null }));
+    expect(screen.getByText(i18next.t("personalAlerts.none"))).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(i18next.t("personalAlerts.level")), { target: { value: "70000" } });
+    add();
+
+    expect(await screen.findByRole("button", { name: openedAs(1) })).toBeInTheDocument();
+    expect(stored()).toHaveLength(1);
   });
 });

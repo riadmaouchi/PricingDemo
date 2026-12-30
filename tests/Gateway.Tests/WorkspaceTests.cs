@@ -55,7 +55,7 @@ public sealed class WorkspaceTests
         (await WorkspaceEndpoints.ReadAsync(SignedInAs(null), book)).ShouldBeOfType<UnauthorizedHttpResult>();
         (await WorkspaceEndpoints.SaveAsync(SignedInAs(null), book, Document())).ShouldBeOfType<UnauthorizedHttpResult>();
         var refusal = (await WorkspaceEndpoints.SaveAsync(SignedInAs("trader-1"), book, Document("elsewhere"))).ShouldBeOfType<BadRequest<string>>();
-        refusal.Value.ShouldBe("From 1 to 10 workspaces with distinct identifiers, one of them active, each named in at most 40 characters, with at most 12 widgets among chain, smile, sheets, quoteRequests, positions, markets, ownTrades, portfolio placed on a grid of 12 columns.");
+        refusal.Value.ShouldBe("From 1 to 10 workspaces with distinct identifiers, one of them active, each named in at most 40 characters, with at most 12 widgets among chain, smile, sheets, quoteRequests, positions, markets, ownTrades, portfolio, openRequests, ticket, underlyingPositions, hedges, risk, alerts placed on a grid of 12 columns.");
         book.Saved.ShouldBeEmpty();
         Workspaces.KeyOf("ada").ShouldBe("desk:workspaces:ada");
     }
@@ -105,6 +105,12 @@ public sealed class WorkspaceTests
     [InlineData("chain", 0, 0, 12, 1, true)]
     [InlineData("ownTrades", 11, 200, 1, 40, true)]
     [InlineData("portfolio", 0, 0, 8, 16, true)]
+    [InlineData("openRequests", 0, 0, 2, 21, true)]
+    [InlineData("ticket", 9, 0, 3, 21, true)]
+    [InlineData("underlyingPositions", 2, 14, 4, 7, true)]
+    [InlineData("hedges", 6, 14, 3, 7, true)]
+    [InlineData("risk", 0, 0, 3, 8, true)]
+    [InlineData("alerts", 0, 0, 3, 8, true)]
     [InlineData("pricing-sheet", 0, 0, 4, 4, false)]
     [InlineData("chain", 0, 0, 0, 4, false)]
     [InlineData("chain", 0, 0, 13, 4, false)]

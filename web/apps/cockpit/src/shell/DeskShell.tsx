@@ -20,7 +20,6 @@ import { useDeskClock } from "@pricing/desk-kit/shell/deskClock";
 import { isDarkDeskTheme, useDeskTheme } from "@pricing/desk-kit/shell/deskTheme";
 import { SignIn } from "@pricing/desk-kit/shell/SignIn";
 import { useNow } from "@pricing/desk-kit/shell/useNow";
-import type { WidgetKind } from "@pricing/desk-kit/workspaces/workspaces";
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Redirect, useLocation } from "wouter";
@@ -59,12 +58,6 @@ const DeskAssistant = lazy(() =>
 );
 const ExpiryEvents = lazy(() => import("../news/ExpiryEvents").then((module) => ({ default: module.ExpiryEvents })));
 const DeskInterop = lazy(() => import("../interop/DeskInterop").then((module) => ({ default: module.DeskInterop })));
-const SmileWidget = lazy(() => import("../workspaces/SmileWidget").then((module) => ({ default: module.SmileWidget })));
-const WorkspaceHost = lazy(() =>
-  import("@pricing/desk-kit/workspaces/WorkspaceHost").then((module) => ({ default: module.WorkspaceHost })),
-);
-
-const cockpitWidgets: readonly WidgetKind[] = ["chain", "smile", "sheets", "quoteRequests", "positions", "markets"];
 
 const viewsOfOneChain: ReadonlySet<DeskView> = new Set(["station", "chain", "workspaces"]);
 
@@ -103,10 +96,15 @@ function rememberView(view: DeskView) {
 }
 
 export type StationMarket = {
-  chainOf: (focus: ChainFocus) => ReactNode;
+  chainOf: (focus: ChainFocus | null) => ReactNode;
   board: TraderBoard | null;
   underlyingSymbol: string;
   followChain: (chain: ChainSelection) => void;
+};
+
+export type WorkspaceMarket = StationMarket & {
+  theme: string;
+  onHedgesShown: (areShown: boolean) => void;
 };
 
 type DeskShellProps = {
@@ -115,7 +113,8 @@ type DeskShellProps = {
   fullWidthViewOf: FullWidthViewOf;
   pricingParametersOf?: (underlyingSymbol: string, expiryDate: string) => ReactNode;
   stationOf?: (market: StationMarket) => ReactNode;
-  riskStripOf: (user: SignedInTrader, view: DeskView) => ReactNode;
+  workspacesOf?: (market: WorkspaceMarket) => ReactNode;
+  riskStripOf: (user: SignedInTrader, hedgesAreInTheView: boolean) => ReactNode;
   isPanelWindow?: boolean;
 };
 
@@ -125,6 +124,7 @@ export function DeskShell({
   fullWidthViewOf,
   pricingParametersOf,
   stationOf,
+  workspacesOf,
   riskStripOf,
   isPanelWindow = false,
 }: Readonly<DeskShellProps>) {
@@ -134,6 +134,7 @@ export function DeskShell({
   const [pathname, navigate] = useLocation();
   const viewOfTheAddress = deskLocationOf(pathname).view;
   const [selection, setSelection] = useChainInTheAddress(chainAddress);
+  const [areHedgesInTheWorkspace, setAreHedgesInTheWorkspace] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [areShortcutsShown, setAreShortcutsShown] = useState(false);
   const [chainSlot, setChainSlot] = useState<HTMLElement | null>(null);
@@ -245,6 +246,12 @@ export function DeskShell({
       }}
     />
   );
+  const stationMarket: StationMarket = {
+    chainOf: chainBoardWith,
+    board,
+    underlyingSymbol: selection.underlyingSymbol,
+    followChain: setSelection,
+  };
   const expiryStripWith = (noteOf?: NoteOfExpiry) => (
     <ExpiryStrip
       underlyingSymbol={selection.underlyingSymbol}
@@ -313,7 +320,9 @@ export function DeskShell({
                 </Suspense>
               }
             />
-            <Suspense fallback={null}>{riskStripOf(trader.data, shownView)}</Suspense>
+            <Suspense fallback={null}>
+              {riskStripOf(trader.data, shownView === "station" || areHedgesInTheWorkspace)}
+            </Suspense>
             {viewsOfOneChain.has(shownView) && (
               <ChainTabs>
                 <FavouriteTabs
@@ -335,18 +344,7 @@ export function DeskShell({
             {shownView === "workspaces" && (
               <main className="terminal-main terminal-main--full">
                 <Suspense fallback={<div className="grid-skeleton" />}>
-                  <WorkspaceHost
-                    offeredKinds={cockpitWidgets}
-                    renderWidget={(kind) => {
-                      if (kind === "chain") {
-                        return chainBoardWith(null);
-                      }
-                      if (kind === "smile") {
-                        return <SmileWidget board={board} theme={theme} />;
-                      }
-                      return fullWidthViewOf(kind as DeskView, board, selection.underlyingSymbol, openChain);
-                    }}
-                  />
+                  {workspacesOf?.({ ...stationMarket, theme, onHedgesShown: setAreHedgesInTheWorkspace })}
                 </Suspense>
               </main>
             )}
@@ -376,14 +374,7 @@ export function DeskShell({
             )}
             {shownView === "station" && (
               <main className="terminal-main">
-                <Suspense fallback={<div className="grid-skeleton" />}>
-                  {stationOf?.({
-                    chainOf: chainBoardWith,
-                    board,
-                    underlyingSymbol: selection.underlyingSymbol,
-                    followChain: setSelection,
-                  })}
-                </Suspense>
+                <Suspense fallback={<div className="grid-skeleton" />}>{stationOf?.(stationMarket)}</Suspense>
               </main>
             )}
             {!viewsOfOneChain.has(shownView) && (

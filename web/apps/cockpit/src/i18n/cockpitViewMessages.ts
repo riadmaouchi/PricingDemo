@@ -246,7 +246,21 @@ const cockpitViewMessageTree = {
       en: "Rules refused: half spread ≥ 1, skew ≤ 50, deltas between 0 and 1, at most 50 rules",
     },
   },
-  review: { pages: { fr: "Pages du bilan", en: "Pages of the review" } },
+  review: {
+    pages: { fr: "Pages du bilan", en: "Pages of the review" },
+    loading: { fr: "Ouverture de la page…", en: "Opening the page…" },
+  },
+  rulesReview: {
+    title: { fr: "Règles de prix", en: "Pricing rules" },
+    unavailable: {
+      fr: "Les sous-jacents ne répondent pas : aucune règle à comparer pour le moment.",
+      en: "The underlyings do not answer: no rules to compare for now.",
+    },
+    noUnderlying: {
+      fr: "Aucun sous-jacent n'a encore de paramètres : calibrez-les d'abord.",
+      en: "No underlying has parameters yet: calibrate them first.",
+    },
+  },
   handover: {
     title: { fr: "Relève", en: "Handover" },
     text: { fr: "Note au trader suivant", en: "Note to the next trader" },

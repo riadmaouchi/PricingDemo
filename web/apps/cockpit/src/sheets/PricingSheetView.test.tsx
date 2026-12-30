@@ -1,10 +1,10 @@
 import { formattersFor } from "@pricing/desk-kit/i18n/deskLanguage";
 import type * as Wire from "@pricing/desk-kit/wire/deskWire.generated";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import i18next from "i18next";
 import { PricingSheetView } from "./PricingSheetView";
-import { type PricingSheetStore, pricingSheetStorageKey, type SheetRow, type SheetRowValue } from "./pricingSheet";
+import { type PricingSheet, pricingSheetStorageKey, type SheetRow, type SheetRowValue } from "./pricingSheet";
 
 const formatters = formattersFor("fr");
 
@@ -25,176 +25,246 @@ const listed = (overrides: Partial<SheetRowValue> = {}): SheetRowValue => ({
   ...overrides,
 });
 
-const emptyStore = (): PricingSheetStore => ({ read: vi.fn(async () => null), save: vi.fn(async () => {}) });
+const row = (overrides: Partial<SheetRow> = {}): SheetRow => ({
+  id: "s1",
+  underlyingSymbol: "ETH",
+  expiryDate: "2026-12-25",
+  strike: "3000",
+  right: "Put",
+  quantity: "5",
+  side: "Sell",
+  volatility: "",
+  ...overrides,
+});
 
-function sheet(
-  valueRows: (rows: Wire.PricingSheetRowMessage[]) => Promise<SheetRowValue[]>,
-  store: PricingSheetStore = emptyStore(),
-) {
-  return render(
+const storeOf = (sheets: PricingSheet[] | null) => ({
+  read: vi.fn(async () => sheets),
+  save: vi.fn(async (_sheets: PricingSheet[]) => {}),
+});
+
+type Asked = Wire.PricingSheetRowMessage[];
+
+function sheet({
+  valueRows = async (rows: Asked) => rows.map(() => listed()),
+  store = storeOf(null),
+  ...props
+}: Partial<Parameters<typeof PricingSheetView>[0]> = {}) {
+  const onCalculate = vi.fn();
+  const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <PricingSheetView valueRows={valueRows} store={store} saveDelayInMilliseconds={0} />
+      <PricingSheetView
+        valueRows={valueRows}
+        store={store}
+        saveDelayInMilliseconds={0}
+        onCalculate={onCalculate}
+        {...props}
+      />
     </QueryClientProvider>,
   );
+  return { ...view, onCalculate };
 }
 
-const region = () => screen.getByRole("region", { name: i18next.t("sheets.title") });
-const cell = (column: string, row: number) =>
-  within(region()).getByLabelText(i18next.t("sheets.cell", { column: i18next.t(`sheets.columns.${column}`), row }));
-const bodyRows = () =>
-  within(region())
-    .getAllByRole("row")
-    .filter((row) => row.className.includes("pricing-sheet-row"));
+const cell = (column: string, line: number) =>
+  screen.getByLabelText(i18next.t("sheets.cell", { column: i18next.t(`sheets.columns.${column}`), row: line }));
+const strikes = () =>
+  screen
+    .getAllByLabelText(new RegExp(`^${i18next.t("sheets.columns.strike")}, `))
+    .map((input) => (input as HTMLInputElement).value);
+const button = (name: string, options = {}) =>
+  screen.getByRole("button", { name: i18next.t(`sheets.${name}`, options) });
+const totals = () => document.querySelector(".pricing-sheet-totals")?.textContent?.replace(/\s/g, " ");
 
-function type(column: string, row: number, value: string) {
-  fireEvent.change(cell(column, row), { target: { value } });
+function click(element: HTMLElement) {
+  fireEvent.click(element);
+}
+
+class ShownAtOnce {
+  constructor(private readonly tell: ResizeObserverCallback) {}
+  observe(target: Element) {
+    const contentRect = { width: 1_600, height: 400 } as DOMRectReadOnly;
+    this.tell([{ target, contentRect } as ResizeObserverEntry], this);
+  }
+  unobserve() {}
+  disconnect() {}
 }
 
 describe("pricing sheet view", () => {
-  beforeEach(() => window.localStorage.clear());
-
-  it("opens with one empty row ready to type in", () => {
-    sheet(vi.fn());
-
-    expect(bodyRows()).toHaveLength(1);
-    expect(bodyRows()[0]).toHaveClass("pricing-sheet-row--new");
-    expect(within(region()).getByRole("heading", { name: i18next.t("sheets.title") })).toHaveAttribute(
-      "title",
-      i18next.t("sheets.hint"),
-    );
-    expect(region().querySelector(".pricing-sheet-header .panel-hint")).toBeNull();
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.stubGlobal("ResizeObserver", ShownAtOnce);
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(400);
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1_600);
   });
 
-  it("turns the typed last row into a row, opens a new one on the same chain and values the row on the engine", async () => {
-    const valueRows = vi.fn(async (rows: Wire.PricingSheetRowMessage[]) => rows.map(() => listed()));
-    sheet(valueRows);
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
-    type("underlying", 1, "btc");
-    type("expiry", 1, "2026-12-25");
-    type("strike", 1, "60000");
-    type("quantity", 1, "2");
+  it("opens with one empty row ready to type in and nothing to send nor to undo", async () => {
+    const valueRows = vi.fn(async () => []);
+    sheet({ valueRows });
 
-    expect(bodyRows()).toHaveLength(2);
-    expect(cell("underlying", 2)).toHaveValue("BTC");
-    expect(cell("expiry", 2)).toHaveValue("2026-12-25");
-    await waitFor(() =>
-      expect(valueRows).toHaveBeenCalledWith([
-        { UnderlyingSymbol: "BTC", ExpiryDate: "2026-12-25", Strike: 60_000, Right: "Call", Volatility: null },
+    await waitFor(() => expect(strikes()).toEqual([""]));
+    for (const name of ["calculatePackage", "undo", "redo", "removeSheet"]) {
+      expect(button(name)).toBeDisabled();
+    }
+    expect(screen.queryByRole("button", { name: i18next.t("sheets.removeRow", { row: 1 }) })).toBeNull();
+    expect(valueRows).not.toHaveBeenCalled();
+  });
+
+  it("values each row on the engine, at the volatility typed or at that of the desk, and adds up the package", async () => {
+    const valueRows = vi.fn(async (rows: Asked) => rows.map(() => listed()));
+    sheet({
+      valueRows,
+      store: storeOf([
+        { name: "desk", rows: [row({ side: "Buy" }), row({ id: "s2", quantity: "1", volatility: "61.5" })] },
       ]),
-    );
-    await waitFor(() => expect(bodyRows()[0]?.textContent).toContain(formatters.price.format(3_100)));
-    expect(within(bodyRows()[0] as HTMLElement).getByText(i18next.t("sheets.sources.Listed"))).toHaveClass(
-      "pricing-sheet-source--listed",
-    );
-    const totals = region().querySelector(".pricing-sheet-totals");
-    expect(totals?.textContent).toContain(i18next.t("sheets.totals", { count: 1 }));
-    expect(totals?.textContent).toContain(formatters.price.format(6_200));
+    });
+
+    await waitFor(() => expect(cell("deskFair", 2)).toHaveTextContent(/3.100,00/));
+    const asked = { UnderlyingSymbol: "ETH", ExpiryDate: "2026-12-25", Strike: 3_000, Right: "Put" };
+    expect(valueRows).toHaveBeenLastCalledWith([
+      { ...asked, Volatility: null },
+      { ...asked, Volatility: 0.615 },
+    ]);
+    expect(cell("volatility", 2)).toHaveValue("61,5");
+    expect(cell("volatility", 1).closest(".sheet-cell")?.textContent).toBe(formatters.volatility.format(0.55));
+    expect(totals()).toContain(i18next.t("sheets.totals", { count: 2 }));
+    expect(totals()).toContain("12 400,00");
   });
 
   it("names why the engine cannot value a row and leaves it out of the package", async () => {
-    sheet(async (rows) =>
-      rows.map(() => listed({ Source: "Unavailable", Refusal: "BeyondTheListedExpiries", DeskFairValue: Number.NaN })),
+    sheet({
+      store: storeOf([{ name: "desk", rows: [row()] }]),
+      valueRows: async (rows) => rows.map(() => listed({ Source: "Unavailable", Refusal: "InvalidVolatility" })),
+    });
+
+    await waitFor(() => expect(cell("source", 1)).toHaveTextContent(i18next.t("sheets.refusals.InvalidVolatility")));
+    expect(totals()).toContain(i18next.t("sheets.totals", { count: 0 }));
+  });
+
+  it("says when the engine refuses the sheet", async () => {
+    sheet({
+      store: storeOf([{ name: "desk", rows: [row()] }]),
+      valueRows: async () => Promise.reject(new Error("too many rows")),
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("sheets.notValued"));
+  });
+
+  it("marks what it cannot read and does not ask the engine for that row", async () => {
+    const valueRows = vi.fn(async () => []);
+    sheet({
+      valueRows,
+      store: storeOf([{ name: "desk", rows: [row({ strike: "abc", expiryDate: "tomorrow", quantity: "-1" })] }]),
+    });
+
+    await waitFor(() => expect(cell("strike", 1)).toHaveAttribute("aria-invalid", "true"));
+    expect(cell("expiry", 1)).toHaveAttribute("aria-invalid", "true");
+    expect(cell("quantity", 1)).toHaveAttribute("aria-invalid", "true");
+    expect(cell("volatility", 1)).toHaveAttribute("aria-invalid", "false");
+    expect(valueRows).not.toHaveBeenCalled();
+  });
+
+  it("removes a row, brings it back with undo, removes it again with redo, and saves each time", async () => {
+    const kept = [row(), row({ id: "s2", strike: "3200" })];
+    const store = storeOf([{ name: "desk", rows: kept }]);
+    sheet({ store });
+    await waitFor(() => expect(strikes()).toEqual(["3000", "3200", ""]));
+
+    click(button("removeRow", { row: 1 }));
+    await waitFor(() => expect(store.save).toHaveBeenLastCalledWith([{ name: "desk", rows: [kept[1]] }]));
+    click(button("undo"));
+    await waitFor(() => expect(strikes()).toEqual(["3000", "3200", ""]));
+    await waitFor(() => expect(store.save).toHaveBeenLastCalledWith([{ name: "desk", rows: kept }]));
+    click(button("redo"));
+    await waitFor(() => expect(strikes()).toEqual(["3200", ""]));
+  });
+
+  it("keeps several named sheets, one shown at a time", async () => {
+    const store = storeOf([{ name: "desk", rows: [row()] }]);
+    sheet({ store });
+    await waitFor(() => expect(strikes()).toEqual(["3000", ""]));
+
+    click(button("addSheet"));
+    expect(strikes()).toEqual([""]);
+    const name = screen.getByLabelText(i18next.t("sheets.name"));
+    expect(name).toHaveValue(i18next.t("sheets.sheet", { number: 2 }));
+    fireEvent.change(name, { target: { value: " Gamma " } });
+    fireEvent.blur(name);
+    await waitFor(() =>
+      expect(store.save).toHaveBeenLastCalledWith([
+        { name: "desk", rows: [row()] },
+        { name: "Gamma", rows: [] },
+      ]),
     );
 
-    type("underlying", 1, "BTC");
-    type("expiry", 1, "2028-12-29");
-    type("strike", 1, "90000");
-
-    const source = await within(bodyRows()[0] as HTMLElement).findByText(i18next.t("sheets.sources.Unavailable"));
-    expect(source).toHaveAttribute("title", i18next.t("sheets.refusals.BeyondTheListedExpiries"));
-    expect(within(region()).getByText(i18next.t("sheets.totals", { count: 0 }))).toBeInTheDocument();
+    click(screen.getByRole("radio", { name: i18next.t("sheets.sheet", { number: 1 }) }));
+    expect(strikes()).toEqual(["3000", ""]);
+    click(screen.getByRole("radio", { name: "Gamma" }));
+    click(button("removeSheet"));
+    expect(strikes()).toEqual(["3000", ""]);
+    expect(screen.queryByRole("radio", { name: "Gamma" })).toBeNull();
   });
 
-  it("sells, duplicates and removes rows, and keeps the sheet for the next visit", async () => {
-    const valueRows = vi.fn(async (rows: Wire.PricingSheetRowMessage[]) => rows.map(() => listed()));
-    const { unmount } = sheet(valueRows);
-    type("underlying", 1, "BTC");
-    type("expiry", 1, "2026-12-25");
-    type("strike", 1, "60000");
-    fireEvent.change(cell("side", 1), { target: { value: "Sell" } });
-    fireEvent.change(cell("right", 1), { target: { value: "Put" } });
+  it("sends a row or the whole package to the ticket, without its values", async () => {
+    const rows = [row(), row({ id: "s2", strike: "3200" })];
+    const { onCalculate } = sheet({ store: storeOf([{ name: "desk", rows }]) });
+    await waitFor(() => expect(strikes()).toHaveLength(3));
 
-    fireEvent.click(within(bodyRows()[0] as HTMLElement).getByRole("button", { name: i18next.t("sheets.duplicate") }));
+    click(button("calculateRow", { row: 2 }));
+    expect(onCalculate).toHaveBeenLastCalledWith([rows[1]]);
+    click(button("calculatePackage"));
+    expect(onCalculate).toHaveBeenLastCalledWith(rows);
+  });
 
-    expect(bodyRows()).toHaveLength(3);
-    expect(cell("strike", 2)).toHaveValue("60000");
-    expect(cell("side", 2)).toHaveValue("Sell");
-    expect(cell("right", 2)).toHaveValue("Put");
+  it("adds the options sent from the chain after the rows kept, once the sheet was read", async () => {
+    const onAdded = vi.fn();
+    const store = storeOf([{ name: "desk", rows: [row()] }]);
+    sheet({ store, rowsToAdd: [row({ id: "s9", strike: "3500" })], onAdded });
 
-    fireEvent.click(within(bodyRows()[1] as HTMLElement).getByRole("button", { name: i18next.t("sheets.remove") }));
-    expect(bodyRows()).toHaveLength(2);
-    expect(within(bodyRows()[1] as HTMLElement).queryByRole("button", { name: i18next.t("sheets.remove") })).toBeNull();
+    await waitFor(() => expect(strikes()).toEqual(["3000", "3500", ""]));
+    expect(onAdded).toHaveBeenCalledOnce();
+  });
 
-    const saved = JSON.parse(window.localStorage.getItem(pricingSheetStorageKey) ?? "[]") as {
-      strike: string;
-      side: string;
-    }[];
-    expect(saved.map((row) => [row.strike, row.side])).toEqual([["60000", "Sell"]]);
+  it("saves a change made just before leaving, and reads it back at the next visit", async () => {
+    let kept: PricingSheet[] = [{ name: "desk", rows: [row(), row({ id: "s2", strike: "3200" })] }];
+    const store = {
+      read: async () => kept,
+      save: vi.fn(async (sheets: PricingSheet[]) => {
+        kept = sheets;
+      }),
+    };
+    const { unmount } = sheet({ store, saveDelayInMilliseconds: 60_000 });
+    await waitFor(() => expect(strikes()).toHaveLength(3));
+    click(button("removeRow", { row: 1 }));
+    expect(store.save).not.toHaveBeenCalled();
     unmount();
 
-    sheet(valueRows);
-    expect(cell("strike", 1)).toHaveValue("60000");
-    expect(bodyRows()).toHaveLength(2);
+    sheet({ store });
+    await waitFor(() => expect(strikes()).toEqual(["3200", ""]));
   });
 
-  it("opens the sheet the trader saved on the gateway and saves every change there", async () => {
-    const saved: SheetRow = {
-      id: "s1",
-      underlyingSymbol: "ETH",
-      expiryDate: "2026-12-25",
-      strike: "3000",
-      right: "Put",
-      quantity: "5",
-      side: "Sell",
-    };
-    const store: PricingSheetStore = { read: vi.fn(async () => [saved]), save: vi.fn(async () => {}) };
-    sheet(async (rows) => rows.map(() => listed()), store);
+  it("keeps working from the browser copy when the gateway cannot read the sheets", async () => {
+    window.localStorage.setItem(pricingSheetStorageKey, JSON.stringify([row({ strike: "2800" })]));
+    sheet({ store: { ...storeOf(null), read: async () => Promise.reject(new Error("offline")) } });
 
-    await waitFor(() => expect(cell("strike", 1)).toHaveValue("3000"));
-    expect(bodyRows()).toHaveLength(2);
-
-    type("strike", 1, "3100");
-
-    await waitFor(() => expect(store.save).toHaveBeenLastCalledWith([{ ...saved, strike: "3100" }]));
-  });
-
-  it("keeps working from the browser copy when the gateway cannot read the sheet", async () => {
-    const store: PricingSheetStore = {
-      read: vi.fn(async () => Promise.reject(new Error("offline"))),
-      save: vi.fn(async () => {}),
-    };
-    sheet(vi.fn(), store);
-
-    await waitFor(() => expect(store.read).toHaveBeenCalled());
-    expect(bodyRows()).toHaveLength(1);
-    const alert = await within(region()).findByRole("alert");
+    const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(i18next.t("sheets.unread"));
     expect(alert).toHaveTextContent(i18next.t("sheets.keptHere"));
+    expect(strikes()).toEqual(["2800", ""]);
   });
 
   it("says a sheet could not be saved, and stops saying it once a save goes through", async () => {
-    const save = vi.fn(async () => {});
-    save.mockRejectedValueOnce(new Error("offline"));
-    sheet(
-      vi.fn(async () => []),
-      { read: vi.fn(async () => null), save },
-    );
+    const store = storeOf([{ name: "desk", rows: [row()] }]);
+    store.save.mockRejectedValueOnce(new Error("offline"));
+    sheet({ store });
+    await waitFor(() => expect(strikes()).toHaveLength(2));
 
-    type("underlying", 1, "BTC");
-    expect(await within(region()).findByRole("alert")).toHaveTextContent(i18next.t("sheets.unsaved"));
-
-    type("strike", 1, "60000");
-    await waitFor(() => expect(within(region()).queryByRole("alert")).toBeNull());
-  });
-
-  it("asks the engine nothing while no row is complete", async () => {
-    const valueRows = vi.fn(async () => []);
-    sheet(valueRows);
-
-    type("underlying", 1, "BTC");
-    type("strike", 1, "60000");
-
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(valueRows).not.toHaveBeenCalled();
+    click(button("addSheet"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(i18next.t("sheets.unsaved"));
+    click(button("removeSheet"));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });

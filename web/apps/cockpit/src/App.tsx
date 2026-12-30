@@ -17,8 +17,8 @@ const ParametersAndMarksView = lazy(() =>
 const PricingParametersPanel = lazy(() =>
   import("./chains/PricingParametersPanel").then((module) => ({ default: module.PricingParametersPanel })),
 );
-const PricingSheetView = lazy(() =>
-  import("./sheets/PricingSheetView").then((module) => ({ default: module.PricingSheetView })),
+const FullSheetView = lazy(() =>
+  import("./sheets/FullSheetView").then((module) => ({ default: module.FullSheetView })),
 );
 const PanelWindowCompanion = lazy(() =>
   import("./shell/PanelWindowCompanion").then((module) => ({ default: module.PanelWindowCompanion })),
@@ -51,7 +51,7 @@ const cockpitViewOf = (
     case "positions":
       return <DeskPositions board={board} />;
     case "sheets":
-      return <PricingSheetView />;
+      return <FullSheetView />;
     case "parameters":
       return <ParametersAndMarksView onOpenChain={openChain} />;
     case "tokens":

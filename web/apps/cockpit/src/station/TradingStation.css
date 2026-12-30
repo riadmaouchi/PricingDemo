@@ -12,6 +12,10 @@
   background: var(--border);
 }
 
+.trading-station:has(.pricing-sheet) {
+  grid-template-rows: minmax(0, 1fr) minmax(14rem, 36%);
+}
+
 .trading-station-requests,
 .trading-station-chain,
 .trading-station-book,
@@ -68,5 +72,9 @@
       "book ticket";
     grid-template-columns: minmax(0, 1fr) 300px;
     grid-template-rows: minmax(7rem, 20%) minmax(0, 1fr) minmax(8rem, 22%);
+  }
+
+  .trading-station:has(.pricing-sheet) {
+    grid-template-rows: minmax(7rem, 16%) minmax(0, 1fr) minmax(14rem, 36%);
   }
 }

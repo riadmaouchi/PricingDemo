@@ -5,8 +5,9 @@ import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
 import { addQuoteMessages } from "@pricing/desk-kit/i18n/quoteMessages";
 import { type BrowserAlerts, notificationAlerts } from "@pricing/desk-kit/quotes/browserAlerts";
 import { CalculatorIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useHistoryState } from "wouter/use-browser-location";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
@@ -14,7 +15,10 @@ import { browserChime, type Chime } from "../quotes/arrivalChime";
 import { readClientMarkOuts } from "../quotes/clientMarkOuts";
 import { RequestDetail } from "../quotes/RequestDetail";
 import { useRequestInbox } from "../quotes/useRequestInbox";
+import { packageRowsIn } from "../sheets/packageForTheTicket";
+import { emptySheetRow, positiveNumberOf, type SheetRow } from "../sheets/pricingSheet";
 import type { StationMarket } from "../shell/DeskShell";
+import { PackageCalculator } from "./PackageCalculator";
 import { PriceCalculator } from "./PriceCalculator";
 import { chainOfTheRequest, optionsOfTheRequest } from "./requestInFocus";
 import { StationRequests } from "./StationRequests";
@@ -55,6 +59,15 @@ function listedOptionIdOf(board: TraderBoard | null, option: OptionInFocus | nul
   return optionId ? [optionId] : [];
 }
 
+function optionOfTheRow(row: SheetRow): OptionInFocus {
+  return {
+    underlyingSymbol: row.underlyingSymbol,
+    expiryDate: row.expiryDate,
+    strike: positiveNumberOf(row.strike) ?? 0,
+    side: row.right === "Put" ? "put" : "call",
+  };
+}
+
 export function TradingStation({
   chainOf,
   board,
@@ -80,11 +93,15 @@ export function TradingStation({
     keyCommand,
     hedgeCalls,
   } = inbox;
-  const [calculatingSinceChoice, setCalculatingSinceChoice] = useState<number | null>(null);
+  const carriedState = useHistoryState();
+  const [packageRows, setPackageRows] = useState(() => packageRowsIn(carriedState));
+  const [calculatingSinceChoice, setCalculatingSinceChoice] = useState(packageRows === null ? null : choices);
   const [chosenOption, setChosenOption] = useState<OptionInFocus | null>(null);
+  const [rowsToAdd, setRowsToAdd] = useState<SheetRow[]>([]);
   const request = isChosen ? selected : null;
   const shownRequest = calculatingSinceChoice === choices ? null : request;
-  const calculatedOption = shownRequest === null ? calculatedOptionOf(board, chosenOption) : null;
+  const calculatedOption =
+    shownRequest === null && packageRows === null ? calculatedOptionOf(board, chosenOption) : null;
   const placement = `${choices}|${shownRequest?.RequestId ?? ""}`;
   const lastPlacement = useRef<string | null>(null);
   useEffect(() => {
@@ -96,13 +113,33 @@ export function TradingStation({
       followChain(chainOfTheRequest(shownRequest));
     }
   });
+  const rowsAreAdded = useCallback(() => setRowsToAdd([]), []);
+  const calculatePackage = (rows: SheetRow[]) => {
+    setPackageRows(rows);
+    setCalculatingSinceChoice(choices);
+  };
+  const addToTheSheet = (option: OptionInFocus, quantity: string) =>
+    setRowsToAdd([
+      {
+        ...emptySheetRow(crypto.randomUUID()),
+        underlyingSymbol: option.underlyingSymbol,
+        expiryDate: option.expiryDate,
+        strike: String(option.strike),
+        right: option.side === "put" ? "Put" : "Call",
+        quantity,
+      },
+    ]);
   const calculateOn = (option: OptionInFocus) => {
+    setPackageRows(null);
     setChosenOption(option);
     setCalculatingSinceChoice(choices);
   };
+  const shownPackage = shownRequest === null ? packageRows : null;
   const optionInTheCalculator = calculatedOption === null ? [] : [calculatedOption];
   const focus: ChainFocus = {
-    options: shownRequest === null ? optionInTheCalculator : optionsOfTheRequest(shownRequest),
+    options:
+      shownPackage?.map(optionOfTheRow) ??
+      (shownRequest === null ? optionInTheCalculator : optionsOfTheRequest(shownRequest)),
     onChooseOption: calculateOn,
   };
   const chosenOptionIds =
@@ -121,6 +158,9 @@ export function TradingStation({
           onHedged={() => void refreshDesk()}
           chosenOptionIds={chosenOptionIds}
           hedgeCalls={hedgeCalls}
+          rowsToAdd={rowsToAdd}
+          onAdded={rowsAreAdded}
+          onCalculate={calculatePackage}
         />
       </div>
       <div className="trading-station-ticket">
@@ -161,10 +201,17 @@ export function TradingStation({
             pricedInUnitsAt={now}
           />
         )}
+        {shownPackage && <PackageCalculator rows={shownPackage} onClose={() => setPackageRows(null)} />}
         {board && calculatedOption && (
-          <PriceCalculator board={board} option={calculatedOption} now={now} onChooseOption={calculateOn} />
+          <PriceCalculator
+            board={board}
+            option={calculatedOption}
+            now={now}
+            onChooseOption={calculateOn}
+            onAddToTheSheet={addToTheSheet}
+          />
         )}
-        {shownRequest === null && calculatedOption === null && (
+        {shownRequest === null && shownPackage === null && calculatedOption === null && (
           <EmptyState
             icon={<CalculatorIcon size={18} />}
             title={t("station.noTicket")}

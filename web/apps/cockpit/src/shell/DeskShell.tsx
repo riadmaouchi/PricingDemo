@@ -36,6 +36,7 @@ import { ChainTabs } from "./ChainTabs";
 import { DeskRail } from "./DeskRail";
 import { deskLocationOf, deskPathOf } from "./deskPaths";
 import { noShortcutPending, readShortcut } from "./deskShortcuts";
+import { holdKey, isKeyHeld } from "./keysInUse";
 import { SidePanelPicker } from "./SidePanelPicker";
 import { StatusBar } from "./StatusBar";
 import { type DeskView, TopBar } from "./TopBar";
@@ -152,12 +153,16 @@ export function DeskShell({
   useEffect(() => {
     let state = noShortcutPending;
     const followShortcuts = (event: KeyboardEvent) => {
+      if (isKeyHeld(event)) {
+        return;
+      }
       const read = readShortcut(state, event, clock.now(), shortcutViews.current);
       state = read.state;
       if (read.command === null) {
         return;
       }
       event.preventDefault();
+      holdKey(event);
       if (read.command.kind === "palette") {
         setIsPaletteOpen(true);
       } else if (read.command.kind === "shortcuts") {
@@ -166,8 +171,8 @@ export function DeskShell({
         setView(read.command.view);
       }
     };
-    document.addEventListener("keydown", followShortcuts);
-    return () => document.removeEventListener("keydown", followShortcuts);
+    document.addEventListener("keydown", followShortcuts, true);
+    return () => document.removeEventListener("keydown", followShortcuts, true);
   }, [clock, setView]);
   const arrangesPanels = trader.data !== undefined && trader.data !== null && canMakePrices(trader.data);
   const { layout, change: changeLayout } = useDeskLayout(arrangesPanels);

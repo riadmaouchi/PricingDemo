@@ -4,7 +4,7 @@ import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/des
 import type { quoteStream } from "@pricing/desk-kit/quotes/quoteStreams.testkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { OptionChainBoard } from "../apps/cockpit/src/chains/OptionChainBoard";
 import { packagePricedInVolatility, pricedInVolatility } from "../apps/cockpit/src/quotes/quoteUnits.testkit";
 import { TradingStation } from "../apps/cockpit/src/station/TradingStation";
@@ -152,6 +152,25 @@ describe("the trading station in a real browser", () => {
     expect(book.bottom).toBeLessThanOrEqual(height);
     await expectTheWholeChainIn(chain);
     expectTheWholeTicketPrices();
+  });
+
+  it("adds the option calculated to the sheet under the chain, and prices the sheet in the ticket", async () => {
+    window.localStorage.clear();
+    await page.viewport(1440, height);
+    stationShownIn(1384);
+    const putAtTheMoney = '.row-chosen-call .ag-cell[col-id="put-Delta"]';
+    await waitFor(() => expect(document.querySelector(putAtTheMoney)).toBeInTheDocument());
+    fireEvent.click(document.querySelector(putAtTheMoney) as HTMLElement);
+    await userEvent.click(await screen.findByRole("button", { name: "Add to the sheet" }));
+
+    await waitFor(() => expect(screen.getByLabelText("Strike, row 1")).toHaveValue("60000"));
+    expect(screen.getByLabelText("Right, row 1")).toHaveValue("Put");
+    const sheet = screen.getByRole("region", { name: "Pricing sheet" });
+    expect(sheet.getBoundingClientRect().right).toBeLessThanOrEqual(boxOf("ticket").left);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(1440);
+
+    await userEvent.click(screen.getByRole("button", { name: "Send row 1 to the ticket" }));
+    expect(await screen.findByRole("region", { name: "Package of the sheet" })).toBeInTheDocument();
   });
 
   it("shows the strike of the request, then calculates the option clicked in the chain", async () => {

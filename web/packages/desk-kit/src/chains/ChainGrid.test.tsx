@@ -268,6 +268,27 @@ describe("chain grid", () => {
     expect(api.sizeColumnsToFit).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps its columns while the figures get shorter and longer again, and fits them only when one needs more", () => {
+    const pricedAt = (BidPrice: number): StrikeRow[] =>
+      rows.map((row) => ({ ...row, call: { BidPrice } as StrikeRow["call"] }));
+    const shown = (BidPrice: number) => (
+      <ChainGrid rows={pricedAt(BidPrice)} selectedStrike={null} onSelectStrike={vi.fn()} />
+    );
+    const { rerender } = render(shown(1_234_567));
+    const api = apiDouble();
+    grid().onGridReady({ api });
+    api.sizeColumnsToFit.mockClear();
+    const columns = grid().columnDefs;
+
+    rerender(shown(1));
+    rerender(shown(1_234_567));
+    expect(grid().columnDefs).toBe(columns);
+    expect(api.sizeColumnsToFit).not.toHaveBeenCalled();
+
+    rerender(shown(1_234_567_890_123));
+    expect(api.sizeColumnsToFit).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the widths the trader set by hand, and only those", () => {
     const onColumnWidthsChosen = vi.fn();
     render(

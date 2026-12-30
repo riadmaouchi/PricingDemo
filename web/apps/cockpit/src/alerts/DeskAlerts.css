@@ -1,0 +1,51 @@
+.desk-alerts-popover {
+  display: grid;
+  gap: 1rem;
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: min(36rem, 80vh);
+  overflow-y: auto;
+}
+
+.desk-alerts {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.desk-alerts-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desk-alert {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+  font-size: var(--type-sm);
+}
+
+.desk-alert-severity {
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+  font-weight: 600;
+}
+
+.desk-alert[data-severity="urgent"] .desk-alert-severity,
+.desk-alerts-open[data-severity="urgent"] {
+  color: var(--negative);
+}
+
+.desk-alert[data-severity="watch"] .desk-alert-severity,
+.desk-alerts-open[data-severity="watch"] {
+  color: var(--warning);
+}
+
+.desk-alert-action {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+  white-space: nowrap;
+}

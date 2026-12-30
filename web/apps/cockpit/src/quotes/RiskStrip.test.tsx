@@ -44,6 +44,7 @@ const haltedAt = Date.UTC(2026, 11, 3, 9, 30);
 function renderStrip(desk: DeskQuotingMessage, spots: VenueHealthMessage[] = [], leavesHedgesToTheStation = false) {
   const client = {
     describeDesk: vi.fn(async () => desk),
+    watchBlotter: () => () => {},
     reportPresence: vi.fn(async () => {}),
     haltQuoting: vi.fn(async () => 2),
     resumeQuoting: vi.fn(async () => {}),
@@ -172,7 +173,13 @@ describe("RiskStrip", () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <QuoteRequestClientContext.Provider
-          value={{ describeDesk, reportPresence: async () => {} } as unknown as QuoteRequestClient}
+          value={
+            {
+              describeDesk,
+              reportPresence: async () => {},
+              watchBlotter: () => () => {},
+            } as unknown as QuoteRequestClient
+          }
         >
           <RiskStrip readVenueHealth={async () => []} />
         </QuoteRequestClientContext.Provider>
@@ -521,48 +528,6 @@ describe("RiskStrip", () => {
 
     await waitFor(() => expect(warned).toHaveBeenCalledWith(i18next.t("riskStrip.hedgeAwaited")));
     warned.mockRestore();
-  });
-
-  it("warns, and alerts the browser while the cockpit is hidden, when a limit rises past 80 % then beyond", async () => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-    const shown: string[] = [];
-    const alerts = {
-      permission: () => "granted" as const,
-      requestPermission: async () => "granted" as const,
-      show: (_title: string, body: string) => {
-        shown.push(body);
-      },
-    };
-    const describeDesk = vi
-      .fn<() => Promise<DeskQuotingMessage>>()
-      .mockResolvedValueOnce(
-        deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "1000000", VegaPerVolatilityPoint: "0" }] }),
-      )
-      .mockResolvedValue(
-        deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "4500000", VegaPerVolatilityPoint: "0" }] }),
-      );
-    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
-    render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <QuoteRequestClientContext.Provider
-          value={{ describeDesk, reportPresence: async () => {} } as unknown as QuoteRequestClient}
-        >
-          <RiskStrip readVenueHealth={async () => []} alerts={alerts} />
-        </QuoteRequestClientContext.Provider>
-      </QueryClientProvider>,
-    );
-    await screen.findByRole("region", { name: i18next.t("riskStrip.title") });
-    expect(shown).toEqual([]);
-
-    await act(async () => {
-      vi.advanceTimersByTime(3_000);
-    });
-
-    expect(shown).toEqual([
-      i18next.t("riskStrip.limitClose", { limit: i18next.t("riskStrip.delta", { underlying: "BTC" }) }),
-    ]);
-    hidden.mockRestore();
-    vi.useRealTimers();
   });
 
   it("reports the trader present on arrival, counts down an absence and lets the trader say it is there", async () => {

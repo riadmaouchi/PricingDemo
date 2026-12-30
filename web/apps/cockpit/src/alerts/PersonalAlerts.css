@@ -3,10 +3,6 @@
   gap: 0.5rem;
 }
 
-.personal-alerts-popover {
-  width: 20rem;
-}
-
 .personal-alerts-list {
   display: grid;
   gap: 0.25rem;

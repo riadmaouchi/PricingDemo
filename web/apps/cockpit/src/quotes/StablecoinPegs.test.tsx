@@ -1,9 +1,7 @@
 import { startDeskTranslations } from "@pricing/desk-kit/i18n/deskLanguage";
-import type { BrowserAlerts } from "@pricing/desk-kit/quotes/browserAlerts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
-import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PegStatus, StablecoinPeg } from "./pegStatus";
 import { StablecoinPegs } from "./StablecoinPegs";
@@ -21,11 +19,11 @@ function pegOf(token: string, status: PegStatus, deviation: number | null = 0, c
   };
 }
 
-function renderPegs(readPegs: () => Promise<StablecoinPeg[]>, alerts?: BrowserAlerts) {
+function renderPegs(readPegs: () => Promise<StablecoinPeg[]>) {
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = render(
     <QueryClientProvider client={queries}>
-      <StablecoinPegs readPegs={readPegs} {...(alerts ? { alerts } : {})} />
+      <StablecoinPegs readPegs={readPegs} />
     </QueryClientProvider>,
   );
   return { ...view, readAgain: () => act(() => queries.refetchQueries({ queryKey: ["stablecoin-pegs"] })) };
@@ -65,37 +63,15 @@ describe("StablecoinPegs", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("warns the trader once when a peg gets worse, in the page and outside it when it is hidden", async () => {
-    const warned = vi.spyOn(toast, "warning");
-    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
-    const alerts: BrowserAlerts = {
-      permission: () => "granted",
-      requestPermission: async () => "granted",
-      show: vi.fn(),
-    };
+  it("follows a peg that gets worse", async () => {
     let pegs = [pegOf("USDC", "Held")];
-    const { readAgain } = renderPegs(async () => pegs, alerts);
+    const { readAgain } = renderPegs(async () => pegs);
     await screen.findByRole("group");
-    expect(warned).not.toHaveBeenCalled();
 
-    pegs = [pegOf("USDC", "Strained", -0.003)];
-    await readAgain();
-    await waitFor(() => expect(screen.getByRole("group")).toHaveTextContent(/-0,30/));
-    pegs = [pegOf("USDC", "Strained", -0.004)];
-    await readAgain();
-    await waitFor(() => expect(screen.getByRole("group")).toHaveTextContent(/-0,40/));
     pegs = [pegOf("USDC", "Lost", -0.12)];
     await readAgain();
 
     await waitFor(() => expect(screen.getByRole("group")).toHaveAttribute("data-status", "Lost"));
-    expect(warned.mock.calls.map(([text]) => String(text).includes("USDC"))).toEqual([true, true]);
-    expect(warned.mock.calls[0]?.[0]).toMatch(/-0,30/);
-    expect(warned.mock.calls[1]?.[0]).toMatch(/-12,00/);
-    expect(alerts.show).toHaveBeenCalledTimes(2);
-    expect(alerts.show).toHaveBeenLastCalledWith(
-      i18next.t("stablecoinPegs.title"),
-      warned.mock.calls[1]?.[0],
-      "peg-USDC",
-    );
+    expect(screen.getByRole("group")).toHaveTextContent(i18next.t("stablecoinPegs.summaryLost"));
   });
 });

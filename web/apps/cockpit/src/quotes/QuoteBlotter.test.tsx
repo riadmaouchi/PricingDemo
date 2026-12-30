@@ -116,6 +116,7 @@ function blotterClient(
     describeValueAtRisk: vi.fn(),
     describeHedgeResult: vi.fn(),
     proposeStressHedges: vi.fn(),
+    describeTradeRisk: vi.fn(async () => null),
   } satisfies QuoteRequestClient;
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

@@ -8,6 +8,8 @@ public sealed record StressGrid(IReadOnlyList<double> SpotMovesInPercent, IReadO
 
     public IReadOnlyList<MarketMove> Moves =>
         [.. VolatilityMovesInPoints.SelectMany(volatilityMove => SpotMovesInPercent.Select(spotMove => new MarketMove(spotMove, volatilityMove)))];
+
+    public int IndexOf(double spotMoveInPercent) => Moves.ToList().IndexOf(new MarketMove(spotMoveInPercent, 0));
 }
 
 public sealed record OptionUnderStress(double Value, IReadOnlyList<double> ValuesAfterEachMove);

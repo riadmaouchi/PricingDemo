@@ -19,8 +19,8 @@ export type DeskView =
 
 export const allDeskViews: readonly DeskView[] = [
   "station",
-  "chain",
   "workspaces",
+  "chain",
   "quoteRequests",
   "positions",
   "sheets",
@@ -54,8 +54,8 @@ type TopBarProps = {
 export const deskViewOptions = (
   [
     "station",
-    "chain",
     "workspaces",
+    "chain",
     "trades",
     "quoteRequests",
     "positions",

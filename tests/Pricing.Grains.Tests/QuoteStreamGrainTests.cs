@@ -683,6 +683,28 @@ public sealed class QuoteStreamGrainTests(PricingClusterFixture fixture) : IAsyn
         (await desk.DescribeDeskAsync()).WorstStressLoss.ShouldBeLessThan(limits.MaximumStressLoss - 10m);
     }
 
+    [Fact]
+    public async Task A_trader_reads_the_risk_each_side_would_leave_before_giving_a_price_and_the_trade_leaves_that_risk()
+    {
+        var desk = fixture.Cluster.GrainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk);
+        var (stream, _) = await OpenOnQuotedChainAsync("RFSRISKAFTER");
+        var quoted = await NextViewAsync(stream, view => view is { Bid: not null, Ask: not null });
+
+        var risk = (await stream.DescribeTradeRiskAsync()).ShouldNotBeNull();
+
+        var (sold, bought) = (risk.IfClientBuys, risk.IfClientSells);
+        (sold.Refusal, sold.IsEstimated, bought.Refusal, bought.IsEstimated).ShouldBe((null, false, null, false));
+        sold.Before.ShouldBe(bought.Before);
+        sold.After.ResultOfAMoveOnceHedged.ShouldBeLessThan(0m);
+        bought.After.ResultOfAMoveOnceHedged.ShouldBeGreaterThan(0m);
+        sold.After.WorstLoss.ShouldBeGreaterThan(bought.After.WorstLoss);
+
+        (await stream.AcceptAsync(quoted.QuoteVersion, "Buy", null)).IsAccepted.ShouldBeTrue();
+
+        (await desk.DescribeDeskAsync()).WorstStressLoss.ShouldBe(sold.After.WorstLoss, sold.After.WorstLoss * 0.05m);
+        (await stream.DescribeTradeRiskAsync()).ShouldBeNull();
+    }
+
     [Theory]
     [InlineData(1.1, null)]
     [InlineData(0.93, "StressLossTooLarge")]

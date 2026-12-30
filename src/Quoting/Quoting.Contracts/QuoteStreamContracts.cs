@@ -344,6 +344,9 @@ public interface IQuoteStreamGrain : IGrainWithGuidKey
 
     [Alias("Reject")]
     Task RejectAsync(string reason, string decidedBy);
+
+    [Alias("DescribeTradeRisk")]
+    Task<TradeRiskView?> DescribeTradeRiskAsync();
 }
 
 [Alias("Quoting.IQuoteBlotterGrain")]
@@ -396,6 +399,9 @@ public interface IQuoteBlotterGrain : IGrainWithStringKey
 
     [Alias("AcceptableExposureShare")]
     Task<decimal> AcceptableExposureShareAsync(IReadOnlyList<DeskChainGreeks> trade);
+
+    [Alias("DescribeRiskAfter")]
+    Task<RiskAfterTrade> DescribeRiskAfterAsync(string underlyingSymbol, IReadOnlyList<DeskChainGreeks> trade);
 
     [Orleans.Concurrency.AlwaysInterleave]
     [Alias("DescribeHoldings")]

@@ -658,6 +658,16 @@ const cockpitViewMessageTree = {
       fr: "Les demandes des clients arrivent ici, la plus urgente en premier.",
       en: "Client requests arrive here, the most urgent first.",
     },
+    arrangeACopy: { fr: "Arranger une copie", en: "Arrange a copy" },
+    copyName: { fr: "Copie du poste", en: "Copy of the station" },
+    tooManyWorkspaces: {
+      fr: "Dix espaces au plus : supprimez-en un avant de copier le poste.",
+      en: "Ten workspaces at most: delete one before copying the station.",
+    },
+    notCopied: {
+      fr: "Le poste n'a pas été copié : vos espaces ne répondent pas, réessayez.",
+      en: "The station was not copied: your workspaces do not answer, try again.",
+    },
     settledToday: { fr: "Terminées aujourd'hui · {{count}}", en: "Settled today · {{count}}" },
     noTicket: { fr: "Aucun prix à calculer", en: "No price to calculate" },
     noTicketHint: {
@@ -1570,16 +1580,35 @@ const cockpitViewMessageTree = {
       fr: "La couverture n'a pas été exécutée : pas de prix sur la plateforme",
       en: "The hedge was not executed: no price on the venue",
     },
-    ifTraded: { fr: "Exposition si le client traite", en: "Exposure if the client trades" },
-    ifBuys: { fr: "S'il achète", en: "If it buys" },
-    ifSells: { fr: "S'il vend", en: "If it sells" },
-    deltaAfter: {
-      fr: "delta {{added}} $ → {{after}} $",
-      en: "delta {{added}} USD → {{after}} USD",
+    ifTraded: { fr: "Mon livre si le client traite", en: "My book if the client trades" },
+    measure: { fr: "Mesure", en: "Measure" },
+    now: { fr: "Maintenant", en: "Now" },
+    ifClient: { Buy: { fr: "S'il achète", en: "If it buys" }, Sell: { fr: "S'il vend", en: "If it sells" } },
+    measures: {
+      delta: { fr: "Delta", en: "Delta" },
+      vega: { fr: "Vega", en: "Vega" },
+      hedgedMove: { fr: "Gamma ±5 %", en: "Gamma ±5 %" },
+      worstLoss: { fr: "Pire perte", en: "Worst loss" },
     },
-    vegaAfter: {
-      fr: "vega {{added}} $/pt → {{after}} $/pt",
-      en: "vega {{added}} USD/pt → {{after}} USD/pt",
+    riskOfTheBook: { fr: "Mon risque", en: "My risk" },
+    bookChange: {
+      reduces: { fr: "réduit", en: "reduced" },
+      increases: { fr: "augmente", en: "increased" },
+      mixed: { fr: "partagé", en: "mixed" },
+      unchanged: { fr: "inchangé", en: "unchanged" },
+    },
+    ofItsLimit: { fr: "de la limite", en: "of the limit" },
+    howToReadTheBook: {
+      fr: "En dollars, et en part de la limite dès 80 %. Vega par point. Gamma : ce que laisse un spot qui bouge de 5 %, delta couvert.",
+      en: "In dollars, and as a share of the limit from 80 %. Vega per point. Gamma: what a 5 % move of the spot leaves, delta hedged.",
+    },
+    refusedIfClient: {
+      Buy: { fr: "S'il achète, le trade sera refusé : {{reason}}", en: "If it buys, the trade is refused: {{reason}}" },
+      Sell: { fr: "S'il vend, le trade sera refusé : {{reason}}", en: "If it sells, the trade is refused: {{reason}}" },
+    },
+    estimatedRisk: {
+      fr: "Estimation : une échéance n'a pas pu être réévaluée, sa perte vient de ses grecs.",
+      en: "Estimate: one expiry could not be revalued, its loss comes from its greeks.",
     },
     limitClose: { fr: "{{limit}} à plus de 80 % de sa limite", en: "{{limit}} above 80 % of its limit" },
     limitBeyond: { fr: "{{limit}} au-delà de sa limite", en: "{{limit}} beyond its limit" },

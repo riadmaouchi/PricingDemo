@@ -227,7 +227,7 @@ export function DeskShell({
       now={now}
       theme={theme}
       isFavourite={streamedSelection !== null && isFavourite(favourites, streamedSelection)}
-      canRequestPrices={shownView !== "station" && canRequestPrices(trader.data)}
+      canRequestPrices={focus === null && canRequestPrices(trader.data)}
       focus={focus}
       {...boardHostProps}
       besideTheChain={

@@ -22,8 +22,8 @@ describe("addresses of the cockpit", () => {
 
     expect(paths).toEqual([
       "/station",
-      "/chain/BTC/2026-12-25",
       "/workspaces",
+      "/chain/BTC/2026-12-25",
       "/requests",
       "/positions",
       "/sheets",

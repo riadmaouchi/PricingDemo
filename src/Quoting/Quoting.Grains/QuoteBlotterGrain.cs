@@ -456,6 +456,17 @@ public sealed partial class QuoteBlotterGrain(
         return Task.FromResult(risk.AcceptableShareOf(trade, CurrentLimits()));
     }
 
+    public Task<RiskAfterTrade> DescribeRiskAfterAsync(string underlyingSymbol, IReadOnlyList<DeskChainGreeks> trade)
+    {
+        risk.ForgetExpiredChains();
+        var (before, after) = risk.MeasuredWith(trade, underlyingSymbol);
+        return Task.FromResult(new RiskAfterTrade(
+            QuoteStreamMapping.ToContract(before),
+            QuoteStreamMapping.ToContract(after),
+            after.IsEstimated,
+            risk.RefusalOf(trade, CurrentLimits())?.ToString()));
+    }
+
     public Task<IReadOnlyList<DeskChainGreeks>> DescribeHoldingsAsync()
     {
         risk.ForgetExpiredChains();

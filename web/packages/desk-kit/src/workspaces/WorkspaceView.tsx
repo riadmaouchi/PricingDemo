@@ -7,6 +7,7 @@ import {
   ArrowUpIcon,
   ChevronsDownIcon,
   ChevronsUpIcon,
+  CopyPlusIcon,
   MaximizeIcon,
   MinimizeIcon,
   MinusIcon,
@@ -47,6 +48,10 @@ addWorkspaceMessages();
 
 const rowHeightInPixels = 24;
 
+export type WorkspaceModel = { name: string; widgetsOf: (idOf: () => string) => WorkspaceWidget[] };
+
+const noModel: readonly WorkspaceModel[] = [];
+
 type WorkspaceViewProps = {
   workspaces: UserWorkspaces;
   offeredKinds: readonly WidgetKind[];
@@ -54,6 +59,7 @@ type WorkspaceViewProps = {
   renderWidget: (kind: WidgetKind) => ReactNode;
   newId: () => string;
   defaultsOf?: (() => UserWorkspaces) | undefined;
+  models?: readonly WorkspaceModel[] | undefined;
 };
 
 export function WorkspaceView({
@@ -63,6 +69,7 @@ export function WorkspaceView({
   renderWidget,
   newId,
   defaultsOf,
+  models = noModel,
 }: Readonly<WorkspaceViewProps>) {
   const { t } = useTranslation();
   const { width, containerRef, mounted } = useContainerWidth();
@@ -102,6 +109,18 @@ export function WorkspaceView({
           <PlusIcon />
           {t("workspaces.create")}
         </Button>
+        {models.map((model) => (
+          <Button
+            key={model.name}
+            variant="ghost"
+            size="sm"
+            disabled={workspaces.workspaces.length >= mostWorkspaces}
+            onClick={() => onChange((current) => createWorkspace(current, model.name, newId(), model.widgetsOf(newId)))}
+          >
+            <CopyPlusIcon />
+            {model.name}
+          </Button>
+        ))}
         {renaming === active.id ? (
           <form
             className="workspace-rename"

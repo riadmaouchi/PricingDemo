@@ -1,30 +1,29 @@
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
-import type { DeskQuotingMessage, QuoteStreamMessage } from "@pricing/desk-kit/quotes/quoteStreams";
-import { useId } from "react";
+import { useDeskQuoteRequests } from "@pricing/desk-kit/quotes/deskQuoteRequests";
+import { type DeskQuotingMessage, isOpen, type QuoteStreamMessage } from "@pricing/desk-kit/quotes/quoteStreams";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { exposuresAfterTradeOf } from "./exposureAfterTrade";
-import type { LimitLevel } from "./limitUsage";
+import { type AmountAgainstItsLimit, clientSides, exposureAfterTradeOf } from "./exposureAfterTrade";
 import "./RequestExposure.css";
 
-const closeToTheLimit = 0.8;
+const riskRefreshInMilliseconds = 5_000;
 
-function GreekAgainstItsLimit({ text, share, level }: Readonly<{ text: string; share: number; level: LimitLevel }>) {
-  const textId = useId();
+function RiskAmount({ risk }: Readonly<{ risk: AmountAgainstItsLimit | null }>) {
+  const { t } = useTranslation();
+  const formatters = useDeskFormatters();
+  if (risk === null) {
+    return <td>—</td>;
+  }
   return (
-    <span className="request-exposure-greek" data-level={level}>
-      <span id={textId}>{text}</span>
-      <meter
-        className="request-exposure-bar"
-        aria-labelledby={textId}
-        data-level={level}
-        min={0}
-        max={1}
-        low={closeToTheLimit}
-        high={1}
-        optimum={0}
-        value={Math.min(share, 1)}
-      />
-    </span>
+    <td data-level={risk.level}>
+      {formatters.compactAmount.format(risk.amount)}
+      {risk.level !== "comfortable" && (
+        <span className="request-exposure-share">
+          {formatters.percent.format(risk.share)}
+          <span className="sr-only"> {t("riskStrip.ofItsLimit")}</span>
+        </span>
+      )}
+    </td>
   );
 }
 
@@ -33,44 +32,67 @@ export function RequestExposure({
   desk,
 }: Readonly<{ stream: QuoteStreamMessage; desk: DeskQuotingMessage | null }>) {
   const { t } = useTranslation();
-  const formatters = useDeskFormatters();
-  const exposures = desk === null ? null : exposuresAfterTradeOf(stream, desk);
-  if (exposures === null) {
+  const client = useDeskQuoteRequests();
+  const isMeasured = isOpen(stream) && stream.DeskPricing !== null;
+  const risk = useQuery({
+    queryKey: ["trade-risk", stream.RequestId],
+    queryFn: () => client.describeTradeRisk(stream.RequestId),
+    enabled: isMeasured,
+    refetchInterval: riskRefreshInMilliseconds,
+  });
+  const measured = risk.isError ? null : (risk.data ?? null);
+  const exposure = desk === null || !isMeasured ? null : exposureAfterTradeOf(stream, desk, measured);
+  if (exposure === null) {
     return null;
   }
-  const signed = new Intl.NumberFormat(formatters.amount.resolvedOptions().locale, {
-    maximumFractionDigits: 0,
-    signDisplay: "exceptZero",
-  });
-  const dollars = (amount: number) => formatters.amount.format(Math.round(amount));
+  const { lines, change, refusal, isEstimated } = exposure;
+  const refusedSides = clientSides.filter((side) => refusal[side] !== null);
   return (
     <section className="request-exposure" aria-label={t("riskStrip.ifTraded")}>
-      <h4 className="provider-section-title">{t("riskStrip.ifTraded")}</h4>
-      <ul className="request-exposure-sides">
-        {exposures.map((exposure) => (
-          <li key={exposure.side}>
-            <span className="request-exposure-side">
-              {exposure.side === "Buy" ? t("riskStrip.ifBuys") : t("riskStrip.ifSells")}
-            </span>
-            <GreekAgainstItsLimit
-              text={t("riskStrip.deltaAfter", {
-                added: signed.format(exposure.addedDelta),
-                after: dollars(exposure.deltaAfter),
-              })}
-              share={exposure.deltaShare}
-              level={exposure.deltaLevel}
-            />
-            <GreekAgainstItsLimit
-              text={t("riskStrip.vegaAfter", {
-                added: signed.format(exposure.addedVega),
-                after: dollars(exposure.vegaAfter),
-              })}
-              share={exposure.vegaShare}
-              level={exposure.vegaLevel}
-            />
-          </li>
-        ))}
-      </ul>
+      <table>
+        <caption className="panel-title">{t("riskStrip.ifTraded")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="sr-only">{t("riskStrip.measure")}</span>
+            </th>
+            <th scope="col">{t("riskStrip.now")}</th>
+            {clientSides.map((side) => (
+              <th key={side} scope="col">
+                {t(`riskStrip.ifClient.${side}`)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((line) => (
+            <tr key={line.measure}>
+              <th scope="row">{t(`riskStrip.measures.${line.measure}`)}</th>
+              <RiskAmount risk={line.now} />
+              {clientSides.map((side) => (
+                <RiskAmount key={side} risk={line.after[side]} />
+              ))}
+            </tr>
+          ))}
+          <tr className="request-exposure-change">
+            <th scope="row" colSpan={2}>
+              {t("riskStrip.riskOfTheBook")}
+            </th>
+            {clientSides.map((side) => (
+              <td key={side} data-change={change?.[side]}>
+                {change === null ? "—" : t(`riskStrip.bookChange.${change[side]}`)}
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+      {refusedSides.map((side) => (
+        <p key={side} className="request-exposure-refusal">
+          {t(`riskStrip.refusedIfClient.${side}`, { reason: t(`quotes.rejection.${refusal[side]}`) })}
+        </p>
+      ))}
+      <p className="panel-hint">{t("riskStrip.howToReadTheBook")}</p>
+      {isEstimated && <p className="panel-hint">{t("riskStrip.estimatedRisk")}</p>}
     </section>
   );
 }

@@ -803,6 +803,25 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public async Task The_trader_reads_the_risk_a_request_would_leave_on_each_side_and_nothing_once_it_is_settled()
+    {
+        var request = Substitute.For<IQuoteStreamGrain>();
+        var requestId = Guid.NewGuid();
+        grainFactory.GetGrain<IQuoteStreamGrain>(requestId, Arg.Any<string?>()).Returns(request);
+        var before = new BookRiskLine(1_000.5m, -20m);
+        request.DescribeTradeRiskAsync().Returns(
+            new TradeRiskView(new RiskAfterTrade(before, new BookRiskLine(2_000m, -40.25m), true, "StressLossTooLarge"), new RiskAfterTrade(before, new BookRiskLine(500m, 0m), false, null)),
+            (TradeRiskView?)null);
+        var hub = HubSignedInAs("trader-1", "alice");
+
+        var risk = (await hub.DescribeTradeRisk(requestId)).ShouldNotBeNull();
+
+        risk.IfClientBuys.ShouldBe(new RiskAfterTradeMessage(new BookRiskMessage(1_000.5, -20), new BookRiskMessage(2_000, -40.25), true, "StressLossTooLarge"));
+        risk.IfClientSells.ShouldBe(new RiskAfterTradeMessage(new BookRiskMessage(1_000.5, -20), new BookRiskMessage(500, 0), false, null));
+        (await hub.DescribeTradeRisk(requestId)).ShouldBeNull();
+    }
+
+    [Fact]
     public async Task The_trader_is_proposed_the_hedges_that_reduce_the_worst_loss_of_an_underlying()
     {
         var stress = Substitute.For<IDeskStressGrain>();

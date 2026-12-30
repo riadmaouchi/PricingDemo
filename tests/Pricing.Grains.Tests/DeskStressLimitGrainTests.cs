@@ -84,6 +84,29 @@ public sealed class DeskStressLimitGrainTests(PricingClusterFixture fixture) : I
     }
 
     [Fact]
+    public async Task The_risk_of_the_desk_is_told_before_and_after_a_trade_without_booking_it()
+    {
+        double[] losingEitherWay = [.. StressGrid.Default.Moves.Select(move => -Math.Abs(move.SpotMoveInPercent))];
+        double[] winningEitherWay = [.. losingEitherWay.Select(change => -change)];
+        DeskChainGreeks[] held = [new("RISKBEFORE", Expiry, 0m, 0m, [new DeskHeldUnits(Guid.NewGuid(), 100m, losingEitherWay)])];
+        DeskChainGreeks[] reducing = [new("RISKBEFORE", Expiry, 0m, 0m, [new DeskHeldUnits(Guid.NewGuid(), 60m, winningEitherWay)])];
+        DeskChainGreeks[] tooLarge = [LosingEverywhere("RISKBEFORE", 6_000_000m, -1)];
+        (await Desk.ReserveExposureAsync(held)).ShouldBeNull();
+        try
+        {
+            (await Desk.DescribeRiskAfterAsync("RISKBEFORE", reducing)).ShouldBe(new RiskAfterTrade(new BookRiskLine(3_000m, -500m), new BookRiskLine(1_200m, -200m), false, null));
+            (await Desk.DescribeRiskAfterAsync("RISKBEFORE", tooLarge)).Refusal.ShouldBe("StressLossTooLarge");
+            (await Desk.DescribeRiskAfterAsync("RISKBEFORE", [new("RISKBEFORE", Expiry, 10_000m, 0m)])).IsEstimated.ShouldBeTrue();
+
+            (await Desk.DescribeHoldingsAsync()).ShouldHaveSingleItem().HeldUnits.ShouldNotBeNull().ShouldHaveSingleItem().Units.ShouldBe(100m);
+        }
+        finally
+        {
+            await Desk.ReleaseExposureAsync(held);
+        }
+    }
+
+    [Fact]
     public async Task The_desk_names_the_near_expiry_that_loses_the_most_once_hedged()
     {
         await fixture.FlattenTheDeskAsync();

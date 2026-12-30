@@ -112,9 +112,11 @@ export function OptionChainBoard({
     chooseSignalThreshold,
   } = useChainLayout();
   const offeredColumnSets = canMakePrices(useSignedInTrader().data) ? optionalColumnSets : clientColumnSets;
-  const shownColumnSets = isInTheStation
-    ? stationColumnSets
-    : layout.shownColumnSets.filter((set) => offeredColumnSets.includes(set));
+  const shownColumnSets = useMemo(
+    () =>
+      isInTheStation ? stationColumnSets : layout.shownColumnSets.filter((set) => offeredColumnSets.includes(set)),
+    [isInTheStation, layout.shownColumnSets, offeredColumnSets],
+  );
   const [inspection, setInspection] = useState<{ chainKey: string; strike: number } | null>(null);
   const spotDirection = useSpotDirection(board?.SpotPrice);
   const chainKey = board ? `${board.UnderlyingSymbol}|${board.ExpiryDate}` : "";

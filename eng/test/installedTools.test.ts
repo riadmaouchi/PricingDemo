@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmodSync, copyFileSync, mkdtempSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, delimiter, dirname, join } from "node:path";
 import { describe, it } from "node:test";
@@ -10,9 +10,10 @@ describe("installed tools", () => {
     assert.deepEqual(trustedDirectories(["/usr/bin", "relative/bin", "", "/tmp/anyone", "/opt/tools"].join(delimiter), (directory) => directory !== "/tmp/anyone"), ["/usr/bin", "/opt/tools"]);
   });
 
-  it("finds a tool in a directory only its owner can write, and never in one everybody can", () => {
+  it("finds a tool in a directory only its owner can write, and never in one everybody can", (context) => {
     const runtime = basename(process.execPath);
     const everybody = mkdtempSync(join(tmpdir(), "everybody-"));
+    context.after(() => rmSync(everybody, { recursive: true }));
     copyFileSync(process.execPath, join(everybody, runtime));
     chmodSync(everybody, 0o777);
 

@@ -24,6 +24,7 @@ const FirstVisitGuide = lazy(() => import("./FirstVisitGuide").then((module) => 
 const OwnTrades = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnTrades })));
 const OwnPortfolioPage = lazy(() => import("./OwnTrades").then((module) => ({ default: module.OwnPortfolioPage })));
 const MarketCards = lazy(() => import("./MarketCards").then((module) => ({ default: module.MarketCards })));
+const PriceAlertWatch = lazy(() => import("./PriceAlertWatch").then((module) => ({ default: module.PriceAlertWatch })));
 const MarketsView = lazy(() =>
   import("@pricing/desk-kit/desk/MarketsView").then((module) => ({ default: module.MarketsView })),
 );
@@ -201,6 +202,7 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
             )}
           </main>
           <Suspense fallback={null}>
+            <PriceAlertWatch />
             <Toaster theme={isDarkDeskTheme(theme) ? "dark" : "light"} position="bottom-right" />
           </Suspense>
         </div>

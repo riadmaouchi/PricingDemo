@@ -3,7 +3,19 @@ import { isOpen, type QuotedOptionRequest, type QuoteStreamMessage } from "@pric
 export type ClientNotificationKind =
   "sent" | "priced" | "pulled" | "resumed" | "traded" | "rejected" | "expired" | "cancelled";
 
-export type ClientNotification = {
+export type PriceReachedNotification = {
+  id: string;
+  kind: "priceReached";
+  underlyingSymbol: string;
+  direction: "above" | "below";
+  level: number;
+  atUnixMilliseconds: number;
+  isRead: boolean;
+};
+
+export type ClientNotification = RequestNotification | PriceReachedNotification;
+
+export type RequestNotification = {
   id: string;
   requestId: string;
   kind: ClientNotificationKind;
@@ -61,7 +73,7 @@ export function clientNotificationOf(
   previous: QuoteStreamMessage | null,
   current: QuoteStreamMessage | null,
   atUnixMilliseconds: number,
-): ClientNotification | null {
+): RequestNotification | null {
   const kind = clientNotificationKindOf(previous, current);
   if (kind === null || current === null) {
     return null;

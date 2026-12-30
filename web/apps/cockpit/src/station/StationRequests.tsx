@@ -10,6 +10,7 @@ import { InboxAlertSettings } from "../quotes/InboxAlertSettings";
 import { KeyHint } from "../quotes/KeyHint";
 import { OpenRequestOrderChoice } from "../quotes/OpenRequestOrderChoice";
 import { OptionDescription } from "../quotes/OptionDescription";
+import { HandlerMark } from "../quotes/RequestHandling";
 import { useClientTiers } from "../quotes/useClientTiers";
 import type { RequestInbox } from "../quotes/useRequestInbox";
 import "./StationRequests.css";
@@ -34,7 +35,8 @@ export function StationRequests({
         onClick={() => select(stream)}
       >
         <span className="station-request-client">
-          {clientLabelOf(stream)} <ClientStanding clientId={stream.ClientId} streams={streams} tiers={clientTiers} />
+          {clientLabelOf(stream)} <ClientStanding clientId={stream.ClientId} streams={streams} tiers={clientTiers} />{" "}
+          <HandlerMark stream={stream} desk={inbox.desk} />
         </span>{" "}
         <span className="station-request-time">
           {isOpen(stream)

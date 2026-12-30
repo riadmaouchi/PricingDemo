@@ -242,6 +242,7 @@ public sealed partial class QuoteBlotterGrain(
             LargestNearExpiryLoss = risk.LargestNearExpiryLoss(options.Value.NearExpiryWatch),
             NearExpiryLossToWarnAt = options.Value.NearExpiryLossToWarnAt,
             LiftedHalts = record.State.LiftedHalts,
+            PresentTraders = [.. presence.PresentAt(timeProvider.GetUtcNow())],
             LimitRaises = [.. limitRaises.OpenAt(timeProvider.GetUtcNow()).Select(LimitRaiseMapping.ToContract)],
         });
     }

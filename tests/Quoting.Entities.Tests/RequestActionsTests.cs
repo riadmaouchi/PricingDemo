@@ -40,6 +40,7 @@ public sealed class RequestActionsTests
             RequestAction.ShiftVolatility,
             RequestAction.Pull,
             RequestAction.Reject,
+            RequestAction.Assign,
         ]);
         RequestActions.AllowedTo(RequestReader.Trader, Streaming with { IsPackage = true }).ShouldContain(RequestAction.PriceByLeg);
     }

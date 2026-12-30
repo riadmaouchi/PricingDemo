@@ -70,7 +70,8 @@ public sealed record QuoteStreamView(
     [property: Id(36)] LegQuoteLine[]? ManualLegQuotes = null,
     [property: Id(37)] LastLookView? LastLook = null,
     [property: Id(38)] string[]? ClientActions = null,
-    [property: Id(39)] string[]? TraderActions = null);
+    [property: Id(39)] string[]? TraderActions = null,
+    [property: Id(40)] string? HandledBy = null);
 
 [GenerateSerializer]
 [Immutable]
@@ -207,7 +208,8 @@ public sealed record DeskQuotingStatus(
     [property: Id(15)] decimal NearExpiryLossToWarnAt = 0m,
     [property: Id(16)] IReadOnlyList<DeskLiftedHalt>? LiftedHalts = null,
     [property: Id(17)] IReadOnlyList<DeskLimitRaise>? LimitRaises = null,
-    [property: Id(18)] IReadOnlyList<AwaitedHedgeLine>? AwaitedHedges = null);
+    [property: Id(18)] IReadOnlyList<AwaitedHedgeLine>? AwaitedHedges = null,
+    [property: Id(19)] string[]? PresentTraders = null);
 
 [GenerateSerializer]
 [Immutable]
@@ -344,6 +346,9 @@ public interface IQuoteStreamGrain : IGrainWithGuidKey
 
     [Alias("Reject")]
     Task RejectAsync(string reason, string decidedBy);
+
+    [Alias("Assign")]
+    Task AssignAsync(string? trader, string decidedBy);
 
     [Alias("DescribeTradeRisk")]
     Task<TradeRiskView?> DescribeTradeRiskAsync();

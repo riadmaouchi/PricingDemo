@@ -146,6 +146,8 @@ export type DeskQuotingMessage = {
   LiftedHalts: DeskLiftedHaltMessage[] | null;
   LimitRaises: DeskLimitRaiseMessage[] | null;
   AwaitedHedges: AwaitedHedgeMessage[] | null;
+  PresentTraders: string[] | null;
+  SignsAs: string | null;
 };
 
 export type DeskStressMessage = {
@@ -475,6 +477,7 @@ export type QuoteStreamMessage = {
   ManualLegQuotes: LegQuoteMessage[] | null;
   LastLook: LastLookMessage | null;
   Actions: string[] | null;
+  HandledBy: string | null;
 };
 
 export type ReplayedCrisesMessage = {
@@ -658,6 +661,7 @@ export type QuoteRequestHubInvocations = {
     durationInMinutes: number,
   ) => HedgeCostMessage;
   HaltQuoting: (reason: string) => number;
+  HandOver: (requestId: string, colleague: string) => void;
   Hedge: (underlyingSymbol: string, side: string, units: string) => HedgeOutcomeMessage;
   PauseHedgeOrder: (orderId: string) => HedgeOrderMessage;
   PauseParentOrder: (orderId: string) => ParentOrderMessage;
@@ -666,6 +670,7 @@ export type QuoteRequestHubInvocations = {
   ProposeStressHedges: (underlyingSymbol: string) => StressHedgesMessage | null;
   Pull: (requestId: string) => void;
   Reject: (requestId: string, reason: string) => void;
+  Release: (requestId: string) => void;
   ReportPresence: () => void;
   RequestStrategy: (
     strategyName: string,
@@ -706,6 +711,7 @@ export type QuoteRequestHubInvocations = {
   ) => ParentOrderMessage;
   StopOwnParentOrder: (orderId: string) => ParentOrderMessage;
   StopParentOrder: (orderId: string) => ParentOrderMessage;
+  TakeOn: (requestId: string) => void;
 };
 
 export type QuoteRequestHubStreams = {

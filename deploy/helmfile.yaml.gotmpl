@@ -524,6 +524,7 @@ releases:
             configuration:
               ClientSite:
                 OffersApi: {{ $components | get "clientApi" false }}
+                OffersSimpleMode: {{ $components | get "clientSimpleMode" true }}
           {{- range $service, $tag := omit (.Values | get "imageTags" dict) "keycloak" "dotnetProfiler" "gatewayClient" "postgresMarketHistory" }}
           {{ $service }}:
             imageTag: {{ $tag | quote }}

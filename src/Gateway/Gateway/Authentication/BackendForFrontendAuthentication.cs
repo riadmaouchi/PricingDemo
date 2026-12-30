@@ -127,7 +127,8 @@ public static class BackendForFrontendAuthentication
                 context.User.FindFirst("sub")?.Value ?? string.Empty,
                 context.User.FindFirst("name")?.Value ?? context.User.FindFirst("preferred_username")?.Value ?? string.Empty,
                 [.. context.User.FindAll(DeskRoles.ClaimType).Select(claim => claim.Value).Order(StringComparer.Ordinal)],
-                DeskAudience.OffersAssistant(configuration) && context.User.HasClaim(DeskRoles.ClaimType, DeskRoles.Trader)))
+                DeskAudience.OffersAssistant(configuration) && context.User.HasClaim(DeskRoles.ClaimType, DeskRoles.Trader),
+                DeskAudience.OffersSimpleMode(configuration)))
             : TypedResults.NoContent();
 
     internal static string SafeLocalReturnUrl(string? returnUrl) =>

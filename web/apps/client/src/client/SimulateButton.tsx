@@ -2,14 +2,16 @@ import type { QuotedOptionRequest } from "@pricing/desk-kit/quotes/quoteStreams"
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { addSimulatorMessages } from "../i18n/simulatorMessages";
-import { mostSimulatedOptions, simulatedFrom, useSimulatedOptions } from "./simulatedOptions";
+import { mostSimulatedOptions, type SimulatedOption, simulatedFrom, useSimulatedOptions } from "./simulatedOptions";
 
 addSimulatorMessages();
 
 export function SimulateButton({ option }: Readonly<{ option: QuotedOptionRequest }>) {
   const { t } = useTranslation();
   const [simulated, changeSimulated] = useSimulatedOptions();
-  const isSimulated = simulated.some((kept) => kept.optionId === option.optionId);
+  const tried = simulatedFrom(option);
+  const isPartOfIt = (kept: SimulatedOption) => tried.some((leg) => leg.optionId === kept.optionId);
+  const isSimulated = tried.every((leg) => simulated.some((kept) => kept.optionId === leg.optionId));
   return (
     <div className="client-ticket-simulate">
       <Button
@@ -17,12 +19,12 @@ export function SimulateButton({ option }: Readonly<{ option: QuotedOptionReques
         size="sm"
         variant="outline"
         aria-pressed={isSimulated}
-        disabled={!isSimulated && simulated.length >= mostSimulatedOptions}
+        disabled={!isSimulated && simulated.length + tried.length > mostSimulatedOptions}
         onClick={() =>
           changeSimulated((current) =>
             isSimulated
-              ? current.filter((kept) => kept.optionId !== option.optionId)
-              : [...current, simulatedFrom(option)],
+              ? current.filter((kept) => !isPartOfIt(kept))
+              : [...current.filter((kept) => !isPartOfIt(kept)), ...tried],
           )
         }
       >

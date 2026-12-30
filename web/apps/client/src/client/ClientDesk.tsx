@@ -142,6 +142,7 @@ export function ClientDesk({ client, theme, preference, setPreference }: Readonl
                   now={now}
                   canRequestPrices={canRequestPrices(client)}
                   onShowChain={showChain}
+                  offersSimpleMode={client.offersSimpleMode === true}
                   guide={
                     <Suspense fallback={null}>
                       <FirstVisitGuide />

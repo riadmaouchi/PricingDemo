@@ -148,6 +148,18 @@ tests:
       - matchRegex:
           path: data["appsettings.Production.json"]
           pattern: '"OffersApi": true'
+  - it: tells the client gateway whether it offers the simple mode
+    template: templates/service-configuration.yaml
+    set:
+      services.gatewayClient.enabled: true
+      services.gatewayClient.configuration.ClientSite.OffersSimpleMode: false
+    documentSelector:
+      path: metadata.name
+      value: gateway-client-configuration
+    asserts:
+      - matchRegex:
+          path: data["appsettings.Production.json"]
+          pattern: '"OffersSimpleMode": false'
   - it: lists the client host in the certificate of the public gateway
     template: templates/gateway-api.yaml
     set:

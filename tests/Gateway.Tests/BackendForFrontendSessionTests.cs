@@ -54,6 +54,21 @@ public sealed class BackendForFrontendSessionTests
         BackendForFrontendAuthentication.DescribeSignedInUser(context, configuration).Result.ShouldBeOfType<Ok<SignedInUser>>().Value!.OffersAssistant.ShouldBe(offers);
     }
 
+    [Theory]
+    [InlineData("Client", null, true)]
+    [InlineData("Client", "true", true)]
+    [InlineData("Client", "false", false)]
+    [InlineData(null, "true", false)]
+    public void The_simple_mode_is_offered_on_the_client_site_until_it_is_turned_off(string? audience, string? offered, bool offers)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Gateway:Audience"] = audience, ["ClientSite:OffersSimpleMode"] = offered })
+            .Build();
+        var context = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "ada")], "cookie")) };
+
+        BackendForFrontendAuthentication.DescribeSignedInUser(context, configuration).Result.ShouldBeOfType<Ok<SignedInUser>>().Value!.OffersSimpleMode.ShouldBe(offers);
+    }
+
     [Fact]
     public void A_user_without_a_name_is_described_by_their_username_and_nobody_signed_in_by_no_content()
     {

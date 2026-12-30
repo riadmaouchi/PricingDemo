@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { useClientQuoteRequests } from "./clientQuoteRequests";
 import type { QuotedOptionRequest } from "./quoteStreams";
+import { staysOnTheSameTicket } from "./ticketIdentity";
 
 export type QuoteTicketState = {
   option: QuotedOptionRequest;
@@ -24,7 +25,7 @@ export function QuoteTicketsProvider({ children }: Readonly<{ children: ReactNod
   const open = useCallback(
     (option: QuotedOptionRequest) =>
       setTicket((current) => {
-        if (current?.option.optionId === option.optionId) {
+        if (current && staysOnTheSameTicket(current.option, option)) {
           return option.side ? { ...current, option: { ...current.option, side: option.side } } : current;
         }
         if (current?.requestId && isStreamOpen.current) {

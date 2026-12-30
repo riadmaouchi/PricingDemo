@@ -33,9 +33,18 @@ export function readSimulatedOptions(stored: string | null): SimulatedOption[] {
   }
 }
 
-export function simulatedFrom(option: QuotedOptionRequest): SimulatedOption {
-  const { optionId, underlyingSymbol, expiryDate, strike, right, side } = option;
-  return { optionId, underlyingSymbol, expiryDate, strike, right, netContracts: side === "Sell" ? -1 : 1 };
+export function simulatedFrom(option: QuotedOptionRequest): SimulatedOption[] {
+  const { optionId, underlyingSymbol, expiryDate, strike, right, side, strategy } = option;
+  const contracts = (side === "Sell" ? -1 : 1) * (option.asked?.contracts ?? 1);
+  const legs = strategy?.legs ?? [{ optionId, strike, right, ratio: 1, direction: "Buy" }];
+  return legs.map((leg) => ({
+    optionId: leg.optionId,
+    underlyingSymbol,
+    expiryDate,
+    strike: leg.strike,
+    right: leg.right,
+    netContracts: (leg.direction === "Sell" ? -1 : 1) * leg.ratio * contracts,
+  }));
 }
 
 export const useSimulatedOptions = () => useKeptInTheBrowser(simulatedOptionsStorageKey, readSimulatedOptions);

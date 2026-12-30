@@ -2,7 +2,7 @@ import type { DeskLanguage } from "../i18n/deskLanguage";
 import { addQuoteMessages } from "../i18n/quoteMessages";
 import type { Refined } from "../wire/deskWire";
 import type * as Wire from "../wire/deskWire.generated";
-import type { ListedStrike } from "./strategies";
+import type { ListedStrike, StrategyKind, StrategyLegRequest } from "./strategies";
 
 addQuoteMessages();
 
@@ -111,6 +111,7 @@ export type QuotedOptionRequest = {
   closes?: { side: "Buy" | "Sell"; contracts: number };
   rolls?: { side: "Buy" | "Sell"; contracts: number };
   asked?: { side: "Buy" | "Sell" | null; contracts: number };
+  strategy?: { kind: StrategyKind; legs: StrategyLegRequest[] };
 };
 
 const maximumSkewInTicks = 50;

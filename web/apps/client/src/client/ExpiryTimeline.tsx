@@ -1,7 +1,10 @@
+import { addPortfolioMessages } from "../i18n/portfolioMessages";
 import "./ExpiryTimeline.css";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { useTranslation } from "react-i18next";
 import type { ExpiryStop } from "./expiryStops";
+
+addPortfolioMessages();
 
 export function ExpiryTimeline({ stops }: Readonly<{ stops: readonly ExpiryStop[] }>) {
   const { t } = useTranslation();

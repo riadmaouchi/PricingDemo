@@ -2,8 +2,11 @@ import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
+import { addPortfolioMessages } from "../i18n/portfolioMessages";
 import { type PortfolioMove, type PortfolioValuation, portfolioMoveOf } from "./portfolioMarks";
 import "./PortfolioWhatIf.css";
+
+addPortfolioMessages();
 
 const moveBounds: Record<keyof PortfolioMove, readonly [number, number]> = {
   spotMovePercent: [-50, 50],

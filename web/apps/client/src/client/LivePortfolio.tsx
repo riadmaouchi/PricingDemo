@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { Button } from "@/components/ui/button";
+import { addPortfolioMessages } from "../i18n/portfolioMessages";
 import { ExpiryTimeline } from "./ExpiryTimeline";
 import { expiryTimelineOf } from "./expiryStops";
 import { PortfolioSimulator } from "./PortfolioSimulator";
@@ -24,6 +25,8 @@ import { chainKeyOf, dayProfitAndLossOf, liveChainsOf, portfolioValuationOf } fr
 import { useSimulatedOptions } from "./simulatedOptions";
 import { changeOverADayOf, describeSpotHistory, type SpotHistoryMessage } from "./spotHistory";
 import "./LivePortfolio.css";
+
+addPortfolioMessages();
 
 function ChainFeed({
   underlyingSymbol,

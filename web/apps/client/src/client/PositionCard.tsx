@@ -1,3 +1,4 @@
+import { addPortfolioMessages } from "../i18n/portfolioMessages";
 import "./PositionCard.css";
 import { expiresAt } from "@pricing/desk-kit/chains/expiryCalendar";
 import { useDeskFormatters } from "@pricing/desk-kit/i18n/deskLanguage";
@@ -6,6 +7,8 @@ import { positionPictureOf } from "@pricing/desk-kit/quotes/presetPictures";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import type { MarkedLine } from "./portfolioMarks";
+
+addPortfolioMessages();
 
 const pictureWidth = 56;
 const pictureHeight = 20;

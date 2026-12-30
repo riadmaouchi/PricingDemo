@@ -2486,6 +2486,10 @@ button.ticker-item--action[data-state="open"] {
   overflow: auto;
 }
 
+.markets-view:has(> .markets-view-tables:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .markets-view-tables {
   display: flex;
   flex-direction: column;
@@ -3112,6 +3116,7 @@ fieldset.request-stepper {
     position: fixed;
     inset: auto 0 0 0;
     z-index: 5;
+    gap: 0;
     justify-content: space-around;
     padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
     background: var(--surface-1);
@@ -3119,8 +3124,10 @@ fieldset.request-stepper {
   }
 
   .client-nav-item {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 44px;
+    padding-inline: 0.25rem;
+    font-size: var(--type-xs);
   }
 
   .client-main {

@@ -24,8 +24,8 @@ const PanelWindowCompanion = lazy(() =>
   import("./shell/PanelWindowCompanion").then((module) => ({ default: module.PanelWindowCompanion })),
 );
 const RiskStrip = lazy(() => import("./quotes/RiskStrip").then((module) => ({ default: module.RiskStrip })));
-const MarketsView = lazy(() =>
-  import("@pricing/desk-kit/desk/MarketsView").then((module) => ({ default: module.MarketsView })),
+const SourcedMarketsView = lazy(() =>
+  import("./markets/SourcedMarketsView").then((module) => ({ default: module.SourcedMarketsView })),
 );
 const MarketNewsView = lazy(() =>
   import("./news/MarketNewsView").then((module) => ({ default: module.MarketNewsView })),
@@ -56,7 +56,7 @@ const cockpitViewOf = (
     case "news":
       return <MarketNewsView underlyingSymbol={underlyingSymbol} />;
     case "markets":
-      return <MarketsView underlyingSymbol={underlyingSymbol} />;
+      return <SourcedMarketsView underlyingSymbol={underlyingSymbol} />;
     default:
       return <InstrumentsBrowser />;
   }

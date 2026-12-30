@@ -82,16 +82,24 @@ describe("markets view", () => {
     ).toBeInTheDocument();
   });
 
-  it("lists the providers of listings, volatility and rates under the tables", () => {
-    const { container } = render(withQueries(<MarketsView underlyingSymbol="BTC" readVenueHealth={async () => []} />));
+  it("offers no source nor calibration by itself, and shows what the cockpit adds under the tables", () => {
+    const { container, rerender } = render(
+      withQueries(<MarketsView underlyingSymbol="BTC" readVenueHealth={async () => []} />),
+    );
+
+    expect(container.querySelector(".markets-view")?.children).toHaveLength(1);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+
+    rerender(
+      withQueries(
+        <MarketsView underlyingSymbol="BTC" readVenueHealth={async () => []}>
+          <p>sources</p>
+        </MarketsView>,
+      ),
+    );
 
     expect(container.querySelector(".markets-view > .markets-view-tables")).not.toBeNull();
     expect(container.querySelector(".markets-view")?.children).toHaveLength(2);
-    const providers = screen.getByRole("region", { name: i18next.t("providers.title") });
-    expect(
-      Array.from(providers.querySelectorAll("section.provider-section")).map((section) =>
-        section.getAttribute("aria-label"),
-      ),
-    ).toEqual(["listings", "volatility", "rates"].map((section) => i18next.t(`providers.sections.${section}.title`)));
+    expect(container.querySelector(".markets-view-tables + p")).toHaveTextContent("sources");
   });
 });

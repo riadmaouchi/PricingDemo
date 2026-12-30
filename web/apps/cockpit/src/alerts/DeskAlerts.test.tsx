@@ -134,6 +134,7 @@ describe("the alerts of the desk", () => {
     expect(badge()).toHaveTextContent("Alertes (0)");
     expect(badge()).toHaveAttribute("data-severity", "none");
     expect(openList().getByText(i18next.t("deskAlerts.none"))).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toHaveFocus();
   });
 
   it("lists every kind in one place, what presses first, each with the screen where to act", async () => {

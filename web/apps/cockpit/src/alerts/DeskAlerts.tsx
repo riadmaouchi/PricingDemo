@@ -19,6 +19,11 @@ import "./DeskAlerts.css";
 
 addCockpitViewMessages();
 
+const focusTheListItself = (event: Event) => {
+  event.preventDefault();
+  (event.currentTarget as HTMLElement).focus();
+};
+
 type DeskAlertsProps = AlertReaders & { desk: DeskQuotingMessage; browserAlerts?: BrowserAlerts; chime?: Chime };
 
 function AlertLine({ alert, onFollowed }: Readonly<{ alert: DeskAlert; onFollowed: () => void }>) {
@@ -83,7 +88,7 @@ export function DeskAlerts({
             {t("deskAlerts.open", { count: alerts.length })}
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="desk-alerts-popover">
+        <PopoverContent align="end" className="desk-alerts-popover" onOpenAutoFocus={focusTheListItself}>
           <section aria-label={t("deskAlerts.title")} className="desk-alerts">
             <h3 className="panel-title">{t("deskAlerts.title")}</h3>
             {alerts.length === 0 && <p className="panel-hint">{t("deskAlerts.none")}</p>}

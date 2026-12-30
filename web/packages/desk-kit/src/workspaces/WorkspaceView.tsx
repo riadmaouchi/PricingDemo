@@ -56,7 +56,8 @@ type WorkspaceViewProps = {
   workspaces: UserWorkspaces;
   offeredKinds: readonly WidgetKind[];
   onChange: (change: (current: UserWorkspaces) => UserWorkspaces) => void;
-  renderWidget: (kind: WidgetKind) => ReactNode;
+  renderWidget: (kind: WidgetKind, widget: WorkspaceWidget) => ReactNode;
+  controlOf?: ((widget: WorkspaceWidget) => ReactNode) | undefined;
   newId: () => string;
   defaultsOf?: (() => UserWorkspaces) | undefined;
   models?: readonly WorkspaceModel[] | undefined;
@@ -67,6 +68,7 @@ export function WorkspaceView({
   offeredKinds,
   onChange,
   renderWidget,
+  controlOf,
   newId,
   defaultsOf,
   models = noModel,
@@ -191,8 +193,8 @@ export function WorkspaceView({
           <ol className="workspace-stack" aria-label={active.name}>
             {widgetsInReadingOrder(shownWidgets).map((widget) => (
               <li key={widget.id} className="workspace-stack-item">
-                <WidgetFrame widget={widget} onChange={onChange}>
-                  {renderWidget(widget.kind)}
+                <WidgetFrame widget={widget} onChange={onChange} control={controlOf?.(widget)}>
+                  {renderWidget(widget.kind, widget)}
                 </WidgetFrame>
               </li>
             ))}
@@ -215,8 +217,8 @@ export function WorkspaceView({
           >
             {shownWidgets.map((widget) => (
               <div key={widget.id} className="workspace-widget">
-                <WidgetFrame widget={widget} onChange={onChange}>
-                  {renderWidget(widget.kind)}
+                <WidgetFrame widget={widget} onChange={onChange} control={controlOf?.(widget)}>
+                  {renderWidget(widget.kind, widget)}
                 </WidgetFrame>
               </div>
             ))}
@@ -232,8 +234,14 @@ const widgetEdges = ["e", "s", "se"] as const;
 function WidgetFrame({
   widget,
   onChange,
+  control,
   children,
-}: Readonly<{ widget: WorkspaceWidget; onChange: WorkspaceViewProps["onChange"]; children: ReactNode }>) {
+}: Readonly<{
+  widget: WorkspaceWidget;
+  onChange: WorkspaceViewProps["onChange"];
+  control: ReactNode;
+  children: ReactNode;
+}>) {
   const { t } = useTranslation();
   const title = t(`workspaces.widgets.${widget.kind}`);
   const nudge = (change: Parameters<typeof nudgeWidget>[2]) =>
@@ -252,6 +260,7 @@ function WidgetFrame({
     <section className="workspace-widget-frame" aria-label={title}>
       <header className="workspace-widget-header">
         <span className="workspace-widget-handle">{title}</span>
+        {control}
         <Popover>
           <PopoverTrigger
             className="workspace-widget-control"

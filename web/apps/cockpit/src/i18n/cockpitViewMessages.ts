@@ -651,6 +651,13 @@ const cockpitViewMessageTree = {
     },
     emptyTitle: { fr: "Aucun paramètre", en: "No parameters" },
   },
+  workspaceGroups: {
+    label: { fr: "Chaîne suivie par {{widget}}", en: "Chain followed by {{widget}}" },
+    desk: { fr: "Suit l'écran", en: "Follows the screen" },
+    blue: { fr: "Groupe bleu", en: "Blue group" },
+    orange: { fr: "Groupe orange", en: "Orange group" },
+    violet: { fr: "Groupe violet", en: "Violet group" },
+  },
   station: {
     contracts: { fr: "Quantité {{quantity}}", en: "Quantity {{quantity}}" },
     noRequest: { fr: "Aucune demande à traiter", en: "No request to answer" },

@@ -1,0 +1,74 @@
+[data-group="blue"] {
+  --group-colour: var(--link-blue);
+}
+
+[data-group="orange"] {
+  --group-colour: var(--link-orange);
+}
+
+[data-group="violet"] {
+  --group-colour: var(--link-violet);
+}
+
+.linked-widget {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-top: 2px solid var(--group-colour, var(--border));
+}
+
+.linked-widget-chain {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.linked-widget-underlying {
+  flex: none;
+  width: 7rem;
+}
+
+.linked-widget-chain .expiry-strip {
+  flex: 1;
+  min-width: 0;
+}
+
+.linked-widget-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+.widget-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.widget-group-colour {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--group-colour, transparent);
+}
+
+.widget-group select {
+  height: 1.5rem;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.widget-group select:hover,
+.widget-group select:focus-visible {
+  background: var(--muted);
+  color: var(--text);
+}

@@ -44,6 +44,8 @@
   --palette-gold-500: #c99400;
   --palette-gold-700: #825f00;
   --palette-blue-400: #5b8cff;
+  --palette-orange-500: #e8743b;
+  --palette-violet-500: #9b6ef3;
   --palette-green-400: #0ecb81;
   --palette-jade-400: #27c48f;
   --palette-green-700: #02764e;
@@ -210,6 +212,9 @@
   --chart-3: var(--puts);
   --chart-4: var(--text-muted);
   --chart-5: var(--surface-3);
+  --link-blue: var(--palette-blue-400);
+  --link-orange: var(--palette-orange-500);
+  --link-violet: var(--palette-violet-500);
   --sidebar: var(--surface-1);
   --sidebar-foreground: var(--text);
   --sidebar-primary: var(--brand);

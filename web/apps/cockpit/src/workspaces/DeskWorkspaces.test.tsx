@@ -19,7 +19,21 @@ vi.mock("../sheets/PricingSheetView", () => ({
     return <p>the sheet</p>;
   },
 }));
-vi.mock("./SmileWidget", () => ({ SmileWidget: ({ theme }: { theme: string }) => <p>{`smile in ${theme}`}</p> }));
+vi.mock("./SmileWidget", () => ({
+  SmileWidget: ({ theme, board }: { theme: string; board: TraderBoard | null }) => (
+    <p>{`smile in ${theme} of ${board?.UnderlyingSymbol} ${board?.ExpiryDate}`}</p>
+  ),
+}));
+vi.mock("@pricing/desk-kit/chains/useOptionChainStream", () => ({
+  useOptionChainStream: (selection: { underlyingSymbol: string; expiryDate: string } | null) => ({
+    board: selection && {
+      ...boardOf(),
+      UnderlyingSymbol: selection.underlyingSymbol,
+      ExpiryDate: selection.expiryDate,
+    },
+    status: "streaming",
+  }),
+}));
 vi.mock("../analysis/RequestAnalysis", () => ({ RequestAnalysis: () => null }));
 vi.mock("../quotes/DeskParentOrders", () => ({ DeskParentOrders: () => null }));
 
@@ -62,21 +76,25 @@ const etherRequest = quoteStream({
   Status: "Streaming",
 });
 
+const listedExpiries = ["2026-12-25", "2027-01-29"];
+
 async function workspaceOf(kinds: readonly WidgetKind[] | null, streams: QuoteStreamMessage[] = [etherRequest]) {
   vi.stubGlobal("fetch", async (address: string) =>
     Response.json(
-      address === "/bff/workspaces"
-        ? kinds && {
-            activeWorkspaceId: "desk",
-            workspaces: [
-              {
-                id: "desk",
-                name: "Desk",
-                widgets: kinds.map((kind, row) => ({ id: kind, kind, x: 0, y: row * 5, width: 12, height: 5 })),
-              },
-            ],
-          }
-        : [],
+      address.endsWith("/expiries")
+        ? listedExpiries
+        : address === "/bff/workspaces"
+          ? kinds && {
+              activeWorkspaceId: "desk",
+              workspaces: [
+                {
+                  id: "desk",
+                  name: "Desk",
+                  widgets: kinds.map((kind, row) => ({ id: kind, kind, x: 0, y: row * 5, width: 12, height: 5 })),
+                },
+              ],
+            }
+          : [],
     ),
   );
   const client = {
@@ -95,9 +113,15 @@ async function workspaceOf(kinds: readonly WidgetKind[] | null, streams: QuoteSt
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <QuoteRequestClientContext.Provider value={client as unknown as QuoteRequestClient}>
         <DeskWorkspaces
-          chainOf={(shown) => {
-            focus.current = shown;
-            return <p>the chain</p>;
+          chainOf={(shownFocus, shown) => {
+            focus.current = shownFocus;
+            return (
+              <p>
+                {shown
+                  ? `the chain of ${shown.selection?.underlyingSymbol} ${shown.selection?.expiryDate}`
+                  : "the chain"}
+              </p>
+            );
           }}
           board={boardOf()}
           underlyingSymbol="BTC"
@@ -219,7 +243,7 @@ describe("workspaces of a trader", () => {
     expect(focus.current).toBeNull();
     expect(onHedgesShown).toHaveBeenLastCalledWith(false);
     expect(sheet.current?.isUnderTheChain).toBeUndefined();
-    for (const shown of ["smile in night", "view positions", "view markets"]) {
+    for (const shown of [/^smile in night of BTC/, "view positions", "view markets"]) {
       expect(screen.getByText(shown)).toBeInTheDocument();
     }
     expect(fireEvent.keyDown(document, { key: "h" })).toBe(true);
@@ -259,6 +283,60 @@ describe("workspaces of a trader", () => {
 
     unmount();
     expect(onHedgesShown).toHaveBeenLastCalledWith(false);
+  });
+
+  const followedBy = async (kind: WidgetKind) =>
+    within(await widget(kind)).getByRole("combobox", {
+      name: i18next.t("workspaceGroups.label", { widget: i18next.t(`workspaces.widgets.${kind}`) }),
+    });
+  const link = async (kind: WidgetKind, group: string) =>
+    fireEvent.change(await followedBy(kind), { target: { value: group } });
+  const chooseExpiry = async (kind: WidgetKind, day: RegExp) =>
+    fireEvent.click(await within(await widget(kind)).findByRole("radio", { name: day }));
+
+  it("shows the same chain in the widgets of one colour and leaves the others on the screen", async () => {
+    const { followChain } = await workspaceOf(["chain", "smile", "greeks"]);
+    await link("chain", "blue");
+    await link("smile", "blue");
+
+    await chooseExpiry("chain", /29/);
+
+    expect(within(await widget("chain")).getByText("the chain of BTC 2027-01-29")).toBeInTheDocument();
+    expect(within(await widget("smile")).getByText(/of BTC 2027-01-29/)).toBeInTheDocument();
+    expect(within(await widget("greeks")).queryByRole("radio")).toBeNull();
+    expect(await followedBy("smile")).toHaveValue("blue");
+    expect(await followedBy("greeks")).toHaveValue("");
+    expect(followChain).not.toHaveBeenCalled();
+
+    await link("chain", "");
+    expect(within(await widget("chain")).getByText("the chain")).toBeInTheDocument();
+  });
+
+  it("prices the option clicked on a linked chain in the ticket, which then follows that chain", async () => {
+    const { followChain, focus } = await workspaceOf(["chain", "ticket"], []);
+    await link("chain", "violet");
+    await chooseExpiry("chain", /29/);
+    followChain.mockClear();
+
+    act(() =>
+      focus.current?.onChooseOption({
+        underlyingSymbol: "BTC",
+        expiryDate: "2027-01-29",
+        strike: 60_000,
+        side: "put",
+      }),
+    );
+
+    expect(followChain).toHaveBeenCalledWith({ underlyingSymbol: "BTC", expiryDate: "2027-01-29" });
+  });
+
+  it("offers no colour on a widget that follows no single chain", async () => {
+    await workspaceOf(["risk", "alerts"]);
+
+    for (const kind of ["risk", "alerts"] as const) {
+      const label = i18next.t("workspaceGroups.label", { widget: i18next.t(`workspaces.widgets.${kind}`) });
+      expect(within(await widget(kind)).queryByRole("combobox", { name: label })).toBeNull();
+    }
   });
 });
 

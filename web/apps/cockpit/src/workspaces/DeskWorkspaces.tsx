@@ -1,5 +1,6 @@
+import type { ChainFocus } from "@pricing/desk-kit/chains/chainFocus";
 import { SavedWorkspacesView, useSavedWorkspaces } from "@pricing/desk-kit/workspaces/WorkspaceHost";
-import { activeWorkspaceOf, type WidgetKind } from "@pricing/desk-kit/workspaces/workspaces";
+import { activeWorkspaceOf, type WidgetKind, type WorkspaceWidget } from "@pricing/desk-kit/workspaces/workspaces";
 import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { PersonalAlertsPanel } from "../alerts/PersonalAlerts";
@@ -9,13 +10,15 @@ import { BookResult } from "../positions/BookResult";
 import { RequestsView } from "../quotes/RequestsView";
 import { FullSheetView } from "../sheets/FullSheetView";
 import { PricingSheetView } from "../sheets/PricingSheetView";
-import type { WorkspaceMarket } from "../shell/DeskShell";
+import type { ShownChain, WorkspaceMarket } from "../shell/DeskShell";
 import { StationRequests } from "../station/StationRequests";
 import { StationTicket } from "../station/StationTicket";
 import { UnderlyingHedges } from "../station/UnderlyingHedges";
 import { UnderlyingPositions } from "../station/UnderlyingPositions";
 import { useStation } from "../station/useStation";
 import { DeskRiskWidget } from "./DeskRiskWidget";
+import { LinkedWidget, WidgetGroupChoice } from "./LinkedWidget";
+import { canBeLinked, chainOfGroup, groupOf, linkWidget, showInGroup } from "./linkedWidgets";
 import { SmileWidget } from "./SmileWidget";
 import { stationWidgetsOf, workspacesFromTheStation } from "./stationWorkspace";
 import "./DeskWorkspaces.css";
@@ -38,6 +41,8 @@ const offeredKinds: readonly WidgetKind[] = [
   "positions",
   "markets",
 ];
+
+type LinkedChain = ShownChain & { underlyingSymbol: string };
 
 type DeskWorkspacesProps = WorkspaceMarket & {
   isBelowTheRiskStrip: boolean;
@@ -72,12 +77,27 @@ export function DeskWorkspaces({
     onHedgesShown(hasHedges);
     return () => onHedgesShown(false);
   }, [hasHedges, onHedgesShown]);
-  const blockOf = (kind: WidgetKind): ReactNode => {
+  const deskChain = { underlyingSymbol, expiryDate: board?.ExpiryDate ?? "" };
+  const focusOn = (shown: ShownChain | null): ChainFocus | null =>
+    hasATicket
+      ? {
+          ...station.focus,
+          onChooseOption: (option) => {
+            if (shown !== null) {
+              followChain({ underlyingSymbol: option.underlyingSymbol, expiryDate: option.expiryDate });
+            }
+            station.calculateOn(option);
+          },
+        }
+      : null;
+  const blockOf = (kind: WidgetKind, linked: LinkedChain | null): ReactNode => {
+    const shownBoard = linked === null ? board : linked.board;
+    const shownSymbol = linked?.underlyingSymbol ?? underlyingSymbol;
     switch (kind) {
       case "chain":
-        return chainOf(hasATicket ? station.focus : null);
+        return linked === null ? chainOf(focusOn(null)) : chainOf(focusOn(linked), linked);
       case "smile":
-        return <SmileWidget board={board} theme={theme} />;
+        return <SmileWidget board={shownBoard} theme={theme} />;
       case "openRequests":
         return <StationRequests inbox={inbox} shownRequestId={station.shownRequest?.RequestId ?? null} />;
       case "ticket":
@@ -96,20 +116,20 @@ export function DeskWorkspaces({
       case "underlyingPositions":
         return (
           <UnderlyingPositions
-            underlyingSymbol={underlyingSymbol}
-            board={board}
+            underlyingSymbol={shownSymbol}
+            board={shownBoard}
             chosenOptionIds={hasATicket ? station.chosenOptionIds : []}
           />
         );
       case "greeks":
-        return <BookGreeks underlyingSymbol={underlyingSymbol} deltaLimit={deltaLimitOf(inbox.desk)} />;
+        return <BookGreeks underlyingSymbol={shownSymbol} deltaLimit={deltaLimitOf(inbox.desk)} />;
       case "result":
-        return <BookResult underlyingSymbol={underlyingSymbol} />;
+        return <BookResult underlyingSymbol={shownSymbol} />;
       case "hedges":
         return (
           inbox.desk && (
             <UnderlyingHedges
-              underlyingSymbol={underlyingSymbol}
+              underlyingSymbol={shownSymbol}
               desk={inbox.desk}
               onHedged={() => void inbox.refreshDesk()}
               hedgeCalls={inbox.hedgeCalls}
@@ -129,12 +149,37 @@ export function DeskWorkspaces({
         return null;
     }
   };
+  const contentOf = (widget: WorkspaceWidget): ReactNode => {
+    const group = groupOf(widget);
+    if (group === null || saved.workspaces === null) {
+      return blockOf(widget.kind, null);
+    }
+    const chain = chainOfGroup(activeWorkspaceOf(saved.workspaces), group) ?? deskChain;
+    return (
+      <LinkedWidget
+        group={group}
+        chain={chain}
+        onChain={(next) => saved.change((all) => showInGroup(all, group, next))}
+      >
+        {(shown) => blockOf(widget.kind, { ...shown, underlyingSymbol: chain.underlyingSymbol })}
+      </LinkedWidget>
+    );
+  };
+  const groupChoiceOf = (widget: WorkspaceWidget): ReactNode =>
+    canBeLinked(widget.kind) && (
+      <WidgetGroupChoice
+        widget={t(`workspaces.widgets.${widget.kind}`)}
+        group={groupOf(widget)}
+        onGroup={(group) => saved.change((all) => linkWidget(all, widget.id, group, deskChain))}
+      />
+    );
   return (
     <SavedWorkspacesView
       saved={saved}
       offeredKinds={offeredKinds}
       models={[{ name: t("station.copyName"), widgetsOf: stationWidgetsOf }]}
-      renderWidget={(kind) => <div className={`desk-widget desk-widget--${kind}`}>{blockOf(kind)}</div>}
+      renderWidget={(kind, widget) => <div className={`desk-widget desk-widget--${kind}`}>{contentOf(widget)}</div>}
+      controlOf={groupChoiceOf}
     />
   );
 }

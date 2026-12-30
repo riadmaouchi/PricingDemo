@@ -19,9 +19,19 @@ export const widgetKinds = [
 
 export type WidgetKind = (typeof widgetKinds)[number];
 
-export type WorkspaceWidget = { id: string; kind: WidgetKind; x: number; y: number; width: number; height: number };
+export type WorkspaceWidget = {
+  id: string;
+  kind: WidgetKind;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  group?: string;
+};
 
-export type Workspace = { id: string; name: string; widgets: WorkspaceWidget[] };
+export type GroupChain = { group: string; underlyingSymbol: string; expiryDate: string };
+
+export type Workspace = { id: string; name: string; widgets: WorkspaceWidget[]; chains?: GroupChain[] };
 
 export type UserWorkspaces = { activeWorkspaceId: string; workspaces: Workspace[] };
 
@@ -66,6 +76,7 @@ function widgetOf(value: unknown): WorkspaceWidget | null {
     x: clamp(x ?? 0, 0, gridColumns - shownWidth),
     y: clamp(y ?? 0, 0, lowestRow),
     height: clamp(height ?? 1, 1, tallestWidget),
+    ...(typeof candidate.group === "string" && { group: candidate.group }),
   };
 }
 
@@ -80,7 +91,12 @@ function workspaceOf(value: unknown): Workspace | null {
   }
   const widgets = candidate.widgets.map(widgetOf).filter((widget): widget is WorkspaceWidget => widget !== null);
   const distinct = widgets.filter((widget, index) => widgets.findIndex((other) => other.id === widget.id) === index);
-  return { id: candidate.id, name, widgets: distinct.slice(0, mostWidgetsPerWorkspace) };
+  return {
+    id: candidate.id,
+    name,
+    widgets: distinct.slice(0, mostWidgetsPerWorkspace),
+    ...(Array.isArray(candidate.chains) && { chains: candidate.chains }),
+  };
 }
 
 export function userWorkspacesOf(value: unknown): UserWorkspaces | null {
@@ -134,7 +150,7 @@ export function activeWorkspaceOf(all: UserWorkspaces): Workspace {
   return all.workspaces.find((workspace) => workspace.id === all.activeWorkspaceId) ?? (all.workspaces[0] as Workspace);
 }
 
-const replaceWorkspace = (
+export const replaceWorkspace = (
   all: UserWorkspaces,
   id: string,
   change: (workspace: Workspace) => Workspace,

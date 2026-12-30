@@ -1,8 +1,10 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDeskFormatters } from "../i18n/deskLanguage";
 import { addQuoteMessages } from "../i18n/quoteMessages";
+import { type Ahead, PayoffDateAndVolatility, today } from "./PayoffDateAndVolatility";
 import { type PayoffLeg, payoffAtExpiry, payoffSummaryOf, spotRangeOf } from "./payoff";
+import { chanceOfGain, gainAhead, type PayoffMarket } from "./payoffAhead";
 import { type PayoffSentence, payoffSentenceOf } from "./payoffSentence";
 import type { ClientSide } from "./quoteStreams";
 
@@ -13,6 +15,7 @@ addQuoteMessages();
 const width = 280;
 const height = 110;
 const samples = 64;
+const daysPerYear = 365;
 
 type PayoffPreviewProps = {
   side?: ClientSide;
@@ -20,6 +23,7 @@ type PayoffPreviewProps = {
   legs: readonly PayoffLeg[];
   premiumPerPackage: number | null;
   units: number;
+  market?: PayoffMarket | null;
 };
 
 export function PayoffPreview({
@@ -28,20 +32,32 @@ export function PayoffPreview({
   units,
   side = "Buy",
   isEstimated = false,
+  market = null,
 }: Readonly<PayoffPreviewProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const clipId = useId();
+  const [ahead, setAhead] = useState<Ahead>(today);
   const premium = premiumPerPackage ?? 0;
   const summary = payoffSummaryOf(legs, premium, units);
-  const [from, to] = spotRangeOf(legs, summary.breakevens);
+  const [from, to] = spotRangeOf(legs, market ? [...summary.breakevens, market.spot] : summary.breakevens);
   const spots = Array.from({ length: samples + 1 }, (_, index) => from + ((to - from) * index) / samples);
   const values = spots.map((spot) => payoffAtExpiry(legs, premium, units, spot));
-  const [lowest, highest] = [Math.min(0, ...values), Math.max(0, ...values)];
+  const priced = premiumPerPackage === null ? null : market;
+  const gainAt = (spot: number, on: PayoffMarket) =>
+    gainAhead(legs, premium, units, on, {
+      spot,
+      yearsAhead: ahead.days / daysPerYear,
+      volatilityShift: ahead.volatilityPoints / 100,
+    });
+  const valuesAhead = priced ? spots.map((spot) => gainAt(spot, priced)) : [];
+  const [lowest, highest] = [Math.min(0, ...values, ...valuesAhead), Math.max(0, ...values, ...valuesAhead)];
   const span = highest - lowest || 1;
   const x = (spot: number) => ((spot - from) / (to - from)) * width;
   const y = (value: number) => height - ((value - lowest) / span) * height;
-  const line = spots.map((spot, index) => `${x(spot).toFixed(1)},${y(values[index] ?? 0).toFixed(1)}`).join(" ");
+  const lineOf = (gains: readonly number[]) =>
+    spots.map((spot, index) => `${x(spot).toFixed(1)},${y(gains[index] ?? 0).toFixed(1)}`).join(" ");
+  const line = lineOf(values);
   const area = `0,${y(0).toFixed(1)} ${line} ${width},${y(0).toFixed(1)}`;
   const amount = (value: number | null) =>
     value === null ? t("quotes.payoff.unlimited") : formatters.price.format(value);
@@ -72,7 +88,27 @@ export function PayoffPreview({
             <line key={spot} x1={x(spot)} x2={x(spot)} y1="0" y2={height} className="payoff-breakeven" />
           ))}
         <polyline points={line} className="payoff-line" />
+        {priced && (
+          <>
+            <line x1={x(priced.spot)} x2={x(priced.spot)} y1="0" y2={height} className="payoff-spot" />
+            <polyline points={lineOf(valuesAhead)} className="payoff-ahead" />
+          </>
+        )}
       </svg>
+      {priced && (
+        <>
+          <div className="payoff-legend">
+            <LegendOf line="payoff-line" text={t("quotes.ahead.atExpiry")} />
+            <LegendOf line="payoff-ahead" text={t("quotes.ahead.atTheDate")} />
+          </div>
+          <PayoffDateAndVolatility
+            ahead={ahead}
+            daysToExpiry={Math.ceil(priced.yearsToExpiry * daysPerYear)}
+            gainAtTheSpot={gainAt(priced.spot, priced)}
+            onChange={setAhead}
+          />
+        </>
+      )}
       {premiumPerPackage !== null && (
         <SentenceOfThePayoff sentence={payoffSentenceOf(legs, premiumPerPackage, units)} isEstimated={isEstimated} />
       )}
@@ -93,8 +129,25 @@ export function PayoffPreview({
               : summary.breakevens.map((spot) => formatters.strike.format(spot)).join(" · ")}
           </dd>
         </div>
+        {priced && (
+          <div title={t("quotes.ahead.chanceHint")}>
+            <dt>{t("quotes.ahead.chance")}</dt>
+            <dd>{formatters.percent.format(chanceOfGain(legs, premium, summary.breakevens, priced))}</dd>
+          </div>
+        )}
       </dl>
     </figure>
+  );
+}
+
+function LegendOf({ line, text }: Readonly<{ line: string; text: string }>) {
+  return (
+    <span>
+      <svg viewBox="0 0 20 8" aria-hidden="true">
+        <line x1="0" x2="20" y1="4" y2="4" className={line} />
+      </svg>
+      {text}
+    </span>
   );
 }
 

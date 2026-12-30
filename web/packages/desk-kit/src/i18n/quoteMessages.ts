@@ -39,6 +39,22 @@ const quoteMessageTree = {
         en: "To close, buy back {{contracts}} contracts at the price you ask for.",
       },
     },
+    ahead: {
+      date: { fr: "Date", en: "Date" },
+      today: { fr: "aujourd'hui", en: "today" },
+      inDays_one: { fr: "dans {{count}} jour", en: "in {{count}} day" },
+      inDays_other: { fr: "dans {{count}} jours", en: "in {{count}} days" },
+      volatility: { fr: "Volatilité", en: "Volatility" },
+      points: { fr: "{{points}} pts", en: "{{points}} pts" },
+      atTheSpot: { fr: "Si le prix ne bouge pas :", en: "If the price does not move:" },
+      atExpiry: { fr: "À l'échéance", en: "At expiry" },
+      atTheDate: { fr: "À la date choisie", en: "On the date chosen" },
+      chance: { fr: "Chances de gain", en: "Chance of profit" },
+      chanceHint: {
+        fr: "Chances de finir en gain à l'échéance d'après les prix actuels des options. Ce n'est pas une prévision.",
+        en: "Chances of ending with a profit at expiry read from the current prices of the options. It is not a forecast.",
+      },
+    },
     payoff: {
       title: { fr: "Gain à l'échéance", en: "Payoff at expiry" },
       chart: {

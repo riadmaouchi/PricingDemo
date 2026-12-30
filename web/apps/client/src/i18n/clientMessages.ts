@@ -159,9 +159,13 @@ const clientMessageTree = {
         atOrBetter: { fr: "{{share}} au milieu ou mieux", en: "{{share}} at the mid or better" },
       },
       timeline: { fr: "Vos demandes de prix", en: "Your requests for a price" },
+      detail: {
+        asked: { fr: "Demandé le", en: "Asked on" },
+        ended: { fr: "Terminé le", en: "Ended on" },
+        amount: { fr: "Montant", en: "Amount" },
+      },
       askAgain: { fr: "Redemander un prix", en: "Ask for a price again" },
       story: {
-        asked: { fr: "vous avez demandé un prix", en: "you asked for a price" },
         traded: { fr: "{{side}} au prix de {{price}}", en: "{{side}} at {{price}}" },
         declined: { fr: "le desk n'a pas coté : {{reason}}", en: "the desk did not quote: {{reason}}" },
         noReason: { fr: "sans raison donnée", en: "no reason given" },
@@ -205,6 +209,7 @@ const clientMessageTree = {
         fr: "Vos {{count}} positions {{chain}} expirent dans {{hours}} h, à {{time}} UTC : clôturez-les ou elles seront réglées au prix de livraison.",
         en: "Your {{count}} {{chain}} positions expire in {{hours}} h, at {{time}} UTC: close them or they are settled at the delivery price.",
       },
+      nextExpiry: { fr: "Prochaine échéance", en: "Next expiry" },
       value: { fr: "Valeur au marché", en: "Market value" },
       profitAndLoss: { fr: "Résultat", en: "Profit and loss" },
       delta: { fr: "Delta", en: "Delta" },

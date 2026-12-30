@@ -49,7 +49,7 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
         }
 
         var request = new StreamRequest(ClientId, optionId, underlyingSymbol, parsedExpiryDate, AmountOf(strike), right, AmountOf(quantity), ClientName: ClientName, HedgesDelta: hedgesDelta);
-        return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToClientMessage(clientSite.Value.ShowsVenueQuotes);
+        return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenDespiteAnInterruptionAsync(request))).ToClientMessage(clientSite.Value.ShowsVenueQuotes);
     }
 
     [Authorize(Policy = DeskRoles.ClientPolicy)]
@@ -158,7 +158,7 @@ public class ClientQuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientSi
             [.. legs.Select(leg => new StrategyLegRequest(leg.OptionId, AmountOf(leg.Strike), leg.Right, leg.Ratio, leg.Direction, leg.ExpiryDate is { } legExpiry ? ExpiryDateOf(legExpiry) : null))],
             ClientName,
             hedgesDelta);
-        return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenAsync(request))).ToClientMessage(clientSite.Value.ShowsVenueQuotes);
+        return (await Translated(() => StreamOf(Guid.CreateVersion7()).OpenDespiteAnInterruptionAsync(request))).ToClientMessage(clientSite.Value.ShowsVenueQuotes);
     }
 
     [Authorize(Policy = DeskRoles.ClientPolicy)]

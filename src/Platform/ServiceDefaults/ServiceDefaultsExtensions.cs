@@ -18,10 +18,12 @@ public static class ServiceDefaultsExtensions
     public const string LivenessEndpointPath = "/alive";
     public const string ReadinessEndpointPath = "/health";
     private const string LivenessTag = "live";
+    private const string ValkeyClientLogs = "StackExchange.Redis";
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {
+        builder.Logging.AddFilter(ValkeyClientLogs, LogLevel.Warning);
         builder.ConfigureOpenTelemetry();
         builder.AddDefaultHealthChecks();
         builder.Services.AddServiceDiscovery();

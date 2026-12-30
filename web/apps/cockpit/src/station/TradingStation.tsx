@@ -2,6 +2,7 @@ import type { BrowserAlerts } from "@pricing/desk-kit/quotes/browserAlerts";
 import type { Chime } from "../quotes/arrivalChime";
 import type { readClientMarkOuts } from "../quotes/clientMarkOuts";
 import type { StationMarket } from "../shell/DeskShell";
+import { ArrangeACopy } from "./ArrangeACopy";
 import { StationRequests } from "./StationRequests";
 import { StationTicket } from "./StationTicket";
 import { UnderlyingBook } from "./UnderlyingBook";
@@ -28,6 +29,7 @@ export function TradingStation({
     <div className="trading-station">
       <div className="trading-station-requests">
         <StationRequests inbox={inbox} shownRequestId={shownRequest?.RequestId ?? null} />
+        <ArrangeACopy />
       </div>
       <div className="trading-station-chain">{chainOf(station.focus)}</div>
       <div className="trading-station-book">

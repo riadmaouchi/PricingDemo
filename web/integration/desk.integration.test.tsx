@@ -597,9 +597,9 @@ describe("pricing desk", () => {
     expect(violationsBySection).toEqual({ "Trader, ticket open": [], Activité: [], Marchés: [] });
   });
 
-  it("opens the workspaces of a trader on the designed cockpit: the inbox with its workbench, the chain and its smile", async () => {
+  it("opens the workspaces of a trader on the blocks of the trading station", async () => {
     renderDesk();
-    fireEvent.click(await screen.findByRole("radio", { name: "Espaces" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Mes espaces" }));
 
     const workspace = await screen.findByRole(
       "region",
@@ -609,7 +609,7 @@ describe("pricing desk", () => {
     expect(within(workspace).getByRole("tab", { name: "Mon espace" })).toHaveAttribute("aria-selected", "true");
     expect(
       [...workspace.querySelectorAll(".workspace-widget-frame")].map((frame) => frame.getAttribute("aria-label")),
-    ).toEqual(["Demandes de prix", "Chaîne d'options", "Smile"]);
+    ).toEqual(["Demandes à traiter", "Chaîne d'options", "Positions du sous-jacent", "Couvertures", "Ticket"]);
     expect(screen.getByRole("navigation", { name: "Échéances" })).toBeInTheDocument();
 
     fireEvent.change(within(workspace).getByRole("combobox", { name: /Ajouter/ }), { target: { value: "markets" } });

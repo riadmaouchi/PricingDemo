@@ -64,7 +64,7 @@ for (const width of [1280, 1600]) {
   });
 }
 
-for (const view of ["Chaîne d'options", "Espaces", "Demandes de prix"]) {
+for (const view of ["Chaîne d'options", "Mes espaces", "Demandes de prix"]) {
   test(`every band of the cockpit keeps its height and the view takes the rest, on ${view}`, async ({ page }) => {
     await deskView(page, view).click();
 

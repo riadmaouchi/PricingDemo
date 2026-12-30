@@ -1,7 +1,9 @@
 import { SavedWorkspacesView, useSavedWorkspaces } from "@pricing/desk-kit/workspaces/WorkspaceHost";
 import { activeWorkspaceOf, type WidgetKind } from "@pricing/desk-kit/workspaces/workspaces";
 import { type ReactNode, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { PersonalAlertsPanel } from "../alerts/PersonalAlerts";
+import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { RequestsView } from "../quotes/RequestsView";
 import { FullSheetView } from "../sheets/FullSheetView";
 import { PricingSheetView } from "../sheets/PricingSheetView";
@@ -13,7 +15,10 @@ import { UnderlyingPositions } from "../station/UnderlyingPositions";
 import { useStation } from "../station/useStation";
 import { DeskRiskWidget } from "./DeskRiskWidget";
 import { SmileWidget } from "./SmileWidget";
+import { stationWidgetsOf, workspacesFromTheStation } from "./stationWorkspace";
 import "./DeskWorkspaces.css";
+
+addCockpitViewMessages();
 
 const offeredKinds: readonly WidgetKind[] = [
   "openRequests",
@@ -45,7 +50,8 @@ export function DeskWorkspaces({
   isBelowTheRiskStrip,
   otherWidgetOf,
 }: Readonly<DeskWorkspacesProps>) {
-  const saved = useSavedWorkspaces();
+  const { t } = useTranslation();
+  const saved = useSavedWorkspaces((idOf) => workspacesFromTheStation(t("workspaces.firstName"), idOf));
   const widgets = saved.workspaces === null ? [] : activeWorkspaceOf(saved.workspaces).widgets;
   const shows = (kind: WidgetKind) => widgets.some((widget) => widget.kind === kind);
   const hasATicket = shows("ticket");
@@ -119,6 +125,7 @@ export function DeskWorkspaces({
     <SavedWorkspacesView
       saved={saved}
       offeredKinds={offeredKinds}
+      models={[{ name: t("station.copyName"), widgetsOf: stationWidgetsOf }]}
       renderWidget={(kind) => <div className={`desk-widget desk-widget--${kind}`}>{blockOf(kind)}</div>}
     />
   );

@@ -51,8 +51,10 @@ vi.mock("../chains/OptionChainBoard", () => ({
     onToggleFavourite,
     isFavourite,
     pricingParametersOf,
+    canRequestPrices,
   }: Record<string, never>) => (
     <section aria-label="chain board">
+      {canRequestPrices && <p>asks for prices</p>}
       {besideTheChain as ReactNode}
       <button type="button" aria-pressed={isFavourite} onClick={onToggleFavourite}>
         favourite
@@ -159,7 +161,12 @@ async function desk(
           pricingParametersOf={(underlyingSymbol, expiryDate) => (
             <p>{`parameters ${underlyingSymbol} ${expiryDate}`}</p>
           )}
-          stationOf={({ underlyingSymbol }) => <p>{`station on ${underlyingSymbol}`}</p>}
+          stationOf={({ chainOf, underlyingSymbol }) => (
+            <>
+              <p>{`station on ${underlyingSymbol}`}</p>
+              {chainOf({ options: [], onChooseOption: () => {} })}
+            </>
+          )}
           workspacesOf={({ chainOf, underlyingSymbol, theme, onHedgesShown }) => (
             <section aria-label={`workspaces on ${underlyingSymbol} in ${theme}`}>
               {chainOf(null)}
@@ -315,6 +322,7 @@ describe("views of the desk shell", () => {
 
     const workspaces = await screen.findByRole("region", { name: /^workspaces on BTC in / });
     expect(workspaces).toContainElement(await chainBoard());
+    expect(await chainBoard()).toHaveTextContent("asks for prices");
     expect(sidePanelPicker()).toBeNull();
     expect(screen.getByText("strip with hedges")).toBeInTheDocument();
 
@@ -323,10 +331,11 @@ describe("views of the desk shell", () => {
     expect(screen.getByText("strip without hedges")).toBeInTheDocument();
   });
 
-  it("leaves the hedges to the station", async () => {
+  it("leaves the hedges and the prices to the station", async () => {
     await desk("/station");
 
     expect(await screen.findByText("station on BTC")).toBeInTheDocument();
+    expect(await chainBoard()).not.toHaveTextContent("asks for prices");
     expect(screen.getByText("strip without hedges")).toBeInTheDocument();
   });
 

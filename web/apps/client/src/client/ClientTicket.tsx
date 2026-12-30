@@ -18,19 +18,14 @@ export function ClientTicket({ board, howToStart }: Readonly<{ board: TraderBoar
   const [isCollapsed, setIsCollapsed] = useState(false);
   if (!ticket) {
     return (
-      <aside className="client-ticket client-ticket--empty" data-theme="night" aria-label={t("client.ticket.title")}>
+      <aside className="client-ticket client-ticket--empty" aria-label={t("client.ticket.title")}>
         <h2 className="client-ticket-invitation">{t("client.ticket.empty")}</h2>
         <p>{howToStart ?? t("client.ticket.emptyHint")}</p>
       </aside>
     );
   }
   return (
-    <aside
-      className="client-ticket"
-      data-theme="night"
-      data-collapsed={isCollapsed}
-      aria-label={t("client.ticket.title")}
-    >
+    <aside className="client-ticket" data-collapsed={isCollapsed} aria-label={t("client.ticket.title")}>
       <button
         type="button"
         className="client-ticket-handle"

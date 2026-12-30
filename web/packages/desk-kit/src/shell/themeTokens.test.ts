@@ -56,6 +56,13 @@ describe("desk style sheets", () => {
     expect([...new Set(undefinedReads)]).toEqual([]);
   });
 
+  it("leave the theme to the reader: no component nor rule keeps one for itself", () => {
+    const componentsWithATheme = componentSources.filter(({ content }) => /\bdata-theme=/.test(content));
+    const rulesWithATheme = styleSheets.filter(({ content }) => /(?<!:root)\[data-theme=[^\]]+\]\s*[,{]/.test(content));
+
+    expect([...componentsWithATheme, ...rulesWithATheme].map(({ path }) => path)).toEqual([]);
+  });
+
   it("never write text in the accent surface, which is a background in every theme", () => {
     const textInAccent = styleSheets
       .filter(({ content }) => /(^|[\s;{])color:\s*var\(--accent[,)]/.test(content))
@@ -151,7 +158,7 @@ function isThemeBlock(selector: string, body: string): boolean {
     .map((declaration) => declaration.trim())
     .filter(Boolean);
   return (
-    /^(\[data-theme="night"\],\s*)?:root(\[data-theme="[a-z]+"\])?$/.test(selector) &&
+    /^:root(\[data-theme="[a-z]+"\])?$/.test(selector) &&
     declarations.every((declaration) => declaration.startsWith("--") || declaration.startsWith("color-scheme"))
   );
 }

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import i18next from "i18next";
 import { formattersFor } from "../i18n/deskLanguage";
 import { MarketHours } from "./MarketHours";
@@ -19,9 +19,9 @@ function view(underlyingSymbol: string, now: number) {
 
 describe("the hours of a market", () => {
   it("says when a closed market opens instead of the age of its last price", async () => {
-    view("SPX", onChristmas);
+    await act(async () => view("SPX", onChristmas));
 
-    const notice = await screen.findByText(i18next.t("board.closed", { opening }));
+    const notice = screen.getByText(i18next.t("board.closed", { opening }));
     expect(notice).toHaveClass("notice");
     expect(screen.queryByText("age of the spot")).not.toBeInTheDocument();
   });
@@ -30,9 +30,9 @@ describe("the hours of a market", () => {
     ["an open index", "SPX", inSession],
     ["a market that never closes", "BTC", onChristmas],
   ])("leaves the age of the last price of %s", async (_market, underlyingSymbol, now) => {
-    view(underlyingSymbol, now);
+    await act(async () => view(underlyingSymbol, now));
 
-    expect(await screen.findByText("age of the spot")).toBeVisible();
+    expect(screen.getByText("age of the spot")).toBeVisible();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });

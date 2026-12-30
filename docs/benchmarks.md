@@ -689,3 +689,12 @@ The smile chart was destroyed and made again at every move of the spot, because 
 |---|---|---|
 | Chart made again at every move | 884 ms | 469 ms |
 | Chart kept | 749 ms (−15 %) | 401 ms (−14 %) |
+
+## Columns of the chain kept when the market moves (2026-12-30)
+
+The board gave the grid a new list of column sets at every render (67 renders out of 67 in 12 s), so AG Grid defined every column again and measured the page to fit them at each move of the market. The list is now kept, and the width of a column only grows on one chain, so a price that loses then finds a digit again does not lay the chain out twice. Same bench and conditions as above, the chart being kept in both builds.
+
+| Build | Main thread tasks per 10 s | Of which scripts |
+|---|---|---|
+| Columns defined again at every move | 815 ms | 402 ms |
+| Columns kept | 534 ms (−34 %) | 266 ms (−34 %) |

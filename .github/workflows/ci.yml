@@ -48,6 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Dagger engine image kept in the Actions cache
         id: engine-image
@@ -72,6 +73,7 @@ jobs:
           key: dagger-engine-v0.21.12
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
+          package-manager-cache: false
           node-version: 26.15.0
       - id: plan
         env:
@@ -94,19 +96,21 @@ jobs:
           merged=$([[ "$EVENT" == "push" && "$REF" == refs/heads/main ]] && echo merged || echo proposed)
           result=$(printf '%s\n' "$changed" | CHANGED_LINES_FILE="$RUNNER_TEMP/changed-lines.diff" node ci/plan/ciPlanCommand.ts "$scope" "$merged")
           echo "$result"
-          echo "groups=$(jq -c .groups <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "mutated-projects=$(jq -r .mutatedProjects <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "mutated-files=$(jq -r .mutatedFiles <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "inspects-code=$(jq -r .inspectsCode <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "changed-scenarios=$(jq -r .changedScenarios <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "formatted-files=$(jq -r .formattedFiles <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "audits-dependencies=$(jq -r .auditsDependencies <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "checks-desktop-shell=$(jq -r .checksDesktopShell <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "mutated-desk-files=$(jq -r .mutatedDeskFiles <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "tested-projects=$(jq -r .testedProjects <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "measures-desk=$(jq -r .measuresDesk <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "benchmark-classes=$(jq -r '.benchmarkClasses // ""' <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "builds=$(jq -r .builds <<<"$result")" >> "$GITHUB_OUTPUT"
+          {
+            echo "groups=$(jq -c .groups <<<"$result")"
+            echo "mutated-projects=$(jq -r .mutatedProjects <<<"$result")"
+            echo "mutated-files=$(jq -r .mutatedFiles <<<"$result")"
+            echo "inspects-code=$(jq -r .inspectsCode <<<"$result")"
+            echo "changed-scenarios=$(jq -r .changedScenarios <<<"$result")"
+            echo "formatted-files=$(jq -r .formattedFiles <<<"$result")"
+            echo "audits-dependencies=$(jq -r .auditsDependencies <<<"$result")"
+            echo "checks-desktop-shell=$(jq -r .checksDesktopShell <<<"$result")"
+            echo "mutated-desk-files=$(jq -r .mutatedDeskFiles <<<"$result")"
+            echo "tested-projects=$(jq -r .testedProjects <<<"$result")"
+            echo "measures-desk=$(jq -r .measuresDesk <<<"$result")"
+            echo "benchmark-classes=$(jq -r '.benchmarkClasses // ""' <<<"$result")"
+            echo "builds=$(jq -r .builds <<<"$result")"
+          } >> "$GITHUB_OUTPUT"
       - name: Platform images named by their content, reused when the night published them
         id: ci-images
         run: echo "references=$(node ci/plan/ciImagesCommand.ts "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/pricing-ci")" >> "$GITHUB_OUTPUT"
@@ -121,6 +125,8 @@ jobs:
       - name: Room for the Dagger engine, freed in the background
         run: sudo systemd-run --quiet --unit=free-runner-disk rm -rf /usr/local/lib/android /usr/share/dotnet
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Dagger engine image from the Actions cache, filled by the plan job
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -190,6 +196,7 @@ jobs:
           sudo systemd-run --quiet --unit=free-runner-disk rm -rf /usr/local/lib/android /usr/share/dotnet
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Published contracts this change started from
         if: matrix.group == 'contracts'
@@ -199,7 +206,8 @@ jobs:
           if [[ -n "$TARGET_BRANCH" && ! "$TARGET_BRANCH" =~ ^[A-Za-z0-9._/-]+$ ]]; then echo "not a branch name: $TARGET_BRANCH" >&2; exit 1; fi
           base=$(git merge-base HEAD "$([[ -n "$TARGET_BRANCH" ]] && echo "origin/$TARGET_BRANCH" || echo "HEAD~1")")
           mkdir -p .contract-baseline
-          git archive "$base" api buf.yaml $(git ls-tree -r --name-only "$base" | grep -E '\.proto$|/Persistence/Migrations/[^/]+\.cs$' | xargs -r dirname | sort -u) | tar -x -C .contract-baseline
+          mapfile -t contracts < <(git ls-tree -r --name-only "$base" | grep -E '\.proto$|/Persistence/Migrations/[^/]+\.cs$' | xargs -r dirname | sort -u)
+          git archive "$base" api buf.yaml "${contracts[@]}" | tar -x -C .contract-baseline
       - name: Inspection cache of the last merge or of the last night, for the solution-wide analysis
         id: inspection-cache
         if: matrix.group == 'contracts' && github.event_name == 'pull_request' && needs.plan.outputs.inspects-code == 'true'
@@ -295,6 +303,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: always() && !startsWith(matrix.group, 'desk') && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
         with:
+          package-manager-cache: false
           node-version: 26.15.0
       - name: Failed tests annotated on their lines
         if: always() && !startsWith(matrix.group, 'desk') && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
@@ -304,10 +313,11 @@ jobs:
         if: always() && !startsWith(matrix.group, 'desk') && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
         continue-on-error: true
         env:
+          GROUP: ${{ matrix.group }}
           GITHUB_TOKEN: ${{ github.token }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: node ci/cli/pullRequestReport.ts "${{ matrix.group }}" ci-reports
+        run: node ci/cli/pullRequestReport.ts "$GROUP" ci-reports
       - name: Verdict of the group
         if: ${{ !startsWith(matrix.group, 'desk') }}
         run: |
@@ -377,15 +387,17 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: always() && startsWith(matrix.group, 'desk') && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
         with:
+          package-manager-cache: false
           node-version: 26.15.0
       - name: Failure of the desk told in the pull request, and its recovery
         if: always() && startsWith(matrix.group, 'desk') && github.event.pull_request.number && !github.event.pull_request.head.repo.fork
         continue-on-error: true
         env:
+          GROUP: ${{ matrix.group }}
           GITHUB_TOKEN: ${{ github.token }}
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: node ci/cli/pullRequestReport.ts "${{ matrix.group }}" .desk-reports
+        run: node ci/cli/pullRequestReport.ts "$GROUP" .desk-reports
       - name: Verdict of the desk
         if: startsWith(matrix.group, 'desk')
         run: |
@@ -394,6 +406,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: failure() && github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork
         with:
+          package-manager-cache: false
           node-version: 26.15.0
       - name: Long groups stopped once this one failed and the quick groups are done
         if: failure() && github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork
@@ -418,9 +431,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
+          package-manager-cache: false
           node-version: 26.15.0
       - name: Dagger engine image from the Actions cache, filled by the plan job
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -489,8 +504,11 @@ jobs:
     name: whole desk mutation score
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
+          package-manager-cache: false
           node-version: 26.15.0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -526,6 +544,8 @@ jobs:
       - name: Room for the Dagger engine, freed in the background
         run: sudo systemd-run --quiet --unit=free-runner-disk rm -rf /usr/local/lib/android /usr/share/dotnet
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Dagger engine image from the Actions cache, filled by the plan job
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -569,9 +589,12 @@ jobs:
           [[ "$PLAN" == success && ( "$BUILD" == success || "$BUILD" == skipped ) && ( "$CHECK" == success || "$CHECK" == skipped ) && ( "$DESK_MUTATION" == success || "$DESK_MUTATION" == skipped ) ]]
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' }}
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' }}
         with:
+          package-manager-cache: false
           node-version: 26.15.0
       - name: A red main or weekly run opens its issue at once, its next green run closes it
         if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' }}
@@ -579,6 +602,22 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           SCHEDULE: ${{ github.event.schedule }}
         run: node ci/cli/redMainCommand.ts ${{ steps.verdict.outcome == 'success' && 'passed' || 'failed' }} "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" "${{ github.sha }}"
+
+  documentation:
+    if: >-
+      always() &&
+      ((github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
+       (!cancelled() && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))))
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Site published from the reports of this run, by a workflow that nothing outside this repository starts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run living-documentation.yml --repo "$GITHUB_REPOSITORY" --ref main -f run-id="$GITHUB_RUN_ID"
 
   desktop:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -605,6 +644,8 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Request a Sigstore identity token
         run: |
           token=$(curl -sSL -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sigstore" | jq -r .value)
@@ -655,6 +696,7 @@ jobs:
           gh release upload "$GITHUB_REF_NAME" release-assets/images.txt release-assets/software-bills-of-materials.tar.gz release-assets/checksums.sha256 --clobber
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
+          package-manager-cache: false
           node-version: 26.15.0
       - name: Staging moved to the published release on a branch of main
         id: promotion
@@ -672,6 +714,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --quiet --create "$BRANCH"
           git commit --quiet --all --message "$TITLE"
+          gh auth setup-git
           git push --quiet origin "$BRANCH"
           url=$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "Staging runs ${GITHUB_REF_NAME}, published and signed by ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}. Merging deploys it through Argo CD; reverting rolls staging back.")
           gh workflow run ci.yml --ref "$BRANCH" -f base-ref=main -f pull-request="${url##*/}"

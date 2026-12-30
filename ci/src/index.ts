@@ -21,7 +21,7 @@ import { everyTest, grainTests, integrationTests, qualityAnalysis } from "./chec
 import { provenancePredicates, publish, publishCiImages, publishHelmCharts, publishSignedImages, softwareBillsOfMaterials, vexDocuments, vulnerabilityReports } from "./checks/release.js";
 import { projectSite } from "./checks/site.js";
 import { reproducibleServiceBuilds, stabilityTests, timeTravelTests } from "./checks/stability.js";
-import { ciModuleTests, desktopShell, engToolTests, lineEndings, secretScan, staticAnalysis, workstationToolingScript } from "./checks/statics.js";
+import { ciModuleTests, desktopShell, engToolTests, lineEndings, secretScan, staticAnalysis, workflowSecurity, workflowSyntax, workstationToolingScript } from "./checks/statics.js";
 import { reportWatches } from "./checks/watches.js";
 import { scenariosAfterTheSmokeTests, smokeTestPassesOf } from "./platformInstall.js";
 import { againWhenADownloadIsRefused } from "./refusedDownloads.js";
@@ -601,6 +601,8 @@ export class PricingPlatform {
         this.projectSite(),
         this.workstationToolingScript(),
         this.lineEndings(),
+        this.workflowSyntax(),
+        this.workflowSecurity(),
       ],
     };
     const checksOfGroup = checksOf[group];
@@ -623,6 +625,16 @@ export class PricingPlatform {
   @func()
   contractingMigrations(baseline: Directory): Promise<string> {
     return contractingMigrations(this.pipeline(), baseline);
+  }
+
+  @func()
+  workflowSyntax(): Promise<string> {
+    return workflowSyntax(this.pipeline());
+  }
+
+  @func()
+  workflowSecurity(): Promise<string> {
+    return workflowSecurity(this.pipeline());
   }
 
   @func()

@@ -4,6 +4,7 @@ import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { PersonalAlertsPanel } from "../alerts/PersonalAlerts";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
+import { BookGreeks, deltaLimitOf } from "../positions/BookGreeks";
 import { RequestsView } from "../quotes/RequestsView";
 import { FullSheetView } from "../sheets/FullSheetView";
 import { PricingSheetView } from "../sheets/PricingSheetView";
@@ -27,6 +28,7 @@ const offeredKinds: readonly WidgetKind[] = [
   "smile",
   "sheets",
   "underlyingPositions",
+  "greeks",
   "hedges",
   "risk",
   "alerts",
@@ -97,6 +99,8 @@ export function DeskWorkspaces({
             chosenOptionIds={hasATicket ? station.chosenOptionIds : []}
           />
         );
+      case "greeks":
+        return <BookGreeks underlyingSymbol={underlyingSymbol} deltaLimit={deltaLimitOf(inbox.desk)} />;
       case "hedges":
         return (
           inbox.desk && (

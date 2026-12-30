@@ -10,6 +10,7 @@ export const widgetKinds = [
   "openRequests",
   "ticket",
   "underlyingPositions",
+  "greeks",
   "hedges",
   "risk",
   "alerts",

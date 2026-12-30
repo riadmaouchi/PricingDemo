@@ -44,6 +44,7 @@ const workspaceMessageTree = {
       openRequests: { fr: "Demandes à traiter", en: "Requests to answer" },
       ticket: { fr: "Ticket", en: "Ticket" },
       underlyingPositions: { fr: "Positions du sous-jacent", en: "Positions of the underlying" },
+      greeks: { fr: "Grecques du livre", en: "Greeks of the book" },
       hedges: { fr: "Couvertures", en: "Hedges" },
       risk: { fr: "Risque du desk", en: "Desk risk" },
       alerts: { fr: "Alertes", en: "Alerts" },

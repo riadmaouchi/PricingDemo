@@ -777,6 +777,7 @@ const cockpitViewMessageTree = {
     book: { fr: "Livre {{underlying}} du desk", en: "Desk book of {{underlying}}" },
     bookParts: { fr: "Contenu du livre", en: "Parts of the book" },
     positions: { fr: "Positions {{underlying}}", en: "{{underlying}} positions" },
+    greeks: { fr: "Grecques {{underlying}}", en: "{{underlying}} greeks" },
     hedges: { fr: "Couvertures {{underlying}}", en: "{{underlying}} hedges" },
     sheet: { fr: "Feuille de pricing", en: "Pricing sheet" },
     fullSheet: { fr: "Plein écran", en: "Full screen" },
@@ -1139,6 +1140,45 @@ const cockpitViewMessageTree = {
       book: { fr: "Book", en: "Book" },
       volatilityMove: { fr: "Choc de volatilité", en: "Volatility shock" },
       volatilityPoints: { fr: "Vol {{points}} pts", en: "Vol {{points}} pts" },
+    },
+    byStrike: {
+      greek: { fr: "Grecque montrée", en: "Greek shown" },
+      gamma: { fr: "Gamma (delta pour 1 %)", en: "Gamma (delta for 1%)" },
+      vega: { fr: "Vega (par point)", en: "Vega (per point)" },
+      delta: { fr: "Delta", en: "Delta" },
+      theta: { fr: "Theta (par jour)", en: "Theta (per day)" },
+      strike: { fr: "Strike", en: "Strike" },
+      total: { fr: "Total", en: "Total" },
+      missing_one: {
+        fr: "{{count}} option détenue n'est pas encore valorisée : elle manque ci-dessous.",
+        en: "{{count}} option held has no value yet: it is missing below.",
+      },
+      missing_other: {
+        fr: "{{count}} options détenues ne sont pas encore valorisées : elles manquent ci-dessous.",
+        en: "{{count}} options held have no value yet: they are missing below.",
+      },
+      sources: {
+        gamma: { fr: "D'où vient le gamma", en: "Where the gamma comes from" },
+        vega: { fr: "D'où vient le vega", en: "Where the vega comes from" },
+        delta: { fr: "D'où vient le delta", en: "Where the delta comes from" },
+        theta: { fr: "D'où vient le theta", en: "Where the theta comes from" },
+      },
+      source: {
+        fr: "{{share}} : {{expiry}}, strike {{strike}} ({{value}})",
+        en: "{{share}}: {{expiry}}, strike {{strike}} ({{value}})",
+      },
+      danger: {
+        title: { fr: "Où le gamma devient dangereux", en: "Where the gamma becomes dangerous" },
+        short: {
+          fr: "Au pire vers {{spot}} ({{move}}) : à cet endroit, chaque 1 % de hausse change le delta de {{delta}} {{underlying}}, soit {{dollars}} dollars à recouvrir, surtout sur le {{expiry}}.",
+          en: "Worst near {{spot}} ({{move}}): there, each 1% up changes the delta by {{delta}} {{underlying}}, {{dollars}} dollars to hedge again, mostly on {{expiry}}.",
+        },
+        ofTheLimit: { fr: "C'est {{share}} de la limite de delta.", en: "That is {{share}} of the delta limit." },
+        none: {
+          fr: "Nulle part entre -10 % et +10 % : le livre y reste acheteur de gamma.",
+          en: "Nowhere between -10% and +10%: the book stays long gamma there.",
+        },
+      },
     },
     openSection: { fr: "Positions ouvertes", en: "Open positions" },
     expiredSection: { fr: "Positions échues", en: "Expired positions" },

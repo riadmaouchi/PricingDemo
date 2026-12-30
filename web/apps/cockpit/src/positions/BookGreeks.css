@@ -54,6 +54,10 @@
   white-space: nowrap;
 }
 
+.book-greeks-map td {
+  --greek-tint: 0%;
+}
+
 .book-greeks-map th {
   color: var(--text-muted);
   font-weight: 500;

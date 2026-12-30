@@ -3,9 +3,11 @@ import { useTranslation } from "react-i18next";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { unitsOf } from "../chains/contractUnits";
 import type { TraderBoard } from "../chains/traderBoard";
+import { useNow } from "../shell/useNow";
 import { indicativePremiumOf, takenFrom } from "./indicativePremium";
 import { PayoffPreview } from "./PayoffPreview";
 import type { PayoffLeg } from "./payoff";
+import { payoffMarketOf } from "./payoffAhead";
 import { amountOf, type ClientSide, clientPriceOf, type QuoteStreamMessage } from "./quoteStreams";
 import { StrategySensitivities } from "./StrategySensitivities";
 import "./TicketPayoff.css";
@@ -35,6 +37,7 @@ export function TicketPayoff({
   board,
 }: Readonly<TicketPayoffProps>) {
   const { t } = useTranslation();
+  const now = useNow(60_000);
   const [chosenSide, setChosenSide] = useState(firstSide);
   const tradedSide = stream?.TradeSide ?? null;
   const side = tradedSide ?? chosenSide;
@@ -65,6 +68,7 @@ export function TicketPayoff({
         premiumPerPackage={firmPrice === null ? estimate : signOf(side) * firmPrice}
         isEstimated={firmPrice === null}
         units={unitsOf(underlyingSymbol, quantity)}
+        market={board && payoffMarketOf(board, now)}
       />
       {side === "Sell" && <p className="ticket-payoff-hint">{t("quotes.payoff.withoutWhatYouHold")}</p>}
       {board && <StrategySensitivities legs={takenLegs} board={board} quantity={quantity} />}

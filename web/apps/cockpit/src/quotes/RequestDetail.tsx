@@ -39,6 +39,7 @@ import { AgainstTheMarket, PricedWith } from "./RequestAgainstTheMarket";
 import { RequestExposure } from "./RequestExposure";
 import { ManualQuote, Stepper } from "./RequestPricingControls";
 import { TicketPrices } from "./TicketPrices";
+import { TicketVolatility } from "./TicketVolatility";
 import { usePendingTarget } from "./usePendingTarget";
 import "./KeyHint.css";
 
@@ -234,7 +235,12 @@ export function RequestDetail({
           </div>
         </dl>
       ) : (
-        <TicketPrices stream={stream} now={pricedInUnitsAt} onFailure={onFailure} />
+        <>
+          <TicketPrices stream={stream} now={pricedInUnitsAt} onFailure={onFailure} />
+          {isOpen(stream) && (
+            <TicketVolatility stream={stream} streams={streams} now={pricedInUnitsAt} onFailure={onFailure} />
+          )}
+        </>
       )}
       <PriceScale
         stream={stream}
@@ -283,22 +289,24 @@ export function RequestDetail({
             decrease={{ label: t("blotter.skewDown"), icon: "▼", onClick: () => adjust({ skewInTicks: -1 }) }}
             increase={{ label: t("blotter.skewUp"), icon: "▲", onClick: () => adjust({ skewInTicks: 1 }) }}
           />
-          <Stepper
-            label={t("blotter.volatilityShift")}
-            value={t("blotter.volatilityPoints", {
-              points: formatters.volatilityPoints.format(shownShift),
-            })}
-            decrease={{
-              label: t("blotter.volatilityDown"),
-              icon: <MinusIcon />,
-              onClick: () => shiftVolatility(-volatilityStep),
-            }}
-            increase={{
-              label: t("blotter.volatilityUp"),
-              icon: <PlusIcon />,
-              onClick: () => shiftVolatility(volatilityStep),
-            }}
-          />
+          {pricedInUnitsAt === null && (
+            <Stepper
+              label={t("blotter.volatilityShift")}
+              value={t("blotter.volatilityPoints", {
+                points: formatters.volatilityPoints.format(shownShift),
+              })}
+              decrease={{
+                label: t("blotter.volatilityDown"),
+                icon: <MinusIcon />,
+                onClick: () => shiftVolatility(-volatilityStep),
+              }}
+              increase={{
+                label: t("blotter.volatilityUp"),
+                icon: <PlusIcon />,
+                onClick: () => shiftVolatility(volatilityStep),
+              }}
+            />
+          )}
           <div className="request-detail-row">
             {status.shown === "Streaming" ? (
               <Button

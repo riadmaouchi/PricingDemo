@@ -91,7 +91,11 @@ const boxOf = (part: string) => {
 };
 
 function expectTheWholeTicketPrices() {
-  const parts = [...document.querySelectorAll<HTMLElement>(".ticket-prices, .ticket-prices td, .ticket-prices button")];
+  const parts = [
+    ...document.querySelectorAll<HTMLElement>(
+      ".ticket-prices, .ticket-prices td, .ticket-prices button, .ticket-volatility, .ticket-volatility *",
+    ),
+  ];
   expect(parts.length).toBeGreaterThan(15);
   expect(parts.filter((part) => part.scrollWidth > part.clientWidth + 1).map((part) => part.textContent)).toEqual([]);
 }

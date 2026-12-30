@@ -689,6 +689,47 @@ const cockpitViewMessageTree = {
         en: "A bid stays below the fair value, an ask above it.",
       },
     },
+    volatility: {
+      title: { fr: "Volatilité", en: "Volatility" },
+      scope: { fr: "Ce que la volatilité change", en: "What the volatility changes" },
+      scopes: {
+        request: { fr: "Cette demande", en: "This request" },
+        desk: { fr: "Tout le desk", en: "The whole desk" },
+      },
+      expiry: { fr: "Échéance", en: "Expiry" },
+      level: { fr: "Niveau", en: "Level" },
+      levelDown: { fr: "Baisser le niveau", en: "Lower the level" },
+      levelUp: { fr: "Monter le niveau", en: "Raise the level" },
+      slope: { fr: "Pente", en: "Slope" },
+      slopeDown: { fr: "Baisser la pente", en: "Lower the slope" },
+      slopeUp: { fr: "Monter la pente", en: "Raise the slope" },
+      slopeMeaning: {
+        fr: "Points ajoutés par 10 % de strike au-dessus du forward, retirés au-dessous.",
+        en: "Points added per 10% of strike above the forward, taken off below it.",
+      },
+      newPrice: { fr: "Nouveau prix ≈ {{bid}} / {{ask}}", en: "New price ≈ {{bid}} / {{ask}}" },
+      newFair: { fr: "Juste valeur ≈ {{fair}}", en: "Fair value ≈ {{fair}}" },
+      from: { fr: "vol {{before}} → {{after}}", en: "vol {{before}} → {{after}}" },
+      unknownPrice: {
+        fr: "Le nouveau prix sera connu une fois appliqué.",
+        en: "The new price will be known once applied.",
+      },
+      touched_one: {
+        fr: "{{count}} demande ouverte touchée au {{expiry}}.",
+        en: "{{count}} open request on {{expiry}} is affected.",
+      },
+      touched_other: {
+        fr: "{{count}} demandes ouvertes touchées au {{expiry}}.",
+        en: "{{count}} open requests on {{expiry}} are affected.",
+      },
+      readingMarks: { fr: "Lecture de la volatilité du desk…", en: "Reading the volatility of the desk…" },
+      marksUnavailable: {
+        fr: "La volatilité du desk ne répond pas.",
+        en: "The volatility of the desk does not answer.",
+      },
+      applyToTheRequest: { fr: "Appliquer à cette demande", en: "Apply to this request" },
+      applyToTheDesk: { fr: "Appliquer à tout le desk", en: "Apply to the whole desk" },
+    },
     ticketParts: {
       request: { fr: "Demande", en: "Request" },
       calculator: { fr: "Calculatrice", en: "Calculator" },

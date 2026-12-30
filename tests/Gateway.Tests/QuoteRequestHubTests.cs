@@ -812,7 +812,12 @@ public sealed class QuoteRequestHubTests
 
         (await hub.EstimateHedgeCost(" btc", "Sell", "1.5", 30)).ShouldBe(new HedgeCostMessage(120.25, null));
 
-        await Should.ThrowAsync<HubException>(() => hub.EstimateHedgeCost("BTC", "Sell", "much", 30));
+        costs.EstimateAsync("Buy", 1m, TimeSpan.FromMinutes(1)).Returns(new HedgeCostView(1m, 1m));
+        costs.EstimateAsync("Buy", 1m, TimeSpan.FromDays(1)).Returns(new HedgeCostView(2m, 2m));
+        (await hub.EstimateHedgeCost("BTC", "Buy", "1", 1)).ShouldBe(new HedgeCostMessage(1, 1));
+        (await hub.EstimateHedgeCost("BTC", "Buy", "1", 1_440)).ShouldBe(new HedgeCostMessage(2, 2));
+
+        (await Should.ThrowAsync<HubException>(() => hub.EstimateHedgeCost("BTC", "Sell", "much", 30))).Message.ShouldContain("between 1 and 1440 minutes");
         await Should.ThrowAsync<HubException>(() => hub.EstimateHedgeCost("BTC", "Sell", "1.5", 0));
         await Should.ThrowAsync<HubException>(() => hub.EstimateHedgeCost("BTC", "Sell", "1.5", 1_441));
     }

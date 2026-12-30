@@ -44,6 +44,7 @@ export const deskOnlyMarkers = [
   "DescribeDesk",
   "ChangeDeskVolatilityMarks",
   "DescribeDeskVolatilityMarks",
+  "DescribeHeldDeskMarks",
   "DescribePricingInputs",
   "DescribeOptionRoute",
   "ValueSheetRows",

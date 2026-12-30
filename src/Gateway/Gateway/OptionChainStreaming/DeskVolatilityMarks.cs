@@ -6,6 +6,8 @@ public interface IDeskVolatilityMarks
 {
     Task<DeskVolatilityMarksView> DescribeAsync(string underlyingSymbol, DateOnly expiryDate);
 
+    Task<HeldDeskMarks[]> DescribeHeldAsync(string underlyingSymbol);
+
     Task<DeskVolatilityMarksChange> ChangeAsync(string underlyingSymbol, DateOnly expiryDate, double atTheMoneyShift, double skewShift, long expectedVersion, string changedBy, string? reason);
 }
 
@@ -16,6 +18,8 @@ public sealed class OrleansDeskVolatilityMarks(IClusterClient clusterClient) : I
 
     public Task<DeskVolatilityMarksView> DescribeAsync(string underlyingSymbol, DateOnly expiryDate) =>
         MarksOf(underlyingSymbol).DescribeAsync(expiryDate);
+
+    public Task<HeldDeskMarks[]> DescribeHeldAsync(string underlyingSymbol) => MarksOf(underlyingSymbol).DescribeHeldAsync();
 
     public Task<DeskVolatilityMarksChange> ChangeAsync(string underlyingSymbol, DateOnly expiryDate, double atTheMoneyShift, double skewShift, long expectedVersion, string changedBy, string? reason) =>
         MarksOf(underlyingSymbol).ChangeAsync(expiryDate, atTheMoneyShift, skewShift, expectedVersion, changedBy, reason);
@@ -38,6 +42,18 @@ public sealed record DeskVolatilityMarksChangeMessage(bool IsAccepted, string? R
 {
     public static DeskVolatilityMarksChangeMessage Of(DeskVolatilityMarksChange change) =>
         new(change.IsAccepted, change.Rejection, DeskVolatilityMarksMessage.Of(change.View));
+}
+
+public sealed record HeldDeskMarksMessage(string UnderlyingSymbol, string ExpiryDate, double AtTheMoneyShift, double SkewShift, string ChangedBy, long BackToTheMarketAtUnixMilliseconds)
+{
+    public static HeldDeskMarksMessage Of(string underlyingSymbol, HeldDeskMarks held) =>
+        new(
+            underlyingSymbol,
+            held.ExpiryDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            held.AtTheMoneyShift,
+            held.SkewShift,
+            held.ChangedBy,
+            held.BackToTheMarketAt.ToUnixTimeMilliseconds());
 }
 
 public sealed class ClientBoardView(bool showsVenueQuotes)

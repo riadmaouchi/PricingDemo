@@ -271,6 +271,15 @@ export type HedgingOptionMessage = {
   Right: string;
 };
 
+export type HeldDeskMarksMessage = {
+  UnderlyingSymbol: string;
+  ExpiryDate: string;
+  AtTheMoneyShift: number;
+  SkewShift: number;
+  ChangedBy: string;
+  BackToTheMarketAtUnixMilliseconds: number;
+};
+
 export type HistoricalLossesMessage = {
   Days: number;
   FirstDay: string;
@@ -611,6 +620,7 @@ export type OptionChainHubInvocations = {
   ) => DeskVolatilityMarksChangeMessage;
   DescribeAtTheMoneyTermStructure: (underlyingSymbol: string) => AtTheMoneyTermPointMessage[];
   DescribeDeskVolatilityMarks: (underlyingSymbol: string, expiryDate: string) => DeskVolatilityMarksMessage;
+  DescribeHeldDeskMarks: (underlyingSymbol: string) => HeldDeskMarksMessage[];
   DescribeOptionRoute: (
     underlyingSymbol: string,
     expiryDate: string,

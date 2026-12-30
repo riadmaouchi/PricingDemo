@@ -10,6 +10,7 @@ export type DeskView =
   | "trades"
   | "quoteRequests"
   | "positions"
+  | "review"
   | "sheets"
   | "parameters"
   | "tokens"
@@ -23,6 +24,7 @@ export const allDeskViews: readonly DeskView[] = [
   "chain",
   "quoteRequests",
   "positions",
+  "review",
   "sheets",
   "parameters",
   "tokens",
@@ -36,6 +38,7 @@ export const traderOnlyViews: readonly DeskView[] = [
   "workspaces",
   "quoteRequests",
   "positions",
+  "review",
   "sheets",
   "parameters",
   "tokens",
@@ -59,6 +62,7 @@ export const deskViewOptions = (
     "trades",
     "quoteRequests",
     "positions",
+    "review",
     "sheets",
     "parameters",
     "tokens",

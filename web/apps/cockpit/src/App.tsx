@@ -42,6 +42,9 @@ const TradingStation = lazy(() =>
 const DeskWorkspaces = lazy(() =>
   import("./workspaces/DeskWorkspaces").then((module) => ({ default: module.DeskWorkspaces })),
 );
+const TakingOverPage = lazy(() =>
+  import("./review/TakingOverPage").then((module) => ({ default: module.TakingOverPage })),
+);
 const RequestsView = lazy(() => import("./quotes/RequestsView").then((module) => ({ default: module.RequestsView })));
 
 const cockpitViewOf = (
@@ -53,6 +56,8 @@ const cockpitViewOf = (
       return <RequestsView isBelowTheRiskStrip={!isPanelWindow} />;
     case "positions":
       return <DeskPositions board={board} />;
+    case "review":
+      return <TakingOverPage />;
     case "sheets":
       return <FullSheetView />;
     case "parameters":

@@ -79,6 +79,7 @@ public sealed class DeskPricingVisibilityTests
 
     [Theory]
     [InlineData(nameof(OptionChainHub.DescribeDeskVolatilityMarks))]
+    [InlineData(nameof(OptionChainHub.DescribeHeldDeskMarks))]
     [InlineData(nameof(OptionChainHub.ChangeDeskVolatilityMarks))]
     public void Only_a_trader_reads_or_changes_the_desk_marks(string method) =>
         typeof(OptionChainHub).GetMethod(method)!.GetCustomAttribute<AuthorizeAttribute>().ShouldNotBeNull().Policy.ShouldBe(DeskRoles.TraderPolicy);

@@ -44,14 +44,9 @@ public static class UnlistedOptionValuation
             return (null, UnlistedValuationRefusal.NoSurface);
         }
 
-        if (!(market.Spot > 0) || !double.IsFinite(market.Spot))
+        if (RefusalOfTerms(market, yearsToExpiry, strike) is { } refusal)
         {
-            return (null, UnlistedValuationRefusal.NoSpot);
-        }
-
-        if (!(yearsToExpiry > 0) || !(strike > 0) || !double.IsFinite(strike))
-        {
-            return (null, UnlistedValuationRefusal.InvalidTerms);
+            return (null, refusal);
         }
 
         if (yearsToExpiry < surface.Slices[0].YearsToExpiry || yearsToExpiry > surface.Slices[^1].YearsToExpiry)
@@ -64,11 +59,31 @@ public static class UnlistedOptionValuation
             return (null, UnlistedValuationRefusal.SurfaceOutsideTheSpreads);
         }
 
+        return (ValueOf(market, yearsToExpiry, strike, right, forward => surface.VolatilityAt(strike, forward, yearsToExpiry)), null);
+    }
+
+    public static (UnlistedOptionValue? Value, UnlistedValuationRefusal? Refusal) AtVolatility(in UnlistedMarket market, double yearsToExpiry, double strike, OptionRight right, double volatility) =>
+        RefusalOfTerms(market, yearsToExpiry, strike) is { } refusal
+            ? (null, refusal)
+            : (ValueOf(market, yearsToExpiry, strike, right, _ => Math.Max(volatility, DeskVolatilityMarks.LowestDeskVolatility)), null);
+
+    private static UnlistedValuationRefusal? RefusalOfTerms(in UnlistedMarket market, double yearsToExpiry, double strike)
+    {
+        if (!(market.Spot > 0) || !double.IsFinite(market.Spot))
+        {
+            return UnlistedValuationRefusal.NoSpot;
+        }
+
+        return !(yearsToExpiry > 0) || !(strike > 0) || !double.IsFinite(strike) ? UnlistedValuationRefusal.InvalidTerms : null;
+    }
+
+    private static UnlistedOptionValue ValueOf(in UnlistedMarket market, double yearsToExpiry, double strike, OptionRight right, Func<double, double> volatilityAtForward)
+    {
         var (carry, carrySource) = CarryAt(market, yearsToExpiry);
         var forward = market.Spot * Math.Exp(carry * yearsToExpiry);
-        var volatility = surface.VolatilityAt(strike, forward, yearsToExpiry);
+        var volatility = volatilityAtForward(forward);
         var valuation = BlackScholesModel.Value(new UnderlyingMarket(market.Spot, volatility, market.RiskFreeRate, market.RiskFreeRate - carry), right, strike, yearsToExpiry);
-        return (new UnlistedOptionValue(valuation, volatility, forward, carry, carrySource, yearsToExpiry), null);
+        return new UnlistedOptionValue(valuation, volatility, forward, carry, carrySource, yearsToExpiry);
     }
 
     public static (double Carry, UnlistedCarrySource Source) CarryAt(in UnlistedMarket market, double yearsToExpiry)

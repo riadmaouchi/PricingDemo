@@ -21,6 +21,7 @@ const listed = (overrides: Partial<SheetRowValue> = {}): SheetRowValue => ({
   AskPrice: 3_010,
   ModelVolatility: 0.55,
   Forward: 60_100,
+  DeskVolatility: 0.55,
   ...overrides,
 });
 
@@ -78,7 +79,7 @@ describe("pricing sheet view", () => {
     expect(cell("expiry", 2)).toHaveValue("2026-12-25");
     await waitFor(() =>
       expect(valueRows).toHaveBeenCalledWith([
-        { UnderlyingSymbol: "BTC", ExpiryDate: "2026-12-25", Strike: 60_000, Right: "Call" },
+        { UnderlyingSymbol: "BTC", ExpiryDate: "2026-12-25", Strike: 60_000, Right: "Call", Volatility: null },
       ]),
     );
     await waitFor(() => expect(bodyRows()[0]?.textContent).toContain(formatters.price.format(3_100)));

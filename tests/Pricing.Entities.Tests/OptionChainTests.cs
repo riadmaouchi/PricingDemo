@@ -28,6 +28,23 @@ public sealed class OptionChainTests
         }
     }
 
+    [Theory]
+    [InlineData(0.62, 0.62)]
+    [InlineData(0, DeskVolatilityMarks.LowestDeskVolatility)]
+    public void An_option_of_the_chain_is_valued_with_its_greeks_at_another_volatility_never_below_the_lowest_of_the_desk(double volatility, double volatilityUsed)
+    {
+        var chain = new OptionChain(
+            ChristmasChain,
+            [new ListedOption(Guid.NewGuid(), OptionRight.Call, 50_000), new ListedOption(Guid.NewGuid(), OptionRight.Put, 58_000)],
+            OptionChain.DefaultExpiryCutoff);
+        var yearsToExpiry = YearFraction.Actual365Fixed(ValuationTime, chain.ExpiresAt);
+
+        var valuation = chain.ValuationAtVolatility(BitcoinMarket, yearsToExpiry, 1, volatility);
+
+        valuation.ShouldBe(BlackScholesModel.Value(BitcoinMarket with { Volatility = volatilityUsed }, OptionRight.Put, 58_000, yearsToExpiry));
+        chain.ValueAtVolatility(BitcoinMarket, yearsToExpiry, 1, volatility).ShouldBe(valuation.TheoreticalValue);
+    }
+
     [Fact]
     public void Chain_expires_at_the_expiry_cutoff_of_its_expiry_date()
     {

@@ -92,6 +92,26 @@ public sealed class UnlistedOptionValuationTests
     }
 
     [Fact]
+    public void A_typed_volatility_needs_neither_a_surface_nor_a_listed_expiry_around()
+    {
+        var (value, refusal) = UnlistedOptionValuation.AtVolatility(Market(share: double.NaN) with { Surface = null }, 2, 62_000, OptionRight.Put, 0.7);
+
+        refusal.ShouldBeNull();
+        var unlisted = value.ShouldNotBeNull();
+        (unlisted.Volatility, unlisted.Carry, unlisted.YearsToExpiry).ShouldBe((0.7, 0.07, 2));
+        unlisted.Valuation.ShouldBe(BlackScholesModel.Value(new UnderlyingMarket(60_000, 0.7, 0.04, 0.04 - 0.07), OptionRight.Put, 62_000, 2));
+        UnlistedOptionValuation.AtVolatility(Market(), 0.3, 62_000, OptionRight.Put, 0).Value!.Value.Volatility.ShouldBe(DeskVolatilityMarks.LowestDeskVolatility);
+    }
+
+    [Fact]
+    public void A_typed_volatility_values_nothing_without_a_spot_or_valid_terms()
+    {
+        UnlistedOptionValuation.AtVolatility(Market(spot: 0), 0.3, 60_000, OptionRight.Call, 0.5).Refusal.ShouldBe(UnlistedValuationRefusal.NoSpot);
+        UnlistedOptionValuation.AtVolatility(Market(), 0, 60_000, OptionRight.Call, 0.5).Refusal.ShouldBe(UnlistedValuationRefusal.InvalidTerms);
+        UnlistedOptionValuation.AtVolatility(Market(), 0.3, 0, OptionRight.Call, 0.5).Refusal.ShouldBe(UnlistedValuationRefusal.InvalidTerms);
+    }
+
+    [Fact]
     public void Missing_market_or_invalid_terms_are_refused_by_name()
     {
         UnlistedOptionValuation.Of(Market() with { Surface = null }, 0.3, 60_000, OptionRight.Call).Refusal.ShouldBe(UnlistedValuationRefusal.NoSurface);

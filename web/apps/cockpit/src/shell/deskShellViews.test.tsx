@@ -1,7 +1,7 @@
 import type { DesktopAgent } from "@finos/fdc3-standard";
 import type { SignedInTrader } from "@pricing/desk-kit/session/useSignedInTrader";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import type { ReactNode } from "react";
 import { Router } from "wouter";
@@ -118,6 +118,7 @@ vi.mock("./CommandPalette", () => ({
 
 const trader: SignedInTrader = { subject: "ada", displayName: "Ada", deskRoles: ["trader"], offersAssistant: true };
 const client: SignedInTrader = { subject: "bob", displayName: "Bob", deskRoles: ["client"] };
+const traderAskingForPrices: SignedInTrader = { ...trader, deskRoles: ["trader", "client"] };
 const etherChain = { underlyingSymbol: "ETH", expiryDate: "2027-03-26" };
 
 type Shown = {
@@ -318,11 +319,11 @@ describe("views of the desk shell", () => {
   });
 
   it("gives the workspaces the chain of the address, and leaves the hedges to the one that shows them", async () => {
-    await desk("/workspaces");
+    await desk("/workspaces", { user: traderAskingForPrices });
 
     const workspaces = await screen.findByRole("region", { name: /^workspaces on BTC in / });
     expect(workspaces).toContainElement(await chainBoard());
-    expect(await chainBoard()).toHaveTextContent("asks for prices");
+    expect(within(await chainBoard()).getByText("asks for prices")).toBeInTheDocument();
     expect(sidePanelPicker()).toBeNull();
     expect(screen.getByText("strip with hedges")).toBeInTheDocument();
 
@@ -332,10 +333,10 @@ describe("views of the desk shell", () => {
   });
 
   it("leaves the hedges and the prices to the station", async () => {
-    await desk("/station");
+    await desk("/station", { user: traderAskingForPrices });
 
     expect(await screen.findByText("station on BTC")).toBeInTheDocument();
-    expect(await chainBoard()).not.toHaveTextContent("asks for prices");
+    expect(within(await chainBoard()).queryByText("asks for prices")).toBeNull();
     expect(screen.getByText("strip without hedges")).toBeInTheDocument();
   });
 

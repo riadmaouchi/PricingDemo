@@ -42,6 +42,7 @@ public sealed class QuoteStreamSnapshotTests
 
         restored.Snapshot().ShouldBeEquivalentTo(stream.Snapshot());
         restored.CurrentQuote.ShouldBeNull();
+        restored.LastShownPrices.ShouldBe(new ShownPrices(3_500m, null, Now.AddSeconds(2)));
         (restored.Status, restored.Mode, restored.AutomaticPricing).ShouldBe((QuoteStreamStatus.Streaming, PricingMode.Manual, new AutomaticPricing(3, 1)));
         restored.Decisions.Select(decision => decision.Kind).ShouldBe([StreamDecisionKind.Requested, StreamDecisionKind.AutomaticPricingAdjusted, StreamDecisionKind.PricedManually]);
         restored.Reprice(new OptionPricingInputs(3_600, 5m, ScreenMarket.None), Now.AddSeconds(3))!.Value.Version.ShouldBeGreaterThan(versionBefore);

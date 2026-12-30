@@ -1,0 +1,56 @@
+.client-at-a-glance {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.client-at-a-glance-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.client-at-a-glance table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-xs);
+}
+
+.client-at-a-glance caption {
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.client-at-a-glance th,
+.client-at-a-glance td {
+  padding: 0.25rem 0 0.25rem 0.25rem;
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.client-at-a-glance th {
+  color: var(--text-muted);
+}
+
+.client-at-a-glance th:first-child {
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.client-at-a-glance td {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+.client-at-a-glance td:last-child {
+  font-family: inherit;
+}
+
+.client-at-a-glance tr[data-outcome="bought"] td:nth-child(4),
+.client-at-a-glance tr[data-outcome="sold"] td:nth-child(3),
+.client-at-a-glance tr[data-outcome="bought"] td:last-child,
+.client-at-a-glance tr[data-outcome="sold"] td:last-child {
+  font-weight: 600;
+}

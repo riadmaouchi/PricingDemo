@@ -29,4 +29,6 @@ public sealed record QuoteRequestSettled(
     IReadOnlyList<SettledRequestDecision> Decisions,
     IReadOnlyList<SettledMarkOut>? MarkOuts = null,
     decimal? ScreenMidAtTrade = null,
-    decimal? DeskDollarDeltaPerPackage = null);
+    decimal? DeskDollarDeltaPerPackage = null,
+    decimal? LastBid = null,
+    decimal? LastAsk = null);

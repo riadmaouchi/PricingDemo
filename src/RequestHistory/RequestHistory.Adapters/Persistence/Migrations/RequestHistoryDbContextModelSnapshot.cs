@@ -12,7 +12,7 @@ namespace RequestHistory.Adapters.Persistence.Migrations;
 [DbContext(typeof(RequestHistoryDbContext))]
 partial class RequestHistoryDbContextModelSnapshot : ModelSnapshot
 {
-    public override string LastMigrationId => "20261228164640_KeepDeskDecisions";
+    public override string LastMigrationId => "20261230124606_KeepLastShownPrices";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -46,6 +46,16 @@ partial class RequestHistoryDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(28, 10)
                     .HasColumnType("numeric(28,10)")
                     .HasColumnName("desk_dollar_delta_per_package");
+
+                b.Property<decimal?>("LastAsk")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("last_ask");
+
+                b.Property<decimal?>("LastBid")
+                    .HasPrecision(28, 10)
+                    .HasColumnType("numeric(28,10)")
+                    .HasColumnName("last_bid");
 
                 b.Property<string>("Legs")
                     .IsRequired()

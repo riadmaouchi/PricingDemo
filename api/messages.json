@@ -710,6 +710,24 @@
           ],
           "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
           "default": null
+        },
+        "lastBid": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+          "default": null
+        },
+        "lastAsk": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ],
+          "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+          "default": null
         }
       },
       "required": [

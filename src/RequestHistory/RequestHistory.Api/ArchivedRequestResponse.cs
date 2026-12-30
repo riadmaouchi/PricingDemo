@@ -34,7 +34,9 @@ public sealed record ArchivedRequestResponse(
     decimal? TradePrice,
     string? RejectionReason,
     IReadOnlyList<ArchivedDecisionResponse> Decisions,
-    IReadOnlyList<ArchivedMarkOutResponse> MarkOuts)
+    IReadOnlyList<ArchivedMarkOutResponse> MarkOuts,
+    decimal? LastBid = null,
+    decimal? LastAsk = null)
 {
     public static ArchivedRequestResponse Of(ArchivedRequest request) =>
         new(
@@ -52,7 +54,9 @@ public sealed record ArchivedRequestResponse(
             request.Trade?.Price,
             request.RejectionReason,
             [.. request.Decisions.Select(decision => new ArchivedDecisionResponse(decision.DecidedAt, decision.DecidedBy, decision.Kind, decision.Detail))],
-            [.. (request.MarkOuts ?? []).Select(point => new ArchivedMarkOutResponse(point.HorizonInMilliseconds, point.PackageMid, point.DeskMarkOutPerPackage, point.ReadAt))]);
+            [.. (request.MarkOuts ?? []).Select(point => new ArchivedMarkOutResponse(point.HorizonInMilliseconds, point.PackageMid, point.DeskMarkOutPerPackage, point.ReadAt))],
+            request.LastPrices?.Bid,
+            request.LastPrices?.Ask);
 }
 
 public sealed record OwnRequestResponse(

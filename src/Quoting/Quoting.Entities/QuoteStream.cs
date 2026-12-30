@@ -96,6 +96,7 @@ public sealed class QuoteStream
         RejectionReason = snapshot.RejectionReason;
         decisions = new RequestDecisions(snapshot.Decisions, snapshot.LastLookHits ?? []);
         VolatilityShift = snapshot.VolatilityShift;
+        LastShownPrices = snapshot.LastShownPrices;
         HedgesDelta = snapshot.HedgesDelta;
         this.quoteValidity = quoteValidity;
         this.marketDataTolerance = marketDataTolerance;
@@ -131,7 +132,8 @@ public sealed class QuoteStream
             HedgesDelta,
             ManualLegQuotes,
             [.. decisions.LastLooks],
-            ContractMultiplier);
+            ContractMultiplier,
+            LastShownPrices);
 
     public Guid RequestId { get; }
 
@@ -164,6 +166,8 @@ public sealed class QuoteStream
     public double VolatilityShift { get; private set; }
 
     public ExecutableQuote? CurrentQuote { get; private set; }
+
+    public ShownPrices? LastShownPrices { get; private set; }
 
     public Trade? Trade { get; private set; }
 
@@ -562,6 +566,7 @@ public sealed class QuoteStream
             quote.SizeTicksOnAsk,
             VolatilityShift,
             market.Trace());
+        LastShownPrices = new ShownPrices(quote.Bid, quote.Ask, now);
         return CurrentQuote;
     }
 }

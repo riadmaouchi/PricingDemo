@@ -807,6 +807,22 @@ const cockpitViewMessageTree = {
       trades_other: { fr: "{{count}} trades", en: "{{count}} trades" },
       none: { fr: "Aucun trade mesuré", en: "No trade marked out" },
     },
+    lastPrices: {
+      client: { fr: "Qui est {{client}}", en: "Who {{client}} is" },
+      title: { fr: "Derniers prix donnés sur cette option", en: "Last prices given on this option" },
+      none: { fr: "Aucun prix donné avant sur cette option", en: "No price given before on this option" },
+      unavailable: { fr: "L'historique des demandes ne répond pas", en: "The history of the requests does not answer" },
+      when: { fr: "Quand", en: "When" },
+      quantity: { fr: "Qté", en: "Qty" },
+      outcome: { fr: "Issue", en: "Outcome" },
+      outcomes: {
+        bought: { fr: "Acheté", en: "Bought" },
+        sold: { fr: "Vendu", en: "Sold" },
+        cancelled: { fr: "Annulé", en: "Cancelled" },
+        expired: { fr: "Expiré", en: "Expired" },
+        rejected: { fr: "Refusé", en: "Rejected" },
+      },
+    },
     pass: { fr: "Passer", en: "Pass" },
     inventory: {
       fr: "Position du desk sur cette option : {{quantity}} · skew conseillé {{skew}} tick(s)",

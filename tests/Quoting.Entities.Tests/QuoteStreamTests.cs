@@ -41,6 +41,31 @@ public sealed class QuoteStreamTests
     }
 
     [Fact]
+    public void The_last_prices_shown_are_kept_once_the_client_leaves_without_trading()
+    {
+        var stream = Stream();
+        stream.LastShownPrices.ShouldBeNull();
+        stream.Reprice(Value(3_601.3, 5m), Now);
+        stream.Reprice(Value(3_621.3, 5m), Now.AddSeconds(1));
+
+        stream.Cancel(Now.AddSeconds(2));
+
+        stream.CurrentQuote.ShouldBeNull();
+        stream.LastShownPrices.ShouldBe(new ShownPrices(3_615m, 3_625m, Now.AddSeconds(1)));
+    }
+
+    [Fact]
+    public void Only_the_side_the_client_saw_is_kept_among_the_last_prices_shown()
+    {
+        var stream = Stream();
+        stream.Reprice(Value(3_601.3, 5m), Now);
+
+        stream.PriceManually(3_500m, null, Now.AddSeconds(1), "trader");
+
+        stream.LastShownPrices.ShouldBe(new ShownPrices(3_500m, null, Now.AddSeconds(1)));
+    }
+
+    [Fact]
     public void A_value_without_tick_does_not_requote() =>
         Stream().Reprice(Value(3_601.3, 0m), Now).ShouldBeNull();
 

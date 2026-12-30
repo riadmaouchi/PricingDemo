@@ -4,7 +4,8 @@
   "type": "module",
   "dependencies": {
     "@pricing/desk-kit": "*",
-    "@tauri-apps/api": "2.13.0"
+    "@tauri-apps/api": "2.13.0",
+    "react-datasheet-grid": "4.11.6"
   },
   "devDependencies": {
     "@finos/fdc3-context": "3.0.1",

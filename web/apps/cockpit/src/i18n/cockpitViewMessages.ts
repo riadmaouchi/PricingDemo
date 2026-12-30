@@ -651,6 +651,17 @@ const cockpitViewMessageTree = {
     },
     emptyTitle: { fr: "Aucun paramètre", en: "No parameters" },
   },
+  requestHandling: {
+    label: { fr: "Prise en charge", en: "Handling" },
+    takeOn: { fr: "Je m'en occupe", en: "I'll take it" },
+    takeOver: { fr: "Reprendre", en: "Take over" },
+    release: { fr: "Rendre", en: "Release" },
+    handOver: { fr: "Passer à…", en: "Hand over to…" },
+    nobody: { fr: "Personne ne s'en occupe", en: "Nobody is on it" },
+    you: { fr: "Vous vous en occupez", en: "You are on it" },
+    colleague: { fr: "{{trader}} s'en occupe", en: "{{trader}} is on it" },
+    markYou: { fr: "Vous", en: "You" },
+  },
   openRequestOrder: {
     label: { fr: "Trier par", en: "Sort by" },
     urgency: { fr: "Temps restant", en: "Time left" },
@@ -1052,6 +1063,9 @@ const cockpitViewMessageTree = {
       Expired: { fr: "Expiration", en: "Expiry" },
       Restored: { fr: "Rétablie après interruption", en: "Restored after an interruption" },
       VolatilityShifted: { fr: "Volatilité ajustée", en: "Volatility shifted" },
+      TakenOn: { fr: "Prise en charge", en: "Taken on" },
+      HandedOver: { fr: "Passée à un collègue", en: "Handed over" },
+      Released: { fr: "Rendue au desk", en: "Released" },
     },
   },
   positions: {
@@ -1277,6 +1291,37 @@ const cockpitViewMessageTree = {
         en: "{{count}} options have no price: they are left out.",
       },
       total: { fr: "Total", en: "Total" },
+    },
+    shocks: {
+      title: { fr: "Chocs", en: "Shocks" },
+      usual: {
+        crash: { fr: "Krach", en: "Crash" },
+        sellOff: { fr: "Repli", en: "Sell-off" },
+        rally: { fr: "Hausse", en: "Rally" },
+        volatilityCrush: { fr: "Chute de la vol", en: "Vol crush" },
+      },
+      worst: { fr: "Pire cas", en: "Worst case" },
+      days_one: { fr: "{{count}} jour", en: "{{count}} day" },
+      days_other: { fr: "{{count}} jours", en: "{{count}} days" },
+      name: { fr: "Nom du choc", en: "Name of the shock" },
+      save: { fr: "Enregistrer ce scénario", en: "Save this scenario" },
+      forget: { fr: "Supprimer {{name}}", en: "Delete {{name}}" },
+      full: {
+        fr: "Vous avez {{count}} chocs enregistrés : supprimez-en un pour en ajouter.",
+        en: "You have {{count}} saved shocks: delete one to add another.",
+      },
+      buyHedge: {
+        fr: "Acheter {{units}} de sous-jacent ramène le pire cas de {{worst}} à {{hedged}}, hors frais.",
+        en: "Buying {{units}} of the underlying brings the worst case from {{worst}} to {{hedged}}, before costs.",
+      },
+      sellHedge: {
+        fr: "Vendre {{units}} de sous-jacent ramène le pire cas de {{worst}} à {{hedged}}, hors frais.",
+        en: "Selling {{units}} of the underlying brings the worst case from {{worst}} to {{hedged}}, before costs.",
+      },
+      noHedge: {
+        fr: "Aucune couverture en sous-jacent n'améliore le pire de ces chocs.",
+        en: "No hedge in the underlying improves the worst of these shocks.",
+      },
     },
     whatIf: {
       title: { fr: "Scénario personnel", en: "Personal what-if" },

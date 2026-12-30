@@ -157,7 +157,7 @@ public sealed class QuoteStreamMessageTests
     [Fact]
     public void A_desk_without_any_exposure_yet_sends_an_empty_exposure_and_its_limits_as_invariant_text()
     {
-        var message = DeskQuotingMessage.Of(new DeskQuotingStatus(false, null, null, null, null, 1.5m, 5_000_000m, 250_000.5m), "sub-1");
+        var message = DeskQuotingMessage.Of(new DeskQuotingStatus(false, null, null, null, null, 1.5m, 5_000_000m, 250_000.5m), "sub-1", "alice");
 
         message.Exposure.ShouldBeEmpty();
         (message.NetVegaPerVolatilityPoint, message.MaximumNetDollarDeltaPerUnderlying, message.MaximumNetVegaPerVolatilityPoint).ShouldBe(("1.5", "5000000", "250000.5"));
@@ -194,6 +194,8 @@ public sealed class QuoteStreamMessageTests
         view.ToClientMessage(showsVenueQuotes: false).Actions.ShouldBe(["Hit", "Cancel"]);
         view.ToDeskMessage().Actions.ShouldBe(["Pull", "Reject"]);
         View().ToClientMessage(showsVenueQuotes: false).Actions.ShouldBeEmpty();
+        (View() with { HandledBy = "alice" }).ToDeskMessage().HandledBy.ShouldBe("alice");
+        (View() with { HandledBy = "alice" }).ToClientMessage(showsVenueQuotes: false).HandledBy.ShouldBeNull();
         View().ToDeskMessage().Actions.ShouldBeEmpty();
     }
 }

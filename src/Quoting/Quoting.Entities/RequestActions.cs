@@ -12,6 +12,7 @@ public enum RequestAction
     Pull,
     Resume,
     Reject,
+    Assign,
 }
 
 public enum RequestReader
@@ -74,6 +75,7 @@ public static class RequestActions
         }
 
         allowed.Add(RequestAction.Reject);
+        allowed.Add(RequestAction.Assign);
         return allowed;
     }
 }

@@ -1,0 +1,52 @@
+.price-alerts {
+  display: grid;
+  gap: 0.75rem;
+  margin-block-end: 1.5rem;
+}
+
+.price-alerts-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--type-md);
+}
+
+.price-alerts-form select {
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+  color: var(--text);
+}
+
+.price-alerts-level {
+  width: 8rem;
+}
+
+.price-alerts-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.price-alerts-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.price-alerts-list li[data-reached="true"] {
+  color: var(--text-muted);
+}
+
+.price-alerts-reached,
+.price-alerts-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}

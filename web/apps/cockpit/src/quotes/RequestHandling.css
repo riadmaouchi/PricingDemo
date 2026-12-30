@@ -1,0 +1,38 @@
+.request-handling {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--type-xs);
+}
+
+.request-handling-state {
+  flex: 1;
+  color: var(--text-muted);
+}
+
+.request-handling select {
+  height: 1.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface-1);
+  color: var(--text);
+}
+
+.handler-mark {
+  padding: 0 0.25rem;
+  border-radius: var(--radius-small);
+  background: var(--surface-3);
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+  white-space: nowrap;
+}
+
+.handler-mark--mine {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}

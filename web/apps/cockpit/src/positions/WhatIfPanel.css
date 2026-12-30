@@ -1,0 +1,66 @@
+.desk-what-if {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.desk-what-if-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+.desk-what-if-input label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.desk-what-if-input input {
+  width: 7rem;
+}
+
+.desk-what-if-problem {
+  color: var(--negative);
+  font-size: var(--type-xs);
+}
+
+.desk-what-if-grid {
+  border-collapse: collapse;
+  font-size: var(--type-xs);
+}
+
+.desk-what-if-grid caption {
+  padding-bottom: 0.25rem;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.desk-what-if-grid th,
+.desk-what-if-grid td {
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+
+.desk-what-if-grid th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.desk-what-if-grid td {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+.desk-what-if-loss {
+  color: var(--negative);
+}
+
+.desk-what-if-gain {
+  color: var(--positive);
+}

@@ -26,6 +26,20 @@ export function useAtTheMoneyTerms(underlyingSymbol: string, readTerms = describ
   });
 }
 
+const weekInDays = 7;
+
+export function termNearestAWeekOf(terms: readonly AtTheMoneyTerm[]): AtTheMoneyTerm | null {
+  return terms.reduce<AtTheMoneyTerm | null>(
+    (nearest, term) =>
+      nearest === null || Math.abs(term.days - weekInDays) < Math.abs(nearest.days - weekInDays) ? term : nearest,
+    null,
+  );
+}
+
+export function expectedMoveOf(term: AtTheMoneyTerm): number {
+  return term.volatility * Math.sqrt(term.days / daysPerYear);
+}
+
 export function atTheMoneyTermsOf(points: readonly AtTheMoneyTermPoint[]): AtTheMoneyTerm[] {
   return points
     .filter(

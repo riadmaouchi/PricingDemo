@@ -28,7 +28,7 @@ vi.mock("./news/MarketNewsView", () => ({
   MarketNewsView: ({ underlyingSymbol }: Record<string, string>) => <p>{`news of ${underlyingSymbol}`}</p>,
 }));
 vi.mock("./tokens/TokenLedgerView", () => ({ TokenLedgerView: () => <p>tokens</p> }));
-vi.mock("@pricing/desk-kit/desk/MarketsView", () => ({ MarketsView: () => <p>markets</p> }));
+vi.mock("./markets/SourcedMarketsView", () => ({ SourcedMarketsView: () => <p>markets</p> }));
 vi.mock("./quotes/DeskParentOrders", () => ({ DeskParentOrders: () => <p>parent orders</p> }));
 vi.mock("./quotes/QuoteBlotter", () => ({ QuoteBlotter: () => <p>blotter</p> }));
 vi.mock("./analysis/RequestAnalysis", () => ({ RequestAnalysis: () => <p>analysis</p> }));
@@ -63,7 +63,7 @@ describe("cockpit", () => {
   beforeAll(async () => {
     await Promise.all([
       loadTheLazyViewsOfTheShell(),
-      import("@pricing/desk-kit/desk/MarketsView"),
+      import("./markets/SourcedMarketsView"),
       import("./analysis/RequestAnalysis"),
       import("./chains/PricingParametersPanel"),
       import("./instruments/InstrumentsBrowser"),

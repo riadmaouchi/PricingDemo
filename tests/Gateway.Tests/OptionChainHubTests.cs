@@ -187,6 +187,16 @@ public sealed class OptionChainHubTests
     }
 
     [Fact]
+    public async Task The_cockpit_reads_every_mark_held_on_an_underlying_with_the_instant_it_goes_back_to_the_market()
+    {
+        deskMarks.DescribeHeldAsync("BTC").Returns([new HeldDeskMarks(new DateOnly(2027, 1, 29), 1.5, -0.25, 4, "alice", DateTimeOffset.UnixEpoch.AddHours(1))]);
+
+        (await CockpitHub(SignedInWith(DeskRoles.Trader)).DescribeHeldDeskMarks("BTC"))
+            .ShouldHaveSingleItem()
+            .ShouldBe(new HeldDeskMarksMessage("BTC", "2027-01-29", 1.5, -0.25, "alice", 3_600_000));
+    }
+
+    [Fact]
     public async Task The_cockpit_reads_and_changes_the_marks_in_the_name_of_the_trader_and_reads_the_pricing_inputs()
     {
         var expiry = new DateOnly(2026, 12, 25);

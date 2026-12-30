@@ -40,6 +40,8 @@ const desk: DeskQuotingMessage = {
   LargestNearExpiryLoss: null,
   NearExpiryLossToWarnAt: "100000",
   AwaitedHedges: null,
+  PresentTraders: null,
+  SignsAs: null,
 };
 
 function shown(readMarket: (symbol: string) => Promise<MarketReading>, describeDesk = async () => desk) {

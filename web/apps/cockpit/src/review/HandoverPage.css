@@ -1,0 +1,49 @@
+.handover {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 1.5rem;
+  align-items: start;
+  padding: 1rem;
+  font-size: var(--type-sm);
+}
+
+.handover p {
+  margin: 0;
+}
+
+.handover-writing,
+.handover-latest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.handover-lines {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.handover-lines legend {
+  margin-bottom: 0.5rem;
+}
+
+.handover-lines label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.handover-send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.handover [role="alert"] {
+  color: var(--negative);
+}

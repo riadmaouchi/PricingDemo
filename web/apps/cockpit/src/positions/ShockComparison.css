@@ -1,0 +1,81 @@
+.named-shocks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.named-shocks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.named-shock {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.named-shock-choice {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--type-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.named-shock-choice:hover,
+.named-shock-choice:focus-visible {
+  background: var(--surface-2);
+}
+
+.named-shock-worst {
+  padding: 0 0.25rem;
+  border-radius: var(--radius-small);
+  background: var(--surface-3);
+  color: var(--negative);
+  font-size: var(--type-xs);
+}
+
+.named-shock-moves {
+  flex: 1;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.named-shock-loss,
+.named-shock-gain {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+.named-shock-loss {
+  color: var(--negative);
+}
+
+.named-shock-gain {
+  color: var(--positive);
+}
+
+.named-shocks-hedge {
+  margin: 0;
+  font-size: var(--type-sm);
+}
+
+.named-shocks-save {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 24rem;
+}

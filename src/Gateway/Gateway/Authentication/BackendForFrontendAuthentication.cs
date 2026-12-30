@@ -153,6 +153,7 @@ public static class BackendForFrontendAuthentication
         || path.StartsWithSegments("/bff/desk-layout")
         || path.StartsWithSegments("/bff/chain-layout")
         || path.StartsWithSegments("/bff/workspaces")
+        || path.StartsWithSegments("/bff/handover-notes")
         || path.StartsWithSegments("/bff/seen-guides");
 
     private static bool IsDeskMeasurement(PathString path) =>

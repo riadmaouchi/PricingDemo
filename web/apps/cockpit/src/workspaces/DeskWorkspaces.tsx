@@ -13,6 +13,7 @@ import { PersonalAlertsPanel } from "../alerts/PersonalAlerts";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { BookGreeks, deltaLimitOf } from "../positions/BookGreeks";
 import { BookResult } from "../positions/BookResult";
+import { NearExpiries } from "../positions/NearExpiries";
 import { RequestsView } from "../quotes/RequestsView";
 import { FullSheetView } from "../sheets/FullSheetView";
 import { PricingSheetView } from "../sheets/PricingSheetView";
@@ -44,6 +45,7 @@ const offeredKinds: readonly WidgetKind[] = [
   "sheets",
   "underlyingPositions",
   "greeks",
+  "nearExpiries",
   "result",
   "hedges",
   "risk",
@@ -140,6 +142,8 @@ export function DeskWorkspaces({
             chosenOptionIds={hasATicket ? station.chosenOptionIds : []}
           />
         );
+      case "nearExpiries":
+        return <NearExpiries underlyingSymbol={shownSymbol} />;
       case "greeks":
         return <BookGreeks underlyingSymbol={shownSymbol} deltaLimit={deltaLimitOf(inbox.desk)} />;
       case "result":

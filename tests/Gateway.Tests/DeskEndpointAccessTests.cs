@@ -44,6 +44,8 @@ public sealed class DeskEndpointAccessTests
     [InlineData("PUT", PricingSheetEndpoints.Path, DeskRoles.TraderPolicy)]
     [InlineData("GET", DeskLayoutEndpoints.Path, DeskRoles.TraderPolicy)]
     [InlineData("PUT", DeskLayoutEndpoints.Path, DeskRoles.TraderPolicy)]
+    [InlineData("GET", HandoverNoteEndpoints.Path, DeskRoles.TraderPolicy)]
+    [InlineData("POST", HandoverNoteEndpoints.Path, DeskRoles.TraderPolicy)]
     [InlineData("GET", FavouriteChainEndpoints.Path, "signed in")]
     [InlineData("PUT", FavouriteChainEndpoints.Path, "signed in")]
     [InlineData("GET", ChainLayoutEndpoints.Path, "signed in")]
@@ -65,6 +67,7 @@ public sealed class DeskEndpointAccessTests
             routes.MapBackendForFrontendEndpoints();
             routes.MapPricingSheetEndpoints();
             routes.MapDeskLayoutEndpoints();
+            routes.MapHandoverNoteEndpoints();
             routes.MapFavouriteChainEndpoints();
             routes.MapChainLayoutEndpoints();
             routes.MapWorkspaceEndpoints();

@@ -8,9 +8,11 @@ export const shownDeskParentOrders = 8;
 
 const activeStates = new Set(["Working", "Paused"]);
 
+export const isWorkedForAClient = (order: ParentOrderMessage) => activeStates.has(order.State);
+
 export function deskParentOrdersShownOf(orders: readonly ParentOrderMessage[]): ParentOrderMessage[] {
-  const active = orders.filter((order) => activeStates.has(order.State));
-  const over = orders.filter((order) => !activeStates.has(order.State));
+  const active = orders.filter(isWorkedForAClient);
+  const over = orders.filter((order) => !isWorkedForAClient(order));
   return [...active, ...over].slice(0, shownDeskParentOrders);
 }
 

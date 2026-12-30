@@ -1,0 +1,11 @@
+.review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.review-pages {
+  margin: 1rem 1rem 0;
+}

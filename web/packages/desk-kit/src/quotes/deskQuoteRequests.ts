@@ -28,6 +28,9 @@ export interface DeskQuoteRequests {
   pull(requestId: string): Promise<void>;
   resume(requestId: string): Promise<void>;
   reject(requestId: string, reason: string): Promise<void>;
+  takeOn(requestId: string): Promise<void>;
+  handOver(requestId: string, colleague: string): Promise<void>;
+  release(requestId: string): Promise<void>;
   haltQuoting(reason: string): Promise<number>;
   resumeQuoting(): Promise<void>;
   describeDesk(): Promise<DeskQuotingMessage>;
@@ -72,6 +75,9 @@ export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
     pull: (requestId) => hub.call("Pull", requestId),
     resume: (requestId) => hub.call("Resume", requestId),
     reject: (requestId, reason) => hub.call("Reject", requestId, reason),
+    takeOn: (requestId) => hub.call("TakeOn", requestId),
+    handOver: (requestId, colleague) => hub.call("HandOver", requestId, colleague),
+    release: (requestId) => hub.call("Release", requestId),
     haltQuoting: (reason) => hub.call("HaltQuoting", reason),
     resumeQuoting: () => hub.call("ResumeQuoting"),
     describeDesk: () => hub.call("DescribeDesk"),

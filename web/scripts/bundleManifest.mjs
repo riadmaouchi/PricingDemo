@@ -44,10 +44,12 @@ export const deskOnlyMarkers = [
   "DescribeDesk",
   "ChangeDeskVolatilityMarks",
   "DescribeDeskVolatilityMarks",
+  "DescribeHeldDeskMarks",
   "DescribePricingInputs",
   "DescribeOptionRoute",
   "ValueSheetRows",
   "/bff/pricing-sheets",
+  "/bff/handover-notes",
   "/api/positions",
 ];
 

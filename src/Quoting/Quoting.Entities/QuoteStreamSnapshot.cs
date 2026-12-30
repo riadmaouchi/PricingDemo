@@ -24,4 +24,5 @@ public sealed record QuoteStreamSnapshot(
     IReadOnlyList<LegQuote>? ManualLegQuotes = null,
     IReadOnlyList<LastLookHit>? LastLookHits = null,
     decimal ContractMultiplier = 1m,
-    ShownPrices? LastShownPrices = null);
+    ShownPrices? LastShownPrices = null,
+    string? HandledBy = null);

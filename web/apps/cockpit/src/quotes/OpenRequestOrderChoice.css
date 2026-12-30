@@ -1,0 +1,15 @@
+.open-request-order {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--text-muted);
+  font-size: var(--type-xs);
+}
+
+.open-request-order select {
+  height: 1.75rem;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--text);
+}

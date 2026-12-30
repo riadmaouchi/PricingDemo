@@ -21,6 +21,7 @@ import { readClientMarkOuts } from "./clientMarkOuts";
 import { DeskExposure } from "./DeskExposure";
 import { HaltQuoting } from "./HaltQuoting";
 import { InboxAlertSettings } from "./InboxAlertSettings";
+import { OpenRequestOrderChoice } from "./OpenRequestOrderChoice";
 import { OptionDescription } from "./OptionDescription";
 import { EdgeInTicks } from "./RequestAgainstTheMarket";
 import { RequestDetail } from "./RequestDetail";
@@ -145,6 +146,7 @@ export function InboxTable({
       <header className="quote-blotter-header">
         <h2 className="panel-title">{t("blotter.title")}</h2>
         <InboxAlertSettings inbox={inbox} />
+        <OpenRequestOrderChoice inbox={inbox} />
         <ToggleGroup
           type="single"
           value={filter}

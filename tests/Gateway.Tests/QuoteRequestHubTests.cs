@@ -803,6 +803,26 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public async Task The_trader_reads_what_a_hedge_would_cost_at_once_and_over_a_duration()
+    {
+        var costs = Substitute.For<IHedgeCostGrain>();
+        grainFactory.GetGrain<IHedgeCostGrain>("BTC", Arg.Any<string?>()).Returns(costs);
+        costs.EstimateAsync("Sell", 1.5m, TimeSpan.FromMinutes(30)).Returns(new HedgeCostView(120.25m, null));
+        var hub = HubSignedInAs("trader-1", "alice");
+
+        (await hub.EstimateHedgeCost(" btc", "Sell", "1.5", 30)).ShouldBe(new HedgeCostMessage(120.25, null));
+
+        costs.EstimateAsync("Buy", 1m, TimeSpan.FromMinutes(1)).Returns(new HedgeCostView(1m, 1m));
+        costs.EstimateAsync("Buy", 1m, TimeSpan.FromDays(1)).Returns(new HedgeCostView(2m, 2m));
+        (await hub.EstimateHedgeCost("BTC", "Buy", "1", 1)).ShouldBe(new HedgeCostMessage(1, 1));
+        (await hub.EstimateHedgeCost("BTC", "Buy", "1", 1_440)).ShouldBe(new HedgeCostMessage(2, 2));
+
+        (await Should.ThrowAsync<HubException>(() => hub.EstimateHedgeCost("BTC", "Sell", "much", 30))).Message.ShouldContain("between 1 and 1440 minutes");
+        await Should.ThrowAsync<HubException>(() => hub.EstimateHedgeCost("BTC", "Sell", "1.5", 0));
+        await Should.ThrowAsync<HubException>(() => hub.EstimateHedgeCost("BTC", "Sell", "1.5", 1_441));
+    }
+
+    [Fact]
     public async Task The_trader_reads_the_risk_a_request_would_leave_on_each_side_and_nothing_once_it_is_settled()
     {
         var request = Substitute.For<IQuoteStreamGrain>();

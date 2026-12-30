@@ -191,6 +191,11 @@ export type HedgeChildOrderMessage = {
   Rejection: string | null;
 };
 
+export type HedgeCostMessage = {
+  AtOnce: number | null;
+  OverTime: number | null;
+};
+
 export type HedgeOrderMessage = {
   OrderId: string;
   UnderlyingSymbol: string;
@@ -640,6 +645,12 @@ export type QuoteRequestHubInvocations = {
   DescribeTradeRisk: (requestId: string) => TradeRiskMessage | null;
   DescribeValueAtRisk: () => ValueAtRiskMessage;
   EndLimitRaise: (raiseId: string) => string | null;
+  EstimateHedgeCost: (
+    underlyingSymbol: string,
+    side: string,
+    units: string,
+    durationInMinutes: number,
+  ) => HedgeCostMessage;
   HaltQuoting: (reason: string) => number;
   Hedge: (underlyingSymbol: string, side: string, units: string) => HedgeOutcomeMessage;
   PauseHedgeOrder: (orderId: string) => HedgeOrderMessage;

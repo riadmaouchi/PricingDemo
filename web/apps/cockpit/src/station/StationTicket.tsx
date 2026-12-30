@@ -71,6 +71,7 @@ export function StationTicket({
           readMarkOuts={readMarkOuts}
           keyCommand={keyCommand}
           pricedInUnitsAt={now}
+          onHedged={() => void station.inbox.refreshDesk()}
         />
       )}
       {shownPackage && <PackageCalculator rows={shownPackage} onClose={station.closePackage} />}

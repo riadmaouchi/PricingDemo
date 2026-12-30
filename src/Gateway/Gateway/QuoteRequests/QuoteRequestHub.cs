@@ -103,6 +103,17 @@ public sealed class QuoteRequestHub(IGrainFactory grainFactory, IOptions<ClientS
     }
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<HedgeCostMessage> EstimateHedgeCost(string underlyingSymbol, string side, string units, int durationInMinutes)
+    {
+        if (!QuoteStreamMessages.TryParseAmount(units, out var hedgedUnits) || durationInMinutes is < 1 or > LongestHedgeOrderInMinutes)
+        {
+            throw new HubException($"The units must be a decimal number and the duration between 1 and {LongestHedgeOrderInMinutes} minutes.");
+        }
+
+        return HedgeCostMessage.Of(await Grains.GetGrain<IHedgeCostGrain>(underlyingSymbol.Trim().ToUpperInvariant()).EstimateAsync(side, hedgedUnits, TimeSpan.FromMinutes(durationInMinutes)));
+    }
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
     public async Task<HedgeOrderMessage> StartHedgeOrder(HedgeOrderRequestMessage request)
     {
         if (request.DurationInMinutes is < 1 or > LongestHedgeOrderInMinutes)

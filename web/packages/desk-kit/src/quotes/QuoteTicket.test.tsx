@@ -122,6 +122,7 @@ function ticketFor(option: QuotedOptionRequest = christmasPut, board: TraderBoar
     describeHedgeResult: vi.fn(),
     proposeStressHedges: vi.fn(),
     describeTradeRisk: vi.fn(async () => null),
+    estimateHedgeCost: vi.fn(async () => ({ AtOnce: null, OverTime: null })),
   } satisfies QuoteRequestClient;
   const view = render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

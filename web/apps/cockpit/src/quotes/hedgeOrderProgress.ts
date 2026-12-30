@@ -10,13 +10,17 @@ export const shownHedgeOrders = 5;
 
 export const longestHedgeOrderInMinutes = 24 * 60;
 
+export const usualHedgeDurationInMinutes = 30;
+
 export const highestParticipationInPercent = 50;
 
 const activeStates = new Set(["Working", "Paused"]);
 
+export const isWorked = (order: HedgeOrderMessage) => activeStates.has(order.State);
+
 export function hedgeOrdersShownOf(orders: readonly HedgeOrderMessage[]): HedgeOrderMessage[] {
-  const active = orders.filter((order) => activeStates.has(order.State));
-  const over = orders.filter((order) => !activeStates.has(order.State));
+  const active = orders.filter(isWorked);
+  const over = orders.filter((order) => !isWorked(order));
   return [...active, ...over].slice(0, shownHedgeOrders);
 }
 

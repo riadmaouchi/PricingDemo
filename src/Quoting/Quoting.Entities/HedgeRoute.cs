@@ -85,3 +85,12 @@ public sealed record HedgeRoute(HedgeSide Side, IReadOnlyList<VenueShare> Shares
         return new VenueShare(fills.Key.Venue, units, amount / units, amount * fills.Key.TakerFee);
     }
 }
+
+public sealed record HedgeCost(decimal? AtOnce, decimal? OverTime)
+{
+    public static HedgeCost Of(HedgeSide side, decimal units, int slices, IReadOnlyList<VenueOrderBook> books, decimal spotPrice) =>
+        new(CostOf(side, units, books, spotPrice), CostOf(side, units / Math.Max(slices, 1), books, spotPrice) * Math.Max(slices, 1));
+
+    private static decimal? CostOf(HedgeSide side, decimal units, IReadOnlyList<VenueOrderBook> books, decimal spotPrice) =>
+        HedgeRoute.CheapestFor(side, units, books) is { Units: > 0m, UnitsWithoutDepth: 0m } route ? route.CostAgainst(spotPrice) : null;
+}

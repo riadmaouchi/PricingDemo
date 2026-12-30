@@ -128,4 +128,22 @@ public sealed class HedgeRouteTests
         BookLevel[] book = [.. levels.Select(level => new BookLevel(100m + level.Price, level.Units))];
         return new VenueOrderBook(venue, fee, book, book);
     }
+
+    [Fact]
+    public void A_hedge_worked_in_slices_takes_the_best_levels_each_time_and_costs_less_than_at_once()
+    {
+        HedgeCost.Of(HedgeSide.Buy, 4m, 4, [Kraken, Deribit], 100m).ShouldSatisfyAllConditions(
+            cost => cost.AtOnce.ShouldNotBeNull().ShouldBe(5.354m, 1e-20m),
+            cost => cost.OverTime.ShouldBe(4.2m));
+        HedgeCost.Of(HedgeSide.Sell, 2m, 2, [Kraken, Deribit], 100m).ShouldBe(new HedgeCost(2.149m, 2.1m));
+    }
+
+    [Fact]
+    public void A_hedge_the_books_cannot_take_has_no_cost_at_once_but_has_one_in_slices()
+    {
+        HedgeCost.Of(HedgeSide.Buy, 24m, 24, [Kraken, Deribit], 100m).ShouldBe(new HedgeCost(null, 25.2m));
+        HedgeCost.Of(HedgeSide.Buy, 1m, 0, [Kraken, Deribit], 100m).ShouldBe(new HedgeCost(1.05m, 1.05m));
+        HedgeCost.Of(HedgeSide.Buy, 1m, 3, [], 100m).ShouldBe(new HedgeCost(null, null));
+        HedgeCost.Of(HedgeSide.Buy, 0m, 3, [Kraken], 100m).ShouldBe(new HedgeCost(null, null));
+    }
 }

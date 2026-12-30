@@ -1,0 +1,18 @@
+.trade-hedge {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.trade-hedge-terms {
+  margin: 0;
+  font-weight: 600;
+}
+
+.trade-hedge-choices {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}

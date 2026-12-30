@@ -23,6 +23,15 @@ export const hedgeOrdersQueryKey = ["desk-hedge-orders"] as const;
 
 const hedgeOrdersRefreshInMilliseconds = 3_000;
 
+export function useHedgeOrders() {
+  const client = useDeskQuoteRequests();
+  return useQuery({
+    queryKey: hedgeOrdersQueryKey,
+    queryFn: () => client.describeHedgeOrders(),
+    refetchInterval: hedgeOrdersRefreshInMilliseconds,
+  });
+}
+
 function HedgeOrderLine({
   order,
   onAction,
@@ -84,11 +93,7 @@ export function HedgeOrders({ underlyingSymbol }: Readonly<{ underlyingSymbol?: 
   const { t } = useTranslation();
   const client = useDeskQuoteRequests();
   const queryClient = useQueryClient();
-  const orders = useQuery({
-    queryKey: hedgeOrdersQueryKey,
-    queryFn: () => client.describeHedgeOrders(),
-    refetchInterval: hedgeOrdersRefreshInMilliseconds,
-  });
+  const orders = useHedgeOrders();
   const shown = hedgeOrdersShownOf(orders.data ?? []).filter(
     (order) => underlyingSymbol === undefined || order.UnderlyingSymbol === underlyingSymbol,
   );

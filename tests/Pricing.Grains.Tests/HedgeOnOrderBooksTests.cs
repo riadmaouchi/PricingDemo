@@ -88,6 +88,27 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
     }
 
     [Fact]
+    public async Task The_cost_of_a_hedge_is_read_on_the_books_at_once_and_in_slices_without_sending_anything()
+    {
+        await QuotedAsync("COSTCOIN", 50_000);
+        OrderBooksForTests.Shared.Show(
+            "COSTCOIN",
+            new VenueOrderBook("Kraken", 0m, [new(49_990m, 1m)], [new(50_010m, 1m), new(50_100m, 2m)]),
+            BookOf("Coinbase", 0m, 40_000m, 40_010m, 100m));
+        var costs = fixture.Cluster.GrainFactory.GetGrain<IHedgeCostGrain>("COSTCOIN");
+        var hedgesBefore = (await Desk.DescribeDeskAsync()).Hedges?.Count(hedge => hedge.UnderlyingSymbol == "COSTCOIN") ?? 0;
+
+        (await costs.EstimateAsync("Buy", 3m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(210m, 30m));
+        (await costs.EstimateAsync("Sell", 3m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(null, 30m));
+        (await costs.EstimateAsync("Buy", 0m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(null, null));
+        (await costs.EstimateAsync("Buy", -1m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(null, null));
+        (await costs.EstimateAsync("buy", 1m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(null, null));
+        (await costs.EstimateAsync("Both", 1m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(null, null));
+        (await fixture.Cluster.GrainFactory.GetGrain<IHedgeCostGrain>("UNQUOTEDCOSTCOIN").EstimateAsync("Buy", 1m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(null, null));
+        ((await Desk.DescribeDeskAsync()).Hedges?.Count(hedge => hedge.UnderlyingSymbol == "COSTCOIN") ?? 0).ShouldBe(hedgesBefore);
+    }
+
+    [Fact]
     public async Task A_slice_sent_again_while_its_books_are_read_is_booked_once()
     {
         await QuotedAsync("TWICECOIN", 50_000);

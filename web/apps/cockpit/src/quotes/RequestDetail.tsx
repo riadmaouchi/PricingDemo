@@ -32,6 +32,7 @@ import { ClientTierField } from "./ClientTierField";
 import { clientCardOf } from "./clientCard";
 import type { readClientMarkOuts } from "./clientMarkOuts";
 import { DecisionHistory } from "./DecisionHistory";
+import { HedgeOfTheTrade } from "./HedgeOfTheTrade";
 import { InventorySkew } from "./InventorySkew";
 import { KeyHint } from "./KeyHint";
 import { LastLookPanel } from "./LastLookPanel";
@@ -141,6 +142,8 @@ function ClientCardOf({
   );
 }
 
+const noFurtherReading = () => {};
+
 export function RequestDetail({
   stream,
   streams,
@@ -150,6 +153,7 @@ export function RequestDetail({
   readMarkOuts,
   keyCommand = null,
   pricedInUnitsAt = null,
+  onHedged = noFurtherReading,
 }: Readonly<{
   stream: QuoteStreamMessage;
   streams: readonly QuoteStreamMessage[];
@@ -159,6 +163,7 @@ export function RequestDetail({
   readMarkOuts: typeof readClientMarkOuts;
   keyCommand?: KeyCommand | null;
   pricedInUnitsAt?: number | null;
+  onHedged?: () => void;
 }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -250,6 +255,7 @@ export function RequestDetail({
               keyCommand={keyCommand}
             />
           )}
+          <HedgeOfTheTrade stream={stream} desk={desk} onHedged={onHedged} />
           <RequestExposure stream={stream} desk={desk} />
           <ClientAtAGlance stream={stream} streams={streams} now={pricedInUnitsAt} />
         </>

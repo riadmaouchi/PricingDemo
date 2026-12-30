@@ -101,6 +101,8 @@ public sealed class HedgeOnOrderBooksTests(PricingClusterFixture fixture)
         (await costs.EstimateAsync("Buy", 3m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(210m, 30m));
         (await costs.EstimateAsync("Sell", 3m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(null, 30m));
         (await costs.EstimateAsync("Buy", 0m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(null, null));
+        (await costs.EstimateAsync("Buy", -1m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(null, null));
+        (await costs.EstimateAsync("buy", 1m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(null, null));
         (await costs.EstimateAsync("Both", 1m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(null, null));
         (await fixture.Cluster.GrainFactory.GetGrain<IHedgeCostGrain>("UNQUOTEDCOSTCOIN").EstimateAsync("Buy", 1m, TimeSpan.FromMinutes(30))).ShouldBe(new HedgeCostView(null, null));
         ((await Desk.DescribeDeskAsync()).Hedges?.Count(hedge => hedge.UnderlyingSymbol == "COSTCOIN") ?? 0).ShouldBe(hedgesBefore);

@@ -13,10 +13,8 @@ public sealed class HedgeCostGrain(DollarOrderBooks orderBooks, IOptions<Quoting
     {
         var underlyingSymbol = this.GetPrimaryKeyString();
         if (!Enum.TryParse<HedgeSide>(side, ignoreCase: false, out var hedgeSide)
-            || units <= 0m
             || await GrainFactory.GetGrain<IUnderlyingGrain>(underlyingSymbol).DescribeCompositeSpotAsync() is not { Price: var price }
-            || !double.IsFinite(price)
-            || price <= 0)
+            || !double.IsFinite(price))
         {
             return Unknown;
         }

@@ -203,13 +203,13 @@ export function RiskStrip({
                 percent: percent.format(usage.share),
               })}
             />
-            <span className="risk-strip-value">
+            <data className="risk-strip-value" value={Math.round(usage.held)}>
               {t("riskStrip.usage", {
                 held: dollars(usage.held),
                 limit: dollars(usage.limit),
                 percent: percent.format(usage.share),
               })}
-            </span>
+            </data>
           </li>
         ))}
       </ul>

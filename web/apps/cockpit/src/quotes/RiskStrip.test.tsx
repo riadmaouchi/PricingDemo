@@ -177,6 +177,18 @@ describe("RiskStrip", () => {
     vi.useRealTimers();
   });
 
+  it("carries the exact net delta of an underlying, with its sign, behind the rounded one", async () => {
+    renderStrip(
+      deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "-1234567.8", VegaPerVolatilityPoint: "-200" }] }),
+    );
+    const strip = await screen.findByRole("region", { name: i18next.t("riskStrip.title") });
+
+    const line = within(strip)
+      .getAllByRole("listitem")
+      .find((limit) => limit.textContent?.includes("BTC"));
+    expect(line?.querySelector("data")).toHaveAttribute("value", "-1234568");
+  });
+
   it("speaks the trader's language once it changes", async () => {
     renderStrip(
       deskOf({ Exposure: [{ UnderlyingSymbol: "BTC", DollarDelta: "-1000000", VegaPerVolatilityPoint: "-200" }] }),

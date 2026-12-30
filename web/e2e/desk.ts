@@ -83,13 +83,13 @@ export async function requestDetailOf(row: Locator): Promise<Locator> {
 }
 
 export async function dollarDeltaHeld(trader: Page, underlying: string): Promise<number> {
-  const exposure = trader.getByRole("region", { name: "Exposition nette du desk" });
-  await expect(exposure).toBeVisible();
-  const [line] = await exposure
+  const riskStrip = trader.getByRole("region", { name: "Risque du desk" });
+  await expect(riskStrip).toBeVisible();
+  const delta = riskStrip
     .getByRole("listitem")
-    .filter({ hasText: `${underlying} Δ` })
-    .allTextContents();
-  return line === undefined ? 0 : amountOf(/Δ (.+?) \$/.exec(line)?.[1] ?? "");
+    .filter({ hasText: `Delta ${underlying}` })
+    .locator("data");
+  return (await delta.count()) === 0 ? 0 : Number(await delta.getAttribute("value"));
 }
 
 export async function contractsHeld(trader: Page, option: TradedOption): Promise<number> {

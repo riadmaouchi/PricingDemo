@@ -1,12 +1,16 @@
+using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using StackExchange.Redis;
 
 namespace Gateway.DeskPreferences;
 
-public sealed record WorkspaceWidget(string? Id, string? Kind, int X, int Y, int Width, int Height);
+public sealed record WorkspaceWidget(string? Id, string? Kind, int X, int Y, int Width, int Height, string? Group = null);
 
-public sealed record Workspace(string? Id, string? Name, WorkspaceWidget?[]? Widgets);
+public sealed record GroupChain(string? Group, string? UnderlyingSymbol, string? ExpiryDate);
+
+public sealed record Workspace(string? Id, string? Name, WorkspaceWidget?[]? Widgets, GroupChain?[]? Chains = null);
 
 public sealed record UserWorkspaces(string? ActiveWorkspaceId, Workspace?[]? Workspaces);
 
@@ -32,6 +36,8 @@ public static class Workspaces
         "openRequests", "ticket", "underlyingPositions", "greeks", "result", "hedges", "risk", "alerts",
     ];
 
+    public static readonly string[] WidgetGroups = ["blue", "orange", "violet"];
+
     public static bool IsValid(UserWorkspaces? workspaces) =>
         workspaces is { Workspaces: { Length: > 0 and <= MostWorkspaces } all, ActiveWorkspaceId: { } active }
         && all.All(IsValid)
@@ -43,12 +49,23 @@ public static class Workspaces
         && IsIdentifier(id)
         && name.Trim().Length is > 0 and <= MostCharactersPerName
         && widgets.All(IsValid)
-        && widgets.Select(widget => widget!.Id).Distinct(StringComparer.Ordinal).Count() == widgets.Length;
+        && widgets.Select(widget => widget!.Id).Distinct(StringComparer.Ordinal).Count() == widgets.Length
+        && AreValid(workspace.Chains ?? []);
+
+    private static bool AreValid(GroupChain?[] chains) =>
+        chains.All(IsValid) && chains.Select(chain => chain!.Group).Distinct(StringComparer.Ordinal).Count() == chains.Length;
+
+    private static bool IsValid(GroupChain? chain) =>
+        chain is { Group: { } group, UnderlyingSymbol: { } underlyingSymbol, ExpiryDate: { } expiryDate }
+        && WidgetGroups.Contains(group)
+        && IsIdentifier(underlyingSymbol)
+        && (expiryDate.Length == 0 || DateOnly.TryParseExact(expiryDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _));
 
     private static bool IsValid(WorkspaceWidget? widget) =>
         widget is { Id: { } id, Kind: { } kind }
         && IsIdentifier(id)
         && WidgetKinds.Contains(kind)
+        && (widget.Group is null || WidgetGroups.Contains(widget.Group))
         && widget.Width is >= 1 and <= GridColumns
         && widget.X >= 0 && widget.X + widget.Width <= GridColumns
         && widget.Height is >= 1 and <= TallestWidget
@@ -62,7 +79,7 @@ public static class Workspaces
 
 public sealed class ValkeyWorkspaceBook(IConnectionMultiplexer connection) : IWorkspaceBook
 {
-    private static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
     public async Task<UserWorkspaces?> ReadAsync(string user)
     {

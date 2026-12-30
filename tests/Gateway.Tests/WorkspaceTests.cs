@@ -133,6 +133,40 @@ public sealed class WorkspaceTests
         Workspaces.IsValid(Document("morning", Workspace("morning", "Morning", Widget("bad id")))).ShouldBeFalse();
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("blue", true)]
+    [InlineData("orange", true)]
+    [InlineData("violet", true)]
+    [InlineData("green", false)]
+    [InlineData("", false)]
+    public void A_widget_belongs_to_a_known_colour_or_to_none(string? group, bool isValid) =>
+        Workspaces.IsValid(Document("morning", Workspace("morning", "Morning", Widget() with { Group = group }))).ShouldBe(isValid);
+
+    [Theory]
+    [InlineData("blue", "ETH", "2027-01-29", true)]
+    [InlineData("blue", "ETH", "", true)]
+    [InlineData("green", "ETH", "2027-01-29", false)]
+    [InlineData(null, "ETH", "2027-01-29", false)]
+    [InlineData("blue", "", "2027-01-29", false)]
+    [InlineData("blue", "E TH", "2027-01-29", false)]
+    [InlineData("blue", null, "2027-01-29", false)]
+    [InlineData("blue", "ETH", "29/01/2027", false)]
+    [InlineData("blue", "ETH", null, false)]
+    public void The_chain_of_a_colour_names_an_underlying_and_an_expiry_or_none_yet(string? group, string? underlyingSymbol, string? expiryDate, bool isValid) =>
+        Workspaces.IsValid(Document("morning", Workspace() with { Chains = [new GroupChain(group, underlyingSymbol, expiryDate)] })).ShouldBe(isValid);
+
+    [Fact]
+    public void A_colour_follows_one_chain_only()
+    {
+        GroupChain ether = new("blue", "ETH", "2027-01-29");
+
+        Workspaces.IsValid(Document("morning", Workspace() with { Chains = [ether, ether with { Group = "orange" }] })).ShouldBeTrue();
+        Workspaces.IsValid(Document("morning", Workspace() with { Chains = [ether, ether with { UnderlyingSymbol = "BTC" }] })).ShouldBeFalse();
+        Workspaces.IsValid(Document("morning", Workspace() with { Chains = [null] })).ShouldBeFalse();
+        Workspaces.IsValid(Document("morning", Workspace() with { Chains = [] })).ShouldBeTrue();
+    }
+
     [Fact]
     public void Workspaces_are_read_and_saved_on_their_own_path_by_any_signed_in_user()
     {

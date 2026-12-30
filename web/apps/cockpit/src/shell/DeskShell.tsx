@@ -5,6 +5,7 @@ import { useChainInTheAddress } from "@pricing/desk-kit/chains/useChainInTheAddr
 import {
   type ChainSelection,
   type ShownStreamStatus,
+  type StreamStatus,
   useOptionChainStream,
 } from "@pricing/desk-kit/chains/useOptionChainStream";
 import { QuoteTicketsProvider } from "@pricing/desk-kit/quotes/quoteTickets";
@@ -95,8 +96,10 @@ function rememberView(view: DeskView) {
   }
 }
 
+export type ShownChain = { selection: ChainSelection | null; board: TraderBoard | null; status: StreamStatus };
+
 export type StationMarket = {
-  chainOf: (focus: ChainFocus | null) => ReactNode;
+  chainOf: (focus: ChainFocus | null, shown?: ShownChain) => ReactNode;
   board: TraderBoard | null;
   underlyingSymbol: string;
   followChain: (chain: ChainSelection) => void;
@@ -220,13 +223,14 @@ export function DeskShell({
     return <Redirect to={deskPathOf(shownView, selection)} replace />;
   }
   const boardHostProps = pricingParametersOf ? { pricingParametersOf } : {};
-  const chainBoardWith = (focus: ChainFocus | null) => (
+  const deskChain: ShownChain = { selection: streamedSelection, board, status };
+  const chainBoardWith = (focus: ChainFocus | null, shown = deskChain) => (
     <OptionChainBoard
-      board={board}
-      status={status}
+      board={shown.board}
+      status={shown.status}
       now={now}
       theme={theme}
-      isFavourite={streamedSelection !== null && isFavourite(favourites, streamedSelection)}
+      isFavourite={shown.selection !== null && isFavourite(favourites, shown.selection)}
       canRequestPrices={focus === null && canRequestPrices(trader.data)}
       focus={focus}
       {...boardHostProps}
@@ -240,8 +244,8 @@ export function DeskShell({
         ) : null
       }
       onToggleFavourite={() => {
-        if (streamedSelection) {
-          toggleFavourite(streamedSelection);
+        if (shown.selection) {
+          toggleFavourite(shown.selection);
         }
       }}
     />

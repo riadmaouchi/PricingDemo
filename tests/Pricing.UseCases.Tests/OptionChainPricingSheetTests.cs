@@ -713,6 +713,21 @@ public sealed class OptionChainPricingSheetTests
     }
 
     [Fact]
+    public void Values_an_option_with_its_greeks_at_a_volatility_chosen_for_it()
+    {
+        var sheet = SheetWithOneCallAndOnePut(CalibratedParameters);
+        var put = sheet.Chain.OptionIds[1];
+        sheet.ValuationAtVolatility(put, 0.8).ShouldBeNull();
+        sheet.QuoteSpot(new SpotQuote(60_000, Now));
+        sheet.Revalue(Now);
+
+        var expected = BlackScholesModel.Value(ExpirySlice.ForTimeToExpiry(sheet.LatestMarket!.Value with { Volatility = 0.8 }, sheet.LatestYearsToExpiry), sheet.Chain.Rights[1], sheet.Chain.Strikes[1]);
+
+        sheet.ValuationAtVolatility(put, 0.8).ShouldBe(expected);
+        sheet.ValuationAtVolatility(Guid.NewGuid(), 0.8).ShouldBeNull();
+    }
+
+    [Fact]
     public void A_shift_far_below_the_desk_volatility_values_at_the_lowest_volatility()
     {
         var sheet = SheetWithOneCallAndOnePut(CalibratedParameters);

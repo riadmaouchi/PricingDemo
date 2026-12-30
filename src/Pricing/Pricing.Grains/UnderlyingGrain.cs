@@ -271,16 +271,33 @@ public sealed partial class UnderlyingGrain(
     public Task<UnlistedOptionReading> ValueUnlistedOptionAsync(DateOnly expiryDate, double strike, OptionRightCode right)
     {
         var now = timeProvider.GetUtcNow();
+        return Task.FromResult(ReadingOf(expiryDate, strike, right, UnlistedOptionValuation.Of(UnlistedMarketAt(now), YearsUntil(expiryDate, now), strike, RightOf(right))));
+    }
+
+    public Task<UnlistedOptionReading> ValueUnlistedOptionAtVolatilityAsync(DateOnly expiryDate, double strike, OptionRightCode right, double volatility)
+    {
+        var now = timeProvider.GetUtcNow();
+        return Task.FromResult(ReadingOf(expiryDate, strike, right, UnlistedOptionValuation.AtVolatility(UnlistedMarketAt(now), YearsUntil(expiryDate, now), strike, RightOf(right), volatility)));
+    }
+
+    private double YearsUntil(DateOnly expiryDate, DateTimeOffset now) => YearFraction.Actual365Fixed(now, ExpiresAt(expiryDate));
+
+    private static OptionRight RightOf(OptionRightCode right) => right == OptionRightCode.Call ? OptionRight.Call : OptionRight.Put;
+
+    private UnlistedMarket UnlistedMarketAt(DateTimeOffset now)
+    {
         var eSsvi = latestComparison?.Comparison.Candidates.FirstOrDefault(candidate => candidate.Model == "eSSVI");
-        var market = new UnlistedMarket(
+        return new UnlistedMarket(
             latestComparison?.Comparison.Surface,
             eSsvi?.ShareWithinTheSpread ?? double.NaN,
             ForwardCurveAt(now),
             compositeSpot.IndexAt(now)?.Price ?? double.NaN,
             latestPricingParameters?.RiskFreeRate ?? 0,
             latestPricingParameters?.DividendYield ?? 0);
-        var (value, refusal) = UnlistedOptionValuation.Of(market, YearFraction.Actual365Fixed(now, ExpiresAt(expiryDate)), strike, right == OptionRightCode.Call ? OptionRight.Call : OptionRight.Put);
-        return Task.FromResult(value is { } unlisted
+    }
+
+    private static UnlistedOptionReading ReadingOf(DateOnly expiryDate, double strike, OptionRightCode right, (UnlistedOptionValue? Value, UnlistedValuationRefusal? Refusal) valued) =>
+        valued.Value is { } unlisted
             ? new UnlistedOptionReading(
                 expiryDate,
                 strike,
@@ -296,8 +313,7 @@ public sealed partial class UnderlyingGrain(
                 unlisted.Carry,
                 unlisted.CarrySource.ToString(),
                 unlisted.YearsToExpiry)
-            : new UnlistedOptionReading(expiryDate, strike, right, refusal?.ToString()));
-    }
+            : new UnlistedOptionReading(expiryDate, strike, right, valued.Refusal?.ToString());
 
     private IReadOnlyList<ExpiryForward> ForwardCurveAt(DateTimeOffset now) =>
         ForwardCurve.Of(

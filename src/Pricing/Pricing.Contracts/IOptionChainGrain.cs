@@ -47,9 +47,30 @@ public interface IOptionChainGrain : IGrainWithStringKey
     Task<IReadOnlyList<ShiftedTheoreticalValue>> ValueWithVolatilityShiftAsync(IReadOnlyList<Guid> optionIds, double shiftInVolatilityPoints);
 
     [AlwaysInterleave]
+    [Alias("ValueAtVolatilities")]
+    Task<OptionValuationReading?[]> ValueAtVolatilitiesAsync(OptionAtVolatility[] optionsAtVolatility);
+
+    [AlwaysInterleave]
     [Alias("ValueUnderStress")]
     Task<IReadOnlyList<StressedTheoreticalValue>> ValueUnderStressAsync(IReadOnlyList<Guid> optionIds, IReadOnlyList<MarketMoveLine> moves);
 }
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Pricing.OptionAtVolatility")]
+public sealed record OptionAtVolatility(
+    [property: Id(0)] Guid OptionId,
+    [property: Id(1)] double Volatility);
+
+[GenerateSerializer]
+[Immutable]
+[Alias("Pricing.OptionValuationReading")]
+public sealed record OptionValuationReading(
+    [property: Id(0)] double TheoreticalValue,
+    [property: Id(1)] double Delta,
+    [property: Id(2)] double Gamma,
+    [property: Id(3)] double Vega,
+    [property: Id(4)] double Theta);
 
 [GenerateSerializer]
 [Immutable]

@@ -37,6 +37,7 @@ const value = (overrides: Partial<SheetRowValue> = {}): SheetRowValue => ({
   AskPrice: 3_010,
   ModelVolatility: 0.55,
   Forward: 60_100,
+  DeskVolatility: 0.55,
   ...overrides,
 });
 
@@ -78,6 +79,7 @@ describe("pricing sheet", () => {
       ExpiryDate: "2026-12-25",
       Strike: 61_500.5,
       Right: "Call",
+      Volatility: null,
     });
     expect(Number.isNaN(wireRowOf(row({ strike: "" })).Strike)).toBe(true);
   });

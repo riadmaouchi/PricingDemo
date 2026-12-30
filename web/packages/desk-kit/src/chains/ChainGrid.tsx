@@ -5,6 +5,7 @@ import type {
   ColumnResizedEvent,
   GridSizeChangedEvent,
   ICellRendererParams,
+  RowClassParams,
   RowClassRules,
   ValueFormatterParams,
 } from "ag-grid-community";
@@ -17,6 +18,7 @@ import { addQuoteMessages } from "../i18n/quoteMessages";
 import { registerDeskGridModules } from "../shell/gridModules";
 import { deskGridTheme } from "../shell/gridTheme";
 import { ChainSideHeader } from "./ChainSideHeader";
+import type { ChosenOption } from "./chainFocus";
 import { ChainGridToolsContext } from "./chainGridTools";
 import {
   type ChainColumn,
@@ -327,12 +329,15 @@ type ChainGridProps = {
   onRequestQuote?: (strike: number, side: ChainSide) => void;
   tools?: ReactNode;
   isNarrow?: boolean;
+  chosenOptions?: readonly ChosenOption[];
+  onChooseOption?: (option: ChosenOption) => void;
 };
 
 const chainGroupHeaderHeight = 24;
 const chainGridTheme = deskGridTheme.withParams({ headerHeight: 26 });
 
 const noColumnWidths: Readonly<Record<string, number>> = {};
+const noChosenOption: readonly ChosenOption[] = [];
 const defaultColumnSets: readonly OptionalColumnSet[] = ["impliedVolatilities", "ticks", "delta"];
 
 export default function ChainGrid({
@@ -348,6 +353,8 @@ export default function ChainGrid({
   onRequestQuote,
   tools = null,
   isNarrow = false,
+  chosenOptions = noChosenOption,
+  onChooseOption,
 }: Readonly<ChainGridProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -393,38 +400,25 @@ export default function ChainGrid({
       gridApi.current.sizeColumnsToFit();
     }
   }, [resetWidths, shownColumns]);
-  const selectedStrikeRef = useRef(selectedStrike);
-  selectedStrikeRef.current = selectedStrike;
+  const chosenKey = chosenOptions.map(chosenKeyOf).join(",");
+  const chosenOptionsRef = useRef(chosenOptions);
+  chosenOptionsRef.current = chosenOptions;
   const forwardLineStrike = strikeBelowTheForwardLine(
     rows.map((row) => row.strike),
     forward,
   );
-  const forwardLineStrikeRef = useRef(forwardLineStrike);
-  forwardLineStrikeRef.current = forwardLineStrike;
-  const rowClassRules = useMemo<RowClassRules<StrikeRow>>(
-    () => ({
+  const rowClassRules = useMemo<RowClassRules<StrikeRow>>(() => {
+    const chosen = new Set(chosenKey.split(","));
+    const isChosen = (side: ChainSide) => (params: RowClassParams<StrikeRow>) =>
+      params.data !== undefined && chosen.has(chosenKeyOf({ strike: params.data.strike, side }));
+    return {
       "row-at-the-money": (params) => params.data?.moneyness === "at-the-money",
-      "row-inspected": (params) => params.data?.strike === selectedStrikeRef.current,
-      "row-below-the-forward-line": (params) =>
-        params.data !== undefined && params.data.strike === forwardLineStrikeRef.current,
-    }),
-    [],
-  );
-  const drawnForwardLine = useRef(forwardLineStrike);
-  useEffect(() => {
-    if (drawnForwardLine.current === forwardLineStrike) {
-      return;
-    }
-    drawnForwardLine.current = forwardLineStrike;
-    if (gridApi.current && !gridApi.current.isDestroyed()) {
-      gridApi.current.redrawRows();
-    }
-  }, [forwardLineStrike]);
-  useEffect(() => {
-    if (gridApi.current && !gridApi.current.isDestroyed() && selectedStrike !== null) {
-      gridApi.current.redrawRows();
-    }
-  }, [selectedStrike]);
+      "row-inspected": (params) => params.data?.strike === selectedStrike,
+      "row-chosen-call": isChosen("call"),
+      "row-chosen-put": isChosen("put"),
+      "row-below-the-forward-line": (params) => params.data !== undefined && params.data.strike === forwardLineStrike,
+    };
+  }, [chosenKey, selectedStrike, forwardLineStrike]);
   const centredStrikes = useRef<string | null>(null);
   const areRowsDrawn = useRef(false);
   const rowsRef = useRef(rows);
@@ -433,24 +427,34 @@ export default function ChainGrid({
     const api = gridApi.current;
     const shown = rowsRef.current;
     const strikes = shown.map((row) => row.strike).join(",");
-    const atTheMoneyIndex = shown.findIndex((row) => row.moneyness === "at-the-money");
-    if (
-      !api ||
-      !areRowsDrawn.current ||
-      api.isDestroyed() ||
-      atTheMoneyIndex < 0 ||
-      centredStrikes.current === strikes
-    ) {
+    const chosenIndex = firstChosenIndexOf(shown, chosenOptionsRef.current);
+    const centredIndex = chosenIndex >= 0 ? chosenIndex : shown.findIndex((row) => row.moneyness === "at-the-money");
+    if (!api || !areRowsDrawn.current || api.isDestroyed() || centredIndex < 0 || centredStrikes.current === strikes) {
       return;
     }
     centredStrikes.current = strikes;
-    api.ensureIndexVisible(atTheMoneyIndex, "middle");
+    api.ensureIndexVisible(centredIndex, "middle");
   }, []);
   useEffect(() => {
     if (rows.length > 0) {
       centreOnTheMoneyOncePerChain();
     }
   }, [rows, centreOnTheMoneyOncePerChain]);
+  const drawnChosenKey = useRef(chosenKey);
+  useEffect(() => {
+    if (drawnChosenKey.current === chosenKey) {
+      return;
+    }
+    drawnChosenKey.current = chosenKey;
+    const api = gridApi.current;
+    if (!api || api.isDestroyed()) {
+      return;
+    }
+    const chosenIndex = firstChosenIndexOf(rowsRef.current, chosenOptionsRef.current);
+    if (areRowsDrawn.current && chosenIndex >= 0) {
+      api.ensureIndexVisible(chosenIndex);
+    }
+  }, [chosenKey]);
   const fitToTheBoardUnlessTheTraderChoseWidths = useCallback((event: GridSizeChangedEvent<StrikeRow>) => {
     gridApi.current = event.api;
     if (Object.keys(chosenColumnWidths.current).length === 0) {
@@ -483,6 +487,14 @@ export default function ChainGrid({
             onSelectStrike(event.data.strike);
           }
         }}
+        onCellClicked={(event) => {
+          if (event.data && onChooseOption && !isOnAButton(event.event)) {
+            onChooseOption({
+              strike: event.data.strike,
+              side: sideOfColumn(event.column.getColId()) ?? outOfTheMoneySideAt(event.data.strike, forward),
+            });
+          }
+        }}
         onGridReady={(event) => {
           gridApi.current = event.api;
           if (Object.keys(chosenColumnWidths.current).length === 0) {
@@ -503,6 +515,25 @@ export default function ChainGrid({
       />
     </ChainGridToolsContext.Provider>
   );
+}
+
+export function sideOfColumn(columnId: string): ChainSide | null {
+  if (columnId.startsWith("call-")) {
+    return "call";
+  }
+  return columnId.startsWith("put-") ? "put" : null;
+}
+
+function outOfTheMoneySideAt(strike: number, forward: number): ChainSide {
+  return strike < forward ? "put" : "call";
+}
+
+function chosenKeyOf({ strike, side }: ChosenOption): string {
+  return `${side}${strike}`;
+}
+
+function firstChosenIndexOf(rows: readonly StrikeRow[], chosen: readonly ChosenOption[]): number {
+  return rows.findIndex((row) => chosen.some((option) => option.strike === row.strike));
 }
 
 function isOnAButton(click: Event | null | undefined): boolean {

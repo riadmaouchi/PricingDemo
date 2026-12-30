@@ -47,6 +47,11 @@ export function useRequestInbox({
   const [streams, setStreams] = useState<QuoteStreamMessage[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const [selection, setSelection] = useState<InboxSelection>(noInboxSelection);
+  const [choices, setChoices] = useState(0);
+  const choose = useCallback((next: InboxSelection) => {
+    setSelection(next);
+    setChoices((count) => count + 1);
+  }, []);
   const [filter, setFilter] = useState<BlotterFilter>("all");
   const [settledChoice, setSettledChoice] = useState<boolean | null>(null);
   const [settledSearch, setSettledSearch] = useState("");
@@ -71,10 +76,10 @@ export function useRequestInbox({
   useEffect(() => {
     if (inboxFocus !== null) {
       setFilter("all");
-      setSelection({ requestId: inboxFocus.requestId, isChosenSettled: true });
+      choose({ requestId: inboxFocus.requestId, isChosenSettled: true });
       forgetInboxFocus();
     }
-  }, [inboxFocus]);
+  }, [inboxFocus, choose]);
   const knownRequests = useRef<Set<string> | null>(null);
   const [unseen, setUnseen] = useState(0);
   useEffect(() => {
@@ -224,12 +229,12 @@ export function useRequestInbox({
         return;
       }
       const neighbour = neighbourOf(shown, current?.RequestId ?? null, action === "next" ? 1 : -1);
-      setSelection(inboxSelectionOf(shown.find((stream) => stream.RequestId === neighbour) ?? null));
+      choose(inboxSelectionOf(shown.find((stream) => stream.RequestId === neighbour) ?? null));
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   });
-  const select = (stream: QuoteStreamMessage) => setSelection(inboxSelectionOf(stream));
+  const select = (stream: QuoteStreamMessage) => choose(inboxSelectionOf(stream));
   const toggleSettled = () => setSettledChoice(!isSettledExpanded);
 
   return {
@@ -258,6 +263,7 @@ export function useRequestInbox({
     selected,
     isChosen: selected !== null && (isOpen(selected) || selection.requestId === selected.RequestId),
     select,
+    choices,
     keyCommand,
   };
 }

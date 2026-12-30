@@ -294,6 +294,39 @@ describe("smile chart", () => {
     ]);
   });
 
+  it("marks the strikes in focus with a plain line, those of the latest drawing", () => {
+    document.documentElement.style.setProperty("--brand", "#707070");
+    const chartWith = (chosenStrikes: number[]) => (
+      <SmileChart
+        points={[quotedStrike]}
+        modelVolatility={0.5}
+        spotPrice={61_000}
+        theme="night"
+        chosenStrikes={chosenStrikes}
+      />
+    );
+    const { rerender } = render(chartWith([1]));
+    rerender(chartWith([60_000, 70_000]));
+
+    const lines: number[] = [];
+    const context = {
+      strokeStyle: "",
+      save: () => {},
+      restore: () => {},
+      beginPath: () => {},
+      stroke: () => {},
+      moveTo: (x: number) => lines.push(x),
+      lineTo: (x: number) => lines.push(x),
+    };
+    const drawn = { valToPos: (value: number) => value / 1_000, ctx: context, bbox: { top: 10, height: 100 } };
+    const hooks = latestChart().options.hooks?.draw;
+    const draw = (Array.isArray(hooks) ? hooks[1] : hooks) as (self: uPlot) => void;
+    draw(drawn as unknown as uPlot);
+
+    expect(lines).toEqual([60, 60, 70, 70]);
+    expect(context.strokeStyle).toBe("#707070");
+  });
+
   it("follows the width of its container and lets the chart go when it leaves the desk", () => {
     const { unmount } = render(
       <SmileChart points={[quotedStrike]} modelVolatility={0.5} spotPrice={60_000} theme="night" />,

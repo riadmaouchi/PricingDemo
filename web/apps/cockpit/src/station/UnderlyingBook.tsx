@@ -2,7 +2,7 @@ import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
 import type { DeskQuotingMessage } from "@pricing/desk-kit/quotes/quoteStreams";
 import { useDeskClock } from "@pricing/desk-kit/shell/deskClock";
 import { CloudOffIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/kit/EmptyState";
 import { LoadingState } from "@/components/kit/LoadingState";
@@ -26,8 +26,16 @@ type BookPart = (typeof parts)[number];
 function UnderlyingPositions({
   underlyingSymbol,
   board,
-}: Readonly<{ underlyingSymbol: string; board: TraderBoard | null }>) {
+  chosenOptionIds,
+}: Readonly<{ underlyingSymbol: string; board: TraderBoard | null; chosenOptionIds: readonly string[] }>) {
   const { t } = useTranslation();
+  const table = useRef<HTMLDivElement>(null);
+  const chosenKey = chosenOptionIds.join(",");
+  useEffect(() => {
+    if (chosenKey !== "") {
+      table.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+    }
+  }, [chosenKey]);
   const now = useDeskClock().now();
   const { data, isError, isLoading } = useDeskPositions();
   if (isError) {
@@ -50,7 +58,15 @@ function UnderlyingPositions({
   return open.length === 0 ? (
     <p className="panel-hint">{t("station.noPosition", { underlying: underlyingSymbol })}</p>
   ) : (
-    <PositionsTable title={t("positions.openSection")} positions={open} board={board} now={now} />
+    <div ref={table}>
+      <PositionsTable
+        title={t("positions.openSection")}
+        positions={open}
+        board={board}
+        now={now}
+        chosenOptionIds={chosenOptionIds}
+      />
+    </div>
   );
 }
 
@@ -87,9 +103,16 @@ type UnderlyingBookProps = {
   board: TraderBoard | null;
   desk: DeskQuotingMessage | null;
   onHedged: () => void;
+  chosenOptionIds: readonly string[];
 };
 
-export function UnderlyingBook({ underlyingSymbol, board, desk, onHedged }: Readonly<UnderlyingBookProps>) {
+export function UnderlyingBook({
+  underlyingSymbol,
+  board,
+  desk,
+  onHedged,
+  chosenOptionIds,
+}: Readonly<UnderlyingBookProps>) {
   const { t } = useTranslation();
   const [part, setPart] = useState<BookPart>("positions");
   return (
@@ -111,7 +134,9 @@ export function UnderlyingBook({ underlyingSymbol, board, desk, onHedged }: Read
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      {part === "positions" && <UnderlyingPositions underlyingSymbol={underlyingSymbol} board={board} />}
+      {part === "positions" && (
+        <UnderlyingPositions underlyingSymbol={underlyingSymbol} board={board} chosenOptionIds={chosenOptionIds} />
+      )}
       {part === "hedges" && desk && (
         <UnderlyingHedges underlyingSymbol={underlyingSymbol} desk={desk} onHedged={onHedged} />
       )}

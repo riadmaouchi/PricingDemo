@@ -20,7 +20,10 @@ type SmileChartProps = {
   spotPrice: number;
   theme: string;
   height?: number;
+  chosenStrikes?: readonly number[];
 };
+
+const noChosenStrike: readonly number[] = [];
 
 function cssColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "currentColor";
@@ -32,6 +35,7 @@ export default function SmileChart({
   spotPrice,
   theme,
   height = 170,
+  chosenStrikes = noChosenStrike,
 }: Readonly<SmileChartProps>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -41,6 +45,8 @@ export default function SmileChart({
   range.current = smileRangeOf(points, modelVolatility);
   const clipped = useRef(clippedQuotesOf(points, range.current));
   clipped.current = clippedQuotesOf(points, range.current);
+  const marked = useRef(chosenStrikes);
+  marked.current = chosenStrikes;
   const data: uPlot.AlignedData = [
     points.map((point) => point.strike),
     points.map((point) => (Number.isFinite(point.bid) ? point.bid : null)),
@@ -128,6 +134,20 @@ export default function SmileChart({
             context.moveTo(x, plot.bbox.top);
             context.lineTo(x, plot.bbox.top + plot.bbox.height);
             context.stroke();
+            context.restore();
+          },
+          (plot) => {
+            const context = plot.ctx;
+            context.save();
+            context.strokeStyle = cssColor("--brand");
+            context.lineWidth = 2 * devicePixelRatio;
+            for (const strike of marked.current) {
+              const x = plot.valToPos(strike, "x", true);
+              context.beginPath();
+              context.moveTo(x, plot.bbox.top);
+              context.lineTo(x, plot.bbox.top + plot.bbox.height);
+              context.stroke();
+            }
             context.restore();
           },
           (plot) => {

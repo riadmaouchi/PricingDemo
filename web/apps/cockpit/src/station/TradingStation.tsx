@@ -1,15 +1,22 @@
+import { type ChainFocus, type OptionInFocus, optionsInFocusOn } from "@pricing/desk-kit/chains/chainFocus";
+import { quoteRequestOf } from "@pricing/desk-kit/chains/quoteRequests";
+import { buildStrikeRows, nearestStrikeToSpot } from "@pricing/desk-kit/chains/strikeRows";
 import type { TraderBoard } from "@pricing/desk-kit/chains/traderBoard";
 import { addQuoteMessages } from "@pricing/desk-kit/i18n/quoteMessages";
 import { type BrowserAlerts, notificationAlerts } from "@pricing/desk-kit/quotes/browserAlerts";
-import { MousePointerClickIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { CalculatorIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/kit/EmptyState";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import { browserChime, type Chime } from "../quotes/arrivalChime";
 import { readClientMarkOuts } from "../quotes/clientMarkOuts";
 import { RequestDetail } from "../quotes/RequestDetail";
 import { useRequestInbox } from "../quotes/useRequestInbox";
+import type { StationMarket } from "../shell/DeskShell";
+import { PriceCalculator } from "./PriceCalculator";
+import { chainOfTheRequest, optionsOfTheRequest } from "./requestInFocus";
 import { StationRequests } from "./StationRequests";
 import { UnderlyingBook } from "./UnderlyingBook";
 import "./TradingStation.css";
@@ -18,50 +25,119 @@ addQuoteMessages();
 
 addCockpitViewMessages();
 
-type TradingStationProps = {
-  chain: ReactNode;
-  board: TraderBoard | null;
-  underlyingSymbol: string;
+type TradingStationProps = StationMarket & {
   alerts?: BrowserAlerts;
   chime?: Chime;
   readMarkOuts?: typeof readClientMarkOuts;
 };
 
+const ticketParts = ["request", "calculator"] as const;
+
+function optionAtTheMoneyOf(board: TraderBoard): OptionInFocus | null {
+  const strike = nearestStrikeToSpot(buildStrikeRows(board), board.SpotPrice);
+  return strike === null
+    ? null
+    : { underlyingSymbol: board.UnderlyingSymbol, expiryDate: board.ExpiryDate, strike, side: "call" };
+}
+
+function calculatedOptionOf(board: TraderBoard | null, chosen: OptionInFocus | null): OptionInFocus | null {
+  if (board === null) {
+    return null;
+  }
+  return chosen !== null && optionsInFocusOn([chosen], board).length > 0 ? chosen : optionAtTheMoneyOf(board);
+}
+
+function listedOptionIdOf(board: TraderBoard | null, option: OptionInFocus | null): string[] {
+  if (board === null || option === null) {
+    return [];
+  }
+  const optionId = quoteRequestOf(board, buildStrikeRows(board), option.strike, option.side)?.optionId;
+  return optionId ? [optionId] : [];
+}
+
 export function TradingStation({
-  chain,
+  chainOf,
   board,
   underlyingSymbol,
+  followChain,
   alerts = notificationAlerts,
   chime = browserChime,
   readMarkOuts = readClientMarkOuts,
 }: Readonly<TradingStationProps>) {
   const { t } = useTranslation();
   const inbox = useRequestInbox({ alerts, chime });
-  const { selected, isChosen, streams, act, setFailure, failure, desk, refreshDesk, keyCommand } = inbox;
+  const { selected, isChosen, choices, now, streams, act, setFailure, failure, desk, refreshDesk, keyCommand } = inbox;
+  const [calculatingSinceChoice, setCalculatingSinceChoice] = useState<number | null>(null);
+  const [chosenOption, setChosenOption] = useState<OptionInFocus | null>(null);
+  const request = isChosen ? selected : null;
+  const shownRequest = calculatingSinceChoice === choices ? null : request;
+  const calculatedOption = shownRequest === null ? calculatedOptionOf(board, chosenOption) : null;
+  const placement = `${choices}|${shownRequest?.RequestId ?? ""}`;
+  const lastPlacement = useRef<string | null>(null);
+  useEffect(() => {
+    if (lastPlacement.current === placement) {
+      return;
+    }
+    lastPlacement.current = placement;
+    if (shownRequest !== null) {
+      followChain(chainOfTheRequest(shownRequest));
+    }
+  });
+  const calculateOn = (option: OptionInFocus) => {
+    setChosenOption(option);
+    setCalculatingSinceChoice(choices);
+  };
+  const optionInTheCalculator = calculatedOption === null ? [] : [calculatedOption];
+  const focus: ChainFocus = {
+    options: shownRequest === null ? optionInTheCalculator : optionsOfTheRequest(shownRequest),
+    onChooseOption: calculateOn,
+  };
+  const chosenOptionIds =
+    shownRequest === null ? listedOptionIdOf(board, calculatedOption) : shownRequest.Legs.map((leg) => leg.OptionId);
   return (
     <div className="trading-station">
       <div className="trading-station-requests">
-        <StationRequests inbox={inbox} />
+        <StationRequests inbox={inbox} shownRequestId={shownRequest?.RequestId ?? null} />
       </div>
-      <div className="trading-station-chain">{chain}</div>
+      <div className="trading-station-chain">{chainOf(focus)}</div>
       <div className="trading-station-book">
         <UnderlyingBook
           underlyingSymbol={underlyingSymbol}
           board={board}
           desk={desk}
           onHedged={() => void refreshDesk()}
+          chosenOptionIds={chosenOptionIds}
         />
       </div>
       <div className="trading-station-ticket">
+        {request && (
+          <ToggleGroup
+            type="single"
+            value={shownRequest === null ? "calculator" : "request"}
+            onValueChange={(part) => {
+              if (part) {
+                setCalculatingSinceChoice(part === "calculator" ? choices : null);
+              }
+            }}
+            aria-label={t("station.ticket")}
+            className="inspector-tabs trading-station-ticket-parts"
+          >
+            {ticketParts.map((part) => (
+              <ToggleGroupItem key={part} value={part} className="inspector-tab">
+                {t(`station.ticketParts.${part}`)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        )}
         {failure && (
           <p className="quote-notice" role="alert">
             {t("blotter.failed", { reason: failure })}
           </p>
         )}
-        {selected && isChosen ? (
+        {shownRequest && (
           <RequestDetail
-            key={selected.RequestId}
-            stream={selected}
+            key={shownRequest.RequestId}
+            stream={shownRequest}
             streams={streams}
             act={act}
             onFailure={setFailure}
@@ -69,9 +145,13 @@ export function TradingStation({
             readMarkOuts={readMarkOuts}
             keyCommand={keyCommand}
           />
-        ) : (
+        )}
+        {board && calculatedOption && (
+          <PriceCalculator board={board} option={calculatedOption} now={now} onChooseOption={calculateOn} />
+        )}
+        {shownRequest === null && calculatedOption === null && (
           <EmptyState
-            icon={<MousePointerClickIcon size={18} />}
+            icon={<CalculatorIcon size={18} />}
             title={t("station.noTicket")}
             hint={t("station.noTicketHint")}
           />

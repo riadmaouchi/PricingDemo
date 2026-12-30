@@ -64,6 +64,25 @@ describe("the option chain in a real browser", () => {
     await rowOf(60_000);
   });
 
+  it("moves the inspected row and the forward line while the values of the rows stay the same", async () => {
+    const chainAt = (selectedStrike: number, forward: number) => (
+      <div style={{ width: 1200, height: 600 }}>
+        <ChainGrid rows={strikes} selectedStrike={selectedStrike} onSelectStrike={vi.fn()} forward={forward} />
+      </div>
+    );
+    const strikeWith = (rowClass: string) => document.querySelector(`.${rowClass} .cell-strike`)?.textContent;
+    const { rerender } = render(chainAt(60_000, 60_100));
+    await waitFor(() =>
+      expect([strikeWith("row-inspected"), strikeWith("row-below-the-forward-line")]).toEqual(["60,000", "60,200"]),
+    );
+
+    rerender(chainAt(60_400, 60_500));
+
+    await waitFor(() =>
+      expect([strikeWith("row-inspected"), strikeWith("row-below-the-forward-line")]).toEqual(["60,400", "60,600"]),
+    );
+  });
+
   it("fits every column of both sides in the board, beyond the first three", async () => {
     showChain();
     await rowOf(60_000);

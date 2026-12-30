@@ -133,14 +133,36 @@ describe("option chain board", () => {
       chainLayoutStorageKey,
       JSON.stringify({ ...defaultChainLayout, isSmileShown: false, columnWidths: { strike: 200 } }),
     );
-    boardView({ isInTheStation: true });
+    const onChooseOption = vi.fn();
+    const ofTheChain = { underlyingSymbol: "BTC", expiryDate: "2026-12-25" };
+    boardView({
+      focus: {
+        options: [
+          { ...ofTheChain, strike: 60_000, side: "put" },
+          { ...ofTheChain, expiryDate: "2027-01-29", strike: 65_000, side: "call" },
+        ],
+        onChooseOption,
+      },
+    });
 
     await screen.findByTestId("chain-grid");
-    expect(gridProps()).toMatchObject({ isNarrow: true, shownColumnSets: ["delta"], tools: null });
+    expect(gridProps()).toMatchObject({
+      isNarrow: true,
+      shownColumnSets: ["delta"],
+      tools: null,
+      selectedStrike: null,
+    });
+    expect(gridProps()).toHaveProperty("chosenOptions", [{ strike: 60_000, side: "put" }]);
     expect(gridProps()).not.toHaveProperty("columnWidths");
     expect(gridProps()).not.toHaveProperty("onRequestQuote");
     expect(await screen.findByTestId("smile-chart")).toBeInTheDocument();
     expect(propsOf("smile-chart")).toHaveProperty("height", 130);
+    expect(propsOf("smile-chart")).toHaveProperty("chosenStrikes", [60_000]);
+    const choose = gridProps().onChooseOption as (option: { strike: number; side: string }) => void;
+    choose({ strike: 65_000, side: "put" });
+    expect(onChooseOption).not.toHaveBeenCalled();
+    choose({ strike: 65_000, side: "call" });
+    expect(onChooseOption).toHaveBeenCalledWith({ ...ofTheChain, strike: 65_000, side: "call" });
     expect(screen.queryByTestId("inspector")).toBeNull();
     window.localStorage.removeItem(chainLayoutStorageKey);
   });

@@ -12,6 +12,7 @@ type GridProps = {
   rowClassRules: RowClassRules<StrikeRow>;
   getRowId: (params: { data: StrikeRow }) => string;
   onRowClicked: (event: { data?: StrikeRow; event?: { target: unknown } }) => void;
+  onCellClicked: (event: { data?: StrikeRow; event?: { target: unknown }; column: { getColId: () => string } }) => void;
   onGridReady: (event: { api: GridApiDouble }) => void;
   onFirstDataRendered: () => void;
   onGridSizeChanged: (event: { api: GridApiDouble }) => void;
@@ -28,7 +29,6 @@ type GridProps = {
 
 type GridApiDouble = {
   sizeColumnsToFit: ReturnType<typeof vi.fn>;
-  redrawRows: ReturnType<typeof vi.fn>;
   ensureIndexVisible: ReturnType<typeof vi.fn>;
   isDestroyed: () => boolean;
   getColumns: () => { getColId: () => string; getActualWidth: () => number }[] | null;
@@ -73,12 +73,14 @@ function ruleNamed<T>(rules: Record<string, T | undefined>, name: string): T {
 function apiDouble(columns: [string, number][] = []): GridApiDouble {
   return {
     sizeColumnsToFit: vi.fn(),
-    redrawRows: vi.fn(),
     ensureIndexVisible: vi.fn(),
     isDestroyed: () => false,
     getColumns: () => columns.map(([id, width]) => ({ getColId: () => id, getActualWidth: () => width })),
   };
 }
+
+const ruleOfTheGrid = (name: string) =>
+  ruleNamed(grid().rowClassRules, name) as (params: { data?: StrikeRow }) => boolean;
 
 function grid(): GridProps {
   if (!gridProps.latest) {
@@ -99,6 +101,71 @@ function leaf(colId: string): ColDef<StrikeRow> {
   }
   return found;
 }
+
+describe("the options in focus", () => {
+  const gridWith = (chosenOptions: { strike: number; side: "call" | "put" }[], onChooseOption = vi.fn()) => (
+    <ChainGrid
+      rows={rows}
+      selectedStrike={null}
+      onSelectStrike={vi.fn()}
+      forward={57_400}
+      chosenOptions={chosenOptions}
+      onChooseOption={onChooseOption}
+    />
+  );
+  const isMarked = (name: string, row: StrikeRow) => ruleOfTheGrid(name)({ data: row });
+
+  it("marks the side of each option and brings the first one into view when they change", () => {
+    const { rerender } = render(gridWith([]));
+    const api = apiDouble();
+    grid().onGridReady({ api });
+    grid().onFirstDataRendered();
+    expect(api.ensureIndexVisible).toHaveBeenLastCalledWith(1, "middle");
+
+    rerender(gridWith([{ strike: 55_000, side: "call" }]));
+
+    expect(isMarked("row-chosen-call", inTheMoneyCall)).toBe(true);
+    expect(isMarked("row-chosen-put", inTheMoneyCall)).toBe(false);
+    expect(isMarked("row-chosen-call", atTheMoney)).toBe(false);
+    expect(api.ensureIndexVisible).toHaveBeenLastCalledWith(0);
+    const rules = grid().rowClassRules;
+    rerender(gridWith([{ strike: 55_000, side: "call" }]));
+    expect(grid().rowClassRules).toBe(rules);
+
+    rerender(gridWith([]));
+    expect(isMarked("row-chosen-call", inTheMoneyCall)).toBe(false);
+    expect(api.ensureIndexVisible).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens a chain on the option in focus rather than at the money", () => {
+    render(gridWith([{ strike: 55_000, side: "put" }]));
+    const api = apiDouble();
+    grid().onGridReady({ api });
+    grid().onFirstDataRendered();
+
+    expect(api.ensureIndexVisible).toHaveBeenCalledExactlyOnceWith(0, "middle");
+  });
+
+  it("chooses the option of the side clicked, and the one out of the money from the strike", () => {
+    const onChooseOption = vi.fn();
+    render(gridWith([], onChooseOption));
+    const click = (row: StrikeRow, column: string, target: unknown = null) =>
+      grid().onCellClicked({ data: row, column: { getColId: () => column }, event: { target } });
+
+    click(atTheMoney, "put-BidPrice");
+    click(inTheMoneyCall, "call-Delta");
+    click(inTheMoneyCall, "strike");
+    click(atTheMoney, "strike");
+    click(atTheMoney, "call-RequestQuote", document.createElement("button"));
+
+    expect(onChooseOption.mock.calls.map(([option]) => option)).toEqual([
+      { strike: 60_000, side: "put" },
+      { strike: 55_000, side: "call" },
+      { strike: 55_000, side: "put" },
+      { strike: 60_000, side: "call" },
+    ]);
+  });
+});
 
 describe("chain grid", () => {
   it("gives the grid the rows, one id per strike and the empty message of the desk", () => {
@@ -135,34 +202,26 @@ describe("chain grid", () => {
     expect(onSelectStrike).toHaveBeenCalledExactlyOnceWith(55_000);
   });
 
-  it("draws the forward line above the first strike at or above the forward, and redraws when it moves", () => {
+  it("draws the forward line above the first strike at or above the forward, and follows it when it moves", () => {
     const { rerender } = render(
       <ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} forward={57_400} />,
     );
-    const api = apiDouble();
-    grid().onGridReady({ api });
-    const rules = grid().rowClassRules as Record<string, (params: { data?: StrikeRow }) => boolean>;
-    const forwardLine = ruleNamed(rules, "row-below-the-forward-line");
+    const forwardLine = (params: { data?: StrikeRow }) => ruleOfTheGrid("row-below-the-forward-line")(params);
 
     expect(forwardLine({ data: atTheMoney })).toBe(true);
     expect(forwardLine({ data: inTheMoneyCall })).toBe(false);
     expect(forwardLine({})).toBe(false);
 
-    api.redrawRows.mockClear();
     rerender(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} forward={54_000} />);
 
     expect(forwardLine({ data: atTheMoney })).toBe(false);
     expect(forwardLine({ data: inTheMoneyCall })).toBe(false);
-    expect(api.redrawRows).toHaveBeenCalled();
   });
 
-  it("marks the row at the money and the inspected row, and redraws the rows when the inspected strike changes", () => {
+  it("marks the row at the money and the inspected row, and follows the inspected strike", () => {
     const { rerender } = render(<ChainGrid rows={rows} selectedStrike={55_000} onSelectStrike={vi.fn()} />);
-    const api = apiDouble();
-    grid().onGridReady({ api });
-    const rules = grid().rowClassRules as Record<string, (params: { data?: StrikeRow }) => boolean>;
-    const atTheMoneyRule = ruleNamed(rules, "row-at-the-money");
-    const inspectedRule = ruleNamed(rules, "row-inspected");
+    const atTheMoneyRule = ruleOfTheGrid("row-at-the-money");
+    const inspectedRule = (params: { data?: StrikeRow }) => ruleOfTheGrid("row-inspected")(params);
 
     expect(atTheMoneyRule({ data: atTheMoney })).toBe(true);
     expect(atTheMoneyRule({ data: inTheMoneyCall })).toBe(false);
@@ -172,9 +231,8 @@ describe("chain grid", () => {
 
     rerender(<ChainGrid rows={rows} selectedStrike={60_000} onSelectStrike={vi.fn()} />);
     expect(inspectedRule({ data: atTheMoney })).toBe(true);
-    expect(api.redrawRows).toHaveBeenCalledTimes(1);
     rerender(<ChainGrid rows={rows} selectedStrike={null} onSelectStrike={vi.fn()} />);
-    expect(api.redrawRows).toHaveBeenCalledTimes(1);
+    expect(inspectedRule({ data: atTheMoney })).toBe(false);
   });
 
   it("fits the columns to the board until the trader chooses widths", () => {

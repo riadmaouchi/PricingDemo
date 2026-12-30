@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import i18next from "i18next";
 import type { ReactNode } from "react";
 import { App } from "./App";
+import type { StationMarket } from "./shell/DeskShell";
 import {
   loadTheLazyViewsOfTheShell,
   longestFirstLoadInMilliseconds,
@@ -15,16 +16,16 @@ vi.mock("@pricing/desk-kit/chains/useOptionChainStream", () => ({
 vi.mock("./chains/OptionChainBoard", () => ({
   OptionChainBoard: ({
     pricingParametersOf,
-    isInTheStation,
+    focus,
     canRequestPrices,
   }: {
     pricingParametersOf: (symbol: string, expiry: string) => ReactNode;
-    isInTheStation: boolean;
+    focus: object | null;
     canRequestPrices: boolean;
   }) => (
     <>
       {pricingParametersOf("BTC", "2027-03-26")}
-      <p>{`chain in the station: ${isInTheStation}, prices requested from it: ${canRequestPrices}`}</p>
+      <p>{`chain in the station: ${focus !== null}, prices requested from it: ${canRequestPrices}`}</p>
     </>
   ),
 }));
@@ -51,8 +52,10 @@ vi.mock("./quotes/RiskStrip", () => ({
   ),
 }));
 vi.mock("./station/TradingStation", () => ({
-  TradingStation: ({ chain, underlyingSymbol }: { chain: ReactNode; underlyingSymbol: string }) => (
-    <section aria-label={`station of ${underlyingSymbol}`}>{chain}</section>
+  TradingStation: ({ chainOf, underlyingSymbol }: StationMarket) => (
+    <section aria-label={`station of ${underlyingSymbol}`}>
+      {chainOf({ options: [], onChooseOption: () => {} })}
+    </section>
   ),
 }));
 vi.mock("./news/NextEventBanner", () => ({ NextEventBanner: () => <p>next event</p> }));

@@ -1,4 +1,5 @@
 import type { ChainSide } from "@pricing/desk-kit/chains/ChainGrid";
+import { type ChainFocus, type ChosenOption, optionsInFocusOn } from "@pricing/desk-kit/chains/chainFocus";
 import {
   clientColumnSets,
   type OptionalColumnSet,
@@ -71,7 +72,7 @@ type OptionChainBoardProps = {
   canRequestPrices?: boolean;
   pricingParametersOf?: (underlyingSymbol: string, expiryDate: string) => ReactNode;
   besideTheChain?: ReactNode;
-  isInTheStation?: boolean;
+  focus?: ChainFocus | null;
 };
 
 function WaitingBoard({ status }: Readonly<{ status: StreamStatus }>) {
@@ -96,8 +97,9 @@ export function OptionChainBoard({
   canRequestPrices = false,
   pricingParametersOf,
   besideTheChain,
-  isInTheStation = false,
+  focus = null,
 }: Readonly<OptionChainBoardProps>) {
+  const isInTheStation = focus !== null;
   const rows = useMemo(() => (board ? buildStrikeRows(board) : []), [board]);
   const canRequestPricesOnThisChain = canRequestPrices && board !== null && !board.IsExpired;
   const { open: openQuoteTicket } = useQuoteTickets();
@@ -138,6 +140,7 @@ export function OptionChainBoard({
     }
     openQuoteTicket(quoteRequest);
   };
+  const chosenOptions = focus === null ? [] : optionsInFocusOn(focus.options, board);
   const isFrozen = isBoardFrozenAt(board, now);
   const isMarketReliable = !board.IsSpotStale && !board.IsExpired && !isFrozen;
   const expiryLabel = describeExpiry(board.ExpiryDate, formatters.expiry);
@@ -164,7 +167,9 @@ export function OptionChainBoard({
                 modelVolatility={board.ModelVolatility}
                 spotPrice={board.SpotPrice}
                 theme={theme}
-                {...(isInTheStation ? { height: stationSmileHeight } : {})}
+                {...(isInTheStation
+                  ? { height: stationSmileHeight, chosenStrikes: chosenOptions.map((option) => option.strike) }
+                  : {})}
               />
             </Suspense>
           )}
@@ -172,11 +177,23 @@ export function OptionChainBoard({
             <Suspense fallback={<div className="grid-skeleton" />}>
               <ChainGrid
                 rows={rows}
-                selectedStrike={shownStrike}
+                selectedStrike={isInTheStation ? null : shownStrike}
                 onSelectStrike={(strike) => setInspection({ chainKey, strike })}
                 shownColumnSets={shownColumnSets}
-                {...(isInTheStation
-                  ? {}
+                {...(focus
+                  ? {
+                      chosenOptions,
+                      onChooseOption: ({ strike, side }: ChosenOption) => {
+                        if (quoteRequestOf(board, rows, strike, side) !== null) {
+                          focus.onChooseOption({
+                            underlyingSymbol: board.UnderlyingSymbol,
+                            expiryDate: board.ExpiryDate,
+                            strike,
+                            side,
+                          });
+                        }
+                      },
+                    }
                   : { columnWidths: layout.columnWidths, onColumnWidthsChosen: recordColumnWidths })}
                 signalThresholdInTicks={layout.signalThresholdInTicks}
                 isMarketReliable={isMarketReliable}

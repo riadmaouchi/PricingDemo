@@ -829,6 +829,13 @@ body {
   color: var(--brand-ink);
 }
 
+.board-grid .row-chosen-call .ag-cell[col-id^="call-"],
+.board-grid .row-chosen-put .ag-cell[col-id^="put-"] {
+  background: var(--brand-soft);
+}
+
+.board-grid .row-chosen-call .cell-strike,
+.board-grid .row-chosen-put .cell-strike,
 .board-grid .row-inspected .cell-strike {
   box-shadow:
     inset 2px 0 0 var(--brand),

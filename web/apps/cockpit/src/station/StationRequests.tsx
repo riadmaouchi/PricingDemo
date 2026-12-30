@@ -14,29 +14,21 @@ import "./StationRequests.css";
 
 addCockpitViewMessages();
 
-export function StationRequests({ inbox }: Readonly<{ inbox: RequestInbox }>) {
+export function StationRequests({
+  inbox,
+  shownRequestId,
+}: Readonly<{ inbox: RequestInbox; shownRequestId: string | null }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
   const clientTiers = useClientTiers();
-  const {
-    streams,
-    now,
-    openStreams,
-    settledToday,
-    settledShown,
-    isSettledExpanded,
-    toggleSettled,
-    selected,
-    isChosen,
-    select,
-  } = inbox;
+  const { streams, now, openStreams, settledToday, settledShown, isSettledExpanded, toggleSettled, select } = inbox;
   const lineOf = (stream: QuoteStreamMessage) => (
     <li key={stream.RequestId}>
       <button
         type="button"
         className={`station-request station-request--${urgencyOf(stream, now)}`}
         data-request-id={stream.RequestId}
-        aria-current={isChosen && selected?.RequestId === stream.RequestId}
+        aria-current={shownRequestId === stream.RequestId}
         onClick={() => select(stream)}
       >
         <span className="station-request-client">

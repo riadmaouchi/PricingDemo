@@ -55,6 +55,11 @@
   background: none;
 }
 
+.trading-station-ticket-parts {
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+
 @media (max-width: 1399px) {
   .trading-station {
     grid-template-areas:

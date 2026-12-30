@@ -24,16 +24,20 @@ function positionStateOf(netQuantity: number, isExpired: boolean): "flat" | "exp
   return isExpired ? "expired" : "open";
 }
 
+const noChosenOption: readonly string[] = [];
+
 export function PositionsTable({
   title,
   positions,
   board,
   now,
+  chosenOptionIds = noChosenOption,
 }: Readonly<{
   title: string;
   positions: DeskPosition[];
   board: TraderBoard | null;
   now: number;
+  chosenOptionIds?: readonly string[];
 }>) {
   const { t } = useTranslation();
   const formatters = useDeskFormatters();
@@ -80,7 +84,11 @@ export function PositionsTable({
                 const unrealized = unrealizedProfitAndLossOf(position, marks.deskFair);
                 const unrealizedAtMarket = unrealizedProfitAndLossOf(position, marks.market);
                 return (
-                  <TableRow key={position.optionId} data-state={positionStateOf(position.netQuantity, isExpired)}>
+                  <TableRow
+                    key={position.optionId}
+                    data-state={positionStateOf(position.netQuantity, isExpired)}
+                    {...(chosenOptionIds.includes(position.optionId) ? { "aria-current": "true" as const } : {})}
+                  >
                     <TableCell className="whitespace-nowrap">
                       {optionNameOf(position, formatters)}
                       {isExpired && position.netQuantity !== 0 && (

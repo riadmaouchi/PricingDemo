@@ -89,6 +89,42 @@ describe("hub broker of the shared worker", () => {
     expect(second.received).toEqual([{ kind: "item", id: "s9", value: { sequence: 1 } }]);
   });
 
+  it("starts the stream again when a tab joins it later, so that tab gets a whole picture and not only what changes", async () => {
+    const { hub, streams } = fakeHub();
+    const broker = createHubBroker(async () => hub);
+    const [first, second] = [tab(), tab()];
+    const board = { hub: "/hubs/a", method: "WatchBoard", args: ["BTC"] };
+    broker.receive(first, { kind: "stream", id: "s1", ...board });
+    await settled();
+    streams[0]?.subscriber.next("whole picture");
+    streams[0]?.subscriber.next("change");
+
+    broker.receive(second, { kind: "stream", id: "s2", ...board });
+    await settled();
+    streams[1]?.subscriber.next("whole picture");
+
+    expect(streams.map((stream) => stream.disposed)).toEqual([true, false]);
+    expect(second.received).toEqual([{ kind: "item", id: "s2", value: "whole picture" }]);
+    expect(first.received.at(-1)).toEqual({ kind: "item", id: "s1", value: "whole picture" });
+    broker.receive(first, { kind: "cancel", id: "s1" });
+    broker.receive(second, { kind: "cancel", id: "s2" });
+    expect(streams.map((stream) => stream.disposed)).toEqual([true, true]);
+  });
+
+  it("opens a stream once when it is left and watched again before the hub answers", async () => {
+    const { hub, streams } = fakeHub();
+    const broker = createHubBroker(async () => hub);
+    const first = tab();
+    const board = { hub: "/hubs/a", method: "WatchBoard", args: ["BTC"] };
+
+    broker.receive(first, { kind: "stream", id: "s1", ...board });
+    broker.receive(first, { kind: "cancel", id: "s1" });
+    broker.receive(first, { kind: "stream", id: "s2", ...board });
+    await settled();
+
+    expect(streams).toHaveLength(1);
+  });
+
   it("closes the stream with its last watcher, and everything a tab watched when it leaves", async () => {
     const { hub, streams } = fakeHub();
     const broker = createHubBroker(async () => hub);

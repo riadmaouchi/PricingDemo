@@ -45,7 +45,7 @@ export function createHubBroker(connected: (hub: string) => Promise<BrokeredHub>
   const open = (key: StreamKey, hub: string, method: string, args: unknown[]) => {
     connected(hub)
       .then((connection) => {
-        if (streams.watchersOf(key).length === 0) {
+        if (streams.watchersOf(key).length === 0 || openStreams.has(key)) {
           return;
         }
         const subscription = connection.stream(method, ...args).subscribe({
@@ -82,7 +82,9 @@ export function createHubBroker(connected: (hub: string) => Promise<BrokeredHub>
           return;
         case "stream": {
           const key = streamKeyOf(request.hub, request.method, request.args);
-          if (streams.watch(key, tab, request.id).opensTheStream) {
+          const { opensTheStream } = streams.watch(key, tab, request.id);
+          if (opensTheStream || openStreams.has(key)) {
+            close(key);
             open(key, request.hub, request.method, request.args);
           }
           return;

@@ -132,7 +132,7 @@
 
 .desk-explain-part--total dt,
 .desk-explain-part--total dd {
-  color: var(--brand-ink);
+  color: var(--text);
 }
 
 .desk-what-if-input input {

@@ -10,29 +10,42 @@ import { toastOnDemand } from "./toastOnDemand";
 
 addCockpitViewMessages();
 
-type PanelWindowOpenerProps = {
-  view: DeskView;
-  selection: ChainSelection;
-  open?: (panel: PanelWindow) => Promise<void>;
+type OpenPanelWindow = (panel: PanelWindow) => Promise<void>;
+
+type WindowButtonProps = {
+  label: string;
+  size?: "icon" | "icon-xs";
+  panelOf: () => PanelWindow;
+  open?: OpenPanelWindow | undefined;
 };
 
-export function PanelWindowOpener({ view, selection, open = openPanelWindow }: Readonly<PanelWindowOpenerProps>) {
+export function WindowButton({ label, size = "icon", panelOf, open = openPanelWindow }: Readonly<WindowButtonProps>) {
   const { t } = useTranslation();
-  const label = t("panelWindow.open", { view: t(`deskViews.${view}`) });
   return (
     <Button
       type="button"
       variant="ghost"
-      size="icon"
+      size={size}
       aria-label={label}
       title={label}
       onClick={() => {
-        open(panelWindowOf(view, selection, panelTitleOf(t, view, selection))).catch(() =>
-          toastOnDemand.error(t("panelWindow.refused")),
-        );
+        open(panelOf()).catch(() => toastOnDemand.error(t("panelWindow.refused")));
       }}
     >
       <AppWindowIcon aria-hidden="true" />
     </Button>
+  );
+}
+
+type PanelWindowOpenerProps = { view: DeskView; selection: ChainSelection; open?: OpenPanelWindow };
+
+export function PanelWindowOpener({ view, selection, open }: Readonly<PanelWindowOpenerProps>) {
+  const { t } = useTranslation();
+  return (
+    <WindowButton
+      label={t("panelWindow.open", { view: t(`deskViews.${view}`) })}
+      panelOf={() => panelWindowOf(view, selection, panelTitleOf(t, view, selection))}
+      open={open}
+    />
   );
 }

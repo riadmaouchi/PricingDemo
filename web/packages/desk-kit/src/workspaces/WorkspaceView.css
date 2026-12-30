@@ -72,6 +72,10 @@
 
 .workspace-widget-handle {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: grab;
   font-weight: 600;
 }

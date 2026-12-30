@@ -5,11 +5,11 @@ import {
   type WorkspaceStore,
   workspacesPreference,
 } from "@pricing/desk-kit/workspaces/useWorkspaces";
+import type { WidgetKind } from "@pricing/desk-kit/workspaces/widgetKinds";
 import {
   createWorkspace,
   mostWorkspaces,
   type UserWorkspaces,
-  type WidgetKind,
   type WorkspaceWidget,
 } from "@pricing/desk-kit/workspaces/workspaces";
 

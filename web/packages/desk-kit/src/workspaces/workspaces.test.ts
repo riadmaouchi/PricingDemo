@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { WidgetKind } from "./widgetKinds";
 import {
   activateWorkspace,
   activeWorkspaceOf,
@@ -16,7 +17,6 @@ import {
   resetWorkspace,
   type UserWorkspaces,
   userWorkspacesOf,
-  type WidgetKind,
   type WorkspaceWidget,
   widgetsInReadingOrder,
 } from "./workspaces";

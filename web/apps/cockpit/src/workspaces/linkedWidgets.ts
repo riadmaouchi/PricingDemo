@@ -1,16 +1,13 @@
 import type { ChainSelection } from "@pricing/desk-kit/chains/useOptionChainStream";
+import type { WidgetKind } from "@pricing/desk-kit/workspaces/widgetKinds";
 import {
-  activeWorkspaceOf,
   type GroupChain,
   replaceWorkspace,
   type UserWorkspaces,
-  type WidgetKind,
   type Workspace,
   type WorkspaceWidget,
 } from "@pricing/desk-kit/workspaces/workspaces";
-
-export const widgetGroups = ["blue", "orange", "violet"] as const;
-export type WidgetGroup = (typeof widgetGroups)[number];
+import { type WidgetGroup, widgetGroups } from "./widgetGroups";
 
 const linkableKinds: ReadonlySet<WidgetKind> = new Set<WidgetKind>([
   "chain",
@@ -50,12 +47,18 @@ function withChain(workspace: Workspace, group: WidgetGroup, { underlyingSymbol,
   };
 }
 
-export function showInGroup(all: UserWorkspaces, group: WidgetGroup, chain: ChainSelection): UserWorkspaces {
-  const shown = chainOfGroup(activeWorkspaceOf(all), group);
+export function showInGroup(
+  all: UserWorkspaces,
+  workspaceId: string,
+  group: WidgetGroup,
+  chain: ChainSelection,
+): UserWorkspaces {
+  const named = all.workspaces.find((workspace) => workspace.id === workspaceId);
+  const shown = named && chainOfGroup(named, group);
   if (shown?.underlyingSymbol === chain.underlyingSymbol && shown.expiryDate === chain.expiryDate) {
     return all;
   }
-  return replaceWorkspace(all, all.activeWorkspaceId, (workspace) => withChain(workspace, group, chain));
+  return replaceWorkspace(all, workspaceId, (workspace) => withChain(workspace, group, chain));
 }
 
 export function linkWidget(

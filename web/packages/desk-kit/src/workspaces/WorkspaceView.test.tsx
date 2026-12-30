@@ -3,7 +3,8 @@ import i18next from "i18next";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WorkspaceView } from "./WorkspaceView";
-import { mostWidgetsPerWorkspace, mostWorkspaces, type UserWorkspaces, type WidgetKind } from "./workspaces";
+import type { WidgetKind } from "./widgetKinds";
+import { mostWidgetsPerWorkspace, mostWorkspaces, type UserWorkspaces } from "./workspaces";
 
 const offered: readonly WidgetKind[] = ["chain", "positions", "markets"];
 

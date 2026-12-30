@@ -59,6 +59,8 @@
 }
 
 .widget-group select {
+  max-width: 7rem;
+  text-overflow: ellipsis;
   height: 1.5rem;
   border: 0;
   border-radius: var(--radius-small);

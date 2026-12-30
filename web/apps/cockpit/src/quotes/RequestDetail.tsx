@@ -41,6 +41,7 @@ import { OptionDescription } from "./OptionDescription";
 import { PriceScale } from "./PriceScale";
 import { AgainstTheMarket, PricedWith } from "./RequestAgainstTheMarket";
 import { RequestExposure } from "./RequestExposure";
+import { RequestHandling } from "./RequestHandling";
 import { ManualQuote, Stepper } from "./RequestPricingControls";
 import { TicketLegs } from "./TicketLegs";
 import { TicketPrices } from "./TicketPrices";
@@ -225,6 +226,7 @@ export function RequestDetail({
         </div>
         <Badge variant={isOpen(stream) ? "default" : "secondary"}>{t(`quotes.status.${status.shown}`)}</Badge>
       </header>
+      <RequestHandling stream={stream} desk={desk} act={act} />
       {pricedInUnitsAt === null ? (
         <dl className="request-detail-prices">
           <div className="request-detail-price request-detail-price--bid">

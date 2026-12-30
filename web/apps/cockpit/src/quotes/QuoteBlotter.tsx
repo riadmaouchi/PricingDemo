@@ -25,6 +25,7 @@ import { OpenRequestOrderChoice } from "./OpenRequestOrderChoice";
 import { OptionDescription } from "./OptionDescription";
 import { EdgeInTicks } from "./RequestAgainstTheMarket";
 import { RequestDetail } from "./RequestDetail";
+import { HandlerMark } from "./RequestHandling";
 import { SettledTodayHeader } from "./SettledTodayHeader";
 import { useClientTiers } from "./useClientTiers";
 import { type BlotterFilter, type RequestInbox, useRequestInbox } from "./useRequestInbox";
@@ -93,7 +94,8 @@ export function InboxTable({
     >
       <TableCell className="blotter-client" title={stream.ClientId}>
         {clientLabelOf(stream)}
-        <ClientStanding clientId={stream.ClientId} streams={streams} tiers={clientTiers} />
+        <ClientStanding clientId={stream.ClientId} streams={streams} tiers={clientTiers} />{" "}
+        <HandlerMark stream={stream} desk={desk} />
       </TableCell>
       <TableCell className="whitespace-nowrap">
         <button type="button" className="blotter-open" onClick={() => select(stream)}>

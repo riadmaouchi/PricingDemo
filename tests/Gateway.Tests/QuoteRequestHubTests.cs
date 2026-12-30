@@ -488,6 +488,28 @@ public sealed class QuoteRequestHubTests
     }
 
     [Fact]
+    public async Task A_trader_takes_a_request_on_hands_it_to_a_present_colleague_and_releases_it()
+    {
+        var desk = Substitute.For<IQuoteBlotterGrain>();
+        grainFactory.GetGrain<IQuoteBlotterGrain>(IQuoteBlotterGrain.Desk, Arg.Any<string?>()).Returns(desk);
+        desk.DescribeDeskAsync().Returns(new DeskQuotingStatus(false, null, null, null, PresentTraders: ["alice", "bob"]));
+        var hub = HubSignedInAs("sub-1", "alice");
+
+        await hub.TakeOn(RequestId);
+        await hub.HandOver(RequestId, "bob");
+        await hub.Release(RequestId);
+        await Should.ThrowAsync<HubException>(() => hub.HandOver(RequestId, "carol"));
+
+        await stream.Received(1).AssignAsync("alice", "alice");
+        await stream.Received(1).AssignAsync("bob", "alice");
+        await stream.Received(1).AssignAsync(null, "alice");
+        await stream.DidNotReceive().AssignAsync("carol", Arg.Any<string>());
+        var described = await hub.DescribeDesk();
+        described.PresentTraders.ShouldBe(["alice", "bob"]);
+        described.SignsAs.ShouldBe("alice");
+    }
+
+    [Fact]
     public async Task A_trader_reports_presence_in_their_own_name_and_reads_when_an_absent_desk_would_halt()
     {
         var desk = Substitute.For<IQuoteBlotterGrain>();

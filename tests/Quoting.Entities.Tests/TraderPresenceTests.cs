@@ -33,6 +33,18 @@ public sealed class TraderPresenceTests
     }
 
     [Fact]
+    public void A_trader_is_present_for_a_minute_after_the_last_report()
+    {
+        var presence = new TraderPresence(Activated);
+        presence.Report("bob", Activated);
+        presence.Report("alice", Activated.AddSeconds(30));
+
+        presence.PresentAt(Activated.AddMinutes(1)).ShouldBe(["alice", "bob"]);
+        presence.PresentAt(Activated.AddSeconds(61)).ShouldBe(["alice"]);
+        presence.PresentAt(Activated.AddMinutes(2)).ShouldBeEmpty();
+    }
+
+    [Fact]
     public void A_timeout_of_zero_turns_the_watch_off()
     {
         var off = Watch with { Timeout = TimeSpan.Zero };

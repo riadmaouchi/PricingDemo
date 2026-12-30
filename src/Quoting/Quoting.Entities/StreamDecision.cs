@@ -14,6 +14,9 @@ public enum StreamDecisionKind
     Expired,
     Restored,
     VolatilityShifted,
+    TakenOn,
+    HandedOver,
+    Released,
 }
 
 public readonly record struct StreamDecision(DateTimeOffset At, string DecidedBy, StreamDecisionKind Kind, string Detail);

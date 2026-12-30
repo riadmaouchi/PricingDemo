@@ -69,6 +69,8 @@ public static class QuoteStreamMapping
     public static ReplayedCrises ToReplayedCrises(IEnumerable<string> underlyings, IReadOnlyList<CrisisProfitAndLoss> replayed) =>
         new([.. underlyings], [.. replayed.Select(crisis => new CrisisLine(crisis.Crisis.Name, crisis.Crisis.FirstDay, crisis.Crisis.LastDay, crisis.ProfitAndLoss))]);
 
+    public static BookRiskLine ToContract(BookRisk risk) => new(risk.WorstLoss, risk.ResultOfAMoveOnceHedged);
+
     public static StressedChain ToStressedChain(DeskChainGreeks chain) => new(ToEntity(chain), ToHeldUnits(chain));
 
     public static AutoPricingRule ToEntity(AutoPricingRuleLine line) =>

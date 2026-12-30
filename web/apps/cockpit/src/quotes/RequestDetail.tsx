@@ -249,6 +249,7 @@ export function RequestDetail({
               keyCommand={keyCommand}
             />
           )}
+          <RequestExposure stream={stream} desk={desk} />
         </>
       )}
       <PriceScale
@@ -351,7 +352,7 @@ export function RequestDetail({
       )}
       <ClientCardOf stream={stream} streams={streams} readMarkOuts={readMarkOuts} />
       <PricedWith stream={stream} />
-      <RequestExposure stream={stream} desk={desk} />
+      {pricedInUnitsAt === null && <RequestExposure stream={stream} desk={desk} />}
       <DecisionHistory stream={stream} />
       <LastLookPanel lastLook={stream.LastLook} />
     </aside>

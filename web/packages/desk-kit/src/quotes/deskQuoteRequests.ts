@@ -10,6 +10,7 @@ import type {
   LegQuoteMessage,
   ParentOrderMessage,
   StressHedgesMessage,
+  TradeRiskMessage,
   ValueAtRiskMessage,
 } from "../wire/deskWire.generated";
 import { blotterFollowing } from "./blotterChanges";
@@ -50,6 +51,7 @@ export interface DeskQuoteRequests {
   describeValueAtRisk(): Promise<ValueAtRiskMessage>;
   describeHedgeResult(sinceUnixMilliseconds: number): Promise<HedgeResultMessage>;
   proposeStressHedges(underlyingSymbol: string): Promise<StressHedgesMessage | null>;
+  describeTradeRisk(requestId: string): Promise<TradeRiskMessage | null>;
 }
 
 export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
@@ -87,6 +89,7 @@ export function deskQuoteRequestsOver(hub: QuoteRequestHub): DeskQuoteRequests {
     describeValueAtRisk: () => hub.call("DescribeValueAtRisk"),
     describeHedgeResult: (sinceUnixMilliseconds) => hub.call("DescribeHedgeResult", sinceUnixMilliseconds),
     proposeStressHedges: (underlyingSymbol) => hub.call("ProposeStressHedges", underlyingSymbol),
+    describeTradeRisk: (requestId) => hub.call("DescribeTradeRisk", requestId),
   };
 }
 

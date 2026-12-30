@@ -17,9 +17,7 @@ public sealed record NearExpiryWatch(TimeSpan Horizon, decimal LossToWarnAt)
 
     private static decimal LossOnceHedgedOf(StressedChain chain, ChangesPerUnit changesOf)
     {
-        var (fall, rise) = (IndexOf(-SpotMoveInPercent), IndexOf(SpotMoveInPercent));
+        var (fall, rise) = (StressGrid.Default.IndexOf(-SpotMoveInPercent), StressGrid.Default.IndexOf(SpotMoveInPercent));
         return -(chain.Units ?? []).Sum(held => changesOf(chain.Greeks.UnderlyingSymbol, held) is { } changes ? held.Units * (decimal)((changes[fall] + changes[rise]) / 2) : 0m);
     }
-
-    private static int IndexOf(double spotMoveInPercent) => StressGrid.Default.Moves.ToList().IndexOf(new MarketMove(spotMoveInPercent, 0));
 }

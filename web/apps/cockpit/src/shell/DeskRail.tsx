@@ -1,6 +1,7 @@
 import {
   ActivityIcon,
   BriefcaseIcon,
+  ClipboardListIcon,
   CoinsIcon,
   CrosshairIcon,
   FileSpreadsheetIcon,
@@ -26,6 +27,7 @@ const viewIcons: Record<DeskView, LucideIcon> = {
   trades: ListOrderedIcon,
   quoteRequests: InboxIcon,
   positions: BriefcaseIcon,
+  review: ClipboardListIcon,
   sheets: FileSpreadsheetIcon,
   parameters: SlidersHorizontalIcon,
   tokens: CoinsIcon,

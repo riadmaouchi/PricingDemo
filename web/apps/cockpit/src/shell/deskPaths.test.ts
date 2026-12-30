@@ -26,6 +26,7 @@ describe("addresses of the cockpit", () => {
       "/chain/BTC/2026-12-25",
       "/requests",
       "/positions",
+      "/review",
       "/sheets",
       "/parameters",
       "/tokens",

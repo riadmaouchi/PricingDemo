@@ -246,6 +246,96 @@ const cockpitViewMessageTree = {
       en: "Rules refused: half spread ≥ 1, skew ≤ 50, deltas between 0 and 1, at most 50 rules",
     },
   },
+  takingOver: {
+    title: { fr: "Prise de main", en: "Taking over" },
+    loading: { fr: "Lecture de ce qui a changé…", en: "Reading what changed…" },
+    unavailable: {
+      fr: "Le desk ne répond pas : rien à montrer pour le moment.",
+      en: "The desk does not answer: nothing to show for now.",
+    },
+    unavailablePart: {
+      fr: "Une partie de ces données ne répond pas.",
+      en: "Some of these data do not answer.",
+    },
+    since: { fr: "Depuis votre dernière session, finie le {{at}}", en: "Since your last session, ended {{at}}" },
+    sinceMidnight: {
+      fr: "Depuis minuit : ce navigateur ne connaît pas votre session précédente",
+      en: "Since midnight: this browser does not know your previous session",
+    },
+    changes: {
+      title: { fr: "Ce qui a changé", en: "What changed" },
+      open: { fr: "Voir les demandes", en: "See the requests" },
+      requests_one: {
+        fr: "{{count}} demande réglée, {{traded}} traitée.",
+        en: "{{count}} request settled, {{traded}} traded.",
+      },
+      requests_other: {
+        fr: "{{count}} demandes réglées, dont {{traded}} traitées.",
+        en: "{{count}} requests settled, {{traded}} of them traded.",
+      },
+      requestsAtLeast: {
+        fr: "Plus de {{count}} demandes réglées, dont au moins {{traded}} traitées.",
+        en: "More than {{count}} requests settled, at least {{traded}} of them traded.",
+      },
+      hedges_one: {
+        fr: "{{count}} couverture envoyée, {{fees}} dollars de frais.",
+        en: "{{count}} hedge sent, {{fees}} dollars of fees.",
+      },
+      hedges_other: {
+        fr: "{{count}} couvertures envoyées, {{fees}} dollars de frais.",
+        en: "{{count}} hedges sent, {{fees}} dollars of fees.",
+      },
+      positions: { fr: "Positions qui ont bougé, quantité actuelle", en: "Positions that moved, quantity now" },
+      more_one: { fr: "et {{count}} autre position", en: "and {{count}} other position" },
+      more_other: { fr: "et {{count}} autres positions", en: "and {{count}} other positions" },
+      halted: { fr: "La cotation est arrêtée depuis le {{at}}.", en: "Quoting has been halted since {{at}}." },
+      liftedHalt: {
+        fr: "Cotation arrêtée du {{from}} au {{to}} : {{reason}}",
+        en: "Quoting halted from {{from}} to {{to}}: {{reason}}",
+      },
+    },
+    result: {
+      title: { fr: "Résultat ($)", en: "Result ($)" },
+      open: { fr: "Voir les positions", en: "See the positions" },
+      total: { fr: "Desk, couvertures comprises", en: "Desk, hedges included" },
+      options: { fr: "Options", en: "Options" },
+      hedges: { fr: "Couvertures, frais déduits", en: "Hedges, fees deducted" },
+      notMeasured_one: {
+        fr: "{{count}} option sans prix enregistré n'est pas comptée.",
+        en: "{{count}} option without a recorded price is not counted.",
+      },
+      notMeasured_other: {
+        fr: "{{count}} options sans prix enregistré ne sont pas comptées.",
+        en: "{{count}} options without a recorded price are not counted.",
+      },
+    },
+    limits: {
+      title: { fr: "Limites les plus utilisées", en: "Fullest limits" },
+      open: { fr: "Voir le risque", en: "See the risk" },
+    },
+    marks: {
+      title: { fr: "Marks du desk, retour au marché", en: "Desk marks, back to the market" },
+      open: { fr: "Revoir les marks", en: "Review the marks" },
+      none: { fr: "Aucun mark posé : le desk suit le marché.", en: "No mark held: the desk follows the market." },
+      held: {
+        fr: "{{chain}} : ATM {{shift}}, skew {{skew}} pts ({{trader}})",
+        en: "{{chain}}: ATM {{shift}}, skew {{skew}} pts ({{trader}})",
+      },
+    },
+    expiries: {
+      title: { fr: "Échéances proches", en: "Near expiries" },
+      open: { fr: "Aller au poste", en: "Go to the station" },
+      none: { fr: "Rien n'expire dans les deux jours.", en: "Nothing expires within two days." },
+    },
+    news: {
+      title: { fr: "Annonces du jour", en: "Announcements of the day" },
+      open: { fr: "Voir les actualités", en: "See the news" },
+      none: {
+        fr: "Aucun événement dans les 24 heures, aucune annonce des plateformes.",
+        en: "No event within 24 hours, no announcement of the venues.",
+      },
+    },
+  },
   dayReport: {
     title: { fr: "Rapport du jour", en: "Report of the day" },
     loading: { fr: "Préparation du rapport…", en: "Preparing the report…" },

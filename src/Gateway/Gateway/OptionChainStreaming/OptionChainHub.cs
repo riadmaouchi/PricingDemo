@@ -49,6 +49,10 @@ public sealed class OptionChainHub(
         DeskVolatilityMarksMessage.Of(await deskMarks.DescribeAsync(underlyingSymbol, ExpiryOf(expiryDate)));
 
     [Authorize(Policy = DeskRoles.TraderPolicy)]
+    public async Task<HeldDeskMarksMessage[]> DescribeHeldDeskMarks(string underlyingSymbol) =>
+        [.. (await deskMarks.DescribeHeldAsync(underlyingSymbol)).Select(held => HeldDeskMarksMessage.Of(underlyingSymbol, held))];
+
+    [Authorize(Policy = DeskRoles.TraderPolicy)]
     public async Task<DeskVolatilityMarksChangeMessage> ChangeDeskVolatilityMarks(
         string underlyingSymbol,
         string expiryDate,

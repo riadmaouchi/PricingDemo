@@ -1,5 +1,6 @@
 import { useDeskClock } from "@pricing/desk-kit/shell/deskClock";
 import { useEffect, useRef } from "react";
+import { rememberPresence } from "./deskSession";
 
 export const presenceReportIntervalInMilliseconds = 15_000;
 export const recentInteractionInMilliseconds = 60_000;
@@ -25,6 +26,7 @@ export function useTraderPresence(
     }
     const reportWhenPresent = () => {
       if (isTraderPresent(lastInteraction.current, clock.now(), document.visibilityState === "visible")) {
+        rememberPresence(clock.now());
         void report().catch(() => {});
       }
     };

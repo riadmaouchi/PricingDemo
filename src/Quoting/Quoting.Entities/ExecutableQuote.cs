@@ -15,6 +15,8 @@ public readonly record struct ExecutableQuote(
     public decimal? PriceFor(ClientSide side) => side == ClientSide.Buy ? Ask : Bid;
 }
 
+public sealed record ShownPrices(decimal? Bid, decimal? Ask, DateTimeOffset ShownAt);
+
 public sealed record Trade(
     Guid TradeId,
     Guid RequestId,

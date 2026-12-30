@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { priceKeyEffectOf, type TicketKeyAction } from "./blotterKeys";
+import { ClientAtAGlance } from "./ClientAtAGlance";
 import { ClientMarkOut } from "./ClientMarkOut";
 import { ClientTierField } from "./ClientTierField";
 import { clientCardOf } from "./clientCard";
@@ -250,6 +251,7 @@ export function RequestDetail({
             />
           )}
           <RequestExposure stream={stream} desk={desk} />
+          <ClientAtAGlance stream={stream} streams={streams} now={pricedInUnitsAt} />
         </>
       )}
       <PriceScale

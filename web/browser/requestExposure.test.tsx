@@ -5,6 +5,7 @@ import type { TradeRiskMessage } from "@pricing/desk-kit/wire/deskWire.generated
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { addCockpitViewMessages } from "../apps/cockpit/src/i18n/cockpitViewMessages";
+import { ClientAtAGlance } from "../apps/cockpit/src/quotes/ClientAtAGlance";
 import { pricedInVolatility } from "../apps/cockpit/src/quotes/quoteUnits.testkit";
 import { RequestExposure } from "../apps/cockpit/src/quotes/RequestExposure";
 
@@ -64,5 +65,42 @@ describe("the risk of a request in the ticket", () => {
 
     expect(await screen.findByText("increased")).toBeVisible();
     expect(screen.getByRole("table").getBoundingClientRect().width).toBeLessThanOrEqual(ticketWidth);
+  });
+
+  it("shows the last prices given to the client whole in the same column", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json([
+        {
+          requestId: "before",
+          legs: [{ optionId: request.Legs[0]?.OptionId, ratio: 1, direction: "Buy" }],
+          quantity: 1_250,
+          settledAt: "2026-12-01T08:00:00Z",
+          outcome: "Cancelled",
+          tradeSide: null,
+          tradePrice: null,
+          lastBid: 13_030.25,
+          lastAsk: 13_050.75,
+        },
+      ]),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <QuoteRequestClientContext.Provider
+          value={
+            {
+              describeAutoPricingRules: async () => ({ Rules: [], ClientTiers: [] }),
+            } as unknown as QuoteRequestClient
+          }
+        >
+          <div style={{ width: ticketWidth }}>
+            <ClientAtAGlance stream={request} streams={[request]} now={Date.parse("2026-12-20T08:00:00Z")} />
+          </div>
+        </QuoteRequestClientContext.Provider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText("Cancelled")).toBeVisible();
+    expect(screen.getByRole("table").getBoundingClientRect().width).toBeLessThanOrEqual(ticketWidth);
+    vi.unstubAllGlobals();
   });
 });

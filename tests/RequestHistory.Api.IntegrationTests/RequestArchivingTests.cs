@@ -40,7 +40,7 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
 
     private sealed record ClientProfitRead(string ClientId, int Trades, int MeasuredTrades, decimal MarginAtTrade, decimal MarketMove, decimal TradedDollarDelta);
 
-    private sealed record RequestRead(Guid RequestId, string ClientId, string Outcome, Guid? TradeId, decimal? TradePrice, LegRead[] Legs, DecisionRead[] Decisions, MarkOutRead[]? MarkOuts = null);
+    private sealed record RequestRead(Guid RequestId, string ClientId, string Outcome, Guid? TradeId, decimal? TradePrice, LegRead[] Legs, DecisionRead[] Decisions, MarkOutRead[]? MarkOuts = null, decimal? LastBid = null, decimal? LastAsk = null);
 
     private HttpClient TraderWithScopes(params string[] scopes)
     {
@@ -72,7 +72,9 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
             ],
             traded ? [new SettledMarkOut(1_000, 3_040m, 10m, at.AddSeconds(1)), new SettledMarkOut(60_000, 3_070m, -20m, at.AddSeconds(60))] : [],
             traded ? 3_045m : null,
-            traded ? -31_000m : null);
+            traded ? -31_000m : null,
+            3_030m,
+            3_050m);
     }
 
     private async Task PublishAsync(QuoteRequestSettled settled, string? messageId = null)
@@ -111,6 +113,8 @@ public sealed class RequestArchivingTests(RequestHistoryApiFactory factory) : IC
         archived.Outcome.ShouldBe("Traded");
         archived.TradeId.ShouldBe(traded.TradeId);
         archived.TradePrice.ShouldBe(3_050m);
+        archived.LastBid.ShouldBe(3_030m);
+        archived.LastAsk.ShouldBe(3_050m);
         archived.Legs.ShouldHaveSingleItem().OptionId.ShouldBe(traded.Legs[0].OptionId);
         archived.Decisions.Select(decision => decision.Kind).ShouldBe(["Requested", "Traded"], ignoreOrder: false);
     }

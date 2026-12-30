@@ -104,6 +104,20 @@ public sealed class QuoteStreamMappingTests
 
         stream.Snapshot().ToSettledEvent(now).ScreenMidAtTrade.ShouldBe(3_000m);
         unsettled.ScreenMidAtTrade.ShouldBeNull();
+        (unsettled.LastBid, unsettled.LastAsk).ShouldBe((2_995m, 3_005m));
+    }
+
+    [Fact]
+    public void A_request_settled_before_any_price_archives_none()
+    {
+        var now = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+        var option = new QuotedOption(Guid.NewGuid(), "BTC", Expiry, 60_000m, QuotedRight.Call);
+        var stream = new QuoteStream(Guid.NewGuid(), "client-1", option, 1m, now, TimeSpan.FromMinutes(2), TimeSpan.FromSeconds(2));
+        stream.Cancel(now);
+
+        var settled = stream.Snapshot().ToSettledEvent(now);
+
+        (settled.LastBid, settled.LastAsk).ShouldBe((null, null));
     }
 
     [Fact]

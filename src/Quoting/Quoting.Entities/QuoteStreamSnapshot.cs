@@ -23,4 +23,5 @@ public sealed record QuoteStreamSnapshot(
     bool HedgesDelta = false,
     IReadOnlyList<LegQuote>? ManualLegQuotes = null,
     IReadOnlyList<LastLookHit>? LastLookHits = null,
-    decimal ContractMultiplier = 1m);
+    decimal ContractMultiplier = 1m,
+    ShownPrices? LastShownPrices = null);

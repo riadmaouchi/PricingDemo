@@ -28,6 +28,8 @@ public sealed class RequestHistoryDbContext(DbContextOptions<RequestHistoryDbCon
             entity.Property(request => request.TradePrice).HasColumnName("trade_price").HasPrecision(28, 10);
             entity.Property(request => request.ScreenMidAtTrade).HasColumnName("screen_mid_at_trade").HasPrecision(28, 10);
             entity.Property(request => request.DeskDollarDeltaPerPackage).HasColumnName("desk_dollar_delta_per_package").HasPrecision(28, 10);
+            entity.Property(request => request.LastBid).HasColumnName("last_bid").HasPrecision(28, 10);
+            entity.Property(request => request.LastAsk).HasColumnName("last_ask").HasPrecision(28, 10);
             entity.Property(request => request.RejectionReason).HasColumnName("rejection_reason").HasMaxLength(200);
             entity.Property(request => request.Legs).HasColumnName("legs").HasColumnType("jsonb");
             entity.Property(request => request.Decisions).HasColumnName("decisions").HasColumnType("jsonb");

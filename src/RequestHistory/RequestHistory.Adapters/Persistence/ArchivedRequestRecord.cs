@@ -28,6 +28,10 @@ public sealed class ArchivedRequestRecord
 
     public decimal? DeskDollarDeltaPerPackage { get; set; }
 
+    public decimal? LastBid { get; set; }
+
+    public decimal? LastAsk { get; set; }
+
     public string? RejectionReason { get; set; }
 
     public string Legs { get; set; } = "[]";

@@ -192,6 +192,7 @@ The reconciliation runs every 15 minutes as a CronJob in Kubernetes, and on dema
 | `OptionChainFeeds:MaximumReconnectionDelay` | `00:00:10` | Longest reconnection delay |
 | `ClientSite:ShowsVenueQuotes` | `false` (`true` in Development) | Whether clients see the venues' market: bid, ask, sizes, venue names, implied volatilities of the quotes, spot per venue, and the screen a request is priced against. Off until a licence covers redistribution ([feed licences](feed-licences-2026-12-17.md)); traders always see it |
 | `ClientSite:OffersApi` | `false` (`true` under Aspire, `components.clientApi` in the Helmfile environments) | Serves the [client API](client-api.md) under `/v1` on the client host, and its document at `/v1/openapi.json`. Read by the client gateway only |
+| `ClientSite:OffersSimpleMode` | `true` (`components.clientSimpleMode` in the Helmfile environments) | Offers the simple mode of the client site beside the whole chain; `false` for professional clients. Read by the client gateway only |
 
 Limits are held per pod, a deliberate approximation ([decision 0005](decisions/0005-rate-limits-per-pod.md)).
 

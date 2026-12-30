@@ -12,7 +12,7 @@ const QuoteTicket = lazy(() =>
   import("@pricing/desk-kit/quotes/QuoteTicket").then((module) => ({ default: module.QuoteTicket })),
 );
 
-export function ClientTicket({ board }: Readonly<{ board: TraderBoard }>) {
+export function ClientTicket({ board, howToStart }: Readonly<{ board: TraderBoard; howToStart?: string }>) {
   const { t } = useTranslation();
   const { ticket } = useQuoteTickets();
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -20,7 +20,7 @@ export function ClientTicket({ board }: Readonly<{ board: TraderBoard }>) {
     return (
       <aside className="client-ticket client-ticket--empty" data-theme="night" aria-label={t("client.ticket.title")}>
         <h2 className="client-ticket-invitation">{t("client.ticket.empty")}</h2>
-        <p>{t("client.ticket.emptyHint")}</p>
+        <p>{howToStart ?? t("client.ticket.emptyHint")}</p>
       </aside>
     );
   }

@@ -10,10 +10,11 @@ export const checkFilesByGroup: Readonly<Record<string, readonly string[]>> = {
   deployment: ["deployment"],
   platform: ["platform"],
   contracts: ["contracts"],
-  static: ["statics", "site", "dependencies"],
+  static: ["statics", "site", "dependencies", "codeFormat"],
 };
 
 export const desktopShellCheckFile = "ci/src/checks/statics.ts";
+export const formatCheckFile = "ci/src/checks/codeFormat.ts";
 export const imageRecipeFile = "ci/src/checks/imageRecipes.ts";
 
 function resolved(directory: string, relativePath: string): string {
@@ -59,6 +60,8 @@ const checkFilesOf = (group: string) => (checkFilesByGroup[group] ?? []).map((na
 export const changesHowTestsRun = (path: string, files: PipelineFiles) => filesReachedFrom(checkFilesOf("quality"), files).has(path);
 
 export const changesTheDesktopCheck = (path: string, files: PipelineFiles) => filesReachedFrom([desktopShellCheckFile], files).has(path);
+
+export const changesTheFormatCheck = (path: string, files: PipelineFiles) => filesReachedFrom([formatCheckFile], files).has(path);
 
 export function groupsOfPipelineChange(path: string, files: PipelineFiles): "every group" | string[] {
   const groups = Object.keys(checkFilesByGroup).filter((group) => filesReachedFrom(checkFilesOf(group), files).has(path));

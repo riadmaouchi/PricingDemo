@@ -34,7 +34,7 @@ describe("widgets linked by colour", () => {
   });
 
   it("gives a widget joining a colour the chain the colour already shows", () => {
-    const linked = showInGroup(linkWidget(desk, "chain", "blue", bitcoin), "blue", ether);
+    const linked = showInGroup(linkWidget(desk, "chain", "blue", bitcoin), "desk", "blue", ether);
     const joined = linkWidget(linked, "smile", "blue", bitcoin);
 
     expect(active(joined).widgets.map(groupOf)).toEqual(["blue", "blue"]);
@@ -45,12 +45,19 @@ describe("widgets linked by colour", () => {
   it("changes the chain of one colour only, and nothing when it is the same", () => {
     const blue = linkWidget(desk, "chain", "blue", bitcoin);
     const both = linkWidget(blue, "smile", "violet", bitcoin);
-    const moved = showInGroup(both, "violet", ether);
+    const moved = showInGroup(both, "desk", "violet", ether);
 
     expect(chainOfGroup(active(moved), "blue")).toMatchObject(bitcoin);
     expect(chainOfGroup(active(moved), "violet")).toMatchObject(ether);
-    expect(showInGroup(moved, "violet", { ...ether })).toBe(moved);
-    expect(showInGroup(moved, "violet", { ...ether, expiryDate: "" })).not.toBe(moved);
+    expect(showInGroup(moved, "desk", "violet", { ...ether })).toBe(moved);
+    expect(showInGroup(moved, "desk", "violet", { ...ether, expiryDate: "" })).not.toBe(moved);
+  });
+
+  it("changes the chain of a colour in the workspace named, whichever is on screen", () => {
+    const elsewhere = showInGroup(desk, "other", "blue", ether);
+
+    expect(chainOfGroup(elsewhere.workspaces[1] as (typeof elsewhere.workspaces)[number], "blue")).toMatchObject(ether);
+    expect(elsewhere.workspaces[0]).toBe(desk.workspaces[0]);
   });
 
   it("puts a widget back on the chain of the screen", () => {

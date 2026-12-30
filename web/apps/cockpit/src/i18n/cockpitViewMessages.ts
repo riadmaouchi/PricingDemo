@@ -652,8 +652,12 @@ const cockpitViewMessageTree = {
     emptyTitle: { fr: "Aucun paramètre", en: "No parameters" },
   },
   workspaceGroups: {
+    deleted: {
+      fr: "L'espace de travail de ce widget n'existe plus",
+      en: "The workspace of this widget no longer exists",
+    },
     label: { fr: "Chaîne suivie par {{widget}}", en: "Chain followed by {{widget}}" },
-    desk: { fr: "Suit l'écran", en: "Follows the screen" },
+    desk: { fr: "Sans groupe", en: "No group" },
     blue: { fr: "Groupe bleu", en: "Blue group" },
     orange: { fr: "Groupe orange", en: "Orange group" },
     violet: { fr: "Groupe violet", en: "Violet group" },

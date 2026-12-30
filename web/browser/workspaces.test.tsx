@@ -1,5 +1,6 @@
 import { WorkspaceView } from "@pricing/desk-kit/workspaces/WorkspaceView";
-import { type Workspace, widgetKinds } from "@pricing/desk-kit/workspaces/workspaces";
+import { widgetKinds } from "@pricing/desk-kit/workspaces/widgetKinds";
+import type { Workspace } from "@pricing/desk-kit/workspaces/workspaces";
 import { render, screen, waitFor } from "@testing-library/react";
 
 const width = 1384;

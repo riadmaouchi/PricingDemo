@@ -41,6 +41,12 @@ describe("companion of a panel window", () => {
     expect(document.title).toBe(`ETH · 2027-03-26 · ${i18next.t("deskViews.chain")} · ${i18next.t("brand")}`);
   });
 
+  it("names the window of one widget after the widget", () => {
+    companion("/widget/desk/smile/blue", false);
+
+    expect(document.title).toBe(`${i18next.t("workspaces.widgets.smile")} · ${i18next.t("brand")}`);
+  });
+
   it("leaves the title of the page alone at an address that is no view", () => {
     companion("/", false);
 

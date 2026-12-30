@@ -32,6 +32,7 @@ import { OptionChainBoard } from "../chains/OptionChainBoard";
 import { useFavouriteSpots } from "../chains/useFavouriteSpots";
 import { useDesktopAgent } from "../interop/useDesktopAgent";
 import type { NoteOfExpiry } from "../news/ExpiryEvents";
+import type { WidgetInAWindow } from "../workspaces/widgetWindow";
 import { ChainTabs } from "./ChainTabs";
 import { DeskRail } from "./DeskRail";
 import { deskLocationOf, deskPathOf } from "./deskPaths";
@@ -107,6 +108,7 @@ export type StationMarket = {
 
 export type WorkspaceMarket = StationMarket & {
   theme: string;
+  widget: WidgetInAWindow | null;
   onHedgesShown: (areShown: boolean) => void;
 };
 
@@ -135,7 +137,9 @@ export function DeskShell({
   const trader = useSignedInTrader();
   const { preference, theme, setPreference } = useDeskTheme();
   const [pathname, navigate] = useLocation();
-  const viewOfTheAddress = deskLocationOf(pathname).view;
+  const { view: viewOfTheAddress, widget: widgetOfTheAddress } = deskLocationOf(pathname);
+  const shownWidget = isPanelWindow ? (widgetOfTheAddress ?? null) : null;
+  const followsAColour = shownWidget !== null && shownWidget.group !== null;
   const [selection, setSelection] = useChainInTheAddress(chainAddress);
   const [areHedgesInTheWorkspace, setAreHedgesInTheWorkspace] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
@@ -316,18 +320,20 @@ export function DeskShell({
                 </Suspense>
               }
               instrumentPicker={
-                <Suspense fallback={<span className="client-picker-placeholder">{selection.underlyingSymbol}</span>}>
-                  <UnderlyingPicker
-                    underlyingSymbol={selection.underlyingSymbol}
-                    onPick={(underlyingSymbol) => setSelection({ underlyingSymbol, expiryDate: "" })}
-                  />
-                </Suspense>
+                followsAColour ? null : (
+                  <Suspense fallback={<span className="client-picker-placeholder">{selection.underlyingSymbol}</span>}>
+                    <UnderlyingPicker
+                      underlyingSymbol={selection.underlyingSymbol}
+                      onPick={(underlyingSymbol) => setSelection({ underlyingSymbol, expiryDate: "" })}
+                    />
+                  </Suspense>
+                )
               }
             />
             <Suspense fallback={null}>
               {riskStripOf(trader.data, shownView === "station" || areHedgesInTheWorkspace)}
             </Suspense>
-            {viewsOfOneChain.has(shownView) && (
+            {viewsOfOneChain.has(shownView) && !followsAColour && (
               <ChainTabs>
                 <FavouriteTabs
                   favourites={favourites}
@@ -348,7 +354,12 @@ export function DeskShell({
             {shownView === "workspaces" && (
               <main className="terminal-main terminal-main--full">
                 <Suspense fallback={<div className="grid-skeleton" />}>
-                  {workspacesOf?.({ ...stationMarket, theme, onHedgesShown: setAreHedgesInTheWorkspace })}
+                  {workspacesOf?.({
+                    ...stationMarket,
+                    theme,
+                    widget: shownWidget,
+                    onHedgesShown: setAreHedgesInTheWorkspace,
+                  })}
                 </Suspense>
               </main>
             )}

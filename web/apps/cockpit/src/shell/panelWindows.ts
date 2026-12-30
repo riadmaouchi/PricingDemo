@@ -9,7 +9,10 @@ const panelWindowSize = "popup,width=1440,height=900";
 export type PanelWindow = { path: string; name: string; title: string };
 
 export function panelWindowOf(view: DeskView, selection: ChainSelection, title: string): PanelWindow {
-  const viewPath = deskPathOf(view, selection);
+  return panelWindowAt(deskPathOf(view, selection), title);
+}
+
+export function panelWindowAt(viewPath: string, title: string): PanelWindow {
   return { path: `${panelWindowBase}${viewPath}`, name: `desk-panel${viewPath.replaceAll("/", "-")}`, title };
 }
 

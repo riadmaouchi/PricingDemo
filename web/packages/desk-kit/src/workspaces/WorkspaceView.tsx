@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useFullScreen } from "./useFullScreen";
 import { useNarrowScreen } from "./useNarrowScreen";
+import type { WidgetKind } from "./widgetKinds";
 import { addWorkspaceMessages } from "./workspaceMessages";
 import {
   activateWorkspace,
@@ -39,7 +40,6 @@ import {
   renameWorkspace,
   resetWorkspace,
   type UserWorkspaces,
-  type WidgetKind,
   type WorkspaceWidget,
   widgetsInReadingOrder,
 } from "./workspaces";

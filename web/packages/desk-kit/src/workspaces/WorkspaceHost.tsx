@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { deskPreferenceChannel } from "../realtime/preferenceChannel";
 import { gatewayWorkspaceStore, newWorkspaceId, useWorkspaces } from "./useWorkspaces";
 import { type WorkspaceModel, WorkspaceView } from "./WorkspaceView";
-import { firstWorkspaces, type UserWorkspaces, type WidgetKind, type WorkspaceWidget } from "./workspaces";
+import type { WidgetKind } from "./widgetKinds";
+import { firstWorkspaces, type UserWorkspaces, type WorkspaceWidget } from "./workspaces";
 
 type FirstWorkspacesOf = (idOf: () => string) => UserWorkspaces;
 

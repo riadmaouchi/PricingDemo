@@ -4,13 +4,14 @@ import { traderBoardMessage } from "@pricing/desk-kit/chains/traderBoardMessages
 import { type QuoteRequestClient, QuoteRequestClientContext } from "@pricing/desk-kit/quotes/quoteRequestClient";
 import type { DeskQuotingMessage, QuoteStreamMessage } from "@pricing/desk-kit/quotes/quoteStreams";
 import { quoteStream } from "@pricing/desk-kit/quotes/quoteStreams.testkit";
-import type { WidgetKind } from "@pricing/desk-kit/workspaces/workspaces";
+import type { WidgetKind } from "@pricing/desk-kit/workspaces/widgetKinds";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import i18next from "i18next";
 import type { PricingSheetView } from "../sheets/PricingSheetView";
 import type { SheetRow } from "../sheets/pricingSheet";
 import { DeskWorkspaces } from "./DeskWorkspaces";
+import type { WidgetInAWindow } from "./widgetWindow";
 
 const sheet = vi.hoisted(() => ({ current: null as null | Parameters<typeof PricingSheetView>[0] }));
 vi.mock("../sheets/PricingSheetView", () => ({
@@ -78,7 +79,11 @@ const etherRequest = quoteStream({
 
 const listedExpiries = ["2026-12-25", "2027-01-29"];
 
-async function workspaceOf(kinds: readonly WidgetKind[] | null, streams: QuoteStreamMessage[] = [etherRequest]) {
+async function workspaceOf(
+  kinds: readonly WidgetKind[] | null,
+  streams: QuoteStreamMessage[] = [etherRequest],
+  alone: WidgetInAWindow | null = null,
+) {
   vi.stubGlobal("fetch", async (address: string) =>
     Response.json(
       address.endsWith("/expiries")
@@ -127,6 +132,7 @@ async function workspaceOf(kinds: readonly WidgetKind[] | null, streams: QuoteSt
           underlyingSymbol="BTC"
           followChain={followChain}
           theme="night"
+          widget={alone}
           onHedgesShown={onHedgesShown}
           isBelowTheRiskStrip
           otherWidgetOf={(kind) => <p>{`view ${kind}`}</p>}
@@ -134,7 +140,7 @@ async function workspaceOf(kinds: readonly WidgetKind[] | null, streams: QuoteSt
       </QuoteRequestClientContext.Provider>
     </QueryClientProvider>,
   );
-  await screen.findByRole("tab");
+  await (alone === null ? screen.findByRole("tab") : screen.findByRole("region"));
   await act(async () => {});
   return { followChain, onHedgesShown, focus, unmount };
 }
@@ -328,6 +334,52 @@ describe("workspaces of a trader", () => {
     );
 
     expect(followChain).toHaveBeenCalledWith({ underlyingSymbol: "BTC", expiryDate: "2027-01-29" });
+  });
+
+  const openInAWindow = (kind: WidgetKind) =>
+    screen.queryByRole("button", {
+      name: i18next.t("panelWindow.open", { view: i18next.t(`workspaces.widgets.${kind}`) }),
+    });
+
+  it("opens a widget in its own window on the chain it follows, except what is read beside another", async () => {
+    const opened = vi.spyOn(window, "open").mockReturnValue({ focus: () => {} } as Window);
+    await workspaceOf(["chain", "smile", "risk", "ticket", "openRequests"], []);
+    await link("smile", "blue");
+
+    for (const kind of ["chain", "smile"] as const) {
+      fireEvent.click(openInAWindow(kind) as HTMLElement);
+    }
+
+    expect(opened.mock.calls.map(([path]) => path)).toEqual([
+      "/panel/widget/desk/chain/screen/BTC/2026-12-25",
+      "/panel/widget/desk/smile/blue",
+    ]);
+    expect(openInAWindow("risk")).toBeInTheDocument();
+    expect(openInAWindow("ticket")).toBeNull();
+    expect(openInAWindow("openRequests")).toBeNull();
+    opened.mockRestore();
+  });
+
+  it("shows one widget alone in its window, and its colour still moves with its workspace", async () => {
+    await workspaceOf(["chain"], [], { workspaceId: "desk", kind: "smile", group: "blue" });
+
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByText("the chain")).toBeNull();
+    await chooseExpiry("smile", /29/);
+
+    expect(within(await widget("smile")).getByText(/of BTC 2027-01-29/)).toBeInTheDocument();
+  });
+
+  it("shows a widget alone on the chain of its window when it has no colour", async () => {
+    await workspaceOf(["chain"], [], { workspaceId: "desk", kind: "chain", group: null });
+
+    expect(within(await widget("chain")).getByText("the chain")).toBeInTheDocument();
+  });
+
+  it("says that the workspace of a colour is gone", async () => {
+    await workspaceOf(["chain"], [], { workspaceId: "gone", kind: "smile", group: "blue" });
+
+    expect(await screen.findByText(i18next.t("workspaceGroups.deleted"))).toBeInTheDocument();
   });
 
   it("offers no colour on a widget that follows no single chain", async () => {

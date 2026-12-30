@@ -168,8 +168,9 @@ async function desk(
               {chainOf({ options: [], onChooseOption: () => {} })}
             </>
           )}
-          workspacesOf={({ chainOf, underlyingSymbol, theme, onHedgesShown }) => (
+          workspacesOf={({ chainOf, underlyingSymbol, theme, widget, onHedgesShown }) => (
             <section aria-label={`workspaces on ${underlyingSymbol} in ${theme}`}>
+              <p>{widget ? `only ${widget.kind} in ${widget.group ?? "no colour"}` : "every widget"}</p>
               {chainOf(null)}
               <button type="button" onClick={() => onHedgesShown(true)}>
                 show the hedges
@@ -264,6 +265,33 @@ describe("views of the desk shell", () => {
     expect(await chainBoard()).toBeInTheDocument();
     expect(shownAt()).toBe("/chain/ETH/2027-03-26");
     expect(window.localStorage.getItem(deskViewStorageKey)).toBe("sheets");
+  });
+
+  const expiries = () => screen.queryByRole("button", { name: "choose an expiry" });
+  const underlyingPicker = () => screen.queryByRole("combobox", { name: i18next.t("picker.change") });
+
+  it("shows one widget in its window, on the chain it was opened from", async () => {
+    await desk("/widget/desk/smile/screen/ETH/2027-03-26", { isPanelWindow: true });
+
+    expect(screen.getByText("only smile in no colour")).toBeInTheDocument();
+    expect(doubles.streamed).toHaveBeenLastCalledWith(etherChain);
+    expect(expiries()).toBeInTheDocument();
+    expect(underlyingPicker()).toBeInTheDocument();
+  });
+
+  it("leaves the choice of the chain to the colour of a widget in its window", async () => {
+    await desk("/widget/desk/smile/blue", { isPanelWindow: true });
+
+    expect(screen.getByText("only smile in blue")).toBeInTheDocument();
+    expect(expiries()).toBeNull();
+    expect(underlyingPicker()).toBeNull();
+  });
+
+  it("shows the whole workspace when the address of a widget is opened in the main window", async () => {
+    await desk("/widget/desk/smile/blue");
+
+    expect(screen.getByText("every widget")).toBeInTheDocument();
+    expect(expiries()).toBeInTheDocument();
   });
 
   it("follows no chain until an expiry is chosen, and never moves a chosen one to the nearest", async () => {

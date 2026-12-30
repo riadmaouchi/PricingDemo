@@ -1,6 +1,12 @@
 import type { ChainFocus } from "@pricing/desk-kit/chains/chainFocus";
 import { SavedWorkspacesView, useSavedWorkspaces } from "@pricing/desk-kit/workspaces/WorkspaceHost";
-import { activeWorkspaceOf, type WidgetKind, type WorkspaceWidget } from "@pricing/desk-kit/workspaces/workspaces";
+import type { WidgetKind } from "@pricing/desk-kit/workspaces/widgetKinds";
+import {
+  activeWorkspaceOf,
+  type UserWorkspaces,
+  type Workspace,
+  type WorkspaceWidget,
+} from "@pricing/desk-kit/workspaces/workspaces";
 import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { PersonalAlertsPanel } from "../alerts/PersonalAlerts";
@@ -11,6 +17,9 @@ import { RequestsView } from "../quotes/RequestsView";
 import { FullSheetView } from "../sheets/FullSheetView";
 import { PricingSheetView } from "../sheets/PricingSheetView";
 import type { ShownChain, WorkspaceMarket } from "../shell/DeskShell";
+import { WindowButton } from "../shell/PanelWindowOpener";
+import { widgetTitleOf } from "../shell/panelTitle";
+import { panelWindowAt } from "../shell/panelWindows";
 import { StationRequests } from "../station/StationRequests";
 import { StationTicket } from "../station/StationTicket";
 import { UnderlyingHedges } from "../station/UnderlyingHedges";
@@ -21,6 +30,8 @@ import { LinkedWidget, WidgetGroupChoice } from "./LinkedWidget";
 import { canBeLinked, chainOfGroup, groupOf, linkWidget, showInGroup } from "./linkedWidgets";
 import { SmileWidget } from "./SmileWidget";
 import { stationWidgetsOf, workspacesFromTheStation } from "./stationWorkspace";
+import type { WidgetGroup } from "./widgetGroups";
+import { opensInAWindow, type WidgetInAWindow, widgetPathOf } from "./widgetWindow";
 import "./DeskWorkspaces.css";
 
 addCockpitViewMessages();
@@ -42,6 +53,12 @@ const offeredKinds: readonly WidgetKind[] = [
   "markets",
 ];
 
+function workspaceShownBy(all: UserWorkspaces, shownAlone: WidgetInAWindow | null): Workspace | null {
+  return shownAlone === null
+    ? activeWorkspaceOf(all)
+    : (all.workspaces.find((workspace) => workspace.id === shownAlone.workspaceId) ?? null);
+}
+
 type LinkedChain = ShownChain & { underlyingSymbol: string };
 
 type DeskWorkspacesProps = WorkspaceMarket & {
@@ -55,13 +72,15 @@ export function DeskWorkspaces({
   underlyingSymbol,
   followChain,
   theme,
+  widget: shownAlone,
   onHedgesShown,
   isBelowTheRiskStrip,
   otherWidgetOf,
 }: Readonly<DeskWorkspacesProps>) {
   const { t } = useTranslation();
   const saved = useSavedWorkspaces((idOf) => workspacesFromTheStation(t("workspaces.firstName"), idOf));
-  const widgets = saved.workspaces === null ? [] : activeWorkspaceOf(saved.workspaces).widgets;
+  const workspace = saved.workspaces === null ? null : workspaceShownBy(saved.workspaces, shownAlone);
+  const widgets = shownAlone === null ? (workspace?.widgets ?? []) : [shownAlone];
   const shows = (kind: WidgetKind) => widgets.some((widget) => widget.kind === kind);
   const hasATicket = shows("ticket");
   const hasHedges = shows("hedges");
@@ -149,37 +168,70 @@ export function DeskWorkspaces({
         return null;
     }
   };
-  const contentOf = (widget: WorkspaceWidget): ReactNode => {
-    const group = groupOf(widget);
-    if (group === null || saved.workspaces === null) {
-      return blockOf(widget.kind, null);
+  const contentOf = (kind: WidgetKind, group: WidgetGroup | null): ReactNode => {
+    if (group === null) {
+      return blockOf(kind, null);
     }
-    const chain = chainOfGroup(activeWorkspaceOf(saved.workspaces), group) ?? deskChain;
+    if (workspace === null) {
+      return saved.workspaces === null ? <div className="grid-skeleton" /> : <p>{t("workspaceGroups.deleted")}</p>;
+    }
+    const chain = chainOfGroup(workspace, group) ?? deskChain;
     return (
       <LinkedWidget
         group={group}
         chain={chain}
-        onChain={(next) => saved.change((all) => showInGroup(all, group, next))}
+        onChain={(next) => saved.change((all) => showInGroup(all, workspace.id, group, next))}
       >
-        {(shown) => blockOf(widget.kind, { ...shown, underlyingSymbol: chain.underlyingSymbol })}
+        {(shown) => blockOf(kind, { ...shown, underlyingSymbol: chain.underlyingSymbol })}
       </LinkedWidget>
     );
   };
-  const groupChoiceOf = (widget: WorkspaceWidget): ReactNode =>
-    canBeLinked(widget.kind) && (
-      <WidgetGroupChoice
-        widget={t(`workspaces.widgets.${widget.kind}`)}
-        group={groupOf(widget)}
-        onGroup={(group) => saved.change((all) => linkWidget(all, widget.id, group, deskChain))}
-      />
+  const controlsOf = (widget: WorkspaceWidget): ReactNode => {
+    const name = t(`workspaces.widgets.${widget.kind}`);
+    const group = groupOf(widget);
+    return (
+      <>
+        {canBeLinked(widget.kind) && (
+          <WidgetGroupChoice
+            widget={name}
+            group={group}
+            onGroup={(chosen) => saved.change((all) => linkWidget(all, widget.id, chosen, deskChain))}
+          />
+        )}
+        {workspace !== null && opensInAWindow(widget.kind) && (
+          <WindowButton
+            size="icon-xs"
+            label={t("panelWindow.open", { view: name })}
+            panelOf={() =>
+              panelWindowAt(
+                widgetPathOf({ workspaceId: workspace.id, kind: widget.kind, group }, deskChain),
+                widgetTitleOf(t, widget.kind),
+              )
+            }
+          />
+        )}
+      </>
     );
+  };
+  if (shownAlone !== null) {
+    return (
+      <section
+        className={`desk-widget desk-widget--${shownAlone.kind}`}
+        aria-label={t(`workspaces.widgets.${shownAlone.kind}`)}
+      >
+        {contentOf(shownAlone.kind, shownAlone.group)}
+      </section>
+    );
+  }
   return (
     <SavedWorkspacesView
       saved={saved}
       offeredKinds={offeredKinds}
       models={[{ name: t("station.copyName"), widgetsOf: stationWidgetsOf }]}
-      renderWidget={(kind, widget) => <div className={`desk-widget desk-widget--${kind}`}>{contentOf(widget)}</div>}
-      controlOf={groupChoiceOf}
+      renderWidget={(kind, widget) => (
+        <div className={`desk-widget desk-widget--${kind}`}>{contentOf(kind, groupOf(widget))}</div>
+      )}
+      controlOf={controlsOf}
     />
   );
 }

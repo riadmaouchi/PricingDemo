@@ -6,7 +6,8 @@ import { canRequestPrices, type SignedInTrader } from "@pricing/desk-kit/session
 import { AccountMenu } from "@pricing/desk-kit/shell/AccountMenu";
 import { type DeskTheme, type DeskThemePreference, isDarkDeskTheme } from "@pricing/desk-kit/shell/deskTheme";
 import { useNow } from "@pricing/desk-kit/shell/useNow";
-import { clientFirstWorkspaces, type WidgetKind } from "@pricing/desk-kit/workspaces/workspaces";
+import type { WidgetKind } from "@pricing/desk-kit/workspaces/widgetKinds";
+import { clientFirstWorkspaces } from "@pricing/desk-kit/workspaces/workspaces";
 import { lazy, Suspense, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Redirect, useLocation } from "wouter";

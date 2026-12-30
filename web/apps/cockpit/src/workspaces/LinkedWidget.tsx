@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { ChainTopLineContext } from "../chains/chainTopLine";
 import { addCockpitViewMessages } from "../i18n/cockpitViewMessages";
 import type { ShownChain } from "../shell/DeskShell";
-import { type WidgetGroup, widgetGroups } from "./linkedWidgets";
+import { type WidgetGroup, widgetGroups } from "./widgetGroups";
 import "./LinkedWidget.css";
 
 addCockpitViewMessages();

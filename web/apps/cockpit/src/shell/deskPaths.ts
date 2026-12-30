@@ -1,6 +1,7 @@
 import type { ChainSelection } from "@pricing/desk-kit/chains/useOptionChainStream";
 import { parse } from "regexparam";
 import { matchRoute } from "wouter";
+import { type WidgetInAWindow, widgetAt } from "../workspaces/widgetWindow";
 import type { DeskView } from "./TopBar";
 
 const chainPath = "/chain/:underlyingSymbol?/:expiryDate?";
@@ -26,7 +27,7 @@ function chainPathOf(selection: ChainSelection): string {
   return ["/chain", ...segments.map(encodeURIComponent)].join("/");
 }
 
-export type DeskLocation = { view: DeskView | null; selection: ChainSelection | null };
+export type DeskLocation = { view: DeskView | null; selection: ChainSelection | null; widget?: WidgetInAWindow };
 
 export function deskPathOf(view: DeskView, selection: ChainSelection): string {
   if (view !== "chain") {
@@ -43,6 +44,10 @@ export function deskLocationOf(pathname: string): DeskLocation {
       view: "chain",
       selection: underlyingSymbol ? { underlyingSymbol, expiryDate: chain.expiryDate ?? "" } : null,
     };
+  }
+  const shown = widgetAt(pathname);
+  if (shown !== null) {
+    return { view: "workspaces", selection: shown.chain, widget: shown.widget };
   }
   const view = (Object.keys(pathOfView) as Exclude<DeskView, "chain">[]).find(
     (candidate) => matchRoute(parse, pathOfView[candidate], pathname)[0],

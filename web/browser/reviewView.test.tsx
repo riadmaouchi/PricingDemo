@@ -74,7 +74,7 @@ it.each(Object.keys(readings).flatMap((page) => [1_280, 400].map((width) => [pag
     fireEvent.click(screen.getByRole("radio", { name: title }));
     await shown();
 
-    const view = document.querySelector<HTMLElement>(".review");
+    const view = document.querySelector<HTMLElement>(".paged-view");
     expect(view?.scrollWidth).toBeLessThanOrEqual(view?.clientWidth ?? 0);
   },
 );

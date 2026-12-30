@@ -33,6 +33,7 @@ describe("addresses of the cockpit", () => {
       "/news",
       "/markets",
       "/referential",
+      "/operations",
     ]);
     expect(paths.map((path) => deskLocationOf(path).view)).toEqual(allDeskViews);
     expect(deskLocationOf("/requests/").view).toBe("quoteRequests");

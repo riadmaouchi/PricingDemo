@@ -43,6 +43,9 @@ const DeskWorkspaces = lazy(() =>
   import("./workspaces/DeskWorkspaces").then((module) => ({ default: module.DeskWorkspaces })),
 );
 const ReviewView = lazy(() => import("./review/ReviewView").then((module) => ({ default: module.ReviewView })));
+const OperationsView = lazy(() =>
+  import("./operations/OperationsView").then((module) => ({ default: module.OperationsView })),
+);
 const RequestsView = lazy(() => import("./quotes/RequestsView").then((module) => ({ default: module.RequestsView })));
 
 const cockpitViewOf = (
@@ -60,6 +63,8 @@ const cockpitViewOf = (
       return <FullSheetView />;
     case "parameters":
       return <ParametersAndMarksView onOpenChain={openChain} />;
+    case "operations":
+      return <OperationsView underlyingSymbol={underlyingSymbol} />;
     case "tokens":
       return <TokenLedgerView />;
     case "news":

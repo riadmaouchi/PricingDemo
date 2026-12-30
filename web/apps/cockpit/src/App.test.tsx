@@ -94,6 +94,7 @@ describe("cockpit", () => {
       import("./instruments/InstrumentsBrowser"),
       import("./news/MarketNewsView"),
       import("./news/NextEventBanner"),
+      import("./operations/OperationsView"),
       import("./parameters/ParametersAndMarksView"),
       import("./positions/DeskPositions"),
       import("./quotes/DeskParentOrders"),
@@ -126,6 +127,13 @@ describe("cockpit", () => {
     expect(await screen.findByText("risk strip")).toBeInTheDocument();
     expect(screen.getByText("next event")).toBeInTheDocument();
     expect(navigation()).toBeInTheDocument();
+  });
+
+  it("opens the operations on the past changes of the settings", async () => {
+    await cockpit("/operations", ["trader"]);
+
+    expect(await screen.findByRole("radio", { name: i18next.t("operations.history.title") })).toBeChecked();
+    expect(await screen.findByText("risk strip")).toBeInTheDocument();
   });
 
   it("gives the station its chain, with the hedges left to its book and no request to oneself", async () => {

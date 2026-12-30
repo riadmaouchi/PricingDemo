@@ -278,6 +278,48 @@ const cockpitViewMessageTree = {
     pages: { fr: "Pages du bilan", en: "Pages of the review" },
     loading: { fr: "Ouverture de la page…", en: "Opening the page…" },
   },
+  companion: {
+    beside: { fr: "{{panel}} à côté de l'écran", en: "{{panel}} beside the screen" },
+    close: { fr: "Fermer : {{panel}}", en: "Close: {{panel}}" },
+    loading: { fr: "Ouverture du panneau…", en: "Opening the panel…" },
+  },
+  operations: {
+    pages: { fr: "Pages des opérations", en: "Pages of the operations" },
+    loading: { fr: "Ouverture de la page…", en: "Opening the page…" },
+    rules: { fr: "Règles de prix", en: "Pricing rules" },
+    sources: { fr: "Sources", en: "Sources" },
+    history: {
+      title: { fr: "Paramètres et marks passés", en: "Past parameters and marks" },
+      at: { fr: "Quand", en: "When" },
+      setting: { fr: "Réglage", en: "Setting" },
+      changedTo: { fr: "Nouvelle valeur", en: "New value" },
+      parameters: { fr: "Paramètres", en: "Parameters" },
+      marksOf: { fr: "Marks du {{expiry}}", en: "Marks of {{expiry}}" },
+      values: {
+        fr: "vol {{volatility}} · taux {{rate}} · dividende {{dividend}}",
+        en: "vol {{volatility}} · rate {{rate}} · dividend {{dividend}}",
+      },
+      loading: { fr: "Lecture des changements…", en: "Reading the changes…" },
+      none: { fr: "Aucun changement", en: "No change" },
+      noneHint: {
+        fr: "Ni les paramètres ni les marks de ce sous-jacent n'ont été modifiés.",
+        en: "Neither the parameters nor the marks of this underlying were changed.",
+      },
+      unavailable: { fr: "Les changements ne peuvent pas être lus", en: "The changes cannot be read" },
+      withoutParameters: {
+        fr: "Les paramètres ne répondent pas : seuls les marks sont listés.",
+        en: "The parameters do not answer: only the marks are listed.",
+      },
+      withoutMarks: {
+        fr: "Des marks ne répondent pas : la liste est incomplète.",
+        en: "Some marks do not answer: the list is incomplete.",
+      },
+      whereToChange: {
+        fr: "Les 10 derniers changements de paramètres et ceux des marks de chaque échéance. La volatilité se change dans le ticket, à côté du prix.",
+        en: "The last 10 changes of the parameters and those of the marks of each expiry. The volatility is changed in the ticket, beside the price.",
+      },
+    },
+  },
   rulesReview: {
     title: { fr: "Règles de prix", en: "Pricing rules" },
     unavailable: {

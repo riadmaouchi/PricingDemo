@@ -19,6 +19,7 @@ const pathOfView: Readonly<Record<Exclude<DeskView, "chain">, string>> = {
   news: "/news",
   markets: "/markets",
   instruments: "/referential",
+  operations: "/operations",
 };
 
 function chainPathOf(selection: ChainSelection): string {

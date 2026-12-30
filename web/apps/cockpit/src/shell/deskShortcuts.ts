@@ -14,6 +14,7 @@ export const viewShortcutKeys: Record<DeskView, string> = {
   news: "n",
   markets: "m",
   instruments: "i",
+  operations: "o",
 };
 
 export const chordLeader = "g";

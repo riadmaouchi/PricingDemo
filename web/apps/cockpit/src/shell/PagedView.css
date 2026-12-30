@@ -1,18 +1,18 @@
-.review {
+.paged-view {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-content: start;
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 1rem;
   height: 100%;
   padding: 1rem;
   overflow-y: auto;
 }
 
-.review-pages {
+.paged-view-pages {
   flex-wrap: wrap;
 }
 
-.review-page {
+.paged-view-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;

@@ -20,6 +20,9 @@ vi.mock("@pricing/desk-kit/session/signOut", () => ({ signOut: doubles.signOut }
 vi.mock("../assistant/useAssistantStatus", () => ({
   useAssistantStatus: (isWanted: boolean) => (isWanted ? doubles.assistant : null),
 }));
+vi.mock("../news/MarketNewsView", () => ({
+  MarketNewsView: ({ underlyingSymbol }: { underlyingSymbol: string }) => <p>{`news of ${underlyingSymbol}`}</p>,
+}));
 vi.mock("../assistant/DeskAssistant", () => ({ DeskAssistant: () => <p>assistant</p> }));
 vi.mock("@pricing/desk-kit/chains/useOptionChainStream", () => ({
   useOptionChainStream: (selection: object | null) => {
@@ -344,6 +347,55 @@ describe("views of the desk shell", () => {
     await act(async () => {});
     expect(sidePanelPicker()).toHaveValue("none");
     expect(screen.queryByText(/side panel at/)).toBeNull();
+  });
+
+  const besideTheScreen = (panel: "deskViews.news" | "panels.assistant") =>
+    screen.queryByRole("button", { name: i18next.t("companion.beside", { panel: i18next.t(panel) }) });
+
+  it("keeps the news beside any view until they are closed", async () => {
+    await desk("/positions");
+    const news = besideTheScreen("deskViews.news") as HTMLElement;
+    expect(news).toHaveAttribute("aria-expanded", "false");
+    expect(besideTheScreen("panels.assistant")).toBeNull();
+
+    fireEvent.click(news);
+    await screenSettled();
+    const panel = screen.getByRole("complementary", { name: i18next.t("deskViews.news") });
+    expect(within(panel).getByText("news of BTC")).toBeInTheDocument();
+    expect(news).toHaveAttribute("aria-controls", panel.id);
+
+    fireEvent.click(screen.getByText("status noChain without a chain"));
+    expect(screen.getByText("view markets on BTC")).toBeInTheDocument();
+    expect(screen.getByText("news of BTC")).toBeInTheDocument();
+
+    fireEvent.click(news);
+    expect(screen.queryByText("news of BTC")).toBeNull();
+    fireEvent.click(news);
+    fireEvent.click(
+      screen.getByRole("button", { name: i18next.t("companion.close", { panel: i18next.t("deskViews.news") }) }),
+    );
+    expect(screen.queryByText("news of BTC")).toBeNull();
+  });
+
+  it("shows the assistant once, beside the screen rather than beside the chain", async () => {
+    doubles.assistant = {};
+    await desk("/chain/BTC/2027-03-26", { layout: { sidePanel: "assistant", sidePanelPercent: 40 } });
+
+    fireEvent.click(besideTheScreen("panels.assistant") as HTMLElement);
+    await screenSettled();
+
+    expect(screen.getAllByText("assistant")).toHaveLength(1);
+    expect(screen.getByRole("complementary", { name: i18next.t("panels.assistant") })).toBeInTheDocument();
+    expect(sidePanelPicker()).toHaveValue("none");
+  });
+
+  it.each([
+    ["a reader who makes no price", { user: client, views: ["chain", "markets"] as DeskView[] }],
+    ["a view in its own window", { isPanelWindow: true }],
+  ])("puts nothing beside the screen of %s", async (_, options) => {
+    await desk("/markets", options);
+
+    expect(besideTheScreen("deskViews.news")).toBeNull();
   });
 
   it("gives the workspaces the chain of the address, and leaves the hedges to the one that shows them", async () => {

@@ -106,3 +106,4 @@ One decision per file: the context, the decision, what it costs. A superseded de
 | [0100](0100-the-token-is-copied-on-a-test-network.md) | The token is copied on a test network | Accepted |
 | [0101](0101-kargo-proposes-production-what-staging-has-proven.md) | Kargo proposes to production what staging has proven | Accepted |
 | [0102](0102-the-desk-stays-one-grain.md) | The desk stays one grain | Accepted |
+| [0103](0103-one-trading-station-and-a-client-site-around-a-curve.md) | One trading station, and a client site around a curve | Accepted |
